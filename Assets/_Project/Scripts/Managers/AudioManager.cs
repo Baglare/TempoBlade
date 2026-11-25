@@ -105,7 +105,7 @@ public class AudioManager : MonoBehaviour
 
     private static string BuildCooldownKey(AudioEventId eventId, GameObject source)
     {
-        int sourceId = source != null ? source.GetInstanceID() : 0;
+        int sourceId = source != null ? source.GetEntityId().GetHashCode() : 0;
         return $"{eventId}:{sourceId}";
     }
 }

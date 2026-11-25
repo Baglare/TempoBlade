@@ -39,7 +39,7 @@ public class CombatTelemetryHub : MonoBehaviour
     public bool IsInCombat => RoomManager.Instance != null && RoomManager.Instance.isRoomActive;
     public bool IsUnderThreat { get; private set; }
     public int NearbyEnemyCount { get; private set; }
-    public int CurrentTargetId => currentTarget != null ? currentTarget.GetInstanceID() : 0;
+    public int CurrentTargetId => currentTarget != null ? currentTarget.GetEntityId().GetHashCode() : 0;
     public float TimeNearCurrentTarget { get; private set; }
     public float FlankOrRearTime { get; private set; }
     public float LastDashTime { get; private set; } = -999f;

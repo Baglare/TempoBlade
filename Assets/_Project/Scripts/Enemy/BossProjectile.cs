@@ -128,7 +128,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable
             }
         }
 
-        int targetId = other.GetInstanceID();
+        int targetId = other.GetEntityId().GetHashCode();
         if (!hitTargets.Add(targetId))
             return;
 

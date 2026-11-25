@@ -300,7 +300,7 @@ internal static class BurstHitRegistry
         BurstHitKey key = new BurstHitKey
         {
             familyId = familyId,
-            targetId = target.GetInstanceID()
+            targetId = target.GetEntityId().GetHashCode()
         };
 
         if (activeHits.ContainsKey(key))
@@ -320,7 +320,7 @@ internal static class BurstHitRegistry
         BurstHitKey key = new BurstHitKey
         {
             familyId = familyId,
-            targetId = target.GetInstanceID()
+            targetId = target.GetEntityId().GetHashCode()
         };
 
         return !activeHits.ContainsKey(key);

@@ -175,7 +175,7 @@ public class ProgressionWalletUI : MonoBehaviour
         text.fontSize = 22f;
         text.color = ModalUIRuntimeUtility.BodyTextColor;
         text.alignment = TextAlignmentOptions.TopLeft;
-        text.enableWordWrapping = true;
+        text.textWrappingMode = TextWrappingModes.Normal;
 
         LayoutElement layout = go.GetComponent<LayoutElement>();
         layout.flexibleWidth = 1f;

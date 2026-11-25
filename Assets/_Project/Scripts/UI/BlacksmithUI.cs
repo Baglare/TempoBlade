@@ -481,7 +481,7 @@ public class BlacksmithUI : MonoBehaviour
 
         TextMeshProUGUI text = go.GetComponent<TextMeshProUGUI>();
         text.fontSize = fontSize;
-        text.enableWordWrapping = true;
+        text.textWrappingMode = TextWrappingModes.Normal;
         text.richText = richText;
         text.color = new Color(0.92f, 0.93f, 0.98f, 1f);
 
@@ -514,7 +514,7 @@ public class BlacksmithUI : MonoBehaviour
 
         label = textObject.GetComponent<TextMeshProUGUI>();
         label.alignment = TextAlignmentOptions.Center;
-        label.enableWordWrapping = true;
+        label.textWrappingMode = TextWrappingModes.Normal;
         label.fontSize = 17f;
         label.color = new Color(0.95f, 0.97f, 1f, 1f);
         label.richText = true;

@@ -435,7 +435,7 @@ public class EncounterAffinityManager : MonoBehaviour
             return 1f;
 
         var config = GetConfig();
-        string key = $"{axisId}:{actionType}:{target.GetInstanceID()}";
+        string key = $"{axisId}:{actionType}:{target.GetEntityId().GetHashCode()}";
         repeatedEvents.TryGetValue(key, out var state);
 
         if (Time.time - state.lastTime > config.repeatedEventWindow)

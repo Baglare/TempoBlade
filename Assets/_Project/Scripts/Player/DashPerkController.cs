@@ -633,7 +633,7 @@ public class DashPerkController : MonoBehaviour
         if (isRanged && !_hasProjectileDodge) return false;
         if (!isRanged && !_hasMeleeDodge) return false;
 
-        int id = threatSource.GetInstanceID();
+        int id = threatSource.GetEntityId().GetHashCode();
         if (!_countedDodgedThreats.Add(id)) return false;
 
         _successfulDodgeThisDash = true;
@@ -677,7 +677,7 @@ public class DashPerkController : MonoBehaviour
 
             if (col.CompareTag("Enemy"))
             {
-                int id = col.gameObject.GetInstanceID();
+                int id = col.gameObject.GetEntityId().GetHashCode();
                 _aggressiveZoneScratchIds.Add(id);
 
                 if (!_aggressiveZoneIds.Contains(id))
@@ -702,7 +702,7 @@ public class DashPerkController : MonoBehaviour
                 continue;
 
             if (col.CompareTag("Enemy"))
-                _aggressiveZoneIds.Add(col.gameObject.GetInstanceID());
+                _aggressiveZoneIds.Add(col.gameObject.GetEntityId().GetHashCode());
         }
     }
 

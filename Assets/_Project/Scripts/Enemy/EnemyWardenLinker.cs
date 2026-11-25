@@ -373,7 +373,7 @@ public class EnemyWardenLinker : EnemyBase
                 Vector2 awayFromPlayer = (-toPlayer).normalized;
                 Vector2 lateral = new Vector2(-toPlayer.y, toPlayer.x).normalized;
                 bool targetIsWarden = target is EnemyWarden;
-                float sideSign = ((GetInstanceID() & 1) == 0) ? 1f : -1f;
+                float sideSign = ((GetEntityId().GetHashCode() & 1) == 0) ? 1f : -1f;
                 float supportAngle = targetIsWarden ? 72f : 58f;
                 Vector2 supportDirection = (Quaternion.Euler(0f, 0f, supportAngle * sideSign) * awayFromPlayer).normalized;
                 float orbitRadius = targetIsWarden
