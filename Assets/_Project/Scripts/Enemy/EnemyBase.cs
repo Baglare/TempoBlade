@@ -62,6 +62,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
 
     public event Action<float> OnDamageTaken;
     public event Action<float> OnStunned;
+    /// <summary>Saldiri hazirligi basladi; parametre vurusa kalan sure (sn). 3D animasyon bu ana gore hizalanir.</summary>
+    public event Action<float> OnAttackTelegraphed;
+    /// <summary>Die() calisti (olum animasyonu suruyor olabilir).</summary>
+    public bool IsDying => hasDied;
     public event Action<EnemyBase, float> OnDamageTakenDetailed;
     public event Action<EnemyBase, float> OnStunnedDetailed;
     public event Action<EnemyDamageResult> OnDamageResolved;
@@ -634,6 +638,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     {
         if (hasDied) return;
         Telegraph.Warn(secondsUntilHit, aim, reach, arcDegrees);
+        OnAttackTelegraphed?.Invoke(secondsUntilHit);
     }
 
     protected void CancelTelegraph()
