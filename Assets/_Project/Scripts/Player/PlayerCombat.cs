@@ -23,6 +23,19 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     [Tooltip("WeaponArcVisual component'i. Player'in altindaki child'a eklenir.")]
     public WeaponArcVisual weaponArcVisual;
 
+    [Header("Kilic Supurmesi (deneysel)")]
+    [Tooltip("Acik: vurus, kilicin savurus boyunca taradigi alandan tespit edilir (BladeSweep). Kapali: eski anlik daire+aci yontemi.")]
+    public bool useBladeSweep = false;
+    [Tooltip("Bos ise calisma aninda eklenir.")]
+    public BladeSweep bladeSweep;
+    [Tooltip("Bir savurusun suresi (sn). Animasyon gelince animasyon olaylari yonetecek.")]
+    public float sweepDuration = 0.14f;
+    [Tooltip("Bicagin oyuncuya en yakin noktasi (oyun birimi).")]
+    public float sweepInnerRadius = 0.25f;
+    [Tooltip("0 ise silah yayi (WeaponArcVisual.arcAngle) kullanilir.")]
+    public float sweepArcOverride = 0f;
+    private bool sweepClockwise;
+
     [Header("Run Modifiers")]
     public float damageMultiplier = 1.0f;
 
@@ -127,6 +140,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
     private void Start()
     {
+        if (useBladeSweep)
+            EnsureBladeSweep();
+
         LoadEquippedWeapon();
         ApplySavedUpgrades();
 
@@ -368,183 +384,203 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             * (1f + huntBonus)
             * (1f + overdriveGlobalBonus + cadenceGlobalBonus);
 
-        int hitCount = QueryAttackHits(attackPoint.position, stats.range + rangeBonus);
         bool hitAny = false;
         bool flowMarkAppliedThisAttack = false;
         bool perkTempoBonusApplied = false;
 
-        for (int i = 0; i < hitCount; i++)
+        void HandleHit(Collider2D hit)
         {
-            Collider2D hit = attackHitBuffer[i];
             if (hit == null)
-                continue;
+                return;
 
-            IDamageable damageable = hit.GetComponent<IDamageable>();
-            if (damageable != null)
-            {
-                EnemyBase enemy = hit.GetComponent<EnemyBase>();
-                float targetDamage = totalDamage;
-                if (enemy != null)
+                IDamageable damageable = hit.GetComponent<IDamageable>();
+                if (damageable != null)
                 {
-                    float overdriveTargetBonus = _overdrivePerks != null ? _overdrivePerks.GetTargetDamageBonus(enemy, multiplier, totalCounter) : 0f;
-                    float cadenceTargetBonus = _cadencePerks != null ? _cadencePerks.GetTargetDamageBonus(enemy, multiplier, totalCounter) : 0f;
-                    targetDamage *= 1f + overdriveTargetBonus + cadenceTargetBonus;
-                }
-
-                float beforeHealth = enemy != null ? enemy.CurrentHealth : 0f;
-                float appliedHealthDamage = targetDamage;
-                if (enemy != null)
-                {
-                    EnemyDamagePayload payload = BuildEnemyDamagePayload(
-                        enemy,
-                        targetDamage,
-                        stats,
-                        multiplier,
-                        counterBonus,
-                        dashCounterBonus,
-                        stepType,
-                        stabilityStepMultiplier);
-                    EnemyDamageResult damageResult = enemy.TakeDamage(payload);
-                    appliedHealthDamage = damageResult.ignored ? 0f : damageResult.appliedHealthDamage;
-                }
-                else
-                {
-                    damageable.TakeDamage(targetDamage);
-                }
-
-                if (TempoManager.Instance != null)
-                {
-                    float tempoGain = stats.tempoGainOnHit;
-                    if (!perkTempoBonusApplied)
+                    EnemyBase enemy = hit.GetComponent<EnemyBase>();
+                    float targetDamage = totalDamage;
+                    if (enemy != null)
                     {
-                        if (_overdrivePerks != null)
-                            tempoGain += _overdrivePerks.GetTempoGainOnHit();
-                        if (_cadencePerks != null)
-                            tempoGain += _cadencePerks.GetTempoGainOnHit();
-                        perkTempoBonusApplied = true;
+                        float overdriveTargetBonus = _overdrivePerks != null ? _overdrivePerks.GetTargetDamageBonus(enemy, multiplier, totalCounter) : 0f;
+                        float cadenceTargetBonus = _cadencePerks != null ? _cadencePerks.GetTargetDamageBonus(enemy, multiplier, totalCounter) : 0f;
+                        targetDamage *= 1f + overdriveTargetBonus + cadenceTargetBonus;
                     }
 
-                    TempoManager.Instance.AddTempo(tempoGain);
+                    float beforeHealth = enemy != null ? enemy.CurrentHealth : 0f;
+                    float appliedHealthDamage = targetDamage;
+                    if (enemy != null)
+                    {
+                        EnemyDamagePayload payload = BuildEnemyDamagePayload(
+                            enemy,
+                            targetDamage,
+                            stats,
+                            multiplier,
+                            counterBonus,
+                            dashCounterBonus,
+                            stepType,
+                            stabilityStepMultiplier);
+                        EnemyDamageResult damageResult = enemy.TakeDamage(payload);
+                        appliedHealthDamage = damageResult.ignored ? 0f : damageResult.appliedHealthDamage;
+                    }
+                    else
+                    {
+                        damageable.TakeDamage(targetDamage);
+                    }
+
+                    if (TempoManager.Instance != null)
+                    {
+                        float tempoGain = stats.tempoGainOnHit;
+                        if (!perkTempoBonusApplied)
+                        {
+                            if (_overdrivePerks != null)
+                                tempoGain += _overdrivePerks.GetTempoGainOnHit();
+                            if (_cadencePerks != null)
+                                tempoGain += _cadencePerks.GetTempoGainOnHit();
+                            perkTempoBonusApplied = true;
+                        }
+
+                        TempoManager.Instance.AddTempo(tempoGain);
+                    }
+
+                    bool killed = enemy != null && beforeHealth > 0f && enemy.CurrentHealth <= 0f;
+                    _telemetry?.RecordHit(enemy, killed, multiplier, totalCounter, appliedHealthDamage);
+                    OnAttackHit?.Invoke(new PlayerAttackHitFeedbackData
+                    {
+                        attacker = gameObject,
+                        enemy = enemy,
+                        hitCollider = hit,
+                        hitPoint = ResolveHitFeedbackPoint(hit, currentAimDir),
+                        direction = ResolveFeedbackDirection(enemy, currentAimDir),
+                        healthDamage = appliedHealthDamage,
+                        attackMultiplier = multiplier,
+                        totalCounterMultiplier = totalCounter,
+                        killed = killed,
+                        isHeavyHit = multiplier >= stats.heavyHitThreshold,
+                        isParryCounter = counterBonus > 0f,
+                        isDashAttack = stepType == ComboStepType.DashStrike || dashCounterBonus > 0f,
+                        targetClass = enemy != null ? enemy.CombatClass : EnemyCombatClass.Normal
+                    });
+
+                    if (_overdrivePerks != null)
+                        _overdrivePerks.NotifyEnemyHit(enemy, killed, multiplier, totalCounter);
+                    if (_cadencePerks != null)
+                        _cadencePerks.NotifyEnemyHit(enemy, killed, multiplier, totalCounter);
+                    if (_cadencePerks != null)
+                        _cadencePerks.TryWaveBounce(enemy, appliedHealthDamage);
+
+                    if (enemy != null)
+                    {
+                        float staggerDuration = stats.extraStaggerOnHit;
+                        if (multiplier >= stats.heavyHitThreshold)
+                            staggerDuration += stats.extraStaggerOnHeavyHit;
+
+                        if (staggerDuration > 0f)
+                            enemy.Stun(staggerDuration);
+                    }
+
+                    hitAny = true;
+
+                    if (enemy != null && _dashPerks != null)
+                    {
+                        if (_dashPerks.TryApplyFlowMark(enemy))
+                            flowMarkAppliedThisAttack = true;
+
+                        _dashPerks.TryChainBounce(enemy, totalDamage);
+                        _dashPerks.TryBurst(enemy, baseDamage);
+                    }
                 }
 
-                bool killed = enemy != null && beforeHealth > 0f && enemy.CurrentHealth <= 0f;
-                _telemetry?.RecordHit(enemy, killed, multiplier, totalCounter, appliedHealthDamage);
-                OnAttackHit?.Invoke(new PlayerAttackHitFeedbackData
+                IDeflectable projectile = hit.GetComponent<IDeflectable>();
+                if (projectile != null && projectile.CanBeDeflected)
                 {
-                    attacker = gameObject,
-                    enemy = enemy,
-                    hitCollider = hit,
-                    hitPoint = ResolveHitFeedbackPoint(hit, currentAimDir),
-                    direction = ResolveFeedbackDirection(enemy, currentAimDir),
-                    healthDamage = appliedHealthDamage,
-                    attackMultiplier = multiplier,
-                    totalCounterMultiplier = totalCounter,
-                    killed = killed,
-                    isHeavyHit = multiplier >= stats.heavyHitThreshold,
-                    isParryCounter = counterBonus > 0f,
-                    isDashAttack = stepType == ComboStepType.DashStrike || dashCounterBonus > 0f,
-                    targetClass = enemy != null ? enemy.CombatClass : EnemyCombatClass.Normal
-                });
+                    projectile.Deflect(DeflectContext.Default(gameObject));
+                    if (TempoManager.Instance != null)
+                        TempoManager.Instance.AddTempo(stats.tempoGainOnProjectileDeflect);
+                }
+        }
 
-                if (_overdrivePerks != null)
-                    _overdrivePerks.NotifyEnemyHit(enemy, killed, multiplier, totalCounter);
-                if (_cadencePerks != null)
-                    _cadencePerks.NotifyEnemyHit(enemy, killed, multiplier, totalCounter);
-                if (_cadencePerks != null)
-                    _cadencePerks.TryWaveBounce(enemy, appliedHealthDamage);
+        void FinishAttack()
+        {
+            if (flowMarkAppliedThisAttack && _dashPerks != null)
+                _dashPerks.ConsumeFlowMarkWindow();
 
-                if (enemy != null)
+            if (hitAny)
+            {
+                if (counterBonus > 0f && parrySystem != null)
                 {
-                    float staggerDuration = stats.extraStaggerOnHit;
-                    if (multiplier >= stats.heavyHitThreshold)
-                        staggerDuration += stats.extraStaggerOnHeavyHit;
-
-                    if (staggerDuration > 0f)
-                        enemy.Stun(staggerDuration);
+                    parrySystem.ConsumeCounter();
+                    AudioManager.Play(AudioEventId.PlayerCounter, gameObject);
+                    OnCounterFeedback?.Invoke(new CounterFeedbackData
+                    {
+                        source = CounterFeedbackSource.Parry,
+                        multiplier = 1f + counterBonus,
+                        worldPosition = transform.position
+                    });
                 }
 
-                hitAny = true;
-
-                if (enemy != null && _dashPerks != null)
+                if (dashCounterBonus > 0f && _dashPerks != null)
                 {
-                    if (_dashPerks.TryApplyFlowMark(enemy))
-                        flowMarkAppliedThisAttack = true;
+                    _dashPerks.ConsumeCounter();
+                    AudioManager.Play(AudioEventId.PlayerCounter, gameObject);
+                    OnCounterFeedback?.Invoke(new CounterFeedbackData
+                    {
+                        source = CounterFeedbackSource.Dash,
+                        multiplier = 1f + dashCounterBonus,
+                        worldPosition = transform.position
+                    });
+                }
 
-                    _dashPerks.TryChainBounce(enemy, totalDamage);
-                    _dashPerks.TryBurst(enemy, baseDamage);
+                if (blindSpotBonus > 0f && _dashPerks != null)
+                    _dashPerks.ConsumeBlindSpotBonus();
+
+                if (externalCounterBonus > 0f)
+                {
+                    OnCounterFeedback?.Invoke(new CounterFeedbackData
+                    {
+                        source = externalCounterSource,
+                        multiplier = 1f + externalCounterBonus,
+                        worldPosition = transform.position
+                    });
+                    externalCounterBonus = 0f;
                 }
             }
 
-            IDeflectable projectile = hit.GetComponent<IDeflectable>();
-            if (projectile != null && projectile.CanBeDeflected)
+            if (!hitAny)
             {
-                projectile.Deflect(DeflectContext.Default(gameObject));
+                AudioManager.Play(AudioEventId.PlayerWhiff, gameObject);
+                _telemetry?.RecordAction(CombatActionType.Whiff, gameObject);
+                ResetComboState();
+
                 if (TempoManager.Instance != null)
-                    TempoManager.Instance.AddTempo(stats.tempoGainOnProjectileDeflect);
+                {
+                    float whiffPenalty = stats.whiffPenalty;
+                    if (_overdrivePerks != null)
+                        whiffPenalty = _overdrivePerks.ModifyWhiffTempoPenalty(whiffPenalty);
+                    if (_cadencePerks != null)
+                        whiffPenalty = _cadencePerks.ModifyWhiffTempoPenalty(whiffPenalty);
+
+                    TempoManager.Instance.AddTempo(whiffPenalty);
+                }
             }
         }
 
-        if (flowMarkAppliedThisAttack && _dashPerks != null)
-            _dashPerks.ConsumeFlowMarkWindow();
-
-        if (hitAny)
+        if (useBladeSweep && EnsureBladeSweep())
         {
-            if (counterBonus > 0f && parrySystem != null)
-            {
-                parrySystem.ConsumeCounter();
-                AudioManager.Play(AudioEventId.PlayerCounter, gameObject);
-                OnCounterFeedback?.Invoke(new CounterFeedbackData
-                {
-                    source = CounterFeedbackSource.Parry,
-                    multiplier = 1f + counterBonus,
-                    worldPosition = transform.position
-                });
-            }
-
-            if (dashCounterBonus > 0f && _dashPerks != null)
-            {
-                _dashPerks.ConsumeCounter();
-                AudioManager.Play(AudioEventId.PlayerCounter, gameObject);
-                OnCounterFeedback?.Invoke(new CounterFeedbackData
-                {
-                    source = CounterFeedbackSource.Dash,
-                    multiplier = 1f + dashCounterBonus,
-                    worldPosition = transform.position
-                });
-            }
-
-            if (blindSpotBonus > 0f && _dashPerks != null)
-                _dashPerks.ConsumeBlindSpotBonus();
-
-            if (externalCounterBonus > 0f)
-            {
-                OnCounterFeedback?.Invoke(new CounterFeedbackData
-                {
-                    source = externalCounterSource,
-                    multiplier = 1f + externalCounterBonus,
-                    worldPosition = transform.position
-                });
-                externalCounterBonus = 0f;
-            }
+            float arc = sweepArcOverride > 0f ? sweepArcOverride : (weaponArcVisual != null ? weaponArcVisual.arcAngle : 70f);
+            float weaponOffset = currentWeapon != null ? stats.attackOffset : 1f;
+            float outer = weaponOffset + stats.range + rangeBonus;
+            float sweepTime = Mathf.Max(0.02f, sweepDuration);
+            swingEndTime = Mathf.Max(swingEndTime, Time.time + sweepTime);
+            sweepClockwise = !sweepClockwise;
+            bladeSweep.BeginArc(currentAimDir, sweepInnerRadius, outer, arc, sweepTime, sweepClockwise,
+                (col, point) => HandleHit(col), FinishAttack);
+            return;
         }
 
-        if (!hitAny)
-        {
-            AudioManager.Play(AudioEventId.PlayerWhiff, gameObject);
-            _telemetry?.RecordAction(CombatActionType.Whiff, gameObject);
-            ResetComboState();
+        int hitCount = QueryAttackHits(attackPoint.position, stats.range + rangeBonus);
+        for (int i = 0; i < hitCount; i++)
+            HandleHit(attackHitBuffer[i]);
 
-            if (TempoManager.Instance != null)
-            {
-                float whiffPenalty = stats.whiffPenalty;
-                if (_overdrivePerks != null)
-                    whiffPenalty = _overdrivePerks.ModifyWhiffTempoPenalty(whiffPenalty);
-                if (_cadencePerks != null)
-                    whiffPenalty = _cadencePerks.ModifyWhiffTempoPenalty(whiffPenalty);
-
-                TempoManager.Instance.AddTempo(whiffPenalty);
-            }
-        }
+        FinishAttack();
     }
 
     private EnemyDamagePayload BuildEnemyDamagePayload(
@@ -588,6 +624,27 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             isCritical = attackMultiplier >= stats.heavyHitThreshold,
             isPerfectTiming = isParryCounter
         };
+    }
+
+    private bool EnsureBladeSweep()
+    {
+        if (bladeSweep == null)
+        {
+            bladeSweep = GetComponent<BladeSweep>();
+            if (bladeSweep == null)
+            {
+                bladeSweep = gameObject.AddComponent<BladeSweep>();
+                bladeSweep.layers = enemyLayers;
+            }
+        }
+
+        if (GetComponent<ParryBladeGuard>() == null && GetComponent<ParrySystem>() != null)
+        {
+            gameObject.AddComponent<ParryBladeGuard>();
+            Debug.Log("PlayerCombat: Kilic supurmesi AKTIF (saldiri izi mor-cyan, parry izi beyaz-cyan).", this);
+        }
+
+        return bladeSweep != null;
     }
 
     private int QueryAttackHits(Vector2 center, float radius)

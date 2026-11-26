@@ -1,0 +1,303 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Kilicin gercek hareketine bagli vurus tespiti (2D oyun duzleminde).
+///
+/// Bicak bir dogru parcasi (taban -> uc) olarak ele alinir. Aktifken her karede bicagin onceki ve simdiki
+/// konumu arasindaki alan, parca boyunca orneklenen noktalarin CircleCast'iyle taranir; hizli savuruslarda
+/// hedefin "icinden gecme" (tunelleme) olmaz. Ayni savurusta her collider en fazla bir kez bildirilir.
+///
+/// Iki bicak kaynagi:
+/// - Prosedurel yay (BeginArc): animasyon yokken; bicak, sure boyunca nisan yonunde bir yay cizer.
+/// - 3D bicak noktalari (BeginTracked): bladeBase / bladeTip Transform'larinin ekran (XY) konumu kullanilir.
+///   2.5D gorunumde 3D model 2D collider'larla ayni ekran duzleminde durdugu icin XY dogrudan kullanilabilir.
+///
+/// Hasar, parry ve deflect kararlarini bu bilesen vermez; yalnizca degen collider'lari geri cagirimla bildirir.
+/// </summary>
+public class BladeSweep : MonoBehaviour
+{
+    [Tooltip("Taramanin carpacagi layer'lar.")]
+    public LayerMask layers = ~0;
+
+    [Tooltip("Bicagin kalinligi (yaricap, oyun birimi).")]
+    public float bladeRadius = 0.12f;
+
+    [Tooltip("Bicak boyunca orneklenen nokta sayisi.")]
+    [Range(2, 12)] public int samples = 5;
+
+    [Tooltip("Trigger collider'lara da carp (dusman silah hitbox'lari trigger).")]
+    public bool hitTriggers = true;
+
+    [Header("3D bicak noktalari (animasyonlu kullanim)")]
+    public Transform bladeBase;
+    public Transform bladeTip;
+
+    [Header("Oyun ekraninda iz")]
+    [Tooltip("Taranan alani Game penceresinde de cizer (gizmo ayarindan bagimsiz).")]
+    public bool showInGame = true;
+    public Color trailInnerColor = new Color(0.55f, 0.36f, 0.96f, 0.45f);
+    public Color trailOuterColor = new Color(0.13f, 0.83f, 0.93f, 0.9f);
+    [Tooltip("Izin ekranda kalma suresi (sn).")]
+    public float trailTime = 0.25f;
+
+    [Header("Hata ayiklama")]
+    [Tooltip("Her temasi Console'a yazar.")]
+    public bool logHits = false;
+    public bool drawGizmos = true;
+    [Tooltip("Gizmo izinin ekranda kalma suresi (sn).")]
+    public float gizmoTrailTime = 0.4f;
+
+    public bool IsActive => active;
+
+    private enum Mode { Arc, Tracked }
+
+    private bool active;
+    private Mode mode;
+    private float elapsed;
+    private float duration;
+    private Vector2 aimDir;
+    private float innerRadius;
+    private float outerRadius;
+    private float arcDeg;
+    private bool clockwise;
+    private Vector2 prevA, prevB;
+    private Action<Collider2D, Vector2> onHit;
+    private Action onEnd;
+
+    private readonly HashSet<Collider2D> hitThisSweep = new HashSet<Collider2D>();
+    private readonly RaycastHit2D[] castBuffer = new RaycastHit2D[32];
+    private readonly Collider2D[] overlapBuffer = new Collider2D[32];
+    private readonly List<(Vector2 a0, Vector2 b0, Vector2 a1, Vector2 b1, float t)> gizmoQuads = new();
+
+    /// <summary>Prosedurel yay savurusu baslatir. Calisan bir savurus varsa once o kapatilir (onEnd cagrilir).</summary>
+    public void BeginArc(Vector2 aim, float inner, float outer, float arcDegrees, float seconds, bool isClockwise,
+        Action<Collider2D, Vector2> hitCallback, Action endCallback)
+    {
+        Begin(Mode.Arc, seconds, hitCallback, endCallback);
+        aimDir = aim.sqrMagnitude > 0.0001f ? aim.normalized : Vector2.right;
+        innerRadius = Mathf.Max(0f, inner);
+        outerRadius = Mathf.Max(innerRadius + 0.05f, outer);
+        arcDeg = Mathf.Clamp(arcDegrees, 1f, 360f);
+        clockwise = isClockwise;
+        ArcSegment(0f, out prevA, out prevB);
+        SweepStatic(prevA, prevB);
+    }
+
+    /// <summary>3D bicak noktalarini izleyen savurus baslatir (animasyon olaylariyla acilip kapatilir).</summary>
+    public void BeginTracked(float seconds, Action<Collider2D, Vector2> hitCallback, Action endCallback)
+    {
+        if (bladeBase == null || bladeTip == null)
+        {
+            Debug.LogWarning("BladeSweep: bladeBase/bladeTip atanmamis; izlenen savurus baslatilamadi.", this);
+            endCallback?.Invoke();
+            return;
+        }
+
+        Begin(Mode.Tracked, seconds, hitCallback, endCallback);
+        prevA = bladeBase.position;
+        prevB = bladeTip.position;
+        SweepStatic(prevA, prevB);
+    }
+
+    /// <summary>Savurusu hemen bitirir (onEnd cagrilir).</summary>
+    public void End()
+    {
+        if (!active) return;
+        active = false;
+        var end = onEnd;
+        onHit = null;
+        onEnd = null;
+        end?.Invoke();
+    }
+
+    private void Begin(Mode m, float seconds, Action<Collider2D, Vector2> hitCallback, Action endCallback)
+    {
+        End();
+        mode = m;
+        duration = Mathf.Max(0.01f, seconds);
+        elapsed = 0f;
+        onHit = hitCallback;
+        onEnd = endCallback;
+        hitThisSweep.Clear();
+        sweepCounter++;
+        active = true;
+    }
+
+    private void Update()
+    {
+        if (!active) return;
+
+        elapsed += Time.deltaTime;
+        float t = Mathf.Clamp01(elapsed / duration);
+
+        Vector2 a, b;
+        if (mode == Mode.Arc)
+            ArcSegment(t, out a, out b);
+        else
+        {
+            if (bladeBase == null || bladeTip == null) { End(); return; }
+            a = bladeBase.position;
+            b = bladeTip.position;
+        }
+
+        Sweep(prevA, prevB, a, b);
+        prevA = a;
+        prevB = b;
+
+        if (t >= 1f) End();
+    }
+
+    private void ArcSegment(float t, out Vector2 a, out Vector2 b)
+    {
+        float half = arcDeg * 0.5f;
+        float start = clockwise ? half : -half;
+        float end = clockwise ? -half : half;
+        float angle = Mathf.Lerp(start, end, t);
+        Vector2 dir = Rotate(aimDir, angle);
+        Vector2 origin = transform.position;
+        a = origin + dir * innerRadius;
+        b = origin + dir * outerRadius;
+    }
+
+    private void SweepStatic(Vector2 a, Vector2 b) => Sweep(a, b, a, b);
+
+    private void Sweep(Vector2 a0, Vector2 b0, Vector2 a1, Vector2 b1)
+    {
+        if (drawGizmos) gizmoQuads.Add((a0, b0, a1, b1, Time.time));
+        if (showInGame) AddTrailSegment(a1, b1);
+
+        var filter = new ContactFilter2D { useTriggers = hitTriggers };
+        filter.SetLayerMask(layers);
+
+        int n = Mathf.Max(2, samples);
+        for (int i = 0; i < n; i++)
+        {
+            float s = i / (float)(n - 1);
+            Vector2 p0 = Vector2.Lerp(a0, b0, s);
+            Vector2 p1 = Vector2.Lerp(a1, b1, s);
+            Vector2 delta = p1 - p0;
+            float dist = delta.magnitude;
+
+            if (dist < 0.0001f)
+            {
+                int c = Physics2D.OverlapCircle(p1, bladeRadius, filter, overlapBuffer);
+                for (int k = 0; k < c; k++) Report(overlapBuffer[k], p1);
+            }
+            else
+            {
+                int c = Physics2D.CircleCast(p0, bladeRadius, delta / dist, filter, castBuffer, dist);
+                for (int k = 0; k < c; k++) Report(castBuffer[k].collider, castBuffer[k].point);
+            }
+
+            if (!active) return; // geri cagirim savurusu bitirmis olabilir
+        }
+    }
+
+    private void Report(Collider2D col, Vector2 point)
+    {
+        if (col == null || col.transform.root == transform.root) return; // kendine vurma
+        if (!hitThisSweep.Add(col)) return;
+        if (logHits) Debug.Log($"BladeSweep ({name}): temas -> {col.name}", col);
+        onHit?.Invoke(col, point);
+    }
+
+    // ------------------------------------------------------------ oyun ekrani izi
+
+    private struct TrailSeg { public Vector2 a, b; public float t; public int sweepId; }
+    private readonly List<TrailSeg> trail = new List<TrailSeg>();
+    private int sweepCounter;
+    private GameObject trailObject;
+    private Mesh trailMesh;
+    private readonly List<Vector3> tVerts = new List<Vector3>();
+    private readonly List<Color> tColors = new List<Color>();
+    private readonly List<int> tTris = new List<int>();
+
+    private void AddTrailSegment(Vector2 a, Vector2 b)
+    {
+        EnsureTrailObject();
+        trail.Add(new TrailSeg { a = a, b = b, t = Time.time, sweepId = sweepCounter });
+    }
+
+    private void EnsureTrailObject()
+    {
+        if (trailObject != null) return;
+
+        trailObject = new GameObject($"BladeSweepTrail ({name})");
+        trailObject.hideFlags = HideFlags.DontSave;
+        trailMesh = new Mesh { name = "BladeSweepTrail" };
+        trailMesh.MarkDynamic();
+        trailObject.AddComponent<MeshFilter>().sharedMesh = trailMesh;
+        var mr = trailObject.AddComponent<MeshRenderer>();
+        var shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default") ?? Shader.Find("Sprites/Default");
+        mr.sharedMaterial = new Material(shader) { name = "BladeSweepTrail" };
+        mr.sortingOrder = 500;
+        int vfxLayer = SortingLayer.NameToID("CharacterVFX");
+        if (SortingLayer.IsValid(vfxLayer)) mr.sortingLayerID = vfxLayer;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.receiveShadows = false;
+    }
+
+    private void LateUpdate()
+    {
+        if (trailMesh == null) return;
+
+        float now = Time.time;
+        trail.RemoveAll(s => now - s.t > trailTime);
+
+        tVerts.Clear(); tColors.Clear(); tTris.Clear();
+        for (int i = 1; i < trail.Count; i++)
+        {
+            var p = trail[i - 1];
+            var c = trail[i];
+            if (p.sweepId != c.sweepId) continue;
+
+            float ap = 1f - Mathf.Clamp01((now - p.t) / Mathf.Max(0.01f, trailTime));
+            float ac = 1f - Mathf.Clamp01((now - c.t) / Mathf.Max(0.01f, trailTime));
+            int v = tVerts.Count;
+            tVerts.Add(p.a); tVerts.Add(p.b); tVerts.Add(c.a); tVerts.Add(c.b);
+            tColors.Add(Fade(trailInnerColor, ap)); tColors.Add(Fade(trailOuterColor, ap));
+            tColors.Add(Fade(trailInnerColor, ac)); tColors.Add(Fade(trailOuterColor, ac));
+            tTris.Add(v); tTris.Add(v + 1); tTris.Add(v + 3);
+            tTris.Add(v); tTris.Add(v + 3); tTris.Add(v + 2);
+        }
+
+        trailMesh.Clear();
+        trailMesh.SetVertices(tVerts);
+        trailMesh.SetColors(tColors);
+        trailMesh.SetTriangles(tTris, 0);
+        trailMesh.RecalculateBounds();
+    }
+
+    private static Color Fade(Color c, float k) => new Color(c.r, c.g, c.b, c.a * k);
+
+    private void OnDestroy()
+    {
+        if (trailObject != null) Destroy(trailObject);
+        if (trailMesh != null) Destroy(trailMesh);
+    }
+
+    private static Vector2 Rotate(Vector2 v, float degrees)
+    {
+        float r = degrees * Mathf.Deg2Rad;
+        float c = Mathf.Cos(r), s = Mathf.Sin(r);
+        return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
+    }
+
+    private void OnDrawGizmos()
+    {
+        if (!drawGizmos || gizmoQuads.Count == 0) return;
+        float now = Application.isPlaying ? Time.time : 0f;
+        gizmoQuads.RemoveAll(q => now - q.t > gizmoTrailTime);
+        foreach (var q in gizmoQuads)
+        {
+            float alpha = 1f - Mathf.Clamp01((now - q.t) / Mathf.Max(0.01f, gizmoTrailTime));
+            Gizmos.color = new Color(0.13f, 0.83f, 0.93f, alpha);
+            Gizmos.DrawLine(q.a1, q.b1);
+            Gizmos.color = new Color(0.55f, 0.36f, 0.96f, alpha * 0.6f);
+            Gizmos.DrawLine(q.a0, q.a1);
+            Gizmos.DrawLine(q.b0, q.b1);
+        }
+    }
+}

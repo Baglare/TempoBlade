@@ -1154,6 +1154,11 @@ MonoBehaviour:
   weaponDatabase: {fileID: 11400000, guid: a839c4e42a1a7514ea18c44c986c0e4d, type: 2}
   weaponSpriteRenderer: {fileID: 4325753304612021626}
   weaponArcVisual: {fileID: 3529139165156650250}
+  useBladeSweep: 1
+  bladeSweep: {fileID: 0}
+  sweepDuration: 0.14
+  sweepInnerRadius: 0.25
+  sweepArcOverride: 0
   damageMultiplier: 1
   lockMovementDuringAttack: 1
   attackActionLockDuration: 0.18
