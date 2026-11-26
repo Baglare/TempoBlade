@@ -58,6 +58,9 @@ public class TempoGlitchTitle : MonoBehaviour
         clone.transform.SetSiblingIndex(main.transform.GetSiblingIndex());
         var cle = clone.GetComponent<UnityEngine.UI.LayoutElement>() ?? clone.AddComponent<UnityEngine.UI.LayoutElement>();
         cle.ignoreLayout = true;
+        // TempoMenuStyler yeni metinleri tarayip temalar; golgeye dokunursa beyaza ve baska harf araligina cevirir
+        // (iki beyaz yazi kayarak ust uste biner). Golgeyi taramadan haric tut.
+        if (clone.GetComponent<TempoThemeIgnore>() == null) clone.AddComponent<TempoThemeIgnore>();
         var copy = clone.GetComponent<TMP_Text>();
         copy.raycastTarget = false;
         copy.color = color;
