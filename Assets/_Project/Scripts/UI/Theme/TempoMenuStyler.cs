@@ -183,6 +183,7 @@ public class TempoMenuStyler : MonoBehaviour
         }
         else
         {
+            title.gameObject.SetActive(true);
             title.transform.SetParent(column, false);
             title.text = "TEMPOBLADE";
             title.fontSize = 120f;
@@ -192,6 +193,7 @@ public class TempoMenuStyler : MonoBehaviour
         title.textWrappingMode = TextWrappingModes.NoWrap;
         Place(title.rectTransform, new Vector2(0f, 205f), new Vector2(900f, 140f));
         processed.Add(title.GetInstanceIDSafe());
+        HideOtherTitles(title);
         TempoGlitchTitle.Apply(title);
 
         var rule = NewRect("TempoTitleRule", column);
@@ -289,17 +291,38 @@ public class TempoMenuStyler : MonoBehaviour
         return false;
     }
 
+    private static bool IsTitleText(TMP_Text text)
+    {
+        string n = text.name.ToLowerInvariant();
+        string s = (text.text ?? "").Replace(" ", "").ToUpperInvariant();
+        return n.Contains("tempoblade") || n.Contains("title") || s.Contains("TEMPOBLADE");
+    }
+
+    /// <summary>
+    /// Sahnede baska bir "TEMPO BLADE" basligi kalirsa (ornegin baska bir tuvalde) yeni baslikla ust uste biner
+    /// ve harfler kaymis gorunur; secilen baslik disindakileri gizle.
+    /// </summary>
+    private static void HideOtherTitles(TMP_Text keep)
+    {
+        var mm = FindAnyObjectByType<MainMenuManager>();
+        foreach (var text in FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        {
+            if (text == keep || text.GetComponentInParent<Button>(true) != null || InsidePanel(text.transform, mm)) continue;
+            if (text.GetComponent<TempoGlitchTitle>() != null) continue;
+            if (IsTitleText(text)) text.gameObject.SetActive(false);
+        }
+    }
+
     private TMP_Text FindTitle()
     {
         TMP_Text best = null;
-        foreach (var text in GetComponentsInChildren<TMP_Text>(true))
+        // Baslik ayni tuvalde olmayabilir: tum sahnede ara.
+        foreach (var text in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (text.GetComponentInParent<Button>(true) != null) continue;
             var mm = FindAnyObjectByType<MainMenuManager>();
             if (InsidePanel(text.transform, mm)) continue;
-            bool named = text.name.ToLowerInvariant().Contains("tempoblade") || text.name.ToLowerInvariant().Contains("title") ||
-                         (text.text != null && text.text.ToUpperInvariant().Contains("TEMPO"));
-            if (named && (best == null || text.fontSize > best.fontSize)) best = text;
+            if (IsTitleText(text) && (best == null || text.fontSize > best.fontSize)) best = text;
         }
         return best;
     }
