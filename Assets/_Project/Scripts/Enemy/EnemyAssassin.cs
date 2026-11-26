@@ -488,6 +488,7 @@ public class EnemyAssassin : EnemyBase
         if (state == State.PreAttack || state == State.Attacking)
         {
             StopAllCoroutines();
+            CancelTelegraph();
             bladeSwing?.Cancel();
             state = State.TrackingInvisible;
             if (CurrentTempoTier == TempoManager.TempoTier.T3)

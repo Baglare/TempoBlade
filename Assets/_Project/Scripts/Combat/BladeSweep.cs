@@ -107,8 +107,8 @@ public class BladeSweep : MonoBehaviour
         clockwise = isClockwise;
         ArcSegment(0f, out prevA, out prevB);
         lastA = prevA; lastB = prevB;
-        SweepStatic(prevA, prevB);
-        if (active) CheckBladeContacts();
+        ResolveContactsFirst();
+        if (active) SweepStatic(prevA, prevB);
     }
 
     /// <summary>3D bicak noktalarini izleyen savurus baslatir (animasyon olaylariyla acilip kapatilir).</summary>
@@ -125,8 +125,8 @@ public class BladeSweep : MonoBehaviour
         prevA = bladeBase.position;
         prevB = bladeTip.position;
         lastA = prevA; lastB = prevB;
-        SweepStatic(prevA, prevB);
-        if (active) CheckBladeContacts();
+        ResolveContactsFirst();
+        if (active) SweepStatic(prevA, prevB);
     }
 
     /// <summary>Savurusu hemen bitirir (onEnd cagrilir).</summary>
@@ -173,17 +173,48 @@ public class BladeSweep : MonoBehaviour
             b = bladeTip.position;
         }
 
-        Sweep(prevA, prevB, a, b);
+        Vector2 fromA = prevA, fromB = prevB;
         lastA = prevA;
         lastB = prevB;
         prevA = a;
         prevB = b;
 
-        if (active) CheckBladeContacts();
+        // Bicak-bicak temasi govde taramasindan ONCE: ayni karede kilic hem karsi kilica hem oyuncuya degerse
+        // carpisma kazanir ve vurus gitmez (eskiden Update sirasina gore once hasar gelebiliyordu).
+        ResolveContactsFirst();
+        if (!active) return;
+
+        Sweep(fromA, fromB, a, b);
         if (t >= 1f) End();
     }
 
     // ------------------------------------------------------------ bicak-bicak temasi
+
+    /// <summary>
+    /// Bu bicagin temaslarini cozer: isleyicisi varsa kendisi karsi bicaklari arar; yoksa (dusman bicagi)
+    /// isleyicisi olan aktif bicaklara (oyuncu saldirisi, parry korumasi) bu bicaga degip degmedigini sordurur.
+    /// </summary>
+    private void ResolveContactsFirst()
+    {
+        if (bladeContactHandler != null)
+        {
+            CheckBladeContacts();
+            return;
+        }
+
+        for (int i = activeSweeps.Count - 1; i >= 0 && active; i--)
+        {
+            if (i >= activeSweeps.Count) continue;
+            var other = activeSweeps[i];
+            if (other == null || other == this || !other.active || other.bladeContactHandler == null) continue;
+            if (other.Owner == Owner || other.bladesThisSweep.Contains(this)) continue;
+            if (other.TryBladeContact(this, out Vector2 point))
+            {
+                other.bladesThisSweep.Add(this);
+                other.bladeContactHandler.Invoke(this, point);
+            }
+        }
+    }
 
     private void CheckBladeContacts()
     {

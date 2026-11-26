@@ -134,6 +134,7 @@ public class EnemyDeadeye : EnemyBase
             return;
 
         StopAllCoroutines();
+        CancelTelegraph(); // saldiri rutini durdu; uyari kalmasin
         isActing = false;
         if (aimTelegraph != null)
             aimTelegraph.Hide();

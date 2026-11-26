@@ -542,6 +542,7 @@ public class EnemyWarden : EnemyBase, IParryReactive
         isExecutingAction = false;
         isBerserkCharging = false;
         bladeSwing?.Cancel();
+        CancelTelegraph();
     }
 
     private void EnterBerserk(bool temporary)
@@ -828,7 +829,7 @@ public class EnemyWarden : EnemyBase, IParryReactive
 
     private void TryApplyBerserkCollisionDamage(Collider2D other)
     {
-        if (currentState != WardenState.Berserk || other == null || !other.CompareTag("Player"))
+        if (currentState != WardenState.Berserk || other == null || !other.CompareTag("Player") || IsDying)
             return;
 
         if (isBerserkCharging)

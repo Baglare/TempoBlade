@@ -38,6 +38,14 @@ public class EnemyDuelist : EnemyBase, IParryReactive
     [Tooltip("Blocking angle (degrees). 180 means full frontal block.")]
     public float blockAngle = 140f;
     [SerializeField] private bool isGuarding = false;
+    [Tooltip("Bu kadar vurus art arda bloklaninca gard kirilir (okunur acilik).")]
+    public int blocksToBreakGuard = 3;
+    [Tooltip("Bloklanan vurus sayaci bu sure vurus gelmezse sifirlanir (sn).")]
+    public float blockCounterResetTime = 2.5f;
+    [Tooltip("Gard kirilinca acik kalma suresi (sn).")]
+    public float guardBreakDuration = 1.3f;
+    private int blockedHits;
+    private float lastBlockTime;
 
     [Header("Combat")]
     public float damage = 15f;
@@ -317,8 +325,20 @@ public class EnemyDuelist : EnemyBase, IParryReactive
 
         if (isGuarding && !guardBroken && IsPlayerInsideGuardArc())
         {
+            // Gard sayaci: art arda bloklar gardi kirar (oyuncu ne yapacagini gorsun: "BLOK 2/3").
+            if (Time.time - lastBlockTime > blockCounterResetTime) blockedHits = 0;
+            lastBlockTime = Time.time;
+            blockedHits++;
+            if (blockedHits >= Mathf.Max(1, blocksToBreakGuard))
+            {
+                blockedHits = 0;
+                BreakGuard(guardBreakDuration, "GARD KIRILDI!");
+                return;
+            }
+
             if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.5f, "BLOCK!", Color.cyan, 5f);
+                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.5f,
+                    $"BLOK {blockedHits}/{Mathf.Max(1, blocksToBreakGuard)}", Color.cyan, 5f);
 
             if (HasEliteMechanic(EliteMechanicType.DuelistGuardDebt))
             {
@@ -362,6 +382,7 @@ public class EnemyDuelist : EnemyBase, IParryReactive
 
         StopAllCoroutines();
         bladeSwing?.Cancel();
+        CancelTelegraph();
         isAttacking = false;
         isGuarding = false;
         guardPressureUntilTime = Mathf.Max(guardPressureUntilTime, Time.time + 0.12f);
@@ -496,7 +517,9 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         if (toPlayer.sqrMagnitude <= 0.04f)
             return true;
 
-        float effectiveHalfAngle = Mathf.Max(blockAngle * 0.5f, 92f);
+        // Gard yalnizca onundeki acida gecerli (eskiden en az 184 derece = neredeyse her yon bloklaniyordu).
+        // Dusman yalnizca saga/sola donuyor; ustten/alttan (yanlardan) girmek artik gardi atlatir.
+        float effectiveHalfAngle = blockAngle * 0.5f;
         return Vector2.Angle(facing, toPlayer.normalized) <= effectiveHalfAngle;
     }
 
@@ -525,6 +548,35 @@ public class EnemyDuelist : EnemyBase, IParryReactive
 
         animator.SetBool(AnimIsMoving, isMoving);
         animator.SetBool(AnimIsGuarding, isGuarding && !guardBroken && !isAttacking && !isDead && !isStunned);
+    }
+
+    private void HandleBladeClash(GameObject player, EnemyBase target, Vector2 point)
+    {
+        // Kilic carpismasi gardi aninda kirar (parry'nin veremedigi odul).
+        if (target == this && !isDead)
+            BreakGuard(Mathf.Max(guardBreakDuration, 1.5f), null);
+    }
+
+    private void BreakGuard(float duration, string popup)
+    {
+        if (isDead) return;
+        isGuarding = false;
+        blockedHits = 0;
+        if (guardBreakRoutine != null) StopCoroutine(guardBreakRoutine);
+        guardBreakRoutine = StartCoroutine(GuardBreakRoutine(duration));
+        if (!string.IsNullOrEmpty(popup) && DamagePopupManager.Instance != null)
+            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.7f, popup, new Color(1f, 0.8f, 0.3f), 7f);
+    }
+
+    protected override void OnEnable()
+    {
+        base.OnEnable();
+        BladeClash.OnClash += HandleBladeClash;
+    }
+    protected override void OnDisable()
+    {
+        base.OnDisable();
+        BladeClash.OnClash -= HandleBladeClash;
     }
 
     private IEnumerator GuardBreakRoutine(float duration)
@@ -615,7 +667,8 @@ public class EnemyDuelist : EnemyBase, IParryReactive
 
     private void ResolveGuardDebtCleave(EliteDuelistGuardDebtSettings settings)
     {
-        if (attackPoint == null)
+        // Sersemlemis/kirilmis Duelist yarmayi tamamlayamaz (erken carpisma ya da parry sonrasi vurus inmesin).
+        if (attackPoint == null || isDead || isStunned)
             return;
 
         if (useBladeSweep && bladeSwing != null)

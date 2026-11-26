@@ -267,7 +267,7 @@ public class EnemyBoss : EnemyBase, IParryReactive
 
     private void HandleMeleeHit(Collider2D other)
     {
-        if (!isMeleeAttacking) return;
+        if (!isMeleeAttacking || IsDying) return;
         if (!other.CompareTag("Player")) return;
 
         // Ortak yakin dovus yolu (parry, dash dokunulmazligi, hasar); hasar diger dusmanlar gibi
@@ -432,6 +432,8 @@ public class EnemyBoss : EnemyBase, IParryReactive
 
         StopAllCoroutines();
         CancelStunTimer();
+        CancelTelegraph();
+        isMeleeAttacking = false;
         parryInterruptRoutine = StartCoroutine(ParryInterruptRoutine(Mathf.Max(0.05f, result.interruptDuration)));
     }
 
@@ -465,6 +467,7 @@ public class EnemyBoss : EnemyBase, IParryReactive
 
         StopAllCoroutines();
         CancelStunTimer();
+        isMeleeAttacking = false; // olurken govde temasi hasar vermesin
         rb.linearVelocity = Vector2.zero;
         
         if (DamagePopupManager.Instance != null)
@@ -483,6 +486,8 @@ public class EnemyBoss : EnemyBase, IParryReactive
 
         StopAllCoroutines();
         CancelStunTimer();
+        CancelTelegraph();
+        isMeleeAttacking = false;
         parryInterruptRoutine = StartCoroutine(ParryInterruptRoutine(Mathf.Max(0.05f, context.duration)));
     }
 

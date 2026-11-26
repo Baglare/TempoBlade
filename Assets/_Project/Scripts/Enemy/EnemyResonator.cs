@@ -190,6 +190,7 @@ public class EnemyResonator : EnemyBase
             return;
 
         StopAllCoroutines();
+        CancelTelegraph(); // saldiri rutini durdu; uyari kalmasin
         isCasting = false;
 
         if (rb != null)

@@ -236,7 +236,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         if (stunRoutine != null)
             host.StopCoroutine(stunRoutine);
 
-        CancelTelegraph(); // sersemleyen dusman saldiramaz; uyari kalmasin
+        // Uyari burada SILINMEZ: bazi dusmanlarin saldirisi kisa sendelemeyle durmaz (Duelist, Boss, Dasher...);
+        // uyari silinip vurus gelirse oyuncu gormeden hasar alir. Saldirisini gercekten kesen siniflar CancelTelegraph cagirir.
         stunEndTime = requestedEnd;
         // Sayac ayri bilesende calisir: alt siniflarin StopAllCoroutines cagrilari onu oldurmez.
         stunRoutine = host.StartCoroutine(StunRoutine(duration));

@@ -76,6 +76,15 @@ public static class BladeClash
         return mgr != null && mgr.CurrentBuild != null && mgr.CurrentBuild.HasFlag(key);
     }
 
+    /// <summary>Carpismadan sonra oyuncunun yakin dovus hasarina karsi korunma suresi (sn).</summary>
+    public static float ClashGuardSeconds = 0.35f;
+    private static float clashGuardUntil = -99f;
+    private static EnemyBase lastClashedEnemy;
+
+    /// <summary>Bu saldirgan az once carpisildi mi (vurusu hasar vermez).</summary>
+    public static bool IsProtectedFrom(EnemyBase attacker) =>
+        Time.time < clashGuardUntil && (attacker == null || attacker == lastClashedEnemy);
+
     /// <summary>Carpisma oldu: (oyuncu, dusman, temas noktasi). Gorsel/animasyon tepkileri buna baglanir.</summary>
     public static event Action<GameObject, EnemyBase, Vector2> OnClash;
 
@@ -94,6 +103,8 @@ public static class BladeClash
     {
         // Iki saldiri da biter: once dusmaninki (oyuncuya degmeden), sonra oyuncununki.
         if (enemySweep != null) enemySweep.End();
+        lastClashedEnemy = enemy;
+        clashGuardUntil = Time.time + ClashGuardSeconds;
 
         GameObject player = playerSweep.Owner;
         Vector2 playerPos = player.transform.position;

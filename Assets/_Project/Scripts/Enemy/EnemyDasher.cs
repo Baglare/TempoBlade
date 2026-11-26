@@ -245,6 +245,7 @@ public class EnemyDasher : EnemyBase
         if (isEvading)
         {
             StopAllCoroutines();
+            CancelTelegraph();
             isEvading = false;
             state = State.Kiting;
             if (rb != null)
@@ -349,7 +350,8 @@ public class EnemyDasher : EnemyBase
                 PlayerController pc = playerTransform.GetComponent<PlayerController>();
                 if (pc == null || !pc.IsInvulnerable)
                 {
-                    playerTransform.GetComponent<PlayerCombat>()?.TakeDamage(GetEffectiveDamageFromData(10f) * settings.snapHitDamageMultiplier);
+                    if (!IsDying)
+                        playerTransform.GetComponent<PlayerCombat>()?.TakeDamage(GetEffectiveDamageFromData(10f) * settings.snapHitDamageMultiplier);
                     pc?.ApplyExternalStagger(settings.snapHitStagger, ((Vector2)playerTransform.position - (Vector2)transform.position).normalized * 5f);
                 }
             }

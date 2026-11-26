@@ -17,6 +17,12 @@ public static class EnemyPlayerHitUtility
         EnemyPlayerHitResult result = new EnemyPlayerHitResult();
         if (hit == null || !hit.CompareTag("Player"))
             return result;
+        // Olum animasyonundaki dusman vuramaz (geride kalan savurus/temas yuzunden "yok yere" hasar olmasin).
+        if (attacker != null && attacker.IsDying)
+            return result;
+        // Az once kilic carpismasi yasanan dusmanin vurusu hasar vermez (carpisma = kimse hasar almaz).
+        if (BladeClash.IsProtectedFrom(attacker))
+            return result;
 
         result.isPlayer = true;
         GameObject attackerObject = attacker != null ? attacker.gameObject : null;

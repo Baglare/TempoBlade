@@ -350,6 +350,7 @@ public class EnemyMelee : EnemyBase
         float finalDuration = duration * tempoConfig.stunDurationMultiplier.Evaluate(CurrentTempoTier);
         base.Stun(finalDuration);
         StopAllCoroutines();
+        CancelTelegraph();
         isAttacking = false;
         bladeSwing?.Cancel();
         if (hitboxCollider != null)
