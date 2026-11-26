@@ -34,6 +34,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     public float sweepInnerRadius = 0.25f;
     [Tooltip("0 ise silah yayi (WeaponArcVisual.arcAngle) kullanilir.")]
     public float sweepArcOverride = 0f;
+    [Tooltip("Acik ve BladeSweep'te bicak noktalari (bladeBase/bladeTip) atanmissa animasyondaki gercek kilic izlenir; degilse prosedurel yay.")]
+    public bool useTrackedBlade = true;
+    [Tooltip("Gercek kilic izlenirken vurus penceresinin suresi (sn), saldiri basindan itibaren.")]
+    public float trackedWindowSeconds = 0.22f;
     private bool sweepClockwise;
 
     [Header("Run Modifiers")]
@@ -571,8 +575,18 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             float sweepTime = Mathf.Max(0.02f, sweepDuration);
             swingEndTime = Mathf.Max(swingEndTime, Time.time + sweepTime);
             sweepClockwise = !sweepClockwise;
-            bladeSweep.BeginArc(currentAimDir, sweepInnerRadius, outer, arc, sweepTime, sweepClockwise,
-                (col, point) => HandleHit(col), FinishAttack);
+            if (useTrackedBlade && bladeSweep.bladeBase != null && bladeSweep.bladeTip != null)
+            {
+                // Animasyondaki gercek kilic: bicak noktalari pencere boyunca izlenir.
+                float window = Mathf.Max(0.05f, trackedWindowSeconds);
+                swingEndTime = Mathf.Max(swingEndTime, Time.time + window);
+                bladeSweep.BeginTracked(window, (col, point) => HandleHit(col), FinishAttack);
+            }
+            else
+            {
+                bladeSweep.BeginArc(currentAimDir, sweepInnerRadius, outer, arc, sweepTime, sweepClockwise,
+                    (col, point) => HandleHit(col), FinishAttack);
+            }
             return;
         }
 

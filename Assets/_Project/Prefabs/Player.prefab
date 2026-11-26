@@ -213,6 +213,37 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &1338294491104733212
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 774905061628773910}
+  m_Layer: 8
+  m_Name: BladeTip
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &774905061628773910
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1338294491104733212}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 1.02}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1876933977345059367}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1833772074637429639
 GameObject:
   m_ObjectHideFlags: 0
@@ -1037,6 +1068,7 @@ GameObject:
   - component: {fileID: 710100000000000004}
   - component: {fileID: 730100000000000001}
   - component: {fileID: 730100000000000002}
+  - component: {fileID: 7382120771510625578}
   m_Layer: 7
   m_Name: Player
   m_TagString: Player
@@ -1176,10 +1208,12 @@ MonoBehaviour:
   weaponSpriteRenderer: {fileID: 4325753304612021626}
   weaponArcVisual: {fileID: 3529139165156650250}
   useBladeSweep: 1
-  bladeSweep: {fileID: 0}
+  bladeSweep: {fileID: 7382120771510625578}
   sweepDuration: 0.14
   sweepInnerRadius: 0.25
   sweepArcOverride: 0
+  useTrackedBlade: 1
+  trackedWindowSeconds: 0.22
   damageMultiplier: 1
   lockMovementDuringAttack: 1
   attackActionLockDuration: 0.18
@@ -1819,6 +1853,33 @@ MonoBehaviour:
   rawMoveInput: {x: 0, y: 0}
   hasMoveInput: 0
   isMoving: 0
+--- !u!114 &7382120771510625578
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7397368891858854368}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a94e52625eaff30438a780bbc19696f1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BladeSweep
+  layers:
+    serializedVersion: 2
+    m_Bits: 64
+  bladeRadius: 0.12
+  samples: 5
+  hitTriggers: 1
+  bladeBase: {fileID: 4846255974625158230}
+  bladeTip: {fileID: 774905061628773910}
+  showInGame: 1
+  trailInnerColor: {r: 0.55, g: 0.36, b: 0.96, a: 0.45}
+  trailOuterColor: {r: 0.13, g: 0.83, b: 0.93, a: 0.9}
+  trailTime: 0.25
+  logHits: 0
+  drawGizmos: 1
+  gizmoTrailTime: 0.4
 --- !u!1 &7431630693877334261
 GameObject:
   m_ObjectHideFlags: 0
@@ -2034,6 +2095,37 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -20, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &8890497920323554019
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4846255974625158230}
+  m_Layer: 8
+  m_Name: BladeBase
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4846255974625158230
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8890497920323554019}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0.06420002}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1876933977345059367}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &3191268824875093329
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2428,9 +2520,20 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -5312664724793055370, guid: c111042f19d63374eab84b62ea359b44, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4846255974625158230}
+    - targetCorrespondingSourceObject: {fileID: -5312664724793055370, guid: c111042f19d63374eab84b62ea359b44, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 774905061628773910}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c111042f19d63374eab84b62ea359b44, type: 3}
+--- !u!4 &1876933977345059367 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -5312664724793055370, guid: c111042f19d63374eab84b62ea359b44, type: 3}
+  m_PrefabInstance: {fileID: 3191268824875093329}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &3153385518394780346 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: c111042f19d63374eab84b62ea359b44, type: 3}
