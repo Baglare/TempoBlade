@@ -129,6 +129,14 @@ public class BladeSweep : MonoBehaviour
         if (active) SweepStatic(prevA, prevB);
     }
 
+    /// <summary>Bu savurusun geri kalaninda verilen nesnenin collider'larina temas bildirilmez (carpisilan dusmana hasar gitmesin).</summary>
+    public void IgnoreOwner(GameObject target)
+    {
+        if (!active || target == null) return;
+        foreach (var col in target.GetComponentsInChildren<Collider2D>(true))
+            hitThisSweep.Add(col);
+    }
+
     /// <summary>Savurusu hemen bitirir (onEnd cagrilir).</summary>
     public void End()
     {

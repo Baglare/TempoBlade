@@ -47,7 +47,7 @@ public static class BladeClash
         // Kizil Okuma: agir (kizil) saldirilarda pencere tempoyla daralmaz.
         if (telegraph.IsHeavy && HasPerk(EffectKeyRegistry.ParryClashCrimsonRead)) tier = TempoManager.TempoTier.T0;
         if (telegraph.TimeUntilHit > EarlyWindow(tier)) return false;
-        Apply(playerSweep, null, enemy, point);
+        Apply(playerSweep.Owner, playerSweep, null, enemy, point);
         return true;
     }
     public static float EnemyPush = 0.9f;
@@ -85,6 +85,53 @@ public static class BladeClash
     public static bool IsProtectedFrom(EnemyBase attacker) =>
         Time.time < clashGuardUntil && (attacker == null || attacker == lastClashedEnemy);
 
+    // ---- Carpisma zinciri: ilk carpismadan sonra kisa bir "carpisma durusu" acilir; o sirada gelen
+    // yakin dovus vuruslari da otomatik carpisilir ve her carpisma pencereyi biraz uzatir (parry penceresi gibi).
+    public static float ChainBaseWindow = 0.35f;
+    public static float ChainExtend = 0.2f;
+    public static float ChainMaxDuration = 1.4f;
+
+    private static float chainStart = -99f;
+    private static float chainUntil = -99f;
+    private static int chainCount;
+    private static GameObject chainPlayer;
+
+    /// <summary>Carpisma durusu acik mi (zincir suruyor).</summary>
+    public static bool IsChainActive => Time.time < chainUntil && chainPlayer != null;
+    /// <summary>Bu zincirdeki carpisma sayisi.</summary>
+    public static int ChainCount => IsChainActive ? chainCount : 0;
+
+    /// <summary>
+    /// Carpisma durusu acikken oyuncuya gelen yakin dovus vurusunu carpismaya cevirir (hasar yok).
+    /// EnemyPlayerHitUtility cagirir. Boss haric (govde temasi, super zirh).
+    /// </summary>
+    public static bool TryChainClash(EnemyBase attacker, GameObject playerObject)
+    {
+        if (!IsChainActive || attacker == null || attacker.IsDying || attacker is EnemyBoss) return false;
+        if (playerObject == null || playerObject.transform.root != chainPlayer.transform.root) return false;
+        Vector2 p = chainPlayer.transform.position;
+        Vector2 point = Vector2.Lerp(p, attacker.transform.position, 0.5f);
+        Apply(chainPlayer, null, null, attacker, point);
+        return true;
+    }
+
+    private static void AdvanceChain(GameObject player)
+    {
+        float now = Time.time;
+        if (now < chainUntil && chainPlayer == player)
+        {
+            chainCount++;
+            chainUntil = Mathf.Min(chainStart + ChainMaxDuration, Mathf.Max(chainUntil, now) + ChainExtend);
+        }
+        else
+        {
+            chainCount = 1;
+            chainStart = now;
+            chainUntil = now + ChainBaseWindow;
+            chainPlayer = player;
+        }
+    }
+
     /// <summary>Carpisma oldu: (oyuncu, dusman, temas noktasi). Gorsel/animasyon tepkileri buna baglanir.</summary>
     public static event Action<GameObject, EnemyBase, Vector2> OnClash;
 
@@ -95,18 +142,21 @@ public static class BladeClash
         GameObject owner = other.Owner;
         EnemyBase enemy = owner != null ? owner.GetComponent<EnemyBase>() : null;
         if (enemy == null || enemy.IsDying) return false;
-        Apply(playerSweep, other, enemy, point);
+        Apply(playerSweep.Owner, playerSweep, other, enemy, point);
         return true;
     }
 
-    private static void Apply(BladeSweep playerSweep, BladeSweep enemySweep, EnemyBase enemy, Vector2 point)
+    /// <param name="playerSweep">Oyuncunun saldiri bicagi; zincirdeki otomatik carpismada null.</param>
+    private static void Apply(GameObject player, BladeSweep playerSweep, BladeSweep enemySweep, EnemyBase enemy, Vector2 point)
     {
-        // Iki saldiri da biter: once dusmaninki (oyuncuya degmeden), sonra oyuncununki.
+        // Dusmanin saldirisi biter. Oyuncunun savurusu SURER (ayni vurusla ikinci bir dusmanla da carpisabilsin);
+        // yalnizca carpisilan dusmanin govdesine bu savurusta hasar gitmez.
         if (enemySweep != null) enemySweep.End();
+        if (playerSweep != null) playerSweep.IgnoreOwner(enemy.gameObject);
         lastClashedEnemy = enemy;
         clashGuardUntil = Time.time + ClashGuardSeconds;
-
-        GameObject player = playerSweep.Owner;
+        AdvanceChain(player);
+        bool chained = chainCount > 1;
         Vector2 playerPos = player.transform.position;
         Vector2 away = (Vector2)enemy.transform.position - playerPos;
         away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector2.right;
@@ -133,17 +183,18 @@ public static class BladeClash
         }
 
         if (TempoManager.Instance != null) TempoManager.Instance.AddTempo(TempoGain);
-        if (HitStopManager.Instance != null) HitStopManager.Instance.PlayHitStop(HitStopSeconds, 0.03f);
-        if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.ShakeCamera(2.6f, 0.2f);
+        // Zincirde duraklama ve sarsinti kisalir (ritim bozulmasin).
+        if (HitStopManager.Instance != null) HitStopManager.Instance.PlayHitStop(chained ? HitStopSeconds * 0.5f : HitStopSeconds, 0.03f);
+        if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.ShakeCamera(chained ? 1.8f : 2.6f, 0.2f);
         AudioManager.Play(AudioEventId.PlayerParry, player, point);
         BladeClashSpark.Spawn(point, away);
         if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText((Vector3)point + Vector3.up * 0.9f, "ÇARPIŞMA!", TempoUITheme.Cyan, 7f);
+            DamagePopupManager.Instance.CreateText((Vector3)point + Vector3.up * 0.9f,
+                chained ? $"ÇARPIŞMA x{chainCount}!" : "ÇARPIŞMA!", chained ? TempoUITheme.VioletSoft : TempoUITheme.Cyan, chained ? 8f : 7f);
 
         ApplySteelPerks(player, enemy, point);
 
         OnClash?.Invoke(player, enemy, point);
-        playerSweep.End();
     }
 
     private static void ApplySteelPerks(GameObject player, EnemyBase enemy, Vector2 point)

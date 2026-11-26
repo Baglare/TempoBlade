@@ -20,11 +20,18 @@ public static class EnemyPlayerHitUtility
         // Olum animasyonundaki dusman vuramaz (geride kalan savurus/temas yuzunden "yok yere" hasar olmasin).
         if (attacker != null && attacker.IsDying)
             return result;
+        result.isPlayer = true;
+
         // Az once kilic carpismasi yasanan dusmanin vurusu hasar vermez (carpisma = kimse hasar almaz).
         if (BladeClash.IsProtectedFrom(attacker))
             return result;
 
-        result.isPlayer = true;
+        // Carpisma durusu (zincir) acikken gelen vurus da carpisilir; pencere biraz uzar.
+        if (BladeClash.TryChainClash(attacker, hit.gameObject))
+        {
+            result.parried = true; // cagiranlar icin "saldiri durduruldu" (savurus biter, tepki akislari calisir)
+            return result;
+        }
         GameObject attackerObject = attacker != null ? attacker.gameObject : null;
 
         ParrySystem parry = hit.GetComponent<ParrySystem>();
