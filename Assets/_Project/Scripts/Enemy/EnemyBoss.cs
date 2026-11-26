@@ -170,6 +170,10 @@ public class EnemyBoss : EnemyBase, IParryReactive
             
             // Windup: Ozel renk (Sari) - Parry isareti
             if (sr != null) sr.color = Color.yellow;
+            if (player != null)
+                TelegraphAttack(windup, (Vector2)player.position - (Vector2)transform.position, moveSpeed * 6f * 0.2f + 1.2f, 50f);
+            else
+                TelegraphAttack(windup);
             yield return new WaitForSeconds(windup);
             
             // Attack Strike (Kirmizi)
@@ -217,6 +221,10 @@ public class EnemyBoss : EnemyBase, IParryReactive
         
         // Windup
         if (sr != null) sr.color = new Color(1f, 0.5f, 0f); // Turuncu
+        if (player != null)
+            TelegraphAttack(0.6f, (Vector2)player.position - (Vector2)transform.position, Mathf.Min(10f, dashSpeed * 0.3f), 18f);
+        else
+            TelegraphAttack(0.6f);
         yield return new WaitForSeconds(0.6f);
         
         // Dash!

@@ -560,6 +560,8 @@ MonoBehaviour:
   deathVFX: {fileID: 2576387379676683452, guid: 03b4e89c0facd9246b257ac3a92c2e15, type: 3}
   hitboxScript: {fileID: 3964378809690608483}
   hitboxCollider: {fileID: 3884782508806564833}
+  useBladeSweep: 1
+  bladeReachBonus: 0.1
   weaponArcVisual: {fileID: 0}
   tempoConfig:
     moveSpeedMultiplier:

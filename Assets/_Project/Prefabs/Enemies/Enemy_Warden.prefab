@@ -336,6 +336,9 @@ MonoBehaviour:
   closePunishRecovery: 0.8
   attackPoint: {fileID: 5733407466607592406}
   closePunishRadius: 1
+  useBladeSweep: 1
+  bladeSwingArc: 120
+  bladeSwingSeconds: 0.16
   berserkMoveSpeed: 4.5
   berserkChargeSpeed: 10.5
   berserkChargeCooldown: 1.4

@@ -428,7 +428,14 @@ public class EnemyWarden : EnemyBase, IParryReactive
         if (animator != null)
             animator.SetTrigger(AnimClosePunish);
 
-        yield return new WaitForSeconds(GetEffectiveCooldownDuration(closePunishWindup) / attackSpeedMultiplier);
+        float punishWindup = GetEffectiveCooldownDuration(closePunishWindup) / attackSpeedMultiplier;
+        if (playerTransform != null)
+        {
+            Vector2 origin = attackPoint != null ? (Vector2)attackPoint.position : (Vector2)transform.position;
+            TelegraphAttack(punishWindup, (Vector2)playerTransform.position - (Vector2)transform.position,
+                Vector2.Distance(origin, transform.position) + closePunishRadius, bladeSwingArc);
+        }
+        yield return new WaitForSeconds(punishWindup);
 
         if (useBladeSweep && bladeSwing != null && !isDead && !isStunned && playerTransform != null)
         {

@@ -194,6 +194,13 @@ public class EnemyMelee : EnemyBase
             float attackActiveDuration = Mathf.Max(attackTiming.minimumActiveDuration, attackClipLength * (normalizedClose - normalizedOpen));
             directionalAnimator?.RequestState(DirectionalAnimationState.Attack, attackClipLength + Mathf.Max(0f, attackTiming.attackStatePadding), 80);
 
+            if (player != null)
+            {
+                float arc = weaponArcVisual != null ? weaponArcVisual.arcAngle : 70f;
+                float reach = (enemyData != null ? enemyData.attackRange : 1f) + bladeReachBonus;
+                TelegraphAttack(attackWindup, (Vector2)player.position - (Vector2)transform.position, reach, arc);
+            }
+
             yield return new WaitForSeconds(attackWindup);
 
             if (isStunned)
@@ -270,6 +277,11 @@ public class EnemyMelee : EnemyBase
             sr.color = Color.Lerp(Color.yellow, Color.red, Mathf.Clamp01(damageMultiplier * 0.45f));
 
         float windup = Random.Range(windupRange.x, windupRange.y) / attackSpeedMultiplier;
+        {
+            float reach = Mathf.Max(0.6f, enemyData.attackRange * 0.55f) + Mathf.Max(0.6f, enemyData.attackRange * 0.65f);
+            float baseArc = weaponArcVisual != null && baseArcAngle > 0f ? baseArcAngle : 100f;
+            TelegraphAttack(Mathf.Max(0.12f, windup), eliteLockedDirection, reach, baseArc * arcMultiplier);
+        }
         if (windup > 0.01f)
             yield return new WaitForSeconds(windup);
 

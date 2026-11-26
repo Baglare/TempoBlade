@@ -232,6 +232,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         if (stunRoutine != null)
             host.StopCoroutine(stunRoutine);
 
+        CancelTelegraph(); // sersemleyen dusman saldiramaz; uyari kalmasin
         stunEndTime = requestedEnd;
         // Sayac ayri bilesende calisir: alt siniflarin StopAllCoroutines cagrilari onu oldurmez.
         stunRoutine = host.StartCoroutine(StunRoutine(duration));
@@ -308,6 +309,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         if (hasDied)
             return;
         hasDied = true;
+        CancelTelegraph();
 
         AudioManager.Play(AudioEventId.EnemyDeath, gameObject);
         if (!suppressDeathRewards && RoomManager.Instance != null)
@@ -607,8 +609,44 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         return enemyData != null ? enemyData.combatClass : EnemyCombatClass.Normal;
     }
 
+    private EnemyAttackTelegraph attackTelegraph;
+
+    /// <summary>Saldiri uyarisi bileseni (ilk kullanimda eklenir).</summary>
+    protected EnemyAttackTelegraph Telegraph
+    {
+        get
+        {
+            if (attackTelegraph == null)
+            {
+                attackTelegraph = GetComponent<EnemyAttackTelegraph>();
+                if (attackTelegraph == null)
+                    attackTelegraph = gameObject.AddComponent<EnemyAttackTelegraph>();
+            }
+            return attackTelegraph;
+        }
+    }
+
+    /// <summary>
+    /// Oyuncuya saldirinin ne zaman (ve yakin dovuste nereye) gelecegini gosterir.
+    /// reach/arc verilirse yerde dolan bir yay cizilir.
+    /// </summary>
+    protected void TelegraphAttack(float secondsUntilHit, Vector2 aim = default, float reach = 0f, float arcDegrees = 0f)
+    {
+        if (hasDied) return;
+        Telegraph.Warn(secondsUntilHit, aim, reach, arcDegrees);
+    }
+
+    protected void CancelTelegraph()
+    {
+        if (attackTelegraph != null) attackTelegraph.Cancel();
+    }
+
     protected void EmitCombatAction(EnemyCombatActionType actionType, float weight = 1f)
     {
+        // Suresi ayrica bildirilmeyen saldirilar icin kisa bas ustu uyari.
+        if (actionType != EnemyCombatActionType.Summon && !hasDied)
+            Telegraph.WarnFallback();
+
         OnEnemyCombatAction?.Invoke(new EnemyCombatActionEvent
         {
             source = this,

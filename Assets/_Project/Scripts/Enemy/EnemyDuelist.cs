@@ -269,6 +269,15 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         if (IsDuelStanceActive)
             currentWindup *= 0.9f;
 
+        if (attackPoint != null)
+        {
+            Vector2 toPoint = (Vector2)attackPoint.position - (Vector2)transform.position;
+            float arc = weaponArcVisual != null ? weaponArcVisual.arcAngle : 100f;
+            TelegraphAttack(currentWindup, GetAimToPlayer(), toPoint.magnitude + attackRadius, arc);
+        }
+        else
+            TelegraphAttack(currentWindup);
+
         yield return new WaitForSeconds(currentWindup);
 
         isGuarding = false;
@@ -591,6 +600,9 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         }
 
         yield return new WaitForSeconds(settings.interPhaseDelay);
+        if (attackPoint != null)
+            TelegraphAttack(settings.cleaveWindup, GetAimToPlayer(),
+                ((Vector2)attackPoint.position - (Vector2)transform.position).magnitude + settings.cleaveRange, cleaveSwingArc);
         yield return new WaitForSeconds(settings.cleaveWindup);
         ResolveGuardDebtCleave(settings);
 

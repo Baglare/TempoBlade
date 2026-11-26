@@ -46,6 +46,7 @@ public class RunManager : MonoBehaviour
         Instance = this;
         transform.SetParent(null);
         DontDestroyOnLoad(gameObject);
+        EditorTestFlow.Apply(this); // yalnizca Editor'de ve test akisi aciksa oda sirasini degistirir
     }
 
     [Header("Persistent Player Stats")]

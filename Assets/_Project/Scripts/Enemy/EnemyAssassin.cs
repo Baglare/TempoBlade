@@ -148,6 +148,9 @@ public class EnemyAssassin : EnemyBase
         EmitCombatAction(EnemyCombatActionType.Attack);
 
         SetAlpha(1f);
+        // Gorunur olma + atilma (0.12 sn) sonrasi vurus gelir.
+        Vector2 telegraphAim = playerTransform != null ? (Vector2)playerTransform.position - (Vector2)transform.position : Vector2.right;
+        TelegraphAttack(visibleTime / attackSpeedMultiplier + 0.12f, telegraphAim, telegraphAim.magnitude + attackRange * 0.5f, bladeSwingArc);
         yield return new WaitForSeconds(visibleTime / attackSpeedMultiplier);
 
         if (CurrentTempoTier == TempoManager.TempoTier.T3 && Random.value < tempoConfig.t3DoubleRepositionChance)

@@ -327,6 +327,9 @@ MonoBehaviour:
   attackWindup: 0.6
   attackPoint: {fileID: 6021523436090824746}
   attackRadius: 1
+  useBladeSweep: 1
+  bladeSwingSeconds: 0.14
+  cleaveSwingArc: 160
   weaponArcVisual: {fileID: 0}
   tempoConfig:
     moveSpeedMultiplier:

@@ -346,6 +346,9 @@ MonoBehaviour:
   invisibleAlpha: 0
   semiVisibleAlpha: 0.3
   preAttackVisibleTime: 0.15
+  useBladeSweep: 1
+  bladeSwingArc: 140
+  bladeSwingSeconds: 0.1
   tempoConfig:
     preAttackVisibleMultiplier:
       t0: 1
