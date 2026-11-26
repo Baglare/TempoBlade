@@ -701,6 +701,7 @@ GameObject:
   - component: {fileID: 2113670667814796923}
   - component: {fileID: 2146281055389073559}
   - component: {fileID: 2440336880885683088}
+  - component: {fileID: 5647425733812593193}
   m_Layer: 8
   m_Name: Visual3D
   m_TagString: Untagged
@@ -763,6 +764,26 @@ MonoBehaviour:
   tier2: {r: 1.6500001, g: 1.08, b: 2.8799999, a: 3}
   tier3: {r: 3.76, g: 1.08, b: 1.08, a: 4}
   blendTime: 0.25
+--- !u!114 &5647425733812593193
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4637115887206765330}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1fcff66cd84156640917d690b7a6fb1c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HeroAnimatorDriver
+  animator: {fileID: 9017120970287476928}
+  controller: {fileID: 0}
+  combat: {fileID: 0}
+  parry: {fileID: 0}
+  body: {fileID: 0}
+  runSpeedReference: 6
+  attackClipSeconds: 0.9
+  idleVariantInterval: {x: 6, y: 11}
 --- !u!1 &5082596692876852350
 GameObject:
   m_ObjectHideFlags: 0
@@ -2117,6 +2138,14 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 8
       objectReference: {fileID: 0}
+    - target: {fileID: -5410193802745921211, guid: c111042f19d63374eab84b62ea359b44, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.1754306
+      objectReference: {fileID: 0}
+    - target: {fileID: -5410193802745921211, guid: c111042f19d63374eab84b62ea359b44, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.10958005
+      objectReference: {fileID: 0}
     - target: {fileID: -5150878846915581378, guid: c111042f19d63374eab84b62ea359b44, type: 3}
       propertyPath: m_Layer
       value: 8
@@ -2297,6 +2326,14 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 8
       objectReference: {fileID: 0}
+    - target: {fileID: 4376795418623022500, guid: c111042f19d63374eab84b62ea359b44, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.043361537
+      objectReference: {fileID: 0}
+    - target: {fileID: 4376795418623022500, guid: c111042f19d63374eab84b62ea359b44, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.093827054
+      objectReference: {fileID: 0}
     - target: {fileID: 4685824281098392353, guid: c111042f19d63374eab84b62ea359b44, type: 3}
       propertyPath: m_SortingLayer
       value: 1
@@ -2321,6 +2358,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 8
       objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: c111042f19d63374eab84b62ea359b44, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 257d38d08df8d6d45a14b07c61a765b5, type: 2}
     - target: {fileID: 5866666021909216657, guid: c111042f19d63374eab84b62ea359b44, type: 3}
       propertyPath: m_CullingMode
       value: 0
@@ -2403,5 +2444,10 @@ SkinnedMeshRenderer:
 --- !u!23 &8079832842571473408 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 6658852698528722769, guid: c111042f19d63374eab84b62ea359b44, type: 3}
+  m_PrefabInstance: {fileID: 3191268824875093329}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &9017120970287476928 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: c111042f19d63374eab84b62ea359b44, type: 3}
   m_PrefabInstance: {fileID: 3191268824875093329}
   m_PrefabAsset: {fileID: 0}
