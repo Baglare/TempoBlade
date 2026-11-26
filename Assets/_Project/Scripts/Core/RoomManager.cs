@@ -25,6 +25,8 @@ public class RoomManager : MonoBehaviour
 
     [Header("State")]
     public bool isRoomActive = false;
+    // Dalga dusmanlari sirayla (spawnDelay) dogarken true: o sirada sahadaki herkes olse bile dalga bitmis sayilmaz.
+    private bool isSpawningWave;
     public int currentWaveIndex = 0;
     public List<GameObject> activeEnemies = new List<GameObject>();
     public EliteSpawnWaveMetrics LastEliteSpawnMetrics { get; private set; } = new EliteSpawnWaveMetrics();
@@ -71,6 +73,7 @@ public class RoomManager : MonoBehaviour
     public void StartRoom()
     {
         StopAllCoroutines();
+        isSpawningWave = false;
         StartCoroutine(StartRoomRoutine());
     }
 
@@ -178,6 +181,8 @@ public class RoomManager : MonoBehaviour
             yield break;
         }
 
+        isSpawningWave = true;
+
         // Wave ana bekleme suresi (Gruplar basilmadan once)
         yield return new WaitForSeconds(currentWave.waveDelay);
 
@@ -194,6 +199,7 @@ public class RoomManager : MonoBehaviour
         if (validSpawnPoints.Count == 0)
         {
             Debug.LogError("RoomManager: Oda RoomLayout icinde hicbir gecerli SpawnPoint atanmamis!");
+            isSpawningWave = false;
             yield break;
         }
 
@@ -231,30 +237,51 @@ public class RoomManager : MonoBehaviour
 
             yield return new WaitForSeconds(planEntry.spawnDelay);
         }
+
+        isSpawningWave = false;
+
+        // Dogum surerken herkes oldurulduyse dalga ancak simdi bitmis sayilir.
+        TryAdvanceWave();
     }
 
     public void OnEnemyDied(GameObject enemy)
     {
-         if (activeEnemies.Contains(enemy))
-         {
-             activeEnemies.Remove(enemy);
-         }
+         // Listede olmayan bir dusmanin (cagrilmis yardimci, ikinci olum bildirimi) olumu dalgayi ilerletmez.
+         // null yalnizca bos dalgayi gecmek icin kullanilan ic cagridir.
+         if (enemy != null && !activeEnemies.Remove(enemy))
+             return;
 
          if (miniBossRoomController != null && miniBossRoomController.IsEncounterActive)
              return;
 
-         if (activeEnemies.Count == 0)
+         TryAdvanceWave(enemy == null);
+    }
+
+    private void TryAdvanceWave(bool force = false)
+    {
+         if (!isRoomActive || currentRoomData == null || currentRoomData.waves == null)
+             return;
+
+         if (!force)
          {
-             // Wave bitti
-             currentWaveIndex++;
-             if (currentWaveIndex < currentRoomData.waves.Count)
-             {
-                 StartCoroutine(SpawnWaveRoutine());
-             }
-             else
-             {
-                 RoomCleared();
-             }
+             if (isSpawningWave)
+                 return;
+
+             // Bildirim gondermeden yok edilen dusmanlar listede kalip odayi kilitlemesin.
+             activeEnemies.RemoveAll(e => e == null);
+             if (activeEnemies.Count > 0)
+                 return;
+         }
+
+         // Wave bitti
+         currentWaveIndex++;
+         if (currentWaveIndex < currentRoomData.waves.Count)
+         {
+             StartCoroutine(SpawnWaveRoutine());
+         }
+         else
+         {
+             RoomCleared();
          }
     }
 

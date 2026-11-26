@@ -256,27 +256,11 @@ public class EnemyBoss : EnemyBase, IParryReactive
         if (!isMeleeAttacking) return;
         if (!other.CompareTag("Player")) return;
 
-        var parry = other.GetComponent<ParrySystem>();
-        if (parry != null && parry.TryParry(gameObject))
-        {
+        // Ortak yakin dovus yolu (parry, dash dokunulmazligi, hasar); hasar diger dusmanlar gibi
+        // elite/karsilasma carpanlariyla olceklenir. Oyuncu i-frame aldigi icin Stay tekrarlari ust uste hasar vermez.
+        EnemyPlayerHitResult hit = EnemyPlayerHitUtility.ApplyMeleeHit(this, other, transform.position, GetEffectiveContactDamage(10f));
+        if (hit.parried)
             isMeleeAttacking = false; // Parry yenmisse bu saldiriyi hemen kes
-            return;
-        }
-
-        var playerCombat = other.GetComponent<PlayerCombat>();
-        var playerController = other.GetComponent<PlayerController>();
-        if (playerController != null && playerController.IsInvulnerable)
-        {
-            other.GetComponent<DashPerkController>()?.NotifyMeleeDodged(this);
-            return;
-        }
-
-        if (playerCombat != null)
-        {
-             float dmg = enemyData != null ? enemyData.damage : 10f;
-             playerCombat.TakeDamage(dmg); 
-             // TakeDamage icinde oyuncu i-frame aldigi icin pes pese 100 kere hasar yemeyecektir
-        }
     }
 
     // --- PHASE TRANSITION ---
@@ -407,6 +391,7 @@ public class EnemyBoss : EnemyBase, IParryReactive
             AudioManager.Play(AudioEventId.EnemyBossPhaseTransition, gameObject);
             
             StopAllCoroutines();
+            CancelStunTimer(); // eski stun sayaci faz gecisini bittiginde Idle'a cevirmesin
             rb.linearVelocity = Vector2.zero;
             StartCoroutine(PhaseTransitionRoutine());
             return;
@@ -432,6 +417,7 @@ public class EnemyBoss : EnemyBase, IParryReactive
             StopCoroutine(parryInterruptRoutine);
 
         StopAllCoroutines();
+        CancelStunTimer();
         parryInterruptRoutine = StartCoroutine(ParryInterruptRoutine(Mathf.Max(0.05f, result.interruptDuration)));
     }
 
@@ -462,8 +448,9 @@ public class EnemyBoss : EnemyBase, IParryReactive
     {
         if (currentState == BossState.Dead) return;
         currentState = BossState.Dead;
-        
+
         StopAllCoroutines();
+        CancelStunTimer();
         rb.linearVelocity = Vector2.zero;
         
         if (DamagePopupManager.Instance != null)
@@ -481,6 +468,7 @@ public class EnemyBoss : EnemyBase, IParryReactive
             StopCoroutine(parryInterruptRoutine);
 
         StopAllCoroutines();
+        CancelStunTimer();
         parryInterruptRoutine = StartCoroutine(ParryInterruptRoutine(Mathf.Max(0.05f, context.duration)));
     }
 

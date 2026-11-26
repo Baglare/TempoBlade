@@ -23,6 +23,11 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     protected EnemyDefenseController defenseController;
     private Coroutine stunRoutine;
     private float stunEndTime;
+    private EnemyStunTimer stunHost;
+    private bool hasDied;
+
+    /// <summary>Die() bir kez calisti mi (olum animasyonu suruyor olabilir).</summary>
+    protected bool HasDied => hasDied;
     private bool hasPendingDamagePayload;
     private EnemyDamagePayload pendingDamagePayload;
     private EnemyDamageResult lastDamageResult;
@@ -223,11 +228,39 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         if (isStunned && requestedEnd <= stunEndTime)
             return;
 
+        EnemyStunTimer host = EnsureStunHost();
         if (stunRoutine != null)
-            StopCoroutine(stunRoutine);
+            host.StopCoroutine(stunRoutine);
 
         stunEndTime = requestedEnd;
-        stunRoutine = StartCoroutine(StunRoutine(duration));
+        // Sayac ayri bilesende calisir: alt siniflarin StopAllCoroutines cagrilari onu oldurmez.
+        stunRoutine = host.StartCoroutine(StunRoutine(duration));
+    }
+
+    /// <summary>
+    /// Calisan sersemleme sayacini iptal eder ve dusmani serbest birakir. Kendi durum makinesini
+    /// (ornegin parry kesintisi, faz gecisi) baslatan siniflar, eski sayacin daha sonra durumu ezmemesi icin cagirir.
+    /// </summary>
+    protected void CancelStunTimer()
+    {
+        if (stunRoutine != null && stunHost != null)
+            stunHost.StopCoroutine(stunRoutine);
+
+        stunRoutine = null;
+        stunEndTime = 0f;
+        isStunned = false;
+    }
+
+    private EnemyStunTimer EnsureStunHost()
+    {
+        if (stunHost == null)
+        {
+            stunHost = GetComponent<EnemyStunTimer>();
+            if (stunHost == null)
+                stunHost = gameObject.AddComponent<EnemyStunTimer>();
+        }
+
+        return stunHost;
     }
 
     protected virtual System.Collections.IEnumerator StunRoutine(float duration)
@@ -270,6 +303,12 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
 
     protected virtual void Die()
     {
+        // Olum animasyonu sirasinda gelen ikinci vurus Die'i tekrar calistirmasin:
+        // aksi halde RoomManager'a iki olum bildirilir (dalga atlama) ve altin iki kez duser.
+        if (hasDied)
+            return;
+        hasDied = true;
+
         AudioManager.Play(AudioEventId.EnemyDeath, gameObject);
         if (!suppressDeathRewards && RoomManager.Instance != null)
             RoomManager.Instance.OnEnemyDied(gameObject);

@@ -64,6 +64,15 @@ public static class HubRuntimeWallBuilder
         if (renderer is ParticleSystemRenderer || renderer is TrailRenderer || renderer is LineRenderer)
             return false;
 
+        // Calisma aninda uretilen gecici nesneler (kilic izi vb.) ve 2.5D 3D katmani sinira katilmaz;
+        // yoksa uzaktaki bir efekt duvarlari disari iter.
+        if (renderer.gameObject.hideFlags != HideFlags.None)
+            return false;
+
+        int visual3DLayer = LayerMask.NameToLayer("Visual3D");
+        if (visual3DLayer >= 0 && renderer.gameObject.layer == visual3DLayer)
+            return false;
+
         Transform target = renderer.transform;
         if (target.CompareTag("Player") || target.root.CompareTag("Player"))
             return false;
@@ -79,6 +88,11 @@ public static class HubRuntimeWallBuilder
         GameObject wall = new GameObject(wallName);
         wall.transform.SetParent(parent, false);
         wall.transform.position = position;
+
+        // Oda duvarlari (SimpleArena) ile ayni layer: mermiler ve cevre kontrolleri iki tarafi ayni gorur.
+        int envLayer = LayerMask.NameToLayer("Environment");
+        if (envLayer >= 0)
+            wall.layer = envLayer;
 
         BoxCollider2D collider = wall.AddComponent<BoxCollider2D>();
         collider.size = size;
