@@ -410,6 +410,7 @@ public class EnemyAssassin : EnemyBase
 
     private void SetAlpha(float alpha)
     {
+        NotifyVisualAlpha(alpha); // 3D model: gorunmezken yalniz gozler
         if (spriteRenderer == null)
             return;
 

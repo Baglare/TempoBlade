@@ -66,7 +66,23 @@ public static class EnemyModelSetup
 
     private struct EnemyDef
     {
-        public string label, model, prefab, glow; public MatDef[] mats;
+        public string label, model, prefab, glow; public MatDef[] mats; public float scale;
+    }
+
+    private static MatDef[] DemonMats(params MatDef[] extra)
+    {
+        var cyan = new Color(0.13f, 0.83f, 0.93f);
+        var list = new List<MatDef>
+        {
+            new MatDef("Dem_Skin", C(0x17121c), 0.45f, 0f, Color.black), new MatDef("Dem_Horn", C(0x2a2233), 0.65f, 0.6f, Color.black),
+            new MatDef("Dem_Mask", C(0x1d1826), 0.6f, 0.5f, Color.black), new MatDef("Dem_Robe", C(0x241a33), 0.15f, 0f, Color.black),
+            new MatDef("Dem_Dark", C(0x0c0a10), 0.1f, 0f, Color.black), new MatDef("Dem_Neon", Violet, 0.6f, 0f, Violet * 2f),
+            new MatDef("Dem_Neon2", cyan, 0.6f, 0f, cyan * 2f), new MatDef("Dem_Eyes", cyan, 0.6f, 0f, cyan),
+            new MatDef("Dem_Bone", C(0xcfc6b6), 0.4f, 0f, Color.black), new MatDef("Dem_Chain", C(0x3a3540), 0.6f, 0.85f, Color.black),
+            new MatDef("Dem_Trim", C(0x6b5a7a), 0.6f, 0.7f, Color.black), new MatDef("Dem_Leather", C(0x221a26), 0.2f, 0f, Color.black),
+        };
+        list.AddRange(extra);
+        return list.ToArray();
     }
 
     private static Color C(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
@@ -116,19 +132,69 @@ public static class EnemyModelSetup
         },
     };
 
+    private static readonly EnemyDef[] Rest =
+    {
+        new EnemyDef
+        {
+            label = "Monster Trapper", model = "Assets/_Project/Art/Models/Enemies/Trapper.fbx",
+            prefab = "Assets/_Project/Prefabs/Enemies/Enemy_Trapper.prefab", glow = "Trap_Mask",
+            mats = new[]
+            {
+                new MatDef("Trap_Skin", C(0x7d5e4c), 0.35f, 0f, Color.black), new MatDef("Trap_Cloth", C(0x2f2a22), 0.12f, 0f, Color.black),
+                new MatDef("Trap_Leather", C(0x4a3524), 0.25f, 0f, Color.black), new MatDef("Trap_Steel", C(0x5d6168), 0.6f, 0.85f, Color.black),
+                new MatDef("Trap_Dark", C(0x141210), 0.1f, 0f, Color.black), new MatDef("Trap_Trim", C(0x8a6a3a), 0.55f, 0.7f, Color.black),
+                new MatDef("Trap_Fur", C(0x6b5a45), 0.05f, 0f, Color.black), new MatDef("Trap_Hood", C(0x3a3128), 0.1f, 0f, Color.black),
+                new MatDef("Trap_Rope", C(0x9c8a62), 0.1f, 0f, Color.black), new MatDef("Trap_Horn", C(0xd8cfbf), 0.4f, 0f, Color.black),
+                new MatDef("Trap_Eyes", Violet, 0.5f, 0f, Violet),
+            }
+        },
+        new EnemyDef
+        {
+            label = "Chain Inquisitor (WardenLinker)", model = "Assets/_Project/Art/Models/Enemies/Inquisitor.fbx",
+            prefab = "Assets/_Project/Prefabs/Enemies/Enemy_WardenLinker.prefab", glow = "Inq_Veil",
+            mats = new[]
+            {
+                new MatDef("Inq_Skin", C(0x8a6a58), 0.35f, 0f, Color.black), new MatDef("Inq_Cloth", C(0x1c1a18), 0.12f, 0f, Color.black),
+                new MatDef("Inq_Leather", C(0x3a2a1e), 0.2f, 0f, Color.black), new MatDef("Inq_Dark", C(0x101010), 0.1f, 0f, Color.black),
+                new MatDef("Inq_Trim", C(0xb08a3e), 0.65f, 0.8f, Color.black), new MatDef("Inq_Robe", C(0xc9bb98), 0.1f, 0f, Color.black),
+                new MatDef("Inq_Underrobe", C(0x24211d), 0.1f, 0f, Color.black), new MatDef("Inq_Sigil", C(0xb08a3e), 0.6f, 0.7f, Color.black),
+                new MatDef("Inq_CenserGlow", C(0xffb347), 0.5f, 0f, new Color(1f, 0.63f, 0.19f) * 2f),
+                new MatDef("Inq_Veil", C(0x1a1816), 0.1f, 0f, Color.black), new MatDef("Inq_Eyes", Violet, 0.5f, 0f, Violet),
+            }
+        },
+        new EnemyDef { label = "Demon Warlock (Caster)", model = "Assets/_Project/Art/Models/Enemies/Warlock.fbx",
+            prefab = "Assets/_Project/Prefabs/Enemies/Enemy_Caster.prefab", glow = "Warl_Mask", mats = DemonMats() },
+        new EnemyDef { label = "Volatile Imp (Kamikaze)", model = "Assets/_Project/Art/Models/Enemies/Imp.fbx",
+            prefab = "Assets/_Project/Prefabs/Enemies/Enemy_Kamikaze.prefab", glow = "Imp_Mask", mats = DemonMats() },
+        new EnemyDef { label = "Shade Assassin", model = "Assets/_Project/Art/Models/Enemies/Shade.fbx",
+            prefab = "Assets/_Project/Prefabs/Enemies/Enemy_Assassin.prefab", glow = "Shade_Mask", mats = DemonMats() },
+        new EnemyDef { label = "Horned Skirmisher (Dasher)", model = "Assets/_Project/Art/Models/Enemies/Skirmisher.fbx",
+            prefab = "Assets/_Project/Prefabs/Enemies/Enemy_Dasher.prefab", glow = "Skir_Mask", mats = DemonMats() },
+        new EnemyDef { label = "Resonance Chanter (Resonator)", model = "Assets/_Project/Art/Models/Enemies/Chanter.fbx",
+            prefab = "Assets/_Project/Prefabs/Enemies/Enemy_Resonator.prefab", glow = "Chant_Mask", mats = DemonMats() },
+        new EnemyDef { label = "Buyuk Seytan (Boss)", model = "Assets/_Project/Art/Models/Enemies/GreatDemon.fbx",
+            prefab = "Assets/_Project/Prefabs/Enemies/Enemy_Boss.prefab", glow = "Boss_Face", scale = 1.3f,
+            mats = DemonMats(new MatDef("Boss_Scale", C(0x241c2c), 0.5f, 0.3f, Color.black), new MatDef("Boss_Loin", C(0x2a2230), 0.1f, 0f, Color.black)) },
+    };
+
+    [MenuItem("TempoBlade/2.5D/9 - Kalan Tum Dusmanlari 3D'ye Gecir")]
+    private static void RunRest() => RunDefs("Kalan dusmanlar", Rest);
+
     [MenuItem("TempoBlade/2.5D/8 - Diger Insan Dusmanlarini 3D'ye Gecir")]
-    private static void RunOthers()
+    private static void RunOthers() => RunDefs("Insan dusmanlari", Others);
+
+    private static void RunDefs(string title, EnemyDef[] defs)
     {
         var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ControllerPath);
-        var ready = Others.Where(d => AssetImporter.GetAtPath(d.model) is ModelImporter && AssetDatabase.LoadAssetAtPath<GameObject>(d.prefab) != null).ToList();
+        var ready = defs.Where(d => AssetImporter.GetAtPath(d.model) is ModelImporter && AssetDatabase.LoadAssetAtPath<GameObject>(d.prefab) != null).ToList();
         if (controller == null || ready.Count == 0)
         {
-            EditorUtility.DisplayDialog("Insan dusmanlari", controller == null ? $"{ControllerPath} bulunamadi." : "Model/prefab bulunamadi.", "Tamam");
+            EditorUtility.DisplayDialog(title, controller == null ? $"{ControllerPath} bulunamadi." : "Model/prefab bulunamadi.", "Tamam");
             return;
         }
 
         string list = string.Join("\n", ready.Select(d => $"- {d.label}: {System.IO.Path.GetFileName(d.prefab)}"));
-        if (!EditorUtility.DisplayDialog("Insan dusmanlari",
+        if (!EditorUtility.DisplayDialog(title,
                 "Su dusmanlara 3D model takilacak (Footman ile ayni islem):\n\n" + list + "\n\n" +
                 $"- Modeller Humanoid alinir, URP malzemeleri {MaterialFolder} altina olusturulur (varsa korunur).\n" +
                 "- Prefab'lara 'Visual3D' eklenir ve kaydedilir; 2D sprite oyun sirasinda gizlenir, oynanis degismez.\n\nDevam edilsin mi?",
@@ -140,12 +206,12 @@ public static class EnemyModelSetup
         {
             var mats = new Dictionary<string, Material>();
             foreach (var m in d.mats) mats[m.name] = LoadOrCreate(m);
-            Attach(d.model, d.prefab, mats, controller, d.glow);
+            Attach(d.model, d.prefab, mats, controller, d.glow, d.scale > 0f ? d.scale : 1f);
         }
     }
 
     private static void Attach(string modelPath, string prefabPath, Dictionary<string, Material> mats,
-        RuntimeAnimatorController controller, string glowObjectName)
+        RuntimeAnimatorController controller, string glowObjectName, float modelScale = 1f)
     {
         var importer = (ModelImporter)AssetImporter.GetAtPath(modelPath);
         importer.animationType = ModelImporterAnimationType.Human;
@@ -177,7 +243,7 @@ public static class EnemyModelSetup
             footman.name = "Model";
             footman.transform.localPosition = Vector3.zero;
             footman.transform.localRotation = Quaternion.identity;
-            footman.transform.localScale = Vector3.one;
+            footman.transform.localScale = Vector3.one * modelScale;
             visual.modelRoot = footman.transform;
 
             var animator = footman.GetComponent<Animator>() ?? footman.AddComponent<Animator>();

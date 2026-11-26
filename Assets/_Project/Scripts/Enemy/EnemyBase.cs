@@ -64,6 +64,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     public event Action<float> OnStunned;
     /// <summary>Saldiri hazirligi basladi; parametre vurusa kalan sure (sn). 3D animasyon bu ana gore hizalanir.</summary>
     public event Action<float> OnAttackTelegraphed;
+    /// <summary>Dusmanin gorunurlugu degisti (0 = gorunmez, 1 = tam). 3D model buna gore gizlenir.</summary>
+    public event Action<float> OnVisualAlphaChanged;
+    protected void NotifyVisualAlpha(float alpha) => OnVisualAlphaChanged?.Invoke(alpha);
+
     /// <summary>Die() calisti (olum animasyonu suruyor olabilir).</summary>
     public bool IsDying => hasDied;
     public event Action<EnemyBase, float> OnDamageTakenDetailed;
