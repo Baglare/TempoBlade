@@ -74,6 +74,13 @@ public class EnemyWarden : EnemyBase, IParryReactive
     public Transform attackPoint;
     public float closePunishRadius = 1f;
 
+    [Header("Kilic supurmesi")]
+    [Tooltip("Acikken yakin cezalandirma vurusu anlik mesafe kontrolu yerine savrulan silahla (BladeSweep) gelir.")]
+    public bool useBladeSweep = true;
+    public float bladeSwingArc = 120f;
+    public float bladeSwingSeconds = 0.16f;
+    private EnemyBladeSwing bladeSwing;
+
     [Header("Berserk")]
     public float berserkMoveSpeed = 4.5f;
     public float berserkChargeSpeed = 13f;
@@ -126,6 +133,8 @@ public class EnemyWarden : EnemyBase, IParryReactive
     {
         base.Start();
         deathDelay = ResolveDeathAnimationDelay(deathAnimDuration);
+        if (useBladeSweep)
+            bladeSwing = EnemyBladeSwing.GetOrAdd(this);
 
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (player != null)
@@ -421,7 +430,30 @@ public class EnemyWarden : EnemyBase, IParryReactive
 
         yield return new WaitForSeconds(GetEffectiveCooldownDuration(closePunishWindup) / attackSpeedMultiplier);
 
-        if (!isDead && !isStunned && playerTransform != null)
+        if (useBladeSweep && bladeSwing != null && !isDead && !isStunned && playerTransform != null)
+        {
+            Vector2 strikeOrigin = attackPoint != null ? (Vector2)attackPoint.position : (Vector2)transform.position;
+            Vector2 aim = (Vector2)playerTransform.position - (Vector2)transform.position;
+            bool punishParried = false;
+            bladeSwing.SwingAtCircle(strikeOrigin, Mathf.Max(0.05f, closePunishRadius), aim, bladeSwingArc, bladeSwingSeconds,
+                GetEffectiveDamage(closePunishDamage), result =>
+                {
+                    if (result.parried)
+                        punishParried = true;
+                    else if (result.damaged)
+                        result.playerController?.ApplyExternalStagger(closePunishStunDuration, Vector2.zero);
+                });
+            yield return bladeSwing.WaitUntilDone();
+
+            if (punishParried)
+            {
+                yield return new WaitForSeconds(GetEffectiveCooldownDuration(closePunishRecovery * tempoConfig.punishRecoveryMultiplier.Evaluate(CurrentTempoTier)) / attackSpeedMultiplier);
+                isExecutingAction = false;
+                currentState = WardenState.Guarding;
+                yield break;
+            }
+        }
+        else if (!isDead && !isStunned && playerTransform != null)
         {
             Vector2 strikeOrigin = attackPoint != null ? (Vector2)attackPoint.position : (Vector2)transform.position;
             float strikeRadius = Mathf.Max(0.05f, closePunishRadius);
@@ -502,6 +534,7 @@ public class EnemyWarden : EnemyBase, IParryReactive
         activeActionRoutine = null;
         isExecutingAction = false;
         isBerserkCharging = false;
+        bladeSwing?.Cancel();
     }
 
     private void EnterBerserk(bool temporary)

@@ -49,7 +49,26 @@ public class BladeSweep : MonoBehaviour
     [Tooltip("Gizmo izinin ekranda kalma suresi (sn).")]
     public float gizmoTrailTime = 0.4f;
 
+    [Header("Bicak-bicak temasi")]
+    [Tooltip("Bu bicagin sahibi (bos ise kok nesne). Bicak-bicak temasinda karsi tarafa bildirilir.")]
+    public GameObject owner;
+
+    /// <summary>
+    /// Atanirsa, bu savurus aktifken diger aktif savuruslarin bicaklariyla kesisme aranir; her karsi bicak
+    /// savurus basina en fazla bir kez (karsi savurus, temas noktasi) ile bildirilir.
+    /// Iki savurus birbirini collider olarak goremedigi icin temas parca-parca mesafesiyle bulunur.
+    /// </summary>
+    public Action<BladeSweep, Vector2> bladeContactHandler;
+
     public bool IsActive => active;
+    public GameObject Owner => owner != null ? owner : transform.root.gameObject;
+    /// <summary>Bicagin su anki konumu (taban, uc).</summary>
+    public Vector2 CurrentBase => prevA;
+    public Vector2 CurrentTip => prevB;
+
+    private static readonly List<BladeSweep> activeSweeps = new List<BladeSweep>();
+    /// <summary>Su an savurusta olan tum bicaklar.</summary>
+    public static IReadOnlyList<BladeSweep> ActiveSweeps => activeSweeps;
 
     private enum Mode { Arc, Tracked }
 
@@ -63,10 +82,12 @@ public class BladeSweep : MonoBehaviour
     private float arcDeg;
     private bool clockwise;
     private Vector2 prevA, prevB;
+    private Vector2 lastA, lastB; // bir onceki karedeki bicak
     private Action<Collider2D, Vector2> onHit;
     private Action onEnd;
 
     private readonly HashSet<Collider2D> hitThisSweep = new HashSet<Collider2D>();
+    private readonly HashSet<BladeSweep> bladesThisSweep = new HashSet<BladeSweep>();
     private readonly RaycastHit2D[] castBuffer = new RaycastHit2D[32];
     private readonly Collider2D[] overlapBuffer = new Collider2D[32];
     private readonly List<(Vector2 a0, Vector2 b0, Vector2 a1, Vector2 b1, float t)> gizmoQuads = new();
@@ -82,7 +103,9 @@ public class BladeSweep : MonoBehaviour
         arcDeg = Mathf.Clamp(arcDegrees, 1f, 360f);
         clockwise = isClockwise;
         ArcSegment(0f, out prevA, out prevB);
+        lastA = prevA; lastB = prevB;
         SweepStatic(prevA, prevB);
+        if (active) CheckBladeContacts();
     }
 
     /// <summary>3D bicak noktalarini izleyen savurus baslatir (animasyon olaylariyla acilip kapatilir).</summary>
@@ -98,7 +121,9 @@ public class BladeSweep : MonoBehaviour
         Begin(Mode.Tracked, seconds, hitCallback, endCallback);
         prevA = bladeBase.position;
         prevB = bladeTip.position;
+        lastA = prevA; lastB = prevB;
         SweepStatic(prevA, prevB);
+        if (active) CheckBladeContacts();
     }
 
     /// <summary>Savurusu hemen bitirir (onEnd cagrilir).</summary>
@@ -106,6 +131,7 @@ public class BladeSweep : MonoBehaviour
     {
         if (!active) return;
         active = false;
+        activeSweeps.Remove(this);
         var end = onEnd;
         onHit = null;
         onEnd = null;
@@ -121,8 +147,10 @@ public class BladeSweep : MonoBehaviour
         onHit = hitCallback;
         onEnd = endCallback;
         hitThisSweep.Clear();
+        bladesThisSweep.Clear();
         sweepCounter++;
         active = true;
+        if (!activeSweeps.Contains(this)) activeSweeps.Add(this);
     }
 
     private void Update()
@@ -143,10 +171,92 @@ public class BladeSweep : MonoBehaviour
         }
 
         Sweep(prevA, prevB, a, b);
+        lastA = prevA;
+        lastB = prevB;
         prevA = a;
         prevB = b;
 
+        if (active) CheckBladeContacts();
         if (t >= 1f) End();
+    }
+
+    // ------------------------------------------------------------ bicak-bicak temasi
+
+    private void CheckBladeContacts()
+    {
+        if (bladeContactHandler == null) return;
+
+        for (int i = activeSweeps.Count - 1; i >= 0; i--)
+        {
+            if (!active) return; // geri cagirim savurusu bitirmis olabilir
+            if (i >= activeSweeps.Count) continue;
+            var other = activeSweeps[i];
+            if (other == null || other == this || !other.active) continue;
+            if (other.Owner == Owner || bladesThisSweep.Contains(other)) continue;
+
+            if (TryBladeContact(other, out Vector2 point))
+            {
+                bladesThisSweep.Add(other);
+                bladeContactHandler.Invoke(other, point);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Iki bicak bu kare temas etti mi: simdiki bicaklar, ve her birinin ucunun son kare izledigi yol
+    /// karsi bicaga yaricaplar toplamindan yakin mi. Hizli savuruslarda bicaklarin "icinden gecmesini" azaltir.
+    /// </summary>
+    public bool TryBladeContact(BladeSweep other, out Vector2 point)
+    {
+        float reach = bladeRadius + other.bladeRadius;
+        float best = float.MaxValue;
+        point = default;
+
+        Consider(prevA, prevB, other.prevA, other.prevB, ref best, ref point);
+        Consider(lastB, prevB, other.prevA, other.prevB, ref best, ref point);
+        Consider(prevA, prevB, other.lastB, other.prevB, ref best, ref point);
+
+        return best <= reach;
+    }
+
+    private static void Consider(Vector2 p1, Vector2 q1, Vector2 p2, Vector2 q2, ref float best, ref Vector2 point)
+    {
+        float d = SegmentDistance(p1, q1, p2, q2, out Vector2 c1, out Vector2 c2);
+        if (d < best)
+        {
+            best = d;
+            point = (c1 + c2) * 0.5f;
+        }
+    }
+
+    /// <summary>Iki dogru parcasi arasindaki en kisa mesafe ve en yakin noktalar.</summary>
+    private static float SegmentDistance(Vector2 p1, Vector2 q1, Vector2 p2, Vector2 q2, out Vector2 c1, out Vector2 c2)
+    {
+        Vector2 d1 = q1 - p1, d2 = q2 - p2, r = p1 - p2;
+        float a = Vector2.Dot(d1, d1), e = Vector2.Dot(d2, d2), f = Vector2.Dot(d2, r);
+        float s, t;
+        const float eps = 1e-6f;
+
+        if (a <= eps && e <= eps) { s = t = 0f; }
+        else if (a <= eps) { s = 0f; t = Mathf.Clamp01(f / e); }
+        else
+        {
+            float c = Vector2.Dot(d1, r);
+            if (e <= eps) { t = 0f; s = Mathf.Clamp01(-c / a); }
+            else
+            {
+                float b = Vector2.Dot(d1, d2);
+                float denom = a * e - b * b;
+                s = denom > eps ? Mathf.Clamp01((b * f - c * e) / denom) : 0f;
+                t = (b * s + f) / e;
+                if (t < 0f) { t = 0f; s = Mathf.Clamp01(-c / a); }
+                else if (t > 1f) { t = 1f; s = Mathf.Clamp01((b - c) / a); }
+            }
+        }
+
+        c1 = p1 + d1 * s;
+        c2 = p2 + d2 * t;
+        return Vector2.Distance(c1, c2);
     }
 
     private void ArcSegment(float t, out Vector2 a, out Vector2 b)
@@ -272,8 +382,11 @@ public class BladeSweep : MonoBehaviour
 
     private static Color Fade(Color c, float k) => new Color(c.r, c.g, c.b, c.a * k);
 
+    private void OnDisable() => End();
+
     private void OnDestroy()
     {
+        activeSweeps.Remove(this);
         if (trailObject != null) Destroy(trailObject);
         if (trailMesh != null) Destroy(trailMesh);
     }

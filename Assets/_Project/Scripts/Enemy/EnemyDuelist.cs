@@ -45,6 +45,14 @@ public class EnemyDuelist : EnemyBase, IParryReactive
     public Transform attackPoint;
     public float attackRadius = 1f;
 
+    [Header("Kilic supurmesi")]
+    [Tooltip("Acikken vuruslar anlik daire yerine savrulan bicakla (BladeSweep) gelir.")]
+    public bool useBladeSweep = true;
+    [Tooltip("Savurusun suresi (sn).")]
+    public float bladeSwingSeconds = 0.14f;
+    [Tooltip("Agir yarma (Guard Debt) savurusunun yay acisi.")]
+    public float cleaveSwingArc = 160f;
+
     [Header("Arc Visual")]
     [Tooltip("WeaponArcVisual component'i. Enemy altindaki child'a eklenir.")]
     public WeaponArcVisual weaponArcVisual;
@@ -61,6 +69,7 @@ public class EnemyDuelist : EnemyBase, IParryReactive
     [SerializeField] private float attackPointHeightOffset = 0f;
 
     private Transform playerTransform;
+    private EnemyBladeSwing bladeSwing;
     private Animator animator;
     private SpriteRenderer spriteRenderer;
     private float nextAttackTime;
@@ -86,6 +95,8 @@ public class EnemyDuelist : EnemyBase, IParryReactive
     {
         base.Start();
         deathDelay = ResolveDeathAnimationDelay(deathAnimDuration);
+        if (useBladeSweep)
+            bladeSwing = EnemyBladeSwing.GetOrAdd(this);
 
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (player != null)
@@ -329,6 +340,7 @@ public class EnemyDuelist : EnemyBase, IParryReactive
             finalDuration *= tempoConfig.t3PerfectParryVulnerabilityMultiplier;
 
         base.Stun(finalDuration);
+        bladeSwing?.Cancel();
         isAttacking = false;
         isGuarding = false;
         guardPressureUntilTime = Mathf.Max(guardPressureUntilTime, Time.time + 0.12f);
@@ -340,6 +352,7 @@ public class EnemyDuelist : EnemyBase, IParryReactive
             return;
 
         StopAllCoroutines();
+        bladeSwing?.Cancel();
         isAttacking = false;
         isGuarding = false;
         guardPressureUntilTime = Mathf.Max(guardPressureUntilTime, Time.time + 0.12f);
@@ -368,6 +381,13 @@ public class EnemyDuelist : EnemyBase, IParryReactive
     {
         if (attackPoint == null)
             return;
+
+        if (useBladeSweep && bladeSwing != null)
+        {
+            float arc = weaponArcVisual != null ? weaponArcVisual.arcAngle : 100f;
+            bladeSwing.SwingAtCircle(attackPoint.position, attackRadius, GetAimToPlayer(), arc, bladeSwingSeconds, GetEffectiveDamage(damage));
+            return;
+        }
 
         int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(attackPoint.position, attackRadius, ref attackHitBuffer, 16);
         for (int i = 0; i < hitCount; i++)
@@ -475,6 +495,7 @@ public class EnemyDuelist : EnemyBase, IParryReactive
     {
         isDead = true;
         StopAllCoroutines();
+        bladeSwing?.Cancel();
 
         if (animator != null)
             animator.SetTrigger(AnimDie);
@@ -585,6 +606,13 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         if (attackPoint == null)
             return;
 
+        if (useBladeSweep && bladeSwing != null)
+        {
+            bladeSwing.SwingAtCircle(attackPoint.position, settings.cleaveRange, GetAimToPlayer(), cleaveSwingArc,
+                bladeSwingSeconds * 1.3f, GetEffectiveDamage(damage) * settings.cleaveDamageMultiplier);
+            return;
+        }
+
         int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(attackPoint.position, settings.cleaveRange, ref attackHitBuffer, 16);
         for (int i = 0; i < hitCount; i++)
         {
@@ -601,6 +629,14 @@ public class EnemyDuelist : EnemyBase, IParryReactive
             if (hitResult.parried || hitResult.dodged)
                 continue;
         }
+    }
+
+    private Vector2 GetAimToPlayer()
+    {
+        if (playerTransform == null)
+            return Vector2.right;
+        Vector2 aim = (Vector2)playerTransform.position - (Vector2)transform.position;
+        return aim.sqrMagnitude > 0.0001f ? aim : Vector2.right;
     }
 
     private int GetGuardDebtRequiredHits()

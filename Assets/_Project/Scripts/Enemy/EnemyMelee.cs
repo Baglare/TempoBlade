@@ -33,6 +33,12 @@ public class EnemyMelee : EnemyBase
     public AttackHitbox hitboxScript;
     public Collider2D hitboxCollider;
 
+    [Header("Kilic supurmesi")]
+    [Tooltip("Acikken vurus, saldiri yayi boyunca savrulan bicakla (BladeSweep) gelir; kapaliyken eski AttackHitbox trigger'i acilir.")]
+    public bool useBladeSweep = true;
+    [Tooltip("Bicak menzili = attackRange + bu deger.")]
+    public float bladeReachBonus = 0.1f;
+
     [Header("Arc Visual")]
     [Tooltip("WeaponArcVisual component'i. Enemy altindaki child'a eklenir.")]
     public WeaponArcVisual weaponArcVisual;
@@ -56,10 +62,13 @@ public class EnemyMelee : EnemyBase
     private Rigidbody2D cachedBody;
     private Collider2D rootCollider;
     private Collider2D[] eliteRendHitBuffer = new Collider2D[16];
+    private EnemyBladeSwing bladeSwing;
 
     protected override void Start()
     {
         base.Start();
+        if (useBladeSweep)
+            bladeSwing = EnemyBladeSwing.GetOrAdd(this);
         directionalAnimator = GetComponent<CharacterDirectionalAnimator>();
         cachedBody = GetComponent<Rigidbody2D>();
         rootCollider = GetComponent<Collider2D>();
@@ -193,7 +202,14 @@ public class EnemyMelee : EnemyBase
             if (sr != null)
                 sr.color = Color.red;
 
-            if (hitboxCollider != null)
+            if (useBladeSweep && bladeSwing != null && player != null)
+            {
+                Vector2 aim = (Vector2)player.position - (Vector2)transform.position;
+                float arc = weaponArcVisual != null ? weaponArcVisual.arcAngle : 70f;
+                float reach = (enemyData != null ? enemyData.attackRange : 1f) + bladeReachBonus;
+                bladeSwing.Swing(aim, reach, arc, attackActiveDuration, GetEffectiveContactDamage(10f));
+            }
+            else if (hitboxCollider != null)
                 hitboxCollider.enabled = true;
 
             yield return new WaitForSeconds(attackActiveDuration);
@@ -257,7 +273,7 @@ public class EnemyMelee : EnemyBase
         if (windup > 0.01f)
             yield return new WaitForSeconds(windup);
 
-        ResolveEliteRendHit(damageMultiplier, staggerDuration, knockback);
+        ResolveEliteRendHit(damageMultiplier, staggerDuration, knockback, arcMultiplier);
 
         if (weaponArcVisual != null)
             weaponArcVisual.arcAngle = baseArcAngle * arcMultiplier * tempoConfig.swingArcMultiplier.Evaluate(CurrentTempoTier);
@@ -270,10 +286,25 @@ public class EnemyMelee : EnemyBase
             sr.color = originalColor;
     }
 
-    private void ResolveEliteRendHit(float damageMultiplier, float staggerDuration, float knockback)
+    private void ResolveEliteRendHit(float damageMultiplier, float staggerDuration, float knockback, float arcMultiplier)
     {
         Vector2 strikeOrigin = (Vector2)transform.position + eliteLockedDirection * Mathf.Max(0.6f, enemyData.attackRange * 0.55f);
         float strikeRadius = Mathf.Max(0.6f, enemyData.attackRange * 0.65f);
+
+        if (useBladeSweep && bladeSwing != null)
+        {
+            float baseArc = weaponArcVisual != null && baseArcAngle > 0f ? baseArcAngle : 100f;
+            float arc = baseArc * arcMultiplier * tempoConfig.swingArcMultiplier.Evaluate(CurrentTempoTier);
+            bladeSwing.SwingAtCircle(strikeOrigin, strikeRadius, eliteLockedDirection, arc, 0.1f,
+                GetEffectiveDamageFromData(enemyData != null ? enemyData.damage : 10f) * damageMultiplier, result =>
+                {
+                    if (result.parried)
+                        Stun(0.45f);
+                    else if (result.damaged)
+                        result.playerController?.ApplyExternalStagger(staggerDuration, eliteLockedDirection * knockback);
+                });
+            return;
+        }
         int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(strikeOrigin, strikeRadius, ref eliteRendHitBuffer, 16);
         for (int i = 0; i < hitCount; i++)
         {
@@ -306,6 +337,7 @@ public class EnemyMelee : EnemyBase
         base.Stun(finalDuration);
         StopAllCoroutines();
         isAttacking = false;
+        bladeSwing?.Cancel();
         if (hitboxCollider != null)
             hitboxCollider.enabled = false;
         recoveryLockUntilTime = Time.time + finalDuration + 0.28f;
@@ -372,6 +404,7 @@ public class EnemyMelee : EnemyBase
     {
         StopAllCoroutines();
         isAttacking = false;
+        bladeSwing?.Cancel();
 
         if (hitboxCollider != null)
             hitboxCollider.enabled = false;

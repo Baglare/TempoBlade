@@ -29,6 +29,12 @@ public class EnemyAssassin : EnemyBase
     public float semiVisibleAlpha = 0.3f;
     public float preAttackVisibleTime = 0.15f;
 
+    [Header("Kilic supurmesi")]
+    [Tooltip("Acikken ana vurus anlik daire yerine savrulan hancerle (BladeSweep) gelir.")]
+    public bool useBladeSweep = true;
+    public float bladeSwingArc = 140f;
+    public float bladeSwingSeconds = 0.1f;
+
     [Header("Tempo")]
     public AssassinTempoConfig tempoConfig = new AssassinTempoConfig();
 
@@ -50,11 +56,14 @@ public class EnemyAssassin : EnemyBase
     private float nextOrbitRefreshTime;
     private float nextEliteShadowEchoTime;
     private Collider2D[] attackHitBuffer = new Collider2D[16];
+    private EnemyBladeSwing bladeSwing;
 
     protected override void Start()
     {
         base.Start();
         deathDelay = ResolveDeathAnimationDelay(deathAnimDuration);
+        if (useBladeSweep)
+            bladeSwing = EnemyBladeSwing.GetOrAdd(this);
 
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (player != null)
@@ -162,7 +171,19 @@ public class EnemyAssassin : EnemyBase
 
         bool hitPlayer = false;
         bool parried = false;
-        int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(transform.position, attackRange, ref attackHitBuffer, 16);
+        int hitCount = 0;
+        if (useBladeSweep && bladeSwing != null)
+        {
+            Vector2 aim = playerTransform != null ? (Vector2)playerTransform.position - (Vector2)transform.position : Vector2.right;
+            bladeSwing.Swing(aim, attackRange, bladeSwingArc, bladeSwingSeconds, GetEffectiveDamage(attackDamage), result =>
+            {
+                if (result.parried) parried = true;
+                else if (result.damaged) hitPlayer = true;
+            });
+            yield return bladeSwing.WaitUntilDone();
+        }
+        else
+            hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(transform.position, attackRange, ref attackHitBuffer, 16);
         for (int i = 0; i < hitCount; i++)
         {
             Collider2D hit = attackHitBuffer[i];
@@ -464,6 +485,7 @@ public class EnemyAssassin : EnemyBase
         if (state == State.PreAttack || state == State.Attacking)
         {
             StopAllCoroutines();
+            bladeSwing?.Cancel();
             state = State.TrackingInvisible;
             if (CurrentTempoTier == TempoManager.TempoTier.T3)
                 EnterPunishWindow();
@@ -474,6 +496,7 @@ public class EnemyAssassin : EnemyBase
     {
         isDead = true;
         StopAllCoroutines();
+        bladeSwing?.Cancel();
         SetAlpha(1f);
 
         if (animator != null)

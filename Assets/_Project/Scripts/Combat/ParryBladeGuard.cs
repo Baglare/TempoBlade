@@ -2,7 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// Kilicla parry: parry basladiginda kilic, parry yonunde kisa bir koruma yayi cizer (BladeSweep).
-/// Yay dusmanin silah hitbox'ina (AttackHitbox) degerse ParrySystem.TryBlockMelee, mermiye (IDeflectable)
+/// Yay dusmanin silah hitbox'ina (AttackHitbox) ya da savrulan dusman bicagina (BladeSweep) degerse
+/// ParrySystem.TryBlockMelee, mermiye (IDeflectable)
 /// degerse ParrySystem.TryDeflect + Deflect cagrilir. Yon, perfect pencere, sayac ve tempo kurallari
 /// tamamen ParrySystem'de kalir; bu bilesen yalnizca temasin NEREDE ve NE ZAMAN oldugunu belirler.
 /// Mevcut temas yollari (AttackHitbox.OnTriggerEnter2D, ParrySystem mermi taramasi) degismeden calismaya devam eder.
@@ -40,6 +41,23 @@ public class ParryBladeGuard : MonoBehaviour
         sweep.trailInnerColor = new Color(1f, 1f, 1f, 0.35f);
         sweep.trailOuterColor = new Color(0.13f, 0.83f, 0.93f, 0.95f);
         sweep.trailTime = 0.3f;
+        sweep.owner = gameObject;
+        sweep.bladeContactHandler = HandleBladeContact;
+    }
+
+    /// <summary>
+    /// Koruma bicagi bir dusman bicagina (BladeSweep) degdi: AttackHitbox yoluyla ayni karar
+    /// (ParrySystem.TryBlockMelee, saldirgan konumu ve nesnesiyle); bloklanirsa dusman savurusu kesilir.
+    /// </summary>
+    private void HandleBladeContact(BladeSweep other, Vector2 point)
+    {
+        if (parry == null || !parry.IsParryActive) return;
+
+        GameObject attacker = other.Owner;
+        if (attacker == null || attacker.GetComponent<EnemyBase>() == null) return;
+
+        if (parry.TryBlockMelee(attacker.transform.position, attacker))
+            other.End();
     }
 
     private void OnEnable()
