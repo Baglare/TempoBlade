@@ -28,6 +28,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     public bool useBladeSweep = false;
     [Tooltip("Bos ise calisma aninda eklenir.")]
     public BladeSweep bladeSweep;
+    [Tooltip("Saldiri bicagi dusman bicagina degerse kilic carpismasi (iki saldiri da seker, dusman sendeler, tempo kazanilir).")]
+    public bool enableBladeClash = true;
     [Tooltip("Bir savurusun suresi (sn). Animasyon gelince animasyon olaylari yonetecek.")]
     public float sweepDuration = 0.14f;
     [Tooltip("Bicagin oyuncuya en yakin noktasi (oyun birimi).")]
@@ -70,6 +72,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     private CadencePerkController _cadencePerks;
     private CombatTelemetryHub _telemetry;
     private float externalCounterBonus;
+    private bool clashedThisSwing; // kilic carpismasi bu savurusu bitirdi: bos savurma (whiff) sayilmaz
     private CounterFeedbackSource externalCounterSource = CounterFeedbackSource.Dash;
 
     private PlayerWeaponRuntime weaponRuntime;
@@ -389,6 +392,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             * (1f + overdriveGlobalBonus + cadenceGlobalBonus);
 
         bool hitAny = false;
+        clashedThisSwing = false;
         bool flowMarkAppliedThisAttack = false;
         bool perkTempoBonusApplied = false;
 
@@ -401,6 +405,12 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                 if (damageable != null)
                 {
                     EnemyBase enemy = hit.GetComponent<EnemyBase>();
+
+                    // Erken carpisma: dusman vurmak uzereyken (uyarinin son ani, tempoya gore daralir) govdesine vurulursa
+                    // hasar yerine kilic carpismasi olur.
+                    if (enemy != null && enableBladeClash && useBladeSweep && bladeSweep != null && bladeSweep.IsActive &&
+                        BladeClash.TryEarlyClash(bladeSweep, enemy, ResolveHitFeedbackPoint(hit, currentAimDir)))
+                        return;
                     float targetDamage = totalDamage;
                     if (enemy != null)
                     {
@@ -422,6 +432,12 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                             dashCounterBonus,
                             stepType,
                             stabilityStepMultiplier);
+                        if (BladeClash.IsStormActive)
+                        {
+                            // Celik Firtinasi: kisa sure her vurus gard kirar.
+                            payload.stabilityDamage += BladeClash.StabilityDamage;
+                            payload.hasExplicitStabilityDamage = true;
+                        }
                         EnemyDamageResult damageResult = enemy.TakeDamage(payload);
                         appliedHealthDamage = damageResult.ignored ? 0f : damageResult.appliedHealthDamage;
                     }
@@ -548,7 +564,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                 }
             }
 
-            if (!hitAny)
+            if (!hitAny && !clashedThisSwing)
             {
                 AudioManager.Play(AudioEventId.PlayerWhiff, gameObject);
                 _telemetry?.RecordAction(CombatActionType.Whiff, gameObject);
@@ -650,6 +666,14 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                 bladeSweep = gameObject.AddComponent<BladeSweep>();
                 bladeSweep.layers = enemyLayers;
             }
+        }
+
+        // Kilic carpismasi: saldiri bicagi dusman bicagina degerse ikisi de seker (BladeClash).
+        if (bladeSweep != null && enableBladeClash && bladeSweep.bladeContactHandler == null)
+        {
+            BladeSweep sweep = bladeSweep;
+            sweep.owner = gameObject;
+            sweep.bladeContactHandler = (other, point) => BladeClash.Resolve(sweep, other, point);
         }
 
         if (GetComponent<ParryBladeGuard>() == null && GetComponent<ParrySystem>() != null)
@@ -934,6 +958,12 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         if (this != null && gameObject != null)
             Destroy(gameObject);
+    }
+
+    /// <summary>Kilic carpismasi bu savurusu bitirdi: kombo ve tempo bos savurma cezasi almaz.</summary>
+    public void NotifyBladeClash()
+    {
+        clashedThisSwing = true;
     }
 
     public void GrantExternalCounterBonus(float bonus, CounterFeedbackSource source)

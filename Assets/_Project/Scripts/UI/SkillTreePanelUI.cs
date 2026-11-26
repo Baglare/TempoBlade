@@ -137,7 +137,13 @@ public class SkillTreePanelUI : MonoBehaviour
         { "parry_t2p_fine_edge", new Vector2Int(4, 4) },
         { "parry_t2p_heavy_riposte", new Vector2Int(3, 5) },
         { "parry_t2p_rotating_cone", new Vector2Int(4, 5) },
-        { "parry_t2p_perfect_cycle", new Vector2Int(4, 6) }
+        { "parry_t2p_perfect_cycle", new Vector2Int(4, 6) },
+        // T2 Celik (kilic carpismasi yolu)
+        { "parry_t2c_echo", new Vector2Int(6, 4) },
+        { "parry_t2c_rhythm", new Vector2Int(7, 4) },
+        { "parry_t2c_crimson_read", new Vector2Int(6, 5) },
+        { "parry_t2c_blood_spark", new Vector2Int(7, 5) },
+        { "parry_t2c_storm", new Vector2Int(7, 6) }
     };
 
     private static readonly Dictionary<string, Vector2Int> OverdriveGrid = new Dictionary<string, Vector2Int>
@@ -224,6 +230,7 @@ public class SkillTreePanelUI : MonoBehaviour
 
     private Vector2 fittedMapSize;
     private Vector2 mapContentSize;
+    private Vector2 mapContentCenter;
 
     /// <summary>
     /// Agac harita alanindan buyukse dugumleri ve cizgileri birlikte kucultur (kucuk pencere / farkli en-boy oraninda tasmasin).
@@ -248,6 +255,9 @@ public class SkillTreePanelUI : MonoBehaviour
         float scale = Mathf.Clamp(Mathf.Min(sx, sy), 0.35f, 1f);
         nodeContainer.localScale = new Vector3(scale, scale, 1f);
         lineContainer.localScale = new Vector3(scale, scale, 1f);
+        // Icerik ortada dursun (rotalar ızgaranin bir yanina tasabilir).
+        nodeContainer.anchoredPosition = -mapContentCenter * scale;
+        lineContainer.anchoredPosition = -mapContentCenter * scale;
     }
 
     private void MeasureMapContent()
@@ -267,9 +277,9 @@ public class SkillTreePanelUI : MonoBehaviour
             max = Vector2.Max(max, p + nodeSize * 0.5f);
         }
 
-        // Kapsayicilar haritanin ortasindan olcekleniyor: icerigin merkezden en uzak kenarina gore boyutla.
-        Vector2 half = Vector2.Max(new Vector2(Mathf.Abs(min.x), Mathf.Abs(min.y)), new Vector2(Mathf.Abs(max.x), Mathf.Abs(max.y)));
-        mapContentSize = half * 2f;
+        // Icerik kendi merkezine gore boyutlanir ve haritada ortalanir.
+        mapContentCenter = (min + max) * 0.5f;
+        mapContentSize = max - min;
         fittedMapSize = Vector2.zero;
         FitMapContent(true);
     }

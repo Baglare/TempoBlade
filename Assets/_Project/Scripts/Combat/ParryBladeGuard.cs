@@ -53,6 +53,7 @@ public class ParryBladeGuard : MonoBehaviour
     {
         if (parry == null || !parry.IsParryActive) return;
 
+        if (other.unparryable) return; // agir saldiri: parry'lenemez (kac ya da carpis)
         GameObject attacker = other.Owner;
         if (attacker == null || attacker.GetComponent<EnemyBase>() == null) return;
 

@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SkillNodeSO
   nodeId: parry_t1_rhythm_return
   displayName: Ritim Iadesi
-  description: Basarili parry recovery'nin bir kismini geri alir; perfect parry ekstra
-    iade ve tempo verir.
+  description: Basarili parry recovery'nin bir kismini geri alir; perfect parry ekstra iade ve tempo verir.
   icon: {fileID: 0}
   tier: 1
   requiredTreeRank: 5

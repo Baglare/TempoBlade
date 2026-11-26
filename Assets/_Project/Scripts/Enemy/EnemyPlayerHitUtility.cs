@@ -11,7 +11,8 @@ public struct EnemyPlayerHitResult
 
 public static class EnemyPlayerHitUtility
 {
-    public static EnemyPlayerHitResult ApplyMeleeHit(EnemyBase attacker, Collider2D hit, Vector2 strikeOrigin, float damage)
+    /// <param name="unparryable">Agir (kizil uyarili) saldiri: parry'lenemez; yalnizca kacilir ya da carpisilir.</param>
+    public static EnemyPlayerHitResult ApplyMeleeHit(EnemyBase attacker, Collider2D hit, Vector2 strikeOrigin, float damage, bool unparryable = false)
     {
         EnemyPlayerHitResult result = new EnemyPlayerHitResult();
         if (hit == null || !hit.CompareTag("Player"))
@@ -21,7 +22,7 @@ public static class EnemyPlayerHitUtility
         GameObject attackerObject = attacker != null ? attacker.gameObject : null;
 
         ParrySystem parry = hit.GetComponent<ParrySystem>();
-        if (parry != null && parry.TryBlockMelee(strikeOrigin, attackerObject))
+        if (!unparryable && parry != null && parry.TryBlockMelee(strikeOrigin, attackerObject))
         {
             result.parried = true;
             return result;

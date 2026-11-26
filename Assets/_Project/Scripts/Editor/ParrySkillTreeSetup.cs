@@ -19,6 +19,7 @@ public static class ParrySkillTreeSetup
         EnsureFolder(BasePath + "/T2_Commitment");
         EnsureFolder(BasePath + "/T2_Ballistic");
         EnsureFolder(BasePath + "/T2_Perfectionist");
+        EnsureFolder(BasePath + "/T2_Steel");
 
         var t1Reflect = CreateOrUpdateNode("T1/Parry_T1_Reflect", "parry_t1_reflect",
             "Yansitma", "Projectile parry/deflect acilir.", 1);
@@ -101,6 +102,32 @@ public static class ParrySkillTreeSetup
             t2pHeavyRiposte, t2pRotatingCone);
         AddSingleFlagEffect(t2pPerfectCycle, EffectKeyRegistry.ParryPerfectCycle);
 
+        // T2 Celik: kilic carpismasi yolu. Secilince Balistik ve Mukemmeliyetci kapanir (parry ve carpisma birlikte gelistirilemez).
+        var t2cEcho = CreateOrUpdateNode("T2_Steel/Parry_T2C_Echo", "parry_t2c_echo",
+            "Çelik Yankısı", "Kılıç çarpışması çevreye şok dalgası yayar: yakındaki düşmanlara denge hasarı verir ve onları sendeletir.", 2,
+            t2Commitment);
+        AddSingleFlagEffect(t2cEcho, EffectKeyRegistry.ParryClashEcho);
+
+        var t2cRhythm = CreateOrUpdateNode("T2_Steel/Parry_T2C_Rhythm", "parry_t2c_rhythm",
+            "Kesintisiz Ritim", "Kılıç çarpışması dash'i anında yeniler.", 2,
+            t2Commitment);
+        AddSingleFlagEffect(t2cRhythm, EffectKeyRegistry.ParryClashRhythm);
+
+        var t2cCrimsonRead = CreateOrUpdateNode("T2_Steel/Parry_T2C_CrimsonRead", "parry_t2c_crimson_read",
+            "Kızıl Okuma", "Kızıl (parry'lenemez) ağır saldırılarda çarpışma penceresi tempoyla daralmaz.", 2,
+            t2cEcho);
+        AddSingleFlagEffect(t2cCrimsonRead, EffectKeyRegistry.ParryClashCrimsonRead);
+
+        var t2cBloodSpark = CreateOrUpdateNode("T2_Steel/Parry_T2C_BloodSpark", "parry_t2c_blood_spark",
+            "Kan Kıvılcımı", "Her kılıç çarpışması biraz can yeniler.", 2,
+            t2cRhythm);
+        AddSingleFlagEffect(t2cBloodSpark, EffectKeyRegistry.ParryClashBloodSpark);
+
+        var t2cStorm = CreateOrUpdateNode("T2_Steel/Parry_T2C_Storm", "parry_t2c_storm",
+            "Çelik Fırtınası", "Art arda 3 çarpışmadan sonra 5 saniye boyunca her vuruşun gard kırar.", 2,
+            t2cCrimsonRead, t2cBloodSpark);
+        AddSingleFlagEffect(t2cStorm, EffectKeyRegistry.ParryClashStorm);
+
         var axis = LoadOrCreateAsset<ProgressionAxisSO>(BasePath + "/ParryAxis.asset", () =>
         {
             var created = ScriptableObject.CreateInstance<ProgressionAxisSO>();
@@ -118,7 +145,8 @@ public static class ParrySkillTreeSetup
             t1Reflect, t1PerfectTiming, t1CounterStance, t1PerfectBreak, t1RhythmReturn,
             t2Commitment,
             t2bReverseFront, t2bOverdeflect, t2bSuppressiveTrace, t2bFracturedOrbit, t2bFeedback,
-            t2pCloseExecute, t2pFineEdge, t2pHeavyRiposte, t2pRotatingCone, t2pPerfectCycle
+            t2pCloseExecute, t2pFineEdge, t2pHeavyRiposte, t2pRotatingCone, t2pPerfectCycle,
+            t2cEcho, t2cRhythm, t2cCrimsonRead, t2cBloodSpark, t2cStorm
         };
         EditorUtility.SetDirty(axis);
 

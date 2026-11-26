@@ -43,7 +43,7 @@ public class EnemyBladeSwing : MonoBehaviour
     /// Parry edilirse savurus hemen biter. Ardisik savuruslar yonu degistirir (sag-sol).
     /// </summary>
     public void Swing(Vector2 aim, float reach, float arcDegrees, float seconds, float damage,
-        Action<EnemyPlayerHitResult> onPlayerResult = null)
+        Action<EnemyPlayerHitResult> onPlayerResult = null, bool unparryable = false)
     {
         var s = EnsureSweep();
         clockwise = !clockwise;
@@ -55,13 +55,14 @@ public class EnemyBladeSwing : MonoBehaviour
             playerResolved = true;
 
             Vector2 origin = enemy != null ? (Vector2)enemy.transform.position : (Vector2)transform.position;
-            EnemyPlayerHitResult result = EnemyPlayerHitUtility.ApplyMeleeHit(enemy, col, origin, damage);
+            EnemyPlayerHitResult result = EnemyPlayerHitUtility.ApplyMeleeHit(enemy, col, origin, damage, unparryable);
             if (logHits)
                 Debug.Log($"EnemyBladeSwing ({name}): oyuncu temasi parry={result.parried} dodge={result.dodged} hasar={result.damaged}", this);
 
             onPlayerResult?.Invoke(result);
             if (result.parried) s.End();
         }, null);
+        s.unparryable = unparryable;
     }
 
     /// <summary>
@@ -69,11 +70,11 @@ public class EnemyBladeSwing : MonoBehaviour
     /// daireyi menzil olarak kapsayan bir yay. Merkez dusmanin ustundeyse nisan yonu fallbackAim olur.
     /// </summary>
     public void SwingAtCircle(Vector2 center, float radius, Vector2 fallbackAim, float arcDegrees, float seconds,
-        float damage, Action<EnemyPlayerHitResult> onPlayerResult = null)
+        float damage, Action<EnemyPlayerHitResult> onPlayerResult = null, bool unparryable = false)
     {
         Vector2 toCenter = center - (Vector2)transform.position;
         Vector2 aim = toCenter.sqrMagnitude > 0.01f ? toCenter : fallbackAim;
-        Swing(aim, toCenter.magnitude + Mathf.Max(0.05f, radius), arcDegrees, seconds, damage, onPlayerResult);
+        Swing(aim, toCenter.magnitude + Mathf.Max(0.05f, radius), arcDegrees, seconds, damage, onPlayerResult, unparryable);
     }
 
     /// <summary>Coroutine icinde savurus bitene kadar bekler.</summary>

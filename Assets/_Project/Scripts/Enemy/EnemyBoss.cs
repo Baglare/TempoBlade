@@ -170,10 +170,12 @@ public class EnemyBoss : EnemyBase, IParryReactive
             
             // Windup: Ozel renk (Sari) - Parry isareti
             if (sr != null) sr.color = Color.yellow;
+            // Kombonun son vurusu agir: parry'lenemez (kizil uyari), kacilmali.
+            meleeHitUnparryable = i == comboCount - 1;
             if (player != null)
-                TelegraphAttack(windup, (Vector2)player.position - (Vector2)transform.position, moveSpeed * 6f * 0.2f + 1.2f, 50f);
+                TelegraphAttack(windup, (Vector2)player.position - (Vector2)transform.position, moveSpeed * 6f * 0.2f + 1.2f, 50f, meleeHitUnparryable);
             else
-                TelegraphAttack(windup);
+                TelegraphAttack(windup, default, 0f, 0f, meleeHitUnparryable);
             yield return new WaitForSeconds(windup);
             
             // Attack Strike (Kirmizi)
@@ -210,6 +212,7 @@ public class EnemyBoss : EnemyBase, IParryReactive
             yield return new WaitForSeconds(0.3f); // Vuruslar arasi bosluk
         }
         
+        meleeHitUnparryable = false;
         nextAttackTime = Time.time + cooldown;
         currentState = BossState.Idle;
     }
@@ -217,6 +220,7 @@ public class EnemyBoss : EnemyBase, IParryReactive
     private IEnumerator SprintDashRoutine()
     {
         currentState = BossState.SprintDash;
+        meleeHitUnparryable = false;
         FacePlayer();
         
         // Windup
@@ -259,6 +263,8 @@ public class EnemyBoss : EnemyBase, IParryReactive
     private void OnTriggerStay2D(Collider2D col) { HandleMeleeHit(col); }
 
     // Unity fizik sistemi (Radar yerine) eger Boss oyuncuya degerse ve 'isMeleeAttacking' aciksa hasar verir
+    private bool meleeHitUnparryable;
+
     private void HandleMeleeHit(Collider2D other)
     {
         if (!isMeleeAttacking) return;
@@ -266,7 +272,7 @@ public class EnemyBoss : EnemyBase, IParryReactive
 
         // Ortak yakin dovus yolu (parry, dash dokunulmazligi, hasar); hasar diger dusmanlar gibi
         // elite/karsilasma carpanlariyla olceklenir. Oyuncu i-frame aldigi icin Stay tekrarlari ust uste hasar vermez.
-        EnemyPlayerHitResult hit = EnemyPlayerHitUtility.ApplyMeleeHit(this, other, transform.position, GetEffectiveContactDamage(10f));
+        EnemyPlayerHitResult hit = EnemyPlayerHitUtility.ApplyMeleeHit(this, other, transform.position, GetEffectiveContactDamage(10f), meleeHitUnparryable);
         if (hit.parried)
             isMeleeAttacking = false; // Parry yenmisse bu saldiriyi hemen kes
     }

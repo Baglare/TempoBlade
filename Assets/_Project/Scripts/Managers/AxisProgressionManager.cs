@@ -15,8 +15,10 @@ public class AxisProgressionManager : MonoBehaviour
     {
         new ExclusiveRouteRule("dash_t2h_", "dash_t2f_", "Akışçı yolunda açık perk var. Önce onu kapat."),
         new ExclusiveRouteRule("dash_t2f_", "dash_t2h_", "Avcı yolunda açık perk var. Önce onu kapat."),
-        new ExclusiveRouteRule("parry_t2b_", "parry_t2p_", "Mükemmeliyetçi yolunda açık perk var. Önce onu kapat."),
-        new ExclusiveRouteRule("parry_t2p_", "parry_t2b_", "Balistik yolunda açık perk var. Önce onu kapat."),
+        // Parry ekseninde uc rota (Balistik, Mukemmeliyetci, Celik); yalnizca biri secilebilir. Karsi onekler '|' ile ayrilir.
+        new ExclusiveRouteRule("parry_t2b_", "parry_t2p_|parry_t2c_", "Baska bir Parry yolunda (Mükemmeliyetçi/Çelik) açık perk var. Önce onu kapat."),
+        new ExclusiveRouteRule("parry_t2p_", "parry_t2b_|parry_t2c_", "Baska bir Parry yolunda (Balistik/Çelik) açık perk var. Önce onu kapat."),
+        new ExclusiveRouteRule("parry_t2c_", "parry_t2b_|parry_t2p_", "Çelik yolu parry geliştirmeleriyle birlikte alınamaz. Balistik/Mükemmeliyetçi perk'lerini kapat."),
         new ExclusiveRouteRule("overdrive_t2burst_", "overdrive_t2pred_", "Predator Overdrive yolunda açık perk var. Önce onu kapat."),
         new ExclusiveRouteRule("overdrive_t2pred_", "overdrive_t2burst_", "Burst Overdrive yolunda açık perk var. Önce onu kapat."),
         new ExclusiveRouteRule("cadence_t2measured_", "cadence_t2flow_", "Flow Cadence yolunda açık perk var. Önce onu kapat."),
@@ -706,7 +708,11 @@ public class AxisProgressionManager : MonoBehaviour
 
     private bool HasAnyUnlockedWithPrefix(string prefix)
     {
-        return AxisProgressionRuleUtility.HasAnyUnlockedWithPrefix(_unlockedNodeIds, prefix);
+        if (string.IsNullOrEmpty(prefix)) return false;
+        foreach (string p in prefix.Split('|'))
+            if (AxisProgressionRuleUtility.HasAnyUnlockedWithPrefix(_unlockedNodeIds, p))
+                return true;
+        return false;
     }
 
     /// <summary>Bu node'u ve bu node'a bağımlı tüm açık node'ları kapatır (cascade).</summary>

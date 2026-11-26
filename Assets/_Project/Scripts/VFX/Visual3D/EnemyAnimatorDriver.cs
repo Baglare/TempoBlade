@@ -45,6 +45,7 @@ public class EnemyAnimatorDriver : MonoBehaviour
         enemy.OnAttackTelegraphed += HandleAttack;
         enemy.OnDamageTaken += HandleDamage;
         enemy.OnStunned += HandleStun;
+        BladeClash.OnClash += HandleClash;
         subscribed = true;
         lastPos = enemy.transform.position;
     }
@@ -55,6 +56,7 @@ public class EnemyAnimatorDriver : MonoBehaviour
         enemy.OnAttackTelegraphed -= HandleAttack;
         enemy.OnDamageTaken -= HandleDamage;
         enemy.OnStunned -= HandleStun;
+        BladeClash.OnClash -= HandleClash;
         subscribed = false;
     }
 
@@ -85,6 +87,13 @@ public class EnemyAnimatorDriver : MonoBehaviour
     {
         if (animator == null || enemy.IsDying) return;
         animator.SetTrigger(HitId);
+    }
+
+    private void HandleClash(GameObject player, EnemyBase target, Vector2 point)
+    {
+        if (animator == null || target != enemy) return;
+        // Saldiri yarida kesildi: saldiri tetigini birak, sarsilma oyna (Hit tetigi stun'dan da gelir; bir kez yeter).
+        animator.ResetTrigger(AttackId);
     }
 
     private void HandleStun(float duration)

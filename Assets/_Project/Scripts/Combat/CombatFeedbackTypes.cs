@@ -3,7 +3,8 @@ using UnityEngine;
 public enum CounterFeedbackSource
 {
     Parry,
-    Dash
+    Dash,
+    Clash
 }
 
 [System.Serializable]

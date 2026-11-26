@@ -634,10 +634,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     /// Oyuncuya saldirinin ne zaman (ve yakin dovuste nereye) gelecegini gosterir.
     /// reach/arc verilirse yerde dolan bir yay cizilir.
     /// </summary>
-    protected void TelegraphAttack(float secondsUntilHit, Vector2 aim = default, float reach = 0f, float arcDegrees = 0f)
+    protected void TelegraphAttack(float secondsUntilHit, Vector2 aim = default, float reach = 0f, float arcDegrees = 0f, bool heavy = false)
     {
         if (hasDied) return;
-        Telegraph.Warn(secondsUntilHit, aim, reach, arcDegrees);
+        Telegraph.Warn(secondsUntilHit, aim, reach, arcDegrees, 0.25f, heavy);
         OnAttackTelegraphed?.Invoke(secondsUntilHit);
     }
 

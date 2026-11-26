@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SkillNodeSO
   nodeId: parry_t2p_perfect_cycle
   displayName: Kusursuz Dongu
-  description: Perfect parry recovery'yi buyuk olcude geri alir ve counter penceresini
-    yeniler.
+  description: Perfect parry recovery'yi buyuk olcude geri alir ve counter penceresini yeniler.
   icon: {fileID: 0}
   tier: 2
   requiredTreeRank: 11

@@ -16,7 +16,20 @@ public class EnemyAttackTelegraph : MonoBehaviour
     [Tooltip("Sure verilmeyen saldirilarda bas ustu uyarinin suresi (sn).")]
     public float fallbackDuration = 0.45f;
     public float markerSize = 0.42f;
-    public Color warnColor = new Color(0.94f, 0.27f, 0.27f, 1f);
+    [Tooltip("Parry'lenebilir saldiri uyarisi (mor).")]
+    public Color warnColor = new Color(0.65f, 0.55f, 0.98f, 1f);
+    [Tooltip("Parry'lenemez agir saldiri uyarisi (kizil): kac ya da carpis.")]
+    public Color heavyColor = new Color(0.94f, 0.27f, 0.27f, 1f);
+
+    /// <summary>Uyari suruyor ve vurus henuz gelmedi.</summary>
+    public bool IsWarning => active && Time.time < hitTime;
+    /// <summary>Vurusa kalan sure (sn).</summary>
+    public float TimeUntilHit => Mathf.Max(0f, hitTime - Time.time);
+    /// <summary>Su anki uyari parry'lenemez agir saldiri mi.</summary>
+    public bool IsHeavy => heavy && active;
+
+    private bool heavy;
+    private Color CurrentColor => heavy ? heavyColor : warnColor;
 
     private Transform marker;
     private SpriteRenderer markerRenderer;
@@ -41,11 +54,12 @@ public class EnemyAttackTelegraph : MonoBehaviour
     /// Saldiri uyarisini baslatir. secondsUntilHit sonra vurus gelir.
     /// reach > 0 ise yerde nisan yonune dogru arcDegrees genisliginde, reach menzilinde bir yay da cizilir.
     /// </summary>
-    public void Warn(float secondsUntilHit, Vector2 aim = default, float reach = 0f, float arcDegrees = 0f, float inner = 0.25f)
+    public void Warn(float secondsUntilHit, Vector2 aim = default, float reach = 0f, float arcDegrees = 0f, float inner = 0.25f, bool isHeavy = false)
     {
         if (!Enabled) return;
         explicitFrame = Time.frameCount;
         Begin(Mathf.Max(0.05f, secondsUntilHit));
+        heavy = isHeavy;
         hasWedge = reach > 0.05f && arcDegrees > 1f;
         if (hasWedge)
         {
@@ -81,6 +95,7 @@ public class EnemyAttackTelegraph : MonoBehaviour
         fadeUntil = hitTime + 0.18f;
         active = true;
         hasWedge = false;
+        heavy = false;
     }
 
     private void LateUpdate()
@@ -113,9 +128,10 @@ public class EnemyAttackTelegraph : MonoBehaviour
         // Bas ustu isaret
         marker.position = MarkerPosition();
         float pulse = 1f + Mathf.Sin(now * Mathf.Lerp(8f, 26f, t)) * 0.12f * t;
-        float s = markerSize * (striking ? Mathf.Lerp(1.5f, 0.6f, after) : Mathf.Lerp(0.6f, 1f, t) * pulse);
+        Color wc = CurrentColor;
+        float s = markerSize * (heavy ? 1.45f : 1f) * (striking ? Mathf.Lerp(1.5f, 0.6f, after) : Mathf.Lerp(0.6f, 1f, t) * pulse);
         marker.localScale = new Vector3(s, s, 1f);
-        Color c = striking ? Color.Lerp(Color.white, warnColor, after) : Color.Lerp(new Color(warnColor.r, warnColor.g, warnColor.b, 0.35f), warnColor, t);
+        Color c = striking ? Color.Lerp(Color.white, wc, after) : Color.Lerp(new Color(wc.r, wc.g, wc.b, 0.35f), wc, t);
         c.a *= striking ? 1f - after : 1f;
         markerRenderer.color = c;
         markerRenderer.enabled = true;
@@ -190,13 +206,14 @@ public class EnemyAttackTelegraph : MonoBehaviour
         float baseAngle = Mathf.Atan2(wedgeDir.y, wedgeDir.x) * Mathf.Rad2Deg;
         float fillR = Mathf.Lerp(wedgeInner, wedgeReach, fill);
 
-        Color area = new Color(warnColor.r, warnColor.g, warnColor.b, 0.16f * alpha);
-        Color filled = striking ? new Color(1f, 0.9f, 0.9f, 0.55f * alpha) : new Color(warnColor.r, warnColor.g, warnColor.b, 0.38f * alpha);
-        Color edge = new Color(warnColor.r, warnColor.g, warnColor.b, 0.85f * alpha);
+        Color wc = CurrentColor;
+        Color area = new Color(wc.r, wc.g, wc.b, (heavy ? 0.24f : 0.16f) * alpha);
+        Color filled = striking ? new Color(1f, 0.9f, 0.9f, 0.55f * alpha) : new Color(wc.r, wc.g, wc.b, 0.38f * alpha);
+        Color edge = new Color(wc.r, wc.g, wc.b, 0.85f * alpha);
 
         AddBand(baseAngle, half, seg, wedgeInner, wedgeReach, area, area);           // tum alan (soluk)
         AddBand(baseAngle, half, seg, wedgeInner, fillR, filled, filled);            // dolan kisim
-        AddBand(baseAngle, half, seg, wedgeReach - 0.06f, wedgeReach, edge, edge);   // dis kenar cizgisi
+        AddBand(baseAngle, half, seg, wedgeReach - (heavy ? 0.14f : 0.06f), wedgeReach, edge, edge);   // dis kenar (agirda kalin)
 
         wedgeMesh.Clear();
         wedgeMesh.SetVertices(verts);

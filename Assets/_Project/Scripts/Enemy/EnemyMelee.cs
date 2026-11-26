@@ -263,7 +263,7 @@ public class EnemyMelee : EnemyBase
         yield return new WaitForSeconds(Random.Range(settings.secondGapRange.x, settings.secondGapRange.y) + settings.reactionGap);
         yield return PerformEliteRendHit(settings.secondHitDamageMultiplier, new Vector2(0.01f, 0.01f), settings.hitStaggerDuration, settings.hitKnockback, 1f, originalColor, sr, attackSpeedMultiplier);
         yield return new WaitForSeconds(Random.Range(settings.thirdGapRange.x, settings.thirdGapRange.y) + settings.reactionGap);
-        yield return PerformEliteRendHit(settings.thirdHitDamageMultiplier, new Vector2(0.01f, 0.01f), settings.hitStaggerDuration * 1.15f, settings.hitKnockback * 1.2f, settings.heavyCleaveArcMultiplier, originalColor, sr, attackSpeedMultiplier);
+        yield return PerformEliteRendHit(settings.thirdHitDamageMultiplier, new Vector2(0.01f, 0.01f), settings.hitStaggerDuration * 1.15f, settings.hitKnockback * 1.2f, settings.heavyCleaveArcMultiplier, originalColor, sr, attackSpeedMultiplier, true);
 
         if (sr != null)
             sr.color = originalColor;
@@ -271,7 +271,7 @@ public class EnemyMelee : EnemyBase
         yield return new WaitForSeconds(GetEffectiveCooldownDuration(settings.recoveryDuration));
     }
 
-    private IEnumerator PerformEliteRendHit(float damageMultiplier, Vector2 windupRange, float staggerDuration, float knockback, float arcMultiplier, Color originalColor, SpriteRenderer sr, float attackSpeedMultiplier)
+    private IEnumerator PerformEliteRendHit(float damageMultiplier, Vector2 windupRange, float staggerDuration, float knockback, float arcMultiplier, Color originalColor, SpriteRenderer sr, float attackSpeedMultiplier, bool heavy = false)
     {
         if (sr != null)
             sr.color = Color.Lerp(Color.yellow, Color.red, Mathf.Clamp01(damageMultiplier * 0.45f));
@@ -280,12 +280,14 @@ public class EnemyMelee : EnemyBase
         {
             float reach = Mathf.Max(0.6f, enemyData.attackRange * 0.55f) + Mathf.Max(0.6f, enemyData.attackRange * 0.65f);
             float baseArc = weaponArcVisual != null && baseArcAngle > 0f ? baseArcAngle : 100f;
-            TelegraphAttack(Mathf.Max(0.12f, windup), eliteLockedDirection, reach, baseArc * arcMultiplier);
+            // Ucuncu (agir yarma) darbe parry'lenemez: kizil uyari; kac ya da carpis. Okunabilsin diye uyari biraz uzun.
+            TelegraphAttack(Mathf.Max(heavy ? 0.35f : 0.12f, windup), eliteLockedDirection, reach, baseArc * arcMultiplier, heavy);
         }
+        if (heavy) windup = Mathf.Max(0.35f, windup);
         if (windup > 0.01f)
             yield return new WaitForSeconds(windup);
 
-        ResolveEliteRendHit(damageMultiplier, staggerDuration, knockback, arcMultiplier);
+        ResolveEliteRendHit(damageMultiplier, staggerDuration, knockback, arcMultiplier, heavy);
 
         if (weaponArcVisual != null)
             weaponArcVisual.arcAngle = baseArcAngle * arcMultiplier * tempoConfig.swingArcMultiplier.Evaluate(CurrentTempoTier);
@@ -298,7 +300,7 @@ public class EnemyMelee : EnemyBase
             sr.color = originalColor;
     }
 
-    private void ResolveEliteRendHit(float damageMultiplier, float staggerDuration, float knockback, float arcMultiplier)
+    private void ResolveEliteRendHit(float damageMultiplier, float staggerDuration, float knockback, float arcMultiplier, bool heavy = false)
     {
         Vector2 strikeOrigin = (Vector2)transform.position + eliteLockedDirection * Mathf.Max(0.6f, enemyData.attackRange * 0.55f);
         float strikeRadius = Mathf.Max(0.6f, enemyData.attackRange * 0.65f);
@@ -314,7 +316,7 @@ public class EnemyMelee : EnemyBase
                         Stun(0.45f);
                     else if (result.damaged)
                         result.playerController?.ApplyExternalStagger(staggerDuration, eliteLockedDirection * knockback);
-                });
+                }, heavy);
             return;
         }
         int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(strikeOrigin, strikeRadius, ref eliteRendHitBuffer, 16);

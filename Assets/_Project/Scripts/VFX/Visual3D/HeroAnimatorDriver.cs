@@ -57,6 +57,7 @@ public class HeroAnimatorDriver : MonoBehaviour
         }
         if (parry != null) parry.OnParryStarted += HandleParry;
         if (controller != null) controller.OnDodgeStarted += HandleDodge;
+        BladeClash.OnClash += HandleClash;
     }
 
     private void OnDisable()
@@ -69,6 +70,15 @@ public class HeroAnimatorDriver : MonoBehaviour
         }
         if (parry != null) parry.OnParryStarted -= HandleParry;
         if (controller != null) controller.OnDodgeStarted -= HandleDodge;
+        BladeClash.OnClash -= HandleClash;
+    }
+
+    /// <summary>Kilic carpismasi: saldiri yarida kesilir, kahraman bloklama (parry) pozuyla geri seker.</summary>
+    private void HandleClash(GameObject player, EnemyBase enemy, Vector2 point)
+    {
+        if (animator == null || player == null || combat == null || player != combat.gameObject) return;
+        animator.ResetTrigger(AttackId);
+        animator.SetTrigger(ParryId);
     }
 
     private void Update()

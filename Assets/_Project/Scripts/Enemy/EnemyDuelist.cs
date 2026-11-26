@@ -602,7 +602,7 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         yield return new WaitForSeconds(settings.interPhaseDelay);
         if (attackPoint != null)
             TelegraphAttack(settings.cleaveWindup, GetAimToPlayer(),
-                ((Vector2)attackPoint.position - (Vector2)transform.position).magnitude + settings.cleaveRange, cleaveSwingArc);
+                ((Vector2)attackPoint.position - (Vector2)transform.position).magnitude + settings.cleaveRange, cleaveSwingArc, true);
         yield return new WaitForSeconds(settings.cleaveWindup);
         ResolveGuardDebtCleave(settings);
 
@@ -621,7 +621,7 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         if (useBladeSweep && bladeSwing != null)
         {
             bladeSwing.SwingAtCircle(attackPoint.position, settings.cleaveRange, GetAimToPlayer(), cleaveSwingArc,
-                bladeSwingSeconds * 1.3f, GetEffectiveDamage(damage) * settings.cleaveDamageMultiplier);
+                bladeSwingSeconds * 1.3f, GetEffectiveDamage(damage) * settings.cleaveDamageMultiplier, null, true);
             return;
         }
 

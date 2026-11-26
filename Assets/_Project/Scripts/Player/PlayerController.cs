@@ -636,6 +636,12 @@ public class PlayerController : MonoBehaviour
         if (parrySystem != null) parrySystem.TryParry();
     }
 
+    /// <summary>Dash bekleme suresini sifirlar (Celik yolu: Kesintisiz Ritim).</summary>
+    public void ResetDodgeCooldown()
+    {
+        dodgeCooldownTimer = 0f;
+    }
+
     public void SetDashCommitmentDodgeCooldownMultiplier(float multiplier)
     {
         dashCommitmentDodgeCooldownMultiplier = Mathf.Max(0.05f, multiplier);

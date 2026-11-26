@@ -433,7 +433,7 @@ public class EnemyWarden : EnemyBase, IParryReactive
         {
             Vector2 origin = attackPoint != null ? (Vector2)attackPoint.position : (Vector2)transform.position;
             TelegraphAttack(punishWindup, (Vector2)playerTransform.position - (Vector2)transform.position,
-                Vector2.Distance(origin, transform.position) + closePunishRadius, bladeSwingArc);
+                Vector2.Distance(origin, transform.position) + closePunishRadius, bladeSwingArc, true);
         }
         yield return new WaitForSeconds(punishWindup);
 
@@ -449,7 +449,7 @@ public class EnemyWarden : EnemyBase, IParryReactive
                         punishParried = true;
                     else if (result.damaged)
                         result.playerController?.ApplyExternalStagger(closePunishStunDuration, Vector2.zero);
-                });
+                }, true);
             yield return bladeSwing.WaitUntilDone();
 
             if (punishParried)

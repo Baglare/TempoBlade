@@ -60,6 +60,9 @@ public class BladeSweep : MonoBehaviour
     /// </summary>
     public Action<BladeSweep, Vector2> bladeContactHandler;
 
+    /// <summary>Bu savurus parry'lenemez agir saldiri (koruma yayi bloklamaz; carpisma yine olur).</summary>
+    [NonSerialized] public bool unparryable;
+
     public bool IsActive => active;
     public GameObject Owner => owner != null ? owner : transform.root.gameObject;
     /// <summary>Bicagin su anki konumu (taban, uc).</summary>

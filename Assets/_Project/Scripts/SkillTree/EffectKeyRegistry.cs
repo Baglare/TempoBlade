@@ -70,6 +70,13 @@ public static class EffectKeyRegistry
     public const string ParryRotatingCone     = "parryRotatingCone";
     public const string ParryPerfectCycle     = "parryPerfectCycle";
 
+    // ═══════════ Parry Perk Keys (T2 Çelik: kılıç çarpışması yolu) ═══════════
+    public const string ParryClashEcho        = "parryClashEcho";
+    public const string ParryClashRhythm      = "parryClashRhythm";
+    public const string ParryClashCrimsonRead = "parryClashCrimsonRead";
+    public const string ParryClashBloodSpark  = "parryClashBloodSpark";
+    public const string ParryClashStorm       = "parryClashStorm";
+
     // ═══════════ Overdrive Perk Keys (T1) ═══════════
     public const string OverdriveHeatBuildup       = "overdriveHeatBuildup";
     public const string OverdriveThresholdBurst    = "overdriveThresholdBurst";
@@ -146,6 +153,8 @@ public static class EffectKeyRegistry
         ParryReverseFront, ParryOverdeflect, ParrySuppressiveTrace, ParryFracturedOrbit, ParryFeedback,
         // Parry T2 Mükemmeliyetçi
         ParryCloseExecute, ParryFineEdge, ParryHeavyRiposte, ParryRotatingCone, ParryPerfectCycle,
+        // Parry T2 Çelik
+        ParryClashEcho, ParryClashRhythm, ParryClashCrimsonRead, ParryClashBloodSpark, ParryClashStorm,
         // Overdrive T1
         OverdriveHeatBuildup, OverdriveThresholdBurst, OverdriveRedPressure, OverdriveOverflowImpulse, OverdriveFinalPush,
         // Overdrive T2
