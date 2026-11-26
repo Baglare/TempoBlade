@@ -72,6 +72,9 @@ public static class HubRuntimeWallBuilder
         int visual3DLayer = LayerMask.NameToLayer("Visual3D");
         if (visual3DLayer >= 0 && renderer.gameObject.layer == visual3DLayer)
             return false;
+        int arena3DLayer = LayerMask.NameToLayer("Arena3D");
+        if (arena3DLayer >= 0 && renderer.gameObject.layer == arena3DLayer)
+            return false;
 
         Transform target = renderer.transform;
         if (target.CompareTag("Player") || target.root.CompareTag("Player"))

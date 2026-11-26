@@ -1880,6 +1880,7 @@ MonoBehaviour:
   logHits: 0
   drawGizmos: 1
   gizmoTrailTime: 0.4
+  owner: {fileID: 0}
 --- !u!1 &7431630693877334261
 GameObject:
   m_ObjectHideFlags: 0

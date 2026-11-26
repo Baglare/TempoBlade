@@ -205,7 +205,16 @@ public class PauseManager : MonoBehaviour
 
     public void OpenSettings()
     {
-        if (settingsPanel != null) settingsPanel.SetActive(true);
+        if (settingsPanel == null)
+        {
+            // Sahnede ayar paneli yoksa temali Ayarlar paneli; kapaninca duraklatma menusu geri gelir.
+            Canvas canvas = pauseMenuPanel != null ? pauseMenuPanel.GetComponentInParent<Canvas>() : FindAnyObjectByType<Canvas>();
+            if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
+            TempoSettingsPanel.Open(canvas, () => { if (pauseMenuPanel != null) pauseMenuPanel.SetActive(true); });
+            return;
+        }
+
+        settingsPanel.SetActive(true);
         if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
     }
 

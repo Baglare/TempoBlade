@@ -48,6 +48,11 @@ public class CameraShakeManager : MonoBehaviour
     /// <param name="time">Sarsintinin suresi (Saniye)</param>
     public void ShakeCamera(float intensity, float time)
     {
+        // Oyuncu ayari: Ayarlar > Ekran sarsintisi (0 = kapali).
+        intensity *= TempoSettings.ScreenShake;
+        if (intensity <= 0.0001f)
+            return;
+
         // 1) Aktif kamerayi bulalim (Eger referans yoksa veya bozulduysa)
         if (activeCam == null || !activeCam.isActiveAndEnabled)
         {

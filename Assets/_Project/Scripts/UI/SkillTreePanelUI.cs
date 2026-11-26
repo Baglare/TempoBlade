@@ -29,6 +29,13 @@ public class SkillTreePanelUI : MonoBehaviour
     public Color textPrimary = new Color(0.96f, 0.97f, 1f, 1f);
     public Color textSecondary = new Color(0.74f, 0.80f, 0.90f, 1f);
 
+    [Header("Tema")]
+    [Tooltip("Acikken yukaridaki renkler yerine TempoBlade temasi (stil panosu) kullanilir.")]
+    public bool useTempoTheme = true;
+    private Color axisIdleColor = new Color(0.16f, 0.19f, 0.27f, 1f);
+    private Color nodeLockedFill = new Color(0.08f, 0.10f, 0.14f, 1f);
+    private Color nodeUnlockableFill = new Color(0.12f, 0.14f, 0.20f, 1f);
+
     [Header("Layout")]
     public Vector2 nodeSize = new Vector2(82f, 70f);
     public float horizontalSpacing = 18f;
@@ -210,6 +217,61 @@ public class SkillTreePanelUI : MonoBehaviour
 
         if (isOpen && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             ClosePanel();
+
+        if (isOpen)
+            FitMapContent();
+    }
+
+    private Vector2 fittedMapSize;
+    private Vector2 mapContentSize;
+
+    /// <summary>
+    /// Agac harita alanindan buyukse dugumleri ve cizgileri birlikte kucultur (kucuk pencere / farkli en-boy oraninda tasmasin).
+    /// </summary>
+    private void FitMapContent(bool force = false)
+    {
+        if (nodeContainer == null || lineContainer == null || mapContentSize == Vector2.zero)
+            return;
+
+        RectTransform map = nodeContainer.parent as RectTransform;
+        if (map == null)
+            return;
+
+        Vector2 available = map.rect.size;
+        if (!force && available == fittedMapSize)
+            return;
+        fittedMapSize = available;
+
+        const float padding = 24f;
+        float sx = (available.x - padding * 2f) / Mathf.Max(1f, mapContentSize.x);
+        float sy = (available.y - padding * 2f) / Mathf.Max(1f, mapContentSize.y);
+        float scale = Mathf.Clamp(Mathf.Min(sx, sy), 0.35f, 1f);
+        nodeContainer.localScale = new Vector3(scale, scale, 1f);
+        lineContainer.localScale = new Vector3(scale, scale, 1f);
+    }
+
+    private void MeasureMapContent()
+    {
+        if (slots.Count == 0)
+        {
+            mapContentSize = Vector2.zero;
+            return;
+        }
+
+        Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
+        Vector2 max = new Vector2(float.MinValue, float.MinValue);
+        foreach (var slot in slots.Values)
+        {
+            Vector2 p = slot.rect.anchoredPosition;
+            min = Vector2.Min(min, p - nodeSize * 0.5f);
+            max = Vector2.Max(max, p + nodeSize * 0.5f);
+        }
+
+        // Kapsayicilar haritanin ortasindan olcekleniyor: icerigin merkezden en uzak kenarina gore boyutla.
+        Vector2 half = Vector2.Max(new Vector2(Mathf.Abs(min.x), Mathf.Abs(min.y)), new Vector2(Mathf.Abs(max.x), Mathf.Abs(max.y)));
+        mapContentSize = half * 2f;
+        fittedMapSize = Vector2.zero;
+        FitMapContent(true);
     }
 
     public void TogglePanel()
@@ -251,8 +313,30 @@ public class SkillTreePanelUI : MonoBehaviour
             Time.timeScale = 1f;
     }
 
+    private void ApplyTempoTheme()
+    {
+        overlayColor = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.94f);
+        panelColor = TempoUITheme.Panel;
+        cardColor = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x0C0C0C), 1f);
+        cardAltColor = TempoUITheme.PanelRaised;
+        lockedColor = TempoUITheme.Hex(0x6B6B6B);
+        unlockableColor = TempoUITheme.VioletSoft;
+        unlockedColor = TempoUITheme.Cyan;
+        selectedColor = TempoUITheme.TextBright;
+        lineLockedColor = TempoUITheme.WithAlpha(TempoUITheme.Locked, 0.7f);
+        lineUnlockedColor = TempoUITheme.WithAlpha(TempoUITheme.Cyan, 0.85f);
+        textPrimary = TempoUITheme.TextBright;
+        textSecondary = TempoUITheme.TextDim;
+        axisIdleColor = TempoUITheme.PanelHigh;
+        nodeLockedFill = TempoUITheme.Hex(0x101010);
+        nodeUnlockableFill = TempoUITheme.PanelHigh;
+    }
+
     private void BuildShell()
     {
+        if (useTempoTheme)
+            ApplyTempoTheme();
+
         GameObject canvasGo = new GameObject("SkillTreeCanvas");
         canvasGo.transform.SetParent(transform, false);
         canvas = canvasGo.AddComponent<Canvas>();
@@ -277,7 +361,9 @@ public class SkillTreePanelUI : MonoBehaviour
         panelRect.offsetMin = Vector2.zero;
         panelRect.offsetMax = Vector2.zero;
 
-        titleText = CreateText(panel.transform, "Title", "SKILL TREE", 32, FontStyles.Bold, textPrimary);
+        titleText = CreateText(panel.transform, "Title", useTempoTheme ? "Skill ağacı" : "SKILL TREE", 32, FontStyles.Bold, textPrimary);
+        if (useTempoTheme)
+            TempoUITheme.StyleText(titleText, TempoUITheme.FontRole.Display, textPrimary);
         RectTransform titleRect = titleText.rectTransform;
         titleRect.anchorMin = new Vector2(0.03f, 1f);
         titleRect.anchorMax = new Vector2(0.4f, 1f);
@@ -330,7 +416,7 @@ public class SkillTreePanelUI : MonoBehaviour
 
         foreach (ProgressionAxisSO axis in GetConfiguredAxes())
         {
-            GameObject buttonGo = CreatePanel(axisList.transform, $"{axis.axisId}_Button", new Color(0.16f, 0.19f, 0.27f, 1f));
+            GameObject buttonGo = CreatePanel(axisList.transform, $"{axis.axisId}_Button", axisIdleColor);
             RectTransform rect = buttonGo.GetComponent<RectTransform>();
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
@@ -452,10 +538,10 @@ public class SkillTreePanelUI : MonoBehaviour
         RectTransform infoTitleRect = infoTitle.rectTransform;
         infoTitleRect.anchorMin = new Vector2(0f, 1f);
         infoTitleRect.anchorMax = new Vector2(1f, 1f);
-        infoTitleRect.offsetMin = new Vector2(18f, 0f);
-        infoTitleRect.offsetMax = new Vector2(-18f, 0f);
-        infoTitleRect.anchoredPosition = new Vector2(0f, -18f);
-        infoTitleRect.sizeDelta = new Vector2(0f, 26f);
+        // Ust kenara 18 px, yukseklik 26 px; yatay bosluklar en son (sizeDelta bunlari silmesin).
+        infoTitleRect.pivot = new Vector2(0.5f, 1f);
+        infoTitleRect.offsetMin = new Vector2(18f, -44f);
+        infoTitleRect.offsetMax = new Vector2(-18f, -18f);
 
         GameObject iconFrame = CreatePanel(parent, "SelectedIconFrame", new Color(0.19f, 0.22f, 0.31f, 1f));
         RectTransform iconFrameRect = iconFrame.GetComponent<RectTransform>();
@@ -484,28 +570,28 @@ public class SkillTreePanelUI : MonoBehaviour
         RectTransform selectionTitleRect = selectionTitleText.rectTransform;
         selectionTitleRect.anchorMin = new Vector2(0f, 1f);
         selectionTitleRect.anchorMax = new Vector2(1f, 1f);
-        selectionTitleRect.offsetMin = new Vector2(124f, 0f);
-        selectionTitleRect.offsetMax = new Vector2(-18f, 0f);
-        selectionTitleRect.anchoredPosition = new Vector2(0f, -60f);
-        selectionTitleRect.sizeDelta = new Vector2(0f, 28f);
+        // Ust kenara 60 px, yukseklik 28 px; yatay bosluklar en son (sizeDelta bunlari silmesin).
+        selectionTitleRect.pivot = new Vector2(0.5f, 1f);
+        selectionTitleRect.offsetMin = new Vector2(124f, -88f);
+        selectionTitleRect.offsetMax = new Vector2(-18f, -60f);
 
         selectionStatusText = CreateText(parent, "SelectionStatus", "", 14, FontStyles.Bold, textSecondary);
         RectTransform selectionStatusRect = selectionStatusText.rectTransform;
         selectionStatusRect.anchorMin = new Vector2(0f, 1f);
         selectionStatusRect.anchorMax = new Vector2(1f, 1f);
-        selectionStatusRect.offsetMin = new Vector2(124f, 0f);
-        selectionStatusRect.offsetMax = new Vector2(-18f, 0f);
-        selectionStatusRect.anchoredPosition = new Vector2(0f, -92f);
-        selectionStatusRect.sizeDelta = new Vector2(0f, 20f);
+        // Ust kenara 92 px, yukseklik 20 px; yatay bosluklar en son (sizeDelta bunlari silmesin).
+        selectionStatusRect.pivot = new Vector2(0.5f, 1f);
+        selectionStatusRect.offsetMin = new Vector2(124f, -112f);
+        selectionStatusRect.offsetMax = new Vector2(-18f, -92f);
 
         selectionMetaText = CreateText(parent, "SelectionMeta", "", 14, FontStyles.Normal, textSecondary);
         RectTransform selectionMetaRect = selectionMetaText.rectTransform;
         selectionMetaRect.anchorMin = new Vector2(0f, 1f);
         selectionMetaRect.anchorMax = new Vector2(1f, 1f);
-        selectionMetaRect.offsetMin = new Vector2(18f, 0f);
-        selectionMetaRect.offsetMax = new Vector2(-18f, 0f);
-        selectionMetaRect.anchoredPosition = new Vector2(0f, -164f);
-        selectionMetaRect.sizeDelta = new Vector2(0f, 70f);
+        // Ust kenara 164 px, yukseklik 70 px; yatay bosluklar en son (sizeDelta bunlari silmesin).
+        selectionMetaRect.pivot = new Vector2(0.5f, 1f);
+        selectionMetaRect.offsetMin = new Vector2(18f, -234f);
+        selectionMetaRect.offsetMax = new Vector2(-18f, -164f);
         selectionMetaText.alignment = TextAlignmentOptions.TopLeft;
 
         selectionDescriptionText = CreateText(parent, "SelectionDescription", "", 15, FontStyles.Normal, textPrimary);
@@ -524,7 +610,7 @@ public class SkillTreePanelUI : MonoBehaviour
         selectionRequirementRect.offsetMax = new Vector2(-18f, 0f);
         selectionRequirementText.alignment = TextAlignmentOptions.TopLeft;
 
-        unlockButton = CreateButton(parent, "UnlockButton", "PERK AC", new Vector2(0f, 0f), new Color(0.20f, 0.60f, 0.34f, 0.98f), HandleSelectedNodeAction);
+        unlockButton = CreateButton(parent, "UnlockButton", "Perki aç", new Vector2(0f, 0f), new Color(0.20f, 0.60f, 0.34f, 0.98f), HandleSelectedNodeAction);
         RectTransform unlockRect = unlockButton.GetComponent<RectTransform>();
         unlockRect.anchorMin = new Vector2(0f, 0f);
         unlockRect.anchorMax = new Vector2(1f, 0f);
@@ -603,6 +689,8 @@ public class SkillTreePanelUI : MonoBehaviour
                     CreateLine(prereq.nodeId, node.nodeId);
             }
         }
+
+        MeasureMapContent();
     }
 
     private void BuildNodeSlot(SkillNodeSO node)
@@ -638,6 +726,12 @@ public class SkillTreePanelUI : MonoBehaviour
         selectionRect.offsetMin = Vector2.zero;
         selectionRect.offsetMax = Vector2.zero;
         Image selectionFrame = selectionGo.GetComponent<Image>();
+        // Secim bir cerceve: dugumun ustunu kaplamasin (eskiden dolu kutuydu ve secili dugumu tamamen ortuyordu).
+        selectionFrame.sprite = TempoUITheme.RoundedFrame;
+        selectionFrame.type = Image.Type.Sliced;
+        selectionFrame.raycastTarget = false;
+        selectionRect.offsetMin = new Vector2(-3f, -3f);
+        selectionRect.offsetMax = new Vector2(3f, 3f);
 
         GameObject iconFrame = CreatePanel(fillGo.transform, "IconFrame", new Color(0.15f, 0.18f, 0.25f, 1f));
         RectTransform iconFrameRect = iconFrame.GetComponent<RectTransform>();
@@ -843,7 +937,7 @@ public class SkillTreePanelUI : MonoBehaviour
 
             button.background.color = isActive
                 ? new Color(accent.r * 0.55f, accent.g * 0.55f, accent.b * 0.55f, 1f)
-                : new Color(0.16f, 0.19f, 0.27f, 1f);
+                : axisIdleColor;
 
             int rank = manager != null ? manager.GetTreeRank(button.axis) : 0;
             int points = manager != null ? manager.GetAvailablePerkPoints(button.axis) : 0;
@@ -923,21 +1017,21 @@ public class SkillTreePanelUI : MonoBehaviour
             case NodeStatus.Unlocked:
                 slot.fill.color = new Color(tint.r * 0.22f, tint.g * 0.22f, tint.b * 0.22f, 1f);
                 slot.border.color = isSelected ? selectedColor : unlockedColor;
-                slot.statusText.text = "ACTIVE";
+                slot.statusText.text = GetStatusText(NodeStatus.Unlocked);
                 slot.statusText.color = unlockedColor;
                 break;
 
             case NodeStatus.Unlockable:
-                slot.fill.color = new Color(0.12f, 0.14f, 0.20f, 1f);
+                slot.fill.color = nodeUnlockableFill;
                 slot.border.color = isSelected ? selectedColor : unlockableColor;
-                slot.statusText.text = "UNLOCKABLE";
+                slot.statusText.text = GetStatusText(NodeStatus.Unlockable);
                 slot.statusText.color = unlockableColor;
                 break;
 
             default:
-                slot.fill.color = new Color(0.08f, 0.10f, 0.14f, 1f);
+                slot.fill.color = nodeLockedFill;
                 slot.border.color = isSelected ? selectedColor : lockedColor;
-                slot.statusText.text = "LOCKED";
+                slot.statusText.text = GetStatusText(NodeStatus.VisibleLocked);
                 slot.statusText.color = lockedColor;
                 break;
         }
@@ -986,18 +1080,18 @@ public class SkillTreePanelUI : MonoBehaviour
 
         unlockButton.interactable = canAct;
         unlockButtonLabel.text = manager != null && manager.IsTesterMode
-            ? (manager.IsNodeUnlocked(selectedNode) ? "PERK KAPAT" : "PERK AC")
-            : "PERK AC";
+            ? (manager.IsNodeUnlocked(selectedNode) ? "Perki kapat" : "Perki aç")
+            : "Perki aç";
     }
 
     private static string GetStatusText(NodeStatus status)
     {
         return status switch
         {
-            NodeStatus.Unlocked => "ACTIVE",
-            NodeStatus.Unlockable => "UNLOCKABLE",
-            NodeStatus.VisibleLocked => "LOCKED",
-            _ => "HIDDEN"
+            NodeStatus.Unlocked => "AÇIK",
+            NodeStatus.Unlockable => "ALINABİLİR",
+            NodeStatus.VisibleLocked => "KİLİTLİ",
+            _ => "GİZLİ"
         };
     }
 
@@ -1259,6 +1353,11 @@ public class SkillTreePanelUI : MonoBehaviour
         TextMeshProUGUI text = CreateText(go.transform, "Label", label, 14, FontStyles.Bold, Color.white);
         Stretch(text.rectTransform);
         text.alignment = TextAlignmentOptions.Center;
+
+        // Tema: koyu kutu + mor cerceve tepkisi; kapatma dugmesi kizil, eylem dugmesi vurgulu.
+        bool isClose = label == "X";
+        bool isAction = name == "UnlockButton";
+        TempoButtonFX.Apply(button, isClose ? TempoButtonFX.Variant.Danger : isAction ? TempoButtonFX.Variant.Accent : TempoButtonFX.Variant.Solid);
         return button;
     }
 
@@ -1282,6 +1381,9 @@ public class SkillTreePanelUI : MonoBehaviour
         tmp.fontSize = fontSize;
         tmp.fontStyle = style;
         tmp.color = color;
+        TMP_FontAsset themeFont = TempoUITheme.GetFont(fontSize >= 20f ? TempoUITheme.FontRole.Heading : TempoUITheme.FontRole.Body);
+        if (themeFont != null)
+            tmp.font = themeFont;
         tmp.richText = true;
         tmp.textWrappingMode = TextWrappingModes.Normal;
         tmp.overflowMode = TextOverflowModes.Overflow;

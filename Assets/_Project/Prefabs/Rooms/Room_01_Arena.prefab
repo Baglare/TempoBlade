@@ -59,10 +59,6 @@ MonoBehaviour:
   - {fileID: 4891467628035025312}
   - {fileID: 382477836477060335}
   - {fileID: 8647054233003371073}
-  portalSpawnPoints:
-  - {fileID: 4013386714804799434}
-  - {fileID: 4329180850839550167}
-  - {fileID: 2213612305294391273}
   rewardDoors:
   - {fileID: 7026025934317321393}
   - {fileID: 4105737929190666005}
@@ -304,7 +300,7 @@ BoxCollider2D:
   m_EdgeRadius: 0
 --- !u!212 &8060761455473613684
 SpriteRenderer:
-  serializedVersion: 2
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -361,6 +357,7 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!1 &5218327555527596127
 GameObject:
   m_ObjectHideFlags: 0
@@ -433,6 +430,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3496871263905314401}
   - component: {fileID: 8850348080259213453}
+  - component: {fileID: 6743670627756506393}
   m_Layer: 0
   m_Name: ArenaBounds
   m_TagString: Untagged
@@ -478,6 +476,24 @@ MonoBehaviour:
   generateOnStart: 1
   wallSprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
   wallColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
+--- !u!114 &6743670627756506393
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6084667655939524695}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42dd24a9b21bb3144b10ec025cfa37bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Iso3DArena
+  style: 0
+  kit: {fileID: 919132149155446097, guid: 9ce6e297d0b745741ba2f42a751de343, type: 3}
+  size: {x: 0, y: 0}
+  seed: 463
+  crackedTileChance: 0.1
+  hide2DEnvironment: 1
 --- !u!1 &6246917489877402175
 GameObject:
   m_ObjectHideFlags: 0
@@ -559,7 +575,7 @@ BoxCollider2D:
   m_EdgeRadius: 0
 --- !u!212 &7238987964859989097
 SpriteRenderer:
-  serializedVersion: 2
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -616,6 +632,7 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!1 &7024023736292485348
 GameObject:
   m_ObjectHideFlags: 0
@@ -697,7 +714,7 @@ BoxCollider2D:
   m_EdgeRadius: 0
 --- !u!212 &6099388080718506746
 SpriteRenderer:
-  serializedVersion: 2
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -754,6 +771,7 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!1 &8113239069627318721
 GameObject:
   m_ObjectHideFlags: 0
@@ -835,7 +853,7 @@ BoxCollider2D:
   m_EdgeRadius: 0
 --- !u!212 &7581710873197219659
 SpriteRenderer:
-  serializedVersion: 2
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -892,6 +910,7 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!1 &9024526829420242034
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,6 +1,12 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
+/// <summary>
+/// Dugmeye fareyle gelince hafif buyume, basinca kuculme.
+/// Taban olcek sabit ezberlenmez: baska bir kod olcegi degistirirse (ornegin duzen kodu sahnedeki 1.41'i 1'e ceker)
+/// yeni olcek taban kabul edilir. Eskiden Awake'teki olcegi ezberleyip her karede ona donuyordu; duzene alinan
+/// dugmeler bu yuzden kartlarin disina tasiyordu.
+/// </summary>
 public class ButtonJuice : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
 {
     [Header("Hover Settings")]
@@ -13,54 +19,67 @@ public class ButtonJuice : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
     [Tooltip("Tiklarken butonun kuculme orani")]
     public float clickScaleMultiplier = 0.95f;
 
-    private Vector3 originalScale;
-    private Vector3 targetScale;
+    private Vector3 baseScale;
+    private Vector3 lastApplied;
+    private float factor = 1f;
+    private float targetFactor = 1f;
+    private bool hovering;
 
     private void Awake()
     {
-        // Baslangic boyutunu hafizaya al
-        originalScale = transform.localScale;
-        targetScale = originalScale;
+        baseScale = transform.localScale;
+        lastApplied = baseScale;
     }
 
     private void OnDisable()
     {
         // Obje kapatilip acildiginda boyutu bozulmasin diye resetle
-        transform.localScale = originalScale;
-        targetScale = originalScale;
+        SyncBase();
+        factor = targetFactor = 1f;
+        hovering = false;
+        transform.localScale = baseScale;
+        lastApplied = baseScale;
+    }
+
+    private void SyncBase()
+    {
+        // Olcek bizim disimizda degistiyse yeni degeri taban al.
+        if (transform.localScale != lastApplied)
+            baseScale = factor != 0f ? transform.localScale / factor : transform.localScale;
     }
 
     private void Update()
     {
-        // Smooth bir sekilde hedef boyuta ilerle
-        if (transform.localScale != targetScale)
-        {
-            transform.localScale = Vector3.Lerp(transform.localScale, targetScale, Time.unscaledDeltaTime * animationSpeed);
-        }
+        SyncBase();
+        if (Mathf.Approximately(factor, targetFactor) && transform.localScale == lastApplied)
+            return;
+
+        factor = Mathf.Lerp(factor, targetFactor, Time.unscaledDeltaTime * animationSpeed);
+        if (Mathf.Abs(factor - targetFactor) < 0.001f) factor = targetFactor;
+        lastApplied = baseScale * factor;
+        transform.localScale = lastApplied;
     }
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        // Fare ustune geldi -> Büyüt
-        targetScale = originalScale * hoverScaleMultiplier;
+        hovering = true;
+        targetFactor = hoverScaleMultiplier;
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
-        // Fare ustunden gitti -> Eski haline don
-        targetScale = originalScale;
+        hovering = false;
+        targetFactor = 1f;
     }
 
     public void OnPointerDown(PointerEventData eventData)
     {
-        // Butona tiklandi -> Biraz küçült (Tok hissetirir)
-        targetScale = originalScale * clickScaleMultiplier;
+        targetFactor = clickScaleMultiplier;
     }
 
     public void OnPointerUp(PointerEventData eventData)
     {
-        // Tiklama birakildi -> Yeniden hover boyutuna gec
-        // Eger fare hala ustundeyse hover devam etmeli
-        targetScale = originalScale * hoverScaleMultiplier;
+        // Fare hala ustundeyse hover boyutuna, degilse normale don.
+        targetFactor = hovering ? hoverScaleMultiplier : 1f;
     }
 }

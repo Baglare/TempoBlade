@@ -5,12 +5,35 @@ using UnityEngine.UI;
 
 public static class ModalUIRuntimeUtility
 {
-    public static readonly Color OverlayColor = new Color(0.03f, 0.04f, 0.07f, 0.82f);
-    public static readonly Color SectionColor = new Color(0.12f, 0.14f, 0.19f, 0.96f);
-    public static readonly Color SectionAltColor = new Color(0.09f, 0.11f, 0.16f, 0.96f);
-    public static readonly Color HeaderTextColor = new Color(0.96f, 0.97f, 1f, 1f);
-    public static readonly Color BodyTextColor = new Color(0.89f, 0.92f, 0.98f, 1f);
-    public static readonly Color CloseButtonColor = new Color(0.76f, 0.20f, 0.20f, 0.97f);
+    // TempoBlade temasi (stil panosu): siyah zemin, koyu gri paneller, mor cerceve.
+    public static readonly Color OverlayColor = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.86f);
+    public static readonly Color SectionColor = TempoUITheme.PanelRaised;
+    public static readonly Color SectionAltColor = TempoUITheme.Hex(0x0C0C0C);
+    public static readonly Color HeaderTextColor = TempoUITheme.TextBright;
+    public static readonly Color BodyTextColor = TempoUITheme.Text;
+    public static readonly Color CloseButtonColor = TempoUITheme.Crimson;
+    private static readonly Color CardFrameColor = TempoUITheme.Hex(0x3B2A66);
+    private static readonly Color SectionFrameColor = TempoUITheme.Line;
+
+    /// <summary>Panele yuvarlak koseli zemin ve ince cerceve verir.</summary>
+    private static void ApplyPanelLook(Image image, Color frameColor)
+    {
+        image.sprite = TempoUITheme.RoundedBox;
+        image.type = Image.Type.Sliced;
+        if (image.transform.Find("TempoPanelFrame") != null)
+            return;
+
+        GameObject go = new GameObject("TempoPanelFrame", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
+        go.transform.SetParent(image.transform, false);
+        go.transform.SetAsFirstSibling();
+        go.GetComponent<LayoutElement>().ignoreLayout = true;
+        Image frame = go.GetComponent<Image>();
+        frame.sprite = TempoUITheme.RoundedFrame;
+        frame.type = Image.Type.Sliced;
+        frame.color = frameColor;
+        frame.raycastTarget = false;
+        Stretch(go.GetComponent<RectTransform>());
+    }
 
     public static void EnsureFullscreenCanvas(Canvas canvas)
     {
@@ -62,8 +85,9 @@ public static class ModalUIRuntimeUtility
         GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         go.transform.SetParent(parent, false);
         Image image = go.GetComponent<Image>();
-        image.color = color;
+        image.color = TempoUITheme.WithAlpha(TempoUITheme.Panel, Mathf.Max(0.96f, color.a));
         image.raycastTarget = true;
+        ApplyPanelLook(image, CardFrameColor);
 
         RectTransform rect = go.GetComponent<RectTransform>();
         rect.anchorMin = anchorMin;
@@ -80,6 +104,7 @@ public static class ModalUIRuntimeUtility
         go.transform.SetParent(parent, false);
         Image image = go.GetComponent<Image>();
         image.color = color;
+        ApplyPanelLook(image, SectionFrameColor);
 
         VerticalLayoutGroup layout = go.GetComponent<VerticalLayoutGroup>();
         layout.padding = new RectOffset(20, 20, 20, 20);
@@ -104,8 +129,7 @@ public static class ModalUIRuntimeUtility
         TextMeshProUGUI text = go.GetComponent<TextMeshProUGUI>();
         text.text = title;
         text.fontSize = 30f;
-        text.fontStyle = FontStyles.Bold;
-        text.color = HeaderTextColor;
+        TempoUITheme.StyleText(text, TempoUITheme.FontRole.Display, HeaderTextColor);
         text.alignment = TextAlignmentOptions.MidlineLeft;
 
         RectTransform rect = text.rectTransform;
@@ -144,6 +168,7 @@ public static class ModalUIRuntimeUtility
         label.alignment = TextAlignmentOptions.Center;
         Stretch(label.rectTransform);
 
+        TempoButtonFX.Apply(button, TempoButtonFX.Variant.Danger);
         return button;
     }
 
@@ -256,6 +281,9 @@ public static class ModalUIRuntimeUtility
 
         text.textWrappingMode = allowWrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
         text.overflowMode = TextOverflowModes.Overflow;
+        TMP_FontAsset font = TempoUITheme.GetFont(TempoUITheme.FontRole.Body);
+        if (font != null)
+            text.font = font;
         text.color = BodyTextColor;
 
         RectTransform rect = text.rectTransform;
@@ -284,6 +312,16 @@ public static class ModalUIRuntimeUtility
 
         layout.flexibleWidth = 1f;
         layout.minHeight = minHeight;
+
+        // Sahnede elle olceklenmis dugmeler (ornegin 1.41) duzen icinde tasmasin; ButtonJuice yeni olcegi taban alir.
+        foreach (TMP_Text label in button.GetComponentsInChildren<TMP_Text>(true))
+        {
+            label.rectTransform.localScale = Vector3.one;
+            if (label.enableAutoSizing)
+                label.fontSizeMax = Mathf.Min(label.fontSizeMax, 22f);
+        }
+
+        TempoButtonFX.Apply(button, TempoButtonFX.Variant.Solid);
     }
 
     public static void Stretch(RectTransform rect)

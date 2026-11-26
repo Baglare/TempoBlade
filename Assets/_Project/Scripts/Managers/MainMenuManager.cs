@@ -68,7 +68,8 @@ public class MainMenuManager : MonoBehaviour
     {
         if (settingsPanel == null)
         {
-            Debug.LogWarning("MainMenuManager: Settings Panel is not assigned in the Inspector.");
+            // Sahnede ayar paneli yoksa temali Ayarlar panelini ac.
+            TempoSettingsPanel.Toggle(GetComponentInParent<Canvas>() ?? FindAnyObjectByType<Canvas>());
             return;
         }
         

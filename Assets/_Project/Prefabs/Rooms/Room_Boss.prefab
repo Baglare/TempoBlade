@@ -81,7 +81,7 @@ BoxCollider2D:
   m_EdgeRadius: 0
 --- !u!212 &8184229104088110912
 SpriteRenderer:
-  serializedVersion: 2
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -138,6 +138,7 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!1 &1375995661104616827
 GameObject:
   m_ObjectHideFlags: 0
@@ -219,7 +220,7 @@ BoxCollider2D:
   m_EdgeRadius: 0
 --- !u!212 &1933259052498619245
 SpriteRenderer:
-  serializedVersion: 2
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -276,6 +277,7 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!1 &4093619640667474176
 GameObject:
   m_ObjectHideFlags: 0
@@ -326,8 +328,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RoomLayout
   enemySpawnPoints:
   - {fileID: 3295798466086547500}
-  portalSpawnPoints:
-  - {fileID: 6821586294673779180}
   rewardDoors: []
   playerStartPoint: {fileID: 9130203981257245455}
 --- !u!1 &4127782987032192146
@@ -551,7 +551,7 @@ BoxCollider2D:
   m_EdgeRadius: 0
 --- !u!212 &8434814168715585773
 SpriteRenderer:
-  serializedVersion: 2
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -608,6 +608,7 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!1 &6153468690988774529
 GameObject:
   m_ObjectHideFlags: 0
@@ -689,7 +690,7 @@ BoxCollider2D:
   m_EdgeRadius: 0
 --- !u!212 &2058472121759407365
 SpriteRenderer:
-  serializedVersion: 2
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -746,6 +747,7 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!1 &8060327185526096227
 GameObject:
   m_ObjectHideFlags: 0
@@ -787,6 +789,7 @@ GameObject:
   m_Component:
   - component: {fileID: 279042621438917845}
   - component: {fileID: 4168226737435284597}
+  - component: {fileID: 8936663653132361593}
   m_Layer: 0
   m_Name: ArenaBounds
   m_TagString: Untagged
@@ -832,3 +835,21 @@ MonoBehaviour:
   generateOnStart: 1
   wallSprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
   wallColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
+--- !u!114 &8936663653132361593
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8637010516699090747}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42dd24a9b21bb3144b10ec025cfa37bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Iso3DArena
+  style: 0
+  kit: {fileID: 919132149155446097, guid: 9ce6e297d0b745741ba2f42a751de343, type: 3}
+  size: {x: 0, y: 0}
+  seed: 453
+  crackedTileChance: 0.1
+  hide2DEnvironment: 1
