@@ -59,7 +59,95 @@ public static class EnemyModelSetup
         Directory.CreateDirectory(MaterialFolder);
         var mats = new Dictionary<string, Material>();
         foreach (var d in Materials) mats[d.name] = LoadOrCreate(d);
+        Attach(ModelPath, PrefabPath, mats, controller, "Foot_Helmet");
+    }
 
+    // ------------------------------------------------------------ diger insan krallik dusmanlari
+
+    private struct EnemyDef
+    {
+        public string label, model, prefab, glow; public MatDef[] mats;
+    }
+
+    private static Color C(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
+    private static readonly Color Violet = new Color(0.55f, 0.36f, 0.96f);
+
+    // Renkler Blender kaynagindaki (ArtSource/Enemies/*.blend) malzemelerle ayni.
+    private static readonly EnemyDef[] Others =
+    {
+        new EnemyDef
+        {
+            label = "Duelist Knight", model = "Assets/_Project/Art/Models/Enemies/Duelist.fbx",
+            prefab = "Assets/_Project/Prefabs/Enemies/Enemy_Duelist.prefab", glow = "Duel_Helmet",
+            mats = new[]
+            {
+                new MatDef("Duel_Skin", C(0x8a6a58), 0.35f, 0f, Color.black), new MatDef("Duel_Cloth", C(0x1d2233), 0.12f, 0f, Color.black),
+                new MatDef("Duel_Leather", C(0x3a2a1e), 0.2f, 0f, Color.black), new MatDef("Duel_Steel", C(0x6a6f78), 0.65f, 0.9f, Color.black),
+                new MatDef("Duel_Dark", C(0x101114), 0.1f, 0f, Color.black), new MatDef("Duel_Trim", C(0xa07c3c), 0.6f, 0.75f, Color.black),
+                new MatDef("Duel_Tabard", C(0x2a3350), 0.08f, 0f, Color.black), new MatDef("Duel_Buckler", C(0x5d6168), 0.6f, 0.85f, Color.black),
+                new MatDef("Duel_Eyes", Violet, 0.5f, 0f, Violet),
+            }
+        },
+        new EnemyDef
+        {
+            label = "Shield Paladin (Warden)", model = "Assets/_Project/Art/Models/Enemies/Paladin.fbx",
+            prefab = "Assets/_Project/Prefabs/Enemies/Enemy_Warden.prefab", glow = "Pal_Helmet",
+            mats = new[]
+            {
+                new MatDef("Pal_Skin", C(0x8a6a58), 0.35f, 0f, Color.black), new MatDef("Pal_Cloth", C(0x2b2622), 0.12f, 0f, Color.black),
+                new MatDef("Pal_Leather", C(0x3a2a1e), 0.2f, 0f, Color.black), new MatDef("Pal_Steel", C(0x7a7e86), 0.68f, 0.9f, Color.black),
+                new MatDef("Pal_Dark", C(0x101114), 0.1f, 0f, Color.black), new MatDef("Pal_Trim", C(0xb08a3e), 0.65f, 0.8f, Color.black),
+                new MatDef("Pal_Tabard", C(0xc9bb98), 0.08f, 0f, Color.black), new MatDef("Pal_ShieldFace", C(0x3a3d44), 0.55f, 0.7f, Color.black),
+                new MatDef("Pal_Eyes", Violet, 0.5f, 0f, Violet),
+            }
+        },
+        new EnemyDef
+        {
+            label = "Bounty Marksman (Deadeye)", model = "Assets/_Project/Art/Models/Enemies/Marksman.fbx",
+            prefab = "Assets/_Project/Prefabs/Enemies/Enemy_Deadeye.prefab", glow = "Mark_Mask",
+            mats = new[]
+            {
+                new MatDef("Mark_Skin", C(0x7d5e4c), 0.35f, 0f, Color.black), new MatDef("Mark_Cloth", C(0x2e2a24), 0.12f, 0f, Color.black),
+                new MatDef("Mark_Leather", C(0x4a3524), 0.25f, 0f, Color.black), new MatDef("Mark_Steel", C(0x5d6168), 0.6f, 0.85f, Color.black),
+                new MatDef("Mark_Dark", C(0x141210), 0.1f, 0f, Color.black), new MatDef("Mark_Trim", C(0x8a6a3a), 0.55f, 0.7f, Color.black),
+                new MatDef("Mark_Coat", C(0x3b3026), 0.08f, 0f, Color.black), new MatDef("Mark_Wood", C(0x4a3020), 0.25f, 0f, Color.black),
+                new MatDef("Mark_Feather", C(0xd8cfbf), 0.1f, 0f, Color.black), new MatDef("Mark_Eyes", Violet, 0.5f, 0f, Violet),
+            }
+        },
+    };
+
+    [MenuItem("TempoBlade/2.5D/8 - Diger Insan Dusmanlarini 3D'ye Gecir")]
+    private static void RunOthers()
+    {
+        var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ControllerPath);
+        var ready = Others.Where(d => AssetImporter.GetAtPath(d.model) is ModelImporter && AssetDatabase.LoadAssetAtPath<GameObject>(d.prefab) != null).ToList();
+        if (controller == null || ready.Count == 0)
+        {
+            EditorUtility.DisplayDialog("Insan dusmanlari", controller == null ? $"{ControllerPath} bulunamadi." : "Model/prefab bulunamadi.", "Tamam");
+            return;
+        }
+
+        string list = string.Join("\n", ready.Select(d => $"- {d.label}: {System.IO.Path.GetFileName(d.prefab)}"));
+        if (!EditorUtility.DisplayDialog("Insan dusmanlari",
+                "Su dusmanlara 3D model takilacak (Footman ile ayni islem):\n\n" + list + "\n\n" +
+                $"- Modeller Humanoid alinir, URP malzemeleri {MaterialFolder} altina olusturulur (varsa korunur).\n" +
+                "- Prefab'lara 'Visual3D' eklenir ve kaydedilir; 2D sprite oyun sirasinda gizlenir, oynanis degismez.\n\nDevam edilsin mi?",
+                "Evet", "Vazgec"))
+            return;
+
+        Directory.CreateDirectory(MaterialFolder);
+        foreach (var d in ready)
+        {
+            var mats = new Dictionary<string, Material>();
+            foreach (var m in d.mats) mats[m.name] = LoadOrCreate(m);
+            Attach(d.model, d.prefab, mats, controller, d.glow);
+        }
+    }
+
+    private static void Attach(string modelPath, string prefabPath, Dictionary<string, Material> mats,
+        RuntimeAnimatorController controller, string glowObjectName)
+    {
+        var importer = (ModelImporter)AssetImporter.GetAtPath(modelPath);
         importer.animationType = ModelImporterAnimationType.Human;
         importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
         importer.importBlendShapes = false;
@@ -69,11 +157,11 @@ public static class EnemyModelSetup
             importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), kv.Key), kv.Value);
         importer.SaveAndReimport();
 
-        var avatar = AssetDatabase.LoadAllAssetsAtPath(ModelPath).OfType<Avatar>().FirstOrDefault();
+        var avatar = AssetDatabase.LoadAllAssetsAtPath(modelPath).OfType<Avatar>().FirstOrDefault();
         string avatarInfo = avatar == null ? "avatar YOK" : (avatar.isHuman && avatar.isValid ? "Humanoid avatar gecerli" : "avatar gecersiz");
-        var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+        var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
 
-        var root = PrefabUtility.LoadPrefabContents(PrefabPath);
+        var root = PrefabUtility.LoadPrefabContents(prefabPath);
         try
         {
             var old = root.transform.Find("Visual3D");
@@ -104,15 +192,15 @@ public static class EnemyModelSetup
 
             var glow = visualGo.AddComponent<TempoEmissionDriver>();
             glow.emissiveRenderers = footman.GetComponentsInChildren<Renderer>(true)
-                .Where(r => r.name.Contains("Foot_Helmet")).ToArray();
+                .Where(r => r.name.Contains(glowObjectName)).ToArray();
 
             int layer = Iso3DLayer.Index;
             if (layer >= 0)
                 foreach (var t in visualGo.GetComponentsInChildren<Transform>(true))
                     t.gameObject.layer = layer;
 
-            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
-            Debug.Log($"EnemyModelSetup: Footman Enemy_Melee.prefab'a takildi ({avatarInfo}; animator: Hero.controller).");
+            PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            Debug.Log($"EnemyModelSetup: {System.IO.Path.GetFileName(modelPath)} -> {System.IO.Path.GetFileName(prefabPath)} ({avatarInfo}; animator: Hero.controller).");
         }
         finally
         {
