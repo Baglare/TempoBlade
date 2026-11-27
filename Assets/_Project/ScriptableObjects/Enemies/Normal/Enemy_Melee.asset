@@ -49,3 +49,5 @@ MonoBehaviour:
     specialDefenseType: 0
     logDebug: 1
     showDebugStabilityMeter: 1
+  faction: 1
+  routeCounterpart: {fileID: 11400000, guid: 47963fe3d209ea24d8b15818c3851931, type: 2}

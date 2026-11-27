@@ -55,9 +55,7 @@ public class EnemyWardenLinker : EnemyBase
     [SerializeField] private float deathAnimDuration = 0.6f;
 
     private Transform playerTransform;
-    private Animator animator;
     private Rigidbody2D rb;
-    private SpriteRenderer spriteRenderer;
     private SupportLinkVisual linkVisual;
     private readonly List<EnemyBase> activeLinks = new List<EnemyBase>();
     private readonly List<SupportLinkVisual> extraLinkVisuals = new List<SupportLinkVisual>();
@@ -85,9 +83,7 @@ public class EnemyWardenLinker : EnemyBase
         if (player != null)
             playerTransform = player.transform;
 
-        animator = GetComponentInChildren<Animator>();
         rb = GetComponent<Rigidbody2D>();
-        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         linkVisual = GetComponent<SupportLinkVisual>();
         if (linkVisual == null)
             linkVisual = gameObject.AddComponent<SupportLinkVisual>();
@@ -141,9 +137,6 @@ public class EnemyWardenLinker : EnemyBase
         if (isDead)
             return;
 
-        if (animator != null)
-            animator.SetTrigger("TakeHit");
-
         base.TakeDamage(amount);
 
         if (HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) && ActiveEliteProfile != null && !suppressEchoCallbacks)
@@ -162,9 +155,6 @@ public class EnemyWardenLinker : EnemyBase
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
 
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.white;
-
         base.Stun(duration);
     }
 
@@ -181,8 +171,6 @@ public class EnemyWardenLinker : EnemyBase
         if (col != null)
             col.enabled = false;
 
-        if (animator != null)
-            animator.SetTrigger("Die");
     }
 
     private IEnumerator GuardianLinkRoutine()
@@ -202,8 +190,6 @@ public class EnemyWardenLinker : EnemyBase
         List<EnemyBase> desiredTargets = BuildDesiredLinkSet(target);
         int linkCount = Mathf.Max(1, desiredTargets.Count);
 
-        if (spriteRenderer != null)
-            spriteRenderer.color = guardianLinkColor;
         EmitCombatAction(EnemyCombatActionType.Skill);
 
         float windupMultiplier = 1f;
@@ -256,16 +242,13 @@ public class EnemyWardenLinker : EnemyBase
                 SupportLinkVisual extraVisual = GetOrCreateExtraLinkVisual(i - 1);
                 extraVisual.SetTarget(nextTarget.transform);
                 if (DamagePopupManager.Instance != null)
-                    DamagePopupManager.Instance.CreateText(nextTarget.transform.position + Vector3.up * 1.6f, "LINKED", guardianLinkColor, 5.5f);
+                    DamagePopupManager.Instance.CreateText(nextTarget.transform.position + Vector3.up * 1.6f, "BAĞLANDI", guardianLinkColor, 5.5f);
             }
         }
 
         SupportPulseVisualUtility.SpawnPulse(transform.position, 0.2f, 1.5f, 0.22f, guardianLinkColor);
         if (DamagePopupManager.Instance != null && linkedTarget != null)
-            DamagePopupManager.Instance.CreateText(linkedTarget.transform.position + Vector3.up * 1.6f, "LINKED", guardianLinkColor, 5.5f);
-
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.white;
+            DamagePopupManager.Instance.CreateText(linkedTarget.transform.position + Vector3.up * 1.6f, "BAĞLANDI", guardianLinkColor, 5.5f);
 
         float cooldownMultiplier = 1f;
         if (HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) && ActiveEliteProfile != null)
@@ -280,9 +263,6 @@ public class EnemyWardenLinker : EnemyBase
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
         EmitCombatAction(EnemyCombatActionType.Summon);
-
-        if (spriteRenderer != null)
-            spriteRenderer.color = summonCueColor;
 
         yield return new WaitForSeconds(GetEffectiveCooldownDuration(wardenCallWindup));
 
@@ -314,10 +294,7 @@ public class EnemyWardenLinker : EnemyBase
         EnemySummonHelper.SummonTemporaryEnemy(summonedWardenPrefab, summonPosition, summonedWardenDuration, summonedWardenAlpha, summonProfile, this);
         SupportPulseVisualUtility.SpawnPulse(summonPosition, 0.2f, 1.1f, 0.25f, summonCueColor);
         if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(summonPosition + Vector3.up, "WARDEN!", summonCueColor, 6f);
-
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.white;
+            DamagePopupManager.Instance.CreateText(summonPosition + Vector3.up, "MUHAFIZ!", summonCueColor, 6f);
 
         float summonCooldown = wardenCallCooldown * tempoConfig.summonCooldownMultiplier.Evaluate(CurrentTempoTier);
         if (HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) && ActiveEliteProfile != null)
@@ -347,11 +324,8 @@ public class EnemyWardenLinker : EnemyBase
                 : Vector2.zero;
         }
 
-        if (spriteRenderer != null)
-            UpdateSpriteFacing(spriteRenderer, playerTransform.position.x);
+        UpdateFacing(playerTransform.position.x);
 
-        if (animator != null)
-            animator.SetBool("IsMoving", isMoving);
     }
 
     private Vector2 ComputeInterceptPoint()

@@ -1,7 +1,7 @@
 using UnityEngine;
 using System.Collections;
 
-public class EnemyBoss : EnemyBase, IParryReactive
+public partial class EnemyBoss : EnemyBase, IParryReactive
 {
     [Header("Boss Settings")]
     public float phase2HealthThreshold = 0.5f; // %50 Can
@@ -27,11 +27,10 @@ public class EnemyBoss : EnemyBase, IParryReactive
     // Components
     private Transform player;
     private Rigidbody2D rb;
-    private SpriteRenderer sr;
     private float maxHealth;
     
     // State
-    private enum BossState { Intro, Idle, Chase, MeleeCombo, SprintDash, PhaseTransition, BulletHell, Stunned, Dead }
+    private enum BossState { Intro, Idle, Chase, MeleeCombo, SprintDash, PhaseTransition, BulletHell, Stunned, Dead, ProfileMove }
     private BossState currentState = BossState.Intro;
     private bool isPhase2 = false;
     private float nextAttackTime;
@@ -55,11 +54,11 @@ public class EnemyBoss : EnemyBase, IParryReactive
         if (pObj != null) player = pObj.transform;
         
         rb = GetComponent<Rigidbody2D>();
-        sr = GetComponentInChildren<SpriteRenderer>();
 
         if (weaponArcVisual != null)
             weaponArcVisual.range = meleeAttackRange;
 
+        ProfileStart(); // EnemySO.bossProfile varsa hamle sistemi (EnemyBoss.Moves.cs)
         StartCoroutine(IntroRoutine());
     }
 
@@ -69,8 +68,8 @@ public class EnemyBoss : EnemyBase, IParryReactive
         if (currentState == BossState.Dead || currentState == BossState.Intro || 
             currentState == BossState.PhaseTransition || currentState == BossState.Stunned ||
             currentState == BossState.MeleeCombo || currentState == BossState.SprintDash ||
-            currentState == BossState.BulletHell) return;
-            
+            currentState == BossState.BulletHell || currentState == BossState.ProfileMove) return;
+
         // AI Logic
         if (player == null) return;
 
@@ -92,13 +91,13 @@ public class EnemyBoss : EnemyBase, IParryReactive
         else if (currentState == BossState.Chase || currentState == BossState.Idle)
         {
             // Hareket Mantigi
-            if (dist > meleeAttackRange && !isPhase2)
+            if (dist > meleeAttackRange && (!isPhase2 || !KeepDistanceInPhase2))
             {
                 currentState = BossState.Chase;
                 Vector2 dir = (player.position - transform.position).normalized;
                 rb.linearVelocity = dir * moveSpeed;
             }
-            else if (isPhase2)
+            else if (isPhase2 && KeepDistanceInPhase2)
             {
                 // Faz 2'de mesafeyi korumaya calis
                 if (dist < 4f)
@@ -129,7 +128,13 @@ public class EnemyBoss : EnemyBase, IParryReactive
     private void ChooseAttack(float distToPlayer)
     {
         rb.linearVelocity = Vector2.zero; // Dur
-        
+
+        if (HasProfile)
+        {
+            ChooseProfileMove(distToPlayer);
+            return;
+        }
+
         if (!isPhase2)
         {
             // Phase 1 Attacks
@@ -168,18 +173,17 @@ public class EnemyBoss : EnemyBase, IParryReactive
         {
             if (currentHealth <= 0 || isPhase2) yield break; // Boss olurse veya faz gecerse iptal
             
-            // Windup: Ozel renk (Sari) - Parry isareti
-            if (sr != null) sr.color = Color.yellow;
+            // Windup: Parry isareti (telegraph)
             // Kombonun son vurusu agir: parry'lenemez (kizil uyari), kacilmali.
             meleeHitUnparryable = i == comboCount - 1;
+            windup = CombatRules.FairWindup(windup, meleeHitUnparryable);
             if (player != null)
                 TelegraphAttack(windup, (Vector2)player.position - (Vector2)transform.position, moveSpeed * 6f * 0.2f + 1.2f, 50f, meleeHitUnparryable);
             else
                 TelegraphAttack(windup, default, 0f, 0f, meleeHitUnparryable);
             yield return new WaitForSeconds(windup);
             
-            // Attack Strike (Kirmizi)
-            if (sr != null) sr.color = Color.red;
+            // Attack Strike
             
             // Kucuk ileri atilma (Lunge)
             if (player != null)
@@ -206,7 +210,6 @@ public class EnemyBoss : EnemyBase, IParryReactive
             }
             
             // Revert
-            if (sr != null) sr.color = Color.white;
             rb.linearVelocity = Vector2.zero;
             
             yield return new WaitForSeconds(0.3f); // Vuruslar arasi bosluk
@@ -224,11 +227,10 @@ public class EnemyBoss : EnemyBase, IParryReactive
         FacePlayer();
         
         // Windup
-        if (sr != null) sr.color = new Color(1f, 0.5f, 0f); // Turuncu
         if (player != null)
-            TelegraphAttack(0.6f, (Vector2)player.position - (Vector2)transform.position, Mathf.Min(10f, dashSpeed * 0.3f), 18f);
+            TelegraphAttack(0.6f, (Vector2)player.position - (Vector2)transform.position, Mathf.Min(10f, dashSpeed * 0.3f), 18f, false, AttackMotion.Lunge, "dash");
         else
-            TelegraphAttack(0.6f);
+            TelegraphAttack(0.6f, default, 0f, 0f, false, AttackMotion.Lunge, "dash");
         yield return new WaitForSeconds(0.6f);
         
         // Dash!
@@ -241,7 +243,6 @@ public class EnemyBoss : EnemyBase, IParryReactive
             
             rb.linearVelocity = dir * dashSpeed;
             
-            if (sr != null) sr.color = Color.red;
             
             isMeleeAttacking = true;
             yield return new WaitForSeconds(0.3f); // Dash suresi icinde physics motoru (OnCollisionStay2D) hasari verecek
@@ -252,7 +253,6 @@ public class EnemyBoss : EnemyBase, IParryReactive
             rb.linearVelocity = Vector2.zero;
         }
         
-        if (sr != null) sr.color = Color.white;
         nextAttackTime = Time.time + meleeAttackCooldown;
         currentState = BossState.Idle;
     }
@@ -272,7 +272,7 @@ public class EnemyBoss : EnemyBase, IParryReactive
 
         // Ortak yakin dovus yolu (parry, dash dokunulmazligi, hasar); hasar diger dusmanlar gibi
         // elite/karsilasma carpanlariyla olceklenir. Oyuncu i-frame aldigi icin Stay tekrarlari ust uste hasar vermez.
-        EnemyPlayerHitResult hit = EnemyPlayerHitUtility.ApplyMeleeHit(this, other, transform.position, GetEffectiveContactDamage(10f), meleeHitUnparryable);
+        EnemyPlayerHitResult hit = EnemyPlayerHitUtility.ApplyMeleeHit(this, other, transform.position, GetEffectiveContactDamage(10f) * contactDamageMultiplier, meleeHitUnparryable);
         if (hit.parried)
             isMeleeAttacking = false; // Parry yenmisse bu saldiriyi hemen kes
     }
@@ -283,27 +283,27 @@ public class EnemyBoss : EnemyBase, IParryReactive
         currentState = BossState.PhaseTransition;
         isPhase2 = true;
 
-        // Phase 2'de melee kılıcı/yayı gizle
-        if (weaponArcVisual != null)
+        // Phase 2'de melee kılıcı/yayı gizle (profilli bossta 2. faz yakin dovusse kalir)
+        if (weaponArcVisual != null && KeepDistanceInPhase2)
             weaponArcVisual.SetVisible(false);
+        ResetProfileMoveState();
+        if (profile != null) Say(profile.phase2Line, 7f);
         rb.linearVelocity = Vector2.zero;
         
         // Yenilmezlik ver
         
         if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 2f, "PHASE 2!", Color.magenta, 10f);
+            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 2f, "2. AŞAMA!", Color.magenta, 10f);
             
         if (HitStopManager.Instance != null)
             HitStopManager.Instance.PlayHeavyHitStop(); // Ekran sert donsun
             
         // Gorsel bi patlama 
-        if (sr != null) sr.color = Color.magenta;
         
         // Dalgayi geri it (T3 Final parry gibi yapilabilir)
         
         yield return new WaitForSeconds(2.0f); // Dönüşüm Raconu
         
-        if (sr != null) sr.color = Color.white;
         currentState = BossState.Idle;
         nextAttackTime = Time.time + 1f; // Hemen vurmasin
     }
@@ -315,7 +315,6 @@ public class EnemyBoss : EnemyBase, IParryReactive
         FacePlayer();
         AudioManager.Play(AudioEventId.EnemyBossBulletBurst, gameObject);
         
-        if (sr != null) sr.color = Color.cyan;
         yield return new WaitForSeconds(0.5f);
         
         if (projectilePrefab != null && firePoint != null)
@@ -348,7 +347,6 @@ public class EnemyBoss : EnemyBase, IParryReactive
             Debug.LogWarning("Boss Projectile Prefab eksik!");
         }
         
-        if (sr != null) sr.color = Color.white;
         
         float cd = timeBetweenBursts;
         if (TempoManager.Instance != null && TempoManager.Instance.CurrentTier >= TempoManager.TempoTier.T2)
@@ -364,16 +362,19 @@ public class EnemyBoss : EnemyBase, IParryReactive
     private IEnumerator IntroRoutine()
     {
         // Kisa bi baslangic beklemesi
-        if (sr != null) sr.color = Color.gray;
         yield return new WaitForSeconds(1.5f);
-        if (sr != null) sr.color = Color.white;
         currentState = BossState.Idle;
         nextAttackTime = Time.time + 1.0f;
+        ShowIntroLine();
     }
 
     public override void TakeDamage(float damageAmount)
     {
         if (currentState == BossState.PhaseTransition || currentState == BossState.Intro || currentState == BossState.Dead) return;
+
+        // Profil durumlari: gard, Adim, Kanli Kabul (EnemyBoss.Moves.cs)
+        if (TryProfileIntercept(ref damageAmount))
+            return;
 
         EnemyDamageResult defenseResult = ResolveIncomingDamage(damageAmount);
         if (defenseResult.ignored)
@@ -393,8 +394,7 @@ public class EnemyBoss : EnemyBase, IParryReactive
              DamagePopupManager.Instance.Create(transform.position + rndOff, (int)damageAmount, false);
              DamagePopupManager.Instance.CreateHitParticle(transform.position);
         }
-        var flash = GetComponent<HitFlash>();
-        if (flash != null) flash.Flash();
+        ModelHitFlash.Flash(gameObject);
         
         // Kontrol 1: Faz degisimi
         if (!isPhase2 && currentHealth <= maxHealth * phase2HealthThreshold)
@@ -433,6 +433,7 @@ public class EnemyBoss : EnemyBase, IParryReactive
         StopAllCoroutines();
         CancelStunTimer();
         CancelTelegraph();
+        ResetProfileMoveState();
         isMeleeAttacking = false;
         parryInterruptRoutine = StartCoroutine(ParryInterruptRoutine(Mathf.Max(0.05f, result.interruptDuration)));
     }
@@ -443,19 +444,17 @@ public class EnemyBoss : EnemyBase, IParryReactive
         if (currentState == BossState.PhaseTransition || currentState == BossState.Intro || 
             currentState == BossState.Dead || isPhase2 ||
             currentState == BossState.MeleeCombo || currentState == BossState.SprintDash ||
-            currentState == BossState.BulletHell) 
+            currentState == BossState.BulletHell || currentState == BossState.ProfileMove)
             yield break;
         
         BossState prevState = currentState;
         currentState = BossState.Stunned;
         
         // Stun Rengi
-        if (sr != null) sr.color = new Color(0.5f, 0f, 0.5f); // Mor saskinlik
         rb.linearVelocity = Vector2.zero;
         
         yield return new WaitForSeconds(duration * 0.5f); // Boss'lar stun'dan daha hizli cikar
         
-        if (sr != null) sr.color = Color.white;
         currentState = BossState.Idle;
         nextAttackTime = Time.time + 0.5f; // Kendine gelis
     }
@@ -470,8 +469,11 @@ public class EnemyBoss : EnemyBase, IParryReactive
         isMeleeAttacking = false; // olurken govde temasi hasar vermesin
         rb.linearVelocity = Vector2.zero;
         
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 2f, "BOSS DEFEATED!", Color.yellow, 15f);
+        KillSummons();
+        if (profile != null && !string.IsNullOrEmpty(profile.deathLine))
+            Say(profile.deathLine, 7f);
+        else if (DamagePopupManager.Instance != null)
+            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 2f, "BOSS YENİLDİ!", Color.yellow, 15f);
             
         base.Die();
     }
@@ -487,6 +489,7 @@ public class EnemyBoss : EnemyBase, IParryReactive
         StopAllCoroutines();
         CancelStunTimer();
         CancelTelegraph();
+        ResetProfileMoveState();
         isMeleeAttacking = false;
         parryInterruptRoutine = StartCoroutine(ParryInterruptRoutine(Mathf.Max(0.05f, context.duration)));
     }
@@ -499,16 +502,10 @@ public class EnemyBoss : EnemyBase, IParryReactive
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
 
-        if (sr != null)
-            sr.color = new Color(1f, 0.6f, 0.1f);
-
         yield return new WaitForSeconds(duration);
 
         if (currentState != BossState.Dead)
         {
-            if (sr != null)
-                sr.color = Color.white;
-
             currentState = BossState.Idle;
             nextAttackTime = Time.time + 0.5f;
         }

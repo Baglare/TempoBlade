@@ -1,15 +1,135 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Oyuncu ayarlari (PlayerPrefs): ana ses, tam ekran, dikey esitleme, ekran sarsintisi.
-/// Oyun acilirken bir kez uygulanir. Kayit dosyasina (save.json) dokunmaz.
+/// Oyuncu ayarlari (PlayerPrefs). Kayit dosyasina (save.json) dokunmaz. Docs/design/ayarlar.md
+/// Goruntu: pencere modu, cozunurluk, dikey esitleme, FPS siniri, grafik kalitesi.
+/// Ses: ana ses, efekt sesi, muzik sesi (muzik sistemi geldiginde), arka planda sessiz.
+/// Oynanis: ekran sarsintisi, ekran parlamasi, vurus duraklamasi gucu, hasar sayilari, savas yazilari,
+///          imleci pencerede tut, odak kaybinda duraklat.
+/// Kontroller: TempoKeybinds.
+/// Oyun acilirken bir kez uygulanir (ApplyAll); degerler degisince aninda uygulanir.
 /// </summary>
 public static class TempoSettings
 {
     private const string KeyVolume = "TempoBlade.MasterVolume";
-    private const string KeyFullscreen = "TempoBlade.Fullscreen";
+    private const string KeyFullscreen = "TempoBlade.Fullscreen"; // eski alan: WindowMode yoksa buradan turetilir
+    private const string KeyWindowMode = "TempoBlade.WindowMode";
+    private const string KeyResW = "TempoBlade.ResolutionWidth";
+    private const string KeyResH = "TempoBlade.ResolutionHeight";
     private const string KeyVSync = "TempoBlade.VSync";
+    private const string KeyFps = "TempoBlade.FpsLimit";
+    private const string KeyQuality = "TempoBlade.QualityLevel";
+    private const string KeySfx = "TempoBlade.SfxVolume";
+    private const string KeyMusic = "TempoBlade.MusicVolume";
+    private const string KeyMuteBg = "TempoBlade.MuteInBackground";
     private const string KeyShake = "TempoBlade.ScreenShake";
+    private const string KeyFlash = "TempoBlade.ScreenFlash";
+    private const string KeyNeon = "TempoBlade.NeonEffects";
+    private const string KeyHitStop = "TempoBlade.HitStopStrength";
+    private const string KeyDamageNumbers = "TempoBlade.DamageNumbers";
+    private const string KeyCombatText = "TempoBlade.CombatText";
+    private const string KeyConfine = "TempoBlade.ConfineCursor";
+    private const string KeyPauseFocus = "TempoBlade.PauseOnFocusLoss";
+
+    /// <summary>FPS siniri secenekleri (0 = sinirsiz).</summary>
+    public static readonly int[] FpsOptions = { 30, 60, 75, 120, 144, 165, 240, 0 };
+
+    public enum WindowModeOption { TamEkran = 0, CercevesizPencere = 1, Pencere = 2 }
+
+    // ═══════════ Goruntu ═══════════
+
+    public static WindowModeOption WindowMode
+    {
+        get
+        {
+            if (PlayerPrefs.HasKey(KeyWindowMode))
+                return (WindowModeOption)Mathf.Clamp(PlayerPrefs.GetInt(KeyWindowMode), 0, 2);
+            bool full = PlayerPrefs.GetInt(KeyFullscreen, Screen.fullScreen ? 1 : 0) == 1;
+            return full ? WindowModeOption.CercevesizPencere : WindowModeOption.Pencere;
+        }
+        set
+        {
+            PlayerPrefs.SetInt(KeyWindowMode, (int)value);
+            PlayerPrefs.SetInt(KeyFullscreen, value != WindowModeOption.Pencere ? 1 : 0);
+            ApplyDisplay();
+        }
+    }
+
+    public static string WindowModeLabel(WindowModeOption m) => m switch
+    {
+        WindowModeOption.TamEkran => "Tam ekran",
+        WindowModeOption.CercevesizPencere => "Çerçevesiz pencere",
+        _ => "Pencere"
+    };
+
+    /// <summary>Eski API: tam ekran mi (cercevesiz ya da ozel tam ekran).</summary>
+    public static bool Fullscreen
+    {
+        get => WindowMode != WindowModeOption.Pencere;
+        set => WindowMode = value ? WindowModeOption.CercevesizPencere : WindowModeOption.Pencere;
+    }
+
+    /// <summary>Ekranin destekledigi benzersiz cozunurlukler (kucukten buyuge).</summary>
+    public static List<Vector2Int> ResolutionOptions()
+    {
+        var list = new List<Vector2Int>();
+        foreach (Resolution r in Screen.resolutions)
+        {
+            var v = new Vector2Int(r.width, r.height);
+            if (!list.Contains(v)) list.Add(v);
+        }
+        if (list.Count == 0) list.Add(new Vector2Int(Screen.width, Screen.height));
+        list.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
+        return list;
+    }
+
+    public static Vector2Int Resolution
+    {
+        get
+        {
+            int w = PlayerPrefs.GetInt(KeyResW, 0), h = PlayerPrefs.GetInt(KeyResH, 0);
+            if (w <= 0 || h <= 0)
+            {
+                Resolution cur = Screen.currentResolution;
+                return new Vector2Int(cur.width, cur.height);
+            }
+            return new Vector2Int(w, h);
+        }
+        set
+        {
+            PlayerPrefs.SetInt(KeyResW, value.x);
+            PlayerPrefs.SetInt(KeyResH, value.y);
+            ApplyDisplay();
+        }
+    }
+
+    public static bool VSync
+    {
+        get => PlayerPrefs.GetInt(KeyVSync, 1) == 1;
+        set { PlayerPrefs.SetInt(KeyVSync, value ? 1 : 0); ApplyFrameRate(); }
+    }
+
+    /// <summary>FPS siniri (0 = sinirsiz). VSync acikken etkisizdir.</summary>
+    public static int FpsLimit
+    {
+        get => PlayerPrefs.GetInt(KeyFps, 0);
+        set { PlayerPrefs.SetInt(KeyFps, Mathf.Max(0, value)); ApplyFrameRate(); }
+    }
+
+    public static int QualityLevel
+    {
+        get => Mathf.Clamp(PlayerPrefs.GetInt(KeyQuality, QualitySettings.GetQualityLevel()), 0, Mathf.Max(0, QualitySettings.names.Length - 1));
+        set
+        {
+            int v = Mathf.Clamp(value, 0, Mathf.Max(0, QualitySettings.names.Length - 1));
+            PlayerPrefs.SetInt(KeyQuality, v);
+            QualitySettings.SetQualityLevel(v, true);
+            ApplyFrameRate(); // kalite seviyesi vSync'i degistirebilir
+        }
+    }
+
+    // ═══════════ Ses ═══════════
 
     public static float MasterVolume
     {
@@ -17,17 +137,27 @@ public static class TempoSettings
         set { PlayerPrefs.SetFloat(KeyVolume, Mathf.Clamp01(value)); AudioListener.volume = Mathf.Clamp01(value); }
     }
 
-    public static bool Fullscreen
+    /// <summary>Efekt sesleri carpani (AudioEmitter uygular).</summary>
+    public static float SfxVolume
     {
-        get => PlayerPrefs.GetInt(KeyFullscreen, Screen.fullScreen ? 1 : 0) == 1;
-        set { PlayerPrefs.SetInt(KeyFullscreen, value ? 1 : 0); Screen.fullScreen = value; }
+        get => PlayerPrefs.GetFloat(KeySfx, 1f);
+        set => PlayerPrefs.SetFloat(KeySfx, Mathf.Clamp01(value));
     }
 
-    public static bool VSync
+    /// <summary>Muzik sesi carpani (MusicManager uygular).</summary>
+    public static float MusicVolume
     {
-        get => PlayerPrefs.GetInt(KeyVSync, 1) == 1;
-        set { PlayerPrefs.SetInt(KeyVSync, value ? 1 : 0); QualitySettings.vSyncCount = value ? 1 : 0; }
+        get => PlayerPrefs.GetFloat(KeyMusic, 0.8f);
+        set => PlayerPrefs.SetFloat(KeyMusic, Mathf.Clamp01(value));
     }
+
+    public static bool MuteInBackground
+    {
+        get => PlayerPrefs.GetInt(KeyMuteBg, 1) == 1;
+        set => PlayerPrefs.SetInt(KeyMuteBg, value ? 1 : 0);
+    }
+
+    // ═══════════ Oynanis ═══════════
 
     /// <summary>Ekran sarsintisi carpani (0 = kapali, 1 = tam).</summary>
     public static float ScreenShake
@@ -36,15 +166,128 @@ public static class TempoSettings
         set => PlayerPrefs.SetFloat(KeyShake, Mathf.Clamp01(value));
     }
 
+    /// <summary>Ekran parlamasi/kenar efektleri carpani (0 = kapali, 1 = tam). Isiga duyarli oyuncular icin.</summary>
+    public static float ScreenFlash
+    {
+        get => PlayerPrefs.GetFloat(KeyFlash, 1f);
+        set => PlayerPrefs.SetFloat(KeyFlash, Mathf.Clamp01(value));
+    }
+
+    /// <summary>Neon ve glitch efektlerinin yogunlugu (0 = kapali, 1 = tam). Isiga duyarli oyuncular icin.</summary>
+    public static float NeonEffects
+    {
+        get => PlayerPrefs.GetFloat(KeyNeon, 1f);
+        set => PlayerPrefs.SetFloat(KeyNeon, Mathf.Clamp01(value));
+    }
+
+    /// <summary>Vurus duraklamasi ve yavas cekim gucu (0 = kapali, 1 = tam). GameFeel.HitStopMultiplier ile carpilir.</summary>
+    public static float HitStopStrength
+    {
+        get => PlayerPrefs.GetFloat(KeyHitStop, 1f);
+        set => PlayerPrefs.SetFloat(KeyHitStop, Mathf.Clamp01(value));
+    }
+
+    /// <summary>Hasar sayilari (dusmanin ustunde cikan rakamlar).</summary>
+    public static bool DamageNumbers
+    {
+        get => PlayerPrefs.GetInt(KeyDamageNumbers, 1) == 1;
+        set => PlayerPrefs.SetInt(KeyDamageNumbers, value ? 1 : 0);
+    }
+
+    /// <summary>Savas yazilari (PARRY!, KANLI KABUL, boss replikleri...).</summary>
+    public static bool CombatText
+    {
+        get => PlayerPrefs.GetInt(KeyCombatText, 1) == 1;
+        set => PlayerPrefs.SetInt(KeyCombatText, value ? 1 : 0);
+    }
+
+    /// <summary>Imleci oyun penceresinin icinde tut.</summary>
+    public static bool ConfineCursor
+    {
+        get => PlayerPrefs.GetInt(KeyConfine, 0) == 1;
+        set { PlayerPrefs.SetInt(KeyConfine, value ? 1 : 0); ApplyCursor(); }
+    }
+
+    /// <summary>Pencere odak kaybedince oyunu duraklat.</summary>
+    public static bool PauseOnFocusLoss
+    {
+        get => PlayerPrefs.GetInt(KeyPauseFocus, 1) == 1;
+        set => PlayerPrefs.SetInt(KeyPauseFocus, value ? 1 : 0);
+    }
+
+    // ═══════════ Uygulama ═══════════
+
     public static void Save() => PlayerPrefs.Save();
+
+    /// <summary>Tum ayarlari varsayilana dondurur (kontroller haric; onlar TempoKeybinds.ResetAll).</summary>
+    public static void ResetToDefaults()
+    {
+        foreach (string k in new[] { KeyVolume, KeyFullscreen, KeyWindowMode, KeyResW, KeyResH, KeyVSync, KeyFps, KeyQuality,
+                     KeySfx, KeyMusic, KeyMuteBg, KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyDamageNumbers, KeyCombatText, KeyConfine, KeyPauseFocus })
+            PlayerPrefs.DeleteKey(k);
+        ApplyAll();
+    }
+
+    public static void ApplyAll()
+    {
+        AudioListener.volume = MasterVolume;
+        if (PlayerPrefs.HasKey(KeyQuality))
+            QualitySettings.SetQualityLevel(QualityLevel, true);
+        ApplyFrameRate();
+        ApplyDisplay();
+        ApplyCursor();
+    }
+
+    private static void ApplyFrameRate()
+    {
+        QualitySettings.vSyncCount = VSync ? 1 : 0;
+        int fps = FpsLimit;
+        Application.targetFrameRate = VSync || fps <= 0 ? -1 : fps;
+    }
+
+    private static void ApplyDisplay()
+    {
+#if !UNITY_EDITOR
+        FullScreenMode mode = WindowMode switch
+        {
+            WindowModeOption.TamEkran => FullScreenMode.ExclusiveFullScreen,
+            WindowModeOption.CercevesizPencere => FullScreenMode.FullScreenWindow,
+            _ => FullScreenMode.Windowed
+        };
+        Vector2Int res = Resolution;
+        Screen.SetResolution(res.x, res.y, mode);
+#endif
+    }
+
+    private static void ApplyCursor()
+    {
+        Cursor.lockState = ConfineCursor ? CursorLockMode.Confined : CursorLockMode.None;
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void ApplyOnStartup()
     {
-        AudioListener.volume = MasterVolume;
-        QualitySettings.vSyncCount = VSync ? 1 : 0;
-#if !UNITY_EDITOR
-        Screen.fullScreen = Fullscreen;
-#endif
+        ApplyAll();
+        var go = new GameObject("TempoSettingsRuntime");
+        Object.DontDestroyOnLoad(go);
+        go.AddComponent<TempoSettingsRuntime>();
+    }
+}
+
+/// <summary>Odak olaylari: arka planda sessiz, odak kaybinda duraklat.</summary>
+public class TempoSettingsRuntime : MonoBehaviour
+{
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (TempoSettings.MuteInBackground)
+            AudioListener.pause = !hasFocus;
+
+        if (!hasFocus && TempoSettings.PauseOnFocusLoss)
+        {
+            var pause = FindAnyObjectByType<PauseManager>();
+            if (pause != null && GameManager.Instance != null && GameManager.Instance.CurrentState == GameManager.GameState.Gameplay
+                && !ModalUIManager.HasOpenModal)
+                pause.PauseGame();
+        }
     }
 }

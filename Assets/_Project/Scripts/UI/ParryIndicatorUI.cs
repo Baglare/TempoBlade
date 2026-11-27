@@ -20,8 +20,6 @@ public class ParryIndicatorUI : MonoBehaviour
     [SerializeField] private Slider parrySlider;
     [Tooltip("Turuncu karsi saldiri slider'i")]
     [SerializeField] private Slider counterSlider;
-    [Tooltip("Karsi saldiri sirasinda rengi degisecek player SpriteRenderer")]
-    [SerializeField] private SpriteRenderer playerSprite;
 
     [Header("Colors")]
     public Color counterGlowColor = new Color(1f, 0.85f, 0.1f, 1f);
@@ -69,12 +67,6 @@ public class ParryIndicatorUI : MonoBehaviour
 
     private void Start()
     {
-        if (playerSprite == null)
-        {
-            var pc = GetComponentInParent<PlayerCombat>();
-            if (pc != null) playerSprite = pc.GetComponentInChildren<SpriteRenderer>();
-        }
-
         if (parrySlider != null)
         {
             parrySliderBaseScale = parrySlider.transform.localScale;

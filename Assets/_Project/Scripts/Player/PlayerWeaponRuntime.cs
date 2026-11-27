@@ -67,9 +67,6 @@ public sealed class PlayerWeaponRuntime
 
         owner.currentWeapon = weapon;
 
-        if (owner.weaponSpriteRenderer != null)
-            owner.weaponSpriteRenderer.sprite = weapon.icon;
-
         if (SaveManager.Instance != null)
         {
             SaveManager.Instance.data.equippedWeaponName = weapon.weaponName;

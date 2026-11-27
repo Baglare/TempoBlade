@@ -26,16 +26,12 @@ public class EnemyMelee : EnemyBase
         [Range(0.1f, 1f)] public float hitCloseNormalizedTime = 0.66f;
         public float minimumHitOpenDelay = 0.04f;
         public float minimumActiveDuration = 0.05f;
+        // Kullanilmiyor: eski yonlu sprite animasyonunun durum suresi payiydi (serilestirilmis veri icin duruyor).
         public float attackStatePadding = 0.02f;
     }
 
-    [Header("Melee Settings")]
-    public AttackHitbox hitboxScript;
-    public Collider2D hitboxCollider;
-
     [Header("Kilic supurmesi")]
-    [Tooltip("Acikken vurus, saldiri yayi boyunca savrulan bicakla (BladeSweep) gelir; kapaliyken eski AttackHitbox trigger'i acilir.")]
-    public bool useBladeSweep = true;
+    // Vurus, saldiri yayi boyunca savrulan bicakla (BladeSweep / EnemyBladeSwing) gelir.
     [Tooltip("Bicak menzili = attackRange + bu deger.")]
     public float bladeReachBonus = 0.1f;
 
@@ -58,18 +54,14 @@ public class EnemyMelee : EnemyBase
     private float pursueUntilTime;
     private float nextEliteRendTime;
     private float recoveryLockUntilTime;
-    private CharacterDirectionalAnimator directionalAnimator;
     private Rigidbody2D cachedBody;
     private Collider2D rootCollider;
-    private Collider2D[] eliteRendHitBuffer = new Collider2D[16];
     private EnemyBladeSwing bladeSwing;
 
     protected override void Start()
     {
         base.Start();
-        if (useBladeSweep)
-            bladeSwing = EnemyBladeSwing.GetOrAdd(this);
-        directionalAnimator = GetComponent<CharacterDirectionalAnimator>();
+        bladeSwing = EnemyBladeSwing.GetOrAdd(this);
         cachedBody = GetComponent<Rigidbody2D>();
         rootCollider = GetComponent<Collider2D>();
         deathDelay = ResolveDeathAnimationDelay(0.8f);
@@ -77,19 +69,6 @@ public class EnemyMelee : EnemyBase
         var p = FindFirstObjectByType<PlayerController>();
         if (p != null)
             player = p.transform;
-
-        if (hitboxScript != null)
-            hitboxScript.owner = this;
-
-        if (hitboxCollider != null && enemyData != null)
-        {
-            hitboxCollider.enabled = false;
-            if (hitboxCollider is BoxCollider2D box)
-            {
-                box.size = new Vector2(enemyData.attackRange, 1f);
-                box.offset = new Vector2(enemyData.attackRange / 2f, 0f);
-            }
-        }
 
         if (weaponArcVisual != null && enemyData != null)
         {
@@ -133,6 +112,16 @@ public class EnemyMelee : EnemyBase
         if (Time.time < recoveryLockUntilTime)
             return;
 
+        // Saldiri sirasi: yer yoksa yakina gelip menzil disinda dolas (titremesin diye menzil sinirinda beklemez).
+        if (dist <= enemyData.attackRange * 2.4f && !EnemyAttackCoordinator.CanAcquire(this, EnemyAttackSlot.Melee))
+        {
+            Vector2 hold = EnemyAttackCoordinator.GetWaitingPosition(this, player.position, enemyData.attackRange);
+            float waitMultiplier = tempoConfig.moveSpeedMultiplier.Evaluate(CurrentTempoTier) * 0.6f;
+            transform.position = Vector2.MoveTowards(transform.position, hold,
+                GetEffectiveMoveSpeed(enemyData.moveSpeed * waitMultiplier) * Time.deltaTime);
+            return;
+        }
+
         if (dist > enemyData.attackRange)
         {
             float moveMultiplier = tempoConfig.moveSpeedMultiplier.Evaluate(CurrentTempoTier);
@@ -142,14 +131,10 @@ public class EnemyMelee : EnemyBase
                 GetEffectiveMoveSpeed(enemyData.moveSpeed * moveMultiplier) * Time.deltaTime);
 
             Vector3 direction = player.position - transform.position;
-            SpriteRenderer sr = GetComponent<SpriteRenderer>();
-            if (sr != null)
-            {
-                if (Mathf.Abs(direction.x) > 0.001f)
-                    UpdateSpriteFacing(sr, player.position.x);
-            }
+            if (Mathf.Abs(direction.x) > 0.001f)
+                UpdateFacing(player.position.x);
         }
-        else
+        else if (EnemyAttackCoordinator.TryAcquire(this, EnemyAttackSlot.Melee, 3f))
         {
             StartCoroutine(AttackRoutine());
         }
@@ -168,11 +153,10 @@ public class EnemyMelee : EnemyBase
             yield return EliteRendComboRoutine();
             nextEliteRendTime = Time.time + GetEffectiveCooldownDuration(2.4f);
             isAttacking = false;
+            EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Melee);
             yield break;
         }
 
-        SpriteRenderer sr = GetComponent<SpriteRenderer>();
-        Color originalColor = sr != null ? sr.color : Color.white;
         float attackSpeedMultiplier = Mathf.Max(0.01f, GetSupportAttackSpeedMultiplier());
         int comboHits = GetComboHitCount();
 
@@ -183,16 +167,11 @@ public class EnemyMelee : EnemyBase
 
             EmitCombatAction(EnemyCombatActionType.Attack, i == comboHits - 1 ? 1.1f : 1f);
 
-            if (sr != null)
-                sr.color = Color.yellow;
-
-            AlignAttackToPlayer();
-            float attackClipLength = GetDirectionalClipLength(DirectionalAnimationState.Attack, tempoConfig.windupTime + tempoConfig.activeFrames);
+            float attackClipLength = tempoConfig.windupTime + tempoConfig.activeFrames;
             float normalizedOpen = Mathf.Clamp01(attackTiming.hitOpenNormalizedTime);
             float normalizedClose = Mathf.Clamp(attackTiming.hitCloseNormalizedTime, normalizedOpen + 0.01f, 1f);
-            float attackWindup = Mathf.Max(attackTiming.minimumHitOpenDelay, attackClipLength * normalizedOpen);
+            float attackWindup = CombatRules.FairWindup(Mathf.Max(attackTiming.minimumHitOpenDelay, attackClipLength * normalizedOpen));
             float attackActiveDuration = Mathf.Max(attackTiming.minimumActiveDuration, attackClipLength * (normalizedClose - normalizedOpen));
-            directionalAnimator?.RequestState(DirectionalAnimationState.Attack, attackClipLength + Mathf.Max(0f, attackTiming.attackStatePadding), 80);
 
             if (player != null)
             {
@@ -206,36 +185,21 @@ public class EnemyMelee : EnemyBase
             if (isStunned)
                 break;
 
-            if (sr != null)
-                sr.color = Color.red;
-
-            if (useBladeSweep && bladeSwing != null && player != null)
+            if (bladeSwing != null && player != null)
             {
                 Vector2 aim = (Vector2)player.position - (Vector2)transform.position;
                 float arc = weaponArcVisual != null ? weaponArcVisual.arcAngle : 70f;
                 float reach = (enemyData != null ? enemyData.attackRange : 1f) + bladeReachBonus;
                 bladeSwing.Swing(aim, reach, arc, attackActiveDuration, GetEffectiveContactDamage(10f));
             }
-            else if (hitboxCollider != null)
-                hitboxCollider.enabled = true;
 
             yield return new WaitForSeconds(attackActiveDuration);
-
-            if (hitboxCollider != null)
-                hitboxCollider.enabled = false;
-
-            if (sr != null)
-                sr.color = originalColor;
 
             if (i < comboHits - 1)
                 yield return new WaitForSeconds(tempoConfig.comboStepGap / attackSpeedMultiplier);
         }
 
-        if (hitboxCollider != null)
-            hitboxCollider.enabled = false;
-
-        if (sr != null)
-            sr.color = originalColor;
+        EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Melee);
 
         float cooldown = GetEffectiveCooldownDuration(
                          enemyData.attackCooldown *
@@ -252,38 +216,31 @@ public class EnemyMelee : EnemyBase
         if (settings == null || player == null)
             yield break;
 
-        SpriteRenderer sr = GetComponent<SpriteRenderer>();
-        Color originalColor = sr != null ? sr.color : Color.white;
         float attackSpeedMultiplier = Mathf.Max(0.01f, GetSupportAttackSpeedMultiplier());
         eliteLockedDirection = ((Vector2)player.position - (Vector2)transform.position).normalized;
         if (eliteLockedDirection.sqrMagnitude <= 0.001f)
             eliteLockedDirection = transform.localScale.x >= 0f ? Vector2.right : Vector2.left;
 
-        yield return PerformEliteRendHit(settings.firstHitDamageMultiplier, settings.firstWindupRange, settings.hitStaggerDuration, settings.hitKnockback, 1f, originalColor, sr, attackSpeedMultiplier);
+        yield return PerformEliteRendHit(settings.firstHitDamageMultiplier, settings.firstWindupRange, settings.hitStaggerDuration, settings.hitKnockback, 1f, attackSpeedMultiplier);
         yield return new WaitForSeconds(Random.Range(settings.secondGapRange.x, settings.secondGapRange.y) + settings.reactionGap);
-        yield return PerformEliteRendHit(settings.secondHitDamageMultiplier, new Vector2(0.01f, 0.01f), settings.hitStaggerDuration, settings.hitKnockback, 1f, originalColor, sr, attackSpeedMultiplier);
+        yield return PerformEliteRendHit(settings.secondHitDamageMultiplier, new Vector2(0.01f, 0.01f), settings.hitStaggerDuration, settings.hitKnockback, 1f, attackSpeedMultiplier);
         yield return new WaitForSeconds(Random.Range(settings.thirdGapRange.x, settings.thirdGapRange.y) + settings.reactionGap);
-        yield return PerformEliteRendHit(settings.thirdHitDamageMultiplier, new Vector2(0.01f, 0.01f), settings.hitStaggerDuration * 1.15f, settings.hitKnockback * 1.2f, settings.heavyCleaveArcMultiplier, originalColor, sr, attackSpeedMultiplier, true);
-
-        if (sr != null)
-            sr.color = originalColor;
+        yield return PerformEliteRendHit(settings.thirdHitDamageMultiplier, new Vector2(0.01f, 0.01f), settings.hitStaggerDuration * 1.15f, settings.hitKnockback * 1.2f, settings.heavyCleaveArcMultiplier, attackSpeedMultiplier, true);
 
         yield return new WaitForSeconds(GetEffectiveCooldownDuration(settings.recoveryDuration));
     }
 
-    private IEnumerator PerformEliteRendHit(float damageMultiplier, Vector2 windupRange, float staggerDuration, float knockback, float arcMultiplier, Color originalColor, SpriteRenderer sr, float attackSpeedMultiplier, bool heavy = false)
+    private IEnumerator PerformEliteRendHit(float damageMultiplier, Vector2 windupRange, float staggerDuration, float knockback, float arcMultiplier, float attackSpeedMultiplier, bool heavy = false)
     {
-        if (sr != null)
-            sr.color = Color.Lerp(Color.yellow, Color.red, Mathf.Clamp01(damageMultiplier * 0.45f));
-
         float windup = Random.Range(windupRange.x, windupRange.y) / attackSpeedMultiplier;
         {
             float reach = Mathf.Max(0.6f, enemyData.attackRange * 0.55f) + Mathf.Max(0.6f, enemyData.attackRange * 0.65f);
             float baseArc = weaponArcVisual != null && baseArcAngle > 0f ? baseArcAngle : 100f;
             // Ucuncu (agir yarma) darbe parry'lenemez: kizil uyari; kac ya da carpis. Okunabilsin diye uyari biraz uzun.
-            TelegraphAttack(Mathf.Max(heavy ? 0.35f : 0.12f, windup), eliteLockedDirection, reach, baseArc * arcMultiplier, heavy);
+            // Adil uyari: gosterilen uyari ile gercek vurus ani ayni sure (eskiden 2. darbe 0.12 sn uyari gosterip 0.01 sn'de iniyordu).
+            windup = CombatRules.FairWindup(windup, heavy);
+            TelegraphAttack(windup, eliteLockedDirection, reach, baseArc * arcMultiplier, heavy, AttackMotion.Auto, heavy ? "rend_heavy" : "rend");
         }
-        if (heavy) windup = Mathf.Max(0.35f, windup);
         if (windup > 0.01f)
             yield return new WaitForSeconds(windup);
 
@@ -295,9 +252,6 @@ public class EnemyMelee : EnemyBase
         yield return new WaitForSeconds(0.08f + 0.02f);
         if (weaponArcVisual != null)
             weaponArcVisual.arcAngle = baseArcAngle * tempoConfig.swingArcMultiplier.Evaluate(CurrentTempoTier);
-
-        if (sr != null)
-            sr.color = originalColor;
     }
 
     private void ResolveEliteRendHit(float damageMultiplier, float staggerDuration, float knockback, float arcMultiplier, bool heavy = false)
@@ -305,7 +259,7 @@ public class EnemyMelee : EnemyBase
         Vector2 strikeOrigin = (Vector2)transform.position + eliteLockedDirection * Mathf.Max(0.6f, enemyData.attackRange * 0.55f);
         float strikeRadius = Mathf.Max(0.6f, enemyData.attackRange * 0.65f);
 
-        if (useBladeSweep && bladeSwing != null)
+        if (bladeSwing != null)
         {
             float baseArc = weaponArcVisual != null && baseArcAngle > 0f ? baseArcAngle : 100f;
             float arc = baseArc * arcMultiplier * tempoConfig.swingArcMultiplier.Evaluate(CurrentTempoTier);
@@ -313,35 +267,10 @@ public class EnemyMelee : EnemyBase
                 GetEffectiveDamageFromData(enemyData != null ? enemyData.damage : 10f) * damageMultiplier, result =>
                 {
                     if (result.parried)
-                        Stun(0.45f);
+                        Stun(CombatRules.ParriedStun(this));
                     else if (result.damaged)
                         result.playerController?.ApplyExternalStagger(staggerDuration, eliteLockedDirection * knockback);
                 }, heavy);
-            return;
-        }
-        int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(strikeOrigin, strikeRadius, ref eliteRendHitBuffer, 16);
-        for (int i = 0; i < hitCount; i++)
-        {
-            Collider2D hit = eliteRendHitBuffer[i];
-            EnemyPlayerHitResult hitResult = EnemyPlayerHitUtility.ApplyMeleeHit(
-                this,
-                hit,
-                strikeOrigin,
-                GetEffectiveDamageFromData(enemyData != null ? enemyData.damage : 10f) * damageMultiplier);
-
-            if (!hitResult.isPlayer)
-                continue;
-
-            if (hitResult.parried)
-            {
-                Stun(0.45f);
-                return;
-            }
-
-            if (hitResult.dodged)
-                continue;
-
-            hitResult.playerController?.ApplyExternalStagger(staggerDuration, eliteLockedDirection * knockback);
         }
     }
 
@@ -353,24 +282,9 @@ public class EnemyMelee : EnemyBase
         CancelTelegraph();
         isAttacking = false;
         bladeSwing?.Cancel();
-        if (hitboxCollider != null)
-            hitboxCollider.enabled = false;
         recoveryLockUntilTime = Time.time + finalDuration + 0.28f;
-        SpriteRenderer sr = GetComponent<SpriteRenderer>();
-        if (sr != null)
-            sr.color = Color.white;
         if (weaponArcVisual != null)
             weaponArcVisual.arcAngle = baseArcAngle * tempoConfig.swingArcMultiplier.Evaluate(CurrentTempoTier);
-    }
-
-    private void AlignAttackToPlayer()
-    {
-        if (player == null || hitboxCollider == null)
-            return;
-
-        Vector3 dir = (player.position - transform.position).normalized;
-        float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-        hitboxCollider.transform.rotation = Quaternion.Euler(0f, 0f, angle);
     }
 
     private int GetComboHitCount()
@@ -421,20 +335,10 @@ public class EnemyMelee : EnemyBase
         isAttacking = false;
         bladeSwing?.Cancel();
 
-        if (hitboxCollider != null)
-            hitboxCollider.enabled = false;
-
         if (rootCollider != null)
             rootCollider.enabled = false;
 
         if (cachedBody != null)
             cachedBody.linearVelocity = Vector2.zero;
-
-        directionalAnimator?.RequestState(DirectionalAnimationState.Death, Mathf.Max(0.1f, deathDelay), 100);
-    }
-
-    private float GetDirectionalClipLength(DirectionalAnimationState state, float fallback)
-    {
-        return ResolveDirectionalClipLength(state, fallback);
     }
 }

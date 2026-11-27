@@ -52,7 +52,7 @@ MonoBehaviour:
   facing: {fileID: 0}
   yawOffset: 0
   turnSpeed: 900
-  hide2DSprites: 1
+  hide2DSprites: 0
   groundOffset: {x: 0, y: 0}
 --- !u!114 &8762412143465694705
 MonoBehaviour:
@@ -68,10 +68,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAnimatorDriver
   animator: {fileID: 2259142848835609714}
   enemy: {fileID: 214324353547200623}
+  clipPlayer: {fileID: 0}
   runSpeedReference: 3.5
   attackClipSeconds: 0.9
   attackImpactNormalized: 0.45
+  untelegraphedAttackSpeed: 1.3
   hideBelowAlpha: 0.5
+  shadeColor: {r: 0.55, g: 0.36, b: 0.96, a: 0.16}
+  dashTrailColor: {r: 0.13, g: 0.83, b: 0.93, a: 0.7}
+  dashTrailSeconds: 0.35
 --- !u!114 &7786107283588975723
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -86,6 +91,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TempoEmissionDriver
   emissiveRenderers:
   - {fileID: 2471145887109735366}
+  materialNamePrefixes: []
+  tintBaseColor: 1
   tier0: {r: 0.12, g: 0.12, b: 0.12, a: 1}
   tier1: {r: 0.26, g: 1.66, b: 1.86, a: 2}
   tier2: {r: 1.6500001, g: 1.08, b: 2.8799999, a: 3}
@@ -192,12 +199,10 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 9096811594037336355}
-  - component: {fileID: 5300039693080415815}
   - component: {fileID: 8763189325712039775}
   - component: {fileID: 6915092464687659983}
   - component: {fileID: 214324353547200623}
   - component: {fileID: 730000000000000001}
-  - component: {fileID: 730000000000000002}
   - component: {fileID: 730000000000000003}
   - component: {fileID: 730000000000000004}
   m_Layer: 6
@@ -224,66 +229,6 @@ Transform:
   - {fileID: 3843735723240471426}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &5300039693080415815
-SpriteRenderer:
-  serializedVersion: 3
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8052643814893691856}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 0
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 0
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 1394528015
-  m_SortingLayer: 1
-  m_SortingOrder: 308
-  m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_FlipX: 0
-  m_FlipY: 0
-  m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
-  m_AdaptiveModeThreshold: 0.5
-  m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
-  m_SpriteSortPoint: 0
-  m_BlendShapeWeights: []
 --- !u!50 &8763189325712039775
 Rigidbody2D:
   serializedVersion: 5
@@ -370,7 +315,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyWardenLinker
   enemyData: {fileID: 11400000, guid: 7d520944afb8bdb499e273685b9e46d6, type: 2}
-  stunTintColor: {r: 1, g: 0.55, b: 0.15, a: 1}
   facingTurnDelay: 0.18
   facingHorizontalDeadzone: 0.28
   deathVFX: {fileID: 2576387379676683452, guid: 03b4e89c0facd9246b257ac3a92c2e15, type: 3}
@@ -441,27 +385,6 @@ MonoBehaviour:
   staticMode: 0
   includeChildRenderers: 1
   debugLog: 0
---- !u!114 &730000000000000002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8052643814893691856}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c75b4e8ed8fa4e65bcf47d217c89d2a0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::IsoVisualRoot
-  visualRoot: {fileID: 9096811594037336355}
-  shadowRoot: {fileID: 0}
-  vfxRoot: {fileID: 0}
-  worldUIRoot: {fileID: 0}
-  bodyRenderer: {fileID: 5300039693080415815}
-  weaponRenderer: {fileID: 0}
-  autoResolveOnAwake: 1
-  applySortingLayers: 1
-  warnWhenMissingVisualRoot: 0
 --- !u!114 &730000000000000003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -499,9 +422,6 @@ MonoBehaviour:
   body: {fileID: 0}
   playerController: {fileID: 0}
   playerCombat: {fileID: 0}
-  animator: {fileID: 0}
-  spriteFlipTarget: {fileID: 0}
-  applySpriteFlip: 0
   currentDirection: {x: 1, y: 0}
   movementFacingDirection: {x: 1, y: 0}
   aimDirection: {x: 1, y: 0}

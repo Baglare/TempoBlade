@@ -130,6 +130,13 @@ public static class EffectKeyRegistry
     public const string WallSlide     = "wallSlide";
 
     // ═══════════ Validator ═══════════
+    static EffectKeyRegistry()
+    {
+        // Forma bagli T3 dugumleri (HeroFormEffectKeys)
+        foreach (string key in HeroFormEffectKeys.All)
+            _allKeys.Add(key);
+    }
+
     private static readonly HashSet<string> _allKeys = new HashSet<string>
     {
         // Stat

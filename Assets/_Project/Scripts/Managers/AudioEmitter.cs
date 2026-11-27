@@ -57,7 +57,8 @@ public class AudioEmitter : MonoBehaviour
         _source.spatialBlend = cue.spatialBlend;
         _source.minDistance = cue.minDistance;
         _source.maxDistance = cue.maxDistance;
-        _source.volume = Mathf.Clamp01(cue.volume + Random.Range(-cue.volumeRandomRange, cue.volumeRandomRange));
+        _source.volume = Mathf.Clamp01(cue.volume + Random.Range(-cue.volumeRandomRange, cue.volumeRandomRange))
+            * TempoSettings.SfxVolume; // oyuncu ayari: efekt sesi
         _source.pitch = Mathf.Clamp(cue.pitch + Random.Range(-cue.pitchRandomRange, cue.pitchRandomRange), -3f, 3f);
         _source.Play();
 

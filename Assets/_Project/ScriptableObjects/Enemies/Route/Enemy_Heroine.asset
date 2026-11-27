@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f74698ce1843bc347ad04868f7bb8635, type: 3}
+  m_Name: Enemy_Heroine
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySO
+  enemyName: Heroine
+  prefab: {fileID: 5293514303875967720, guid: 990a7aa8609704f41add07f3873e9e8f, type: 3}
+  maxHealth: 700
+  damage: 51.75
+  moveSpeed: 6.6000004
+  goldDrop: 150
+  countsForProgression: 1
+  eliteEligible: 1
+  eliteCostMultiplier: 1
+  wardenProtectPriority: 0
+  detectionRange: 20
+  attackRange: 1.5
+  attackCooldown: 0.2
+  combatClass: 0
+  defense:
+    maxStability: 0
+    stabilityRecoveryMode: 1
+    stabilityRecoveryDelay: 1.25
+    stabilityRecoveryRate: 18
+    brokenDuration: 0.9
+    brokenDamageMultiplier: 1.2
+    stabilityDamageTakenMultiplier: 1
+    brokenRecoveryStabilityPercent: 1
+    poiseLevel: 0
+    interruptResistance: 0
+    hasArmor: 0
+    armorDamageReduction: 0.25
+    armorStabilityMultiplier: 1
+    hasGuard: 0
+    guardDamageReduction: 0.65
+    guardStabilityMultiplier: 1.25
+    guardArcAngle: 150
+    counterEnabled: 0
+    hasCounterWindow: 0
+    specialDefenseType: 0
+    logDebug: 0
+    showDebugStabilityMeter: 0
+  faction: 1
+  routeCounterpart: {fileID: 0}
+  bossProfile: {fileID: 11400000, guid: 6cc761e934f748f43a8c7d3df23c52b2, type: 2}

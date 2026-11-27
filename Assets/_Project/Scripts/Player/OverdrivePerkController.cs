@@ -408,12 +408,7 @@ public class OverdrivePerkController : MonoBehaviour
         if (enemy == null)
             return false;
 
-        Vector2 enemyForward = Vector2.right;
-        SpriteRenderer sr = enemy.GetComponentInChildren<SpriteRenderer>();
-        if (sr != null)
-            enemyForward = sr.flipX ? Vector2.left : Vector2.right;
-        else if (enemy.transform.localScale.x < 0f)
-            enemyForward = Vector2.left;
+        Vector2 enemyForward = enemy.FacingDirection;
 
         Vector2 toPlayer = ((Vector2)transform.position - (Vector2)enemy.transform.position).normalized;
         return Vector2.Dot(enemyForward, toPlayer) < 0.35f;

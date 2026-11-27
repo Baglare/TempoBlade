@@ -1,18 +1,31 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Temaya uygun Ayarlar paneli (calisma aninda kurulur): ana ses, ekran sarsintisi, tam ekran, dikey esitleme.
-/// Degerler TempoSettings uzerinden aninda uygulanir ve kapatinca kaydedilir.
-/// Open(canvas) ile acilir; ayni tuvalde ikinci panel acilmaz. Esc / Kapat ile kapanir.
+/// Temaya uygun Ayarlar paneli (calisma aninda kurulur). Docs/design/ayarlar.md
+/// Sekmeler: Goruntu, Ses, Oynanis, Kontroller. Degerler TempoSettings / TempoKeybinds uzerinden aninda uygulanir,
+/// kapatinca kaydedilir. Open(canvas) ile acilir; ayni tuvalde ikinci panel acilmaz. Esc / Kapat ile kapanir.
 /// </summary>
 public class TempoSettingsPanel : MonoBehaviour
 {
+    private enum Tab { Goruntu, Ses, Oynanis, Kontroller }
+
     private Action onClosed;
     private GameObject previousSelection;
+    private Selectable firstControl;
+    private RectTransform content;
+    private readonly Dictionary<Tab, Button> tabButtons = new Dictionary<Tab, Button>();
+    private Tab currentTab = Tab.Goruntu;
+
+    // Tus atama durumu
+    private InputActionRebindingExtensions.RebindingOperation rebindOp;
+    private TempoKeybinds.ExtraKey? waitingExtra;
+    private TMP_Text waitingLabel;
 
     public static TempoSettingsPanel Open(Canvas canvas, Action closed = null)
     {
@@ -26,6 +39,7 @@ public class TempoSettingsPanel : MonoBehaviour
             existing.onClosed = closed;
             existing.gameObject.SetActive(true);
             existing.transform.SetAsLastSibling();
+            existing.ShowTab(existing.currentTab);
             existing.FocusFirst();
             return existing;
         }
@@ -50,8 +64,18 @@ public class TempoSettingsPanel : MonoBehaviour
         return true;
     }
 
+    private static int closedFrame = -1;
+
+    /// <summary>Panel bu karede kapandi mi (Esc'nin duraklatmayi da tetiklemesini onlemek icin).</summary>
+    public static bool ClosedThisFrame => closedFrame == Time.frameCount;
+
+    /// <summary>Paneli Kontroller sekmesinde gosterir.</summary>
+    public void ShowControlsTab() => ShowTab(Tab.Kontroller);
+
     public void Close()
     {
+        closedFrame = Time.frameCount;
+        CancelRebind();
         TempoSettings.Save();
         gameObject.SetActive(false);
         if (EventSystem.current != null && previousSelection != null && previousSelection.activeInHierarchy)
@@ -61,13 +85,30 @@ public class TempoSettingsPanel : MonoBehaviour
         cb?.Invoke();
     }
 
+    private void OnDisable() => CancelRebind();
+
     private void Update()
     {
-        var kb = UnityEngine.InputSystem.Keyboard.current;
-        if (kb != null && kb.escapeKey.wasPressedThisFrame) Close();
-    }
+        var kb = Keyboard.current;
+        if (kb == null) return;
 
-    private Selectable firstControl;
+        if (waitingExtra.HasValue)
+        {
+            if (kb.escapeKey.wasPressedThisFrame) { CancelRebind(); ShowTab(currentTab); return; }
+            foreach (var key in kb.allKeys)
+            {
+                if (key == null || !key.wasPressedThisFrame) continue;
+                TempoKeybinds.SetExtra(waitingExtra.Value, key.keyCode);
+                waitingExtra = null;
+                ShowTab(currentTab);
+                return;
+            }
+            return;
+        }
+
+        if (rebindOp != null) return; // Esc yeniden atamayi iptal eder (Input System)
+        if (kb.escapeKey.wasPressedThisFrame) Close();
+    }
 
     private void FocusFirst()
     {
@@ -83,13 +124,12 @@ public class TempoSettingsPanel : MonoBehaviour
         var root = (RectTransform)transform;
         Stretch(root);
 
-        // Arkadaki menuyu karart ve tiklamalari yut.
         var dim = root.gameObject.AddComponent<Image>();
         dim.color = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.78f);
 
         var card = NewRect("Card", root);
         card.anchorMin = card.anchorMax = new Vector2(0.5f, 0.5f);
-        card.sizeDelta = new Vector2(620f, 0f);
+        card.sizeDelta = new Vector2(860f, 0f);
         var cardImg = card.gameObject.AddComponent<Image>();
         cardImg.sprite = TempoUITheme.RoundedBox;
         cardImg.type = Image.Type.Sliced;
@@ -104,8 +144,8 @@ public class TempoSettingsPanel : MonoBehaviour
         frame.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
         var layout = card.gameObject.AddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(44, 44, 40, 40);
-        layout.spacing = 18f;
+        layout.padding = new RectOffset(44, 44, 36, 36);
+        layout.spacing = 14f;
         layout.childControlWidth = true;
         layout.childControlHeight = true;
         layout.childForceExpandWidth = true;
@@ -118,19 +158,275 @@ public class TempoSettingsPanel : MonoBehaviour
         var title = Text(card, "Ayarlar", 44f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
         Height(title.gameObject, 52f);
 
+        // Sekmeler
+        var tabs = NewRect("Tabs", card);
+        var th = tabs.gameObject.AddComponent<HorizontalLayoutGroup>();
+        th.spacing = 10f;
+        th.childControlWidth = true;
+        th.childControlHeight = true;
+        th.childForceExpandWidth = true;
+        Height(tabs.gameObject, 46f);
+        AddTab(tabs, Tab.Goruntu, "Görüntü");
+        AddTab(tabs, Tab.Ses, "Ses");
+        AddTab(tabs, Tab.Oynanis, "Oynanış");
+        AddTab(tabs, Tab.Kontroller, "Kontroller");
+
         var rule = NewRect("Rule", card);
         var ruleImg = rule.gameObject.AddComponent<Image>();
         ruleImg.color = TempoUITheme.Violet;
         ruleImg.raycastTarget = false;
         Height(rule.gameObject, 3f);
 
-        firstControl = SliderRow(card, "Ana ses", TempoSettings.MasterVolume, v => TempoSettings.MasterVolume = v);
-        SliderRow(card, "Ekran sarsıntısı", TempoSettings.ScreenShake, v => TempoSettings.ScreenShake = v);
-        ToggleRow(card, "Tam ekran", TempoSettings.Fullscreen, v => TempoSettings.Fullscreen = v);
-        ToggleRow(card, "Dikey eşitleme (VSync)", TempoSettings.VSync, v => TempoSettings.VSync = v);
+        content = NewRect("Content", card);
+        var cl = content.gameObject.AddComponent<VerticalLayoutGroup>();
+        cl.spacing = 8f;
+        cl.childControlWidth = true;
+        cl.childControlHeight = true;
+        cl.childForceExpandWidth = true;
+        cl.childForceExpandHeight = false;
 
-        var close = ButtonControl(card, "Kapat", TempoButtonFX.Variant.Accent, Close);
-        Height(close.gameObject, 52f);
+        var footer = NewRect("Footer", card);
+        var fh = footer.gameObject.AddComponent<HorizontalLayoutGroup>();
+        fh.spacing = 12f;
+        fh.childControlWidth = true;
+        fh.childControlHeight = true;
+        fh.childForceExpandWidth = true;
+        Height(footer.gameObject, 52f);
+        ButtonControl(footer, "Varsayılana döndür", TempoButtonFX.Variant.Solid, ResetCurrentTab);
+        ButtonControl(footer, "Kapat", TempoButtonFX.Variant.Accent, Close);
+
+        ShowTab(Tab.Goruntu);
+    }
+
+    private void AddTab(RectTransform parent, Tab tab, string label)
+    {
+        var b = ButtonControl(parent, label, TempoButtonFX.Variant.Solid, () => ShowTab(tab));
+        tabButtons[tab] = b;
+    }
+
+    private void ShowTab(Tab tab)
+    {
+        currentTab = tab;
+        foreach (var kv in tabButtons)
+        {
+            var fx = kv.Value.GetComponent<TempoButtonFX>();
+            if (fx != null) fx.variant = kv.Key == tab ? TempoButtonFX.Variant.Accent : TempoButtonFX.Variant.Solid;
+        }
+
+        for (int i = content.childCount - 1; i >= 0; i--)
+            Destroy(content.GetChild(i).gameObject);
+        firstControl = null;
+
+        switch (tab)
+        {
+            case Tab.Goruntu: BuildDisplay(); break;
+            case Tab.Ses: BuildAudio(); break;
+            case Tab.Oynanis: BuildGameplay(); break;
+            case Tab.Kontroller: BuildControls(); break;
+        }
+    }
+
+    private void ResetCurrentTab()
+    {
+        CancelRebind();
+        if (currentTab == Tab.Kontroller)
+            TempoKeybinds.ResetAll();
+        else
+            TempoSettings.ResetToDefaults();
+        ShowTab(currentTab);
+    }
+
+    // ------------------------------------------------------------ sekmeler
+
+    private void BuildDisplay()
+    {
+        var modes = new[] { TempoSettings.WindowModeOption.TamEkran, TempoSettings.WindowModeOption.CercevesizPencere, TempoSettings.WindowModeOption.Pencere };
+        CycleRow(content, "Pencere modu", Array.IndexOf(modes, TempoSettings.WindowMode), modes.Length,
+            i => TempoSettings.WindowModeLabel(modes[i]), i => TempoSettings.WindowMode = modes[i]);
+
+        List<Vector2Int> res = TempoSettings.ResolutionOptions();
+        int resIndex = Mathf.Max(0, res.IndexOf(TempoSettings.Resolution));
+        if (res.IndexOf(TempoSettings.Resolution) < 0) resIndex = res.Count - 1;
+        CycleRow(content, "Çözünürlük", resIndex, res.Count, i => $"{res[i].x} × {res[i].y}", i => TempoSettings.Resolution = res[i]);
+
+        ToggleRow(content, "Dikey eşitleme (VSync)", TempoSettings.VSync, v => TempoSettings.VSync = v);
+
+        int[] fps = TempoSettings.FpsOptions;
+        int fpsIndex = Mathf.Max(0, Array.IndexOf(fps, TempoSettings.FpsLimit));
+        CycleRow(content, "FPS sınırı (VSync kapalıyken)", fpsIndex, fps.Length, i => fps[i] <= 0 ? "Sınırsız" : fps[i].ToString(), i => TempoSettings.FpsLimit = fps[i]);
+
+        string[] q = QualitySettings.names;
+        if (q.Length > 0)
+            CycleRow(content, "Grafik kalitesi", TempoSettings.QualityLevel, q.Length, i => q[i], i => TempoSettings.QualityLevel = i);
+
+#if UNITY_EDITOR
+        Note("Editörde pencere modu ve çözünürlük uygulanmaz; oyun derlemesinde geçerlidir.");
+#endif
+    }
+
+    private void BuildAudio()
+    {
+        firstControl = SliderRow(content, "Ana ses", TempoSettings.MasterVolume, v => TempoSettings.MasterVolume = v);
+        SliderRow(content, "Efekt sesleri", TempoSettings.SfxVolume, v => TempoSettings.SfxVolume = v);
+        SliderRow(content, "Müzik", TempoSettings.MusicVolume, v => TempoSettings.MusicVolume = v);
+        ToggleRow(content, "Arka planda sessiz", TempoSettings.MuteInBackground, v => TempoSettings.MuteInBackground = v);
+        Note("Müzik sistemi henüz yok; bu ayar müzik geldiğinde kullanılacak.");
+    }
+
+    private void BuildGameplay()
+    {
+        firstControl = SliderRow(content, "Ekran sarsıntısı", TempoSettings.ScreenShake, v => TempoSettings.ScreenShake = v);
+        SliderRow(content, "Ekran parlaması", TempoSettings.ScreenFlash, v => TempoSettings.ScreenFlash = v);
+        SliderRow(content, "Neon ve glitch efektleri", TempoSettings.NeonEffects, v => TempoSettings.NeonEffects = v);
+        SliderRow(content, "Vuruş duraklaması", TempoSettings.HitStopStrength, v => TempoSettings.HitStopStrength = v);
+        ToggleRow(content, "Hasar sayıları", TempoSettings.DamageNumbers, v => TempoSettings.DamageNumbers = v);
+        ToggleRow(content, "Savaş yazıları", TempoSettings.CombatText, v => TempoSettings.CombatText = v);
+        ToggleRow(content, "İmleci pencerede tut", TempoSettings.ConfineCursor, v => TempoSettings.ConfineCursor = v);
+        ToggleRow(content, "Odak kaybında duraklat", TempoSettings.PauseOnFocusLoss, v => TempoSettings.PauseOnFocusLoss = v);
+    }
+
+    private void BuildControls()
+    {
+        InputActionAsset asset = TempoKeybinds.Actions;
+        if (asset == null)
+        {
+            Note("Eylem dosyası bulunamadı. Oyun içinden açın ya da 'TempoBlade/Kurulum/Ayar Asset'lerini Kur' menüsünü çalıştırın.");
+        }
+        else
+        {
+            RebindRow(asset, "Saldırı", "Attack", null);
+            RebindRow(asset, "Parry", "Parry", null);
+            RebindRow(asset, "Dash", "Dodge", null);
+            RebindRow(asset, "İnfaz", "Finisher", null);
+            RebindRow(asset, "Yukarı", "Move", "up");
+            RebindRow(asset, "Aşağı", "Move", "down");
+            RebindRow(asset, "Sol", "Move", "left");
+            RebindRow(asset, "Sağ", "Move", "right");
+        }
+
+        foreach (TempoKeybinds.ExtraKey k in Enum.GetValues(typeof(TempoKeybinds.ExtraKey)))
+            ExtraKeyRow(k);
+        Note("Değiştirmek için düğmeye tıklayıp yeni tuşa basın. Esc iptal eder. Esc ile duraklatma sabittir.");
+    }
+
+    // ------------------------------------------------------------ tus atama
+
+    private void RebindRow(InputActionAsset asset, string label, string actionName, string compositePart)
+    {
+        InputAction action = asset.FindAction(actionName);
+        if (action == null) return;
+
+        int index = -1;
+        for (int i = 0; i < action.bindings.Count; i++)
+        {
+            InputBinding b = action.bindings[i];
+            if (b.isComposite) continue;
+            if (compositePart == null ? !b.isPartOfComposite : b.isPartOfComposite && string.Equals(b.name, compositePart, StringComparison.OrdinalIgnoreCase))
+            {
+                index = i;
+                break;
+            }
+        }
+        if (index < 0) return;
+
+        var row = Row(content, label, out var valueText);
+        valueText.gameObject.SetActive(false);
+        Button button = null;
+        button = ButtonControl(row, action.GetBindingDisplayString(index), TempoButtonFX.Variant.Solid, () =>
+            StartRebind(asset, action, index, button.GetComponentInChildren<TMP_Text>()));
+        var le = button.gameObject.AddComponent<LayoutElement>();
+        le.preferredWidth = 220f;
+        le.preferredHeight = 40f;
+        Height(row.gameObject, 42f);
+        if (firstControl == null) firstControl = button;
+    }
+
+    private void StartRebind(InputActionAsset asset, InputAction action, int index, TMP_Text label)
+    {
+        CancelRebind();
+        label.text = "Tuşa basın…";
+        bool wasEnabled = action.enabled;
+        action.Disable();
+        rebindOp = action.PerformInteractiveRebinding(index)
+            .WithControlsExcluding("<Mouse>/position")
+            .WithControlsExcluding("<Mouse>/delta")
+            .WithCancelingThrough("<Keyboard>/escape")
+            .OnMatchWaitForAnother(0.1f)
+            .OnComplete(op => FinishRebind(asset, action, wasEnabled, true))
+            .OnCancel(op => FinishRebind(asset, action, wasEnabled, false))
+            .Start();
+    }
+
+    private void FinishRebind(InputActionAsset asset, InputAction action, bool reEnable, bool save)
+    {
+        rebindOp?.Dispose();
+        rebindOp = null;
+        if (reEnable) action.Enable();
+        if (save) TempoKeybinds.SaveOverrides(asset);
+        if (this != null && isActiveAndEnabled) ShowTab(currentTab);
+    }
+
+    private void ExtraKeyRow(TempoKeybinds.ExtraKey k)
+    {
+        var row = Row(content, TempoKeybinds.ExtraLabel(k), out var valueText);
+        valueText.gameObject.SetActive(false);
+        Button button = null;
+        button = ButtonControl(row, TempoKeybinds.KeyName(TempoKeybinds.GetExtra(k)), TempoButtonFX.Variant.Solid, () =>
+        {
+            CancelRebind();
+            waitingExtra = k;
+            waitingLabel = button.GetComponentInChildren<TMP_Text>();
+            waitingLabel.text = "Tuşa basın…";
+        });
+        var le = button.gameObject.AddComponent<LayoutElement>();
+        le.preferredWidth = 220f;
+        le.preferredHeight = 40f;
+        Height(row.gameObject, 42f);
+    }
+
+    private void CancelRebind()
+    {
+        waitingExtra = null;
+        waitingLabel = null;
+        if (rebindOp != null)
+        {
+            var op = rebindOp;
+            rebindOp = null;
+            op.Cancel();
+            op.Dispose();
+        }
+    }
+
+    // ------------------------------------------------------------ satirlar
+
+    private void CycleRow(RectTransform parent, string label, int startIndex, int count, Func<int, string> display, Action<int> apply)
+    {
+        if (count <= 0) return;
+        int index = Mathf.Clamp(startIndex, 0, count - 1);
+        var row = Row(parent, label, out var valueText);
+        valueText.gameObject.SetActive(false);
+
+        Button prev = ButtonControl(row, "◀", TempoButtonFX.Variant.Solid, null);
+        var value = Text(row, display(index), 18f, TempoUITheme.FontRole.Heading, TempoUITheme.TextBright);
+        value.alignment = TextAlignmentOptions.Center;
+        value.gameObject.AddComponent<LayoutElement>().preferredWidth = 220f;
+        Button next = ButtonControl(row, "▶", TempoButtonFX.Variant.Solid, null);
+        foreach (var b in new[] { prev, next })
+        {
+            var le = b.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = 48f;
+            le.preferredHeight = 40f;
+        }
+
+        void Step(int d)
+        {
+            index = (index + d + count) % count;
+            value.text = display(index);
+            apply(index);
+        }
+        prev.onClick.AddListener(() => Step(-1));
+        next.onClick.AddListener(() => Step(1));
+        if (firstControl == null) firstControl = prev;
     }
 
     private Slider SliderRow(RectTransform parent, string label, float value, Action<float> onChange)
@@ -138,7 +434,7 @@ public class TempoSettingsPanel : MonoBehaviour
         var row = Row(parent, label, out var valueText);
         var sliderRect = NewRect("Slider", row);
         var le = sliderRect.gameObject.AddComponent<LayoutElement>();
-        le.preferredWidth = 230f;
+        le.preferredWidth = 260f;
         le.preferredHeight = 28f;
 
         var bg = NewRect("Track", sliderRect);
@@ -205,6 +501,15 @@ public class TempoSettingsPanel : MonoBehaviour
         var le = button.gameObject.AddComponent<LayoutElement>();
         le.preferredWidth = 150f;
         le.preferredHeight = 44f;
+        if (firstControl == null) firstControl = button;
+    }
+
+    private void Note(string text)
+    {
+        var t = Text(content, text, 15f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+        t.textWrappingMode = TextWrappingModes.Normal;
+        t.fontStyle = FontStyles.Italic;
+        Height(t.gameObject, 40f);
     }
 
     private RectTransform Row(RectTransform parent, string label, out TMP_Text valueText)
@@ -235,7 +540,7 @@ public class TempoSettingsPanel : MonoBehaviour
         var text = Text(rect, label, 20f, TempoUITheme.FontRole.Heading, TempoUITheme.TextBright);
         text.alignment = TextAlignmentOptions.Center;
         Stretch(text.rectTransform);
-        button.onClick.AddListener(() => onClick());
+        if (onClick != null) button.onClick.AddListener(() => onClick());
         TempoButtonFX.Apply(button, variant);
         return button;
     }

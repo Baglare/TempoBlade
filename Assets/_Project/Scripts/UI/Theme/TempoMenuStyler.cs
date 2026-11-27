@@ -5,7 +5,7 @@ using UnityEngine.Events;
 using UnityEngine.UI;
 
 /// <summary>
-/// Bir tuvalin (Canvas) altindaki mevcut arayuzu calisma aninda TempoBlade temasina cevirir; sahne dosyasini degistirmez.
+/// Bir tuvalin (Canvas) altindaki mevcut arayuzu TempoBlade temasina cevirir.
 /// - Dugmeler: TempoButtonFX (koyu kutu, mor cerceve tepkisi), yazilari Chakra Petch.
 /// - Paneller (sprite'siz ya da varsayilan UI sprite'li buyuk Image'lar): koyu panel + mor cerceve.
 /// - Metinler: Inter; buyuk punto basliklar Chakra Petch.
@@ -14,6 +14,11 @@ using UnityEngine.UI;
 ///
 /// MainMenu kipinde ayrica stil panosu ana menu duzeni kurulur: hareketli arka plan, sol sutunda glitch baslik,
 /// alt baslik ve dugme listesi; Ayarlar dugmesi temali Ayarlar panelini acar.
+///
+/// Duzen kurulumu tekrarlanabilirdir (her nesne adiyla bulunur, yoksa olusturulur). Bu sayede duzen editorde
+/// sahneye islenebilir (BakeInEditor: TempoBlade/Temizlik menusu) ve Scene gorunumu oyundaki guncel menuyu gosterir;
+/// calisma aninda ayni kurulum islenmis sahnenin ustunde yeniden calisir, yalnizca calisma anina ozgu parcalari
+/// (font/sprite uretimi, dinleyiciler, glitch, hareketli arka plan) tamamlar.
 /// </summary>
 [DisallowMultipleComponent]
 public class TempoMenuStyler : MonoBehaviour
@@ -30,6 +35,35 @@ public class TempoMenuStyler : MonoBehaviour
 
     private readonly HashSet<int> processed = new HashSet<int>();
     private float nextScan;
+    private bool editorBake;
+
+    /// <summary>
+    /// Editor: guncel duzeni sahneye isler (eski tam ekran arka plan ve fazla basliklar silinir).
+    /// Sahneyi kaydetmek cagirana aittir.
+    /// </summary>
+    public void BakeInEditor()
+    {
+        editorBake = true;
+        try
+        {
+            processed.Clear();
+            if (mode == Mode.MainMenu) BuildMainMenu();
+            Scan();
+        }
+        finally { editorBake = false; }
+    }
+
+    /// <summary>
+    /// Editor: calisma aninda uretilen font ve sprite'lari (sahneye kaydedilemezler) acik sahnedeki islenmis
+    /// duzene yeniden uygular; Scene gorunumu oyundaki gibi gorunur. Sahneyi kirli isaretlemez.
+    /// </summary>
+    public void RefreshEditorPreview()
+    {
+        processed.Clear();
+        foreach (var fx in GetComponentsInChildren<TempoButtonFX>(true))
+            fx.Rebuild();
+        Scan();
+    }
 
     private void Start()
     {
@@ -147,18 +181,35 @@ public class TempoMenuStyler : MonoBehaviour
         var canvasRect = (RectTransform)transform;
         TempoMenuBackdrop.Create(canvasRect);
 
-        // Eski tam ekran arka plan gorselini gizle (backdrop yerini alir).
+        // Eski tam ekran arka plan gorseli: backdrop yerini alir (editor islemesinde silinir).
+        var stale = new List<GameObject>();
         foreach (Transform child in transform)
         {
-            if (child.GetComponent<TempoMenuBackdrop>() != null) continue;
+            if (child.GetComponent<TempoMenuBackdrop>() != null || child.name == BaseName) continue;
             var img = child.GetComponent<Image>();
             if (img != null && child.GetComponent<Button>() == null && child.childCount == 0 &&
                 img.rectTransform.rect.width >= canvasRect.rect.width * 0.9f)
-                child.gameObject.SetActive(false);
+                stale.Add(child.gameObject);
+        }
+        foreach (var go in stale)
+        {
+            if (editorBake) DestroyImmediate(go);
+            else go.SetActive(false);
         }
 
+        // Duz koyu taban: hareketli arka plan calisma aninda kurulur; editorde menu bu tabanin ustunde gorunur.
+        var baseRect = GetOrCreateRect(BaseName, canvasRect);
+        baseRect.anchorMin = Vector2.zero;
+        baseRect.anchorMax = Vector2.one;
+        baseRect.offsetMin = baseRect.offsetMax = Vector2.zero;
+        var baseImg = baseRect.GetComponent<Image>() ?? baseRect.gameObject.AddComponent<Image>();
+        baseImg.color = TempoUITheme.Black;
+        baseImg.raycastTarget = false;
+        baseRect.SetAsFirstSibling();
+        processed.Add(baseImg.GetInstanceIDSafe());
+
         // Sol sutun: baslik blogu + dugme listesi.
-        var column = NewRect("TempoMainColumn", canvasRect);
+        var column = GetOrCreateRect("TempoMainColumn", canvasRect);
         column.anchorMin = column.anchorMax = new Vector2(0f, 0.5f);
         column.pivot = new Vector2(0f, 0.5f);
         column.anchoredPosition = new Vector2(120f, 30f);
@@ -166,12 +217,12 @@ public class TempoMenuStyler : MonoBehaviour
         processed.Add(column.GetInstanceIDSafe());
 
         // Ust yazi: soldaki kisa cyan isaret + aralikli, okunur punto (stil panosu "YARI INSAN · YARI IBLIS").
-        var tagMark = NewRect("TempoTaglineMark", column);
+        var tagMark = GetOrCreateRect("TempoTaglineMark", column);
         Place(tagMark, new Vector2(0f, 300f), new Vector2(28f, 3f));
-        var tagMarkImg = tagMark.gameObject.AddComponent<Image>();
+        var tagMarkImg = tagMark.GetComponent<Image>() ?? tagMark.gameObject.AddComponent<Image>();
         tagMarkImg.color = TempoUITheme.Cyan;
         tagMarkImg.raycastTarget = false;
-        var tagline = Text(column, "Yarı insan  ·  yarı iblis", 24f, TempoUITheme.FontRole.Heading, TempoUITheme.WithAlpha(TempoUITheme.VioletSoft, 0.9f));
+        var tagline = Text(column, "TempoTagline", "Yarı insan  ·  yarı iblis", 24f, TempoUITheme.FontRole.Heading, TempoUITheme.WithAlpha(TempoUITheme.VioletSoft, 0.9f));
         tagline.fontStyle = FontStyles.Normal;
         tagline.characterSpacing = 4f;
         Place(tagline.rectTransform, new Vector2(42f, 301f), new Vector2(700f, 34f));
@@ -179,7 +230,7 @@ public class TempoMenuStyler : MonoBehaviour
         var title = FindTitle();
         if (title == null)
         {
-            title = Text(column, "TEMPOBLADE", 120f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
+            title = Text(column, "TempoTitle", "TEMPOBLADE", 120f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
         }
         else
         {
@@ -196,27 +247,27 @@ public class TempoMenuStyler : MonoBehaviour
         HideOtherTitles(title);
         TempoGlitchTitle.Apply(title);
 
-        var rule = NewRect("TempoTitleRule", column);
+        var rule = GetOrCreateRect("TempoTitleRule", column);
         Place(rule, new Vector2(0f, 128f), new Vector2(440f, 4f));
-        var ruleImg = rule.gameObject.AddComponent<Image>();
+        var ruleImg = rule.GetComponent<Image>() ?? rule.gameObject.AddComponent<Image>();
         ruleImg.color = TempoUITheme.Violet;
         ruleImg.raycastTarget = false;
-        var glow = NewRect("Glow", rule);
+        var glow = GetOrCreateRect("Glow", rule);
         glow.anchorMin = Vector2.zero;
         glow.anchorMax = Vector2.one;
         glow.offsetMin = new Vector2(-30f, -14f);
         glow.offsetMax = new Vector2(30f, 14f);
-        var glowImg = glow.gameObject.AddComponent<Image>();
+        var glowImg = glow.GetComponent<Image>() ?? glow.gameObject.AddComponent<Image>();
         glowImg.sprite = TempoUITheme.SoftGlow;
         glowImg.color = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.35f);
         glowImg.raycastTarget = false;
 
-        var nav = NewRect("TempoNav", column);
+        var nav = GetOrCreateRect("TempoNav", column);
         nav.anchorMin = nav.anchorMax = new Vector2(0f, 1f);
         nav.pivot = new Vector2(0f, 1f);
         nav.anchoredPosition = new Vector2(0f, -250f);
         nav.sizeDelta = new Vector2(400f, 300f);
-        var layout = nav.gameObject.AddComponent<VerticalLayoutGroup>();
+        var layout = nav.GetComponent<VerticalLayoutGroup>() ?? nav.gameObject.AddComponent<VerticalLayoutGroup>();
         layout.spacing = 8f;
         layout.childControlWidth = true;
         layout.childControlHeight = true;
@@ -227,7 +278,6 @@ public class TempoMenuStyler : MonoBehaviour
         var entries = new List<(int order, Button button)>();
         foreach (var button in GetComponentsInChildren<Button>(true))
         {
-            if (button.transform.IsChildOf(nav)) continue;
             string method = FirstPersistentMethod(button.onClick);
             if (method == null || !MenuActions.TryGetValue(method, out var info)) continue;
             if (button.GetComponentInParent<Button>(true) != button) continue;
@@ -243,15 +293,19 @@ public class TempoMenuStyler : MonoBehaviour
                 // Ayarlar: temali paneli ac (sahnedeki eski ayar paneli yerine).
                 for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
                     button.onClick.SetPersistentListenerState(i, UnityEventCallState.Off);
-                var canvas = GetComponent<Canvas>();
-                button.onClick.AddListener(() => TempoSettingsPanel.Toggle(canvas));
+                if (Application.isPlaying)
+                {
+                    var canvas = GetComponent<Canvas>();
+                    button.onClick.AddListener(() => TempoSettingsPanel.Toggle(canvas));
+                }
             }
         }
 
         entries.Sort((a, b) => a.order.CompareTo(b.order));
         foreach (var (_, button) in entries)
         {
-            button.transform.SetParent(nav, false);
+            if (button.transform.parent != nav) button.transform.SetParent(nav, false);
+            button.transform.SetAsLastSibling();
             button.transform.localScale = Vector3.one;
             var le = button.GetComponent<LayoutElement>() ?? button.gameObject.AddComponent<LayoutElement>();
             le.preferredHeight = 56f;
@@ -273,10 +327,10 @@ public class TempoMenuStyler : MonoBehaviour
         }
 
         // Ilk dugme secili baslasin (klavye/gamepad ile gezinme).
-        if (entries.Count > 0 && UnityEngine.EventSystems.EventSystem.current != null)
+        if (Application.isPlaying && entries.Count > 0 && UnityEngine.EventSystems.EventSystem.current != null)
             UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(entries[0].button.gameObject);
 
-        var version = Text(canvasRect, $"v{Application.version}", 14f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+        var version = Text(canvasRect, "TempoVersion", $"v{Application.version}", 14f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
         var vr = version.rectTransform;
         vr.anchorMin = vr.anchorMax = vr.pivot = Vector2.zero;
         vr.anchoredPosition = new Vector2(120f, 36f);
@@ -286,7 +340,6 @@ public class TempoMenuStyler : MonoBehaviour
     private static bool InsidePanel(Transform t, MainMenuManager manager)
     {
         if (manager == null) return false;
-        if (manager.settingsPanel != null && t.IsChildOf(manager.settingsPanel.transform)) return true;
         if (manager.howToPlayPanel != null && t.IsChildOf(manager.howToPlayPanel.transform)) return true;
         return false;
     }
@@ -302,14 +355,16 @@ public class TempoMenuStyler : MonoBehaviour
     /// Sahnede baska bir "TEMPO BLADE" basligi kalirsa (ornegin baska bir tuvalde) yeni baslikla ust uste biner
     /// ve harfler kaymis gorunur; secilen baslik disindakileri gizle.
     /// </summary>
-    private static void HideOtherTitles(TMP_Text keep)
+    private void HideOtherTitles(TMP_Text keep)
     {
         var mm = FindAnyObjectByType<MainMenuManager>();
         foreach (var text in FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
         {
             if (text == keep || text.GetComponentInParent<Button>(true) != null || InsidePanel(text.transform, mm)) continue;
             if (text.GetComponent<TempoGlitchTitle>() != null) continue;
-            if (IsTitleText(text)) text.gameObject.SetActive(false);
+            if (!IsTitleText(text)) continue;
+            if (editorBake) DestroyImmediate(text.gameObject);
+            else text.gameObject.SetActive(false);
         }
     }
 
@@ -345,10 +400,10 @@ public class TempoMenuStyler : MonoBehaviour
         r.sizeDelta = size;
     }
 
-    private static TMP_Text Text(Transform parent, string content, float size, TempoUITheme.FontRole role, Color color)
+    private static TMP_Text Text(Transform parent, string name, string content, float size, TempoUITheme.FontRole role, Color color)
     {
-        var rect = NewRect("TempoText", parent);
-        var tmp = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        var rect = GetOrCreateRect(name, parent);
+        var tmp = rect.GetComponent<TextMeshProUGUI>() ?? rect.gameObject.AddComponent<TextMeshProUGUI>();
         tmp.text = content;
         tmp.fontSize = size;
         tmp.raycastTarget = false;
@@ -357,8 +412,13 @@ public class TempoMenuStyler : MonoBehaviour
         return tmp;
     }
 
-    private static RectTransform NewRect(string name, Transform parent)
+    private const string BaseName = "TempoMenuBase";
+
+    /// <summary>Adiyla bulur, yoksa olusturur (kurulum tekrar calisinca ikinci kopya uretmez).</summary>
+    private static RectTransform GetOrCreateRect(string name, Transform parent)
     {
+        var existing = parent.Find(name) as RectTransform;
+        if (existing != null) return existing;
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
         return (RectTransform)go.transform;

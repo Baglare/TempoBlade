@@ -27,20 +27,26 @@ public class PlayerController : MonoBehaviour
     public float dodgeSpeed = 16f;
     public float dodgeDuration = 0.22f;
     public float dodgeCooldown = 0.45f;
-    
-    [Header("Dodge Trail (Juice)")]
-    public GameObject ghostTrailPrefab;
-    public float ghostSpawnDelay = 0.05f;
-    private float ghostSpawnTimer;
-    public Color ghostColor = new Color(0.5f, 0.5f, 1f, 0.5f); // Yarisaydam Mavi
-    
-    private System.Collections.Generic.List<GhostTrail> activeTrails = new System.Collections.Generic.List<GhostTrail>();
+
 
     private Vector2 lastNonZeroMove = Vector2.right;
     private float dodgeCooldownTimer = 0f;
     private float dodgeTimer = 0f;
     private Vector2 dodgeDir;
-    public bool IsInvulnerable { get; set; } = false;
+    private bool invulnerableFlag;
+    private float formInvulnerableUntil = -1f;
+    /// <summary>Perk/sistem bayragi VEYA formun dash dokunulmazligi (HeroFormController) acikken true.</summary>
+    public bool IsInvulnerable
+    {
+        get => invulnerableFlag || Time.time < formInvulnerableUntil;
+        set => invulnerableFlag = value;
+    }
+
+    /// <summary>Formun verdigi dokunulmazlik; perk bayragindan bagimsiz sayar, onu kapatmaz.</summary>
+    public void GrantFormInvulnerability(float duration)
+    {
+        formInvulnerableUntil = Mathf.Max(formInvulnerableUntil, Time.time + Mathf.Max(0f, duration));
+    }
     private float lastDodgeStartTime = -999f;
     private float currentDodgeSpeed;
     private float baseDodgeCooldown;
@@ -126,7 +132,6 @@ public class PlayerController : MonoBehaviour
 
     private void OnDestroy()
     {
-        ForceFadeActiveTrails();
 
         if (parrySystem != null)
         {
@@ -142,8 +147,7 @@ public class PlayerController : MonoBehaviour
 
         if (dashPerkController != null && Keyboard.current != null)
         {
-            if (Keyboard.current.leftCtrlKey.wasPressedThisFrame ||
-                Keyboard.current.rightCtrlKey.wasPressedThisFrame)
+            if (TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Snapback))
             {
                 dashPerkController.TrySnapback();
             }
@@ -169,17 +173,22 @@ public class PlayerController : MonoBehaviour
         if (dodgeCooldownTimer > 0f)
         {
             dodgeCooldownTimer -= Time.fixedDeltaTime;
-            if (dodgeCooldownTimer <= 0f)
-            {
-                ForceFadeActiveTrails();
-            }
         }
 
         // Hareket kilitliyse dur
         if (!CanProcessMovement())
         {
             rb.linearVelocity = Vector2.zero;
+            movementWasBlocked = true;
             return;
+        }
+
+        // Kilit yeni kalktiysa basili tusu yeniden oku: kilitliyken gelen hareket olaylari moveInput'u sifirladi,
+        // tus birakilip yeniden basilmadan yeni olay gelmez (panel kapaninca "yurumuyor" hatasi).
+        if (movementWasBlocked)
+        {
+            movementWasBlocked = false;
+            RefreshMoveInputFromDevice();
         }
 
         if (IsExternallyStaggered)
@@ -244,6 +253,20 @@ public class PlayerController : MonoBehaviour
 
     // INPUT CALLBACKS (Send Messages Uyumlu)
 
+    private bool movementWasBlocked;
+    private InputAction cachedMoveAction;
+
+    private void RefreshMoveInputFromDevice()
+    {
+        if (cachedMoveAction == null)
+        {
+            var pi = GetComponent<PlayerInput>();
+            cachedMoveAction = pi != null && pi.actions != null ? pi.actions.FindAction("Move") : null;
+        }
+        if (cachedMoveAction != null)
+            moveInput = cachedMoveAction.ReadValue<Vector2>();
+    }
+
     public void OnMove(InputValue value)
     {
         moveInput = CanProcessMovement() ? value.Get<Vector2>() : Vector2.zero;
@@ -288,6 +311,11 @@ public class PlayerController : MonoBehaviour
         Vector2 aimDir = ((Vector2)mouseWorld - (Vector2)transform.position).normalized;
         if (aimDir.sqrMagnitude < 0.001f) aimDir = Vector2.right;
 
+        // Form: Iblis'te parry tusu Kanli Kabul'dur.
+        HeroFormController formController = GetComponent<HeroFormController>();
+        if (formController != null && formController.TryHandleParryInput(aimDir))
+            return;
+
         parrySystem.StartParry(aimDir);
     }
 
@@ -323,8 +351,9 @@ public class PlayerController : MonoBehaviour
     // --- DODGE LOGIC ---
     private void StartDodge(Vector2 dir)
     {
+        HeroFormProfile formProfile = HeroFormTuning.Active;
         currentState = PlayerState.Dodging;
-        dodgeTimer = dodgeDuration;
+        dodgeTimer = dodgeDuration * Mathf.Max(0.05f, formProfile.dodgeDurationMultiplier);
         dodgeDir = dir;
 
         // NOT: IsInvulnerable artık burada açılmaz.
@@ -332,7 +361,7 @@ public class PlayerController : MonoBehaviour
         lastDodgeStartTime = Time.time;
         DodgeStartPos = rb.position;
         
-        currentDodgeSpeed = dodgeSpeed;
+        currentDodgeSpeed = dodgeSpeed * Mathf.Max(0.05f, formProfile.dodgeSpeedMultiplier);
         // NOT: Tempo T2/T3 hız bonusu kaldırıldı — skill tree bonusları ile değiştirilecek.
         
         rb.linearVelocity = Vector2.zero;
@@ -348,13 +377,6 @@ public class PlayerController : MonoBehaviour
         Vector2 desiredVelocity = dodgeDir * currentDodgeSpeed;
         PerformDashStep(desiredVelocity, Time.fixedDeltaTime, true);
 
-        // Ghost Trail Spawning
-        ghostSpawnTimer -= Time.fixedDeltaTime;
-        if (ghostSpawnTimer <= 0f && ghostTrailPrefab != null)
-        {
-            SpawnGhostTrail();
-            ghostSpawnTimer = ghostSpawnDelay;
-        }
 
         if (dodgeTimer <= 0f)
         {
@@ -362,29 +384,12 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    private void SpawnGhostTrail()
-    {
-        SpriteRenderer mySr = GetComponentInChildren<SpriteRenderer>();
-        if (mySr == null || mySr.sprite == null) return;
-
-        GameObject ghostObj = Instantiate(ghostTrailPrefab, mySr.transform.position, mySr.transform.rotation);
-        
-        // Ayni scale (buyukluk/yon) ile olustur ki dogru tarafa baksin
-        ghostObj.transform.localScale = transform.localScale; 
-        
-        GhostTrail ghost = ghostObj.GetComponent<GhostTrail>();
-        if (ghost != null)
-        {
-            ghost.Setup(mySr.sprite, ghostColor);
-            activeTrails.Add(ghost); // Listeye ekle ki sonradan silebilelim
-        }
-    }
-
     private void EndDodge()
     {
         IsInvulnerable = false;
-        dodgeCooldownTimer = baseDodgeCooldown * dashCommitmentDodgeCooldownMultiplier * parryCommitmentDodgeCooldownMultiplier;
-        ForceFadeActiveTrails();
+        TempoManager.TempoTier formTier = TempoManager.Instance != null ? TempoManager.Instance.CurrentTier : TempoManager.TempoTier.T0;
+        dodgeCooldownTimer = baseDodgeCooldown * dashCommitmentDodgeCooldownMultiplier * parryCommitmentDodgeCooldownMultiplier
+            * HeroFormTuning.Active.GetDodgeCooldownMultiplier(formTier);
 
         rb.linearVelocity = Vector2.zero;
 
@@ -396,7 +401,7 @@ public class PlayerController : MonoBehaviour
     // --- EXTERNAL DASH (DashStrike kombosu) ---
     /// <summary>
     /// PlayerCombat tarafından DashStrike adımında çağrılır.
-    /// Dodge cooldown'u ve ghost trail olmaksızın kısa süreliğine i-frame + hareketi uygular.
+    /// Dodge cooldown'u olmaksızın kısa süreliğine i-frame + hareketi uygular.
     /// </summary>
     public void StartExternalDash(Vector2 dir, float speed, float duration)
     {
@@ -406,7 +411,6 @@ public class PlayerController : MonoBehaviour
         externalDashSpeed = speed;
         externalDashTimer = duration;
         IsInvulnerable    = true;
-        ghostSpawnTimer   = 0f; // Ghost Trail hemen başlasın
         rb.linearVelocity = Vector2.zero;
     }
 
@@ -416,20 +420,12 @@ public class PlayerController : MonoBehaviour
         Vector2 desiredVelocity = externalDashDir * externalDashSpeed;
         PerformDashStep(desiredVelocity, Time.fixedDeltaTime, false);
 
-        // Ghost Trail Spawning (Dodge ile aynı mekanik)
-        ghostSpawnTimer -= Time.fixedDeltaTime;
-        if (ghostSpawnTimer <= 0f && ghostTrailPrefab != null)
-        {
-            SpawnGhostTrail();
-            ghostSpawnTimer = ghostSpawnDelay;
-        }
 
         if (externalDashTimer <= 0f)
         {
             IsInvulnerable    = false;
             rb.linearVelocity = Vector2.zero;
             currentState = HasMoveInput ? PlayerState.Moving : PlayerState.Idle;
-            ForceFadeActiveTrails();
         }
     }
 
@@ -459,7 +455,6 @@ public class PlayerController : MonoBehaviour
         externalStaggerTimer = Mathf.Max(externalStaggerTimer, duration);
         externalStaggerVelocity = knockbackVelocity;
         IsInvulnerable = false;
-        ForceFadeActiveTrails();
         currentState = PlayerState.Idle;
         rb.linearVelocity = knockbackVelocity;
     }
@@ -476,7 +471,6 @@ public class PlayerController : MonoBehaviour
         IsInvulnerable = false;
         externalDashTimer = 0f;
         dodgeTimer = 0f;
-        ForceFadeActiveTrails();
         rb.linearVelocity = Vector2.zero;
         currentState = PlayerState.Idle;
     }
@@ -500,7 +494,6 @@ public class PlayerController : MonoBehaviour
         movementLockTimer = float.MaxValue;
         currentState = PlayerState.Idle;
 
-        ForceFadeActiveTrails();
 
         if (rb != null)
         {
@@ -546,6 +539,9 @@ public class PlayerController : MonoBehaviour
                     continue;
 
                 bool hitEnemy = hitCollider.GetComponentInParent<EnemyBase>() != null;
+                // Form: Iblis'in Golge Atilmasi dusmanlarin icinden gecer (normal dash'te).
+                if (hitEnemy && endNormalDodgeOnBlock && HeroFormTuning.Active.dashPassesThroughEnemies)
+                    continue;
                 bool hitSolid = !hitCollider.isTrigger;
                 if (!hitEnemy && !hitSolid)
                     continue;
@@ -663,15 +659,4 @@ public class PlayerController : MonoBehaviour
         dodgeCooldownTimer = Mathf.Max(0f, dodgeCooldownTimer - amount);
     }
 
-    private void ForceFadeActiveTrails()
-    {
-        for (int i = 0; i < activeTrails.Count; i++)
-        {
-            GhostTrail trail = activeTrails[i];
-            if (trail != null)
-                trail.isFading = true;
-        }
-
-        activeTrails.Clear();
-    }
 }

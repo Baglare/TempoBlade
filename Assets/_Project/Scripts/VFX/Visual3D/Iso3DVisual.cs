@@ -5,7 +5,6 @@ using UnityEngine;
 /// - Modeli Iso3DSettings.ElevationDeg kadar yatirir: ortografik kamera +Z'ye bakarken model yukaridan bakiliyor gibi gorunur.
 /// - Bakis yonunu IsoFacingController'dan (yoksa hareketten) alip modeli kendi dikey ekseninde dondurur.
 /// - Derinligi oyun Y'sinden turetir (z = y * cot(elevation)); ekranda asagidaki karakter ondekini dogru orter.
-/// - Istenirse ayni karakterin 2D sprite'larini gizler.
 /// Model bu bilesenin altindaki "modelRoot" cocuguna konur; model +Y yukari, +Z ileri bakacak sekilde hazirlanmalidir.
 /// </summary>
 [DisallowMultipleComponent]
@@ -26,7 +25,7 @@ public class Iso3DVisual : MonoBehaviour
     [Tooltip("Donus hizi (derece/saniye). 0 = aninda.")]
     public float turnSpeed = 900f;
 
-    [Tooltip("Hedefin 2D sprite'larini gizle (3D model onlarin yerini alir).")]
+    [Tooltip("Gecis korumasi: hedefte kalan eski 2D govde sprite'larini gizle. Temizlik menusunden sonra kapalidir.")]
     public bool hide2DSprites = true;
 
     [Tooltip("Modelin ayaklarinin oyun noktasina gore kaymasi (oyun birimi).")]
@@ -92,33 +91,22 @@ public class Iso3DVisual : MonoBehaviour
 
     private static float SafeInv(float v) => Mathf.Abs(v) < 0.0001f ? 1f : 1f / v;
 
+    /// <summary>
+    /// Gecis korumasi: prefab'inda hala eski govde sprite'i duran nesnelerde onu gizler (zemin golgesi haric).
+    /// Temizlik menusu sprite'lari silip bu secenegi kapatir; yeni nesnelerde kapali birakilir.
+    /// </summary>
     private void Set2DSpritesVisible(bool visible)
     {
         if (gameplayTarget == null) return;
         if (hiddenSprites == null)
         {
-            // Yalnizca karakterin govde/silah sprite'lari; saldiri yayi gibi oynanis gostergeleri kalir.
-            var iso = gameplayTarget.GetComponentInChildren<IsoVisualRoot>(true);
-            if (iso != null)
-            {
-                iso.Resolve();
-                var picked = new System.Collections.Generic.List<SpriteRenderer>();
-                if (iso.visualRoot != null)
-                    picked.AddRange(iso.visualRoot.GetComponentsInChildren<SpriteRenderer>(true));
-                else if (iso.bodyRenderer != null)
-                    picked.Add(iso.bodyRenderer);
-                if (iso.weaponRenderer != null && !picked.Contains(iso.weaponRenderer))
-                    picked.Add(iso.weaponRenderer);
-                hiddenSprites = picked.ToArray();
-            }
-        }
-
-        if (hiddenSprites == null)
-        {
-            var all = gameplayTarget.GetComponentsInChildren<SpriteRenderer>(true);
             var list = new System.Collections.Generic.List<SpriteRenderer>();
-            foreach (var sr in all)
-                if (!sr.transform.IsChildOf(transform)) list.Add(sr);
+            foreach (var sr in gameplayTarget.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                if (sr.transform.IsChildOf(transform)) continue;
+                if (sr.GetComponentInParent<GroundShadow>() != null && sr.transform != gameplayTarget) { if (sr.name == "IsoGroundShadow") continue; }
+                list.Add(sr);
+            }
             hiddenSprites = list.ToArray();
         }
 

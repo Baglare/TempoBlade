@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd51420d77f3c714e8b24bd35a741f71, type: 3}
+  m_Name: InputActionsHolder
+  m_EditorClassIdentifier: Assembly-CSharp::InputActionsHolder
+  actions: {fileID: -944628639613478452, guid: d1bde31caf6b81f4f84e44be9692e099, type: 3}

@@ -14,6 +14,10 @@ public class ComboStepData
     [Tooltip("Bu adımda silah menzeline eklenen bonus")]
     public float rangeBonus = 0f;
 
+    [Header("Animation")]
+    [Tooltip("Bu adimin hareket sekli (animasyon ve kilic carpismasi eslesmesi). Auto = sirayla sag-sol.")]
+    public AttackMotion motion = AttackMotion.Auto;
+
     [Header("Timing")]
     [Tooltip("Vuruş öncesi bekleme süresi (saniye). 0 = anında.")]
     public float windupTime = 0f;

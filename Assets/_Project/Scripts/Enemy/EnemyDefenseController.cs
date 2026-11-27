@@ -310,19 +310,19 @@ public class EnemyDefenseController : MonoBehaviour
         {
             EnemyStateFeedback.EnsureFor(owner.gameObject)?.ShowState(EnemyStateFeedbackType.Broken, result.interruptDuration);
             if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.5f, "BROKEN!", new Color(1f, 0.35f, 0.1f), 7f);
+                DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.5f, "KIRILDI!", new Color(1f, 0.35f, 0.1f), 7f);
         }
         else if (result.guardApplied)
         {
             EnemyStateFeedback.EnsureFor(owner.gameObject)?.ShowState(EnemyStateFeedbackType.Guard, 0.25f);
             if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.25f, "GUARD", Color.cyan, 5f);
+                DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.25f, "GARD", Color.cyan, 5f);
         }
         else if (result.armorApplied)
         {
             EnemyStateFeedback.EnsureFor(owner.gameObject)?.ShowState(EnemyStateFeedbackType.Armor, 0.25f);
             if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.25f, "ARMOR", new Color(0.75f, 0.75f, 0.85f), 5f);
+                DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.25f, "ZIRH", new Color(0.75f, 0.75f, 0.85f), 5f);
         }
 
         if (settings.logDebug)

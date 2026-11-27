@@ -1,6 +1,14 @@
-using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Zaman olcegi yoneticisi (vurus duraklamasi ve yavas cekim). Docs/design/hissiyat.md
+/// - Istekler ust uste binebilir: aktif isteklerin en yavasi uygulanir; biri bitince digerleri surer
+///   (eskiden tek sayac vardi ve her duraklama hizi zorla 1'e donduruyordu; yavas cekimler birbirini kesiyordu).
+/// - Duraklatmaya saygi: oyun hizi 0 ise (duraklatma, modal pencere) dokunmaz; sureler gercek zamanla isler.
+/// - Kendiliginden olusur (eskiden hicbir sahnede yoktu, butun cagrilar bosa gidiyordu).
+/// Ayni API korunur: PlayHitStop(), PlayHitStop(sure, olcek), PlayHeavyHitStop(). Yeni: RequestSlowMotion.
+/// </summary>
 public class HitStopManager : MonoBehaviour
 {
     public static HitStopManager Instance { get; private set; }
@@ -12,7 +20,31 @@ public class HitStopManager : MonoBehaviour
     [Tooltip("Hit-stop suresi (saniye). 0.04 - 0.09 arasi iyi.")]
     public float hitStopDuration = 0.06f;
 
-    private Coroutine routine;
+    private struct Request
+    {
+        public float scale;
+        public float endRealtime;
+    }
+
+    private readonly List<Request> requests = new List<Request>();
+    private float lastWritten = 1f;
+    private bool owning;
+
+    /// <summary>Aktif bir duraklama/yavas cekim var mi?</summary>
+    public bool IsActive => requests.Count > 0;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Bootstrap() => EnsureInstance();
+
+    public static HitStopManager EnsureInstance()
+    {
+        if (Instance != null) return Instance;
+        var existing = FindAnyObjectByType<HitStopManager>();
+        if (existing != null) return existing;
+        var go = new GameObject("HitStopManager");
+        DontDestroyOnLoad(go);
+        return go.AddComponent<HitStopManager>();
+    }
 
     private void Awake()
     {
@@ -22,22 +54,15 @@ public class HitStopManager : MonoBehaviour
             return;
         }
         Instance = this;
+        if (transform.parent == null)
+            DontDestroyOnLoad(gameObject);
     }
 
-    public void PlayHitStop()
-    {
-        if (routine != null)
-            StopCoroutine(routine);
-
-        routine = StartCoroutine(HitStopRoutine(hitStopDuration, hitStopScale));
-    }
+    public void PlayHitStop() => PlayHitStop(hitStopDuration, hitStopScale);
 
     public void PlayHitStop(float duration, float scale)
     {
-        if (routine != null)
-            StopCoroutine(routine);
-
-        routine = StartCoroutine(HitStopRoutine(duration, scale));
+        RequestSlowMotion(scale, duration * GameFeel.HitStopMultiplier);
     }
 
     public void PlayHeavyHitStop()
@@ -46,13 +71,55 @@ public class HitStopManager : MonoBehaviour
         PlayHitStop(0.12f, 0.05f);
     }
 
-    private IEnumerator HitStopRoutine(float duration, float scale)
+    /// <summary>Gercek zamanli sure boyunca oyun hizini en fazla <paramref name="scale"/> yapar. Ust uste binebilir.</summary>
+    public void RequestSlowMotion(float scale, float realtimeDuration)
     {
-        Time.timeScale = scale;
-        // Realtime: timeScale'dan etkilenmez
-        yield return new WaitForSecondsRealtime(duration);
+        if (realtimeDuration <= 0f) return;
+        requests.Add(new Request
+        {
+            scale = Mathf.Clamp(scale, 0.01f, 1f),
+            endRealtime = Time.unscaledTime + realtimeDuration
+        });
+        Apply();
+    }
 
-        Time.timeScale = 1f; // Her zaman saglikli reset icin prevScale yerine 1f (eger boss slowdown aktif degilse)
-        routine = null;
+    /// <summary>Tum istekleri iptal eder (sahne gecisi, olum).</summary>
+    public void ClearAll()
+    {
+        requests.Clear();
+        Apply();
+    }
+
+    private void Update() => Apply();
+
+    private void Apply()
+    {
+        float now = Time.unscaledTime;
+        requests.RemoveAll(r => now >= r.endRealtime);
+
+        // Biri oyunu duraklattiysa (0) ya da biz yazdiktan sonra baska biri degistirdiyse ona saygi goster.
+        if (Time.timeScale == 0f)
+        {
+            owning = false;
+            return;
+        }
+
+        float target = 1f;
+        foreach (Request r in requests)
+            target = Mathf.Min(target, r.scale);
+
+        if (requests.Count == 0)
+        {
+            // Yalniz kendi yazdigimiz yavaslatmayi geri al; baskasinin degerine dokunma.
+            if (owning && Mathf.Approximately(Time.timeScale, lastWritten))
+                Time.timeScale = 1f;
+            owning = false;
+            return;
+        }
+
+        if (!Mathf.Approximately(Time.timeScale, target))
+            Time.timeScale = target;
+        lastWritten = target;
+        owning = true;
     }
 }

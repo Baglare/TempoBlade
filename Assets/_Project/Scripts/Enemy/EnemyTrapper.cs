@@ -54,8 +54,6 @@ public class EnemyTrapper : EnemyBase
     private Vector2 lastPosition;
 
     private Transform playerTransform;
-    private Animator animator;
-    private SpriteRenderer spriteRenderer;
     private TrapArea tetherTrapA;
     private TrapArea tetherTrapB;
 
@@ -64,8 +62,6 @@ public class EnemyTrapper : EnemyBase
         base.Start();
 
         playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;
-        animator = GetComponentInChildren<Animator>();
-        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
         PickNewRoamPosition();
         lastPosition = transform.position;
@@ -116,8 +112,6 @@ public class EnemyTrapper : EnemyBase
             return;
 
         base.TakeDamage(amount);
-        if (!isDead && animator != null)
-            animator.SetTrigger("TakeHit");
     }
 
     protected override void OnDeathAnimationStart()
@@ -132,8 +126,6 @@ public class EnemyTrapper : EnemyBase
         if (col != null)
             col.enabled = false;
 
-        if (animator != null)
-            animator.SetTrigger("Die");
     }
 
     private void UpdateMovement()
@@ -162,11 +154,8 @@ public class EnemyTrapper : EnemyBase
         {
             transform.position = Vector2.MoveTowards(transform.position, targetRoamPos, speed * Time.deltaTime);
 
-            if (spriteRenderer != null)
-                UpdateSpriteFacing(spriteRenderer, targetRoamPos.x);
+            UpdateFacing(targetRoamPos.x);
 
-            if (animator != null)
-                animator.SetBool("IsMoving", true);
         }
 
         float movedDist = Vector2.Distance(transform.position, lastPosition);
@@ -202,17 +191,9 @@ public class EnemyTrapper : EnemyBase
         while (Vector2.Distance(transform.position, spawnPosition) > 0.95f && Time.time < approachTimeout)
         {
             transform.position = Vector2.MoveTowards(transform.position, spawnPosition, moveSpeed * Time.deltaTime);
-            if (spriteRenderer != null)
-                UpdateSpriteFacing(spriteRenderer, spawnPosition.x);
-            if (animator != null)
-                animator.SetBool("IsMoving", true);
+            UpdateFacing(spawnPosition.x);
             yield return null;
         }
-
-        if (animator != null)
-            animator.SetTrigger("Attack");
-        if (animator != null)
-            animator.SetBool("IsMoving", false);
 
         if (CurrentTempoTier == TempoManager.TempoTier.T3)
             yield return new WaitForSeconds(tempoConfig.t3SelfRootDuration);
@@ -244,18 +225,10 @@ public class EnemyTrapper : EnemyBase
         while (Vector2.Distance(transform.position, castAnchor) > 0.8f)
         {
             transform.position = Vector2.MoveTowards(transform.position, castAnchor, GetEffectiveMoveSpeedFromData(moveSpeedModifier) * Time.deltaTime);
-            if (animator != null)
-                animator.SetBool("IsMoving", true);
-            if (spriteRenderer != null)
-                UpdateSpriteFacing(spriteRenderer, castAnchor.x);
+            UpdateFacing(castAnchor.x);
             yield return null;
         }
 
-        if (animator != null)
-        {
-            animator.SetTrigger("Attack");
-            animator.SetBool("IsMoving", false);
-        }
         EmitCombatAction(EnemyCombatActionType.Skill);
         yield return new WaitForSeconds(settings.linkWindup);
 

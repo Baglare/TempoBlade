@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// Karakterin bakis yonunu (nisan, hareket, son eylem) hesaplar. 3D model yonunu Iso3DVisual
+/// CurrentVisualFacingDirection uzerinden buradan alir; baska hicbir seyi surmez.
+/// </summary>
 [DisallowMultipleComponent]
 public class IsoFacingController : MonoBehaviour
 {
@@ -14,11 +18,6 @@ public class IsoFacingController : MonoBehaviour
     public Rigidbody2D body;
     public PlayerController playerController;
     public PlayerCombat playerCombat;
-    public Animator animator;
-    public SpriteRenderer spriteFlipTarget;
-
-    [Header("Fallback")]
-    public bool applySpriteFlip = false;
 
     [Header("Debug")]
     [SerializeField] private Vector2 currentDirection = Vector2.right;
@@ -35,10 +34,6 @@ public class IsoFacingController : MonoBehaviour
     [SerializeField] private int facingIndex;
     [SerializeField] private bool isMoving;
 
-    private static readonly int FacingXHash = Animator.StringToHash("FacingX");
-    private static readonly int FacingYHash = Animator.StringToHash("FacingY");
-    private static readonly int FacingIndexHash = Animator.StringToHash("FacingIndex");
-    private static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
     private Vector3 lastWorldPosition;
 
     public Vector2 CurrentDirection => currentDirection;
@@ -84,8 +79,6 @@ public class IsoFacingController : MonoBehaviour
         body ??= GetComponent<Rigidbody2D>();
         playerController ??= GetComponent<PlayerController>();
         playerCombat ??= GetComponent<PlayerCombat>();
-        animator ??= GetComponentInChildren<Animator>(true);
-        spriteFlipTarget ??= GetComponentInChildren<SpriteRenderer>(true);
     }
 
     public void SetActionFacingOverride(Vector2 direction, float duration)
@@ -116,23 +109,6 @@ public class IsoFacingController : MonoBehaviour
         isMoving = hasMoveInput || (body != null && body.linearVelocity.sqrMagnitude >= movingThreshold * movingThreshold);
         facingIndex = useEightWayFacing ? DirectionToEightWayIndex(currentDirection) : DirectionToFourWayIndex(currentDirection);
 
-        if (applySpriteFlip && spriteFlipTarget != null && Mathf.Abs(currentDirection.x) > 0.05f)
-            spriteFlipTarget.flipX = currentDirection.x < 0f;
-
-        if (animator != null)
-        {
-            if (HasAnimatorParameter(animator, FacingXHash, AnimatorControllerParameterType.Float))
-                animator.SetFloat(FacingXHash, currentDirection.x);
-
-            if (HasAnimatorParameter(animator, FacingYHash, AnimatorControllerParameterType.Float))
-                animator.SetFloat(FacingYHash, currentDirection.y);
-
-            if (HasAnimatorParameter(animator, FacingIndexHash, AnimatorControllerParameterType.Int))
-                animator.SetInteger(FacingIndexHash, facingIndex);
-
-            if (HasAnimatorParameter(animator, IsMovingHash, AnimatorControllerParameterType.Bool))
-                animator.SetBool(IsMovingHash, isMoving);
-        }
 
         lastWorldPosition = transform.position;
     }
@@ -244,18 +220,4 @@ public class IsoFacingController : MonoBehaviour
         return Mathf.RoundToInt(angle / 45f) % 8;
     }
 
-    private static bool HasAnimatorParameter(Animator targetAnimator, int hash, AnimatorControllerParameterType type)
-    {
-        if (targetAnimator == null)
-            return false;
-
-        AnimatorControllerParameter[] parameters = targetAnimator.parameters;
-        for (int i = 0; i < parameters.Length; i++)
-        {
-            if (parameters[i].nameHash == hash && parameters[i].type == type)
-                return true;
-        }
-
-        return false;
-    }
 }

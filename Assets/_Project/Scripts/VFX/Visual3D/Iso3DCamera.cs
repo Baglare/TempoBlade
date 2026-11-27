@@ -28,6 +28,8 @@ public class Iso3DCamera : MonoBehaviour
     private RenderTexture rt;
     private RawImage overlay;
     private Canvas overlayCanvas;
+    private Material neonMaterial;
+    private float nextNeonMaterialTry;
 
     private static Iso3DCamera instance;
 
@@ -123,11 +125,13 @@ public class Iso3DCamera : MonoBehaviour
         }
 
         if (overlayCanvas != null) Destroy(overlayCanvas.gameObject);
+        if (neonMaterial != null) Destroy(neonMaterial);
     }
 
     private void LateUpdate()
     {
         if (!Application.isPlaying) return;
+        TryAssignNeonMaterial();
 
         if (source == null || source == cam)
         {
@@ -180,5 +184,18 @@ public class Iso3DCamera : MonoBehaviour
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
+        TryAssignNeonMaterial();
+    }
+
+    // Neon birlestirme shader'i varsa overlay'e atanir; yoksa saniyede bir tekrar denenir.
+    private void TryAssignNeonMaterial()
+    {
+        if (neonMaterial != null || overlay == null) return;
+        if (Time.unscaledTime < nextNeonMaterialTry) return;
+        nextNeonMaterialTry = Time.unscaledTime + 1f;
+        Shader sh = TempoNeon.LoadShader("TempoNeonComposite");
+        if (sh == null) return;
+        neonMaterial = new Material(sh) { hideFlags = HideFlags.DontSave };
+        overlay.material = neonMaterial;
     }
 }

@@ -1,0 +1,146 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// Tus atamalari (Docs/design/ayarlar.md).
+/// 1) Input System eylemleri (PlayerInputActions: Saldiri, Parry, Dash, Infaz, Hareket): yeniden atama
+///    PerformInteractiveRebinding ile; degisiklikler PlayerPrefs'e JSON olarak yazilir, her sahnede oyuncunun PlayerInput'una uygulanir.
+/// 2) Kodda dogrudan okunan tuslar (etkilesim, istatistik, geri sicrama, ek duraklatma): ExtraKey ile atanabilir.
+/// Eylem dosyasina menude (oyuncu yokken) de ulasmak icin Resources/InputActionsHolder (kurulum menusu) kullanilir.
+/// </summary>
+public static class TempoKeybinds
+{
+    private const string KeyOverrides = "TempoBlade.Bindings";
+    private const string KeyExtraPrefix = "TempoBlade.Key.";
+
+    public enum ExtraKey { Interact, Stats, Snapback, PauseAlt }
+
+    private static readonly Key[] ExtraDefaults = { Key.E, Key.I, Key.LeftCtrl, Key.P };
+
+    public static string ExtraLabel(ExtraKey k) => k switch
+    {
+        ExtraKey.Interact => "Etkileşim",
+        ExtraKey.Stats => "İstatistikler",
+        ExtraKey.Snapback => "Geri sıçrama",
+        _ => "Duraklat (ek tuş)"
+    };
+
+    // ═══════════ Ek tuslar ═══════════
+
+    public static Key GetExtra(ExtraKey k) =>
+        (Key)PlayerPrefs.GetInt(KeyExtraPrefix + k, (int)ExtraDefaults[(int)k]);
+
+    public static void SetExtra(ExtraKey k, Key key)
+    {
+        PlayerPrefs.SetInt(KeyExtraPrefix + k, (int)key);
+        PlayerPrefs.Save();
+    }
+
+    /// <summary>Atanmis ek tusa bu karede basildi mi?</summary>
+    public static bool WasPressed(ExtraKey k)
+    {
+        Keyboard kb = Keyboard.current;
+        if (kb == null) return false;
+        Key key = GetExtra(k);
+        if (key == Key.None) return false;
+        try { return kb[key].wasPressedThisFrame; }
+        catch (ArgumentOutOfRangeException) { return false; }
+    }
+
+    public static string KeyName(Key key)
+    {
+        if (key == Key.None) return "—";
+        Keyboard kb = Keyboard.current;
+        try
+        {
+            string display = kb != null ? kb[key].displayName : null;
+            return string.IsNullOrEmpty(display) ? key.ToString() : display.ToUpperInvariant();
+        }
+        catch (ArgumentOutOfRangeException) { return key.ToString(); }
+    }
+
+    // ═══════════ Input System eylemleri ═══════════
+
+    /// <summary>Oyuncu eylem dosyasi: sahnedeki PlayerInput, yoksa Resources'taki tutucu.</summary>
+    public static InputActionAsset Actions
+    {
+        get
+        {
+            var pi = UnityEngine.Object.FindAnyObjectByType<PlayerInput>();
+            if (pi != null && pi.actions != null) return pi.actions;
+            var holder = Resources.Load<InputActionsHolder>(InputActionsHolder.ResourcePath);
+            return holder != null ? holder.actions : null;
+        }
+    }
+
+    public static void SaveOverrides(InputActionAsset asset)
+    {
+        if (asset == null) return;
+        PlayerPrefs.SetString(KeyOverrides, asset.SaveBindingOverridesAsJson());
+        PlayerPrefs.Save();
+    }
+
+    public static void LoadOverrides(InputActionAsset asset)
+    {
+        if (asset == null) return;
+        string json = PlayerPrefs.GetString(KeyOverrides, "");
+        asset.RemoveAllBindingOverrides();
+        if (!string.IsNullOrEmpty(json))
+            asset.LoadBindingOverridesFromJson(json);
+    }
+
+    /// <summary>Butun tuslari varsayilana dondurur.</summary>
+    public static void ResetAll()
+    {
+        PlayerPrefs.DeleteKey(KeyOverrides);
+        foreach (ExtraKey k in Enum.GetValues(typeof(ExtraKey)))
+            PlayerPrefs.DeleteKey(KeyExtraPrefix + k);
+        PlayerPrefs.Save();
+        Actions?.RemoveAllBindingOverrides();
+        lastAppliedId = 0;
+    }
+
+    private static int lastAppliedId;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Bootstrap()
+    {
+        var go = new GameObject("TempoKeybindsRuntime");
+        UnityEngine.Object.DontDestroyOnLoad(go);
+        go.AddComponent<TempoKeybindsRuntime>();
+    }
+
+    /// <summary>Yeni dogan oyuncunun eylemlerine kayitli atamalari uygular (bir kez).</summary>
+    internal static void ApplyToCurrentPlayer()
+    {
+        var pi = UnityEngine.Object.FindAnyObjectByType<PlayerInput>();
+        if (pi == null || pi.actions == null) return;
+        int id = pi.GetHashCode();
+        if (id == lastAppliedId) return;
+        lastAppliedId = id;
+        LoadOverrides(pi.actions);
+    }
+
+    internal static void ResetAppliedMarker() => lastAppliedId = 0;
+}
+
+/// <summary>Sahne yuklenince ve oyuncu dogunca kayitli tus atamalarini uygular.</summary>
+public class TempoKeybindsRuntime : MonoBehaviour
+{
+    private float nextCheck;
+
+    private void OnEnable() => SceneManager.sceneLoaded += HandleSceneLoaded;
+    private void OnDisable() => SceneManager.sceneLoaded -= HandleSceneLoaded;
+
+    private void HandleSceneLoaded(Scene s, LoadSceneMode m) => TempoKeybinds.ResetAppliedMarker();
+
+    private void Update()
+    {
+        // Oyuncu prefab'dan sahne basladiktan sonra dogar; birkac kez yoklamak yeterli ve ucuz.
+        if (Time.unscaledTime < nextCheck) return;
+        nextCheck = Time.unscaledTime + 0.5f;
+        TempoKeybinds.ApplyToCurrentPlayer();
+    }
+}

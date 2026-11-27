@@ -115,7 +115,7 @@ public class HubInteractable : MonoBehaviour
         }
 
         // E tusuna bas
-        if (playerInRange && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+        if (playerInRange && TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Interact))
         {
             Interact();
         }
@@ -221,15 +221,15 @@ public class HubInteractable : MonoBehaviour
         switch (interactionType)
         {
             case InteractionType.OpenShop:
-                return "[E] Dukkani Ac";
+                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Dükkânı Aç";
             case InteractionType.StartRun:
-                return "[E] Savasa Basla";
+                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Savaşa Başla";
             case InteractionType.GoToMainMenu:
-                return "[E] Ana Menu";
+                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Ana Menü";
             case InteractionType.OpenBlacksmith:
-                return "[E] Demirci";
+                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Demirci";
             default:
-                return "[E] Etkilesim";
+                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Etkileşim";
         }
     }
 

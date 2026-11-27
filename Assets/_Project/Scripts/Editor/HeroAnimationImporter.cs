@@ -19,7 +19,10 @@ public class HeroAnimationImporter : AssetPostprocessor
 
     private static readonly string[] LoopKeywords = { "idle", "run", "walk", "strafe", "loop" };
 
-    private bool IsHeroAnimation => assetPath.Replace('\\', '/').StartsWith(Folder) &&
+    /// <summary>Dusmanlara ozel Humanoid klipler (istege bagli; ad kurali CombatAnimationSetup'ta).</summary>
+    public const string EnemyFolder = "Assets/_Project/Art/Animations/Enemies/";
+
+    private bool IsHeroAnimation => (assetPath.Replace('\\', '/').StartsWith(Folder) || assetPath.Replace('\\', '/').StartsWith(EnemyFolder)) &&
                                     assetPath.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase);
 
     private void OnPreprocessModel()

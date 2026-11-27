@@ -301,9 +301,17 @@ public class SkillTreePanelUI : MonoBehaviour
         panelRoot.SetActive(true);
         RefreshAll();
 
+        // Hub'da agac oyunu durdurmaz (oyuncu yuruyebilir); savasta durdurur.
+        pausedByPanel = !IsInHubScene();
+        if (!pausedByPanel)
+            return;
+
         if (GameManager.Instance != null)
         {
             previousGameState = GameManager.Instance.CurrentState;
+            // Baska bir panel zaten duraklattiysa kapanista "Paused"a geri donulmesin.
+            if (previousGameState == GameManager.GameState.Paused)
+                previousGameState = GameManager.GameState.Gameplay;
             GameManager.Instance.SetState(GameManager.GameState.Paused);
         }
         else
@@ -312,10 +320,22 @@ public class SkillTreePanelUI : MonoBehaviour
         }
     }
 
+    private bool pausedByPanel;
+
+    private static bool IsInHubScene()
+    {
+        string n = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        return n.IndexOf("hub", System.StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
     private void ClosePanel()
     {
         isOpen = false;
         panelRoot.SetActive(false);
+
+        if (!pausedByPanel)
+            return;
+        pausedByPanel = false;
 
         if (GameManager.Instance != null)
             GameManager.Instance.SetState(previousGameState);
@@ -832,6 +852,26 @@ public class SkillTreePanelUI : MonoBehaviour
     private Vector2 GridToLocal(Vector2Int grid)
     {
         return SkillTreeLayoutUtility.GridToLocal(grid, nodeSize, horizontalSpacing, verticalSpacing);
+    }
+
+    /// <summary>
+    /// Forma bagli T3 dugumleri (HeroFormT3Setup): her eksende Insan bolgesi sol sutunda, Iblis bolgesi sagda, 8-10. satirlar.
+    /// Dugum kimligi kalibi: &lt;eksen&gt;_t3h_* (Insan) ve &lt;eksen&gt;_t3d_* (Iblis); siralama zincir sirasidir.
+    /// </summary>
+    static SkillTreePanelUI()
+    {
+        AddFormT3(DashGrid, "dash", new[] { "still_moment", "ghost_step", "cold_answer" }, new[] { "shadow_blade", "hungry_stride", "wide_shadow" }, 4);
+        AddFormT3(ParryGrid, "parry", new[] { "steel_guard", "patience", "flawless_answer" }, new[] { "blood_price", "blood_greed", "long_accept" }, 4);
+        AddFormT3(OverdriveGrid, "overdrive", new[] { "steady_flame", "iron_will", "peak" }, new[] { "frenzy", "blood_thirst", "red_bloom" }, 4);
+        AddFormT3(CadenceGrid, "cadence", new[] { "true_beat", "wide_measure", "calm_breath" }, new[] { "rising_storm", "no_ceiling", "bone_crusher" }, 4);
+    }
+
+    private static void AddFormT3(Dictionary<string, Vector2Int> grid, string axis, string[] human, string[] demon, int demonColumn)
+    {
+        for (int i = 0; i < human.Length; i++)
+            grid[$"{axis}_t3h_{human[i]}"] = new Vector2Int(0, 8 + i);
+        for (int i = 0; i < demon.Length; i++)
+            grid[$"{axis}_t3d_{demon[i]}"] = new Vector2Int(demonColumn, 8 + i);
     }
 
     private Dictionary<string, Vector2Int> GetCurrentGrid()

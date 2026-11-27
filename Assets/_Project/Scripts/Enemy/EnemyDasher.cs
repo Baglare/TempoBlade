@@ -37,8 +37,6 @@ public class EnemyDasher : EnemyBase
     private enum State { Kiting, DashEvading, PunishWindow }
     private State state = State.Kiting;
 
-    private Animator animator;
-    private SpriteRenderer spriteRenderer;
     private Transform playerTransform;
     private Rigidbody2D rb;
 
@@ -62,8 +60,6 @@ public class EnemyDasher : EnemyBase
         if (player != null)
             playerTransform = player.transform;
 
-        animator = GetComponentInChildren<Animator>();
-        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
     }
 
     private void Update()
@@ -85,7 +81,7 @@ public class EnemyDasher : EnemyBase
         float aggressiveMinRange = minRange * tempoConfig.aggressionRangeMultiplier.Evaluate(CurrentTempoTier);
         Vector2 awayDir = ((Vector2)transform.position - (Vector2)playerTransform.position).normalized;
 
-        if (CanStartProactiveDash(dist))
+        if (CanStartProactiveDash(dist) && EnemyAttackCoordinator.TryAcquire(this, EnemyAttackSlot.Melee, 1.5f))
         {
             StartCoroutine(CombatDashRoutine(dist));
             return;
@@ -105,10 +101,7 @@ public class EnemyDasher : EnemyBase
             MoveBy(strafe * speed * 0.75f);
         }
 
-        if (animator != null)
-            animator.SetBool("IsMoving", true);
-
-        if (Time.time >= nextFireTime)
+        if (Time.time >= nextFireTime && EnemyAttackCoordinator.TryAcquire(this, EnemyAttackSlot.Ranged, 1.5f))
             StartCoroutine(FireRoutine());
     }
 
@@ -119,9 +112,6 @@ public class EnemyDasher : EnemyBase
 
         if (projectilePrefab == null || firePoint == null || playerTransform == null)
             yield break;
-
-        if (animator != null)
-            animator.SetTrigger("Attack");
 
         Vector2 aimDir = ((Vector2)playerTransform.position - (Vector2)firePoint.position).normalized;
         GameObject projObj = Instantiate(projectilePrefab, firePoint.position, Quaternion.identity);
@@ -161,9 +151,6 @@ public class EnemyDasher : EnemyBase
             dashDir = (lateral + (feint ? toPlayer * tempoConfig.feintTowardBias : toPlayer * 0.18f)).normalized;
         }
 
-        if (spriteRenderer != null)
-            spriteRenderer.color = new Color(0.4f, 0.8f, 1f);
-
         yield return DashInDirection(dashDir);
 
         bool shouldPunish = distanceToPlayer > preferredRange * 1.15f;
@@ -176,8 +163,6 @@ public class EnemyDasher : EnemyBase
 
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.white;
 
         if (shouldUseEliteFollowup && playerTransform != null && !isStunned)
         {
@@ -200,15 +185,10 @@ public class EnemyDasher : EnemyBase
             ? ((Vector2)transform.position - (Vector2)playerTransform.position).normalized
             : Random.insideUnitCircle.normalized;
 
-        if (spriteRenderer != null)
-            spriteRenderer.color = new Color(0.4f, 0.8f, 1f);
-
         yield return DashInDirection(dodgeDir);
 
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.white;
 
         isEvading = false;
         state = State.Kiting;
@@ -250,8 +230,6 @@ public class EnemyDasher : EnemyBase
             state = State.Kiting;
             if (rb != null)
                 rb.linearVelocity = Vector2.zero;
-            if (spriteRenderer != null)
-                spriteRenderer.color = Color.white;
         }
 
         base.Stun(duration);
@@ -262,11 +240,6 @@ public class EnemyDasher : EnemyBase
         isDead = true;
         isEvading = false;
         StopAllCoroutines();
-
-        if (animator != null)
-            animator.SetTrigger("Die");
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.white;
 
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
@@ -420,9 +393,9 @@ public class EnemyDasher : EnemyBase
 
     private void FacePlayer()
     {
-        if (spriteRenderer == null || playerTransform == null)
+        if (playerTransform == null)
             return;
-        UpdateSpriteFacing(spriteRenderer, playerTransform.position.x);
+        UpdateFacing(playerTransform.position.x);
     }
 
     private void OnDrawGizmosSelected()

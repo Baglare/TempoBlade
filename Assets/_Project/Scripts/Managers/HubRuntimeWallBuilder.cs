@@ -30,7 +30,23 @@ public static class HubRuntimeWallBuilder
         CreateWall(root.transform, "RightWall", new Vector2(center.x + expandedSize.x * 0.5f + thickness * 0.5f, center.y), new Vector2(thickness, expandedSize.y));
     }
 
-    private static bool TryCollectSceneBounds(out Bounds bounds)
+    /// <summary>
+    /// Hub oyun alani. Once sahnedeki HubPlayArea (acik veri); yoksa sahnedeki 2D renderer'larin siniri
+    /// (HubPlayArea eklenmemis sahneler icin; editordeki temizlik menusu bu siniri HubPlayArea'ya yazar).
+    /// </summary>
+    public static bool TryCollectSceneBounds(out Bounds bounds)
+    {
+        HubPlayArea area = Object.FindAnyObjectByType<HubPlayArea>();
+        if (area != null && area.size.x > 0.01f && area.size.y > 0.01f)
+        {
+            bounds = area.Bounds;
+            return true;
+        }
+        return TryCollectRendererBounds(out bounds);
+    }
+
+    /// <summary>Sahnedeki 2D renderer'larin toplam siniri (HubPlayArea yokken).</summary>
+    public static bool TryCollectRendererBounds(out Bounds bounds)
     {
         Renderer[] renderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
         bool hasBounds = false;
@@ -39,7 +55,11 @@ public static class HubRuntimeWallBuilder
         for (int i = 0; i < renderers.Length; i++)
         {
             Renderer renderer = renderers[i];
-            if (renderer == null || !renderer.enabled)
+            if (renderer == null)
+                continue;
+            // 3D modeli olan nesnelerin 2D sprite'i Iso3DVisual tarafindan gizlenir; sinir hesabinda yine sayilir
+            // (yoksa hub'in tek sprite'lari olan portal/demirci/dukkan gizlenince duvar ve 3D zemin kurulmuyordu).
+            if (!renderer.enabled && !IsHiddenBy3DVisual(renderer))
                 continue;
 
             if (!ShouldUseRenderer(renderer))
@@ -57,6 +77,18 @@ public static class HubRuntimeWallBuilder
         }
 
         return hasBounds;
+    }
+
+    private static bool IsHiddenBy3DVisual(Renderer renderer)
+    {
+        if (!(renderer is SpriteRenderer)) return false;
+        for (Transform t = renderer.transform; t != null; t = t.parent)
+        {
+            Transform visual = t.Find("Visual3D");
+            if (visual != null && visual.GetComponent<Iso3DVisual>() != null && !renderer.transform.IsChildOf(visual))
+                return true;
+        }
+        return false;
     }
 
     private static bool ShouldUseRenderer(Renderer renderer)

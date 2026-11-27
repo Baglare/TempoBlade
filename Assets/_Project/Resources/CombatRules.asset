@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4966fd94a46f2048963b426a43c01bb, type: 3}
+  m_Name: CombatRules
+  m_EditorClassIdentifier: Assembly-CSharp::CombatRulesSO
+  pressureByTier:
+  - 0
+  - 0.15
+  - 0.35
+  - 0.6
+  pressureByDifficulty:
+  - -0.15
+  - 0
+  - 0.2
+  pressureByEncounter:
+  - 0
+  - 0.1
+  - 0.15
+  - 0.2
+  elitePressureBonus: 0.15
+  maxPressure: 1.2
+  cooldownAtFullPressure: 0.8
+  moveSpeedAtFullPressure: 1.1
+  extraMeleeSlotAbovePressure: 0.85
+  adaptiveRelief: 1
+  struggleThreshold: 0.35
+  maxRelief: 0.35
+  minThreatsForRelief: 8
+  minWindup: 0.22
+  minHeavyWindup: 0.35
+  parriedStunSeconds: 0.45
+  parriedBossInterruptSeconds: 0.25

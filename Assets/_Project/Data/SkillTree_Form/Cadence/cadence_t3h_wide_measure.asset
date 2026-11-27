@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a4abec1e9a56d24fa644e41ff923054, type: 3}
+  m_Name: cadence_t3h_wide_measure
+  m_EditorClassIdentifier: Assembly-CSharp::SkillNodeSO
+  nodeId: cadence_t3h_wide_measure
+  displayName: "Geni\u015F \xD6l\xE7\xFC"
+  description: "\u0130nsan \xB7 Ritim vuru\u015Fu penceresi %30 geni\u015Fler."
+  icon: {fileID: 0}
+  tier: 3
+  requiredTreeRank: 10
+  isCommitmentNode: 0
+  regionTag: form_human_cadence
+  prerequisites:
+  - {fileID: 11400000, guid: 3907e1d083632f34bbb1dc268174b655, type: 2}
+  effects:
+  - type: 0
+    key: formRhythmWindow
+    modifierOp: 1
+    numericValue: 0.3
+  visibility:
+    rule: 0
+    formOverlayId: 
+    requiredDirection: 0
+    formThreshold: 0
+    regionTag: 
+  startsUnlocked: 0

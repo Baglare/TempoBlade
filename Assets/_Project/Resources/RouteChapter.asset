@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5624a9148edad5f44b888a9c4a28f4ec, type: 3}
+  m_Name: RouteChapter
+  m_EditorClassIdentifier: Assembly-CSharp::RouteChapterSO
+  formChoiceBossRoom: {fileID: 11400000, guid: f8b49919a68a5b545ab55a8c23877735, type: 2}
+  echoBossRoom: {fileID: 11400000, guid: 71a654c6d5a5a3042a72792f93fed32b, type: 2}
+  human:
+    rooms:
+    - {fileID: 11400000, guid: ae2afc766757f3744b47e34da7ff8cdc, type: 2}
+    - {fileID: 11400000, guid: 12741ea33a008774297c1c9f4b29b763, type: 2}
+    - {fileID: 11400000, guid: 7e644b9c91af7fe4d82870d942ff8984, type: 2}
+    parentBossRoom: {fileID: 11400000, guid: d9897938eb23dde4c88e87c11c651754, type: 2}
+    otherParentBossRoom: {fileID: 11400000, guid: fc83500ab14380c4db348c3037472f76, type: 2}
+    finalBossRoom: {fileID: 11400000, guid: ce91a5148a3dd5a43a4ce8f13f68d6d3, type: 2}
+    parentDefeatedTitle: "Demon King d\xFC\u015Ft\xFC"
+    parentLastWords: "\"Annen seni benden ka\xE7\u0131rd\u0131. Hakl\u0131yd\u0131. Kahraman partisi yaln\u0131z beni de\u011Fil, halk\u0131m\u0131n \xE7ocuklar\u0131n\u0131 da yakacakt\u0131; o bunu g\xF6r\xFCnce k\u0131l\u0131c\u0131n\u0131 onlara \xE7evirdi. Ben seni bir silah olarak yeti\u015Ftirmek istedim. O, se\xE7ebilmeni istedi.\"\n\nKrall\u0131k h\xE2l\xE2 onun yalan\u0131na inan\u0131yor. Annen orada, sarayda."
+    killOptionLabel: "ANNEN\u0130 DE \xD6LD\xDCR"
+    spareOptionLabel: "BIRAK, G\u0130T"
+    finalBossIntroTitle: Zaman durdu
+    finalBossIntro: "K\u0131l\u0131c\u0131n havada kald\u0131. R\xFCzg\xE2r durdu, alevler dondu. Kar\u015F\u0131nda biri duruyor: boynuzlar\u0131 k\u0131r\u0131lmam\u0131\u015F, g\xF6zleri k\u0131z\u0131l. Reddetti\u011Fin yar\u0131n."
+    endingKillTitle: "Kimsenin \xE7ocu\u011Fu"
+    endingKillText: "\u0130ki ebeveynini de kendi elinle g\xF6md\xFCn. \u0130nsanlar seni kahraman diye an\u0131yor, ama bunu y\xFCksek sesle s\xF6ylemeye kimse cesaret edemiyor. K\u0131r\u0131k boynuzlar\u0131n\u0131n yerinde art\u0131k yaln\u0131z sessizlik var."
+    endingSpareTitle: "Se\xE7ilmi\u015F yol"
+    endingSpareText: "Annen saraydan \xE7\u0131k\u0131p sana bakt\u0131; ne af diledi ne a\xE7\u0131klama yapt\u0131. Sen de sormad\u0131n. \u0130nsan olmay\u0131 se\xE7tin; bunun ne demek oldu\u011Funu art\u0131k sen belirleyeceksin."
+  demon:
+    rooms:
+    - {fileID: 11400000, guid: 0b4050f454186954c9f05752a925dade, type: 2}
+    - {fileID: 11400000, guid: 400600310b3553e4e8ac739b4b89d313, type: 2}
+    - {fileID: 11400000, guid: f4a3f385e00cebf43ba482ab368db8c0, type: 2}
+    parentBossRoom: {fileID: 11400000, guid: fc83500ab14380c4db348c3037472f76, type: 2}
+    otherParentBossRoom: {fileID: 11400000, guid: d9897938eb23dde4c88e87c11c651754, type: 2}
+    finalBossRoom: {fileID: 11400000, guid: 922f843fcccf16b4782264bed966a307, type: 2}
+    parentDefeatedTitle: "Heroine d\xFC\u015Ft\xFC"
+    parentLastWords: "\"Seni ondan ka\xE7\u0131rd\u0131m ki kimsenin silah\u0131 olma. Bak... yine de birinin k\u0131l\u0131c\u0131 oldun.\"\n\nKral kadrosu yerde. Baban kalede seni bekliyor: varisini, silah\u0131n\u0131."
+    killOptionLabel: "BABANI DA \xD6LD\xDCR"
+    spareOptionLabel: "KALEYE D\xD6NME"
+    finalBossIntroTitle: Zaman durdu
+    finalBossIntro: "Kan damlas\u0131 yere d\xFC\u015Fmeden durdu. Zaman nefesini tuttu. Kar\u015F\u0131nda biri duruyor: k\u0131r\u0131k boynuzlu, g\xFCm\xFC\u015F z\u0131rhl\u0131, g\xF6zlerinde senin bir zamanki korkun. Reddetti\u011Fin yar\u0131n."
+    endingKillTitle: "Kimsenin silah\u0131"
+    endingKillText: "Baban\u0131n taht\u0131 bo\u015F, annenin mezar\u0131 isimsiz. Art\u0131k seni kullanacak kimse kalmad\u0131. Kan\u0131na teslim oldun; ama efendisi yine sensin."
+    endingSpareTitle: Varis
+    endingSpareText: "Kaleye d\xF6nmedin, ama kalenin kap\u0131lar\u0131 senin i\xE7in hep a\xE7\u0131k kalacak. Baban\u0131n istedi\u011Fi silah olmad\u0131n; onun korktu\u011Fu \u015Fey oldun: kendi karar\u0131n\u0131 veren bir iblis."

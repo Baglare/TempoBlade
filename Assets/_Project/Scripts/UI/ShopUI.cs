@@ -155,6 +155,7 @@ public class ShopUI : MonoBehaviour
         );
 
         RefreshWeaponList();
+        RefreshCrackedMirror();
 
         if (selectedWeapon != null)
             ShowWeaponDetail(selectedWeapon);
@@ -403,6 +404,7 @@ public class ShopUI : MonoBehaviour
         BuildUpgradeCard(left, "Can Gelisimi", healthInfoText, upgradeHealthButton);
         BuildUpgradeCard(left, "Hasar Gelisimi", damageInfoText, upgradeDamageButton);
         BuildUpgradeCard(left, "Tempo Gelisimi", tempoInfoText, upgradeTempoButton);
+        BuildCrackedMirrorCard(left);
 
         CreateSectionLabel(right, "Silah Tezgahi");
         RectTransform listContent = weaponListParent as RectTransform;
@@ -429,6 +431,86 @@ public class ShopUI : MonoBehaviour
         ModalUIRuntimeUtility.NormalizeButton(weaponBuyButton, 50f);
 
         layoutBuilt = true;
+    }
+
+    // ═══════════ Catlak Ayna (form degisimi, Docs/design/form-sistemi.md) ═══════════
+
+    private TextMeshProUGUI mirrorInfoText;
+    private Button mirrorButton;
+    private TextMeshProUGUI mirrorButtonText;
+    private bool mirrorConfirmPending;
+    private string mirrorLastMessage = string.Empty;
+
+    private void BuildCrackedMirrorCard(RectTransform parent)
+    {
+        GameObject infoGo = new GameObject("CrackedMirrorInfoText", typeof(RectTransform));
+        mirrorInfoText = infoGo.AddComponent<TextMeshProUGUI>();
+        mirrorInfoText.richText = true;
+
+        GameObject buttonGo = new GameObject("CrackedMirrorButton", typeof(RectTransform), typeof(Image));
+        buttonGo.GetComponent<Image>().color = TempoUITheme.Violet;
+        mirrorButton = buttonGo.AddComponent<Button>();
+        mirrorButton.onClick.AddListener(OnCrackedMirrorClicked);
+
+        GameObject labelGo = new GameObject("Label", typeof(RectTransform));
+        labelGo.transform.SetParent(buttonGo.transform, false);
+        mirrorButtonText = labelGo.AddComponent<TextMeshProUGUI>();
+        mirrorButtonText.alignment = TextAlignmentOptions.Center;
+        mirrorButtonText.fontSize = 20f;
+        mirrorButtonText.color = TempoUITheme.TextBright;
+        ModalUIRuntimeUtility.Stretch(labelGo.GetComponent<RectTransform>());
+
+        BuildUpgradeCard(parent, "Catlak Ayna", mirrorInfoText, mirrorButton);
+        RefreshCrackedMirror();
+    }
+
+    private void RefreshCrackedMirror()
+    {
+        if (mirrorInfoText == null || mirrorButton == null)
+            return;
+
+        TempoBladeForm form = HeroFormState.Current;
+        int cost = HeroFormSwap.GoldCost;
+        string formName = form == TempoBladeForm.Human ? "İnsan" : form == TempoBladeForm.Demon ? "İblis" : "Karma";
+        string targetName = form == TempoBladeForm.Human ? "İblis" : "İnsan";
+        bool canSwap = HeroFormSwap.CanSwap(out string reason);
+
+        string text = $"<b>Formunu öbür tarafa çevirir.</b> Şu an: {formName}\n";
+        text += form == TempoBladeForm.None
+            ? "<color=#A3A3A3>Önce büyük şeytanı yenip bir form seç.</color>"
+            : $"{formName} -> {targetName}. T3 düğümlerin iade edilir.  <color={(canSwap ? "#FFD700" : "#FF6666")}>[{cost}g]</color>";
+        if (!string.IsNullOrEmpty(mirrorLastMessage))
+            text += $"\n<color=#C4C4C4>{mirrorLastMessage}</color>";
+        mirrorInfoText.text = text;
+
+        mirrorButton.interactable = canSwap;
+        if (mirrorButtonText != null)
+            mirrorButtonText.text = mirrorConfirmPending ? "Emin misin? Tekrar tıkla" : "Aynayı kır";
+        if (!canSwap)
+            mirrorConfirmPending = false;
+    }
+
+    private void OnCrackedMirrorClicked()
+    {
+        if (!mirrorConfirmPending)
+        {
+            mirrorConfirmPending = true;
+            mirrorLastMessage = string.Empty;
+            RefreshCrackedMirror();
+            return;
+        }
+
+        mirrorConfirmPending = false;
+        if (HeroFormSwap.TrySwap(out string message))
+        {
+            mirrorLastMessage = string.IsNullOrEmpty(message) ? "Ayna kırıldı." : "Ayna kırıldı. " + message;
+            RefreshUI();
+        }
+        else
+        {
+            mirrorLastMessage = message;
+            RefreshCrackedMirror();
+        }
     }
 
     private void BuildUpgradeCard(RectTransform parent, string title, TextMeshProUGUI infoText, Button button)

@@ -46,6 +46,13 @@ public class TempoButtonFX : MonoBehaviour,
 
     private void Awake() => Build();
 
+    /// <summary>Gorunumu bastan kurar (editor onizlemesi: calisma aninda uretilen sprite/font yeniden atanir).</summary>
+    public void Rebuild()
+    {
+        built = false;
+        Build();
+    }
+
     private void Build()
     {
         if (built) return;

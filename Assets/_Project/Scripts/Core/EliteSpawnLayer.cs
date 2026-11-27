@@ -344,9 +344,9 @@ public static class EliteSpawnLayer
         float pressure = config.basePressure;
         pressure += Mathf.Max(0, waveIndex) * config.waveIndexPressureStep;
 
-        if (RunManager.Instance != null && RunManager.Instance.roomSequence != null && RunManager.Instance.roomSequence.Count > 1)
+        if (RunManager.Instance != null && RunManager.Instance.TotalRoomCount > 1)
         {
-            float runProgress01 = Mathf.Clamp01((float)RunManager.Instance.roomsCleared / (RunManager.Instance.roomSequence.Count - 1));
+            float runProgress01 = Mathf.Clamp01((float)RunManager.Instance.roomsCleared / (RunManager.Instance.TotalRoomCount - 1));
             pressure += runProgress01 * config.runProgressPressureStep;
         }
 

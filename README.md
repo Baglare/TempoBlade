@@ -97,11 +97,6 @@ Aktif build sahneleri:
 - `Assets/_Project/Scenes/Hub.unity`
 - `Assets/_Project/Scenes/Gameplay.unity`
 
-Ek sahneler:
-
-- `Boot.unity`: build sırasına ekli değil.
-- `Gameplay_VisualTest.unity`: görsel/test amaçlı sahne.
-
 ## Ana Oyun Döngüsü
 
 1. Oyuncu ana menüden hub'a geçer.
@@ -438,7 +433,6 @@ Silahlar `WeaponSO.finisher` üzerinden finisher verisi taşıyabilir. Specializ
 Öne çıkan UI scriptleri:
 
 - `PlayerHealthUI`
-- `TempoUI`
 - `ParryIndicatorUI`
 - `ComboHUD`
 - `DamagePopup`
@@ -474,18 +468,16 @@ Assets/_Project/Resources/Audio/DefaultAudioCueCatalog.asset
 
 - `WeaponArcVisual`: saldırı/parry arc gösterimi
 - `AttackVFXPresenter`: saldırı/parry/perfect parry görsel sunumu
-- `HitFlash`
+- `ModelHitFlash`: 3D modelde vuruş parlaması
 - `HitParticle`
-- `GhostTrail`
 - `GroundShadow`
 - `TempoTransitionFX`
 - `TempoEnemyEffect`
-- `CharacterDirectionalAnimator`
-- `DirectionalAnimationSetSO`
+- `CombatAnimationPlayer`, `ClashChoreography`: dövüş animasyonları ve çarpışma eşleşmesi (`Docs/design/animasyon-altyapisi.md`)
 - `IsoFacingController`
 - `YSortByPosition`
 
-Sorting ve isometric görünüm için `WorldSortingUtility`, `IsoVisualRoot`, `IsoCameraFramingController` gibi yardımcılar bulunur.
+Sorting için `WorldSortingUtility`, 2.5D görünüm için `VFX/Visual3D` (`Iso3DVisual`, `Iso3DCamera`, `Iso3DArena`) bulunur.
 
 ## ScriptableObject Varlıkları
 
@@ -496,7 +488,7 @@ Mevcut data-driven varlık grupları:
 - Elite profiles: `Assets/_Project/ScriptableObjects/Enemies/Elite`
 - Rewards: `Assets/_Project/ScriptableObjects/Rewards`
 - Rooms: `Assets/_Project/ScriptableObjects/Rooms`
-- Directional animation sets: `Assets/_Project/ScriptableObjects/Animations`
+- Dövüş animasyon setleri: `Assets/_Project/ScriptableObjects/Animations/Combat` (kütüphane: `Resources/CombatAnimationLibrary`)
 - Tempo visuals: `Assets/_Project/ScriptableObjects/TempoVisuals`
 - Skill tree data: `Assets/_Project/Data/SkillTree_*`
 

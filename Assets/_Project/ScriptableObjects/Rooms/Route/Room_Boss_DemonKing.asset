@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd69033b2150d1a489f48d5ec80d8ec4, type: 3}
+  m_Name: Room_Boss_DemonKing
+  m_EditorClassIdentifier: Assembly-CSharp::RoomSO
+  roomName: "\u015Eeytan Kalesi: Taht Salonu"
+  roomPrefab: {fileID: 4093619640667474176, guid: 2e3066cb74a56de49abb8851628648d6, type: 3}
+  waves:
+  - waveDelay: 1
+    enemyGroups:
+    - enemyType: {fileID: 11400000, guid: 47963fe3d209ea24d8b15818c3851931, type: 2}
+      eliteSpawnMode: 0
+      eliteChance: 0.15
+      isElite: 0
+      eliteProfile: {fileID: 0}
+      count: 2
+      spawnDelay: 0.4
+    - enemyType: {fileID: 11400000, guid: 67766853c8cd9644d87feb14f5f69192, type: 2}
+      eliteSpawnMode: 0
+      eliteChance: 0.15
+      isElite: 0
+      eliteProfile: {fileID: 0}
+      count: 2
+      spawnDelay: 0.4
+    - enemyType: {fileID: 11400000, guid: a44d1148312093d408c4687639824975, type: 2}
+      eliteSpawnMode: 0
+      eliteChance: 0.15
+      isElite: 0
+      eliteProfile: {fileID: 0}
+      count: 2
+      spawnDelay: 0.4
+  - waveDelay: 1
+    enemyGroups:
+    - enemyType: {fileID: 11400000, guid: e91a4b9a014b7874ca3e913ab53d73d6, type: 2}
+      eliteSpawnMode: 0
+      eliteChance: 0.15
+      isElite: 0
+      eliteProfile: {fileID: 0}
+      count: 1
+      spawnDelay: 0
+  isBossRoom: 1
+  encounterType: 3
+  difficulty: 1
+  miniBossEncounter: {fileID: 0}
+  eliteSpawnConfig:
+    enableEliteConversion: 1
+    basePressure: 0.18
+    waveIndexPressureStep: 0.12
+    runProgressPressureStep: 0.24
+    easyDifficultyModifier: -0.08
+    normalDifficultyModifier: 0
+    hardDifficultyModifier: 0.14
+    eliteEncounterModifier: 0.1
+    miniBossEncounterModifier: 0.16
+    bossEncounterModifier: 0.2
+    baseEliteBudget: 0.85
+    budgetPerPressure: 1.75
+    candidateScanBase: 0.45
+    candidateScanPressureScale: 0.28
+    conversionChanceBase: 0.12
+    conversionChancePerPressure: 0.26
+    maxConversionChance: 0.9
+    repeatDampingPerOccurrence: 0.12
+    minimumRepeatWeight: 0.55
+    repeatHistoryDepth: 8
+    enableAdaptiveModifier: 1
+    adaptivePressureMagnitude: 0.18
+  goldReward: 375
+  possibleWeaponDrop: {fileID: 11400000, guid: b3ee56d4fe9b9e3439e42c99ae2954da, type: 2}

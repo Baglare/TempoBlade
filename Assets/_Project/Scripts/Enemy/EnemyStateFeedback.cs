@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 
 [DisallowMultipleComponent]
@@ -12,12 +11,6 @@ public class EnemyStateFeedback : MonoBehaviour
     [SerializeField] private float executeReadyPulseSpeed = 7f;
     [SerializeField] private float executeReadyPulseAlpha = 0.45f;
 
-    [Header("Tint Pulse")]
-    [SerializeField] private SpriteRenderer targetSprite;
-    [SerializeField] private float tintPulseInDuration = 0.05f;
-    [SerializeField] private float tintPulseOutDuration = 0.18f;
-    [SerializeField] [Range(0f, 1f)] private float tintPulseStrength = 0.5f;
-
     [Header("Colors")]
     [SerializeField] private Color stunColor = new Color(1f, 0.55f, 0.15f, 1f);
     [SerializeField] private Color staggerColor = new Color(1f, 0.72f, 0.18f, 1f);
@@ -30,7 +23,6 @@ public class EnemyStateFeedback : MonoBehaviour
 
     private LineRenderer ringRenderer;
     private Material runtimeMaterial;
-    private Coroutine tintPulseRoutine;
     private EnemyStateFeedbackType activeState = EnemyStateFeedbackType.None;
     private float activeStateEndTime;
     private bool executeReadyActive;
@@ -49,9 +41,6 @@ public class EnemyStateFeedback : MonoBehaviour
 
     private void Awake()
     {
-        if (targetSprite == null)
-            targetSprite = GetComponentInChildren<SpriteRenderer>();
-
         EnsureRingRenderer();
         ApplyVisualState(EnemyStateFeedbackType.None);
     }
@@ -81,7 +70,6 @@ public class EnemyStateFeedback : MonoBehaviour
 
         activeState = state;
         activeStateEndTime = Time.time + Mathf.Max(0.05f, duration);
-        TriggerTintPulse(GetColorForState(state));
         ApplyVisualState(GetDisplayState());
     }
 
@@ -91,9 +79,7 @@ public class EnemyStateFeedback : MonoBehaviour
             return;
 
         executeReadyActive = active;
-        if (active)
-            TriggerTintPulse(GetColorForState(EnemyStateFeedbackType.ExecuteReady));
-        else if (GetDisplayState() == EnemyStateFeedbackType.None)
+        if (!active && GetDisplayState() == EnemyStateFeedbackType.None)
             ApplyVisualState(EnemyStateFeedbackType.None);
     }
 
@@ -197,43 +183,5 @@ public class EnemyStateFeedback : MonoBehaviour
             default:
                 return Color.white;
         }
-    }
-
-    private void TriggerTintPulse(Color targetColor)
-    {
-        if (targetSprite == null)
-            return;
-
-        if (tintPulseRoutine != null)
-            StopCoroutine(tintPulseRoutine);
-
-        tintPulseRoutine = StartCoroutine(TintPulseRoutine(targetColor));
-    }
-
-    private IEnumerator TintPulseRoutine(Color targetColor)
-    {
-        Color baseColor = targetSprite.color;
-        Color pulseColor = Color.Lerp(baseColor, targetColor, tintPulseStrength);
-
-        float elapsed = 0f;
-        while (elapsed < tintPulseInDuration)
-        {
-            elapsed += Time.deltaTime;
-            float t = tintPulseInDuration <= 0f ? 1f : Mathf.Clamp01(elapsed / tintPulseInDuration);
-            targetSprite.color = Color.Lerp(baseColor, pulseColor, t);
-            yield return null;
-        }
-
-        elapsed = 0f;
-        while (elapsed < tintPulseOutDuration)
-        {
-            elapsed += Time.deltaTime;
-            float t = tintPulseOutDuration <= 0f ? 1f : Mathf.Clamp01(elapsed / tintPulseOutDuration);
-            targetSprite.color = Color.Lerp(pulseColor, baseColor, t);
-            yield return null;
-        }
-
-        targetSprite.color = baseColor;
-        tintPulseRoutine = null;
     }
 }

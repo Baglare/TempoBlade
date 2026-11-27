@@ -59,7 +59,9 @@ public class ParrySystem : MonoBehaviour
     public bool IsOnCooldown { get; private set; }
     public bool IsPerfectWindowActive => enablePerfectParry && IsParryActive && parryElapsed <= currentPerfectWindow;
     public float CurrentDeflectRange => GetDeflectRange();
-    public bool IsOmniProjectileDeflectActive => allowProjectileDeflect && IsParryActive && omniProjectileDeflectWhileActive;
+    /// <summary>Mermi saptirma acik mi: Parry perk'i (allowProjectileDeflect) veya kahraman formu (Insan).</summary>
+    public bool CanDeflectProjectiles => allowProjectileDeflect || HeroFormTuning.Active.parryDeflectsProjectiles;
+    public bool IsOmniProjectileDeflectActive => CanDeflectProjectiles && IsParryActive && omniProjectileDeflectWhileActive;
 
     private float timer;
     private float initialWindowDuration;
@@ -90,7 +92,9 @@ public class ParrySystem : MonoBehaviour
 
     public float externalTempoMultiplier => dashTempoMultiplier * parryTempoMultiplier;
     public float externalCooldownMultiplier => dashCooldownMultiplier * parryCooldownMultiplier;
-    public float externalWindowMultiplier => dashWindowMultiplier * parryWindowMultiplier;
+    /// <summary>Perk carpanlari x kahraman formunun parry penceresi carpani (form + T3 bonuslari).</summary>
+    public float externalWindowMultiplier => dashWindowMultiplier * parryWindowMultiplier
+        * Mathf.Max(0.05f, HeroFormTuning.Active.parryWindowMultiplier);
 
     // Events
     public System.Action<Vector2> OnParryStarted;
@@ -180,7 +184,7 @@ public class ParrySystem : MonoBehaviour
             parryElapsed += Time.deltaTime;
             timer -= Time.deltaTime;
 
-            if (allowProjectileDeflect)
+            if (CanDeflectProjectiles)
                 PerformActiveProjectileScan();
 
             float norm = Mathf.Clamp01(timer / Mathf.Max(0.001f, initialWindowDuration));
@@ -317,7 +321,7 @@ public class ParrySystem : MonoBehaviour
 
     public bool CanDeflectProjectileAt(Vector2 projectileWorldPos)
     {
-        if (!allowProjectileDeflect || !IsParryActive)
+        if (!CanDeflectProjectiles || !IsParryActive)
             return false;
 
         float maxRange = GetDeflectRange();

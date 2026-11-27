@@ -5,13 +5,9 @@ public class MainMenuManager : MonoBehaviour
 {
     [Header("Menu Navigation Settings")]
     [Tooltip("Hub sahnesinin adi (oyuncu buraya yonlendirilir)")]
-    public string hubSceneName = "Scene_Hub";
-
-    [Tooltip("Eger Hub henuz yoksa dogrudan gameplay sahnesine gonder (fallback)")]
-    public string firstGameplaySceneName = "GameScene";
+    public string hubSceneName = "Hub";
 
     [Header("UI Panels")]
-    public GameObject settingsPanel;
     public GameObject howToPlayPanel;
 
     private void Start()
@@ -19,8 +15,6 @@ public class MainMenuManager : MonoBehaviour
         // Menudeyken oyun zamaninin normal aktigindan emin ol
         Time.timeScale = 1f;
         
-        // Eger ayarlari acik unutursak kapatarak basla
-        if (settingsPanel != null) settingsPanel.SetActive(false);
         if (howToPlayPanel != null) howToPlayPanel.SetActive(false);
 
         // Eger GameManager varsa durumunu Menu olarak guncelle
@@ -45,7 +39,6 @@ public class MainMenuManager : MonoBehaviour
             EconomyManager.Instance.ResetRunGold();
         }
 
-        // Hub sahnesi varsa oraya git, yoksa dogrudan gameplay'e
         string targetScene = hubSceneName;
 
         if (SceneTransitionManager.Instance != null)
@@ -62,31 +55,11 @@ public class MainMenuManager : MonoBehaviour
     }
 
     /// <summary>
-    /// "Settings" veya "Ayarlar" butonuna tıklandığında çalışır.
+    /// "Ayarlar" butonu: temali Ayarlar panelini acar/kapatir.
     /// </summary>
     public void ToggleSettings()
     {
-        if (settingsPanel == null)
-        {
-            // Sahnede ayar paneli yoksa temali Ayarlar panelini ac.
-            TempoSettingsPanel.Toggle(GetComponentInParent<Canvas>() ?? FindAnyObjectByType<Canvas>());
-            return;
-        }
-        
-        // Eger panel zaten aciksa kapat, kapaliysa ac
-        bool isActive = settingsPanel.activeSelf;
-        settingsPanel.SetActive(!isActive);
-    }
-    
-    /// <summary>
-    /// Settings panelini dogrudan kapatmak icin kullanilir (Close butonu)
-    /// </summary>
-    public void CloseSettings()
-    {
-        if (settingsPanel != null)
-        {
-            settingsPanel.SetActive(false);
-        }
+        TempoSettingsPanel.Toggle(GetComponentInParent<Canvas>() ?? FindAnyObjectByType<Canvas>());
     }
 
     /// <summary>

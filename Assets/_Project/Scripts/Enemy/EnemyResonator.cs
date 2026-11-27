@@ -69,9 +69,7 @@ public class EnemyResonator : EnemyBase
     private PlayerController playerController;
     private PlayerCombat playerCombat;
     private Rigidbody2D playerRb;
-    private Animator animator;
     private Rigidbody2D rb;
-    private SpriteRenderer spriteRenderer;
     private EnemyOverheadMeter overheadMeter;
     private float crescendoMeter;
     private bool isCrescendoChanneling;
@@ -100,9 +98,7 @@ public class EnemyResonator : EnemyBase
             playerRb = player.GetComponent<Rigidbody2D>();
         }
 
-        animator = GetComponentInChildren<Animator>();
         rb = GetComponent<Rigidbody2D>();
-        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         overheadMeter = GetComponent<EnemyOverheadMeter>();
         if (overheadMeter == null)
             overheadMeter = gameObject.AddComponent<EnemyOverheadMeter>();
@@ -178,9 +174,6 @@ public class EnemyResonator : EnemyBase
         if (isDead)
             return;
 
-        if (animator != null)
-            animator.SetTrigger("TakeHit");
-
         base.TakeDamage(amount);
     }
 
@@ -195,9 +188,6 @@ public class EnemyResonator : EnemyBase
 
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
-
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.white;
 
         float finalDuration = duration;
         if (CurrentTempoTier == TempoManager.TempoTier.T3)
@@ -231,8 +221,6 @@ public class EnemyResonator : EnemyBase
         if (col != null)
             col.enabled = false;
 
-        if (animator != null)
-            animator.SetTrigger("Die");
     }
 
     private void UpdateMovement()
@@ -302,11 +290,8 @@ public class EnemyResonator : EnemyBase
                 : Vector2.zero;
         }
 
-        if (spriteRenderer != null)
-            UpdateSpriteFacing(spriteRenderer, playerTransform.position.x);
+        UpdateFacing(playerTransform.position.x);
 
-        if (animator != null)
-            animator.SetBool("IsMoving", isMoving);
     }
 
     private IEnumerator RallyPulseRoutine()
@@ -315,9 +300,6 @@ public class EnemyResonator : EnemyBase
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
         EmitCombatAction(EnemyCombatActionType.Skill);
-
-        if (spriteRenderer != null)
-            spriteRenderer.color = rallyPulseColor;
 
         yield return new WaitForSeconds(GetEffectiveCooldownDuration(rallyPulseWindup));
 
@@ -344,10 +326,7 @@ public class EnemyResonator : EnemyBase
 
         SupportPulseVisualUtility.SpawnPulse(transform.position, 0.25f, currentRadius, 0.32f, rallyPulseColor);
         if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.8f, "RALLY!", rallyPulseColor, 6f);
-
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.white;
+            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.8f, "TOPLANIN!", rallyPulseColor, 6f);
 
         float cooldown = rallyPulseCooldown * tempoConfig.rallyCooldownMultiplier.Evaluate(CurrentTempoTier);
         nextRallyPulseTime = Time.time + Mathf.Max(0.2f, GetEffectiveCooldownDuration(cooldown));
@@ -360,9 +339,6 @@ public class EnemyResonator : EnemyBase
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
         EmitCombatAction(EnemyCombatActionType.Cast);
-
-        if (spriteRenderer != null)
-            spriteRenderer.color = tempoStaticColor;
 
         yield return new WaitForSeconds(GetEffectiveCooldownDuration(tempoStaticWindup));
 
@@ -381,10 +357,7 @@ public class EnemyResonator : EnemyBase
 
         SupportPulseVisualUtility.SpawnPulse(zonePosition, 0.25f, GetCurrentTempoStaticRadius(), 0.25f, tempoStaticColor);
         if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(zonePosition + Vector3.up, "STATIC", tempoStaticColor, 5.5f);
-
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.white;
+            DamagePopupManager.Instance.CreateText(zonePosition + Vector3.up, "STATİK", tempoStaticColor, 5.5f);
 
         nextTempoStaticTime = Time.time + GetEffectiveCooldownDuration(tempoStaticCooldown);
         isCasting = false;
@@ -411,7 +384,7 @@ public class EnemyResonator : EnemyBase
 
         SupportPulseVisualUtility.SpawnPulse(transform.position, 0.2f, soundBurstRange, 0.18f, soundBurstColor);
         if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.4f, "BURST!", soundBurstColor, 5.5f);
+            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.4f, "PATLAMA!", soundBurstColor, 5.5f);
 
         nextSoundBurstTime = Time.time + GetEffectiveCooldownDuration(soundBurstCooldown);
         isCasting = false;
@@ -491,7 +464,7 @@ public class EnemyResonator : EnemyBase
             crescendoReadyAnnounced = true;
             SupportPulseVisualUtility.SpawnPulse(transform.position, 0.18f, 1.2f, 0.2f, settings.meterColor);
             if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.9f, "CRESCENDO", settings.meterColor, 5.8f);
+                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.9f, "DORUK", settings.meterColor, 5.8f);
         }
     }
 
@@ -506,8 +479,6 @@ public class EnemyResonator : EnemyBase
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
         EmitCombatAction(EnemyCombatActionType.Skill, 1.5f);
-        if (spriteRenderer != null)
-            spriteRenderer.color = settings.meterColor;
 
         float timer = 0f;
         while (timer < settings.channelDuration)
@@ -528,7 +499,7 @@ public class EnemyResonator : EnemyBase
                 true);
 
             if (ally != null && DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(ally.transform.position + Vector3.up * 1.6f, "CRESCENDO+", settings.meterColor, 5.4f);
+                DamagePopupManager.Instance.CreateText(ally.transform.position + Vector3.up * 1.6f, "DORUK+", settings.meterColor, 5.4f);
         }
 
         if (playerTransform != null && Vector2.Distance(transform.position, playerTransform.position) <= settings.pulseRadius)
@@ -537,12 +508,10 @@ public class EnemyResonator : EnemyBase
                 TempoManager.Instance.AddTempo(-settings.playerRhythmShock);
 
             if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(playerTransform.position + Vector3.up * 1.8f, "RHYTHM SHOCK", settings.meterColor, 6f);
+                DamagePopupManager.Instance.CreateText(playerTransform.position + Vector3.up * 1.8f, "RİTİM ŞOKU", settings.meterColor, 6f);
         }
 
         SupportPulseVisualUtility.SpawnPulse(transform.position, 0.3f, settings.pulseRadius, 0.35f, settings.meterColor);
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.white;
         isCrescendoChanneling = false;
         isCasting = false;
         crescendoMeter = 0f;

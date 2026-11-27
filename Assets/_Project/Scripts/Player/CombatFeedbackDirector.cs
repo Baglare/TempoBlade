@@ -28,7 +28,6 @@ public class CombatFeedbackDirector : MonoBehaviour
     [SerializeField] private bool enableSlashVfx = true;
     [SerializeField] private bool enableHitstop = true;
     [SerializeField] private bool enableCameraShake = true;
-    [SerializeField] private bool enableHitFlash = true;
     [SerializeField] private bool enableImpactVfx = true;
     [SerializeField] private bool debugCombatFeelLog;
 
@@ -173,7 +172,7 @@ public class CombatFeedbackDirector : MonoBehaviour
             lastDeflectPopupTime = Time.unscaledTime;
             DamagePopupManager.Instance.CreateText(
                 popupPosition,
-                "DEFLECT!",
+                "SAPTIRMA!",
                 Color.cyan,
                 deflectPopupSize);
             return;
@@ -187,7 +186,7 @@ public class CombatFeedbackDirector : MonoBehaviour
             lastPerfectParryPopupTime = Time.unscaledTime;
             DamagePopupManager.Instance.CreateText(
                 popupPosition,
-                "PERFECT PARRY!",
+                "KUSURSUZ PARRY!",
                 new Color(1f, 0.9f, 0.25f),
                 parryPopupSize);
             return;
@@ -218,7 +217,7 @@ public class CombatFeedbackDirector : MonoBehaviour
         lastFailPopupTime = Time.unscaledTime;
         DamagePopupManager.Instance.CreateText(
             transform.position + Vector3.up * playerPopupHeight,
-            "FAILED",
+            "BOŞA",
             new Color(1f, 0.5f, 0f),
             failPopupSize);
     }
@@ -233,7 +232,7 @@ public class CombatFeedbackDirector : MonoBehaviour
 
         lastCounterPopupTime = Time.unscaledTime;
 
-        string prefix = data.source == CounterFeedbackSource.Parry ? "PARRY COUNTER!" : "DASH COUNTER!";
+        string prefix = data.source == CounterFeedbackSource.Parry ? "PARRY KARŞILIĞI!" : "DASH KARŞILIĞI!";
         Color color = data.source == CounterFeedbackSource.Parry
             ? new Color(1f, 0.85f, 0f)
             : new Color(0f, 0.9f, 1f);
@@ -272,9 +271,6 @@ public class CombatFeedbackDirector : MonoBehaviour
 
     private void HandleAttackHit(PlayerAttackHitFeedbackData data)
     {
-        if (enableHitFlash)
-            TryFlashEnemy(data.enemy);
-
         if (enableImpactVfx)
             SpawnImpact(data);
 
@@ -331,18 +327,6 @@ public class CombatFeedbackDirector : MonoBehaviour
         };
 
         CameraShakeManager.Instance.ShakeCamera(strength, attackShakeDuration);
-    }
-
-    private void TryFlashEnemy(EnemyBase enemy)
-    {
-        if (enemy == null)
-            return;
-
-        HitFlash flash = enemy.GetComponent<HitFlash>();
-        if (flash == null)
-            flash = enemy.GetComponentInChildren<HitFlash>();
-
-        flash?.Flash();
     }
 
     private void SpawnImpact(PlayerAttackHitFeedbackData data)
@@ -444,17 +428,17 @@ public class CombatFeedbackDirector : MonoBehaviour
         {
             case EnemyControlFeedbackType.Stun:
                 stateType = EnemyStateFeedbackType.Stun;
-                text = "STUN!";
+                text = "SERSEM!";
                 popupColor = new Color(1f, 0.55f, 0.15f);
                 break;
             case EnemyControlFeedbackType.Stagger:
                 stateType = EnemyStateFeedbackType.Stagger;
-                text = "STAGGER!";
+                text = "SENDELEDİ!";
                 popupColor = new Color(1f, 0.72f, 0.18f);
                 break;
             case EnemyControlFeedbackType.GuardBreak:
                 stateType = EnemyStateFeedbackType.GuardBreak;
-                text = "GUARD BREAK!";
+                text = "GARD KIRILDI!";
                 popupColor = new Color(1f, 0.32f, 0.18f);
                 break;
             case EnemyControlFeedbackType.ExecuteTriggered:
@@ -462,7 +446,7 @@ public class CombatFeedbackDirector : MonoBehaviour
                     ClearExecuteReadyTarget();
 
                 stateType = EnemyStateFeedbackType.Executed;
-                text = "EXECUTED!";
+                text = "İNFAZ!";
                 popupColor = new Color(1f, 0.15f, 0.15f);
                 popupSize = executePopupSize;
                 break;

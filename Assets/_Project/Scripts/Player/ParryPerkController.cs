@@ -456,7 +456,7 @@ public class ParryPerkController : MonoBehaviour
                     isParryCounter: true,
                     isCritical: true,
                     isPerfectTiming: true);
-                enemyBase.Stun(enemyBase.CombatClass == EnemyCombatClass.Boss ? 0.25f : 0.45f);
+                enemyBase.Stun(CombatRules.ParriedStun(enemyBase));
                 EmitEnemyControlFeedback(owner, EnemyControlFeedbackType.Stagger, 0.35f, enemyBase.CombatClass == EnemyCombatClass.Boss);
                 return;
             }
@@ -539,10 +539,6 @@ public class ParryPerkController : MonoBehaviour
     private GameObject ResolveSourceOwner(GameObject source)
     {
         if (source == null) return null;
-
-        var hitbox = source.GetComponent<AttackHitbox>();
-        if (hitbox != null && hitbox.owner != null)
-            return hitbox.owner.gameObject;
 
         var deflectable = source.GetComponent<IDeflectable>();
         if (deflectable != null && deflectable.SourceOwner != null)

@@ -5,20 +5,18 @@ using UnityEngine;
 public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
 {
     public static event Action<EnemyCombatActionEvent> OnEnemyCombatAction;
+    /// <summary>Bir dusman oldu (yalniz gorsel/ses/analiz icin).</summary>
+    public static event Action<EnemyBase> OnAnyEnemyKilled;
     private static readonly List<EnemyBase> activeEnemies = new List<EnemyBase>();
 
     [Header("Base Settings")]
     public EnemySO enemyData;
-    [Header("Stun Feedback")]
-    [SerializeField] protected Color stunTintColor = new Color(1f, 0.55f, 0.15f, 1f);
     [Header("Facing")]
     [SerializeField] protected float facingTurnDelay = 0.18f;
     [SerializeField] protected float facingHorizontalDeadzone = 0.28f;
 
     protected float currentHealth;
     protected bool isStunned;
-    protected SpriteRenderer stunSpriteRenderer;
-    protected Color stunOriginalColor = Color.white;
     protected EnemySupportBuffReceiver supportBuffReceiver;
     protected EnemyDefenseController defenseController;
     private Coroutine stunRoutine;
@@ -64,6 +62,13 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     public event Action<float> OnStunned;
     /// <summary>Saldiri hazirligi basladi; parametre vurusa kalan sure (sn). 3D animasyon bu ana gore hizalanir.</summary>
     public event Action<float> OnAttackTelegraphed;
+    /// <summary>Uyarinin ayrintisi: hareket sekli, kimlik, agirlik (animasyon ve carpisma eslesmesi icin).</summary>
+    public event Action<EnemyAttackInfo> OnAttackTelegraphedDetailed;
+    /// <summary>Son uyarilan saldirinin hareket sekli (carpisma eslesmesi okur).</summary>
+    public AttackMotion CurrentAttackMotion { get; private set; } = AttackMotion.SlashRightToLeft;
+    /// <summary>Son uyarilan saldirinin kisa kimligi; bos olabilir.</summary>
+    public string CurrentAttackId { get; private set; } = string.Empty;
+    private bool attackMotionAlternate;
     /// <summary>Dusmanin gorunurlugu degisti (0 = gorunmez, 1 = tam). 3D model buna gore gizlenir.</summary>
     public event Action<float> OnVisualAlphaChanged;
     protected void NotifyVisualAlpha(float alpha) => OnVisualAlphaChanged?.Invoke(alpha);
@@ -117,10 +122,6 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
             gameObject.AddComponent<EnemySupportBuffReceiver>();
 
         supportBuffReceiver = GetComponent<EnemySupportBuffReceiver>();
-
-        stunSpriteRenderer = GetComponentInChildren<SpriteRenderer>();
-        if (stunSpriteRenderer != null)
-            stunOriginalColor = stunSpriteRenderer.color;
 
         startInitialized = true;
         RefreshElitePresentation();
@@ -201,9 +202,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
              DamagePopupManager.Instance.CreateHitParticle(transform.position);
         }
         
-        // Beyaz Flash Efekti
-        var flash = GetComponent<HitFlash>();
-        if (flash != null) flash.Flash();
+        // Vurus parlamasi (3D model)
+        ModelHitFlash.Flash(gameObject);
 
         if (applyDefaultHitStun && result.shouldInterrupt && !result.didBreak && result.interruptDuration > 0f)
             Stun(result.interruptDuration);
@@ -275,19 +275,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
 
     protected virtual System.Collections.IEnumerator StunRoutine(float duration)
     {
-        bool wasAlreadyStunned = isStunned;
         isStunned = true;
-        if (stunSpriteRenderer != null)
-        {
-            if (!wasAlreadyStunned)
-                stunOriginalColor = stunSpriteRenderer.color;
-            stunSpriteRenderer.color = stunTintColor;
-        }
 
         yield return new WaitForSeconds(duration);
-
-        if (stunSpriteRenderer != null)
-            stunSpriteRenderer.color = stunOriginalColor;
 
         isStunned = false;
         stunRoutine = null;
@@ -319,6 +309,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
             return;
         hasDied = true;
         CancelTelegraph();
+        OnAnyEnemyKilled?.Invoke(this); // hissiyat (GameFeelDirector); oynanis buna bagli degil
 
         AudioManager.Play(AudioEventId.EnemyDeath, gameObject);
         if (!suppressDeathRewards && RoomManager.Instance != null)
@@ -514,7 +505,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
 
     protected float GetEffectiveMoveSpeed(float baseMoveSpeed)
     {
-        return baseMoveSpeed * GetEliteMoveSpeedMultiplier() * encounterMoveSpeedMultiplier * GetSupportMoveSpeedMultiplier();
+        return baseMoveSpeed * GetEliteMoveSpeedMultiplier() * encounterMoveSpeedMultiplier * GetSupportMoveSpeedMultiplier()
+            * CombatRules.MoveSpeedMultiplier(this); // genel savas kurallari: baski
     }
 
     protected float GetEffectiveMoveSpeedFromData(float fallbackMoveSpeed)
@@ -525,7 +517,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
 
     protected float GetEffectiveCooldownDuration(float baseDuration)
     {
-        return baseDuration * GetEliteCooldownMultiplier() * encounterCooldownMultiplier;
+        return baseDuration * GetEliteCooldownMultiplier() * encounterCooldownMultiplier
+            * CombatRules.CooldownMultiplier(this); // genel savas kurallari: baski (uyari surelerine dokunmaz)
     }
 
     public void SetEncounterCombatModifiers(MiniBossCombatModifierData modifiers)
@@ -639,11 +632,27 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     /// Oyuncuya saldirinin ne zaman (ve yakin dovuste nereye) gelecegini gosterir.
     /// reach/arc verilirse yerde dolan bir yay cizilir.
     /// </summary>
-    protected void TelegraphAttack(float secondsUntilHit, Vector2 aim = default, float reach = 0f, float arcDegrees = 0f, bool heavy = false)
+    /// <param name="motion">Saldirinin hareket sekli. Auto: agirsa yukaridan, degilse sirayla sag-sol.</param>
+    /// <param name="attackId">Saldirinin kisa kimligi (animasyon/carpisma tablosunda ozel eslesme icin).</param>
+    protected void TelegraphAttack(float secondsUntilHit, Vector2 aim = default, float reach = 0f, float arcDegrees = 0f, bool heavy = false,
+        AttackMotion motion = AttackMotion.Auto, string attackId = null)
     {
         if (hasDied) return;
+        CurrentAttackMotion = AttackMotionUtility.Resolve(motion, heavy, ref attackMotionAlternate);
+        CurrentAttackId = attackId ?? string.Empty;
         Telegraph.Warn(secondsUntilHit, aim, reach, arcDegrees, 0.25f, heavy);
         OnAttackTelegraphed?.Invoke(secondsUntilHit);
+        OnAttackTelegraphedDetailed?.Invoke(new EnemyAttackInfo
+        {
+            source = this,
+            secondsUntilHit = secondsUntilHit,
+            aim = aim,
+            reach = reach,
+            arcDegrees = arcDegrees,
+            heavy = heavy,
+            motion = CurrentAttackMotion,
+            attackId = CurrentAttackId
+        });
     }
 
     protected void CancelTelegraph()
@@ -683,19 +692,6 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         activeEnemies.Remove(enemy);
     }
 
-    protected float ResolveDirectionalClipLength(DirectionalAnimationState state, float fallback)
-    {
-        CharacterDirectionalAnimator directionalAnimator = GetComponent<CharacterDirectionalAnimator>();
-        if (directionalAnimator == null || directionalAnimator.animationSet == null)
-            return fallback;
-
-        DirectionalClipResolution resolution = directionalAnimator.animationSet.ResolveClip(state, directionalAnimator.CurrentDirection);
-        if (resolution.clip == null || resolution.clip.length <= 0.01f)
-            return fallback;
-
-        return resolution.clip.length;
-    }
-
     protected float ResolveAnimatorClipLength(string[] clipNameTokens, float fallback)
     {
         Animator targetAnimator = GetComponentInChildren<Animator>(true);
@@ -728,23 +724,32 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         return bestLength > 0.01f ? bestLength : fallback;
     }
 
+    /// <summary>Olum animasyonu bitene kadar bekleme: 3D modelin Animator'undaki olum klibinin suresi, yoksa fallback.</summary>
     protected float ResolveDeathAnimationDelay(float fallback)
     {
-        float directionalDelay = ResolveDirectionalClipLength(DirectionalAnimationState.Death, -1f);
-        if (directionalDelay > 0.01f)
-            return directionalDelay;
-
         return ResolveAnimatorClipLength(new[] { "Death", "Die" }, fallback);
     }
 
-    protected void UpdateSpriteFacing(SpriteRenderer targetRenderer, float targetX)
-    {
-        if (targetRenderer == null)
-            return;
+    private int facingSign = 1;
 
-        int currentVisualSign = targetRenderer.flipX ? -1 : 1;
-        int resolvedSign = ResolveFacingSign(targetX, currentVisualSign);
-        targetRenderer.flipX = resolvedSign < 0;
+    /// <summary>
+    /// Dusmanin yatay bakis yonu (sag ya da sol). Arkadan/yandan vurus gibi oynanis kurallari bunu okur.
+    /// Eskiden govde sprite'inin flipX degerinden okunuyordu; artik dogrudan durum olarak tutulur.
+    /// </summary>
+    public Vector2 FacingDirection
+    {
+        get
+        {
+            int sign = facingSign;
+            if (transform.lossyScale.x < 0f) sign = -sign;
+            return sign < 0 ? Vector2.left : Vector2.right;
+        }
+    }
+
+    /// <summary>Bakis yonunu hedefin X konumuna gore gunceller (kucuk farklarda ve hizli donuslerde titremez).</summary>
+    protected void UpdateFacing(float targetX)
+    {
+        facingSign = ResolveFacingSign(targetX, facingSign);
     }
 
     protected void UpdateScaleFacing(float targetX)

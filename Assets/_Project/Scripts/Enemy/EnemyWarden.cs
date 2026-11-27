@@ -32,14 +32,6 @@ public class EnemyWarden : EnemyBase, IParryReactive
         Back
     }
 
-    private static readonly int AnimIsMoving = Animator.StringToHash("IsMoving");
-    private static readonly int AnimIsGuarding = Animator.StringToHash("IsGuarding");
-    private static readonly int AnimRepositionDash = Animator.StringToHash("RepositionDash");
-    private static readonly int AnimClosePunish = Animator.StringToHash("ClosePunish");
-    private static readonly int AnimBerserk = Animator.StringToHash("Berserk");
-    private static readonly int AnimHurt = Animator.StringToHash("Hurt");
-    private static readonly int AnimDie = Animator.StringToHash("Die");
-
     private const float ShieldPunishCooldown = 0.2f;
     private const float BerserkChargeDuration = 0.35f;
     private const float ProtectTargetRefreshInterval = 0.4f;
@@ -75,8 +67,7 @@ public class EnemyWarden : EnemyBase, IParryReactive
     public float closePunishRadius = 1f;
 
     [Header("Kilic supurmesi")]
-    [Tooltip("Acikken yakin cezalandirma vurusu anlik mesafe kontrolu yerine savrulan silahla (BladeSweep) gelir.")]
-    public bool useBladeSweep = true;
+    // Yakin cezalandirma vurusu savrulan silahla (BladeSweep) gelir.
     public float bladeSwingArc = 120f;
     public float bladeSwingSeconds = 0.16f;
     private EnemyBladeSwing bladeSwing;
@@ -98,9 +89,7 @@ public class EnemyWarden : EnemyBase, IParryReactive
     private Transform playerTransform;
     private PlayerController playerController;
     private PlayerCombat playerCombat;
-    private Animator animator;
     private Rigidbody2D rb;
-    private SpriteRenderer spriteRenderer;
     private WardenLivingWall livingWall;
 
     private EnemyBase protectTarget;
@@ -133,8 +122,7 @@ public class EnemyWarden : EnemyBase, IParryReactive
     {
         base.Start();
         deathDelay = ResolveDeathAnimationDelay(deathAnimDuration);
-        if (useBladeSweep)
-            bladeSwing = EnemyBladeSwing.GetOrAdd(this);
+        bladeSwing = EnemyBladeSwing.GetOrAdd(this);
 
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (player != null)
@@ -144,9 +132,7 @@ public class EnemyWarden : EnemyBase, IParryReactive
             playerCombat = player.GetComponent<PlayerCombat>();
         }
 
-        animator = GetComponentInChildren<Animator>();
         rb = GetComponent<Rigidbody2D>();
-        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         livingWall = GetComponent<WardenLivingWall>();
         if (livingWall == null)
             livingWall = gameObject.AddComponent<WardenLivingWall>();
@@ -182,7 +168,6 @@ public class EnemyWarden : EnemyBase, IParryReactive
             if (rb != null)
                 rb.linearVelocity = Vector2.zero;
 
-            UpdateAnimator(false);
             return;
         }
 
@@ -211,8 +196,6 @@ public class EnemyWarden : EnemyBase, IParryReactive
         {
             if (Time.time >= eliteSpawnGraceEndTime)
                 EnterBerserk(CountOtherLivingEnemies() > 0);
-            else
-                UpdateAnimator(false);
             return;
         }
 
@@ -239,9 +222,6 @@ public class EnemyWarden : EnemyBase, IParryReactive
                 amount *= tempoConfig.sideDamageMultiplier.Evaluate(CurrentTempoTier);
             }
         }
-
-        if (animator != null)
-            animator.SetTrigger(AnimHurt);
 
         base.TakeDamage(amount);
     }
@@ -273,9 +253,6 @@ public class EnemyWarden : EnemyBase, IParryReactive
         if (context.breakGuard)
             guardBrokenUntilTime = Time.time + reactionDuration;
 
-        if (animator != null)
-            animator.SetTrigger(AnimHurt);
-
         base.Stun(reactionDuration);
     }
 
@@ -287,9 +264,6 @@ public class EnemyWarden : EnemyBase, IParryReactive
 
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
-
-        if (animator != null)
-            animator.SetTrigger(AnimDie);
 
         Collider2D col = GetComponent<Collider2D>();
         if (col != null)
@@ -339,8 +313,6 @@ public class EnemyWarden : EnemyBase, IParryReactive
                 rb.linearVelocity = Vector2.zero;
             }
         }
-
-        UpdateAnimator(isMoving);
     }
 
     private void UpdateBerserk()
@@ -378,8 +350,6 @@ public class EnemyWarden : EnemyBase, IParryReactive
                 berserkMove *= 1.35f;
             rb.linearVelocity = dir * GetEffectiveMoveSpeed(berserkMove);
         }
-
-        UpdateAnimator(true);
     }
 
     private IEnumerator RepositionDashRoutine()
@@ -387,8 +357,6 @@ public class EnemyWarden : EnemyBase, IParryReactive
         isExecutingAction = true;
         currentState = WardenState.RepositionDash;
         lastRepositionDashTime = Time.time;
-        if (animator != null)
-            animator.SetTrigger(AnimRepositionDash);
 
         float elapsed = 0f;
         while (elapsed < repositionDashDuration)
@@ -425,19 +393,16 @@ public class EnemyWarden : EnemyBase, IParryReactive
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
 
-        if (animator != null)
-            animator.SetTrigger(AnimClosePunish);
-
         float punishWindup = GetEffectiveCooldownDuration(closePunishWindup) / attackSpeedMultiplier;
         if (playerTransform != null)
         {
             Vector2 origin = attackPoint != null ? (Vector2)attackPoint.position : (Vector2)transform.position;
             TelegraphAttack(punishWindup, (Vector2)playerTransform.position - (Vector2)transform.position,
-                Vector2.Distance(origin, transform.position) + closePunishRadius, bladeSwingArc, true);
+                Vector2.Distance(origin, transform.position) + closePunishRadius, bladeSwingArc, true, AttackMotion.Slam, "punish");
         }
         yield return new WaitForSeconds(punishWindup);
 
-        if (useBladeSweep && bladeSwing != null && !isDead && !isStunned && playerTransform != null)
+        if (bladeSwing != null && !isDead && !isStunned && playerTransform != null)
         {
             Vector2 strikeOrigin = attackPoint != null ? (Vector2)attackPoint.position : (Vector2)transform.position;
             Vector2 aim = (Vector2)playerTransform.position - (Vector2)transform.position;
@@ -458,36 +423,6 @@ public class EnemyWarden : EnemyBase, IParryReactive
                 isExecutingAction = false;
                 currentState = WardenState.Guarding;
                 yield break;
-            }
-        }
-        else if (!isDead && !isStunned && playerTransform != null)
-        {
-            Vector2 strikeOrigin = attackPoint != null ? (Vector2)attackPoint.position : (Vector2)transform.position;
-            float strikeRadius = Mathf.Max(0.05f, closePunishRadius);
-            bool playerInRange = Vector2.Distance(strikeOrigin, playerTransform.position) <= strikeRadius;
-
-            if (playerInRange)
-            {
-                ParrySystem parry = playerTransform.GetComponent<ParrySystem>();
-                if (parry != null && parry.TryBlockMelee(strikeOrigin, gameObject))
-                {
-                    yield return new WaitForSeconds(GetEffectiveCooldownDuration(closePunishRecovery * tempoConfig.punishRecoveryMultiplier.Evaluate(CurrentTempoTier)) / attackSpeedMultiplier);
-                    isExecutingAction = false;
-                    currentState = WardenState.Guarding;
-                    yield break;
-                }
-
-                if (playerController != null && playerController.IsInvulnerable)
-                {
-                    playerTransform.GetComponent<DashPerkController>()?.NotifyMeleeDodged(this);
-                }
-                else
-                {
-                    if (playerCombat != null)
-                        playerCombat.TakeDamage(GetEffectiveDamage(closePunishDamage));
-
-                    playerController?.ApplyExternalStagger(closePunishStunDuration, Vector2.zero);
-                }
             }
         }
 
@@ -556,8 +491,6 @@ public class EnemyWarden : EnemyBase, IParryReactive
         guardBrokenUntilTime = 0f;
         CancelActiveAction();
 
-        if (animator != null)
-            animator.SetBool(AnimBerserk, true);
     }
 
     private bool TryAcquireProtectTarget(bool forceRefresh = false)
@@ -614,8 +547,6 @@ public class EnemyWarden : EnemyBase, IParryReactive
         {
             currentState = WardenState.Guarding;
             permanentBerserk = false;
-            if (animator != null)
-                animator.SetBool(AnimBerserk, false);
         }
 
         return protectTarget != null;
@@ -750,16 +681,6 @@ public class EnemyWarden : EnemyBase, IParryReactive
             return;
 
         UpdateScaleFacing(playerTransform.position.x);
-    }
-
-    private void UpdateAnimator(bool isMoving)
-    {
-        if (animator == null)
-            return;
-
-        animator.SetBool(AnimIsMoving, isMoving);
-        animator.SetBool(AnimIsGuarding, CanUseShieldDefense() && currentState != WardenState.Berserk && !isExecutingAction);
-        animator.SetBool(AnimBerserk, currentState == WardenState.Berserk);
     }
 
     private void TryUpdateLivingWall()

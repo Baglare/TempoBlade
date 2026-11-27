@@ -51,9 +51,7 @@ public class EnemyDeadeye : EnemyBase
     [SerializeField] private float deathAnimDuration = 0.7f;
 
     private Transform playerTransform;
-    private Animator animator;
     private Rigidbody2D rb;
-    private SpriteRenderer spriteRenderer;
     private EnemyAimTelegraph aimTelegraph;
     private DeadeyeEchoLine activeEchoLine;
 
@@ -74,9 +72,7 @@ public class EnemyDeadeye : EnemyBase
         if (player != null)
             playerTransform = player.transform;
 
-        animator = GetComponentInChildren<Animator>();
         rb = GetComponent<Rigidbody2D>();
-        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         aimTelegraph = GetComponent<EnemyAimTelegraph>();
         if (aimTelegraph == null)
             aimTelegraph = gameObject.AddComponent<EnemyAimTelegraph>();
@@ -108,7 +104,8 @@ public class EnemyDeadeye : EnemyBase
             return;
         }
 
-        if (!isActing && hasLineOfSight && distanceToPlayer >= minimumRange && distanceToPlayer <= maximumRange && Time.time >= nextShotTime)
+        if (!isActing && hasLineOfSight && distanceToPlayer >= minimumRange && distanceToPlayer <= maximumRange && Time.time >= nextShotTime
+            && EnemyAttackCoordinator.TryAcquire(this, EnemyAttackSlot.Ranged, 2.5f))
         {
             StartCoroutine(LockAimRoutine());
             return;
@@ -121,9 +118,6 @@ public class EnemyDeadeye : EnemyBase
     {
         if (isDead)
             return;
-
-        if (animator != null)
-            animator.SetTrigger("TakeHit");
 
         base.TakeDamage(amount);
     }
@@ -141,9 +135,6 @@ public class EnemyDeadeye : EnemyBase
 
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
-
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.white;
 
         base.Stun(duration);
     }
@@ -163,8 +154,6 @@ public class EnemyDeadeye : EnemyBase
         if (col != null)
             col.enabled = false;
 
-        if (animator != null)
-            animator.SetTrigger("Die");
     }
 
     private void UpdateMovement(bool hasLineOfSight, float distanceToPlayer, Vector2 firingOrigin)
@@ -196,8 +185,6 @@ public class EnemyDeadeye : EnemyBase
             rb.linearVelocity = isMoving ? toTarget.normalized * speed : Vector2.zero;
         }
 
-        if (animator != null)
-            animator.SetBool("IsMoving", isMoving);
     }
 
     private Vector2 ChooseMovementTarget(bool hasLineOfSight, float distanceToPlayer)
@@ -257,9 +244,6 @@ public class EnemyDeadeye : EnemyBase
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
 
-        if (spriteRenderer != null)
-            spriteRenderer.color = lockAimColor;
-
         float timer = 0f;
         float duration = GetEffectiveCooldownDuration(lockAimDuration * tempoConfig.lockAimDurationMultiplier.Evaluate(CurrentTempoTier));
         Vector2 finalDirection = Vector2.right;
@@ -282,11 +266,6 @@ public class EnemyDeadeye : EnemyBase
 
         if (aimTelegraph != null)
             aimTelegraph.Hide();
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.white;
-
-        if (animator != null)
-            animator.SetTrigger("Attack");
 
         FireProjectile(projectilePrefab, finalDirection, false);
 
@@ -311,9 +290,6 @@ public class EnemyDeadeye : EnemyBase
         Vector2 away = (escapePoint - (Vector2)transform.position).normalized;
         if (away.sqrMagnitude <= 0.001f)
             away = Vector2.right;
-
-        if (animator != null)
-            animator.SetTrigger("Attack");
 
         FireProjectile(controlShotPrefab, -away, true);
 
@@ -367,10 +343,10 @@ public class EnemyDeadeye : EnemyBase
 
     private void FacePlayer()
     {
-        if (spriteRenderer == null || playerTransform == null)
+        if (playerTransform == null)
             return;
 
-        UpdateSpriteFacing(spriteRenderer, playerTransform.position.x);
+        UpdateFacing(playerTransform.position.x);
     }
 
     private void RefreshTelegraphStyle()

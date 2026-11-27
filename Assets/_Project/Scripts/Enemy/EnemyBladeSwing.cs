@@ -5,8 +5,8 @@ using UnityEngine;
 /// Dusman yakin dovus savurusu: dusman icin bir BladeSweep kurar ve oyuncuya temasi
 /// EnemyPlayerHitUtility.ApplyMeleeHit ile cozer (parry, dash dokunulmazligi, hasar eski yolla ayni).
 ///
-/// Simdilik dusmanlar 2D sprite oldugu icin savurus prosedurel yaydir (BeginArc). Dusman 3D modele gecince
-/// bladeBase/bladeTip atanip ayni BladeSweep BeginTracked ile kullanilabilir.
+/// Savurus prosedurel yaydir (BeginArc); yonu EnemyBase.CurrentAttackMotion'dan gelir. Ileride
+/// bladeBase/bladeTip atanip ayni BladeSweep BeginTracked ile de kullanilabilir.
 /// Bilesen calisma aninda eklenir (GetOrAdd); prefab degisikligi gerekmez.
 /// </summary>
 [DisallowMultipleComponent]
@@ -46,7 +46,8 @@ public class EnemyBladeSwing : MonoBehaviour
         Action<EnemyPlayerHitResult> onPlayerResult = null, bool unparryable = false)
     {
         var s = EnsureSweep();
-        clockwise = !clockwise;
+        // Yay yonu uyarilan hareketle ayni olsun (animasyon ve carpisma eslesmesi tutarli kalsin).
+        clockwise = enemy != null ? AttackMotionUtility.ClockwiseFor(enemy.CurrentAttackMotion, !clockwise) : !clockwise;
         bool playerResolved = false;
 
         s.BeginArc(aim, innerRadius, reach, arcDegrees, seconds, clockwise, (col, point) =>

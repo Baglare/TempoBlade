@@ -42,6 +42,23 @@ public class EnemySO : ScriptableObject
     [Header("Defense V1")]
     [Tooltip("HP'ye ek olarak Stability, Broken, Armor/Guard ve ilerideki special defense hook ayarlari.")]
     public EnemyDefenseSettings defense = new EnemyDefenseSettings();
+
+    [Header("Taraf (form rotasi)")]
+    [Tooltip("Insan/Seytan tarafi. Form secildikten sonra kahramanin karsi tarafi agirlikla gelir (Docs/design/form-sistemi.md).")]
+    public EnemyFaction faction = EnemyFaction.Unassigned;
+    [Tooltip("Rota bu dusmani karsi tarafa cevirdiginde yerine gelecek ayni roldeki dusman. Bossa yoksa degistirilmez.")]
+    public EnemySO routeCounterpart;
+
+    [Header("Boss")]
+    [Tooltip("Yalniz boss'lar: hamle listesi ve repliklar (Docs/design/boss-saldirilari.md). Bossa yoksa eski davranis.")]
+    public BossProfileSO bossProfile;
+}
+
+public enum EnemyFaction
+{
+    Unassigned,
+    Human,
+    Demon
 }
 
 public enum WardenProtectPriority

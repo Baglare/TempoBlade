@@ -65,6 +65,7 @@ public class SaveManager : MonoBehaviour
             data = new SaveData();
 
         EnsureDataIntegrity(true);
+        HeroFormState.SyncFromSave();
     }
 
     // ===================== DELETE =====================
@@ -76,6 +77,7 @@ public class SaveManager : MonoBehaviour
         }
         data = new SaveData();
         EnsureDataIntegrity(false);
+        HeroFormState.SyncFromSave();
     }
 
     // ===================== HELPERS =====================
@@ -127,6 +129,12 @@ public class SaveManager : MonoBehaviour
         CoreProgressionService.SyncLegacyCoreState(data, logFallbacks);
         WeaponProgressionService.SyncLegacyWeaponState(data, logFallbacks);
         PactContractService.SyncState(data);
+
+        // Eski kayitlarda alan yok; bos veya bilinmeyen deger "None" (secim yapilmamis) sayilir.
+        data.heroForm = HeroFormState.Parse(data.heroForm).ToString();
+        if (data.playerStyle == null)
+            data.playerStyle = new PlayerStyleProfile();
+        data.playerStyle.EnsureValid();
     }
 }
 
@@ -184,6 +192,13 @@ public class SaveData
     public List<FormAffinityEntry> formAffinities = new List<FormAffinityEntry>();
     public List<AxisCommitmentEntry> axisCommitments = new List<AxisCommitmentEntry>();
     public List<TreeProgressionEntry> treeProgressions = new List<TreeProgressionEntry>();
+
+    // ── Kahraman formu (Docs/design/form-sistemi.md) ──
+    // Kayit basina bir kez secilir: "None" (secilmedi), "Human", "Demon". Metin olarak tutulur ki enum sirasi degisse de kayit bozulmasin.
+    public string heroForm = "None";
+
+    // ── Savas Okuyucu kalici profili (Docs/design/savas-okuyucu.md). Eski kayitta yoksa bos profil. ──
+    public PlayerStyleProfile playerStyle = new PlayerStyleProfile();
 
     /// <summary>
     /// Belirtilen silahın yükseltme seviyesini döndürür (0-9).

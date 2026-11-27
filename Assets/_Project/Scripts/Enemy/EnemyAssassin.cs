@@ -30,8 +30,7 @@ public class EnemyAssassin : EnemyBase
     public float preAttackVisibleTime = 0.15f;
 
     [Header("Kilic supurmesi")]
-    [Tooltip("Acikken ana vurus anlik daire yerine savrulan hancerle (BladeSweep) gelir.")]
-    public bool useBladeSweep = true;
+    // Ana vurus savrulan hancerle (BladeSweep) gelir.
     public float bladeSwingArc = 140f;
     public float bladeSwingSeconds = 0.1f;
 
@@ -45,8 +44,6 @@ public class EnemyAssassin : EnemyBase
     private State state = State.RoamingInvisible;
 
     private Transform playerTransform;
-    private SpriteRenderer spriteRenderer;
-    private Animator animator;
     private Vector2 wanderTarget;
     private float wanderTimer;
     private float nextAttackTime;
@@ -62,15 +59,12 @@ public class EnemyAssassin : EnemyBase
     {
         base.Start();
         deathDelay = ResolveDeathAnimationDelay(deathAnimDuration);
-        if (useBladeSweep)
-            bladeSwing = EnemyBladeSwing.GetOrAdd(this);
+        bladeSwing = EnemyBladeSwing.GetOrAdd(this);
 
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (player != null)
             playerTransform = player.transform;
 
-        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
-        animator = GetComponentInChildren<Animator>();
 
         SetAlpha(invisibleAlpha);
         SetNewWanderTarget();
@@ -88,12 +82,6 @@ public class EnemyAssassin : EnemyBase
 
         RefreshVisibility();
 
-        if (animator != null)
-        {
-            bool moving = state == State.RoamingInvisible || state == State.TrackingInvisible || state == State.Retreating;
-            animator.SetBool("IsMoving", moving);
-        }
-
         switch (state)
         {
             case State.RoamingInvisible:
@@ -110,7 +98,8 @@ public class EnemyAssassin : EnemyBase
                     break;
                 }
 
-                if (dist <= attackRange * 2.5f && Time.time >= nextAttackTime)
+                if (dist <= attackRange * 2.5f && Time.time >= nextAttackTime
+                    && EnemyAttackCoordinator.TryAcquire(this, EnemyAttackSlot.Melee, 3f))
                 {
                     state = State.PreAttack;
                     StartCoroutine(AttackSequence());
@@ -150,7 +139,7 @@ public class EnemyAssassin : EnemyBase
         SetAlpha(1f);
         // Gorunur olma + atilma (0.12 sn) sonrasi vurus gelir.
         Vector2 telegraphAim = playerTransform != null ? (Vector2)playerTransform.position - (Vector2)transform.position : Vector2.right;
-        TelegraphAttack(visibleTime / attackSpeedMultiplier + 0.12f, telegraphAim, telegraphAim.magnitude + attackRange * 0.5f, bladeSwingArc);
+        TelegraphAttack(visibleTime / attackSpeedMultiplier + 0.12f, telegraphAim, telegraphAim.magnitude + attackRange * 0.5f, bladeSwingArc, false, AttackMotion.Thrust, "stab");
         yield return new WaitForSeconds(visibleTime / attackSpeedMultiplier);
 
         if (CurrentTempoTier == TempoManager.TempoTier.T3 && Random.value < tempoConfig.t3DoubleRepositionChance)
@@ -174,8 +163,7 @@ public class EnemyAssassin : EnemyBase
 
         bool hitPlayer = false;
         bool parried = false;
-        int hitCount = 0;
-        if (useBladeSweep && bladeSwing != null)
+        if (bladeSwing != null)
         {
             Vector2 aim = playerTransform != null ? (Vector2)playerTransform.position - (Vector2)transform.position : Vector2.right;
             bladeSwing.Swing(aim, attackRange, bladeSwingArc, bladeSwingSeconds, GetEffectiveDamage(attackDamage), result =>
@@ -185,26 +173,10 @@ public class EnemyAssassin : EnemyBase
             });
             yield return bladeSwing.WaitUntilDone();
         }
-        else
-            hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(transform.position, attackRange, ref attackHitBuffer, 16);
-        for (int i = 0; i < hitCount; i++)
-        {
-            Collider2D hit = attackHitBuffer[i];
-            if (hit == null)
-                continue;
-
-            EnemyPlayerHitResult hitResult = EnemyPlayerHitUtility.ApplyMeleeHit(this, hit, transform.position, GetEffectiveDamage(attackDamage));
-            if (!hitResult.isPlayer)
-                continue;
-
-            if (hitResult.parried)
-                parried = true;
-            else if (hitResult.damaged)
-                hitPlayer = true;
-        }
 
         SetAlpha(invisibleAlpha);
         state = State.Retreating;
+        EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Melee);
         nextAttackTime = Time.time + GetEffectiveCooldownDuration(attackCooldown * tempoConfig.attackCooldownMultiplier.Evaluate(CurrentTempoTier)) / attackSpeedMultiplier;
 
         if (CurrentTempoTier == TempoManager.TempoTier.T3 && (parried || !hitPlayer))
@@ -268,8 +240,6 @@ public class EnemyAssassin : EnemyBase
         {
             transform.position = strikePosition;
             SetAlpha(0.85f);
-            if (spriteRenderer != null)
-                spriteRenderer.color = settings.realBodyCueColor;
             yield return LungeTo(strikeTarget, settings.entryDashDuration);
         }
         else
@@ -301,9 +271,6 @@ public class EnemyAssassin : EnemyBase
                 continue;
             }
         }
-
-        if (realStrike && spriteRenderer != null)
-            spriteRenderer.color = Color.white;
     }
 
     private IEnumerator EntryDashTo(Vector2 playerPos, EliteAssassinShadowEchoSettings settings)
@@ -335,23 +302,22 @@ public class EnemyAssassin : EnemyBase
         }
     }
 
+    private static readonly Vector2 EchoGhostSize = new Vector2(1.2f, 1.8f);
+
     private void SpawnEchoBody(Vector2 position, EliteAssassinShadowEchoSettings settings)
     {
-        if (spriteRenderer == null || spriteRenderer.sprite == null)
-        {
-            SupportPulseVisualUtility.SpawnPulse(position, 0.12f, 0.6f, 0.15f, settings.echoColor);
-            return;
-        }
-
         GameObject echoObject = new GameObject("AssassinShadowEcho");
         echoObject.transform.position = position;
         SpriteRenderer ghost = echoObject.AddComponent<SpriteRenderer>();
-        ghost.sprite = spriteRenderer.sprite;
-        ghost.flipX = spriteRenderer.flipX;
-        ghost.sortingLayerID = spriteRenderer.sortingLayerID;
-        ghost.sortingOrder = spriteRenderer.sortingOrder - 1;
+        // Govde sprite'i yok (3D model): golge, karakter boyunda yumusak bir isik siluetidir.
+        ghost.sprite = TempoUITheme.SoftGlow;
+        ghost.sortingOrder = -1;
         ghost.color = new Color(settings.echoColor.r, settings.echoColor.g, settings.echoColor.b, Mathf.Max(0.45f, settings.echoColor.a));
-        echoObject.transform.localScale = transform.localScale;
+        Vector2 glowSize = ghost.sprite.bounds.size;
+        echoObject.transform.localScale = new Vector3(
+            EchoGhostSize.x / Mathf.Max(0.0001f, glowSize.x),
+            EchoGhostSize.y / Mathf.Max(0.0001f, glowSize.y),
+            1f);
         Destroy(echoObject, Mathf.Max(0.18f, settings.halfBeatDelay + 0.12f));
     }
 
@@ -411,12 +377,6 @@ public class EnemyAssassin : EnemyBase
     private void SetAlpha(float alpha)
     {
         NotifyVisualAlpha(alpha); // 3D model: gorunmezken yalniz gozler
-        if (spriteRenderer == null)
-            return;
-
-        Color c = spriteRenderer.color;
-        c.a = alpha;
-        spriteRenderer.color = c;
     }
 
     private void DoWander(float speed)
@@ -436,10 +396,7 @@ public class EnemyAssassin : EnemyBase
 
     private void FaceTarget(Vector2 target)
     {
-        if (spriteRenderer == null)
-            return;
-
-        UpdateSpriteFacing(spriteRenderer, target.x);
+        UpdateFacing(target.x);
     }
 
     private Vector2 GetTrackingTarget()
@@ -473,13 +430,6 @@ public class EnemyAssassin : EnemyBase
         if (isDead)
             return;
 
-        if (spriteRenderer != null)
-        {
-            Color c = spriteRenderer.color;
-            c.a = Mathf.Max(c.a, 0.6f);
-            spriteRenderer.color = c;
-        }
-
         base.TakeDamage(amount);
     }
 
@@ -503,9 +453,6 @@ public class EnemyAssassin : EnemyBase
         StopAllCoroutines();
         bladeSwing?.Cancel();
         SetAlpha(1f);
-
-        if (animator != null)
-            animator.SetTrigger("Die");
 
         Rigidbody2D rb = GetComponent<Rigidbody2D>();
         if (rb != null)

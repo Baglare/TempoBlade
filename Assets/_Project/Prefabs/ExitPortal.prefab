@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 2423134788353263542}
   - component: {fileID: 6148002541355548616}
   - component: {fileID: 5121882824130406313}
-  - component: {fileID: 7808585122590201072}
   m_Layer: 0
   m_Name: ExitPortal
   m_TagString: Untagged
@@ -36,7 +35,7 @@ Transform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &6148002541355548616
 SpriteRenderer:
-  serializedVersion: 2
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -93,6 +92,7 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!61 &5121882824130406313
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -139,21 +139,3 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 1.0197189, y: 1}
   m_EdgeRadius: 0
---- !u!114 &7808585122590201072
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8356715085484467370}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 95ea800c5cb5f804b8e1b34be641f950, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ExitPortal
-  portalReward: 0
-  rewardIconRenderer: {fileID: 6148002541355548616}
-  healColor: {r: 0, g: 1, b: 0, a: 1}
-  maxHealthColor: {r: 1, g: 0, b: 0, a: 1}
-  damageColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
-  tempoColor: {r: 0, g: 1, b: 1, a: 1}

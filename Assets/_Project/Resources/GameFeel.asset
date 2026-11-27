@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 57129070935d19046810a36298ba1054, type: 3}
+  m_Name: GameFeel
+  m_EditorClassIdentifier: Assembly-CSharp::GameFeelSO
+  hitStopMultiplier: 1
+  shakeMultiplier: 1
+  flashMultiplier: 1
+  hurtColor: {r: 0.9372549, g: 0.26666668, b: 0.26666668, a: 1}
+  hurtFlashMin: 0.35
+  hurtFlashMax: 0.85
+  hurtFlashSeconds: 0.35
+  hurtShakeBase: 2.5
+  hurtShakePerHealthFraction: 18
+  hurtShakeSeconds: 0.22
+  heavyHurtFraction: 0.15
+  heavyHurtStopSeconds: 0.07
+  heavyHurtStopScale: 0.15
+  lowHealthPulseBelow: 0.3
+  lowHealthPulseAlpha: 0.28
+  bloodAcceptColor: {r: 0.6901961, g: 0.16470589, b: 0.41568628, a: 1}
+  bloodAcceptFlash: 0.55
+  perfectParryColor: {r: 0.13333334, g: 0.827451, b: 0.93333334, a: 1}
+  perfectParryFlash: 0.55
+  perfectParrySlowSeconds: 0.14
+  perfectParrySlowScale: 0.3
+  parryColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+  parryFlash: 0.22
+  deflectColor: {r: 0.13333334, g: 0.827451, b: 0.93333334, a: 1}
+  deflectFlash: 0.2
+  riposteColor: {r: 0.7882353, g: 0.80784315, b: 0.8392157, a: 1}
+  riposteFlash: 0.35
+  tierUpColors:
+  - {r: 0.13333334, g: 0.827451, b: 0.93333334, a: 1}
+  - {r: 0.54509807, g: 0.36078432, b: 0.9647059, a: 1}
+  - {r: 0.9372549, g: 0.26666668, b: 0.26666668, a: 1}
+  tierUpFlash: 0.4
+  tierDownColor: {r: 0.3529412, g: 0.3529412, b: 0.3529412, a: 1}
+  tierDownFlash: 0.45
+  killStopSeconds: 0.05
+  killStopScale: 0.1
+  killShake: 1.6
+  counterHitStopSeconds: 0.04
+  counterHitStopScale: 0.08
+  counterHitColor: {r: 0.54509807, g: 0.36078432, b: 0.9647059, a: 1}
+  counterHitFlash: 0.18
+  lastEnemySlowSeconds: 0.45
+  lastEnemySlowScale: 0.3
+  nearMissColor: {r: 0.7882353, g: 0.80784315, b: 0.8392157, a: 1}
+  nearMissFlash: 0.4

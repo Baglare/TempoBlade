@@ -1,0 +1,144 @@
+using System;
+using UnityEngine;
+
+/// <summary>
+/// Rota bolumu akisi (RouteChapterSO). RoomManager.RoomCleared ve RunManager.GetNextRoom buradan gecer.
+/// Rota odalari RunManager'in run'a ozgu uzantisina eklenir; kalici kayit yalniz formu tutar.
+/// </summary>
+public static class RouteFlow
+{
+    private static RouteChapterSO cached;
+    private static bool loaded;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        cached = null;
+        loaded = false;
+    }
+
+    public static RouteChapterSO Chapter
+    {
+        get
+        {
+            if (!loaded)
+            {
+                cached = Resources.Load<RouteChapterSO>(RouteChapterSO.ResourcePath);
+                loaded = true;
+            }
+            return cached;
+        }
+    }
+
+    public static RouteDefinition CurrentRoute => Chapter != null ? Chapter.Get(HeroFormState.Current) : null;
+
+    /// <summary>Form secilmis kayitta buyuk seytan odasi yerine yankisini oynatir.</summary>
+    public static RoomSO ResolveRoom(RoomSO planned)
+    {
+        RouteChapterSO chapter = Chapter;
+        if (chapter != null && planned != null && planned == chapter.formChoiceBossRoom
+            && HeroFormState.HasChosen && chapter.echoBossRoom != null)
+            return chapter.echoBossRoom;
+        return planned;
+    }
+
+    /// <summary>
+    /// Oda temizlendi. Akisi devraldiysa true doner ve is bitince <paramref name="finish"/> cagrilir;
+    /// false donerse cagiran normal akisa devam eder.
+    /// </summary>
+    public static bool HandleRoomCleared(RoomSO room, Action finish)
+    {
+        RouteChapterSO chapter = Chapter;
+
+        // 1) Form secimi (buyuk seytan bossu, form secilmemis).
+        if (FormChoiceUI.ShouldOfferAfter(room))
+        {
+            FormChoiceUI.EnsureInstance().Show(() =>
+            {
+                if (chapter != null && chapter.IsBigBossRoom(room))
+                    AppendRouteStart();
+                finish?.Invoke();
+            });
+            return true;
+        }
+
+        if (chapter == null || room == null)
+            return false;
+
+        // 2) Yanki bossu (form zaten secili): rota baslar.
+        if (chapter.IsBigBossRoom(room))
+        {
+            AppendRouteStart();
+            return false;
+        }
+
+        RouteDefinition route = CurrentRoute;
+        if (route == null)
+            return false;
+
+        // 3) Ilk ebeveyn yenildi: ikinci secim.
+        if (room == route.parentBossRoom && RunManager.Instance != null && RunManager.Instance.routeSecondChoice == RouteSecondChoice.None)
+        {
+            StoryPanelUI.EnsureInstance().ShowChoice(
+                route.parentDefeatedTitle, route.parentLastWords,
+                route.killOptionLabel, TempoUITheme.Crimson,
+                route.spareOptionLabel, TempoUITheme.Cyan,
+                kill =>
+                {
+                    RunManager run = RunManager.Instance;
+                    if (run != null)
+                    {
+                        run.routeSecondChoice = kill ? RouteSecondChoice.KillOther : RouteSecondChoice.SpareOther;
+                        if (kill && route.otherParentBossRoom != null)
+                            run.AppendRouteRoom(route.otherParentBossRoom);
+                        if (route.finalBossRoom != null)
+                            run.AppendRouteRoom(route.finalBossRoom);
+                    }
+
+                    // Birakildiysa son boss hemen gelir: zaman burada durur.
+                    if (!kill && !string.IsNullOrEmpty(route.finalBossIntro))
+                        StoryPanelUI.EnsureInstance().ShowMessage(route.finalBossIntroTitle, route.finalBossIntro, "Devam", finish);
+                    else
+                        finish?.Invoke();
+                });
+            return true;
+        }
+
+        // 4) Diger ebeveyn yenildi: son boss oncesi zaman durur.
+        if (room == route.otherParentBossRoom && route.otherParentBossRoom != route.parentBossRoom)
+        {
+            StoryPanelUI.EnsureInstance().ShowMessage(route.finalBossIntroTitle, route.finalBossIntro, "Devam", finish);
+            return true;
+        }
+
+        // 5) Son boss yenildi: son.
+        if (room == route.finalBossRoom)
+        {
+            bool killed = RunManager.Instance != null && RunManager.Instance.routeSecondChoice == RouteSecondChoice.KillOther;
+            StoryPanelUI.EnsureInstance().ShowMessage(
+                killed ? route.endingKillTitle : route.endingSpareTitle,
+                killed ? route.endingKillText : route.endingSpareText,
+                "Son", finish);
+            return true;
+        }
+
+        return false;
+    }
+
+    private static void AppendRouteStart()
+    {
+        RunManager run = RunManager.Instance;
+        RouteDefinition route = CurrentRoute;
+        if (run == null || route == null || run.routeStarted)
+            return;
+
+        run.routeStarted = true;
+        foreach (RoomSO room in route.rooms)
+            if (room != null)
+                run.AppendRouteRoom(room);
+        if (route.parentBossRoom != null)
+            run.AppendRouteRoom(route.parentBossRoom);
+
+        Debug.Log($"[RouteFlow] Rota bolumu basladi ({HeroFormState.Current}): {route.rooms.Count} oda + ebeveyn bossu.");
+    }
+}

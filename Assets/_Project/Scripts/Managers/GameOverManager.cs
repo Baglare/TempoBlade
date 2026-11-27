@@ -14,7 +14,7 @@ public class GameOverManager : MonoBehaviour
 
     [Header("Settings")]
     public string mainMenuSceneName = "MainMenu";
-    public string hubSceneName = "Scene_Hub";
+    public string hubSceneName = "Hub";
     public float gameOverScreenDelay = 2f;
 
     private bool isGameOverTriggered = false;

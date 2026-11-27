@@ -23,16 +23,39 @@ public class RunManager : MonoBehaviour
     [Tooltip("Odalar bu listedeki siraya gore oynanir. Son oda temizlendiginde oyun biter.")]
     public System.Collections.Generic.List<RoomSO> roomSequence;
 
+    // ── Rota bolumu (run'a ozgu; RouteFlow doldurur, ResetRunData temizler) ──
+    private readonly List<RoomSO> routeExtension = new List<RoomSO>();
+    [HideInInspector] public bool routeStarted;
+    [HideInInspector] public RouteSecondChoice routeSecondChoice = RouteSecondChoice.None;
+
+    /// <summary>Ortak bolum (roomSequence) + bu run'da eklenen rota odalari.</summary>
+    public int TotalRoomCount => (roomSequence != null ? roomSequence.Count : 0) + routeExtension.Count;
+
+    public void AppendRouteRoom(RoomSO room)
+    {
+        if (room != null)
+            routeExtension.Add(room);
+    }
+
+    private RoomSO GetRoomAt(int index)
+    {
+        int baseCount = roomSequence != null ? roomSequence.Count : 0;
+        if (index < baseCount)
+            return roomSequence[index];
+        index -= baseCount;
+        return index < routeExtension.Count ? routeExtension[index] : null;
+    }
+
     public RoomSO GetNextRoom()
     {
-        if (roomSequence != null && roomsCleared < roomSequence.Count)
-            return roomSequence[roomsCleared];
+        if (roomsCleared < TotalRoomCount)
+            return RouteFlow.ResolveRoom(GetRoomAt(roomsCleared));
         return null;
     }
 
     public bool IsRunComplete()
     {
-        return roomSequence == null || roomsCleared >= roomSequence.Count;
+        return roomsCleared >= TotalRoomCount;
     }
 
     private void Awake()
@@ -88,6 +111,9 @@ public class RunManager : MonoBehaviour
         runResourceBank = new RunResourceBankState();
         CurrentRunModifierContext = PactContractService.BuildDefaultRunModifierContext();
         clearedMiniBossEncounterIdsThisRun.Clear();
+        routeExtension.Clear();
+        routeStarted = false;
+        routeSecondChoice = RouteSecondChoice.None;
     }
 
     /// <summary>

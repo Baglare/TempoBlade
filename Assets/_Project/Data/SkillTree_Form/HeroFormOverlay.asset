@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb1ed8e16a8c3f241a5a97c7bf7f86cd, type: 3}
+  m_Name: HeroFormOverlay
+  m_EditorClassIdentifier: Assembly-CSharp::FormOverlaySO
+  formId: hero_form
+  positiveName: "\u0130nsan"
+  negativeName: "\u0130blis"
+  positiveIcon: {fileID: 0}
+  negativeIcon: {fileID: 0}
+  maxAffinity: 1
+  regionGates:
+  - regionTag: form_human_parry
+    direction: 0
+    minimumAffinity: 1
+  - regionTag: form_demon_parry
+    direction: 1
+    minimumAffinity: 1
+  - regionTag: form_human_dash
+    direction: 0
+    minimumAffinity: 1
+  - regionTag: form_demon_dash
+    direction: 1
+    minimumAffinity: 1
+  - regionTag: form_human_overdrive
+    direction: 0
+    minimumAffinity: 1
+  - regionTag: form_demon_overdrive
+    direction: 1
+    minimumAffinity: 1
+  - regionTag: form_human_cadence
+    direction: 0
+    minimumAffinity: 1
+  - regionTag: form_demon_cadence
+    direction: 1
+    minimumAffinity: 1

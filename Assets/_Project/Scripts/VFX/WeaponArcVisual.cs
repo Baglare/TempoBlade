@@ -7,12 +7,7 @@ using UnityEngine;
 /// Kurulum (Inspector'dan):
 ///   1. Player veya Enemy altında boş bir child GameObject oluştur ("WeaponArcVisual").
 ///   2. Bu component'i o child'a ekle.
-///   3. weaponTransform: Kılıç sprite'ının Transform'unu ata (opsiyonel).
-///   4. PlayerCombat / EnemyMelee gibi script'te UpdateVisuals() çağır.
-///
-/// Silah Konumlama:
-///   Kılıç, karakter merkezinden <range> birim uzağa (saldırı yönünde) konumlandırılır.
-///   Bu, "attack range 3 ise kılıç ucu 3 birim uzakta" demektir.
+///   3. PlayerCombat / EnemyMelee gibi script'te UpdateVisuals() çağır.
 /// </summary>
 public enum WeaponArcPresentationMode
 {
@@ -23,16 +18,6 @@ public enum WeaponArcPresentationMode
 
 public class WeaponArcVisual : MonoBehaviour
 {
-    [Header("Kılıç Transform")]
-    [Tooltip("Kılıç sprite'ının Transform'u. Menzil mesafesine, saldırı yönünde konumlandırılır. Null ise sadece yay çizilir.")]
-    public Transform weaponTransform;
-
-    [Tooltip("Sprite varsayılan yönüne göre açı düzeltmesi. Sprite 'yukarı' bakıyorsa -90, 'sağa' bakıyorsa 0.")]
-    public float weaponRotationOffset = -90f;
-
-    [Tooltip("Sprite pivot'u ile kılıç ucu arasındaki mesafe (world unit). Kılıç ucunun tam arc kenarına oturması için sprite'ın yarı boy uzunluğuna eşit ayarlayın. Örn: sprite 1 unit uzunsa 0.5 gir.")]
-    public float weaponTipOffset = 0f;
-
     [Header("Yay Görselleştirmesi")]
     [Tooltip("Saldırı menzili (world unit). Bağlı script'ten Start()'ta otomatik atanır; Inspector'dan da override edilebilir.")]
     public float range = 1f;
@@ -187,45 +172,19 @@ public class WeaponArcVisual : MonoBehaviour
                 isPerfectWindow = isPerfectWindow
             });
         }
-        
-        // Eğer parry yapılıyorsa silahı ileri fırlatma (PositionWeapon'ı atla), sadece saldırıda silahı konumlandır
-        if (isAttacking)
-        {
-            PositionWeapon(origin, range);
-            if (weaponTransform != null) weaponTransform.gameObject.SetActive(true);
-        }
-        else
-        {
-            if (weaponTransform != null) weaponTransform.gameObject.SetActive(false);
-        }
     }
 
     /// <summary>
-    /// Yayı ve kılıcı gizler / gösterir.
+    /// Yayı gizler / gösterir.
     /// </summary>
     public void SetVisible(bool visible)
     {
         lr.enabled = visible;
-        if (weaponTransform != null)
-            weaponTransform.gameObject.SetActive(visible);
     }
 
     // ================================================================== //
     // PRIVATE HELPERS
     // ================================================================== //
-
-    private void PositionWeapon(Vector2 origin, float range)
-    {
-        if (weaponTransform == null) return;
-
-        // weaponTipOffset: sprite'ın pivot'u ile ucu arasındaki mesafe.
-        // Ucu tam arc kenarına hizalamak için sprite merkezini range'den geri çekiyoruz.
-        Vector2 tip = origin + lastDirection * (range - weaponTipOffset);
-        weaponTransform.position = new Vector3(tip.x, tip.y, weaponTransform.position.z);
-
-        float angle = Mathf.Atan2(lastDirection.y, lastDirection.x) * Mathf.Rad2Deg;
-        weaponTransform.rotation = Quaternion.Euler(0f, 0f, angle + weaponRotationOffset);
-    }
 
     private void DrawArc(Vector2 origin, float range, bool isAttacking, bool isParrying, bool isPerfectWindow, bool isPreview = false)
     {

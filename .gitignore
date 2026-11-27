@@ -90,3 +90,6 @@ crashlytics-build.properties
 
 # KnowledgeCompiler local operational state
 .knowledge-compiler/
+
+# Blender otomatik yedekleri
+*.blend1

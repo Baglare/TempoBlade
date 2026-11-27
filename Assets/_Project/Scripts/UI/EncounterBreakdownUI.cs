@@ -106,7 +106,7 @@ public class EncounterBreakdownUI : MonoBehaviour
         panelRect.pivot = new Vector2(0.5f, 0.5f);
         panelRect.sizeDelta = new Vector2(1500f, 860f);
 
-        titleText = CreateText(panel.transform, "Title", "ROOM BREAKDOWN", 34, FontStyles.Bold, Color.white);
+        titleText = CreateText(panel.transform, "Title", "ODA ÖZETİ", 34, FontStyles.Bold, Color.white);
         RectTransform titleRect = titleText.rectTransform;
         titleRect.anchorMin = new Vector2(0.5f, 1f);
         titleRect.anchorMax = new Vector2(0.5f, 1f);
@@ -149,14 +149,14 @@ public class EncounterBreakdownUI : MonoBehaviour
         continueButton = continueGo.AddComponent<Button>();
         continueButton.onClick.AddListener(Close);
 
-        TextMeshProUGUI continueText = CreateText(continueGo.transform, "ContinueLabel", "CONTINUE", 18, FontStyles.Bold, Color.white);
+        TextMeshProUGUI continueText = CreateText(continueGo.transform, "ContinueLabel", "DEVAM", 18, FontStyles.Bold, Color.white);
         Stretch(continueText.rectTransform);
         continueText.alignment = TextAlignmentOptions.Center;
     }
 
     private void Populate(EncounterBreakdownSnapshot snapshot)
     {
-        titleText.text = "ROOM BREAKDOWN";
+        titleText.text = "ODA ÖZETİ";
         subtitleText.text = $"{snapshot.roomName}  |  {snapshot.encounterType}  |  {snapshot.difficulty}";
 
         ClearChildren(contentRoot);
@@ -178,7 +178,7 @@ public class EncounterBreakdownUI : MonoBehaviour
         titleRect.anchoredPosition = new Vector2(18f, -14f);
         titleRect.sizeDelta = new Vector2(450f, 32f);
 
-        TextMeshProUGUI affinityText = CreateText(card.transform, "AffinityText", $"Affinity {axis.affinity:P0}  |  XP {axis.xpAwarded:F0}", 18, FontStyles.Bold, axis.receivedXp ? new Color(1f, 0.86f, 0.34f) : new Color(0.78f, 0.82f, 0.9f));
+        TextMeshProUGUI affinityText = CreateText(card.transform, "AffinityText", $"Eğilim {axis.affinity:P0}  |  XP {axis.xpAwarded:F0}", 18, FontStyles.Bold, axis.receivedXp ? new Color(1f, 0.86f, 0.34f) : new Color(0.78f, 0.82f, 0.9f));
         RectTransform affinityRect = affinityText.rectTransform;
         affinityRect.anchorMin = new Vector2(1f, 1f);
         affinityRect.anchorMax = new Vector2(1f, 1f);

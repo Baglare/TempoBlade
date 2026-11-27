@@ -1,0 +1,157 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aff8e851b2932384bbe5168837929dd4, type: 3}
+  m_Name: Boss_GolgeInsan
+  m_EditorClassIdentifier: Assembly-CSharp::BossProfileSO
+  displayName: "Reddedilen Yar\u0131: \u0130nsan"
+  introLine: "Boynuzlar\u0131n\u0131 k\u0131rabilirdin. Ben k\u0131rd\u0131m."
+  phase2Line: "Her darbene bir cevab\u0131m var."
+  deathLine: 
+  phase2HealthThreshold: 0.5
+  phase2KeepsDistance: 0
+  phase2CooldownMultiplier: 0.8
+  phase1Moves:
+  - type: 7
+    weight: 2
+    minRange: 0
+    maxRange: 4
+    recovery: 0.4
+    moveCooldown: 4
+    windup: 0.6
+    count: 3
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.1
+    summon: {fileID: 0}
+    heavy: 0
+  - type: 8
+    weight: 2
+    minRange: 0
+    maxRange: 3
+    recovery: 0.6
+    moveCooldown: 0
+    windup: 0.65
+    count: 3
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 0
+  - type: 9
+    weight: 2
+    minRange: 0
+    maxRange: 3.5
+    recovery: 0.9
+    moveCooldown: 0
+    windup: 0.3
+    count: 3
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 0
+  - type: 1
+    weight: 1
+    minRange: 3.5
+    maxRange: 99
+    recovery: 0.6
+    moveCooldown: 0
+    windup: 0.6
+    count: 3
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 0
+  - type: 12
+    weight: 1
+    minRange: 0
+    maxRange: 3.5
+    recovery: 1
+    moveCooldown: 8
+    windup: 0.3
+    count: 4
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 0
+  phase2Moves:
+  - type: 7
+    weight: 2
+    minRange: 0
+    maxRange: 4
+    recovery: 0.4
+    moveCooldown: 3.5
+    windup: 0.6
+    count: 3
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1
+    summon: {fileID: 0}
+    heavy: 0
+  - type: 8
+    weight: 2
+    minRange: 0
+    maxRange: 3
+    recovery: 0.6
+    moveCooldown: 0
+    windup: 0.6
+    count: 3
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 0
+  - type: 9
+    weight: 2
+    minRange: 0
+    maxRange: 3.5
+    recovery: 0.9
+    moveCooldown: 0
+    windup: 0.27
+    count: 4
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 1
+  - type: 12
+    weight: 2
+    minRange: 0
+    maxRange: 3.5
+    recovery: 1
+    moveCooldown: 8
+    windup: 0.3
+    count: 4
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 0
+  - type: 3
+    weight: 1
+    minRange: 2
+    maxRange: 99
+    recovery: 0.6
+    moveCooldown: 0
+    windup: 0.55
+    count: 3
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 0
+  isMirror: 1
+  mirrorForm: 1
+  mirrorAdaptStrength: 2
+  mirrorSidestepChance: 0.35

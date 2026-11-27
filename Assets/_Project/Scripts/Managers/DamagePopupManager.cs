@@ -25,6 +25,7 @@ public class DamagePopupManager : MonoBehaviour
 
     public void Create(Vector3 position, int damageAmount, bool isCriticalHit)
     {
+        if (!TempoSettings.DamageNumbers) return; // oyuncu ayari: hasar sayilari
         if (damagePopupPrefab == null)
         {
             Debug.LogWarning("DamagePopupPrefab is missing in DamagePopupManager!");
@@ -42,6 +43,7 @@ public class DamagePopupManager : MonoBehaviour
 
     public void CreateText(Vector3 position, string text, Color color, float size = 5f)
     {
+        if (!TempoSettings.CombatText) return; // oyuncu ayari: savas yazilari
         if (damagePopupPrefab == null) return;
 
         DamagePopup damagePopup = GetDamagePopup(position);

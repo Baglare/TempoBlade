@@ -2,7 +2,14 @@ using UnityEngine;
 
 /// <summary>
 /// Kahramanin 3D Animator'unu 2D oynanis durumlarindan surer (oynanis kodu animasyona bagli degil).
-/// Parametreler (HeroAnimatorSetup menusu ayni adlarla kurar):
+///
+/// Saldirilar: kahramanin silah turune gore CombatAnimationLibrarySO'dan set secilir; saldirinin hareket sekline
+/// (PlayerAttackFeedbackData.motion) ve kombo adimina uyan klip CombatAnimationPlayer ile Controller'in ustunde oynar.
+/// Kutuphane ya da klip yoksa Controller'daki Attack1-3 durumlarina duser (1 sagdan sola, 2 soldan saga, 3 yukaridan).
+///
+/// Carpisma: ClashChoreography iki tarafin hareketine bakip tepkiyi secer; varsa tepki klibi, yoksa prosedurel poz oynar.
+///
+/// Controller parametreleri (HeroAnimatorSetup menusu ayni adlarla kurar):
 ///   float Speed, int AttackIndex, float AttackSpeed, trigger Attack/Parry/Dodge/Hit/IdleVariant, int IdleVariantIndex, bool Dead.
 /// </summary>
 public class HeroAnimatorDriver : MonoBehaviour
@@ -12,13 +19,21 @@ public class HeroAnimatorDriver : MonoBehaviour
     public PlayerCombat combat;
     public ParrySystem parry;
     public Rigidbody2D body;
+    public CombatAnimationPlayer clipPlayer;
 
     [Tooltip("Bu hizda (oyun birimi/sn) kosu animasyonu tam oynar.")]
     public float runSpeedReference = 6f;
-    [Tooltip("Saldiri klibinin varsayilan suresi (sn); oyundaki saldiri suresine gore hizlandirilir.")]
+    [Tooltip("Controller'daki saldiri klibinin varsayilan suresi (sn); oyundaki saldiri suresine gore hizlandirilir.")]
     public float attackClipSeconds = 0.9f;
+    [Tooltip("Setten gelen saldiri klibinde darbe, saldiri basladiktan en gec bu kadar sonra gelir (sn).")]
+    public float maxImpactDelay = 0.16f;
     [Tooltip("Bekleme varyasyonu araligi (sn).")]
     public Vector2 idleVariantInterval = new Vector2(6f, 11f);
+
+    [Header("Atilma izi")]
+    [Tooltip("Bu hizin ustunde (kacis, atilma) modelin arkasinda isik izi cikar.")]
+    public float dashTrailSpeed = 9f;
+    public Color dashTrailColor = new Color(0.13f, 0.83f, 0.93f, 0.75f);
 
     private static readonly int SpeedId = Animator.StringToHash("Speed");
     private static readonly int AttackId = Animator.StringToHash("Attack");
@@ -31,10 +46,11 @@ public class HeroAnimatorDriver : MonoBehaviour
     private static readonly int IdleVariantId = Animator.StringToHash("IdleVariant");
     private static readonly int IdleVariantIndexId = Animator.StringToHash("IdleVariantIndex");
 
-    private int comboStep;
     private int attackCount;
     private float lastHealth = -1f;
     private float nextIdleVariant;
+    private TrailRenderer dashTrail;
+    private static Material dashTrailMaterial;
 
     private void Awake()
     {
@@ -44,6 +60,11 @@ public class HeroAnimatorDriver : MonoBehaviour
         if (combat == null) combat = root.GetComponentInChildren<PlayerCombat>(true);
         if (parry == null) parry = root.GetComponentInChildren<ParrySystem>(true);
         if (body == null) body = root.GetComponentInChildren<Rigidbody2D>(true);
+        if (clipPlayer == null) clipPlayer = GetComponent<CombatAnimationPlayer>();
+        if (clipPlayer == null) clipPlayer = gameObject.AddComponent<CombatAnimationPlayer>();
+        if (clipPlayer.animator == null) clipPlayer.animator = animator;
+        // Gorunurluk (kenar isigi + zemin halkasi): prefab'da yoksa varsayilan ayarlarla eklenir.
+        if (GetComponent<HeroPresence>() == null) gameObject.AddComponent<HeroPresence>();
         ScheduleIdleVariant();
     }
 
@@ -52,7 +73,6 @@ public class HeroAnimatorDriver : MonoBehaviour
         if (combat != null)
         {
             combat.OnAttackStarted += HandleAttack;
-            combat.OnComboChanged += HandleCombo;
             combat.OnHealthChanged += HandleHealth;
         }
         if (parry != null) parry.OnParryStarted += HandleParry;
@@ -65,7 +85,6 @@ public class HeroAnimatorDriver : MonoBehaviour
         if (combat != null)
         {
             combat.OnAttackStarted -= HandleAttack;
-            combat.OnComboChanged -= HandleCombo;
             combat.OnHealthChanged -= HandleHealth;
         }
         if (parry != null) parry.OnParryStarted -= HandleParry;
@@ -73,12 +92,46 @@ public class HeroAnimatorDriver : MonoBehaviour
         BladeClash.OnClash -= HandleClash;
     }
 
-    /// <summary>Kilic carpismasi: saldiri yarida kesilir, kahraman bloklama (parry) pozuyla geri seker.</summary>
+    private CombatAnimationSetSO CurrentSet(WeaponType weaponType)
+    {
+        var library = CombatAnimationLibrarySO.Instance;
+        return library != null ? library.HeroSet(weaponType) : null;
+    }
+
+    /// <summary>
+    /// Kilic carpismasi: saldiri yarida kesilir; iki tarafin hareketine gore secilen tepki oynar
+    /// (soldan gelen bicaga saga sekme, yukaridan inen vurusta bastirma, kilitlenme...).
+    /// </summary>
     private void HandleClash(GameObject player, EnemyBase enemy, Vector2 point)
     {
         if (animator == null || player == null || combat == null || player != combat.gameObject) return;
         animator.ResetTrigger(AttackId);
-        animator.SetTrigger(ParryId);
+
+        ClashOutcome outcome = ClashChoreography.Resolve(player, enemy);
+        var set = CurrentSet(combat.currentWeapon != null ? combat.currentWeapon.weaponType : WeaponType.Unknown);
+        AnimationClip clip = outcome.playerClip;
+        float clipSpeed = 1f, procedural = 1f;
+        if (clip == null && set != null)
+        {
+            var entry = set.FindReaction(outcome.playerReaction);
+            if (entry != null) { clip = entry.clip; clipSpeed = Mathf.Max(0.1f, entry.speed); procedural = entry.proceduralBlend; }
+        }
+        else if (clip != null) procedural = 0.35f;
+
+        if (clip != null)
+        {
+            clipPlayer.Play(clip, clipSpeed, 0.04f, 0.16f, 0.85f);
+        }
+        else if (outcome.playerReaction != ClashReaction.FollowThrough)
+        {
+            // Ozel klip yok: saldiri klibini kes, Controller'in bloklama pozu + prosedurel tepki.
+            clipPlayer.StopClip();
+            animator.SetTrigger(ParryId);
+        }
+        // FollowThrough'da saldiri klibi surer (kahraman ustun geldi), yalnizca kisa one hamle eklenir.
+
+        if (procedural > 0f)
+            clipPlayer.PlayReaction(outcome.playerReaction, outcome.intensity * procedural);
     }
 
     private void Update()
@@ -87,7 +140,10 @@ public class HeroAnimatorDriver : MonoBehaviour
 
         float speed = body != null ? body.linearVelocity.magnitude : 0f;
         animator.SetFloat(SpeedId, Mathf.Clamp01(speed / Mathf.Max(0.01f, runSpeedReference)), 0.08f, Time.deltaTime);
-        animator.SetBool(DeadId, combat != null && combat.IsDead);
+        bool dead = combat != null && combat.IsDead;
+        animator.SetBool(DeadId, dead);
+        if (dead && clipPlayer != null && clipPlayer.IsPlayingClip) clipPlayer.StopClip();
+        UpdateDashTrail(speed, dead);
 
         if (speed < 0.05f && Time.time >= nextIdleVariant)
         {
@@ -101,42 +157,114 @@ public class HeroAnimatorDriver : MonoBehaviour
         }
     }
 
+    /// <summary>Kacis/atilma hizinda modelin arkasinda kisa bir isik izi (eski 2D hayalet kopyalarinin yerine).</summary>
+    private void UpdateDashTrail(float speed, bool dead)
+    {
+        bool want = !dead && speed >= dashTrailSpeed;
+        if (!want && dashTrail == null) return;
+        if (dashTrail == null)
+        {
+            var go = new GameObject("DashTrail");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = new Vector3(0f, 1f, 0f);
+            go.layer = gameObject.layer;
+            dashTrail = go.AddComponent<TrailRenderer>();
+            dashTrail.time = 0.22f;
+            dashTrail.minVertexDistance = 0.05f;
+            dashTrail.widthCurve = new AnimationCurve(new Keyframe(0f, 1.1f), new Keyframe(1f, 0f));
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(dashTrailColor, 0f), new GradientColorKey(new Color(0.55f, 0.36f, 0.96f), 1f) },
+                new[] { new GradientAlphaKey(dashTrailColor.a, 0f), new GradientAlphaKey(0f, 1f) });
+            dashTrail.colorGradient = grad;
+            if (dashTrailMaterial == null)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Universal Render Pipeline/Unlit");
+                dashTrailMaterial = new Material(shader) { name = "HeroDashTrail", hideFlags = HideFlags.DontSave };
+                dashTrailMaterial.SetFloat("_Surface", 1f);
+                dashTrailMaterial.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                dashTrailMaterial.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                dashTrailMaterial.SetFloat("_ZWrite", 0f);
+                dashTrailMaterial.SetOverrideTag("RenderType", "Transparent");
+                dashTrailMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                dashTrailMaterial.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            }
+            dashTrail.sharedMaterial = dashTrailMaterial;
+            dashTrail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            dashTrail.receiveShadows = false;
+            dashTrail.emitting = false;
+        }
+        if (want && !dashTrail.emitting) dashTrail.Clear();
+        dashTrail.emitting = want;
+    }
+
     private void ScheduleIdleVariant()
     {
         nextIdleVariant = Time.time + Random.Range(idleVariantInterval.x, idleVariantInterval.y);
     }
 
-    private void HandleCombo(int current, int total)
-    {
-        comboStep = Mathf.Max(0, current - 1);
-    }
-
     private void HandleAttack(PlayerAttackFeedbackData data)
     {
         if (animator == null) return;
-        int index = comboStep > 0 ? comboStep % 3 : attackCount % 2; // kombo yoksa 1 ve 2 sirayla
         attackCount++;
-        float wanted = Mathf.Max(0.12f, data.duration);
-        animator.SetFloat(AttackSpeedId, Mathf.Clamp(attackClipSeconds / wanted, 0.75f, 4f));
-        animator.SetInteger(AttackIndexId, index);
-        animator.SetTrigger(AttackId);
         ScheduleIdleVariant();
+        float wanted = Mathf.Max(0.12f, data.duration);
+
+        var set = CurrentSet(data.weaponType);
+        var entry = set != null ? set.FindAttack(data.motion, null, data.comboStep, attackCount) : null;
+        if (entry != null)
+        {
+            // Darbe ani saldiri penceresinin icine dussun: klibin darbe noktasina kadar olan kismi hizlandirilir.
+            float impactAtNormalSpeed = entry.clip.length * entry.impactNormalized;
+            float targetImpact = Mathf.Clamp(wanted * 0.4f, 0.07f, Mathf.Max(0.07f, maxImpactDelay));
+            float speed = Mathf.Clamp(impactAtNormalSpeed / targetImpact * Mathf.Max(0.1f, entry.speed), 0.75f, 8f);
+            if (clipPlayer.Play(entry.clip, speed, 0.04f, 0.14f, 0.82f))
+                return;
+        }
+
+        // Kutuphane/klip yok: Controller'daki genel saldiri durumlari (1 sagdan sola, 2 soldan saga, 3 yukaridan).
+        animator.SetFloat(AttackSpeedId, Mathf.Clamp(attackClipSeconds / wanted, 0.75f, 4f));
+        animator.SetInteger(AttackIndexId, ControllerAttackIndex(data.motion));
+        animator.SetTrigger(AttackId);
+    }
+
+    private static int ControllerAttackIndex(AttackMotion motion)
+    {
+        switch (motion)
+        {
+            case AttackMotion.SlashLeftToRight:
+            case AttackMotion.Rising:
+            case AttackMotion.Spin:
+                return 1;
+            case AttackMotion.Overhead:
+            case AttackMotion.Slam:
+                return 2;
+            default:
+                return 0;
+        }
     }
 
     private void HandleParry(Vector2 direction)
     {
-        if (animator != null) animator.SetTrigger(ParryId);
+        if (animator == null) return;
+        if (clipPlayer != null) clipPlayer.StopClip();
+        animator.SetTrigger(ParryId);
     }
 
     private void HandleDodge(Vector2 direction)
     {
-        if (animator != null) animator.SetTrigger(DodgeId);
+        if (animator == null) return;
+        if (clipPlayer != null) clipPlayer.StopClip();
+        animator.SetTrigger(DodgeId);
     }
 
     private void HandleHealth(float current, float max)
     {
         if (animator != null && lastHealth >= 0f && current < lastHealth && current > 0f)
+        {
+            if (clipPlayer != null) clipPlayer.StopClip();
             animator.SetTrigger(HitId);
+        }
         lastHealth = current;
     }
 }

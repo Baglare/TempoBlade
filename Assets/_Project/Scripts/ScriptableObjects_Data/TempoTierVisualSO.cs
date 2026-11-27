@@ -11,20 +11,10 @@ public class TempoTierVisualSO : ScriptableObject
     [System.Serializable]
     public class TierVisual
     {
-        [Header("Player Görseli")]
-        [Tooltip("Tier'a özel Animator Controller. null = değişmez (mevcut kalır)")]
-        public RuntimeAnimatorController animatorController;
-
-        [Tooltip("Player sprite'ına uygulanacak renk tint")]
-        public Color playerTint = Color.white;
-
         [Header("Düşman Efektleri")]
         [Tooltip("Düşman scale çarpanı (1 = normal, 0.8 = %20 küçült)")]
         [Range(0.3f, 1.5f)]
         public float enemyScaleMultiplier = 1f;
-
-        [Tooltip("Düşman sprite'ına uygulanacak renk tint")]
-        public Color enemyTint = Color.white;
 
         [Tooltip("Düşman üstüne overlay prefab aktif mi? (ör: T3'te neon çarpı)")]
         public bool enemyOverlayEnabled;

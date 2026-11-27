@@ -644,7 +644,7 @@ public class DashPerkController : MonoBehaviour
         if (!_isDodging)
             ActivateCounterWindowFromCurrentDash();
 
-        ShowDodgePopup("DODGE!");
+        ShowDodgePopup("KAÇIŞ!");
         return true;
     }
 
@@ -1214,15 +1214,7 @@ public class DashPerkController : MonoBehaviour
         if (target == null)
             return Vector2.right;
 
-        bool facingLeft = false;
-        SpriteRenderer sr = target.GetComponentInChildren<SpriteRenderer>();
-        if (sr != null)
-            facingLeft = sr.flipX;
-
-        if (target.transform.lossyScale.x < 0f)
-            facingLeft = !facingLeft;
-
-        return facingLeft ? Vector2.left : Vector2.right;
+        return target.FacingDirection;
     }
 
     // ═══════════ ODA SIFIRLAMA ═══════════

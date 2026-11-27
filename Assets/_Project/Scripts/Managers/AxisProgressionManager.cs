@@ -90,6 +90,8 @@ public class AxisProgressionManager : MonoBehaviour
             LoadFromSave(SaveManager.Instance.data);
             Debug.Log($"[AxisProgression] Save'den yüklendi. Açık node sayısı: {_unlockedNodeIds.Count}");
         }
+
+        SyncHeroFormAffinity();
     }
 
     /// <summary>
@@ -371,7 +373,75 @@ public class AxisProgressionManager : MonoBehaviour
             }
         }
 
+        HeroFormTuning.Invalidate();
         OnBuildChanged?.Invoke(_currentBuild);
+    }
+
+    // ═══════════ Kahraman formu (Docs/design/form-sistemi.md) ═══════════
+
+    /// <summary>
+    /// Verilen formun acik T3 dugumlerini kapatir ve perk puanlarini iade eder (Catlak Ayna).
+    /// Bolge etiketi "form_human_" / "form_demon_" ile baslayan tier 3 dugumleri etkilenir.
+    /// </summary>
+    public int ReleaseFormT3Nodes(TempoBladeForm form)
+    {
+        if (form == TempoBladeForm.None || database == null || database.allAxes == null)
+            return 0;
+
+        string prefix = form == TempoBladeForm.Human ? "form_human_" : "form_demon_";
+        var toLock = new List<SkillNodeSO>();
+        foreach (var axis in database.allAxes)
+        {
+            if (axis == null || axis.nodes == null) continue;
+            foreach (var node in axis.nodes)
+            {
+                if (node != null && node.tier >= 3 && !string.IsNullOrEmpty(node.regionTag)
+                    && node.regionTag.StartsWith(prefix) && _unlockedNodeIds.Contains(node.nodeId))
+                    toLock.Add(node);
+            }
+        }
+
+        foreach (var node in toLock)
+            ForceLockNode(node);
+
+        return toLock.Count;
+    }
+
+    /// <summary>T3 bolgelerini kahraman formuna baglayan FormOverlaySO kimligi.</summary>
+    public const string HeroFormOverlayId = "hero_form";
+
+    private void OnEnable()
+    {
+        HeroFormState.OnFormChanged += HandleHeroFormChanged;
+    }
+
+    private void OnDisable()
+    {
+        HeroFormState.OnFormChanged -= HandleHeroFormChanged;
+    }
+
+    private void HandleHeroFormChanged(TempoBladeForm previous, TempoBladeForm current)
+    {
+        SyncHeroFormAffinity();
+    }
+
+    /// <summary>
+    /// "hero_form" overlay affinity'sini kahraman formuna esitler: Insan +max, Iblis -max, Karma 0.
+    /// Form tek kaynaktir (HeroFormState); affinity yalniz T3 kapilari icin turetilir.
+    /// </summary>
+    public void SyncHeroFormAffinity()
+    {
+        FormOverlaySO overlay = database != null ? database.GetFormOverlayById(HeroFormOverlayId) : null;
+        if (overlay == null)
+            return;
+
+        TempoBladeForm form = HeroFormState.Current;
+        int target = form == TempoBladeForm.Human ? overlay.maxAffinity
+            : form == TempoBladeForm.Demon ? -overlay.maxAffinity
+            : 0;
+        int current = GetFormAffinity(overlay);
+        if (current != target)
+            ShiftFormAffinity(overlay, target - current);
     }
 
     // ═══════════ Dahili Kural Kontrolleri ═══════════
@@ -646,6 +716,12 @@ public class AxisProgressionManager : MonoBehaviour
             if (IsTier2BlockedByMissingCommitment(node))
             {
                 Debug.Log($"[AxisProgression] Focus eksik: {node.displayName}");
+                return -2;
+            }
+
+            if (node.tier >= 3 && !IsFormGatePassed(node))
+            {
+                Debug.Log($"[AxisProgression] Form kapisi: {node.displayName}");
                 return -2;
             }
 
@@ -1091,6 +1167,9 @@ public class AxisProgressionManager : MonoBehaviour
 
         if (node.tier <= 1 || node.isCommitmentNode)
             return true;
+
+        if (node.tier >= 3 && !IsFormGatePassed(node))
+            return false;
 
         return axis != null && IsAxisCommitted(axis);
     }

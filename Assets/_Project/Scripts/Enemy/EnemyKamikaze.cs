@@ -38,8 +38,6 @@ public class EnemyKamikaze : EnemyBase
     private State state = State.Wandering;
 
     private Transform playerTransform;
-    private SpriteRenderer spriteRenderer;
-    private Animator animator;
     private Vector3 originalScale;
 
     private Vector2 wanderTarget;
@@ -59,8 +57,6 @@ public class EnemyKamikaze : EnemyBase
         if (player != null)
             playerTransform = player.transform;
 
-        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
-        animator = GetComponentInChildren<Animator>();
         originalScale = transform.localScale;
 
         SetNewWanderTarget();
@@ -90,8 +86,6 @@ public class EnemyKamikaze : EnemyBase
                 Vector2 chaseTarget = GetChaseTargetPosition();
                 MoveTowards(chaseTarget, GetEffectiveMoveSpeed(rushSpeed * tempoConfig.rushSpeedMultiplier.Evaluate(CurrentTempoTier)));
                 FaceTarget(chaseTarget);
-                if (animator != null)
-                    animator.SetBool("IsMoving", true);
 
                 if (dist <= explosionRange)
                 {
@@ -124,9 +118,6 @@ public class EnemyKamikaze : EnemyBase
 
         transform.localScale = originalScale;
 
-        if (animator != null)
-            animator.SetTrigger("Die");
-
         TrySpawnUnstableCore();
 
         Rigidbody2D rb = GetComponent<Rigidbody2D>();
@@ -147,8 +138,6 @@ public class EnemyKamikaze : EnemyBase
         float speed = GetEffectiveMoveSpeedFromData(2f);
         MoveTowards(wanderTarget, speed);
 
-        if (animator != null)
-            animator.SetBool("IsMoving", true);
     }
 
     private void SetNewWanderTarget()
@@ -164,10 +153,7 @@ public class EnemyKamikaze : EnemyBase
 
     private void FaceTarget(Vector2 target)
     {
-        if (spriteRenderer == null)
-            return;
-
-        UpdateSpriteFacing(spriteRenderer, target.x);
+        UpdateFacing(target.x);
     }
 
     private Vector2 GetChaseTargetPosition()
@@ -206,8 +192,6 @@ public class EnemyKamikaze : EnemyBase
         Rigidbody2D rb = GetComponent<Rigidbody2D>();
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
-        if (animator != null)
-            animator.SetBool("IsMoving", false);
 
         if (indicatorObj != null)
             Destroy(indicatorObj);
@@ -239,8 +223,6 @@ public class EnemyKamikaze : EnemyBase
         while (timer < actualTelegraphDuration)
         {
             float t = timer / actualTelegraphDuration;
-            if (spriteRenderer != null)
-                spriteRenderer.color = Color.Lerp(Color.yellow, Color.red, Mathf.PingPong(timer * 6f, 1f));
             transform.localScale = Vector3.Lerp(originalScale, originalScale * 1.5f, t);
 
             if (aoeIndicator != null)

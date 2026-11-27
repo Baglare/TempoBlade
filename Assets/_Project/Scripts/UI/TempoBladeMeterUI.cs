@@ -3,16 +3,6 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Kahramanin formu. Form secim sistemi henuz yok; sayac Inspector'dan veya SetForm ile degistirilir.
-/// </summary>
-public enum TempoBladeForm
-{
-    None,
-    Human,
-    Demon
-}
-
-/// <summary>
 /// Kilic bicimli tempo sayaci (Claude Design "Meter" bileseninin uGUI karsiligi).
 /// Kabzadaki madalyon kademe rakamini, bicak tempo dolumunu, alt serit cani gosterir.
 /// Boynuz, kanat, simsek ve kizil damarlar kademeye ve forma gore acilir.
@@ -30,6 +20,8 @@ public class TempoBladeMeterUI : MonoBehaviour
 
     [Header("Form")]
     [SerializeField] private TempoBladeForm form = TempoBladeForm.None;
+    [Tooltip("Acikken form HeroFormState'ten (kalici kayit) okunur; kapaliyken Inspector degeri kullanilir.")]
+    [SerializeField] private bool followHeroForm = true;
 
     [Header("Boyut")]
     [Tooltip("1 = 680x220 px tasarim boyutu")]
@@ -103,12 +95,25 @@ public class TempoBladeMeterUI : MonoBehaviour
             HandleHealthChanged(player.currentHealth, player.maxHealth);
         }
 
+        if (followHeroForm)
+        {
+            HeroFormState.OnFormChanged += HandleHeroFormChanged;
+            form = HeroFormState.Current;
+        }
+
         ApplyVisuals();
         ApplyFill(shownTempo01);
     }
 
+    private void HandleHeroFormChanged(TempoBladeForm previous, TempoBladeForm current)
+    {
+        SetForm(current);
+    }
+
     private void OnDestroy()
     {
+        HeroFormState.OnFormChanged -= HandleHeroFormChanged;
+
         if (tempoManager != null)
         {
             tempoManager.OnTempoChanged -= HandleTempoChanged;
@@ -137,6 +142,7 @@ public class TempoBladeMeterUI : MonoBehaviour
         }
 
         health.fillAmount = Mathf.MoveTowards(health.fillAmount, targetHealth01, 2f * dt);
+        UpdateHealthFeel();
 
         if (pulseAtTier3 && tier == TempoManager.TempoTier.T3)
         {
@@ -144,6 +150,57 @@ public class TempoBladeMeterUI : MonoBehaviour
             SetAlpha(medalGlow, glowBaseAlpha * pulse);
             float jitter = Mathf.Sin(Time.unscaledTime * 41f) > 0.93f ? 2f : 0f;
             digit.rectTransform.anchoredPosition = new Vector2(jitter, 0f);
+        }
+    }
+
+    // ── Hissiyat: can seridi parlamasi ve sayac sarsintisi (GameFeelDirector cagirir) ──
+    private static readonly Color LowHealthColor = new Color32(0xEF, 0x44, 0x44, 0xFF);
+    private Color healthFlashColor;
+    private float healthFlashStart = -99f, healthFlashEnd = -99f;
+    private float shakeEnd = -99f, shakeStrength;
+    private Vector2 contentBasePosition;
+    private bool contentBaseKnown;
+
+    /// <summary>Can seridini kisa sure renklendirir ve sayaci sarsar (hasar: kizil, iyilesme: yesil-cyan).</summary>
+    public void FlashHealth(Color color, float seconds, float shake)
+    {
+        healthFlashColor = color;
+        healthFlashStart = Time.unscaledTime;
+        healthFlashEnd = Time.unscaledTime + Mathf.Max(0.05f, seconds);
+        if (shake > 0f)
+        {
+            shakeEnd = Time.unscaledTime + 0.25f;
+            shakeStrength = shake;
+        }
+    }
+
+    private void UpdateHealthFeel()
+    {
+        if (health == null) return;
+        float now = Time.unscaledTime;
+        Color baseColor = targetHealth01 < 0.3f
+            ? Color.Lerp(healthColor, LowHealthColor, 0.6f + 0.4f * Mathf.Sin(now * 6f))
+            : healthColor;
+        if (now < healthFlashEnd)
+        {
+            float t = Mathf.InverseLerp(healthFlashStart, healthFlashEnd, now);
+            health.color = Color.Lerp(healthFlashColor, baseColor, t * t);
+        }
+        else
+        {
+            health.color = baseColor;
+        }
+
+        if (content == null) return;
+        if (!contentBaseKnown) { contentBasePosition = content.anchoredPosition; contentBaseKnown = true; }
+        if (now < shakeEnd)
+        {
+            float k = (shakeEnd - now) / 0.25f;
+            content.anchoredPosition = contentBasePosition + Random.insideUnitCircle * shakeStrength * k;
+        }
+        else
+        {
+            content.anchoredPosition = contentBasePosition;
         }
     }
 

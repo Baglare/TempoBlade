@@ -4,13 +4,16 @@ using UnityEngine.Rendering;
 
 /// <summary>
 /// 3D dusman modelinin Animator'unu oynanis olaylarindan surer (HeroAnimatorDriver'in dusman karsiligi).
-/// Kahramanin Hero.controller'i ile calisir (Humanoid, Sword And Shield klipleri):
+/// Kahramanin Hero.controller'i ile calisir (Humanoid, Sword And Shield klipleri). Dusmanin tipine gore
+/// CombatAnimationLibrarySO'dan set secilir; saldirinin hareket sekline/kimligine uyan klip varsa
+/// CombatAnimationPlayer ile Controller'in ustunde oynar, yoksa Controller'daki genel saldiri durumu:
 /// - Speed: dusmanin 2D konum degisiminden (yumusatilmis). Referans dusuk tutulur: yavas ilerleyen dusmanlar
 ///   (kalkanli Warden) de yuruyor gorunsun, "kayma" olmasin.
 /// - Attack: EnemyBase.OnAttackTelegraphed; klip hizi darbe ani uyari bitisine denk gelecek sekilde ayarlanir.
 ///   Uyarisi olmayan saldirilar (atis, buyu, kiymik firlatma) EmitCombatAction'dan normal hizda saldiri oynatir.
 /// - Dash: atilma (Dodge) animasyonu + camgobegi hiz izi; Dasher/Assassin ne yaptigi okunur olsun.
 /// - Hit: hasar/sendeleme. Dead: Die().
+/// - Carpisma: ClashChoreography'nin sectigi tepki (klip ya da prosedurel poz); kahramanla ayni sonucu alir.
 /// - Gorunurluk (Assassin): yari gorunmezken model yari saydam, titreyen bir golge silueti olur; gozler parlak kalir.
 /// Oynanisa dokunmaz; yalnizca gorunum.
 /// </summary>
@@ -19,6 +22,7 @@ public class EnemyAnimatorDriver : MonoBehaviour
 {
     public Animator animator;
     public EnemyBase enemy;
+    public CombatAnimationPlayer clipPlayer;
 
     [Tooltip("Bu hizda (birim/sn) kosu animasyonu tam oynar. Dusuk tutuldu: yavas yuruyen dusmanlar kaymasin.")]
     public float runSpeedReference = 1.6f;
@@ -48,11 +52,13 @@ public class EnemyAnimatorDriver : MonoBehaviour
 
     private Vector3 lastPos;
     private float smoothedSpeed;
-    private int attackIndex;
+    private int clashFrame = -1;
     private bool subscribed;
 
     private int telegraphFrame = -1;
     private int pendingActionFrame = -1;
+    private EnemyCombatActionType pendingActionType;
+    private int attackVariant;
 
     private Renderer[] modelRenderers;
     private readonly Dictionary<Renderer, Material[]> originalMaterials = new Dictionary<Renderer, Material[]>();
@@ -67,12 +73,21 @@ public class EnemyAnimatorDriver : MonoBehaviour
     {
         if (animator == null) animator = GetComponentInChildren<Animator>(true);
         if (enemy == null) enemy = GetComponentInParent<EnemyBase>();
+        if (clipPlayer == null) clipPlayer = GetComponent<CombatAnimationPlayer>();
+        if (clipPlayer == null) clipPlayer = gameObject.AddComponent<CombatAnimationPlayer>();
+        if (clipPlayer.animator == null) clipPlayer.animator = animator;
+    }
+
+    private CombatAnimationSetSO CurrentSet()
+    {
+        var library = CombatAnimationLibrarySO.Instance;
+        return library != null ? library.EnemySet(ClashChoreography.EnemyKey(enemy)) : null;
     }
 
     private void OnEnable()
     {
         if (enemy == null || subscribed) return;
-        enemy.OnAttackTelegraphed += HandleAttack;
+        enemy.OnAttackTelegraphedDetailed += HandleAttack;
         enemy.OnDamageTaken += HandleDamage;
         enemy.OnStunned += HandleStun;
         enemy.OnVisualAlphaChanged += HandleVisualAlpha;
@@ -85,7 +100,7 @@ public class EnemyAnimatorDriver : MonoBehaviour
     private void OnDisable()
     {
         if (enemy == null || !subscribed) return;
-        enemy.OnAttackTelegraphed -= HandleAttack;
+        enemy.OnAttackTelegraphedDetailed -= HandleAttack;
         enemy.OnDamageTaken -= HandleDamage;
         enemy.OnStunned -= HandleStun;
         enemy.OnVisualAlphaChanged -= HandleVisualAlpha;
@@ -123,7 +138,7 @@ public class EnemyAnimatorDriver : MonoBehaviour
         if (pendingActionFrame >= 0 && Time.frameCount > pendingActionFrame)
         {
             if (telegraphFrame != pendingActionFrame && animator != null && !enemy.IsDying)
-                PlayAttack(untelegraphedAttackSpeed);
+                PlayUntelegraphed(pendingActionType);
             pendingActionFrame = -1;
         }
     }
@@ -141,24 +156,62 @@ public class EnemyAnimatorDriver : MonoBehaviour
             case EnemyCombatActionType.Cast:
             case EnemyCombatActionType.Skill:
                 pendingActionFrame = Time.frameCount;
+                pendingActionType = e.actionType;
                 break;
         }
     }
 
-    private void HandleAttack(float secondsUntilHit)
+    private void HandleAttack(EnemyAttackInfo info)
     {
         if (animator == null) return;
         telegraphFrame = Time.frameCount;
-        // Darbe anina (klipte attackImpactNormalized) uyari bitisinde varmak icin hiz.
+        float until = Mathf.Max(0.05f, info.secondsUntilHit);
+
+        var set = CurrentSet();
+        var entry = set != null ? set.FindAttack(info.motion, info.attackId, -1, attackVariant++) : null;
+        if (entry != null)
+        {
+            // Darbe ani (klipte impactNormalized) uyari bitisine denk gelsin.
+            float speed = Mathf.Clamp(entry.clip.length * entry.impactNormalized / until * Mathf.Max(0.1f, entry.speed), 0.35f, 4f);
+            if (clipPlayer.Play(entry.clip, speed, 0.08f, 0.16f, 0.9f))
+                return;
+        }
+
+        // Kutuphane/klip yok: Controller'daki genel saldiri durumu; hiz darbe ani uyari bitisine gelecek sekilde.
         float impactAtNormalSpeed = attackClipSeconds * attackImpactNormalized;
-        PlayAttack(impactAtNormalSpeed / Mathf.Max(0.05f, secondsUntilHit));
+        PlayControllerAttack(impactAtNormalSpeed / until, info.motion);
     }
 
-    private void PlayAttack(float speed)
+    /// <summary>Uyarisiz saldiri (atis/buyu): setteki Cast/Shot klibi, yoksa Controller saldirisi.</summary>
+    private void PlayUntelegraphed(EnemyCombatActionType actionType)
     {
+        AttackMotion motion = actionType == EnemyCombatActionType.Cast ? AttackMotion.Cast : AttackMotion.Shot;
+        var set = CurrentSet();
+        var entry = set != null ? set.FindAttack(motion, null, -1, attackVariant++) : null;
+        if (entry != null && clipPlayer.Play(entry.clip, untelegraphedAttackSpeed * Mathf.Max(0.1f, entry.speed), 0.08f, 0.16f, 0.9f))
+            return;
+        PlayControllerAttack(untelegraphedAttackSpeed, AttackMotion.SlashRightToLeft);
+    }
+
+    /// <summary>Controller'daki Attack1-3: 0 sagdan sola, 1 soldan saga, 2 yukaridan.</summary>
+    private void PlayControllerAttack(float speed, AttackMotion motion)
+    {
+        int index;
+        switch (motion)
+        {
+            case AttackMotion.SlashLeftToRight:
+            case AttackMotion.Rising:
+            case AttackMotion.Spin:
+            case AttackMotion.Bash:
+                index = 1; break;
+            case AttackMotion.Overhead:
+            case AttackMotion.Slam:
+                index = 2; break;
+            default:
+                index = 0; break;
+        }
         animator.SetFloat(AttackSpeedId, Mathf.Clamp(speed, 0.5f, 3f));
-        attackIndex = attackIndex % 3 + 1;
-        animator.SetInteger(AttackIndexId, attackIndex);
+        animator.SetInteger(AttackIndexId, index);
         animator.SetTrigger(AttackId);
     }
 
@@ -171,14 +224,39 @@ public class EnemyAnimatorDriver : MonoBehaviour
     private void HandleStun(float duration)
     {
         if (animator == null || enemy.IsDying) return;
+        // Carpisma tepkisi az once secildiyse onun ustune genel sarsilma oynatma.
+        if (Time.frameCount == clashFrame) return;
+        if (clipPlayer != null) clipPlayer.StopClip();
         animator.SetTrigger(HitId);
     }
 
     private void HandleClash(GameObject player, EnemyBase target, Vector2 point)
     {
         if (animator == null || target != enemy) return;
-        // Saldiri yarida kesildi: saldiri tetigini birak (sarsilma Hit tetigi stun'dan gelir).
+        // Saldiri yarida kesildi: iki tarafin hareketine gore secilen tepki (kahramanla ayni sonuc).
+        clashFrame = Time.frameCount;
         animator.ResetTrigger(AttackId);
+
+        ClashOutcome outcome = ClashChoreography.Resolve(player, enemy);
+        var set = CurrentSet();
+        AnimationClip clip = outcome.enemyClip;
+        float clipSpeed = 1f, procedural = 1f;
+        if (clip == null && set != null)
+        {
+            var entry = set.FindReaction(outcome.enemyReaction);
+            if (entry != null) { clip = entry.clip; clipSpeed = Mathf.Max(0.1f, entry.speed); procedural = entry.proceduralBlend; }
+        }
+        else if (clip != null) procedural = 0.35f;
+
+        if (clip != null) clipPlayer.Play(clip, clipSpeed, 0.04f, 0.18f, 0.85f);
+        else
+        {
+            clipPlayer.StopClip();
+            animator.ResetTrigger(HitId);
+            animator.SetTrigger(HitId);
+        }
+        if (procedural > 0f)
+            clipPlayer.PlayReaction(outcome.enemyReaction, outcome.intensity * procedural);
     }
 
     // ------------------------------------------------------------ golge (yari gorunmez)

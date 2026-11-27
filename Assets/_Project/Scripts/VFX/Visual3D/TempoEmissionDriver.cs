@@ -1,13 +1,23 @@
 using UnityEngine;
 
 /// <summary>
-/// Tempo kademesine gore 3D modelin parlayan kisimlarini (boynuz, catlaklar, kilic) renklendirir.
-/// Yalnizca "emissiveRenderers" listesindeki renderer'larin _EmissionColor/_BaseColor degerine MaterialPropertyBlock ile dokunur;
-/// malzeme varliklarini degistirmez. Renkler stil panosu ile ayni: T0 sonuk, T1 cyan, T2 mor, T3 kizil.
+/// Tempo kademesine gore 3D modelin parlayan kisimlarini (boynuz, gozler, kilic, palto kenari) renklendirir.
+/// Malzeme varliklarini degistirmez; MaterialPropertyBlock kullanir. Renkler stil panosu ile ayni:
+/// T0 sonuk, T1 cyan, T2 mor, T3 kizil.
+///
+/// "materialNamePrefixes" bos ise listedeki renderer'in tamami boyanir (tek malzemeli gozler vb.).
+/// Dolu ise yalnizca adi bu oneklerden biriyle baslayan malzeme yuvalari boyanir; ayni mesh'teki
+/// deri, pirinc, celik gibi parlamayan yuvalara dokunulmaz.
 /// </summary>
 public class TempoEmissionDriver : MonoBehaviour
 {
     public Renderer[] emissiveRenderers;
+
+    [Tooltip("Dolu ise yalnizca adi bu oneklerle baslayan malzeme yuvalari boyanir.")]
+    public string[] materialNamePrefixes;
+
+    [Tooltip("Parlamayla birlikte taban rengini de boya (kapaliyken yalnizca emisyon degisir).")]
+    public bool tintBaseColor = true;
 
     [ColorUsage(false, true)] public Color tier0 = new Color(0.12f, 0.12f, 0.12f);
     [ColorUsage(false, true)] public Color tier1 = new Color(0.13f, 0.83f, 0.93f) * 2f;
@@ -23,10 +33,12 @@ public class TempoEmissionDriver : MonoBehaviour
     private MaterialPropertyBlock block;
     private Color current;
     private Color target;
+    private bool[][] slotMask; // renderer basina: hangi malzeme yuvasi boyanacak (null = tum renderer)
 
     private void Start()
     {
         block = new MaterialPropertyBlock();
+        BuildSlotMask();
         if (TempoManager.Instance != null)
         {
             TempoManager.Instance.OnTierChanged += OnTier;
@@ -44,6 +56,34 @@ public class TempoEmissionDriver : MonoBehaviour
     {
         if (TempoManager.Instance != null)
             TempoManager.Instance.OnTierChanged -= OnTier;
+    }
+
+    private void BuildSlotMask()
+    {
+        slotMask = null;
+        if (emissiveRenderers == null || materialNamePrefixes == null || materialNamePrefixes.Length == 0) return;
+
+        slotMask = new bool[emissiveRenderers.Length][];
+        for (int i = 0; i < emissiveRenderers.Length; i++)
+        {
+            var r = emissiveRenderers[i];
+            if (r == null) continue;
+            var mats = r.sharedMaterials;
+            var mask = new bool[mats.Length];
+            for (int m = 0; m < mats.Length; m++)
+            {
+                if (mats[m] == null) continue;
+                foreach (var prefix in materialNamePrefixes)
+                {
+                    if (!string.IsNullOrEmpty(prefix) && mats[m].name.StartsWith(prefix, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        mask[m] = true;
+                        break;
+                    }
+                }
+            }
+            slotMask[i] = mask;
+        }
     }
 
     private void OnTier(TempoManager.TempoTier t) => target = ColorFor(t);
@@ -68,13 +108,30 @@ public class TempoEmissionDriver : MonoBehaviour
     private void Apply(Color c)
     {
         if (emissiveRenderers == null) return;
-        foreach (var r in emissiveRenderers)
+        Color baseColor = new Color(Mathf.Min(1f, c.r), Mathf.Min(1f, c.g), Mathf.Min(1f, c.b), 1f);
+        for (int i = 0; i < emissiveRenderers.Length; i++)
         {
+            var r = emissiveRenderers[i];
             if (r == null) continue;
-            r.GetPropertyBlock(block);
-            block.SetColor(EmissionId, c);
-            block.SetColor(BaseColorId, new Color(Mathf.Min(1f, c.r), Mathf.Min(1f, c.g), Mathf.Min(1f, c.b), 1f));
-            r.SetPropertyBlock(block);
+
+            bool[] mask = slotMask != null && i < slotMask.Length ? slotMask[i] : null;
+            if (mask == null)
+            {
+                r.GetPropertyBlock(block);
+                block.SetColor(EmissionId, c);
+                if (tintBaseColor) block.SetColor(BaseColorId, baseColor);
+                r.SetPropertyBlock(block);
+                continue;
+            }
+
+            for (int m = 0; m < mask.Length; m++)
+            {
+                if (!mask[m]) continue;
+                r.GetPropertyBlock(block, m);
+                block.SetColor(EmissionId, c);
+                if (tintBaseColor) block.SetColor(BaseColorId, baseColor);
+                r.SetPropertyBlock(block, m);
+            }
         }
     }
 }

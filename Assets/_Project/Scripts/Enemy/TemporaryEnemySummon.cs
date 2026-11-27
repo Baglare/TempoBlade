@@ -6,13 +6,13 @@ using UnityEngine.UI;
 public class TemporaryEnemySummon : MonoBehaviour
 {
     [SerializeField] private float duration = 7.5f;
+    // Eski govde sprite solukluguydu; 3D modelde kullanilmiyor (Configure imzasi ve serilestirilmis veri icin duruyor).
     [SerializeField] private float temporaryAlpha = 0.72f;
     [SerializeField] private Vector3 sliderOffset = new Vector3(0f, 1.8f, 0f);
     [SerializeField] private Vector2 sliderSize = new Vector2(0.9f, 0.14f);
 
     private float expireTime;
     private EnemyBase enemyBase;
-    private SpriteRenderer[] spriteRenderers;
     private Slider lifetimeSlider;
     private Canvas sliderCanvas;
     private bool initialized;
@@ -28,7 +28,6 @@ public class TemporaryEnemySummon : MonoBehaviour
         if (initialized)
         {
             expireTime = Time.time + duration;
-            ApplyTemporaryVisual();
         }
     }
 
@@ -52,8 +51,6 @@ public class TemporaryEnemySummon : MonoBehaviour
         if (enemyBase != null)
             enemyBase.SetSuppressDeathRewards(true);
 
-        spriteRenderers = GetComponentsInChildren<SpriteRenderer>(true);
-        ApplyTemporaryVisual();
         CreateLifetimeSlider();
 
         expireTime = Time.time + duration;
@@ -74,20 +71,6 @@ public class TemporaryEnemySummon : MonoBehaviour
         while (Time.time < expireTime)
             yield return null;
         Destroy(gameObject);
-    }
-
-    private void ApplyTemporaryVisual()
-    {
-        for (int i = 0; i < spriteRenderers.Length; i++)
-        {
-            SpriteRenderer sr = spriteRenderers[i];
-            if (sr == null)
-                continue;
-
-            Color color = sr.color;
-            color.a = Mathf.Min(color.a, temporaryAlpha);
-            sr.color = color;
-        }
     }
 
     private void CreateLifetimeSlider()

@@ -33,8 +33,6 @@ public class EnemyCaster : EnemyBase, IParryReactive
     [Header("Animation")]
     [SerializeField] private float deathAnimDuration = 0.8f;
 
-    private Animator animator;
-    private SpriteRenderer spriteRenderer;
     private Transform playerTransform;
     private Rigidbody2D playerRb;
     private EnemyCastCircleTelegraph castCircleTelegraph;
@@ -58,8 +56,6 @@ public class EnemyCaster : EnemyBase, IParryReactive
             playerRb = player.GetComponent<Rigidbody2D>();
         }
 
-        animator = GetComponentInChildren<Animator>();
-        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         castCircleTelegraph = GetComponent<EnemyCastCircleTelegraph>();
         if (castCircleTelegraph == null)
             castCircleTelegraph = gameObject.AddComponent<EnemyCastCircleTelegraph>();
@@ -90,7 +86,8 @@ public class EnemyCaster : EnemyBase, IParryReactive
                 tacticalSampleCount,
                 transform);
 
-            if (decision.canFireFromCurrent && Time.time >= nextFireTime)
+            if (decision.canFireFromCurrent && Time.time >= nextFireTime
+                && EnemyAttackCoordinator.TryAcquire(this, EnemyAttackSlot.Ranged, 2f))
             {
                 StopMovement();
                 attackRoutine = StartCoroutine(AttackRoutine());
@@ -116,16 +113,14 @@ public class EnemyCaster : EnemyBase, IParryReactive
             }
         }
 
-        if (animator != null)
-            animator.SetBool("IsMoving", moving);
     }
 
     private void FacePlayer()
     {
-        if (spriteRenderer == null || playerTransform == null)
+        if (playerTransform == null)
             return;
 
-        UpdateSpriteFacing(spriteRenderer, playerTransform.position.x);
+        UpdateFacing(playerTransform.position.x);
     }
 
     private void MoveTowards(Vector2 target)
@@ -148,14 +143,6 @@ public class EnemyCaster : EnemyBase, IParryReactive
         activeOverchargeCast = CurrentTempoTier == TempoManager.TempoTier.T3 && Random.value < tempoConfig.overchargeChance;
         activeEliteBurstCast = ShouldUseEliteBurstOrb();
 
-        if (spriteRenderer != null)
-        {
-            if (activeEliteBurstCast && ActiveEliteProfile != null)
-                spriteRenderer.color = ActiveEliteProfile.casterBurstOrb.burstCueColor;
-            else
-                spriteRenderer.color = activeOverchargeCast ? new Color(1f, 0.45f, 0.15f, 1f) : Color.magenta;
-        }
-
         float attackSpeedMultiplier = Mathf.Max(0.01f, GetSupportAttackSpeedMultiplier());
         float windup = GetEffectiveCooldownDuration(castWindup * tempoConfig.castWindupMultiplier.Evaluate(CurrentTempoTier)) / attackSpeedMultiplier;
         float timer = 0f;
@@ -169,12 +156,6 @@ public class EnemyCaster : EnemyBase, IParryReactive
 
         if (castCircleTelegraph != null)
             castCircleTelegraph.FlashComplete();
-
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.white;
-
-        if (animator != null)
-            animator.SetTrigger("Attack");
 
         if (projectilePrefab != null && firePoint != null)
         {
@@ -226,8 +207,6 @@ public class EnemyCaster : EnemyBase, IParryReactive
             return;
 
         base.TakeDamage(amount);
-        if (!isDead && animator != null)
-            animator.SetTrigger("TakeHit");
     }
 
     public override void Stun(float duration)
@@ -254,8 +233,6 @@ public class EnemyCaster : EnemyBase, IParryReactive
         if (col != null)
             col.enabled = false;
 
-        if (animator != null)
-            animator.SetTrigger("Die");
     }
 
     public void OnParryReaction(ParryReactionContext context)
@@ -276,11 +253,6 @@ public class EnemyCaster : EnemyBase, IParryReactive
 
         isCasting = false;
 
-        if (triggerHurt && animator != null)
-            animator.SetTrigger("TakeHit");
-
-        if (spriteRenderer != null)
-            spriteRenderer.color = Color.white;
         if (castCircleTelegraph != null)
             castCircleTelegraph.Hide();
 

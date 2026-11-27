@@ -216,6 +216,9 @@ public class RoomManager : MonoBehaviour
             eliteSpawnDebugOverrides,
             LastEliteSpawnMetrics);
 
+        // Form rotasi: kahramanin kendi tarafindaki dusmanlar agirlikla karsi taraftaki karsiligina doner.
+        RouteEnemySubstitution.Apply(spawnPlan, currentRoomData);
+
         for (int i = 0; i < spawnPlan.Count; i++)
         {
             EliteSpawnPlanEntry planEntry = spawnPlan[i];
@@ -331,6 +334,16 @@ public class RoomManager : MonoBehaviour
     private void RoomCleared()
     {
         isRoomActive = false;
+
+        // Form secimi, rota bolumu, ikinci secim ve son (Docs/design/form-sistemi.md). Akisi devralirsa sonra FinishRoomCleared'i cagirir.
+        if (RouteFlow.HandleRoomCleared(currentRoomData, FinishRoomCleared))
+            return;
+
+        FinishRoomCleared();
+    }
+
+    private void FinishRoomCleared()
+    {
         EncounterAffinityManager.EnsureInstance().EndEncounter(currentRoomData);
 
         // Oda temizlendiğinde haritadaki tüm tuzakları yok et

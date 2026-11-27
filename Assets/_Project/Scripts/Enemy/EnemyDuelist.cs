@@ -21,12 +21,6 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         public float t3PerfectParryVulnerabilityMultiplier = 1.5f;
     }
 
-    private static readonly int AnimIsMoving = Animator.StringToHash("IsMoving");
-    private static readonly int AnimIsGuarding = Animator.StringToHash("IsGuarding");
-    private static readonly int AnimAttack = Animator.StringToHash("Attack");
-    private static readonly int AnimHurt = Animator.StringToHash("Hurt");
-    private static readonly int AnimDie = Animator.StringToHash("Die");
-
     [Header("Duelist Settings")]
     public float moveSpeed = 2f;
     public float attackRange = 1.5f;
@@ -54,8 +48,7 @@ public class EnemyDuelist : EnemyBase, IParryReactive
     public float attackRadius = 1f;
 
     [Header("Kilic supurmesi")]
-    [Tooltip("Acikken vuruslar anlik daire yerine savrulan bicakla (BladeSweep) gelir.")]
-    public bool useBladeSweep = true;
+    // Vuruslar savrulan bicakla (BladeSweep) gelir.
     [Tooltip("Savurusun suresi (sn).")]
     public float bladeSwingSeconds = 0.14f;
     [Tooltip("Agir yarma (Guard Debt) savurusunun yay acisi.")]
@@ -73,13 +66,10 @@ public class EnemyDuelist : EnemyBase, IParryReactive
 
     [Header("Attack Alignment")]
     [SerializeField] private bool autoAlignAttackPoint = true;
-    [SerializeField] private float attackPointFrontPadding = 0.08f;
-    [SerializeField] private float attackPointHeightOffset = 0f;
 
     private Transform playerTransform;
     private EnemyBladeSwing bladeSwing;
-    private Animator animator;
-    private SpriteRenderer spriteRenderer;
+    private float attackPointDistanceX;
     private float nextAttackTime;
     private bool isAttacking;
     private bool isDead;
@@ -95,7 +85,6 @@ public class EnemyDuelist : EnemyBase, IParryReactive
     private float guardDebtExpireTime;
     private float nextGuardDebtTime;
     private EnemyOverheadMeter overheadMeter;
-    private Collider2D[] attackHitBuffer = new Collider2D[16];
 
     public bool AllowParryExecute => true;
 
@@ -103,15 +92,14 @@ public class EnemyDuelist : EnemyBase, IParryReactive
     {
         base.Start();
         deathDelay = ResolveDeathAnimationDelay(deathAnimDuration);
-        if (useBladeSweep)
-            bladeSwing = EnemyBladeSwing.GetOrAdd(this);
+        bladeSwing = EnemyBladeSwing.GetOrAdd(this);
 
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (player != null)
             playerTransform = player.transform;
 
-        animator = GetComponentInChildren<Animator>();
-        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        if (attackPoint != null)
+            attackPointDistanceX = Mathf.Abs(attackPoint.position.x - transform.position.x);
         isGuarding = true;
         guardBroken = false;
         overheadMeter = GetComponent<EnemyOverheadMeter>();
@@ -145,13 +133,11 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         bool isMoving = false;
         if (isStunned || playerTransform == null)
         {
-            UpdateAnimatorState(false);
             return;
         }
 
         FacePlayer();
-        UpdateVisuals();
-        SyncAttackPointToSprite();
+        SyncAttackPointToFacing();
         UpdateReadAndStanceState();
 
         if (isAttacking)
@@ -173,7 +159,8 @@ public class EnemyDuelist : EnemyBase, IParryReactive
             {
                 StartCoroutine(GuardDebtRoutine());
             }
-            else if (dist <= attackRange && Time.time >= nextAttackTime && !guardBroken)
+            else if (dist <= attackRange && Time.time >= nextAttackTime && !guardBroken
+                     && EnemyAttackCoordinator.TryAcquire(this, EnemyAttackSlot.Melee, 3f))
             {
                 StartCoroutine(AttackRoutine());
             }
@@ -189,8 +176,6 @@ public class EnemyDuelist : EnemyBase, IParryReactive
             MoveTowardsPlayer();
             isMoving = true;
         }
-
-        UpdateAnimatorState(isMoving);
     }
 
     private void FacePlayer()
@@ -259,15 +244,6 @@ public class EnemyDuelist : EnemyBase, IParryReactive
     {
         isAttacking = true;
         EmitCombatAction(EnemyCombatActionType.Attack);
-        UpdateAnimatorState(false);
-        if (animator != null)
-            animator.SetTrigger(AnimAttack);
-
-        SpriteRenderer sr = GetComponentInChildren<SpriteRenderer>();
-        Color originalColor = sr != null ? sr.color : Color.white;
-        if (sr != null)
-            sr.color = Color.red;
-
         float attackSpeedMultiplier = Mathf.Max(0.01f, GetSupportAttackSpeedMultiplier());
         float currentWindup = attackWindup *
                               tempoConfig.attackWindupMultiplier.Evaluate(CurrentTempoTier) /
@@ -276,6 +252,7 @@ public class EnemyDuelist : EnemyBase, IParryReactive
             currentWindup *= tempoConfig.t2ReadAttackWindupMultiplier;
         if (IsDuelStanceActive)
             currentWindup *= 0.9f;
+        currentWindup = CombatRules.FairWindup(currentWindup);
 
         if (attackPoint != null)
         {
@@ -292,9 +269,6 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         if (!isDead && !isStunned)
             ResolveAttackHit();
 
-        if (sr != null)
-            sr.color = originalColor;
-
         float recoveryTime = 0.8f;
         if (IsReadWindowActive)
             recoveryTime = 0.5f;
@@ -305,6 +279,7 @@ public class EnemyDuelist : EnemyBase, IParryReactive
 
         isGuarding = !guardBroken;
         isAttacking = false;
+        EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Melee);
 
         float currentCooldown = attackCooldown *
                                 tempoConfig.attackCooldownMultiplier.Evaluate(CurrentTempoTier) /
@@ -315,7 +290,6 @@ public class EnemyDuelist : EnemyBase, IParryReactive
             currentCooldown *= 0.85f;
 
         nextAttackTime = Time.time + GetEffectiveCooldownDuration(currentCooldown);
-        UpdateAnimatorState(false);
     }
 
     public override void TakeDamage(float amount)
@@ -356,9 +330,6 @@ public class EnemyDuelist : EnemyBase, IParryReactive
             return;
         }
 
-        if (animator != null)
-            animator.SetTrigger(AnimHurt);
-
         base.TakeDamage(amount);
     }
 
@@ -387,9 +358,6 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         isGuarding = false;
         guardPressureUntilTime = Mathf.Max(guardPressureUntilTime, Time.time + 0.12f);
 
-        if (animator != null)
-            animator.SetTrigger(AnimHurt);
-
         float reactionDuration = Mathf.Max(0.05f, context.duration);
         if (CurrentTempoTier == TempoManager.TempoTier.T3)
             reactionDuration *= tempoConfig.t3PerfectParryVulnerabilityMultiplier;
@@ -412,27 +380,10 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         if (attackPoint == null)
             return;
 
-        if (useBladeSweep && bladeSwing != null)
+        if (bladeSwing != null)
         {
             float arc = weaponArcVisual != null ? weaponArcVisual.arcAngle : 100f;
             bladeSwing.SwingAtCircle(attackPoint.position, attackRadius, GetAimToPlayer(), arc, bladeSwingSeconds, GetEffectiveDamage(damage));
-            return;
-        }
-
-        int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(attackPoint.position, attackRadius, ref attackHitBuffer, 16);
-        for (int i = 0; i < hitCount; i++)
-        {
-            Collider2D hit = attackHitBuffer[i];
-            if (hit == null)
-                continue;
-
-            Vector2 strikeOrigin = attackPoint != null ? (Vector2)attackPoint.position : (Vector2)transform.position;
-            EnemyPlayerHitResult hitResult = EnemyPlayerHitUtility.ApplyMeleeHit(this, hit, strikeOrigin, GetEffectiveDamage(damage));
-            if (!hitResult.isPlayer)
-                continue;
-
-            if (hitResult.parried || hitResult.dodged)
-                continue;
         }
     }
 
@@ -475,36 +426,19 @@ public class EnemyDuelist : EnemyBase, IParryReactive
     private bool IsReadWindowActive => Time.time < readWindowEndTime;
     private bool IsDuelStanceActive => Time.time < duelStanceEndTime;
 
-    private void UpdateVisuals()
+    /// <summary>
+    /// Saldiri noktasini dusmanin baktigi tarafta tutar. Mesafe, Start'ta saldiri noktasinin dusmana olan
+    /// yatay uzakligindan alinir (sprite siniri kullanilmaz); yon, kok olcegin isaretinden gelir.
+    /// </summary>
+    private void SyncAttackPointToFacing()
     {
-        SpriteRenderer sr = spriteRenderer != null ? spriteRenderer : GetComponentInChildren<SpriteRenderer>();
-        if (sr == null)
+        if (!autoAlignAttackPoint || attackPoint == null)
             return;
 
-        if (animator != null)
-        {
-            if (!isAttacking)
-                sr.color = Color.white;
-            return;
-        }
-
-        if (isAttacking)
-            return;
-
-        if (isGuarding)
-            sr.color = Color.blue;
-    }
-
-    private void SyncAttackPointToSprite()
-    {
-        if (!autoAlignAttackPoint || attackPoint == null || spriteRenderer == null || spriteRenderer.sprite == null)
-            return;
-
-        Bounds spriteBounds = spriteRenderer.sprite.bounds;
-        Vector3 local = attackPoint.localPosition;
-        local.x = spriteBounds.extents.x + attackPointFrontPadding;
-        local.y = spriteBounds.center.y + attackPointHeightOffset;
-        attackPoint.localPosition = local;
+        float side = transform.localScale.x >= 0f ? 1f : -1f;
+        Vector3 position = attackPoint.position;
+        position.x = transform.position.x + side * attackPointDistanceX;
+        attackPoint.position = position;
     }
 
     private bool IsPlayerInsideGuardArc()
@@ -529,9 +463,6 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         StopAllCoroutines();
         bladeSwing?.Cancel();
 
-        if (animator != null)
-            animator.SetTrigger(AnimDie);
-
         Rigidbody2D rb = GetComponent<Rigidbody2D>();
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
@@ -541,14 +472,6 @@ public class EnemyDuelist : EnemyBase, IParryReactive
             col.enabled = false;
     }
 
-    private void UpdateAnimatorState(bool isMoving)
-    {
-        if (animator == null)
-            return;
-
-        animator.SetBool(AnimIsMoving, isMoving);
-        animator.SetBool(AnimIsGuarding, isGuarding && !guardBroken && !isAttacking && !isDead && !isStunned);
-    }
 
     private void HandleBladeClash(GameObject player, EnemyBase target, Vector2 point)
     {
@@ -654,7 +577,7 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         yield return new WaitForSeconds(settings.interPhaseDelay);
         if (attackPoint != null)
             TelegraphAttack(settings.cleaveWindup, GetAimToPlayer(),
-                ((Vector2)attackPoint.position - (Vector2)transform.position).magnitude + settings.cleaveRange, cleaveSwingArc, true);
+                ((Vector2)attackPoint.position - (Vector2)transform.position).magnitude + settings.cleaveRange, cleaveSwingArc, true, AttackMotion.Overhead, "cleave");
         yield return new WaitForSeconds(settings.cleaveWindup);
         ResolveGuardDebtCleave(settings);
 
@@ -671,28 +594,10 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         if (attackPoint == null || isDead || isStunned)
             return;
 
-        if (useBladeSweep && bladeSwing != null)
+        if (bladeSwing != null)
         {
             bladeSwing.SwingAtCircle(attackPoint.position, settings.cleaveRange, GetAimToPlayer(), cleaveSwingArc,
                 bladeSwingSeconds * 1.3f, GetEffectiveDamage(damage) * settings.cleaveDamageMultiplier, null, true);
-            return;
-        }
-
-        int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(attackPoint.position, settings.cleaveRange, ref attackHitBuffer, 16);
-        for (int i = 0; i < hitCount; i++)
-        {
-            Collider2D hit = attackHitBuffer[i];
-            EnemyPlayerHitResult hitResult = EnemyPlayerHitUtility.ApplyMeleeHit(
-                this,
-                hit,
-                attackPoint.position,
-                GetEffectiveDamage(damage) * settings.cleaveDamageMultiplier);
-
-            if (!hitResult.isPlayer)
-                continue;
-
-            if (hitResult.parried || hitResult.dodged)
-                continue;
         }
     }
 

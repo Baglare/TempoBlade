@@ -117,7 +117,7 @@ public class TempoManager : MonoBehaviour
             decayTimer = GetDecayDelayForTier(CurrentTier);
 
         float actualAmount = amount > 0f
-            ? amount * tempoGainMultiplier * supportZoneGainMultiplier
+            ? amount * tempoGainMultiplier * supportZoneGainMultiplier * HeroFormTuning.Active.tempoGainMultiplier
             : amount;
 
         SetTempoImmediate(tempo + actualAmount, false);
@@ -128,7 +128,8 @@ public class TempoManager : MonoBehaviour
 
     public void ApplyDamagePenalty()
     {
-        float penaltyMultiplier = overdriveDamagePenaltyMultiplier * cadenceDamagePenaltyMultiplier;
+        float penaltyMultiplier = overdriveDamagePenaltyMultiplier * cadenceDamagePenaltyMultiplier
+            * Mathf.Max(0f, HeroFormTuning.Active.tempoDamagePenaltyMultiplier);
 
         if (CurrentTier == TempoTier.T3)
         {
@@ -169,15 +170,10 @@ public class TempoManager : MonoBehaviour
         supportZoneDecayMultiplier = Mathf.Max(0.05f, decayMultiplier);
     }
 
+    /// <summary>Kademe hasar carpani; forma gore degisir (Karma: 1 / 1.2 / 1.5 / 2.0).</summary>
     public float GetDamageMultiplier()
     {
-        return CurrentTier switch
-        {
-            TempoTier.T1 => 1.2f,
-            TempoTier.T2 => 1.5f,
-            TempoTier.T3 => 2.0f,
-            _ => 1.0f
-        };
+        return HeroFormTuning.Active.GetTierDamageMultiplier(CurrentTier);
     }
 
     public float GetSpeedMultiplier()
@@ -212,10 +208,8 @@ public class TempoManager : MonoBehaviour
 
     private void ApplyGlobalSpeed(TempoTier tier)
     {
-        if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameManager.GameState.Gameplay)
-            return;
-
-        Time.timeScale = 1.0f;
+        // Eskiden burada oyun hizi zorla 1 yapiliyordu; kademe degisince suren yavas cekim/duraklama kesiliyordu.
+        // Zaman olcegi artik HitStopManager'in isidir (istek bitince 1'e kendisi doner).
     }
 
     private void TryCachePlayer()
@@ -238,8 +232,9 @@ public class TempoManager : MonoBehaviour
                 if (regenTimer <= 0f)
                 {
                     TryCachePlayer();
-                    if (cachedPlayer != null)
-                        cachedPlayer.Heal(currentConfig.healAmount);
+                    float formRegen = HeroFormTuning.Active.healthRegenMultiplier;
+                    if (cachedPlayer != null && formRegen > 0f)
+                        cachedPlayer.Heal(currentConfig.healAmount * formRegen);
 
                     regenTimer = currentConfig.healInterval;
                 }
@@ -257,7 +252,8 @@ public class TempoManager : MonoBehaviour
         }
 
         if (tempo > 0f)
-            AddTempo(-decayPerSecond * overdriveDecayMultiplier * cadenceDecayMultiplier * supportZoneDecayMultiplier * Time.deltaTime);
+            AddTempo(-decayPerSecond * overdriveDecayMultiplier * cadenceDecayMultiplier * supportZoneDecayMultiplier
+                * Mathf.Max(0f, HeroFormTuning.Active.tempoDecayMultiplier) * Time.deltaTime);
     }
 
     private void ReleasePositiveTempoGainSuppression()

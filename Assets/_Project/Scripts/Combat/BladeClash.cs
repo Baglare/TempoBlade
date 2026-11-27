@@ -161,18 +161,23 @@ public static class BladeClash
         Vector2 away = (Vector2)enemy.transform.position - playerPos;
         away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector2.right;
 
-        // Gard kirma: buyuk denge hasari (can hasari yok).
+        // Gard kirma: buyuk denge hasari. Form: Iblis carpismasi ayrica can hasari verir ve daha cok savurur.
+        HeroFormProfile form = HeroFormTuning.Active;
+        var formCombat = player.GetComponent<PlayerCombat>();
+        float formHealthDamage = form.clashHealthDamageMultiplier > 0f && formCombat != null
+            ? formCombat.GetFormBaseHitDamage() * form.clashHealthDamageMultiplier
+            : 0f;
         enemy.TakeDamage(new EnemyDamagePayload
         {
-            healthDamage = 0f,
-            stabilityDamage = StabilityDamage,
+            healthDamage = formHealthDamage,
+            stabilityDamage = StabilityDamage * Mathf.Max(0f, form.clashStabilityMultiplier),
             hasExplicitStabilityDamage = true,
             damageSource = EnemyDamageSource.PlayerAttack,
             hitDirection = away,
             instigator = player
         });
         enemy.Stun(EnemyStagger);
-        ClashSlide.Push(enemy.transform, away * EnemyPush, 0.16f);
+        ClashSlide.Push(enemy.transform, away * EnemyPush * Mathf.Max(0f, form.clashPushMultiplier), 0.16f);
         player.GetComponent<PlayerController>()?.ApplyExternalStagger(0.1f, -away * PlayerPush);
 
         var combat = player.GetComponent<PlayerCombat>();
@@ -182,7 +187,7 @@ public static class BladeClash
             combat.GrantExternalCounterBonus(RiposteBonus, CounterFeedbackSource.Clash); // acilik
         }
 
-        if (TempoManager.Instance != null) TempoManager.Instance.AddTempo(TempoGain);
+        if (TempoManager.Instance != null) TempoManager.Instance.AddTempo(TempoGain * Mathf.Max(0f, form.clashTempoMultiplier));
         // Zincirde duraklama ve sarsinti kisalir (ritim bozulmasin).
         if (HitStopManager.Instance != null) HitStopManager.Instance.PlayHitStop(chained ? HitStopSeconds * 0.5f : HitStopSeconds, 0.03f);
         if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.ShakeCamera(chained ? 1.8f : 2.6f, 0.2f);

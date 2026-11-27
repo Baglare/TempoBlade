@@ -1,0 +1,131 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aff8e851b2932384bbe5168837929dd4, type: 3}
+  m_Name: Boss_BuyukSeytan
+  m_EditorClassIdentifier: Assembly-CSharp::BossProfileSO
+  displayName: "B\xFCy\xFCk \u015Eeytan"
+  introLine: "Yar\u0131 kanl\u0131... Ya seni ben yapar\u0131m ya da sen beni."
+  phase2Line: "Kan\u0131m kayn\u0131yor! G\xF6r bakal\u0131m ne oldu\u011Funu!"
+  deathLine: 
+  phase2HealthThreshold: 0.5
+  phase2KeepsDistance: 1
+  phase2CooldownMultiplier: 0.8
+  phase1Moves:
+  - type: 0
+    weight: 3
+    minRange: 0
+    maxRange: 2.5
+    recovery: 0.6
+    moveCooldown: 0
+    windup: 0.6
+    count: 3
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 0
+  - type: 1
+    weight: 2
+    minRange: 3
+    maxRange: 99
+    recovery: 0.6
+    moveCooldown: 0
+    windup: 0.6
+    count: 3
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 0
+  - type: 4
+    weight: 1.5
+    minRange: 0
+    maxRange: 3.5
+    recovery: 0.8
+    moveCooldown: 6
+    windup: 0.9
+    count: 3
+    radius: 3
+    damageMultiplier: 1.3
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 1
+  - type: 6
+    weight: 1
+    minRange: 0
+    maxRange: 99
+    recovery: 0.5
+    moveCooldown: 14
+    windup: 0.6
+    count: 2
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 11400000, guid: 8108b8c762843574cbe210f033a7ed72, type: 2}
+    heavy: 0
+  phase2Moves:
+  - type: 2
+    weight: 3
+    minRange: 0
+    maxRange: 99
+    recovery: 0.6
+    moveCooldown: 0
+    windup: 0.6
+    count: 3
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 0
+  - type: 3
+    weight: 2
+    minRange: 2
+    maxRange: 99
+    recovery: 0.6
+    moveCooldown: 0
+    windup: 0.55
+    count: 5
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 0
+  - type: 5
+    weight: 1.5
+    minRange: 2.5
+    maxRange: 12
+    recovery: 0.8
+    moveCooldown: 5
+    windup: 0.9
+    count: 3
+    radius: 2.5
+    damageMultiplier: 1.2
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 1
+  - type: 6
+    weight: 1
+    minRange: 0
+    maxRange: 99
+    recovery: 0.5
+    moveCooldown: 16
+    windup: 0.6
+    count: 2
+    radius: 2.5
+    damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 11400000, guid: 8108b8c762843574cbe210f033a7ed72, type: 2}
+    heavy: 0
+  isMirror: 0
+  mirrorForm: 0
+  mirrorAdaptStrength: 2
+  mirrorSidestepChance: 0.35

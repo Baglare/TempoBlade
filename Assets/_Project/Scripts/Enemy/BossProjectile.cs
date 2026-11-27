@@ -155,7 +155,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable
             owner?.GetComponent<ParryPerkController>()?.HandleProjectileHitReaction(other.gameObject);
 
             if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up, "DEFLECT HIT!", Color.magenta, 8f);
+                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up, "SAPTIRMA İSABETİ!", Color.magenta, 8f);
 
             TrySpawnSplitProjectiles();
 

@@ -490,7 +490,7 @@ public class CadencePerkController : MonoBehaviour
         waveBounceCooldownTimer = waveBounceCooldown;
 
         if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(best.transform.position + Vector3.up, "FLOW ECHO", new Color(0.35f, 0.95f, 0.78f), 5f);
+            DamagePopupManager.Instance.CreateText(best.transform.position + Vector3.up, "AKIŞ YANKISI", new Color(0.35f, 0.95f, 0.78f), 5f);
     }
 
     private void HandleDodgeStarted(Vector2 dir)

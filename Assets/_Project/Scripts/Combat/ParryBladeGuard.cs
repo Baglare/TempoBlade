@@ -2,11 +2,10 @@ using UnityEngine;
 
 /// <summary>
 /// Kilicla parry: parry basladiginda kilic, parry yonunde kisa bir koruma yayi cizer (BladeSweep).
-/// Yay dusmanin silah hitbox'ina (AttackHitbox) ya da savrulan dusman bicagina (BladeSweep) degerse
-/// ParrySystem.TryBlockMelee, mermiye (IDeflectable)
+/// Yay savrulan dusman bicagina (BladeSweep) degerse ParrySystem.TryBlockMelee, mermiye (IDeflectable)
 /// degerse ParrySystem.TryDeflect + Deflect cagrilir. Yon, perfect pencere, sayac ve tempo kurallari
 /// tamamen ParrySystem'de kalir; bu bilesen yalnizca temasin NEREDE ve NE ZAMAN oldugunu belirler.
-/// Mevcut temas yollari (AttackHitbox.OnTriggerEnter2D, ParrySystem mermi taramasi) degismeden calismaya devam eder.
+/// Mevcut temas yolu (ParrySystem mermi taramasi) degismeden calismaya devam eder.
 /// </summary>
 [RequireComponent(typeof(ParrySystem))]
 [DisallowMultipleComponent]
@@ -46,8 +45,8 @@ public class ParryBladeGuard : MonoBehaviour
     }
 
     /// <summary>
-    /// Koruma bicagi bir dusman bicagina (BladeSweep) degdi: AttackHitbox yoluyla ayni karar
-    /// (ParrySystem.TryBlockMelee, saldirgan konumu ve nesnesiyle); bloklanirsa dusman savurusu kesilir.
+    /// Koruma bicagi bir dusman bicagina (BladeSweep) degdi: karar
+    /// ParrySystem.TryBlockMelee ile (saldirgan konumu ve nesnesiyle) verilir; bloklanirsa dusman savurusu kesilir.
     /// </summary>
     private void HandleBladeContact(BladeSweep other, Vector2 point)
     {
@@ -81,15 +80,6 @@ public class ParryBladeGuard : MonoBehaviour
     private void HandleGuardHit(Collider2D col, Vector2 point)
     {
         if (parry == null || !parry.IsParryActive) return;
-
-        var hitbox = col.GetComponent<AttackHitbox>() ?? col.GetComponentInParent<AttackHitbox>();
-        if (hitbox != null)
-        {
-            Vector2 attackerPos = hitbox.owner != null ? (Vector2)hitbox.owner.transform.position : (Vector2)hitbox.transform.position;
-            if (parry.TryBlockMelee(attackerPos, hitbox.gameObject))
-                col.enabled = false; // AttackHitbox'in kendi parry yolu ile ayni davranis
-            return;
-        }
 
         if (!col.TryGetComponent<IDeflectable>(out var projectile)) return;
         if (projectile.ObjectOwner == gameObject || projectile.IsDeflected || !projectile.CanBeDeflected) return;

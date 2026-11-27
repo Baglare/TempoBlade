@@ -151,12 +151,12 @@ public class EnemyAttackTelegraph : MonoBehaviour
         }
     }
 
+    /// <summary>Bas ustu isaretin konumu: 3D modelin ekrandaki tepesinin biraz ustu (model ~1.8 m, 35 derece yatik).</summary>
+    private const float MarkerHeight = 1.6f;
+
     private Vector3 MarkerPosition()
     {
-        float top = transform.position.y + 1.2f;
-        var sr = GetComponentInChildren<SpriteRenderer>();
-        if (sr != null && sr.enabled && sr.sprite != null) top = sr.bounds.max.y + 0.25f;
-        return new Vector3(transform.position.x, top, 0f);
+        return new Vector3(transform.position.x, transform.position.y + MarkerHeight, 0f);
     }
 
     // ------------------------------------------------------------ gorseller

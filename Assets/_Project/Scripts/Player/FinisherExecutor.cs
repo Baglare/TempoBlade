@@ -28,7 +28,14 @@ public sealed class FinisherExecutor
                 tempoSuppression = TempoManager.Instance.SuppressPositiveTempoGain("PlayerFinisher");
 
             if (finisher.tempoCostMode == FinisherTempoCostMode.ResetToZero)
-                TempoManager.Instance.ResetTempoToZero();
+            {
+                // Form: Insan infazdan sonra sifira dusmez, T2 basinda kalir (T3 infazi arka arkaya yapilamaz).
+                TempoManager tm = TempoManager.Instance;
+                if (HeroFormTuning.Active.finisherKeepsTempo)
+                    tm.SetTempoImmediate(Mathf.Min(tm.tempo, tm.tier2Start), false);
+                else
+                    tm.ResetTempoToZero();
+            }
         }
 
         owner.SetFinisherActive(true);
@@ -74,10 +81,20 @@ public sealed class FinisherExecutor
 
             if (CameraShakeManager.Instance != null)
                 CameraShakeManager.Instance.ShakeCamera(finisher.cameraVfxProfile.cameraShakeIntensity, finisher.cameraVfxProfile.cameraShakeDuration);
+
+            // Form: Iblis infazi cevreye kan patlamasi yayar (hedeflenenler haric).
+            HeroFormController formController = owner.GetComponent<HeroFormController>();
+            if (formController != null)
+            {
+                var hitEnemies = new HashSet<EnemyBase>();
+                foreach (FinisherResolvedTarget target in resolution.targets)
+                    if (target.enemy != null) hitEnemies.Add(target.enemy);
+                formController.OnFinisherCompleted(owner.transform.position, hitEnemies, weaponRuntime.GetResolvedStats().damage);
+            }
         }
         else if (DamagePopupManager.Instance != null)
         {
-            DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.2f, "WHIFF!", Color.gray, 6f);
+            DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.2f, "BOŞA!", Color.gray, 6f);
         }
 
         owner.SetFinisherDamageImmune(false);
@@ -221,10 +238,10 @@ public sealed class FinisherExecutor
 
     private IEnumerator ApplyShortSlowMotion(FinisherCameraVfxProfile profile)
     {
-        float previousScale = Time.timeScale;
-        Time.timeScale = Mathf.Clamp(profile.slowMotionScale, 0.05f, 1f);
-        yield return new WaitForSecondsRealtime(Mathf.Max(0.01f, profile.slowMotionDuration));
-        Time.timeScale = previousScale;
+        // Zaman olcegi yoneticisi uzerinden: diger yavaslatmalarla cakismaz, bitince kendiliginden doner.
+        float duration = Mathf.Max(0.01f, profile.slowMotionDuration);
+        HitStopManager.EnsureInstance().RequestSlowMotion(Mathf.Clamp(profile.slowMotionScale, 0.05f, 1f), duration);
+        yield return new WaitForSecondsRealtime(duration);
     }
 
     private IEnumerator MovePlayer(Vector2 targetPosition, float duration)

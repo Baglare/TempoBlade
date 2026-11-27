@@ -68,7 +68,7 @@ public class StatsPanel : MonoBehaviour
             return;
         }
 
-        if (Keyboard.current.iKey.wasPressedThisFrame)
+        if (TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Stats))
         {
             if (isOpen)
                 ClosePanel();
@@ -77,20 +77,26 @@ public class StatsPanel : MonoBehaviour
         }
     }
 
+    private bool openedAsModal;
+
     private void OpenPanel()
     {
         if (statsPanel == null) return;
 
         EnsureRuntimeLayout();
 
-        if (!ModalUIManager.Instance.TryOpenModal(ModalId, statsPanel))
-            return;
+        bool isHub = IsInHub();
+        openedAsModal = !isHub;
+        if (openedAsModal)
+        {
+            if (!ModalUIManager.Instance.TryOpenModal(ModalId, statsPanel))
+                return;
+            SetPlayerMovement(false);
+        }
 
-        SetPlayerMovement(false);
         statsPanel.SetActive(true);
         isOpen = true;
 
-        bool isHub = IsInHub();
         if (hubOnlyElements != null)
         {
             foreach (GameObject go in hubOnlyElements)
@@ -117,7 +123,9 @@ public class StatsPanel : MonoBehaviour
 
         statsPanel.SetActive(false);
         isOpen = false;
-        ModalUIManager.Instance.CloseModal(ModalId);
+        if (openedAsModal)
+            ModalUIManager.Instance.CloseModal(ModalId);
+        openedAsModal = false;
         SetPlayerMovement(true);
     }
 

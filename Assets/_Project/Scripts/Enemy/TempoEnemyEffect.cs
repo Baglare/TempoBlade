@@ -5,8 +5,7 @@ using System.Collections;
 /// Her düşmana eklenir (EnemyBase olan objeye).
 /// Tempo tier degistiginde:
 /// 1. Scale lerp (T2'de küçült, T3'te daha da küçült)
-/// 2. Tint degisimi
-/// 3. Overlay prefab (T3'te neon çarpı gibi efektler — prefab sürüklenir)
+/// 2. Overlay prefab (T3'te neon çarpı gibi efektler — prefab sürüklenir)
 /// </summary>
 public class TempoEnemyEffect : MonoBehaviour
 {
@@ -16,18 +15,14 @@ public class TempoEnemyEffect : MonoBehaviour
 
     [Header("Geçiş Ayarları")]
     public float scaleLerpDuration = 0.3f;
-    public float tintLerpDuration = 0.25f;
 
     private Vector3 originalScale;
-    private SpriteRenderer sr;
     private GameObject activeOverlay;
     private Coroutine scaleCoroutine;
-    private Coroutine tintCoroutine;
 
     private void Start()
     {
         originalScale = transform.localScale;
-        sr = GetComponentInChildren<SpriteRenderer>();
 
         // Config atanmamışsa, sahnedeki player'ın TempoVisualSkin'inden al
         if (visualConfig == null)
@@ -60,14 +55,7 @@ public class TempoEnemyEffect : MonoBehaviour
         if (scaleCoroutine != null) StopCoroutine(scaleCoroutine);
         scaleCoroutine = StartCoroutine(LerpScale(targetScale));
 
-        // 2. Tint lerp
-        if (sr != null)
-        {
-            if (tintCoroutine != null) StopCoroutine(tintCoroutine);
-            tintCoroutine = StartCoroutine(LerpTint(visual.enemyTint));
-        }
-
-        // 3. Overlay toggle
+        // 2. Overlay toggle
         HandleOverlay(visual);
     }
 
@@ -77,9 +65,6 @@ public class TempoEnemyEffect : MonoBehaviour
         var visual = visualConfig.GetVisual(tier);
 
         transform.localScale = originalScale * visual.enemyScaleMultiplier;
-
-        if (sr != null)
-            sr.color = visual.enemyTint;
 
         HandleOverlay(visual);
     }
@@ -119,19 +104,5 @@ public class TempoEnemyEffect : MonoBehaviour
             yield return null;
         }
         transform.localScale = endScale;
-    }
-
-    private IEnumerator LerpTint(Color targetColor)
-    {
-        Color startColor = sr.color;
-        float elapsed = 0f;
-
-        while (elapsed < tintLerpDuration)
-        {
-            elapsed += Time.deltaTime;
-            sr.color = Color.Lerp(startColor, targetColor, elapsed / tintLerpDuration);
-            yield return null;
-        }
-        sr.color = targetColor;
     }
 }

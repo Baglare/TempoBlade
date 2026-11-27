@@ -19,7 +19,35 @@ MonoBehaviour:
   moveSpeed: 3.5
   goldDrop: 5
   countsForProgression: 1
+  eliteEligible: 1
+  eliteCostMultiplier: 1
   wardenProtectPriority: 1
   detectionRange: 8
   attackRange: 1.5
   attackCooldown: 2
+  combatClass: 0
+  defense:
+    maxStability: 0
+    stabilityRecoveryMode: 1
+    stabilityRecoveryDelay: 1.25
+    stabilityRecoveryRate: 18
+    brokenDuration: 0.9
+    brokenDamageMultiplier: 1.2
+    stabilityDamageTakenMultiplier: 1
+    brokenRecoveryStabilityPercent: 1
+    poiseLevel: 0
+    interruptResistance: 0
+    hasArmor: 0
+    armorDamageReduction: 0.25
+    armorStabilityMultiplier: 1
+    hasGuard: 0
+    guardDamageReduction: 0.65
+    guardStabilityMultiplier: 1.25
+    guardArcAngle: 150
+    counterEnabled: 0
+    hasCounterWindow: 0
+    specialDefenseType: 0
+    logDebug: 0
+    showDebugStabilityMeter: 0
+  faction: 1
+  routeCounterpart: {fileID: 0}

@@ -49,7 +49,7 @@ public class CameraShakeManager : MonoBehaviour
     public void ShakeCamera(float intensity, float time)
     {
         // Oyuncu ayari: Ayarlar > Ekran sarsintisi (0 = kapali).
-        intensity *= TempoSettings.ScreenShake;
+        intensity *= TempoSettings.ScreenShake * GameFeel.ShakeMultiplier;
         if (intensity <= 0.0001f)
             return;
 
