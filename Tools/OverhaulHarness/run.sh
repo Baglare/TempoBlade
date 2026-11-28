@@ -24,6 +24,7 @@ SRC=(
   "Combat/Core/ThreatLedger.cs"
   "Combat/Core/TempoEconomy.cs"
   "Combat/Core/CombatMath.cs"
+  "Combat/Core/ImpactCameraMath.cs"
   "Enemy/Brain/AttackDefinition.cs"
   "Enemy/Brain/EnemyBrainCore.cs"
   "Enemy/Brain/EnemyMoveLibrary.cs"

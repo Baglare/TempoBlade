@@ -398,11 +398,18 @@ public class EnemyWarden : EnemyBrain, IParryReactive
     public void OnParryReaction(ParryReactionContext context)
     {
         if (IsDying) return;
+        // Parry'lenen gozu donmus hucum daha uzun sersemletir (eski davranis); tepki ParrySystem'den tehdit basina bir kez.
+        float duration = Mathf.Max(0.05f, context.duration);
+        if (isBerserkCharging)
+        {
+            duration = Mathf.Max(duration, elitePermanentBerserk ? 1f : 0.8f);
+            if (rb != null) rb.linearVelocity = Vector2.zero;
+        }
         berserkChargeUntil = -1f;
         if (context.breakGuard)
             Defense.ForceGuardBreak();
         // Stun agir kirilganlik carpanini kendisi uygular (>= 0.45 sn).
-        Stun(Mathf.Max(0.05f, context.duration));
+        Stun(duration);
     }
 
     protected override void OnDeathAnimationStart()
@@ -564,11 +571,9 @@ public class EnemyWarden : EnemyBrain, IParryReactive
         {
             // Hucum: parry'lenebilir govde darbesi (eski davranis: parry Warden'i sersemletir).
             EnemyPlayerHitResult r = EnemyPlayerHitUtility.ApplyMeleeHit(this, other, transform.position, hitDamage, false, berserkChargeThreatId);
-            if (r.parried)
-            {
-                OnParryReaction(new ParryReactionContext { isPerfect = true, duration = elitePermanentBerserk ? 1f : 0.8f, instigator = other.gameObject });
-                if (rb != null) rb.linearVelocity = Vector2.zero;
-            }
+            // Parry tepkisi (sersemleme, hucumun kesilmesi) ParrySystem'den OnParryReaction ile bir kez gelir; burada
+            // ikinci kez cagrilmaz. Carpisma da hucumu durdurur.
+            if (r.parried && rb != null) rb.linearVelocity = Vector2.zero;
             return;
         }
 

@@ -190,6 +190,7 @@ public partial class EnemyBoss
     {
         isMeleeAttacking = false;
         meleeHitUnparryable = false;
+        ReleaseAttackLease(); // tamamlanma: iptal yoluyla ayni kira temizligi
         rb.linearVelocity = Vector2.zero;
         float recovery = e.recovery * (isPhase2 ? profile.phase2CooldownMultiplier : 1f);
         if (profile.isMirror && mirrorReport != null)
@@ -276,7 +277,7 @@ public partial class EnemyBoss
         BossTelegraph(windup, dir, moveSpeed * speedMul * activeSeconds + 1.2f, heavy ? 60f : 45f, heavy, AttackMotion.Auto, attackId);
         yield return new WaitForSeconds(windup);
 
-        dir = ToPlayer();
+        // Taahhut: yon uyari aninda saklandi; uyari basladiktan sonra yeniden nisan alinmaz.
         float oldDamping = rb.linearDamping;
         rb.linearDamping = 0f;
         rb.linearVelocity = dir * moveSpeed * speedMul;
@@ -291,8 +292,7 @@ public partial class EnemyBoss
     /// <summary>Alan vurusu: oyuncu yaricap icindeyse ortak yakin dovus yolundan (parry/dash/carpisma) hasar.</summary>
     private void StrikeArea(Vector2 center, float radius, float damageMultiplier, bool heavy)
     {
-        if (CameraShakeManager.Instance != null)
-            CameraShakeManager.Instance.ShakeCamera(heavy ? 4.5f : 3f, 0.2f);
+        ImpactDirector.Jolt(heavy ? 4.5f : 3f, 0.2f);
         ThreatBridge.MarkActive(bossAttackThreatId); // vurus indi (oyuncu disarida olsa da)
         if (player == null) return;
         if (Vector2.Distance(center, player.position) > radius + 0.3f) return;
@@ -324,13 +324,14 @@ public partial class EnemyBoss
     {
         float windup = CombatRules.FairWindup(e.windup);
         float spread = 50f;
-        BossTelegraph(windup, ToPlayer(), 8f, spread, false, AttackMotion.Cast, "fan");
+        // Taahhut: yelpazenin yonu uyarida gosterilen yondur (bekleme sonunda yeniden nisan yok).
+        Vector2 baseDir = ToPlayer();
+        BossTelegraph(windup, baseDir, 8f, spread, false, AttackMotion.Cast, "fan");
         yield return new WaitForSeconds(windup);
 
         if (projectilePrefab != null)
         {
             Vector3 origin = firePoint != null ? firePoint.position : transform.position;
-            Vector2 baseDir = ToPlayer();
             int n = Mathf.Max(1, e.count);
             float baseAngle = Mathf.Atan2(baseDir.y, baseDir.x) * Mathf.Rad2Deg;
             for (int i = 0; i < n; i++)

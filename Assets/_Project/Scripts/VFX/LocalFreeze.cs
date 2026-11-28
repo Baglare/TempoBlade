@@ -13,11 +13,12 @@ public class LocalFreeze : MonoBehaviour
     private float until;
     private bool frozen;
 
-    public static void Apply(GameObject target, float seconds)
+    /// <summary>Donma uygulandiysa true (hedefte Animator yoksa false: cagiran yedek yol secebilir).</summary>
+    public static bool Apply(GameObject target, float seconds)
     {
-        if (target == null || seconds <= 0f) return;
+        if (target == null || seconds <= 0f) return false;
         Animator anim = target.GetComponentInChildren<Animator>();
-        if (anim == null) return;
+        if (anim == null) return false;
         var freeze = anim.GetComponent<LocalFreeze>();
         if (freeze == null)
         {
@@ -26,6 +27,7 @@ public class LocalFreeze : MonoBehaviour
         }
 
         freeze.Begin(seconds);
+        return true;
     }
 
     private void Begin(float seconds)

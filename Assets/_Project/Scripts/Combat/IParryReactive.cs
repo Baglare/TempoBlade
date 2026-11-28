@@ -38,15 +38,41 @@ public static class ParryReaction
         if (enemy == null || enemy.IsDying) return false;
 
         IParryReactive reactive = enemy.GetComponent<IParryReactive>();
+        EnemyBrain brain = enemy as EnemyBrain;
         if (reactive != null)
         {
-            reactive.OnParryReaction(context);
+            // Karar motorundaki dusman: tepkinin sersemlemesi durum makinesinden gecer (zirh reddetmez).
+            if (brain != null) brain.RunParryReaction(() => reactive.OnParryReaction(context));
+            else reactive.OnParryReaction(context);
             return true;
         }
 
+        if (brain != null) brain.RunParryReaction(() => ApplyDefault(enemy, context));
+        else ApplyDefault(enemy, context);
+        return true;
+    }
+
+    private static void ApplyDefault(EnemyBase enemy, ParryReactionContext context)
+    {
         bool guardBroken = context.breakGuard && enemy.Defense != null && enemy.Defense.ForceGuardBreak();
         if (!guardBroken && !context.interruptOnly && context.duration > 0f)
             enemy.Stun(context.duration);
-        return true;
+    }
+
+    /// <summary>
+    /// Yakin dovus Parry'si cozuldu (ParrySystem, tehdit basina ILK cozum): varsayilan tepki baglami. Sure
+    /// CombatRules.ParriedStun; gard kirma yalniz kusursuz Parry'de ve gardi olan dusmanda.
+    /// </summary>
+    public static ParryReactionContext MeleeContext(EnemyBase enemy, bool isPerfect, GameObject instigator)
+    {
+        return new ParryReactionContext
+        {
+            isProjectile = false,
+            isPerfect = isPerfect,
+            breakGuard = ParryReactionRules.BreaksGuard(isPerfect, enemy != null && enemy.Defense != null && enemy.Defense.HasGuard),
+            interruptOnly = false,
+            duration = CombatRules.ParriedStun(enemy),
+            instigator = instigator
+        };
     }
 }

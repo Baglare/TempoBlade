@@ -286,6 +286,44 @@ public static class EncounterDensity
         return result;
     }
 
+    /// <summary>
+    /// Oda altininin kalan dalgalara tek seferde, toplami tam tutarak dagitimi (DistributeGold). keptWaves: calisacak
+    /// dalga indeksleri; waveGold: her dalganin ozgun altini (agirlik); spawnable: dalga gercekten dusman dogurabilir mi
+    /// (bos/gecersiz dalga pay almaz). Donus: kept sirasiyla dalga hedefleri. Hic dogurabilen dalga yoksa hepsi 0.
+    /// </summary>
+    public static int[] WaveGoldTargets(IList<int> keptWaves, IList<int> waveGold, IList<bool> spawnable, int total)
+    {
+        int n = keptWaves != null ? keptWaves.Count : 0;
+        int[] result = new int[n];
+        if (n == 0 || total <= 0) return result;
+        List<int> idx = new List<int>();
+        List<int> weights = new List<int>();
+        for (int i = 0; i < n; i++)
+        {
+            int w = keptWaves[i];
+            bool ok = spawnable == null || (w >= 0 && w < spawnable.Count && spawnable[w]);
+            if (!ok) continue;
+            idx.Add(i);
+            weights.Add(waveGold != null && w >= 0 && w < waveGold.Count ? Math.Max(0, waveGold[w]) : 0);
+        }
+        if (idx.Count == 0) return result;
+        int[] shares = DistributeGold(weights, total);
+        for (int k = 0; k < idx.Count; k++) result[idx[k]] = shares[k];
+        return result;
+    }
+
+    /// <summary>
+    /// Dalganin dagitacagi altin: kendi hedefi + onceki bos dalgalardan devreden pay. Dalga kimseyi dogurmuyorsa
+    /// (spawnCount 0) pay kaybolmaz, devreye eklenir ve 0 doner; doguruyorsa devir sifirlanir.
+    /// </summary>
+    public static int ResolveWaveGold(int waveTarget, ref int carry, int spawnCount)
+    {
+        int gold = Math.Max(0, waveTarget) + Math.Max(0, carry);
+        if (spawnCount <= 0) { carry = gold; return 0; }
+        carry = 0;
+        return gold;
+    }
+
     /// <summary>Nadir kalabalik: tohum (oda adi + run sirasi) ile deterministik.</summary>
     public static bool IsCrowd(EncounterDensityRules r, DensityEncounter e, int seed, bool isLastWave, int plannedCount)
     {

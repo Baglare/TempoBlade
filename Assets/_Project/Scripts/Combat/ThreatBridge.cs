@@ -43,6 +43,8 @@ public static class ThreatBridge
         public int threatId;
         public GameObject player;
         public EnemyBase attacker;
+        /// <summary>Darbe uygulaninca (true: gercek hasar alindi) ya da birakilinca (false) bir kez cagrilir.</summary>
+        public System.Action<bool> onResolved;
     }
 
     // Takas icin ertelenmis darbeler (ThreatLedger.ShouldDeferHit); Tick pencere kapaninca uygular ya da birakir.
@@ -75,7 +77,13 @@ public static class ThreatBridge
     public static ThreatQuality QualityOf(EnemyBase enemy)
     {
         if (enemy == null) return ThreatQuality.None;
-        switch (enemy.CombatClass)
+        EnemySO data = enemy.EnemyData;
+        EnemyCombatClass cls = enemy.CombatClass;
+        // Egitim kuklasi (Enemy_Dummy) hicbir sahnede tehdit kalitesi tasimaz: XP vermez.
+        if (data != null && ThreatClassification.IsTrainingDummy(true, data.damage, data.enemyName, data.name,
+                cls == EnemyCombatClass.Boss || cls == EnemyCombatClass.MiniBoss))
+            return ThreatQuality.None;
+        switch (cls)
         {
             case EnemyCombatClass.Boss: return ThreatQuality.Boss;
             case EnemyCombatClass.MiniBoss: return ThreatQuality.MiniBoss;
@@ -419,6 +427,18 @@ public static class ThreatBridge
     /// </summary>
     public static bool ApplyHit(GameObject playerObject, int threatId, float damage, EnemyBase attacker)
     {
+        return ApplyHit(playerObject, threatId, damage, attacker, null, out _);
+    }
+
+    /// <summary>
+    /// ApplyHit; takas icin ertelenen darbede deferredHit true olur ve hasar HENUZ uygulanmamistir: "vurusum indi" tepkisi
+    /// (sendeleme, isabet bayragi) onDeferredResolved(true) gelince verilmeli. Carpismayla birakilirsa onDeferredResolved(false).
+    /// Hemen uygulanan darbede geri cagri cagrilmaz.
+    /// </summary>
+    public static bool ApplyHit(GameObject playerObject, int threatId, float damage, EnemyBase attacker,
+        System.Action<bool> onDeferredResolved, out bool deferredHit)
+    {
+        deferredHit = false;
         if (playerObject == null) return false;
         float now = CombatCore.Now;
         PlayerCombat combat = playerObject.GetComponent<PlayerCombat>();
@@ -444,7 +464,8 @@ public static class ThreatBridge
             if (CombatCore.Threats.ShouldDeferHit(rec, committed, timeToImpact))
             {
                 rec.deferredDamage = Mathf.Max(0.0001f, damage);
-                deferred.Add(new DeferredHit { threatId = threatId, player = playerObject, attacker = attacker });
+                deferred.Add(new DeferredHit { threatId = threatId, player = playerObject, attacker = attacker, onResolved = onDeferredResolved });
+                deferredHit = true;
                 return true;
             }
         }
@@ -454,7 +475,7 @@ public static class ThreatBridge
     }
 
     /// <summary>Darbenin kendisi: can/Tempo kaybi tehdide yazilir, gercek hasar alindiysa hata olgulari yayimlanir.</summary>
-    private static void DealThreatDamage(GameObject playerObject, PlayerCombat combat, int threatId, float damage, bool bloodFirst,
+    private static bool DealThreatDamage(GameObject playerObject, PlayerCombat combat, int threatId, float damage, bool bloodFirst,
         EnemyBase attacker, bool deferredHit)
     {
         IDamageable damageable = playerObject.GetComponent<IDamageable>();
@@ -481,6 +502,7 @@ public static class ThreatBridge
         // Hasar gercekten alindiysa (dokunulmazlik/carpisma korumasi yoksa) hemen onceki basarisiz savunmalar hata olgusudur.
         if (hurt)
             PublishMistakes(playerObject, threatId, attacker);
+        return hurt;
     }
 
     /// <summary>Takas penceresi kapanan ertelenmis darbeler: tehdit hala Hit ise uygulanir, carpisildiysa birakilir.</summary>
@@ -495,9 +517,21 @@ public static class ThreatBridge
             ThreatRecord r = CombatCore.Threats.Get(h.threatId);
             float damage = r != null ? r.deferredDamage : 0f;
             if (r != null) r.deferredDamage = 0f;
-            if (v != ThreatLedger.DeferredVerdict.Apply || h.player == null) continue;
-            DealThreatDamage(h.player, h.player.GetComponent<PlayerCombat>(), h.threatId, damage, false, h.attacker, true);
+            if (v != ThreatLedger.DeferredVerdict.Apply || h.player == null)
+            {
+                InvokeDeferred(h, false);
+                continue;
+            }
+            bool hurt = DealThreatDamage(h.player, h.player.GetComponent<PlayerCombat>(), h.threatId, damage, false, h.attacker, true);
+            InvokeDeferred(h, hurt);
         }
+    }
+
+    private static void InvokeDeferred(DeferredHit h, bool landed)
+    {
+        if (h.onResolved == null) return;
+        try { h.onResolved(landed); }
+        catch (System.Exception e) { Debug.LogException(e); }
     }
 
     /// <summary>Hasar aldiktan sonra: hemen once denenmis ama tutmamis savunmalar hata olgusu olur (pencere basina bir kez).</summary>

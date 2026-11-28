@@ -233,8 +233,23 @@ public class EnemyDefenseController : MonoBehaviour
             originalStabilityDamage = stabilityDamage,
             brokenBeforeHit = IsBroken,
             currentStability = currentStability,
-            maxStability = maxStability
+            maxStability = maxStability,
+            // Yuk bayraklari sonuc olusurken doldurulur: OnHitResolved tepkileri (Warden kalkan cezasi, Duelist blok
+            // karsiligi) ikincil hasari ayni karede taniyabilsin (eskiden yayindan sonra kopyalaniyordu).
+            isSecondary = payload.isSecondary,
+            isAccent = payload.isAccent,
+            isDashAttack = payload.isDashAttack,
+            isParryCounter = payload.isParryCounter,
+            isFinisher = payload.isFinisher
         };
+
+        // Ikincil hasar (silah kiti, yanki) gard kirmaz, gard sayacina islemez ve blok tepkisi uretmez.
+        bool secondary = payload.isSecondary;
+        if (secondary)
+        {
+            breaksGuard = false;
+            fraction = 0f;
+        }
 
         if (healthDamage <= 0f && stabilityDamage <= 0f && !breaksGuard && fraction <= 0f)
         {
@@ -255,6 +270,13 @@ public class EnemyDefenseController : MonoBehaviour
 
         // ── Gard ──
         bool guardRaised = IsGuarding && IsHitInsideGuardArc(settings, payload.hitDirection);
+        if (secondary && guardRaised)
+        {
+            // Kalkik gard ikincil hasarin canini azaltir ve dengeyi korur; ama gard sayaci ve blok sonucu yoktur.
+            healthDamage *= 1f - Mathf.Clamp(guardProfile.healthReduction, 0f, 0.95f);
+            stabilityDamage = 0f;
+            guardRaised = false;
+        }
         if (HasGuard && !guard.Broken && breaksGuard)
         {
             if (guard.Break(now))
@@ -305,13 +327,17 @@ public class EnemyDefenseController : MonoBehaviour
             // Ardisik kirilma siniri: aralik dolmadan denge cok az bir payda kalir.
             if (next <= 0f && !balanceLimiter.CanBreak(now))
                 next = Mathf.Max(next, Mathf.Min(currentStability, maxStability * 0.05f));
+            // Ikincil hasar dengeyi azaltabilir ama KIRAMAZ: kirilma (StartBroken) saldiriyi keser ve ikincil hasarin
+            // kesmeme kuralini atlardi. Denge ince bir payda kalir; kirilmayi sonraki birincil vurus yapar.
+            if (secondary)
+                next = Mathf.Max(next, SecondaryBalanceFloor(currentStability, maxStability));
             currentStability = Mathf.Max(0f, next);
             lastStabilityDamageTime = now;
             result.appliedStabilityDamage = stabilityDamage;
             result.currentStability = currentStability;
             result.maxStability = maxStability;
 
-            if (currentStability <= 0f)
+            if (currentStability <= 0f && !secondary)
             {
                 result.didBreak = true;
                 result.balanceBroke = true;
@@ -355,15 +381,27 @@ public class EnemyDefenseController : MonoBehaviour
     {
         if (payload.isSecondary || payload.breakFactsByCaller || (!result.guardBroke && !result.balanceBroke)) return;
         if (result.guardBroke)
-            PublishBreakFact(CombatFactKind.GuardBroken, result.appliedGuardDamage);
+            PublishBreakFact(CombatFactKind.GuardBroken, result.appliedGuardDamage, payload.breakIsDefenseOutcome);
         if (result.balanceBroke)
-            PublishBreakFact(CombatFactKind.BalanceBroken, result.appliedStabilityDamage);
+            PublishBreakFact(CombatFactKind.BalanceBroken, result.appliedStabilityDamage, payload.breakIsDefenseOutcome);
     }
 
-    private void PublishBreakFact(CombatFactKind kind, float magnitude)
+    /// <summary>Ikincil hasarin dengeyi indirebilecegi en alt deger (saf kural; kirilma esiginin ustu).</summary>
+    public static float SecondaryBalanceFloor(float currentStability, float maxStability)
+    {
+        return Mathf.Min(currentStability, Mathf.Max(0.01f, maxStability * 0.05f));
+    }
+
+    private void PublishBreakFact(CombatFactKind kind, float magnitude, bool defenseOutcome = false)
     {
         if (owner == null) return;
-        CombatCore.Publish(kind, CombatCore.Facts.NewRoot(), magnitude, 0, ThreatBridge.EntityId(owner), ThreatBridge.QualityOf(owner), owner);
+        CombatFact f = CombatCore.Facts.Primary(kind, CombatCore.Facts.NewRoot(), CombatCore.Now);
+        f.magnitude = magnitude;
+        f.enemyId = ThreatBridge.EntityId(owner);
+        f.quality = ThreatBridge.QualityOf(owner);
+        f.subject = owner;
+        f.defenseOutcome = defenseOutcome; // Riposte / savunma Dash'i: butce ilerlemesi degil
+        CombatCore.Facts.Publish(f);
     }
 
     private void StartBroken(EnemyDefenseSettings settings, EnemyCombatClass combatClass, ref EnemyDamageResult result)

@@ -26,8 +26,6 @@ public class CombatFeedbackDirector : MonoBehaviour
 
     [Header("Combat Feel V1")]
     [SerializeField] private bool enableSlashVfx = true;
-    [SerializeField] private bool enableHitstop = true;
-    [SerializeField] private bool enableCameraShake = true;
     [SerializeField] private bool enableImpactVfx = true;
     [SerializeField] private bool debugCombatFeelLog;
 
@@ -40,17 +38,8 @@ public class CombatFeedbackDirector : MonoBehaviour
     [SerializeField] private int slashSortingOrder = 30;
     [SerializeField] private int impactSortingOrder = 35;
 
-    [Header("Hitstop")]
-    [SerializeField] private float normalHitstopDuration = 0.075f;
-    [SerializeField] private float eliteHitstopDuration = 0.09f;
-    [SerializeField] private float bossHitstopDuration = 0.055f;
-    [SerializeField, Range(0.01f, 1f)] private float hitstopScale = 0.06f;
-    [SerializeField] private float hitstopCooldown = 0.025f;
 
     [Header("Vurus Tepkisi")]
-    [Tooltip("Hafif vurusta dunya durmaz; yalniz vuranin ve vurulanin animasyonu kisa sure donar.")]
-    [SerializeField] private bool localFreezeOnLightHits = true;
-    [SerializeField] private float localFreezeDuration = 0.06f;
     [Tooltip("Modelin git-gel tepkisinin baslangic hizi (birim/sn).")]
     [SerializeField] private float lightRecoilImpulse = 5.5f;
     [SerializeField] private float heavyRecoilImpulse = 9.5f;
@@ -59,12 +48,6 @@ public class CombatFeedbackDirector : MonoBehaviour
     [Tooltip("Hafif vurusta gercek itme (oyun birimi). 0 = yalniz model sallanir.")]
     [SerializeField] private float lightKnockbackDistance = 0f;
 
-    [Header("Camera Shake")]
-    [SerializeField] private float lightHitShake = 2.35f;
-    [SerializeField] private float heavyHitShake = 3.15f;
-    [SerializeField] private float eliteHitShake = 3.45f;
-    [SerializeField] private float bossHitShake = 2.05f;
-    [SerializeField] private float attackShakeDuration = 0.13f;
 
     private PlayerCombat playerCombat;
     private ParrySystem parrySystem;
@@ -75,7 +58,6 @@ public class CombatFeedbackDirector : MonoBehaviour
     private float lastFailPopupTime = -999f;
     private float lastCounterPopupTime = -999f;
     private float lastEnemyStatePopupTime = -999f;
-    private float lastHitstopTime = -999f;
     private float executeReadyRefreshTimer;
 
     public static CombatFeedbackDirector EnsureFor(GameObject player)
@@ -279,8 +261,6 @@ public class CombatFeedbackDirector : MonoBehaviour
         {
             Vector2 hitDirection = data.direction.sqrMagnitude > 0.001f ? data.direction.normalized : Vector2.right;
             HitSpray.EmitOnEnemy(data.enemy, hitDirection, data.isHeavyHit, data.killed);
-            if (enableCameraShake && (data.isHeavyHit || data.killed))
-                IsoStage.Kick(hitDirection, data.killed ? 4.5f : 3.2f);
             if (!data.killed)
             {
                 HitRecoil.Kick(data.enemy.gameObject, hitDirection, data.isHeavyHit ? heavyRecoilImpulse : lightRecoilImpulse);
@@ -290,11 +270,7 @@ public class CombatFeedbackDirector : MonoBehaviour
             }
         }
 
-        if (enableHitstop)
-            TryPlayHitstop(data);
-
-        if (enableCameraShake)
-            TryShakeCamera(data);
+        // Duraklama, yavas cekim, sarsinti, tepme ve zoom ImpactDirector'dadir (olgulardan ve OnAttackHit'ten kendisi dinler).
 
         if (debugCombatFeelLog)
             Debug.Log($"[CombatFeel] Hit class={data.targetClass} damage={data.healthDamage:F1} heavy={data.isHeavyHit}");
@@ -304,58 +280,6 @@ public class CombatFeedbackDirector : MonoBehaviour
     {
         if (debugCombatFeelLog)
             Debug.Log("[CombatFeel] AttackEnded");
-    }
-
-    private void TryPlayHitstop(PlayerAttackHitFeedbackData data)
-    {
-        if (HitStopManager.Instance == null)
-            return;
-
-        if (Time.unscaledTime - lastHitstopTime < Mathf.Max(0f, hitstopCooldown))
-            return;
-
-        float duration = data.targetClass switch
-        {
-            EnemyCombatClass.Boss => bossHitstopDuration,
-            EnemyCombatClass.MiniBoss => bossHitstopDuration,
-            EnemyCombatClass.Elite => eliteHitstopDuration,
-            _ => normalHitstopDuration
-        };
-
-        if (data.isHeavyHit && data.targetClass == EnemyCombatClass.Normal)
-            duration = Mathf.Max(duration, normalHitstopDuration * 1.25f);
-
-        lastHitstopTime = Time.unscaledTime;
-
-        // Hafif vurus: dunya akmaya devam eder, yalniz iki govde donar (oyun yapiskan hissettirmesin).
-        // Agir vurus, oldurme ve elit/boss vurusu dunyayi durdurur.
-        bool light = localFreezeOnLightHits && !data.isHeavyHit && !data.killed &&
-                     data.targetClass == EnemyCombatClass.Normal && !data.isParryCounter;
-        if (light)
-        {
-            float freeze = Mathf.Max(0.02f, localFreezeDuration);
-            LocalFreeze.Apply(gameObject, freeze);
-            if (data.enemy != null) LocalFreeze.Apply(data.enemy.gameObject, freeze);
-            return;
-        }
-
-        HitStopManager.Instance.PlayHitStop(Mathf.Max(0.005f, duration), hitstopScale);
-    }
-
-    private void TryShakeCamera(PlayerAttackHitFeedbackData data)
-    {
-        if (CameraShakeManager.Instance == null)
-            return;
-
-        float strength = data.targetClass switch
-        {
-            EnemyCombatClass.Boss => bossHitShake,
-            EnemyCombatClass.MiniBoss => bossHitShake,
-            EnemyCombatClass.Elite => eliteHitShake,
-            _ => data.isHeavyHit ? heavyHitShake : lightHitShake
-        };
-
-        CameraShakeManager.Instance.ShakeCamera(strength, attackShakeDuration);
     }
 
     private void SpawnImpact(PlayerAttackHitFeedbackData data)

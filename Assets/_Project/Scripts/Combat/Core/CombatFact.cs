@@ -83,8 +83,31 @@ public struct CombatFact
     public float time;
     /// <summary>Unity tarafindaki nesne (EnemyBase vb.); saf siniflar okumaz.</summary>
     public object subject;
+    /// <summary>
+    /// Olgu bir savunma sonucunun urunu (Riposte ya da savunma Dash'inin kirdigi gard/denge): basari sayilir, XP uretir,
+    /// ama Savunma Butcesini yenileyen ilerleme DEGILDIR (savunma -> kirilma -> yenileme -> savunma dongusu kurulmaz).
+    /// </summary>
+    public bool defenseOutcome;
 
     public bool IsPrimary { get { return depth == 0; } }
+
+    /// <summary>Bu olgu Savunma Butcesini ilerleme olarak yenileyebilir mi (isabet, kirilma, oldurme; savunma urunu degil).</summary>
+    public static bool CountsAsBudgetProgress(CombatFact f)
+    {
+        if (!f.IsPrimary || f.defenseOutcome) return false;
+        switch (f.kind)
+        {
+            case CombatFactKind.HitLanded:
+            case CombatFactKind.ShadowLungeHit:
+            case CombatFactKind.GuardBroken:
+            case CombatFactKind.BalanceBroken:
+            case CombatFactKind.Kill:
+            case CombatFactKind.ProjectileReflectHit:
+                return true;
+            default:
+                return false;
+        }
+    }
 
     public static bool IsDefenseSuccess(CombatFactKind k) { return (int)k >= 30 && (int)k < 50; }
     public static bool IsMistake(CombatFactKind k) { return (int)k >= 50 && (int)k < 70; }

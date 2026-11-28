@@ -124,6 +124,12 @@ public struct EnemyDamagePayload
     /// tehdit kalitesiyle). Isaretliyse savunma denetleyicisi yayimlamaz: her kirilma tam bir olgu.
     /// </summary>
     public bool breakFactsByCaller;
+    /// <summary>
+    /// Hasar bir savunma sonucunun urunu (Riposte, Golge Atilmasi govde temasi): kirilma olgusu yine birincildir (XP,
+    /// acilis takibi) ama CombatFact.defenseOutcome isaretli yayimlanir; Savunma Butcesini ilerleme olarak yenilemez
+    /// (savunma kendi kendini besleyemez).
+    /// </summary>
+    public bool breakIsDefenseOutcome;
 
     public static EnemyDamagePayload FromHealthDamage(float healthDamage, GameObject instigator = null)
     {

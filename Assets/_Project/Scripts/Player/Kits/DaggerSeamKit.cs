@@ -329,7 +329,7 @@ public sealed class DaggerSeamKit : WeaponKitBehaviour
         if (tempo > 0f && TempoManager.Instance != null) TempoManager.Instance.AddTempo(tempo);
         KitFx.Text(PlayerObject.transform.position + Vector3.up * 1.6f, "SÖK!", KitFx.Violet, 8f);
         KitFx.PlayNote(Audio, 26, 0.35f);
-        if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.ShakeCamera(2f, 0.15f);
+        ImpactDirector.Jolt(2f, 0.15f);
         RefreshStatus(false);
         return true;
     }

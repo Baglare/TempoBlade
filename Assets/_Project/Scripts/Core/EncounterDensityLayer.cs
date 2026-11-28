@@ -20,6 +20,10 @@ public static class EncounterDensityLayer
         public readonly Dictionary<int, int> waveGoldTarget = new Dictionary<int, int>();
         public bool enabled;
         public int seed;
+        /// <summary>Kimseyi dogurmayan dalgalarin devreden altini (sonraki doguran dalgaya eklenir).</summary>
+        public int carryGold;
+        /// <summary>Altin korunuyor mu (waveGoldTarget tam toplamli dagitim).</summary>
+        public bool preserveGold;
     }
 
     public static bool Enabled
@@ -57,6 +61,26 @@ public static class EncounterDensityLayer
         return false;
     }
 
+    // Zorunlu elit (EliteSpawnMode.ForceElite) dalga seciminden ONCE isaretlenir: elitin dalgasi asla elenmez.
+    private static bool WaveHasForcedElite(RoomWave wave)
+    {
+        if (wave == null || wave.enemyGroups == null) return false;
+        foreach (EnemySpawn s in wave.enemyGroups)
+            if (s != null && s.count > 0 && s.enemyType != null && s.eliteSpawnMode == EliteSpawnMode.ForceElite)
+                return true;
+        return false;
+    }
+
+    // Dalga gercekten dusman dogurabilir mi (gecerli tur ve prefab): dogurmayan dalga altin payi almaz.
+    private static bool WaveCanSpawn(RoomWave wave)
+    {
+        if (wave == null || wave.enemyGroups == null) return false;
+        foreach (EnemySpawn s in wave.enemyGroups)
+            if (s != null && s.count > 0 && s.enemyType != null && s.enemyType.prefab != null)
+                return true;
+        return false;
+    }
+
     public static RoomPlan BuildRoomPlan(RoomSO room)
     {
         RoomPlan plan = new RoomPlan();
@@ -76,23 +100,39 @@ public static class EncounterDensityLayer
         DensityEncounter e = (DensityEncounter)(int)room.encounterType;
         int cap = r.maxWaves != null && r.maxWaves.Length > 0 ? r.maxWaves[Mathf.Clamp((int)e, 0, r.maxWaves.Length - 1)] : 0;
         List<bool> mustKeep = new List<bool>(n);
-        for (int i = 0; i < n; i++) mustKeep.Add(WaveHasBoss(room.waves[i]));
+        for (int i = 0; i < n; i++) mustKeep.Add(WaveHasBoss(room.waves[i]) || WaveHasForcedElite(room.waves[i]));
         plan.waves.AddRange(EncounterDensity.SelectWaves(n, cap, mustKeep));
 
-        // Oda altinini koru: butun dalgalarin altini kalan dalgalara ozgun paylariyla dagitilir.
+        // Oda altinini koru: butun dalgalarin altini, gercekten dogurabilen kalan dalgalara TEK SEFERDE ve toplam tam
+        // tutularak dagitilir (dalga basina ayri yuvarlama toplami bozuyordu).
         if (CombatRules.Asset.preserveRoomGold)
         {
-            int total = 0, kept = 0;
-            for (int i = 0; i < n; i++) total += WaveGold(room.waves[i]);
-            total += Mathf.Max(0, room.extraKillGold); // asset'e yazilmis yogunlugun tasidigi altin
-            foreach (int w in plan.waves) kept += WaveGold(room.waves[w]);
-            foreach (int w in plan.waves)
+            plan.preserveGold = true;
+            int total = 0;
+            List<int> waveGold = new List<int>(n);
+            List<bool> spawnable = new List<bool>(n);
+            for (int i = 0; i < n; i++)
             {
-                int wg = WaveGold(room.waves[w]);
-                plan.waveGoldTarget[w] = kept > 0 ? Mathf.RoundToInt(wg * (total / (float)kept)) : wg;
+                int g = WaveGold(room.waves[i]);
+                waveGold.Add(g);
+                spawnable.Add(WaveCanSpawn(room.waves[i]));
+                total += g;
             }
+            total += Mathf.Max(0, room.extraKillGold); // asset'e yazilmis yogunlugun tasidigi altin
+            int[] targets = EncounterDensity.WaveGoldTargets(plan.waves, waveGold, spawnable, total);
+            for (int k = 0; k < plan.waves.Count; k++) plan.waveGoldTarget[plan.waves[k]] = targets[k];
         }
         return plan;
+    }
+
+    /// <summary>Dalga hic dogurmadan gecildi (bos dalga): altin payi sonraki doguran dalgaya devreder.</summary>
+    public static void NoteWaveSkipped(RoomPlan roomPlan, int waveIndex)
+    {
+        if (roomPlan == null || !roomPlan.enabled || !roomPlan.preserveGold) return;
+        int target;
+        if (!roomPlan.waveGoldTarget.TryGetValue(waveIndex, out target)) return;
+        EncounterDensity.ResolveWaveGold(target, ref roomPlan.carryGold, 0);
+        roomPlan.waveGoldTarget[waveIndex] = 0; // ayni pay iki kez devretmesin
     }
 
     /// <summary>
@@ -142,7 +182,13 @@ public static class EncounterDensityLayer
         spawnPlan.AddRange(reduced);
 
         int targetGold;
-        if (!roomPlan.waveGoldTarget.TryGetValue(waveIndex, out targetGold))
+        if (roomPlan.preserveGold && roomPlan.waveGoldTarget.TryGetValue(waveIndex, out targetGold))
+        {
+            roomPlan.waveGoldTarget[waveIndex] = 0; // pay bir kez kullanilir
+            // Kimseyi dogurmayan dalga payini kaybetmez: devreye eklenir; doguran dalga devri de alir.
+            targetGold = EncounterDensity.ResolveWaveGold(targetGold, ref roomPlan.carryGold, reduced.Count);
+        }
+        else
         {
             targetGold = 0;
             foreach (int w in weights) targetGold += w;

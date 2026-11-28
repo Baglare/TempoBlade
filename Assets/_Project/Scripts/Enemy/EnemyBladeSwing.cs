@@ -68,7 +68,10 @@ public class EnemyBladeSwing : MonoBehaviour
             playerResolved = true;
 
             Vector2 origin = enemy != null ? (Vector2)enemy.transform.position : (Vector2)transform.position;
-            EnemyPlayerHitResult result = EnemyPlayerHitUtility.ApplyMeleeHit(enemy, col, origin, damage, unparryable, threatId);
+            // Takas icin ertelenen darbe: "isabet" tepkisi (sendeleme, lastStrikeLanded) yalniz darbe gercekten uygulaninca
+            // ikinci bir sonucla (damaged = true) gelir; ilk sonuc pending tasir.
+            EnemyPlayerHitResult result = EnemyPlayerHitUtility.ApplyMeleeHit(enemy, col, origin, damage, unparryable, threatId,
+                onPlayerResult != null ? (System.Action<EnemyPlayerHitResult>)(landed => onPlayerResult(landed)) : null);
             if (logHits)
                 Debug.Log($"EnemyBladeSwing ({name}): oyuncu temasi parry={result.parried} dodge={result.dodged} hasar={result.damaged}", this);
 

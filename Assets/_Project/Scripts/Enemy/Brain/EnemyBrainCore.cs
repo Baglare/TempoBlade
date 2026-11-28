@@ -432,17 +432,23 @@ public sealed class ThreatBudget
     private float lastHeavyGrantedAt = float.NegativeInfinity;
 
     // Adil sira: saldirmak isteyip reddedilenler bekleme sirasina girer; bos yer en uzun bekleyene verilir.
+    // Siranin basi bos kapasiteyi kilitlemez: hamlesi bos kapasiteye sigmayan bekleyen, arkasindaki sigan bekleyenlerin
+    // sirasini almaz. Ama StarvationSeconds'tan uzun bekleyen pahali hamle icin kapasite AYRILIR (sonradan gelenler o payi
+    // kullanamaz); boylece kiralar bittikce pahali hamle de sonunda sigar. Iki yonde de kalici aclik yok.
     private sealed class Waiter
     {
         public float since;
         public float lastSeen;
+        public int cost;
     }
     private readonly Dictionary<int, Waiter> waiting = new Dictionary<int, Waiter>();
     private readonly List<int> staleScratch = new List<int>();
     /// <summary>Bu kadar sn istek yinelemeyen dusman siradan duser (oldu, sersemledi, vazgecti).</summary>
     public float WaiterStaleSeconds = 1f;
+    /// <summary>Bu kadar sn bekleyen (sigmayan) hamle icin kapasite ayrilir; sonradan gelenler o payi kullanamaz.</summary>
+    public float StarvationSeconds = 2.5f;
 
-    private bool IsTurnOf(int ownerId, float now, int freeSlots)
+    private bool IsTurnOf(int ownerId, int cost, float now, int freeSlots, int freeCapacity)
     {
         staleScratch.Clear();
         foreach (var kv in waiting) if (now - kv.Value.lastSeen > WaiterStaleSeconds) staleScratch.Add(kv.Key);
@@ -451,13 +457,36 @@ public sealed class ThreatBudget
         Waiter me;
         if (!waiting.TryGetValue(ownerId, out me)) { me = new Waiter { since = now }; waiting[ownerId] = me; }
         me.lastSeen = now;
-        if (freeSlots <= 0) return false;
+        me.cost = cost;
+        return TurnAllows(ownerId, me.since, cost, now, freeSlots, freeCapacity);
+    }
 
+    /// <summary>
+    /// Sira kurali (yan etkisiz). Onde olup bos kapasiteye sigan bekleyenler sira sayilir; sigmayanlar sayilmaz.
+    /// Onde bekleyen en eski ac (StarvationSeconds asmis, kapasiteye prensipte sigan) hamle varsa onun maliyeti ve bir
+    /// saldirgan yeri ayrilir.
+    /// </summary>
+    private bool TurnAllows(int ownerId, float mySince, int myCost, float now, int freeSlots, int freeCapacity)
+    {
+        if (freeSlots <= 0 || myCost > freeCapacity) return false;
         int ahead = 0;
+        Waiter starving = null;
         foreach (var kv in waiting)
         {
-            if (kv.Key == ownerId) continue;
-            if (kv.Value.since < me.since || (kv.Value.since == me.since && kv.Key < ownerId)) ahead++;
+            if (kv.Key == ownerId || now - kv.Value.lastSeen > WaiterStaleSeconds) continue;
+            Waiter w = kv.Value;
+            bool isAhead = w.since < mySince || (w.since == mySince && kv.Key < ownerId);
+            if (!isAhead) continue;
+            if (w.cost <= freeCapacity) ahead++;
+            else if (now - w.since >= StarvationSeconds && w.cost <= Capacity && (starving == null || w.since < starving.since))
+                starving = w;
+        }
+        if (starving != null)
+        {
+            // Ac bekleyenin payi ayrilir: bu istek ancak onun payindan sonra kalan yere sigarsa ve bir yer bos kalirsa.
+            if (myCost + starving.cost > freeCapacity) return false;
+            freeSlots -= 1;
+            if (freeSlots <= 0) return false;
         }
         return ahead < freeSlots;
     }
@@ -492,8 +521,7 @@ public sealed class ThreatBudget
         Release(ownerId);
         if (!exempt)
         {
-            if (!IsTurnOf(ownerId, now, MaxAttackers - leases.Count)) return false;
-            if (Used(now) + cost > Capacity) return false;
+            if (!IsTurnOf(ownerId, cost, now, MaxAttackers - leases.Count, Capacity - Used(now))) return false;
             if (cost >= 2 && now - lastHeavyGrantedAt < HeavyGapSeconds) return false;
         }
         waiting.Remove(ownerId);
@@ -518,20 +546,11 @@ public sealed class ThreatBudget
             others++;
             usedByOthers += leases[i].cost;
         }
-        int freeSlots = MaxAttackers - others;
-        if (freeSlots <= 0) return false;
-        if (usedByOthers + cost > Capacity) return false;
         if (cost >= 2 && now - lastHeavyGrantedAt < HeavyGapSeconds) return false;
 
         Waiter me;
         float mySince = waiting.TryGetValue(ownerId, out me) ? me.since : now;
-        int ahead = 0;
-        foreach (var kv in waiting)
-        {
-            if (kv.Key == ownerId || now - kv.Value.lastSeen > WaiterStaleSeconds) continue;
-            if (kv.Value.since < mySince || (kv.Value.since == mySince && kv.Key < ownerId)) ahead++;
-        }
-        return ahead < freeSlots;
+        return TurnAllows(ownerId, mySince, cost, now, MaxAttackers - others, Capacity - usedByOthers);
     }
 
     /// <summary>

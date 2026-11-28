@@ -29,7 +29,8 @@ public static class HeroFormSwap
             return false;
         }
 
-        if (SaveManager.Instance.data.totalGold < GoldCost)
+        // Gercek cuzdan bakiyesi (totalGold yalniz aynadir).
+        if (!ProgressionResourceWalletService.HasPersistentAmount(ProgressionResourceType.Gold, GoldCost))
         {
             reason = $"Yetersiz altın ({GoldCost} gerekli).";
             return false;
@@ -43,18 +44,26 @@ public static class HeroFormSwap
         if (!CanSwap(out reason))
             return false;
 
-        if (!SaveManager.Instance.SpendGold(GoldCost))
+        // Tek kayit islemi: altin, perk iadesi ve form degisimi once bellekte uygulanir, sonra BIR KEZ yazilir. Arada
+        // kapanma ya da yazma hatasi diskteki kaydi yarim birakmaz (ya hepsi ya hicbiri; dosya atomik yazilir).
+        SaveManager sm = SaveManager.Instance;
+        if (!sm.SpendGold(GoldCost, false))
         {
             reason = "Altın harcanamadı.";
             return false;
         }
 
         TempoBladeForm previous = HeroFormState.Current;
+        SkillTreeManager stm = SkillTreeManager.EnsureInstance();
         // Yeni skill tree: eski formun agacindaki perk'ler silinir, harcanan form puanlari iade olur, ortak form seviyesi korunur.
-        int released = SkillTreeManager.EnsureInstance().ReleaseFormPerks(previous);
+        int released = stm.ReleaseFormPerks(previous, false);
 
-        HeroFormState.SetForm(Opposite(previous));
+        HeroFormState.SetForm(Opposite(previous), false);
+        bool written = sm.TrySave();
+        stm.NotifySavedExternally(written); // basarisizsa kirli kalir: sonraki gecis yeniden yazar
+        stm.RefreshActivePerks();
         reason = released > 0 ? $"{released} form puanı iade edildi." : string.Empty;
+        if (!written) reason = (reason.Length > 0 ? reason + " " : string.Empty) + "Kayıt şu an yazılamadı; tekrar denenecek.";
         return true;
     }
 }

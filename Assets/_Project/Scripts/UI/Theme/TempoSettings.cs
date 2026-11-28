@@ -27,6 +27,7 @@ public static class TempoSettings
     private const string KeyFlash = "TempoBlade.ScreenFlash";
     private const string KeyNeon = "TempoBlade.NeonEffects";
     private const string KeyHitStop = "TempoBlade.HitStopStrength";
+    private const string KeyCinematic = "TempoBlade.CinematicIntensity";
     private const string KeyDamageNumbers = "TempoBlade.DamageNumbers";
     private const string KeyAimAssist = "TempoBlade.AimAssist";
     private const string KeyCombatText = "TempoBlade.CombatText";
@@ -188,6 +189,13 @@ public static class TempoSettings
         set => PlayerPrefs.SetFloat(KeyHitStop, Mathf.Clamp01(value));
     }
 
+    /// <summary>Sinematik yogunluk (0 = kapali, 1 = tam): kamera zoom'u ve yavas cekim derinligi. Simulasyon davranisini degistirmez (ImpactDirector).</summary>
+    public static float CinematicIntensity
+    {
+        get => PlayerPrefs.GetFloat(KeyCinematic, 1f);
+        set => PlayerPrefs.SetFloat(KeyCinematic, Mathf.Clamp01(value));
+    }
+
     /// <summary>Hasar sayilari (dusmanin ustunde cikan rakamlar).</summary>
     /// <summary>Nisan yardimi: saldiri yonu yakindaki dusmana hafifce cevrilir ve gerekirse kisa adim atilir.</summary>
     public static bool AimAssist
@@ -231,7 +239,7 @@ public static class TempoSettings
     public static void ResetToDefaults()
     {
         foreach (string k in new[] { KeyVolume, KeyFullscreen, KeyWindowMode, KeyResW, KeyResH, KeyVSync, KeyFps, KeyQuality,
-                     KeySfx, KeyMusic, KeyMuteBg, KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyDamageNumbers, KeyAimAssist, KeyCombatText, KeyConfine, KeyPauseFocus })
+                     KeySfx, KeyMusic, KeyMuteBg, KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyCinematic, KeyDamageNumbers, KeyAimAssist, KeyCombatText, KeyConfine, KeyPauseFocus })
             PlayerPrefs.DeleteKey(k);
         ApplyAll();
     }

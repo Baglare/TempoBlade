@@ -49,6 +49,8 @@ public abstract class EnemyBrain : EnemyBase
     private float lungeUntil;
     private Vector2 lungeDir;
     private bool pendingBrokenStun;
+    // Parry tepkisi suruyor: sersemleme super zirhla reddedilmez, hamle durum makinesi uzerinden kesilir.
+    private int parryReactionDepth;
     private Vector2 wanderTarget;
     private float nextWanderTime;
     private float lastArmorPopup = -9f;
@@ -336,11 +338,13 @@ public abstract class EnemyBrain : EnemyBase
         return c;
     }
 
-    /// <summary>Hamlenin uyari suresi: veri (destek hizi bolunur), adil taban; baski KISALTMAZ.</summary>
+    /// <summary>
+    /// Hamlenin uyari suresi: yalniz hamle verisi + adil taban. Baski, tempo ve destek tamponlari (Rally saldiri hizi)
+    /// KISALTMAZ; hiz tamponlari yalniz bekleme (CooldownScale) ve harekette etkilidir.
+    /// </summary>
     protected float FairWindupFor(AttackDefinition m)
     {
-        float w = m.windup / Mathf.Max(0.5f, GetSupportAttackSpeedMultiplier());
-        return m.IsAttack ? CombatRules.FairWindup(w, m.IsHeavy) : Mathf.Max(0.02f, w);
+        return AttackDefinition.FairWindupSeconds(m, CombatRules.Asset.minWindup, CombatRules.Asset.minHeavyWindup);
     }
 
     /// <summary>Hamleyi baslatir (alt siniflar ozel durumlarda dogrudan cagirabilir; karar kurallari yine gecerli).</summary>
@@ -359,7 +363,8 @@ public abstract class EnemyBrain : EnemyBase
         if (PlayerTransform != null)
         {
             Vector2 to = (Vector2)PlayerTransform.position - (Vector2)transform.position;
-            if (to.sqrMagnitude > 0.0001f && Machine.CanTrack(now)) Aim = RotateToward(Aim, to.normalized, 999f);
+            // Ilk kare de ayni donus siniri altinda (derece/sn x deltaTime); anlik yon degisimi yok.
+            if (to.sqrMagnitude > 0.0001f && Machine.CanTrack(now)) Aim = RotateToward(Aim, to.normalized, m.trackDegreesPerSecond * Time.deltaTime);
         }
 
         feintAt = m.Has(AttackTag.Feint) && m.feintAt01 > 0f ? now + windup * Mathf.Min(m.feintAt01, m.commitAt01 * 0.95f) : -1f;
@@ -513,7 +518,7 @@ public abstract class EnemyBrain : EnemyBase
 
     protected override bool AcceptStun(float duration)
     {
-        if (pendingBrokenStun) return true;
+        if (pendingBrokenStun || parryReactionDepth > 0) return true;
         AttackDefinition m = Machine.Move;
         bool armored = (m != null && m.superArmor) || PoiseSuperArmor;
         if (armored && Machine.IsActing && Machine.IsCommitted(Time.time) && duration < 0.9f)
@@ -535,6 +540,18 @@ public abstract class EnemyBrain : EnemyBase
             CleanupMove(tr.move, false);
         else if (tr.from != EnemyBrainState.Dead)
             ReleaseLeaseIfIdle();
+    }
+
+    /// <summary>
+    /// Parry tepkisi (ParryReaction.Apply): icindeki sersemleme kabul edilir ve hamleyi durum makinesi uzerinden keser
+    /// (Machine.Interrupt -> CleanupMove: uyari, tehdit, kira). Zirh parry'lenmis saldiriyi surduremez.
+    /// </summary>
+    public void RunParryReaction(System.Action reaction)
+    {
+        if (reaction == null) return;
+        parryReactionDepth++;
+        try { reaction(); }
+        finally { parryReactionDepth--; }
     }
 
     public override void HandleDefenseBrokenStarted(EnemyDamageResult result)

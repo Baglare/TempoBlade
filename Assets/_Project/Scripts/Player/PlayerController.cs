@@ -166,7 +166,7 @@ public class PlayerController : MonoBehaviour
             float diff = setTempoValue - TempoManager.Instance.tempo;
             
             // Kazancliysa decay i yeniler, eksi degere dusuruyorsa eventleri tetikler
-            TempoManager.Instance.AddTempo(diff); 
+            TempoManager.Instance.AddTempo(diff, TempoChangeCause.Debug); // gelistirici ayari: kademe olgusu/XP yok
             
             applyTempoButton = false; // "Buton" tiklamasi sonrasi tiki kaldir
         }

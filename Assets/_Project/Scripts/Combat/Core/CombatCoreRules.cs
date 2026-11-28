@@ -184,6 +184,30 @@ public class ImpactRules
     public int maxHitstopsPerAttack = 2;
     public float slowMotionScale = 0.35f;
     public float slowMotionRealSeconds = 0.18f;
+
+    // ----- F4: ImpactDirector (zaman, kamera). Eklemeli; kodda varsayilan, kural asset'inden duzenlenir -----
+    /// <summary>Dunya duraklamasinda zaman olcegi (neredeyse donuk; 0 olmaz).</summary>
+    public float hitstopScale = 0.04f;
+    /// <summary>Iki dunya-geneli duraklama arasi en az gercek sn (Infaz haric); arkasindan gelen yerel donmaya duser.</summary>
+    public float worldStopMinInterval = 0.09f;
+    /// <summary>Infaz yavas cekimi gercek suresi (sn). Nadir olay: siradan tavana tabi degil.</summary>
+    public float executionSlowSeconds = 0.35f;
+    /// <summary>Sarsinti gucu (Cinemachine gurultu genligi) siddet 1'de.</summary>
+    public float shakeMax = 6.5f;
+    public float shakeSecondsMin = 0.12f, shakeSecondsMax = 0.3f;
+    /// <summary>Darbe yonunde kamera tepmesinin tepe kaymasi (oyun birimi), siddet 1'de.</summary>
+    public float impulsePeak = 0.3f;
+    public float impulseStiffness = 220f, impulseDamping = 18f, impulseMaxOffset = 0.5f;
+    /// <summary>Ortografik boyutun en cok kac oraninda kuculecegi (zoom), siddet 1'de.</summary>
+    public float zoomMaxIn = 0.08f;
+    /// <summary>Zoom darbe aninda tutulur (sn, gercek); girme ve cikma hizlari (1/sn).</summary>
+    public float zoomHoldSeconds = 0.1f, zoomInRate = 30f, zoomOutRate = 7f;
+    /// <summary>Zoom'da tehdit sahipleri ve oyuncu kadrajin bu orani icinde kalmali (0..1).</summary>
+    public float visibleMargin = 0.72f;
+    /// <summary>Derinlik kamerasinda gorunen zemin ana kameradan dar sayilir (guvenli tarafta kalmak icin).</summary>
+    public float depthViewScale = 0.8f;
+    /// <summary>Zoom hesabinda dikkate alinacak tehdit ufku (sn).</summary>
+    public float threatHorizon = 2.5f;
 }
 
 /// <summary>Uc kural kumesi bir arada; oyunda CombatCore.Rules ile okunur.</summary>

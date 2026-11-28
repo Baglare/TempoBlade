@@ -279,6 +279,7 @@ public class TempoSettingsPanel : MonoBehaviour
         SliderRow(content, "Ekran parlaması", TempoSettings.ScreenFlash, v => TempoSettings.ScreenFlash = v);
         SliderRow(content, "Neon ve glitch efektleri", TempoSettings.NeonEffects, v => TempoSettings.NeonEffects = v);
         SliderRow(content, "Vuruş duraklaması", TempoSettings.HitStopStrength, v => TempoSettings.HitStopStrength = v);
+        SliderRow(content, "Sinematik yoğunluk", TempoSettings.CinematicIntensity, v => TempoSettings.CinematicIntensity = v);
         ToggleRow(content, "Hasar sayıları", TempoSettings.DamageNumbers, v => TempoSettings.DamageNumbers = v);
         ToggleRow(content, "Nişan yardımı", TempoSettings.AimAssist, v => TempoSettings.AimAssist = v);
         ToggleRow(content, "Derinlik kamerası (perspektif)", IsoStage.Enabled, v => IsoStage.Enabled = v);

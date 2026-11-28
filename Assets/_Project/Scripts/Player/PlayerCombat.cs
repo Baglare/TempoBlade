@@ -1547,12 +1547,11 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             ModelHitFlash.Flash(gameObject, new Color(1f, 0.35f, 0.35f), 0.06f, -currentAimDir);
         }
 
-        if (CameraShakeManager.Instance != null && amount > 0f)
-            {
-            // Hissiyat: sarsinti darbenin can yuzdesine gore (eskiden her darbe 6 guc).
-            GameFeelSO feel = GameFeel.Asset;
+        if (amount > 0f)
+        {
+            // Hissiyat: sarsinti ve agir darbede kisa duraklama ImpactDirector'da (darbenin can yuzdesine gore).
             float fraction = maxHealth > 0f ? amount / maxHealth : 0.1f;
-            CameraShakeManager.Instance.ShakeCamera(feel.hurtShakeBase + feel.hurtShakePerHealthFraction * fraction, feel.hurtShakeSeconds);
+            ImpactDirector.PlayerHurt(fraction, currentHealth > 0f, transform.position);
         }
 
         if (TempoManager.Instance != null && amount > 0f && !skipTempoPenalty)

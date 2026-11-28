@@ -13,7 +13,8 @@ public static class EnemyDamageUtility
         bool isParryCounter = false,
         bool isDashAttack = false,
         bool isCritical = false,
-        bool isPerfectTiming = false)
+        bool isPerfectTiming = false,
+        bool breakIsDefenseOutcome = false)
     {
         if (enemy == null)
             return EnemyDamageResult.Ignored(EnemyDamagePayload.FromHealthDamage(healthDamage, instigator), EnemyCombatClass.Normal);
@@ -30,7 +31,10 @@ public static class EnemyDamageUtility
             isParryCounter = isParryCounter,
             isDashAttack = isDashAttack,
             isCritical = isCritical,
-            isPerfectTiming = isPerfectTiming
+            isPerfectTiming = isPerfectTiming,
+            // Yayimci acik: bu yol kirilma olgusunu savunma denetleyicisine birakir (breakFactsByCaller yok); savunma
+            // sonucu (Riposte, Golge Atilmasi) ise olgu butce ilerlemesi sayilmaz.
+            breakIsDefenseOutcome = breakIsDefenseOutcome
         };
 
         return enemy.TakeDamage(payload);

@@ -25,6 +25,8 @@ public class EnemyDeadeye : EnemyBase
     public float firePermissionRange = 12.5f;
     public float shotCooldown = 3.1f;
     public float lockAimDuration = 0.95f;
+    [Tooltip("Kilit oncesi nisanin en yuksek donus hizi (derece/sn); karar motorundaki takip siniriyla ayni kural.")]
+    public float aimTrackDegreesPerSecond = 220f;
     public Color lockAimColor = new Color(1f, 0.18f, 0.18f, 0.95f);
     public float telegraphStartWidth = 0.04f;
     public float telegraphEndWidth = 0.12f;
@@ -129,6 +131,8 @@ public class EnemyDeadeye : EnemyBase
 
         StopAllCoroutines();
         CancelTelegraph(); // saldiri rutini durdu; uyari kalmasin
+        // Iptal edilen nisan kirayi suresi dolana kadar tutmaz (tamamlanma ile ayni temizlik).
+        if (isActing) EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Ranged);
         isActing = false;
         if (aimTelegraph != null)
             aimTelegraph.Hide();
@@ -260,11 +264,7 @@ public class EnemyDeadeye : EnemyBase
         {
             Vector2 start = firePoint != null ? firePoint.position : transform.position;
             if (playerTransform != null && timer < lockAt)
-            {
-                finalDirection = ((Vector2)playerTransform.position - start).normalized;
-                if (finalDirection.sqrMagnitude <= 0.001f)
-                    finalDirection = Vector2.right;
-            }
+                finalDirection = StepAim(finalDirection, (Vector2)playerTransform.position - start);
             if (aimTelegraph != null)
                 aimTelegraph.Show(start, start + finalDirection * maximumRange);
 
@@ -281,6 +281,7 @@ public class EnemyDeadeye : EnemyBase
             yield return new WaitForSeconds(tempoConfig.t3RecoveryDuration);
 
         nextShotTime = Time.time + GetEffectiveCooldownDuration(shotCooldown) / Mathf.Max(0.01f, GetSupportAttackSpeedMultiplier());
+        EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Ranged); // tamamlanma: iptal yoluyla ayni kira temizligi
         isActing = false;
     }
 
@@ -349,6 +350,17 @@ public class EnemyDeadeye : EnemyBase
         suppressEchoLineForNextShot = false;
     }
 
+    /// <summary>Kilit oncesi takip: hedefe en cok aimTrackDegreesPerSecond x deltaTime doner (anlik yon degisimi yok).</summary>
+    private Vector2 StepAim(Vector2 current, Vector2 toTarget)
+    {
+        if (toTarget.sqrMagnitude <= 0.0001f) return current.sqrMagnitude > 0.0001f ? current : Vector2.right;
+        if (current.sqrMagnitude <= 0.0001f) return toTarget.normalized;
+        float cur = Mathf.Atan2(current.y, current.x) * Mathf.Rad2Deg;
+        float tgt = Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg;
+        float a = AttackDefinition.TrackStepDegrees(cur, tgt, aimTrackDegreesPerSecond, Time.deltaTime, true) * Mathf.Deg2Rad;
+        return new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+    }
+
     private void FacePlayer()
     {
         if (playerTransform == null)
@@ -410,7 +422,7 @@ public class EnemyDeadeye : EnemyBase
             if (playerTransform != null && firePoint != null)
             {
                 if (timer < lockAt)
-                    aimDirection = ((Vector2)playerTransform.position - (Vector2)firePoint.position).normalized;
+                    aimDirection = StepAim(aimDirection, (Vector2)playerTransform.position - (Vector2)firePoint.position);
                 if (aimTelegraph != null)
                     aimTelegraph.Show(firePoint.position, (Vector2)firePoint.position + aimDirection * maximumRange);
             }

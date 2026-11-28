@@ -185,6 +185,8 @@ public class RoomManager : MonoBehaviour
         // Eger wave bos ise veya grup yoksa direkt es gec, odayi temizle veya siradakine gec
         if (currentWave == null || currentWave.enemyGroups == null || currentWave.enemyGroups.Count == 0)
         {
+            // Yogunluk katmani: bos dalganin altin payi kaybolmaz, sonraki doguran dalgaya devreder.
+            EncounterDensityLayer.NoteWaveSkipped(densityPlan, WaveAt(currentWaveIndex));
             OnEnemyDied(null); // Dummy call to advance
             yield break;
         }

@@ -6,6 +6,11 @@ public struct EnemyPlayerHitResult
     public bool parried;
     public bool dodged;
     public bool damaged;
+    /// <summary>
+    /// Darbe takas penceresinde bekliyor (ertelenmis): damaged HENUZ false. Gercekten uygulanirsa cagiranin
+    /// onDeferredLanded geri cagrisi damaged = true sonucla gelir; carpisilirsa hic gelmez.
+    /// </summary>
+    public bool pending;
     public PlayerController playerController;
 }
 
@@ -13,8 +18,9 @@ public static class EnemyPlayerHitUtility
 {
     /// <param name="unparryable">Agir (kizil uyarili) saldiri: parry'lenemez; yalnizca kacilir ya da carpisilir.</param>
     /// <param name="threatId">Saldirinin tehdit kimligi; 0 ise saldiranin guncel tehdidi (yoksa yeni) kullanilir.</param>
+    /// <param name="onDeferredLanded">Takas icin ertelenen darbe sonradan gercekten uygulaninca (damaged = true) bir kez.</param>
     public static EnemyPlayerHitResult ApplyMeleeHit(EnemyBase attacker, Collider2D hit, Vector2 strikeOrigin, float damage,
-        bool unparryable = false, int threatId = 0)
+        bool unparryable = false, int threatId = 0, System.Action<EnemyPlayerHitResult> onDeferredLanded = null)
     {
         EnemyPlayerHitResult result = new EnemyPlayerHitResult();
         if (hit == null || !hit.CompareTag("Player"))
@@ -76,8 +82,26 @@ public static class EnemyPlayerHitUtility
             return result;
         }
 
-        result.damaged = ThreatBridge.ApplyHit(hit.gameObject, id, damage, attacker);
+        ApplyResolvedHit(ref result, hit.gameObject, id, damage, attacker, onDeferredLanded);
         return result;
+    }
+
+    // Hasar: hemen uygulanirsa damaged; takas icin ertelenirse pending ve isabet tepkisi geri cagriya kalir.
+    private static void ApplyResolvedHit(ref EnemyPlayerHitResult result, GameObject player, int id, float damage, EnemyBase attacker,
+        System.Action<EnemyPlayerHitResult> onDeferredLanded)
+    {
+        PlayerController pc = result.playerController;
+        System.Action<bool> cb = null;
+        if (onDeferredLanded != null)
+            cb = landed =>
+            {
+                // Olen dusman vurusunun tepkisini (sendeleme, isabet bayragi) sonradan uygulamaz.
+                if (!landed || attacker == null || attacker.IsDying) return;
+                onDeferredLanded(new EnemyPlayerHitResult { isPlayer = true, damaged = true, playerController = pc });
+            };
+        bool accepted = ThreatBridge.ApplyHit(player, id, damage, attacker, cb, out bool deferredHit);
+        result.pending = accepted && deferredHit;
+        result.damaged = accepted && !deferredHit;
     }
 
     /// <summary>
@@ -85,7 +109,8 @@ public static class EnemyPlayerHitUtility
     /// Yine tehdit kimligi tasir: kacinma olgusu, hata olgusu ve tek-tehdit-tek-hasar kurali calisir.
     /// threatId 0 ise saldiranin guncel (yoksa yeni, parry'lenemez) tehdidi kullanilir.
     /// </summary>
-    public static EnemyPlayerHitResult ApplyAreaHit(EnemyBase attacker, Collider2D hit, float damage, int threatId = 0)
+    public static EnemyPlayerHitResult ApplyAreaHit(EnemyBase attacker, Collider2D hit, float damage, int threatId = 0,
+        System.Action<EnemyPlayerHitResult> onDeferredLanded = null)
     {
         EnemyPlayerHitResult result = new EnemyPlayerHitResult();
         if (hit == null || !hit.CompareTag("Player"))
@@ -118,7 +143,7 @@ public static class EnemyPlayerHitUtility
             return result;
         }
 
-        result.damaged = ThreatBridge.ApplyHit(hit.gameObject, id, damage, attacker);
+        ApplyResolvedHit(ref result, hit.gameObject, id, damage, attacker, onDeferredLanded);
         return result;
     }
 }

@@ -74,7 +74,6 @@ public static class DevCodeParams
         Add(clash, "clash.enemyStagger", "Düşman sendeleme (sn)", () => BladeClash.EnemyStagger, v => BladeClash.EnemyStagger = v, 0f, 2f);
         Add(clash, "clash.enemyPush", "Düşmanı itme", () => BladeClash.EnemyPush, v => BladeClash.EnemyPush = v, 0f, 5f);
         Add(clash, "clash.playerPush", "Oyuncuyu itme", () => BladeClash.PlayerPush, v => BladeClash.PlayerPush = v, 0f, 10f);
-        Add(clash, "clash.hitStop", "Duraklama (sn)", () => BladeClash.HitStopSeconds, v => BladeClash.HitStopSeconds = v, 0f, 0.5f);
         Add(clash, "clash.guard", "Çarpışma koruması (sn)", () => BladeClash.ClashGuardSeconds, v => BladeClash.ClashGuardSeconds = v, 0f, 1.5f);
         Add(clash, "clash.chainBase", "Zincir penceresi (sn)", () => BladeClash.ChainBaseWindow, v => BladeClash.ChainBaseWindow = v, 0f, 1.5f);
         Add(clash, "clash.chainExtend", "Zincir uzatma (sn)", () => BladeClash.ChainExtend, v => BladeClash.ChainExtend = v, 0f, 1f);

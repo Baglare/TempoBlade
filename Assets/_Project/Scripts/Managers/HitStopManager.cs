@@ -7,6 +7,7 @@ using UnityEngine;
 ///   (eskiden tek sayac vardi ve her duraklama hizi zorla 1'e donduruyordu; yavas cekimler birbirini kesiyordu).
 /// - Duraklatmaya saygi: oyun hizi 0 ise (duraklatma, modal pencere) dokunmaz; sureler gercek zamanla isler.
 /// - Kendiliginden olusur (eskiden hicbir sahnede yoktu, butun cagrilar bosa gidiyordu).
+/// Oynanis kodu bunu DOGRUDAN cagirmaz: karar ImpactDirector'indadir, burasi yalniz yurutucudur (en yavas kazanir).
 /// Ayni API korunur: PlayHitStop(), PlayHitStop(sure, olcek), PlayHeavyHitStop(). Yeni: RequestSlowMotion.
 /// </summary>
 public class HitStopManager : MonoBehaviour
@@ -24,6 +25,7 @@ public class HitStopManager : MonoBehaviour
     {
         public float scale;
         public float endRealtime;
+        public int tag;
     }
 
     private readonly List<Request> requests = new List<Request>();
@@ -72,14 +74,23 @@ public class HitStopManager : MonoBehaviour
     }
 
     /// <summary>Gercek zamanli sure boyunca oyun hizini en fazla <paramref name="scale"/> yapar. Ust uste binebilir.</summary>
-    public void RequestSlowMotion(float scale, float realtimeDuration)
+    public void RequestSlowMotion(float scale, float realtimeDuration, int tag = 0)
     {
         if (realtimeDuration <= 0f) return;
         requests.Add(new Request
         {
             scale = Mathf.Clamp(scale, 0.01f, 1f),
-            endRealtime = Time.unscaledTime + realtimeDuration
+            endRealtime = Time.unscaledTime + realtimeDuration,
+            tag = tag
         });
+        Apply();
+    }
+
+    /// <summary>Verilen etiketli istekleri iptal eder (ImpactDirector: bosa giden vurgu temiz biter).</summary>
+    public void CancelTag(int tag)
+    {
+        if (tag == 0) return;
+        requests.RemoveAll(r => r.tag == tag);
         Apply();
     }
 

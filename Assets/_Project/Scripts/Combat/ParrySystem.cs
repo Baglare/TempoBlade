@@ -553,14 +553,7 @@ public class ParrySystem : MonoBehaviour
         if (timer > before)
             CombatCore.Actions.ExtendActive(ActionKind.Parry, timer - before, CombatCore.Now);
 
-        if (HitStopManager.Instance != null && blockCount == 1)
-        {
-            if (isRanged)
-                HitStopManager.Instance.PlayHitStop(0.05f, 0.10f);
-            else
-                HitStopManager.Instance.PlayHitStop(0.08f, 0.05f);
-        }
-
+        // Duraklama ve kamera tepkisi ImpactDirector'da: Parry/PerfectParry olgusundan (ThreatBridge.Publish asagida).
         Vector2 resolvedDirection = GetCurrentParryDirection();
 
         if (isRanged)
@@ -592,6 +585,10 @@ public class ParrySystem : MonoBehaviour
             blockedCount = blockCount,
             threatId = threatId
         });
+        // Dusmanin tepkisi tehdit basina bir kez (ilk cozum, yakin dovus): IParryReactive kendi tepkisini verir, digerleri
+        // varsayilan sersemleme / kusursuz Parry'de gard kirma. Karar motoru dusmani durum makinesiyle kesilir.
+        if (ParryReactionRules.ShouldDispatch(res.first, isRanged, enemy != null))
+            ParryReaction.Apply(enemy.gameObject, ParryReaction.MeleeContext(enemy, isPerfect, gameObject));
         return true;
     }
 

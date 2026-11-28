@@ -44,6 +44,12 @@ public class SaveManager : MonoBehaviour
     // ===================== SAVE =====================
     public void Save()
     {
+        TrySave();
+    }
+
+    /// <summary>Kaydi diske yazar; donus yazmanin basarisi (engelli ya da hatali yazma false).</summary>
+    public bool TrySave()
+    {
         EnsureDataIntegrity(false);
         if (writesBlocked)
         {
@@ -51,7 +57,7 @@ public class SaveManager : MonoBehaviour
             if (File.Exists(SaveFilePath))
             {
                 Debug.LogWarning("[SaveManager] Mevcut kayit korunuyor; bu oturumda diske yazilmiyor.");
-                return;
+                return false;
             }
             writesBlocked = false;
         }
@@ -60,10 +66,12 @@ public class SaveManager : MonoBehaviour
         {
             // Once gecici dosyaya yazilir, sonra yerine gecirilir: yarim kalan yazma eski kaydi bozmaz.
             SaveFileIO.WriteAtomic(SaveFilePath, json);
+            return true;
         }
         catch (Exception e)
         {
             Debug.LogError("[SaveManager] Kayit yazilamadi: " + e.Message);
+            return false;
         }
     }
 
@@ -181,7 +189,13 @@ public class SaveManager : MonoBehaviour
 
     public bool SpendGold(int amount)
     {
-        bool spent = ProgressionResourceWalletService.SpendPersistentResource(ProgressionResourceType.Gold, amount);
+        return SpendGold(amount, true);
+    }
+
+    /// <summary>Gercek cuzdandan harcar; saveImmediately false ise cagiran tek kayit isleminde yazar.</summary>
+    public bool SpendGold(int amount, bool saveImmediately)
+    {
+        bool spent = ProgressionResourceWalletService.SpendPersistentResource(ProgressionResourceType.Gold, amount, saveImmediately);
         if (!spent)
             Debug.LogWarning("[SaveManager] Not enough gold! Have: " + data.totalGold + ", Need: " + amount);
         return spent;

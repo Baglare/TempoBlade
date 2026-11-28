@@ -98,6 +98,8 @@ public struct ImpactInput
     public ClashBand clash;
     public bool isClash;
     public bool perfectParry;
+    /// <summary>Siradan basarili Parry (ya da Kanli Kabul): Mukemmel'den hafif tepki.</summary>
+    public bool parry;
     public bool kill;
     public bool execution;
     /// <summary>Iska: hicbir isabet efekti verilmez.</summary>
@@ -129,6 +131,7 @@ public static class ImpactMath
         if (i.guardBreak) v += 0.22f;
         if (i.balanceBreak) v += 0.15f;
         if (i.perfectParry) v += 0.3f;
+        else if (i.parry) v += 0.28f;
         if (i.isClash)
         {
             if (i.clash == ClashBand.Overwhelm) v += 0.45f;
@@ -367,4 +370,71 @@ public static class TierFacts
         if (delta > 0) return CombatFactKind.TierUp;
         return delta <= -2 ? CombatFactKind.TierCrash : CombatFactKind.TierDown;
     }
+
+    /// <summary>
+    /// Nedenine gore kademe olgusu (belge 4.3 "Hasarla Tempo kademesi kaybi"): dusus olgusu (TierDown/TierCrash, XP
+    /// cezasi) YALNIZ hasar kaynakli dususte yayimlanir; dogal dusus, bilincli harcama, dusman etkisi, iska cezasi ve
+    /// geri verme dusus olgusu uretmez. Yukselis olgusu (TierUp) yalniz gercek kazancla (Gain) yayimlanir; geri verme
+    /// (takas iadesi) ve gelistirici ayari yukselis odulu uretmez. Olgu yoksa None.
+    /// </summary>
+    public static CombatFactKind KindFor(int fromTier, int toTier, TempoChangeCause cause)
+    {
+        CombatFactKind kind = KindOf(fromTier, toTier);
+        if (kind == CombatFactKind.TierUp) return cause == TempoChangeCause.Gain ? kind : CombatFactKind.None;
+        if (kind == CombatFactKind.TierDown || kind == CombatFactKind.TierCrash)
+            return cause == TempoChangeCause.Damage ? kind : CombatFactKind.None;
+        return CombatFactKind.None;
+    }
+}
+
+/// <summary>Parry tepkisinin saf kurallari.</summary>
+public static class ParryReactionRules
+{
+    /// <summary>Gard kirma yalniz kusursuz Parry'de ve gardi olan hedefte.</summary>
+    public static bool BreaksGuard(bool isPerfect, bool targetHasGuard) { return isPerfect && targetHasGuard; }
+
+    /// <summary>Tepki tehdit basina bir kez: yalniz ilk savunma cozumu ve yakin dovus (mermi saptirma degil).</summary>
+    public static bool ShouldDispatch(bool firstResolution, bool isRanged, bool hasEnemy) { return firstResolution && !isRanged && hasEnemy; }
+}
+
+/// <summary>Merkezi tehdit siniflandirmasinin saf kurali (ThreatBridge.QualityOf okur).</summary>
+public static class ThreatClassification
+{
+    /// <summary>
+    /// Egitim kuklasi: verisi hasar vermeyen (damage 0) siradan dusman ya da adi "dummy" iceren veri (Enemy_Dummy:
+    /// can 1000, hasar 0). Tehdit kalitesi None olur: Hub disinda da XP ve tehdit kosullu perk tetigi uretmez.
+    /// Boss/mini boss hicbir zaman kukla sayilmaz.
+    /// </summary>
+    public static bool IsTrainingDummy(bool hasData, float dataDamage, string displayName, string assetName, bool isBossClass)
+    {
+        if (!hasData || isBossClass) return false;
+        if (dataDamage <= 0f) return true;
+        return HasDummyName(displayName) || HasDummyName(assetName);
+    }
+
+    private static bool HasDummyName(string s)
+    {
+        return !string.IsNullOrEmpty(s) && s.IndexOf("dummy", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+}
+
+/// <summary>Tempo degisiminin nedeni (kademe olgusu ve XP bunu okur).</summary>
+public enum TempoChangeCause
+{
+    /// <summary>Nedeni belirtilmemis eski cagiran (dusus cezasiz, yukselis odulsuz).</summary>
+    Other = 0,
+    /// <summary>Savas kazanci (isabet, savunma, kit, perk).</summary>
+    Gain = 1,
+    /// <summary>Hasar almak (dogrulanabilir savas hatasi).</summary>
+    Damage = 2,
+    /// <summary>Dogal zamanla dusus.</summary>
+    Decay = 3,
+    /// <summary>Bilincli harcama (bitirici, yetenek).</summary>
+    Spend = 4,
+    /// <summary>Dusman etkisi (ritim soku, kalkan Tempo calmasi) ve iska/parry kacirma cezasi.</summary>
+    Penalty = 5,
+    /// <summary>Takas iadesi: islenmis kaybi geri verme.</summary>
+    Restore = 6,
+    /// <summary>Gelistirici ayari.</summary>
+    Debug = 7,
 }

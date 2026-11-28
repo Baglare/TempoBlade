@@ -56,6 +56,8 @@ public class SkillTreeManager : MonoBehaviour
     private string lastSceneName = string.Empty;
     private readonly Dictionary<string, int> runLevelUps = new Dictionary<string, int>();
     private TempoBladeForm lastForm = TempoBladeForm.None;
+    // Aktif perk listesinin hesaplandigi kayit nesnesi: ayni formla baska kayit yuklenince de yenilenir.
+    private SkillTreeSaveState lastPerkState;
 
     /// <summary>Son biten run'in raporu (Hub'a donuste kaydedilir); yoksa null.</summary>
     public SkillRunReport LastRunReport { get; private set; }
@@ -122,8 +124,14 @@ public class SkillTreeManager : MonoBehaviour
         PerkHooks.Tick(now, Time.deltaTime);
         if (!IsHubScene(lastSceneName)) producers.Tick(now);
 
-        // Kayit disaridan degistiyse (yukleme, silme) form ve perk'ler yeniden hesaplanir.
-        if (HeroFormState.Current != lastForm) RefreshActivePerks();
+        // Kayit disaridan degistiyse (yukleme, silme) form ve perk'ler yeniden hesaplanir. Ayni formla baska kayit
+        // yuklenince form degismez: kayit nesnesinin kimligi de izlenir (eski kaydin perk'leri calismaya devam etmesin).
+        if (HeroFormState.Current != lastForm || !ReferenceEquals(State, lastPerkState))
+        {
+            bool stateChanged = !ReferenceEquals(State, lastPerkState);
+            RefreshActivePerks();
+            if (stateChanged) OnChanged?.Invoke(); // defter bir sonraki olguda yeni kayda baglanir (Ledger)
+        }
 
         // Eski panelin tusu: arayuz fazi gelene kadar yalniz istek olayi (abone yoksa etkisiz).
         if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame && !ModalUIManager.HasOpenModal)
@@ -231,11 +239,20 @@ public class SkillTreeManager : MonoBehaviour
         if (cost > 0)
         {
             if (sm == null || sm.data == null) { reason = "Kayıt bulunamadı."; return -1; }
-            if (sm.data.totalGold < cost) { reason = $"Yetersiz altın ({cost} gerekli)."; return -1; }
+            // Gercek cuzdan bakiyesi (totalGold aynasi degil): ayna ile cuzdan ayrissa da ucretsiz iade olmaz.
+            if (!ProgressionResourceWalletService.HasPersistentAmount(ProgressionResourceType.Gold, cost))
+            { reason = $"Yetersiz altın ({cost} gerekli)."; return -1; }
+            // Once harcama: perk iadesi yalniz basarili harcamadan sonra (yazma sonda tek kayit).
+            if (!sm.SpendGold(cost, false)) { reason = $"Yetersiz altın ({cost} gerekli)."; return -1; }
         }
         int refunded = rules.Respec(State, treeId, ActiveForm, true);
-        if (refunded < 0) { reason = "Bu ağaç şu an sıfırlanamaz."; return -1; }
-        if (cost > 0) sm.SpendGold(cost);
+        if (refunded < 0)
+        {
+            // Iade olmadi: harcanan altin geri verilir (kayit yazilmadan).
+            if (cost > 0) ProgressionResourceWalletService.AddPersistentResource(ProgressionResourceType.Gold, cost, false);
+            reason = "Bu ağaç şu an sıfırlanamaz.";
+            return -1;
+        }
         CommitEdit();
         return refunded;
     }
@@ -246,8 +263,19 @@ public class SkillTreeManager : MonoBehaviour
     /// </summary>
     public int ReleaseFormPerks(TempoBladeForm oldForm)
     {
+        return ReleaseFormPerks(oldForm, true);
+    }
+
+    /// <summary>
+    /// save false: perk iadesi yalniz bellekte uygulanir ve kirli isaretlenir; cagiran (HeroFormSwap) altin, iade ve form
+    /// degisimini tek kayit isleminde yazar.
+    /// </summary>
+    public int ReleaseFormPerks(TempoBladeForm oldForm, bool save)
+    {
         int released = rules.ReleaseFormPerks(State, ToSkillForm(oldForm), true);
-        if (released >= 0) CommitEdit();
+        if (released < 0) return released;
+        if (save) CommitEdit();
+        else dirty = true;
         return released;
     }
 
@@ -268,11 +296,22 @@ public class SkillTreeManager : MonoBehaviour
         OnChanged?.Invoke();
     }
 
-    public void SaveIfDirty()
+    /// <summary>Kirli durumu yazar. dirty yalniz basarili yazmadan sonra temizlenir (gecici hata sonraki geciste yeniden dener).</summary>
+    public bool SaveIfDirty()
     {
-        if (!dirty) return;
+        if (!dirty) return true;
+        SaveManager sm = SaveManager.Instance;
+        if (sm == null) return false;
+        if (!sm.TrySave()) return false;
         dirty = false;
-        if (SaveManager.Instance != null) SaveManager.Instance.Save();
+        return true;
+    }
+
+    /// <summary>Tek kayit islemi tamamlandi (cagiran yazdi): yazma basariliysa kirli bayrak temizlenir.</summary>
+    public void NotifySavedExternally(bool success)
+    {
+        if (success) dirty = false;
+        else dirty = true;
     }
 
     // ───────────────────────── aktif perk'ler ─────────────────────────
@@ -286,6 +325,7 @@ public class SkillTreeManager : MonoBehaviour
     public void RefreshActivePerks()
     {
         lastForm = HeroFormState.Current;
+        lastPerkState = State;
         SkillFormKind form = ToSkillForm(lastForm);
         List<string> unlocked = rules.ActivePerks(State, form);
         PerkHooks.SetActivePerks(PerkRegistry.FilterActivatable(unlocked, form));

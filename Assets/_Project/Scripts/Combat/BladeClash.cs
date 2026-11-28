@@ -85,7 +85,6 @@ public static class BladeClash
 
     public static float EnemyPush = 0.9f;
     public static float PlayerPush = 4f;
-    public static float HitStopSeconds = 0.13f;
 
     /// <summary>Kazanma/Ezici bandinda denge hasari carpani: perk (P05 Celigin Sesi) eki.</summary>
     private static float PerkBalanceMultiplier => 1f + PerkStats.Get(PerkStat.DefenseBalanceDamageAdd);
@@ -356,10 +355,7 @@ public static class BladeClash
         ThreatBridge.Publish(ClashMath.FactOf(band), threatId, enemyPower > 0f ? playerPower / enemyPower : 1f, enemy);
         if (chained) ThreatBridge.Publish(CombatFactKind.ChainSustained, threatId, chainCount, enemy);
 
-        // Zincirde duraklama ve sarsinti kisalir (ritim bozulmasin); dengeli carpisma hafif.
-        float bandScale = band == ClashBand.Overwhelm ? 1f : (band == ClashBand.Won ? 0.8f : 0.5f);
-        if (HitStopManager.Instance != null) HitStopManager.Instance.PlayHitStop((chained ? HitStopSeconds * 0.5f : HitStopSeconds) * bandScale, 0.03f);
-        if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.ShakeCamera((chained ? 1.8f : 2.6f) * bandScale, 0.2f);
+        // Duraklama, sarsinti ve kamera tepkisi ImpactDirector'dadir: Clash olgusu (ClashOverwhelm/Won/Even/Lost) bandini tasir.
         AudioManager.Play(AudioEventId.PlayerParry, player, point);
         BladeClashSpark.Spawn(point, away);
         if (DamagePopupManager.Instance != null)
@@ -413,7 +409,6 @@ public static class BladeClash
             ThreatBridge.ApplyHit(player, threatId, record.damage, enemy);
         }
 
-        if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.ShakeCamera(1.6f, 0.15f);
         AudioManager.Play(AudioEventId.PlayerParry, player, point);
         BladeClashSpark.Spawn(point, -away);
         if (DamagePopupManager.Instance != null)

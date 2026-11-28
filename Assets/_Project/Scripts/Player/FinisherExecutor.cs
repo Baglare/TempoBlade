@@ -76,11 +76,10 @@ public sealed class FinisherExecutor
             if (DamagePopupManager.Instance != null)
                 DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.4f, finisher.cameraVfxProfile.popupText, finisher.cameraVfxProfile.popupColor, 8f);
 
-            if (finisher.cameraVfxProfile.useHeavyHitStop && HitStopManager.Instance != null)
-                HitStopManager.Instance.PlayHeavyHitStop();
-
-            if (CameraShakeManager.Instance != null)
-                CameraShakeManager.Instance.ShakeCamera(finisher.cameraVfxProfile.cameraShakeIntensity, finisher.cameraVfxProfile.cameraShakeDuration);
+            // Infaz duraklamasi/yavas cekimi: RecordFinisherHit'in yayimladigi Execution olgusundan ImpactDirector verir.
+            // Elle ayarli sarsinti gucu (profil) yalniz kamera olarak iletilir.
+            ImpactDirector.Jolt(finisher.cameraVfxProfile.cameraShakeIntensity, finisher.cameraVfxProfile.cameraShakeDuration,
+                resolution.aimDirection);
 
             // Form: Iblis infazi cevreye kan patlamasi yayar (hedeflenenler haric).
             HeroFormController formController = owner.GetComponent<HeroFormController>();
@@ -240,7 +239,7 @@ public sealed class FinisherExecutor
     {
         // Zaman olcegi yoneticisi uzerinden: diger yavaslatmalarla cakismaz, bitince kendiliginden doner.
         float duration = Mathf.Max(0.01f, profile.slowMotionDuration);
-        HitStopManager.EnsureInstance().RequestSlowMotion(Mathf.Clamp(profile.slowMotionScale, 0.05f, 1f), duration);
+        ImpactDirector.Emphasis(Mathf.Clamp(profile.slowMotionScale, 0.05f, 1f), duration);
         yield return new WaitForSecondsRealtime(duration);
     }
 

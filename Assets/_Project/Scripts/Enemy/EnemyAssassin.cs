@@ -108,10 +108,21 @@ public class EnemyAssassin : EnemyBrain
 
     // ───────────────────────── hamleler ─────────────────────────
 
+    // Golge yankisi zinciri hazirlikta (taahhutten once) kurulur: kose sirasi ve gercek/yanki sirasi sonradan degismez.
+    private int echoFirstIndex;
+    private int echoSecondIndex;
+    private bool echoRealFirst;
+
     protected override void OnMovePrepare(AttackDefinition move, float windup)
     {
         SetAlpha(1f);
         lastStrikeLanded = false;
+        if (move != null && move.id == "shadow_echo")
+        {
+            echoFirstIndex = (int)(Roll01() * EchoOffsets.Length) % EchoOffsets.Length;
+            echoSecondIndex = (echoFirstIndex + 1 + (int)(Roll01() * (EchoOffsets.Length - 1))) % EchoOffsets.Length;
+            echoRealFirst = Roll01() < 0.5f;
+        }
     }
 
     protected override void ExecuteCommit(AttackDefinition move)
@@ -119,7 +130,9 @@ public class EnemyAssassin : EnemyBrain
         if (move.id == "shadow_echo")
         {
             if (echoRoutine != null) StopCoroutine(echoRoutine);
-            echoRoutine = StartCoroutine(EliteShadowEchoRoutine());
+            // Taahhut ani: zincirin merkez noktasi burada saklanir (sonradan yeniden nisan yok).
+            Vector2 committedCenter = PlayerTransform != null ? (Vector2)PlayerTransform.position : (Vector2)transform.position;
+            echoRoutine = StartCoroutine(EliteShadowEchoRoutine(committedCenter));
             return;
         }
         base.ExecuteCommit(move);
@@ -177,7 +190,9 @@ public class EnemyAssassin : EnemyBrain
 
     // ───────────────────────── elit golge yankisi ─────────────────────────
 
-    private IEnumerator EliteShadowEchoRoutine()
+    private static readonly Vector2[] EchoOffsets = { new Vector2(-1f, -1f), new Vector2(-1f, 1f), new Vector2(1f, -1f), new Vector2(1f, 1f) };
+
+    private IEnumerator EliteShadowEchoRoutine(Vector2 playerPos)
     {
         EliteAssassinShadowEchoSettings settings = ActiveEliteProfile != null ? ActiveEliteProfile.assassinShadowEcho : null;
         if (settings == null || PlayerTransform == null)
@@ -186,13 +201,10 @@ public class EnemyAssassin : EnemyBrain
         EmitCombatAction(EnemyCombatActionType.Dash);
         SetAlpha(0f);
 
-        Vector2 playerPos = PlayerTransform.position;
-        Vector2[] offsets = { new Vector2(-1f, -1f), new Vector2(-1f, 1f), new Vector2(1f, -1f), new Vector2(1f, 1f) };
-        int firstIndex = (int)(Roll01() * offsets.Length) % offsets.Length;
-        int secondIndex = (firstIndex + 1 + (int)(Roll01() * (offsets.Length - 1))) % offsets.Length;
-        bool realFirst = Roll01() < 0.5f;
-        Vector2 realPos = playerPos + offsets[firstIndex].normalized * settings.offsetDistance;
-        Vector2 echoPos = playerPos + offsets[secondIndex].normalized * settings.offsetDistance;
+        // Sira hazirlikta secildi, merkez taahhut aninda saklandi.
+        bool realFirst = echoRealFirst;
+        Vector2 realPos = playerPos + EchoOffsets[echoFirstIndex].normalized * settings.offsetDistance;
+        Vector2 echoPos = playerPos + EchoOffsets[echoSecondIndex].normalized * settings.offsetDistance;
         if (!realFirst) { Vector2 t = realPos; realPos = echoPos; echoPos = t; }
 
         yield return EntryDashTo(playerPos, settings);
@@ -204,6 +216,8 @@ public class EnemyAssassin : EnemyBrain
 
     private IEnumerator PerformEliteShadowStrike(Vector2 strikePosition, bool realStrike, EliteAssassinShadowEchoSettings settings)
     {
+        // Alt darbe yeni hedef secer: bu yuzden KENDI uyari/taahhut penceresi vardir. Hedef uyari basinda secilir ve
+        // kilitlenir (izleme penceresi sifir); uyaridan sonra yeniden nisan yok, uyari tam adil taban kadar surer.
         Vector2 strikeTarget = PlayerTransform != null ? (Vector2)PlayerTransform.position : strikePosition;
         // Her darbe (gercek ya da yanki) ayni adil uyariyi gosterir; yankinin tehdidi bos gecer (aldatmaca, taahhut oncesi).
         float windup = CombatRules.FairWindup(settings.entryDashDuration + 0.05f);
@@ -236,8 +250,10 @@ public class EnemyAssassin : EnemyBrain
         int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(strikeTarget, settings.strikeRadius, ref attackHitBuffer, 16);
         for (int i = 0; i < hitCount; i++)
         {
+            // Ertelenen (takas) darbe: isabet bayragi darbe gercekten uygulaninca yazilir.
             EnemyPlayerHitResult hitResult = EnemyPlayerHitUtility.ApplyMeleeHit(this, attackHitBuffer[i], strikeTarget,
-                GetEffectiveDamage(attackDamage) * settings.strikeDamageMultiplier, false, CurrentThreatId);
+                GetEffectiveDamage(attackDamage) * settings.strikeDamageMultiplier, false, CurrentThreatId,
+                landed => { if (landed.damaged) lastStrikeLanded = true; });
             if (!hitResult.isPlayer) continue;
             if (hitResult.damaged) lastStrikeLanded = true;
             if (hitResult.parried) Stun(settings.heavyParryStun);

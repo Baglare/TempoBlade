@@ -195,14 +195,16 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
                 BossTelegraph(windup, (Vector2)player.position - (Vector2)transform.position, moveSpeed * 6f * 0.2f + 1.2f, 50f, meleeHitUnparryable);
             else
                 BossTelegraph(windup, default, 0f, 0f, meleeHitUnparryable);
+            // Taahhut: atilma yonu uyari aninda saklanir (bekleme sonunda yeniden nisan yok).
+            Vector2 committedDir = player != null ? ((Vector2)player.position - (Vector2)transform.position).normalized : Vector2.zero;
             yield return new WaitForSeconds(windup);
-            
+
             // Attack Strike
-            
+
             // Kucuk ileri atilma (Lunge)
             if (player != null)
             {
-                 Vector2 dir = (player.position - transform.position).normalized;
+                 Vector2 dir = committedDir;
                  
                  float oldDamping = rb.linearDamping;
                  rb.linearDamping = 0f; // Surtunmeyi gecici olarak kaldir
@@ -230,6 +232,7 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
         }
         
         meleeHitUnparryable = false;
+        ReleaseAttackLease();
         nextAttackTime = Time.time + cooldown;
         currentState = BossState.Idle;
     }
@@ -240,7 +243,8 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
         meleeHitUnparryable = false;
         FacePlayer();
         
-        // Windup
+        // Windup. Taahhut: atilma yonu uyari aninda saklanir.
+        Vector2 committedDir = player != null ? ((Vector2)player.position - (Vector2)transform.position).normalized : Vector2.zero;
         if (player != null)
             BossTelegraph(0.6f, (Vector2)player.position - (Vector2)transform.position, Mathf.Min(10f, dashSpeed * 0.3f), 18f, false, AttackMotion.Lunge, "dash");
         else
@@ -250,8 +254,8 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
         // Dash!
         if (player != null)
         {
-            Vector2 dir = (player.position - transform.position).normalized;
-            
+            Vector2 dir = committedDir;
+
             float oldDamping = rb.linearDamping;
             rb.linearDamping = 0f; // Surtunmeyi tamamen sifirla ki uzağa uçabilsin
             
@@ -267,6 +271,7 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
             rb.linearVelocity = Vector2.zero;
         }
         
+        ReleaseAttackLease();
         nextAttackTime = Time.time + meleeAttackCooldown;
         currentState = BossState.Idle;
     }
@@ -309,8 +314,7 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
         if (DamagePopupManager.Instance != null)
             DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 2f, "2. AŞAMA!", Color.magenta, 10f);
             
-        if (HitStopManager.Instance != null)
-            HitStopManager.Instance.PlayHeavyHitStop(); // Ekran sert donsun
+        ImpactDirector.Moment(0.8f, transform.position, Vector2.zero, ImpactChannels.HitStop | ImpactChannels.Shake); // Ekran sert donsun
             
         // Gorsel bi patlama 
         
@@ -371,6 +375,7 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
             cd *= 0.6f; // Hizli tempo oyuncusuna mermi yagmuru
         }
         
+        ReleaseAttackLease();
         nextAttackTime = Time.time + cd;
         currentState = BossState.Idle;
     }
@@ -441,6 +446,8 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
                 
                 StopAllCoroutines();
                 CancelStunTimer(); // eski stun sayaci faz gecisini bittiginde Idle'a cevirmesin
+                CancelTelegraph();
+                ReleaseAttackLease(); // yarida kalan hamlenin kirasi birakilir
                 rb.linearVelocity = Vector2.zero;
                 StartCoroutine(PhaseTransitionRoutine());
                 return;
@@ -472,11 +479,7 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
         if (parryInterruptRoutine != null)
             StopCoroutine(parryInterruptRoutine);
 
-        StopAllCoroutines();
-        CancelStunTimer();
-        CancelTelegraph();
-        ResetProfileMoveState();
-        isMeleeAttacking = false;
+        CancelCurrentAttack();
         parryInterruptRoutine = StartCoroutine(ParryInterruptRoutine(Mathf.Max(0.05f, result.interruptDuration)));
     }
 
@@ -528,12 +531,28 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
         if (parryInterruptRoutine != null)
             StopCoroutine(parryInterruptRoutine);
 
+        CancelCurrentAttack();
+        parryInterruptRoutine = StartCoroutine(ParryInterruptRoutine(Mathf.Max(0.05f, context.duration)));
+    }
+
+    /// <summary>
+    /// Hamleyi yarida keser (parry, denge kirilmasi): coroutine, uyari, tehdit ve butce kirasi tek yoldan kapanir.
+    /// Tamamlanan hamleler de kirayi ayni ReleaseAttackLease ile birakir.
+    /// </summary>
+    private void CancelCurrentAttack()
+    {
         StopAllCoroutines();
         CancelStunTimer();
         CancelTelegraph();
         ResetProfileMoveState();
         isMeleeAttacking = false;
-        parryInterruptRoutine = StartCoroutine(ParryInterruptRoutine(Mathf.Max(0.05f, context.duration)));
+        ReleaseAttackLease();
+    }
+
+    /// <summary>Boss saldirisinin direktor kirasini birakir (tamamlanma ve iptal ortak yolu).</summary>
+    private void ReleaseAttackLease()
+    {
+        CombatDirector.ReleaseFor(this);
     }
 
     private IEnumerator ParryInterruptRoutine(float duration)

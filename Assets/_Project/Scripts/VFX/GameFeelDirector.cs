@@ -262,28 +262,20 @@ public class GameFeelDirector : MonoBehaviour
         if (feel.hurtGlitch && fraction >= feel.hurtGlitchMinFraction && GameFeel.FlashMultiplier > 0.01f)
             glitchUntil = Time.unscaledTime + Mathf.Lerp(0.12f, 0.28f, strength01);
 
-        if (fraction >= feel.heavyHurtFraction && current > 0f)
-            HitStopManager.EnsureInstance().RequestSlowMotion(feel.heavyHurtStopScale, feel.heavyHurtStopSeconds * GameFeel.HitStopMultiplier);
     }
 
     private void HandleAttackHit(PlayerAttackHitFeedbackData data)
     {
         GameFeelSO feel = GameFeel.Asset;
-        HitStopManager stop = HitStopManager.EnsureInstance();
-        float mul = GameFeel.HitStopMultiplier;
 
         if (data.totalCounterMultiplier > 0.01f || data.isParryCounter)
         {
-            stop.RequestSlowMotion(feel.counterHitStopScale, feel.counterHitStopSeconds * mul);
             Flash(feel.counterHitColor, feel.counterHitFlash, 0.2f);
         }
 
         if (!data.killed)
             return;
 
-        stop.RequestSlowMotion(feel.killStopScale, feel.killStopSeconds * mul);
-        if (CameraShakeManager.Instance != null)
-            CameraShakeManager.Instance.ShakeCamera(feel.killShake, 0.12f);
 
         // Odadaki son dusman: kisa yavas cekim (bir sonraki dalga gelebilir; yine de an hissedilsin).
         var enemies = EnemyBase.ActiveEnemies;
@@ -293,7 +285,7 @@ public class GameFeelDirector : MonoBehaviour
                 if (enemies[i] != null && !enemies[i].IsDying && enemies[i] != data.enemy)
                     alive++;
         if (alive == 0)
-            stop.RequestSlowMotion(feel.lastEnemySlowScale, feel.lastEnemySlowSeconds * mul);
+            ImpactDirector.Emphasis(feel.lastEnemySlowScale, feel.lastEnemySlowSeconds, true);
     }
 
     private TempoBladeMeterUI Meter()
@@ -372,9 +364,8 @@ public class GameFeelDirector : MonoBehaviour
         // Boss: buyuk an
         if (cls == EnemyCombatClass.Boss)
         {
-            HitStopManager.EnsureInstance().RequestSlowMotion(0.2f, 0.7f * GameFeel.HitStopMultiplier);
+            ImpactDirector.Moment(1f, at, Vector2.zero, ImpactChannels.All, true);
             Flash(primary, 0.7f, 0.9f);
-            if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.ShakeCamera(7f, 0.5f);
             return;
         }
 
@@ -391,7 +382,7 @@ public class GameFeelDirector : MonoBehaviour
         }
         if (streak >= 3)
         {
-            HitStopManager.EnsureInstance().RequestSlowMotion(feel.multiKillSlowScale, feel.multiKillSlowSeconds * GameFeel.HitStopMultiplier);
+            ImpactDirector.Emphasis(feel.multiKillSlowScale, feel.multiKillSlowSeconds);
             Flash(streak >= 4 ? TempoUITheme.Crimson : TempoUITheme.Violet, 0.3f, 0.35f);
         }
     }
@@ -408,7 +399,6 @@ public class GameFeelDirector : MonoBehaviour
         if (data.isPerfect)
         {
             Flash(feel.perfectParryColor, feel.perfectParryFlash, 0.35f);
-            HitStopManager.EnsureInstance().RequestSlowMotion(feel.perfectParrySlowScale, feel.perfectParrySlowSeconds * GameFeel.HitStopMultiplier);
         }
         else
         {

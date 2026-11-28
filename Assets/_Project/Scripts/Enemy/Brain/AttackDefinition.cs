@@ -151,6 +151,32 @@ public class AttackDefinition
         return issues;
     }
 
+    /// <summary>
+    /// Hamlenin uyari suresi (adalet kurali): yalniz hamle verisi ve adil taban. Baski, tempo ve hiz tamponu (Rally)
+    /// bilerek parametre degildir; onlar bekleme ve harekete uygulanir, uyariyi kisaltamaz.
+    /// </summary>
+    public static float FairWindupSeconds(AttackDefinition m, float minWindup, float minHeavyWindup)
+    {
+        if (m == null) return minWindup;
+        if (!m.IsAttack) return Math.Max(0.02f, m.windup);
+        return Math.Max(m.windup, m.IsHeavy ? minHeavyWindup : minWindup);
+    }
+
+    /// <summary>
+    /// Takip dongusu: izleme penceresinde nisan hedefe en cok derece/sn x dt doner (ilk kare dahil); pencere disinda
+    /// nisan degismez. Donus 2D duzlemde, derece cinsinden.
+    /// </summary>
+    public static float TrackStepDegrees(float currentDeg, float targetDeg, float degreesPerSecond, float dt, bool canTrack)
+    {
+        if (!canTrack) return currentDeg;
+        float delta = targetDeg - currentDeg;
+        while (delta > 180f) delta -= 360f;
+        while (delta < -180f) delta += 360f;
+        float max = Math.Max(0f, degreesPerSecond) * Math.Max(0f, dt);
+        if (delta > max) delta = max; else if (delta < -max) delta = -max;
+        return currentDeg + delta;
+    }
+
     public ThreatInfo ToThreat(int ownerId, ThreatQuality quality)
     {
         return new ThreatInfo

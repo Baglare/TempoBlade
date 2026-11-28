@@ -101,9 +101,12 @@ public class EnemyDasher : EnemyBase
             MoveBy(strafe * speed * 0.75f);
         }
 
-        if (Time.time >= nextFireTime && EnemyAttackCoordinator.TryAcquire(this, EnemyAttackSlot.Ranged, 1.5f))
-            StartCoroutine(FireRoutine());
+        if (fireRoutine == null && Time.time >= nextFireTime && EnemyAttackCoordinator.TryAcquire(this, EnemyAttackSlot.Ranged, 1.5f))
+            fireRoutine = StartCoroutine(FireRoutine());
     }
+
+    // Uyarisi suren atis: kabul edilen sersemleme bunu iptal eder (kesilen dusman vurusunu indirmez).
+    private Coroutine fireRoutine;
 
     private IEnumerator FireRoutine()
     {
@@ -112,8 +115,12 @@ public class EnemyDasher : EnemyBase
 
         // F3 adil uyari: atis bas ustu uyarisindan en az FairWindup sonra cikar (eskiden ayni karede).
         yield return new WaitForSeconds(CombatRules.FairWindup(0f));
+        fireRoutine = null;
         if (projectilePrefab == null || firePoint == null || playerTransform == null || isStunned || isDead)
+        {
+            EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Ranged);
             yield break;
+        }
 
         Vector2 aimDir = ((Vector2)playerTransform.position - (Vector2)firePoint.position).normalized;
         GameObject projObj = Instantiate(projectilePrefab, firePoint.position, Quaternion.identity);
@@ -240,6 +247,7 @@ public class EnemyDasher : EnemyBase
         if (isEvading)
         {
             StopAllCoroutines();
+            CancelFireRoutine();
             CancelTelegraph();
             isEvading = false;
             state = State.Kiting;
@@ -250,11 +258,30 @@ public class EnemyDasher : EnemyBase
         base.Stun(duration);
     }
 
+    protected override void OnStunApplied(float duration)
+    {
+        // Kabul edilen sersemleme uyarisi suren atisi keser: uyari, tehdit ve butce kirasi birlikte kapanir.
+        if (fireRoutine == null)
+            return;
+        CancelFireRoutine();
+        CancelTelegraph();
+    }
+
+    private void CancelFireRoutine()
+    {
+        if (fireRoutine == null)
+            return;
+        StopCoroutine(fireRoutine);
+        fireRoutine = null;
+        EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Ranged);
+    }
+
     protected override void OnDeathAnimationStart()
     {
         isDead = true;
         isEvading = false;
         StopAllCoroutines();
+        fireRoutine = null;
 
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
@@ -334,8 +361,12 @@ public class EnemyDasher : EnemyBase
         if (Vector2.Distance(transform.position, playerTransform.position) <= 1.25f && !IsDying)
         {
             Collider2D playerCol = playerTransform.GetComponent<Collider2D>();
+            float snapStagger = settings.snapHitStagger;
+            // Ertelenen (takas) darbede sendeleme darbe gercekten uygulaninca verilir.
             EnemyPlayerHitResult hit = EnemyPlayerHitUtility.ApplyMeleeHit(this, playerCol, transform.position,
-                GetEffectiveDamageFromData(10f) * settings.snapHitDamageMultiplier, false, snapThreatId);
+                GetEffectiveDamageFromData(10f) * settings.snapHitDamageMultiplier, false, snapThreatId,
+                landed => landed.playerController?.ApplyExternalStagger(snapStagger,
+                    playerTransform != null ? ((Vector2)playerTransform.position - (Vector2)transform.position).normalized * 5f : Vector2.zero));
             if (hit.parried && !BladeClash.IsProtectedFrom(this))
             {
                 snapParried = true;

@@ -64,7 +64,7 @@ public class EnemyColossus : EnemyBrain
         if (result.damaged && result.playerController != null && move.playerStagger > 0f)
         {
             result.playerController.ApplyExternalStagger(move.playerStagger, Aim * 6f);
-            if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.ShakeCamera(3.5f, 0.2f);
+            ImpactDirector.Jolt(3.5f, 0.2f, Aim);
             return;
         }
         base.OnSwingResult(move, result);
@@ -73,8 +73,8 @@ public class EnemyColossus : EnemyBrain
     protected override void ExecuteCommit(AttackDefinition move)
     {
         base.ExecuteCommit(move);
-        if (move.weight == ThreatWeight.Area && CameraShakeManager.Instance != null)
-            CameraShakeManager.Instance.ShakeCamera(2.5f, 0.18f);
+        if (move.weight == ThreatWeight.Area)
+            ImpactDirector.Jolt(2.5f, 0.18f, Aim);
     }
 
     protected override void OnDeathAnimationStart()

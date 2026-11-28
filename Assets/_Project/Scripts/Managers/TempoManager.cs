@@ -204,7 +204,9 @@ public class TempoManager : MonoBehaviour
             }
             case CombatFactKind.GuardBroken:
             case CombatFactKind.BalanceBroken:
-                Progress(CombatCore.Budget.BreakProgress(fact.enemyId, fact.kind == CombatFactKind.GuardBroken));
+                // Savunma sonucunun (Riposte, savunma Dash'i) kirmasi basari sayilir ama butceyi yenilemez.
+                if (CombatFact.CountsAsBudgetProgress(fact))
+                    Progress(CombatCore.Budget.BreakProgress(fact.enemyId, fact.kind == CombatFactKind.GuardBroken));
                 lastSuccessTime = fact.time;
                 break;
             case CombatFactKind.Kill:
@@ -248,7 +250,17 @@ public class TempoManager : MonoBehaviour
         SetTempoImmediate(0f, false);
     }
 
+    /// <summary>Nedeni belirtilmemis eski yol: dusus cezasiz, yukselis odulsuz (Other).</summary>
     public void SetTempoImmediate(float value, bool refreshDecayTimer)
+    {
+        SetTempoImmediate(value, refreshDecayTimer, TempoChangeCause.Other);
+    }
+
+    /// <summary>
+    /// Tempo'yu ayarlar; kademe olgusu nedenine gore (TierFacts.KindFor): dusus olgusu yalniz hasar kaynakli dususte,
+    /// yukselis olgusu yalniz gercek kazancta yayimlanir. Perk kademe kancasi (PerkHooks.TierChanged) her degisimde calisir.
+    /// </summary>
+    public void SetTempoImmediate(float value, bool refreshDecayTimer, TempoChangeCause cause)
     {
         float clamped = Mathf.Clamp(value, 0f, maxTempo);
         bool changed = !Mathf.Approximately(tempo, clamped);
@@ -266,27 +278,12 @@ public class TempoManager : MonoBehaviour
             OnTierChanged?.Invoke(CurrentTier);
             // Kademe olgusu: tek dusus tek olgu; iki ve daha fazla kademe birden dusus yalniz "cokus" (TierCrash), TierDown
             // ile birlikte yayimlanmaz (TierFacts.KindOf).
-            CombatFactKind kind = TierFacts.KindOf((int)oldTier, (int)newTier);
+            // Dogal dusus, harcama ve dusman etkisi olgu uretmez (XP cezasi yok); yalniz hasar kademe kaybi hatadir.
+            CombatFactKind kind = TierFacts.KindFor((int)oldTier, (int)newTier, cause);
             // Perk/jeton ciktisi Tempo verirken (ikincil kapsam) kademe olgusu ikincildir: XP ve perk zinciri kurmaz.
             bool primary = PerkHooks.SecondaryScope <= 0;
-            CombatFact fact = CombatCore.Facts.Primary(kind, CombatCore.Facts.NewRoot(), CombatCore.Now);
-            fact.magnitude = (int)newTier;
-            // XP kokeni: Tempo'yu veren olayin dusmani; yoksa savasilan en guclu canli dusman; canli dusman yoksa None (XP yok).
-            if (originQuality != ThreatQuality.None)
-            {
-                fact.enemyId = originEnemyId;
-                fact.quality = originQuality;
-                fact.subject = originSubject;
-            }
-            else
-            {
-                EnemyBase strongest = SkillFactProducers.StrongestLiveEnemy();
-                fact.enemyId = ThreatBridge.EntityId(strongest);
-                fact.quality = ThreatBridge.QualityOf(strongest);
-                fact.subject = strongest;
-            }
-            if (!primary) fact.depth = 1;
-            CombatCore.Facts.Publish(fact);
+            if (kind != CombatFactKind.None)
+                PublishTierFact(kind, newTier, primary);
             PerkHooks.TierChanged((int)oldTier, (int)newTier, primary);
         }
 
@@ -294,7 +291,35 @@ public class TempoManager : MonoBehaviour
             decayTimer = GetDecayDelayForTier(CurrentTier);
     }
 
+    private void PublishTierFact(CombatFactKind kind, TempoTier newTier, bool primary)
+    {
+        CombatFact fact = CombatCore.Facts.Primary(kind, CombatCore.Facts.NewRoot(), CombatCore.Now);
+        fact.magnitude = (int)newTier;
+        // XP kokeni: Tempo'yu veren olayin dusmani; yoksa savasilan en guclu canli dusman; canli dusman yoksa None (XP yok).
+        if (originQuality != ThreatQuality.None)
+        {
+            fact.enemyId = originEnemyId;
+            fact.quality = originQuality;
+            fact.subject = originSubject;
+        }
+        else
+        {
+            EnemyBase strongest = SkillFactProducers.StrongestLiveEnemy();
+            fact.enemyId = ThreatBridge.EntityId(strongest);
+            fact.quality = ThreatBridge.QualityOf(strongest);
+            fact.subject = strongest;
+        }
+        if (!primary) fact.depth = 1;
+        CombatCore.Facts.Publish(fact);
+    }
+
+    /// <summary>Eski yol: artis savas kazanci (Gain), azalis nedeni belirtilmemis (Other, cezasiz) sayilir.</summary>
     public void AddTempo(float amount)
+    {
+        AddTempo(amount, amount > 0f ? TempoChangeCause.Gain : TempoChangeCause.Other);
+    }
+
+    public void AddTempo(float amount, TempoChangeCause cause)
     {
         if (amount > 0f && IsPositiveTempoGainSuppressed)
             return;
@@ -306,7 +331,7 @@ public class TempoManager : MonoBehaviour
             ? amount * tempoGainMultiplier * supportZoneGainMultiplier * HeroFormTuning.Active.tempoGainMultiplier
             : amount;
 
-        SetTempoImmediate(tempo + actualAmount, false);
+        SetTempoImmediate(tempo + actualAmount, false, cause);
 
         if (amount > 0f)
             decayTimer = GetDecayDelayForTier(CurrentTier);
@@ -329,19 +354,19 @@ public class TempoManager : MonoBehaviour
         if (CurrentTier == TempoTier.T3)
         {
             float penalty = Mathf.Max(0f, tempo - (tier3Start - 1f));
-            SetTempoImmediate(tempo - penalty * penaltyMultiplier, false);
+            SetTempoImmediate(tempo - penalty * penaltyMultiplier, false, TempoChangeCause.Damage);
         }
         else if (CurrentTier == TempoTier.T2)
         {
-            SetTempoImmediate(Mathf.Clamp(tempo - 15f * penaltyMultiplier, tier1Start, maxTempo), false);
+            SetTempoImmediate(Mathf.Clamp(tempo - 15f * penaltyMultiplier, tier1Start, maxTempo), false, TempoChangeCause.Damage);
         }
         else if (CurrentTier == TempoTier.T1)
         {
-            SetTempoImmediate(tempo - 10f * penaltyMultiplier, false);
+            SetTempoImmediate(tempo - 10f * penaltyMultiplier, false, TempoChangeCause.Damage);
         }
         else
         {
-            SetTempoImmediate(tempo - 5f * penaltyMultiplier, false);
+            SetTempoImmediate(tempo - 5f * penaltyMultiplier, false, TempoChangeCause.Damage);
         }
 
         decayTimer = GetDecayDelayForTier(EvaluateTier(tempo));
@@ -460,7 +485,7 @@ public class TempoManager : MonoBehaviour
         if (tempo > 0f)
             AddTempo(-decayPerSecond * overdriveDecayMultiplier * cadenceDecayMultiplier * supportZoneDecayMultiplier
                 * Mathf.Max(0f, HeroFormTuning.Active.tempoDecayMultiplier) * EvaluateActivityDecayMultiplier()
-                * PerkDecayMultiplier() * Time.deltaTime);
+                * PerkDecayMultiplier() * Time.deltaTime, TempoChangeCause.Decay);
     }
 
     /// <summary>

@@ -214,8 +214,6 @@ public class HeroFormController : MonoBehaviour
         if (reward)
         {
             ThreatBridge.Publish(CombatFactKind.BloodAccept, threatId, absorbed, null);
-            if (HitStopManager.Instance != null)
-                HitStopManager.Instance.PlayHitStop(0.06f, 0.08f);
             Popup("KAN EMİLDİ", DemonColor, 6f);
             OnFormAction?.Invoke(HeroFormAction.BloodAbsorbed);
         }
@@ -256,7 +254,8 @@ public class HeroFormController : MonoBehaviour
 
         Vector2 dir = (Vector2)enemy.transform.position - (Vector2)transform.position;
         EnemyDamageUtility.ApplyDamage(enemy, damage, EnemyDamageSource.ParryCounter, gameObject,
-            dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right, isParryCounter: true, isPerfectTiming: data.isPerfect);
+            dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right, isParryCounter: true, isPerfectTiming: data.isPerfect,
+            breakIsDefenseOutcome: true); // savunma sonucu: kirilma olgusu butce ilerlemesi sayilmaz
         enemy.Stun(profile.riposteStunSeconds);
         // Riposte ayni tehdidin kokune baglanir (Parry olayi tehdit basina bir kez gelir).
         ThreatBridge.Publish(CombatFactKind.Riposte, data.threatId, damage, enemy);
@@ -318,8 +317,7 @@ public class HeroFormController : MonoBehaviour
 
             // Yalniz his (yavas cekim). Odul (Karsilik Gucu, Tempo) gercek sonuctan gelir: tehdit hic degmeden ya da
             // dokunulmazlikla gecerse LastMomentDodge olgusu (ThreatBridge).
-            if (HitStopManager.Instance != null)
-                HitStopManager.Instance.PlayHitStop(profile.nearMissSlowSeconds, profile.nearMissTimeScale);
+            ImpactDirector.Emphasis(profile.nearMissTimeScale, profile.nearMissSlowSeconds);
             OnFormAction?.Invoke(HeroFormAction.NearMiss);
             return;
         }
@@ -395,7 +393,7 @@ public class HeroFormController : MonoBehaviour
             float before = enemy.CurrentHealth;
             EnemyDamageUtility.ApplyDamage(enemy, combat.GetFormBaseHitDamage() * profile.dashContactDamageMultiplier,
                 EnemyDamageSource.DashAttack, gameObject, dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right,
-                isDashAttack: true);
+                isDashAttack: true, breakIsDefenseOutcome: true); // savunma Dash'i: kirilma butceyi yenilemez
             float dealt = Mathf.Max(0f, before - enemy.CurrentHealth);
             if (dealt > 0f)
                 CombatCore.Publish(CombatFactKind.ShadowLungeHit, dashRoot != 0 ? dashRoot : CombatCore.Facts.NewRoot(), dealt,
@@ -435,8 +433,7 @@ public class HeroFormController : MonoBehaviour
                 DamagePopupManager.Instance.CreateHitParticle(enemy.transform.position);
         }
 
-        if (CameraShakeManager.Instance != null)
-            CameraShakeManager.Instance.ShakeCamera(4f, 0.25f);
+        ImpactDirector.Jolt(4f, 0.25f);
         Popup("KAN PATLAMASI", DemonColor, 7f);
         OnFormAction?.Invoke(HeroFormAction.BloodBurst);
     }

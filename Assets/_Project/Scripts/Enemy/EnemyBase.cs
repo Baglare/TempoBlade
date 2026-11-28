@@ -817,20 +817,6 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         return baseDamage * GetEliteDamageMultiplier() * encounterDamageMultiplier * densityDamageMultiplier;
     }
 
-    /// <summary>
-    /// Oyuncuya dogrudan yakin dovus hasari (savurus disi darbeler: kalkan darbesi, atilma vurusu).
-    /// Hemen ardindan bu dusmanla carpisma olursa BladeClash hasari geri verebilsin diye kaydeder.
-    /// </summary>
-    protected void ApplyClashAwareDamage(PlayerCombat victim, float amount)
-    {
-        if (victim == null) return;
-        // Tehdit defteri: ayni saldiri carpisildiysa hasar yok; hasar islenip hemen ardindan carpisilirsa
-        // takas penceresi (ThreatLedger.tradeGraceSeconds) hasari geri verir. Kimligi bilinmeyen eski yol: sinirli yedek.
-        int threatId = AcquireThreatForDirectHit(false);
-        if (ThreatBridge.TryDodge(victim.GetComponent<PlayerController>(), threatId, false, this)) return;
-        ThreatBridge.ApplyHit(victim.gameObject, threatId, amount, this);
-    }
-
     public float GetEffectiveContactDamage(float fallbackDamage)
     {
         return GetEffectiveDamageFromData(fallbackDamage);
