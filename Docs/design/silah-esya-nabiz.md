@@ -1,5 +1,7 @@
 # Silah, eşya, kombo ve kalıcı ilerleme: Ölçü ve Çift Nabız
 
+> **Not (2026-11-28):** Bu belgenin yerini [game-design-bible-v1.0.md](game-design-bible-v1.0.md) aldı. Çelişen yerlerde Bible geçerlidir (Kesim modeli, +3/+6/+10 kilometre taşları, evrensel ×1,5 Çakışma, Sessiz Oda ve Ayna sonrası İmza/Mitik sırası kalktı). Uygulanan hâli: [omurga-dalgasi.md](omurga-dalgasi.md).
+
 Güncelleme: 2026-11-28. Durum: **tasarım önerisi** (asistan). Kullanıcı onayı bekliyor; yalnız Kombo Hançeri için küçük bir prototip kodlandı (bölüm 6). Sayılar başlangıç değeridir.
 
 Bu belgedeki fikirler bilinçli olarak riskli tutuldu. Her bölümün sonunda neyin tutmayabileceği yazıyor.

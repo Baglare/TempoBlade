@@ -12,6 +12,7 @@ Güncelleme: 2026-11-27. Sıra kullanıcının kararıdır. Testler en sona bır
 | 5b | Ayarlar paneli ve Developer Ayarları (kullanıcı isteği 2026-11-27) | Kodlandı ([ayarlar.md](ayarlar.md)) |
 | 5c | Panel yürüme hatası, yeni pause paneli, hissiyat 2. tur, 2.5D yapılar (kullanıcı isteği 2026-11-27) | Kodlandı; modeller üretildi ([varliklar-2-5d.md](varliklar-2-5d.md), [hissiyat.md](hissiyat.md) §7) |
 | 6 | Testler ve düzeltmeler, ardından commit | En son |
+| 7 | **Omurga dalgası** (Game Design Bible v1.0: kayıt sürümleme, Ölçü v2, nadirlik / +15 / Uyandırma, eşya ve ganimet, stat satışsız dükkân ve gün, Nabız Odası ve iki kalp; kullanıcı isteği 2026-11-28) | Kodlandı, oynanmadı. Ayrıntı ve test listesi: [omurga-dalgasi.md](omurga-dalgasi.md) |
 
 Boss saldırıları baştan akılda tutulur: 3. ve 4. aşamada yazılan her ortak parça (saldırı sırası, uyarı dili, vuruş geri bildirimi) bossların da kullanacağı biçimde kurulur.
 
