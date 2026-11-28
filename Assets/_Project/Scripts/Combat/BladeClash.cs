@@ -102,6 +102,9 @@ public static class BladeClash
         guardedUntil.Clear();
         clashGuardUntil = -99f;
         clashImmuneUntil = -99f;
+        lastHitAttacker = null;
+        lastHitVictim = null;
+        lastHitTime = -99f;
     }
 
     // ---- Carpisma zinciri: ilk carpismadan sonra kisa bir "carpisma durusu" acilir; o sirada gelen
@@ -132,6 +135,62 @@ public static class BladeClash
         Vector2 point = Vector2.Lerp(p, attacker.transform.position, 0.5f);
         Apply(chainPlayer, null, null, attacker, point);
         return true;
+    }
+
+    /// <summary>
+    /// Takas carpismasi (erken carpismanin aynasi): dusman bicagi oyuncuya degdigi an oyuncunun bu dusmana yonelmis
+    /// bir vurusu savruluyorsa ya da bicagi en gec EarlyWindow icinde cikacaksa, hasar yerine carpisma olur.
+    /// Boylece "iki vurus ayni anda" durumunda hangi bicagin bir kare once degdigi sonucu degistirmez.
+    /// EnemyPlayerHitUtility cagirir. Boss haric.
+    /// </summary>
+    public static bool TryTradeClash(EnemyBase attacker, GameObject playerObject)
+    {
+        if (attacker == null || attacker.IsDying || attacker is EnemyBoss || playerObject == null) return false;
+        var combat = playerObject.GetComponentInParent<PlayerCombat>();
+        if (combat == null) return false;
+        if (!combat.TryGetCommittedStrike(attacker.transform.position, out float timeToImpact)) return false;
+
+        var tier = TempoManager.Instance != null ? TempoManager.Instance.CurrentTier : TempoManager.TempoTier.T0;
+        var telegraph = attacker.GetComponent<EnemyAttackTelegraph>();
+        if (telegraph != null && telegraph.IsHeavy && HasPerk(EffectKeyRegistry.ParryClashCrimsonRead)) tier = TempoManager.TempoTier.T0;
+        if (timeToImpact > EarlyWindow(tier)) return false;
+
+        GameObject player = combat.gameObject;
+        BladeSweep sweep = combat.bladeSweep != null && combat.bladeSweep.IsActive ? combat.bladeSweep : null;
+        Vector2 point = Vector2.Lerp(player.transform.position, attacker.transform.position, 0.5f);
+        combat.IgnoreTargetForCurrentStrike(attacker);
+        Apply(player, sweep, null, attacker, point);
+        return true;
+    }
+
+    // ---- Yedek: hasar carpismadan hemen once islendiyse (or. dusman bicagi oyuncuya degdi, ardindan bicaklar degdi) geri ver.
+    public static float RefundWindow = 0.2f;
+    private static EnemyBase lastHitAttacker;
+    private static PlayerCombat lastHitVictim;
+    private static float lastHitTime = -99f;
+    private static float lastHitHealthLost;
+    private static float lastHitTempoBefore;
+
+    /// <summary>Dusman yakin dovus vurusu oyuncudan can goturdu (EnemyPlayerHitUtility bildirir).</summary>
+    public static void RecordMeleeDamage(EnemyBase attacker, PlayerCombat victim, float healthLost, float tempoBefore)
+    {
+        if (attacker == null || victim == null || healthLost <= 0f) return;
+        lastHitAttacker = attacker;
+        lastHitVictim = victim;
+        lastHitTime = Time.time;
+        lastHitHealthLost = healthLost;
+        lastHitTempoBefore = tempoBefore;
+    }
+
+    private static void RefundRecentHit(GameObject player, EnemyBase enemy)
+    {
+        if (lastHitAttacker != enemy || lastHitVictim == null || Time.time - lastHitTime > RefundWindow) return;
+        if (lastHitVictim.gameObject != player) return;
+        lastHitVictim.RefundClashedDamage(lastHitHealthLost);
+        if (TempoManager.Instance != null && TempoManager.Instance.tempo < lastHitTempoBefore)
+            TempoManager.Instance.SetTempoImmediate(lastHitTempoBefore, false);
+        lastHitAttacker = null;
+        lastHitVictim = null;
     }
 
     private static void AdvanceChain(GameObject player)
@@ -176,6 +235,8 @@ public static class BladeClash
         clashImmuneUntil = Time.time + ClashImmunitySeconds;
         if (guardedUntil.Count > 64) guardedUntil.Clear(); // yok edilmis dusman kayitlari birikmesin
         guardedUntil[enemy] = clashGuardUntil;
+        // Ayni dusmanin vurusu carpismadan bir iki kare once islendiyse: carpisma = kimse hasar almaz.
+        RefundRecentHit(player, enemy);
         // Erken carpisma ve zincirde dusmanin kendi savurusu elde degil: o dusmanin suren butun savuruslarini kes.
         foreach (EnemyBladeSwing swing in enemy.GetComponentsInChildren<EnemyBladeSwing>(true))
             swing.Cancel();

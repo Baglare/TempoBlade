@@ -547,6 +547,19 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         return baseDamage * GetEliteDamageMultiplier() * encounterDamageMultiplier;
     }
 
+    /// <summary>
+    /// Oyuncuya dogrudan yakin dovus hasari (savurus disi darbeler: kalkan darbesi, atilma vurusu).
+    /// Hemen ardindan bu dusmanla carpisma olursa BladeClash hasari geri verebilsin diye kaydeder.
+    /// </summary>
+    protected void ApplyClashAwareDamage(PlayerCombat victim, float amount)
+    {
+        if (victim == null) return;
+        float healthBefore = victim.CurrentHealth;
+        float tempoBefore = TempoManager.Instance != null ? TempoManager.Instance.tempo : 0f;
+        victim.TakeDamage(amount);
+        BladeClash.RecordMeleeDamage(this, victim, healthBefore - victim.CurrentHealth, tempoBefore);
+    }
+
     public float GetEffectiveContactDamage(float fallbackDamage)
     {
         return GetEffectiveDamageFromData(fallbackDamage);

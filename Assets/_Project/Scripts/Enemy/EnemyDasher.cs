@@ -321,10 +321,12 @@ public class EnemyDasher : EnemyBase
             else
             {
                 PlayerController pc = playerTransform.GetComponent<PlayerController>();
-                if (pc == null || !pc.IsInvulnerable)
+                // Kilic carpismasi: az once carpisildiysa ya da oyuncu ayni anda vuruyorsa hasar yerine carpisma.
+                bool clashed = BladeClash.IsProtectedFrom(this) || BladeClash.TryTradeClash(this, playerTransform.gameObject);
+                if (!clashed && (pc == null || !pc.IsInvulnerable))
                 {
                     if (!IsDying)
-                        playerTransform.GetComponent<PlayerCombat>()?.TakeDamage(GetEffectiveDamageFromData(10f) * settings.snapHitDamageMultiplier);
+                        ApplyClashAwareDamage(playerTransform.GetComponent<PlayerCombat>(), GetEffectiveDamageFromData(10f) * settings.snapHitDamageMultiplier);
                     pc?.ApplyExternalStagger(settings.snapHitStagger, ((Vector2)playerTransform.position - (Vector2)transform.position).normalized * 5f);
                 }
             }

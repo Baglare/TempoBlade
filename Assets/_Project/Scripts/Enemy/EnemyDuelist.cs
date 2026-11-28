@@ -566,9 +566,18 @@ public class EnemyDuelist : EnemyBase, IParryReactive
                 yield break;
             }
 
+            // Kilic carpismasi: az once carpisildiysa ya da oyuncu ayni anda vuruyorsa hasar yerine carpisma.
+            if (!bashParried && (BladeClash.IsProtectedFrom(this) || BladeClash.TryTradeClash(this, playerTransform.gameObject)))
+            {
+                nextGuardDebtTime = Time.time + settings.debtCooldown;
+                isAttacking = false;
+                isGuarding = false;
+                yield break;
+            }
+
             if (!bashParried)
             {
-                playerTransform.GetComponent<PlayerCombat>()?.TakeDamage(GetEffectiveDamage(damage) * settings.bashDamageMultiplier);
+                ApplyClashAwareDamage(playerTransform.GetComponent<PlayerCombat>(), GetEffectiveDamage(damage) * settings.bashDamageMultiplier);
                 controller?.ApplyMovementLock(settings.bashMovementLockDuration, true);
                 playerTransform.GetComponent<ParryPerkController>()?.ForceBaseParryOnly(settings.bashBaseParryOnlyDuration);
             }

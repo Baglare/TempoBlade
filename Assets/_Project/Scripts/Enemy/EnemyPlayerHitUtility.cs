@@ -32,6 +32,13 @@ public static class EnemyPlayerHitUtility
             result.parried = true; // cagiranlar icin "saldiri durduruldu" (savurus biter, tepki akislari calisir)
             return result;
         }
+
+        // Takas: oyuncunun bu dusmana yonelmis vurusu savruluyor ya da bir an sonra cikacak -> hasar yerine carpisma.
+        if (BladeClash.TryTradeClash(attacker, hit.gameObject))
+        {
+            result.parried = true;
+            return result;
+        }
         GameObject attackerObject = attacker != null ? attacker.gameObject : null;
 
         ParrySystem parry = hit.GetComponent<ParrySystem>();
@@ -53,8 +60,14 @@ public static class EnemyPlayerHitUtility
         IDamageable damageable = hit.GetComponent<IDamageable>();
         if (damageable != null)
         {
+            PlayerCombat victim = hit.GetComponent<PlayerCombat>();
+            float healthBefore = victim != null ? victim.CurrentHealth : 0f;
+            float tempoBefore = TempoManager.Instance != null ? TempoManager.Instance.tempo : 0f;
             damageable.TakeDamage(damage);
             result.damaged = true;
+            // Hemen ardindan ayni dusmanla carpisma olursa bu hasar geri verilir (BladeClash.RefundWindow).
+            if (victim != null)
+                BladeClash.RecordMeleeDamage(attacker, victim, healthBefore - victim.CurrentHealth, tempoBefore);
         }
 
         return result;

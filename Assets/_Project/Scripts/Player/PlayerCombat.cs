@@ -58,6 +58,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     private Vector2 lockedAttackAim = Vector2.right;
     private float lockedAttackAimUntil;
     private float currentImpactTime;
+    // Takas carpismasi: bekleyen vurusun bicagi ne zaman cikacak, ve carpisilan hedefin bu vurusta hasar almamasi.
+    private float pendingStrikeAt = -99f;
+    private EnemyBase strikeIgnoreTarget;
+    private float strikeIgnoreUntil = -99f;
     private int consecutiveWhiffs;
     private static readonly Collider2D[] aimAssistBuffer = new Collider2D[24];
 
@@ -416,6 +420,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         // Darbe gecikmesi: animasyon darbe karesini bu ana denk getirir (atilma vurusunda atilmanin kendisi gecikmedir).
         if (step.type != ComboStepType.DashStrike)
             effectiveWindup += stats.impactLead;
+        pendingStrikeAt = Time.time + Mathf.Max(0f, effectiveWindup)
+            + (step.type == ComboStepType.DashStrike ? Mathf.Max(0f, step.dashDuration) : 0f);
         if (effectiveWindup > 0f)
             yield return new WaitForSeconds(effectiveWindup);
         if (IsDead)
@@ -511,7 +517,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             * (1f + formStepBonus);
 
         bool hitAny = false;
-        clashedThisSwing = false;
+        // Takas carpismasi bu vurus cikmadan once olduysa savurus "carpisti" sayilir (iska cezasi yok).
+        clashedThisSwing = strikeIgnoreTarget != null && Time.time < strikeIgnoreUntil;
         bool flowMarkAppliedThisAttack = false;
         bool perkTempoBonusApplied = false;
 
@@ -524,6 +531,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                 if (damageable != null)
                 {
                     EnemyBase enemy = hit.GetComponent<EnemyBase>();
+
+                    // Takas carpismasiyla karsilanan dusman bu vurusta hasar almaz (bicaklar zaten carpisti).
+                    if (enemy != null && enemy == strikeIgnoreTarget && Time.time < strikeIgnoreUntil)
+                        return;
 
                     // Erken carpisma: dusman vurmak uzereyken (uyarinin son ani, tempoya gore daralir) govdesine vurulursa
                     // hasar yerine kilic carpismasi olur.
@@ -835,6 +846,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         feedbackComboStep = -1;
         feedbackComboLength = 0;
         BeginActionFacing(attackActionLockDuration, true, ComboStepType.Normal, AccentMotionOr(AttackMotion.Auto));
+        pendingStrikeAt = Time.time + Mathf.Max(0f, stats.impactLead);
         if (stats.impactLead > 0.001f)
             StartCoroutine(DelayedSingleHit(stats.impactLead));
         else
@@ -1233,6 +1245,56 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         if (this != null && gameObject != null)
             Destroy(gameObject);
+    }
+
+    /// <summary>
+    /// Takas carpismasi icin: oyuncunun islenmis bir vurusu bu hedefe yoneliyor mu, ve bicagin cikmasina ne kadar var.
+    /// Savurus suruyorsa 0; darbe gecikmesindeyse kalan sure. Hedef silahin erisimi ve yay acisi icinde olmali.
+    /// </summary>
+    public bool TryGetCommittedStrike(Vector2 target, out float timeToImpact)
+    {
+        timeToImpact = 0f;
+        if (IsDead || !enableBladeClash)
+            return false;
+
+        bool swinging = bladeSweep != null && bladeSweep.IsActive;
+        bool pending = Time.time <= pendingStrikeAt;
+        if (!swinging && !pending)
+            return false;
+
+        Vector2 toTarget = target - (Vector2)transform.position;
+        WeaponResolvedStats stats = GetResolvedWeaponStats();
+        float reach = (currentWeapon != null ? stats.attackOffset + stats.range : 1.5f) + 0.5f;
+        if (toTarget.sqrMagnitude > reach * reach)
+            return false;
+
+        Vector2 aim = Time.time < lockedAttackAimUntil ? lockedAttackAim : currentAimDir;
+        if (aim.sqrMagnitude > 0.0001f && toTarget.sqrMagnitude > 0.04f &&
+            Vector2.Angle(aim, toTarget) > GetAttackArcDegrees() * 0.5f + 15f)
+            return false;
+
+        timeToImpact = swinging ? 0f : Mathf.Max(0f, pendingStrikeAt - Time.time);
+        return true;
+    }
+
+    /// <summary>Takas carpismasi: carpisilan dusman bu vurusun (ve bekleyen savurusun) geri kalaninda hasar almaz.</summary>
+    public void IgnoreTargetForCurrentStrike(EnemyBase target)
+    {
+        if (target == null)
+            return;
+        if (bladeSweep != null && bladeSweep.IsActive)
+            bladeSweep.IgnoreOwner(target.gameObject);
+        strikeIgnoreTarget = target;
+        strikeIgnoreUntil = Mathf.Max(Time.time, pendingStrikeAt) + Mathf.Max(0.02f, sweepDuration) + 0.1f;
+    }
+
+    /// <summary>Carpismayla karsilanan bir vurusun can kaybini geri verir (hasar ayni karede carpismadan once islendiyse).</summary>
+    public void RefundClashedDamage(float amount)
+    {
+        if (IsDead || amount <= 0f)
+            return;
+        currentHealth = Mathf.Min(currentHealth + amount, maxHealth);
+        UpdateHealthUI();
     }
 
     /// <summary>Kilic carpismasi bu savurusu bitirdi: kombo ve tempo bos savurma cezasi almaz.</summary>
