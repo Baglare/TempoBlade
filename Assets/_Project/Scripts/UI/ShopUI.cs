@@ -1,11 +1,13 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Hub dukkan arayuzu. Kalici stat yukseltmeleri ve silah satisi yapar.
-/// Responsive modal shell runtime'da kurulur, mevcut veri akisi korunur.
+/// Hub dukkan arayuzu. Gun tabanli stok (temel/gunluk/ozel), esya satisi ve silah satisi yapar.
+/// Altin karsiligi kalici stat satisi kaldirildi; eski stat kartlari/dugmeleri gizlenir.
+/// Responsive modal shell runtime'da kurulur.
 /// </summary>
 public class ShopUI : MonoBehaviour
 {
@@ -97,63 +99,12 @@ public class ShopUI : MonoBehaviour
             return;
         }
 
-        if (upgradeConfig == null)
-        {
-            Debug.LogError("[ShopUI] UpgradeConfig atanmamis! Inspector > ShopUI > Upgrade Config alanina UpgradeConfigSO asset'ini surekle.");
-            return;
-        }
-
         SaveData data = SaveManager.Instance.data;
 
         if (goldText != null)
-            goldText.text = "Altin: " + data.totalGold;
+            goldText.text = "Altın: " + data.totalGold;
 
-        const float baseMaxHealth = 100f;
-        const float baseDamageMultiplier = 1f;
-        const float baseTempoGain = 1f;
-
-        RefreshUpgradeSlot(
-            infoText: healthInfoText,
-            button: upgradeHealthButton,
-            label: "Can",
-            currentLevel: data.bonusMaxHealth,
-            maxLevel: upgradeConfig.healthMaxLevel,
-            currentVal: upgradeConfig.GetMaxHealth(data.bonusMaxHealth, baseMaxHealth),
-            nextVal: upgradeConfig.GetMaxHealth(data.bonusMaxHealth + 1, baseMaxHealth),
-            valFormat: "F0",
-            prefix: "",
-            suffix: "",
-            cost: upgradeConfig.GetCost(upgradeConfig.healthBaseCost, upgradeConfig.healthCostPerLevel, data.bonusMaxHealth)
-        );
-
-        RefreshUpgradeSlot(
-            infoText: damageInfoText,
-            button: upgradeDamageButton,
-            label: "Hasar Carpani",
-            currentLevel: data.bonusDamageMultiplier,
-            maxLevel: upgradeConfig.damageMaxLevel,
-            currentVal: upgradeConfig.GetDamageMultiplier(data.bonusDamageMultiplier, baseDamageMultiplier),
-            nextVal: upgradeConfig.GetDamageMultiplier(data.bonusDamageMultiplier + 1, baseDamageMultiplier),
-            valFormat: "F2",
-            prefix: "x",
-            suffix: "",
-            cost: upgradeConfig.GetCost(upgradeConfig.damageBaseCost, upgradeConfig.damageCostPerLevel, data.bonusDamageMultiplier)
-        );
-
-        RefreshUpgradeSlot(
-            infoText: tempoInfoText,
-            button: upgradeTempoButton,
-            label: "Tempo Kazanimi",
-            currentLevel: data.bonusTempoGain,
-            maxLevel: upgradeConfig.tempoMaxLevel,
-            currentVal: upgradeConfig.GetTempoGainMultiplier(data.bonusTempoGain, baseTempoGain),
-            nextVal: upgradeConfig.GetTempoGainMultiplier(data.bonusTempoGain + 1, baseTempoGain),
-            valFormat: "F2",
-            prefix: "x",
-            suffix: "",
-            cost: upgradeConfig.GetCost(upgradeConfig.tempoBaseCost, upgradeConfig.tempoCostPerLevel, data.bonusTempoGain)
-        );
-
+        RefreshStock(data);
         RefreshWeaponList();
         RefreshCrackedMirror();
 
@@ -163,80 +114,13 @@ public class ShopUI : MonoBehaviour
             weaponDetailPanel.SetActive(false);
     }
 
-    private void RefreshUpgradeSlot(
-        TextMeshProUGUI infoText, Button button,
-        string label, int currentLevel, int maxLevel,
-        float currentVal, float nextVal, string valFormat,
-        string prefix, string suffix, int cost)
-    {
-        bool isMaxed = currentLevel >= maxLevel;
-        string bar = UpgradeConfigSO.BuildProgressBar(currentLevel, maxLevel);
+    // Altin karsiligi kalici stat satisi kaldirildi (save gocu altini iade etti, seviyeleri sifirladi).
+    // Asagidaki uc metot Hub.unity'deki kalici dinleyicilerde (m_MethodName) adlandirildigi icin bos olarak kalir.
+    public void UpgradeHealth() { }
 
-        if (infoText != null)
-        {
-            if (isMaxed)
-            {
-                infoText.text = $"<b>{label}</b>  <color=#FFD700>{bar}</color>  {currentLevel}/{maxLevel}\n" +
-                                "<color=#FFD700>MAKSIMUM SEVIYE</color>";
-            }
-            else
-            {
-                string goldColor = SaveManager.Instance != null && SaveManager.Instance.data.totalGold >= cost
-                    ? "#FFD700" : "#FF6666";
+    public void UpgradeDamage() { }
 
-                infoText.text = $"<b>{label}</b>  {bar}  {currentLevel}/{maxLevel}\n" +
-                                $"{prefix}{currentVal.ToString(valFormat)}{suffix}  ->  {prefix}{nextVal.ToString(valFormat)}{suffix}" +
-                                $"  <color={goldColor}>[{cost}g]</color>";
-            }
-        }
-
-        if (button != null)
-            button.interactable = !isMaxed;
-    }
-
-    public void UpgradeHealth()
-    {
-        if (upgradeConfig == null || SaveManager.Instance == null) return;
-
-        if (CoreProgressionService.TryPurchaseLegacyUpgrade(CoreLegacyUpgradeType.MaxHealth, upgradeConfig, out string failureReason))
-        {
-            FindFirstObjectByType<PlayerCombat>()?.RefreshFromSave();
-            RefreshUI();
-        }
-        else if (!string.IsNullOrWhiteSpace(failureReason))
-        {
-            Debug.LogWarning("[ShopUI] " + failureReason);
-        }
-    }
-
-    public void UpgradeDamage()
-    {
-        if (upgradeConfig == null || SaveManager.Instance == null) return;
-
-        if (CoreProgressionService.TryPurchaseLegacyUpgrade(CoreLegacyUpgradeType.DamageMultiplier, upgradeConfig, out string failureReason))
-        {
-            FindFirstObjectByType<PlayerCombat>()?.RefreshFromSave();
-            RefreshUI();
-        }
-        else if (!string.IsNullOrWhiteSpace(failureReason))
-        {
-            Debug.LogWarning("[ShopUI] " + failureReason);
-        }
-    }
-
-    public void UpgradeTempo()
-    {
-        if (upgradeConfig == null || SaveManager.Instance == null) return;
-
-        if (CoreProgressionService.TryPurchaseLegacyUpgrade(CoreLegacyUpgradeType.TempoGain, upgradeConfig, out string failureReason))
-        {
-            RefreshUI();
-        }
-        else if (!string.IsNullOrWhiteSpace(failureReason))
-        {
-            Debug.LogWarning("[ShopUI] " + failureReason);
-        }
-    }
+    public void UpgradeTempo() { }
 
     private void RefreshWeaponList()
     {
@@ -397,13 +281,13 @@ public class ShopUI : MonoBehaviour
         RectTransform left = ModalUIRuntimeUtility.CreateSection(body, "UpgradeSection", ModalUIRuntimeUtility.SectionColor);
         RectTransform right = ModalUIRuntimeUtility.CreateSection(body, "WeaponSection", ModalUIRuntimeUtility.SectionAltColor);
 
-        CreateSectionLabel(left, "Kalici Gelisim");
+        HideLegacyStatCards();
+
+        CreateSectionLabel(left, "Tüccar");
         ModalUIRuntimeUtility.NormalizeText(goldText, false, 28f);
         ModalUIRuntimeUtility.Wrap(goldText.rectTransform, left, "GoldRow", 32f);
 
-        BuildUpgradeCard(left, "Can Gelisimi", healthInfoText, upgradeHealthButton);
-        BuildUpgradeCard(left, "Hasar Gelisimi", damageInfoText, upgradeDamageButton);
-        BuildUpgradeCard(left, "Tempo Gelisimi", tempoInfoText, upgradeTempoButton);
+        BuildStockSection(left);
         BuildCrackedMirrorCard(left);
 
         CreateSectionLabel(right, "Silah Tezgahi");
@@ -431,6 +315,321 @@ public class ShopUI : MonoBehaviour
         ModalUIRuntimeUtility.NormalizeButton(weaponBuyButton, 50f);
 
         layoutBuilt = true;
+    }
+
+    // ═══════════ Gun tabanli stok (temel / gunluk / ozel) ve esya satisi ═══════════
+
+    private RectTransform stockContent;
+    private TextMeshProUGUI dayText;
+    private TextMeshProUGUI noRestockText;
+    private TextMeshProUGUI statusText;
+    private Button tabBuyButton;
+    private Button tabSellButton;
+    private bool showSell;
+    private string lastMessage = string.Empty;
+
+    private static readonly Color RowColor = new Color(1f, 1f, 1f, 0.05f);
+    private static readonly Color GoldColor = new Color(1f, 0.84f, 0f, 1f);
+    private static readonly Color BadColor = new Color(1f, 0.4f, 0.4f, 1f);
+
+    /// <summary>Eski stat kartlarini (can/hasar/tempo) gizler: nesneler silinmez, pasif bir tutucuya tasinir.</summary>
+    private void HideLegacyStatCards()
+    {
+        GameObject holder = new GameObject("LegacyStatCards", typeof(RectTransform));
+        holder.transform.SetParent(transform, false);
+
+        MoveToHolder(healthInfoText != null ? healthInfoText.gameObject : null, holder.transform);
+        MoveToHolder(damageInfoText != null ? damageInfoText.gameObject : null, holder.transform);
+        MoveToHolder(tempoInfoText != null ? tempoInfoText.gameObject : null, holder.transform);
+        MoveToHolder(upgradeHealthButton != null ? upgradeHealthButton.gameObject : null, holder.transform);
+        MoveToHolder(upgradeDamageButton != null ? upgradeDamageButton.gameObject : null, holder.transform);
+        MoveToHolder(upgradeTempoButton != null ? upgradeTempoButton.gameObject : null, holder.transform);
+
+        holder.SetActive(false);
+    }
+
+    private void MoveToHolder(GameObject target, Transform holder)
+    {
+        if (target == null)
+            return;
+
+        // Panelin kendisi ya da atasi ise tasima: yalniz kapat.
+        if (transform.IsChildOf(target.transform))
+        {
+            target.SetActive(false);
+            return;
+        }
+
+        target.transform.SetParent(holder, false);
+        target.SetActive(false);
+    }
+
+    private void BuildStockSection(RectTransform left)
+    {
+        dayText = CreateText(left, "DayText", string.Empty, 24f, GoldColor, TextAlignmentOptions.MidlineLeft, false, 30f);
+        noRestockText = CreateText(left, "NoRestockText", "Tüccar yeni mal getirmedi.", 17f, BadColor, TextAlignmentOptions.MidlineLeft, true, 24f);
+
+        RectTransform tabs = ModalUIRuntimeUtility.CreateRow(left, "StockTabs", 46f);
+        tabBuyButton = CreateButton(tabs, "TabBuy", "Satın Al", 0f, () => SetTab(false));
+        tabSellButton = CreateButton(tabs, "TabSell", "Sat", 0f, () => SetTab(true));
+
+        statusText = CreateText(left, "StockStatusText", string.Empty, 16f, ModalUIRuntimeUtility.BodyTextColor, TextAlignmentOptions.MidlineLeft, true, 22f);
+
+        GameObject contentGo = new GameObject("StockContent", typeof(RectTransform));
+        stockContent = contentGo.GetComponent<RectTransform>();
+        ModalUIRuntimeUtility.CreateScrollableList(left, "StockViewport", stockContent);
+    }
+
+    private void SetTab(bool sell)
+    {
+        showSell = sell;
+        lastMessage = string.Empty;
+        RefreshUI();
+    }
+
+    private IEnumerable<WeaponSO> KnownWeapons()
+    {
+        return weaponsForSale != null ? weaponsForSale : new WeaponSO[0];
+    }
+
+    private WeaponSO FindWeapon(string weaponName)
+    {
+        if (weaponsForSale == null)
+            return null;
+        for (int i = 0; i < weaponsForSale.Length; i++)
+        {
+            if (weaponsForSale[i] != null && weaponsForSale[i].weaponName == weaponName)
+                return weaponsForSale[i];
+        }
+        return null;
+    }
+
+    private void RefreshStock(SaveData data)
+    {
+        if (stockContent == null)
+            return;
+
+        if (dayText != null)
+            dayText.text = "Gün " + ShopDayService.CurrentDayNumber;
+        if (noRestockText != null)
+            noRestockText.gameObject.SetActive(!ShopDayService.MerchantRestocked);
+        if (statusText != null)
+        {
+            statusText.text = lastMessage;
+            statusText.gameObject.SetActive(!string.IsNullOrEmpty(lastMessage));
+        }
+
+        if (tabBuyButton != null) tabBuyButton.interactable = showSell;
+        if (tabSellButton != null) tabSellButton.interactable = !showSell;
+
+        for (int i = stockContent.childCount - 1; i >= 0; i--)
+        {
+            GameObject child = stockContent.GetChild(i).gameObject;
+            child.SetActive(false);
+            Destroy(child);
+        }
+
+        if (showSell)
+            BuildSellRows();
+        else
+            BuildBuyRows(data);
+    }
+
+    private void BuildBuyRows(SaveData data)
+    {
+        List<ShopOffer> offers = ShopDayService.GetOffers(KnownWeapons());
+
+        AddLayerRows(offers, ShopLayer.Base, "Temel Stok", data.totalGold);
+        AddLayerRows(offers, ShopLayer.Daily, "Günlük Stok", data.totalGold);
+        AddLayerRows(offers, ShopLayer.Special, "Özel Stok", data.totalGold);
+    }
+
+    private void AddLayerRows(List<ShopOffer> offers, ShopLayer layer, string title, int gold)
+    {
+        bool any = false;
+        for (int i = 0; i < offers.Count; i++)
+        {
+            if (offers[i].layer != layer)
+                continue;
+
+            if (!any)
+            {
+                CreateText(stockContent, title.Replace(" ", string.Empty) + "Header", title, 19f, TempoUITheme.VioletSoft, TextAlignmentOptions.MidlineLeft, false, 28f);
+                any = true;
+            }
+            AddOfferRow(offers[i], gold);
+        }
+
+        if (!any && layer == ShopLayer.Special)
+            CreateText(stockContent, "NoSpecial", "Bugün özel bir mal yok.", 16f, TempoUITheme.TextDim, TextAlignmentOptions.MidlineLeft, false, 24f);
+    }
+
+    private void AddOfferRow(ShopOffer offer, int gold)
+    {
+        string name;
+        Color nameColor;
+        string detail;
+
+        if (offer.kind == ShopOfferKind.Weapon)
+        {
+            WeaponSO weapon = FindWeapon(offer.weaponName);
+            name = weapon != null ? weapon.DisplayName : offer.weaponName;
+            nameColor = GoldColor;
+            detail = "Silah";
+        }
+        else
+        {
+            ItemInfo info = ItemDatabaseSO.GetInfo(offer.itemId);
+            name = info.displayName;
+            nameColor = RarityColor(info.rarity);
+            detail = string.Empty;
+        }
+
+        string qty = offer.Unlimited ? "Sınırsız" : (offer.SoldOut ? "Tükendi" : "Kalan: " + offer.remainingQuantity);
+        detail = string.IsNullOrEmpty(detail) ? qty : detail + "  ·  " + qty;
+        if (offer.isSpecial)
+            detail = "<color=#FFD700>Özel</color>  ·  " + detail;
+
+        bool owned = offer.kind == ShopOfferKind.Weapon && SaveManager.Instance != null && SaveManager.Instance.IsWeaponUnlocked(offer.weaponName);
+        bool canBuy = !offer.SoldOut && !owned && gold >= offer.unitPrice;
+
+        RectTransform row = CreateListRow("Offer_" + offer.slotId);
+        CreateRowName(row, name, nameColor, detail);
+        CreateRowPrice(row, offer.unitPrice + "g", gold >= offer.unitPrice ? GoldColor : BadColor);
+
+        string slotId = offer.slotId;
+        string label = owned ? "Mevcut" : (offer.SoldOut ? "Tükendi" : "Satın Al");
+        Button buy = CreateButton(row, "BuyButton", label, 130f, () => OnBuyClicked(slotId));
+        buy.interactable = canBuy;
+    }
+
+    private void OnBuyClicked(string slotId)
+    {
+        ShopDayService.TryBuy(slotId, KnownWeapons(), out string message);
+        lastMessage = message;
+        RefreshUI();
+    }
+
+    private void BuildSellRows()
+    {
+        List<SellableEntry> items = ShopDayService.GetSellableItems();
+        if (items.Count == 0)
+        {
+            CreateText(stockContent, "NothingToSell", "Satılacak eşyan yok.", 17f, TempoUITheme.TextDim, TextAlignmentOptions.MidlineLeft, false, 28f);
+            return;
+        }
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            SellableEntry entry = items[i];
+            string itemId = entry.info.itemId;
+            int count = entry.count;
+
+            RectTransform row = CreateListRow("Sell_" + itemId);
+            CreateRowName(row, entry.info.displayName + "  ×" + count, RarityColor(entry.info.rarity), "Satış: " + entry.unitPrice + "g / adet");
+            CreateRowPrice(row, "+" + entry.unitPrice + "g", GoldColor);
+
+            CreateButton(row, "SellOne", "Sat", 80f, () => OnSellClicked(itemId, 1));
+            if (count > 1)
+                CreateButton(row, "SellAll", "Hepsi", 90f, () => OnSellClicked(itemId, count));
+        }
+    }
+
+    private void OnSellClicked(string itemId, int count)
+    {
+        ShopDayService.TrySell(itemId, count, out string message);
+        lastMessage = message;
+        RefreshUI();
+    }
+
+    private static Color RarityColor(ItemRarity rarity)
+    {
+        switch (rarity)
+        {
+            case ItemRarity.Nadir: return TempoUITheme.Cyan;
+            case ItemRarity.Destansi: return TempoUITheme.VioletSoft;
+            case ItemRarity.Efsanevi: return new Color(1f, 0.84f, 0f, 1f);
+            case ItemRarity.Mitik: return TempoUITheme.Crimson;
+            default: return TempoUITheme.Text;
+        }
+    }
+
+    private RectTransform CreateListRow(string name)
+    {
+        RectTransform row = ModalUIRuntimeUtility.CreateRow(stockContent, name, 60f);
+        Image bg = row.gameObject.AddComponent<Image>();
+        bg.color = RowColor;
+        bg.raycastTarget = false;
+
+        HorizontalLayoutGroup layout = row.GetComponent<HorizontalLayoutGroup>();
+        layout.padding = new RectOffset(12, 12, 6, 6);
+        layout.childAlignment = TextAnchor.MiddleLeft;
+        return row;
+    }
+
+    private static void CreateRowName(RectTransform row, string name, Color nameColor, string detail)
+    {
+        string hex = ColorUtility.ToHtmlStringRGB(nameColor);
+        string text = "<b><color=#" + hex + ">" + name + "</color></b>";
+        if (!string.IsNullOrEmpty(detail))
+            text += "\n<size=80%><color=#A3A3A3>" + detail + "</color></size>";
+        CreateText(row, "Name", text, 20f, ModalUIRuntimeUtility.BodyTextColor, TextAlignmentOptions.MidlineLeft, false, 0f);
+    }
+
+    private static void CreateRowPrice(RectTransform row, string price, Color color)
+    {
+        TextMeshProUGUI t = CreateText(row, "Price", price, 20f, color, TextAlignmentOptions.MidlineRight, false, 0f);
+        LayoutElement le = t.GetComponent<LayoutElement>();
+        le.flexibleWidth = 0f;
+        le.preferredWidth = 90f;
+        le.minWidth = 70f;
+    }
+
+    private static TextMeshProUGUI CreateText(Transform parent, string name, string text, float size, Color color,
+        TextAlignmentOptions align, bool wrap, float minHeight)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+
+        TextMeshProUGUI t = go.GetComponent<TextMeshProUGUI>();
+        t.richText = true;
+        t.text = text;
+        t.fontSize = size;
+        ModalUIRuntimeUtility.NormalizeText(t, wrap, minHeight);
+        t.color = color;
+        t.alignment = align;
+        t.raycastTarget = false;
+        return t;
+    }
+
+    /// <summary>fixedWidth 0 ise esnek genislik (sekmeler), degilse sabit genislik.</summary>
+    private static Button CreateButton(Transform parent, string name, string label, float fixedWidth, UnityEngine.Events.UnityAction onClick)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        go.transform.SetParent(parent, false);
+        go.GetComponent<Image>().color = TempoUITheme.Violet;
+        Button button = go.GetComponent<Button>();
+        button.onClick.AddListener(onClick);
+
+        GameObject labelGo = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        labelGo.transform.SetParent(go.transform, false);
+        TextMeshProUGUI text = labelGo.GetComponent<TextMeshProUGUI>();
+        text.text = label;
+        text.alignment = TextAlignmentOptions.Center;
+        text.fontSize = 18f;
+        text.color = TempoUITheme.TextBright;
+        text.raycastTarget = false;
+        ModalUIRuntimeUtility.Stretch(text.rectTransform);
+
+        ModalUIRuntimeUtility.NormalizeButton(button, 44f);
+        if (fixedWidth > 0f)
+        {
+            LayoutElement le = go.GetComponent<LayoutElement>();
+            le.flexibleWidth = 0f;
+            le.preferredWidth = fixedWidth;
+            le.minWidth = fixedWidth;
+        }
+        return button;
     }
 
     // ═══════════ Catlak Ayna (form degisimi, Docs/design/form-sistemi.md) ═══════════
@@ -548,7 +747,7 @@ public class ShopUI : MonoBehaviour
 
     private static void SetPlayerMovement(bool enabled)
     {
-        PlayerController pc = FindFirstObjectByType<PlayerController>();
+        PlayerController pc = FindAnyObjectByType<PlayerController>();
         if (pc == null)
             return;
 

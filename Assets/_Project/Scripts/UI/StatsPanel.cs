@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -133,25 +134,14 @@ public class StatsPanel : MonoBehaviour
     {
         if (allStatsText == null) return;
 
-        PlayerCombat combat = FindFirstObjectByType<PlayerCombat>();
+        PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
         if (combat == null)
         {
-            allStatsText.text = "Oyuncu bulunamadi!";
+            allStatsText.text = "Oyuncu bulunamadi!" + BuildInventoryText();
             return;
         }
 
-        string stats = string.Empty;
-        SaveData saveData = SaveManager.Instance != null ? SaveManager.Instance.data : null;
-        bool hasConfig = upgradeConfig != null;
-
-        int healthLevel = saveData != null ? saveData.bonusMaxHealth : 0;
-        int healthMax = hasConfig ? upgradeConfig.healthMaxLevel : 0;
-        string healthBar = hasConfig ? " " + LvBar(healthLevel, healthMax) : "";
-        stats += "<b>Can:</b> " + combat.currentHealth.ToString("F0") + " / " + combat.maxHealth.ToString("F0");
-        if (healthLevel > 0 && hasConfig)
-            stats += " <color=#88ff88>(+" + (healthLevel * upgradeConfig.healthPerLevel).ToString("F0") + ")</color>";
-        if (hasConfig)
-            stats += $"\n  <size=80%>{healthBar}  <color=#aaaaaa>Sv.{healthLevel}/{healthMax}</color></size>";
+        string stats = "<b>Can:</b> " + combat.currentHealth.ToString("F0") + " / " + combat.maxHealth.ToString("F0");
 
         if (combat.currentWeapon != null)
         {
@@ -164,32 +154,53 @@ public class StatsPanel : MonoBehaviour
         }
 
         stats += "\n\n<b>--- Genel ---</b>";
-
-        int damageLevel = saveData != null ? saveData.bonusDamageMultiplier : 0;
-        int damageMax = hasConfig ? upgradeConfig.damageMaxLevel : 0;
         stats += "\nHasar Carpani: x" + combat.damageMultiplier.ToString("F2");
-        if (damageLevel > 0 && hasConfig)
-            stats += " <color=#88ff88>(+" + (damageLevel * upgradeConfig.damageMultiplierPerLevel).ToString("F2") + ")</color>";
-        if (hasConfig)
-            stats += $"\n  <size=80%>{LvBar(damageLevel, damageMax)}  <color=#aaaaaa>Sv.{damageLevel}/{damageMax}</color></size>";
 
         if (TempoManager.Instance != null)
-        {
-            int tempoLevel = saveData != null ? saveData.bonusTempoGain : 0;
-            int tempoMax = hasConfig ? upgradeConfig.tempoMaxLevel : 0;
             stats += "\nTempo: " + TempoManager.Instance.tempo.ToString("F0") + " / " + TempoManager.Instance.maxTempo.ToString("F0");
-            if (hasConfig)
-                stats += $"\n  <size=80%>{LvBar(tempoLevel, tempoMax)}  <color=#aaaaaa>Sv.{tempoLevel}/{tempoMax}</color></size>";
-        }
 
         stats += combat.GetWeaponDebugSummary();
+        stats += BuildInventoryText();
 
         allStatsText.text = stats;
     }
 
+    /// <summary>Kalici (+ varsa run) envanteri: "Ham Demir x3" satirlari.</summary>
+    private static string BuildInventoryText()
+    {
+        Dictionary<string, int> counts = new Dictionary<string, int>();
+        List<string> order = new List<string>();
+        AddInventory(InventoryService.Persistent, counts, order);
+        AddInventory(InventoryService.Run, counts, order);
+
+        string text = "\n\n<b>--- Envanter ---</b>";
+        if (order.Count == 0)
+            return text + "\n<color=#A3A3A3>Bos</color>";
+
+        for (int i = 0; i < order.Count; i++)
+            text += "\n" + ItemDatabaseSO.GetInfo(order[i]).displayName + " x" + counts[order[i]];
+        return text;
+    }
+
+    private static void AddInventory(InventoryState inv, Dictionary<string, int> counts, List<string> order)
+    {
+        if (inv == null || inv.entries == null) return;
+        for (int i = 0; i < inv.entries.Count; i++)
+        {
+            InventoryEntry e = inv.entries[i];
+            if (e == null || e.count <= 0 || string.IsNullOrEmpty(e.itemId)) continue;
+            if (!counts.ContainsKey(e.itemId))
+            {
+                counts[e.itemId] = 0;
+                order.Add(e.itemId);
+            }
+            counts[e.itemId] += e.count;
+        }
+    }
+
     private void RefreshEquippedDisplay()
     {
-        PlayerCombat combat = FindFirstObjectByType<PlayerCombat>();
+        PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
         if (combat == null || combat.currentWeapon == null) return;
 
         WeaponSO weapon = combat.currentWeapon;
@@ -264,7 +275,7 @@ public class StatsPanel : MonoBehaviour
                 "\nMenzil: " + weapon.GetUpgradedRange(level).ToString("F1");
         }
 
-        PlayerCombat combat = FindFirstObjectByType<PlayerCombat>();
+        PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
         bool isEquipped = combat != null &&
                           combat.currentWeapon != null &&
                           combat.currentWeapon.weaponName == weapon.weaponName;
@@ -293,7 +304,7 @@ public class StatsPanel : MonoBehaviour
 
     private void EquipWeapon(WeaponSO weapon)
     {
-        PlayerCombat combat = FindFirstObjectByType<PlayerCombat>();
+        PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
         if (combat == null) return;
 
         combat.EquipWeapon(weapon);
@@ -302,16 +313,6 @@ public class StatsPanel : MonoBehaviour
         RefreshEquippedDisplay();
         RefreshWeaponList();
         ShowWeaponDetail(weapon);
-    }
-
-    private static string LvBar(int current, int max)
-    {
-        if (max <= 0) return string.Empty;
-        string bar = UpgradeConfigSO.BuildProgressBar(current, max, 8);
-        bool isMaxed = current >= max;
-        return isMaxed
-            ? "<color=#FFD700>" + bar + " MAKS</color>"
-            : "<color=#88ff88>" + bar + "</color>";
     }
 
     private bool IsInHub()
@@ -446,7 +447,7 @@ public class StatsPanel : MonoBehaviour
 
     private static void SetPlayerMovement(bool enabled)
     {
-        PlayerController pc = FindFirstObjectByType<PlayerController>();
+        PlayerController pc = FindAnyObjectByType<PlayerController>();
         if (pc == null)
             return;
 
