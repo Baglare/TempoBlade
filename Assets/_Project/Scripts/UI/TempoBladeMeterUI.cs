@@ -50,6 +50,19 @@ public class TempoBladeMeterUI : MonoBehaviour
     private TextMeshProUGUI digit, digitShadowA, digitShadowB;
     private Sprite fillWhite, fillDemonT2, fillDemonT3, fillHumanT3;
 
+    // ── Alacak (bosluk parca) ve savunma butcesi centikleri ──
+    private const int BudgetNotchCount = 12;
+    private const float NotchW = 30f, NotchH = 5f, NotchY = 70f;
+    private const float FlashSeconds = 0.5f;
+    private RectTransform alacakRoot, alacakFlashRt;
+    private Image alacakFrame, alacakTint, alacakFlash;
+    private readonly Image[] notches = new Image[BudgetNotchCount];
+    private Color alacakColor = Cyan;
+    private float targetAlacak01, shownAlacak01, lastAlacakTarget;
+    private float lastTempoRise = -99f, flashUntil = -99f, flashX, flashW;
+    private float shownBudget01 = 1f, appliedBudget01 = -1f;
+    private PerkResourceStrip perkStrip;
+
     private TempoManager tempoManager;
     private PlayerCombat player;
     private float targetTempo01;
@@ -141,6 +154,8 @@ public class TempoBladeMeterUI : MonoBehaviour
             ApplyFill(shownTempo01);
         }
 
+        UpdateAlacakAndBudget(dt);
+
         health.fillAmount = Mathf.MoveTowards(health.fillAmount, targetHealth01, 2f * dt);
         UpdateHealthFeel();
 
@@ -207,7 +222,76 @@ public class TempoBladeMeterUI : MonoBehaviour
     private void HandleTempoChanged(float value)
     {
         float max = tempoManager != null && tempoManager.maxTempo > 0f ? tempoManager.maxTempo : 100f;
-        targetTempo01 = Mathf.Clamp01(value / max);
+        float next = Mathf.Clamp01(value / max);
+        if (next > targetTempo01 + 0.0005f) lastTempoRise = Time.unscaledTime;
+        targetTempo01 = next;
+    }
+
+    /// <summary>
+    /// Alacak: dolu kismin devaminda ici bos (yalniz cerceve) parca; odenince tempoya donusur, bos parca daralir ve
+    /// odenen kisim kisa bir dolu parlamayla gorunur. Savunma butcesi: bicagin ustunde 12 centik (tam = 24/24).
+    /// Olcekten bagimsiz zamanla animasyonlanir; kare basina ayirma yok.
+    /// </summary>
+    private void UpdateAlacakAndBudget(float dt)
+    {
+        float now = Time.unscaledTime;
+        float max = tempoManager != null && tempoManager.maxTempo > 0f ? tempoManager.maxTempo : 100f;
+
+        // --- Alacak
+        bool alacakOn = tempoManager != null && CombatCore.Rules.tempo.alacakEnabled;
+        float target = alacakOn ? Mathf.Clamp01(tempoManager.Alacak / max) : 0f;
+        if (target < lastAlacakTarget - 0.0005f && now - lastTempoRise < 0.1f)
+        {
+            // tahsil edildi (tempo ayni karede yukseldi): odenen aralik dolu parlar. Odeme sifirlanmasi (oda) parlamaz.
+            float paidW = (lastAlacakTarget - target) * FillW;
+            float startX = FillX + FillW * shownTempo01;
+            if (now < flashUntil) { flashW += paidW; }
+            else { flashX = startX; flashW = paidW; }
+            flashUntil = now + FlashSeconds;
+        }
+        lastAlacakTarget = target;
+        targetAlacak01 = target;
+        if (!Mathf.Approximately(shownAlacak01, targetAlacak01))
+            shownAlacak01 = Mathf.MoveTowards(shownAlacak01, targetAlacak01,
+                Mathf.Max(0.01f, Mathf.Abs(targetAlacak01 - shownAlacak01)) * fillLerpSpeed * dt);
+
+        float span = HudMath.AlacakSpan01(shownAlacak01 * max, max, shownTempo01);
+        float spanW = span * FillW;
+        bool showHollow = alacakOn && spanW >= 6f;
+        if (alacakRoot.gameObject.activeSelf != showHollow) alacakRoot.gameObject.SetActive(showHollow);
+        if (showHollow)
+        {
+            alacakRoot.anchoredPosition = new Vector2(FillX + FillW * shownTempo01, -FillY);
+            alacakRoot.sizeDelta = new Vector2(spanW, FillH);
+            float a = 0.6f + 0.25f * Mathf.Sin(now * 3f);
+            alacakFrame.color = new Color(alacakColor.r, alacakColor.g, alacakColor.b, a);
+            alacakTint.color = new Color(alacakColor.r, alacakColor.g, alacakColor.b, 0.07f);
+        }
+
+        bool flashing = now < flashUntil;
+        if (alacakFlash.enabled != flashing) alacakFlash.enabled = flashing;
+        if (flashing)
+        {
+            float k = (flashUntil - now) / FlashSeconds;
+            alacakFlashRt.anchoredPosition = new Vector2(flashX, -FillY);
+            alacakFlashRt.sizeDelta = new Vector2(Mathf.Max(4f, flashW), FillH);
+            alacakFlash.color = new Color(alacakColor.r, alacakColor.g, alacakColor.b, 0.85f * k);
+        }
+
+        // --- Savunma butcesi centikleri
+        float budget = tempoManager != null ? tempoManager.DefenseBudget01 : 0f;
+        shownBudget01 = Mathf.MoveTowards(shownBudget01, budget, 3f * dt);
+        if (Mathf.Abs(shownBudget01 - appliedBudget01) > 0.001f)
+        {
+            appliedBudget01 = shownBudget01;
+            Color lit = budget <= 0.25f ? Crimson : Silver;
+            for (int i = 0; i < BudgetNotchCount; i++)
+            {
+                float level = HudMath.NotchLevel(i, BudgetNotchCount, shownBudget01);
+                Color c = Color.Lerp(new Color(Dim.r, Dim.g, Dim.b, 0.55f), lit, level);
+                notches[i].color = c;
+            }
+        }
     }
 
     private void HandleTierChanged(TempoManager.TempoTier newTier)
@@ -262,6 +346,7 @@ public class TempoBladeMeterUI : MonoBehaviour
         fill.sprite = fillSprite != null ? fillSprite : fillWhite;
         fill.color = fillSprite == fillWhite ? fillColor : Color.white;
         fillGlow.color = new Color(glowColor.r, glowColor.g, glowColor.b, lit ? 0.35f + 0.15f * t : 0f);
+        alacakColor = Color.Lerp(glowColor, Color.white, 0.35f);
 
         // Runler
         runes.enabled = t >= 2 && !human;
@@ -334,6 +419,8 @@ public class TempoBladeMeterUI : MonoBehaviour
         fill.sprite = fillWhite;
         runes = Placed("Runes", "runes_white", 0f, 0f, FillW, FillH, fillMask);
 
+        BuildAlacakAndBudget();
+
         health = Placed("Health", "health_white", FillX, 140f, FillW, 8f);
         health.type = Image.Type.Filled;
         health.fillMethod = Image.FillMethod.Horizontal;
@@ -356,7 +443,48 @@ public class TempoBladeMeterUI : MonoBehaviour
 
         guard = FullLayer("Guard", "guard");
 
+        // Perk kaynak seridi: sayacin altinda, ayni tuvalin parcasi (olcek ve cozunurluk sayaçla birlikte gelir).
+        perkStrip = PerkResourceStrip.Create(root, new Vector2(0f, -(DesignHeight * meterScale + 4f)));
+
         built = true;
+    }
+
+    private void BuildAlacakAndBudget()
+    {
+        // Alacak: bicak dolgusunun devaminda ici bos parca (RoundedFrame = yalniz cerceve) + cok soluk ic ton.
+        alacakRoot = NewRect("AlacakHollow", content);
+        PlaceRect(alacakRoot, FillX, FillY, 0f, FillH);
+        alacakTint = SlicedChild("Tint", alacakRoot, TempoUITheme.RoundedBox);
+        alacakFrame = SlicedChild("Frame", alacakRoot, TempoUITheme.RoundedFrame);
+        alacakRoot.gameObject.SetActive(false);
+
+        alacakFlashRt = NewRect("AlacakPaid", content);
+        PlaceRect(alacakFlashRt, FillX, FillY, 0f, FillH);
+        alacakFlash = SlicedChild("Flash", alacakFlashRt, TempoUITheme.RoundedBox);
+        alacakFlash.enabled = false;
+
+        // Savunma butcesi: bicagin ustunde ince centik sirasi; sayi (dolu centik) renkten bagimsiz okunur.
+        float gap = (FillW - BudgetNotchCount * NotchW) / (BudgetNotchCount - 1);
+        for (int i = 0; i < BudgetNotchCount; i++)
+        {
+            var img = Placed("Notch" + i, null, FillX + i * (NotchW + gap), NotchY, NotchW, NotchH);
+            img.color = Silver;
+            notches[i] = img;
+        }
+    }
+
+    private static Image SlicedChild(string name, RectTransform parent, Sprite sprite)
+    {
+        var rt = NewRect(name, parent);
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        var img = rt.gameObject.AddComponent<Image>();
+        img.raycastTarget = false;
+        img.sprite = sprite;
+        img.type = Image.Type.Sliced;
+        img.pixelsPerUnitMultiplier = 0.5f; // cerceve ince kalmasin (tasarim biriminde ~4 px)
+        return img;
     }
 
     private Image FullLayer(string name, string sprite)

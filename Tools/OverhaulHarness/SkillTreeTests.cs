@@ -21,6 +21,7 @@ public static partial class Program
         ReviewFixGroups();
         ReviewFix2Groups();
         ImpactGroups();
+        HudGroups();
         GuardPerkGroups();
         EdgePerkGroups();
     }

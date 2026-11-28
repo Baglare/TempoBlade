@@ -48,6 +48,7 @@ SRC=(
   "UI/SkillTree/SealLayout.cs"
   "UI/SkillTree/PerkGlyphSeed.cs"
   "UI/SkillTree/SkillTreeUiText.cs"
+  "UI/HudMath.cs"
 )
 RSP="$OUT/build.rsp"
 {

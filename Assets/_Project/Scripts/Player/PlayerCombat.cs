@@ -291,6 +291,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         PulseRingController.EnsureFor(gameObject);
         WeaponKitController.EnsureFor(gameObject);
         PlayerActionDriver.EnsureFor(gameObject);
+        PerkAbilityKeys.EnsureFor(gameObject);
         // Skill tree: aktif perk davranislari bu oyuncuya baglanir (yonetici yoksa kurulur; sahne kurulumu yok).
         SkillTreeManager.EnsureInstance();
         PerkHooks.BindPlayer(gameObject);

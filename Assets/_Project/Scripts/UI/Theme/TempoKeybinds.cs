@@ -15,9 +15,10 @@ public static class TempoKeybinds
     private const string KeyOverrides = "TempoBlade.Bindings";
     private const string KeyExtraPrefix = "TempoBlade.Key.";
 
-    public enum ExtraKey { Interact, Stats, Snapback, PauseAlt, Ability, PatternBook }
+    public enum ExtraKey { Interact, Stats, Snapback, PauseAlt, Ability, PatternBook, PerkTempo, PerkForm }
 
-    private static readonly Key[] ExtraDefaults = { Key.E, Key.I, Key.LeftCtrl, Key.P, Key.Q, Key.K };
+    // Yeni degerler HEP sona eklenir: kayitli PlayerPrefs degerleri kaymasin.
+    private static readonly Key[] ExtraDefaults = { Key.E, Key.I, Key.LeftCtrl, Key.P, Key.Q, Key.K, Key.R, Key.F };
 
     public static string ExtraLabel(ExtraKey k) => k switch
     {
@@ -27,6 +28,8 @@ public static class TempoKeybinds
         ExtraKey.PauseAlt => "Duraklat (ek tuş)",
         ExtraKey.Ability => "Silah Yeteneği",
         ExtraKey.PatternBook => "Kalıp Defteri",
+        ExtraKey.PerkTempo => "Tempo Yeteneği",
+        ExtraKey.PerkForm => "Form Yeteneği",
         _ => k.ToString()
     };
 
@@ -49,6 +52,28 @@ public static class TempoKeybinds
         Key key = GetExtra(k);
         if (key == Key.None) return false;
         try { return kb[key].wasPressedThisFrame; }
+        catch (ArgumentOutOfRangeException) { return false; }
+    }
+
+    /// <summary>Atanmis ek tus su an basili mi?</summary>
+    public static bool IsHeld(ExtraKey k)
+    {
+        Keyboard kb = Keyboard.current;
+        if (kb == null) return false;
+        Key key = GetExtra(k);
+        if (key == Key.None) return false;
+        try { return kb[key].isPressed; }
+        catch (ArgumentOutOfRangeException) { return false; }
+    }
+
+    /// <summary>Atanmis ek tus bu karede birakildi mi?</summary>
+    public static bool WasReleased(ExtraKey k)
+    {
+        Keyboard kb = Keyboard.current;
+        if (kb == null) return false;
+        Key key = GetExtra(k);
+        if (key == Key.None) return false;
+        try { return kb[key].wasReleasedThisFrame; }
         catch (ArgumentOutOfRangeException) { return false; }
     }
 

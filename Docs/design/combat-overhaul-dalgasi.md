@@ -42,7 +42,7 @@ Sayıların tamamı `CombatCoreRules` içinde (kod varsayılanı). Asset isteğe
 - **Temel Dash** 0,12 sn dokunulmazlık verir (eskiden perk'siz yoktu).
 - **Tek tehdit, tek ödül:** bir Parry penceresi birden çok farklı saldırıyı bloklayabilir, ama her saldırı bir kez ödül verir. Aynı saldırıya hem Dash hem Parry tek ödüldür.
 - **Savunma Bütçesi:** karşılaşma başına 24. Art arda kusursuz savuşturma +12 / +8 / +4 / +0 Tempo verir. Bütçe yalnız gerçek ilerlemeyle (hasar, gard ya da denge kırma, yansıyan mermi, öldürme) yenilenir.
-- **Alacak** (benim önerim): bütçe yüzünden verilemeyen savunma Tempo'sunun yarısı, en çok 12'ye kadar alacağa yazılır; ilerleme bütçeyi yenilerken dolu Tempo'ya döner. Kapatma: `tempo.alacakEnabled`. Sayaçta gösterimi henüz yok (bkz. sınırlar).
+- **Alacak** (benim önerim): bütçe yüzünden verilemeyen savunma Tempo'sunun yarısı, en çok 12'ye kadar alacağa yazılır; ilerleme bütçeyi yenilerken dolu Tempo'ya döner. Sayaçta içi boş dilim olarak görünür, tahsil edilince dolar. Kapatma: `tempo.alacakEnabled`.
 - **Karşılık Gücü:** 1,00–1,50 arası. Kusursuz Parry +0,20, son anda kaçınma +0,30, çarpışma +0,40, Kanlı Kabul +0,25; aynı savunmanın tekrarı yarı verir. Bir sonraki saldırı girişiminde tamamı tüketilir, ıska da tüketir.
 - **Çarpışma artık güç oranı:** oyuncu gücü (silah ağırlığı, ağır ya da hafif adım, Tempo kademesi, Vurgu, Karşılık Gücü, zamanlama) ÷ düşman saldırısının gücü. 1,5 ve üstü ezici, 1,15 üstü kazanç, 0,85–1,15 dengeli, altı kayıp (oyuncu sendeler ve vuruşu yer). Bosslar topyekûn hariç değil; saldırı başına uyumluluk var.
 - **Temel mekanikler herkese açık:** kusursuz Parry, mermi sektirme ve karşı saldırı penceresi artık perk gerektirmiyor.
@@ -73,7 +73,31 @@ Sayıların tamamı `CombatCoreRules` içinde (kod varsayılanı). Asset isteğe
 
 Bütün Temel (30) ve Yan (54) perk'ler ile şu uzmanlaşmalar: **Akıncı** (Dash), **Çelik** (Parry), **Virtüöz** (Cadence), **Hazne** (Overdrive), **Azim** (İnsan), **Kan Ayini** (İblis). Kalan 12 uzmanlaşma arayüzde görünür, "Bu dalgada etkin değil" işaretiyle satın alınamaz.
 
-Yan ve uzmanlaşma perk'lerinin ilk sayıları [perk-sayi-taslagi-gemini.md](perk-sayi-taslagi-gemini.md) taslağından yola çıkar; fiilen uygulanan değerler `PerkRegistry*.cs` dosyalarındadır. Perk başına uygulama notu için bölüm 9'a bakın.
+Yan ve uzmanlaşma perk'lerinin ilk sayıları [perk-sayi-taslagi-gemini.md](perk-sayi-taslagi-gemini.md) taslağından yola çıkar; fiilen uygulanan değerler `PerkRegistry.cs`, `PerkRegistry.Guard.cs` ve `PerkRegistry.Edge.cs` dosyalarındadır.
+
+### Perk sayımı
+
+174 perk'in **111'i çalışıyor**: 30 Temel, 51 Yan, 30 Büyük ve Ustalık.
+
+**Pasif kalan üç Yan perk** (olmayan sisteme dayanıyor, dürüst bir tekli karşılığı yok):
+- D28 Tuzak Okuyucu: oyunda gizli tuzak yok.
+- P29 Meydan Okuma ve H11 Güven Veren Varlık: yoldaş sistemi yok.
+
+**Geçici tekli alternatifle giren perk'ler** (belgede olmayan tasarım; kart metninde "Geçici tekli alternatif" notu var, oynanınca kalıp kalmayacağına kullanıcı karar verir):
+- D11 Sessiz Adım: düşmanın 120° görüş konisi dışından başlayan Dash, o düşmanın bir sonraki kararını 0,25 sn geciktirir (düşman başına 4 sn).
+- H12 Güvenli Adım: odadaki ilk tuzak hasarı 3 sn boyunca %40 azalır.
+- H13 Merhamet: kritik canda gerçek bir ağır saldırıyı karşılamak %8 iyileştirir (belge §11.5 tekli halini istiyordu).
+- H19 Temiz Nefes: oyuncu her odada yeniden doğduğu için taşınan etki olmuyor; yerine odaya girişte 3 sn olumsuz etki süresi yarıya iner.
+
+**Belgeden bilinçli sapmalar:**
+- Çelik: kaybedilen çarpışma 5 enerji verir (taslakta 10; kaybederek biriktirme olmasın). Kırılan Çember 20 enerji harcar (taslakta 40; ustalığa ulaşılabilsin). Çeliğin İsyanı bossa yalnız denge hasarı verir.
+- Akıncı: "bedelsiz Dash", bekleme süresinin alt sınıra (%30) kadar yenilenmesidir; sıfır bekleme yoktur.
+- Virtüöz: Akış, Tempo üretmez (taslaktaki +3 Tempo alınmadı). Staccato ayrı bir zamanlama penceresi değil, isabet sonrası geçiş penceresinin erkene kaymasıdır; etkin evre hiç kesilmez.
+- Hazne: rezerv run içinde odalar arasında taşınır (`RunManager.runTempoReserve`), run sonunda sıfırlanır. İkinci Zirve tam rezervde ilk Tempo kaybında kendiliğinden de başlar.
+- Kan Ayini: Kan Adağı mevcut canın %10'unu alır, can azami canın %20'sinin altına indirilemez; hiçbir olgu, Tempo ya da XP üretmez. Kızıl Ahit'te bossa karşı hedef: bir denge kırma ya da azami canının %12'si kadar doğrudan hasar; boss senaryolu duraklamadayken süre işlemez.
+- İyileştiren Yan perk'ler (P12, H13, H28) oda başına azami canın %25'i kadar ortak bir bütçe paylaşır.
+
+**Elle kullanılan yetenekler** (belge §5.4, her perk'e ayrı tuş yok): iki ortak tuş. "Tempo Yeteneği" (varsayılan R): Hazne'yi boşaltır, rezerv doluysa İkinci Zirve'yi başlatır. "Form Yeteneği" (varsayılan F): kısa basış Kan Adağı, basılı tutma Kızıl Ahit. İkisi de Ayarlar'dan değiştirilebilir.
 
 ## 6. Darbe hissi
 
@@ -111,7 +135,7 @@ Kapsanan: evre ve geçiş yasallığı, birleşik eylem bedelleri, alt sınırla
 ## 9. Sınırlar ve bilinen eksikler
 
 - Oynanmadı. İlk oynamada omurganın sayıları büyük olasılıkla, bazı kuralları belki değişecek.
-- Alacak ve Savunma Bütçesi sayaçta gösterilmiyor; değerler `TempoManager` üzerinden okunabilir durumda. Perk kaynakları (Çelik enerjisi, İrade, Akış, Hazne, Kan Mührü) için de tam bir gösterge yok.
+- Göstergeler görülmedi: Alacak kılıç sayacında içi boş bir dilim, Savunma Bütçesi bıçağın üstünde 12 çentik, perk kaynakları (Çelik enerjisi, İrade, Akış, Hazne, Kan Mührü, Kızıl Ahit) sayacın altında bir şerit olarak çiziliyor; yerleşim ve okunurluk oynanınca bakılacak.
 - XP tablosundaki bazı kaynakların olgusu yok: tehlikeli alandan kaçınma, kaçış sonrası karşı saldırı, Kanlı Kabul sonrası karşılık, İmza kombosu, yoldaş koruma, ritim vuruşu kaçırma ve başarısız Riposte cezaları.
 - Düşman azaldığı için ganimet zarı ve öldürme başına XP de azaldı; altın korunuyor, bu ikisi korunmuyor.
 - "Düello" (tek güçlü düşman) için ayrı bir karşılaşma türü yok.
