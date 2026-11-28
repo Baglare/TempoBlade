@@ -18,7 +18,7 @@ MonoBehaviour:
   weaponType: 2
   damage: 35
   attackRate: 0.2
-  range: 0.35
+  range: 0.55
   attackOffset: 1
   comboSteps:
   - type: 0

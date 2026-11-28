@@ -77,13 +77,32 @@ public static class BladeClash
     }
 
     /// <summary>Carpismadan sonra oyuncunun yakin dovus hasarina karsi korunma suresi (sn).</summary>
-    public static float ClashGuardSeconds = 0.35f;
+    public static float ClashGuardSeconds = 0.6f;
+    /// <summary>Carpisma aninda oyuncunun HER hasara karsi kisa dokunulmazligi (sn): ayni karede inen baska vurus, mermi, govde temasi.</summary>
+    public static float ClashImmunitySeconds = 0.2f;
     private static float clashGuardUntil = -99f;
-    private static EnemyBase lastClashedEnemy;
+    private static float clashImmuneUntil = -99f;
+    // Dusman basina koruma: zincirde birden cok dusmanla carpisilinca oncekiler korumasiz kalmasin.
+    private static readonly System.Collections.Generic.Dictionary<EnemyBase, float> guardedUntil =
+        new System.Collections.Generic.Dictionary<EnemyBase, float>();
 
     /// <summary>Bu saldirgan az once carpisildi mi (vurusu hasar vermez).</summary>
-    public static bool IsProtectedFrom(EnemyBase attacker) =>
-        Time.time < clashGuardUntil && (attacker == null || attacker == lastClashedEnemy);
+    public static bool IsProtectedFrom(EnemyBase attacker)
+    {
+        if (attacker == null) return Time.time < clashGuardUntil;
+        return guardedUntil.TryGetValue(attacker, out float until) && Time.time < until;
+    }
+
+    /// <summary>Carpismanin hemen ardindaki kisa an: oyuncu hicbir kaynaktan hasar almaz (PlayerCombat.TakeDamage okur).</summary>
+    public static bool IsPlayerImmune => Time.time < clashImmuneUntil;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetGuards()
+    {
+        guardedUntil.Clear();
+        clashGuardUntil = -99f;
+        clashImmuneUntil = -99f;
+    }
 
     // ---- Carpisma zinciri: ilk carpismadan sonra kisa bir "carpisma durusu" acilir; o sirada gelen
     // yakin dovus vuruslari da otomatik carpisilir ve her carpisma pencereyi biraz uzatir (parry penceresi gibi).
@@ -153,8 +172,13 @@ public static class BladeClash
         // yalnizca carpisilan dusmanin govdesine bu savurusta hasar gitmez.
         if (enemySweep != null) enemySweep.End();
         if (playerSweep != null) playerSweep.IgnoreOwner(enemy.gameObject);
-        lastClashedEnemy = enemy;
         clashGuardUntil = Time.time + ClashGuardSeconds;
+        clashImmuneUntil = Time.time + ClashImmunitySeconds;
+        if (guardedUntil.Count > 64) guardedUntil.Clear(); // yok edilmis dusman kayitlari birikmesin
+        guardedUntil[enemy] = clashGuardUntil;
+        // Erken carpisma ve zincirde dusmanin kendi savurusu elde degil: o dusmanin suren butun savuruslarini kes.
+        foreach (EnemyBladeSwing swing in enemy.GetComponentsInChildren<EnemyBladeSwing>(true))
+            swing.Cancel();
         AdvanceChain(player);
         bool chained = chainCount > 1;
         Vector2 playerPos = player.transform.position;

@@ -38,7 +38,9 @@ public class Iso3DCamera : MonoBehaviour
     /// </summary>
     public static void EnsureExists()
     {
-        if (!Application.isPlaying || instance != null) return;
+        if (!Application.isPlaying) return;
+        IsoStage.EnsureExists(); // derinlik kamerasi (aciksa bu kameranin yerine cizer)
+        if (instance != null) return;
         instance = FindAnyObjectByType<Iso3DCamera>();
         if (instance != null) return;
 
@@ -131,6 +133,13 @@ public class Iso3DCamera : MonoBehaviour
     private void LateUpdate()
     {
         if (!Application.isPlaying) return;
+
+        // Derinlik kamerasi calisiyorsa bu katman cizilmez (tek perspektif kamera hepsini cizer).
+        bool stage = IsoStage.Active;
+        if (cam.enabled == stage) cam.enabled = !stage;
+        if (overlayCanvas != null && overlayCanvas.enabled == stage) overlayCanvas.enabled = !stage;
+        if (stage) return;
+
         TryAssignNeonMaterial();
 
         if (source == null || source == cam)

@@ -200,6 +200,9 @@ public class SaveData
     // ── Savas Okuyucu kalici profili (Docs/design/savas-okuyucu.md). Eski kayitta yoksa bos profil. ──
     public PlayerStyleProfile playerStyle = new PlayerStyleProfile();
 
+    // ── Nabiz halkasi (prototip). Eski kayitta yoksa bos blok: bos steps = varsayilan halka, bos unlockedTokens = tum tokenlar acik. ──
+    public PulseRingState pulseRing = new PulseRingState();
+
     /// <summary>
     /// Belirtilen silahın yükseltme seviyesini döndürür (0-9).
     /// </summary>
@@ -294,12 +297,29 @@ public class SaveData
         if (pactContractState == null)
             pactContractState = new PactContractState();
 
+        if (pulseRing == null)
+            pulseRing = new PulseRingState();
+        if (pulseRing.steps == null)
+            pulseRing.steps = new List<string>();
+        if (pulseRing.unlockedTokens == null)
+            pulseRing.unlockedTokens = new List<string>();
+
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.Gold);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.WeaponMaterial);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.SuccessBooster);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.CoreMaterial);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.SpecialTrophy);
     }
+}
+
+/// <summary>
+/// Nabiz halkasi kaydi. Tokenlar enum sirasi degisse de bozulmasin diye metin (PulseTokenId adi) olarak tutulur.
+/// </summary>
+[System.Serializable]
+public class PulseRingState
+{
+    public List<string> steps = new List<string>();
+    public List<string> unlockedTokens = new List<string>();
 }
 
 // ── Skill Tree Save Yapıları ──

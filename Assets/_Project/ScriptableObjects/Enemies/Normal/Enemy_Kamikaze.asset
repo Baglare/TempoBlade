@@ -16,7 +16,7 @@ MonoBehaviour:
   prefab: {fileID: 1626837106156574651, guid: 6fbe536d942fc9c409a9c2a4398d3175, type: 3}
   maxHealth: 70
   damage: 10
-  moveSpeed: 5
+  moveSpeed: 4.2
   goldDrop: 0
   countsForProgression: 1
   eliteEligible: 1

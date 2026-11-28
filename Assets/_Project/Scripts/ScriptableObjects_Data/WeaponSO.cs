@@ -61,6 +61,10 @@ public class WeaponSO : ScriptableObject
     [Header("Finisher")]
     public FinisherSO finisher;
 
+    [Header("Olcu Kaliplari")]
+    [Tooltip("Bos ise silah turune gore kod varsayilanlari kullanilir (OlcuDefaults).")]
+    public ComboPattern[] patterns;
+
     public float GetUpgradedDamage(int level)
     {
         if (upgradeScalingData != null && upgradeScalingData.useOverrideArrays && upgradeScalingData.damagePerLevel != null && upgradeScalingData.damagePerLevel.Length > 0)

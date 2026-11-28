@@ -31,6 +31,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable
     private float splitAngleSpread = 20f;
     private float splitSpeedMultiplier = 1f;
     private bool hasSpawnedSplits;
+    private ProjectileVisual3D visual3D;
     private readonly HashSet<int> hitTargets = new HashSet<int>();
 
     private void Awake()
@@ -44,6 +45,11 @@ public class BossProjectile : MonoBehaviour, IDeflectable
             WorldSortingUtility.ApplySorting(sr, WorldSortingLayers.Projectiles, sr.sortingOrder);
             sr.color = normalColor;
         }
+
+        // 2.5D: sprite yerine prosedurel 3D gorsel (yalniz gorunum)
+        visual3D = GetComponent<ProjectileVisual3D>();
+        if (visual3D == null)
+            visual3D = gameObject.AddComponent<ProjectileVisual3D>();
     }
 
     private void Update()
@@ -87,6 +93,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable
 
         if (sr != null)
             sr.color = deflectedColor;
+        visual3D?.SetDeflected();
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -260,6 +267,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable
 
         if (sr != null)
             sr.color = deflectedColor;
+        visual3D?.SetDeflected();
 
         ApplyVelocity(velocity);
     }

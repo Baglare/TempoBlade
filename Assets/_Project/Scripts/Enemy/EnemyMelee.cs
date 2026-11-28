@@ -89,13 +89,13 @@ public class EnemyMelee : EnemyBase
 
     private void Update()
     {
-        if (weaponArcVisual != null && player != null && enemyData != null)
+        if (weaponArcVisual != null && player != null && enemyData != null && !IsDying)
         {
             Vector2 dirToPlayer = ((Vector2)player.position - (Vector2)transform.position).normalized;
             weaponArcVisual.UpdateVisuals(transform.position, dirToPlayer, isAttacking, false);
         }
 
-        if (isStunned || player == null || isAttacking || enemyData == null)
+        if (IsDying || isStunned || player == null || isAttacking || enemyData == null)
             return;
 
         float dist = Vector2.Distance(transform.position, player.position);

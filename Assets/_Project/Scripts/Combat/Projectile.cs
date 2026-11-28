@@ -31,6 +31,7 @@ public class Projectile : MonoBehaviour, IDeflectable
     private bool hasSpawnedSplits;
     private readonly HashSet<int> hitTargets = new HashSet<int>();
     private Vector2 lastTrackedPosition;
+    private ProjectileVisual3D visual3D;
 
     public bool IsDeflected => hasBeenDeflected;
     public bool CanBeDeflected
@@ -56,6 +57,11 @@ public class Projectile : MonoBehaviour, IDeflectable
         burstOnImpact = GetComponent<ProjectileBurstOnImpact>();
         remainingLife = lifeTime;
         lastTrackedPosition = transform.position;
+
+        // 2.5D: sprite yerine prosedurel 3D gorsel (yalniz gorunum)
+        visual3D = GetComponent<ProjectileVisual3D>();
+        if (visual3D == null)
+            visual3D = gameObject.AddComponent<ProjectileVisual3D>();
     }
 
     private void Update()
@@ -114,6 +120,7 @@ public class Projectile : MonoBehaviour, IDeflectable
 
         if (spriteRenderer != null)
             spriteRenderer.color = Color.yellow;
+        visual3D?.SetDeflected();
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -325,6 +332,8 @@ public class Projectile : MonoBehaviour, IDeflectable
         splitCount = 0;
         hasSpawnedSplits = false;
         hitTargets.Clear();
+        if (deflected)
+            visual3D?.SetDeflected();
         ApplyVelocity(velocity);
         ResetTravelTracking();
     }

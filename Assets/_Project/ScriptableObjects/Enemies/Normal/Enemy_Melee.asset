@@ -23,7 +23,7 @@ MonoBehaviour:
   eliteCostMultiplier: 1
   wardenProtectPriority: 0
   detectionRange: 8
-  attackRange: 3
+  attackRange: 2.1
   attackCooldown: 2
   combatClass: 0
   defense:

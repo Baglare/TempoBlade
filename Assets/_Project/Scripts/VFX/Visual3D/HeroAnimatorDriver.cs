@@ -216,14 +216,21 @@ public class HeroAnimatorDriver : MonoBehaviour
         {
             // Darbe ani saldiri penceresinin icine dussun: klibin darbe noktasina kadar olan kismi hizlandirilir.
             float impactAtNormalSpeed = entry.clip.length * entry.impactNormalized;
-            float targetImpact = Mathf.Clamp(wanted * 0.4f, 0.07f, Mathf.Max(0.07f, maxImpactDelay));
+            // Oynanis darbe anini bildiriyorsa (silah turune gore) ona hizalan; yoksa eski tahmin.
+            float targetImpact = data.impactTime > 0.01f
+                ? Mathf.Clamp(data.impactTime, 0.04f, 0.4f)
+                : Mathf.Clamp(wanted * 0.4f, 0.07f, Mathf.Max(0.07f, maxImpactDelay));
             float speed = Mathf.Clamp(impactAtNormalSpeed / targetImpact * Mathf.Max(0.1f, entry.speed), 0.75f, 8f);
             if (clipPlayer.Play(entry.clip, speed, 0.04f, 0.14f, 0.82f))
                 return;
         }
 
         // Kutuphane/klip yok: Controller'daki genel saldiri durumlari (1 sagdan sola, 2 soldan saga, 3 yukaridan).
-        animator.SetFloat(AttackSpeedId, Mathf.Clamp(attackClipSeconds / wanted, 0.75f, 4f));
+        // Controller klibinde darbe yaklasik yuzde 45 noktasinda; onu oynanisin darbe anina denk getir.
+        float fallbackSpeed = data.impactTime > 0.01f
+            ? attackClipSeconds * 0.45f / data.impactTime
+            : attackClipSeconds / wanted;
+        animator.SetFloat(AttackSpeedId, Mathf.Clamp(fallbackSpeed, 0.75f, 4f));
         animator.SetInteger(AttackIndexId, ControllerAttackIndex(data.motion));
         animator.SetTrigger(AttackId);
     }

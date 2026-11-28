@@ -110,7 +110,8 @@ public class HubInteractable : MonoBehaviour
         if (playerInRange && promptObj != null && mainCam != null)
         {
             Vector3 worldPos = transform.position + new Vector3(0f, 0.7f, 0f);
-            Vector3 screenPos = mainCam.WorldToScreenPoint(worldPos);
+            Vector3 screenPos = IsoView.GameplayToScreen(worldPos);
+            screenPos.z = 0f;
             promptObj.transform.position = screenPos;
         }
 

@@ -12,6 +12,7 @@ public class AudioManager : MonoBehaviour
     private const string DefaultCatalogPath = "Audio/DefaultAudioCueCatalog";
 
     private readonly Dictionary<AudioEventId, AudioCueDefinition> _cueMap = new Dictionary<AudioEventId, AudioCueDefinition>();
+    private readonly Dictionary<AudioEventId, AudioCueDefinition> _fallbackCues = new Dictionary<AudioEventId, AudioCueDefinition>();
     private readonly Dictionary<string, float> _cooldownMap = new Dictionary<string, float>();
 
     public static AudioManager EnsureInstance()
@@ -73,8 +74,16 @@ public class AudioManager : MonoBehaviour
 
     private bool PlayInternal(AudioEventId eventId, GameObject source, Vector3? worldPosition)
     {
-        if (!_cueMap.TryGetValue(eventId, out AudioCueDefinition cue) || cue == null || !cue.HasClip)
-            return false;
+        _cueMap.TryGetValue(eventId, out AudioCueDefinition cue);
+
+        // Katalogdaki gercek klip her zaman onceliklidir; klip yoksa prosedurel yedek kullanilir.
+        AudioClip fallbackClip = null;
+        if (cue == null || !cue.HasClip)
+        {
+            cue = GetFallbackCue(eventId, cue, out fallbackClip);
+            if (cue == null)
+                return false;
+        }
 
         string cooldownKey = BuildCooldownKey(eventId, source);
         if (cue.cooldown > 0f &&
@@ -86,7 +95,7 @@ public class AudioManager : MonoBehaviour
 
         _cooldownMap[cooldownKey] = Time.time;
 
-        AudioClip clip = cue.GetRandomClip();
+        AudioClip clip = fallbackClip != null ? fallbackClip : cue.GetRandomClip();
         if (clip == null)
             return false;
 
@@ -101,6 +110,35 @@ public class AudioManager : MonoBehaviour
         AudioEmitter tempEmitter = AudioEmitter.CreateTemporary(spawnPos);
         tempEmitter.Play(cue, clip, destroyAfterPlayback: !cue.loop);
         return true;
+    }
+
+    // Klipsiz olay icin ProceduralSfx'ten gecici cue kurar; katalogdaki cue varsa mikser, uzamsallik ve bekleme ayarlarini oradan alir.
+    private AudioCueDefinition GetFallbackCue(AudioEventId eventId, AudioCueDefinition catalogCue, out AudioClip clip)
+    {
+        if (!ProceduralSfx.TryGet(eventId, out clip, out float volume, out float pitchMin, out float pitchMax))
+            return null;
+
+        if (!_fallbackCues.TryGetValue(eventId, out AudioCueDefinition fb) || fb == null)
+        {
+            fb = new AudioCueDefinition { eventId = eventId };
+            _fallbackCues[eventId] = fb;
+        }
+
+        fb.volume = Mathf.Clamp01(volume * (catalogCue != null ? catalogCue.volume : 1f));
+        fb.pitch = (pitchMin + pitchMax) * 0.5f;
+        fb.pitchRandomRange = (pitchMax - pitchMin) * 0.5f;
+        fb.volumeRandomRange = 0f;
+        fb.loop = false;
+        if (catalogCue != null)
+        {
+            fb.spatialBlend = catalogCue.spatialBlend;
+            fb.minDistance = catalogCue.minDistance;
+            fb.maxDistance = catalogCue.maxDistance;
+            fb.cooldown = catalogCue.cooldown;
+            fb.followTarget = catalogCue.followTarget;
+            fb.outputGroup = catalogCue.outputGroup;
+        }
+        return fb;
     }
 
     private static string BuildCooldownKey(AudioEventId eventId, GameObject source)

@@ -111,7 +111,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5a4b509b9ae04da4bb7f78a55c8b0889, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Projectile
-  speed: 50
+  speed: 34
   damage: 25
   lifeTime: 3
   maxTravelDistance: 18

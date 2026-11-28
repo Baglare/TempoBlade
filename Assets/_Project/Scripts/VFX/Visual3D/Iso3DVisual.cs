@@ -31,6 +31,9 @@ public class Iso3DVisual : MonoBehaviour
     [Tooltip("Modelin ayaklarinin oyun noktasina gore kaymasi (oyun birimi).")]
     public Vector2 groundOffset;
 
+    /// <summary>Gecici gorsel kayma (vurus tepkisi gibi efektler yazar). Oynanis konumunu etkilemez.</summary>
+    [System.NonSerialized] public Vector2 extraOffset;
+
     private float currentYaw;
     private Vector3 lastTargetPos;
     private SpriteRenderer[] hiddenSprites;
@@ -65,7 +68,7 @@ public class Iso3DVisual : MonoBehaviour
         if (gameplayTarget == null) return;
 
         Vector3 p = gameplayTarget.position;
-        Vector2 ground = new Vector2(p.x, p.y) + groundOffset;
+        Vector2 ground = new Vector2(p.x, p.y) + groundOffset + extraOffset;
         transform.position = new Vector3(ground.x, ground.y, Iso3DSettings.DepthForY(ground.y));
 
         Vector2 dir = facing != null ? facing.CurrentVisualFacingDirection : (Vector2)(p - lastTargetPos);

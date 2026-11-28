@@ -92,6 +92,12 @@ public class Iso3DBackgroundCamera : MonoBehaviour
 
     private void LateUpdate()
     {
+        // Derinlik kamerasi calisiyorsa arena onun tarafindan cizilir.
+        bool stage = IsoStage.Active;
+        if (cam.enabled == stage) cam.enabled = !stage;
+        if (displayCanvas != null && displayCanvas.enabled == stage) displayCanvas.enabled = !stage;
+        if (stage) return;
+
         if (source == null || source == cam)
         {
             source = Camera.main != cam ? Camera.main : null;

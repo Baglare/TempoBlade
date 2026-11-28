@@ -432,7 +432,8 @@ public class TempoNeonDirector : MonoBehaviour
 
     private void EnsureCamera()
     {
-        Camera cam = Camera.main;
+        // Derinlik kamerasi aciksa ekrana o cizer; post-islem ona uygulanir.
+        Camera cam = IsoStage.ActiveCamera != null ? IsoStage.ActiveCamera : Camera.main;
         if (cam == ppCamera)
         {
             if (ppCamera != null) SetPost(ppCamera, true);

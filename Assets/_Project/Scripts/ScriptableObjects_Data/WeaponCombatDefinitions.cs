@@ -41,6 +41,8 @@ public class WeaponRangeProfile
     public string profileName = "Standard";
     public float rangeMultiplier = 1f;
     public float attackOffsetBonus = 0f;
+    [Tooltip("Savurus yayinin acisi (derece). 0 = silah turunun varsayilani.")]
+    public float arcDegrees = 0f;
 }
 
 [Serializable]
@@ -170,6 +172,10 @@ public struct WeaponResolvedStats
     public float counterStabilityMultiplier;
     public float finisherStabilityMultiplier;
     public float counterBonusMultiplier;
+    /// <summary>Savurus yayinin acisi (derece); vurus tespiti ve yay gorseli bunu kullanir.</summary>
+    public float arcDegrees;
+    /// <summary>Tusa basis ile darbenin baslamasi arasindaki sure (sn); animasyon darbe karesini buna denk getirir.</summary>
+    public float impactLead;
     public WeaponMilestoneState milestoneState;
     public string milestoneLabel;
     public string specializationId;
@@ -254,6 +260,31 @@ public static class WeaponArchetypeDefaults
         { WeaponType.Scythe, new WeaponRiskProfile { profileName = "Geniş Savuru", whiffPenaltyMultiplier = 1.1f, counterBonusMultiplier = 1f } },
         { WeaponType.DemonHand, new WeaponRiskProfile { profileName = "Ham Baskı", whiffPenaltyMultiplier = 1.2f, counterBonusMultiplier = 1.06f } }
     };
+
+    // Savurus yayi (derece) ve darbe gecikmesi (sn): silah turunun eli. Genis yay = affedici, dar yay = isabet ister.
+    private static readonly Dictionary<WeaponType, float> ArcDegrees = new()
+    {
+        { WeaponType.Sword, 100f }, { WeaponType.DualBlades, 70f }, { WeaponType.Greatsword, 140f },
+        { WeaponType.Spear, 35f }, { WeaponType.Katana, 110f }, { WeaponType.Scythe, 160f }, { WeaponType.DemonHand, 90f }
+    };
+
+    private static readonly Dictionary<WeaponType, float> ImpactLeads = new()
+    {
+        { WeaponType.Sword, 0.07f }, { WeaponType.DualBlades, 0.04f }, { WeaponType.Greatsword, 0.18f },
+        { WeaponType.Spear, 0.08f }, { WeaponType.Katana, 0.06f }, { WeaponType.Scythe, 0.14f }, { WeaponType.DemonHand, 0.12f }
+    };
+
+    public static float GetArcDegrees(WeaponSO weapon)
+    {
+        if (weapon != null && weapon.rangeProfile != null && weapon.rangeProfile.arcDegrees > 0f)
+            return Mathf.Clamp(weapon.rangeProfile.arcDegrees, 10f, 360f);
+        return ArcDegrees.TryGetValue(ResolveWeaponType(weapon), out float arc) ? arc : ArcDegrees[WeaponType.Sword];
+    }
+
+    public static float GetImpactLead(WeaponSO weapon)
+    {
+        return ImpactLeads.TryGetValue(ResolveWeaponType(weapon), out float lead) ? lead : ImpactLeads[WeaponType.Sword];
+    }
 
     private static readonly Dictionary<string, FinisherSO> FallbackFinisherCache = new();
     private static readonly Dictionary<WeaponType, WeaponMilestoneUpgradeData> MilestoneDefaults = BuildMilestoneDefaults();

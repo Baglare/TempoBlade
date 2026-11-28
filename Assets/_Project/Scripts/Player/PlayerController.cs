@@ -69,6 +69,11 @@ public class PlayerController : MonoBehaviour
     private Vector2 externalDashDir;
     private float   externalDashSpeed;
     private float   externalDashTimer;
+
+    // --- SALDIRI ADIMI (erisimin hemen disindaki hedefe kisa adim; dokunulmazlik vermez) ---
+    private Vector2 attackStepDir;
+    private float   attackStepSpeed;
+    private float   attackStepTimer;
     
     // Timed Dodge kontrolu icin kac saniye once dodge atildigini dondurur
     public float GetTimeSinceDodgeStart()
@@ -197,6 +202,14 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
+        // Saldiri adimi hareket kilidinin icinde calisir (saldiri zaten kilit koyar).
+        if (attackStepTimer > 0f && currentState != PlayerState.Dodging && currentState != PlayerState.DashStriking)
+        {
+            attackStepTimer -= Time.fixedDeltaTime;
+            PerformDashStep(attackStepDir * attackStepSpeed, Time.fixedDeltaTime, false);
+            return;
+        }
+
         if (IsMovementLocked)
         {
             rb.linearVelocity = Vector2.zero;
@@ -305,10 +318,9 @@ public class PlayerController : MonoBehaviour
         if (IsExternallyStaggered) return;
 
         // Parry yonunu fare pozisyonundan hesapla
-        Vector3 mouseWorld = Camera.main.ScreenToWorldPoint(
-            UnityEngine.InputSystem.Mouse.current.position.ReadValue());
-        mouseWorld.z = 0f;
-        Vector2 aimDir = ((Vector2)mouseWorld - (Vector2)transform.position).normalized;
+        // Derinlik kamerasinda ekran noktasi zemin duzlemine indirilir (IsoView).
+        Vector2 mouseWorld = IsoView.ScreenToGameplay(UnityEngine.InputSystem.Mouse.current.position.ReadValue());
+        Vector2 aimDir = (mouseWorld - (Vector2)transform.position).normalized;
         if (aimDir.sqrMagnitude < 0.001f) aimDir = Vector2.right;
 
         // Form: Iblis'te parry tusu Kanli Kabul'dur.
@@ -473,6 +485,20 @@ public class PlayerController : MonoBehaviour
         dodgeTimer = 0f;
         rb.linearVelocity = Vector2.zero;
         currentState = PlayerState.Idle;
+    }
+
+    /// <summary>
+    /// Saldiri sirasinda hedefe dogru kisa adim. Kacis degildir: dokunulmazlik vermez, kacis olaylarini tetiklemez.
+    /// Duvarda durur (PerformDashStep).
+    /// </summary>
+    public void StartAttackStep(Vector2 direction, float distance, float seconds)
+    {
+        if (distance <= 0.01f || seconds <= 0f || direction.sqrMagnitude < 0.0001f) return;
+        if (currentState == PlayerState.Dodging || currentState == PlayerState.DashStriking) return;
+        if (IsExternallyStaggered) return;
+        attackStepDir = direction.normalized;
+        attackStepSpeed = distance / seconds;
+        attackStepTimer = seconds;
     }
 
     public void StopMovementVelocity()

@@ -84,6 +84,9 @@ public class MusicManager : MonoBehaviour
     private float _volumePollTimer;
     private float _settingsVolume = 0.8f;
     private float _pauseMul = 1f;
+    private float _duckMul = 1f;       // gecici kisma carpani (Duck)
+    private float _duckTarget = 1f;
+    private float _duckHold;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -174,6 +177,25 @@ public class MusicManager : MonoBehaviour
         // Yalniz duraklatma menusu: odul/form secimi gibi modallar da GameState.Paused kullanir, onlarda muzik tam kalir.
         bool paused = TempoPausePanel.Instance != null && TempoPausePanel.Instance.IsOpen;
         _pauseMul = Mathf.MoveTowards(_pauseMul, paused ? pausedVolumeMultiplier : 1f, dt * 2f);
+
+        // Gecici kisma: hizli iner, sure bitince yumusak toparlanir.
+        if (_duckHold > 0f)
+        {
+            _duckHold -= dt;
+            _duckMul = Mathf.MoveTowards(_duckMul, _duckTarget, dt * 12f);
+        }
+        else
+        {
+            _duckTarget = 1f;
+            _duckMul = Mathf.MoveTowards(_duckMul, 1f, dt * 3f);
+        }
+    }
+
+    /// <summary>Muzigi kisa sureli kisar (amount: 0..1 carpan, seconds: tutma suresi); sonra yumusakca toparlanir.</summary>
+    public void Duck(float amount, float seconds)
+    {
+        _duckTarget = _duckHold > 0f ? Mathf.Min(_duckTarget, Mathf.Clamp01(amount)) : Mathf.Clamp01(amount);
+        _duckHold = Mathf.Max(_duckHold, seconds);
     }
 
     // ───────────── Durum secimi ─────────────
@@ -343,7 +365,7 @@ public class MusicManager : MonoBehaviour
             }
         }
 
-        float master = baseVolume * _settingsVolume * _pauseMul * EqualPower(t.gain);
+        float master = baseVolume * _settingsVolume * _pauseMul * _duckMul * EqualPower(t.gain);
         for (int i = 0; i < 2; i++)
             t.sources[i].volume = master * EqualPower(t.subGain[i]);
     }

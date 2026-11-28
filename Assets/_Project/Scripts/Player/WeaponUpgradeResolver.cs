@@ -46,6 +46,8 @@ public static class WeaponUpgradeResolver
 
         stats.range *= Mathf.Max(0.2f, rangeProfile.rangeMultiplier);
         stats.attackOffset += rangeProfile.attackOffsetBonus;
+        stats.arcDegrees = WeaponArchetypeDefaults.GetArcDegrees(weapon);
+        stats.impactLead = WeaponArchetypeDefaults.GetImpactLead(weapon);
 
         ApplyMilestoneBonuses(weapon, level, specializationId, ref stats);
         return stats;

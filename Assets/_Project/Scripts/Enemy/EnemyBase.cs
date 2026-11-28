@@ -131,8 +131,17 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         SubscribeTempo();
     }
 
+    /// <summary>Son alinan vurusun yonu (vurandan dusmana, oyun duzlemi). Olum efekti ve itme okur.</summary>
+    public Vector2 LastHitDirection { get; private set; } = Vector2.right;
+    /// <summary>Son vurusu yapan nesne (oyuncu); bilinmiyorsa null.</summary>
+    public GameObject LastHitInstigator { get; private set; }
+
     public EnemyDamageResult TakeDamage(EnemyDamagePayload payload)
     {
+        if (payload.hitDirection.sqrMagnitude > 0.0001f)
+            LastHitDirection = payload.hitDirection.normalized;
+        if (payload.instigator != null)
+            LastHitInstigator = payload.instigator;
         hasPendingDamagePayload = true;
         pendingDamagePayload = payload;
         lastDamageResult = EnemyDamageResult.Ignored(payload, CombatClass);
@@ -203,7 +212,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         }
         
         // Vurus parlamasi (3D model)
-        ModelHitFlash.Flash(gameObject);
+        ModelHitFlash.Flash(gameObject, null, -1f, LastHitDirection);
 
         if (applyDefaultHitStun && result.shouldInterrupt && !result.didBreak && result.interruptDuration > 0f)
             Stun(result.interruptDuration);
@@ -330,7 +339,53 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
 
         // Animasyon hook'u tetikle, ardından gecikmeli yok et (deathDelay=0 ise anında)
         OnDeathAnimationStart();
+        ShutDownForDeath();
         Destroy(gameObject, deathDelay);
+    }
+
+    /// <summary>
+    /// Olen dusmani oynanistan tek yerden cikarir: alt sinifin Update'i durur, govde carpismaz, hareket etmez,
+    /// saldiri sirasi yeri bosalir ve butun uyari/yay/bag gorselleri kapanir. Alt siniflarin kendi olum
+    /// temizligi (OnDeathAnimationStart) bundan once calisir; burasi unutulanlari yakalar.
+    /// Nesne deathDelay sonunda yok edilir; o sureye kadar yalnizca 3D model ve olum efekti gorunur.
+    /// </summary>
+    private void ShutDownForDeath()
+    {
+        CancelTelegraph();
+        CancelStunTimer();
+        EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Melee);
+        EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Ranged);
+
+        foreach (Collider2D col in GetComponentsInChildren<Collider2D>(true))
+            col.enabled = false;
+
+        Rigidbody2D body = GetComponent<Rigidbody2D>();
+        if (body != null)
+        {
+            body.linearVelocity = Vector2.zero;
+            body.angularVelocity = 0f;
+            body.simulated = false;
+        }
+
+        foreach (EnemyBladeSwing swing in GetComponentsInChildren<EnemyBladeSwing>(true))
+            swing.Cancel();
+        foreach (WeaponArcVisual arc in GetComponentsInChildren<WeaponArcVisual>(true))
+        {
+            arc.SetVisible(false);
+            arc.enabled = false;
+        }
+        foreach (EnemyAimTelegraph aim in GetComponentsInChildren<EnemyAimTelegraph>(true))
+            aim.Hide();
+        foreach (EnemyCastCircleTelegraph circle in GetComponentsInChildren<EnemyCastCircleTelegraph>(true))
+            circle.Hide();
+        foreach (EnemyOverheadMeter meter in GetComponentsInChildren<EnemyOverheadMeter>(true))
+            meter.SetVisible(false);
+        // Bag, nisan ve isaret cizgileri (SupportLinkVisual, TrapperTetherLink, perk isareti...): hepsi LineRenderer.
+        foreach (LineRenderer line in GetComponentsInChildren<LineRenderer>(true))
+            line.enabled = false;
+
+        // Alt sinifin Update/FixedUpdate/LateUpdate'i artik calismaz (olu dusman yurumez, saldiri baslatmaz).
+        enabled = false;
     }
     public void SetPerkMarker(bool active, Color color)
     {
