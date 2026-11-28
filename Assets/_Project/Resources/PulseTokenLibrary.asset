@@ -1,0 +1,205 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e9045e817764a41b2b8eeb5e5381121, type: 3}
+  m_Name: PulseTokenLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::PulseTokenLibrarySO
+  tokens:
+  - id: Kivilcim
+    displayName: "K\u0131v\u0131lc\u0131m"
+    description: "Vuru\u015F +4 tempo kazand\u0131r\u0131r."
+    conflictDescription: "\xC7ak\u0131\u015Fma: iki kat\u0131 tempo (+8)."
+    glyph: K
+    color: {r: 0.13333334, g: 0.827451, b: 0.93333334, a: 1}
+    heart: 0
+    rarity: 1
+    restSteps: 0
+    value: 4
+    radius: 0
+    duration: 0
+    delay: 0
+    ticks: 1
+    echoCount: 1
+    conflictValue: 8
+    conflictRadius: 0
+    conflictTicks: 0
+    conflictEchoCount: 0
+  - id: Yarik
+    displayName: "Yar\u0131k"
+    description: "Hedefe vuru\u015F hasar\u0131n\u0131n 2,5 kat\u0131 kadar ek denge hasar\u0131 verir."
+    conflictDescription: "\xC7ak\u0131\u015Fma: denge hasar\u0131 \xFC\xE7 kat\u0131na \xE7\u0131kar (7,5 kat)."
+    glyph: Y
+    color: {r: 0.54509807, g: 0.36078432, b: 0.9647059, a: 1}
+    heart: 0
+    rarity: 1
+    restSteps: 0
+    value: 2.5
+    radius: 0
+    duration: 0
+    delay: 0
+    ticks: 1
+    echoCount: 1
+    conflictValue: 7.5
+    conflictRadius: 0
+    conflictTicks: 0
+    conflictEchoCount: 0
+  - id: Patlama
+    displayName: Patlama
+    description: "Hedefin 1,6 birim \xE7evresindeki di\u011Fer d\xFC\u015Fmanlara hasar\u0131n %50'sini yayar."
+    conflictDescription: "\xC7ak\u0131\u015Fma: patlama alan\u0131 1,6 kat geni\u015Fler, hasar ayn\u0131 kal\u0131r."
+    glyph: P
+    color: {r: 0.9372549, g: 0.26666668, b: 0.26666668, a: 1}
+    heart: 0
+    rarity: 1
+    restSteps: 0
+    value: 0.5
+    radius: 1.6
+    duration: 0
+    delay: 0
+    ticks: 1
+    echoCount: 1
+    conflictValue: 0
+    conflictRadius: 2.56
+    conflictTicks: 0
+    conflictEchoCount: 0
+  - id: Kanatma
+    displayName: Kanatma
+    description: "Hasar\u0131n %30'unu 1,5 saniyede 3 darbe olarak i\u015Fletir."
+    conflictDescription: "\xC7ak\u0131\u015Fma: iki ek kanama darbesi (5 darbe)."
+    glyph: Kn
+    color: {r: 0.9372549, g: 0.26666668, b: 0.26666668, a: 1}
+    heart: 0
+    rarity: 2
+    restSteps: 0
+    value: 0.3
+    radius: 0
+    duration: 1.5
+    delay: 0
+    ticks: 3
+    echoCount: 1
+    conflictValue: 0
+    conflictRadius: 0
+    conflictTicks: 5
+    conflictEchoCount: 0
+  - id: Yanki
+    displayName: "Yank\u0131"
+    description: "Vuru\u015F 0,25 saniye sonra %40 hasarla tekrar eder."
+    conflictDescription: "\xC7ak\u0131\u015Fma: ikinci bir yank\u0131 daha gelir."
+    glyph: Yk
+    color: {r: 0.654902, g: 0.54509807, b: 0.98039216, a: 1}
+    heart: 0
+    rarity: 2
+    restSteps: 0
+    value: 0.4
+    radius: 0
+    duration: 0
+    delay: 0.25
+    ticks: 1
+    echoCount: 1
+    conflictValue: 0
+    conflictRadius: 0
+    conflictTicks: 0
+    conflictEchoCount: 2
+  - id: Aclik
+    displayName: "A\xE7l\u0131k"
+    description: "Oyuncuyu 2 can iyile\u015Ftirir. Ate\u015Fledikten sonra 1 tur dinlenir."
+    conflictDescription: "\xC7ak\u0131\u015Fma: iyile\u015Fme iki kat\u0131na \xE7\u0131kar (4 can)."
+    glyph: A
+    color: {r: 0.9372549, g: 0.26666668, b: 0.26666668, a: 1}
+    heart: 0
+    rarity: 3
+    restSteps: 1
+    value: 2
+    radius: 0
+    duration: 0
+    delay: 0
+    ticks: 1
+    echoCount: 1
+    conflictValue: 4
+    conflictRadius: 0
+    conflictTicks: 0
+    conflictEchoCount: 0
+  - id: Nefes
+    displayName: Nefes
+    description: "Oyuncuyu 3 can iyile\u015Ftirir."
+    conflictDescription: "\xC7ak\u0131\u015Fma: iyile\u015Fme iki kat\u0131na \xE7\u0131kar (6 can)."
+    glyph: N
+    color: {r: 0.13333334, g: 0.827451, b: 0.93333334, a: 1}
+    heart: 1
+    rarity: 2
+    restSteps: 0
+    value: 3
+    radius: 0
+    duration: 0
+    delay: 0
+    ticks: 1
+    echoCount: 1
+    conflictValue: 6
+    conflictRadius: 0
+    conflictTicks: 0
+    conflictEchoCount: 0
+  - id: Durus
+    displayName: "Duru\u015F"
+    description: "Alaca\u011F\u0131n bir sonraki darbe %30 azal\u0131r (en \xE7ok 6 saniye bekler)."
+    conflictDescription: "\xC7ak\u0131\u015Fma: azaltma %60'a \xE7\u0131kar."
+    glyph: D
+    color: {r: 0.654902, g: 0.54509807, b: 0.98039216, a: 1}
+    heart: 1
+    rarity: 2
+    restSteps: 0
+    value: 0.3
+    radius: 0
+    duration: 6
+    delay: 0
+    ticks: 1
+    echoCount: 1
+    conflictValue: 0.6
+    conflictRadius: 0
+    conflictTicks: 0
+    conflictEchoCount: 0
+  - id: Okuma
+    displayName: Okuma
+    description: Bir sonraki parry penceresi %50 uzar.
+    conflictDescription: "\xC7ak\u0131\u015Fma: pencere iki kat\u0131na uzar."
+    glyph: O
+    color: {r: 0.13333334, g: 0.827451, b: 0.93333334, a: 1}
+    heart: 1
+    rarity: 3
+    restSteps: 0
+    value: 1.5
+    radius: 0
+    duration: 0
+    delay: 0
+    ticks: 1
+    echoCount: 1
+    conflictValue: 2
+    conflictRadius: 0
+    conflictTicks: 0
+    conflictEchoCount: 0
+  - id: Sogukkanlilik
+    displayName: "So\u011Fukkanl\u0131l\u0131k"
+    description: "Tempo d\xFC\u015F\xFC\u015F\xFCn\xFC 2 saniye dondurur. Ate\u015Fledikten sonra 1 tur dinlenir."
+    conflictDescription: "\xC7ak\u0131\u015Fma: dondurma 4 saniyeye \xE7\u0131kar."
+    glyph: S
+    color: {r: 0.654902, g: 0.54509807, b: 0.98039216, a: 1}
+    heart: 1
+    rarity: 3
+    restSteps: 1
+    value: 2
+    radius: 0
+    duration: 0
+    delay: 0
+    ticks: 1
+    echoCount: 1
+    conflictValue: 4
+    conflictRadius: 0
+    conflictTicks: 0
+    conflictEchoCount: 0

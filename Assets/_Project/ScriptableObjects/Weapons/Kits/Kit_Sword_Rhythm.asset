@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bed52df67de14b27939c5aa33e8988d4, type: 3}
+  m_Name: Kit_Sword_Rhythm
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponKitSO
+  kitId: sword_rhythm
+  parameters:
+  - key: akort_tolerance
+    value: 0.18
+  - key: akort_min_interval
+    value: 0.25
+  - key: akort_max_interval
+    value: 1.6
+  - key: akort_stability_bonus
+    value: 0.6
+  - key: akort_tempo
+    value: 3
+  - key: ses_min_tier
+    value: 2
+  - key: ses_wave_range
+    value: 2.2
+  - key: ses_wave_arc
+    value: 120
+  - key: ses_wave_damage
+    value: 0.35
+  - key: ses_t3_tolerance_mult
+    value: 2
+  - key: ses_t3_freeze
+    value: 1
+  - key: ability_replay_delay
+    value: 1.5
+  - key: ability_replay_damage
+    value: 0.6
+  - key: ability_record_attacks
+    value: 3
+  - key: ability_record_window
+    value: 5
+  - key: oath_parry_window
+    value: 1.2
+  - key: oath_cadence_step
+    value: 4
+  - key: mythic_chain
+    value: 6
+  akortName: Akort
+  akortDescription: "Son iki isabetinin aral\u0131\u011F\u0131n\u0131 hat\u0131rlar. Sonraki isabet ayn\u0131 aral\u0131kta (\xB1%18) gelirse akortlu olur: +%60 denge hasar\u0131, +3 tempo; zincir uzar. Iskalama ya da bozuk aral\u0131k zinciri s\u0131f\u0131rlar."
+  sesName: "Yank\u0131"
+  sesDescription: "T2+: akortlu isabet ileri 120\xB0'lik k\u0131sa bir yay dalgas\u0131 g\xF6nderir (hasar\u0131n %35'i). T3: tolerans iki kat\u0131na \xE7\u0131kar ve her akortlu isabet tempo d\xFC\u015F\xFC\u015F\xFCn\xFC 1 sn dondurur."
+  abilityName: Kanon
+  abilityDescription: "Sonraki 3 sald\u0131r\u0131n\u0131 (ya da 5 sn) kaydeder; hayaletin her sald\u0131r\u0131n\u0131 1,5 sn sonra ayn\u0131 yerden, hasar\u0131n %60'\u0131yla tekrarlar."
+  abilityCooldown: 14
+  mythicName: "Bitmeyen \xD6l\xE7\xFC"
+  mythicDescription: "Akort zinciri 6 ve \xFCst\xFCndeyken vurgudan sonra nota haf\u0131zas\u0131 s\u0131f\u0131rlanmaz. Zincir 6'n\u0131n alt\u0131na inince yaln\u0131z bu g\xFC\xE7 kapan\u0131r."
+  oaths:
+  - id: sword_oath_parry
+    displayName: "S\xF6z Kesmem"
+    description: "Ba\u015Far\u0131l\u0131 savu\u015Fturma akort zincirini bozmaz; sonraki isabet 1,2 sn i\xE7inde otomatik akortlu say\u0131l\u0131r."
+    axisId: parry
+  - id: sword_oath_cadence
+    displayName: Nakarat
+    description: "Akort zinciri 4'\xFCn kat\u0131na ula\u015F\u0131nca bir sonraki sald\u0131r\u0131 son kullan\u0131lan kal\u0131b\u0131n vurgusunu notas\u0131z tekrarlar."
+    axisId: cadence

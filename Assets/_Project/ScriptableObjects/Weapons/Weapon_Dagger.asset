@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Weapon_Dagger
   m_EditorClassIdentifier: Assembly-CSharp::WeaponSO
   weaponName: Combo Dagger
+  displayNameTr: "\u0130\u011Fne"
   description: "Han\xE7er. \u0130lk kombolu silah."
   icon: {fileID: 1936746835, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}
   weaponType: 2
@@ -23,7 +24,9 @@ MonoBehaviour:
   comboSteps:
   - type: 0
     damageMultiplier: 1
+    stabilityDamageMultiplier: 1
     rangeBonus: 0
+    motion: 0
     windupTime: 0
     cooldownAfter: 0.15
     comboWindow: 0.6
@@ -34,7 +37,9 @@ MonoBehaviour:
     dashDuration: 0
   - type: 0
     damageMultiplier: 1.2
+    stabilityDamageMultiplier: 1
     rangeBonus: 0
+    motion: 0
     windupTime: 0
     cooldownAfter: 0.15
     comboWindow: 0.6
@@ -45,7 +50,9 @@ MonoBehaviour:
     dashDuration: 0
   - type: 1
     damageMultiplier: 2.2
+    stabilityDamageMultiplier: 1
     rangeBonus: 0
+    motion: 0
     windupTime: 0.4
     cooldownAfter: 0
     comboWindow: 0.6
@@ -56,7 +63,9 @@ MonoBehaviour:
     dashDuration: 0
   - type: 2
     damageMultiplier: 1.5
+    stabilityDamageMultiplier: 1
     rangeBonus: 0
+    motion: 0
     windupTime: 0
     cooldownAfter: 0
     comboWindow: 0
@@ -77,6 +86,7 @@ MonoBehaviour:
     profileName: Standard
     rangeMultiplier: 1
     attackOffsetBonus: 0
+    arcDegrees: 0
   staggerProfile:
     overrideDefaultProfile: 0
     profileName: Balanced
@@ -84,6 +94,13 @@ MonoBehaviour:
     extraStaggerOnHeavyHit: 0.08
     heavyHitThreshold: 1.5
     finisherPressureBonus: 0.1
+  stabilityProfile:
+    overrideDefaultProfile: 0
+    profileName: Balanced
+    stabilityDamageMultiplier: 0.65
+    dashAttackStabilityMultiplier: 1.15
+    counterStabilityMultiplier: 1.25
+    finisherStabilityMultiplier: 1.35
   recoveryProfile:
     overrideDefaultProfile: 0
     profileName: Standard
@@ -111,6 +128,11 @@ MonoBehaviour:
   - 4
   - 5
   - 5
+  - 2.5
+  - 2.5
+  - 2.5
+  - 2.5
+  - 2.5
   speedPerLevel:
   - 0.01
   - 0.01
@@ -122,6 +144,11 @@ MonoBehaviour:
   - 0.04
   - 0.05
   - 0.05
+  - 0.025
+  - 0.025
+  - 0.025
+  - 0.025
+  - 0.025
   rangePerLevel:
   - 0
   - 0
@@ -133,7 +160,12 @@ MonoBehaviour:
   - 0
   - 0.2
   - 0.2
-  upgradeCosts: 320000004b0000006400000096000000c80000002c010000f4010000ee020000e8030000e8030000
+  - 0.1
+  - 0.1
+  - 0.1
+  - 0.1
+  - 0.1
+  upgradeCosts: 320000004b0000006400000096000000c80000002c010000f4010000ee020000e8030000e8030000dc050000d0070000c4090000b80b0000ac0d0000i
   successRates:
   - 1
   - 0.95
@@ -145,6 +177,11 @@ MonoBehaviour:
   - 0.15
   - 0.05
   - 0.05
+  - 0.030000001
+  - 0.030000001
+  - 0.030000001
+  - 0.030000001
+  - 0.030000001
   upgradeScalingData:
     useOverrideArrays: 0
     damagePerLevel: []
@@ -161,6 +198,7 @@ MonoBehaviour:
       attackRateReduction: 0
       flatRangeBonus: 0
       extraStaggerOnHit: 0
+      stabilityDamageMultiplierBonus: 0
       tempoGainOnHitBonus: 0
       whiffPenaltyDelta: 0
       comboWindowMultiplierBonus: 0
@@ -172,11 +210,12 @@ MonoBehaviour:
       attackRateReduction: 0
       flatRangeBonus: 0
       extraStaggerOnHit: 0
+      stabilityDamageMultiplierBonus: 0
       tempoGainOnHitBonus: 0
       whiffPenaltyDelta: 0
       comboWindowMultiplierBonus: 0
       recoveryMultiplierBonus: 0
-    level9Choices:
+    level10Choices:
     - choiceId: 
       displayName: 
       description: 
@@ -184,6 +223,7 @@ MonoBehaviour:
       attackRateReduction: 0
       flatRangeBonus: 0
       extraStaggerOnHit: 0
+      stabilityDamageMultiplierBonus: 0
       tempoGainOnHitBonus: 0
       whiffPenaltyDelta: 0
       comboWindowMultiplierBonus: 0
@@ -196,9 +236,30 @@ MonoBehaviour:
       attackRateReduction: 0
       flatRangeBonus: 0
       extraStaggerOnHit: 0
+      stabilityDamageMultiplierBonus: 0
       tempoGainOnHitBonus: 0
       whiffPenaltyDelta: 0
       comboWindowMultiplierBonus: 0
       recoveryMultiplierBonus: 0
       finisherOverride: {fileID: 0}
+  upgradeProgression:
+    useExtendedProgression: 0
+    additionalCosts: []
+    allowSuccessBooster: 0
+    successBoosterType: 2
+    successBoosterAmount: 1
+    successBoosterFlatBonus: 0.1
+    failurePolicy:
+      failureMode: 0
+      downgradeStartLevel: 8
+      downgradeChance: 0
+      resourceRefundRatio: 0
+    milestoneDefinitions: []
   finisher: {fileID: 0}
+  patterns: []
+  olcuTiming:
+    overrideDefault: 0
+    maxGap: 0.9
+    restOpen: 0.12
+    restWindow: 0.45
+  kit: {fileID: 11400000, guid: 5126719e5ee5501488a5f3b177dc91ad, type: 2}

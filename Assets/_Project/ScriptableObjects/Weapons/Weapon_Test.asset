@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Weapon_Test
   m_EditorClassIdentifier: Assembly-CSharp::WeaponSO
   weaponName: Test Weapon
+  displayNameTr: 
   description: "Test etmek i\xE7in olu\u015Fturdum ikide bir ayarlar\u0131 de\u011Fi\u015Ftirebilirim."
   icon: {fileID: 1008709038, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}
   weaponType: 3
@@ -33,6 +34,7 @@ MonoBehaviour:
     profileName: Standard
     rangeMultiplier: 1
     attackOffsetBonus: 0
+    arcDegrees: 0
   staggerProfile:
     overrideDefaultProfile: 0
     profileName: Balanced
@@ -40,6 +42,13 @@ MonoBehaviour:
     extraStaggerOnHeavyHit: 0.08
     heavyHitThreshold: 1.5
     finisherPressureBonus: 0.1
+  stabilityProfile:
+    overrideDefaultProfile: 0
+    profileName: Balanced
+    stabilityDamageMultiplier: 0.65
+    dashAttackStabilityMultiplier: 1.15
+    counterStabilityMultiplier: 1.25
+    finisherStabilityMultiplier: 1.35
   recoveryProfile:
     overrideDefaultProfile: 0
     profileName: Standard
@@ -67,6 +76,11 @@ MonoBehaviour:
   - 4
   - 5
   - 5
+  - 2.5
+  - 2.5
+  - 2.5
+  - 2.5
+  - 2.5
   speedPerLevel:
   - 0.01
   - 0.01
@@ -78,6 +92,11 @@ MonoBehaviour:
   - 0.04
   - 0.05
   - 0.05
+  - 0.025
+  - 0.025
+  - 0.025
+  - 0.025
+  - 0.025
   rangePerLevel:
   - 0
   - 0
@@ -89,7 +108,12 @@ MonoBehaviour:
   - 0
   - 0.2
   - 0.2
-  upgradeCosts: 01000000010000000100000001000000010000000100000001000000010000000100000001000000
+  - 0.1
+  - 0.1
+  - 0.1
+  - 0.1
+  - 0.1
+  upgradeCosts: 01000000010000000100000001000000010000000100000001000000010000000100000001000000f5010000e9030000dd050000d1070000c5090000i
   successRates:
   - 1
   - 1
@@ -101,6 +125,11 @@ MonoBehaviour:
   - 1
   - 1
   - 1
+  - 0.98
+  - 0.98
+  - 0.98
+  - 0.98
+  - 0.98
   upgradeScalingData:
     useOverrideArrays: 0
     damagePerLevel: []
@@ -117,6 +146,7 @@ MonoBehaviour:
       attackRateReduction: 0
       flatRangeBonus: 0
       extraStaggerOnHit: 0
+      stabilityDamageMultiplierBonus: 0
       tempoGainOnHitBonus: 0
       whiffPenaltyDelta: 0
       comboWindowMultiplierBonus: 0
@@ -128,11 +158,12 @@ MonoBehaviour:
       attackRateReduction: 0
       flatRangeBonus: 0
       extraStaggerOnHit: 0
+      stabilityDamageMultiplierBonus: 0
       tempoGainOnHitBonus: 0
       whiffPenaltyDelta: 0
       comboWindowMultiplierBonus: 0
       recoveryMultiplierBonus: 0
-    level9Choices:
+    level10Choices:
     - choiceId: 
       displayName: 
       description: 
@@ -140,6 +171,7 @@ MonoBehaviour:
       attackRateReduction: 0
       flatRangeBonus: 0
       extraStaggerOnHit: 0
+      stabilityDamageMultiplierBonus: 0
       tempoGainOnHitBonus: 0
       whiffPenaltyDelta: 0
       comboWindowMultiplierBonus: 0
@@ -152,9 +184,30 @@ MonoBehaviour:
       attackRateReduction: 0
       flatRangeBonus: 0
       extraStaggerOnHit: 0
+      stabilityDamageMultiplierBonus: 0
       tempoGainOnHitBonus: 0
       whiffPenaltyDelta: 0
       comboWindowMultiplierBonus: 0
       recoveryMultiplierBonus: 0
       finisherOverride: {fileID: 0}
+  upgradeProgression:
+    useExtendedProgression: 0
+    additionalCosts: []
+    allowSuccessBooster: 0
+    successBoosterType: 2
+    successBoosterAmount: 1
+    successBoosterFlatBonus: 0.1
+    failurePolicy:
+      failureMode: 0
+      downgradeStartLevel: 8
+      downgradeChance: 0
+      resourceRefundRatio: 0
+    milestoneDefinitions: []
   finisher: {fileID: 0}
+  patterns: []
+  olcuTiming:
+    overrideDefault: 0
+    maxGap: 1.1
+    restOpen: 0.15
+    restWindow: 0.6
+  kit: {fileID: 0}

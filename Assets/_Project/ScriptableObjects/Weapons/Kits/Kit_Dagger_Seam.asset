@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bed52df67de14b27939c5aa33e8988d4, type: 3}
+  m_Name: Kit_Dagger_Seam
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponKitSO
+  kitId: dagger_seam
+  parameters:
+  - key: seam_duration
+    value: 4
+  - key: seam_link_window
+    value: 1.5
+  - key: seam_max_nodes
+    value: 3
+  - key: seam_cross_cooldown
+    value: 1
+  - key: single_angle
+    value: 110
+  - key: akort_mirror
+    value: 0.25
+  - key: ses_min_tier
+    value: 2
+  - key: ses_mirror
+    value: 0.4
+  - key: ses_tighten_tier
+    value: 3
+  - key: ses_tighten_pull
+    value: 1
+  - key: ses_tighten_stun
+    value: 0.35
+  - key: ability_rip_share
+    value: 0.5
+  - key: ability_tempo_per_node
+    value: 4
+  - key: oath_teyel_mirror
+    value: 0.5
+  - key: oath_teyel_stability
+    value: 1
+  - key: mythic_damage
+    value: 0.8
+  akortName: "Diki\u015F"
+  akortDescription: "1,5 sn i\xE7inde iki farkl\u0131 sald\u0131r\u0131yla iki farkl\u0131 d\xFC\u015Fmana (ya da ayn\u0131 d\xFC\u015Fmana ters y\xF6nlerden) vurursan aralar\u0131na 4 sn'lik bir diki\u015F at\u0131l\u0131r; vuru\u015F hasar\u0131n\u0131n %25'i di\u011Fer d\xFC\u011F\xFCmlere yans\u0131r."
+  sesName: "Gergin \u0130p"
+  sesDescription: "T2+: yans\u0131yan hasar %40. T3: at\u0131lma yolun bir diki\u015Fi keserse diki\u015F s\u0131k\u0131l\u0131r; d\xFC\u011F\xFCmler merkeze 1 birim \xE7ekilir ve 0,35 sn sendeler."
+  abilityName: "S\xF6k"
+  abilityDescription: "B\xFCt\xFCn diki\u015Fleri s\xF6ker: her diki\u015Fli d\xFC\u015Fman, diki\u015Ften yans\u0131yan toplam hasar\u0131n %50'sini yer; d\xFC\u011F\xFCm ba\u015F\u0131na +4 tempo."
+  abilityCooldown: 12
+  mythicName: Mekik
+  mythicDescription: "3 d\xFC\u011F\xFCml\xFC bir diki\u015F varken at\u0131lmanla diki\u015Fi kesmek sald\u0131r\u0131 say\u0131l\u0131r: diki\u015Fteki her d\xFC\u015Fman silah\u0131n vuru\u015F hasar\u0131n\u0131n %80'ini al\u0131r. Diki\u015F ba\u015F\u0131na 1 sn bekleme."
+  oaths:
+  - id: dagger_oath_dash
+    displayName: Makas
+    description: "At\u0131lmanla bir diki\u015Fi kesmek at\u0131lma bekleme s\xFCresini s\u0131f\u0131rlar (diki\u015F ba\u015F\u0131na 1 sn)."
+    axisId: dash
+  - id: dagger_oath_cadence
+    displayName: Teyel
+    description: "Diki\u015Fli d\xFC\u015Fmana vurgulu vuru\u015F hasar\u0131n\u0131n %50'sini yans\u0131t\u0131r ve di\u011Fer d\xFC\u011F\xFCmlere vuru\u015F hasar\u0131 kadar denge hasar\u0131 verir."
+    axisId: cadence

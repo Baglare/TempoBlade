@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: DevTuning
   m_EditorClassIdentifier: Assembly-CSharp::DevTuningSO
   overrides: []
-  experimentActive: 0
-  experimentStartedAt: 
+  experimentActive: 1
+  experimentStartedAt: 2026-11-28 22:17
   experimentSnapshot: []

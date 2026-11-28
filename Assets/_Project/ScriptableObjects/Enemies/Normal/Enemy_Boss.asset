@@ -52,3 +52,4 @@ MonoBehaviour:
   faction: 2
   routeCounterpart: {fileID: 0}
   bossProfile: {fileID: 11400000, guid: 19671507f0135f244ab4037e6d3df314, type: 2}
+  lootTable: {fileID: 11400000, guid: 5efe0d314d51b5a47ac25c168afe70f8, type: 2}

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf70730306d74e219d5fba6b310191f3, type: 3}
+  m_Name: Item_buyuk_seytan_boynuzu
+  m_EditorClassIdentifier: Assembly-CSharp::ItemSO
+  itemId: buyuk_seytan_boynuzu
+  displayName: "B\xFCy\xFCk \u015Eeytan Boynuzu"
+  description: "Bir zamanlar d\xFCnyay\u0131 y\xF6neten \u015Feyin boynuzu. H\xE2l\xE2 nab\u0131z gibi at\u0131yor."
+  icon: {fileID: 0}
+  category: 3
+  rarity: 3
+  isUnique: 1
+  sellable: 0
+  buyPrice: 0
+  sellPrice: 0
+  relatedWeaponType: 0
+  unlocksTokenId: 

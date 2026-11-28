@@ -1,0 +1,207 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 406a60f5dee64692b90444796dd23f07, type: 3}
+  m_Name: OlcuPatternLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::OlcuPatternLibrarySO
+  sharedPatterns:
+  - id: sokul
+    displayName: Sokul
+    notes: 0100000000000000i
+    requiredWeaponLevel: 0
+    requiredRarity: 0
+    accent:
+      damageMultiplier: 1.4
+      stabilityMultiplier: 1
+      rangeBonus: 0.4
+      motion: 5
+      breaksGuard: 0
+      tempoGain: 0
+  - id: karsilik
+    displayName: "Kar\u015F\u0131l\u0131k"
+    notes: 0200000000000000i
+    requiredWeaponLevel: 0
+    requiredRarity: 0
+    accent:
+      damageMultiplier: 1.6
+      stabilityMultiplier: 2
+      rangeBonus: 0
+      motion: 0
+      breaksGuard: 0
+      tempoGain: 0
+  - id: celik_cevap
+    displayName: "\xC7elik Cevap"
+    notes: 0300000000000000i
+    requiredWeaponLevel: 0
+    requiredRarity: 0
+    accent:
+      damageMultiplier: 1.5
+      stabilityMultiplier: 1.5
+      rangeBonus: 0.6
+      motion: 6
+      breaksGuard: 0
+      tempoGain: 3
+  typeSets:
+  - weaponType: 1
+    patterns:
+    - id: duraksama
+      displayName: Duraksama
+      notes: 00000000000000000400000000000000i
+      requiredWeaponLevel: 0
+      requiredRarity: 1
+      accent:
+        damageMultiplier: 2.2
+        stabilityMultiplier: 2.5
+        rangeBonus: 0
+        motion: 3
+        breaksGuard: 0
+        tempoGain: 0
+    - id: soz_hakki
+      displayName: "S\xF6z Hakk\u0131"
+      notes: 020000000000000000000000i
+      requiredWeaponLevel: 0
+      requiredRarity: 2
+      accent:
+        damageMultiplier: 1.9
+        stabilityMultiplier: 3
+        rangeBonus: 0
+        motion: 4
+        breaksGuard: 1
+        tempoGain: 0
+    timing:
+      overrideDefault: 0
+      maxGap: 1.1
+      restOpen: 0.15
+      restWindow: 0.6
+  - weaponType: 2
+    patterns:
+    - id: sabirli_igne
+      displayName: "Sab\u0131rl\u0131 \u0130\u011Fne"
+      notes: 000000000400000000000000i
+      requiredWeaponLevel: 0
+      requiredRarity: 0
+      accent:
+        damageMultiplier: 1.7
+        stabilityMultiplier: 1
+        rangeBonus: 0
+        motion: 3
+        breaksGuard: 0
+        tempoGain: 0
+    - id: zirh_soken
+      displayName: "Z\u0131rh S\xF6ken"
+      notes: 00000000000000000100000000000000i
+      requiredWeaponLevel: 0
+      requiredRarity: 1
+      accent:
+        damageMultiplier: 1.8
+        stabilityMultiplier: 4
+        rangeBonus: 0
+        motion: 5
+        breaksGuard: 1
+        tempoGain: 6
+    - id: mekik_dokuma
+      displayName: Mekik Dokuma
+      notes: 01000000000000000100000000000000i
+      requiredWeaponLevel: 0
+      requiredRarity: 2
+      accent:
+        damageMultiplier: 2
+        stabilityMultiplier: 3
+        rangeBonus: 0.3
+        motion: 9
+        breaksGuard: 0
+        tempoGain: 8
+    timing:
+      overrideDefault: 0
+      maxGap: 0.9
+      restOpen: 0.12
+      restWindow: 0.45
+  - weaponType: 9
+    patterns:
+    - id: sabirli_igne
+      displayName: "Sab\u0131rl\u0131 \u0130\u011Fne"
+      notes: 000000000400000000000000i
+      requiredWeaponLevel: 0
+      requiredRarity: 0
+      accent:
+        damageMultiplier: 1.7
+        stabilityMultiplier: 1
+        rangeBonus: 0
+        motion: 3
+        breaksGuard: 0
+        tempoGain: 0
+    - id: zirh_soken
+      displayName: "Z\u0131rh S\xF6ken"
+      notes: 00000000000000000100000000000000i
+      requiredWeaponLevel: 0
+      requiredRarity: 1
+      accent:
+        damageMultiplier: 1.8
+        stabilityMultiplier: 4
+        rangeBonus: 0
+        motion: 5
+        breaksGuard: 1
+        tempoGain: 6
+    - id: mekik_dokuma
+      displayName: Mekik Dokuma
+      notes: 01000000000000000100000000000000i
+      requiredWeaponLevel: 0
+      requiredRarity: 2
+      accent:
+        damageMultiplier: 2
+        stabilityMultiplier: 3
+        rangeBonus: 0.3
+        motion: 9
+        breaksGuard: 0
+        tempoGain: 8
+    timing:
+      overrideDefault: 0
+      maxGap: 0.9
+      restOpen: 0.12
+      restWindow: 0.45
+  - weaponType: 3
+    patterns:
+    - id: agir_nefes
+      displayName: "A\u011F\u0131r Nefes"
+      notes: 000000000400000000000000i
+      requiredWeaponLevel: 0
+      requiredRarity: 0
+      accent:
+        damageMultiplier: 1.6
+        stabilityMultiplier: 5
+        rangeBonus: 0
+        motion: 3
+        breaksGuard: 0
+        tempoGain: 0
+    timing:
+      overrideDefault: 0
+      maxGap: 1.8
+      restOpen: 0.2
+      restWindow: 0.9
+  - weaponType: 8
+    patterns:
+    - id: agir_nefes
+      displayName: "A\u011F\u0131r Nefes"
+      notes: 000000000400000000000000i
+      requiredWeaponLevel: 0
+      requiredRarity: 0
+      accent:
+        damageMultiplier: 1.6
+        stabilityMultiplier: 5
+        rangeBonus: 0
+        motion: 3
+        breaksGuard: 0
+        tempoGain: 0
+    timing:
+      overrideDefault: 0
+      maxGap: 1.8
+      restOpen: 0.2
+      restWindow: 0.9
