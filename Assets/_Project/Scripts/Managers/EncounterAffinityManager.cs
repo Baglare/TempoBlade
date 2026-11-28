@@ -204,6 +204,17 @@ public class EncounterAffinityManager : MonoBehaviour
                 AddScore("axis_overdrive", ScoreSlot.Penalty, 0.5f, null, e.actionType);
                 break;
 
+            case CombatActionType.Accent:
+                // Olcu kalibi tamamlandi: Cadence ekseni (zincir ustaligi).
+                AddScore("axis_cadence", ScoreSlot.Primary, 1f, null, e.actionType);
+                AddScore("axis_cadence", ScoreSlot.Conversion, 0.5f, null, e.actionType);
+                break;
+
+            case CombatActionType.Clash:
+                // Oyuncu kilici carpismasi: Parry ekseni.
+                AddScore("axis_parry", ScoreSlot.Secondary, 0.9f, e.source, e.actionType);
+                break;
+
             case CombatActionType.Deflect:
                 AddScore("axis_parry", ScoreSlot.Utility, e.killed ? 1.2f : 0.8f, e.target != null ? e.target.gameObject : null, e.actionType);
                 break;

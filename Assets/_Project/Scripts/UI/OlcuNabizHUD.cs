@@ -54,6 +54,10 @@ public class OlcuNabizHUD : MonoBehaviour
     private readonly int[] lineShownProgress = new int[PatternLineCount];
     private readonly int[] lineShownState = new int[PatternLineCount];
 
+    private Image restGlow;
+    private RectTransform restGlowRt;
+    private bool restGlowOn;
+
     private int flashIndex = -1;
     private float flashUntil;
 
@@ -126,6 +130,7 @@ public class OlcuNabizHUD : MonoBehaviour
 
         UpdateRing();
         UpdateNotes();
+        UpdateRestPulse();
         UpdatePatterns();
     }
 
@@ -231,20 +236,36 @@ public class OlcuNabizHUD : MonoBehaviour
                 noteText[b].text = NoteLetter(code);
                 noteBg[b].enabled = true;
             }
-            float age = Mathf.Clamp01((now - m.GetTime(idx)) / ComboPatternMatcher.MaxGap);
+            float age = Mathf.Clamp01((now - m.GetTime(idx)) / m.ClearAfter);
             float a = 1f - 0.75f * age;
             noteText[b].color = TempoUITheme.WithAlpha(NoteColor(code), a);
             noteBg[b].color = new Color(0.09f, 0.09f, 0.09f, 0.9f * a);
         }
     }
 
+    /// <summary>Es penceresi acikken nota seridinin arkasinda yumusak bir nabiz.</summary>
+    private void UpdateRestPulse()
+    {
+        bool open = tracker.IsRestWindowOpen;
+        if (open != restGlowOn)
+        {
+            restGlowOn = open;
+            restGlow.enabled = open;
+        }
+        if (!open) return;
+        float k = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 9f);
+        restGlow.color = TempoUITheme.WithAlpha(TempoUITheme.Cyan, 0.18f + 0.32f * k);
+        float sc = 1f + 0.06f * k;
+        restGlowRt.localScale = new Vector3(sc, sc, 1f);
+    }
+
     private void UpdatePatterns()
     {
-        IReadOnlyList<ComboPattern> patterns = tracker.Patterns;
+        // Yalniz kilidi acik kaliplarin ilerlemesi gosterilir.
+        IReadOnlyList<ComboPattern> patterns = tracker.ActivePatterns;
         ComboPatternMatcher m = tracker.Matcher;
         float now = Time.time;
-        int level = tracker.WeaponLevel;
-        ComboPattern completing = m.MatchAttack(now, patterns, level);
+        ComboPattern completing = m.MatchAttack(now, patterns);
 
         int used = 0; // en fazla 31 kalip
         for (int line = 0; line < PatternLineCount; line++)
@@ -255,7 +276,6 @@ public class OlcuNabizHUD : MonoBehaviour
                 if ((used & (1 << i)) != 0) continue;
                 ComboPattern p = patterns[i];
                 if (p == null || p.notes == null) continue;
-                if (p.requiredWeaponLevel > level && !ComboPatternMatcher.IgnoreLevelRequirement) continue;
                 int prog = m.GetProgress(p, now);
                 if (prog > bestProgress) { bestProgress = prog; best = i; }
             }
@@ -363,6 +383,16 @@ public class OlcuNabizHUD : MonoBehaviour
         strip.pivot = new Vector2(0f, 1f);
         strip.anchoredPosition = new Vector2(170f, -8f);
         strip.sizeDelta = new Vector2(240f, 32f);
+
+        restGlowRt = NewRect("RestGlow", strip);
+        restGlowRt.anchorMin = restGlowRt.anchorMax = new Vector2(0f, 0.5f);
+        restGlowRt.pivot = new Vector2(0.5f, 0.5f);
+        restGlowRt.sizeDelta = new Vector2(190f, 60f);
+        restGlowRt.anchoredPosition = new Vector2(NoteBoxCount * 18f, 0f);
+        restGlow = restGlowRt.gameObject.AddComponent<Image>();
+        restGlow.sprite = TempoUITheme.SoftGlow;
+        restGlow.raycastTarget = false;
+        restGlow.enabled = false;
 
         for (int b = 0; b < NoteBoxCount; b++)
         {
