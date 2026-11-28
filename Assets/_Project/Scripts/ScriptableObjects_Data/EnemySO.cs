@@ -52,6 +52,10 @@ public class EnemySO : ScriptableObject
     [Header("Boss")]
     [Tooltip("Yalniz boss'lar: hamle listesi ve repliklar (Docs/design/boss-saldirilari.md). Bossa yoksa eski davranis.")]
     public BossProfileSO bossProfile;
+
+    [Header("Ganimet")]
+    [Tooltip("Bu dusmanin ganimet tablosu. Bos ise kod varsayilani (LootDefaults) kullanilir.")]
+    public LootTableSO lootTable;
 }
 
 public enum EnemyFaction

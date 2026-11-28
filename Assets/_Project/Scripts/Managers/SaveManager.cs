@@ -45,6 +45,16 @@ public class SaveManager : MonoBehaviour
     public void Save()
     {
         EnsureDataIntegrity(false);
+        if (writesBlocked)
+        {
+            // Okunamayan ve kenara alinamayan (ornegin baska bir surecin kilitledigi) kaydin ustune yazilmaz.
+            if (File.Exists(SaveFilePath))
+            {
+                Debug.LogWarning("[SaveManager] Mevcut kayit korunuyor; bu oturumda diske yazilmiyor.");
+                return;
+            }
+            writesBlocked = false;
+        }
         string json = JsonUtility.ToJson(data, true); // prettyPrint = true
         try
         {
@@ -57,11 +67,16 @@ public class SaveManager : MonoBehaviour
         }
     }
 
+    // Okunamayan/yedeklenemeyen bir kaydin ustune yazmayi engeller (Load ayarlar).
+    private bool writesBlocked;
+
     // ===================== LOAD =====================
     public void Load()
     {
         SaveData loaded = null;
         string path = SaveFilePath;
+        writesBlocked = false;
+        SaveFileIO.RecoverInterruptedWrite(path);
 
         if (File.Exists(path))
         {
@@ -93,6 +108,8 @@ public class SaveManager : MonoBehaviour
                                  (moved != null ? "Bozuk dosya sunun yanina tasindi: " + moved : "Bozuk dosya tasinamadi.") +
                                  " Yeni kayitla devam ediliyor.");
                 loaded = null;
+                if (moved == null && File.Exists(path))
+                    writesBlocked = true; // dosya yerinde duruyor: bu oturumda ustune yazma
             }
         }
 
@@ -111,7 +128,16 @@ public class SaveManager : MonoBehaviour
 
         // Surum gecisi bir sey yazmadan once asil dosya yedeklenir (varsa mevcut yedek ezilmez).
         if (needsMigration)
-            SaveFileIO.Backup(path, Path.Combine(SaveDirectory, "save.v" + oldVersion + ".bak.json"));
+        {
+            string backupPath = Path.Combine(SaveDirectory, "save.v" + oldVersion + ".bak.json");
+            SaveFileIO.Backup(path, backupPath);
+            if (!File.Exists(backupPath))
+            {
+                // Yedek alinamadiysa surum gecisi diske yazilmaz; oyun bellekteki tasinmis veriyle surer.
+                Debug.LogError("[SaveManager] Surum gecisi oncesi yedek alinamadi; kayit bu oturumda diske yazilmayacak.");
+                writesBlocked = true;
+            }
+        }
 
         EnsureDataIntegrity(true);
 

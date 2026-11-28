@@ -24,14 +24,41 @@ public static class SaveFileIO
             }
             catch (IOException)
             {
-                // Bazi dosya sistemlerinde Replace desteklenmez: kopyalayip gecici dosyayi sil.
-                File.Copy(tmp, path, true);
-                File.Delete(tmp);
+                // Bazi dosya sistemlerinde Replace desteklenmez. Hedef dogrudan ezilmez: once kenara alinir,
+                // gecici dosya yerine tasinir, sonra eski kopya silinir. Her adimda saglam bir kopya diskte kalir.
+                string old = path + ".old";
+                if (File.Exists(old))
+                    File.Delete(old);
+                File.Move(path, old);
+                File.Move(tmp, path);
+                File.Delete(old);
             }
         }
         else
         {
             File.Move(tmp, path);
+        }
+    }
+
+    /// <summary>
+    /// Yarim kalmis bir yazmadan kurtarma: asil dosya yoksa ama ".old" ya da ".tmp" kopyasi varsa onu yerine koyar.
+    /// (".old" onceki saglam kayittir; ".tmp" yalniz o da yoksa kullanilir.) Bir sey kurtarildiysa true.
+    /// </summary>
+    public static bool RecoverInterruptedWrite(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+                return false;
+            string old = path + ".old";
+            string tmp = path + ".tmp";
+            if (File.Exists(old)) { File.Move(old, path); return true; }
+            if (File.Exists(tmp)) { File.Move(tmp, path); return true; }
+            return false;
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 

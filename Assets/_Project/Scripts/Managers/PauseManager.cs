@@ -93,13 +93,18 @@ public class PauseManager : MonoBehaviour
     public void QuitToMainMenu()
     {
         if (TempoPausePanel.Instance != null) TempoPausePanel.Instance.Hide();
+        bool runAlreadyLost = GameManager.Instance != null && GameManager.Instance.CurrentState == GameManager.GameState.GameOver;
         if (GameManager.Instance != null) GameManager.Instance.SetState(GameManager.GameState.Gameplay);
         Time.timeScale = 1f; // Ana menuye donerken zamani duzelt
 
         // Gameplay sahnesinde (run suruyorken) ana menuye donmek run'i terk etmektir: ganimet yatirilir ve kayit yazilir,
         // gun ilerlemez, run istatistigine sayilmaz. Run zaten bittiyse (korumali) EndRun yeniden islem yapmaz.
         if (EconomyManager.Instance != null && RoomManager.Instance != null)
-            EconomyManager.Instance.EndRun(false, true);
+        {
+            // Oyuncu olduyse (oyun sonu ekrani gelmeden cikildiysa) bu terk degil olumdur: gun ilerler.
+            bool completed = RunManager.Instance != null && RunManager.Instance.IsRunComplete();
+            EconomyManager.Instance.EndRun(completed, !runAlreadyLost && !completed);
+        }
 
         if (RunManager.Instance != null)
             RunManager.Instance.ResetRunData();

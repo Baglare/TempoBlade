@@ -479,6 +479,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                 float damagePerHit = step.damageMultiplier / Mathf.Max(1, step.hitCount);
                 for (int i = 0; i < step.hitCount; i++)
                 {
+                    if (IsDead)
+                        break; // olumden sonra kalan darbeler baslatilmaz
                     PerformHit(damagePerHit, step.rangeBonus, step.type, step.stabilityDamageMultiplier, formStepBonus, swing);
                     if (i < step.hitCount - 1)
                         yield return new WaitForSeconds(step.timeBetweenHits);
@@ -492,7 +494,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                 if (playerController != null)
                     playerController.StartExternalDash(currentAimDir, step.dashSpeed, step.dashDuration);
                 yield return new WaitForSeconds(step.dashDuration);
-                PerformHit(step.damageMultiplier, step.rangeBonus, step.type, step.stabilityDamageMultiplier, formStepBonus, swing);
+                if (!IsDead)
+                    PerformHit(step.damageMultiplier, step.rangeBonus, step.type, step.stabilityDamageMultiplier, formStepBonus, swing);
                 break;
         }
 

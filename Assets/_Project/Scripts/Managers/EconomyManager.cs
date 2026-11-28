@@ -59,14 +59,16 @@ public class EconomyManager : MonoBehaviour
         }
 
         // Bitisten sonra gelen (ornegin gec dusen) altin/esya yine yatirilir ama bitis islemleri tekrarlanmaz.
-        RunResourceBankService.DepositAllToPersistent();
-        runGold = RunResourceBankService.GetAmount(ProgressionResourceType.Gold);
-
         if (runDepositCommitted)
         {
+            // Banka yeniden yatirilmaz: bitisten sonra eklenen kaynak bankanin "yatirildi" bayragini sifirlar ve
+            // butun girdiler ikinci kez yatirilirdi. Gec dusen esya ise guvenle tasinir (envanter tasininca bosalir).
             InventoryService.DepositRun(true);
             return;
         }
+
+        RunResourceBankService.DepositAllToPersistent();
+        runGold = RunResourceBankService.GetAmount(ProgressionResourceType.Gold);
 
         runDepositCommitted = true;
 

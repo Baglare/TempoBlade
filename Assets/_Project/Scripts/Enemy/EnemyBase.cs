@@ -220,6 +220,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         // Ic ice cagrilara karsi onceki durum geri konur.
         bool previousPending = hasPendingDamagePayload;
         EnemyDamagePayload previousPayload = pendingDamagePayload;
+        EnemyDamageResult previousResult = lastDamageResult;
         hasPendingDamagePayload = true;
         pendingDamagePayload = payload;
         lastDamageResult = EnemyDamageResult.Ignored(payload, CombatClass);
@@ -231,6 +232,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         {
             hasPendingDamagePayload = previousPending;
             pendingDamagePayload = previousPayload;
+            // Bir vurusun dinleyicisi ayni dusmana ikincil hasar verirse ilk vurusun sonucu ezilmesin.
+            if (previousPending)
+                lastDamageResult = previousResult;
         }
     }
 
