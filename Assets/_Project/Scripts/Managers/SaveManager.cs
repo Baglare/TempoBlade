@@ -435,6 +435,10 @@ public class SaveData
         if (skillTrees == null)
             skillTrees = new SkillTreeSaveState();
         skillTrees.Ensure();
+        // Gecersiz perk kitabi (bilinmeyen/yanlis agac/uzmanlasma disi/on kosulsuz/puan asimi) dusuruldu: bir kez gunluge.
+        // Ensure tekrar cagrilsa da temizlenmis durumda yeni bir sey dusmez.
+        if (skillTrees.lastDropped != null && skillTrees.lastDropped.Count > 0)
+            Debug.LogWarning("[SaveData] Skill tree kaydindan gecersiz perk'ler dusuruldu: " + string.Join(", ", skillTrees.lastDropped));
 
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.Gold);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.WeaponMaterial);

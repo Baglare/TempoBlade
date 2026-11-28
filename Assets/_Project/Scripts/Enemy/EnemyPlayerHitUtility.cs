@@ -94,9 +94,10 @@ public static class EnemyPlayerHitUtility
             return result;
         result.isPlayer = true;
 
-        int id = threatId > 0 && CombatCore.Threats.IsLive(threatId)
-            ? threatId
-            : (attacker != null ? attacker.AcquireThreatForDirectHit(true) : 0);
+        // Saldiri/temas kimligi verildiyse o (dolduysa tek yedek); kimligi olmayan eski cagiran sinirli yedege duser.
+        int id = attacker != null
+            ? attacker.ThreatForAttack(threatId, true)
+            : (threatId > 0 && CombatCore.Threats.IsLive(threatId) ? threatId : 0);
         ThreatRecord record = CombatCore.Threats.Get(id);
         if (record != null && record.IsOpen)
         {

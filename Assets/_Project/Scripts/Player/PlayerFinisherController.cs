@@ -74,6 +74,9 @@ public sealed class PlayerFinisherController
         }
 
         LastFailureReason = string.Empty;
+        // Infaz suren her eylemi keser (belge 7.2 tek eylem kapisi): kabul edilmis normal saldirinin hazirligi infaz
+        // sirasinda etkin evreye girip PerformRunHit cagiramaz; acik savurus da kapanir.
+        PlayerActionDriver.InterruptAll(owner.gameObject);
         IsExecuting = true;
 
         AudioManager.Play(AudioEventId.PlayerFinisher, owner.gameObject);

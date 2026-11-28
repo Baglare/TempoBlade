@@ -225,6 +225,7 @@ public partial class EnemyBoss
         TelegraphAttack(secondsUntilHit, aim, reach, arcDegrees, heavy, motion, id);
         AttackDefinition compat = EnemyMoveLibrary.BossThreat(id, heavy);
         ApplyMoveCompatibility(compat);
+        bossAttackThreatId = CurrentThreatId; // saldirinin tek kimligi: butun temaslar bunu tasir
         CombatDirector d = CombatDirector.EnsureInstance();
         if (d != null) d.Reserve(this, Mathf.Max(1, compat.threatCost), secondsUntilHit + 0.5f, true);
     }
@@ -292,11 +293,12 @@ public partial class EnemyBoss
     {
         if (CameraShakeManager.Instance != null)
             CameraShakeManager.Instance.ShakeCamera(heavy ? 4.5f : 3f, 0.2f);
+        ThreatBridge.MarkActive(bossAttackThreatId); // vurus indi (oyuncu disarida olsa da)
         if (player == null) return;
         if (Vector2.Distance(center, player.position) > radius + 0.3f) return;
         Collider2D col = player.GetComponent<Collider2D>();
         if (col == null) return;
-        EnemyPlayerHitUtility.ApplyMeleeHit(this, col, center, GetEffectiveContactDamage(10f) * damageMultiplier * contactDamageMultiplier, heavy);
+        EnemyPlayerHitUtility.ApplyMeleeHit(this, col, center, GetEffectiveContactDamage(10f) * damageMultiplier * contactDamageMultiplier, heavy, bossAttackThreatId);
     }
 
     private int CountLiveSummons()
@@ -514,12 +516,13 @@ public partial class EnemyBoss
         Vector2 to = from + dir * distance;
         float travel = 0.28f;
         float t0 = Time.time;
+        ThreatBridge.MarkActive(bossAttackThreatId);
         while (Time.time - t0 < travel)
         {
             rb.MovePosition(Vector2.Lerp(from, to, (Time.time - t0) / travel));
             if (!hit && player != null && Vector2.Distance(transform.position, player.position) < 0.9f && playerCol != null)
             {
-                EnemyPlayerHitUtility.ApplyMeleeHit(this, playerCol, transform.position, GetEffectiveContactDamage(10f) * e.damageMultiplier, false);
+                EnemyPlayerHitUtility.ApplyMeleeHit(this, playerCol, transform.position, GetEffectiveContactDamage(10f) * e.damageMultiplier, false, bossAttackThreatId);
                 hit = true;
             }
             yield return null;

@@ -82,6 +82,8 @@ public class ParrySystem : MonoBehaviour
 
     private float timer;
     private float initialWindowDuration;
+    // Pencerenin acilistaki suresi (uzamalardan bagimsiz): toplam acik kalma tavaninin tabani.
+    private float openedWindowDuration;
     private float currentWindowExtension;
     private float currentMaxParryWindow;
     private float currentPerfectWindow;
@@ -267,6 +269,7 @@ public class ParrySystem : MonoBehaviour
 
         timer = Mathf.Max(0.01f, scaledWindow);
         initialWindowDuration = timer;
+        openedWindowDuration = timer;
         currentWindowExtension = windowExtensionPerBlock / Mathf.Max(0.01f, tempoSpeed);
         currentMaxParryWindow = (maxParryWindow * externalWindowMultiplier * normalWindowMultiplier * perkWindow * onceMultiplier) / Mathf.Max(0.01f, tempoSpeed);
         currentPerfectWindow = enablePerfectParry ? perfectWindowDuration / Mathf.Max(0.01f, tempoSpeed) : 0f;
@@ -542,8 +545,10 @@ public class ParrySystem : MonoBehaviour
             effectiveMaxWindow += currentProjectileMaxWindowBonus;
         }
 
+        // Toplam acik kalma suresi tavanli (acilis + tavan); zaman cizgisi yalniz gercek bitis farki kadar uzar. Duzenli gelen
+        // bloklar tek pencereyi sonsuza dek acik tutamaz, bekleme zamaninda baslar.
         float before = timer;
-        timer = Mathf.Min(timer + extension, Mathf.Max(initialWindowDuration, effectiveMaxWindow));
+        timer = ParryWindowMath.ExtendedRemaining(parryElapsed, timer, extension, openedWindowDuration, effectiveMaxWindow);
         initialWindowDuration = Mathf.Max(initialWindowDuration, timer);
         if (timer > before)
             CombatCore.Actions.ExtendActive(ActionKind.Parry, timer - before, CombatCore.Now);

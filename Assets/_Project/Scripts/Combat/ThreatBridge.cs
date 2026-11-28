@@ -19,8 +19,13 @@ public static class ThreatBridge
 {
     /// <summary>Son an kacinmasi ve hata olgulari icin: Dash/Parry/Kanli Kabul bu kadar sn icinde hasar gelirse "basarisiz".</summary>
     public const float MistakeWindow = 0.45f;
-    /// <summary>Cozulmus bir dogrudan-vurus tehdidinin ayni saldiri sayildigi sure (govde temasi her karede yeni odul vermesin).</summary>
+    /// <summary>
+    /// YALNIZ kimligi olmayan eski cagiranlar icin sinirli yedek (EnemyBase.AcquireThreatForDirectHit): cozulmus tehdit bu
+    /// kadar sn ayni saldiri sayilir. Kimligi bilinen yollar (uyari kimligi, saldiri kimligi, govde temasi kimligi) bunu kullanmaz.
+    /// </summary>
     public const float DirectHitReuseSeconds = 0.35f;
+    /// <summary>Uzamsal iska denetiminde oyuncu govdesinin payi (oyun birimi).</summary>
+    public const float AreaSlack = 0.45f;
 
     private static readonly List<ThreatRecord> scratch = new List<ThreatRecord>();
 
@@ -33,11 +38,30 @@ public static class ThreatBridge
 
     private static readonly List<NearMissCandidate> nearMiss = new List<NearMissCandidate>();
 
+    private struct DeferredHit
+    {
+        public int threatId;
+        public GameObject player;
+        public EnemyBase attacker;
+    }
+
+    // Takas icin ertelenmis darbeler (ThreatLedger.ShouldDeferHit); Tick pencere kapaninca uygular ya da birakir.
+    private static readonly List<DeferredHit> deferred = new List<DeferredHit>();
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
         nearMiss.Clear();
         scratch.Clear();
+        deferred.Clear();
+    }
+
+    /// <summary>Yeni karsilasma (CombatCore.ResetEncounter): eski tehditlere bagli adaylar ve ertelenmis darbeler atilir.</summary>
+    public static void ResetEncounter()
+    {
+        nearMiss.Clear();
+        scratch.Clear();
+        deferred.Clear();
     }
 
     // ───────────────────────── kimlikler ─────────────────────────
@@ -173,15 +197,37 @@ public static class ThreatBridge
         return Mathf.Clamp(Vector2.Distance(from, player.transform.position) / speed, 0f, 4f);
     }
 
-    /// <summary>Yakin dovus temasinda kullanilacak kimlik: verilen kimlik canliysa o, yoksa saldiranin guncel/yeni tehdidi.</summary>
+    /// <summary>
+    /// Yakin dovus temasinda kullanilacak kimlik. Saldiri kimligi verildiyse (uyari aninda verilen ve saldirinin butun
+    /// temaslarina gecen kimlik) o; kimlik dolduysa (sersemleme/iptal ama saldiri suruyor) saldirgan o kimlik icin TEK bir
+    /// yedek kimlik verir (EnemyBase.ThreatForAttack). Kimligi hic olmayan eski cagiranlar sinirli yedege duser.
+    /// </summary>
     public static int ResolveMeleeId(EnemyBase attacker, int hint, bool unparryable)
     {
         int id;
-        if (hint > 0 && CombatCore.Threats.IsLive(hint)) id = hint;
+        if (hint > 0) id = attacker != null ? attacker.ThreatForAttack(hint, unparryable) : (CombatCore.Threats.IsLive(hint) ? hint : 0);
         else if (attacker != null) id = attacker.AcquireThreatForDirectHit(unparryable);
         else id = 0;
         if (unparryable) MarkUnparryable(id);
         return id;
+    }
+
+    /// <summary>Uyarinin alanini tehdide yazar (uzamsal iska son an kacinmasi icin). aim dusmandan oyuncuya yon.</summary>
+    public static void SetArea(int threatId, Vector2 aim, float reach, float arcDegrees)
+    {
+        ThreatRecord r = CombatCore.Threats.Get(threatId);
+        if (r == null) return;
+        r.areaReach = Mathf.Max(0f, reach);
+        r.areaArcDegrees = arcDegrees > 0f ? arcDegrees : 360f;
+        r.areaAimX = aim.x;
+        r.areaAimY = aim.y;
+    }
+
+    /// <summary>Saldiri gercekten etkin evreye girdi (savurus basladi, govde hamlesi aktif, alan vurusu indi).</summary>
+    public static void MarkActive(int threatId)
+    {
+        ThreatRecord r = CombatCore.Threats.Get(threatId);
+        if (r != null) r.activeStarted = true;
     }
 
     /// <summary>Saldiri vurus aninda agir oldugunu soylediyse (unparryable) tehdit bilgisini gunceller.</summary>
@@ -218,6 +264,40 @@ public static class ThreatBridge
             if (q == ThreatQuality.None) q = QualityOf(e);
         }
         CombatCore.Publish(kind, root, magnitude, threatId, enemyId, q, subject);
+    }
+
+    /// <summary>
+    /// Verilen koke bagli IKINCIL (depth 1) olgu: ayni kok olayin ek sonuclari (delip gecen yansima, bolunme parcalari).
+    /// XP ve birincil oduller uretmez; ilerleme sinirini TempoManager kok basina uygular.
+    /// </summary>
+    public static void PublishChild(CombatFactKind kind, long rootId, float magnitude, EnemyBase subject)
+    {
+        if (rootId == 0) rootId = CombatCore.Facts.NewRoot();
+        CombatFact f = CombatCore.Facts.Primary(kind, rootId, CombatCore.Now);
+        f.depth = 1;
+        f.magnitude = magnitude;
+        f.enemyId = subject != null ? EntityId(subject) : 0;
+        f.quality = QualityOf(subject);
+        f.subject = subject;
+        CombatCore.Facts.Publish(f);
+    }
+
+    /// <summary>
+    /// Yansiyan mermi isabeti (Projectile, BossProjectile): buyukluk yalniz gercekten dusen can; hedef hasari yok saydiysa
+    /// (faz gecisindeki boss) olgu yok. Merminin ilk isabeti yansimanin kokunde birincil olgu; delip gecen sonraki isabetler
+    /// ve bolunme parcalari ayni kokun ikincil olgusu. Kok basina butce yenileme siniri TempoManager'dadir.
+    /// </summary>
+    public static void PublishReflectHit(ref long reflectRoot, bool fragment, ref int hits, int threatId, EnemyBase enemy, float healthBefore)
+    {
+        if (enemy == null) return;
+        float removed = Mathf.Max(0f, healthBefore - Mathf.Max(0f, enemy.CurrentHealth));
+        if (removed <= 0f) return;
+        if (reflectRoot == 0) reflectRoot = RootOf(threatId);
+        if (!fragment && hits == 0)
+            CombatCore.Publish(CombatFactKind.ProjectileReflectHit, reflectRoot, removed, threatId, EntityId(enemy), QualityOf(enemy), enemy);
+        else
+            PublishChild(CombatFactKind.ProjectileReflectHit, reflectRoot, removed, enemy);
+        hits++;
     }
 
     public static CombatFactKind FactOf(ThreatOutcome o)
@@ -266,7 +346,11 @@ public static class ThreatBridge
         return true;
     }
 
-    /// <summary>Dash basladi: darbesi yakinda inecek, yakindaki dusmanlarin acik tehditleri son an adayi olur.</summary>
+    /// <summary>
+    /// Dash basladi: darbesi yakinda inecek acik tehditlerden, oyuncunun Dash basladigi anda GERCEKTEN alaninda oldugu
+    /// (uyarinin erisimi ve yayi; ThreatLedger.InsideAttackArea) yakin dovus tehditleri son an adayi olur. Alani bilinmeyen
+    /// ya da oyuncuyu zaten iskalayacak saldiri aday olmaz.
+    /// </summary>
     public static void NotifyDashStarted(PlayerController pc)
     {
         if (pc == null) return;
@@ -275,7 +359,6 @@ public static class ThreatBridge
         CombatCore.Threats.CollectImminent(now, LastMomentWindow, scratch);
         if (scratch.Count == 0) return;
 
-        float radiusSq = LastMomentRadius * LastMomentRadius;
         Vector2 p = pc.transform.position;
         IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
         for (int i = 0; i < scratch.Count; i++)
@@ -285,18 +368,22 @@ public static class ThreatBridge
             if (r.info.isProjectile || !r.info.clashable) continue;
             EnemyBase owner = FindEnemy(enemies, r.info.ownerId);
             if (owner == null || owner.IsDying) continue;
-            if (((Vector2)owner.transform.position - p).sqrMagnitude > radiusSq) continue;
+            Vector2 o = owner.transform.position;
+            if (!ThreatLedger.InsideAttackArea(o.x, o.y, r.areaAimX, r.areaAimY, r.areaReach, r.areaArcDegrees, p.x, p.y, AreaSlack))
+                continue;
             nearMiss.Add(new NearMissCandidate { threatId = r.id, dashStart = now, owner = owner });
         }
         scratch.Clear();
     }
 
     /// <summary>
-    /// Son an adaylarini cozer: darbe inip savurus bittiyse ve tehdit hala aciksa (oyuncuya hic degmedi),
-    /// gercek bir son an kacinmasidir. Darbe degdiyse tehdit zaten cozulmustur (dokunulmazlik ya da hasar).
+    /// Son an adaylarini cozer: saldiri etkin evresine girdi, darbe inip savurus bitti ve tehdit hala aciksa (oyuncuya hic
+    /// degmedi), gercek bir son an kacinmasidir. Etkin evreye hic girmeyen saldiri (gecikme, iptal) odul vermez.
+    /// Ertelenmis takas darbelerini de pencere kapaninca uygular.
     /// </summary>
     public static void Tick(float now)
     {
+        TickDeferred(now);
         for (int i = nearMiss.Count - 1; i >= 0; i--)
         {
             NearMissCandidate c = nearMiss[i];
@@ -305,6 +392,8 @@ public static class ThreatBridge
             if (now < r.hitAt + 0.35f) continue;
             EnemyBladeSwing swing = c.owner.GetComponent<EnemyBladeSwing>();
             if (swing != null && swing.IsSwinging) continue;
+            // Saldiri hic etkin evreye girmediyse bekle: ya sonra girer ya da tehdit kapanir (Sweep/iptal) ve aday duser.
+            if (!ThreatLedger.SpatialMissResolvable(r)) continue;
             nearMiss.RemoveAt(i);
             ThreatResolution res = CombatCore.Threats.Defend(c.threatId, ThreatOutcome.LastMomentDodged, now);
             if (!res.first) continue;
@@ -344,13 +433,37 @@ public static class ThreatBridge
 
         if (!CombatCore.Threats.RegisterHit(threatId, now)) return false;
 
+        // Takas (belge 7.5): bicakli darbe, oyuncunun bu saldirgana yonelmis islenmis vurusu cikmak uzereyken geldiyse
+        // hasarin HICBIR yan etkisi (can, Tempo, Karsilik Gucu kaybi, hasar korumasi, hata olgulari) takas penceresi
+        // kapanana kadar uygulanmaz. Arada gelen carpisma tehdidi Clashed yapar ve ertelenmis darbe birakilir.
+        ThreatRecord rec = CombatCore.Threats.Get(threatId);
+        if (combat != null && !bloodFirst && attacker != null && rec != null && rec.outcome == ThreatOutcome.Hit
+            && combat.CanTakeHitNow)
+        {
+            bool committed = combat.TryGetCommittedStrike(attacker.transform.position, out float timeToImpact);
+            if (CombatCore.Threats.ShouldDeferHit(rec, committed, timeToImpact))
+            {
+                rec.deferredDamage = Mathf.Max(0.0001f, damage);
+                deferred.Add(new DeferredHit { threatId = threatId, player = playerObject, attacker = attacker });
+                return true;
+            }
+        }
+
+        DealThreatDamage(playerObject, combat, threatId, damage, bloodFirst, attacker, false);
+        return true;
+    }
+
+    /// <summary>Darbenin kendisi: can/Tempo kaybi tehdide yazilir, gercek hasar alindiysa hata olgulari yayimlanir.</summary>
+    private static void DealThreatDamage(GameObject playerObject, PlayerCombat combat, int threatId, float damage, bool bloodFirst,
+        EnemyBase attacker, bool deferredHit)
+    {
         IDamageable damageable = playerObject.GetComponent<IDamageable>();
         bool hurt = true;
         if (combat != null)
         {
             float before = combat.CurrentHealth;
             float tempoBefore = TempoManager.Instance != null ? TempoManager.Instance.tempo : 0f;
-            combat.TakeThreatDamage(damage, threatId, bloodFirst, attacker);
+            combat.TakeThreatDamage(damage, threatId, bloodFirst, attacker, deferredHit);
             float lost = Mathf.Max(0f, before - combat.CurrentHealth);
             hurt = lost > 0f;
             ThreatRecord r = CombatCore.Threats.Get(threatId);
@@ -368,7 +481,23 @@ public static class ThreatBridge
         // Hasar gercekten alindiysa (dokunulmazlik/carpisma korumasi yoksa) hemen onceki basarisiz savunmalar hata olgusudur.
         if (hurt)
             PublishMistakes(playerObject, threatId, attacker);
-        return true;
+    }
+
+    /// <summary>Takas penceresi kapanan ertelenmis darbeler: tehdit hala Hit ise uygulanir, carpisildiysa birakilir.</summary>
+    private static void TickDeferred(float now)
+    {
+        for (int i = deferred.Count - 1; i >= 0; i--)
+        {
+            DeferredHit h = deferred[i];
+            ThreatLedger.DeferredVerdict v = CombatCore.Threats.CheckDeferred(h.threatId, now);
+            if (v == ThreatLedger.DeferredVerdict.Wait) continue;
+            deferred.RemoveAt(i);
+            ThreatRecord r = CombatCore.Threats.Get(h.threatId);
+            float damage = r != null ? r.deferredDamage : 0f;
+            if (r != null) r.deferredDamage = 0f;
+            if (v != ThreatLedger.DeferredVerdict.Apply || h.player == null) continue;
+            DealThreatDamage(h.player, h.player.GetComponent<PlayerCombat>(), h.threatId, damage, false, h.attacker, true);
+        }
     }
 
     /// <summary>Hasar aldiktan sonra: hemen once denenmis ama tutmamis savunmalar hata olgusu olur (pencere basina bir kez).</summary>

@@ -32,6 +32,8 @@ public struct ActionEvent
     public bool finished;
     /// <summary>Bitis dogal mi, yoksa gecis/sendelemeyle mi kesildi.</summary>
     public bool cancelled;
+    /// <summary>Kesilme sendeleme/olum kaynakli (Interrupt): yasal gecis degil. Yurutucu acik savurusu da kapatmali.</summary>
+    public bool interrupted;
     public int serial;
     public ActionContext context;
     public ActionKind combinedWith;
@@ -275,7 +277,7 @@ public sealed class ActionResolver
             lastBindingEnd = Math.Max(lastBindingEnd, endTime);
     }
 
-    private void StopLane(ActionTimeline lane, float now, bool cancelled)
+    private void StopLane(ActionTimeline lane, float now, bool cancelled, bool interrupted = false)
     {
         if (!lane.Running) return;
         bool move = lane == Move;
@@ -285,8 +287,8 @@ public sealed class ActionResolver
         lane.Stop();
         events.Add(new ActionEvent
         {
-            kind = kind, entered = ActionPhase.None, finished = true, cancelled = cancelled, serial = serial,
-            context = ctx, combinedWith = move ? moveCombined : handCombined
+            kind = kind, entered = ActionPhase.None, finished = true, cancelled = cancelled, interrupted = interrupted,
+            serial = serial, context = ctx, combinedWith = move ? moveCombined : handCombined
         });
         OnLaneEnded(move, kind, now);
     }
@@ -332,8 +334,8 @@ public sealed class ActionResolver
     /// <summary>Sendeleme / olum: iki serit de kesilir, tampon silinir, odak sifirlanir.</summary>
     public void Interrupt(float now)
     {
-        StopLane(Hand, now, true);
-        StopLane(Move, now, true);
+        StopLane(Hand, now, true, true);
+        StopLane(Move, now, true, true);
         bufferedKind = ActionKind.None;
         lastBindingEnd = now;
     }

@@ -111,9 +111,56 @@ public class TempoManager : MonoBehaviour
     /// <summary>Birincil olgular: savunma basarisi butceden Tempo, gercek ilerleme butceyi yeniler ve alacagi oder.</summary>
     private void HandleFact(CombatFact fact)
     {
-        if (!fact.IsPrimary || Instance != this)
+        if (Instance != this)
             return;
+        if (!fact.IsPrimary)
+        {
+            // Yansimanin ikincil isabetleri (delip gecme, bolunme parcalari) gercek ilerlemedir ama ayni kokun yenileme
+            // siniri icinde kalir: bir yansima bir olaydan fazla butce yenileyemez.
+            if (fact.kind == CombatFactKind.ProjectileReflectHit)
+                ReflectProgress(fact);
+            return;
+        }
 
+        // Bu olgunun verdigi Tempo bir kademe atlatirsa TierUp olgusu ayni dusman kokenini tasir (XP uygunlugu).
+        int prevId = originEnemyId; ThreatQuality prevQ = originQuality; object prevS = originSubject;
+        originEnemyId = fact.enemyId; originQuality = fact.quality; originSubject = fact.subject;
+        try { HandlePrimaryFact(fact); }
+        finally { originEnemyId = prevId; originQuality = prevQ; originSubject = prevS; }
+    }
+
+    private void ReflectProgress(CombatFact fact)
+    {
+        EnemyBase enemy = fact.subject as EnemyBase;
+        float maxHealth = enemy != null ? enemy.MaxHealth : 100f;
+        ProgressGrant grant = CombatCore.Budget.NotifyProgress(DefenseBudget.DamageProgress(fact.magnitude, maxHealth), fact.rootId);
+        if (grant.alacakPaid > 0f)
+            AddTempo(grant.alacakPaid);
+        if (fact.magnitude > 0f)
+            lastSuccessTime = fact.time;
+    }
+
+    // Tempo kazancinin kokeni (kademe olgusunun XP kalitesi): olgu ya da isabet isleyen kod bunu kisa sureligine yazar.
+    private int originEnemyId;
+    private ThreatQuality originQuality;
+    private object originSubject;
+
+    /// <summary>Bir dusmana bagli Tempo kazanci (isabet, Vurgu): kademe atlarsa TierUp bu dusmanin kalitesini tasir.</summary>
+    public void AddTempoFrom(float amount, EnemyBase origin)
+    {
+        int prevId = originEnemyId; ThreatQuality prevQ = originQuality; object prevS = originSubject;
+        if (origin != null)
+        {
+            originEnemyId = ThreatBridge.EntityId(origin);
+            originQuality = ThreatBridge.QualityOf(origin);
+            originSubject = origin;
+        }
+        try { AddTempo(amount); }
+        finally { originEnemyId = prevId; originQuality = prevQ; originSubject = prevS; }
+    }
+
+    private void HandlePrimaryFact(CombatFact fact)
+    {
         if (CombatFact.IsDefenseSuccess(fact.kind))
         {
             lastSuccessTime = fact.time;
@@ -143,8 +190,10 @@ public class TempoManager : MonoBehaviour
             case CombatFactKind.AttackStarted:
                 lastAttackStartTime = fact.time;
                 break;
-            case CombatFactKind.HitLanded:
             case CombatFactKind.ProjectileReflectHit:
+                ReflectProgress(fact);
+                break;
+            case CombatFactKind.HitLanded:
             case CombatFactKind.ShadowLungeHit:
             {
                 EnemyBase enemy = fact.subject as EnemyBase;
@@ -215,13 +264,27 @@ public class TempoManager : MonoBehaviour
             CurrentTier = newTier;
             ApplyGlobalSpeed(CurrentTier);
             OnTierChanged?.Invoke(CurrentTier);
-            // Kademe olgusu: iki ve daha fazla kademe birden dusus "cokus".
-            int delta = (int)newTier - (int)oldTier;
-            CombatFactKind kind = delta > 0 ? CombatFactKind.TierUp : (delta <= -2 ? CombatFactKind.TierCrash : CombatFactKind.TierDown);
+            // Kademe olgusu: tek dusus tek olgu; iki ve daha fazla kademe birden dusus yalniz "cokus" (TierCrash), TierDown
+            // ile birlikte yayimlanmaz (TierFacts.KindOf).
+            CombatFactKind kind = TierFacts.KindOf((int)oldTier, (int)newTier);
             // Perk/jeton ciktisi Tempo verirken (ikincil kapsam) kademe olgusu ikincildir: XP ve perk zinciri kurmaz.
             bool primary = PerkHooks.SecondaryScope <= 0;
             CombatFact fact = CombatCore.Facts.Primary(kind, CombatCore.Facts.NewRoot(), CombatCore.Now);
             fact.magnitude = (int)newTier;
+            // XP kokeni: Tempo'yu veren olayin dusmani; yoksa savasilan en guclu canli dusman; canli dusman yoksa None (XP yok).
+            if (originQuality != ThreatQuality.None)
+            {
+                fact.enemyId = originEnemyId;
+                fact.quality = originQuality;
+                fact.subject = originSubject;
+            }
+            else
+            {
+                EnemyBase strongest = SkillFactProducers.StrongestLiveEnemy();
+                fact.enemyId = ThreatBridge.EntityId(strongest);
+                fact.quality = ThreatBridge.QualityOf(strongest);
+                fact.subject = strongest;
+            }
             if (!primary) fact.depth = 1;
             CombatCore.Facts.Publish(fact);
             PerkHooks.TierChanged((int)oldTier, (int)newTier, primary);

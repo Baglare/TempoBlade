@@ -54,6 +54,10 @@ public class EnemyBladeSwing : MonoBehaviour
         // Tehdit kimligi: uyaridan gelen acik tehdit, yoksa (uyarisiz saldiri) savurus aninda yenisi.
         int threatId = enemy != null ? enemy.AcquireThreatForSwing(unparryable, damage) : 0;
         ThreatId = threatId;
+        // Uyarisiz savurusun alani savurustan gelir (uyarili olanin alani uyaridadir; ustune yazilmaz).
+        ThreatRecord threatRecord = CombatCore.Threats.Get(threatId);
+        if (threatRecord != null && threatRecord.areaReach <= 0f)
+            ThreatBridge.SetArea(threatId, aim, reach, arcDegrees);
         // Temas BeginArc icinde de cozulebilir: bayraklar savurus baslamadan yazilir.
         s.threatId = threatId;
         s.unparryable = unparryable;

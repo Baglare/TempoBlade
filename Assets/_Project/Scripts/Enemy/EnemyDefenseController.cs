@@ -7,9 +7,9 @@ using UnityEngine;
 ///    sayacindan duser; gard dengeyi korur. Gard kirilinca aktif savunma bir sure acik kalir (sendeleme sart degil).
 ///  - Denge (stability): sendeleme / kirilma kaynagi; eski davranis.
 ///  - Gard kirma (ezici carpisma, gard kiran Vurgu): gard sayacini kirar; gardsiz hedefte azami dengenin bir orani olur
-///    (eski "1000 denge hasari" sabiti yerine). Eski yol (PlayerCombat'in ekledigi BladeClash.StabilityDamage) taninir.
-///  - Kirilma olgulari (GuardBroken / BalanceBroken) her olay icin bir kez: oyuncunun dogrudan vurusunda PlayerCombat
-///    birini yayimlar, digerleri burada yayimlanir.
+///    (eski "1000 denge hasari" sabiti yerine). Yalniz payload.breaksGuard bayragi gard kirar.
+///  - Kirilma olgulari (GuardBroken / BalanceBroken) her kirilma icin tam bir kez: oyuncunun dogrudan vurusunda
+///    (payload.breakFactsByCaller) PlayerCombat ikisini de yayimlar, diger kaynaklarda burasi yayimlar.
 ///  - Boss/elit: ardisik kirilma arasi en az sure ve gard yeniden kirma kilidi (devamli sersemletme / gard kilidi yok).
 /// </summary>
 [DisallowMultipleComponent]
@@ -220,19 +220,8 @@ public class EnemyDefenseController : MonoBehaviour
             ? Mathf.Max(0f, payload.stabilityDamage)
             : healthDamage * 0.65f;
 
-        // Eski gard kirma isareti: PlayerCombat gard kiran Vurgu / Celik Firtinasi icin BladeClash.StabilityDamage ekler.
+        // Gard kirma yalniz acik bayraktan gelir (gard kiran Vurgu, ezici carpisma); eski "1000 denge hasari" isareti emekli.
         bool breaksGuard = payload.breaksGuard;
-        float clashToken = BladeClash.StabilityDamage;
-        if (clashToken > 1f)
-        {
-            int guardSafety = 0;
-            while (stabilityDamage >= clashToken - 0.01f && guardSafety++ < 8)
-            {
-                stabilityDamage -= clashToken;
-                breaksGuard = true;
-            }
-            stabilityDamage = Mathf.Max(0f, stabilityDamage);
-        }
         float fraction = Mathf.Clamp01(payload.stabilityFractionOfMax);
 
         EnemyDamageResult result = new EnemyDamageResult
@@ -358,21 +347,16 @@ public class EnemyDefenseController : MonoBehaviour
     }
 
     /// <summary>
-    /// Kirilma olgulari: her kirilma bir kez. Oyuncunun dogrudan (birincil) vurusunda PlayerCombat didBreak'e bakip birini
-    /// (guardApplied ise GuardBroken, degilse BalanceBroken) yayimlar; burasi yalniz kalani yayimlar. Ikincil hasar olgu uretmez.
+    /// Kirilma olgulari: her kirilma tam bir kez. Oyuncunun dogrudan vurusunda (payload.breakFactsByCaller) ikisini de
+    /// PlayerCombat.PublishHitFacts sonuc bayraklarindan (guardBroke / balanceBroke) yayimlar; burasi o durumda hic
+    /// yayimlamaz. Diger kaynaklar (carpisma, form vuruslari, mermi) icin burasi tek yayimcidir. Ikincil hasar olgu uretmez.
     /// </summary>
     private void PublishBreakFacts(EnemyDamagePayload payload, EnemyDamageResult result)
     {
-        if (payload.isSecondary || (!result.guardBroke && !result.balanceBroke)) return;
-        bool playerPublishes = !payload.isClash && payload.instigator != null &&
-                               (payload.damageSource == EnemyDamageSource.PlayerAttack ||
-                                payload.damageSource == EnemyDamageSource.ParryCounter ||
-                                payload.damageSource == EnemyDamageSource.DashAttack) &&
-                               payload.instigator.GetComponent<PlayerCombat>() != null;
-
-        if (result.guardBroke && !playerPublishes)
+        if (payload.isSecondary || payload.breakFactsByCaller || (!result.guardBroke && !result.balanceBroke)) return;
+        if (result.guardBroke)
             PublishBreakFact(CombatFactKind.GuardBroken, result.appliedGuardDamage);
-        if (result.balanceBroke && (!playerPublishes || result.guardApplied))
+        if (result.balanceBroke)
             PublishBreakFact(CombatFactKind.BalanceBroken, result.appliedStabilityDamage);
     }
 

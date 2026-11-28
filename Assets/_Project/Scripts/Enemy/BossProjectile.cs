@@ -6,6 +6,10 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
     /// <summary>Merminin tehdit kimligi (ateslenince verilir).</summary>
     public int ThreatId => threatId;
     private int threatId;
+    // Yansima: olgu koku, bolunme parcasi mi, kac hedefe isabet etti (ilki birincil, gerisi ikincil).
+    private long reflectRoot;
+    private bool reflectFragment;
+    private int reflectHits;
 
     private void EnsureThreat()
     {
@@ -94,6 +98,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
         hasBeenDeflected = true;
         sourceOwner = owner != null ? owner : sourceOwner;
         owner = context.newOwner;
+        if (reflectRoot == 0) reflectRoot = ThreatBridge.RootOf(threatId);
 
         remainingPierceCount = Mathf.Max(0, context.pierceCount);
         splitCount = Mathf.Max(0, context.splitCount);
@@ -162,6 +167,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
         EnemyBase enemyTarget = other.GetComponent<EnemyBase>();
         if (hasBeenDeflected && isHittingEnemy && enemyTarget != null)
         {
+            float healthBefore = enemyTarget.CurrentHealth;
             EnemyDamageUtility.ApplyDamage(
                 enemyTarget,
                 damage,
@@ -171,7 +177,8 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
                 0.8f,
                 isParryCounter: true,
                 isPerfectTiming: true);
-            ThreatBridge.Publish(CombatFactKind.ProjectileReflectHit, threatId, damage, enemyTarget);
+            // Yalniz gercekten dusen can ilerlemedir (faz gecisindeki boss hasari yok sayar: olgu yok).
+            ThreatBridge.PublishReflectHit(ref reflectRoot, reflectFragment, ref reflectHits, threatId, enemyTarget, healthBefore);
         }
         else if (playerThreatHit)
         {
@@ -278,12 +285,17 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
             if (clone == null)
                 continue;
 
-            clone.ConfigureSplitClone(owner, sourceOwner, damage * splitDamageMultiplier, splitVelocity);
+            if (reflectRoot == 0) reflectRoot = ThreatBridge.RootOf(threatId);
+            clone.ConfigureSplitClone(owner, sourceOwner, damage * splitDamageMultiplier, splitVelocity, reflectRoot);
         }
     }
 
-    private void ConfigureSplitClone(GameObject currentOwner, GameObject originalSourceOwner, float newDamage, Vector2 velocity)
+    private void ConfigureSplitClone(GameObject currentOwner, GameObject originalSourceOwner, float newDamage, Vector2 velocity, long parentRoot)
     {
+        // Parca ana yansimanin kokunu paylasir ve ikincildir.
+        threatId = 0;
+        reflectRoot = parentRoot;
+        reflectFragment = true;
         owner = currentOwner;
         sourceOwner = originalSourceOwner;
         damage = newDamage;

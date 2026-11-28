@@ -124,12 +124,59 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         if (unparryable) ThreatBridge.MarkUnparryable(CurrentThreatId);
         r = CombatCore.Threats.Get(CurrentThreatId);
         if (r != null && damage > 0f) r.damage = damage;
+        ThreatBridge.MarkActive(CurrentThreatId); // savurus basladi: saldiri etkin evrede
         return CurrentThreatId;
     }
 
+    // Saldiri kimligi dolunca (sersemleme/iptal ama hamle suruyor) verilen tek yedek: ayni dolmus kimlik hep ayni yedege gider.
+    private int replacedThreatId;
+    private int replacementThreatId;
+
     /// <summary>
-    /// Savurus disi dogrudan vurus (govde temasi, kalkan darbesi, patlama): acik tehdit varsa o, az once cozulmus ayni
-    /// saldiri varsa o (her karede yeni odul olmasin), yoksa yeni tehdit.
+    /// Saldirinin butun temaslarinda kullanilacak kimlik. attackThreatId saldiri baslarken (uyari) bir kez verilmis kimliktir;
+    /// canliysa aynen doner. Dolduysa (kisa sersemleme, iptal; hamle yine de temas ediyor) o kimlik icin yalniz BIR yedek
+    /// kimlik verilir ve sonraki temaslar ayni yedegi kullanir: tek saldiri tek savunma sonucu, zaman sezgisi yok.
+    /// </summary>
+    public int ThreatForAttack(int attackThreatId, bool unparryable)
+    {
+        if (attackThreatId <= 0) return AcquireThreatForDirectHit(unparryable);
+        if (CombatCore.Threats.IsLive(attackThreatId)) return attackThreatId;
+        if (attackThreatId == replacedThreatId && CombatCore.Threats.IsLive(replacementThreatId)) return replacementThreatId;
+        replacedThreatId = attackThreatId;
+        replacementThreatId = ThreatBridge.IssueMelee(this, 0f, unparryable, CurrentAttackMotion, CurrentAttackId);
+        ThreatBridge.MarkActive(replacementThreatId);
+        return replacementThreatId;
+    }
+
+    /// <summary>
+    /// Uyarisiz bir saldiri (gozu donmus hucum gibi) BASLARKEN kimlik verir; saldirinin butun temaslari bunu tasir.
+    /// </summary>
+    protected int IssueAttackThreat(bool unparryable, string attackKey)
+    {
+        CurrentThreatId = ThreatBridge.IssueMelee(this, 0f, unparryable, CurrentAttackMotion, attackKey ?? CurrentAttackId);
+        threatClaimedBySwing = true;
+        ThreatBridge.MarkActive(CurrentThreatId);
+        return CurrentThreatId;
+    }
+
+    // Surekli govde temasi (belge 12.1): saldiri kimliginden ayri, kendi temas kimligi. Cagiranin hasar araligiyla gelen her
+    // temas darbesi tek bir tehdittir: acik kaldigi surece ayni kimlik, cozulunce (hasar, kacinma) sonraki darbe yeni kimlik.
+    // Boylece temas, hamlenin cozulmus sonucunu devralmaz ve bir kacinma sonraki darbeleri sonsuza dek bastirmaz.
+    private int contactThreatId;
+
+    /// <summary>Govde temasi kimligi (cagiran temas darbelerini kendi araligiyla sinirlar: odul hizi o araliga bagli).</summary>
+    protected int ContactThreat(bool unparryable)
+    {
+        ThreatRecord r = CombatCore.Threats.Get(contactThreatId);
+        if (r != null && r.IsOpen) return contactThreatId;
+        contactThreatId = ThreatBridge.IssueMelee(this, 0f, unparryable, CurrentAttackMotion, "contact");
+        ThreatBridge.MarkActive(contactThreatId);
+        return contactThreatId;
+    }
+
+    /// <summary>
+    /// YEDEK (kimligi olmayan eski cagiranlar): acik tehdit varsa o, az once (DirectHitReuseSeconds) cozulmus ayni saldiri
+    /// varsa o, yoksa yeni tehdit. Saldiri kimligi bilinen yollar ThreatForAttack, govde temasi ContactThreat kullanir.
     /// </summary>
     public int AcquireThreatForDirectHit(bool unparryable)
     {
@@ -778,7 +825,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     {
         if (victim == null) return;
         // Tehdit defteri: ayni saldiri carpisildiysa hasar yok; hasar islenip hemen ardindan carpisilirsa
-        // takas penceresi (ThreatLedger.tradeGraceSeconds) hasari geri verir.
+        // takas penceresi (ThreatLedger.tradeGraceSeconds) hasari geri verir. Kimligi bilinmeyen eski yol: sinirli yedek.
         int threatId = AcquireThreatForDirectHit(false);
         if (ThreatBridge.TryDodge(victim.GetComponent<PlayerController>(), threatId, false, this)) return;
         ThreatBridge.ApplyHit(victim.gameObject, threatId, amount, this);
@@ -952,6 +999,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         CurrentThreatId = move != null
             ? ThreatBridge.IssueMove(this, move, secondsUntilHit, CurrentAttackMotion)
             : ThreatBridge.IssueMelee(this, secondsUntilHit, heavy, CurrentAttackMotion, CurrentAttackId);
+        // Uyarinin alani tehdide yazilir: son an kacinmasinin uzamsal iska yolu oyuncunun gercekten alanda olup olmadigina bakar.
+        ThreatBridge.SetArea(CurrentThreatId, aim, reach, arcDegrees);
         threatClaimedBySwing = false;
         Telegraph.Warn(secondsUntilHit, aim, reach, arcDegrees, 0.25f, heavy);
         OnAttackTelegraphed?.Invoke(secondsUntilHit);

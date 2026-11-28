@@ -35,7 +35,20 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
     private bool isPhase2 = false;
     private float nextAttackTime;
     
-    private bool isMeleeAttacking = false;
+    private bool meleeAttackingFlag;
+    /// <summary>Govde hamlesi aktif (fizik temasi hasar verir). Acilinca saldirinin tehdidi etkin evreye girmis sayilir.</summary>
+    private bool isMeleeAttacking
+    {
+        get { return meleeAttackingFlag; }
+        set
+        {
+            meleeAttackingFlag = value;
+            if (value) ThreatBridge.MarkActive(bossAttackThreatId);
+        }
+    }
+    // Saldiri kimligi (belge 12.1): BossTelegraph aninda bir kez verilir, saldirinin BUTUN temaslari (fizik temasi her
+    // karede, alan vurusu, golge atilmasi) bunu tasir. Zaman sezgisiyle "az once cozulmus" tehdit devralinmaz.
+    private int bossAttackThreatId;
     private Coroutine parryInterruptRoutine;
 
     public bool AllowParryExecute => false;
@@ -273,7 +286,7 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
 
         // Ortak yakin dovus yolu (parry, dash dokunulmazligi, hasar); hasar diger dusmanlar gibi
         // elite/karsilasma carpanlariyla olceklenir. Oyuncu i-frame aldigi icin Stay tekrarlari ust uste hasar vermez.
-        EnemyPlayerHitResult hit = EnemyPlayerHitUtility.ApplyMeleeHit(this, other, transform.position, GetEffectiveContactDamage(10f) * contactDamageMultiplier, meleeHitUnparryable);
+        EnemyPlayerHitResult hit = EnemyPlayerHitUtility.ApplyMeleeHit(this, other, transform.position, GetEffectiveContactDamage(10f) * contactDamageMultiplier, meleeHitUnparryable, bossAttackThreatId);
         if (hit.parried)
             isMeleeAttacking = false; // Parry yenmisse bu saldiriyi hemen kes
     }

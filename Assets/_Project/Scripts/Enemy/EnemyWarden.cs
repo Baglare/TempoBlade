@@ -102,6 +102,8 @@ public class EnemyWarden : EnemyBrain, IParryReactive
     private float lastProtectTargetRefreshTime = -999f;
     private float lastBerserkChargeTime = -999f;
     private float berserkChargeUntil = -1f;
+    // Hucumun saldiri kimligi: hucum baslarken bir kez verilir, hucumun butun govde temaslari bunu tasir.
+    private int berserkChargeThreatId;
     private float berserkEndTime = -1f;
     private bool permanentBerserk;
     private float lastLivingWallTime = -999f;
@@ -351,6 +353,7 @@ public class EnemyWarden : EnemyBrain, IParryReactive
         {
             lastBerserkChargeTime = Time.time;
             berserkChargeUntil = Time.time + BerserkChargeDuration;
+            berserkChargeThreatId = IssueAttackThreat(false, "berserk_charge");
             return;
         }
 
@@ -560,7 +563,7 @@ public class EnemyWarden : EnemyBrain, IParryReactive
         if (isBerserkCharging)
         {
             // Hucum: parry'lenebilir govde darbesi (eski davranis: parry Warden'i sersemletir).
-            EnemyPlayerHitResult r = EnemyPlayerHitUtility.ApplyMeleeHit(this, other, transform.position, hitDamage);
+            EnemyPlayerHitResult r = EnemyPlayerHitUtility.ApplyMeleeHit(this, other, transform.position, hitDamage, false, berserkChargeThreatId);
             if (r.parried)
             {
                 OnParryReaction(new ParryReactionContext { isPerfect = true, duration = elitePermanentBerserk ? 1f : 0.8f, instigator = other.gameObject });
@@ -569,7 +572,8 @@ public class EnemyWarden : EnemyBrain, IParryReactive
             return;
         }
 
-        EnemyPlayerHitUtility.ApplyAreaHit(this, other, hitDamage);
+        // Surekli govde temasi: kendi temas kimligi (hucumun ya da son hamlenin sonucunu devralmaz).
+        EnemyPlayerHitUtility.ApplyAreaHit(this, other, hitDamage, ContactThreat(true));
     }
 
     private void OnDrawGizmosSelected()

@@ -232,6 +232,7 @@ public class EnemyAssassin : EnemyBrain
             yield break;
         }
 
+        ThreatBridge.MarkActive(CurrentThreatId); // vurus indi (oyuncu alanda olmasa da)
         int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(strikeTarget, settings.strikeRadius, ref attackHitBuffer, 16);
         for (int i = 0; i < hitCount; i++)
         {

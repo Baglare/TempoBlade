@@ -35,7 +35,10 @@ public static class BladeClash
     public static float EnemyStagger = 0.5f;
     /// <summary>Eski sabit Tempo kazanci; artik kullanilmaz (Tempo Savunma Butcesinden gelir). Gelistirici ayari icin korunur.</summary>
     public static float TempoGain = 15f;
-    /// <summary>Denge hasari (Ezici); gardli/dengeli dusmanlarda kirilmaya yeter.</summary>
+    /// <summary>
+    /// Emekli: eski "gard kirma isareti" (1000 denge hasari). Artik hicbir yol okumaz; gard kirma EnemyDamagePayload.breaksGuard
+    /// bayragidir. Gelistirici ayari (DevCodeParams) kayitlari bozulmasin diye alan korunur.
+    /// </summary>
     public static float StabilityDamage = 1000f;
     /// <summary>Kazanma bandinda denge hasarinin Ezici'ye orani.</summary>
     public static float WonStabilityFraction = 0.35f;
@@ -241,6 +244,9 @@ public static class BladeClash
     {
         band = ClashBand.Lost;
         if (player == null || enemy == null) return false;
+        // Olu oyuncu carpismaz (gecikmeli yok edilen oyuncunun kalan savurusu odul/olgu uretmesin).
+        PlayerCombat liveCheck = player.GetComponent<PlayerCombat>();
+        if (liveCheck != null && liveCheck.IsDead) return false;
         float now = CombatCore.Now;
         ThreatLedger threats = CombatCore.Threats;
         ThreatRecord record = threats.Get(threatId);

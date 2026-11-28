@@ -18,6 +18,7 @@ public static partial class Program
         PerkRuntimeGroups();
         RunReportGroups();
         SealUiGroups();
+        ReviewFixGroups();
     }
 
     // ───────────────────────── yardimcilar ─────────────────────────

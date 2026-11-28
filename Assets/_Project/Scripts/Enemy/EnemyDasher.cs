@@ -203,8 +203,7 @@ public class EnemyDasher : EnemyBase
 
         // F3: kilic carpismasi ve gard kiran Vurgu kacisla yutulmaz (denge/gard sonucu savunma denetleyicisine gider).
         EnemyDamagePayload incoming = CurrentDamagePayload(amount);
-        bool unavoidable = incoming.isClash || incoming.breaksGuard || incoming.stabilityFractionOfMax > 0f ||
-                           (BladeClash.StabilityDamage > 1f && incoming.hasExplicitStabilityDamage && incoming.stabilityDamage >= BladeClash.StabilityDamage - 0.01f);
+        bool unavoidable = incoming.isClash || incoming.breaksGuard || incoming.stabilityFractionOfMax > 0f;
         if (unavoidable)
         {
             base.TakeDamage(amount);
@@ -329,12 +328,14 @@ public class EnemyDasher : EnemyBase
         TelegraphAttack(CombatRules.FairWindup(snapTime), snapDirection, Vector2.Distance(transform.position, snapTarget), 40f, false, AttackMotion.Lunge, "snap");
         float snapWait = CombatRules.FairWindup(snapTime) - snapTime;
         if (snapWait > 0f) yield return new WaitForSeconds(snapWait);
+        int snapThreatId = CurrentThreatId; // atilmanin tek kimligi
+        ThreatBridge.MarkActive(snapThreatId);
         yield return DashTowardPoint(snapTarget, snapTime, settings.snapDashSpeed * 1.35f);
         if (Vector2.Distance(transform.position, playerTransform.position) <= 1.25f && !IsDying)
         {
             Collider2D playerCol = playerTransform.GetComponent<Collider2D>();
             EnemyPlayerHitResult hit = EnemyPlayerHitUtility.ApplyMeleeHit(this, playerCol, transform.position,
-                GetEffectiveDamageFromData(10f) * settings.snapHitDamageMultiplier, false, CurrentThreatId);
+                GetEffectiveDamageFromData(10f) * settings.snapHitDamageMultiplier, false, snapThreatId);
             if (hit.parried && !BladeClash.IsProtectedFrom(this))
             {
                 snapParried = true;

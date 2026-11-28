@@ -72,6 +72,7 @@ public sealed class DefenseBudget
         refillSinceStepBack = 0f;
         alacak = 0f;
         breaksByEnemy.Clear();
+        if (refillByRoot != null) refillByRoot.Clear();
     }
 
     public float BaseGain(CombatFactKind kind)
@@ -138,6 +139,26 @@ public sealed class DefenseBudget
     }
 
     public float KillProgress { get { return rules.progressKill; } }
+
+    // Kok basina yenileme toplami (yansiyan mermi: delip gecme ve bolunme parcalari ayni koku paylasir).
+    private readonly Dictionary<long, float> refillByRoot = new Dictionary<long, float>();
+
+    /// <summary>
+    /// Kok basina sinirli ilerleme: ayni kokten gelen butun olaylarin yenilemesi toplamda maxRefillPerEvent'i asamaz
+    /// (bir yansima, delip gectigi her hedefte ya da her parcasinda ayri bir "olay" sayilmaz). rootId 0 ise sinirsiz yol.
+    /// </summary>
+    public ProgressGrant NotifyProgress(float progressValue, long rootId)
+    {
+        if (rootId == 0 || progressValue <= 0f) return NotifyProgress(progressValue);
+        float used;
+        refillByRoot.TryGetValue(rootId, out used);
+        float room = rules.maxRefillPerEvent - used;
+        if (room <= 0f || rules.refillPerProgress <= 0f) return new ProgressGrant();
+        float wanted = Math.Min(progressValue * rules.refillPerProgress, room);
+        if (refillByRoot.Count > 512) refillByRoot.Clear();
+        refillByRoot[rootId] = used + wanted;
+        return NotifyProgress(wanted / rules.refillPerProgress);
+    }
 
     /// <summary>Gercek ilerleme: butceyi yeniler, ardisik basamagi geri alir, alacagi tahsil eder.</summary>
     public ProgressGrant NotifyProgress(float progressValue)

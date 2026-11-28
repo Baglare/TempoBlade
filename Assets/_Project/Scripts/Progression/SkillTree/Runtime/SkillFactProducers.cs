@@ -51,13 +51,14 @@ public sealed class SkillFactProducers
         bool active = now - lastActive <= activeCombatSeconds;
         if (!peak.Update(atPeak, active, now)) return;
 
-        EnemyBase strongest = StrongestEnemy();
+        EnemyBase strongest = StrongestLiveEnemy();
         ThreatQuality q = ThreatBridge.QualityOf(strongest);
         if (q == ThreatQuality.None) return;
         CombatCore.Publish(CombatFactKind.PeakHeld, CombatCore.Facts.NewRoot(), 3f, 0, ThreatBridge.EntityId(strongest), q, strongest);
     }
 
-    private static EnemyBase StrongestEnemy()
+    /// <summary>Savasilan en guclu canli gercek dusman (kaliteye gore); yoksa null. Hedefsiz olgularin XP kokeni.</summary>
+    public static EnemyBase StrongestLiveEnemy()
     {
         IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
         EnemyBase best = null;

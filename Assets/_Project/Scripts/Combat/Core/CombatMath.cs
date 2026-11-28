@@ -333,3 +333,38 @@ public sealed class RepeatLimiter
         counts.Clear();
     }
 }
+
+/// <summary>
+/// Parry penceresinin blokla uzamasi (belge 7.7): TOPLAM acik kalma suresi tavanlidir (acilis + maxWindow). Uzatma
+/// yalniz gercek bitis farki kadar zaman cizgisine yazilir; duzenli gelen bloklar tek pencereyi sonsuza dek acik tutamaz.
+/// </summary>
+public static class ParryWindowMath
+{
+    /// <summary>
+    /// Bloktan sonra kalan pencere suresi. elapsed: acilistan beri gecen; remaining: kalan; baseWindow: acilistaki pencere;
+    /// maxWindow: toplam tavan (baseWindow'dan kucukse baseWindow tavandir). Pencere hicbir zaman kisalmaz.
+    /// </summary>
+    public static float ExtendedRemaining(float elapsed, float remaining, float extension, float baseWindow, float maxWindow)
+    {
+        if (elapsed < 0f) elapsed = 0f;
+        if (remaining < 0f) remaining = 0f;
+        float cap = Math.Max(baseWindow, maxWindow);
+        float end = elapsed + remaining;
+        float newEnd = Math.Min(end + Math.Max(0f, extension), cap);
+        if (newEnd <= end) return remaining;
+        return Math.Max(remaining, newEnd - elapsed);
+    }
+}
+
+/// <summary>Kademe degisiminin tek olgusu: bir dusus ya TierDown ya TierCrash'tir (ikisi birlikte yayimlanmaz).</summary>
+public static class TierFacts
+{
+    /// <summary>Iki ya da daha fazla kademe birden dusus "cokus" (TierCrash); degisim yoksa None.</summary>
+    public static CombatFactKind KindOf(int fromTier, int toTier)
+    {
+        int delta = toTier - fromTier;
+        if (delta == 0) return CombatFactKind.None;
+        if (delta > 0) return CombatFactKind.TierUp;
+        return delta <= -2 ? CombatFactKind.TierCrash : CombatFactKind.TierDown;
+    }
+}

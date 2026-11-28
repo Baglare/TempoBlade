@@ -109,7 +109,7 @@ public class PulseRingController : MonoBehaviour
         if (CombatFact.IsDefenseSuccess(fact.kind))
         {
             if (CombatCore.Facts.TryConsume(fact.rootId, "heart"))
-                OnDefensiveSuccess(fact.rootId);
+                OnDefensiveSuccess(fact);
             return;
         }
         if (fact.kind == CombatFactKind.HitLanded && fact.subject is EnemyBase enemy && fact.magnitude > 0f
@@ -208,15 +208,15 @@ public class PulseRingController : MonoBehaviour
             };
             // Dogal (gecerli) Iblis Kalbi tetiklemesi: I05 Kadim Nabiz gucu yalniz bu yolda (jeton kendi kendini besleyemez).
             ApplyDemonToken(step.token, data, conflict, PerkStats.Get(PerkStat.DemonHeartPowerMult));
-            CombatCore.Publish(CombatFactKind.HeartTriggered, rootId, (int)step.token);
+            PublishOrigin(CombatFactKind.HeartTriggered, rootId, (int)step.token, enemy);
             if (conflict)
             {
-                CombatCore.Publish(CombatFactKind.PulseOverlap, rootId, (int)step.token);
+                PublishOrigin(CombatFactKind.PulseOverlap, rootId, (int)step.token, enemy);
                 Popup("ÇAKIŞMA!", TempoUITheme.Violet, 6f, 2f);
             }
         }
         if (demonRing.Head == 0)
-            CombatCore.Publish(CombatFactKind.PulseFullTurn, rootId);
+            PublishOrigin(CombatFactKind.PulseFullTurn, rootId, 0f, enemy);
 
         OnStep?.Invoke(demonRing.Head, step.token);
         OnHeartStep?.Invoke(PulseHeart.Demon, demonRing.Head, step.token);
@@ -231,7 +231,13 @@ public class PulseRingController : MonoBehaviour
         switch (token)
         {
             case PulseTokenId.Kivilcim:
-                if (TempoManager.Instance != null) TempoManager.Instance.AddTempo(v);
+                // Jeton Tempo'su ikincil kapsamda: kademe olgusu ikincil olur, birincil TierUp XP'si uretmez.
+                if (TempoManager.Instance != null)
+                {
+                    PerkHooks.SecondaryScope++;
+                    try { TempoManager.Instance.AddTempo(v); }
+                    finally { PerkHooks.SecondaryScope--; }
+                }
                 break;
 
             case PulseTokenId.Yarik:
@@ -303,7 +309,7 @@ public class PulseRingController : MonoBehaviour
     /// Tek bir savunma basarisi (Parry, kacinma, carpisma, Kanli Kabul; tehdit basina bir kez): uyanis sayacina yazilir,
     /// kalp aktifse halkayi bir adim ilerletir.
     /// </summary>
-    private void OnDefensiveSuccess(long rootId)
+    private void OnDefensiveSuccess(CombatFact origin)
     {
         float now = Time.time;
         if (now - lastDefensiveTime < PulseRingRules.MinHumanStepInterval) return;
@@ -311,7 +317,7 @@ public class PulseRingController : MonoBehaviour
 
         CountHumanEvent();
         if (PulseRingRules.GetStatus(PulseHeart.Human) != PulseHeartStatus.Active) return;
-        StepHuman(rootId);
+        StepHuman(origin);
     }
 
     private void CountHumanEvent()
@@ -337,16 +343,16 @@ public class PulseRingController : MonoBehaviour
         OnHumanHeartAwakened?.Invoke();
     }
 
-    private void StepHuman(long rootId)
+    private void StepHuman(CombatFact origin)
     {
         PulseStep step = humanRing.Step();
         SaveMemory(PulseHeart.Human);
         if (humanRing.Head == 0)
-            CombatCore.Publish(CombatFactKind.PulseFullTurn, rootId);
+            PublishFrom(CombatFactKind.PulseFullTurn, origin, 0f);
 
         if (step.fired)
         {
-            CombatCore.Publish(CombatFactKind.HeartTriggered, rootId, (int)step.token);
+            PublishFrom(CombatFactKind.HeartTriggered, origin, (int)step.token);
             // Dogal (gecerli) Insan Kalbi tetiklemesi: H05 Kirik Boynuz gucu yalniz bu yolda (Cakisma surumu degismez).
             ApplyHumanToken(step.token, PerkStats.Get(PerkStat.HumanHeartPowerMult));
             pendingConflictToken = step.token;
@@ -394,7 +400,9 @@ public class PulseRingController : MonoBehaviour
         if (pendingConflictUsed || Time.time > pendingConflictUntil) return;
         if (!PulseRingRules.CanConflict(PulseHeart.Human)) return;
         pendingConflictUsed = true;
-        CombatCore.Publish(CombatFactKind.PulseOverlap, combat != null && combat.CurrentAttackRoot != 0 ? combat.CurrentAttackRoot : CombatCore.Facts.NewRoot());
+        // Hedefsiz olgu (saldiri basinda): XP kokeni savasilan en guclu canli dusman (yoksa kalite None, XP yok).
+        PublishOrigin(CombatFactKind.PulseOverlap, combat != null && combat.CurrentAttackRoot != 0 ? combat.CurrentAttackRoot : CombatCore.Facts.NewRoot(),
+            0f, SkillFactProducers.StrongestLiveEnemy());
 
         PulseTokenId token = pendingConflictToken;
         PulseTokenDefinition d = PulseTokenLibrarySO.Get(token);
@@ -426,6 +434,28 @@ public class PulseRingController : MonoBehaviour
         if (!durusActive || amount <= 0f) return amount;
         durusActive = false; // tek kullanimlik; modifier listeden cikarilmaz (hasar dongusu sirasinda liste degismesin)
         return amount * (1f - Mathf.Clamp01(durusReduction));
+    }
+
+    /// <summary>
+    /// Kalp olgulari tehditten bagimsizdir ama XP icin gercek bir koken tasir: tetikleyen olayin dusmani (Iblis: isabet
+    /// alan dusman); yoksa savasilan en guclu canli dusman. Canli gercek dusman yoksa kalite None: XP yok.
+    /// </summary>
+    private static void PublishOrigin(CombatFactKind kind, long rootId, float magnitude, EnemyBase enemy)
+    {
+        if (enemy == null || enemy.IsDying) enemy = SkillFactProducers.StrongestLiveEnemy();
+        CombatCore.Publish(kind, rootId, magnitude, 0, ThreatBridge.EntityId(enemy), ThreatBridge.QualityOf(enemy), enemy);
+    }
+
+    /// <summary>Insan Kalbi: savunma olgusunun kokenini (dusman, kalite) tasir; kalite yoksa en guclu canli dusman.</summary>
+    private static void PublishFrom(CombatFactKind kind, CombatFact origin, float magnitude)
+    {
+        EnemyBase enemy = origin.subject as EnemyBase;
+        if (origin.quality != ThreatQuality.None && origin.enemyId != 0)
+        {
+            CombatCore.Publish(kind, origin.rootId, magnitude, 0, origin.enemyId, origin.quality, enemy);
+            return;
+        }
+        PublishOrigin(kind, origin.rootId, magnitude, enemy);
     }
 
     private void Popup(string text, Color color, float size, float height)

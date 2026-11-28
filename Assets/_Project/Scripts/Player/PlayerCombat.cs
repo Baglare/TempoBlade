@@ -122,6 +122,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         public bool heavy;
         public bool light;
         public bool sequenceClosed;
+        /// <summary>Saldiri sendeleme/olum/infazla kesildi: acik savurus kapatildi, temaslar hasar ve olgu uretmez.</summary>
+        public bool cancelled;
         /// <summary>Perk'lerin saldiri basinda verdigi hasar carpani (PerkHooks.ModifyAttack).</summary>
         public float perkDamageMult = 1f;
         /// <summary>Iblis zincir turu: bu saldiri turun son adimi ve gercek bir dusmana isabet etti.</summary>
@@ -130,7 +132,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     }
 
     private AttackRun currentRun;
-    private AttackRun lastRun;
+    // Acik BladeSweep'i baslatan saldiri: kesilme o saldirinin savurusunu kapatir, temaslar bu saldiriyla dogrulanir.
+    private AttackRun sweepRun;
 
     private PlayerWeaponRuntime weaponRuntime;
     private PlayerFinisherController finisherController;
@@ -550,7 +553,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             perkDamageMult = Mathf.Max(0f, perkAttack.damageMult)
         };
         currentRun = run;
-        lastRun = run;
         pendingStrikeAt = lane.ActiveStart;
 
         feedbackComboStep = firedIndex;
@@ -568,7 +570,12 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         // Kalip tamamlama (PatternCompleted / HardPatternCompleted) vurgu gercek bir hedefe indiginde yayimlanir
         // (PublishHitFacts): bosluga vurgu XP vermez, olgu gercek tehdidin kalitesini tasir.
         if (rhythmHit)
-            CombatCore.Publish(CombatFactKind.RhythmHit, run.rootId, formStepBonus);
+        {
+            // Hedefsiz olgu: XP kokeni savasilan en guclu canli dusman; canli dusman yoksa kalite None (XP yok).
+            EnemyBase origin = SkillFactProducers.StrongestLiveEnemy();
+            CombatCore.Publish(CombatFactKind.RhythmHit, run.rootId, formStepBonus, 0,
+                ThreatBridge.EntityId(origin), ThreatBridge.QualityOf(origin), origin);
+        }
         return true;
     }
 
@@ -583,8 +590,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         if (e.entered == ActionPhase.Active && !e.finished)
         {
-            if (IsDead)
+            // Olu oyuncu ya da baslamis infaz: bekleyen darbe cikmaz (infaz normal saldiriyi her zaman keser).
+            if (IsDead || IsFinisherExecuting || run.cancelled)
             {
+                InterruptRun(run);
                 CloseRun(run);
                 return;
             }
@@ -601,9 +610,27 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             // Hazirlikta yasal vazgecme (Dash/Parry) ya da sendeleme: darbe hic olmaz; savurus sonucu yine yayinlanir.
             if (e.cancelled && run.hitsDone == 0)
                 pendingStrikeAt = -99f;
+            // Sendeleme/olum (Interrupt): acik savurus da kapanir; yasal gecis savurusu kesmez.
+            if (e.interrupted || IsDead)
+                InterruptRun(run);
             CloseRun(run);
             currentRun = null;
         }
+    }
+
+    /// <summary>
+    /// Saldiri kesildi (sendeleme, olum, infaz): kalan darbeler iptal, bu saldirinin acik BladeSweep'i kapanir ve sonraki
+    /// temas callback'leri hasar/olgu uretmez (HandleHit saldiriyi dogrular).
+    /// </summary>
+    private void InterruptRun(AttackRun run)
+    {
+        if (run == null || run.cancelled)
+            return;
+        run.cancelled = true;
+        run.hitsPlanned = run.hitsDone;
+        pendingStrikeAt = -99f;
+        if (bladeSweep != null && bladeSweep.IsActive && sweepRun == run)
+            bladeSweep.End();
     }
 
     /// <summary>Atilma vurusunun atilmasi ve coklu vurusun sonraki darbeleri (zaman cizgisine gore).</summary>
@@ -681,7 +708,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     /// <summary>Oyuncunun carpisma gucu (BladeClash): silah agirligi, adim, Tempo, Vurgu, tuketilen Karsilik Gucu, form, zamanlama.</summary>
     public float ComputeClashPower(float timing01)
     {
-        AttackRun run = currentRun ?? lastRun;
+        // Yalniz CANLI saldiri gucunu tasir. Canli saldiri yoksa (zincirin otomatik carpismasi, saldiri bitmis) notr adim ve
+        // 1x Karsilik Gucu: onceki saldirinin tuketilmis carpani ve Vurgusu ikinci bir carpismayi buyutemez.
+        AttackRun run = LiveRun();
         float weight = ClashChoreography.WeaponWeight(WeaponArchetypeDefaults.ResolveWeaponType(currentWeapon));
         int tier = TempoManager.Instance != null ? (int)TempoManager.Instance.CurrentTier : 0;
         bool accent = run != null && run.swing != null && run.swing.isAccent;
@@ -689,6 +718,65 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         float extra = (run != null ? run.counterMult : 1f) * form;
         return ClashMath.PlayerPower(CombatCore.Rules.clash, weight, run != null && run.heavy, run != null && run.light,
             tier, accent, timing01, extra);
+    }
+
+    /// <summary>
+    /// Canli saldiri: zaman cizgisinde suren (ayni sira numarasi) ve kesilmemis saldiri, ya da acik savurusu suren saldiri.
+    /// </summary>
+    private AttackRun LiveRun()
+    {
+        AttackRun run = currentRun;
+        if (run != null && !run.cancelled)
+        {
+            ActionTimeline lane = CombatCore.Actions.Hand;
+            if (lane.Running && lane.Kind == ActionKind.Attack && lane.Serial == run.serial)
+                return run;
+        }
+        if (sweepRun != null && !sweepRun.cancelled && bladeSweep != null && bladeSweep.IsActive)
+            return sweepRun;
+        return null;
+    }
+
+    /// <summary>
+    /// Islenmis ama bicagi henuz cikmamis darbe: canli saldirinin hazirligi ya da etkin evresi (darbe bekleniyor).
+    /// Zaman cizgisinden okunur, savurus acilmasini (PlayerActionDriver.Update) beklemez: fizik temasi etkin evreye girilen
+    /// karede, savurus acilmadan once gelse de takas dogru cozulur.
+    /// </summary>
+    private bool TryLiveStrikeTime(float now, out float timeToImpact)
+    {
+        timeToImpact = 0f;
+        AttackRun run = currentRun;
+        if (run == null || run.cancelled || run.hitsDone >= run.hitsPlanned)
+            return false;
+        ActionTimeline lane = CombatCore.Actions.Hand;
+        if (!lane.Running || lane.Kind != ActionKind.Attack || lane.Serial != run.serial)
+            return false;
+        ActionPhase phase = lane.PhaseAt(now);
+        if (phase == ActionPhase.Windup)
+        {
+            timeToImpact = Mathf.Max(0f, lane.ActiveStart - now);
+            return true;
+        }
+        if (phase == ActionPhase.Active)
+        {
+            float interval = Mathf.Max(0.01f, run.step.timeBetweenHits);
+            float next = run.hitsDone == 0 ? lane.ActiveStart : lane.ActiveStart + run.hitsDone * interval;
+            timeToImpact = Mathf.Max(0f, next - now);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Hasar su an islenebilir mi (TakeDamage kapilari; ertelenmis takas darbesi icin ThreatBridge okur).</summary>
+    public bool CanTakeHitNow
+    {
+        get
+        {
+            if (finisherDamageImmune || IsDead || BladeClash.IsPlayerImmune || Time.time < nextDamageTime)
+                return false;
+            playerController ??= GetComponent<PlayerController>();
+            return playerController == null || !playerController.IsInvulnerable;
+        }
     }
 
     /// <summary>Dengeli/kaybedilen carpisma: oyuncunun suren savurusu ve kalan darbeleri kesilir.</summary>
@@ -744,6 +832,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         {
             if (hit == null)
                 return;
+            // Temas bu saldiriya ait olmali ve saldiri canli olmali: olu oyuncu, kesilmis (sendeleme/infaz) ya da yerine
+            // baska bir savurus acilmis saldiri hasar vermez, olgu yayimlamaz.
+            if (IsDead || (run != null && (run.cancelled || sweepRun != run)))
+                return;
 
                 IDamageable damageable = hit.GetComponent<IDamageable>();
                 if (damageable != null)
@@ -784,11 +876,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                             stabilityStepMultiplier,
                             swing.isAccent);
                         payload.stabilityDamage *= Mathf.Max(0f, perkHit.stabilityMult);
+                        // Gard kiran Vurgu: acik bayrak (eski 1000 denge hasari isareti emekli).
                         if (activeAccent != null && activeAccent.breaksGuard)
-                        {
-                            payload.stabilityDamage += BladeClash.StabilityDamage;
-                            payload.hasExplicitStabilityDamage = true;
-                        }
+                            payload.breaksGuard = true;
                         EnemyDamageResult damageResult = enemy.TakeDamage(payload);
                         appliedHealthDamage = damageResult.ignored ? 0f : damageResult.appliedHealthDamage;
                         PublishHitFacts(run, swing, rootId, enemy, damageResult, appliedHealthDamage, beforeHealth);
@@ -808,7 +898,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                             perkTempoBonusApplied = true;
                         }
 
-                        TempoManager.Instance.AddTempo(tempoGain);
+                        // Kokeni isabet alan dusman: bu kazanc kademe atlatirsa TierUp onun kalitesini tasir.
+                        TempoManager.Instance.AddTempoFrom(tempoGain, enemy);
                     }
                     if (run != null && enemy != null && appliedHealthDamage > 0f)
                     {
@@ -861,7 +952,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                     {
                         accentTempoPending = false;
                         if (activeAccent != null && activeAccent.tempoGain != 0f && TempoManager.Instance != null)
-                            TempoManager.Instance.AddTempo(activeAccent.tempoGain);
+                            TempoManager.Instance.AddTempoFrom(activeAccent.tempoGain, enemy);
                     }
                 }
 
@@ -899,7 +990,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             if (hitAny || clashedThisSwing)
                 consecutiveWhiffs = 0;
 
-            if (!hitAny && !clashedThisSwing)
+            // Kesilen (sendeleme/olum/infaz) saldiri iska degildir: ceza, kombo kaybi ve ChainLost yok.
+            bool interruptedSwing = IsDead || (run != null && run.cancelled);
+            if (!hitAny && !clashedThisSwing && !interruptedSwing)
             {
                 AudioManager.Play(AudioEventId.PlayerWhiff, gameObject);
                 _telemetry?.RecordAction(CombatActionType.Whiff, gameObject);
@@ -938,6 +1031,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             sweepClockwise = stepType == ComboStepType.MultiHit
                 ? !sweepClockwise
                 : AttackMotionUtility.ClockwiseFor(CurrentAttackMotion, !sweepClockwise);
+            // Savurus bu saldiriya baglanir (Begin icinde onceki savurus kapanir; temaslar BeginArc icinde de gelebilir).
+            sweepRun = run;
             if (trackedBladeIsAuthority && useTrackedBlade && bladeSweep.bladeBase != null && bladeSweep.bladeTip != null)
             {
                 // Eski/deneysel yol: animasyondaki gercek kilic, bicak noktalari pencere boyunca izlenir.
@@ -997,7 +1092,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             isDashAttack = isDashAttack,
             isCritical = attackMultiplier >= stats.heavyHitThreshold,
             isPerfectTiming = isParryCounter,
-            isAccent = isAccent
+            isAccent = isAccent,
+            // Kirilma olgularini PublishHitFacts yayimlar (saldiri koku ve kalite ile); savunma denetleyicisi yayimlamaz.
+            breakFactsByCaller = true
         };
     }
 
@@ -1058,9 +1155,11 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             }
         }
 
-        if (result.didBreak)
-            CombatCore.Publish(result.guardApplied ? CombatFactKind.GuardBroken : CombatFactKind.BalanceBroken,
-                rootId, result.appliedStabilityDamage, 0, enemyId, quality, enemy);
+        // Kirilmalar: tek yayimci burasidir (payload.breakFactsByCaller); her kirilma sonuc bayragindan tam bir olgu.
+        if (result.guardBroke)
+            CombatCore.Publish(CombatFactKind.GuardBroken, rootId, result.appliedGuardDamage, 0, enemyId, quality, enemy);
+        if (result.balanceBroke)
+            CombatCore.Publish(CombatFactKind.BalanceBroken, rootId, result.appliedStabilityDamage, 0, enemyId, quality, enemy);
 
         if (beforeHealth > 0f && enemy.CurrentHealth <= 0f && CombatCore.Facts.TryConsume(rootId, "kill:" + enemyId))
             CombatCore.Publish(CombatFactKind.Kill, rootId, beforeHealth, 0, enemyId, quality, enemy);
@@ -1401,12 +1500,17 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         if (IsDead)
             return;
 
-        if (Time.time < nextDamageTime)
-            return;
+        // Ertelenmis takas darbesi temas aninda bu kapilardan gecmisti (CanTakeHitNow): araya giren Dash/hasar korumasi
+        // onu yutamaz.
+        if (!applyingDeferredHit)
+        {
+            if (Time.time < nextDamageTime)
+                return;
 
-        PlayerController playerController = GetComponent<PlayerController>();
-        if (playerController != null && playerController.IsInvulnerable)
-            return;
+            PlayerController playerController = GetComponent<PlayerController>();
+            if (playerController != null && playerController.IsInvulnerable)
+                return;
+        }
 
         // Form: Iblis Kanli Kabul hasarin bir kismini emer ve tempo cezasini kaldirir.
         bool skipTempoPenalty = false;
@@ -1462,19 +1566,25 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     /// Tehdit kimligi bilinen hasar (ThreatBridge.ApplyHit): Kanli Kabul ve hasar olgusu tehdidi okur.
     /// bloodFirst: Kanli Kabul bu tehdidi ilk kez karsiladi (odul bir kez).
     /// </summary>
-    public void TakeThreatDamage(float amount, int threatId, bool bloodFirst, EnemyBase attacker)
+    /// <param name="deferredHit">Takas penceresi icin ertelenmis darbe (ThreatBridge): temas aninda kapilardan gecmistir.</param>
+    public void TakeThreatDamage(float amount, int threatId, bool bloodFirst, EnemyBase attacker, bool deferredHit = false)
     {
         int previousThreat = incomingThreatId;
         bool previousBlood = incomingBloodFirst;
+        bool previousDeferred = applyingDeferredHit;
         incomingThreatId = threatId;
         incomingBloodFirst = bloodFirst;
+        applyingDeferredHit = deferredHit;
         try { TakeDamage(amount); }
         finally
         {
             incomingThreatId = previousThreat;
             incomingBloodFirst = previousBlood;
+            applyingDeferredHit = previousDeferred;
         }
     }
+
+    private bool applyingDeferredHit;
 
     private void PublishDamageTaken(float amount)
     {
@@ -1556,7 +1666,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         isSwinging = false;
         swingEndTime = 0f;
         attackActionEndTime = 0f;
-        // Olum: iki eylem seridi de kesilir (yarida kalan hazirlik darbe uretmez).
+        // Olum: acik savurus hemen kapanir (sonraki karede isabet yok), iki eylem seridi de kesilir (yarida kalan hazirlik
+        // darbe uretmez). Olay dagitimi ic ice bir cagrida ertelense de savurus burada kapanmis olur.
+        InterruptRun(currentRun);
+        if (sweepRun != null && sweepRun != currentRun) InterruptRun(sweepRun);
         PlayerActionDriver.InterruptAll(gameObject);
         ResetComboState();
         FlushLiveSwings(); // yarida kalan savurus sonuclari yayinlansin
@@ -1595,8 +1708,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         if (IsDead || !enableBladeClash)
             return false;
 
-        bool swinging = bladeSweep != null && bladeSweep.IsActive;
-        bool pending = Time.time <= pendingStrikeAt;
+        // Acik savurus (kesilmemis saldiriya ait) ya da zaman cizgisinde islenmis ama bicagi henuz cikmamis darbe.
+        bool swinging = bladeSweep != null && bladeSweep.IsActive && (sweepRun == null || !sweepRun.cancelled);
+        bool pending = TryLiveStrikeTime(CombatCore.Now, out float liveImpact);
         if (!swinging && !pending)
             return false;
 
@@ -1611,7 +1725,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             Vector2.Angle(aim, toTarget) > GetAttackArcDegrees() * 0.5f + 15f)
             return false;
 
-        timeToImpact = swinging ? 0f : Mathf.Max(0f, pendingStrikeAt - Time.time);
+        timeToImpact = swinging ? 0f : liveImpact;
         return true;
     }
 

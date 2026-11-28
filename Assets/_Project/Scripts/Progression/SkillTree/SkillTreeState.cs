@@ -79,6 +79,145 @@ public class SkillTreeSaveState
         SanitizeBook(demon, SkillTreeIds.Demon);
         formPool.level = Clamp(formPool.level, 0, SkillXpCurve.MaxLevel);
         if (formPool.xp < 0) formPool.xp = 0;
+
+        ValidatePerks();
+    }
+
+    /// <summary>
+    /// Son Ensure'un dusurdugu perk'ler ("agac:perk:neden"); kayda yazilmaz. Gecerli durumda bos kalir, Ensure tekrar
+    /// cagrilsa da yeni bir sey dusmez: gunluge yalniz bozuk bir yukleme bir kez yazilir (SaveManager okur).
+    /// </summary>
+    [NonSerialized] public List<string> lastDropped = new List<string>();
+
+    /// <summary>
+    /// Yukleme dogrulamasi (Unlock'un uretemeyecegi durumlar): bilinmeyen kimlik, yinelenen kimlik, baska agacin perk'i,
+    /// aktif olmayan uzmanlasmanin Buyuk/Ustalik perk'i, on kosulu eksik perk ve puan toplamini asan perk'ler dusurulur.
+    /// Asim en pahali, esitlikte en son eklenen perk'ten baslayarak giderilir; her dusurmeden sonra on kosullar yeniden
+    /// denetlenir. Kural kaynagi SkillTreeRules ile aynidir (MinTemelForBuyuk, BuyukPerSpec, Cost). Deterministiktir.
+    /// </summary>
+    private void ValidatePerks()
+    {
+        if (lastDropped == null) lastDropped = new List<string>();
+        lastDropped.Clear();
+
+        for (int i = 0; i < trees.Count; i++) CleanBook(trees[i]);
+        CleanBook(human);
+        CleanBook(demon);
+
+        // Puan toplami: temel agac kendi seviyesiyle, iki form agaci ortak havuzla sinirli.
+        for (int i = 0; i < trees.Count; i++)
+            EnforcePoints(new SkillPerkBook[] { trees[i] }, trees[i].level);
+        EnforcePoints(new SkillPerkBook[] { human, demon }, formPool.level);
+    }
+
+    private void Drop(SkillPerkBook b, int index, string reason)
+    {
+        lastDropped.Add(b.treeId + ":" + b.unlockedPerkIds[index] + ":" + reason);
+        b.unlockedPerkIds.RemoveAt(index);
+    }
+
+    private void CleanBook(SkillPerkBook b)
+    {
+        List<string> ids = b.unlockedPerkIds;
+        HashSet<string> seen = new HashSet<string>();
+        for (int i = 0; i < ids.Count; i++)
+        {
+            string id = ids[i];
+            PerkDef d = PerkCatalog.Get(id);
+            string reason = d == null ? "bilinmiyor" : (d.tree != b.treeId ? "yanlis-agac" : (!seen.Add(id) ? "yinelenen" : null));
+            if (reason != null) { Drop(b, i, reason); i--; }
+        }
+
+        // Uzmanlasma: gecersizse temizlenir; bossa ilk uzmanlasma-kilitli perk'in uzmanlasmasi aktif sayilir (Unlock boyle yazar).
+        if (!string.IsNullOrEmpty(b.activeSpecId) && SkillTreeIds.TreeOfSpec(b.activeSpecId) != b.treeId)
+            b.activeSpecId = "";
+        if (string.IsNullOrEmpty(b.activeSpecId))
+            for (int i = 0; i < ids.Count; i++)
+            {
+                PerkDef d = PerkCatalog.Get(ids[i]);
+                if (IsSpecGated(d) && SkillTreeIds.TreeOfSpec(d.spec) == b.treeId) { b.activeSpecId = d.spec; break; }
+            }
+        for (int i = 0; i < ids.Count; i++)
+        {
+            PerkDef d = PerkCatalog.Get(ids[i]);
+            if (IsSpecGated(d) && d.spec != b.activeSpecId) { Drop(b, i, "uzmanlasma-disi"); i--; }
+        }
+
+        DropMissingPrerequisites(b);
+    }
+
+    private static bool IsSpecGated(PerkDef d) { return d != null && (d.kind == PerkKind.Buyuk || d.kind == PerkKind.Ustalik); }
+
+    /// <summary>On kosulu eksik perk'leri sabit noktaya kadar dusurur (bir dusurme baskasini acikta birakabilir).</summary>
+    private void DropMissingPrerequisites(SkillPerkBook b)
+    {
+        List<string> ids = b.unlockedPerkIds;
+        bool changed = true;
+        while (changed)
+        {
+            changed = false;
+            int temel = 0;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                PerkDef d = PerkCatalog.Get(ids[i]);
+                if (d != null && d.kind == PerkKind.Temel) temel++;
+            }
+            for (int i = 0; i < ids.Count; i++)
+            {
+                PerkDef d = PerkCatalog.Get(ids[i]);
+                if (d == null) continue;
+                bool ok = true;
+                if (d.kind == PerkKind.Buyuk)
+                {
+                    ok = temel >= SkillTreeRules.MinTemelForBuyuk;
+                    if (ok && d.order > 0)
+                    {
+                        IList<PerkDef> chain = PerkCatalog.Select(d.tree, PerkKind.Buyuk, d.spec);
+                        ok = d.order - 1 < chain.Count && ids.Contains(chain[d.order - 1].id);
+                    }
+                }
+                else if (d.kind == PerkKind.Ustalik)
+                {
+                    int buyuk = 0;
+                    for (int j = 0; j < ids.Count; j++)
+                    {
+                        PerkDef o = PerkCatalog.Get(ids[j]);
+                        if (o != null && o.kind == PerkKind.Buyuk && o.spec == d.spec) buyuk++;
+                    }
+                    ok = buyuk >= SkillTreeRules.BuyukPerSpec;
+                }
+                if (!ok) { Drop(b, i, "on-kosul"); changed = true; break; }
+            }
+        }
+    }
+
+    /// <summary>Harcanan puan seviyeyi asiyorsa en pahali (esitlikte en son) perk dusurulur; ardindan on kosullar.</summary>
+    private void EnforcePoints(SkillPerkBook[] books, int points)
+    {
+        int guard = 0;
+        while (guard++ < 256)
+        {
+            int spent = 0;
+            for (int k = 0; k < books.Length; k++)
+                for (int i = 0; i < books[k].unlockedPerkIds.Count; i++)
+                {
+                    PerkDef d = PerkCatalog.Get(books[k].unlockedPerkIds[i]);
+                    if (d != null) spent += SkillTreeRules.Cost(d.kind);
+                }
+            if (spent <= points) return;
+
+            int bestBook = -1, bestIndex = -1, bestCost = -1;
+            for (int k = 0; k < books.Length; k++)
+                for (int i = 0; i < books[k].unlockedPerkIds.Count; i++)
+                {
+                    PerkDef d = PerkCatalog.Get(books[k].unlockedPerkIds[i]);
+                    int c = d != null ? SkillTreeRules.Cost(d.kind) : 0;
+                    if (c >= bestCost) { bestCost = c; bestBook = k; bestIndex = i; } // >=: esitlikte sonraki kazanir
+                }
+            if (bestBook < 0) return;
+            Drop(books[bestBook], bestIndex, "puan-asimi");
+            DropMissingPrerequisites(books[bestBook]);
+        }
     }
 
     private static void SanitizeBook(SkillPerkBook b, string treeId)

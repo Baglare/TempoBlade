@@ -119,6 +119,11 @@ public struct EnemyDamagePayload
     public float stabilityFractionOfMax;
     /// <summary>Kaynak kilic carpismasi (BladeClash): kirilma olgusunu savunma denetleyicisi yayimlar.</summary>
     public bool isClash;
+    /// <summary>
+    /// Kirilma olgularini (GuardBroken / BalanceBroken) cagiran yayimlar (PlayerCombat.PublishHitFacts, saldiri koku ve
+    /// tehdit kalitesiyle). Isaretliyse savunma denetleyicisi yayimlamaz: her kirilma tam bir olgu.
+    /// </summary>
+    public bool breakFactsByCaller;
 
     public static EnemyDamagePayload FromHealthDamage(float healthDamage, GameObject instigator = null)
     {

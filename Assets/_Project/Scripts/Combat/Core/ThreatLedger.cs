@@ -70,6 +70,19 @@ public sealed class ThreatRecord
     /// <summary>Bu tehdidin hasariyla kaybedilen Tempo (takas carpismasi geri verir).</summary>
     public float tempoLost;
 
+    /// <summary>Saldiri gercekten etkin evresine girdi (savurus basladi, govde hamlesi aktif, alan vurusu indi).</summary>
+    public bool activeStarted;
+    /// <summary>Uyarinin alani: dusmandan nisan yonunde erisim ve yay acisi. areaReach 0 = alan bilinmiyor.</summary>
+    public float areaReach;
+    public float areaArcDegrees;
+    public float areaAimX, areaAimY;
+
+    /// <summary>
+    /// Takasa acik ertelenmis hasar (belge 7.5): oyuncunun islenmis vurusu varken gelen bicakli darbe; takas penceresi
+    /// kapanana kadar can, Tempo, Karsilik Gucu ve hata olgulari uygulanmaz. 0 = ertelenmis hasar yok.
+    /// </summary>
+    public float deferredDamage;
+
     public bool IsOpen { get { return outcome == ThreatOutcome.Pending; } }
     public bool Defended
     {
@@ -278,11 +291,76 @@ public sealed class ThreatLedger
         return false;
     }
 
-    /// <summary>Bir dusman oldugunde ya da sersemlediginde acik tehditleri kapanir.</summary>
+    /// <summary>
+    /// Bir dusman oldugunde ya da sersemlediginde acik tehditleri kapanir. Firlatilmis mermiler HARIC: mermi tehdidi
+    /// merminin yasam dongusune aittir (mermi yok olunca ya da darbe anindan sonra Sweep ile kapanir); atici sersemledi
+    /// diye havadaki merminin Parry'si bozulmaz.
+    /// </summary>
     public void ExpireOwner(int ownerId, float now)
     {
         foreach (var kv in records)
-            if (kv.Value.IsOpen && kv.Value.info.ownerId == ownerId) { kv.Value.outcome = ThreatOutcome.Expired; kv.Value.resolvedAt = now; }
+        {
+            ThreatRecord r = kv.Value;
+            if (r.IsOpen && r.info.ownerId == ownerId && !r.info.isProjectile) { r.outcome = ThreatOutcome.Expired; r.resolvedAt = now; }
+        }
+    }
+
+    /// <summary>
+    /// Son an kacinmasinin "uzamsal iska" yolu (belge 7.6): Dash basladiginda oyuncu saldirinin alaninda miydi?
+    /// Alan uyaridan gelir (dusman konumu + nisan + erisim + yay). Alan bilinmiyorsa (erisim 0) false: odul yok.
+    /// slack: oyuncu govdesinin yaricapi gibi kucuk pay.
+    /// </summary>
+    public static bool InsideAttackArea(float originX, float originY, float aimX, float aimY, float reach, float arcDegrees,
+        float playerX, float playerY, float slack)
+    {
+        if (reach <= 0f) return false;
+        float dx = playerX - originX, dy = playerY - originY;
+        float distSq = dx * dx + dy * dy;
+        float r = reach + Math.Max(0f, slack);
+        if (distSq > r * r) return false;
+        if (arcDegrees >= 359.9f || distSq < 1e-6f) return true;
+        float aimLen = (float)Math.Sqrt(aimX * aimX + aimY * aimY);
+        if (aimLen < 1e-5f) return true; // yonsuz uyari: daire
+        float dist = (float)Math.Sqrt(distSq);
+        float cos = (dx * aimX + dy * aimY) / (dist * aimLen);
+        if (cos > 1f) cos = 1f; else if (cos < -1f) cos = -1f;
+        double angle = Math.Acos(cos) * 180.0 / Math.PI;
+        // Yayin kenarinda govde payi: slack'in aciya karsiligi.
+        double edge = dist > 1e-4f ? Math.Atan2(Math.Max(0f, slack), dist) * 180.0 / Math.PI : 0.0;
+        return angle <= arcDegrees * 0.5 + edge;
+    }
+
+    /// <summary>Bu kayit icin uzamsal iska son an kacinmasi verilebilir mi: saldiri etkin evreye girdi ve hala acik.</summary>
+    public static bool SpatialMissResolvable(ThreatRecord r)
+    {
+        return r != null && r.IsOpen && r.activeStarted && !r.info.isProjectile;
+    }
+
+    /// <summary>
+    /// Takas icin hasar ertelensin mi: tehdit bicakli (carpisilabilir, mermi degil), oyuncunun bu saldirgana yonelmis islenmis
+    /// vurusu var ve bicagi takas penceresi icinde cikacak. Boylece gec gelen takas carpismasi "hasar + savunma odulu"
+    /// ikilisini uretemez: hasarin hicbir yan etkisi carpisma karari verilmeden uygulanmaz.
+    /// </summary>
+    public bool ShouldDeferHit(ThreatRecord r, bool strikeCommitted, float timeToImpact)
+    {
+        if (r == null || !strikeCommitted) return false;
+        if (!r.info.clashable || r.info.isProjectile) return false;
+        return timeToImpact <= tradeGraceSeconds;
+    }
+
+    public enum DeferredVerdict { Wait = 0, Apply = 1, Drop = 2 }
+
+    /// <summary>
+    /// Ertelenmis hasarin durumu: takas penceresi suruyorsa bekle; tehdit hala Hit ise ve pencere kapandiysa uygula;
+    /// tehdit arada carpisildiysa (ya da kayit yoksa) birak - hasar hic uygulanmaz, geri alinacak bir sey yoktur.
+    /// </summary>
+    public DeferredVerdict CheckDeferred(int id, float now)
+    {
+        ThreatRecord r = Get(id);
+        if (r == null || r.deferredDamage <= 0f) return DeferredVerdict.Drop;
+        if (r.outcome != ThreatOutcome.Hit) return DeferredVerdict.Drop;
+        if (now - r.resolvedAt <= tradeGraceSeconds) return DeferredVerdict.Wait;
+        return DeferredVerdict.Apply;
     }
 
     public void Sweep(float now)

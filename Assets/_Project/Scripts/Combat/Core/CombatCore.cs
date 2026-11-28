@@ -101,6 +101,20 @@ public static class CombatCore
     public static void ResetEncounter()
     {
         CombatCoreRules r = Rules;
+        // Eski cozucu degistirilmeden once kesilir ve iptal olaylari yurutuculere dagitilir: yasayan bir oyuncu kalirsa
+        // yerel Parry/Dash/saldiri durumu eski calismaya bagli kalmaz (acik savurus kapanir). Normal akista oyuncu
+        // sahneyle birlikte yok olur (PlayerSpawnPoint her Gameplay yuklemesinde prefab'dan dogurur; DontDestroyOnLoad yok):
+        // o zaman dagitilacak yurutucu yoktur ve Interrupt yalniz eski cozucuyu temiz kapatir.
+        ActionResolver old = Actions;
+        if (old != null)
+        {
+            old.Interrupt(Now);
+            GameObject player = GameObject.FindWithTag("Player");
+            PlayerActionDriver driver = player != null ? player.GetComponent<PlayerActionDriver>() : null;
+            if (driver != null) driver.Flush();
+            old.Drain(null); // dagitilamayan (yurutucu yok / ic ice cagri) olaylar eski cozucuyle birlikte atilir
+        }
+        ThreatBridge.ResetEncounter();
         Threats.Clear();
         Actions = new ActionResolver(r.action);
         Budget.ResetEncounter();

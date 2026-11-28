@@ -7,6 +7,10 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
     /// <summary>Dusman mermisinin tehdit kimligi (ucmaya baslarken verilir; oyuncu mermisinde 0).</summary>
     public int ThreatId => threatId;
     private int threatId;
+    // Yansima: olgu koku, bolunme parcasi mi, kac hedefe isabet etti (ilki birincil, gerisi ikincil).
+    private long reflectRoot;
+    private bool reflectFragment;
+    private int reflectHits;
 
     /// <summary>Dusmanin attigi mermi icin tehdit acar (bir kez). Sahibi oyuncuysa ya da saptirilmissa acilmaz.</summary>
     private void EnsureThreat()
@@ -117,6 +121,8 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
         hasBeenDeflected = true;
         sourceOwner = owner != null ? owner : sourceOwner;
         owner = context.newOwner;
+        // Yansimanin koku: savunulan tehdidin koku (kayit sonradan silinse de mermi tasir).
+        if (reflectRoot == 0) reflectRoot = ThreatBridge.RootOf(threatId);
 
         remainingPierceCount = Mathf.Max(0, context.pierceCount);
         suppressDuration = Mathf.Max(0f, context.suppressDuration);
@@ -200,6 +206,7 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
         EnemyBase enemyTarget = other.GetComponent<EnemyBase>();
         if (hasBeenDeflected && isHittingEnemy && enemyTarget != null)
         {
+            float healthBefore = enemyTarget.CurrentHealth;
             EnemyDamageUtility.ApplyDamage(
                 enemyTarget,
                 damage,
@@ -209,8 +216,7 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
                 0.8f,
                 isParryCounter: true,
                 isPerfectTiming: true);
-            // Yansiyan mermi hasari gercek ilerlemedir (Savunma Butcesini yeniler).
-            ThreatBridge.Publish(CombatFactKind.ProjectileReflectHit, threatId, damage, enemyTarget);
+            PublishReflectHit(enemyTarget, healthBefore);
         }
         else if (playerThreatHit)
         {
@@ -261,6 +267,16 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
         }
 
         DestroyProjectile();
+    }
+
+    /// <summary>
+    /// Yansiyan mermi isabeti olgusu: buyukluk yalniz GERCEKTEN dusen can (hedef hasari yok saydiysa olgu yok). Ilk isabet
+    /// birincil (yansimanin kokunde); delip gecen sonraki isabetler ve bolunme parcalari ayni kokun ikincil olgusudur.
+    /// Butce yenilemesi kok basina sinirlidir (TempoManager).
+    /// </summary>
+    private void PublishReflectHit(EnemyBase enemy, float healthBefore)
+    {
+        ThreatBridge.PublishReflectHit(ref reflectRoot, reflectFragment, ref reflectHits, threatId, enemy, healthBefore);
     }
 
     private DeflectContext BuildDeflectContext(GameObject newOwner, Vector3 deflectOrigin)
@@ -336,13 +352,19 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
             if (clone == null)
                 continue;
 
-            clone.ConfigureSplitClone(owner, sourceOwner, damage * splitDamageMultiplier, splitVelocity, suppressDuration);
+            if (reflectRoot == 0) reflectRoot = ThreatBridge.RootOf(threatId);
+            clone.ConfigureSplitClone(owner, sourceOwner, damage * splitDamageMultiplier, splitVelocity, suppressDuration, reflectRoot);
         }
     }
 
-    private void ConfigureSplitClone(GameObject currentOwner, GameObject originalSourceOwner, float newDamage, Vector2 velocity, float splitSuppressDuration)
+    private void ConfigureSplitClone(GameObject currentOwner, GameObject originalSourceOwner, float newDamage, Vector2 velocity, float splitSuppressDuration,
+        long parentRoot)
     {
         ConfigureSpawnedProjectile(currentOwner, originalSourceOwner, newDamage, velocity, Mathf.Max(1f, lifeTime * 0.5f), true);
+        // Parca ana yansimanin kokunu paylasir ve ikincildir: kendi birincil kokunu/odulunu acmaz.
+        threatId = 0;
+        reflectRoot = parentRoot;
+        reflectFragment = true;
         suppressDuration = splitSuppressDuration;
         splitCount = 0;
         hasSpawnedSplits = true;
