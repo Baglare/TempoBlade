@@ -1,0 +1,1755 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+/// <summary>
+/// Yeni skill tree arayuzu (F5c): "Kirik Muhur + Yasayan Damarlar". Calisma aninda kurulur (prefab/sahne yok), sahneler arasi yasar.
+/// SkillTreeManager.OnPanelRequested'e abone olur (Tab, Hub'daki Muhur Sunagi). Her yerde inceleme, yalniz Hub'da duzenleme:
+/// Hub disinda salt okunur acilir ve bunu acikca yazar. Acikken ModalUIManager ile oyunu durdurur, oyuncu hareketini keser;
+/// kapanista (LateUpdate'te, Esc ayni karede duraklatma menusunu acmasin diye) geri verir. SkillTreeManager.SetPanelOpen yazar.
+/// Ekranlar: alti muhur madalyonlu secici, tek agacin tam ekran muhru (yakinlastirma/kaydirma, arama, filtre, on kosul yolu,
+/// bilgi karti, plan kipi, favoriler), dal karsilastirma ve iki adimli respec onizlemesi.
+/// Plan, favoriler ve "goruldu" kumeleri izleyiciye ozel kolayliklardir: PlayerPrefs'te tutulur, kayda (save.json) girmez.
+/// </summary>
+public class SkillTreePanel : MonoBehaviour
+{
+    private const string ModalId = "skill_tree_seal";
+    private const string PrefPlan = "TempoBlade.SkillPlan.";
+    private const string PrefSeen = "TempoBlade.SkillSeen.";
+    private const string PrefFav = "TempoBlade.SkillFavs";
+    private const float MinZoom = 0.35f, MaxZoom = 2.6f;
+
+    private static SkillTreePanel instance;
+    private static int closedFrame = -1;
+
+    /// <summary>Panel bu karede kapandi mi.</summary>
+    public static bool ClosedThisFrame { get { return closedFrame == Time.frameCount; } }
+    public static bool IsOpenNow { get { return instance != null && instance.isOpen; } }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() { instance = null; closedFrame = -1; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Bootstrap()
+    {
+        if (instance != null) return;
+        var go = new GameObject("SkillTreePanel");
+        DontDestroyOnLoad(go);
+        instance = go.AddComponent<SkillTreePanel>();
+    }
+
+    private enum Page { Selector, Seal }
+
+    // ---- durum
+    private bool isOpen, editable, modalHeld, releasePending, dirty;
+    private int openedFrame = -1;
+    private Page page = Page.Selector;
+    private int treeIndex;
+    private int selectorFocus;
+    private bool planMode, compareOpen;
+    private int respecStep; // 0 kapali, 1 onizleme, 2 son onay
+    private int compareA, compareB = 1;
+    private float zoom = 1f;
+    private Vector2 pan;
+    private int pendingFit;
+    private string status = string.Empty;
+    private float statusUntil;
+    private SkillTreeManager subscribed;
+    private readonly SealContext ctx = new SealContext();
+    private readonly Dictionary<string, HashSet<string>> plans = new Dictionary<string, HashSet<string>>();
+    private readonly Dictionary<string, HashSet<string>> seen = new Dictionary<string, HashSet<string>>();
+    private readonly HashSet<string> favourites = new HashSet<string>();
+    private readonly SealView[] views = new SealView[6];
+
+    // ---- arayuz
+    private Canvas canvas;
+    private GameObject root, selectorPage, sealPage, compareOverlay, dialog, messageOverlay;
+    private TMP_Text eyebrow, title, modeLine, messageText;
+    private RectTransform viewport, content;
+    private SealViewportInput viewportInput;
+    private TMP_InputField search;
+    private readonly List<Chip> stateChips = new List<Chip>();
+    private readonly List<Chip> kindChips = new List<Chip>();
+    private Chip planChip;
+    private TMP_Text planText, statusText, hintText;
+    // kart
+    private Image cardGlyphBg, cardGlyphEdge;
+    private RawImage cardGlyph;
+    private TMP_Text cardTitle, cardSub, cardBody;
+    private GameObject cardPreview;
+    private Button buyButton, specButton, planButton, favButton;
+    // secici
+    private readonly Medallion[] medallions = new Medallion[6];
+    // karsilastirma
+    private RectTransform compareCols;
+    private TMP_Text compareTitle;
+    private readonly List<Chip> compareChipsA = new List<Chip>(), compareChipsB = new List<Chip>();
+    // respec
+    private TMP_Text dialogTitle, dialogBody;
+    private Button dialogConfirm;
+
+    private sealed class Chip
+    {
+        public Button button;
+        public Image bg;
+        public TMP_Text label;
+        public void Set(bool on, Color accent)
+        {
+            bg.color = on ? TempoUITheme.WithAlpha(accent, 0.32f) : TempoUITheme.WithAlpha(TempoUITheme.PanelHigh, 0.95f);
+            label.color = on ? TempoUITheme.TextBright : TempoUITheme.TextDim;
+        }
+    }
+
+    private sealed class Medallion
+    {
+        public RectTransform rect;
+        public Image frame;
+        public RectTransform[] arcs = new RectTransform[3];
+        public SealArcGraphic[] arcGraphics = new SealArcGraphic[3];
+        public TMP_Text level, name, line1, line2, line3, newTag;
+    }
+
+    private string TreeId { get { return SkillTreeIds.AllTrees[Mathf.Clamp(treeIndex, 0, 5)]; } }
+    private SealView View { get { return views[treeIndex]; } }
+
+    // ================================================================ yasam dongusu
+    private void Awake()
+    {
+        if (instance != null && instance != this) { Destroy(gameObject); return; }
+        instance = this;
+        try { Build(); }
+        catch (Exception e) { Debug.LogException(e); }
+        if (root != null) root.SetActive(false);
+        LoadFavourites();
+        SceneManager.activeSceneChanged += HandleSceneChanged;
+    }
+
+    private void OnEnable() { SkillTreeManager.OnPanelRequested += HandleRequest; }
+
+    private void OnDisable()
+    {
+        SkillTreeManager.OnPanelRequested -= HandleRequest;
+        Unsubscribe();
+    }
+
+    private void OnDestroy()
+    {
+        SceneManager.activeSceneChanged -= HandleSceneChanged;
+        if (isOpen) Close();
+        ReleaseModal();
+        if (instance == this) instance = null;
+    }
+
+    private void HandleSceneChanged(Scene from, Scene to) { if (isOpen) Close(); }
+
+    private static bool IsMainMenu() { return SceneManager.GetActiveScene().name == "MainMenu"; }
+    private static bool InHub() { return SkillTreeManager.IsHubScene(SceneManager.GetActiveScene().name); }
+
+    private void HandleRequest(bool wantEditable)
+    {
+        if (isOpen || ClosedThisFrame || releasePending) return;
+        Open(wantEditable);
+    }
+
+    /// <summary>Paneli acar. Duzenleme yalniz Hub'da ve istek duzenlenebilirse.</summary>
+    public static void OpenPanel(bool wantEditable)
+    {
+        if (instance == null) Bootstrap();
+        if (instance != null && !instance.isOpen) instance.Open(wantEditable);
+    }
+
+    private void Open(bool wantEditable)
+    {
+        if (root == null || IsMainMenu()) return;
+        if (PauseManager.Instance != null && PauseManager.Instance.IsMenuOpen) return;
+        if (ModalUIManager.HasOpenModal) return;
+        bool hub = InHub();
+        if (!hub && Time.timeScale == 0f) return; // baska bir sey oyunu durdurmus (hitstop/duraklatma)
+        if (!ModalUIManager.Instance.TryOpenModal(ModalId, root)) return;
+        modalHeld = true;
+        releasePending = false;
+        SetPlayerMovement(false);
+        EnsureEventSystem();
+        HubInteractable.HideAllPrompts();
+
+        SkillTreeManager m = SkillTreeManager.Instance;
+        editable = wantEditable && hub && m != null && m.CanEdit;
+        isOpen = true;
+        openedFrame = Time.frameCount;
+        SkillTreeManager.SetPanelOpen(true);
+        root.SetActive(true);
+        compareOpen = false;
+        respecStep = 0;
+        planMode = false;
+        ctx.selectedId = null;
+        ctx.hoverId = null;
+        // Ilk acilista aktif formun agacina, sonra son bakilan agaca odaklan.
+        page = Page.Selector;
+        selectorFocus = treeIndex;
+        Subscribe();
+        dirty = true;
+        SafeRefresh();
+    }
+
+    private void Close()
+    {
+        if (!isOpen) return;
+        MarkSeen(TreeId);
+        isOpen = false;
+        closedFrame = Time.frameCount;
+        if (search != null) search.DeactivateInputField();
+        if (root != null) root.SetActive(false);
+        releasePending = true;
+        HubInteractable.ShowAllPrompts();
+    }
+
+    // Esc ayni karede PauseManager'in menusunu acmasin: modal ve PanelOpen tum Update'lerden sonra birakilir.
+    private void LateUpdate()
+    {
+        if (releasePending) ReleaseModal();
+    }
+
+    private void ReleaseModal()
+    {
+        releasePending = false;
+        SkillTreeManager.SetPanelOpen(false);
+        if (!modalHeld) return;
+        modalHeld = false;
+        if (ModalUIManager.CurrentModalId == ModalId) ModalUIManager.Instance.CloseModal(ModalId);
+        SetPlayerMovement(true);
+    }
+
+    private static void SetPlayerMovement(bool enabled)
+    {
+        PlayerController pc = FindAnyObjectByType<PlayerController>();
+        if (pc == null) return;
+        pc.canMove = enabled;
+        Rigidbody2D rb = pc.GetComponent<Rigidbody2D>();
+        if (rb != null && !enabled) rb.linearVelocity = Vector2.zero;
+    }
+
+    private static void EnsureEventSystem()
+    {
+        if (EventSystem.current != null) return;
+        var es = new GameObject("EventSystem", typeof(EventSystem));
+        es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+    }
+
+    private void Subscribe()
+    {
+        SkillTreeManager m = SkillTreeManager.Instance;
+        if (m == subscribed) return;
+        Unsubscribe();
+        subscribed = m;
+        if (m != null) m.OnChanged += HandleChanged;
+    }
+
+    private void Unsubscribe()
+    {
+        if (subscribed != null) subscribed.OnChanged -= HandleChanged;
+        subscribed = null;
+    }
+
+    private void HandleChanged() { dirty = true; }
+
+    // ================================================================ kare
+    private void Update()
+    {
+        if (!isOpen) return;
+        if (IsMainMenu()) { Close(); return; }
+        Subscribe();
+
+        float t = Time.unscaledTime, dt = Time.unscaledDeltaTime;
+        HandleKeys(dt);
+        if (!isOpen) return;
+
+        if (dirty) SafeRefresh();
+        if (pendingFit > 0 && --pendingFit == 0) FitToScreen();
+
+        if (page == Page.Seal && View != null && !compareOpen)
+        {
+            try { View.Tick(t, dt); }
+            catch (Exception e) { Debug.LogException(e); ShowMessage("Mühür çizilirken bir sorun oluştu. Paneli kapatıp yeniden aç."); }
+        }
+
+        if (statusUntil > 0f && t > statusUntil) { statusUntil = 0f; status = string.Empty; if (statusText != null) statusText.text = string.Empty; }
+    }
+
+    private void HandleKeys(float dt)
+    {
+        Keyboard kb = Keyboard.current;
+        if (kb == null) return;
+        bool typing = search != null && search.isFocused;
+
+        if (kb.escapeKey.wasPressedThisFrame)
+        {
+            if (typing) { search.DeactivateInputField(); EventSystem.current?.SetSelectedGameObject(null); return; }
+            if (respecStep > 0) { CloseDialog(); return; }
+            if (compareOpen) { SetCompare(false); return; }
+            Close();
+            return;
+        }
+        if (typing)
+        {
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) search.DeactivateInputField();
+            return;
+        }
+        if (kb.tabKey.wasPressedThisFrame && Time.frameCount != openedFrame) { Close(); return; }
+
+        if (respecStep > 0)
+        {
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) DialogConfirm();
+            return;
+        }
+
+        int digit = DigitPressed(kb);
+        if (page == Page.Selector)
+        {
+            if (digit >= 0) { OpenSeal(digit); return; }
+            if (kb.rightArrowKey.wasPressedThisFrame) MoveSelector(1);
+            if (kb.leftArrowKey.wasPressedThisFrame) MoveSelector(-1);
+            if (kb.downArrowKey.wasPressedThisFrame) MoveSelector(3);
+            if (kb.upArrowKey.wasPressedThisFrame) MoveSelector(-3);
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) OpenSeal(selectorFocus);
+            return;
+        }
+
+        // muhur sayfasi
+        if (digit >= 0) { OpenSeal(digit); return; }
+        if (kb.pageDownKey.wasPressedThisFrame) { OpenSeal((treeIndex + 1) % 6); return; }
+        if (kb.pageUpKey.wasPressedThisFrame) { OpenSeal((treeIndex + 5) % 6); return; }
+        if (kb.backspaceKey.wasPressedThisFrame) { ShowSelector(); return; }
+        if (kb.cKey.wasPressedThisFrame) { SetCompare(!compareOpen); return; }
+        if (compareOpen) return;
+
+        if (kb.fKey.wasPressedThisFrame) FitToScreen();
+        if (kb.pKey.wasPressedThisFrame) TogglePlanMode();
+        if (kb.rKey.wasPressedThisFrame) OpenRespec();
+        if (kb.sKey.wasPressedThisFrame && search != null) { search.Select(); search.ActivateInputField(); }
+        if (kb.yKey.wasPressedThisFrame && ctx.selectedId != null) ToggleFavourite(ctx.selectedId);
+        if (kb.spaceKey.wasPressedThisFrame && ctx.selectedId != null) TogglePlan(ctx.selectedId);
+        if ((kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) && ctx.selectedId != null) Buy(ctx.selectedId);
+
+        bool shift = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+        Vector2 dir = Vector2.zero;
+        if (shift)
+        {
+            if (kb.leftArrowKey.isPressed) dir.x += 1f;
+            if (kb.rightArrowKey.isPressed) dir.x -= 1f;
+            if (kb.upArrowKey.isPressed) dir.y -= 1f;
+            if (kb.downArrowKey.isPressed) dir.y += 1f;
+            if (dir != Vector2.zero) SetPan(pan + dir * 900f * dt);
+        }
+        else
+        {
+            if (kb.leftArrowKey.wasPressedThisFrame) NavigateNode(Vector2.left);
+            if (kb.rightArrowKey.wasPressedThisFrame) NavigateNode(Vector2.right);
+            if (kb.upArrowKey.wasPressedThisFrame) NavigateNode(Vector2.up);
+            if (kb.downArrowKey.wasPressedThisFrame) NavigateNode(Vector2.down);
+        }
+        float zin = (kb.equalsKey.isPressed || kb.numpadPlusKey.isPressed) ? 1f : 0f;
+        float zout = (kb.minusKey.isPressed || kb.numpadMinusKey.isPressed) ? 1f : 0f;
+        if (zin + zout > 0f) SetZoom(zoom * Mathf.Exp((zin - zout) * 1.6f * dt), Vector2.zero, false);
+    }
+
+    private static int DigitPressed(Keyboard kb)
+    {
+        if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) return 0;
+        if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) return 1;
+        if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) return 2;
+        if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) return 3;
+        if (kb.digit5Key.wasPressedThisFrame || kb.numpad5Key.wasPressedThisFrame) return 4;
+        if (kb.digit6Key.wasPressedThisFrame || kb.numpad6Key.wasPressedThisFrame) return 5;
+        return -1;
+    }
+
+    // ================================================================ yenileme
+    private void SafeRefresh()
+    {
+        dirty = false;
+        try { RefreshAll(); }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+            ShowMessage("Yetenek mühürleri şu an gösterilemiyor: veri okunamadı. Ayrıntı konsolda.");
+        }
+    }
+
+    private bool BuildContext()
+    {
+        SkillTreeManager m = SkillTreeManager.Instance;
+        if (m == null || m.State == null) return false;
+        ctx.rules = m.Rules;
+        ctx.state = m.State;
+        ctx.state.Ensure();
+        ctx.form = m.ActiveForm;
+        ctx.editable = editable;
+        ctx.favourites.Clear();
+        foreach (string f in favourites) ctx.favourites.Add(f);
+        ctx.plan = PlanOf(TreeId);
+        ctx.seen = SeenOf(TreeId);
+        return true;
+    }
+
+    private void RefreshAll()
+    {
+        if (PerkCatalog.Count == 0 || !BuildContext())
+        {
+            ShowMessage("Yetenek ağacı verisi bulunamadı (SkillTreeManager ya da kayıt hazır değil). Hub'a dönüp yeniden dene.");
+            return;
+        }
+        if (messageOverlay != null) messageOverlay.SetActive(false);
+        UpdateHeader();
+        selectorPage.SetActive(page == Page.Selector);
+        sealPage.SetActive(page == Page.Seal);
+        if (page == Page.Selector) { RefreshSelector(); return; }
+
+        EnsureView(treeIndex);
+        for (int i = 0; i < views.Length; i++)
+            if (views[i] != null) views[i].Root.gameObject.SetActive(i == treeIndex);
+        View.Refresh(ctx);
+        View.SetZoom(zoom, ctx);
+        RefreshLeft();
+        RefreshCard();
+        RefreshPlanBar();
+        if (compareOpen) RebuildCompare();
+        if (respecStep > 0) RefreshDialog();
+    }
+
+    /// <summary>Yalniz odak (uzerine gelme/secim) degisince: durumlari yeniden hesaplar, kart ve hale guncellenir.</summary>
+    private void RefreshFocus()
+    {
+        if (page != Page.Seal || View == null || !BuildContext()) return;
+        View.Refresh(ctx);
+        RefreshCard();
+    }
+
+    private void EnsureView(int index)
+    {
+        if (views[index] != null) return;
+        views[index] = new SealView(SkillTreeIds.AllTrees[index], content);
+        for (int i = 0; i < views[index].Nodes.Count; i++)
+        {
+            PerkNodeView n = views[index].Nodes[i];
+            n.Hovered = OnNodeHover;
+            n.Unhovered = OnNodeExit;
+            n.Clicked = OnNodeClick;
+        }
+    }
+
+    private void UpdateHeader()
+    {
+        if (page == Page.Selector)
+        {
+            eyebrow.text = "YETENEK MÜHÜRLERİ";
+            title.text = "ALTI MÜHÜR";
+        }
+        else
+        {
+            eyebrow.text = "YETENEK MÜHRÜ  ·  " + (treeIndex + 1) + " / 6";
+            title.text = SkillTreeUiText.TrUpper(SkillTreeIds.TreeDisplayName(TreeId));
+            title.color = PerkGlyphFactory.TreeColor(TreeId);
+        }
+        if (page == Page.Selector) title.color = TempoUITheme.TextBright;
+        modeLine.text = editable
+            ? "<color=#22D3EE>DÜZENLEME AÇIK</color>  ·  Mühür Sunağı"
+            : "<color=#EF4444>YALNIZ İNCELEME</color>  ·  Perk alma, dal seçme ve sıfırlama yalnız Hub'da yapılır.";
+    }
+
+    // ================================================================ secici
+    private void RefreshSelector()
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            string tree = SkillTreeIds.AllTrees[i];
+            Medallion md = medallions[i];
+            SkillPerkBook book = ctx.state.Book(tree);
+            string spec = book != null ? book.activeSpecId : string.Empty;
+            int level = ctx.rules.GetLevel(ctx.state, tree);
+            int points = ctx.rules.AvailablePoints(ctx.state, tree);
+            md.level.text = level.ToString();
+            md.line1.text = "Seviye " + level + " / 25  ·  " + (points > 0 ? "<color=#F5F5F5>" + points + " puan boşta</color>" : "puan yok");
+            md.line2.text = string.IsNullOrEmpty(spec) ? "Uzmanlaşma seçilmedi" : "Uzmanlaşma: <color=#F5F5F5>" + SkillTreeIds.SpecDisplayName(spec) + "</color>";
+            if (SkillTreeIds.IsFormTree(tree))
+            {
+                SkillFormKind f = SkillTreeIds.FormOfTree(tree);
+                if (ctx.form == SkillFormKind.None) md.line3.text = "<color=#EF4444>Mühürlü</color>: henüz form seçilmedi";
+                else if (ctx.form != f) md.line3.text = "<color=#EF4444>Mühürlü</color>: aktif form " + (ctx.form == SkillFormKind.Human ? "İnsan" : "İblis");
+                else md.line3.text = "<color=#22D3EE>Aktif form</color>  ·  form puanları ortak";
+            }
+            else md.line3.text = "Mühür aşaması: " + StageWord(SealLayout.Stage(level));
+
+            string[] specs = SkillTreeIds.SpecsOf(tree);
+            for (int s = 0; s < 3; s++)
+            {
+                bool chosen = spec == specs[s];
+                SealFragmentPose p = SealLayout.FragmentPose(s, !chosen);
+                md.arcs[s].anchoredPosition = new Vector2(p.dx, p.dy) * MiniR * 1.6f;
+                md.arcs[s].localRotation = Quaternion.Euler(0f, 0f, p.rotationDeg * 1.5f);
+                md.arcGraphics[s].color = chosen ? Color.white : new Color(1f, 1f, 1f, string.IsNullOrEmpty(spec) ? 0.85f : 0.45f);
+            }
+            md.newTag.gameObject.SetActive(editable && CountNew(tree) > 0);
+            bool focus = i == selectorFocus;
+            md.frame.color = focus ? PerkGlyphFactory.TreeColor(tree) : TempoUITheme.WithAlpha(TempoUITheme.Line, 1f);
+        }
+    }
+
+    private static string StageWord(int st)
+    {
+        switch (st)
+        {
+            case 0: return "karanlık";
+            case 1: return "damarlar canlanıyor";
+            case 2: return "enerji belirgin";
+            case 3: return "ustalığa yaklaşıyor";
+            default: return "tamamlanmış mühür";
+        }
+    }
+
+    private int CountNew(string tree)
+    {
+        HashSet<string> s = SeenOf(tree);
+        int n = 0;
+        IList<PerkDef> perks = PerkCatalog.ForTree(tree);
+        for (int i = 0; i < perks.Count; i++)
+            if (!s.Contains(perks[i].id) && SkillTreeUiText.Resolve(ctx.rules, ctx.state, perks[i], ctx.form) == SealNodeState.Purchasable) n++;
+        return n;
+    }
+
+    private void MoveSelector(int delta)
+    {
+        selectorFocus = Mathf.Clamp(selectorFocus + delta, 0, 5);
+        RefreshSelector();
+    }
+
+    private void ShowSelector()
+    {
+        MarkSeen(TreeId);
+        page = Page.Selector;
+        selectorFocus = treeIndex;
+        compareOpen = false;
+        if (compareOverlay != null) compareOverlay.SetActive(false);
+        SafeRefresh();
+    }
+
+    private void OpenSeal(int index)
+    {
+        if (index < 0 || index > 5) return;
+        if (page == Page.Seal) MarkSeen(TreeId);
+        treeIndex = index;
+        page = Page.Seal;
+        ctx.selectedId = null;
+        ctx.hoverId = null;
+        compareA = 0; compareB = 1;
+        pendingFit = 2;
+        SafeRefresh();
+        FitToScreen();
+    }
+
+    // ================================================================ dugum olaylari
+    private void OnNodeHover(PerkNodeView n)
+    {
+        ctx.hoverId = n.PerkId;
+        RefreshFocus();
+    }
+
+    private void OnNodeExit(PerkNodeView n)
+    {
+        if (ctx.hoverId == n.PerkId) ctx.hoverId = null;
+        RefreshFocus();
+    }
+
+    private void OnNodeClick(PerkNodeView n, PointerEventData.InputButton button)
+    {
+        if (viewportInput != null && viewportInput.IsDragging) return;
+        if (button == PointerEventData.InputButton.Right) { ToggleFavourite(n.PerkId); return; }
+        if (button != PointerEventData.InputButton.Left) return;
+        ctx.selectedId = n.PerkId;
+        if (planMode) TogglePlan(n.PerkId);
+        else RefreshFocus();
+    }
+
+    private void NavigateNode(Vector2 dir)
+    {
+        SealView v = View;
+        if (v == null) return;
+        Vector2 from = ctx.selectedId != null ? v.NodePosition(ctx.selectedId) : Vector2.zero;
+        string best = null;
+        float bestScore = float.MaxValue;
+        for (int i = 0; i < v.Nodes.Count; i++)
+        {
+            string id = v.Nodes[i].PerkId;
+            if (id == ctx.selectedId) continue;
+            Vector2 d = v.NodePosition(id) - from;
+            float len = d.magnitude;
+            if (len < 1f) continue;
+            float cos = Vector2.Dot(d / len, dir);
+            if (cos < 0.35f) continue;
+            float score = len * (1f + 2.2f * (1f - cos));
+            if (score < bestScore) { bestScore = score; best = id; }
+        }
+        if (best == null) return;
+        ctx.selectedId = best;
+        ctx.hoverId = null;
+        RefreshFocus();
+        // secilen dugum gorunum disindaysa kaydir
+        Vector2 p = v.NodePosition(best) * zoom + pan;
+        Rect r = viewport.rect;
+        float mx = r.width * 0.5f - 80f, my = r.height * 0.5f - 80f;
+        Vector2 inside = new Vector2(Mathf.Clamp(p.x, -mx, mx), Mathf.Clamp(p.y, -my, my));
+        if (inside != p) SetPan(pan + (inside - p));
+    }
+
+    // ================================================================ eylemler
+    private void Buy(string id)
+    {
+        SkillTreeManager m = SkillTreeManager.Instance;
+        PerkDef d = PerkCatalog.Get(id);
+        if (m == null || d == null) return;
+        if (!editable) { SetStatus("Düzenleme yalnız Hub'da, Mühür Sunağı'nda yapılır."); return; }
+        UnlockReason r = m.Unlock(id);
+        if (r == UnlockReason.Ok)
+        {
+            SetStatus("Alındı: " + d.name);
+            HashSet<string> p = PlanOf(d.tree);
+            if (p.Remove(id)) SavePlan(d.tree);
+        }
+        else SetStatus(d.name + ": " + SkillTreeUiText.ReasonText(r));
+        dirty = true;
+    }
+
+    private void ChooseSpec(string spec)
+    {
+        SkillTreeManager m = SkillTreeManager.Instance;
+        if (m == null) return;
+        if (!editable) { SetStatus("Dal seçimi yalnız Hub'da yapılır."); return; }
+        SkillPerkBook book = ctx.state.Book(TreeId);
+        string target = book != null && book.activeSpecId == spec ? string.Empty : spec;
+        if (m.SetActiveSpec(TreeId, target))
+            SetStatus(string.IsNullOrEmpty(target) ? "Dal seçimi kaldırıldı; parçalar yeniden koptu." : SkillTreeIds.SpecDisplayName(target) + " dalı mühre oturdu.");
+        else
+            SetStatus("Dal değiştirilemez: bu dalda Büyük/Ustalık perk'i alınmış ya da ağaç aktif formun ağacı değil. Önce sıfırla.");
+        dirty = true;
+    }
+
+    private void TogglePlan(string id)
+    {
+        PerkDef d = PerkCatalog.Get(id);
+        if (d == null) return;
+        HashSet<string> p = PlanOf(d.tree);
+        if (!p.Remove(id))
+        {
+            if (ctx.state != null && ctx.state.Book(d.tree) != null && ctx.state.Book(d.tree).Has(id)) { SetStatus(d.name + " zaten alınmış; plana eklenmedi."); return; }
+            p.Add(id);
+        }
+        SavePlan(d.tree);
+        dirty = true;
+    }
+
+    private void ToggleFavourite(string id)
+    {
+        if (!favourites.Remove(id)) favourites.Add(id);
+        PlayerPrefs.SetString(PrefFav, SkillTreeUiText.EncodeIds(favourites));
+        PlayerPrefs.Save();
+        dirty = true;
+    }
+
+    private void TogglePlanMode()
+    {
+        planMode = !planMode;
+        SetStatus(planMode ? "Plan kipi: perk'lere tıklayarak plana ekle/çıkar. Puan harcanmaz." : "Plan kipi kapandı.");
+        dirty = true;
+    }
+
+    private void ClearPlan()
+    {
+        HashSet<string> p = PlanOf(TreeId);
+        p.Clear();
+        SavePlan(TreeId);
+        SetStatus("Plan temizlendi.");
+        dirty = true;
+    }
+
+    private void SetStatus(string s)
+    {
+        status = s;
+        statusUntil = Time.unscaledTime + 5f;
+        if (statusText != null) statusText.text = s;
+    }
+
+    private void ShowMessage(string s)
+    {
+        if (messageOverlay == null) return;
+        messageText.text = s;
+        messageOverlay.SetActive(true);
+    }
+
+    // ================================================================ yakinlastirma / kaydirma
+    private void SetZoom(float z, Vector2 aroundLocal, bool aroundPoint)
+    {
+        z = Mathf.Clamp(z, MinZoom, MaxZoom);
+        if (aroundPoint) pan = aroundLocal - (aroundLocal - pan) * (z / zoom);
+        else pan *= z / zoom;
+        zoom = z;
+        content.localScale = new Vector3(zoom, zoom, 1f);
+        SetPan(pan);
+        if (View != null) View.SetZoom(zoom, ctx);
+    }
+
+    private void SetPan(Vector2 p)
+    {
+        float lim = SealLayout.Extent * SealView.R * zoom;
+        pan = new Vector2(Mathf.Clamp(p.x, -lim, lim), Mathf.Clamp(p.y, -lim, lim));
+        content.anchoredPosition = pan;
+    }
+
+    private void FitToScreen()
+    {
+        if (viewport == null) return;
+        Rect r = viewport.rect;
+        if (r.width < 10f || r.height < 10f) { pendingFit = 2; return; }
+        float z = Mathf.Min(r.width, r.height) / (SealLayout.Extent * SealView.R * 2f + 90f);
+        zoom = Mathf.Clamp(z, MinZoom, MaxZoom);
+        pan = Vector2.zero;
+        content.localScale = new Vector3(zoom, zoom, 1f);
+        content.anchoredPosition = pan;
+        if (View != null) View.SetZoom(zoom, ctx);
+    }
+
+    private void OnViewportDrag(Vector2 screenDelta)
+    {
+        float s = canvas != null ? canvas.scaleFactor : 1f;
+        SetPan(pan + screenDelta / Mathf.Max(0.01f, s));
+    }
+
+    private void OnViewportScroll(Vector2 screenPos, float sign)
+    {
+        Vector2 local;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(viewport, screenPos, null, out local)) local = Vector2.zero;
+        local -= viewport.rect.center;
+        SetZoom(zoom * (sign > 0f ? 1.12f : 1f / 1.12f), local, true);
+    }
+
+    // ================================================================ kart
+    private void RefreshCard()
+    {
+        string id = ctx.FocusId;
+        PerkDef d = PerkCatalog.Get(id);
+        bool has = d != null && d.tree == TreeId;
+        cardGlyph.gameObject.SetActive(has);
+        cardGlyphBg.gameObject.SetActive(has);
+        cardGlyphEdge.gameObject.SetActive(has);
+        Color tree = PerkGlyphFactory.TreeColor(TreeId);
+        if (!has)
+        {
+            cardTitle.text = SkillTreeUiText.TrUpper(SkillTreeIds.TreeDisplayName(TreeId)) + " MÜHRÜ";
+            cardSub.text = "Bir perk'in üzerine gel ya da tıkla.";
+            cardBody.text = Overview();
+            cardPreview.SetActive(false);
+            buyButton.gameObject.SetActive(false);
+            specButton.gameObject.SetActive(false);
+            planButton.gameObject.SetActive(false);
+            favButton.gameObject.SetActive(false);
+            return;
+        }
+
+        SealNodeState st = View.StateOf(d.id);
+        cardGlyphBg.sprite = PerkGlyphFactory.Frame(d.kind, true);
+        cardGlyphEdge.sprite = PerkGlyphFactory.Frame(d.kind, false);
+        cardGlyphBg.color = Color.Lerp(TempoUITheme.Hex(0x0E0E10), tree, st == SealNodeState.Owned ? 0.42f : 0.12f);
+        cardGlyphEdge.color = tree;
+        cardGlyph.texture = PerkGlyphFactory.Rune(d.id);
+        cardGlyph.color = PerkGlyphFactory.HasIllustration(d.id) ? Color.white : TempoUITheme.TextBright;
+
+        cardTitle.text = SkillTreeUiText.TrUpper(d.name);
+        string kind = SkillTreeIds.KindDisplayName(d.kind);
+        cardSub.text = SkillTreeIds.TreeDisplayName(d.tree) + "  ·  " + kind + (d.spec != null ? "  ·  " + SkillTreeIds.SpecDisplayName(d.spec) + " dalı" : "  ·  çekirdek");
+
+        StringBuilder sb = new StringBuilder(512);
+        sb.Append("<color=#").Append(Hex(StateColor(st, tree))).Append("><b>").Append(SkillTreeUiText.StateLabel(st)).Append("</b></color>");
+        sb.Append("   Maliyet: <b>").Append(SkillTreeRules.Cost(d.kind)).Append(" puan</b>");
+        if (ctx.plan.Contains(d.id)) sb.Append("   <color=#22D3EE>planda</color>");
+        if (favourites.Contains(d.id)) sb.Append("   <color=#FACC15>favori</color>");
+        sb.Append('\n');
+        string why = StateExplanation(d, st);
+        if (why.Length > 0) sb.Append("<size=16><color=#A3A3A3>").Append(why).Append("</color></size>\n");
+        sb.Append('\n').Append(d.description).Append('\n');
+
+        // on kosullar
+        sb.Append("\n<color=#C4C4C4><b>Ön koşullar</b></color>\n");
+        AppendPrereqs(sb, d);
+
+        string trig = SkillTreeUiText.TriggerLine(d.id);
+        sb.Append("\n<color=#C4C4C4><b>Tetikleme</b></color>  ").Append(trig.Length > 0 ? trig : "henüz tanımlı değil (bu dalgada davranışı yok)").Append('\n');
+        sb.Append("<color=#C4C4C4><b>Uyumlu sistemler</b></color>  ").Append(Systems(d.tree)).Append('\n');
+        if (d.spec != null)
+            sb.Append("<color=#C4C4C4><b>Uzmanlaşma</b></color>  ").Append(SkillTreeIds.SpecDisplayName(d.spec))
+              .Append(d.kind == PerkKind.Yan ? " (Yan perk: dal seçimine bakmadan alınabilir)" : " (yalnız bu dal seçiliyken)").Append('\n');
+        cardBody.text = sb.ToString();
+
+        cardPreview.SetActive(d.kind == PerkKind.Buyuk || d.kind == PerkKind.Ustalik);
+
+        bool canBuy = editable && st == SealNodeState.Purchasable;
+        buyButton.gameObject.SetActive(canBuy);
+        SetLabel(buyButton, "Satın al  ·  " + SkillTreeRules.Cost(d.kind) + " puan  [Enter]");
+
+        bool specApplicable = d.spec != null && editable && st != SealNodeState.InactiveForm;
+        specButton.gameObject.SetActive(specApplicable);
+        if (specApplicable)
+        {
+            SkillPerkBook book = ctx.state.Book(TreeId);
+            bool chosen = book != null && book.activeSpecId == d.spec;
+            SetLabel(specButton, chosen ? "Dal seçimini kaldır" : "Bu dalı seç: " + SkillTreeIds.SpecDisplayName(d.spec));
+        }
+        planButton.gameObject.SetActive(st != SealNodeState.Owned);
+        SetLabel(planButton, ctx.plan.Contains(d.id) ? "Plandan çıkar  [Boşluk]" : "Plana ekle  [Boşluk]");
+        favButton.gameObject.SetActive(true);
+        SetLabel(favButton, favourites.Contains(d.id) ? "Favoriden çıkar  [Y]" : "Favori  [Y]");
+    }
+
+    private string Overview()
+    {
+        SkillPerkBook book = ctx.state.Book(TreeId);
+        int level = ctx.rules.GetLevel(ctx.state, TreeId);
+        StringBuilder sb = new StringBuilder(256);
+        sb.Append("Seviye <b>").Append(level).Append("</b> / 25  ·  boşta <b>").Append(ctx.rules.AvailablePoints(ctx.state, TreeId)).Append("</b> puan");
+        sb.Append("  ·  harcanan ").Append(ctx.rules.SpentPoints(ctx.state, TreeId)).Append('\n');
+        string spec = book != null ? book.activeSpecId : string.Empty;
+        sb.Append(string.IsNullOrEmpty(spec) ? "Uzmanlaşma seçilmedi: üç parça da kopuk." : "Seçili dal: <b>" + SkillTreeIds.SpecDisplayName(spec) + "</b> (mühre oturdu; diğer iki parça kopuk).").Append("\n\n");
+        sb.Append("<color=#C4C4C4>Mühür şeması</color>\nİç halkada 5 Temel perk. Dış mühür üç uzmanlaşma parçasına bölünür: her parçada 3 Yan (elmas, çatlak kenarında), ");
+        sb.Append("tek damar boyunca 4 Büyük ve kenarda 1 Ustalık mührü. Yalnız seçili dalın Büyük/Ustalık perk'leri alınabilir; Yan perk'ler her dalda alınabilir.\n\n");
+        sb.Append("<color=#C4C4C4>Bu dalga</color>\nDavranışı henüz oyuna bağlanmamış perk'ler kesik çizgi rozetiyle \"bu dalgada etkin değil\" olarak gösterilir ve satın alınamaz.");
+        if (SkillTreeIds.IsFormTree(TreeId)) sb.Append("\n\nİnsan ve İblis ağaçları ortak form seviyesini ve puanını paylaşır; yalnız aktif formun ağacı düzenlenir.");
+        return sb.ToString();
+    }
+
+    private string StateExplanation(PerkDef d, SealNodeState st)
+    {
+        switch (st)
+        {
+            case SealNodeState.Owned: return SkillTreeIds.IsFormTree(d.tree) && SkillTreeIds.FormOfTree(d.tree) != ctx.form ? "Alınmış ama pasif: bu form şu an etkin değil." : "Oynanışta etkin.";
+            case SealNodeState.Purchasable: return editable ? "Hemen alınabilir." : "Hub'da alınabilir (burada yalnız inceleme).";
+            case SealNodeState.NotEnoughPoints: return "Yeterli puan yok; ağaç seviyesi arttıkça puan gelir.";
+            case SealNodeState.MissingPrerequisite: return "Önce ön koşulları tamamla.";
+            case SealNodeState.LockedBranch: return "Bu ağaçta başka bir dal seçili; bu dalın Büyük/Ustalık perk'i kilitli. İncelenebilir.";
+            case SealNodeState.InactiveForm: return "Bu ağaç aktif formun ağacı değil. Hikâye ilerledikçe ve Çatlak Ayna ile form değişir.";
+            default: return "Bu perk'in davranışı bu dalgada oyuna bağlanmadı; satın alınamaz.";
+        }
+    }
+
+    private void AppendPrereqs(StringBuilder sb, PerkDef d)
+    {
+        SkillPerkBook book = ctx.state.Book(d.tree);
+        if (d.kind == PerkKind.Temel || d.kind == PerkKind.Yan) { sb.Append("  yok\n"); return; }
+        if (d.kind == PerkKind.Buyuk)
+        {
+            int temel = 0;
+            foreach (PerkDef p in PerkCatalog.Select(d.tree, PerkKind.Temel)) if (book.Has(p.id)) temel++;
+            Req(sb, temel >= SkillTreeRules.MinTemelForBuyuk, "En az " + SkillTreeRules.MinTemelForBuyuk + " Temel perk (" + temel + " / 5)");
+            if (d.order > 0)
+            {
+                PerkDef prev = PerkCatalog.Select(d.tree, PerkKind.Buyuk, d.spec)[d.order - 1];
+                Req(sb, book.Has(prev.id), prev.name + " (zincirde önceki Büyük)");
+            }
+        }
+        else
+        {
+            foreach (PerkDef p in PerkCatalog.Select(d.tree, PerkKind.Buyuk, d.spec)) Req(sb, book.Has(p.id), p.name);
+        }
+        bool branchOk = string.IsNullOrEmpty(book.activeSpecId) || book.activeSpecId == d.spec;
+        Req(sb, branchOk, "Dal: " + SkillTreeIds.SpecDisplayName(d.spec) + (string.IsNullOrEmpty(book.activeSpecId) ? " (ilk Büyük alımında seçilir)" : string.Empty));
+    }
+
+    private static void Req(StringBuilder sb, bool met, string text)
+    {
+        sb.Append(met ? "  <color=#22D3EE>[tamam]</color> " : "  <color=#EF4444>[eksik]</color> ").Append(text).Append('\n');
+    }
+
+    private static string Systems(string tree)
+    {
+        switch (tree)
+        {
+            case SkillTreeIds.Dash: return "Dash, kaçınma, konumsal açıklık, Tempo";
+            case SkillTreeIds.Parry: return "Parry, Clash, denge/gard, mermi saptırma";
+            case SkillTreeIds.Cadence: return "Ölçü kalıpları, Nabız, Tempo kaybı";
+            case SkillTreeIds.Overdrive: return "Tempo kademeleri, risk ve güç";
+            case SkillTreeIds.Human: return "İnsan formu, İnsan Kalbi, iyileşme";
+            default: return "İblis formu, İblis Kalbi, kan kabulü, can çalma";
+        }
+    }
+
+    private static Color StateColor(SealNodeState st, Color tree)
+    {
+        switch (st)
+        {
+            case SealNodeState.Owned: return tree;
+            case SealNodeState.Purchasable: return TempoUITheme.Cyan;
+            case SealNodeState.NotLive: return TempoUITheme.Crimson;
+            default: return TempoUITheme.TextMuted;
+        }
+    }
+
+    private static string Hex(Color c) { return ColorUtility.ToHtmlStringRGB(c); }
+
+    private static void SetLabel(Button b, string text)
+    {
+        TMP_Text t = b.GetComponentInChildren<TMP_Text>(true);
+        if (t != null) t.text = text;
+    }
+
+    // ================================================================ sol panel ve plan cubugu
+    private void RefreshLeft()
+    {
+        Color tree = PerkGlyphFactory.TreeColor(TreeId);
+        for (int i = 0; i < stateChips.Count; i++) stateChips[i].Set((int)ctx.stateFilter == i, tree);
+        for (int i = 0; i < kindChips.Count; i++) kindChips[i].Set(ctx.kinds[i], tree);
+        planChip.Set(planMode, TempoUITheme.Cyan);
+    }
+
+    private void RefreshPlanBar()
+    {
+        HashSet<string> p = ctx.plan;
+        SkillTreeManager m = SkillTreeManager.Instance;
+        if (p.Count == 0 || m == null)
+        {
+            planText.text = (planMode ? "<color=#22D3EE>PLAN KİPİ AÇIK</color>  ·  " : string.Empty) +
+                            "Plan boş. P ile plan kipini aç ve perk'lere tıklayarak işaretle; puan harcanmaz.";
+            return;
+        }
+        List<string> ids = new List<string>(p);
+        PlanResult now = m.Simulate(ids, false);
+        PlanResult max = m.Simulate(ids, true);
+        StringBuilder sb = new StringBuilder(256);
+        if (planMode) sb.Append("<color=#22D3EE>PLAN KİPİ AÇIK</color>  ·  ");
+        sb.Append("Plan: <b>").Append(p.Count).Append("</b> perk, toplam <b>").Append(now.totalCost).Append("</b> puan  ·  boşta ").Append(now.pointsBefore).Append("  ·  ");
+        if (now.ok) sb.Append("<color=#22D3EE>şimdi sığar</color>");
+        else if (now.pointsLeft < 0) sb.Append("<color=#EF4444>").Append(-now.pointsLeft).Append(" puan eksik</color>");
+        else sb.Append("<color=#EF4444>şimdi alınamaz</color>");
+        sb.Append("  ·  25. seviyede: ").Append(max.ok ? "<color=#22D3EE>uygun</color>" : "<color=#EF4444>uygun değil</color>");
+        int notLive = 0, other = 0;
+        for (int i = 0; i < max.blocked.Count; i++) { if (max.blocked[i].reason == UnlockReason.NotImplemented) notLive++; else other++; }
+        if (notLive > 0) sb.Append(" (").Append(notLive).Append(" perk bu dalgada etkin değil)");
+        if (other > 0) sb.Append(" (").Append(other).Append(" perk dal/form kuralına takılıyor)");
+        planText.text = sb.ToString();
+    }
+
+    // ================================================================ karsilastirma
+    private void SetCompare(bool on)
+    {
+        compareOpen = on;
+        compareOverlay.SetActive(on);
+        if (on)
+        {
+            SkillPerkBook book = ctx.state != null ? ctx.state.Book(TreeId) : null;
+            int active = book != null ? SkillTreeIds.SpecIndex(book.activeSpecId) : -1;
+            if (active >= 0) { compareA = active; compareB = (active + 1) % 3; }
+            RebuildCompare();
+        }
+    }
+
+    private void RebuildCompare()
+    {
+        if (!BuildContext()) return;
+        compareTitle.text = "DAL KARŞILAŞTIRMA  ·  " + SkillTreeUiText.TrUpper(SkillTreeIds.TreeDisplayName(TreeId));
+        Color tree = PerkGlyphFactory.TreeColor(TreeId);
+        string[] specs = SkillTreeIds.SpecsOf(TreeId);
+        for (int i = 0; i < 3; i++)
+        {
+            compareChipsA[i].Set(i == compareA, tree);
+            compareChipsB[i].Set(i == compareB, tree);
+            compareChipsA[i].label.text = SkillTreeIds.SpecDisplayName(specs[i]);
+            compareChipsB[i].label.text = SkillTreeIds.SpecDisplayName(specs[i]);
+        }
+        for (int i = compareCols.childCount - 1; i >= 0; i--) Destroy(compareCols.GetChild(i).gameObject);
+        BuildCompareColumn(specs[compareA], -1f);
+        BuildCompareColumn(specs[compareB], 1f);
+    }
+
+    private void BuildCompareColumn(string spec, float side)
+    {
+        const float colW = 700f;
+        RectTransform col = NewRect("Col_" + spec, compareCols);
+        col.anchorMin = col.anchorMax = new Vector2(0.5f, 1f);
+        col.pivot = new Vector2(0.5f, 1f);
+        col.sizeDelta = new Vector2(colW, 700f);
+        col.anchoredPosition = new Vector2(side * (colW * 0.5f + 20f), 0f);
+        Color tree = PerkGlyphFactory.TreeColor(TreeId);
+        SkillPerkBook book = ctx.state.Book(TreeId);
+        bool chosen = book != null && book.activeSpecId == spec;
+
+        TMP_Text head = NewText(col, 28f, TempoUITheme.FontRole.Display, tree);
+        head.text = SkillTreeUiText.TrUpper(SkillTreeIds.SpecDisplayName(spec)) + (chosen ? "  · SEÇİLİ" : string.Empty);
+        Place(head.rectTransform, 0f, 0f, colW, 36f);
+
+        IList<PerkDef> perks = PerkCatalog.ForSpec(spec);
+        // sira: 4 Buyuk, Ustalik, 3 Yan (katalog sirasi zaten boyle)
+        int total = 0, owned = 0, live = 0;
+        float y = -44f;
+        for (int i = 0; i < perks.Count; i++)
+        {
+            PerkDef d = perks[i];
+            SealNodeState st = SkillTreeUiText.Resolve(ctx.rules, ctx.state, d, ctx.form);
+            int cost = SkillTreeRules.Cost(d.kind);
+            total += cost;
+            if (st == SealNodeState.Owned) owned++;
+            if (ctx.rules.IsLive(d)) live++;
+
+            RectTransform row = NewRect("Row_" + d.id, col);
+            Place(row, 0f, y, colW, 74f);
+            var bg = row.gameObject.AddComponent<Image>();
+            bg.sprite = TempoUITheme.RoundedBox; bg.type = Image.Type.Sliced;
+            bg.color = TempoUITheme.WithAlpha(TempoUITheme.PanelHigh, 0.95f);
+            bg.raycastTarget = false;
+
+            var frameImg = NewRect("Frame", row).gameObject.AddComponent<Image>();
+            frameImg.sprite = PerkGlyphFactory.Frame(d.kind, false);
+            frameImg.color = tree;
+            frameImg.raycastTarget = false;
+            Place(frameImg.rectTransform, 10f, -9f, 56f, 56f);
+            var rune = NewRect("Rune", row).gameObject.AddComponent<RawImage>();
+            rune.texture = PerkGlyphFactory.Rune(d.id);
+            rune.color = TempoUITheme.WithAlpha(tree, 0.95f);
+            rune.raycastTarget = false;
+            Place(rune.rectTransform, 20f, -19f, 36f, 36f);
+
+            TMP_Text name = NewText(row, 19f, TempoUITheme.FontRole.Body, TempoUITheme.TextBright);
+            name.richText = true;
+            name.text = "<b>" + d.name + "</b>  <color=#A3A3A3>" + SkillTreeIds.KindDisplayName(d.kind) + " · " + cost + " puan · " + SkillTreeUiText.StateLabel(st) + "</color>";
+            Place(name.rectTransform, 78f, -8f, colW - 90f, 26f);
+            TMP_Text desc = NewText(row, 15f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+            desc.textWrappingMode = TextWrappingModes.Normal;
+            desc.overflowMode = TextOverflowModes.Ellipsis;
+            desc.text = d.description;
+            Place(desc.rectTransform, 78f, -34f, colW - 90f, 38f);
+            y -= 80f;
+        }
+        TMP_Text foot = NewText(col, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
+        foot.richText = true;
+        foot.text = "Dal toplamı: <b>" + total + "</b> puan (4 Büyük 8 + Ustalık 3 + 3 Yan 3)  ·  alınmış " + owned + " / " + perks.Count +
+                    "  ·  bu dalgada etkin " + live + " / " + perks.Count;
+        Place(foot.rectTransform, 0f, y - 4f, colW, 26f);
+    }
+
+    // ================================================================ respec
+    private void OpenRespec()
+    {
+        respecStep = 1;
+        dialog.SetActive(true);
+        RefreshDialog();
+    }
+
+    private void CloseDialog()
+    {
+        respecStep = 0;
+        dialog.SetActive(false);
+    }
+
+    private void RefreshDialog()
+    {
+        SkillTreeManager m = SkillTreeManager.Instance;
+        if (m == null || !BuildContext()) { CloseDialog(); return; }
+        SkillPerkBook book = ctx.state.Book(TreeId);
+        int spent = ctx.rules.SpentPoints(ctx.state, TreeId);
+        int cost = m.RespecCost(TreeId);
+        int gold = SaveManager.Instance != null && SaveManager.Instance.data != null ? SaveManager.Instance.data.totalGold : 0;
+        bool formOk = !SkillTreeIds.IsFormTree(TreeId) || SkillTreeIds.FormOfTree(TreeId) == ctx.form;
+
+        dialogTitle.text = "AĞACI SIFIRLA  ·  " + SkillTreeUiText.TrUpper(SkillTreeIds.TreeDisplayName(TreeId));
+        StringBuilder sb = new StringBuilder(512);
+        string block = null;
+        if (!editable) block = "Sıfırlama yalnız Hub'da, Mühür Sunağı'nda yapılır.";
+        else if (!formOk) block = "Bu ağaç aktif formun ağacı değil; sıfırlanamaz.";
+        else if (spent <= 0) block = "Bu ağaçta iade edilecek puan yok.";
+        else if (gold < cost) block = "Yetersiz altın: " + cost + " gerekli, elinde " + gold + ".";
+
+        sb.Append("İade edilecek perk'ler:\n");
+        int listed = 0;
+        if (book != null)
+            for (int i = 0; i < book.unlockedPerkIds.Count; i++)
+            {
+                PerkDef d = PerkCatalog.Get(book.unlockedPerkIds[i]);
+                if (d == null || d.tree != TreeId) continue;
+                sb.Append("  ").Append(d.name).Append("  <color=#A3A3A3>(").Append(SkillTreeIds.KindDisplayName(d.kind)).Append(", ")
+                  .Append(SkillTreeRules.Cost(d.kind)).Append(" puan)</color>\n");
+                listed++;
+            }
+        if (listed == 0) sb.Append("  <color=#A3A3A3>yok</color>\n");
+        sb.Append("\nGeri dönen puan: <b>").Append(spent).Append("</b>");
+        if (book != null && !string.IsNullOrEmpty(book.activeSpecId))
+            sb.Append("\nUzmanlaşma temizlenir: <b>").Append(SkillTreeIds.SpecDisplayName(book.activeSpecId)).Append("</b> (parça yeniden kopar)");
+        sb.Append("\nBedel: <b>").Append(cost).Append(" altın</b>  ·  elindeki altın: ").Append(gold);
+        sb.Append("\nSeviye ve XP korunur.");
+        if (block != null) sb.Append("\n\n<color=#EF4444>").Append(block).Append("</color>");
+        else if (respecStep == 2) sb.Append("\n\n<color=#EF4444><b>Son onay:</b> bu işlem geri alınamaz; ").Append(cost).Append(" altın harcanacak.</color>");
+        dialogBody.text = sb.ToString();
+        dialogConfirm.gameObject.SetActive(block == null);
+        SetLabel(dialogConfirm, respecStep == 2 ? "Evet, sıfırla  [Enter]" : "Devam  [Enter]");
+    }
+
+    private void DialogConfirm()
+    {
+        if (!dialogConfirm.gameObject.activeSelf) return;
+        if (respecStep == 1) { respecStep = 2; RefreshDialog(); return; }
+        SkillTreeManager m = SkillTreeManager.Instance;
+        if (m == null) { CloseDialog(); return; }
+        string reason;
+        int refunded = m.Respec(TreeId, out reason);
+        CloseDialog();
+        SetStatus(refunded >= 0 ? "Ağaç sıfırlandı: " + refunded + " puan geri döndü." : "Sıfırlanamadı: " + reason);
+        dirty = true;
+    }
+
+    // ================================================================ kalici kolayliklar (PlayerPrefs)
+    private HashSet<string> PlanOf(string tree)
+    {
+        HashSet<string> s;
+        if (plans.TryGetValue(tree, out s)) return s;
+        s = new HashSet<string>(SkillTreeUiText.DecodeIds(PlayerPrefs.GetString(PrefPlan + tree, string.Empty)));
+        plans[tree] = s;
+        return s;
+    }
+
+    private void SavePlan(string tree)
+    {
+        PlayerPrefs.SetString(PrefPlan + tree, SkillTreeUiText.EncodeIds(PlanOf(tree)));
+        PlayerPrefs.Save();
+    }
+
+    private HashSet<string> SeenOf(string tree)
+    {
+        HashSet<string> s;
+        if (seen.TryGetValue(tree, out s)) return s;
+        s = new HashSet<string>(SkillTreeUiText.DecodeIds(PlayerPrefs.GetString(PrefSeen + tree, string.Empty)));
+        seen[tree] = s;
+        return s;
+    }
+
+    /// <summary>Su an alinabilir perk'ler "goruldu" sayilir; sonraki acilista yalniz yeni erisilenler YENI rozeti alir.</summary>
+    private void MarkSeen(string tree)
+    {
+        if (!editable || ctx.rules == null || ctx.state == null) return;
+        HashSet<string> s = SeenOf(tree);
+        int before = s.Count;
+        IList<PerkDef> perks = PerkCatalog.ForTree(tree);
+        for (int i = 0; i < perks.Count; i++)
+            if (SkillTreeUiText.Resolve(ctx.rules, ctx.state, perks[i], ctx.form) == SealNodeState.Purchasable) s.Add(perks[i].id);
+        if (s.Count == before) return;
+        PlayerPrefs.SetString(PrefSeen + tree, SkillTreeUiText.EncodeIds(s));
+        PlayerPrefs.Save();
+    }
+
+    private void LoadFavourites()
+    {
+        favourites.Clear();
+        foreach (string id in SkillTreeUiText.DecodeIds(PlayerPrefs.GetString(PrefFav, string.Empty))) favourites.Add(id);
+    }
+
+    // ================================================================ kurulum
+    private const float MiniR = 70f;
+
+    private void Build()
+    {
+        var canvasGo = new GameObject("Canvas", typeof(RectTransform));
+        canvasGo.transform.SetParent(transform, false);
+        canvasGo.AddComponent<TempoThemeIgnore>();
+        canvas = canvasGo.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 196;
+        var scaler = canvasGo.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
+        canvasGo.AddComponent<GraphicRaycaster>();
+
+        root = new GameObject("Root", typeof(RectTransform));
+        root.transform.SetParent(canvasGo.transform, false);
+        Stretch((RectTransform)root.transform);
+        var rootImg = root.AddComponent<Image>();
+        rootImg.color = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.96f);
+
+        BuildHeader();
+        BuildSelector();
+        BuildSealPage();
+        BuildCompare();
+        BuildDialog();
+        BuildMessage();
+    }
+
+    private void BuildHeader()
+    {
+        RectTransform rt = (RectTransform)root.transform;
+        eyebrow = NewText(rt, 16f, TempoUITheme.FontRole.Heading, TempoUITheme.Cyan);
+        eyebrow.characterSpacing = 8f;
+        PlaceTop(eyebrow.rectTransform, 40f, -22f, 900f, 22f);
+        title = NewText(rt, 44f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
+        PlaceTop(title.rectTransform, 40f, -44f, 900f, 54f);
+
+        modeLine = NewText(rt, 18f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
+        modeLine.richText = true;
+        modeLine.alignment = TextAlignmentOptions.TopRight;
+        var mr = modeLine.rectTransform;
+        mr.anchorMin = mr.anchorMax = new Vector2(1f, 1f);
+        mr.pivot = new Vector2(1f, 1f);
+        mr.sizeDelta = new Vector2(1000f, 26f);
+        mr.anchoredPosition = new Vector2(-200f, -30f);
+
+        Button close = MakeButton(rt, "Kapat  [Esc]", TempoButtonFX.Variant.Danger, Close, 160f, 44f);
+        var cr = (RectTransform)close.transform;
+        cr.anchorMin = cr.anchorMax = new Vector2(1f, 1f);
+        cr.pivot = new Vector2(1f, 1f);
+        cr.anchoredPosition = new Vector2(-28f, -22f);
+
+        var rule = NewRect("Rule", rt);
+        rule.anchorMin = new Vector2(0f, 1f); rule.anchorMax = new Vector2(1f, 1f);
+        rule.pivot = new Vector2(0.5f, 1f);
+        rule.offsetMin = new Vector2(40f, -104f); rule.offsetMax = new Vector2(-40f, -102f);
+        var ri = rule.gameObject.AddComponent<Image>();
+        ri.color = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.6f);
+        ri.raycastTarget = false;
+    }
+
+    private RectTransform PageRect(string name)
+    {
+        RectTransform rt = NewRect(name, root.transform);
+        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+        rt.offsetMin = new Vector2(0f, 0f); rt.offsetMax = new Vector2(0f, -108f);
+        return rt;
+    }
+
+    private void BuildSelector()
+    {
+        RectTransform page = PageRect("Selector");
+        selectorPage = page.gameObject;
+        for (int i = 0; i < 6; i++)
+        {
+            int captured = i;
+            string tree = SkillTreeIds.AllTrees[i];
+            Color c = PerkGlyphFactory.TreeColor(tree);
+            Medallion md = new Medallion();
+            RectTransform card = NewRect("Medallion_" + tree, page);
+            card.anchorMin = card.anchorMax = new Vector2(0.5f, 0.5f);
+            card.pivot = new Vector2(0.5f, 0.5f);
+            card.sizeDelta = new Vector2(560f, 300f);
+            card.anchoredPosition = new Vector2(((i % 3) - 1) * 600f, i < 3 ? 170f : -180f);
+            var bg = card.gameObject.AddComponent<Image>();
+            bg.sprite = TempoUITheme.RoundedBox; bg.type = Image.Type.Sliced;
+            bg.color = TempoUITheme.WithAlpha(TempoUITheme.Panel, 0.98f);
+            var btn = card.gameObject.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            btn.onClick.AddListener(() => OpenSeal(captured));
+            var hover = card.gameObject.AddComponent<EventTrigger>();
+            var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            entry.callback.AddListener(_ => { selectorFocus = captured; if (ctx.state != null) RefreshSelector(); });
+            hover.triggers.Add(entry);
+            md.rect = card;
+            var frame = NewRect("Frame", card).gameObject.AddComponent<Image>();
+            Stretch(frame.rectTransform);
+            frame.sprite = TempoUITheme.RoundedFrame; frame.type = Image.Type.Sliced;
+            frame.raycastTarget = false;
+            md.frame = frame;
+
+            // kucuk kirik muhur
+            RectTransform mini = NewRect("MiniSeal", card);
+            mini.anchorMin = mini.anchorMax = new Vector2(0f, 0.5f);
+            mini.anchoredPosition = new Vector2(150f, 0f);
+            var halo = NewRect("Halo", mini).gameObject.AddComponent<Image>();
+            halo.sprite = TempoUITheme.SoftGlow; halo.color = TempoUITheme.WithAlpha(c, 0.18f); halo.raycastTarget = false;
+            halo.rectTransform.sizeDelta = new Vector2(MiniR * 3.4f, MiniR * 3.4f);
+            for (int s = 0; s < 3; s++)
+            {
+                RectTransform a = NewRect("Arc" + s, mini);
+                var g = a.gameObject.AddComponent<SealArcGraphic>();
+                float cd = SealLayout.SectorCenterDeg(s);
+                g.Configure(MiniR * 0.62f, MiniR * 1.25f, cd - SealLayout.SectorHalfSpan, cd + SealLayout.SectorHalfSpan, i * 10 + s + 3, 3f);
+                g.fillColor = Color.Lerp(PerkGlyphFactory.SealFill(tree), c, 0.12f);
+                g.edgeColor = TempoUITheme.WithAlpha(PerkGlyphFactory.SealEdge(tree), 0.8f);
+                g.rimColor = TempoUITheme.WithAlpha(c, 0.5f);
+                g.edgeWidth = 1.5f; g.rimWidth = 1.5f;
+                if (tree == SkillTreeIds.Human) { g.stitchColor = TempoUITheme.WithAlpha(PerkGlyphFactory.HumanColor, 0.8f); g.stitchLen = 6f; }
+                if (tree == SkillTreeIds.Demon) g.SetLeak(TempoUITheme.WithAlpha(PerkGlyphFactory.DemonColor, 0.4f), 5f);
+                md.arcs[s] = a;
+                md.arcGraphics[s] = g;
+            }
+            var disc = NewRect("Core", mini).gameObject.AddComponent<Image>();
+            disc.sprite = PerkGlyphFactory.Disc; disc.raycastTarget = false;
+            disc.color = Color.Lerp(TempoUITheme.Hex(0x0B0B0D), c, 0.14f);
+            disc.rectTransform.sizeDelta = new Vector2(MiniR * 1.05f, MiniR * 1.05f);
+            var em = NewRect("Emblem", mini).gameObject.AddComponent<RawImage>();
+            em.texture = PerkGlyphFactory.Emblem(tree); em.color = TempoUITheme.WithAlpha(c, 0.35f); em.raycastTarget = false;
+            em.rectTransform.sizeDelta = new Vector2(MiniR * 0.9f, MiniR * 0.9f);
+            md.level = NewText(mini, 34f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
+            md.level.alignment = TextAlignmentOptions.Center;
+            md.level.rectTransform.anchorMin = md.level.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            md.level.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            md.level.rectTransform.sizeDelta = new Vector2(100f, 44f);
+
+            md.name = NewText(card, 32f, TempoUITheme.FontRole.Display, c);
+            md.name.text = SkillTreeUiText.TrUpper(SkillTreeIds.TreeDisplayName(tree));
+            Place(md.name.rectTransform, 280f, -40f, 270f, 40f);
+            TMP_Text key = NewText(card, 15f, TempoUITheme.FontRole.Heading, TempoUITheme.TextDim);
+            key.text = "[" + (i + 1) + "]";
+            key.alignment = TextAlignmentOptions.TopRight;
+            Place(key.rectTransform, 460f, -16f, 84f, 20f);
+            md.line1 = NewText(card, 18f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
+            md.line1.richText = true;
+            Place(md.line1.rectTransform, 280f, -100f, 270f, 26f);
+            md.line2 = NewText(card, 18f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
+            md.line2.richText = true;
+            Place(md.line2.rectTransform, 280f, -134f, 270f, 26f);
+            md.line3 = NewText(card, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+            md.line3.richText = true;
+            md.line3.textWrappingMode = TextWrappingModes.Normal;
+            Place(md.line3.rectTransform, 280f, -168f, 270f, 52f);
+            md.newTag = NewText(card, 15f, TempoUITheme.FontRole.Heading, TempoUITheme.Hex(0xFACC15));
+            md.newTag.text = "YENİ ERİŞİM";
+            Place(md.newTag.rectTransform, 280f, -240f, 270f, 22f);
+            medallions[i] = md;
+        }
+
+        TMP_Text hint = NewText(page, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+        hint.richText = true;
+        hint.alignment = TextAlignmentOptions.Center;
+        hint.text = "Mühre tıkla ya da <b>1-6</b>  ·  Ok tuşları + <b>Enter</b>  ·  Kapat: <b>Esc</b> / <b>Tab</b>";
+        var hr = hint.rectTransform;
+        hr.anchorMin = new Vector2(0f, 0f); hr.anchorMax = new Vector2(1f, 0f);
+        hr.pivot = new Vector2(0.5f, 0f);
+        hr.offsetMin = new Vector2(40f, 24f); hr.offsetMax = new Vector2(-40f, 50f);
+    }
+
+    private void BuildSealPage()
+    {
+        RectTransform page = PageRect("Seal");
+        sealPage = page.gameObject;
+
+        // gorunum alani
+        viewport = NewRect("Viewport", page);
+        viewport.anchorMin = Vector2.zero; viewport.anchorMax = Vector2.one;
+        viewport.offsetMin = new Vector2(310f, 104f); viewport.offsetMax = new Vector2(-480f, -6f);
+        var vimg = viewport.gameObject.AddComponent<Image>();
+        vimg.color = new Color(0f, 0f, 0f, 0.001f);
+        viewport.gameObject.AddComponent<RectMask2D>();
+        viewportInput = viewport.gameObject.AddComponent<SealViewportInput>();
+        viewportInput.Dragged = OnViewportDrag;
+        viewportInput.Scrolled = OnViewportScroll;
+        viewportInput.BackgroundClicked = () => { ctx.selectedId = null; RefreshFocus(); };
+        content = NewRect("Content", viewport);
+        content.anchorMin = content.anchorMax = new Vector2(0.5f, 0.5f);
+        content.pivot = new Vector2(0.5f, 0.5f);
+        content.sizeDelta = Vector2.zero;
+
+        BuildLeft(page);
+        BuildCard(page);
+
+        planText = NewText(page, 17f, TempoUITheme.FontRole.Body, TempoUITheme.Text);
+        planText.richText = true;
+        BottomLine(planText.rectTransform, 310f, -480f, 66f, 30f);
+        statusText = NewText(page, 17f, TempoUITheme.FontRole.Body, TempoUITheme.Hex(0xFACC15));
+        BottomLine(statusText.rectTransform, 310f, -480f, 40f, 24f);
+        hintText = NewText(page, 14f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+        hintText.richText = true;
+        hintText.textWrappingMode = TextWrappingModes.Normal;
+        hintText.text = "<b>Fare</b> sürükle: kaydır · tekerlek: yakınlaştır · sol tık: seç · sağ tık: favori     " +
+                        "<b>Ok</b>: düğüm gez · <b>Shift+Ok</b>: kaydır · <b>+ / -</b>: yakınlaştır · <b>F</b>: sığdır · <b>Enter</b>: satın al · " +
+                        "<b>Boşluk</b>: plana ekle · <b>Y</b>: favori · <b>S</b>: ara · <b>P</b>: plan kipi · <b>C</b>: karşılaştır · <b>R</b>: sıfırla · " +
+                        "<b>1-6 / PgUp-PgDn</b>: ağaç · <b>Geri</b>: mühürler · <b>Tab / Esc</b>: kapat";
+        BottomLine(hintText.rectTransform, 40f, -40f, 4f, 36f);
+    }
+
+    private void BuildLeft(RectTransform page)
+    {
+        RectTransform left = NewRect("Left", page);
+        left.anchorMin = new Vector2(0f, 0f); left.anchorMax = new Vector2(0f, 1f);
+        left.pivot = new Vector2(0f, 1f);
+        left.offsetMin = new Vector2(30f, 104f);
+        left.offsetMax = new Vector2(310f, -8f);
+
+        float y = 0f;
+        Caption(left, "ARA  [S]", ref y);
+        search = MakeSearch(left, y);
+        y -= 52f;
+
+        Caption(left, "DURUM", ref y);
+        string[] stateNames = { "Tümü", "Alınmış", "Alınabilir", "Kilitli", "Etkin değil", "Planlı", "Favori" };
+        for (int i = 0; i < stateNames.Length; i++)
+        {
+            int captured = i;
+            Chip c = MakeChip(left, stateNames[i], (i % 2) * 140f, y - (i / 2) * 38f, 134f, () => { ctx.stateFilter = (SealStateFilter)captured; dirty = true; });
+            stateChips.Add(c);
+        }
+        y -= 4 * 38f + 6f;
+
+        Caption(left, "TÜR", ref y);
+        string[] kindNames = { "Temel", "Yan", "Büyük", "Ustalık" };
+        for (int i = 0; i < kindNames.Length; i++)
+        {
+            int captured = i;
+            Chip c = MakeChip(left, kindNames[i], (i % 2) * 140f, y - (i / 2) * 38f, 134f, () => { ctx.kinds[captured] = !ctx.kinds[captured]; dirty = true; });
+            kindChips.Add(c);
+        }
+        y -= 2 * 38f + 10f;
+
+        Caption(left, "EYLEMLER", ref y);
+        ActionButton(left, "Ekrana sığdır  [F]", FitToScreen, ref y);
+        ActionButton(left, "Dalları karşılaştır  [C]", () => SetCompare(!compareOpen), ref y);
+        planChip = MakeChip(left, "Plan kipi  [P]", 0f, y, 274f, TogglePlanMode);
+        y -= 40f;
+        ActionButton(left, "Planı temizle", ClearPlan, ref y);
+        ActionButton(left, "Ağacı sıfırla  [R]", OpenRespec, ref y);
+        ActionButton(left, "Mühürlere dön  [Geri]", ShowSelector, ref y);
+
+        y -= 6f;
+        Caption(left, "İŞARETLER", ref y);
+        Legend(left, PerkGlyphFactory.Badge.Check, "Alınmış", ref y);
+        Legend(left, PerkGlyphFactory.Badge.Plus, "Alınabilir (kenar nabız atar)", ref y);
+        Legend(left, PerkGlyphFactory.Badge.Coin, "Puan yetersiz", ref y);
+        Legend(left, PerkGlyphFactory.Badge.Ring, "Ön koşul eksik", ref y);
+        Legend(left, PerkGlyphFactory.Badge.Lock, "Kilitli dal", ref y);
+        Legend(left, PerkGlyphFactory.Badge.Stamp, "Pasif (diğer form)", ref y);
+        Legend(left, PerkGlyphFactory.Badge.Slash, "Bu dalgada etkin değil", ref y);
+        Legend(left, PerkGlyphFactory.Badge.Star, "Favori", ref y);
+        Legend(left, PerkGlyphFactory.Badge.Pin, "Planda", ref y);
+    }
+
+    private void Caption(RectTransform parent, string text, ref float y)
+    {
+        TMP_Text t = NewText(parent, 13f, TempoUITheme.FontRole.Heading, TempoUITheme.TextDim);
+        t.text = text;
+        t.characterSpacing = 5f;
+        Place(t.rectTransform, 0f, y, 274f, 18f);
+        y -= 22f;
+    }
+
+    private void ActionButton(RectTransform parent, string label, Action onClick, ref float y)
+    {
+        Button b = MakeButton(parent, label, TempoButtonFX.Variant.Solid, onClick, 274f, 36f);
+        Place((RectTransform)b.transform, 0f, y, 274f, 36f);
+        y -= 40f;
+    }
+
+    private void Legend(RectTransform parent, PerkGlyphFactory.Badge badge, string text, ref float y)
+    {
+        var img = NewRect("Legend", parent).gameObject.AddComponent<Image>();
+        img.sprite = PerkGlyphFactory.BadgeSprite(badge);
+        img.color = badge == PerkGlyphFactory.Badge.Slash ? TempoUITheme.WithAlpha(TempoUITheme.Crimson, 0.8f)
+            : badge == PerkGlyphFactory.Badge.Star ? TempoUITheme.Hex(0xFACC15)
+            : badge == PerkGlyphFactory.Badge.Pin ? TempoUITheme.Cyan : TempoUITheme.TextMuted;
+        img.raycastTarget = false;
+        Place(img.rectTransform, 2f, y - 1f, 18f, 18f);
+        TMP_Text t = NewText(parent, 15f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+        t.text = text;
+        Place(t.rectTransform, 28f, y, 250f, 20f);
+        y -= 21f;
+    }
+
+    private Chip MakeChip(RectTransform parent, string label, float x, float y, float w, Action onClick)
+    {
+        RectTransform rt = NewRect("Chip_" + label, parent);
+        Place(rt, x, y, w, 32f);
+        var bg = rt.gameObject.AddComponent<Image>();
+        bg.sprite = TempoUITheme.RoundedBox; bg.type = Image.Type.Sliced;
+        var b = rt.gameObject.AddComponent<Button>();
+        b.transition = Selectable.Transition.None;
+        b.navigation = new Navigation { mode = Navigation.Mode.None };
+        b.onClick.AddListener(() => onClick());
+        TMP_Text t = NewText(rt, 16f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+        t.text = label;
+        t.alignment = TextAlignmentOptions.Center;
+        Stretch(t.rectTransform);
+        Chip c = new Chip { button = b, bg = bg, label = t };
+        c.Set(false, TempoUITheme.Violet);
+        return c;
+    }
+
+    private TMP_InputField MakeSearch(RectTransform parent, float y)
+    {
+        RectTransform rt = NewRect("Search", parent);
+        Place(rt, 0f, y, 274f, 42f);
+        var bg = rt.gameObject.AddComponent<Image>();
+        bg.sprite = TempoUITheme.RoundedBox; bg.type = Image.Type.Sliced;
+        bg.color = TempoUITheme.PanelHigh;
+        RectTransform area = NewRect("TextArea", rt);
+        Stretch(area);
+        area.offsetMin = new Vector2(12f, 4f); area.offsetMax = new Vector2(-12f, -4f);
+        area.gameObject.AddComponent<RectMask2D>();
+        TMP_Text ph = NewText(area, 18f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+        ph.text = "isim, etki, dal...";
+        ph.alignment = TextAlignmentOptions.MidlineLeft;
+        Stretch(ph.rectTransform);
+        TMP_Text tx = NewText(area, 18f, TempoUITheme.FontRole.Body, TempoUITheme.TextBright);
+        tx.alignment = TextAlignmentOptions.MidlineLeft;
+        Stretch(tx.rectTransform);
+        var field = rt.gameObject.AddComponent<TMP_InputField>();
+        field.textViewport = area;
+        field.textComponent = tx;
+        field.placeholder = ph;
+        TMP_FontAsset font = TempoUITheme.GetFont(TempoUITheme.FontRole.Body);
+        if (font != null) field.fontAsset = font;
+        field.pointSize = 18f;
+        field.lineType = TMP_InputField.LineType.SingleLine;
+        field.caretColor = TempoUITheme.Cyan;
+        field.selectionColor = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.45f);
+        field.characterLimit = 40;
+        field.onValueChanged.AddListener(v => { ctx.query = SkillTreeUiText.Fold(v != null ? v.Trim() : string.Empty); dirty = true; });
+        return field;
+    }
+
+    private void BuildCard(RectTransform page)
+    {
+        RectTransform card = NewRect("Card", page);
+        card.anchorMin = new Vector2(1f, 0f); card.anchorMax = new Vector2(1f, 1f);
+        card.pivot = new Vector2(1f, 1f);
+        card.offsetMin = new Vector2(-460f, 104f); card.offsetMax = new Vector2(-24f, -8f);
+        var bg = card.gameObject.AddComponent<Image>();
+        bg.sprite = TempoUITheme.RoundedBox; bg.type = Image.Type.Sliced;
+        bg.color = TempoUITheme.WithAlpha(TempoUITheme.Panel, 0.98f);
+        const float w = 436f;
+
+        cardGlyphBg = NewRect("GlyphBg", card).gameObject.AddComponent<Image>();
+        cardGlyphBg.raycastTarget = false;
+        Place(cardGlyphBg.rectTransform, 20f, -20f, 96f, 96f);
+        cardGlyphEdge = NewRect("GlyphEdge", card).gameObject.AddComponent<Image>();
+        cardGlyphEdge.raycastTarget = false;
+        Place(cardGlyphEdge.rectTransform, 20f, -20f, 96f, 96f);
+        cardGlyph = NewRect("Glyph", card).gameObject.AddComponent<RawImage>();
+        cardGlyph.raycastTarget = false;
+        Place(cardGlyph.rectTransform, 36f, -36f, 64f, 64f);
+
+        cardTitle = NewText(card, 24f, TempoUITheme.FontRole.Heading, TempoUITheme.TextBright);
+        cardTitle.textWrappingMode = TextWrappingModes.Normal;
+        Place(cardTitle.rectTransform, 130f, -22f, w - 146f, 62f);
+        cardSub = NewText(card, 16f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+        cardSub.textWrappingMode = TextWrappingModes.Normal;
+        Place(cardSub.rectTransform, 130f, -86f, w - 146f, 40f);
+
+        cardBody = NewText(card, 18f, TempoUITheme.FontRole.Body, TempoUITheme.Text);
+        cardBody.richText = true;
+        cardBody.textWrappingMode = TextWrappingModes.Normal;
+        cardBody.enableAutoSizing = true;
+        cardBody.fontSizeMin = 13f;
+        cardBody.fontSizeMax = 18f;
+        cardBody.overflowMode = TextOverflowModes.Ellipsis;
+        var br = cardBody.rectTransform;
+        br.anchorMin = new Vector2(0f, 0f); br.anchorMax = new Vector2(1f, 1f);
+        br.pivot = new Vector2(0.5f, 1f);
+        br.offsetMin = new Vector2(20f, 300f); br.offsetMax = new Vector2(-20f, -134f);
+
+        // animasyonlu on izleme yer tutucusu (Buyuk/Ustalik)
+        RectTransform prev = NewRect("Preview", card);
+        prev.anchorMin = prev.anchorMax = new Vector2(0.5f, 0f);
+        prev.pivot = new Vector2(0.5f, 0f);
+        prev.sizeDelta = new Vector2(w - 40f, 92f);
+        prev.anchoredPosition = new Vector2(0f, 200f);
+        var pbg = prev.gameObject.AddComponent<Image>();
+        pbg.sprite = TempoUITheme.RoundedFrame; pbg.type = Image.Type.Sliced;
+        pbg.color = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.6f);
+        pbg.raycastTarget = false;
+        TMP_Text pt = NewText(prev, 14f, TempoUITheme.FontRole.Heading, TempoUITheme.VioletSoft);
+        pt.text = "ANİMASYONLU OYNANIŞ ÖN İZLEMESİ";
+        pt.alignment = TextAlignmentOptions.Center;
+        Place(pt.rectTransform, 0f, -16f, w - 40f, 20f);
+        TMP_Text ps = NewText(prev, 15f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+        ps.text = "Bu alan Büyük ve Ustalık perk'lerinin gerçek oyun hareketiyle ön izlemesi için ayrıldı; sonraki dalgada gelecek.";
+        ps.alignment = TextAlignmentOptions.Center;
+        ps.textWrappingMode = TextWrappingModes.Normal;
+        Place(ps.rectTransform, 12f, -40f, w - 64f, 44f);
+        cardPreview = prev.gameObject;
+
+        buyButton = MakeButton(card, "Satın al", TempoButtonFX.Variant.Accent, () => { if (ctx.FocusId != null) Buy(ctx.FocusId); }, w - 40f, 42f);
+        BottomPlace((RectTransform)buyButton.transform, 20f, 148f, w - 40f, 42f);
+        specButton = MakeButton(card, "Bu dalı seç", TempoButtonFX.Variant.Solid, () =>
+        {
+            PerkDef d = PerkCatalog.Get(ctx.FocusId);
+            if (d != null && d.spec != null) ChooseSpec(d.spec);
+        }, w - 40f, 40f);
+        BottomPlace((RectTransform)specButton.transform, 20f, 102f, w - 40f, 40f);
+        planButton = MakeButton(card, "Plana ekle", TempoButtonFX.Variant.Solid, () => { if (ctx.FocusId != null) TogglePlan(ctx.FocusId); }, (w - 50f) * 0.5f, 40f);
+        BottomPlace((RectTransform)planButton.transform, 20f, 56f, (w - 50f) * 0.5f, 40f);
+        favButton = MakeButton(card, "Favori", TempoButtonFX.Variant.Solid, () => { if (ctx.FocusId != null) ToggleFavourite(ctx.FocusId); }, (w - 50f) * 0.5f, 40f);
+        BottomPlace((RectTransform)favButton.transform, 30f + (w - 50f) * 0.5f, 56f, (w - 50f) * 0.5f, 40f);
+
+        TMP_Text foot = NewText(card, 14f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+        foot.textWrappingMode = TextWrappingModes.Normal;
+        foot.text = "Kart, üzerine gelinen ya da seçili perk'i gösterir.";
+        BottomPlace(foot.rectTransform, 20f, 16f, w - 40f, 30f);
+    }
+
+    private void BuildCompare()
+    {
+        RectTransform o = NewRect("Compare", sealPage.transform);
+        Stretch(o);
+        o.offsetMin = new Vector2(30f, 104f); o.offsetMax = new Vector2(-30f, -4f);
+        var bg = o.gameObject.AddComponent<Image>();
+        bg.sprite = TempoUITheme.RoundedBox; bg.type = Image.Type.Sliced;
+        bg.color = TempoUITheme.WithAlpha(TempoUITheme.Panel, 0.99f);
+        compareOverlay = o.gameObject;
+
+        compareTitle = NewText(o, 26f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
+        PlaceTop(compareTitle.rectTransform, 30f, -18f, 1100f, 34f);
+        Button close = MakeButton(o, "Kapat  [C / Esc]", TempoButtonFX.Variant.Solid, () => SetCompare(false), 200f, 40f);
+        var cr = (RectTransform)close.transform;
+        cr.anchorMin = cr.anchorMax = new Vector2(1f, 1f); cr.pivot = new Vector2(1f, 1f);
+        cr.anchoredPosition = new Vector2(-20f, -14f);
+
+        for (int side = 0; side < 2; side++)
+        {
+            List<Chip> list = side == 0 ? compareChipsA : compareChipsB;
+            for (int i = 0; i < 3; i++)
+            {
+                int captured = i, capturedSide = side;
+                Chip c = MakeChip(o, "Dal " + (i + 1), 0f, 0f, 140f, () =>
+                {
+                    if (capturedSide == 0) compareA = captured; else compareB = captured;
+                    RebuildCompare();
+                });
+                var rt = (RectTransform)c.button.transform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+                rt.pivot = new Vector2(0.5f, 1f);
+                rt.anchoredPosition = new Vector2((side == 0 ? -360f : 360f) + (i - 1) * 150f, -62f);
+                list.Add(c);
+            }
+        }
+
+        compareCols = NewRect("Columns", o);
+        compareCols.anchorMin = compareCols.anchorMax = new Vector2(0.5f, 1f);
+        compareCols.pivot = new Vector2(0.5f, 1f);
+        compareCols.anchoredPosition = new Vector2(0f, -108f);
+        compareOverlay.SetActive(false);
+    }
+
+    private void BuildDialog()
+    {
+        RectTransform o = NewRect("RespecDialog", root.transform);
+        Stretch(o);
+        var dim = o.gameObject.AddComponent<Image>();
+        dim.color = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.75f);
+        RectTransform card = NewRect("Card", o);
+        card.anchorMin = card.anchorMax = new Vector2(0.5f, 0.5f);
+        card.pivot = new Vector2(0.5f, 0.5f);
+        card.sizeDelta = new Vector2(780f, 600f);
+        var bg = card.gameObject.AddComponent<Image>();
+        bg.sprite = TempoUITheme.RoundedBox; bg.type = Image.Type.Sliced;
+        bg.color = TempoUITheme.WithAlpha(TempoUITheme.Panel, 1f);
+        var fr = NewRect("Frame", card).gameObject.AddComponent<Image>();
+        Stretch(fr.rectTransform);
+        fr.sprite = TempoUITheme.RoundedFrame; fr.type = Image.Type.Sliced;
+        fr.color = TempoUITheme.WithAlpha(TempoUITheme.Crimson, 0.7f);
+        fr.raycastTarget = false;
+
+        dialogTitle = NewText(card, 26f, TempoUITheme.FontRole.Display, TempoUITheme.Crimson);
+        Place(dialogTitle.rectTransform, 30f, -24f, 720f, 34f);
+        dialogBody = NewText(card, 18f, TempoUITheme.FontRole.Body, TempoUITheme.Text);
+        dialogBody.richText = true;
+        dialogBody.textWrappingMode = TextWrappingModes.Normal;
+        dialogBody.enableAutoSizing = true;
+        dialogBody.fontSizeMin = 13f; dialogBody.fontSizeMax = 18f;
+        Place(dialogBody.rectTransform, 30f, -72f, 720f, 430f);
+        dialogConfirm = MakeButton(card, "Devam", TempoButtonFX.Variant.Danger, DialogConfirm, 300f, 46f);
+        BottomPlace((RectTransform)dialogConfirm.transform, 30f, 26f, 300f, 46f);
+        Button cancel = MakeButton(card, "Vazgeç  [Esc]", TempoButtonFX.Variant.Solid, CloseDialog, 220f, 46f);
+        BottomPlace((RectTransform)cancel.transform, 530f, 26f, 220f, 46f);
+        dialog = o.gameObject;
+        dialog.SetActive(false);
+    }
+
+    private void BuildMessage()
+    {
+        RectTransform o = NewRect("Message", root.transform);
+        Stretch(o);
+        var dim = o.gameObject.AddComponent<Image>();
+        dim.color = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.85f);
+        messageText = NewText(o, 24f, TempoUITheme.FontRole.Body, TempoUITheme.TextBright);
+        messageText.alignment = TextAlignmentOptions.Center;
+        messageText.textWrappingMode = TextWrappingModes.Normal;
+        var mr = messageText.rectTransform;
+        mr.anchorMin = mr.anchorMax = new Vector2(0.5f, 0.5f);
+        mr.sizeDelta = new Vector2(1100f, 200f);
+        Button close = MakeButton(o, "Kapat  [Esc]", TempoButtonFX.Variant.Solid, Close, 220f, 46f);
+        var cr = (RectTransform)close.transform;
+        cr.anchorMin = cr.anchorMax = new Vector2(0.5f, 0.5f);
+        cr.pivot = new Vector2(0.5f, 0.5f);
+        cr.anchoredPosition = new Vector2(0f, -150f);
+        messageOverlay = o.gameObject;
+        messageOverlay.SetActive(false);
+    }
+
+    // ================================================================ arayuz yardimcilari
+    private static Button MakeButton(Transform parent, string label, TempoButtonFX.Variant variant, Action onClick, float width, float height)
+    {
+        RectTransform rect = NewRect(label + "Button", parent);
+        rect.sizeDelta = new Vector2(width, height);
+        rect.gameObject.AddComponent<Image>();
+        var button = rect.gameObject.AddComponent<Button>();
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
+        TMP_Text text = NewText(rect, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextBright);
+        text.text = label;
+        text.alignment = TextAlignmentOptions.MidlineLeft;
+        RectTransform tr = text.rectTransform;
+        tr.anchorMin = Vector2.zero; tr.anchorMax = Vector2.one;
+        tr.offsetMin = new Vector2(14f, 0f); tr.offsetMax = new Vector2(-8f, 0f);
+        button.onClick.AddListener(() => onClick());
+        TempoButtonFX.Apply(button, variant);
+        return button;
+    }
+
+    private static RectTransform NewRect(string name, Transform parent)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(parent, false);
+        return rt;
+    }
+
+    private static void Stretch(RectTransform rt)
+    {
+        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+    }
+
+    /// <summary>Ebeveynin sol-ust kosesine gore yerlestirir (y negatif asagi).</summary>
+    private static void Place(RectTransform rt, float x, float y, float w, float h)
+    {
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+        rt.pivot = new Vector2(0f, 1f);
+        rt.anchoredPosition = new Vector2(x, y);
+        rt.sizeDelta = new Vector2(w, h);
+    }
+
+    private static void PlaceTop(RectTransform rt, float x, float y, float w, float h) { Place(rt, x, y, w, h); }
+
+    /// <summary>Ebeveynin sol-alt kosesine gore yerlestirir (y yukari).</summary>
+    private static void BottomPlace(RectTransform rt, float x, float y, float w, float h)
+    {
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
+        rt.pivot = new Vector2(0f, 0f);
+        rt.anchoredPosition = new Vector2(x, y);
+        rt.sizeDelta = new Vector2(w, h);
+    }
+
+    /// <summary>Alt kenara yatay gerilmis satir (sol pay, sag pay negatif).</summary>
+    private static void BottomLine(RectTransform rt, float left, float right, float bottom, float height)
+    {
+        rt.anchorMin = new Vector2(0f, 0f); rt.anchorMax = new Vector2(1f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.offsetMin = new Vector2(left, bottom); rt.offsetMax = new Vector2(right, bottom + height);
+    }
+
+    private static TMP_Text NewText(Transform parent, float size, TempoUITheme.FontRole role, Color color)
+    {
+        RectTransform rt = NewRect("Text", parent);
+        var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+        TempoUITheme.StyleText(t, role, color);
+        t.fontSize = size;
+        t.raycastTarget = false;
+        t.richText = false;
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.alignment = TextAlignmentOptions.TopLeft;
+        return t;
+    }
+}

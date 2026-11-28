@@ -1,0 +1,536 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>Durum filtresi (sol panel).</summary>
+public enum SealStateFilter { All, Owned, Purchasable, Locked, NotLive, Planned, Favourite }
+
+/// <summary>Muhur gorunumunun her yenilemede okudugu ortak durum (panel doldurur).</summary>
+public sealed class SealContext
+{
+    public SkillTreeRules rules;
+    public SkillTreeSaveState state;
+    public SkillFormKind form;
+    public bool editable;
+    public HashSet<string> plan = new HashSet<string>();
+    public HashSet<string> favourites = new HashSet<string>();
+    public HashSet<string> seen = new HashSet<string>();
+    /// <summary>Katlanmis arama metni (SkillTreeUiText.Fold).</summary>
+    public string query = string.Empty;
+    public SealStateFilter stateFilter = SealStateFilter.All;
+    /// <summary>Tur filtresi; hepsi false ise tum turler.</summary>
+    public readonly bool[] kinds = new bool[4];
+    public string selectedId;
+    public string hoverId;
+
+    public bool AnyKindFilter { get { return kinds[0] || kinds[1] || kinds[2] || kinds[3]; } }
+    public bool AnyFilter { get { return !string.IsNullOrEmpty(query) || stateFilter != SealStateFilter.All || AnyKindFilter; } }
+    public string FocusId { get { return !string.IsNullOrEmpty(hoverId) ? hoverId : selectedId; } }
+}
+
+/// <summary>
+/// Tek agacin tam ekran "Kirik Muhur"u. Dugum grafigi agac basina bir kez kurulur (SealLayout); OnChanged'de yalniz durumlar
+/// yenilenir (Refresh). Katmanlar: arka hale, tamamlanmis muhur halkasi (seviye 25), cekirdek halkasi + Temel dugumleri,
+/// uc sektor parcasi (her biri kendi damarlari, dugumleri ve dal adiyla birlikte hareket eder), cekirdek, form muhru damgasi.
+/// Secilmemis sektor kopmus parcadir: disa itilir, doner, soluklasir; dal secilince yerine oturur (Tick'te yumusak gecis + parlama).
+/// </summary>
+public class SealView
+{
+    public const float R = SealLayout.ReferenceRadiusPx;
+
+    public string TreeId { get; private set; }
+    public RectTransform Root { get; private set; }
+    public readonly List<PerkNodeView> Nodes = new List<PerkNodeView>(29);
+
+    private readonly Dictionary<string, PerkNodeView> byId = new Dictionary<string, PerkNodeView>();
+    private readonly Dictionary<string, SealNodePlacement> place = new Dictionary<string, SealNodePlacement>();
+    private readonly Dictionary<string, SealNodeState> states = new Dictionary<string, SealNodeState>();
+    private Color treeColor;
+
+    // cekirdek
+    private Image backHalo, coreDisc, xpRing, xpTrack, completionRing;
+    private RawImage emblem;
+    private TMP_Text levelText, levelCaption, pointsText, stageText;
+    private SealVeinGraphic coreVeins;
+    private readonly int[] trunkVein = new int[3];
+    private readonly Dictionary<string, int> coreVeinOf = new Dictionary<string, int>();
+
+    // sektorler
+    private readonly RectTransform[] sector = new RectTransform[3];
+    private readonly CanvasGroup[] sectorGroup = new CanvasGroup[3];
+    private readonly SealArcGraphic[] sectorArc = new SealArcGraphic[3];
+    private readonly SealVeinGraphic[] sectorVeins = new SealVeinGraphic[3];
+    private readonly TMP_Text[] specLabel = new TMP_Text[3];
+    private readonly Dictionary<string, int> sectorVeinOf = new Dictionary<string, int>();
+    private readonly SealFragmentPose[] poseNow = new SealFragmentPose[3];
+    private readonly SealFragmentPose[] poseTarget = new SealFragmentPose[3];
+    private readonly float[] alphaTarget = new float[3];
+    private readonly bool[] lockedIn = new bool[3];
+    private readonly float[] flash = new float[3];
+    private bool posesInitialized;
+
+    private GameObject stamp;
+    private int stage;
+    private float zoom = 1f;
+
+    public SealView(string treeId, Transform parent)
+    {
+        TreeId = treeId;
+        treeColor = PerkGlyphFactory.TreeColor(treeId);
+        Build(parent);
+    }
+
+    public PerkNodeView Node(string id)
+    {
+        PerkNodeView v;
+        return id != null && byId.TryGetValue(id, out v) ? v : null;
+    }
+
+    public SealNodeState StateOf(string id)
+    {
+        SealNodeState s;
+        return id != null && states.TryGetValue(id, out s) ? s : SealNodeState.NotLive;
+    }
+
+    /// <summary>Dugumun muhur merkezine gore guncel konumu (px, parca pozu dahil); klavye gezintisi icin.</summary>
+    public Vector2 NodePosition(string id)
+    {
+        SealNodePlacement p;
+        if (!place.TryGetValue(id, out p)) return Vector2.zero;
+        if (p.sector < 0) return new Vector2(p.x, p.y) * R;
+        float ox, oy;
+        SealLayout.ApplyPose(poseNow[p.sector], p.x, p.y, out ox, out oy);
+        return new Vector2(ox, oy) * R;
+    }
+
+    // ───────────────────────── kurulum ─────────────────────────
+
+    private void Build(Transform parent)
+    {
+        Root = NewRect("Seal_" + TreeId, parent);
+        Root.anchorMin = Root.anchorMax = new Vector2(0.5f, 0.5f);
+        Root.pivot = new Vector2(0.5f, 0.5f);
+        float ext = SealLayout.Extent * R * 2f;
+        Root.sizeDelta = new Vector2(ext, ext);
+
+        backHalo = Img("BackHalo", Root, TempoUITheme.SoftGlow, R * 2.9f);
+        completionRing = Img("CompletionRing", Root, PerkGlyphFactory.SealRing(29), R * 2.34f);
+        completionRing.color = TempoUITheme.WithAlpha(treeColor, 0f);
+
+        int treeIndex = SkillTreeIds.TreeIndex(TreeId);
+        List<SealNodePlacement> layout = SealLayout.Build(TreeId);
+        for (int i = 0; i < layout.Count; i++) place[layout[i].perkId] = layout[i];
+
+        // cekirdek halkasi + Temel
+        RectTransform core = NewRect("CoreRing", Root);
+        var band = core.gameObject.AddComponent<SealArcGraphic>();
+        band.Configure(SealLayout.InnerBandInner * R, SealLayout.InnerBandOuter * R, 0f, 360f, treeIndex, 0f);
+        band.fillColor = PerkGlyphFactory.SealFill(TreeId);
+        band.rimColor = TempoUITheme.WithAlpha(PerkGlyphFactory.SealEdge(TreeId), 0.45f);
+        band.rimWidth = 2f;
+
+        coreVeins = NewRect("CoreVeins", Root).gameObject.AddComponent<SealVeinGraphic>();
+        StyleVeins(coreVeins);
+        for (int s = 0; s < 3; s++)
+        {
+            float ax, ay, bx, by;
+            SealLayout.Polar(SealLayout.CoreRadius, SealLayout.SectorCenterDeg(s), out ax, out ay);
+            SealLayout.Polar(SealLayout.InnerBandOuter, SealLayout.SectorCenterDeg(s), out bx, out by);
+            trunkVein[s] = coreVeins.Add(new Vector2(ax, ay) * R, new Vector2(bx, by) * R, SealLayout.CoreRadius * R);
+        }
+
+        RectTransform coreNodes = NewRect("CoreNodes", Root);
+        for (int i = 0; i < layout.Count; i++)
+        {
+            SealNodePlacement n = layout[i];
+            if (n.sector >= 0) continue;
+            coreVeinOf[n.perkId] = coreVeins.Add(new Vector2(n.rootX, n.rootY) * R, new Vector2(n.x, n.y) * R, SealLayout.CoreRadius * R);
+            AddNode(coreNodes, n);
+        }
+
+        // uc sektor parcasi
+        string[] specs = SkillTreeIds.SpecsOf(TreeId);
+        for (int s = 0; s < 3; s++)
+        {
+            RectTransform sec = NewRect("Sector_" + specs[s], Root);
+            sector[s] = sec;
+            sectorGroup[s] = sec.gameObject.AddComponent<CanvasGroup>();
+            float c = SealLayout.SectorCenterDeg(s);
+
+            var arc = NewRect("Fragment", sec).gameObject.AddComponent<SealArcGraphic>();
+            arc.Configure(SealLayout.SectorInner * R, SealLayout.SectorOuter * R, c - SealLayout.SectorHalfSpan, c + SealLayout.SectorHalfSpan,
+                treeIndex * 10 + s + 3, 2.4f);
+            arc.edgeWidth = 2f;
+            if (TreeId == SkillTreeIds.Human)
+            {
+                arc.stitchColor = TempoUITheme.WithAlpha(PerkGlyphFactory.HumanColor, 0.8f);
+                arc.stitchLen = 11f;
+            }
+            sectorArc[s] = arc;
+
+            var veins = NewRect("Veins", sec).gameObject.AddComponent<SealVeinGraphic>();
+            StyleVeins(veins);
+            sectorVeins[s] = veins;
+
+            for (int i = 0; i < layout.Count; i++)
+            {
+                SealNodePlacement n = layout[i];
+                if (n.sector != s) continue;
+                Vector2 to = new Vector2(n.x, n.y) * R;
+                Vector2 from;
+                float d0;
+                if (n.parentId != null)
+                {
+                    SealNodePlacement p = place[n.parentId];
+                    from = new Vector2(p.x, p.y) * R;
+                    d0 = p.veinDistance * R;
+                }
+                else
+                {
+                    from = new Vector2(n.rootX, n.rootY) * R;
+                    d0 = SealLayout.SectorInner * R;
+                }
+                sectorVeinOf[n.perkId] = veins.Add(from, to, d0);
+            }
+            for (int i = 0; i < layout.Count; i++)
+                if (layout[i].sector == s) AddNode(sec, layout[i]);
+
+            TMP_Text lbl = Text(sec, 20f, TempoUITheme.FontRole.Heading, treeColor);
+            lbl.alignment = TextAlignmentOptions.Center;
+            lbl.richText = true;
+            float lx, ly;
+            SealLayout.Polar(1.17f, c + 33f, out lx, out ly);
+            lbl.rectTransform.sizeDelta = new Vector2(260f, 56f);
+            lbl.rectTransform.anchoredPosition = new Vector2(lx, ly) * R;
+            specLabel[s] = lbl;
+        }
+
+        // cekirdek ustu: disk, XP halkasi, amblem, seviye
+        coreDisc = Img("CoreDisc", Root, PerkGlyphFactory.Disc, SealLayout.CoreRadius * 2f * R);
+        coreDisc.color = Color.Lerp(TempoUITheme.Hex(0x0B0B0D), treeColor, 0.1f);
+        xpTrack = Img("XpTrack", Root, PerkGlyphFactory.RingSprite, SealLayout.CoreRadius * 2f * R + 18f);
+        xpTrack.color = TempoUITheme.WithAlpha(TempoUITheme.Graphite, 0.9f);
+        xpRing = Img("XpRing", Root, PerkGlyphFactory.RingSprite, SealLayout.CoreRadius * 2f * R + 18f);
+        xpRing.type = Image.Type.Filled;
+        xpRing.fillMethod = Image.FillMethod.Radial360;
+        xpRing.fillOrigin = (int)Image.Origin360.Top;
+        xpRing.fillClockwise = true;
+        xpRing.color = treeColor;
+        var emGo = NewRect("Emblem", Root);
+        emGo.sizeDelta = new Vector2(104f, 104f);
+        emblem = emGo.gameObject.AddComponent<RawImage>();
+        emblem.texture = PerkGlyphFactory.Emblem(TreeId);
+        emblem.raycastTarget = false;
+
+        levelCaption = Text(Root, 13f, TempoUITheme.FontRole.Heading, TempoUITheme.TextDim);
+        levelCaption.text = "SEVİYE";
+        levelCaption.alignment = TextAlignmentOptions.Center;
+        levelCaption.rectTransform.sizeDelta = new Vector2(120f, 18f);
+        levelCaption.rectTransform.anchoredPosition = new Vector2(0f, 30f);
+        levelText = Text(Root, 44f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
+        levelText.alignment = TextAlignmentOptions.Center;
+        levelText.rectTransform.sizeDelta = new Vector2(120f, 50f);
+        levelText.rectTransform.anchoredPosition = new Vector2(0f, 2f);
+        pointsText = Text(Root, 14f, TempoUITheme.FontRole.Body, TempoUITheme.Text);
+        pointsText.alignment = TextAlignmentOptions.Center;
+        pointsText.rectTransform.sizeDelta = new Vector2(140f, 20f);
+        pointsText.rectTransform.anchoredPosition = new Vector2(0f, -32f);
+        stageText = Text(Root, 15f, TempoUITheme.FontRole.Heading, treeColor);
+        stageText.alignment = TextAlignmentOptions.Center;
+        stageText.rectTransform.sizeDelta = new Vector2(420f, 22f);
+        stageText.rectTransform.anchoredPosition = new Vector2(0f, -(SealLayout.Extent * R) + 6f);
+
+        // form muhru damgasi
+        RectTransform st = NewRect("FormStamp", Root);
+        st.localRotation = Quaternion.Euler(0f, 0f, -16f);
+        var bandImg = st.gameObject.AddComponent<Image>();
+        bandImg.color = TempoUITheme.WithAlpha(treeColor, 0.13f);
+        bandImg.raycastTarget = false;
+        st.sizeDelta = new Vector2(R * 2.5f, 150f);
+        TMP_Text stampText = Text(st, 66f, TempoUITheme.FontRole.Display, TempoUITheme.WithAlpha(treeColor, 0.75f));
+        stampText.text = "MÜHÜRLÜ";
+        stampText.alignment = TextAlignmentOptions.Center;
+        stampText.rectTransform.sizeDelta = new Vector2(R * 2.4f, 80f);
+        stampText.rectTransform.anchoredPosition = new Vector2(0f, 18f);
+        TMP_Text stampSub = Text(st, 18f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
+        stampSub.text = "Bu formun ağacı şu an etkin değil. İnceleyebilirsin; perk'leri pasiftir.";
+        stampSub.alignment = TextAlignmentOptions.Center;
+        stampSub.rectTransform.sizeDelta = new Vector2(R * 2.4f, 26f);
+        stampSub.rectTransform.anchoredPosition = new Vector2(0f, -38f);
+        stamp = st.gameObject;
+        stamp.SetActive(false);
+    }
+
+    private void StyleVeins(SealVeinGraphic v)
+    {
+        v.ownedColor = treeColor;
+        v.purchColor = TempoUITheme.WithAlpha(treeColor, 0.55f);
+        v.lockedColor = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x3A3A3A), 0.85f);
+        v.highlightColor = TempoUITheme.WithAlpha(Color.Lerp(treeColor, Color.white, 0.55f), 1f);
+    }
+
+    private void AddNode(Transform parent, SealNodePlacement n)
+    {
+        PerkDef d = PerkCatalog.Get(n.perkId);
+        PerkNodeView v = PerkNodeView.Create(parent, d, n.size * R, treeColor);
+        v.Rect.anchoredPosition = new Vector2(n.x, n.y) * R;
+        Nodes.Add(v);
+        byId[n.perkId] = v;
+    }
+
+    // ───────────────────────── durum ─────────────────────────
+
+    public void Refresh(SealContext ctx)
+    {
+        SkillTreeRules rules = ctx.rules;
+        SkillTreeSaveState s = ctx.state;
+        SkillPerkBook book = s.Book(TreeId);
+        string activeSpec = book != null ? book.activeSpecId : string.Empty;
+        bool formSealed = SkillTreeIds.IsFormTree(TreeId) && SkillTreeIds.FormOfTree(TreeId) != ctx.form;
+
+        int level = rules.GetLevel(s, TreeId);
+        int xp = rules.GetXp(s, TreeId);
+        int points = rules.AvailablePoints(s, TreeId);
+        stage = SealLayout.Stage(level);
+
+        // dugum durumlari
+        int ownedCount = 0;
+        for (int i = 0; i < Nodes.Count; i++)
+        {
+            PerkNodeView v = Nodes[i];
+            SealNodeState st = SkillTreeUiText.Resolve(rules, s, v.Def, ctx.form);
+            states[v.PerkId] = st;
+            if (st == SealNodeState.Owned) ownedCount++;
+            bool isNew = st == SealNodeState.Purchasable && !ctx.seen.Contains(v.PerkId);
+            v.Apply(st, treeColor, isNew, ctx.favourites.Contains(v.PerkId), ctx.plan.Contains(v.PerkId), !ctx.editable);
+        }
+
+        // arama / filtre / yol
+        string focus = ctx.FocusId;
+        List<string> path = focus != null && byId.ContainsKey(focus) ? SealLayout.PrerequisitePath(focus) : null;
+        bool anyFilter = ctx.AnyFilter;
+        for (int i = 0; i < Nodes.Count; i++)
+        {
+            PerkNodeView v = Nodes[i];
+            bool match = Passes(ctx, v.Def, states[v.PerkId]);
+            v.SetDim(anyFilter && !match ? 0.18f : 1f);
+            if (v.PerkId == ctx.selectedId) v.SetHalo(Color.white, 0.55f);
+            else if (v.PerkId == ctx.hoverId) v.SetHalo(Color.white, 0.35f);
+            else if (path != null && path.Contains(v.PerkId)) v.SetHalo(treeColor, 0.6f);
+            else if (anyFilter && match && !string.IsNullOrEmpty(ctx.query)) v.SetHalo(TempoUITheme.Cyan, 0.4f);
+            else v.SetHalo(treeColor, 0f);
+        }
+        ApplyLabelAlpha(ctx);
+
+        // damarlar
+        foreach (var kv in coreVeinOf) coreVeins.SetMode(kv.Value, VeinFor(kv.Key, path, focus));
+        foreach (var kv in sectorVeinOf)
+        {
+            SealNodePlacement p = place[kv.Key];
+            sectorVeins[p.sector].SetMode(kv.Value, VeinFor(kv.Key, path, focus));
+        }
+        string[] specs = SkillTreeIds.SpecsOf(TreeId);
+        for (int sec = 0; sec < 3; sec++)
+        {
+            VeinMode trunk = VeinMode.Locked;
+            if (activeSpec == specs[sec]) trunk = VeinMode.Owned;
+            else if (string.IsNullOrEmpty(activeSpec) && !formSealed) trunk = VeinMode.Purchasable;
+            if (path != null && focus != null && place.ContainsKey(focus) && place[focus].sector == sec && path.Count > 0) trunk = VeinMode.Highlight;
+            coreVeins.SetMode(trunkVein[sec], trunk);
+        }
+        float gain = stage / 4f;
+        coreVeins.stageGain = gain;
+        for (int sec = 0; sec < 3; sec++) sectorVeins[sec].stageGain = gain;
+
+        // parcalar: secilen dal yerine oturur, digerleri kopuk
+        for (int sec = 0; sec < 3; sec++)
+        {
+            bool chosen = !string.IsNullOrEmpty(activeSpec) && activeSpec == specs[sec];
+            bool undecided = string.IsNullOrEmpty(activeSpec);
+            poseTarget[sec] = SealLayout.FragmentPose(sec, !chosen);
+            alphaTarget[sec] = chosen ? 1f : undecided ? 0.88f : 0.6f;
+            if (chosen && !lockedIn[sec] && posesInitialized) flash[sec] = 1f;
+            lockedIn[sec] = chosen;
+
+            SealArcGraphic arc = sectorArc[sec];
+            arc.fillColor = chosen ? Color.Lerp(PerkGlyphFactory.SealFill(TreeId), treeColor, 0.1f) : PerkGlyphFactory.SealFill(TreeId);
+            arc.edgeColor = TempoUITheme.WithAlpha(PerkGlyphFactory.SealEdge(TreeId), chosen ? 0.9f : 0.5f);
+            arc.rimColor = TempoUITheme.WithAlpha(treeColor, chosen ? 0.35f + 0.12f * stage : 0.2f);
+            if (TreeId == SkillTreeIds.Demon)
+                arc.SetLeak(TempoUITheme.WithAlpha(PerkGlyphFactory.DemonColor, 0.25f + 0.02f * ownedCount), 3f + ownedCount * 1.6f);
+            arc.SetVerticesDirty();
+
+            string name = SkillTreeUiText.TrUpper(SkillTreeIds.SpecDisplayName(specs[sec]));
+            string sub = chosen ? "SEÇİLİ DAL" : undecided ? "DAL SEÇİLMEDİ" : "KOPUK PARÇA · BÜYÜK/USTALIK KİLİTLİ";
+            specLabel[sec].text = name + "\n<size=13><color=#" + ColorUtility.ToHtmlStringRGB(chosen ? TempoUITheme.TextBright : TempoUITheme.TextDim) + ">" + sub + "</color></size>";
+        }
+        if (!posesInitialized)
+        {
+            for (int sec = 0; sec < 3; sec++) { poseNow[sec] = poseTarget[sec]; sectorGroup[sec].alpha = alphaTarget[sec]; }
+            posesInitialized = true;
+            ApplyPoses();
+        }
+
+        // cekirdek
+        int floor = SkillXpCurve.XpForLevel(level), next = SkillXpCurve.NextLevelXp(level);
+        xpRing.fillAmount = level >= SkillXpCurve.MaxLevel ? 1f : Mathf.Clamp01(next > floor ? (xp - floor) / (float)(next - floor) : 0f);
+        levelText.text = level.ToString();
+        pointsText.text = points > 0 ? points + " puan boşta" : "puan yok";
+        pointsText.color = points > 0 ? TempoUITheme.TextBright : TempoUITheme.TextDim;
+        emblem.color = TempoUITheme.WithAlpha(treeColor, 0.16f + 0.1f * stage);
+        backHalo.color = TempoUITheme.WithAlpha(treeColor, StageHalo(stage));
+        stageText.text = StageName(stage) + (level < SkillXpCurve.MaxLevel ? "  ·  " + (xp - floor) + " / " + (next - floor) + " XP" : string.Empty);
+        stamp.SetActive(formSealed);
+    }
+
+    private static float StageHalo(int st)
+    {
+        switch (st) { case 0: return 0.04f; case 1: return 0.1f; case 2: return 0.17f; case 3: return 0.24f; default: return 0.32f; }
+    }
+
+    public static string StageName(int st)
+    {
+        switch (st)
+        {
+            case 0: return "KARANLIK MÜHÜR";
+            case 1: return "DAMARLAR CANLANIYOR";
+            case 2: return "ENERJİ BELİRGİN";
+            case 3: return "USTALIĞA YAKLAŞIYOR";
+            default: return "TAMAMLANMIŞ MÜHÜR";
+        }
+    }
+
+    private VeinMode VeinFor(string id, List<string> path, string focus)
+    {
+        SealNodeState st = StateOf(id);
+        if (path != null && (id == focus || path.Contains(id))) return VeinMode.Highlight;
+        if (st == SealNodeState.Owned) return VeinMode.Owned;
+        if (st == SealNodeState.Purchasable) return VeinMode.Purchasable;
+        return VeinMode.Locked;
+    }
+
+    public static bool Passes(SealContext ctx, PerkDef d, SealNodeState st)
+    {
+        if (!SkillTreeUiText.Matches(d, ctx.query)) return false;
+        if (ctx.AnyKindFilter && !ctx.kinds[(int)d.kind]) return false;
+        switch (ctx.stateFilter)
+        {
+            case SealStateFilter.Owned: return st == SealNodeState.Owned;
+            case SealStateFilter.Purchasable: return st == SealNodeState.Purchasable;
+            case SealStateFilter.Locked:
+                return st == SealNodeState.LockedBranch || st == SealNodeState.MissingPrerequisite || st == SealNodeState.InactiveForm || st == SealNodeState.NotEnoughPoints;
+            case SealStateFilter.NotLive: return st == SealNodeState.NotLive;
+            case SealStateFilter.Planned: return ctx.plan.Contains(d.id);
+            case SealStateFilter.Favourite: return ctx.favourites.Contains(d.id);
+            default: return true;
+        }
+    }
+
+    /// <summary>Yakinlastirma degisince ad yazilarinin gorunurlugu (Buyuk/Ustalik her zaman, Temel/Yan yakindan ya da odakta).</summary>
+    public void SetZoom(float z, SealContext ctx)
+    {
+        zoom = z;
+        ApplyLabelAlpha(ctx);
+    }
+
+    private void ApplyLabelAlpha(SealContext ctx)
+    {
+        float small = Mathf.Clamp01((zoom - 0.95f) / 0.25f);
+        float big = Mathf.Clamp01((zoom - 0.45f) / 0.2f);
+        for (int i = 0; i < Nodes.Count; i++)
+        {
+            PerkNodeView v = Nodes[i];
+            bool focus = v.PerkId == ctx.selectedId || v.PerkId == ctx.hoverId;
+            bool large = v.Def.kind == PerkKind.Buyuk || v.Def.kind == PerkKind.Ustalik;
+            v.SetLabelAlpha(focus ? 1f : large ? big : small);
+        }
+    }
+
+    // ───────────────────────── animasyon ─────────────────────────
+
+    /// <summary>Kare basi (olceksiz zaman). Bellek ayirmaz.</summary>
+    public void Tick(float t, float dt)
+    {
+        float k = 1f - Mathf.Exp(-dt * 7f);
+        bool moved = false;
+        for (int s = 0; s < 3; s++)
+        {
+            SealFragmentPose a = poseNow[s], b = poseTarget[s];
+            if (Mathf.Abs(a.dx - b.dx) > 1e-5f || Mathf.Abs(a.dy - b.dy) > 1e-5f || Mathf.Abs(a.rotationDeg - b.rotationDeg) > 1e-3f)
+            {
+                a.dx += (b.dx - a.dx) * k; a.dy += (b.dy - a.dy) * k; a.rotationDeg += (b.rotationDeg - a.rotationDeg) * k;
+                poseNow[s] = a;
+                moved = true;
+            }
+            sectorGroup[s].alpha += (alphaTarget[s] - sectorGroup[s].alpha) * k;
+            if (flash[s] > 0f)
+            {
+                flash[s] = Mathf.Max(0f, flash[s] - dt * 1.6f);
+                float f = flash[s];
+                sectorArc[s].color = new Color(1f + f * 0.8f, 1f + f * 0.8f, 1f + f * 0.8f, 1f);
+            }
+        }
+        if (moved) ApplyPoses();
+
+        float speed = 0.25f + 0.12f * stage;
+        coreVeins.Tick(t, speed);
+        for (int s = 0; s < 3; s++) sectorVeins[s].Tick(t, speed);
+        for (int i = 0; i < Nodes.Count; i++) Nodes[i].Tick(t, dt);
+
+        if (stage >= 4)
+        {
+            completionRing.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -t * 6f);
+            completionRing.color = TempoUITheme.WithAlpha(treeColor, 0.35f + 0.2f * Mathf.Sin(t * 1.4f));
+        }
+        else if (completionRing.color.a > 0f) completionRing.color = TempoUITheme.WithAlpha(treeColor, 0f);
+
+        float breathe = stage >= 2 ? 0.04f * Mathf.Sin(t * (0.8f + 0.3f * stage)) : 0f;
+        backHalo.rectTransform.localScale = new Vector3(1f + breathe, 1f + breathe, 1f);
+    }
+
+    private void ApplyPoses()
+    {
+        for (int s = 0; s < 3; s++)
+        {
+            sector[s].anchoredPosition = new Vector2(poseNow[s].dx, poseNow[s].dy) * R;
+            sector[s].localRotation = Quaternion.Euler(0f, 0f, poseNow[s].rotationDeg);
+        }
+    }
+
+    // ───────────────────────── yardimcilar ─────────────────────────
+
+    private static RectTransform NewRect(string name, Transform parent)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(parent, false);
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = Vector2.zero;
+        return rt;
+    }
+
+    private static Image Img(string name, Transform parent, Sprite sprite, float px)
+    {
+        RectTransform rt = NewRect(name, parent);
+        rt.sizeDelta = new Vector2(px, px);
+        var img = rt.gameObject.AddComponent<Image>();
+        img.sprite = sprite;
+        img.raycastTarget = false;
+        return img;
+    }
+
+    private static TMP_Text Text(Transform parent, float size, TempoUITheme.FontRole role, Color c)
+    {
+        RectTransform rt = NewRect("Text", parent);
+        var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+        TempoUITheme.StyleText(t, role, c);
+        t.fontSize = size;
+        t.raycastTarget = false;
+        t.richText = false;
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.overflowMode = TextOverflowModes.Overflow;
+        return t;
+    }
+}

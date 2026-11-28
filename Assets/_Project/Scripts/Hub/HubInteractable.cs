@@ -17,7 +17,8 @@ public class HubInteractable : MonoBehaviour
         StartRun,
         GoToMainMenu,
         OpenBlacksmith,
-        OpenPulseRoom
+        OpenPulseRoom,
+        OpenSealAltar
     }
 
     [Header("Settings")]
@@ -119,7 +120,8 @@ public class HubInteractable : MonoBehaviour
         RestorePromptAfterMessage();
 
         // E tusuna bas
-        if (playerInRange && TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Interact))
+        // Muhur paneli acikken E dunya etkilesimine gitmesin (panel kendi tuslarini kullanir).
+        if (playerInRange && !SkillTreeManager.PanelOpen && !SkillTreePanel.ClosedThisFrame && TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Interact))
         {
             Interact();
         }
@@ -160,6 +162,11 @@ public class HubInteractable : MonoBehaviour
                     ShowTemporaryMessage("Nabız Odası mühürlü. Büyük Şeytan'ın Boynuzu gerekli.", 3f);
                 else
                     NabizOdasiPanel.Open();
+                break;
+
+            case InteractionType.OpenSealAltar:
+                // Muhur Sunagi: skill tree paneli duzenlenebilir acilir (Hub disinda panel kendini salt okunur yapar).
+                SkillTreeManager.RequestOpenPanel(true);
                 break;
         }
     }
@@ -268,6 +275,8 @@ public class HubInteractable : MonoBehaviour
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Demirci";
             case InteractionType.OpenPulseRoom:
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Nabız Odası";
+            case InteractionType.OpenSealAltar:
+                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Mühür Sunağı";
             default:
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Etkileşim";
         }
