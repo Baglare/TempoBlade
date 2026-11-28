@@ -84,8 +84,12 @@ public class RunManager : MonoBehaviour
     [System.NonSerialized] public InventoryState runInventory = new InventoryState();
     [System.NonSerialized] public int runHumanHeartEvents;
     [System.NonSerialized] public bool runHumanHeartAwakened;
-    /// <summary>Hazne (O14-O18) Tempo rezervi: odalar arasinda tasinir, run sonunda sifirlanir (kalici kayda yazilmaz).</summary>
-    [System.NonSerialized] public float runTempoReserve;
+    /// <summary>
+    /// Hazne (O14-O18) Tempo rezervi ve bekleme/kilit anlari (tek yer): odalar arasinda tasinir, run bitisinde
+    /// (EconomyManager.EndRun) ve ResetRunData'da temizlenir; kalici kayda yazilmaz.
+    /// </summary>
+    [System.NonSerialized] public readonly HazneRunState runReserve = new HazneRunState();
+    public float runTempoReserve { get { return runReserve.value; } }
 
     public RunModifierContext CurrentRunModifierContext { get; private set; } = PactContractService.BuildDefaultRunModifierContext();
 
@@ -119,7 +123,7 @@ public class RunManager : MonoBehaviour
         runInventory = new InventoryState();
         runHumanHeartEvents = 0;
         runHumanHeartAwakened = false;
-        runTempoReserve = 0f;
+        runReserve.Clear();
         if (EconomyManager.Instance != null)
             EconomyManager.Instance.ResetRunEndGuard(); // yeni run: bitis islemi yeniden yapilabilir
         CurrentRunModifierContext = PactContractService.BuildDefaultRunModifierContext();

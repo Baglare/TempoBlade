@@ -82,6 +82,12 @@ public static class GuardUtil
         return r != null ? FindEnemy(r.info.ownerId) : null;
     }
 
+    /// <summary>
+    /// Ortak gecici listeyi bosaltir: oda/sahne degisiminde (PerkHooks.RoomStarted) ve perk kumesi degisince cagrilir;
+    /// boylece statik liste bosaltilan odanin yok edilmis dusmanlarini tutmaz (inceleme 3, madde 12).
+    /// </summary>
+    public static void ClearScratch() { scratch.Clear(); }
+
     /// <summary>Merkez cevresindeki gercek canli dusmanlar (liste her cagrida yeniden doldurulur; kopyalayip saklama).</summary>
     public static List<EnemyBase> Gather(Vector2 center, float radius)
     {

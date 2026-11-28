@@ -20,6 +20,7 @@ public static partial class Program
         SealUiGroups();
         ReviewFixGroups();
         ReviewFix2Groups();
+        ReviewFix3Groups();
         ImpactGroups();
         HudGroups();
         GuardPerkGroups();

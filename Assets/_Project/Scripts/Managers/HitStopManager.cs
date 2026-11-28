@@ -58,6 +58,25 @@ public class HitStopManager : MonoBehaviour
         Instance = this;
         if (transform.parent == null)
             DontDestroyOnLoad(gameObject);
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += HandleSceneLoaded;
+    }
+
+    // Sahne yuklenince eski odanin duraklama/yavas cekim istekleri birakilir; kendi yavaslatmasi 1'e doner.
+    private void HandleSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+    {
+        if (mode == UnityEngine.SceneManagement.LoadSceneMode.Single) ClearAll();
+    }
+
+    // Bekleyen istekle yok olursa (oyundan cikis, yeniden kurulum) yazdigi yavaslatma takili kalmasin.
+    private void OnDestroy()
+    {
+        if (Instance != this) return;
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= HandleSceneLoaded;
+        requests.Clear();
+        float restored = TimeScaleRules.OnShutdown(Time.timeScale, owning, lastWritten);
+        if (restored != Time.timeScale) Time.timeScale = restored;
+        owning = false;
+        Instance = null;
     }
 
     public void PlayHitStop() => PlayHitStop(hitStopDuration, hitStopScale);
@@ -108,29 +127,15 @@ public class HitStopManager : MonoBehaviour
         float now = Time.unscaledTime;
         requests.RemoveAll(r => now >= r.endRealtime);
 
-        // Biri oyunu duraklattiysa (0) ya da biz yazdiktan sonra baska biri degistirdiyse ona saygi goster.
-        if (Time.timeScale == 0f)
-        {
-            owning = false;
-            return;
-        }
-
         float target = 1f;
         foreach (Request r in requests)
             target = Mathf.Min(target, r.scale);
 
-        if (requests.Count == 0)
-        {
-            // Yalniz kendi yazdigimiz yavaslatmayi geri al; baskasinin degerine dokunma.
-            if (owning && Mathf.Approximately(Time.timeScale, lastWritten))
-                Time.timeScale = 1f;
-            owning = false;
-            return;
-        }
-
-        if (!Mathf.Approximately(Time.timeScale, target))
-            Time.timeScale = target;
-        lastWritten = target;
-        owning = true;
+        // Karar saf kuralda (TimeScaleRules): duraklatmaya saygi, sahiplik duraklatma boyunca korunur (modal eski
+        // yavaslatmayi geri yuklerse istek kalmadiysa 1'e doner), yalniz kendi yazdigi deger geri alinir.
+        TimeScaleRules.Decision d = TimeScaleRules.Decide(Time.timeScale, owning, lastWritten, requests.Count > 0, target);
+        if (d.write) Time.timeScale = d.scale;
+        owning = d.owning;
+        lastWritten = d.lastWritten;
     }
 }

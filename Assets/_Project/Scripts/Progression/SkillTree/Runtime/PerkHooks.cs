@@ -77,6 +77,7 @@ public static class PerkHooks
         SecondaryScope = 0;
         HazardScope = 0;
         ResourceMeters.Clear();
+        GuardUtil.ClearScratch();
         listening = false;
         OnActivePerksChanged = null;
     }
@@ -105,6 +106,7 @@ public static class PerkHooks
         behaviours.Clear();
         triggers.Clear();
         Stats.Clear();
+        GuardUtil.ClearScratch();
         activeIds.Clear();
         activeIds.AddRange(next);
 
@@ -290,6 +292,7 @@ public static class PerkHooks
     /// <summary>Yeni oda (sahne yuklendi): tetikleyici sayaclari, sureli katkilar ve davranislarin oda durumu sifirlanir.</summary>
     public static void RoomStarted()
     {
+        GuardUtil.ClearScratch(); // statik gecici liste eski odanin dusmanlarini tasimaz
         for (int i = 0; i < triggers.Count; i++) triggers[i].gate.Reset();
         Stats.ClearTimed();
         pendingRefund.Clear();
@@ -422,6 +425,18 @@ public static class PerkHooks
     }
 
     /// <summary>Saldirinin ilk gercek isabetinden sonra, saldiri basina bir kez: ek saldiri Tempo'su.</summary>
+    /// <summary>
+    /// Perk kaynakli Tempo'yu ikincil kapsamda verir (kademe olgusu ikincil: XP yok; Hazne tasmasi yok). Kokeni verilen
+    /// dusman: kademe olgusu yine onun kimligini tasir ama depth 1'dir.
+    /// </summary>
+    public static void AddSecondaryTempo(float amount, EnemyBase origin)
+    {
+        if (amount <= 0f || TempoManager.Instance == null) return;
+        SecondaryScope++;
+        try { TempoManager.Instance.AddTempoFrom(amount, origin); }
+        finally { SecondaryScope--; }
+    }
+
     public static float HitTempoBonus(long rootId)
     {
         float sum = 0f;

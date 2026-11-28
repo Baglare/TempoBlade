@@ -70,6 +70,10 @@ public class EconomyManager : MonoBehaviour
         RunResourceBankService.DepositAllToPersistent();
         runGold = RunResourceBankService.GetAmount(ProgressionResourceType.Gold);
 
+        // Hazne run'a aittir: rezerv ve beklemeleri bitiste temizlenir (sonraki run devralmaz).
+        if (RunManager.Instance != null)
+            RunManager.Instance.runReserve.Clear();
+
         runDepositCommitted = true;
 
         SaveData data = SaveManager.Instance.data;

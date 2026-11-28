@@ -56,8 +56,37 @@ public sealed class PlayerFinisherController
         return true;
     }
 
+    /// <summary>Etkin hasar evresinde gelen infaz istegi: bu ana kadar tamponda bekler (CombatCore.Now).</summary>
+    private float pendingUntil = float.NegativeInfinity;
+    public bool HasPendingRequest { get { return pendingUntil > float.NegativeInfinity; } }
+
+    /// <summary>Her karede (PlayerCombat.Update): tampondaki infaz istegi ilk yasal anda calisir, sure dolunca duser.</summary>
+    public void TickPending()
+    {
+        if (!HasPendingRequest) return;
+        float now = CombatCore.Now;
+        if (now > pendingUntil || IsExecuting) { pendingUntil = float.NegativeInfinity; return; }
+        if (!CombatCore.Actions.CanScriptedTakeover(now)) return;
+        pendingUntil = float.NegativeInfinity;
+        TryExecute();
+    }
+
+    public void ClearPending() { pendingUntil = float.NegativeInfinity; }
+
     public bool TryExecute()
     {
+        // Eylem cozucusunun gecis kapisi (inceleme 3, madde 2): saldirinin etkin hasar evresi infazla kesilmez. Istek
+        // reddedilir ve toparlanmanin basina kadar tampona alinir; hazirlik/toparlanmada infaz bugunku gibi keser.
+        float now = CombatCore.Now;
+        if (!CombatCore.Actions.CanScriptedTakeover(now))
+        {
+            LastFailureReason = "Saldiri etkin evrede";
+            if (IsFinisherAvailable(out _))
+                pendingUntil = CombatCore.Actions.ScriptedTakeoverLegalAt(now) + CombatCore.Actions.Rules.inputBufferSeconds;
+            return false;
+        }
+        pendingUntil = float.NegativeInfinity;
+
         if (!IsFinisherAvailable(out string reason))
         {
             LastFailureReason = reason;

@@ -363,6 +363,19 @@ public sealed class ThreatLedger
         return DeferredVerdict.Apply;
     }
 
+    /// <summary>
+    /// Yasam dongusuyle birlikte karar (inceleme 3, madde 5): temas aninda kabul edilen ertelenmis darbeyi yalniz AYNI
+    /// tehdidin takas sonucu (Clashed vb.) ya da oyuncunun / saldirganin olumu-yok olmasi iptal eder. Sonradan kazanilan
+    /// ilgisiz dokunulmazlik (infaz, baska dusmanla carpisma korumasi, baska darbenin hasar korumasi) iptal sebebi degildir.
+    /// </summary>
+    public DeferredVerdict CheckDeferred(int id, float now, bool playerAlive, bool attackerAlive)
+    {
+        DeferredVerdict v = CheckDeferred(id, now);
+        if (v == DeferredVerdict.Drop) return v;
+        if (!playerAlive || !attackerAlive) return DeferredVerdict.Drop;
+        return v;
+    }
+
     public void Sweep(float now)
     {
         scratch.Clear();

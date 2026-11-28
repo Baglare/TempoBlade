@@ -257,6 +257,30 @@ public sealed class FermataRule
 ///  - AbsorbLoss (O17): agir darbenin Tempo kaybinin share orani rezervden, darbe basina tavanli.
 ///  - Leak: O15 yoksa rezerv yavasca sizar (kendiliginden azalmayan rezerv O15'in etkisidir).
 /// </summary>
+/// <summary>
+/// Hazne'nin run durumu (inceleme 3, madde 8): rezerv ve butun bekleme/kilit anlari TEK yerde. Sahibi RunManager'dir
+/// (odalar arasinda tasinir); run bitisinde ve ResetRunData'da Clear edilir. Perk davranisi bu nesneyi baglar ve
+/// dogrudan yazar: sokumde geri yazilacak eski bir kopya yoktur.
+/// </summary>
+public sealed class HazneRunState
+{
+    public float value;
+    public float releaseReadyAt = float.NegativeInfinity;
+    public float peakReadyAt = float.NegativeInfinity;
+    public float heavyReadyAt = float.NegativeInfinity;
+    /// <summary>Her Clear'da artar: baglayan davranis eski run'a ait suren durumu (Ikinci Zirve) iz birakmadan kapatir.</summary>
+    public int Epoch { get; private set; }
+
+    public void Clear()
+    {
+        Epoch++;
+        value = 0f;
+        releaseReadyAt = float.NegativeInfinity;
+        peakReadyAt = float.NegativeInfinity;
+        heavyReadyAt = float.NegativeInfinity;
+    }
+}
+
 public sealed class TempoReserve
 {
     public float capacity = 30f;
@@ -273,9 +297,20 @@ public sealed class TempoReserve
     public float heavyShare = 0.6f;
     public float heavyCap = 20f;
 
-    public float Value { get; private set; }
+    private HazneRunState state = new HazneRunState();
+    /// <summary>Bagli run durumu (rezerv + bekleme anlari).</summary>
+    public HazneRunState State { get { return state; } }
+    /// <summary>Run durumunu baglar (null: kendi bos durumu). Deger kapasiteye kisilir.</summary>
+    public void Bind(HazneRunState s)
+    {
+        state = s ?? new HazneRunState();
+        if (state.value > capacity) state.value = Math.Max(0f, capacity);
+        if (state.value < 0f) state.value = 0f;
+    }
+
+    public float Value { get { return state.value; } private set { state.value = value; } }
     public bool StoringBlocked;
-    private float releaseReadyAt = float.NegativeInfinity;
+    private float releaseReadyAt { get { return state.releaseReadyAt; } set { state.releaseReadyAt = value; } }
 
     public bool IsFull { get { return capacity > 0f && Value >= capacity - 1e-4f; } }
     public float Fill01 { get { return capacity > 0f ? Math.Min(1f, Value / capacity) : 0f; } }
@@ -356,7 +391,8 @@ public sealed class SecondPeak
 
     private readonly TempoReserve reserve;
     private float until = float.NegativeInfinity;
-    private float readyAt = float.NegativeInfinity;
+    // Bekleme ani run durumunda (reserve.State): yeni run onceki run'in beklemesini devralmaz.
+    private float readyAt { get { return reserve.State.peakReadyAt; } set { reserve.State.peakReadyAt = value; } }
     private bool active;
 
     public SecondPeak(TempoReserve reserve)
@@ -404,7 +440,8 @@ public sealed class SecondPeak
         readyAt = now + cooldown;
     }
 
-    public void Reset() { active = false; reserve.StoringBlocked = false; until = float.NegativeInfinity; readyAt = float.NegativeInfinity; }
+    /// <summary>Suren zirveyi iz birakmadan kapatir (bekleme baslatmaz; bekleme run durumuyla birlikte temizlenir).</summary>
+    public void Reset() { active = false; reserve.StoringBlocked = false; until = float.NegativeInfinity; }
 }
 
 // ═══════════════════════════════ Kan Ayini ═══════════════════════════════
@@ -638,6 +675,12 @@ public sealed class CrimsonPact
     /// <summary>Oyuncu oldu, oda degisti ya da hedef savas disi kaldi.</summary>
     public void Fail() { if (State == PactState.Active) State = PactState.Failed; }
 
+    /// <summary>
+    /// Hedef dogrulanmis birincil olgu (dogrudan oldurme Kill / boss hedefi) olmadan oldu ya da kayboldu: ikincil hasar
+    /// (P26, Nabiz, alan) ya da cevre oldurmesi zafer DEGILDIR (inceleme 3, madde 10). Zafer olgu sirasinda once yazilir.
+    /// </summary>
+    public void OnTargetLost() { Fail(); }
+
     /// <summary>Sonucu okur ve ahdi kapatir: zaferde iyilesme miktari, basarisizlikta 0. Muhur her durumda kalkar.</summary>
     public float Settle()
     {
@@ -655,6 +698,35 @@ public sealed class CrimsonPact
     public float CurrentSeal { get { return State == PactState.Active ? SealedHealth : 0f; } }
 
     public void Reset() { State = PactState.None; SealedHealth = 0f; TargetId = 0; Elapsed = 0f; DamageDealt = 0f; }
+}
+
+/// <summary>
+/// Oyuncu caninin hasar disi degisimleri (inceleme 3, madde 10). Kurallar: bedel (PayHealthCost) hicbir zaman oldurmez ve
+/// cani artirmaz; tavana kirpma (ClampHealthTo) yalniz indirir ve 1'in altina inmez; takas iadesi muhurlu tavani
+/// (HealCeiling) asmaz ama zaten tavanin ustundeki cani da dusurmez.
+/// </summary>
+public static class PlayerHealthRules
+{
+    /// <summary>Odenebilecek bedel: odeme sonrasi can en az max(1, minRemaining); yetmiyorsa 0.</summary>
+    public static float CostPayable(float current, float amount, float minRemaining)
+    {
+        if (!(amount > 0f) || !(current > 0f)) return 0f;
+        return current - amount < Math.Max(1f, minRemaining) ? 0f : amount;
+    }
+
+    /// <summary>Tavana kirpma sonrasi can (yalniz indirir; tavan 1'in altindaysa dokunmaz).</summary>
+    public static float ClampTo(float current, float ceiling)
+    {
+        if (!(ceiling >= 1f) || current <= ceiling) return current;
+        return ceiling;
+    }
+
+    /// <summary>Takas iadesi sonrasi can: tavana kadar (tavan muhurlu kapasite dahil); ustundeyse oldugu gibi.</summary>
+    public static float Refund(float current, float amount, float ceiling)
+    {
+        if (!(amount > 0f)) return current;
+        return Math.Max(current, Math.Min(current + amount, ceiling));
+    }
 }
 
 /// <summary>Ahit siniri: normal odada oda basina bir kez, boss/mini bossta bekleme suresiyle.</summary>

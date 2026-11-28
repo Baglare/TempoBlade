@@ -339,3 +339,19 @@ public static class TempoActivity
         }
     }
 }
+
+/// <summary>
+/// Isabet Tempo'sunun birincil/ikincil ayrimi (inceleme 3, madde 7). Taban kazanc (carpanin 1'e kadar olan kismi dahil;
+/// eksi yondeki perk bedeli tabani dusurur) birincildir; perk payi (carpanin 1 ustu + Hararet gibi eklemeler) ikincil
+/// kapsamda verilir: kademe atlatsa da TierUp XP'si uretmez, tavani assa da Hazne'ye yazilmaz.
+/// </summary>
+public static class HitTempoSplit
+{
+    public static void Split(float baseGain, float perkMult, float perkBonus, out float primary, out float secondary)
+    {
+        float b = Math.Max(0f, baseGain);
+        float m = Math.Max(0f, perkMult);
+        primary = b * Math.Min(1f, m);
+        secondary = b * Math.Max(0f, m - 1f) + Math.Max(0f, perkBonus);
+    }
+}

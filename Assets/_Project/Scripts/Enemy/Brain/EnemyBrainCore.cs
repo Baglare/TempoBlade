@@ -801,3 +801,23 @@ public static class EscapeLanes
         return result;
     }
 }
+
+/// <summary>
+/// Dusman hareket hizi kurali (inceleme 3, madde 9): perk yavaslatmasi (D29 vb.) yalniz KONUMLANMA hareketini etkiler.
+/// Saldiri hareketi (hucum, atilma, hamle) hizini taahhut aninda sabitler ve yavaslatmayi hic gormez; boylece oyuncunun
+/// sonradan yaptigi bir eylem baslamis saldirinin hizini ve eristigi mesafeyi degistiremez.
+/// </summary>
+public static class EnemyMoveSpeedRules
+{
+    public static float Positioning(float baseSpeed, float otherMultiplier, bool slowActive, float slowMultiplier)
+    {
+        float s = Math.Max(0f, baseSpeed) * Math.Max(0f, otherMultiplier);
+        return slowActive ? s * Math.Max(0f, Math.Min(1f, slowMultiplier)) : s;
+    }
+
+    /// <summary>Taahhut aninda bir kez cagrilir; donen deger saldiri boyunca kullanilir.</summary>
+    public static float AttackCommit(float baseSpeed, float otherMultiplier)
+    {
+        return Math.Max(0f, baseSpeed) * Math.Max(0f, otherMultiplier);
+    }
+}

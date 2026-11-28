@@ -199,13 +199,13 @@ public sealed class ActionResolver
 
         if (decision.startMultiplier != 1f && spec.windup > 0f)
         {
-            float bw = spec.baseWindup > 0f ? spec.baseWindup : spec.windup;
-            spec.baseWindup = bw;
-            // Hizlandirma alt sinira takilir; yavaslatma serbest.
-            spec.windup = Math.Max(spec.windup * decision.startMultiplier, bw * Math.Min(rules.minWindup01, decision.startMultiplier));
+            spec.baseWindup = spec.BaseWindupOrCurrent;
+            spec.windup *= Math.Max(0f, decision.startMultiplier);
         }
 
-        lane.Begin(spec, decision.context, now);
+        // Hizlandirma ortak alt sinira takilir (taban hazirligin minWindup01'i, taban toparlanmanin minRecovery01'i);
+        // yavaslatma serbest. Eski yol carpan alt sinirdan kucukse sinirin altina inebiliyordu.
+        lane.Begin(spec, decision.context, now, rules);
         bool moveLane = IsMoveLane(spec.kind);
         if (moveLane) { moveBaseCooldown = baseCooldown; moveCooldownMult = decision.cooldownMultiplier; moveCombined = decision.combinedWith; }
         else { handBaseCooldown = baseCooldown; handCooldownMult = decision.cooldownMultiplier; handCombined = decision.combinedWith; }
@@ -341,6 +341,21 @@ public sealed class ActionResolver
         ActionTimeline lane = LaneOf(kind);
         return lane.Running && lane.Spec.kind == kind && lane.ShiftWindows(allDelta01, crossKindDelta01);
     }
+
+    /// <summary>
+    /// Senaryolu devralmanin (infaz vb.) suren eylemleri kesmesinin yasal oldugu en erken an. Bir saldirinin ETKIN
+    /// evresi (hasar penceresi) kesilemez: devralma toparlanmanin basina kadar bekler. Hazirlik ve toparlanmada hemen
+    /// yasaldir (Interrupt bugunku gibi keser). Dis kilit ve bekleme suresi hesaba katilmaz.
+    /// </summary>
+    public float ScriptedTakeoverLegalAt(float now)
+    {
+        float t = now;
+        if (Hand.Kind == ActionKind.Attack && Hand.PhaseAt(now) == ActionPhase.Active)
+            t = Math.Max(t, Hand.RecoveryStart);
+        return t;
+    }
+
+    public bool CanScriptedTakeover(float now) { return ScriptedTakeoverLegalAt(now) <= now; }
 
     /// <summary>Etkin pencereyi erken kapatip toparlanmaya gecirmek isteyen yurutuculer icin (ornegin Dash duvara carpti).</summary>
     public void EndNow(ActionKind kind, float now) { StopKind(kind, now, false); }

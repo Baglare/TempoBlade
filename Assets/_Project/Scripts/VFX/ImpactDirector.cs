@@ -63,6 +63,10 @@ public class ImpactDirector : MonoBehaviour
     private float nextExtSearch;
     private ImpactSpring spring;
     private float zoomCurrent = 1f, zoomTarget = 1f, zoomHoldUntil;
+    // Tutulan zoom'un istenen carpani ve kurbanin konumu: kadraj siniri tutma boyunca her karede yeniden olculur.
+    private float zoomWanted = 1f;
+    private Vector2 zoomVictimPos;
+    private bool zoomHasVictim;
     private struct DelayedKick { public float at; public Vector2 dir; public float velocity; }
     private readonly List<DelayedKick> delayed = new List<DelayedKick>(4);
     private readonly float[] ptsX = new float[40];
@@ -106,6 +110,13 @@ public class ImpactDirector : MonoBehaviour
         CombatCore.RemoveFactListener(OnFact);
         SceneManager.sceneLoaded -= HandleSceneLoaded;
         Unbind();
+        // Bekleyen duraklama/vurgu yavaslamasi bu yonetmenindi: yok olurken birakilir (zaman olcegi takili kalmaz).
+        pending.Clear();
+        if (HitStopManager.Instance != null)
+        {
+            HitStopManager.Instance.CancelTag(ImpactTag);
+            HitStopManager.Instance.CancelTag(EmphasisTag);
+        }
         Instance = null;
     }
 
@@ -116,7 +127,9 @@ public class ImpactDirector : MonoBehaviour
         attackRoots.Clear();
         delayed.Clear();
         spring.Clear();
-        zoomCurrent = zoomTarget = 1f;
+        zoomCurrent = zoomTarget = zoomWanted = 1f;
+        zoomHoldUntil = 0f;
+        zoomHasVictim = false;
         ext = null;
         if (HitStopManager.Instance != null)
         {
@@ -200,7 +213,8 @@ public class ImpactDirector : MonoBehaviour
         if (d == null) return;
         d.pending.RemoveAll(p => rootId != 0 && p.root == rootId);
         if (HitStopManager.Instance != null) HitStopManager.Instance.CancelTag(EmphasisTag);
-        d.zoomTarget = 1f;
+        d.zoomTarget = d.zoomWanted = 1f;
+        d.zoomHoldUntil = 0f;
     }
 
     /// <summary>Oyuncu hasar aldi: sarsinti GameFeelSO'daki degerlerle, agirsa kisa duraklama.</summary>
@@ -421,10 +435,26 @@ public class ImpactDirector : MonoBehaviour
     {
         if (cinematic <= 0.01f || !AcquireExtension() || !ext.HasSample || !ext.IsOrthographic) return;
         float wanted = ImpactCameraMath.ZoomFactor(r, zoom01, cinematic);
+        if (wanted >= 0.999f) return;
+        bool holding = Time.unscaledTime < zoomHoldUntil;
+        zoomWanted = ImpactCameraMath.MergeWantedZoom(zoomWanted, holding, wanted);
+        if (hasVictim || !holding) { zoomVictimPos = victimPos; zoomHasVictim = hasVictim; }
+        zoomHoldUntil = Mathf.Max(zoomHoldUntil, Time.unscaledTime + r.zoomHoldSeconds + hitstopSeconds);
+        zoomTarget = SafeHeldZoom(r);
+    }
+
+    /// <summary>
+    /// Tutulan zoom'un su anki guvenli hedefi: oyuncu, kurban ve yakin tehdit sahipleri kadraj payinin icinde kalmali.
+    /// Her karede cagrilir; bir tehdit kadraj kenarina gelince hedef hemen 1'e dogru gevser (inceleme 3, madde 11).
+    /// </summary>
+    private float SafeHeldZoom(ImpactRules r)
+    {
+        if (zoomWanted >= 0.999f || ext == null || !ext.HasSample || !ext.IsOrthographic) return 1f;
+        float wanted = zoomWanted;
 
         int n = 0;
         if (combat != null) AddPoint(ref n, combat.transform.position);
-        if (hasVictim) AddPoint(ref n, victimPos);
+        if (zoomHasVictim) AddPoint(ref n, zoomVictimPos);
         tmpThreats.Clear();
         CombatCore.Threats.CollectImminent(CombatCore.Now, r.threatHorizon, tmpThreats);
         IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
@@ -442,10 +472,8 @@ public class ImpactDirector : MonoBehaviour
 
         float aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : 1.7778f;
         float halfH = ext.BaseOrtho * (IsoStage.Active ? r.depthViewScale : 1f);
-        float f = ImpactCameraMath.SafeZoomFactor(wanted, ext.BaseCenter.x + spring.x, ext.BaseCenter.y + spring.y,
+        return ImpactCameraMath.SafeZoomFactor(wanted, ext.BaseCenter.x + spring.x, ext.BaseCenter.y + spring.y,
             halfH * aspect, halfH, r.visibleMargin, ptsX, ptsY, n);
-        if (f < zoomTarget) zoomTarget = f;
-        zoomHoldUntil = Mathf.Max(zoomHoldUntil, Time.unscaledTime + r.zoomHoldSeconds + hitstopSeconds);
     }
 
     private void AddPoint(ref int n, Vector3 p)
@@ -482,7 +510,8 @@ public class ImpactDirector : MonoBehaviour
                 delayed.RemoveAt(i);
             }
 
-        if (now >= zoomHoldUntil) zoomTarget = 1f;
+        if (now >= zoomHoldUntil) { zoomTarget = 1f; zoomWanted = 1f; }
+        else zoomTarget = SafeHeldZoom(r); // kadraj siniri tutma boyunca yeniden olculur: guvenli carpan yukselirse gevser
         zoomCurrent = ImpactCameraMath.StepZoom(zoomCurrent, zoomTarget, dt, r.zoomInRate, r.zoomOutRate);
         if (zoomCurrent > 0.9995f && zoomTarget >= 1f) zoomCurrent = 1f;
 

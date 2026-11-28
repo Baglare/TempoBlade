@@ -66,6 +66,7 @@ public sealed class EdgeBloodRitePerk : PerkBehaviour
             PerkHooks.ResourceMeters.Remove(pactMeter);
             debt.Clear();
             field.Reset();
+            debtTarget = null; // statik dusman referansi perk kapaninca birakilir
         }
     }
 
@@ -125,7 +126,7 @@ public sealed class EdgeBloodRitePerk : PerkBehaviour
         PlayerCombat c = d.Ctx.Combat;
         pact.Start(ThreatBridge.EntityId(target), c.MaxHealth, boss, target.MaxHealth);
         pactTarget = target;
-        c.ClampHealthTo(c.MaxHealth - pact.CurrentSeal); // muhurlu kapasite dolu kalamaz (hasar degil, olgu yok)
+        c.ClampHealthTo(PerkHooks.HealCeiling(c.MaxHealth)); // muhurlu kapasite dolu kalamaz (hasar degil, olgu yok)
         if (!PerkHooks.ResourceMeters.Contains(pactMeter)) PerkHooks.ResourceMeters.Add(pactMeter);
         EdgeFx.Mark(target, TempoUITheme.Crimson, 0.6f);
         d.Popup("KIZIL AHİT", TempoUITheme.Crimson);
@@ -243,7 +244,9 @@ public sealed class EdgeBloodRitePerk : PerkBehaviour
             pact.Tick(dt, paused);
             if (Ctx == null || Ctx.Combat == null || Ctx.Combat.IsDead) pact.Fail();
             else if (pactTarget == null) pact.Fail(); // hedef olgusuz kayboldu (sahneden cikti)
-            else if (pactTarget.IsDying) pact.OnTargetKilled(pact.TargetId); // sure icinde oldu (ikincil hasarla da)
+            // Dogrudan oldurme Kill olgusu (OnFact) zaferi once yazar; burada hala suruyorsa hedef ikincil hasarla ya da
+            // olgusuz oldu: zafer degil (inceleme 3, madde 10).
+            else if (pactTarget.IsDying) pact.OnTargetLost();
         }
         if (pact.State == PactState.Won || pact.State == PactState.Failed) EndPact(true);
 

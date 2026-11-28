@@ -124,6 +124,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         public bool sequenceClosed;
         /// <summary>Saldiri sendeleme/olum/infazla kesildi: acik savurus kapatildi, temaslar hasar ve olgu uretmez.</summary>
         public bool cancelled;
+        /// <summary>Saldiri ritim araliginda baslatildi; RhythmHit olgusu ilk gercek isabette (hedef koken) yayimlanir.</summary>
+        public bool rhythmHit;
         /// <summary>Perk'lerin saldiri basinda verdigi hasar carpani (PerkHooks.ModifyAttack).</summary>
         public float perkDamageMult = 1f;
         /// <summary>Perk'lerin saldiri basinda verdigi erisim eki (PerkHooks.ModifyAttack reachAdd).</summary>
@@ -374,6 +376,13 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         // Saldiri evreleri: coklu vurusun sonraki darbeleri ve atilma vurusunun atilmasi zaman cizgisinden.
         UpdateAttackRun();
 
+        // Etkin evrede tampona alinan infaz istegi: ilk yasal anda (kilitler hala aciksa) calisir.
+        if (finisherController != null && finisherController.HasPendingRequest)
+        {
+            if (CanAcceptCombatInput()) finisherController.TickPending();
+            else finisherController.ClearPending();
+        }
+
         if (isSwinging && Time.time >= swingEndTime)
             isSwinging = false;
 
@@ -576,13 +585,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         CombatCore.Publish(CombatFactKind.AttackStarted, run.rootId, counterMult);
         // Kalip tamamlama (PatternCompleted / HardPatternCompleted) vurgu gercek bir hedefe indiginde yayimlanir
         // (PublishHitFacts): bosluga vurgu XP vermez, olgu gercek tehdidin kalitesini tasir.
-        if (rhythmHit)
-        {
-            // Hedefsiz olgu: XP kokeni savasilan en guclu canli dusman; canli dusman yoksa kalite None (XP yok).
-            EnemyBase origin = SkillFactProducers.StrongestLiveEnemy();
-            CombatCore.Publish(CombatFactKind.RhythmHit, run.rootId, formStepBonus, 0,
-                ThreatBridge.EntityId(origin), ThreatBridge.QualityOf(origin), origin);
-        }
+        // Ritim sonucu saldirida saklanir; RhythmHit yalniz bu saldirinin ILK gercek isabetinde, kokeni isabet alan
+        // dusman olarak yayimlanir (PublishHitFacts). Iska ritim XP'si vermez (inceleme 3, madde 4).
+        run.rhythmHit = rhythmHit;
         return true;
     }
 
@@ -897,16 +902,21 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
                     if (TempoManager.Instance != null)
                     {
-                        float tempoGain = stats.tempoGainOnHit * PerkStats.Get(PerkStat.HitTempoGainMult);
+                        // Taban isabet Tempo'su birincil; perk payi (carpanin 1 ustu + O01 Hararet vb.) AYRI ve ikincil
+                        // kapsamda verilir: TierUp XP'si uretemez, Hazne'ye (O14) tasma yazamaz (inceleme 3, madde 7).
+                        float perkBonus = 0f;
                         // Perk kancasi: saldiri basina bir kez, yalniz gercek hasarli isabetten sonra (O01 Hararet).
                         if (!perkTempoBonusApplied && enemy != null && appliedHealthDamage > 0f)
                         {
-                            tempoGain += PerkHooks.HitTempoBonus(rootId);
+                            perkBonus = PerkHooks.HitTempoBonus(rootId);
                             perkTempoBonusApplied = true;
                         }
+                        HitTempoSplit.Split(stats.tempoGainOnHit, PerkStats.Get(PerkStat.HitTempoGainMult), perkBonus,
+                            out float primaryGain, out float perkGain);
 
                         // Kokeni isabet alan dusman: bu kazanc kademe atlatirsa TierUp onun kalitesini tasir.
-                        TempoManager.Instance.AddTempoFrom(tempoGain, enemy);
+                        TempoManager.Instance.AddTempoFrom(primaryGain, enemy);
+                        PerkHooks.AddSecondaryTempo(perkGain, enemy);
                     }
                     if (run != null && enemy != null && appliedHealthDamage > 0f)
                     {
@@ -1150,6 +1160,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         if (appliedHealthDamage > 0f && (damaged == null || damaged.Add(enemyId)))
         {
             CombatCore.Publish(CombatFactKind.HitLanded, rootId, appliedHealthDamage, 0, enemyId, quality, enemy);
+            if (run != null && run.rhythmHit && CombatCore.Facts.TryConsume(rootId, "rhythm"))
+                CombatCore.Publish(CombatFactKind.RhythmHit, rootId, run.formStepBonus, 0, enemyId, quality, enemy);
             if (swing != null && swing.isAccent && CombatCore.Facts.TryConsume(rootId, "accent"))
             {
                 CombatCore.Publish(CombatFactKind.AccentLanded, rootId, appliedHealthDamage, 0, enemyId, quality, enemy);
@@ -1497,20 +1509,21 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
     public void TakeDamage(float amount)
     {
-        if (finisherDamageImmune)
-            return;
-
-        // Kilic carpismasinin hemen ardi: kimse hasar almaz (dogrudan hasar veren yollar dahil).
-        if (BladeClash.IsPlayerImmune)
-            return;
-
         if (IsDead)
             return;
 
-        // Ertelenmis takas darbesi temas aninda bu kapilardan gecmisti (CanTakeHitNow): araya giren Dash/hasar korumasi
-        // onu yutamaz.
+        // Ertelenmis takas darbesi temas aninda BUTUN bu kapilardan gecmisti (CanTakeHitNow): sonradan kazanilan ilgisiz
+        // dokunulmazlik (infaz, baska dusmanla carpisma korumasi, baska darbenin hasar korumasi, Dash) onu yutamaz.
+        // Yalniz ayni tehdidin takas sonucu ya da olum/yok olma iptal eder (ThreatLedger.CheckDeferred; inceleme 3, madde 5).
         if (!applyingDeferredHit)
         {
+            if (finisherDamageImmune)
+                return;
+
+            // Kilic carpismasinin hemen ardi: kimse hasar almaz (dogrudan hasar veren yollar dahil).
+            if (BladeClash.IsPlayerImmune)
+                return;
+
             if (Time.time < nextDamageTime)
                 return;
 
@@ -1644,7 +1657,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     /// </summary>
     public float PayHealthCost(float amount, float minRemaining = 1f)
     {
-        if (IsDead || amount <= 0f || currentHealth - amount < Mathf.Max(1f, minRemaining))
+        if (IsDead || PlayerHealthRules.CostPayable(currentHealth, amount, minRemaining) <= 0f)
             return 0f;
         currentHealth -= amount;
         OnHealthChanged?.Invoke(currentHealth, maxHealth);
@@ -1654,10 +1667,13 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     /// <summary>Muhurlu kapasite icin: can, verilen tavanin ustundeyse tavana indirilir (hasar degil; olgu/ceza yok).</summary>
     public float ClampHealthTo(float ceiling)
     {
-        if (IsDead || currentHealth <= ceiling || ceiling < 1f)
+        if (IsDead)
             return 0f;
-        float removed = currentHealth - ceiling;
-        currentHealth = ceiling;
+        float clamped = PlayerHealthRules.ClampTo(currentHealth, ceiling);
+        if (clamped >= currentHealth)
+            return 0f;
+        float removed = currentHealth - clamped;
+        currentHealth = clamped;
         OnHealthChanged?.Invoke(currentHealth, maxHealth);
         return removed;
     }
@@ -1784,7 +1800,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     {
         if (IsDead || amount <= 0f)
             return;
-        currentHealth = Mathf.Min(currentHealth + amount, maxHealth);
+        // Muhurlu tavan (Kizil Ahit) iadede de gecerli: Heal ile ayni tavan.
+        currentHealth = PlayerHealthRules.Refund(currentHealth, amount, PerkHooks.HealCeiling(maxHealth));
         UpdateHealthUI();
     }
 

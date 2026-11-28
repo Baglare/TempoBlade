@@ -142,6 +142,16 @@ public static class ImpactCameraMath
         return f > 0.985f ? 1f : f;
     }
 
+    /// <summary>
+    /// Tutulan zoom'un ISTENEN carpani (inceleme 3, madde 11): tutma surerken yeni darbe daha derin zoom isterse o alinir;
+    /// tutma bittiyse yeni istek tek basina gecerlidir. Kadraj guvenligi bu istege her karede ayrica uygulanir
+    /// (SafeZoomFactor): guvenli carpan yukselince hedef hemen gevser, tutma suresi bunu engellemez.
+    /// </summary>
+    public static float MergeWantedZoom(float previousWanted, bool holdActive, float wanted)
+    {
+        return holdActive ? Math.Min(previousWanted, wanted) : wanted;
+    }
+
     /// <summary>Zoom'u hedefe yaklastirir (ustel). Hedef daha kucukse (yaklasma) hizli, buyukse (birakma) yavas.</summary>
     public static float StepZoom(float current, float target, float dt, float inRate, float outRate)
     {
@@ -201,4 +211,50 @@ public struct ImpactSpring
     public bool AtRest { get { return x * x + y * y < 1e-6f && vx * vx + vy * vy < 1e-5f; } }
 
     public void Clear() { x = y = vx = vy = 0f; }
+}
+
+/// <summary>
+/// Zaman olcegi yurutucusunun (HitStopManager) karar kurali, saf. Kurallar:
+///  - Oyun duraklatilmissa (0) dokunulmaz; ama kendi yazdigi yavaslatmanin sahipligi KORUNUR: duraklatma/modal eski
+///    degeri (ornegin 0.12) geri yuklerse ve istek kalmadiysa hiz 1'e doner (eskiden sahiplik silinip hiz takili kalirdi).
+///  - Istek varsa en yavas istek uygulanir.
+///  - Istek kalmadiysa yalniz kendi yazdigi deger geri alinir; baskasinin degerine dokunulmaz.
+///  - Yurutucu yok olurken (OnDestroy) ya da sahne yuklenirken istekler birakilir ve kendi yavaslatmasi 1'e doner.
+/// </summary>
+public static class TimeScaleRules
+{
+    public struct Decision
+    {
+        public bool write;
+        public float scale;
+        public bool owning;
+        public float lastWritten;
+    }
+
+    public static Decision Decide(float current, bool owning, float lastWritten, bool hasRequests, float slowestRequest)
+    {
+        Decision d = new Decision { write = false, scale = current, owning = owning, lastWritten = lastWritten };
+        if (current == 0f) return d; // duraklatma: sahiplik ve son yazilan deger korunur
+        if (!hasRequests)
+        {
+            if (owning && Approximately(current, lastWritten)) { d.write = !Approximately(current, 1f); d.scale = 1f; }
+            d.owning = false;
+            return d;
+        }
+        float target = Math.Max(0.01f, Math.Min(1f, slowestRequest));
+        d.write = !Approximately(current, target);
+        d.scale = target;
+        d.owning = true;
+        d.lastWritten = target;
+        return d;
+    }
+
+    /// <summary>Yurutucu kapanirken: kendi yazdigi yavaslatma 1'e doner (duraklatma ve baskasinin degeri korunur).</summary>
+    public static float OnShutdown(float current, bool owning, float lastWritten)
+    {
+        if (current == 0f || !owning) return current;
+        return Approximately(current, lastWritten) ? 1f : current;
+    }
+
+    private static bool Approximately(float a, float b) { return Math.Abs(a - b) < 1e-4f; }
 }

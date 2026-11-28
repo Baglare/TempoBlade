@@ -128,7 +128,9 @@ bash Tools/OmurgaHarness/run.sh    # önceki dalga + kayıt göçü
 
 Kapsanan: evre ve geçiş yasallığı, birleşik eylem bedelleri, alt sınırlar, tehdit başına tek ödül, yalnız savunmayla T1'e bile çıkılamaması, Karşılık Gücü tüketimi, çarpışma bantları, olgu derinliği sınırı, tehdit bütçesinde kapasite ve adil sıra, gard sayacı, XP tabanı ve cezalar, 18 uzmanlaşmanın 25 puanlık tam yapısı, 486 uzmanlaşma birleşimi, kayıt v1 → v2 göçü, mühür yerleşiminde çakışma olmaması, rapor metinleri.
 
-İnceleme: Codex (gpt-6.2-sol) iki salt okunur inceleme yaptı, 28 bulgu. Biri önceden kapanmıştı; geri kalanı düzeltildi ve denemeleri eklendi. Gemini Neon 84 perk için sayı taslağı yazdı.
+Son sayılar (2026-11-29): derleme iki birimde 0 hata; `OverhaulHarness` 1862/1862; `OmurgaHarness` 384/384.
+
+İnceleme: Codex (gpt-6.2-sol, salt okunur) üç tur inceleme yaptı, toplam 40 bulgu; hepsi ya düzeltildi ya da önceki commit'le kapanmıştı, düzeltmelerin denemeleri eklendi. Sonsuz döngü, 25 puan sınırının aşılması ya da seviye tabanının delinmesi bulunmadı. En önemli yakalananlar: aynı tehditten çift ödül yolları, ölü ya da kesilmiş oyuncunun açık savuruşu, uyarıdan sonra yeniden nişan alan boss ve Assassin, pasif Tempo düşüşünün XP kesmesi, üst üste binen perk'lerin toparlanma tabanını delmesi, boşluğa savurarak ritim XP'si. Gemini Neon (gemini-4-neon-high) 84 perk için sayı taslağı yazdı.
 
 **Çalıştırılmayan:** Unity Play Mode, derleme (build), gerçek `JsonUtility` ile kayıt gidiş-dönüşü, kare sırası ve duraklatma davranışı, bütün görsel ve işitsel sonuçlar.
 

@@ -104,6 +104,9 @@ public class EnemyWarden : EnemyBrain, IParryReactive
     private float berserkChargeUntil = -1f;
     // Hucumun saldiri kimligi: hucum baslarken bir kez verilir, hucumun butun govde temaslari bunu tasir.
     private int berserkChargeThreatId;
+    // Hucum ve yer degistirme atilmasinin hizi taahhut aninda sabitlenir (perk yavaslatmasi baslamis hamleyi etkilemez).
+    private float berserkChargeSpeedFixed;
+    private float repositionDashSpeedFixed;
     private float berserkEndTime = -1f;
     private bool permanentBerserk;
     private float lastLivingWallTime = -999f;
@@ -304,7 +307,7 @@ public class EnemyWarden : EnemyBrain, IParryReactive
                 return;
             }
             currentState = WardenState.RepositionDash;
-            Motor.Dash(cachedGuardPoint - (Vector2)transform.position, Mathf.Min(GetEffectiveMoveSpeed(repositionDashSpeed), toGuard / Mathf.Max(0.02f, Time.deltaTime)));
+            Motor.Dash(cachedGuardPoint - (Vector2)transform.position, Mathf.Min(repositionDashSpeedFixed, toGuard / Mathf.Max(0.02f, Time.deltaTime)));
             return;
         }
 
@@ -313,7 +316,8 @@ public class EnemyWarden : EnemyBrain, IParryReactive
         {
             lastRepositionDashTime = now;
             repositionDashUntil = now + repositionDashDuration;
-            Motor.Dash(cachedGuardPoint - (Vector2)transform.position, GetEffectiveMoveSpeed(repositionDashSpeed));
+            repositionDashSpeedFixed = GetCommittedAttackMoveSpeed(repositionDashSpeed);
+            Motor.Dash(cachedGuardPoint - (Vector2)transform.position, repositionDashSpeedFixed);
             return;
         }
 
@@ -343,8 +347,7 @@ public class EnemyWarden : EnemyBrain, IParryReactive
         Vector2 dir = ((Vector2)PlayerTransform.position - (Vector2)transform.position).normalized;
         if (isBerserkCharging)
         {
-            float chargeSpeed = elitePermanentBerserk ? berserkChargeSpeed * 1.3f : berserkChargeSpeed;
-            if (rb != null) rb.linearVelocity = dir * GetEffectiveMoveSpeed(chargeSpeed);
+            if (rb != null) rb.linearVelocity = dir * berserkChargeSpeedFixed;
             return;
         }
 
@@ -353,6 +356,8 @@ public class EnemyWarden : EnemyBrain, IParryReactive
         {
             lastBerserkChargeTime = Time.time;
             berserkChargeUntil = Time.time + BerserkChargeDuration;
+            float chargeSpeed = elitePermanentBerserk ? berserkChargeSpeed * 1.3f : berserkChargeSpeed;
+            berserkChargeSpeedFixed = GetCommittedAttackMoveSpeed(chargeSpeed);
             berserkChargeThreatId = IssueAttackThreat(false, "berserk_charge");
             return;
         }

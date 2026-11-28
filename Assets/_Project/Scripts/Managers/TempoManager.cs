@@ -135,7 +135,16 @@ public class TempoManager : MonoBehaviour
         float maxHealth = enemy != null ? enemy.MaxHealth : 100f;
         ProgressGrant grant = CombatCore.Budget.NotifyProgress(DefenseBudget.DamageProgress(fact.magnitude, maxHealth), fact.rootId);
         if (grant.alacakPaid > 0f)
-            AddTempo(grant.alacakPaid);
+        {
+            // Ikincil (cocuk) yansima isabetinin tahsil ettigi Alacak da ikincil kalir: TierUp XP'si / Hazne tasmasi yok.
+            if (fact.IsPrimary) AddTempo(grant.alacakPaid);
+            else
+            {
+                PerkHooks.SecondaryScope++;
+                try { AddTempo(grant.alacakPaid); }
+                finally { PerkHooks.SecondaryScope--; }
+            }
+        }
         if (fact.magnitude > 0f)
             lastSuccessTime = fact.time;
     }

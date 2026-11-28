@@ -272,8 +272,8 @@ public sealed class EdgeLastStandPerk : PerkBehaviour
 // ═══════════════════════════════ Hazne (O14-O18) ═══════════════════════════════
 
 /// <summary>
-/// Hazne uzmanlasmasi ortak davranisi (ilk acik ornek surucu). Rezerv run durumunda (RunManager.runTempoReserve) tutulur:
-/// odalar arasinda tasinir, run sifirlaninca sifirlanir.
+/// Hazne uzmanlasmasi ortak davranisi (ilk acik ornek surucu). Rezerv ve bekleme anlari run durumunda
+/// (RunManager.runReserve, HazneRunState) tek yerde tutulur: odalar arasinda tasinir, run bitince ve sifirlaninca temizlenir.
 ///  O14 Gizli Hazne: mesru fazla Tempo (birincil kazancin tavani asan kismi) rezerve; O15 yoksa rezerv yavasca sizar.
 ///  O15 Sakli Guc: kapasite ve donusum artar, rezerv sizmaz.
 ///  O16 Geri Besleme: kritik Tempo'da otomatik ya da TryManualRelease ile elle aktarim; ortak kurallar ve bekleme.
@@ -288,11 +288,9 @@ public sealed class EdgeReservePerk : PerkBehaviour
     private static readonly SecondPeak peak = new SecondPeak(reserve);
     private static readonly List<EdgeReservePerk> live = new List<EdgeReservePerk>();
     private static readonly PerkResourceMeter meter = new PerkResourceMeter { perkId = "O14", name = "Hazne", color = TempoUITheme.Violet };
-    private static float fallbackValue; // RunManager yokken (dogrudan Gameplay testi)
-    private static float lastWritten = -1f;
+    private static readonly HazneRunState fallbackState = new HazneRunState(); // RunManager yokken (dogrudan Gameplay testi)
 
     private readonly RepeatLimiter heavyLimiter = new RepeatLimiter();
-    private float heavyReadyAt;
     private bool lastHeavy;
     private float lastHurt = float.NegativeInfinity;
 
@@ -301,9 +299,9 @@ public sealed class EdgeReservePerk : PerkBehaviour
     {
         live.Clear();
         peak.Reset();
-        reserve.SetValue(0f);
-        fallbackValue = 0f;
-        lastWritten = -1f;
+        fallbackState.Clear();
+        reserve.Bind(fallbackState);
+        boundEpoch = -1;
     }
 
     private bool Driver { get { return live.Count > 0 && live[0] == this; } }
@@ -323,7 +321,7 @@ public sealed class EdgeReservePerk : PerkBehaviour
 
     protected override void OnDisable()
     {
-        SaveToRun();
+        // Geri yazma yok: rezerv dogrudan run durumunda yasar (ResetRunData sonrasi eski deger geri donemez).
         live.Remove(this);
         if (live.Count == 0)
         {
@@ -350,22 +348,24 @@ public sealed class EdgeReservePerk : PerkBehaviour
         peak.cooldown = PerkRegistry.O18Cooldown;
     }
 
-    // Run durumu ile esitleme: run sifirlanirsa (ResetRunData) disaridan degisen deger alinir.
+    // Run durumunu baglar: rezerv ve bekleme anlari RunManager.runReserve'de tek yerde yasar (inceleme 3, madde 8).
+    // RunManager degisirse (yeniden kurulum) yeni durum baglanir; suren zirve eski run'a aitti ve kapanir.
     private static void LoadFromRun()
     {
         RunManager rm = RunManager.Instance;
-        float v = rm != null ? rm.runTempoReserve : fallbackValue;
-        if (!Mathf.Approximately(v, lastWritten)) reserve.SetValue(v);
-        lastWritten = reserve.Value;
+        HazneRunState s = rm != null ? rm.runReserve : fallbackState;
+        if (!ReferenceEquals(reserve.State, s) || s.Epoch != boundEpoch)
+        {
+            peak.Reset();
+            reserve.Bind(s);
+            boundEpoch = s.Epoch;
+        }
     }
 
-    private static void SaveToRun()
-    {
-        RunManager rm = RunManager.Instance;
-        if (rm != null) rm.runTempoReserve = reserve.Value;
-        fallbackValue = reserve.Value;
-        lastWritten = reserve.Value;
-    }
+    private static int boundEpoch = -1;
+
+    // Eski kopya/geri yazma yolu emekli: durum dogrudan baglidir (cagri yerleri degismesin diye bos).
+    private static void SaveToRun() { }
 
     private static bool Storing { get { return Has("O14") || Has("O15"); } }
     private static bool InCombat { get { return EdgeFx.LiveEnemies() > 0; } }
@@ -404,7 +404,7 @@ public sealed class EdgeReservePerk : PerkBehaviour
         }
 
         // O17: agir darbenin kaybi; dusman saldirisi basina bir kez, bekleme.
-        if (Has("O17") && cause == TempoChangeCause.Damage && lastHeavy && now - lastHurt <= 0.1f && now >= heavyReadyAt)
+        if (Has("O17") && cause == TempoChangeCause.Damage && lastHeavy && now - lastHurt <= 0.1f && now >= reserve.State.heavyReadyAt)
         {
             int threat = Ctx.LastHitThreatId;
             if (threat == 0 || heavyLimiter.TryInterval(threat, 999f, now))
@@ -413,7 +413,7 @@ public sealed class EdgeReservePerk : PerkBehaviour
                 if (absorbed > 0f)
                 {
                     amount -= absorbed;
-                    heavyReadyAt = now + PerkRegistry.O17Cooldown;
+                    reserve.State.heavyReadyAt = now + PerkRegistry.O17Cooldown;
                     SaveToRun();
                 }
             }
@@ -455,7 +455,7 @@ public sealed class EdgeReservePerk : PerkBehaviour
         DamagePopupManager.Instance.CreateText(Ctx.Player.transform.position + Vector3.up * 1.4f, text, TempoUITheme.Violet, 4.5f);
     }
 
-    public override void OnRoomStarted() { heavyLimiter.Reset(); if (Driver) peak.Stop(CombatCore.Now); }
+    public override void OnRoomStarted() { heavyLimiter.Reset(); if (Driver) { LoadFromRun(); peak.Stop(CombatCore.Now); } }
 
     /// <summary>O16 elle aktarim (Yetenek kisayolu icin). Otomatikle ayni kurallar ve ortak bekleme. Basariliysa true.</summary>
     public static bool TryManualRelease()

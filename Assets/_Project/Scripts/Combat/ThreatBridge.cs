@@ -513,7 +513,10 @@ public static class ThreatBridge
         for (int i = deferred.Count - 1; i >= 0; i--)
         {
             DeferredHit h = deferred[i];
-            ThreatLedger.DeferredVerdict v = CombatCore.Threats.CheckDeferred(h.threatId, now);
+            PlayerCombat victim = h.player != null ? h.player.GetComponent<PlayerCombat>() : null;
+            bool playerAlive = h.player != null && h.player.activeInHierarchy && (victim == null || !victim.IsDead);
+            bool attackerAlive = h.attacker != null && !h.attacker.IsDying;
+            ThreatLedger.DeferredVerdict v = CombatCore.Threats.CheckDeferred(h.threatId, now, playerAlive, attackerAlive);
             if (v == ThreatLedger.DeferredVerdict.Wait) continue;
             deferred.RemoveAt(i);
             ThreatRecord r = CombatCore.Threats.Get(h.threatId);
@@ -524,7 +527,7 @@ public static class ThreatBridge
                 InvokeDeferred(h, false);
                 continue;
             }
-            bool hurt = DealThreatDamage(h.player, h.player.GetComponent<PlayerCombat>(), h.threatId, damage, false, h.attacker, true);
+            bool hurt = DealThreatDamage(h.player, victim, h.threatId, damage, false, h.attacker, true);
             InvokeDeferred(h, hurt);
         }
     }

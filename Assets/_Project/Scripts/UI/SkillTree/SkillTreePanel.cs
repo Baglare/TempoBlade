@@ -157,6 +157,24 @@ public class SkillTreePanel : MonoBehaviour
         Open(wantEditable);
     }
 
+    // Infaz gibi senaryolu oyuncu dizisi surerken gelen acma istegi ertelenir: dizi bitince (kisa sure icinde) acilir.
+    private const float DeferredOpenSeconds = 2f;
+    private float deferredOpenUntil = float.NegativeInfinity;
+    private bool deferredEditable;
+    // Panelin KENDI hareket kilidi: yalniz acilista hareket serbestse panel kilitler ve kapanista yalniz onu birakir.
+    private bool movementLockedByPanel;
+
+    /// <summary>
+    /// Senaryolu oyuncu dizisi (infaz: olceksiz zamanla hareket/darbe; olum dizisi) suruyor mu? Suruyorsa panel acilmaz;
+    /// modal zamani dondursa da dizi panel arkasinda ilerlerdi (inceleme 3, madde 6). Genel canMove kilidi burada
+    /// sorulmaz (eskimis bir kilit paneli kalici kapatmasin); panel yalniz kendi kilidini birakir.
+    /// </summary>
+    private static bool PlayerSequenceRunning()
+    {
+        PlayerCombat pcCombat = FindAnyObjectByType<PlayerCombat>();
+        return pcCombat != null && (pcCombat.IsFinisherExecuting || pcCombat.IsDead);
+    }
+
     /// <summary>Paneli acar. Duzenleme yalniz Hub'da ve istek duzenlenebilirse.</summary>
     public static void OpenPanel(bool wantEditable)
     {
@@ -171,10 +189,17 @@ public class SkillTreePanel : MonoBehaviour
         if (ModalUIManager.HasOpenModal) return;
         bool hub = InHub();
         if (!hub && Time.timeScale == 0f) return; // baska bir sey oyunu durdurmus (hitstop/duraklatma)
+        if (PlayerSequenceRunning())
+        {
+            deferredOpenUntil = Time.unscaledTime + DeferredOpenSeconds;
+            deferredEditable = wantEditable;
+            return;
+        }
+        deferredOpenUntil = float.NegativeInfinity;
         if (!ModalUIManager.Instance.TryOpenModal(ModalId, root)) return;
         modalHeld = true;
         releasePending = false;
-        SetPlayerMovement(false);
+        movementLockedByPanel = SetPlayerMovement(false);
         EnsureEventSystem();
         HubInteractable.HideAllPrompts();
 
@@ -213,6 +238,11 @@ public class SkillTreePanel : MonoBehaviour
     private void LateUpdate()
     {
         if (releasePending) ReleaseModal();
+        else if (!isOpen && deferredOpenUntil > float.NegativeInfinity)
+        {
+            if (Time.unscaledTime > deferredOpenUntil) deferredOpenUntil = float.NegativeInfinity;
+            else if (!PlayerSequenceRunning() && !ClosedThisFrame) Open(deferredEditable);
+        }
     }
 
     private void ReleaseModal()
@@ -222,16 +252,21 @@ public class SkillTreePanel : MonoBehaviour
         if (!modalHeld) return;
         modalHeld = false;
         if (ModalUIManager.CurrentModalId == ModalId) ModalUIManager.Instance.CloseModal(ModalId);
-        SetPlayerMovement(true);
+        // Yalniz panelin kendi kilidi birakilir: infaz/olum gibi baska bir kilit kosulsuz kaldirilmaz.
+        if (movementLockedByPanel) SetPlayerMovement(true);
+        movementLockedByPanel = false;
     }
 
-    private static void SetPlayerMovement(bool enabled)
+    /// <summary>Hareketi kilitler/birakir. Kilitlerken: hareket serbestse kilitleyip true dondurur (kilit panelin).</summary>
+    private static bool SetPlayerMovement(bool enabled)
     {
         PlayerController pc = FindAnyObjectByType<PlayerController>();
-        if (pc == null) return;
-        pc.canMove = enabled;
+        if (pc == null) return false;
+        bool tookLock = !enabled && pc.canMove;
+        if (enabled || tookLock) pc.canMove = enabled;
         Rigidbody2D rb = pc.GetComponent<Rigidbody2D>();
         if (rb != null && !enabled) rb.linearVelocity = Vector2.zero;
+        return tookLock;
     }
 
     private static void EnsureEventSystem()

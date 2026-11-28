@@ -830,19 +830,34 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         return GetEffectiveDamage(baseDamage);
     }
 
+    /// <summary>Konumlanma (yurume, kosma, yer degistirme) hizi: perk yavaslatmasi dahil.</summary>
     protected float GetEffectiveMoveSpeed(float baseMoveSpeed)
     {
-        return baseMoveSpeed * GetEliteMoveSpeedMultiplier() * encounterMoveSpeedMultiplier * GetSupportMoveSpeedMultiplier()
-            * CombatRules.MoveSpeedMultiplier(this) // genel savas kurallari: baski
-            * (Time.time < externalSlowUntil ? externalSlowMultiplier : 1f);
+        return EnemyMoveSpeedRules.Positioning(baseMoveSpeed, MoveSpeedMultiplierWithoutSlow(),
+            Time.time < externalSlowUntil, externalSlowMultiplier);
+    }
+
+    /// <summary>
+    /// Saldiri hareketi (hucum, hamle, atilma) hizi: TAAHHUT aninda bir kez okunup saklanir; perk yavaslatmasi uygulanmaz
+    /// (inceleme 3, madde 9).
+    /// </summary>
+    protected float GetCommittedAttackMoveSpeed(float baseMoveSpeed)
+    {
+        return EnemyMoveSpeedRules.AttackCommit(baseMoveSpeed, MoveSpeedMultiplierWithoutSlow());
+    }
+
+    private float MoveSpeedMultiplierWithoutSlow()
+    {
+        return GetEliteMoveSpeedMultiplier() * encounterMoveSpeedMultiplier * GetSupportMoveSpeedMultiplier()
+            * CombatRules.MoveSpeedMultiplier(this); // genel savas kurallari: baski
     }
 
     private float externalSlowMultiplier = 1f;
     private float externalSlowUntil = -1f;
 
     /// <summary>
-    /// Kisa dis hareket yavaslatmasi (perk ikincil etkisi). Yalniz yurume/kosma hizini olcekler; saldiri hazirligi ve
-    /// vurus zamanlamasi degismez. Ust uste binmez: suren yavaslatma bitmeden yenisi kabul edilmez. Uygulandiysa true.
+    /// Kisa dis hareket yavaslatmasi (perk ikincil etkisi). Yalniz yurume/kosma hizini olcekler; saldiri hazirligi,
+    /// vurus zamanlamasi ve taahhut edilmis saldiri hareketi (GetCommittedAttackMoveSpeed) degismez. Ust uste binmez: suren yavaslatma bitmeden yenisi kabul edilmez. Uygulandiysa true.
     /// </summary>
     public bool TryApplyMoveSlow(float multiplier, float seconds)
     {

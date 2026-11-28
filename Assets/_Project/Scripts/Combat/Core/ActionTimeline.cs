@@ -62,6 +62,28 @@ public struct ActionSpec
 
     public float Total { get { return windup + active + recovery; } }
 
+    /// <summary>Carpanlardan onceki hazirlik (taban yoksa simdiki deger).</summary>
+    public float BaseWindupOrCurrent { get { return baseWindup > 0f ? baseWindup : windup; } }
+    /// <summary>Carpanlardan onceki toparlanma (taban yoksa simdiki deger).</summary>
+    public float BaseRecoveryOrCurrent { get { return baseRecovery > 0f ? baseRecovery : recovery; } }
+
+    /// <summary>
+    /// Ortak alt sinir (belge 12): hazirlik taban surenin minWindup01'inin, toparlanma taban surenin minRecovery01'inin
+    /// altina inemez. Yavaslatma serbesttir. Her eylem baslangicinda ve her kisaltmada ayni hesap kullanilir.
+    /// </summary>
+    public ActionSpec WithFloors(ActionRules rules)
+    {
+        ActionSpec s = this;
+        if (rules == null) return s;
+        float bw = BaseWindupOrCurrent;
+        float br = BaseRecoveryOrCurrent;
+        s.baseWindup = bw;
+        s.baseRecovery = br;
+        s.windup = Math.Max(Math.Max(0f, windup), bw * Math.Max(0f, rules.minWindup01));
+        s.recovery = Math.Max(Math.Max(0f, recovery), br * Math.Max(0f, rules.minRecovery01));
+        return s;
+    }
+
     public static ActionSpec Make(ActionKind kind, float windup, float active, float recovery)
     {
         return new ActionSpec
@@ -82,9 +104,9 @@ public struct ActionSpec
         float br = baseRecovery > 0f ? baseRecovery : recovery;
         s.baseWindup = bw;
         s.baseRecovery = br;
-        s.windup = Math.Max(windup * Math.Max(0f, windupMultiplier), bw * rules.minWindup01);
-        s.recovery = Math.Max(recovery * Math.Max(0f, recoveryMultiplier), br * rules.minRecovery01);
-        return s;
+        s.windup = windup * Math.Max(0f, windupMultiplier);
+        s.recovery = recovery * Math.Max(0f, recoveryMultiplier);
+        return s.WithFloors(rules);
     }
 
     /// <summary>
@@ -121,7 +143,13 @@ public sealed class ActionTimeline
 
     public void Begin(ActionSpec spec, ActionContext context, float now)
     {
-        Spec = spec;
+        Begin(spec, context, now, null);
+    }
+
+    /// <summary>rules verilirse spec ortak alt sinirlarla (ActionSpec.WithFloors) baslar; eylemin sonu da bu sinira uyar.</summary>
+    public void Begin(ActionSpec spec, ActionContext context, float now, ActionRules rules)
+    {
+        Spec = rules != null ? spec.WithFloors(rules) : spec;
         Context = context;
         StartTime = now;
         Running = true;
@@ -282,7 +310,7 @@ public sealed class ActionTimeline
             return Phase01(now) <= rules.windupCancelUntil01;
         }
 
-        return Phase01(now) >= RecoveryThreshold(into, rules);
+        return now >= RecoveryLegalAt(into, rules);
     }
 
     /// <summary>"into" eylemine gecisin yasal olacagi en erken an (toparlanma penceresi); eylem bitmisse now.</summary>
@@ -290,8 +318,23 @@ public sealed class ActionTimeline
     {
         if (!Running || now >= EndTime) return now;
         if (CanTransitionTo(into, now, rules)) return now;
-        float t = RecoveryStart + Spec.recovery * RecoveryThreshold(into, rules);
+        float t = RecoveryLegalAt(into, rules);
         return t < now ? now : t;
+    }
+
+    /// <summary>
+    /// Toparlanmadan "into" eylemine gecisin yasal oldugu MUTLAK an. Tek ortak hesap: CanTransitionTo, EarliestLegal ve
+    /// eylemin sonu bunu kullanir. Alt sinir kisaltilmis sureye degil TABAN toparlanmaya gore olculur: hicbir
+    /// ShortenRecovery / ShiftWindows / pencere kaymasi / Scaled birlesimi RecoveryStart + taban * minRecovery01'den once
+    /// gecis acamaz (inceleme 3, madde 1). Esik 1 ise gecis yalniz eylem bitince.
+    /// </summary>
+    public float RecoveryLegalAt(ActionKind into, ActionRules rules)
+    {
+        if (rules == null) rules = new ActionRules();
+        float floorAt = RecoveryStart + Spec.BaseRecoveryOrCurrent * Math.Max(0f, rules.minRecovery01);
+        float thr = RecoveryThreshold(into, rules);
+        float at = thr >= 1f ? EndTime : RecoveryStart + Spec.recovery * thr;
+        return Math.Max(at, floorAt);
     }
 
     private float RecoveryThreshold(ActionKind into, ActionRules rules)
@@ -309,7 +352,7 @@ public sealed class ActionTimeline
         if (into == Spec.kind && into != ActionKind.Attack) t = 1f;
         t += Spec.recoveryWindowShift01;
         if (into != Spec.kind) t += Spec.crossKindWindowShift01;
-        // Alt sinir: toparlanmanin en az minRecovery01'i her zaman yasanir.
+        // Oransal alt sinir (kisaltilmis sure uzerinde); mutlak taban siniri RecoveryLegalAt'te.
         if (t < rules.minRecovery01) t = rules.minRecovery01;
         return t > 1f ? 1f : t;
     }
