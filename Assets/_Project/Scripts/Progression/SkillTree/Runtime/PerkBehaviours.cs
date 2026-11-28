@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>Davranis anahtari -> ornek. Sonraki fazlar buraya bir satir ve bir sinif ekler.</summary>
-public static class PerkBehaviours
+public static partial class PerkBehaviours
 {
     public static PerkBehaviour Create(string key)
     {
@@ -11,9 +11,20 @@ public static class PerkBehaviours
             case PerkRegistry.BehaviourClimb: return new ClimbPerk();
             case PerkRegistry.BehaviourRecovery: return new RecoveryPerk();
             case PerkRegistry.BehaviourSteelVoice: return new SteelVoicePerk();
-            default: return null;
+            default:
+            {
+                PerkBehaviour b = null;
+                CreateGuard(key, ref b);
+                if (b == null) CreateEdge(key, ref b);
+                return b;
+            }
         }
     }
+
+    /// <summary>Dash, Parry ve Insan agaclarinin F6 davranislari (Perks/GuardPerks.cs).</summary>
+    static partial void CreateGuard(string key, ref PerkBehaviour result);
+    /// <summary>Cadence, Overdrive ve Iblis agaclarinin F6 davranislari (Perks/EdgePerks.cs).</summary>
+    static partial void CreateEdge(string key, ref PerkBehaviour result);
 }
 
 /// <summary>O01 Hararet: art arda isabet eden saldirilarin isabet Tempo'su artar (HeatChain).</summary>

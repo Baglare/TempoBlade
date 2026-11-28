@@ -16,7 +16,7 @@ public sealed class PerkEntry
 /// bir sinif) ekleyerek baglar; oyuncu koduna dokunmaz. Kaydi olmayan perk hicbir sey yapmaz.
 /// Sayilar ilk oneridir (belge: dengeye acik).
 /// </summary>
-public static class PerkRegistry
+public static partial class PerkRegistry
 {
     // Davranis anahtarlari
     public const string BehaviourHeat = "heat";          // O01
@@ -124,7 +124,19 @@ public static class PerkRegistry
             new PerkTriggerDef(PerkTriggerEffect.CounterGainMult, I03Counter, CombatFactKind.BloodAccept));
         Stat("I04", new PerkStatMod(PerkStat.ChainCarryAdd, I04Carry));
         Stat("I05", new PerkStatMod(PerkStat.DemonHeartPowerMult, I05HeartPower));
+
+        // F6: Yan perk'ler ve uzmanlasmalar ayri dosyalarda kaydolur (PerkRegistry.Guard.cs / PerkRegistry.Edge.cs).
+        RegisterGuardTrees();
+        RegisterEdgeTrees();
     }
+
+    /// <summary>Dash, Parry ve Insan agaclarinin F6 kayitlari (PerkRegistry.Guard.cs).</summary>
+    static partial void RegisterGuardTrees();
+    /// <summary>Cadence, Overdrive ve Iblis agaclarinin F6 kayitlari (PerkRegistry.Edge.cs).</summary>
+    static partial void RegisterEdgeTrees();
+
+    /// <summary>Parca dosyalarin kayit eklemesi icin.</summary>
+    private static void Add(PerkEntry e) { if (e != null && !string.IsNullOrEmpty(e.id)) entries[e.id] = e; }
 
     private static PerkEntry Get(string id)
     {
