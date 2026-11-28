@@ -134,14 +134,17 @@ public static partial class Program
         foreach (string id in temel) if (!PerkRegistry.Has(id)) { allTemelRegistered = false; missing = id; }
         Check("30 Temel perk'in hepsi kayitli", allTemelRegistered, missing);
 
-        bool onlyTemel = true;
+        // F6: Yan ve uzmanlasma perk'leri de kaydolur (PerkRegistry.Guard.cs / .Edge.cs); Temel sayisi sabit kalir.
+        bool allImplemented = true;
+        int temelRegistered = 0;
         foreach (string id in PerkRegistry.Ids)
         {
             PerkDef d = PerkCatalog.Get(id);
-            if (d == null || d.kind != PerkKind.Temel || !d.implemented) { onlyTemel = false; missing = id; }
+            if (d == null || !d.implemented) { allImplemented = false; missing = id; }
+            else if (d.kind == PerkKind.Temel) temelRegistered++;
         }
-        Check("kayitli her perk katalogda, Temel ve implemented (bu faz)", onlyTemel, missing);
-        Eq("kayit sayisi", 30, PerkRegistry.Count);
+        Check("kayitli her perk katalogda ve implemented", allImplemented, missing);
+        Eq("kayitli Temel sayisi", 30, temelRegistered);
 
         bool everyEntryDoesSomething = true;
         foreach (string id in PerkRegistry.Ids)

@@ -126,6 +126,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         public bool cancelled;
         /// <summary>Perk'lerin saldiri basinda verdigi hasar carpani (PerkHooks.ModifyAttack).</summary>
         public float perkDamageMult = 1f;
+        /// <summary>Perk'lerin saldiri basinda verdigi erisim eki (PerkHooks.ModifyAttack reachAdd).</summary>
+        public float perkReachAdd;
         /// <summary>Iblis zincir turu: bu saldiri turun son adimi ve gercek bir dusmana isabet etti.</summary>
         public EnemyBase lastRealTarget;
         public readonly HashSet<int> damagedEnemies = new HashSet<int>();
@@ -213,6 +215,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     public bool IsFinisherExecuting => finisherController != null && finisherController.IsExecuting;
     /// <summary>Su anki saldirinin olgu koku (yoksa 0).</summary>
     public long CurrentAttackRoot => currentRun != null ? currentRun.rootId : 0;
+    /// <summary>Su anki saldiri normal zincirin son adimi mi (kapanis vurusu).</summary>
+    public bool CurrentAttackIsChainFinisher => currentRun != null && currentRun.isLastStep;
     /// <summary>Gelen hasarin tehdit kimligi (TakeThreatDamage sirasinda; yoksa 0).</summary>
     public int IncomingThreatId => incomingThreatId;
     /// <summary>Gelen hasar Kanli Kabul ile tehdidi ILK kez karsiladi mi (odul bir kez).</summary>
@@ -511,6 +515,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         ActionSpec spec = ActionSpec.Make(ActionKind.Attack, windup, active, recovery).Scaled(perkAttack.windupMult, recoveryMultiplier, rules);
         spec.committedFromStart = step.isUninterruptible || step.committed;
         spec.crossKindWindowShift01 = PerkStats.Get(PerkStat.CrossKindWindowShiftAdd);
+        spec.recoveryWindowShift01 = PerkStats.Get(PerkStat.RecoveryWindowShiftAdd);
 
         // Gecisle kesilen onceki saldiri burada kapanir (sonucu yayinlanir); kesilme olayi sonra gelse de yok sayilir.
         if (currentRun != null)
@@ -550,7 +555,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             rootId = rootId,
             heavy = heavyStep,
             light = step.type == ComboStepType.MultiHit || step.damageMultiplier < 0.95f,
-            perkDamageMult = Mathf.Max(0f, perkAttack.damageMult)
+            perkDamageMult = Mathf.Max(0f, perkAttack.damageMult),
+            perkReachAdd = Mathf.Clamp(perkAttack.reachAdd, 0f, 1f)
         };
         currentRun = run;
         pendingStrikeAt = lane.ActiveStart;
@@ -671,7 +677,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             ? step.damageMultiplier / Mathf.Max(1, run.hitsPlanned)
             : step.damageMultiplier;
         run.hitsDone++;
-        PerformHit(multiplier, step.rangeBonus, step.type, step.stabilityDamageMultiplier, run.formStepBonus, run.swing, run);
+        PerformHit(multiplier, step.rangeBonus + run.perkReachAdd, step.type, step.stabilityDamageMultiplier, run.formStepBonus, run.swing, run);
     }
 
     /// <summary>Saldirinin butun vuruslari baslatildi ya da saldiri kesildi: savurus sonucu ve kombo penceresi.</summary>
@@ -1606,20 +1612,53 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
     public void Heal(float amount)
     {
-        if (currentHealth >= maxHealth || amount <= 0f)
-            return;
-
-        // Alinan iyilestirme carpani (H04 Insanligin Atesi: dusuk canda).
-        amount *= PerkStats.Get(PerkStat.HealReceivedMult);
         if (amount <= 0f)
             return;
 
-        currentHealth = Mathf.Min(currentHealth + amount, maxHealth);
+        // Perk kancasi: muhurlu can kapasitesi (doldurulamaz) ve fazla iyilesmenin islenmesi; tavan doluysa iyilesme yok.
+        float ceiling = PerkHooks.HealCeiling(maxHealth);
+        if (currentHealth >= maxHealth)
+        {
+            PerkHooks.ModifyHeal(amount * PerkStats.Get(PerkStat.HealReceivedMult), 0f);
+            return;
+        }
+
+        // Alinan iyilestirme carpani (H04 Insanligin Atesi: dusuk canda).
+        amount *= PerkStats.Get(PerkStat.HealReceivedMult);
+        amount = PerkHooks.ModifyHeal(amount, Mathf.Max(0f, ceiling - currentHealth));
+        if (amount <= 0f || currentHealth >= ceiling)
+            return;
+
+        currentHealth = Mathf.Min(currentHealth + amount, ceiling);
         UpdateHealthUI();
         AudioManager.Play(AudioEventId.PlayerHeal, gameObject);
 
         if (DamagePopupManager.Instance != null && amount >= 1f)
             DamagePopupManager.Instance.CreateText(transform.position + Vector3.up, $"+{amount}", Color.green, 5f);
+    }
+
+    /// <summary>
+    /// Bilincli can bedeli (perk feda etkileri): hasar DEGILDIR. Olgu, Tempo cezasi, Karsilik kaybi, XP ya da "hasar alma"
+    /// odulu uretmez; can en az minRemaining kalir. Donen deger gercekten odenen candir (yetmiyorsa 0, hicbir sey odenmez).
+    /// </summary>
+    public float PayHealthCost(float amount, float minRemaining = 1f)
+    {
+        if (IsDead || amount <= 0f || currentHealth - amount < Mathf.Max(1f, minRemaining))
+            return 0f;
+        currentHealth -= amount;
+        OnHealthChanged?.Invoke(currentHealth, maxHealth);
+        return amount;
+    }
+
+    /// <summary>Muhurlu kapasite icin: can, verilen tavanin ustundeyse tavana indirilir (hasar degil; olgu/ceza yok).</summary>
+    public float ClampHealthTo(float ceiling)
+    {
+        if (IsDead || currentHealth <= ceiling || ceiling < 1f)
+            return 0f;
+        float removed = currentHealth - ceiling;
+        currentHealth = ceiling;
+        OnHealthChanged?.Invoke(currentHealth, maxHealth);
+        return removed;
     }
 
     public void Stun(float duration)

@@ -328,6 +328,20 @@ public sealed class ActionResolver
         return lane.Running && lane.Spec.kind == kind && lane.CutActive(now);
     }
 
+    /// <summary>Suren eylemin kalan toparlanmasinin bir oranini keser (alt sinir minRecovery01; etkin evre kisalmaz).</summary>
+    public float ShortenRecovery(ActionKind kind, float fraction01, float now)
+    {
+        ActionTimeline lane = LaneOf(kind);
+        return lane.Running && lane.Spec.kind == kind ? lane.ShortenRecovery(fraction01, now, rules.minRecovery01) : 0f;
+    }
+
+    /// <summary>Suren eylemin gecis esiklerini kaydirir (alt sinir RecoveryThreshold'da).</summary>
+    public bool ShiftWindows(ActionKind kind, float allDelta01, float crossKindDelta01)
+    {
+        ActionTimeline lane = LaneOf(kind);
+        return lane.Running && lane.Spec.kind == kind && lane.ShiftWindows(allDelta01, crossKindDelta01);
+    }
+
     /// <summary>Etkin pencereyi erken kapatip toparlanmaya gecirmek isteyen yurutuculer icin (ornegin Dash duvara carpti).</summary>
     public void EndNow(ActionKind kind, float now) { StopKind(kind, now, false); }
 

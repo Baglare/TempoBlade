@@ -136,6 +136,7 @@ public static class ThreatBridge
         int id = CombatCore.Threats.Issue(info, now, now + Mathf.Max(0f, secondsUntilHit));
         ThreatRecord r = CombatCore.Threats.Get(id);
         if (r != null) r.rootId = CombatCore.Facts.NewRoot();
+        PerkHooks.EnemyThreatIssued(enemy, id); // perk kancasi: uyari basladi (yalniz bilgi/okunurluk)
         return id;
     }
 
@@ -157,6 +158,7 @@ public static class ThreatBridge
         int id = CombatCore.Threats.Issue(info, now, now + Mathf.Max(0f, secondsUntilHit));
         ThreatRecord r = CombatCore.Threats.Get(id);
         if (r != null) r.rootId = CombatCore.Facts.NewRoot();
+        PerkHooks.EnemyThreatIssued(enemy, id); // perk kancasi: uyari basladi (yalniz bilgi/okunurluk)
         return id;
     }
 

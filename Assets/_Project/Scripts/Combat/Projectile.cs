@@ -99,7 +99,35 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
         {
             TryHandleBurstImpact(null);
             DestroyProjectile();
+            return;
         }
+
+        if (timedSlowUntil > 0f && Time.time >= timedSlowUntil)
+        {
+            timedSlowUntil = 0f;
+            if (rb != null && timedSlowScale > 0.01f && !hasBeenDeflected)
+                rb.linearVelocity /= timedSlowScale;
+            timedSlowScale = 1f;
+        }
+    }
+
+    private float timedSlowUntil;
+    private float timedSlowScale = 1f;
+
+    /// <summary>
+    /// Ucan dusman mermisini kisa sure yavaslatir (perk ikincil etkisi). Ust uste binmez; yansitilmis mermide calismaz.
+    /// Tehdidin darbe ani yavaslama kadar ileri alinir: yavaslayan mermi zamani dolmus sayilip zararsizlasmaz.
+    /// </summary>
+    public bool TryApplyTimedSlow(float scale, float seconds)
+    {
+        if (hasBeenDeflected || seconds <= 0f || timedSlowUntil > 0f || rb == null) return false;
+        timedSlowScale = Mathf.Clamp(scale, 0.3f, 1f);
+        timedSlowUntil = Time.time + Mathf.Min(seconds, 3f);
+        rb.linearVelocity *= timedSlowScale;
+        ThreatRecord r = threatId != 0 ? CombatCore.Threats.Get(threatId) : null;
+        if (r != null && r.IsOpen)
+            CombatCore.Threats.SetHitTime(threatId, r.hitAt + (timedSlowUntil - Time.time) * (1f - timedSlowScale));
+        return true;
     }
 
     public void Launch(Vector2 direction)
@@ -155,6 +183,9 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
 
         if (IsSolidEnvironmentHit(other))
         {
+            // Perk kancasi: yansitilmis mermi engele carpti (ikincil etki; birincil odul uretmez).
+            if (hasBeenDeflected)
+                PerkHooks.ReflectedProjectileBlocked(transform.position, reflectRoot);
             TryHandleBurstImpact(null);
             DestroyProjectile();
             return;

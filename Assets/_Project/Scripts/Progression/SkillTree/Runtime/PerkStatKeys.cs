@@ -76,6 +76,20 @@ public enum PerkStat
     IncomingDamageMult = 63,
     BalanceDamageMult = 64,
     CounterGainMult = 65,
+
+    // ── F6 genel anahtarlar (100-119 araligi; baska dalga baska aralik kullanir, degerler cakismaz) ──
+    /// <summary>Carpismada oyuncunun geri savrulma hizi (BladeClash).</summary>
+    ClashPushbackMult = 100,
+    /// <summary>Konumsal acikligi kullanan isabetin denge hasarina eklenen oran (0.5 = %50 fazla).</summary>
+    OpeningBalanceDamageAdd = 101,
+    /// <summary>Tek Dash'in konumsal aciklik acabildigi ek hedef sayisi (taban 1 hedef).</summary>
+    OpeningTargetsAdd = 102,
+
+    // ── F6 genel anahtarlar (120-139 araligi) ──
+    /// <summary>Butun eylemlerin toparlanma gecis esiklerine eklenen fark (negatif = erken). minRecovery01 alt siniri gecerli.</summary>
+    RecoveryWindowShiftAdd = 120,
+    /// <summary>Olcu Es penceresinin genisligi (bilincli Es toleransi; acilis ani degismez).</summary>
+    RestWindowMult = 121,
 }
 
 /// <summary>Bir istatistik katkisinin ne zaman gecerli oldugu. Degerlendirme calisma aninda (PerkHooks) yapilir.</summary>
@@ -159,6 +173,11 @@ public static class PerkStatTable
             // Hasar azaltmalari EffectMath tavaniyla: en cok %75 azalma.
             case PerkStat.IncomingDamageMult: return Mult(1f - EffectMath.MaxDamageReduction, 3f);
             case PerkStat.BalanceDamageMult: return Mult(0.25f, 3f);
+            case PerkStat.ClashPushbackMult: return Mult(0.25f, 2f);
+            case PerkStat.OpeningBalanceDamageAdd: return Add(0f, 1f);
+            case PerkStat.OpeningTargetsAdd: return Add(0f, 2f);
+            case PerkStat.RecoveryWindowShiftAdd: return Add(-0.2f, 0.2f);
+            case PerkStat.RestWindowMult: return Mult(0.5f, 1.6f);
             case PerkStat.CounterGainMult: return Mult(0f, 2f);
             default: return Mult(0f, 10f);
         }

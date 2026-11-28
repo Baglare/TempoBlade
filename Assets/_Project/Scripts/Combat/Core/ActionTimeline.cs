@@ -158,6 +158,43 @@ public sealed class ActionTimeline
         return true;
     }
 
+    /// <summary>
+    /// Toparlanmanin KALAN kisminin bir oranini keser (perk: oldurme kapanisi, zirve refleksi). Hazirlikta calismaz, etkin
+    /// evre kisalmaz; toparlanma taban suresinin minRecovery01 oraninin altina inmez. Donen deger kesilen suredir.
+    /// </summary>
+    public float ShortenRecovery(float fraction01, float now, float minRecovery01)
+    {
+        if (!Running || fraction01 <= 0f) return 0f;
+        ActionPhase p = PhaseAt(now);
+        if (p != ActionPhase.Active && p != ActionPhase.Recovery) return 0f;
+        ActionSpec s = Spec;
+        float br = s.baseRecovery > 0f ? s.baseRecovery : s.recovery;
+        float floor = br * Math.Max(0f, minRecovery01);
+        float elapsed = p == ActionPhase.Recovery ? now - RecoveryStart : 0f;
+        float remaining = Math.Max(0f, s.recovery - elapsed);
+        float target = s.recovery - remaining * Math.Min(1f, fraction01);
+        float newRecovery = Math.Max(target, Math.Max(floor, elapsed));
+        float applied = s.recovery - newRecovery;
+        if (applied <= 0f) return 0f;
+        s.recovery = newRecovery;
+        Spec = s;
+        return applied;
+    }
+
+    /// <summary>
+    /// Suren eylemin toparlanma gecis esiklerini kaydirir (negatif = erken). Etkin evrede ve hazirlikta gecis acmaz;
+    /// minRecovery01 alt siniri RecoveryThreshold'da her zaman gecerlidir.
+    /// </summary>
+    public bool ShiftWindows(float allDelta01, float crossKindDelta01)
+    {
+        if (!Running) return false;
+        ActionSpec s = Spec;
+        s.recoveryWindowShift01 += allDelta01;
+        s.crossKindWindowShift01 += crossKindDelta01;
+        Spec = s;
+        return true;
+    }
+
     public ActionPhase PhaseAt(float now)
     {
         if (!Running) return ActionPhase.None;

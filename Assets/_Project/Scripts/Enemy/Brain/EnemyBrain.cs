@@ -37,12 +37,26 @@ public abstract class EnemyBrain : EnemyBase
     protected AttackDefinition CurrentMove => Machine.Move;
     public EnemyBrainState BrainState => Machine.State;
 
+    /// <summary>
+    /// Kisa tereddut (perk ikincil etkisi): yalniz gozlem/konumlanmadayken sonraki KARARI erteler. Hazirlik, taahhut ve
+    /// toparlanmadaki hamleye dokunmaz (taahhut edilmis saldiri degismez). Uygulandiysa true.
+    /// </summary>
+    public bool TryHesitate(float seconds)
+    {
+        if (!brainReady || IsDying || seconds <= 0f) return false;
+        EnemyBrainState s = Machine.State;
+        if (s != EnemyBrainState.Observe && s != EnemyBrainState.Position) return false;
+        nextDecisionTime = Mathf.Max(nextDecisionTime, Time.time + Mathf.Min(seconds, 1f));
+        return true;
+    }
+
     private System.Random rng;
     private bool brainReady;
     private bool builtForElite;
     private bool leaseHeld;
     private bool guardRaisedByMove;
     private float feintAt = -1f;
+    private float trackCutUntil = float.PositiveInfinity;
     private float nextDecisionTime;
     private float engagedUntil = -1f;
     private float lungeSpeed;
@@ -359,6 +373,8 @@ public abstract class EnemyBrain : EnemyBase
         }
         if (!m.IsAttack) ReleaseLease();
         Motor.Stop();
+        // Perk kancasi: YENI hamlenin hedef izlemesi erken biter (henuz taahhut edilmemis saldiri; uyari suresi degismez).
+        trackCutUntil = m.IsAttack ? now + Mathf.Max(0f, m.trackSeconds - PerkHooks.EnemyTrackingCut(this)) : float.PositiveInfinity;
 
         if (PlayerTransform != null)
         {
@@ -399,7 +415,7 @@ public abstract class EnemyBrain : EnemyBase
             }
         }
 
-        if (Machine.CanTrack(now) && PlayerTransform != null)
+        if (Machine.CanTrack(now) && now <= trackCutUntil && PlayerTransform != null)
         {
             Vector2 to = TrackTarget(m) - (Vector2)transform.position;
             if (to.sqrMagnitude > 0.0001f)

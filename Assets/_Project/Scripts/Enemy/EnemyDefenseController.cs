@@ -85,7 +85,7 @@ public class EnemyDefenseController : MonoBehaviour
                 currentStability = Mathf.MoveTowards(
                     currentStability,
                     maxStability,
-                    Mathf.Max(0f, settings.stabilityRecoveryRate) * Time.deltaTime);
+                    Mathf.Max(0f, settings.stabilityRecoveryRate) * PerkHooks.EnemyBalanceRegenMult(owner) * Time.deltaTime);
             }
         }
 

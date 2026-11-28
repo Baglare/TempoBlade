@@ -347,6 +347,7 @@ public class PlayerController : MonoBehaviour
         ActionRules rules = CombatCore.Actions.Rules;
         ActionSpec spec = ActionSpec.Make(ActionKind.Dash, 0f, Mathf.Max(0.02f, dodgeTimer), rules.dashRecovery);
         spec.crossKindWindowShift01 = PerkStats.Get(PerkStat.CrossKindWindowShiftAdd);
+        spec.recoveryWindowShift01 = PerkStats.Get(PerkStat.RecoveryWindowShiftAdd);
         CombatCore.Actions.Begin(spec, decision, baseCooldown, CombatCore.Now);
         return true;
     }
@@ -522,6 +523,12 @@ public class PlayerController : MonoBehaviour
         // Perk: sendeleme direnci (P02 savunma sonrasi, O03 yuksek Tempo, H03 hizli toparlanma); alt sinirlar PerkStatTable'da.
         duration *= PerkStats.Get(PerkStat.StaggerDurationMult);
         knockbackVelocity *= PerkStats.Get(PerkStat.StaggerKnockbackMult);
+        // Perk kancasi: davranislar kontrol etkisini onleyebilir ya da kisaltabilir (can hasari ayri yoldan gelir).
+        PerkControlInfo control = PerkHooks.ModifyControl(PerkControlKind.Stagger, duration, knockbackVelocity, interruptActions);
+        if (control.prevented)
+            return;
+        duration = control.duration;
+        knockbackVelocity = control.knockback;
 
         // Dash, sendeleme altinda dogru kapanir (OnDodgeEnded bir kez, bekleme yazilir); eskiden durum dogrudan Idle oluyordu.
         if (currentState == PlayerState.Dodging)
@@ -543,6 +550,10 @@ public class PlayerController : MonoBehaviour
 
         // Dis hareket kilidi bir olumsuz etkidir: H01 Ozgur Irade suresini kisaltir.
         duration *= PerkStats.Get(PerkStat.DebuffDurationMult);
+        PerkControlInfo control = PerkHooks.ModifyControl(PerkControlKind.MovementLock, duration, Vector2.zero, cancelDash);
+        if (control.prevented)
+            return;
+        duration = control.duration;
         movementLockTimer = Mathf.Max(movementLockTimer, duration);
         if (!cancelDash)
             return;
@@ -655,7 +666,12 @@ public class PlayerController : MonoBehaviour
 
                 allowedDistance = Mathf.Max(0f, dashBlockCastBuffer[i].distance - DashBlockSkin);
                 if (endNormalDodgeOnBlock)
+                {
+                    // Perk kancasi: Dash engelle erken kesildi (gecen sure orani ile).
+                    float total = dodgeDuration * Mathf.Max(0.05f, HeroFormTuning.Active.dodgeDurationMultiplier);
+                    PerkHooks.DashBlocked(hitEnemy, total > 0f ? 1f - Mathf.Max(0f, dodgeTimer) / total : 1f);
                     dodgeTimer = 0f;
+                }
                 else
                     externalDashTimer = 0f;
                 break;

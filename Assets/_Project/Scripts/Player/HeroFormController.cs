@@ -136,6 +136,7 @@ public class HeroFormController : MonoBehaviour
         ActionSpec spec = ActionSpec.Make(ActionKind.BloodAccept, rules.bloodAcceptStartup, window, rules.bloodAcceptRecovery)
             .Scaled(1f, PerkStats.Get(PerkStat.DefenseRecoveryMult), rules);
         spec.crossKindWindowShift01 = PerkStats.Get(PerkStat.CrossKindWindowShiftAdd);
+        spec.recoveryWindowShift01 = PerkStats.Get(PerkStat.RecoveryWindowShiftAdd);
         bloodSerial = CombatCore.Actions.Begin(spec, decision, rules.bloodAcceptCooldown * formRatio * perkRatio, CombatCore.Now);
         AudioManager.Play(AudioEventId.PlayerParryStart, gameObject);
         return true;

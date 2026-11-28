@@ -153,19 +153,19 @@ public static partial class Program
         SkillTreeSaveState s = SkState(25);
 
         Eq("davranis denetimi: kayitli Temel alinabilir", UnlockReason.Ok, live.CanUnlock(s, "D01", SkillFormKind.None, true));
-        Eq("davranis denetimi: kaydi olmayan Yan reddedilir", UnlockReason.NotImplemented, live.CanUnlock(s, "D11", SkillFormKind.None, true));
+        Eq("davranis denetimi: kaydi olmayan Yan reddedilir", UnlockReason.NotImplemented, live.CanUnlock(s, "D28", SkillFormKind.None, true));
         Eq("davranis denetimi: implemented=false Buyuk reddedilir", UnlockReason.NotImplemented, live.CanUnlock(s, "D06", SkillFormKind.None, true));
-        Check("IsLive: D01 evet, D11 hayir", live.IsLive(PerkCatalog.Get("D01")) && !live.IsLive(PerkCatalog.Get("D11")));
+        Check("IsLive: D01 evet, D28 hayir", live.IsLive(PerkCatalog.Get("D01")) && !live.IsLive(PerkCatalog.Get("D28")));
         SkillTreeRules legacy = new SkillTreeRules();
-        Eq("denetim yokken Yan eskisi gibi alinabilir", UnlockReason.Ok, legacy.CanUnlock(s, "D11", SkillFormKind.None, true));
+        Eq("denetim yokken Yan eskisi gibi alinabilir", UnlockReason.Ok, legacy.CanUnlock(s, "D28", SkillFormKind.None, true));
         SkillTreeRules loose = new SkillTreeRules { behaviourCheck = PerkRegistry.Has, ignoreImplementedFlag = true };
-        Eq("ignoreImplementedFlag denetimi de atlar", UnlockReason.Ok, loose.CanUnlock(s, "D11", SkillFormKind.None, true));
-        PlanResult plan = live.Simulate(s, new[] { "D01", "D11" }, SkillFormKind.None, false);
-        Check("plan: etkin olmayan perk NotImplemented ile engellenir", !plan.ok && plan.blocked.Count == 1 && plan.blocked[0].perkId == "D11"
+        Eq("ignoreImplementedFlag denetimi de atlar", UnlockReason.Ok, loose.CanUnlock(s, "D28", SkillFormKind.None, true));
+        PlanResult plan = live.Simulate(s, new[] { "D01", "D28" }, SkillFormKind.None, false);
+        Check("plan: etkin olmayan perk NotImplemented ile engellenir", !plan.ok && plan.blocked.Count == 1 && plan.blocked[0].perkId == "D28"
             && plan.blocked[0].reason == UnlockReason.NotImplemented);
 
         Eq("durum: alinabilir Temel", SealNodeState.Purchasable, SkillTreeUiText.Resolve(live, s, PerkCatalog.Get("D01"), SkillFormKind.None));
-        Eq("durum: etkin olmayan Yan", SealNodeState.NotLive, SkillTreeUiText.Resolve(live, s, PerkCatalog.Get("D11"), SkillFormKind.None));
+        Eq("durum: etkin olmayan Yan", SealNodeState.NotLive, SkillTreeUiText.Resolve(live, s, PerkCatalog.Get("D28"), SkillFormKind.None));
         Eq("durum: ihmal bayragiyla Buyuk on kosullu", SealNodeState.MissingPrerequisite, SkillTreeUiText.Resolve(loose, s, PerkCatalog.Get("D07"), SkillFormKind.None));
         Eq("durum: diger form pasif", SealNodeState.InactiveForm, SkillTreeUiText.Resolve(live, s, PerkCatalog.Get("I01"), SkillFormKind.Human));
         Eq("durum: form secilmediyse form agaci pasif", SealNodeState.InactiveForm, SkillTreeUiText.Resolve(live, s, PerkCatalog.Get("H01"), SkillFormKind.None));
@@ -175,7 +175,7 @@ public static partial class Program
 
         s.Book("dash").activeSpecId = SkillTreeIds.DashAkinci;
         Eq("durum: secilmemis dalin Buyuk'u kilitli dal", SealNodeState.LockedBranch, SkillTreeUiText.Resolve(live, s, PerkCatalog.Get("D06"), SkillFormKind.None));
-        Eq("durum: secilmemis dalin Yan'i kilitli dal degil", SealNodeState.NotLive, SkillTreeUiText.Resolve(live, s, PerkCatalog.Get("D11"), SkillFormKind.None));
+        Eq("durum: secilmemis dalin Yan'i kilitli dal degil", SealNodeState.NotLive, SkillTreeUiText.Resolve(live, s, PerkCatalog.Get("D28"), SkillFormKind.None));
 
         SkillTreeSaveState poor = SkState(0);
         Eq("durum: puan yok", SealNodeState.NotEnoughPoints, SkillTreeUiText.Resolve(live, poor, PerkCatalog.Get("D02"), SkillFormKind.None));
@@ -186,7 +186,7 @@ public static partial class Program
         Check("her durumun Turkce etiketi var", labels);
         Check("tetikleme ozeti: D04 olayla", SkillTreeUiText.TriggerLine("D04").Contains("Olayla"));
         Check("tetikleme ozeti: D01 surekli pasif", SkillTreeUiText.TriggerLine("D01").Contains("Sürekli"));
-        Eq("tetikleme ozeti: kaydi olmayan bos", "", SkillTreeUiText.TriggerLine("D11"));
+        Eq("tetikleme ozeti: kaydi olmayan bos", "", SkillTreeUiText.TriggerLine("D28"));
     }
 
     private static void SealTextChecks()

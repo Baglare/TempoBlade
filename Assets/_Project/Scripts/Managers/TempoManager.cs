@@ -331,6 +331,12 @@ public class TempoManager : MonoBehaviour
             ? amount * tempoGainMultiplier * supportZoneGainMultiplier * HeroFormTuning.Active.tempoGainMultiplier
             : amount;
 
+        // Perk kancalari: birincil kazancin tavani asan kismi (Hazne), kaybin karsilanmasi (Hazne rezervi, Fermata).
+        if (actualAmount > 0f && cause == TempoChangeCause.Gain)
+            PerkHooks.TempoOverflow(tempo + actualAmount - maxTempo);
+        else if (actualAmount < 0f && (cause == TempoChangeCause.Decay || cause == TempoChangeCause.Spend || cause == TempoChangeCause.Damage))
+            actualAmount = -PerkHooks.ModifyTempoLoss(-actualAmount, cause);
+
         SetTempoImmediate(tempo + actualAmount, false, cause);
 
         if (amount > 0f)
@@ -351,23 +357,27 @@ public class TempoManager : MonoBehaviour
         float penaltyMultiplier = overdriveDamagePenaltyMultiplier * cadenceDamagePenaltyMultiplier
             * Mathf.Max(0f, HeroFormTuning.Active.tempoDamagePenaltyMultiplier);
 
+        float target;
         if (CurrentTier == TempoTier.T3)
         {
             float penalty = Mathf.Max(0f, tempo - (tier3Start - 1f));
-            SetTempoImmediate(tempo - penalty * penaltyMultiplier, false, TempoChangeCause.Damage);
+            target = tempo - penalty * penaltyMultiplier;
         }
         else if (CurrentTier == TempoTier.T2)
         {
-            SetTempoImmediate(Mathf.Clamp(tempo - 15f * penaltyMultiplier, tier1Start, maxTempo), false, TempoChangeCause.Damage);
+            target = Mathf.Clamp(tempo - 15f * penaltyMultiplier, tier1Start, maxTempo);
         }
         else if (CurrentTier == TempoTier.T1)
         {
-            SetTempoImmediate(tempo - 10f * penaltyMultiplier, false, TempoChangeCause.Damage);
+            target = tempo - 10f * penaltyMultiplier;
         }
         else
         {
-            SetTempoImmediate(tempo - 5f * penaltyMultiplier, false, TempoChangeCause.Damage);
+            target = tempo - 5f * penaltyMultiplier;
         }
+        // Perk kancasi: hasar kaybinin bir kismi baska kaynaktan karsilanabilir (Hazne); kayip artmaz.
+        float loss = Mathf.Max(0f, tempo - target);
+        SetTempoImmediate(tempo - PerkHooks.ModifyTempoLoss(loss, TempoChangeCause.Damage), false, TempoChangeCause.Damage);
 
         decayTimer = GetDecayDelayForTier(EvaluateTier(tempo));
     }

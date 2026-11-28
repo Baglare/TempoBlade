@@ -66,6 +66,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     public EnemyDefenseController Defense => EnsureDefenseController();
     public EnemyCombatClass CombatClass => ResolveCombatClass();
     public virtual bool IsDefenseGuardActive => false;
+    /// <summary>Senaryolu ara (giris, faz gecisi): savas hedefi zamanlayicilari bu sirada islemez (perk: Kizil Ahit).</summary>
+    public virtual bool IsInScriptedPause => false;
     /// <summary>Dusman turunun gard varsayilani (F3). capacity 0 = gard yok; asset'te guardMax doluysa o kullanilir.</summary>
     public virtual EnemyGuardProfile DefaultGuardProfile => default;
     /// <summary>Bolgesel zayif nokta: vurus yonune gore denge hasari carpani (Colossus arkadan/yandan). Varsayilan 1.</summary>
@@ -831,7 +833,23 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     protected float GetEffectiveMoveSpeed(float baseMoveSpeed)
     {
         return baseMoveSpeed * GetEliteMoveSpeedMultiplier() * encounterMoveSpeedMultiplier * GetSupportMoveSpeedMultiplier()
-            * CombatRules.MoveSpeedMultiplier(this); // genel savas kurallari: baski
+            * CombatRules.MoveSpeedMultiplier(this) // genel savas kurallari: baski
+            * (Time.time < externalSlowUntil ? externalSlowMultiplier : 1f);
+    }
+
+    private float externalSlowMultiplier = 1f;
+    private float externalSlowUntil = -1f;
+
+    /// <summary>
+    /// Kisa dis hareket yavaslatmasi (perk ikincil etkisi). Yalniz yurume/kosma hizini olcekler; saldiri hazirligi ve
+    /// vurus zamanlamasi degismez. Ust uste binmez: suren yavaslatma bitmeden yenisi kabul edilmez. Uygulandiysa true.
+    /// </summary>
+    public bool TryApplyMoveSlow(float multiplier, float seconds)
+    {
+        if (hasDied || seconds <= 0f || Time.time < externalSlowUntil) return false;
+        externalSlowMultiplier = Mathf.Clamp(multiplier, 0.4f, 1f);
+        externalSlowUntil = Time.time + Mathf.Min(seconds, 3f);
+        return true;
     }
 
     protected float GetEffectiveMoveSpeedFromData(float fallbackMoveSpeed)

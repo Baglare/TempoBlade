@@ -32,6 +32,8 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
     // State
     private enum BossState { Intro, Idle, Chase, MeleeCombo, SprintDash, PhaseTransition, BulletHell, Stunned, Dead, ProfileMove }
     private BossState currentState = BossState.Intro;
+    /// <summary>Giris ve faz gecisi senaryolu aradir (perk savas hedefi zamanlayicilari durur).</summary>
+    public override bool IsInScriptedPause => currentState == BossState.Intro || currentState == BossState.PhaseTransition;
     private bool isPhase2 = false;
     private float nextAttackTime;
     

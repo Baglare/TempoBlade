@@ -185,7 +185,12 @@ public class TrapArea : MonoBehaviour
             if (ticksDone < poisonTicks && timer >= nextTickTime)
             {
                 if (playerDamageable != null)
-                    playerDamageable.TakeDamage(appliedPoisonDamage);
+                {
+                    // Cevre tehlikesi kapsami: perk'ler tuzak hasarini kendi hasari/bedelden ayirir.
+                    PerkHooks.HazardScope++;
+                    try { playerDamageable.TakeDamage(appliedPoisonDamage); }
+                    finally { PerkHooks.HazardScope--; }
+                }
                 ticksDone++;
                 nextTickTime += timeBetweenTicks;
             }

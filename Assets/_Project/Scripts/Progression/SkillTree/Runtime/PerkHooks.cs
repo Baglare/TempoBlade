@@ -33,6 +33,18 @@ public static class PerkHooks
     /// </summary>
     public static int SecondaryScope;
 
+    /// <summary>
+    /// Cevre tehlikesi kapsami: tuzak/zemin hasari oyuncuya uygulanirken artar (TrapArea). Tehditsiz hasarin
+    /// tuzaktan mi, baska yoldan mi (bedel, kendi hasari) geldigini perk'ler buradan ayirir.
+    /// </summary>
+    public static int HazardScope;
+
+    /// <summary>
+    /// Perk kaynaklarinin (enerji, Irade...) arayuz verisi: ad, doluluk, renk. Sahibi davranis ekler, her kare doluluk
+    /// yazar ve kapaninca cikarir. Arayuz bu listeyi okuyup cizebilir; oynanis bu listeye bakmaz.
+    /// </summary>
+    public static readonly List<PerkResourceMeter> ResourceMeters = new List<PerkResourceMeter>();
+
     private sealed class TriggerSlot
     {
         public string perkId;
@@ -63,6 +75,8 @@ public static class PerkHooks
         Stats.Clear();
         Context.Bind(null);
         SecondaryScope = 0;
+        HazardScope = 0;
+        ResourceMeters.Clear();
         listening = false;
         OnActivePerksChanged = null;
     }
@@ -225,6 +239,15 @@ public static class PerkHooks
         FlushRefunds(now);
     }
 
+    /// <summary>
+    /// Davranislarin bekleme iadesi istegi (veri tetikleyicisiyle ayni yol): bekleme suresinin "fraction" orani geri verilir;
+    /// 1 = alt sinira kadar yenile. CooldownLedger'in alt siniri ve iade siniri her zaman gecerlidir.
+    /// </summary>
+    public static void RequestCooldownRefund(ActionKind kind, float fraction)
+    {
+        QueueRefund(kind, Mathf.Clamp01(fraction), CombatCore.Now);
+    }
+
     private static readonly List<ActionKind> refundScratch = new List<ActionKind>();
 
     private static void FlushRefunds(float now)
@@ -291,6 +314,69 @@ public static class PerkHooks
         for (int i = 0; i < behaviours.Count; i++) behaviours[i].OnDashEnded();
     }
 
+    /// <summary>Dash bir engele carpip kesildi (PlayerController.PerformDashStep). progress01: gecen sure orani.</summary>
+    public static void DashBlocked(bool byEnemy, float progress01)
+    {
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { behaviours[i].OnDashBlocked(byEnemy, Mathf.Clamp01(progress01)); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+    }
+
+    /// <summary>Oyuncunun yansittigi mermi duvara/engele carpti (Projectile).</summary>
+    public static void ReflectedProjectileBlocked(Vector2 point, long reflectRoot)
+    {
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { behaviours[i].OnReflectedProjectileBlocked(point, reflectRoot); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+    }
+
+    /// <summary>Son gercek isabetin kontrol etkisine baglanabilecegi sure (sn).</summary>
+    public const float ControlHitLinkSeconds = 0.35f;
+    /// <summary>Davranislarin kisaltmasindan sonra (onleme haric) kontrol suresinin alt siniri: istatistikli surenin bu orani.</summary>
+    public const float ControlFloor01 = 0.25f;
+
+    /// <summary>
+    /// Oyuncuya kontrol etkisi uygulanmadan once (PlayerController): istatistik carpanlari zaten uygulanmistir. Davranislar
+    /// onleyebilir (prevented) ya da kisaltabilir; kisaltma ControlFloor01'in altina inemez. Can hasari bu yoldan gecmez.
+    /// Donen bilgide prevented true ise etki uygulanmaz. Uygulanan etkinin bitisi Context.LastControlEnd'e yazilir.
+    /// </summary>
+    public static PerkControlInfo ModifyControl(PerkControlKind kind, float duration, Vector2 knockback, bool interruptActions)
+    {
+        float now = CombatCore.Now;
+        int threatId = now - Context.LastHitTime <= ControlHitLinkSeconds ? Context.LastHitThreatId : 0;
+        ThreatRecord r = threatId != 0 ? CombatCore.Threats.Get(threatId) : null;
+        PerkControlInfo info = new PerkControlInfo
+        {
+            kind = kind, duration = duration, knockback = knockback, interruptActions = interruptActions,
+            threatId = threatId, heavy = r != null && r.info.weight != ThreatWeight.Light,
+        };
+        float baseDuration = duration;
+        float baseKnock = knockback.magnitude;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { behaviours[i].ModifyControl(ref info); }
+            catch (Exception e) { Debug.LogException(e); }
+            if (info.prevented) break;
+        }
+        if (info.prevented)
+        {
+            info.duration = 0f;
+            info.knockback = Vector2.zero;
+            info.interruptActions = false;
+            return info;
+        }
+        info.duration = Mathf.Max(info.duration, baseDuration * ControlFloor01);
+        float k = info.knockback.magnitude;
+        if (baseKnock > 0.0001f && k < baseKnock * ControlFloor01)
+            info.knockback = knockback * ControlFloor01;
+        if (info.duration > 0f) Context.LastControlEnd = Mathf.Max(Context.LastControlEnd, now + info.duration);
+        return info;
+    }
+
     public static void ParryResolved(ParryEventData data)
     {
         for (int i = 0; i < behaviours.Count; i++) behaviours[i].OnParryResolved(data);
@@ -347,6 +433,8 @@ public static class PerkHooks
     {
         PerkIncomingDamage info = new PerkIncomingDamage { amount = amount * PerkStats.Get(PerkStat.IncomingDamageMult), threatId = threatId };
         for (int i = 0; i < behaviours.Count; i++) behaviours[i].ModifyIncomingDamage(ref info);
+        Context.LastHitThreatId = threatId;
+        Context.LastHitTime = CombatCore.Now;
         return Mathf.Max(0f, info.amount);
     }
 
@@ -379,4 +467,105 @@ public static class PerkHooks
         for (int i = 0; i < behaviours.Count; i++) m *= behaviours[i].CounterGainMult(fact);
         return Mathf.Clamp(m, 0f, 2f);
     }
+
+    // ───────────────────────── F6 kancalari: Tempo, iyilestirme, dusman ─────────────────────────
+
+    /// <summary>
+    /// Tempo kaybi uygulanmadan once (TempoManager): davranislar kaybin bir kismini karsilayabilir (Hazne rezervi vb.).
+    /// Donen deger uygulanacak kayiptir (0..amount); kayip hicbir zaman artmaz ve Tempo kazancina donmez.
+    /// </summary>
+    public static float ModifyTempoLoss(float amount, TempoChangeCause cause)
+    {
+        if (amount <= 0f || behaviours.Count == 0) return Mathf.Max(0f, amount);
+        float a = amount;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { behaviours[i].ModifyTempoLoss(ref a, cause); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        return Mathf.Clamp(a, 0f, amount);
+    }
+
+    /// <summary>Birincil Tempo kazanci tavani asti (TempoManager): tasan miktar. Ikincil kapsamda (perk/jeton Tempo'su) cagrilmaz.</summary>
+    public static void TempoOverflow(float overflow)
+    {
+        if (overflow <= 0f || SecondaryScope > 0) return;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { behaviours[i].OnTempoOverflow(overflow); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+    }
+
+    /// <summary>Iyilestirme uygulanmadan once (PlayerCombat.Heal). missing: tavana kadar eksik can. Sonuc negatif olmaz.</summary>
+    public static float ModifyHeal(float amount, float missing)
+    {
+        if (behaviours.Count == 0) return amount;
+        float a = amount;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { behaviours[i].ModifyHeal(ref a, Mathf.Max(0f, missing)); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        return Mathf.Max(0f, a);
+    }
+
+    /// <summary>Iyilestirilebilecek can tavani: azami can eksi muhurlu kapasite (en cok azami canin %60'i muhurlenir).</summary>
+    public static float HealCeiling(float maxHealth)
+    {
+        float sealedHp = 0f;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { sealedHp = Mathf.Max(sealedHp, behaviours[i].SealedHealth()); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        return Mathf.Max(maxHealth * 0.4f, maxHealth - sealedHp);
+    }
+
+    /// <summary>Dusman saldiri tehdidi acildi (ThreatBridge.IssueMelee / IssueMove).</summary>
+    public static void EnemyThreatIssued(EnemyBase enemy, int threatId)
+    {
+        if (enemy == null || threatId == 0 || behaviours.Count == 0) return;
+        ThreatRecord r = CombatCore.Threats.Get(threatId);
+        bool heavy = r != null && r.info.weight != ThreatWeight.Light;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { behaviours[i].OnEnemyThreatIssued(enemy, threatId, heavy); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+    }
+
+    /// <summary>Dusmanin denge yenilenme carpani (EnemyDefenseController). Tavanli: 0.25..1.</summary>
+    public static float EnemyBalanceRegenMult(EnemyBase enemy)
+    {
+        if (enemy == null || behaviours.Count == 0) return 1f;
+        float m = 1f;
+        for (int i = 0; i < behaviours.Count; i++) m *= behaviours[i].EnemyBalanceRegenMult(enemy);
+        return Mathf.Clamp(m, 0.25f, 1f);
+    }
+
+    /// <summary>Dusman yeni hamleye baslarken (EnemyBrain): hedef izlemeden kesilecek sn. Tavanli 0..0.3.</summary>
+    public static float EnemyTrackingCut(EnemyBase enemy)
+    {
+        if (enemy == null || behaviours.Count == 0) return 0f;
+        float cut = 0f;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { cut = Mathf.Max(cut, behaviours[i].EnemyTrackingCut(enemy)); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        return Mathf.Clamp(cut, 0f, 0.3f);
+    }
+}
+
+/// <summary>Bir perk kaynaginin arayuz verisi (PerkHooks.ResourceMeters). Sahibi doluluk ve durumu her kare yazar.</summary>
+public sealed class PerkResourceMeter
+{
+    public string perkId;
+    /// <summary>Oyuncuya gorunen ad (Turkce).</summary>
+    public string name;
+    public float fill01;
+    public Color color = Color.white;
+    /// <summary>Kaynak su an ozel bir durumda (tam dolu bekliyor, etkin hal suruyor...).</summary>
+    public bool highlighted;
 }

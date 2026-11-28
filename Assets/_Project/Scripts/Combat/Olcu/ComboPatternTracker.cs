@@ -36,6 +36,8 @@ public class ComboPatternTracker : MonoBehaviour
     private bool shownUnlockAll;
     private float nextRefresh;
     private int timingPerkVersion = -1;
+    private float timingMemoryMult = 1f;
+    private float timingRestMult = 1f;
     private bool restOpen;
     private AudioSource cueSource;
 
@@ -137,12 +139,20 @@ public class ComboPatternTracker : MonoBehaviour
         if (!force && !weaponChanged && !perksChanged && Time.unscaledTime < nextRefresh) return;
         nextRefresh = Time.unscaledTime + RefreshSeconds;
 
+        // Sureli perk katkilari (C11 Son Nota, C13 Kusurlu Beste) Version'u degistirmez: carpan degeri de izlenir.
+        float memoryMult = PerkStats.Get(PerkStat.NoteMemoryMult);
+        float restMult = PerkStats.Get(PerkStat.RestWindowMult);
+        if (!Mathf.Approximately(memoryMult, timingMemoryMult) || !Mathf.Approximately(restMult, timingRestMult))
+            perksChanged = true;
+
         if (weaponChanged || perksChanged)
         {
             timingPerkVersion = PerkStats.Version;
-            // Silaha ozgu hafiza suresi (animasyon surelerini zaten icerir) perk carpaniyla uzar.
+            timingMemoryMult = memoryMult;
+            timingRestMult = restMult;
+            // Silaha ozgu hafiza suresi (animasyon surelerini zaten icerir) perk carpaniyla uzar; Es penceresi genisleyebilir.
             OlcuTimingProfile timing = OlcuDefaults.ResolveTiming(weapon);
-            matcher.SetTiming(timing.maxGap * PerkStats.Get(PerkStat.NoteMemoryMult), timing.restOpen, timing.restWindow);
+            matcher.SetTiming(timing.maxGap * memoryMult, timing.restOpen, timing.restWindow * restMult);
         }
 
         if (weaponChanged)

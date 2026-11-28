@@ -85,6 +85,8 @@ public static class BladeClash
 
     public static float EnemyPush = 0.9f;
     public static float PlayerPush = 4f;
+    /// <summary>Oyuncunun carpisma geri savrulmasi: perk carpaniyla (ClashPushbackMult; alt sinir PerkStatTable).</summary>
+    private static float PlayerPushScaled => PlayerPush * PerkStats.Get(PerkStat.ClashPushbackMult);
 
     /// <summary>Kazanma/Ezici bandinda denge hasari carpani: perk (P05 Celigin Sesi) eki.</summary>
     private static float PerkBalanceMultiplier => 1f + PerkStats.Get(PerkStat.DefenseBalanceDamageAdd);
@@ -319,7 +321,7 @@ public static class BladeClash
                     Mathf.Max(0f, Mathf.Max(0f, form.clashStabilityMultiplier) * PerkBalanceMultiplier - 1f) * 0.3f);
                 enemy.Stun(EnemyStagger);
                 ClashSlide.Push(enemy.transform, away * EnemyPush * Mathf.Max(0f, form.clashPushMultiplier), 0.16f);
-                controller?.ApplyExternalStagger(0.1f, -away * PlayerPush, false);
+                controller?.ApplyExternalStagger(0.1f, -away * PlayerPushScaled, false);
                 label = chained ? $"EZİCİ x{chainCount}!" : "EZİCİ ÇARPIŞMA!";
                 labelColor = TempoUITheme.Violet;
                 break;
@@ -332,7 +334,7 @@ public static class BladeClash
                     CombatRules.Asset.clashWonFraction * Mathf.Max(0f, form.clashStabilityMultiplier) * PerkBalanceMultiplier);
                 enemy.Stun(EnemyStagger * 0.6f);
                 ClashSlide.Push(enemy.transform, away * EnemyPush * 0.6f * Mathf.Max(0f, form.clashPushMultiplier), 0.14f);
-                controller?.ApplyExternalStagger(0.1f, -away * PlayerPush * 0.8f, false);
+                controller?.ApplyExternalStagger(0.1f, -away * PlayerPushScaled * 0.8f, false);
                 label = chained ? $"ÇARPIŞMA x{chainCount}!" : "ÇARPIŞMA!";
                 labelColor = chained ? TempoUITheme.VioletSoft : TempoUITheme.Cyan;
                 break;
@@ -344,7 +346,7 @@ public static class BladeClash
                 ClashSlide.Push(enemy.transform, away * EnemyPush * 0.35f, 0.12f);
                 if (combat != null) combat.AbortStrikeFromClash();
                 else if (playerSweep != null) playerSweep.End();
-                controller?.ApplyExternalStagger(0.14f, -away * PlayerPush * 0.6f, true);
+                controller?.ApplyExternalStagger(0.14f, -away * PlayerPushScaled * 0.6f, true);
                 label = "DENGE!";
                 labelColor = TempoUITheme.TextDim;
                 break;
@@ -396,7 +398,7 @@ public static class BladeClash
         }
         else if (playerSweep != null) playerSweep.End();
         if (playerSweep != null) playerSweep.IgnoreOwner(enemy.gameObject);
-        controller?.ApplyExternalStagger(0.3f, -away * PlayerPush * 0.9f, true);
+        controller?.ApplyExternalStagger(0.3f, -away * PlayerPushScaled * 0.9f, true);
 
         if (CombatCore.Facts.TryConsume(ThreatBridge.RootOf(threatId), "clashLost"))
             ThreatBridge.Publish(CombatFactKind.ClashLost, threatId, 0f, enemy);

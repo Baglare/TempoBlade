@@ -201,6 +201,7 @@ public class ParrySystem : MonoBehaviour
         ActionSpec spec = ActionSpec.Make(ActionKind.Parry, rules.parryStartup, window + 0.05f, rules.parryRecovery)
             .Scaled(1f, PerkStats.Get(PerkStat.DefenseRecoveryMult), rules);
         spec.crossKindWindowShift01 = PerkStats.Get(PerkStat.CrossKindWindowShiftAdd);
+        spec.recoveryWindowShift01 = PerkStats.Get(PerkStat.RecoveryWindowShiftAdd);
         float baseCooldown = rules.parryCooldown * externalCooldownMultiplier * PerkStats.Get(PerkStat.ParryCooldownMult);
         actionSerial = CombatCore.Actions.Begin(spec, decision, baseCooldown, CombatCore.Now);
 
@@ -458,6 +459,18 @@ public class ParrySystem : MonoBehaviour
     public void SetProjectileParryMode(ProjectileParryMode mode)
     {
         projectileParryMode = mode;
+    }
+
+    /// <summary>
+    /// Basarili Parry'den sonra pencereyi simdi kapatir (perk: erken Dash gecisi). Yalniz en az bir blok yapilmissa;
+    /// karsilik penceresi ve bekleme normal isler (bekleme eylem bitince baslar). Kapandiysa true.
+    /// </summary>
+    public bool TryCloseWindowAfterSuccess()
+    {
+        if (!IsParryActive || blockCount <= 0)
+            return false;
+        CloseParryWindow();
+        return true;
     }
 
     public void ForceResetForBaseParryOnly()
