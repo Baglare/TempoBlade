@@ -38,36 +38,87 @@ public class EconomyManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Oyuncu oldu veya boss'u yendi. Gecici run altinini kalici altina cevir.
-    /// GameOverManager veya boss-win akisindan cagirilir.
+    /// Run sona erdi (olum, tamamlama ya da terk). Dinleyiciler kayiti hala degistirebilir; ardindan son bir Save yapilir.
     /// </summary>
-    public void DepositRunGold()
+    public static event System.Action<RunEndInfo> OnRunEnded;
+
+    /// <summary>Bu run icin bitis islemi yapildi mi (yeni run baslayinca sifirlanir).</summary>
+    public bool RunEndCommitted => runDepositCommitted;
+
+    /// <summary>
+    /// Run bitisinin TEK giris noktasi; run basina tam bir kez calisir (tekrar cagrilar yalniz geride kalan
+    /// run ganimetini yatirir). Sira: altin/kaynak yatirma, run envanterini yatirma, istatistik (terk edilmediyse),
+    /// RunEndRules.Apply, OnRunEnded, tek son Save.
+    /// </summary>
+    public void EndRun(bool completed, bool abandoned)
     {
         if (SaveManager.Instance == null)
         {
-            Debug.LogWarning("[EconomyManager] SaveManager not found! Cannot deposit gold.");
+            Debug.LogWarning("[EconomyManager] SaveManager not found! Cannot end run.");
             return;
         }
 
+        // Bitisten sonra gelen (ornegin gec dusen) altin/esya yine yatirilir ama bitis islemleri tekrarlanmaz.
         RunResourceBankService.DepositAllToPersistent();
         runGold = RunResourceBankService.GetAmount(ProgressionResourceType.Gold);
 
         if (runDepositCommitted)
+        {
+            InventoryService.DepositRun(true);
             return;
+        }
 
         runDepositCommitted = true;
 
-        // Run istatistiklerini guncelle
-        SaveManager.Instance.data.totalRunsPlayed++;
+        SaveData data = SaveManager.Instance.data;
+        int roomsCleared = RunManager.Instance != null ? RunManager.Instance.roomsCleared : 0;
 
-        int currentRoom = 0;
-        if (RunManager.Instance != null)
-            currentRoom = RunManager.Instance.roomsCleared + 1; // +1: mevcut oda dahil
+        InventoryService.DepositRun(false);
 
-        if (currentRoom > SaveManager.Instance.data.bestRoomReached)
-            SaveManager.Instance.data.bestRoomReached = currentRoom;
+        // Run istatistikleri: terk edilen run oynanmis sayilmaz.
+        if (!abandoned)
+        {
+            data.totalRunsPlayed++;
+            int currentRoom = roomsCleared + 1; // +1: mevcut oda dahil
+            if (currentRoom > data.bestRoomReached)
+                data.bestRoomReached = currentRoom;
+        }
+
+        RunEndInfo info = new RunEndInfo
+        {
+            roomsCleared = roomsCleared,
+            completed = completed,
+            abandoned = abandoned
+        };
+
+        RunEndRules.Apply(data, info);
+
+        try
+        {
+            OnRunEnded?.Invoke(info);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogException(e);
+        }
 
         SaveManager.Instance.Save();
+    }
+
+    /// <summary>
+    /// Oyuncu oldu veya boss'u yendi. Gecici run altinini kalici altina cevir.
+    /// Eski giris noktasi: artik EndRun'a gider (run tamamlandiysa completed = true).
+    /// </summary>
+    public void DepositRunGold()
+    {
+        bool completed = RunManager.Instance != null && RunManager.Instance.IsRunComplete();
+        EndRun(completed, false);
+    }
+
+    /// <summary>Yeni run baslarken bitis korumasini sifirlar (ResetRunGold ve RunManager.ResetRunData cagirir).</summary>
+    public void ResetRunEndGuard()
+    {
+        runDepositCommitted = false;
     }
 
     /// <summary>

@@ -71,7 +71,7 @@ public class GameOverManager : MonoBehaviour
         // --- EKONOMI: Run altinini kalici altina cevir ---
         if (EconomyManager.Instance != null)
         {
-            EconomyManager.Instance.DepositRunGold();
+            EconomyManager.Instance.EndRun(RunManager.Instance != null && RunManager.Instance.IsRunComplete(), false);
         }
         
         if (gameOverPanel == null)

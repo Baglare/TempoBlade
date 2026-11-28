@@ -80,6 +80,11 @@ public class RunManager : MonoBehaviour
     public float savedTempo = 0f;
     private RunResourceBankState runResourceBank = new RunResourceBankState();
 
+    // ── Run-yerel omurga durumu (kalici kayittan ayri; ResetRunData temizler, run sonunda EconomyManager.EndRun kalici envantere aktarir) ──
+    [System.NonSerialized] public InventoryState runInventory = new InventoryState();
+    [System.NonSerialized] public int runHumanHeartEvents;
+    [System.NonSerialized] public bool runHumanHeartAwakened;
+
     public RunModifierContext CurrentRunModifierContext { get; private set; } = PactContractService.BuildDefaultRunModifierContext();
 
     // Sahne arasinda oyunculari kaydetmek icin cagrilir
@@ -109,6 +114,11 @@ public class RunManager : MonoBehaviour
         pendingReward = null;
         pendingRewardContext = new RunRewardContext();
         runResourceBank = new RunResourceBankState();
+        runInventory = new InventoryState();
+        runHumanHeartEvents = 0;
+        runHumanHeartAwakened = false;
+        if (EconomyManager.Instance != null)
+            EconomyManager.Instance.ResetRunEndGuard(); // yeni run: bitis islemi yeniden yapilabilir
         CurrentRunModifierContext = PactContractService.BuildDefaultRunModifierContext();
         clearedMiniBossEncounterIdsThisRun.Clear();
         routeExtension.Clear();

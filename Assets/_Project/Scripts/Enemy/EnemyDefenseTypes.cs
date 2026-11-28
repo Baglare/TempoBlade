@@ -88,6 +88,10 @@ public struct EnemyDamagePayload
     public bool isDashAttack;
     public bool isCritical;
     public bool isPerfectTiming;
+    /// <summary>Ikincil hasar (silah kiti, yankı, yan etki): dusman tepkisi (blok, kacis, kesinti) tetiklemez.</summary>
+    public bool isSecondary;
+    /// <summary>Hasar bir Olcu kalibi vurgusundan (accent) geldi.</summary>
+    public bool isAccent;
 
     public static EnemyDamagePayload FromHealthDamage(float healthDamage, GameObject instigator = null)
     {
@@ -123,6 +127,17 @@ public struct EnemyDamageResult
     public bool shouldInterrupt;
     public float interruptDuration;
     public bool ignored;
+
+    // ── OnAnyDamageResolved dinleyicileri icin yuklenin bayraklari ve sonuc (EnemyBase doldurur) ──
+    public bool isSecondary;
+    public bool isAccent;
+    public bool isDashAttack;
+    public bool isParryCounter;
+    public bool isFinisher;
+    /// <summary>Gercekten dusen can (zirh/gard sonrasi, 0 = hicbiri dusmedi).</summary>
+    public float healthDamageDealt;
+    /// <summary>Bu hasar dusmani oldurdu.</summary>
+    public bool killed;
 
     public static EnemyDamageResult Ignored(EnemyDamagePayload payload, EnemyCombatClass targetClass)
     {

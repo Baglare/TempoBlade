@@ -372,54 +372,78 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
     {
         if (currentState == BossState.PhaseTransition || currentState == BossState.Intro || currentState == BossState.Dead) return;
 
-        // Profil durumlari: gard, Adim, Kanli Kabul (EnemyBoss.Moves.cs)
-        if (TryProfileIntercept(ref damageAmount))
-            return;
-
-        EnemyDamageResult defenseResult = ResolveIncomingDamage(damageAmount);
-        if (defenseResult.ignored)
-            return;
-
-        damageAmount = defenseResult.appliedHealthDamage;
-        if (damageAmount <= 0f)
-            return;
-
-        // Hasari Uygula 
-        currentHealth -= damageAmount;
-        
-        // Damage Popup Visuals
-        if (DamagePopupManager.Instance != null)
+        // OnAnyDamageResolved: bu yol normal cozumleyiciyi (kismen) atladigi icin sonuc burada yayinlanir.
+        bool diedBefore = HasDied;
+        EnemyDamageResult published = default;
+        bool hasPublished = false;
+        bool secondary = IsSecondaryDamageActive;
+        try
         {
-             Vector3 rndOff = new Vector3(Random.Range(-0.3f, 0.3f), 0.5f, 0);
-             DamagePopupManager.Instance.Create(transform.position + rndOff, (int)damageAmount, false);
-             DamagePopupManager.Instance.CreateHitParticle(transform.position);
-        }
-        ModelHitFlash.Flash(gameObject);
-        
-        // Kontrol 1: Faz degisimi
-        if (!isPhase2 && currentHealth <= maxHealth * phase2HealthThreshold)
-        {
-            // Faz 2'ye gectiginde kaza kursununa gitmemesi icin canini tam %50'ye sabitliyoruz.
-            // Yoksa oyuncunun asiri guclu bir kombosu Boss'u 1 HP'ye dusurur ve 2. faz baslar baslamaz olur.
-            currentHealth = maxHealth * phase2HealthThreshold; 
-            AudioManager.Play(AudioEventId.EnemyBossPhaseTransition, gameObject);
+            // Profil durumlari: gard, Adim, Kanli Kabul (EnemyBoss.Moves.cs).
+            // Ikincil hasar gard/kanli kabul tepkisini tetiklemez; yalniz Adim'in dokunulmazligina saygi duyar.
+            bool intercepted = secondary
+                ? (profile != null && Time.time < sidestepUntil)
+                : TryProfileIntercept(ref damageAmount);
+            if (intercepted)
+            {
+                published = EnemyDamageResult.Ignored(CurrentDamagePayload(damageAmount), CombatClass);
+                hasPublished = true;
+                return;
+            }
+
+            EnemyDamageResult defenseResult = ResolveIncomingDamage(damageAmount);
+            published = defenseResult;
+            hasPublished = true;
+            if (defenseResult.ignored)
+                return;
+
+            damageAmount = defenseResult.appliedHealthDamage;
+            if (damageAmount <= 0f)
+                return;
+
+            // Hasari Uygula 
+            currentHealth -= damageAmount;
             
-            StopAllCoroutines();
-            CancelStunTimer(); // eski stun sayaci faz gecisini bittiginde Idle'a cevirmesin
-            rb.linearVelocity = Vector2.zero;
-            StartCoroutine(PhaseTransitionRoutine());
-            return;
+            // Damage Popup Visuals
+            if (DamagePopupManager.Instance != null)
+            {
+                 Vector3 rndOff = new Vector3(Random.Range(-0.3f, 0.3f), 0.5f, 0);
+                 DamagePopupManager.Instance.Create(transform.position + rndOff, (int)damageAmount, false);
+                 DamagePopupManager.Instance.CreateHitParticle(transform.position);
+            }
+            ModelHitFlash.Flash(gameObject);
+            
+            // Kontrol 1: Faz degisimi
+            if (!isPhase2 && currentHealth <= maxHealth * phase2HealthThreshold)
+            {
+                // Faz 2'ye gectiginde kaza kursununa gitmemesi icin canini tam %50'ye sabitliyoruz.
+                // Yoksa oyuncunun asiri guclu bir kombosu Boss'u 1 HP'ye dusurur ve 2. faz baslar baslamaz olur.
+                currentHealth = maxHealth * phase2HealthThreshold; 
+                AudioManager.Play(AudioEventId.EnemyBossPhaseTransition, gameObject);
+                
+                StopAllCoroutines();
+                CancelStunTimer(); // eski stun sayaci faz gecisini bittiginde Idle'a cevirmesin
+                rb.linearVelocity = Vector2.zero;
+                StartCoroutine(PhaseTransitionRoutine());
+                return;
+            }
+            
+            // Kontrol 2: Olum
+            if (currentHealth <= 0)
+            {
+                Die();
+                return;
+            }
+            
+            // Eger yasiyorsa ve fazi degismemisse ufak sarsinti (ikincil hasar sersemletmez)
+            if (!secondary)
+                Stun(0.1f);
         }
-        
-        // Kontrol 2: Olum
-        if (currentHealth <= 0)
+        finally
         {
-            Die();
-            return;
+            if (hasPublished)
+                PublishDamageResolved(published, diedBefore);
         }
-        
-        // Eger yasiyorsa ve fazi degismemisse ufak sarsinti
-        Stun(0.1f);
     }
 
     public override void HandleDefenseBrokenStarted(EnemyDamageResult result)

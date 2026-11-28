@@ -45,6 +45,7 @@ public class TempoManager : MonoBehaviour
     private float cadenceDamagePenaltyMultiplier = 1f;
 
     private float decayTimer;
+    private float decayFrozenUntil;
     private float regenTimer;
     private int positiveTempoGainSuppressionCount;
 
@@ -124,6 +125,15 @@ public class TempoManager : MonoBehaviour
 
         if (amount > 0f)
             decayTimer = GetDecayDelayForTier(CurrentTier);
+    }
+
+    /// <summary>Tempo dususu verilen sure boyunca isler durur; ard arda cagrilar son bitis anini uzatir, hicbir zaman kisaltmaz.</summary>
+    public void FreezeDecay(float seconds)
+    {
+        if (seconds <= 0f)
+            return;
+
+        decayFrozenUntil = Mathf.Max(decayFrozenUntil, Time.time + seconds);
     }
 
     public void ApplyDamagePenalty()
@@ -250,6 +260,9 @@ public class TempoManager : MonoBehaviour
             decayTimer -= Time.deltaTime;
             return;
         }
+
+        if (Time.time < decayFrozenUntil)
+            return;
 
         if (tempo > 0f)
             AddTempo(-decayPerSecond * overdriveDecayMultiplier * cadenceDecayMultiplier * supportZoneDecayMultiplier

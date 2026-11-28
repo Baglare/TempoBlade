@@ -22,6 +22,14 @@ public class ComboPatternTracker : MonoBehaviour
 
     public ComboPatternMatcher Matcher => matcher;
 
+    /// <summary>Acik: vurgu verildikten sonra nota tamponu SIFIRLANMAZ (vurus notasi eklenir); kalip zincirleri ust uste binebilir.</summary>
+    public bool RetainNotesOnAccent;
+
+    /// <summary>En son verilen vurgunun kalibi (hic verilmediyse null).</summary>
+    public ComboPattern LastAccentPattern { get; private set; }
+
+    private ComboPattern forcedPattern;
+
     public IReadOnlyList<ComboPattern> Patterns
     {
         get
@@ -76,6 +84,15 @@ public class ComboPatternTracker : MonoBehaviour
         if (player == gameObject) PushNote(ComboNote.Carpisma);
     }
 
+    /// <summary>Disaridan (silah kiti, yetenek) nota ekler; zaman damgasi simdidir.</summary>
+    public void PushExternalNote(ComboNote note) => PushNote(note);
+
+    /// <summary>Bir sonraki saldiriyi, notalar eslesmeden bu kalibin vurgusu yapar (tek kullanimlik).</summary>
+    public void QueueForcedAccent(ComboPattern pattern)
+    {
+        forcedPattern = pattern;
+    }
+
     private void PushNote(ComboNote note)
     {
         matcher.Push(note, Time.time);
@@ -86,10 +103,23 @@ public class ComboPatternTracker : MonoBehaviour
     public ComboAccent ConsumeAccentForAttack(out ComboPattern pattern)
     {
         float now = Time.time;
-        pattern = matcher.MatchAttack(now, Patterns, WeaponLevel);
+        if (forcedPattern != null)
+        {
+            pattern = forcedPattern;
+            forcedPattern = null;
+        }
+        else
+        {
+            pattern = matcher.MatchAttack(now, Patterns, WeaponLevel);
+        }
+
         if (pattern != null)
         {
-            matcher.Clear(); // vurgular ust uste binmesin; bu saldiri icin nota eklenmez
+            LastAccentPattern = pattern;
+            if (RetainNotesOnAccent)
+                matcher.Push(ComboNote.Vurus, now); // tampon korunur, bu vurus da notalara girer
+            else
+                matcher.Clear(); // vurgular ust uste binmesin; bu saldiri icin nota eklenmez
             OnNotesChanged?.Invoke();
             OnAccent?.Invoke(pattern);
             return pattern.accent;

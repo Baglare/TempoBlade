@@ -3,10 +3,16 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "New Weapon", menuName = "TempoBlade/Weapon")]
 public class WeaponSO : ScriptableObject
 {
-    public const int MaxUpgradeLevel = 10;
+    /// <summary>Azami yukseltme seviyesi (+15). Seviye dizileri (damagePerLevel...) 10 elemanli kalabilir: son eleman devam eder.</summary>
+    public const int MaxUpgradeLevel = 15;
+    /// <summary>Eski specialization secimi bu seviyede acilir (nadirlik sisteminden once azami seviyeydi).</summary>
+    public const int SpecializationLevel = 10;
 
     [Header("Identity")]
+    [Tooltip("Kayit anahtari; degistirme. Oyuncuya gorunen ad icin displayNameTr kullan.")]
     public string weaponName;
+    [Tooltip("Oyuncuya gorunen Turkce ad. Bos ise weaponName gosterilir.")]
+    public string displayNameTr;
     [TextArea] public string description;
     public Sprite icon;
     public WeaponType weaponType = WeaponType.Unknown;
@@ -64,6 +70,15 @@ public class WeaponSO : ScriptableObject
     [Header("Olcu Kaliplari")]
     [Tooltip("Bos ise silah turune gore kod varsayilanlari kullanilir (OlcuDefaults).")]
     public ComboPattern[] patterns;
+    [Tooltip("Silaha ozel nota zamanlamasi. overrideDefault kapaliyken varsayilan zamanlama gecerli.")]
+    public OlcuTimingProfile olcuTiming = new OlcuTimingProfile();
+
+    [Header("Silah Kiti")]
+    [Tooltip("Nadirlik katmanlari (Akort, Ses, Yetenek, Mitik) ve yeminler. Bos olabilir.")]
+    public WeaponKitSO kit;
+
+    /// <summary>Oyuncuya gorunen ad: displayNameTr doluysa o, degilse weaponName.</summary>
+    public string DisplayName => string.IsNullOrWhiteSpace(displayNameTr) ? weaponName : displayNameTr;
 
     public float GetUpgradedDamage(int level)
     {
@@ -155,9 +170,9 @@ public class WeaponSO : ScriptableObject
     public string GetDisplayName(int level)
     {
         if (level <= 0)
-            return weaponName;
+            return DisplayName;
 
-        return weaponName + " +" + level;
+        return DisplayName + " +" + level;
     }
 
     private static float GetFloatUpgradeValue(float[] source, int index, float fallback)

@@ -153,11 +153,11 @@ public static class ClashChoreography
     /// <summary>Silah agirligi tepkinin buyuklugunu degistirir (hafif silah az, agir silah cok savurur).</summary>
     private static float WeaponIntensity(WeaponType weapon) => weapon switch
     {
-        WeaponType.Greatsword => 1.35f,
+        WeaponType.Greatsword or WeaponType.WarHammer => 1.35f,
         WeaponType.Scythe => 1.25f,
         WeaponType.DemonHand => 1.2f,
         WeaponType.Spear => 1.05f,
-        WeaponType.DualBlades => 0.85f,
+        WeaponType.DualBlades or WeaponType.DualSwords => 0.85f,
         WeaponType.Katana => 0.95f,
         _ => 1f
     };

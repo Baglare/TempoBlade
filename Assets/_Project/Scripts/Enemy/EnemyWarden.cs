@@ -212,7 +212,8 @@ public class EnemyWarden : EnemyBase, IParryReactive
             HitAngleZone hitZone = EvaluateIncomingHitZone();
             if (hitZone == HitAngleZone.Front)
             {
-                ApplyShieldFrontPunish();
+                if (!IsSecondaryDamageActive)
+                    ApplyShieldFrontPunish(); // ikincil hasar on cezasini tetiklemez, hasar carpani yine gecerli
                 amount *= tempoConfig.frontDamageMultiplier.Evaluate(CurrentTempoTier);
                 if (amount <= 0.001f)
                     return;

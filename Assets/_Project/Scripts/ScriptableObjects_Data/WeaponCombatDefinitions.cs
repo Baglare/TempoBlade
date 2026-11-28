@@ -12,7 +12,9 @@ public enum WeaponType
     Spear,
     Katana,
     Scythe,
-    DemonHand
+    DemonHand,
+    WarHammer,
+    DualSwords
 }
 
 public enum WeaponMilestoneState
@@ -192,7 +194,9 @@ public static class WeaponArchetypeDefaults
         { WeaponType.Spear, new WeaponAttackRhythmProfile { profileName = "Uzun Ritm", cooldownMultiplier = 1f, windupMultiplier = 1.05f, comboWindowMultiplier = 1f } },
         { WeaponType.Katana, new WeaponAttackRhythmProfile { profileName = "Keskin Ritim", cooldownMultiplier = 0.96f, windupMultiplier = 0.92f, comboWindowMultiplier = 1.08f } },
         { WeaponType.Scythe, new WeaponAttackRhythmProfile { profileName = "Genis Savuru", cooldownMultiplier = 1.04f, windupMultiplier = 1.1f, comboWindowMultiplier = 0.95f } },
-        { WeaponType.DemonHand, new WeaponAttackRhythmProfile { profileName = "Ham Baskı", cooldownMultiplier = 1.12f, windupMultiplier = 1.16f, comboWindowMultiplier = 0.82f } }
+        { WeaponType.DemonHand, new WeaponAttackRhythmProfile { profileName = "Ham Baskı", cooldownMultiplier = 1.12f, windupMultiplier = 1.16f, comboWindowMultiplier = 0.82f } },
+        { WeaponType.WarHammer, new WeaponAttackRhythmProfile { profileName = "Agir Vurgu", cooldownMultiplier = 1.08f, windupMultiplier = 1.18f, comboWindowMultiplier = 0.85f } },
+        { WeaponType.DualSwords, new WeaponAttackRhythmProfile { profileName = "Hizli Akis", cooldownMultiplier = 0.92f, windupMultiplier = 0.85f, comboWindowMultiplier = 1.15f } },
     };
 
     private static readonly Dictionary<WeaponType, WeaponRangeProfile> RangeProfiles = new()
@@ -203,7 +207,9 @@ public static class WeaponArchetypeDefaults
         { WeaponType.Spear, new WeaponRangeProfile { profileName = "Uzun", rangeMultiplier = 1.18f, attackOffsetBonus = 0.14f } },
         { WeaponType.Katana, new WeaponRangeProfile { profileName = "Kesit", rangeMultiplier = 1.04f, attackOffsetBonus = 0.04f } },
         { WeaponType.Scythe, new WeaponRangeProfile { profileName = "Yaygin", rangeMultiplier = 1.1f, attackOffsetBonus = 0.1f } },
-        { WeaponType.DemonHand, new WeaponRangeProfile { profileName = "Kisa Vahsi", rangeMultiplier = 0.92f, attackOffsetBonus = -0.04f } }
+        { WeaponType.DemonHand, new WeaponRangeProfile { profileName = "Kisa Vahsi", rangeMultiplier = 0.92f, attackOffsetBonus = -0.04f } },
+        { WeaponType.WarHammer, new WeaponRangeProfile { profileName = "Baski", rangeMultiplier = 1.08f, attackOffsetBonus = 0.08f } },
+        { WeaponType.DualSwords, new WeaponRangeProfile { profileName = "Yakin", rangeMultiplier = 0.96f, attackOffsetBonus = -0.05f } },
     };
 
     private static readonly Dictionary<WeaponType, WeaponStaggerProfile> StaggerProfiles = new()
@@ -214,7 +220,9 @@ public static class WeaponArchetypeDefaults
         { WeaponType.Spear, new WeaponStaggerProfile { profileName = "Itici", extraStaggerOnHit = 0.04f, extraStaggerOnHeavyHit = 0.1f, heavyHitThreshold = 1.45f, finisherPressureBonus = 0.18f } },
         { WeaponType.Katana, new WeaponStaggerProfile { profileName = "Temiz Kesit", extraStaggerOnHit = 0.02f, extraStaggerOnHeavyHit = 0.08f, heavyHitThreshold = 1.45f, finisherPressureBonus = 0.16f } },
         { WeaponType.Scythe, new WeaponStaggerProfile { profileName = "Alan Kontrol", extraStaggerOnHit = 0.05f, extraStaggerOnHeavyHit = 0.14f, heavyHitThreshold = 1.35f, finisherPressureBonus = 0.22f } },
-        { WeaponType.DemonHand, new WeaponStaggerProfile { profileName = "Ezici", extraStaggerOnHit = 0.06f, extraStaggerOnHeavyHit = 0.2f, heavyHitThreshold = 1.25f, finisherPressureBonus = 0.25f } }
+        { WeaponType.DemonHand, new WeaponStaggerProfile { profileName = "Ezici", extraStaggerOnHit = 0.06f, extraStaggerOnHeavyHit = 0.2f, heavyHitThreshold = 1.25f, finisherPressureBonus = 0.25f } },
+        { WeaponType.WarHammer, new WeaponStaggerProfile { profileName = "Kirici", extraStaggerOnHit = 0.08f, extraStaggerOnHeavyHit = 0.22f, heavyHitThreshold = 1.2f, finisherPressureBonus = 0.28f } },
+        { WeaponType.DualSwords, new WeaponStaggerProfile { profileName = "Kesik Kesik", extraStaggerOnHit = 0f, extraStaggerOnHeavyHit = 0.06f, heavyHitThreshold = 1.6f, finisherPressureBonus = 0.12f } },
     };
 
     private static readonly Dictionary<WeaponType, WeaponStabilityProfile> StabilityProfiles = new()
@@ -225,7 +233,9 @@ public static class WeaponArchetypeDefaults
         { WeaponType.Spear, new WeaponStabilityProfile { profileName = "Hat Baskisi", stabilityDamageMultiplier = 0.7f, dashAttackStabilityMultiplier = 1.18f, counterStabilityMultiplier = 1.24f, finisherStabilityMultiplier = 1.35f } },
         { WeaponType.Katana, new WeaponStabilityProfile { profileName = "Keskin Basinc", stabilityDamageMultiplier = 0.62f, dashAttackStabilityMultiplier = 1.16f, counterStabilityMultiplier = 1.3f, finisherStabilityMultiplier = 1.32f } },
         { WeaponType.Scythe, new WeaponStabilityProfile { profileName = "Alan Basinci", stabilityDamageMultiplier = 0.72f, dashAttackStabilityMultiplier = 1.15f, counterStabilityMultiplier = 1.22f, finisherStabilityMultiplier = 1.42f } },
-        { WeaponType.DemonHand, new WeaponStabilityProfile { profileName = "Ham Kiris", stabilityDamageMultiplier = 0.88f, dashAttackStabilityMultiplier = 1.22f, counterStabilityMultiplier = 1.32f, finisherStabilityMultiplier = 1.5f } }
+        { WeaponType.DemonHand, new WeaponStabilityProfile { profileName = "Ham Kiris", stabilityDamageMultiplier = 0.88f, dashAttackStabilityMultiplier = 1.22f, counterStabilityMultiplier = 1.32f, finisherStabilityMultiplier = 1.5f } },
+        { WeaponType.WarHammer, new WeaponStabilityProfile { profileName = "Kirici Stability", stabilityDamageMultiplier = 0.95f, dashAttackStabilityMultiplier = 1.2f, counterStabilityMultiplier = 1.35f, finisherStabilityMultiplier = 1.55f } },
+        { WeaponType.DualSwords, new WeaponStabilityProfile { profileName = "Coklu Baski", stabilityDamageMultiplier = 0.48f, dashAttackStabilityMultiplier = 1.12f, counterStabilityMultiplier = 1.18f, finisherStabilityMultiplier = 1.2f } },
     };
 
     private static readonly Dictionary<WeaponType, WeaponRecoveryProfile> RecoveryProfiles = new()
@@ -236,7 +246,9 @@ public static class WeaponArchetypeDefaults
         { WeaponType.Spear, new WeaponRecoveryProfile { profileName = "Olculu", recoveryMultiplier = 1.02f } },
         { WeaponType.Katana, new WeaponRecoveryProfile { profileName = "Keskin", recoveryMultiplier = 0.96f } },
         { WeaponType.Scythe, new WeaponRecoveryProfile { profileName = "Agir Savuru", recoveryMultiplier = 1.08f } },
-        { WeaponType.DemonHand, new WeaponRecoveryProfile { profileName = "Vahsi", recoveryMultiplier = 1.16f } }
+        { WeaponType.DemonHand, new WeaponRecoveryProfile { profileName = "Vahsi", recoveryMultiplier = 1.16f } },
+        { WeaponType.WarHammer, new WeaponRecoveryProfile { profileName = "Commitli", recoveryMultiplier = 1.18f } },
+        { WeaponType.DualSwords, new WeaponRecoveryProfile { profileName = "Akici", recoveryMultiplier = 0.92f } },
     };
 
     private static readonly Dictionary<WeaponType, WeaponTempoGainStyle> TempoStyles = new()
@@ -247,7 +259,9 @@ public static class WeaponArchetypeDefaults
         { WeaponType.Spear, new WeaponTempoGainStyle { profileName = "Dengeli Baskı", tempoGainOnHit = 2.2f, tempoGainOnProjectileDeflect = 10f, whiffPenalty = -5f } },
         { WeaponType.Katana, new WeaponTempoGainStyle { profileName = "Keskin Akış", tempoGainOnHit = 1.9f, tempoGainOnProjectileDeflect = 10f, whiffPenalty = -4.5f } },
         { WeaponType.Scythe, new WeaponTempoGainStyle { profileName = "Alan Tahsili", tempoGainOnHit = 2.4f, tempoGainOnProjectileDeflect = 10f, whiffPenalty = -5.5f } },
-        { WeaponType.DemonHand, new WeaponTempoGainStyle { profileName = "Vahsi Tahsilat", tempoGainOnHit = 2.8f, tempoGainOnProjectileDeflect = 10f, whiffPenalty = -6.5f } }
+        { WeaponType.DemonHand, new WeaponTempoGainStyle { profileName = "Vahsi Tahsilat", tempoGainOnHit = 2.8f, tempoGainOnProjectileDeflect = 10f, whiffPenalty = -6.5f } },
+        { WeaponType.WarHammer, new WeaponTempoGainStyle { profileName = "Ağır Tahsilat", tempoGainOnHit = 3f, tempoGainOnProjectileDeflect = 10f, whiffPenalty = -6f } },
+        { WeaponType.DualSwords, new WeaponTempoGainStyle { profileName = "Akışçı", tempoGainOnHit = 1.6f, tempoGainOnProjectileDeflect = 10f, whiffPenalty = -4f } },
     };
 
     private static readonly Dictionary<WeaponType, WeaponRiskProfile> RiskProfiles = new()
@@ -258,20 +272,24 @@ public static class WeaponArchetypeDefaults
         { WeaponType.Spear, new WeaponRiskProfile { profileName = "Mesafeli Risk", whiffPenaltyMultiplier = 1f, counterBonusMultiplier = 1f } },
         { WeaponType.Katana, new WeaponRiskProfile { profileName = "Keskin Commit", whiffPenaltyMultiplier = 1.05f, counterBonusMultiplier = 1.05f } },
         { WeaponType.Scythe, new WeaponRiskProfile { profileName = "Geniş Savuru", whiffPenaltyMultiplier = 1.1f, counterBonusMultiplier = 1f } },
-        { WeaponType.DemonHand, new WeaponRiskProfile { profileName = "Ham Baskı", whiffPenaltyMultiplier = 1.2f, counterBonusMultiplier = 1.06f } }
+        { WeaponType.DemonHand, new WeaponRiskProfile { profileName = "Ham Baskı", whiffPenaltyMultiplier = 1.2f, counterBonusMultiplier = 1.06f } },
+        { WeaponType.WarHammer, new WeaponRiskProfile { profileName = "Agir Commit", whiffPenaltyMultiplier = 1.2f, counterBonusMultiplier = 1.08f } },
+        { WeaponType.DualSwords, new WeaponRiskProfile { profileName = "Mobil Risk", whiffPenaltyMultiplier = 0.9f, counterBonusMultiplier = 0.95f } },
     };
 
     // Savurus yayi (derece) ve darbe gecikmesi (sn): silah turunun eli. Genis yay = affedici, dar yay = isabet ister.
     private static readonly Dictionary<WeaponType, float> ArcDegrees = new()
     {
         { WeaponType.Sword, 100f }, { WeaponType.DualBlades, 70f }, { WeaponType.Greatsword, 140f },
-        { WeaponType.Spear, 35f }, { WeaponType.Katana, 110f }, { WeaponType.Scythe, 160f }, { WeaponType.DemonHand, 90f }
+        { WeaponType.Spear, 35f }, { WeaponType.Katana, 110f }, { WeaponType.Scythe, 160f }, { WeaponType.DemonHand, 90f },
+        { WeaponType.WarHammer, 140f }, { WeaponType.DualSwords, 70f }
     };
 
     private static readonly Dictionary<WeaponType, float> ImpactLeads = new()
     {
         { WeaponType.Sword, 0.07f }, { WeaponType.DualBlades, 0.04f }, { WeaponType.Greatsword, 0.18f },
-        { WeaponType.Spear, 0.08f }, { WeaponType.Katana, 0.06f }, { WeaponType.Scythe, 0.14f }, { WeaponType.DemonHand, 0.12f }
+        { WeaponType.Spear, 0.08f }, { WeaponType.Katana, 0.06f }, { WeaponType.Scythe, 0.14f }, { WeaponType.DemonHand, 0.12f },
+        { WeaponType.WarHammer, 0.18f }, { WeaponType.DualSwords, 0.04f }
     };
 
     public static float GetArcDegrees(WeaponSO weapon)
@@ -410,8 +428,8 @@ public static class WeaponArchetypeDefaults
         finisher.hideFlags = HideFlags.HideAndDontSave;
         finisher.displayName = type switch
         {
-            WeaponType.DualBlades => "Threadcut Rush",
-            WeaponType.Greatsword => "Ruin Slam",
+            WeaponType.DualBlades or WeaponType.DualSwords => "Threadcut Rush",
+            WeaponType.Greatsword or WeaponType.WarHammer => "Ruin Slam",
             _ => "Breakline Cleave"
         };
         finisher.finisherId = "fallback_" + key.Replace(" ", "_").ToLowerInvariant();
@@ -419,6 +437,7 @@ public static class WeaponArchetypeDefaults
         switch (type)
         {
             case WeaponType.DualBlades:
+            case WeaponType.DualSwords:
                 finisher.targetingMode = FinisherTargetingMode.ClosestInFront;
                 finisher.executionMode = FinisherExecutionMode.DashThroughMultiHit;
                 finisher.playerSafetyMode = FinisherPlayerSafetyMode.InvulnerableDuringAction;
@@ -434,6 +453,7 @@ public static class WeaponArchetypeDefaults
                 break;
 
             case WeaponType.Greatsword:
+            case WeaponType.WarHammer:
                 finisher.targetingMode = FinisherTargetingMode.FrontArcArea;
                 finisher.executionMode = FinisherExecutionMode.HeavySlamBurst;
                 finisher.playerSafetyMode = FinisherPlayerSafetyMode.None;
@@ -473,7 +493,7 @@ public static class WeaponArchetypeDefaults
 
     private static Dictionary<WeaponType, WeaponMilestoneUpgradeData> BuildMilestoneDefaults()
     {
-        return new Dictionary<WeaponType, WeaponMilestoneUpgradeData>
+        var defaults = new Dictionary<WeaponType, WeaponMilestoneUpgradeData>
         {
             [WeaponType.Sword] = new WeaponMilestoneUpgradeData
             {
@@ -584,5 +604,10 @@ public static class WeaponArchetypeDefaults
                 }
             }
         };
+
+        // Yeni turler benzer turlerin kilometre tasi verisini paylasir (WarHammer: Greatsword, DualSwords: DualBlades).
+        defaults[WeaponType.WarHammer] = defaults[WeaponType.Greatsword];
+        defaults[WeaponType.DualSwords] = defaults[WeaponType.DualBlades];
+        return defaults;
     }
 }

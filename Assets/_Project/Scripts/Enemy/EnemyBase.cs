@@ -7,6 +7,14 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     public static event Action<EnemyCombatActionEvent> OnEnemyCombatAction;
     /// <summary>Bir dusman oldu (yalniz gorsel/ses/analiz icin).</summary>
     public static event Action<EnemyBase> OnAnyEnemyKilled;
+    /// <summary>
+    /// Bir dusmana gelen HER hasar cozumlemesi (boss yolu ve gard/kacis yutmalari dahil; ignored = true ise hicbir sey dusmedi).
+    /// Cozumleme bittikten sonra, olum islendikten sonra yayinlanir; sonucta killed ve healthDamageDealt doludur.
+    /// Zaten oluyor olan dusmana gelen vuruslar yayinlanmaz. Dinleyici hatalari oynanisi bozmaz.
+    /// </summary>
+    public static event Action<EnemyBase, EnemyDamageResult> OnAnyDamageResolved;
+    /// <summary>Odul veren (suppressDeathRewards kapali) bir dusman oldu; altin dusen kapiyla ayni kapida, olum basina bir kez.</summary>
+    public static event Action<EnemyBase> OnEnemyRewardDeath;
     private static readonly List<EnemyBase> activeEnemies = new List<EnemyBase>();
 
     [Header("Base Settings")]
@@ -52,6 +60,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     public bool IsAlive => currentHealth > 0f;
     public TempoManager.TempoTier CurrentTempoTier => currentTempoTier;
     public bool IsElite => isElite && eliteProfile != null;
+    /// <summary>Dusmanin veri varligi (EnemySO); yoksa null.</summary>
+    public EnemySO EnemyData => enemyData;
     public EliteProfileSO ActiveEliteProfile => eliteProfile;
     public EnemyDefenseController Defense => EnsureDefenseController();
     public EnemyCombatClass CombatClass => ResolveCombatClass();
@@ -158,10 +168,94 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         }
     }
 
+    /// <summary>Su an islenen hasar ikincil mi (TakeSecondaryDamage). Alt siniflar tepki mantigini (blok, kacis, kesinti) bununla atlar.</summary>
+    protected bool IsSecondaryDamageActive => hasPendingDamagePayload && pendingDamagePayload.isSecondary;
+
+    /// <summary>Islenen hasarin yuku (yoksa duz saglik hasari yuku). Boss gibi kendi yolunu izleyen siniflar kullanir.</summary>
+    protected EnemyDamagePayload CurrentDamagePayload(float damageAmount)
+    {
+        EnemyDamagePayload payload = hasPendingDamagePayload
+            ? pendingDamagePayload
+            : EnemyDamagePayload.FromHealthDamage(damageAmount);
+        payload.healthDamage = damageAmount;
+        return payload;
+    }
+
     public virtual void TakeDamage(float damageAmount)
     {
+        bool diedBefore = hasDied;
         EnemyDamageResult result = ResolveIncomingDamage(damageAmount);
-        ApplyResolvedDamage(result, true);
+        ApplyResolvedDamage(result, !IsSecondaryDamageActive);
+        PublishDamageResolved(result, diedBefore);
+    }
+
+    /// <summary>
+    /// Ikincil hasar: silah kiti, yanki gibi yan etkiler. Saglik/dengesizlik dusurur, hasar sayisi gosterir, oldurebilir ve
+    /// OnAnyDamageResolved yayinlar (isSecondary = true); ama dusman tepkisi tetiklemez (Duelist blogu, Dasher kacisi,
+    /// Warden on cezasi, Boss gardi/adimi), mevcut saldiri/sersemlemeyi kesmez ve PlayerCombat.OnAttackHit yayinlamaz.
+    /// </summary>
+    public void TakeSecondaryDamage(float healthDamage, float stabilityDamage = 0f, GameObject source = null)
+    {
+        if (hasDied)
+            return;
+        healthDamage = Mathf.Max(0f, healthDamage);
+        stabilityDamage = Mathf.Max(0f, stabilityDamage);
+        if (healthDamage <= 0f && stabilityDamage <= 0f)
+            return;
+
+        EnemyDamagePayload payload = new EnemyDamagePayload
+        {
+            healthDamage = healthDamage,
+            stabilityDamage = stabilityDamage,
+            hasExplicitStabilityDamage = true,
+            damageSource = EnemyDamageSource.Skill,
+            hitDirection = Vector2.zero,
+            instigator = source,
+            isSecondary = true
+        };
+
+        if (source != null)
+            LastHitInstigator = source;
+
+        // Ic ice cagrilara karsi onceki durum geri konur.
+        bool previousPending = hasPendingDamagePayload;
+        EnemyDamagePayload previousPayload = pendingDamagePayload;
+        hasPendingDamagePayload = true;
+        pendingDamagePayload = payload;
+        lastDamageResult = EnemyDamageResult.Ignored(payload, CombatClass);
+        try
+        {
+            TakeDamage(healthDamage);
+        }
+        finally
+        {
+            hasPendingDamagePayload = previousPending;
+            pendingDamagePayload = previousPayload;
+        }
+    }
+
+    /// <summary>Sonucun yuk bayraklarini, dusen cani ve olumu doldurup OnAnyDamageResolved yayinlar.</summary>
+    protected void PublishDamageResolved(EnemyDamageResult result, bool diedBefore)
+    {
+        if (diedBefore)
+            return;
+
+        result.isSecondary = result.payload.isSecondary;
+        result.isAccent = result.payload.isAccent;
+        result.isDashAttack = result.payload.isDashAttack;
+        result.isParryCounter = result.payload.isParryCounter;
+        result.isFinisher = result.payload.isFinisher;
+        result.healthDamageDealt = result.ignored ? 0f : Mathf.Max(0f, result.appliedHealthDamage);
+        result.killed = hasDied;
+
+        try
+        {
+            OnAnyDamageResolved?.Invoke(this, result);
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+        }
     }
 
     protected EnemyDamageResult ResolveIncomingDamage(float damageAmount)
@@ -328,6 +422,18 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         if (!suppressDeathRewards && enemyData != null && enemyData.goldDrop > 0 && EconomyManager.Instance != null)
         {
             EconomyManager.Instance.AddRunGold(enemyData.goldDrop);
+        }
+
+        if (!suppressDeathRewards)
+        {
+            try
+            {
+                OnEnemyRewardDeath?.Invoke(this);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
 
         // Death VFX

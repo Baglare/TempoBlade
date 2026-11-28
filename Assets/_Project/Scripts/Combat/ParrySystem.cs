@@ -96,6 +96,9 @@ public class ParrySystem : MonoBehaviour
     public float externalWindowMultiplier => dashWindowMultiplier * parryWindowMultiplier
         * Mathf.Max(0.05f, HeroFormTuning.Active.parryWindowMultiplier);
 
+    /// <summary>Bir sonraki acilan parry penceresinin suresini carpar; pencere acilirken 1'e sifirlanir (tek kullanimlik).</summary>
+    public float NextWindowMultiplier = 1f;
+
     // Events
     public System.Action<Vector2> OnParryStarted;
     public System.Action<bool> OnParrySuccess;
@@ -152,13 +155,17 @@ public class ParrySystem : MonoBehaviour
             OnCounterWindowEnded?.Invoke();
         }
 
+        // Tek kullanimlik pencere carpani (silah yetenekleri, yemin): bu pencere acilirken tuketilir.
+        float onceMultiplier = Mathf.Max(0.05f, NextWindowMultiplier);
+        NextWindowMultiplier = 1f;
+
         float tempoSpeed = TempoManager.Instance != null ? TempoManager.Instance.GetSpeedMultiplier() : 1f;
-        float scaledWindow = (parryWindow * externalWindowMultiplier * normalWindowMultiplier) / Mathf.Max(0.01f, tempoSpeed);
+        float scaledWindow = (parryWindow * externalWindowMultiplier * normalWindowMultiplier * onceMultiplier) / Mathf.Max(0.01f, tempoSpeed);
 
         timer = Mathf.Max(0.01f, scaledWindow);
         initialWindowDuration = timer;
         currentWindowExtension = windowExtensionPerBlock / Mathf.Max(0.01f, tempoSpeed);
-        currentMaxParryWindow = (maxParryWindow * externalWindowMultiplier * normalWindowMultiplier) / Mathf.Max(0.01f, tempoSpeed);
+        currentMaxParryWindow = (maxParryWindow * externalWindowMultiplier * normalWindowMultiplier * onceMultiplier) / Mathf.Max(0.01f, tempoSpeed);
         currentPerfectWindow = enablePerfectParry ? perfectWindowDuration / Mathf.Max(0.01f, tempoSpeed) : 0f;
         currentProjectileWindowExtensionMultiplier = Mathf.Max(1f, projectileWindowExtensionMultiplier);
         currentProjectileMaxWindowBonus = (projectileMaxWindowBonus * externalWindowMultiplier * normalWindowMultiplier) / Mathf.Max(0.01f, tempoSpeed);

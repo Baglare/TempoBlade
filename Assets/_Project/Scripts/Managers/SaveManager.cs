@@ -1,4 +1,5 @@
 using UnityEngine;
+using System;
 using System.IO;
 using System.Collections.Generic;
 
@@ -45,26 +46,84 @@ public class SaveManager : MonoBehaviour
     {
         EnsureDataIntegrity(false);
         string json = JsonUtility.ToJson(data, true); // prettyPrint = true
-        File.WriteAllText(SaveFilePath, json);
+        try
+        {
+            // Once gecici dosyaya yazilir, sonra yerine gecirilir: yarim kalan yazma eski kaydi bozmaz.
+            SaveFileIO.WriteAtomic(SaveFilePath, json);
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[SaveManager] Kayit yazilamadi: " + e.Message);
+        }
     }
 
     // ===================== LOAD =====================
     public void Load()
     {
-        if (File.Exists(SaveFilePath))
+        SaveData loaded = null;
+        string path = SaveFilePath;
+
+        if (File.Exists(path))
         {
-            string json = File.ReadAllText(SaveFilePath);
-            data = JsonUtility.FromJson<SaveData>(json);
+            bool parsed = false;
+            string parseError = string.Empty;
+            if (SaveFileIO.TryRead(path, out string json))
+            {
+                try
+                {
+                    loaded = JsonUtility.FromJson<SaveData>(json);
+                    parsed = loaded != null;
+                }
+                catch (Exception e)
+                {
+                    loaded = null;
+                    parseError = e.Message;
+                }
+            }
+            else
+            {
+                parseError = "dosya okunamadi";
+            }
+
+            if (!parsed)
+            {
+                // Bozuk kayit sessizce ezilmez: yanina tasinir, oyun yeni kayitla acilir.
+                string moved = SaveFileIO.Quarantine(path);
+                Debug.LogWarning("[SaveManager] Kayit dosyasi okunamadi (" + parseError + "). " +
+                                 (moved != null ? "Bozuk dosya sunun yanina tasindi: " + moved : "Bozuk dosya tasinamadi.") +
+                                 " Yeni kayitla devam ediliyor.");
+                loaded = null;
+            }
+        }
+
+        bool needsMigration = false;
+        int oldVersion = 0;
+        if (loaded == null)
+        {
+            data = CreateNewSaveData(); // Ilk kez oynaniyor (ya da kayit bozuktu), temiz veri
         }
         else
         {
-            data = new SaveData(); // Ilk kez oynaniyor, bos veri olustur
+            data = loaded;
+            needsMigration = SaveMigrations.NeedsMigration(data);
+            oldVersion = data.saveVersion;
         }
 
-        if (data == null)
-            data = new SaveData();
+        // Surum gecisi bir sey yazmadan once asil dosya yedeklenir (varsa mevcut yedek ezilmez).
+        if (needsMigration)
+            SaveFileIO.Backup(path, Path.Combine(SaveDirectory, "save.v" + oldVersion + ".bak.json"));
 
         EnsureDataIntegrity(true);
+
+        if (needsMigration)
+        {
+            List<string> notices = SaveMigrations.Apply(data);
+            if (notices.Count > 0)
+                data.pendingNotices.AddRange(notices);
+            Debug.Log("[SaveManager] Kayit v" + oldVersion + " -> v" + SaveMigrations.CurrentVersion + " tasindi.");
+            Save();
+        }
+
         HeroFormState.SyncFromSave();
     }
 
@@ -75,9 +134,17 @@ public class SaveManager : MonoBehaviour
         {
             File.Delete(SaveFilePath);
         }
-        data = new SaveData();
+        data = CreateNewSaveData();
         EnsureDataIntegrity(false);
         HeroFormState.SyncFromSave();
+    }
+
+    /// <summary>Yepyeni kayit: guncel surum, tohum, baslangic tokenlari.</summary>
+    private static SaveData CreateNewSaveData()
+    {
+        SaveData fresh = new SaveData();
+        SaveMigrations.InitializeNewSave(fresh);
+        return fresh;
     }
 
     // ===================== HELPERS =====================
@@ -162,6 +229,10 @@ public class WeaponSpecializationEntry
 
 public class SaveData
 {
+    // Kayit surumu. Bilerek baslangic degeri YOK: JsonUtility eksik anahtarda alan baslangic degerini korur,
+    // eski dosyalar 0 okunmali (SaveMigrations.CurrentVersion'a kadar tasinir).
+    public int saveVersion;
+
     public int totalGold = 0;
     public int totalRunsPlayed = 0;
     public int bestRoomReached = 0;
@@ -202,6 +273,17 @@ public class SaveData
 
     // ── Nabiz halkasi (prototip). Eski kayitta yoksa bos blok: bos steps = varsayilan halka, bos unlockedTokens = tum tokenlar acik. ──
     public PulseRingState pulseRing = new PulseRingState();
+
+    // ── Omurga dalgasi (surum 1) ──
+    public int saveSeed;                       // kayit basina sabit tohum (0 = henuz uretilmedi)
+    public int dayIndex;                       // tamamlanan (terk edilmeyen) run sayisina bagli gun sayaci
+    public int shopStockDay;                   // dukkan stokunun son yenilendigi gun
+    public List<string> shopPurchasedSlots = new List<string>(); // bu stokta satin alinan yuvalar
+    public InventoryState inventory = new InventoryState();
+    public PulseRingState humanRing = new PulseRingState();
+    public int humanHeartEvents;
+    public bool humanHeartAwakened;
+    public List<string> pendingNotices = new List<string>();   // oyuncuya gosterilecek bekleyen bildirimler
 
     /// <summary>
     /// Belirtilen silahın yükseltme seviyesini döndürür (0-9).
@@ -303,6 +385,23 @@ public class SaveData
             pulseRing.steps = new List<string>();
         if (pulseRing.unlockedTokens == null)
             pulseRing.unlockedTokens = new List<string>();
+
+        if (shopPurchasedSlots == null)
+            shopPurchasedSlots = new List<string>();
+
+        if (inventory == null)
+            inventory = new InventoryState();
+        inventory.Sanitize();
+
+        if (humanRing == null)
+            humanRing = new PulseRingState();
+        if (humanRing.steps == null)
+            humanRing.steps = new List<string>();
+        if (humanRing.unlockedTokens == null)
+            humanRing.unlockedTokens = new List<string>();
+
+        if (pendingNotices == null)
+            pendingNotices = new List<string>();
 
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.Gold);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.WeaponMaterial);

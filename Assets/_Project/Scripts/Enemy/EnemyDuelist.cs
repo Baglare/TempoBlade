@@ -297,7 +297,8 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         if (isDead)
             return;
 
-        if (isGuarding && !guardBroken && IsPlayerInsideGuardArc())
+        // Ikincil hasar (kit/yanki yan etkisi) gard tepkisini tetiklemez; dogrudan isler.
+        if (!IsSecondaryDamageActive && isGuarding && !guardBroken && IsPlayerInsideGuardArc())
         {
             // Gard sayaci: art arda bloklar gardi kirar (oyuncu ne yapacagini gorsun: "BLOK 2/3").
             if (Time.time - lastBlockTime > blockCounterResetTime) blockedHits = 0;

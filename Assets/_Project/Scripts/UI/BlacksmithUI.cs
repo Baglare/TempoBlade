@@ -289,7 +289,7 @@ public class BlacksmithUI : MonoBehaviour
             {
                 milestoneInfoText.text = "Aktif: " + level3Label + "\nSonraki: +6 -> " + level6Label;
             }
-            else if (level < WeaponSO.MaxUpgradeLevel)
+            else if (level < WeaponSO.SpecializationLevel)
             {
                 milestoneInfoText.text = "Aktif: " + level3Label + " / " + level6Label + "\n+10'da specialization secimi acilir.";
             }
@@ -301,11 +301,11 @@ public class BlacksmithUI : MonoBehaviour
 
         WeaponSpecializationChoiceData[] choices = milestones != null ? milestones.level10Choices : null;
         bool hasChoices = choices != null && choices.Length > 0;
-        bool pendingChoice = level >= WeaponSO.MaxUpgradeLevel && string.IsNullOrWhiteSpace(specializationId) && hasChoices;
+        bool pendingChoice = level >= WeaponSO.SpecializationLevel && string.IsNullOrWhiteSpace(specializationId) && hasChoices;
 
         if (specializationStatusText != null)
         {
-            if (level < WeaponSO.MaxUpgradeLevel)
+            if (level < WeaponSO.SpecializationLevel)
             {
                 specializationStatusText.text = "Specialization +10'da acilir.";
             }

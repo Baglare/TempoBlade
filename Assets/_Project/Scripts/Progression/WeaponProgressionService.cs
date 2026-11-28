@@ -47,6 +47,14 @@ public class WeaponProgressionEntry
     public int highestUpgradeLevel = 0;
     public int highestMilestoneLevel = 0;
     public int failureCount = 0;
+
+    // ── Omurga dalgasi: nadirlik ve yemin. Metin olarak saklanir (WeaponRarityRules.ToKey / yemin kimligi). ──
+    /// <summary>Silah nadirligi (WeaponRarity adi). Bos = seviyeden turetilir (WeaponRarityRules.FromLegacyLevel).</summary>
+    public string rarity = string.Empty;
+    /// <summary>Efsanevi basamakta secilen yemin (WeaponKitSO.OathOption.id).</summary>
+    public string oathId = string.Empty;
+    /// <summary>Eski specialization secimi (migrasyonda weaponSpecializations'tan kopyalanir).</summary>
+    public string legacyOathId = string.Empty;
 }
 
 [Serializable]
@@ -72,6 +80,21 @@ public class WeaponProgressionState
         };
         entries.Add(created);
         return created;
+    }
+
+    /// <summary>Kayit olusturmadan arar; yoksa null.</summary>
+    public WeaponProgressionEntry FindEntry(string weaponName)
+    {
+        if (entries == null || string.IsNullOrWhiteSpace(weaponName))
+            return null;
+
+        for (int i = 0; i < entries.Count; i++)
+        {
+            if (entries[i] != null && entries[i].weaponName == weaponName)
+                return entries[i];
+        }
+
+        return null;
     }
 
     private void EnsureEntries()
@@ -119,8 +142,81 @@ public static class WeaponProgressionService
     {
         new WeaponMilestoneDefinition { level = 3, label = "+3 Reinforcement", description = "First identity reinforcement." },
         new WeaponMilestoneDefinition { level = 6, label = "+6 Reinforcement", description = "Second identity reinforcement." },
-        new WeaponMilestoneDefinition { level = WeaponSO.MaxUpgradeLevel, label = "+10 Specialization", description = "Specialization threshold.", unlocksSpecialization = true, riskTier = true }
+        new WeaponMilestoneDefinition { level = WeaponSO.SpecializationLevel, label = "+10 Specialization", description = "Specialization threshold.", unlocksSpecialization = true, riskTier = true }
     };
+
+    // ===================== NADIRLIK VE YEMIN =====================
+
+    /// <summary>Silahin nadirligi: kayitli deger, yoksa (eski kayit) seviyeden turetilir.</summary>
+    public static WeaponRarity GetWeaponRarity(string weaponName)
+    {
+        SaveData data = SaveManager.Instance != null ? SaveManager.Instance.data : null;
+        if (data == null || string.IsNullOrWhiteSpace(weaponName))
+            return WeaponRarity.Normal;
+
+        data.EnsureProgressionState();
+        WeaponProgressionEntry entry = data.weaponProgressionState.FindEntry(weaponName);
+        if (entry != null && !string.IsNullOrEmpty(entry.rarity))
+            return WeaponRarityRules.Parse(entry.rarity);
+
+        return WeaponRarityRules.FromLegacyLevel(data.GetWeaponLevel(weaponName));
+    }
+
+    public static void SetWeaponRarity(string weaponName, WeaponRarity rarity, bool save = true)
+    {
+        WeaponProgressionEntry entry = GetEntryForWrite(weaponName);
+        if (entry == null)
+            return;
+
+        entry.rarity = WeaponRarityRules.ToKey(rarity);
+        if (save)
+            SaveManager.Instance.Save();
+    }
+
+    /// <summary>Secilen yemin kimligi; yoksa bos metin.</summary>
+    public static string GetOathId(string weaponName)
+    {
+        WeaponProgressionEntry entry = FindEntryForRead(weaponName);
+        return entry != null && entry.oathId != null ? entry.oathId : string.Empty;
+    }
+
+    public static void SetOathId(string weaponName, string oathId, bool save = true)
+    {
+        WeaponProgressionEntry entry = GetEntryForWrite(weaponName);
+        if (entry == null)
+            return;
+
+        entry.oathId = oathId ?? string.Empty;
+        if (save)
+            SaveManager.Instance.Save();
+    }
+
+    /// <summary>Eski specialization secimi (migrasyonda doldurulur); yoksa bos metin.</summary>
+    public static string GetLegacyOathId(string weaponName)
+    {
+        WeaponProgressionEntry entry = FindEntryForRead(weaponName);
+        return entry != null && entry.legacyOathId != null ? entry.legacyOathId : string.Empty;
+    }
+
+    private static WeaponProgressionEntry FindEntryForRead(string weaponName)
+    {
+        SaveData data = SaveManager.Instance != null ? SaveManager.Instance.data : null;
+        if (data == null || string.IsNullOrWhiteSpace(weaponName))
+            return null;
+
+        data.EnsureProgressionState();
+        return data.weaponProgressionState.FindEntry(weaponName);
+    }
+
+    private static WeaponProgressionEntry GetEntryForWrite(string weaponName)
+    {
+        SaveData data = SaveManager.Instance != null ? SaveManager.Instance.data : null;
+        if (data == null || string.IsNullOrWhiteSpace(weaponName))
+            return null;
+
+        data.EnsureProgressionState();
+        return data.weaponProgressionState.GetOrCreateEntry(weaponName);
+    }
 
     public static void SyncLegacyWeaponState(SaveData data, bool logFallback)
     {

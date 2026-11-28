@@ -1,0 +1,242 @@
+using System;
+using System.Collections.Generic;
+
+/// <summary>
+/// Kayit surum gecisleri (saf C#; bir SaveData uzerinde calisir, dosya/Unity cagrisi yapmaz).
+/// Apply tekrar calistirilsa ikinci seferde hicbir seyi degistirmez (adimlarin hepsi kendi basina idempotenttir).
+/// Donen metinler oyuncuya gosterilecek bildirimlerdir; cagiran bunlari SaveData.pendingNotices'a ekler.
+/// </summary>
+public static class SaveMigrations
+{
+    public const int CurrentVersion = 1;
+
+    // Eski stat yukseltmelerinin maliyeti: (taban, seviye basina artis, azami seviye). UpgradeConfigSO varsayilanlariyla ayni.
+    private const int HealthBase = 50, HealthPerLevel = 25, HealthMaxLevel = 50;
+    private const int DamageBase = 75, DamagePerLevel = 35, DamageMaxLevel = 10;
+    private const int TempoBase = 100, TempoPerLevel = 50, TempoMaxLevel = 15;
+
+    public static bool NeedsMigration(SaveData d)
+    {
+        return d != null && d.saveVersion < CurrentVersion;
+    }
+
+    /// <summary>Yepyeni kayit: guncel surum, sifir olmayan tohum, baslangic tokenlari.</summary>
+    public static void InitializeNewSave(SaveData d)
+    {
+        if (d == null) return;
+        d.EnsureProgressionState();
+        d.saveVersion = CurrentVersion;
+        if (d.saveSeed == 0)
+            d.saveSeed = CreateRandomSeed();
+
+        if (d.pulseRing.unlockedTokens.Count == 0)
+        {
+            d.pulseRing.unlockedTokens.Add("Kivilcim");
+            d.pulseRing.unlockedTokens.Add("Yarik");
+            d.pulseRing.unlockedTokens.Add("Patlama");
+        }
+    }
+
+    /// <summary>Yeni kayit icin rastgele (ama sifir olmayan) tohum.</summary>
+    public static int CreateRandomSeed()
+    {
+        int seed = Guid.NewGuid().GetHashCode();
+        return seed != 0 ? seed : 1357911;
+    }
+
+    /// <summary>v0 -> v1. Surum zaten guncelse bos liste doner ve kayda dokunmaz.</summary>
+    public static List<string> Apply(SaveData d)
+    {
+        List<string> notices = new List<string>();
+        if (!NeedsMigration(d))
+            return notices;
+
+        // a) Once mevcut butunluk/esitleme kodu: SyncLegacyGoldState, cuzdan bos degilse totalGold'u atar;
+        //    altin degisikliginden ONCE calismali.
+        d.EnsureProgressionState();
+        ProgressionResourceWalletService.SyncLegacyGoldState(d, false);
+        CoreProgressionService.SyncLegacyCoreState(d, false);
+        WeaponProgressionService.SyncLegacyWeaponState(d, false);
+
+        // b) Silah nadirligi (weaponUpgrades yetkilidir) ve eski specialization -> legacyOathId.
+        MigrateWeaponRarity(d);
+
+        // c) Stat yukseltmelerinin altin iadesi.
+        int refund = RefundLegacyStats(d);
+        if (refund > 0)
+            notices.Add("Tüccar eski yükseltmelerini geri aldı: +" + refund + " altın.");
+
+        // d) Cuzdan malzemeleri -> envanter esyalari.
+        if (ConvertWalletResources(d))
+            notices.Add("Eski malzemelerin envantere taşındı.");
+
+        // e) Nabiz halkasi: bos liste eskiden "hepsi acik" demekti; simdi acik olanlar acikca yazilir.
+        if (d.pulseRing.unlockedTokens.Count == 0)
+        {
+            d.pulseRing.unlockedTokens.Add("Kivilcim");
+            d.pulseRing.unlockedTokens.Add("Yarik");
+            d.pulseRing.unlockedTokens.Add("Patlama");
+            d.pulseRing.unlockedTokens.Add("Kanatma");
+            d.pulseRing.unlockedTokens.Add("Yanki");
+            d.pulseRing.unlockedTokens.Add("Aclik");
+        }
+
+        // f) Eski ilerlemeye gore anahtar esyalar.
+        if (GrantKeyItems(d))
+            notices.Add("Geçmiş ilerlemen karşılığında anahtar eşyalar envanterine eklendi.");
+
+        // g) Tohum ve surum.
+        if (d.saveSeed == 0)
+            d.saveSeed = DeriveSeed(d);
+        d.saveVersion = CurrentVersion;
+        return notices;
+    }
+
+    // ───────────────────────── adimlar ─────────────────────────
+
+    private static void MigrateWeaponRarity(SaveData d)
+    {
+        for (int i = 0; i < d.weaponUpgrades.Count; i++)
+        {
+            WeaponUpgradeEntry upgrade = d.weaponUpgrades[i];
+            if (upgrade == null || string.IsNullOrWhiteSpace(upgrade.weaponName))
+                continue;
+
+            WeaponProgressionEntry entry = d.weaponProgressionState.GetOrCreateEntry(upgrade.weaponName);
+            if (string.IsNullOrEmpty(entry.rarity))
+                entry.rarity = WeaponRarityRules.ToKey(WeaponRarityRules.FromLegacyLevel(upgrade.upgradeLevel));
+        }
+
+        for (int i = 0; i < d.weaponSpecializations.Count; i++)
+        {
+            WeaponSpecializationEntry spec = d.weaponSpecializations[i];
+            if (spec == null || string.IsNullOrWhiteSpace(spec.weaponName) || string.IsNullOrEmpty(spec.specializationChoiceId))
+                continue;
+
+            WeaponProgressionEntry entry = d.weaponProgressionState.GetOrCreateEntry(spec.weaponName);
+            if (string.IsNullOrEmpty(entry.legacyOathId))
+                entry.legacyOathId = spec.specializationChoiceId;
+        }
+    }
+
+    private static int RefundLegacyStats(SaveData d)
+    {
+        long total = 0;
+        total += LegacyStatRefund.Compute(d.bonusMaxHealth, HealthBase, HealthPerLevel, HealthMaxLevel);
+        total += LegacyStatRefund.Compute(d.bonusDamageMultiplier, DamageBase, DamagePerLevel, DamageMaxLevel);
+        total += LegacyStatRefund.Compute(d.bonusTempoGain, TempoBase, TempoPerLevel, TempoMaxLevel);
+        int refund = total > int.MaxValue ? int.MaxValue : (int)total;
+
+        if (refund > 0)
+            d.persistentResourceWallet.AddAmount(ProgressionResourceType.Gold, refund);
+        d.totalGold = d.persistentResourceWallet.GetAmount(ProgressionResourceType.Gold);
+
+        d.bonusMaxHealth = 0;
+        d.bonusDamageMultiplier = 0;
+        d.bonusTempoGain = 0;
+        d.coreProgressionState.SetLevel(CoreProgressionService.VitalityLegacyUpgradeId, 0);
+        d.coreProgressionState.SetLevel(CoreProgressionService.DamageLegacyUpgradeId, 0);
+        d.coreProgressionState.SetLevel(CoreProgressionService.TempoLegacyUpgradeId, 0);
+        return refund;
+    }
+
+    private static bool ConvertWalletResources(SaveData d)
+    {
+        bool moved = false;
+        moved |= MoveResource(d, ProgressionResourceType.WeaponMaterial, ItemIds.HamDemir);
+        moved |= MoveResource(d, ProgressionResourceType.SuccessBooster, ItemIds.TavlamaTasi);
+        moved |= MoveResource(d, ProgressionResourceType.CoreMaterial, ItemIds.UyanisOzu);
+        moved |= MoveResource(d, ProgressionResourceType.SpecialTrophy, ItemIds.UyanisOzu);
+        return moved;
+    }
+
+    private static bool MoveResource(SaveData d, ProgressionResourceType type, string itemId)
+    {
+        int amount = d.persistentResourceWallet.GetAmount(type);
+        if (amount <= 0)
+            return false;
+
+        d.inventory.Add(itemId, amount);
+        d.persistentResourceWallet.SetAmount(type, 0);
+        return true;
+    }
+
+    private static bool GrantKeyItems(SaveData d)
+    {
+        bool granted = false;
+
+        int maxLevel = 0;
+        for (int i = 0; i < d.weaponUpgrades.Count; i++)
+        {
+            if (d.weaponUpgrades[i] != null && d.weaponUpgrades[i].upgradeLevel > maxLevel)
+                maxLevel = d.weaponUpgrades[i].upgradeLevel;
+        }
+
+        if (maxLevel >= 3 && !d.inventory.Has(ItemIds.OrsParcasi))
+        {
+            d.inventory.Add(ItemIds.OrsParcasi, 1);
+            granted = true;
+        }
+
+        bool formChosen = string.Equals(d.heroForm, "Human", StringComparison.OrdinalIgnoreCase)
+                          || string.Equals(d.heroForm, "Demon", StringComparison.OrdinalIgnoreCase);
+        if (formChosen && !d.inventory.Has(ItemIds.SeytanBoynuzu))
+        {
+            d.inventory.Add(ItemIds.SeytanBoynuzu, 1);
+            granted = true;
+        }
+
+        return granted;
+    }
+
+    /// <summary>Mevcut kayit icerigindan belirlenimci, sifir olmayan tohum (FNV-1a).</summary>
+    private static int DeriveSeed(SaveData d)
+    {
+        unchecked
+        {
+            uint h = 2166136261u;
+            h = Mix(h, d.totalGold);
+            h = Mix(h, d.totalRunsPlayed);
+            h = Mix(h, d.bestRoomReached);
+            for (int i = 0; i < d.unlockedWeapons.Count; i++)
+                h = Mix(h, d.unlockedWeapons[i]);
+            for (int i = 0; i < d.weaponUpgrades.Count; i++)
+            {
+                if (d.weaponUpgrades[i] == null) continue;
+                h = Mix(h, d.weaponUpgrades[i].weaponName);
+                h = Mix(h, d.weaponUpgrades[i].upgradeLevel);
+            }
+
+            int seed = (int)h;
+            return seed != 0 ? seed : 1357911;
+        }
+    }
+
+    private static uint Mix(uint h, int value)
+    {
+        unchecked
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                h ^= (uint)((value >> (i * 8)) & 0xFF);
+                h *= 16777619u;
+            }
+            return h;
+        }
+    }
+
+    private static uint Mix(uint h, string value)
+    {
+        unchecked
+        {
+            if (value == null)
+                return Mix(h, -1);
+            for (int i = 0; i < value.Length; i++)
+            {
+                h ^= value[i];
+                h *= 16777619u;
+            }
+            return Mix(h, value.Length);
+        }
+    }
+}

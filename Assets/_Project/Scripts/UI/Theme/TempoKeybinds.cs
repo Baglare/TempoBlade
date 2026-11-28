@@ -15,16 +15,19 @@ public static class TempoKeybinds
     private const string KeyOverrides = "TempoBlade.Bindings";
     private const string KeyExtraPrefix = "TempoBlade.Key.";
 
-    public enum ExtraKey { Interact, Stats, Snapback, PauseAlt }
+    public enum ExtraKey { Interact, Stats, Snapback, PauseAlt, Ability, PatternBook }
 
-    private static readonly Key[] ExtraDefaults = { Key.E, Key.I, Key.LeftCtrl, Key.P };
+    private static readonly Key[] ExtraDefaults = { Key.E, Key.I, Key.LeftCtrl, Key.P, Key.Q, Key.K };
 
     public static string ExtraLabel(ExtraKey k) => k switch
     {
         ExtraKey.Interact => "Etkileşim",
         ExtraKey.Stats => "İstatistikler",
         ExtraKey.Snapback => "Geri sıçrama",
-        _ => "Duraklat (ek tuş)"
+        ExtraKey.PauseAlt => "Duraklat (ek tuş)",
+        ExtraKey.Ability => "Silah Yeteneği",
+        ExtraKey.PatternBook => "Kalıp Defteri",
+        _ => k.ToString()
     };
 
     // ═══════════ Ek tuslar ═══════════

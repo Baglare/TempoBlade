@@ -202,7 +202,8 @@ public class EnemyDasher : EnemyBase
         float reactiveChance = Time.time < eliteDodgeSuppressedUntil ? 0f : dodgeChance * tempoConfig.reactiveDodgeChanceMultiplier.Evaluate(CurrentTempoTier);
         if (HasEliteMechanic(EliteMechanicType.DasherFalseExit))
             reactiveChance = Mathf.Clamp01(Mathf.Max(reactiveChance, 0.52f));
-        if (state != State.DashEvading && Time.time >= nextReactiveEvadeTime && Random.value < reactiveChance)
+        // Ikincil hasar kacis zarini tetiklemez (yine de kacis sirasindaki dokunulmazlik yukarida korunur).
+        if (!IsSecondaryDamageActive && state != State.DashEvading && Time.time >= nextReactiveEvadeTime && Random.value < reactiveChance)
         {
             nextReactiveEvadeTime = Time.time + (HasEliteMechanic(EliteMechanicType.DasherFalseExit) ? 0.75f : 0.35f);
             StartCoroutine(DashEvade());

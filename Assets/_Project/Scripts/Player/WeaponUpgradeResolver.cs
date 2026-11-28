@@ -100,7 +100,7 @@ public static class WeaponUpgradeResolver
 
     public static WeaponMilestoneState GetMilestoneState(int level, string specializationId)
     {
-        if (level >= WeaponSO.MaxUpgradeLevel)
+        if (level >= WeaponSO.SpecializationLevel)
             return string.IsNullOrWhiteSpace(specializationId) ? WeaponMilestoneState.SpecializationPending : WeaponMilestoneState.Specialized;
         if (level >= 6)
             return WeaponMilestoneState.ReinforcementII;
@@ -139,7 +139,7 @@ public static class WeaponUpgradeResolver
         if (level >= 6)
             ApplyBonus(milestones.level6, ref stats);
 
-        WeaponSpecializationChoiceData selected = level >= WeaponSO.MaxUpgradeLevel ? GetSelectedSpecialization(weapon, specializationId) : null;
+        WeaponSpecializationChoiceData selected = level >= WeaponSO.SpecializationLevel ? GetSelectedSpecialization(weapon, specializationId) : null;
         if (selected != null)
             ApplySpecialization(selected, ref stats);
 

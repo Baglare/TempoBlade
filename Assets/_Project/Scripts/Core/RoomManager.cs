@@ -363,7 +363,7 @@ public class RoomManager : MonoBehaviour
         if (RunManager.Instance != null && RunManager.Instance.IsRunComplete())
         {
             if (EconomyManager.Instance != null)
-                EconomyManager.Instance.DepositRunGold();
+                EconomyManager.Instance.EndRun(true, false);
 
             if (GameManager.Instance != null)
                 GameManager.Instance.SetState(GameManager.GameState.GameOver);
@@ -424,7 +424,7 @@ public class RoomManager : MonoBehaviour
         if (RunManager.Instance != null && RunManager.Instance.IsRunComplete())
         {
             if (EconomyManager.Instance != null)
-                EconomyManager.Instance.DepositRunGold();
+                EconomyManager.Instance.EndRun(true, false);
 
             if (GameManager.Instance != null)
                 GameManager.Instance.SetState(GameManager.GameState.GameOver);
@@ -454,7 +454,7 @@ public class RoomManager : MonoBehaviour
         if (RunManager.Instance != null && RunManager.Instance.IsRunComplete())
         {
             if (EconomyManager.Instance != null)
-                EconomyManager.Instance.DepositRunGold();
+                EconomyManager.Instance.EndRun(true, false);
 
             if (GameManager.Instance != null)
                 GameManager.Instance.SetState(GameManager.GameState.GameOver);

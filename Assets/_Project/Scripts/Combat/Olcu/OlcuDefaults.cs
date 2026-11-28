@@ -44,7 +44,7 @@ public static class OlcuDefaults
             }
         };
 
-        if (type == WeaponType.DualBlades)
+        if (type == WeaponType.DualBlades || type == WeaponType.DualSwords)
         {
             list.Add(new ComboPattern
             {

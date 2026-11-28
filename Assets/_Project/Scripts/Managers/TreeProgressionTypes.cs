@@ -28,7 +28,9 @@ public enum CombatActionType
     Whiff,
     Deflect,
     DodgeThreat,
-    ParryFail
+    ParryFail,
+    Accent,
+    Clash
 }
 
 public enum EncounterType

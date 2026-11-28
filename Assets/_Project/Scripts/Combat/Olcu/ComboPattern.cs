@@ -18,5 +18,7 @@ public class ComboPattern
     public string displayName;
     public ComboNote[] notes;
     public int requiredWeaponLevel;
+    /// <summary>Kalibin acilmasi icin silahin en az bu nadirlikte olmasi gerekir (varsayilan Normal = sinir yok).</summary>
+    public WeaponRarity requiredRarity = WeaponRarity.Normal;
     public ComboAccent accent = new ComboAccent();
 }
