@@ -16,7 +16,8 @@ public class HubInteractable : MonoBehaviour
         OpenShop,
         StartRun,
         GoToMainMenu,
-        OpenBlacksmith
+        OpenBlacksmith,
+        OpenPulseRoom
     }
 
     [Header("Settings")]
@@ -115,6 +116,8 @@ public class HubInteractable : MonoBehaviour
             promptObj.transform.position = screenPos;
         }
 
+        RestorePromptAfterMessage();
+
         // E tusuna bas
         if (playerInRange && TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Interact))
         {
@@ -151,6 +154,40 @@ public class HubInteractable : MonoBehaviour
                 if (HubManager.Instance != null)
                     HubManager.Instance.ToggleBlacksmith();
                 break;
+
+            case InteractionType.OpenPulseRoom:
+                if (!InventoryService.HasKey(ItemIds.SeytanBoynuzu))
+                    ShowTemporaryMessage("Nabız Odası mühürlü. Büyük Şeytan'ın Boynuzu gerekli.", 3f);
+                else
+                    NabizOdasiPanel.Open();
+                break;
+        }
+    }
+
+    private float messageUntil;
+
+    /// <summary>Prompt yazisini kisa sure bir mesajla degistirir (sure dolunca varsayilan yazi geri gelir).</summary>
+    private void ShowTemporaryMessage(string message, float seconds)
+    {
+        if (promptTMP == null) return;
+        promptTMP.text = message;
+        messageUntil = Time.unscaledTime + seconds;
+        if (promptObj != null)
+        {
+            var rect = promptObj.GetComponent<RectTransform>();
+            if (rect != null) rect.sizeDelta = new Vector2(620f, 40f);
+        }
+    }
+
+    private void RestorePromptAfterMessage()
+    {
+        if (messageUntil <= 0f || Time.unscaledTime < messageUntil) return;
+        messageUntil = 0f;
+        if (promptTMP != null) promptTMP.text = GetDefaultPromptText();
+        if (promptObj != null)
+        {
+            var rect = promptObj.GetComponent<RectTransform>();
+            if (rect != null) rect.sizeDelta = new Vector2(220f, 40f);
         }
     }
 
@@ -229,6 +266,8 @@ public class HubInteractable : MonoBehaviour
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Ana Menü";
             case InteractionType.OpenBlacksmith:
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Demirci";
+            case InteractionType.OpenPulseRoom:
+                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Nabız Odası";
             default:
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Etkileşim";
         }

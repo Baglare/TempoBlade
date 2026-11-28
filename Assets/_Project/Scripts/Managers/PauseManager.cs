@@ -35,12 +35,30 @@ public class PauseManager : MonoBehaviour
             TogglePause();
     }
 
+    private KalipDefteriPanel kalipPanel;
+    private bool kalipWasOpenLastFrame;
+
+    // KalipDefteriPanel'de statik "bu karede kapandi" bayragi yok; Update sirasi belirsiz oldugundan
+    // panelin onceki karenin sonunda acik olup Esc'ye basildiysa o Esc'yi paneli kapatmis sayariz.
+    private void LateUpdate()
+    {
+        if (kalipPanel == null) kalipPanel = FindAnyObjectByType<KalipDefteriPanel>();
+        kalipWasOpenLastFrame = kalipPanel != null && kalipPanel.IsOpen;
+    }
+
+    private bool KalipClosedByEscapeThisFrame()
+    {
+        return kalipWasOpenLastFrame && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+    }
+
     public void TogglePause()
     {
         // Eger baska bir panel aciksa (Shop, Blacksmith, StatsPanel) pause'a girme
         if (IsAnyOverlayPanelOpen()) return;
         // Ayarlar paneli Esc'yi kendisi kapatir; ayni karede oyunu da surdurmesin.
         if (TempoSettingsPanel.ClosedThisFrame || (TempoPausePanel.Instance != null && TempoPausePanel.Instance.IsSettingsOpen)) return;
+        // Nabiz Odasi ve Kalip Defteri Esc ile kapaninca ayni karede duraklatma acilmasin.
+        if (NabizOdasiPanel.ClosedThisFrame || KalipClosedByEscapeThisFrame()) return;
 
         bool isPaused = GameManager.Instance != null
             ? GameManager.Instance.CurrentState == GameManager.GameState.Paused

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>Nabiz halkasi tokenlari. Kayitta ADIYLA saklanir; sirayi degistirmek kaydi bozmaz.</summary>
+/// <summary>Nabiz halkasi tokenlari. Kayitta ADIYLA saklanir; adlari degistirme, yenileri sona ekle.</summary>
 public enum PulseTokenId
 {
     Es = 0,
@@ -9,72 +9,80 @@ public enum PulseTokenId
     Patlama = 3,
     Kanatma = 4,
     Yanki = 5,
-    Aclik = 6
+    Aclik = 6,
+    // Insan Kalbi tokenlari
+    Nefes = 7,
+    Durus = 8,
+    Okuma = 9,
+    Sogukkanlilik = 10
 }
 
-/// <summary>Token gorunum/aciklama verisi.</summary>
+/// <summary>Iki kalp: Iblis halkasi (SaveData.pulseRing) ve Insan halkasi (SaveData.humanRing).</summary>
+public enum PulseHeart
+{
+    Demon = 0,
+    Human = 1
+}
+
+/// <summary>Bir tokenin hangi kalpte kullanilabildigi. Both = iki kalbin de listesine acilir.</summary>
+public enum PulseHeartAffinity
+{
+    Demon = 0,
+    Human = 1,
+    Both = 2
+}
+
+/// <summary>Kalbin o anki durumu: Dormant = uyumamis (etkisiz), Active = calisir, Sealed = muhurlu (ilerlemez, ates etmez).</summary>
+public enum PulseHeartStatus
+{
+    Dormant = 0,
+    Active = 1,
+    Sealed = 2
+}
+
+/// <summary>
+/// Token gorunum/aciklama erisimi. Veri PulseTokenLibrarySO'dan gelir (asset yoksa kod varsayilanlari).
+/// </summary>
 public static class PulseTokens
 {
     public static readonly PulseTokenId[] All =
     {
         PulseTokenId.Es, PulseTokenId.Kivilcim, PulseTokenId.Yarik, PulseTokenId.Patlama,
-        PulseTokenId.Kanatma, PulseTokenId.Yanki, PulseTokenId.Aclik
+        PulseTokenId.Kanatma, PulseTokenId.Yanki, PulseTokenId.Aclik,
+        PulseTokenId.Nefes, PulseTokenId.Durus, PulseTokenId.Okuma, PulseTokenId.Sogukkanlilik
     };
+
+    private static readonly Color EmptyColor = new Color(0.55f, 0.55f, 0.58f, 1f);
 
     public static string DisplayName(PulseTokenId id)
     {
-        switch (id)
-        {
-            case PulseTokenId.Kivilcim: return "Kıvılcım";
-            case PulseTokenId.Yarik: return "Yarık";
-            case PulseTokenId.Patlama: return "Patlama";
-            case PulseTokenId.Kanatma: return "Kanatma";
-            case PulseTokenId.Yanki: return "Yankı";
-            case PulseTokenId.Aclik: return "Açlık";
-            default: return "Es";
-        }
+        if (id == PulseTokenId.Es) return "Es";
+        return PulseTokenLibrarySO.Get(id).displayName;
     }
 
     public static string Description(PulseTokenId id)
     {
-        switch (id)
-        {
-            case PulseTokenId.Kivilcim: return "Vuruş +4 tempo kazandırır.";
-            case PulseTokenId.Yarik: return "Hedefe vuruş hasarının 2,5 katı kadar ek denge hasarı verir.";
-            case PulseTokenId.Patlama: return "Hedefin 1,6 birim çevresindeki diğer düşmanlara hasarın %50'sini yayar.";
-            case PulseTokenId.Kanatma: return "Hasarın %30'unu 1,5 saniyede 3 darbe olarak işletir.";
-            case PulseTokenId.Yanki: return "Vuruş 0,25 saniye sonra %40 hasarla tekrar eder.";
-            case PulseTokenId.Aclik: return "Oyuncuyu 2 can iyileştirir.";
-            default: return "Boş adım: bu vuruşta etki yok.";
-        }
+        if (id == PulseTokenId.Es) return "Boş adım: bu vuruşta etki yok.";
+        return PulseTokenLibrarySO.Get(id).description;
+    }
+
+    /// <summary>Cakisma (Vurgu denk gelince) etkisinin metni; Es icin bos.</summary>
+    public static string ConflictDescription(PulseTokenId id)
+    {
+        if (id == PulseTokenId.Es) return string.Empty;
+        return PulseTokenLibrarySO.Get(id).conflictDescription;
     }
 
     public static string Glyph(PulseTokenId id)
     {
-        switch (id)
-        {
-            case PulseTokenId.Kivilcim: return "K";
-            case PulseTokenId.Yarik: return "Y";
-            case PulseTokenId.Patlama: return "P";
-            case PulseTokenId.Kanatma: return "Kn";
-            case PulseTokenId.Yanki: return "Yk";
-            case PulseTokenId.Aclik: return "A";
-            default: return "–";
-        }
+        if (id == PulseTokenId.Es) return "–";
+        return PulseTokenLibrarySO.Get(id).glyph;
     }
 
     public static Color GetColor(PulseTokenId id)
     {
-        switch (id)
-        {
-            case PulseTokenId.Kivilcim: return TempoUITheme.Cyan;
-            case PulseTokenId.Yarik: return TempoUITheme.Violet;
-            case PulseTokenId.Patlama: return TempoUITheme.Crimson;
-            case PulseTokenId.Kanatma: return TempoUITheme.Crimson;
-            case PulseTokenId.Yanki: return TempoUITheme.VioletSoft;
-            case PulseTokenId.Aclik: return TempoUITheme.Crimson;
-            default: return new Color(0.55f, 0.55f, 0.58f, 1f);
-        }
+        if (id == PulseTokenId.Es) return EmptyColor;
+        return PulseTokenLibrarySO.Get(id).color;
     }
 
     /// <summary>Kayit metnini token'a cevirir; bilinmeyen deger Es olur.</summary>

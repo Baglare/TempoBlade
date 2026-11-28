@@ -36,14 +36,27 @@ public class OlcuNabizHUD : MonoBehaviour
 
     // ---- arayuz
     private GameObject widget;
-    private RectTransform ringRoot;
-    private readonly Image[] slotBg = new Image[MaxRingSlots];
-    private readonly Image[] slotGlow = new Image[MaxRingSlots];
-    private readonly TextMeshProUGUI[] slotGlyph = new TextMeshProUGUI[MaxRingSlots];
-    private readonly RectTransform[] slotRt = new RectTransform[MaxRingSlots];
-    private readonly PulseTokenId[] slotToken = new PulseTokenId[MaxRingSlots];
-    private readonly bool[] slotTokenKnown = new bool[MaxRingSlots];
-    private int shownSlotCount = -1;
+    /// <summary>Bir kalbin halka gorunumu (Iblis: sol, Insan: yanina).</summary>
+    private sealed class RingView
+    {
+        public RectTransform root;
+        public CanvasGroup group;
+        public TextMeshProUGUI title;
+        public RectTransform lockIcon;
+        public readonly Image[] bg = new Image[MaxRingSlots];
+        public readonly Image[] glow = new Image[MaxRingSlots];
+        public readonly TextMeshProUGUI[] glyph = new TextMeshProUGUI[MaxRingSlots];
+        public readonly RectTransform[] rt = new RectTransform[MaxRingSlots];
+        public readonly PulseTokenId[] token = new PulseTokenId[MaxRingSlots];
+        public readonly bool[] known = new bool[MaxRingSlots];
+        public int shownCount = -1;
+        public int flashIndex = -1;
+        public float flashUntil;
+        public float shownScale = -1f;
+    }
+
+    private readonly RingView[] rings = new RingView[2];
+    private float awakenPopUntil;
 
     private readonly Image[] noteBg = new Image[NoteBoxCount];
     private readonly TextMeshProUGUI[] noteText = new TextMeshProUGUI[NoteBoxCount];
@@ -57,9 +70,6 @@ public class OlcuNabizHUD : MonoBehaviour
     private Image restGlow;
     private RectTransform restGlowRt;
     private bool restGlowOn;
-
-    private int flashIndex = -1;
-    private float flashUntil;
 
     private void Awake()
     {
@@ -78,7 +88,11 @@ public class OlcuNabizHUD : MonoBehaviour
     // ================================================================ baglama / gorunurluk
     private void Unbind()
     {
-        if (pulse != null) pulse.OnStep -= HandleStep;
+        if (pulse != null)
+        {
+            pulse.OnHeartStep -= HandleStep;
+            pulse.OnHumanHeartAwakened -= HandleAwakened;
+        }
         combat = null; tracker = null; pulse = null;
     }
 
@@ -97,9 +111,15 @@ public class OlcuNabizHUD : MonoBehaviour
                 if (t != null && p != null)
                 {
                     combat = found; tracker = t; pulse = p;
-                    pulse.OnStep += HandleStep;
-                    shownSlotCount = -1;
-                    for (int i = 0; i < MaxRingSlots; i++) slotTokenKnown[i] = false;
+                    pulse.OnHeartStep += HandleStep;
+                    pulse.OnHumanHeartAwakened += HandleAwakened;
+                    for (int r = 0; r < rings.Length; r++)
+                    {
+                        rings[r].shownCount = -1;
+                        rings[r].shownScale = -1f;
+                        rings[r].flashIndex = -1;
+                        for (int i = 0; i < MaxRingSlots; i++) rings[r].known[i] = false;
+                    }
                     for (int i = 0; i < NoteBoxCount; i++) noteShown[i] = -2;
                     for (int i = 0; i < PatternLineCount; i++) { lineShownPattern[i] = null; lineShownProgress[i] = -1; lineShownState[i] = -1; }
                 }
@@ -110,12 +130,18 @@ public class OlcuNabizHUD : MonoBehaviour
         if (widget.activeSelf != show) widget.SetActive(show);
     }
 
-    private void HandleStep(int newHead, PulseTokenId token)
+    private void HandleStep(PulseHeart heart, int newHead, PulseTokenId token)
     {
-        int n = pulse != null ? pulse.Steps.Count : 0;
+        int n = pulse != null ? pulse.GetSteps(heart).Count : 0;
         if (n <= 0) return;
-        flashIndex = (newHead - 1 + n) % n;
-        flashUntil = Time.unscaledTime + FlashSeconds;
+        RingView v = rings[(int)heart];
+        v.flashIndex = (newHead - 1 + n) % n;
+        v.flashUntil = Time.unscaledTime + FlashSeconds;
+    }
+
+    private void HandleAwakened()
+    {
+        awakenPopUntil = Time.unscaledTime + 1.2f;
     }
 
     // ================================================================ guncelleme
@@ -136,52 +162,87 @@ public class OlcuNabizHUD : MonoBehaviour
 
     private void UpdateRing()
     {
-        IReadOnlyList<PulseTokenId> steps = pulse.Steps;
+        bool humanAwake = pulse.HumanHeartAwake;
+        UpdateRingView(PulseHeart.Demon, humanAwake);
+        UpdateRingView(PulseHeart.Human, humanAwake);
+    }
+
+    private void UpdateRingView(PulseHeart heart, bool humanAwake)
+    {
+        RingView v = rings[(int)heart];
+        PulseHeartStatus status = pulse.GetStatus(heart);
+        bool visible = status != PulseHeartStatus.Dormant;
+        if (v.root.gameObject.activeSelf != visible) v.root.gameObject.SetActive(visible);
+        if (!visible) return;
+
+        bool sealedHeart = status == PulseHeartStatus.Sealed;
+        bool secondary = sealedHeart || pulse.IsSecondary(heart);
+        float t = Time.unscaledTime;
+
+        // Ikincil / muhurlu halka daha kucuk ve soluk; uyanis aninda Insan halkasi kisa bir "pop" yapar.
+        float scale = secondary ? 0.78f : (heart == PulseHeart.Human ? 0.9f : 1f);
+        if (heart == PulseHeart.Human && t < awakenPopUntil)
+            scale *= 1f + 0.5f * Mathf.Clamp01((awakenPopUntil - t) / 1.2f);
+        v.root.localScale = new Vector3(scale, scale, 1f);
+        v.group.alpha = sealedHeart ? 0.4f : (secondary ? 0.7f : 1f);
+
+        v.title.text = !humanAwake ? "NABIZ" : (heart == PulseHeart.Demon ? "İBLİS" : "İNSAN");
+        v.title.color = sealedHeart ? TempoUITheme.Crimson : TempoUITheme.TextDim;
+        v.lockIcon.gameObject.SetActive(sealedHeart);
+
+        IReadOnlyList<PulseTokenId> steps = pulse.GetSteps(heart);
         int n = Mathf.Min(steps.Count, MaxRingSlots);
-        if (n != shownSlotCount)
+        if (n != v.shownCount)
         {
-            shownSlotCount = n;
+            v.shownCount = n;
             for (int i = 0; i < MaxRingSlots; i++)
             {
-                slotRt[i].gameObject.SetActive(i < n);
+                v.rt[i].gameObject.SetActive(i < n);
                 if (i < n)
                 {
                     float ang = (90f - i * 360f / n) * Mathf.Deg2Rad;
-                    slotRt[i].anchoredPosition = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * RingRadius;
+                    v.rt[i].anchoredPosition = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * RingRadius;
                 }
-                slotTokenKnown[i] = false;
+                v.known[i] = false;
             }
         }
 
-        float t = Time.unscaledTime;
-        int head = pulse.Head;
+        int head = pulse.GetHead(heart);
         for (int i = 0; i < n; i++)
         {
             PulseTokenId token = steps[i];
-            if (!slotTokenKnown[i] || slotToken[i] != token)
+            if (!v.known[i] || v.token[i] != token)
             {
-                slotToken[i] = token;
-                slotTokenKnown[i] = true;
-                slotGlyph[i].text = PulseTokens.Glyph(token);
-                slotGlow[i].color = TempoUITheme.WithAlpha(PulseTokens.GetColor(token), 0.8f);
+                v.token[i] = token;
+                v.known[i] = true;
+                v.glyph[i].text = PulseTokens.Glyph(token);
+                v.glow[i].color = TempoUITheme.WithAlpha(PulseTokens.GetColor(token), 0.8f);
             }
 
-            bool isNext = i == head;
-            bool flashing = i == flashIndex && t < flashUntil;
-            float scale = isNext ? 1.35f : 1f;
+            bool resting = !sealedHeart && token != PulseTokenId.Es && pulse.GetRest(heart, i) > 0;
+            bool isNext = i == head && !sealedHeart;
+            bool flashing = i == v.flashIndex && t < v.flashUntil;
+            float slotScale = isNext ? 1.35f : 1f;
             Color glyph = PulseTokens.GetColor(token);
             float alpha = isNext ? 1f : 0.55f;
+            if (resting)
+            {
+                // Dinlenen yuva: soluk ve gri; sirasi gelse de ates etmeyecek.
+                glyph = Color.Lerp(glyph, new Color(0.45f, 0.45f, 0.48f, 1f), 0.7f);
+                alpha = isNext ? 0.55f : 0.28f;
+                if (isNext) slotScale = 1.15f;
+            }
             if (flashing)
             {
-                float k = (flashUntil - t) / FlashSeconds;
-                scale = 1f + 0.6f * k;
-                glyph = Color.Lerp(glyph, Color.white, k);
-                alpha = 1f;
+                float k = (v.flashUntil - t) / FlashSeconds;
+                slotScale = 1f + 0.6f * k;
+                if (!resting) glyph = Color.Lerp(glyph, Color.white, k);
+                alpha = Mathf.Max(alpha, resting ? 0.5f : 1f);
             }
-            slotRt[i].localScale = new Vector3(scale, scale, 1f);
-            slotGlyph[i].color = TempoUITheme.WithAlpha(glyph, alpha);
-            slotBg[i].color = new Color(0.06f, 0.06f, 0.06f, isNext || flashing ? 0.95f : 0.6f);
-            slotGlow[i].enabled = isNext || flashing;
+            v.rt[i].localScale = new Vector3(slotScale, slotScale, 1f);
+            v.glyph[i].color = TempoUITheme.WithAlpha(glyph, alpha);
+            v.bg[i].color = new Color(0.06f, 0.06f, 0.06f, (isNext || flashing) && !resting ? 0.95f : 0.6f);
+            v.glow[i].enabled = (isNext || flashing) && !resting;
         }
     }
 
@@ -340,42 +401,10 @@ public class OlcuNabizHUD : MonoBehaviour
         wrt.sizeDelta = new Vector2(420f, 140f);
         wrt.anchoredPosition = new Vector2(0f, 150f);
 
-        // ---- halka (sol)
-        ringRoot = NewRect("Ring", wrt);
-        ringRoot.anchorMin = ringRoot.anchorMax = new Vector2(0f, 0.5f);
-        ringRoot.pivot = new Vector2(0.5f, 0.5f);
-        ringRoot.anchoredPosition = new Vector2(76f, 0f);
-        ringRoot.sizeDelta = new Vector2(10f, 10f);
-
-        var title = NewText("RingTitle", ringRoot, 11f, TempoUITheme.FontRole.Heading, TempoUITheme.TextDim);
-        title.text = "NABIZ";
-        title.alignment = TextAlignmentOptions.Center;
-        Center(title.rectTransform, new Vector2(60f, 16f));
-
-        for (int i = 0; i < MaxRingSlots; i++)
-        {
-            RectTransform slot = NewRect("Slot" + i, ringRoot);
-            Center(slot, new Vector2(26f, 26f));
-            slotRt[i] = slot;
-
-            var glowRt = NewRect("Glow", slot);
-            Center(glowRt, new Vector2(64f, 64f));
-            slotGlow[i] = glowRt.gameObject.AddComponent<Image>();
-            slotGlow[i].sprite = TempoUITheme.SoftGlow;
-            slotGlow[i].raycastTarget = false;
-
-            var bgRt = NewRect("Bg", slot);
-            Center(bgRt, new Vector2(26f, 26f));
-            slotBg[i] = bgRt.gameObject.AddComponent<Image>();
-            slotBg[i].sprite = TempoUITheme.RoundedBox;
-            slotBg[i].type = Image.Type.Sliced;
-            slotBg[i].raycastTarget = false;
-
-            slotGlyph[i] = NewText("Glyph", slot, 13f, TempoUITheme.FontRole.Heading, TempoUITheme.TextBright);
-            slotGlyph[i].alignment = TextAlignmentOptions.Center;
-            slotGlyph[i].characterSpacing = 0f;
-            Center(slotGlyph[i].rectTransform, new Vector2(26f, 26f));
-        }
+        // ---- halkalar: Iblis (sol), Insan Kalbi uyaninca onun soluna
+        rings[(int)PulseHeart.Demon] = BuildRing(wrt, "Ring", new Vector2(76f, 0f));
+        rings[(int)PulseHeart.Human] = BuildRing(wrt, "HumanRing", new Vector2(-56f, 0f));
+        rings[(int)PulseHeart.Human].root.gameObject.SetActive(false);
 
         // ---- olcu seridi (sag)
         RectTransform strip = NewRect("Strip", wrt);
@@ -438,6 +467,71 @@ public class OlcuNabizHUD : MonoBehaviour
             lineShownProgress[l] = -1;
             lineShownState[l] = -1;
         }
+    }
+
+    private static RingView BuildRing(RectTransform parent, string name, Vector2 position)
+    {
+        var v = new RingView();
+        v.root = NewRect(name, parent);
+        v.root.anchorMin = v.root.anchorMax = new Vector2(0f, 0.5f);
+        v.root.pivot = new Vector2(0.5f, 0.5f);
+        v.root.anchoredPosition = position;
+        v.root.sizeDelta = new Vector2(10f, 10f);
+        v.group = v.root.gameObject.AddComponent<CanvasGroup>();
+        v.group.interactable = false;
+        v.group.blocksRaycasts = false;
+
+        v.title = NewText("RingTitle", v.root, 11f, TempoUITheme.FontRole.Heading, TempoUITheme.TextDim);
+        v.title.text = "NABIZ";
+        v.title.alignment = TextAlignmentOptions.Center;
+        Center(v.title.rectTransform, new Vector2(60f, 16f));
+
+        for (int i = 0; i < MaxRingSlots; i++)
+        {
+            RectTransform slot = NewRect("Slot" + i, v.root);
+            Center(slot, new Vector2(26f, 26f));
+            v.rt[i] = slot;
+
+            var glowRt = NewRect("Glow", slot);
+            Center(glowRt, new Vector2(64f, 64f));
+            v.glow[i] = glowRt.gameObject.AddComponent<Image>();
+            v.glow[i].sprite = TempoUITheme.SoftGlow;
+            v.glow[i].raycastTarget = false;
+
+            var bgRt = NewRect("Bg", slot);
+            Center(bgRt, new Vector2(26f, 26f));
+            v.bg[i] = bgRt.gameObject.AddComponent<Image>();
+            v.bg[i].sprite = TempoUITheme.RoundedBox;
+            v.bg[i].type = Image.Type.Sliced;
+            v.bg[i].raycastTarget = false;
+
+            v.glyph[i] = NewText("Glyph", slot, 13f, TempoUITheme.FontRole.Heading, TempoUITheme.TextBright);
+            v.glyph[i].alignment = TextAlignmentOptions.Center;
+            v.glyph[i].characterSpacing = 0f;
+            Center(v.glyph[i].rectTransform, new Vector2(26f, 26f));
+        }
+
+        // Muhur kilidi: halkanin ortasinda kucuk asma kilit (govde + kulp)
+        v.lockIcon = NewRect("Lock", v.root);
+        Center(v.lockIcon, new Vector2(24f, 28f));
+        var shackle = NewRect("Shackle", v.lockIcon);
+        Center(shackle, new Vector2(14f, 14f));
+        shackle.anchoredPosition = new Vector2(0f, 7f);
+        var shackleImg = shackle.gameObject.AddComponent<Image>();
+        shackleImg.sprite = TempoUITheme.RoundedFrame;
+        shackleImg.type = Image.Type.Sliced;
+        shackleImg.color = TempoUITheme.Crimson;
+        shackleImg.raycastTarget = false;
+        var lockBody = NewRect("Body", v.lockIcon);
+        Center(lockBody, new Vector2(22f, 15f));
+        lockBody.anchoredPosition = new Vector2(0f, -5f);
+        var bodyImg = lockBody.gameObject.AddComponent<Image>();
+        bodyImg.sprite = TempoUITheme.RoundedBox;
+        bodyImg.type = Image.Type.Sliced;
+        bodyImg.color = TempoUITheme.Crimson;
+        bodyImg.raycastTarget = false;
+        v.lockIcon.gameObject.SetActive(false);
+        return v;
     }
 
     private static RectTransform NewRect(string name, Transform parent)

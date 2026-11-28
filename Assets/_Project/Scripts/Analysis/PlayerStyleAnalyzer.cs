@@ -22,6 +22,12 @@ public class PlayerStyleAnalyzer : MonoBehaviour
 
     public static PlayerStyleAnalyzer Instance { get; private set; }
 
+    /// <summary>Gercek bir tehdit Dash ile ve hasar almadan cevaplandi (tehdit cozumlenince yayinlanir; Nabiz Insan Kalbi dinler).</summary>
+    public static event System.Action OnThreatDodged;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticEvents() => OnThreatDodged = null;
+
     public PlayerStyleProfile RunProfile { get; private set; } = new PlayerStyleProfile();
     public PlayerStyleProfile PersistentProfile { get; private set; } = new PlayerStyleProfile();
 
@@ -293,6 +299,8 @@ public class PlayerStyleAnalyzer : MonoBehaviour
                 p.threatsSeen += 1f;
             });
             Log($"Tehdit{(t.heavy ? " (ağır)" : "")} → {result}{(t.damaged ? " · hasar" : "")}");
+            if (result == ThreatResponse.Dash && !t.damaged)
+                OnThreatDodged?.Invoke();
             openThreats.RemoveAt(i);
         }
     }

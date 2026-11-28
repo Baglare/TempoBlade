@@ -10,6 +10,7 @@ using UnityEngine;
 public class PulseRingWindow : EditorWindow
 {
     private int length = 4;
+    private PulseHeart heart = PulseHeart.Demon;
     private readonly List<PulseTokenId> steps = new List<PulseTokenId>();
     private bool loaded;
     private Vector2 scroll;
@@ -53,15 +54,20 @@ public class PulseRingWindow : EditorWindow
         if (!loaded)
         {
             steps.Clear();
-            for (int i = 0; i < controller.Steps.Count; i++) steps.Add(controller.Steps[i]);
+            IReadOnlyList<PulseTokenId> live = controller.GetSteps(heart);
+            for (int i = 0; i < live.Count; i++) steps.Add(live[i]);
             length = steps.Count;
             loaded = true;
         }
 
         scroll = EditorGUILayout.BeginScrollView(scroll);
 
+        PulseHeart picked = (PulseHeart)GUILayout.Toolbar((int)heart, new[] { "İblis Kalbi", "İnsan Kalbi" });
+        if (picked != heart) { heart = picked; loaded = false; GUIUtility.ExitGUI(); }
+
         EditorGUILayout.LabelField("Nabız halkası", EditorStyles.boldLabel);
-        EditorGUILayout.LabelField("Sıradaki adım", controller.Head.ToString());
+        EditorGUILayout.LabelField("Durum", controller.GetStatus(heart).ToString());
+        EditorGUILayout.LabelField("Sıradaki adım", controller.GetHead(heart).ToString());
         int newLength = EditorGUILayout.IntSlider("Uzunluk", length, PulseRing.MinSteps, PulseRing.MaxSteps);
         if (newLength != length)
         {
@@ -80,7 +86,7 @@ public class PulseRingWindow : EditorWindow
         using (new EditorGUILayout.HorizontalScope())
         {
             if (GUILayout.Button("Uygula ve Kaydet"))
-                controller.ApplyStepsAndSave(steps);
+                controller.ApplyStepsAndSave(heart, steps);
             if (GUILayout.Button("Çalışandan yükle"))
                 loaded = false;
         }
