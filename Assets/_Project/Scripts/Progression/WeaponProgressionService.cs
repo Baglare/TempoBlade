@@ -220,7 +220,21 @@ public static class WeaponProgressionService
     public static string GetLegacyOathId(string weaponName)
     {
         WeaponProgressionEntry entry = FindEntryForRead(weaponName);
-        return entry != null && entry.legacyOathId != null ? entry.legacyOathId : string.Empty;
+        if (entry != null && !string.IsNullOrEmpty(entry.legacyOathId))
+            return entry.legacyOathId;
+
+        // Goc adimindan gecmemis kayitlar: eski uzmanlasma secimi dogrudan listeden okunur.
+        SaveData data = SaveManager.Instance != null ? SaveManager.Instance.data : null;
+        if (data != null && data.weaponSpecializations != null && !string.IsNullOrEmpty(weaponName))
+        {
+            for (int i = 0; i < data.weaponSpecializations.Count; i++)
+            {
+                WeaponSpecializationEntry spec = data.weaponSpecializations[i];
+                if (spec != null && spec.weaponName == weaponName && !string.IsNullOrEmpty(spec.specializationChoiceId))
+                    return spec.specializationChoiceId;
+            }
+        }
+        return string.Empty;
     }
 
     /// <summary>Silahin kitindeki yemin secenekleri; kit yoksa bos liste (null donmez).</summary>

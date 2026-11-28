@@ -319,6 +319,10 @@ public class PulseRingController : MonoBehaviour
             pendingConflictUntil = Time.time + PulseRingRules.HumanConflictWindow;
             pendingConflictUsed = false;
         }
+        else
+        {
+            pendingConflictUntil = 0f; // Es ya da dinlenen yuva: onceki adimin Cakisma hakki tasinmaz
+        }
 
         OnHeartStep?.Invoke(PulseHeart.Human, humanRing.Head, step.token);
     }

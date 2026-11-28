@@ -178,7 +178,16 @@ public class ComboPatternTracker : MonoBehaviour
     }
 
     /// <summary>Disaridan (silah kiti, yetenek) nota ekler; zaman damgasi simdidir.</summary>
-    public void PushExternalNote(ComboNote note) => PushNote(note);
+    public void PushExternalNote(ComboNote note)
+    {
+        PushNote(note);
+        if (note == ComboNote.Vurus)
+        {
+            // Savurusu olmayan vurus (ornegin Mekik): bitis hemen bildirilir, yoksa Es penceresi acilmaz.
+            matcher.NotifySwingFinished(Time.time, Time.time);
+            UpdateRestWindow();
+        }
+    }
 
     /// <summary>Bir sonraki saldiriyi, notalar eslesmeden bu kalibin vurgusu yapar (tek kullanimlik).</summary>
     public void QueueForcedAccent(ComboPattern pattern)

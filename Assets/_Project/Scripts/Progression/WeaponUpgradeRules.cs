@@ -175,18 +175,18 @@ public static class WeaponUpgradeRules
     {
         float value = baseChance + Math.Max(0, stonesCommitted) * (StoneBonusPercent / 100f);
         if (value < 0f) return 0f;
-        if (value > 1f) return 1f;
+        if (value > 0.9999f) return 1f; // kayan nokta artigi "garanti"yi bozmasin
         return value;
     }
 
     /// <summary>Basariyi %100'e cikarmak icin gereken tas sayisi.</summary>
     public static int StonesNeededFor100(float baseChance)
     {
-        int percent = (int)Math.Round(baseChance * 100f);
-        int remaining = 100 - percent;
-        if (remaining <= 0)
-            return 0;
-        return (remaining + StoneBonusPercent - 1) / StoneBonusPercent;
+        // Yuvarlanmis yuzde uzerinden degil gercek oran uzerinden: %89,6 icin bir tas yetmez, iki gerekir.
+        int stones = 0;
+        while (stones < 100 && GetSuccessChance(baseChance, stones) < 1f)
+            stones++;
+        return stones;
     }
 
     // ===================== BASARISIZLIK =====================

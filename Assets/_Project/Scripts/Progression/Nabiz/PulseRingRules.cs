@@ -129,10 +129,12 @@ public static class PulseRingRules
         if (data == null || !data.humanHeartAwakened) return false;
         if (data.humanRing == null) data.humanRing = new PulseRingState();
         if (data.humanRing.unlockedTokens == null) data.humanRing.unlockedTokens = new List<string>();
-        if (data.humanRing.unlockedTokens.Count > 0) return false;
-        data.humanRing.unlockedTokens.Add(PulseTokenId.Nefes.ToString());
-        data.humanRing.unlockedTokens.Add(PulseTokenId.Durus.ToString());
-        return true;
+        bool changed = false;
+        string nefes = PulseTokenId.Nefes.ToString();
+        string durus = PulseTokenId.Durus.ToString();
+        if (!data.humanRing.unlockedTokens.Contains(nefes)) { data.humanRing.unlockedTokens.Add(nefes); changed = true; }
+        if (!data.humanRing.unlockedTokens.Contains(durus)) { data.humanRing.unlockedTokens.Add(durus); changed = true; }
+        return changed;
     }
 
     // ---------------------------------------------------------------- plak

@@ -161,14 +161,16 @@ public static class LootBehaviourTracker
     private static void HandleRewardDeath(EnemyBase enemy)
     {
         if (enemy == null || pending.ContainsKey(enemy)) return;
-        flagsByEnemy.TryGetValue(enemy, out EnemyFlags f);
+        // Ayni bayrak nesnesi kayitli kalir: oldurucu darbenin olayi birazdan gelip onu isaretler
+        // (tek vurusta olen dusmanin "dokunuldu" bilgisi yoksa ganimet dusmezdi).
+        EnemyFlags f = GetFlags(enemy);
         pending[enemy] = new PendingDeath
         {
             enemy = enemy,
             position = enemy.transform.position,
             data = enemy.EnemyData,
             isElite = enemy.IsElite || enemy.CombatClass == EnemyCombatClass.Elite,
-            flags = f ?? new EnemyFlags()
+            flags = f
         };
         EnsureRunner();
     }

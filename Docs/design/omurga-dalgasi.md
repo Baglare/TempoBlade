@@ -85,6 +85,7 @@ Asset'ler kurulmadan da her şey kod varsayılanlarıyla çalışır; kurulum me
 - Stat satışı ve +3/+6 takviye bonusları kalktı; düşman sayıları yeniden ayarlanmadı. Oyun bir süre daha zor gelebilir.
 - Aktif yetenek ve Kalıp Defteri tuşları yalnız klavyede.
 - Okuma jetonunun Çakışması "kusursuz parry" yerine pencereyi iki katına çıkarıyor (ParrySystem'de zorlama yolu yok).
+- Silah tezgâhı özel stok kuralını atlar: büyük kılıç hem tezgâhta hem "dört günde bir" özel stokta olduğu için ilk gün de tezgâhtan alınabilir. Tezgâhtan çıkarılması bir sahne/veri kararıdır.
 - Kurulum menüsü elit olabilen normal düşmanlara tablo atamaz (atanırsa elit tablosu ve Örs Parçası garantisi kaybolurdu); onlar kod varsayılanını kullanır.
 - Kapsam dışı: diğer altı silahın içeriği, tüketilebilirler, Hub'ın kalan yapıları, NPC ve diyalog, run dallanması, Skill Tree yenilemesi, İmza, Ayna Boss hafızası.
 
