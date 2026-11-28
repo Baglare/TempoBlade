@@ -132,27 +132,32 @@ public class WeaponSO : ScriptableObject
     {
         if (currentLevel >= MaxUpgradeLevel)
             return -1;
+        currentLevel = Mathf.Max(0, currentLevel);
 
+        // Dizi bittikten sonra her seviye son degere +500 ekler (10 elemanli dizide +11 -> son+500, +12 -> son+1000 ...).
         if (upgradeScalingData != null && upgradeScalingData.useOverrideArrays && upgradeScalingData.upgradeCosts != null && upgradeScalingData.upgradeCosts.Length > 0)
         {
-            if (currentLevel < upgradeScalingData.upgradeCosts.Length)
-                return upgradeScalingData.upgradeCosts[currentLevel];
-            int last = upgradeScalingData.upgradeCosts[upgradeScalingData.upgradeCosts.Length - 1];
-            return last + 500;
+            int[] arr = upgradeScalingData.upgradeCosts;
+            if (currentLevel < arr.Length)
+                return arr[currentLevel];
+            return arr[arr.Length - 1] + 500 * (currentLevel - arr.Length + 1);
         }
 
-        if (currentLevel < upgradeCosts.Length)
+        if (upgradeCosts != null && currentLevel < upgradeCosts.Length)
             return upgradeCosts[currentLevel];
 
-        int fallback = upgradeCosts.Length > 0 ? upgradeCosts[upgradeCosts.Length - 1] : 1000;
-        return fallback + 500;
+        int len = upgradeCosts != null ? upgradeCosts.Length : 0;
+        int fallback = len > 0 ? upgradeCosts[len - 1] : 1000;
+        return fallback + 500 * (currentLevel - len + 1);
     }
 
     public float GetSuccessRate(int currentLevel)
     {
         if (currentLevel >= MaxUpgradeLevel)
             return 0f;
+        currentLevel = Mathf.Max(0, currentLevel);
 
+        // Dizi bittikten sonra son degerden 0.02 dusuk, en az %1.
         if (upgradeScalingData != null && upgradeScalingData.useOverrideArrays && upgradeScalingData.successRates != null && upgradeScalingData.successRates.Length > 0)
         {
             if (currentLevel < upgradeScalingData.successRates.Length)
@@ -161,9 +166,9 @@ public class WeaponSO : ScriptableObject
             return Mathf.Max(0.01f, last - 0.02f);
         }
 
-        if (currentLevel < successRates.Length)
+        if (successRates != null && currentLevel < successRates.Length)
             return successRates[currentLevel];
-        float fallback = successRates.Length > 0 ? successRates[successRates.Length - 1] : 0.05f;
+        float fallback = successRates != null && successRates.Length > 0 ? successRates[successRates.Length - 1] : 0.05f;
         return Mathf.Max(0.01f, fallback - 0.02f);
     }
 

@@ -98,71 +98,43 @@ public static class WeaponUpgradeResolver
         return WeaponArchetypeDefaults.GetFallbackFinisher(weapon);
     }
 
+    /// <summary>
+    /// Eski +3/+6 guclendirme ve +10 uzmanlasma basamaklari kalkti; yalniz eski uzmanlasma secimi kalir.
+    /// Durum: uzmanlasma uygulaniyorsa Specialized, degilse Base.
+    /// </summary>
     public static WeaponMilestoneState GetMilestoneState(int level, string specializationId)
     {
-        if (level >= WeaponSO.SpecializationLevel)
-            return string.IsNullOrWhiteSpace(specializationId) ? WeaponMilestoneState.SpecializationPending : WeaponMilestoneState.Specialized;
-        if (level >= 6)
-            return WeaponMilestoneState.ReinforcementII;
-        if (level >= 3)
-            return WeaponMilestoneState.ReinforcementI;
-        return WeaponMilestoneState.Base;
+        return string.IsNullOrWhiteSpace(specializationId) ? WeaponMilestoneState.Base : WeaponMilestoneState.Specialized;
     }
 
+    /// <summary>Hata ayiklama ve eski arayuz etiketi: uygulanan eski uzmanlasmanin adi, yoksa "Base".</summary>
     public static string GetMilestoneLabel(WeaponSO weapon, int level, string specializationId)
     {
-        WeaponMilestoneUpgradeData milestones = GetMilestones(weapon);
-        WeaponMilestoneState state = GetMilestoneState(level, specializationId);
-        return state switch
-        {
-            WeaponMilestoneState.ReinforcementI => string.IsNullOrWhiteSpace(milestones?.level3?.label) ? "+3 Reinforcement" : milestones.level3.label,
-            WeaponMilestoneState.ReinforcementII => string.IsNullOrWhiteSpace(milestones?.level6?.label) ? "+6 Reinforcement" : milestones.level6.label,
-            WeaponMilestoneState.SpecializationPending => "+10 Specialization Bekliyor",
-            WeaponMilestoneState.Specialized => GetSelectedSpecialization(weapon, specializationId)?.displayName ?? "Specialized",
-            _ => "Base"
-        };
+        return GetSelectedSpecialization(weapon, specializationId)?.displayName ?? "Base";
     }
 
+    /// <summary>
+    /// Eski uzmanlasma secimi, kayitli legacyOathId doluysa uygulanir (seviyeye bagli degil: +10 kaydi olan eski save'ler korunur).
+    /// Cagiran bos id verirse legacyOathId kullanilir.
+    /// </summary>
     private static void ApplyMilestoneBonuses(WeaponSO weapon, int level, string specializationId, ref WeaponResolvedStats stats)
     {
-        WeaponMilestoneUpgradeData milestones = GetMilestones(weapon);
-        if (milestones == null)
+        string legacy = WeaponProgressionService.GetLegacyOathId(weapon.weaponName);
+        WeaponSpecializationChoiceData selected = null;
+        if (!string.IsNullOrWhiteSpace(legacy))
         {
-            stats.milestoneState = GetMilestoneState(level, specializationId);
-            stats.milestoneLabel = GetMilestoneLabel(weapon, level, specializationId);
-            return;
+            string id = string.IsNullOrWhiteSpace(specializationId) ? legacy : specializationId;
+            selected = GetSelectedSpecialization(weapon, id);
         }
 
-        if (level >= 3)
-            ApplyBonus(milestones.level3, ref stats);
-
-        if (level >= 6)
-            ApplyBonus(milestones.level6, ref stats);
-
-        WeaponSpecializationChoiceData selected = level >= WeaponSO.SpecializationLevel ? GetSelectedSpecialization(weapon, specializationId) : null;
         if (selected != null)
             ApplySpecialization(selected, ref stats);
 
-        stats.milestoneState = GetMilestoneState(level, specializationId);
-        stats.milestoneLabel = GetMilestoneLabel(weapon, level, specializationId);
+        WeaponRarity rarity = WeaponProgressionService.GetWeaponRarity(weapon.weaponName);
+        stats.milestoneState = selected != null ? WeaponMilestoneState.Specialized : WeaponMilestoneState.Base;
+        stats.milestoneLabel = WeaponRarityRules.GetDisplayName(rarity) + " / " + WeaponRarityRules.GetLayerName(rarity);
         stats.specializationId = selected != null ? selected.choiceId : string.Empty;
         stats.specializationName = selected != null ? selected.displayName : string.Empty;
-    }
-
-    private static void ApplyBonus(WeaponMilestoneBonusData bonus, ref WeaponResolvedStats stats)
-    {
-        if (bonus == null)
-            return;
-
-        stats.damage += bonus.flatDamageBonus;
-        stats.attackRate = Mathf.Max(0.05f, stats.attackRate - bonus.attackRateReduction);
-        stats.range += bonus.flatRangeBonus;
-        stats.extraStaggerOnHit += bonus.extraStaggerOnHit;
-        stats.stabilityDamageMultiplier = Mathf.Max(0f, stats.stabilityDamageMultiplier + bonus.stabilityDamageMultiplierBonus);
-        stats.tempoGainOnHit += bonus.tempoGainOnHitBonus;
-        stats.whiffPenalty += bonus.whiffPenaltyDelta;
-        stats.comboWindowMultiplier += bonus.comboWindowMultiplierBonus;
-        stats.recoveryMultiplier = Mathf.Max(0.15f, stats.recoveryMultiplier + bonus.recoveryMultiplierBonus);
     }
 
     private static void ApplySpecialization(WeaponSpecializationChoiceData specialization, ref WeaponResolvedStats stats)

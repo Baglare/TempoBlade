@@ -20,6 +20,7 @@ public sealed class PlayerWeaponRuntime
         }
     }
 
+    /// <summary>Eski uzmanlasma secimi; yalniz kayitta legacyOathId doluysa gecerli (seviyeye bagli degil).</summary>
     public string CurrentSpecializationId
     {
         get
@@ -27,7 +28,33 @@ public sealed class PlayerWeaponRuntime
             if (SaveManager.Instance == null || owner.currentWeapon == null)
                 return string.Empty;
 
-            return SaveManager.Instance.data.GetWeaponSpecializationChoice(owner.currentWeapon.weaponName);
+            string weaponName = owner.currentWeapon.weaponName;
+            if (string.IsNullOrWhiteSpace(WeaponProgressionService.GetLegacyOathId(weaponName)))
+                return string.Empty;
+
+            return SaveManager.Instance.data.GetWeaponSpecializationChoice(weaponName);
+        }
+    }
+
+    /// <summary>Donanimdaki silahin nadirligi (kayit yoksa seviyeden turetilir).</summary>
+    public WeaponRarity CurrentWeaponRarity
+    {
+        get
+        {
+            return owner.currentWeapon == null
+                ? WeaponRarity.Normal
+                : WeaponProgressionService.GetWeaponRarity(owner.currentWeapon.weaponName);
+        }
+    }
+
+    /// <summary>Donanimdaki silahin secili yemin kimligi (Efsanevi'de secilir); yoksa bos.</summary>
+    public string CurrentOathId
+    {
+        get
+        {
+            return owner.currentWeapon == null
+                ? string.Empty
+                : WeaponProgressionService.GetOathId(owner.currentWeapon.weaponName);
         }
     }
 
@@ -87,7 +114,8 @@ public sealed class PlayerWeaponRuntime
         debug += "\nType: " + stats.weaponTypeLabel;
         debug += "\nUpgrade: +" + CurrentWeaponLevel;
         debug += "\nStability: x" + stats.stabilityDamageMultiplier.ToString("F2");
-        debug += "\nMilestone: " + stats.milestoneLabel;
+        debug += "\nNadirlik: " + stats.milestoneLabel;
+        debug += "\nYemin: " + (string.IsNullOrEmpty(CurrentOathId) ? "Yok" : CurrentOathId);
         debug += "\nSpecialization: " + (string.IsNullOrWhiteSpace(stats.specializationName) ? "Yok" : stats.specializationName);
         debug += "\nFinisher: " + (finisher != null ? finisher.displayName : "Eksik");
         debug += "\nFinisher Ready: " + (finisherReady ? "Evet" : "Hayir");

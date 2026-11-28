@@ -104,46 +104,65 @@ public class WeaponProgressionState
     }
 }
 
+/// <summary>Demircideki siradaki islemin on izlemesi: bedel, sans, eksikler. Hicbir sey harcamaz.</summary>
 public class WeaponUpgradeAttempt
 {
     public WeaponSO weapon;
+    public WeaponNextAction action = WeaponNextAction.Maxed;
+    public WeaponRarity rarity;
+    /// <summary>Uyandirmada hedef nadirlik; seviye yukseltmede mevcut nadirlik.</summary>
+    public WeaponRarity targetRarity;
     public int currentLevel;
     public int targetLevel;
+    /// <summary>Mevcut nadirligin seviye tavani.</summary>
+    public int levelCap;
+
+    /// <summary>Taban bedel (tas haric).</summary>
+    public WeaponUpgradeCost cost = new WeaponUpgradeCost();
+    /// <summary>Taban bedel + taahhut edilen tavlama taslari.</summary>
+    public WeaponUpgradeCost totalCost = new WeaponUpgradeCost();
     public int goldCost;
-    public List<ProgressionResourceCost> additionalCosts = new List<ProgressionResourceCost>();
+
+    public float baseChance;
+    /// <summary>Taban + tas katkisi (0..1).</summary>
     public float successRate;
-    public bool canUseSuccessBooster;
-    public ProgressionResourceType successBoosterType;
-    public int successBoosterAmount;
-    public float successBoosterFlatBonus;
-    public bool usingSuccessBooster;
-    public bool canAffordBaseCosts;
-    public bool canAffordWithBooster;
-    public bool isMilestoneUpgrade;
-    public WeaponFailureOutcomePolicy failurePolicy;
+    public int stonesCommitted;
+    /// <summary>Basariyi %100'e cikarmak icin gereken tas.</summary>
+    public int stonesNeeded;
+    public int stonesOwned;
+
+    public bool hasAnvilKey;
+    public WeaponFailureConsequence failure;
+
+    /// <summary>Bos degilse islem yapilamaz (neden Turkce metin).</summary>
+    public string blockedReason = string.Empty;
+    public bool canAfford;
+    public readonly List<ItemCostLine> missingItems = new List<ItemCostLine>();
+    public int missingGold;
+
+    public bool CanAttempt { get { return string.IsNullOrEmpty(blockedReason) && canAfford; } }
 }
 
 public class WeaponUpgradeResult
 {
+    /// <summary>Islem gercekten denendi mi (malzeme harcandi). Reddedilmis istekte false.</summary>
+    public bool executed;
     public bool succeeded;
+    public WeaponNextAction action;
     public string message = string.Empty;
     public int previousLevel;
     public int resultingLevel;
+    public WeaponRarity previousRarity;
+    public WeaponRarity resultingRarity;
     public float rolledValue;
     public float finalSuccessRate;
-    public bool usedSuccessBooster;
+    public int stonesUsed;
     public bool levelDowngraded;
-    public bool milestoneReached;
 }
 
 public static class WeaponProgressionService
 {
-    private static readonly WeaponMilestoneDefinition[] DefaultMilestones =
-    {
-        new WeaponMilestoneDefinition { level = 3, label = "+3 Reinforcement", description = "First identity reinforcement." },
-        new WeaponMilestoneDefinition { level = 6, label = "+6 Reinforcement", description = "Second identity reinforcement." },
-        new WeaponMilestoneDefinition { level = WeaponSO.SpecializationLevel, label = "+10 Specialization", description = "Specialization threshold.", unlocksSpecialization = true, riskTier = true }
-    };
+    private static readonly List<OathOption> NoOaths = new List<OathOption>();
 
     // ===================== NADIRLIK VE YEMIN =====================
 
@@ -173,6 +192,12 @@ public static class WeaponProgressionService
             SaveManager.Instance.Save();
     }
 
+    /// <summary>Silahin su anki nadirligine gore seviye tavani.</summary>
+    public static int GetWeaponLevelCap(string weaponName)
+    {
+        return WeaponRarityRules.GetLevelCap(GetWeaponRarity(weaponName));
+    }
+
     /// <summary>Secilen yemin kimligi; yoksa bos metin.</summary>
     public static string GetOathId(string weaponName)
     {
@@ -196,6 +221,99 @@ public static class WeaponProgressionService
     {
         WeaponProgressionEntry entry = FindEntryForRead(weaponName);
         return entry != null && entry.legacyOathId != null ? entry.legacyOathId : string.Empty;
+    }
+
+    /// <summary>Silahin kitindeki yemin secenekleri; kit yoksa bos liste (null donmez).</summary>
+    public static List<OathOption> GetOathOptions(WeaponSO weapon)
+    {
+        if (weapon == null || weapon.kit == null || weapon.kit.oaths == null)
+            return NoOaths;
+        return weapon.kit.oaths;
+    }
+
+    /// <summary>Yemin secimi acik mi: silah Efsanevi ya da ustu ve kitte en az bir yemin var.</summary>
+    public static bool IsOathSelectionAvailable(WeaponSO weapon)
+    {
+        if (weapon == null)
+            return false;
+        return GetWeaponRarity(weapon.weaponName) >= WeaponRarity.Efsanevi && HasValidOath(GetOathOptions(weapon));
+    }
+
+    /// <summary>Yemini bu kimlige cevirmenin altin bedeli: ilk secim ya da ayni yemin 0, degistirme WeaponUpgradeRules.OathChangeGold.</summary>
+    public static int GetOathSwitchCost(WeaponSO weapon, string newOathId)
+    {
+        if (weapon == null)
+            return 0;
+
+        string current = GetOathId(weapon.weaponName);
+        if (string.IsNullOrEmpty(current) || current == newOathId)
+            return 0;
+        return WeaponUpgradeRules.OathChangeGold;
+    }
+
+    /// <summary>Yemin sec ya da degistir (ilk secim ucretsiz, sonrasi altin). Etkisini baska paket uygular; burada yalniz saklanir.</summary>
+    public static bool TrySelectOath(WeaponSO weapon, string oathId, out string message)
+    {
+        message = string.Empty;
+        if (weapon == null || SaveManager.Instance == null || string.IsNullOrWhiteSpace(oathId))
+        {
+            message = "Yemin seçilemedi.";
+            return false;
+        }
+
+        if (!IsOathSelectionAvailable(weapon))
+        {
+            message = "Yemin için silahın Efsanevi olması gerekir.";
+            return false;
+        }
+
+        List<OathOption> options = GetOathOptions(weapon);
+        OathOption chosen = null;
+        for (int i = 0; i < options.Count; i++)
+        {
+            if (options[i] != null && options[i].id == oathId)
+            {
+                chosen = options[i];
+                break;
+            }
+        }
+
+        if (chosen == null)
+        {
+            message = "Bu yemin bu silaha ait değil.";
+            return false;
+        }
+
+        if (GetOathId(weapon.weaponName) == oathId)
+        {
+            message = "Bu yemin zaten seçili.";
+            return false;
+        }
+
+        int gold = GetOathSwitchCost(weapon, oathId);
+        if (gold > 0 && !ProgressionResourceWalletService.HasPersistentAmount(ProgressionResourceType.Gold, gold))
+        {
+            message = "Yemini değiştirmek için " + gold + " altın gerekli.";
+            return false;
+        }
+
+        if (gold > 0)
+            ProgressionResourceWalletService.SpendPersistentResource(ProgressionResourceType.Gold, gold, false);
+
+        SetOathId(weapon.weaponName, oathId, false);
+        SaveManager.Instance.Save();
+        message = "Yemin seçildi: " + (string.IsNullOrEmpty(chosen.displayName) ? chosen.id : chosen.displayName);
+        return true;
+    }
+
+    private static bool HasValidOath(List<OathOption> options)
+    {
+        for (int i = 0; i < options.Count; i++)
+        {
+            if (options[i] != null && !string.IsNullOrWhiteSpace(options[i].id))
+                return true;
+        }
+        return false;
     }
 
     private static WeaponProgressionEntry FindEntryForRead(string weaponName)
@@ -236,13 +354,6 @@ public static class WeaponProgressionService
 
                 WeaponProgressionEntry runtimeEntry = data.weaponProgressionState.GetOrCreateEntry(legacyEntry.weaponName);
                 runtimeEntry.highestUpgradeLevel = Mathf.Max(runtimeEntry.highestUpgradeLevel, legacyEntry.upgradeLevel);
-
-                IReadOnlyList<WeaponMilestoneDefinition> milestones = GetMilestones(null);
-                for (int milestoneIndex = 0; milestoneIndex < milestones.Count; milestoneIndex++)
-                {
-                    if (legacyEntry.upgradeLevel >= milestones[milestoneIndex].level)
-                        runtimeEntry.highestMilestoneLevel = Mathf.Max(runtimeEntry.highestMilestoneLevel, milestones[milestoneIndex].level);
-                }
             }
         }
 
@@ -250,272 +361,200 @@ public static class WeaponProgressionService
             Debug.LogWarning("[WeaponProgression] Legacy weapon upgrade levels synchronized into extended weapon progression state.");
     }
 
-    public static IReadOnlyList<WeaponMilestoneDefinition> GetMilestones(WeaponSO weapon)
+    // ===================== ON IZLEME =====================
+
+    /// <summary>Siradaki islemin (seviye yukselt / uyandir) on izlemesi. stones: taahhut edilen tavlama tasi (0..gereken kadar kirpilir).</summary>
+    public static WeaponUpgradeAttempt BuildAttempt(WeaponSO weapon, int stones = 0)
     {
-        if (weapon != null &&
-            weapon.upgradeProgression != null &&
-            weapon.upgradeProgression.useExtendedProgression &&
-            weapon.upgradeProgression.milestoneDefinitions != null &&
-            weapon.upgradeProgression.milestoneDefinitions.Length > 0)
+        WeaponUpgradeAttempt attempt = new WeaponUpgradeAttempt { weapon = weapon };
+        SaveData data = SaveManager.Instance != null ? SaveManager.Instance.data : null;
+        if (weapon == null || data == null)
         {
-            return weapon.upgradeProgression.milestoneDefinitions;
-        }
-
-        return DefaultMilestones;
-    }
-
-    public static WeaponUpgradeAttempt BuildAttempt(WeaponSO weapon, bool useSuccessBooster = false)
-    {
-        WeaponUpgradeAttempt attempt = new WeaponUpgradeAttempt
-        {
-            weapon = weapon
-        };
-
-        if (weapon == null || SaveManager.Instance == null)
+            attempt.blockedReason = "Silah veya kayıt verisi bulunamadı.";
             return attempt;
-
-        int currentLevel = SaveManager.Instance.data.GetWeaponLevel(weapon.weaponName);
-        attempt.currentLevel = currentLevel;
-        attempt.targetLevel = currentLevel + 1;
-        attempt.goldCost = weapon.GetUpgradeCost(currentLevel);
-        attempt.successRate = weapon.GetSuccessRate(currentLevel);
-        attempt.failurePolicy = CloneFailurePolicy(weapon.upgradeProgression != null ? weapon.upgradeProgression.failurePolicy : null);
-        attempt.isMilestoneUpgrade = IsMilestoneUpgrade(weapon, attempt.targetLevel);
-
-        if (weapon.upgradeProgression != null && weapon.upgradeProgression.useExtendedProgression)
-        {
-            attempt.canUseSuccessBooster = weapon.upgradeProgression.allowSuccessBooster;
-            attempt.successBoosterType = weapon.upgradeProgression.successBoosterType;
-            attempt.successBoosterAmount = Mathf.Max(0, weapon.upgradeProgression.successBoosterAmount);
-            attempt.successBoosterFlatBonus = Mathf.Max(0f, weapon.upgradeProgression.successBoosterFlatBonus);
-
-            if (weapon.upgradeProgression.additionalCosts != null)
-            {
-                for (int i = 0; i < weapon.upgradeProgression.additionalCosts.Length; i++)
-                {
-                    ProgressionResourceCost source = weapon.upgradeProgression.additionalCosts[i];
-                    if (source == null || source.amount <= 0)
-                        continue;
-
-                    attempt.additionalCosts.Add(new ProgressionResourceCost
-                    {
-                        resourceType = source.resourceType,
-                        amount = source.amount
-                    });
-                }
-            }
         }
 
-        List<ProgressionResourceCost> baseCosts = BuildBaseCostList(attempt);
-        attempt.canAffordBaseCosts = ProgressionResourceWalletService.CanAfford(baseCosts);
-        attempt.usingSuccessBooster = useSuccessBooster && attempt.canUseSuccessBooster;
-        attempt.canAffordWithBooster = ProgressionResourceWalletService.CanAfford(BuildCostsWithBooster(attempt));
+        int level = data.GetWeaponLevel(weapon.weaponName);
+        WeaponRarity rarity = GetWeaponRarity(weapon.weaponName);
+        attempt.currentLevel = level;
+        attempt.targetLevel = level;
+        attempt.rarity = rarity;
+        attempt.targetRarity = rarity;
+        attempt.levelCap = WeaponRarityRules.GetLevelCap(rarity);
+        attempt.action = WeaponUpgradeRules.GetNextAction(level, rarity);
+        attempt.hasAnvilKey = InventoryService.HasKey(ItemIds.OrsParcasi);
+
+        string typeMaterial = ItemIds.TypeMaterialFor(WeaponArchetypeDefaults.ResolveWeaponType(weapon));
+
+        switch (attempt.action)
+        {
+            case WeaponNextAction.LevelUp:
+                attempt.targetLevel = level + 1;
+                attempt.cost = WeaponUpgradeRules.GetLevelUpCost(attempt.targetLevel, weapon.GetUpgradeCost(level), typeMaterial);
+                attempt.baseChance = weapon.GetSuccessRate(level);
+                attempt.failure = WeaponUpgradeRules.GetLevelFailureConsequence(attempt.targetLevel);
+                break;
+
+            case WeaponNextAction.Awaken:
+                attempt.targetRarity = WeaponRarityRules.Next(rarity);
+                attempt.cost = WeaponUpgradeRules.GetAwakenCost(rarity, typeMaterial);
+                attempt.baseChance = WeaponUpgradeRules.GetAwakenBaseChance(rarity);
+                attempt.failure = WeaponFailureConsequence.MaterialsKeepRarity;
+                if (!attempt.hasAnvilKey)
+                    attempt.blockedReason = "Uyandırma için Örs Parçası gerekli";
+                break;
+
+            default:
+                attempt.blockedReason = "Silah en yüksek gelişimde.";
+                return attempt;
+        }
+
+        attempt.stonesNeeded = WeaponUpgradeRules.StonesNeededFor100(attempt.baseChance);
+        attempt.stonesOwned = InventoryService.GetCount(ItemIds.TavlamaTasi);
+        attempt.stonesCommitted = Mathf.Clamp(stones, 0, attempt.stonesNeeded);
+        attempt.successRate = WeaponUpgradeRules.GetSuccessChance(attempt.baseChance, attempt.stonesCommitted);
+        attempt.goldCost = attempt.cost.gold;
+
+        attempt.totalCost = new WeaponUpgradeCost { gold = attempt.cost.gold };
+        for (int i = 0; i < attempt.cost.items.Count; i++)
+            attempt.totalCost.AddItem(attempt.cost.items[i].itemId, attempt.cost.items[i].count);
+        attempt.totalCost.AddItem(ItemIds.TavlamaTasi, attempt.stonesCommitted);
+
+        int ownedGold = ProgressionResourceWalletService.GetPersistentAmount(ProgressionResourceType.Gold);
+        attempt.missingGold = Mathf.Max(0, attempt.totalCost.gold - ownedGold);
+        for (int i = 0; i < attempt.totalCost.items.Count; i++)
+        {
+            ItemCostLine line = attempt.totalCost.items[i];
+            int missing = line.count - InventoryService.GetCount(line.itemId);
+            if (missing > 0)
+                attempt.missingItems.Add(new ItemCostLine(line.itemId, missing));
+        }
+
+        attempt.canAfford = attempt.missingGold <= 0 && attempt.missingItems.Count == 0;
         return attempt;
     }
 
-    public static WeaponUpgradeResult TryUpgrade(WeaponSO weapon, bool useSuccessBooster)
+    // ===================== ISLEMLER =====================
+
+    /// <summary>Seviye yukseltmeyi dener (nadirlik tavanina kadar). stones: taahhut edilen tavlama tasi.</summary>
+    public static WeaponUpgradeResult TryUpgrade(WeaponSO weapon, int stones = 0)
     {
-        WeaponUpgradeResult result = new WeaponUpgradeResult();
-        WeaponUpgradeAttempt attempt = BuildAttempt(weapon, useSuccessBooster);
-        result.previousLevel = attempt.currentLevel;
-        result.resultingLevel = attempt.currentLevel;
-        result.finalSuccessRate = attempt.successRate;
-        result.usedSuccessBooster = attempt.usingSuccessBooster;
+        return Execute(weapon, stones, WeaponNextAction.LevelUp);
+    }
+
+    /// <summary>Uyandirmayi dener (seviye nadirlik tavaninda ve Ors Parcasi sahipken). Anahtar harcanmaz.</summary>
+    public static WeaponUpgradeResult TryAwaken(WeaponSO weapon, int stones = 0)
+    {
+        return Execute(weapon, stones, WeaponNextAction.Awaken);
+    }
+
+    private static WeaponUpgradeResult Execute(WeaponSO weapon, int stones, WeaponNextAction expected)
+    {
+        WeaponUpgradeAttempt attempt = BuildAttempt(weapon, stones);
+        WeaponUpgradeResult result = new WeaponUpgradeResult
+        {
+            action = expected,
+            previousLevel = attempt.currentLevel,
+            resultingLevel = attempt.currentLevel,
+            previousRarity = attempt.rarity,
+            resultingRarity = attempt.rarity,
+            finalSuccessRate = attempt.successRate
+        };
 
         if (weapon == null || SaveManager.Instance == null)
         {
-            result.message = "Silah veya save verisi bulunamadi.";
+            result.message = "Silah veya kayıt verisi bulunamadı.";
             return result;
         }
 
-        if (attempt.currentLevel >= WeaponSO.MaxUpgradeLevel)
+        if (attempt.action != expected)
         {
-            result.message = "Silah zaten maksimum seviyede.";
+            result.message = attempt.action == WeaponNextAction.Maxed
+                ? "Silah en yüksek gelişimde."
+                : (expected == WeaponNextAction.LevelUp ? "Önce silahı uyandırmak gerekir." : "Silah henüz uyandırma noktasında değil.");
             return result;
         }
 
-        List<ProgressionResourceCost> costsToSpend = attempt.usingSuccessBooster
-            ? BuildCostsWithBooster(attempt)
-            : BuildBaseCostList(attempt);
-
-        if (!ProgressionResourceWalletService.CanAfford(costsToSpend))
+        if (!string.IsNullOrEmpty(attempt.blockedReason))
         {
-            result.message = "Yeterli kaynak yok.";
+            result.message = attempt.blockedReason;
             return result;
         }
 
-        float finalSuccessRate = attempt.successRate;
-        if (attempt.usingSuccessBooster)
-            finalSuccessRate = Mathf.Clamp01(finalSuccessRate + attempt.successBoosterFlatBonus);
+        if (!attempt.canAfford || !TrySpendAll(attempt.totalCost))
+        {
+            result.message = "Yeterli malzeme veya altın yok.";
+            return result;
+        }
 
-        ProgressionResourceWalletService.SpendCosts(costsToSpend, false);
-
-        float roll = UnityEngine.Random.Range(0f, 1f);
+        float roll = Mathf.Min(UnityEngine.Random.value, 0.9999999f);
+        result.executed = true;
         result.rolledValue = roll;
-        result.finalSuccessRate = finalSuccessRate;
+        result.stonesUsed = attempt.stonesCommitted;
 
         SaveData data = SaveManager.Instance.data;
-        if (roll <= finalSuccessRate)
+        data.EnsureProgressionState();
+        WeaponProgressionEntry entry = data.weaponProgressionState.GetOrCreateEntry(weapon.weaponName);
+
+        if (expected == WeaponNextAction.LevelUp)
         {
-            int nextLevel = attempt.targetLevel;
-            data.SetWeaponLevel(weapon.weaponName, nextLevel);
-            result.succeeded = true;
-            result.resultingLevel = nextLevel;
-            result.milestoneReached = attempt.isMilestoneUpgrade;
-            result.message = "Yukseltme basarili! +" + nextLevel;
-            UpdateExtendedState(weapon.weaponName, nextLevel, true, false);
+            LevelAttemptResult res = WeaponUpgradeRules.ResolveLevelAttempt(attempt.currentLevel, attempt.rarity, roll, attempt.successRate);
+            result.succeeded = res.outcome == WeaponAttemptOutcome.Success;
+            result.resultingLevel = res.newLevel;
+            result.levelDowngraded = res.outcome == WeaponAttemptOutcome.FailedLevelDropped;
+
+            if (res.newLevel != attempt.currentLevel)
+                data.SetWeaponLevel(weapon.weaponName, res.newLevel);
+
+            if (result.succeeded)
+                result.message = "Yükseltme başarılı! +" + res.newLevel;
+            else if (result.levelDowngraded)
+                result.message = "Yükseltme başarısız! Malzemeler gitti, silah +" + res.newLevel + " seviyesine düştü.";
+            else
+                result.message = res.heldByFloor
+                    ? "Yükseltme başarısız! Malzemeler gitti; silah nadirlik tabanında kaldı."
+                    : "Yükseltme başarısız! Malzemeler gitti.";
+
+            entry.highestUpgradeLevel = Mathf.Max(entry.highestUpgradeLevel, res.newLevel);
         }
         else
         {
-            int levelAfterFailure = attempt.currentLevel;
-            bool downgraded = ShouldDowngradeOnFailure(attempt, attempt.currentLevel);
-            if (downgraded)
-            {
-                levelAfterFailure = Mathf.Max(0, attempt.currentLevel - 1);
-                data.SetWeaponLevel(weapon.weaponName, levelAfterFailure);
-            }
-
-            ApplyFailureRefund(costsToSpend, attempt.failurePolicy);
-            result.succeeded = false;
-            result.resultingLevel = levelAfterFailure;
-            result.levelDowngraded = downgraded;
-            result.message = downgraded
-                ? "Yukseltme basarisiz! Silah bir seviye dustu."
-                : "Yukseltme basarisiz! Silah ayni kaldi.";
-            UpdateExtendedState(weapon.weaponName, levelAfterFailure, false, downgraded);
+            AwakenAttemptResult res = WeaponUpgradeRules.ResolveAwakenAttempt(attempt.rarity, roll, attempt.successRate);
+            result.succeeded = res.outcome == WeaponAttemptOutcome.Success;
+            result.resultingRarity = res.newRarity;
+            result.message = result.succeeded
+                ? "Uyandırma başarılı! Silah artık " + WeaponRarityRules.GetDisplayName(res.newRarity) + "."
+                : "Uyandırma başarısız! Malzemeler gitti; nadirlik düşmedi.";
         }
+
+        // Nadirligi her zaman acik yaz (bos kayit seviyeden turetilirdi; seviye dusunce nadirlik kaymasin).
+        entry.rarity = WeaponRarityRules.ToKey(result.resultingRarity);
+
+        if (!result.succeeded)
+            entry.failureCount++;
 
         SaveManager.Instance.Save();
         return result;
     }
 
-    private static void UpdateExtendedState(string weaponName, int resultingLevel, bool success, bool downgraded)
+    /// <summary>Hepsi ya da hicbiri: once yeterlilik, sonra harcama; kayit cagirana birakilir.</summary>
+    private static bool TrySpendAll(WeaponUpgradeCost cost)
     {
-        if (SaveManager.Instance == null)
-            return;
-
-        SaveData data = SaveManager.Instance.data;
-        data.EnsureProgressionState();
-        WeaponProgressionEntry entry = data.weaponProgressionState.GetOrCreateEntry(weaponName);
-        entry.highestUpgradeLevel = Mathf.Max(entry.highestUpgradeLevel, resultingLevel);
-
-        IReadOnlyList<WeaponMilestoneDefinition> milestones = DefaultMilestones;
-        for (int i = 0; i < milestones.Count; i++)
-        {
-            if (resultingLevel >= milestones[i].level)
-                entry.highestMilestoneLevel = Mathf.Max(entry.highestMilestoneLevel, milestones[i].level);
-        }
-
-        if (!success)
-            entry.failureCount++;
-
-        if (downgraded)
-            entry.highestUpgradeLevel = Mathf.Max(entry.highestUpgradeLevel, resultingLevel + 1);
-    }
-
-    private static bool IsMilestoneUpgrade(WeaponSO weapon, int targetLevel)
-    {
-        IReadOnlyList<WeaponMilestoneDefinition> milestones = GetMilestones(weapon);
-        for (int i = 0; i < milestones.Count; i++)
-        {
-            if (milestones[i].level == targetLevel)
-                return true;
-        }
-
-        return false;
-    }
-
-    private static WeaponFailureOutcomePolicy CloneFailurePolicy(WeaponFailureOutcomePolicy source)
-    {
-        if (source == null)
-            return new WeaponFailureOutcomePolicy();
-
-        return new WeaponFailureOutcomePolicy
-        {
-            failureMode = source.failureMode,
-            downgradeStartLevel = source.downgradeStartLevel,
-            downgradeChance = source.downgradeChance,
-            resourceRefundRatio = source.resourceRefundRatio
-        };
-    }
-
-    private static List<ProgressionResourceCost> BuildBaseCostList(WeaponUpgradeAttempt attempt)
-    {
-        List<ProgressionResourceCost> costs = new List<ProgressionResourceCost>();
-
-        if (attempt.goldCost > 0)
-        {
-            costs.Add(new ProgressionResourceCost
-            {
-                resourceType = ProgressionResourceType.Gold,
-                amount = attempt.goldCost
-            });
-        }
-
-        if (attempt.additionalCosts != null)
-        {
-            for (int i = 0; i < attempt.additionalCosts.Count; i++)
-            {
-                ProgressionResourceCost source = attempt.additionalCosts[i];
-                costs.Add(new ProgressionResourceCost
-                {
-                    resourceType = source.resourceType,
-                    amount = source.amount
-                });
-            }
-        }
-
-        return costs;
-    }
-
-    private static List<ProgressionResourceCost> BuildCostsWithBooster(WeaponUpgradeAttempt attempt)
-    {
-        List<ProgressionResourceCost> costs = BuildBaseCostList(attempt);
-        if (attempt.usingSuccessBooster && attempt.successBoosterAmount > 0)
-        {
-            costs.Add(new ProgressionResourceCost
-            {
-                resourceType = attempt.successBoosterType,
-                amount = attempt.successBoosterAmount
-            });
-        }
-
-        return costs;
-    }
-
-    private static bool ShouldDowngradeOnFailure(WeaponUpgradeAttempt attempt, int currentLevel)
-    {
-        if (attempt.failurePolicy == null)
+        if (cost == null)
             return false;
 
-        if (attempt.failurePolicy.failureMode != WeaponUpgradeFailureMode.DropOneLevel)
+        if (!ProgressionResourceWalletService.HasPersistentAmount(ProgressionResourceType.Gold, cost.gold))
             return false;
 
-        if (currentLevel < Mathf.Max(0, attempt.failurePolicy.downgradeStartLevel))
-            return false;
-
-        if (attempt.failurePolicy.downgradeChance <= 0f)
-            return true;
-
-        return UnityEngine.Random.Range(0f, 1f) <= attempt.failurePolicy.downgradeChance;
-    }
-
-    private static void ApplyFailureRefund(IReadOnlyList<ProgressionResourceCost> spentCosts, WeaponFailureOutcomePolicy policy)
-    {
-        if (policy == null || policy.resourceRefundRatio <= 0f || spentCosts == null)
-            return;
-
-        for (int i = 0; i < spentCosts.Count; i++)
+        for (int i = 0; i < cost.items.Count; i++)
         {
-            ProgressionResourceCost cost = spentCosts[i];
-            if (cost == null || cost.amount <= 0)
-                continue;
-
-            int refundAmount = Mathf.FloorToInt(cost.amount * Mathf.Clamp01(policy.resourceRefundRatio));
-            if (refundAmount <= 0)
-                continue;
-
-            ProgressionResourceWalletService.AddPersistentResource(cost.resourceType, refundAmount, false);
+            if (InventoryService.GetCount(cost.items[i].itemId) < cost.items[i].count)
+                return false;
         }
+
+        ProgressionResourceWalletService.SpendPersistentResource(ProgressionResourceType.Gold, cost.gold, false);
+        for (int i = 0; i < cost.items.Count; i++)
+            InventoryService.TrySpend(cost.items[i].itemId, cost.items[i].count, false);
+        return true;
     }
 }
