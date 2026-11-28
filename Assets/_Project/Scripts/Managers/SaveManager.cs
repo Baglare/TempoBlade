@@ -311,6 +311,9 @@ public class SaveData
     public bool humanHeartAwakened;
     public List<string> pendingNotices = new List<string>();   // oyuncuya gosterilecek bekleyen bildirimler
 
+    // ── Skill tree v2 (surum 2): 4 temel agac + ortak form havuzu. Eski treeProgressions/unlockedSkillNodeIds yalniz geri donus icin tutulur. ──
+    public SkillTreeSaveState skillTrees = new SkillTreeSaveState();
+
     /// <summary>
     /// Belirtilen silahın yükseltme seviyesini döndürür (0-9).
     /// </summary>
@@ -428,6 +431,10 @@ public class SaveData
 
         if (pendingNotices == null)
             pendingNotices = new List<string>();
+
+        if (skillTrees == null)
+            skillTrees = new SkillTreeSaveState();
+        skillTrees.Ensure();
 
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.Gold);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.WeaponMaterial);

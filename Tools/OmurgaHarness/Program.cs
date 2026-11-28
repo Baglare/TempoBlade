@@ -4,7 +4,7 @@ using System.IO;
 using System.Text;
 
 // Omurga dalgasi saf-mantik kontrolleri. Gercek kaynaklar yoluyla derlenir (bkz. run.sh); Unity acilmaz.
-public static class Program
+public static partial class Program
 {
     private static int pass, fail;
 
@@ -49,6 +49,7 @@ public static class Program
         Group("11 PulseRing", Pulse);
         Group("12 RhythmTracker", Rhythm);
         Group("13 SeamGeometry", Seam);
+        Group("14 SkillTree v2 gecisi", SkillTreeMigration);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;
@@ -356,7 +357,7 @@ public static class Program
         SaveData d = OldSave();
         Check("eski kayit gecis ister", SaveMigrations.NeedsMigration(d));
         List<string> notices = SaveMigrations.Apply(d);
-        Eq("surum 1", 1, d.saveVersion);
+        Eq("surum 2", 2, d.saveVersion);
         Check("tohum sifir degil", d.saveSeed != 0);
         Eq("altin = 1000 + iade", 1000 + expectedRefund, d.totalGold);
         Eq("cuzdan altini = totalGold", d.totalGold, d.persistentResourceWallet.GetAmount(ProgressionResourceType.Gold));
@@ -419,7 +420,7 @@ public static class Program
 
         SaveData fresh = new SaveData();
         SaveMigrations.InitializeNewSave(fresh);
-        Check("yeni kayit: v1, tohum, 3 token", fresh.saveVersion == 1 && fresh.saveSeed != 0 && fresh.pulseRing.unlockedTokens.Count == 3);
+        Check("yeni kayit: v2, tohum, 3 token", fresh.saveVersion == 2 && fresh.saveSeed != 0 && fresh.pulseRing.unlockedTokens.Count == 3);
         string freshSnap = Snapshot(fresh);
         Check("yeni kayit gecis istemez", !SaveMigrations.NeedsMigration(fresh) && SaveMigrations.Apply(fresh).Count == 0 && freshSnap == Snapshot(fresh));
     }

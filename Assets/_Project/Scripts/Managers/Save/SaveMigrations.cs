@@ -8,7 +8,7 @@ using System.Collections.Generic;
 /// </summary>
 public static class SaveMigrations
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     // Eski stat yukseltmelerinin maliyeti: (taban, seviye basina artis, azami seviye). UpgradeConfigSO varsayilanlariyla ayni.
     private const int HealthBase = 50, HealthPerLevel = 25, HealthMaxLevel = 50;
@@ -44,52 +44,144 @@ public static class SaveMigrations
         return seed != 0 ? seed : 1357911;
     }
 
-    /// <summary>v0 -> v1. Surum zaten guncelse bos liste doner ve kayda dokunmaz.</summary>
+    /// <summary>Adim adim surum gecisi (v0 -> v1 -> v2). Surum zaten guncelse bos liste doner ve kayda dokunmaz.</summary>
     public static List<string> Apply(SaveData d)
     {
         List<string> notices = new List<string>();
         if (!NeedsMigration(d))
             return notices;
 
-        // a) Once mevcut butunluk/esitleme kodu: SyncLegacyGoldState, cuzdan bos degilse totalGold'u atar;
-        //    altin degisikliginden ONCE calismali.
-        d.EnsureProgressionState();
-        ProgressionResourceWalletService.SyncLegacyGoldState(d, false);
-        CoreProgressionService.SyncLegacyCoreState(d, false);
-        WeaponProgressionService.SyncLegacyWeaponState(d, false);
-
-        // b) Silah nadirligi (weaponUpgrades yetkilidir) ve eski specialization -> legacyOathId.
-        MigrateWeaponRarity(d);
-
-        // c) Stat yukseltmelerinin altin iadesi.
-        int refund = RefundLegacyStats(d);
-        if (refund > 0)
-            notices.Add("Tüccar eski yükseltmelerini geri aldı: +" + refund + " altın.");
-
-        // d) Cuzdan malzemeleri -> envanter esyalari.
-        if (ConvertWalletResources(d))
-            notices.Add("Eski malzemelerin envantere taşındı.");
-
-        // e) Nabiz halkasi: bos liste eskiden "hepsi acik" demekti; simdi acik olanlar acikca yazilir.
-        if (d.pulseRing.unlockedTokens.Count == 0)
+        if (d.saveVersion < 1)
         {
-            d.pulseRing.unlockedTokens.Add("Kivilcim");
-            d.pulseRing.unlockedTokens.Add("Yarik");
-            d.pulseRing.unlockedTokens.Add("Patlama");
-            d.pulseRing.unlockedTokens.Add("Kanatma");
-            d.pulseRing.unlockedTokens.Add("Yanki");
-            d.pulseRing.unlockedTokens.Add("Aclik");
+            // a) Once mevcut butunluk/esitleme kodu: SyncLegacyGoldState, cuzdan bos degilse totalGold'u atar;
+            //    altin degisikliginden ONCE calismali.
+            d.EnsureProgressionState();
+            ProgressionResourceWalletService.SyncLegacyGoldState(d, false);
+            CoreProgressionService.SyncLegacyCoreState(d, false);
+            WeaponProgressionService.SyncLegacyWeaponState(d, false);
+
+            // b) Silah nadirligi (weaponUpgrades yetkilidir) ve eski specialization -> legacyOathId.
+            MigrateWeaponRarity(d);
+
+            // c) Stat yukseltmelerinin altin iadesi.
+            int refund = RefundLegacyStats(d);
+            if (refund > 0)
+                notices.Add("Tüccar eski yükseltmelerini geri aldı: +" + refund + " altın.");
+
+            // d) Cuzdan malzemeleri -> envanter esyalari.
+            if (ConvertWalletResources(d))
+                notices.Add("Eski malzemelerin envantere taşındı.");
+
+            // e) Nabiz halkasi: bos liste eskiden "hepsi acik" demekti; simdi acik olanlar acikca yazilir.
+            if (d.pulseRing.unlockedTokens.Count == 0)
+            {
+                d.pulseRing.unlockedTokens.Add("Kivilcim");
+                d.pulseRing.unlockedTokens.Add("Yarik");
+                d.pulseRing.unlockedTokens.Add("Patlama");
+                d.pulseRing.unlockedTokens.Add("Kanatma");
+                d.pulseRing.unlockedTokens.Add("Yanki");
+                d.pulseRing.unlockedTokens.Add("Aclik");
+            }
+
+            // f) Eski ilerlemeye gore anahtar esyalar.
+            if (GrantKeyItems(d))
+                notices.Add("Geçmiş ilerlemen karşılığında anahtar eşyalar envanterine eklendi.");
+
+            // g) Tohum ve surum.
+            if (d.saveSeed == 0)
+                d.saveSeed = DeriveSeed(d);
+            d.saveVersion = 1;
         }
 
-        // f) Eski ilerlemeye gore anahtar esyalar.
-        if (GrantKeyItems(d))
-            notices.Add("Geçmiş ilerlemen karşılığında anahtar eşyalar envanterine eklendi.");
+        if (d.saveVersion < 2)
+        {
+            MigrateSkillTreesToV2(d, notices);
+            d.saveVersion = 2;
+        }
 
-        // g) Tohum ve surum.
-        if (d.saveSeed == 0)
-            d.saveSeed = DeriveSeed(d);
-        d.saveVersion = CurrentVersion;
         return notices;
+    }
+
+    // ───────────────────────── v1 -> v2: skill tree yeniden kurulumu ─────────────────────────
+
+    // Eski eksen kimlikleri treeProgressions.axisId'de "axis_dash/parry/cadence/overdrive" (ProgressionAxisSO.axisId); kisa adlar da kabul edilir.
+    // Eski TreeProgressionConfigSO varsayilan esikleri (en yuksek rank 11). Rank alani 0 ise XP'den bulunur.
+    private static readonly int[] OldRankXp = { 100, 220, 360, 520, 700, 900, 1150, 1450, 1800, 2200, 2650 };
+    private const int OldMaxRank = 11;
+
+    /// <summary>Eski rank (0-11) -> yeni seviye (0-25): floor(rank * 25 / 11).</summary>
+    public static int OldRankToLevel(int oldRank)
+    {
+        if (oldRank < 0) oldRank = 0;
+        if (oldRank > OldMaxRank) oldRank = OldMaxRank;
+        return oldRank * SkillXpCurve.MaxLevel / OldMaxRank;
+    }
+
+    private static int FindOldRank(SaveData d, string newTreeId, out bool hadProgress)
+    {
+        hadProgress = false;
+        int best = 0;
+        string longId = "axis_" + newTreeId;
+        for (int i = 0; i < d.treeProgressions.Count; i++)
+        {
+            TreeProgressionEntry e = d.treeProgressions[i];
+            if (e == null || (e.axisId != longId && e.axisId != newTreeId))
+                continue;
+            int fromXp = 0;
+            while (fromXp < OldRankXp.Length && e.xp >= OldRankXp[fromXp]) fromXp++;
+            int rank = Math.Max(e.rank, fromXp);
+            if (rank > best) best = rank;
+            if (rank > 0 || e.xp > 0) hadProgress = true;
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// Skill tree v2: dort eski eksenin rank'i yeni seviyeye cevrilir, XP seviyenin esigine ayarlanir; hicbir perk acik gelmez
+    /// (puanlarin tamami geri doner). Eski yapi bos gorunsun diye eski listeler temizlenir. Form havuzu 0'dan baslar.
+    /// Bildirim yalniz eskiden gercek bir ilerleme/secim varsa eklenir.
+    /// </summary>
+    private static void MigrateSkillTreesToV2(SaveData d, List<string> notices)
+    {
+        d.EnsureProgressionState();
+        SkillTreeSaveState st = d.skillTrees;
+
+        bool hadAnything = false;
+        for (int i = 0; i < SkillTreeIds.BaseTrees.Length; i++)
+        {
+            string tree = SkillTreeIds.BaseTrees[i];
+            bool had;
+            int level = OldRankToLevel(FindOldRank(d, tree, out had));
+            hadAnything |= had;
+            SkillTreeEntry e = st.BaseEntry(tree);
+            if (e.level < level)
+            {
+                e.level = level;
+                e.xp = SkillXpCurve.XpForLevel(level);
+            }
+            e.unlockedPerkIds.Clear();
+            e.activeSpecId = "";
+        }
+        st.human.unlockedPerkIds.Clear(); st.human.activeSpecId = "";
+        st.demon.unlockedPerkIds.Clear(); st.demon.activeSpecId = "";
+        st.formPool.xp = 0;
+        st.formPool.level = 0;
+
+        hadAnything |= d.unlockedSkillNodeIds.Count > 0 || d.axisCommitments.Count > 0 || d.formAffinities.Count > 0;
+        for (int i = 0; i < d.treeProgressions.Count; i++)
+        {
+            TreeProgressionEntry e = d.treeProgressions[i];
+            if (e == null) continue;
+            hadAnything |= e.spentPerkPoints > 0 || !string.IsNullOrEmpty(e.chosenTier2Route);
+            e.spentPerkPoints = 0;
+            e.chosenTier2Route = "";
+        }
+        d.unlockedSkillNodeIds.Clear();
+        d.axisCommitments.Clear();
+        d.formAffinities.Clear();
+
+        if (hadAnything)
+            notices.Add("Yetenek ağacı yeniden kuruldu: seviyelerin yeni ağaca taşındı ve harcadığın tüm puanlar geri verildi.");
     }
 
     // ───────────────────────── adimlar ─────────────────────────

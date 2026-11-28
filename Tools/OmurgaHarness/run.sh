@@ -50,6 +50,14 @@ SRC=(
   "Progression/Nabiz/PulseToken.cs"
   "Player/Kits/RhythmTracker.cs"
   "Player/Kits/SeamGeometry.cs"
+  "Combat/Core/CombatFact.cs"
+  "Progression/SkillTree/SkillTreeIds.cs"
+  "Progression/SkillTree/PerkCatalogData.cs"
+  "Progression/SkillTree/PerkCatalog.cs"
+  "Progression/SkillTree/SkillXpCurve.cs"
+  "Progression/SkillTree/SkillTreeState.cs"
+  "Progression/SkillTree/SkillTreeRules.cs"
+  "Progression/SkillTree/SkillXpLedger.cs"
 )
 RSP="$OUT/build.rsp"
 {
@@ -63,6 +71,7 @@ RSP="$OUT/build.rsp"
   for f in "${SRC[@]}"; do echo "\"$S/$f\""; done
   echo "\"$HERE/Stubs.cs\""
   echo "\"$HERE/Program.cs\""
+  echo "\"$HERE/SkillTreeMigrationTests.cs\""
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 
