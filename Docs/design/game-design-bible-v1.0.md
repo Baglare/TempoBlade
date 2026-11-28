@@ -499,6 +499,8 @@ Bilerek hızlı ölümle gün atlamayı teşvik etmemek hedeflenir. Bu hedef gü
 
 ### 11.1. Skill Tree: mekanik yeniden tasarım
 
+> **Güncelleme (2026-11-28):** Bu alt bölümdeki "dört temel eksen korunur" kararı ve eksen tablosu geçersizdir. Yerine [skill-tree-ve-combat-overhaul-v1.1.md](skill-tree-ve-combat-overhaul-v1.1.md) geçerlidir: altı ağaç (Dash, Parry, Cadence, Overdrive, İnsan, İblis), ağaç başına 29 perk ve üç uzmanlaşma, seviye 25.
+
 Mevcut dört temel skill ekseni korunur; perk'ler büyük ölçüde yeniden tasarlanır. Davranışa bağlı XP kazanımı sürer: ilgili dövüş eylemleri ilgili ağacı geliştirir. Ağaç içi dallar ve sınırlı ustalık seçimleri farklı build'ler yaratır; bütün oyuncuların aynı nihai build'e dönüşmesi hedeflenmez.
 
 | Eksen | Kimlik |

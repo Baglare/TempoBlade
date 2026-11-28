@@ -1,0 +1,240 @@
+using System;
+
+/// <summary>Oyuncunun baglayici eylem turleri. Yurumek bir eylem degildir.</summary>
+public enum ActionKind
+{
+    None = 0,
+    Attack = 1,
+    Dash = 2,
+    Parry = 3,
+    BloodAccept = 4,
+    Interact = 5,
+    Ability = 6,
+}
+
+public enum ActionPhase
+{
+    None = 0,
+    /// <summary>Hazirlik: niyet okunur, hasar yok.</summary>
+    Windup = 1,
+    /// <summary>Etkin: gecerli hasar / savunma penceresi.</summary>
+    Active = 2,
+    /// <summary>Toparlanma: yasal gecis pencereleri burada acilir.</summary>
+    Recovery = 3,
+}
+
+/// <summary>Belge 7.3: eylemin hangi durumdan baslatildigi.</summary>
+public enum ActionContext
+{
+    /// <summary>Tampondan ya da kombo akisindan normal baslangic.</summary>
+    Neutral = 0,
+    /// <summary>Baska baglayici eylem yok, karakter hazir.</summary>
+    Focused = 1,
+    /// <summary>Baska bir eylemin yasal penceresinden gecis.</summary>
+    Transition = 2,
+    /// <summary>Uyumlu iki eylem birlikte.</summary>
+    Combined = 3,
+}
+
+/// <summary>
+/// Bir eylemin evre sureleri ve gecis kurallari. Silah adimi, Parry, Dash vb. bunu uretir.
+/// Sureler saniye; "taban" degerler alt sinir hesabinda kullanilir (perk/Tempo carpanlari tabani degistirmez).
+/// </summary>
+[Serializable]
+public struct ActionSpec
+{
+    public ActionKind kind;
+    public float windup;
+    public float active;
+    public float recovery;
+    /// <summary>Carpanlar uygulanmadan onceki sureler; 0 ise yukaridaki degerler taban sayilir.</summary>
+    public float baseWindup;
+    public float baseRecovery;
+    /// <summary>Hazirlikta vazgecilemez (agir, kesintisiz adimlar).</summary>
+    public bool committedFromStart;
+    /// <summary>Toparlanma gecis esiklerine eklenen fark (negatif = daha erken gecis; Virtuoz, Tempo).</summary>
+    public float recoveryWindowShift01;
+
+    public float Total { get { return windup + active + recovery; } }
+
+    public static ActionSpec Make(ActionKind kind, float windup, float active, float recovery)
+    {
+        return new ActionSpec
+        {
+            kind = kind, windup = Math.Max(0f, windup), active = Math.Max(0f, active), recovery = Math.Max(0f, recovery),
+            baseWindup = Math.Max(0f, windup), baseRecovery = Math.Max(0f, recovery)
+        };
+    }
+
+    /// <summary>
+    /// Hiz carpanlarini alt sinirlara uyarak uygular (belge 12: minimum recovery ve okunabilir windup korunur).
+    /// carpan &lt; 1 hizlandirir. Etkin pencere degismez.
+    /// </summary>
+    public ActionSpec Scaled(float windupMultiplier, float recoveryMultiplier, ActionRules rules)
+    {
+        ActionSpec s = this;
+        float bw = baseWindup > 0f ? baseWindup : windup;
+        float br = baseRecovery > 0f ? baseRecovery : recovery;
+        s.baseWindup = bw;
+        s.baseRecovery = br;
+        s.windup = Math.Max(windup * Math.Max(0f, windupMultiplier), bw * rules.minWindup01);
+        s.recovery = Math.Max(recovery * Math.Max(0f, recoveryMultiplier), br * rules.minRecovery01);
+        return s;
+    }
+}
+
+/// <summary>
+/// Tek bir eylemin zaman cizgisi. Zaman disaridan verilir (olcekli oyun zamani); sinif saf C#.
+/// Hasar ani ve animasyon bunu izler: Etkin evreye giris = darbe ani.
+/// </summary>
+public sealed class ActionTimeline
+{
+    public ActionSpec Spec { get; private set; }
+    public ActionContext Context { get; private set; }
+    public float StartTime { get; private set; }
+    public bool Running { get; private set; }
+    /// <summary>Bu calismanin sirasi; ayni eylemin iki kez islenmesini onlemek icin.</summary>
+    public int Serial { get; private set; }
+
+    private ActionPhase lastReported = ActionPhase.None;
+
+    public ActionKind Kind { get { return Running ? Spec.kind : ActionKind.None; } }
+    public float ActiveStart { get { return StartTime + Spec.windup; } }
+    public float RecoveryStart { get { return StartTime + Spec.windup + Spec.active; } }
+    public float EndTime { get { return StartTime + Spec.Total; } }
+
+    public void Begin(ActionSpec spec, ActionContext context, float now)
+    {
+        Spec = spec;
+        Context = context;
+        StartTime = now;
+        Running = true;
+        Serial++;
+        lastReported = ActionPhase.None;
+    }
+
+    /// <summary>Sendeleme, olum, yasal gecis: eylem evresine bakilmadan biter.</summary>
+    public void Stop()
+    {
+        Running = false;
+        lastReported = ActionPhase.None;
+    }
+
+    public ActionPhase PhaseAt(float now)
+    {
+        if (!Running) return ActionPhase.None;
+        if (now < ActiveStart) return ActionPhase.Windup;
+        if (now < RecoveryStart) return ActionPhase.Active;
+        if (now < EndTime) return ActionPhase.Recovery;
+        return ActionPhase.None;
+    }
+
+    /// <summary>Icinde bulunulan evrenin 0..1 ilerlemesi.</summary>
+    public float Phase01(float now)
+    {
+        switch (PhaseAt(now))
+        {
+            case ActionPhase.Windup: return Ratio(now - StartTime, Spec.windup);
+            case ActionPhase.Active: return Ratio(now - ActiveStart, Spec.active);
+            case ActionPhase.Recovery: return Ratio(now - RecoveryStart, Spec.recovery);
+            default: return 1f;
+        }
+    }
+
+    private static float Ratio(float elapsed, float length)
+    {
+        if (length <= 0f) return 1f;
+        float r = elapsed / length;
+        return r < 0f ? 0f : (r > 1f ? 1f : r);
+    }
+
+    /// <summary>
+    /// Evre degisimini bir kez bildirir. Donen deger yeni girilen evredir; degisim yoksa None.
+    /// Bir karede birden cok evre atlandiysa sirayla cagrildikca hepsi bildirilir (Etkin evre asla atlanmaz).
+    /// Eylem bitince Running false olur ve "bitti" icin true doner.
+    /// </summary>
+    public bool Advance(float now, out ActionPhase entered, out bool finished)
+    {
+        entered = ActionPhase.None;
+        finished = false;
+        if (!Running) return false;
+
+        ActionPhase target = PhaseAt(now);
+        ActionPhase next = NextAfter(lastReported);
+        // Bitis: butun evreler bildirildikten sonra.
+        if (target == ActionPhase.None && lastReported == ActionPhase.Recovery)
+        {
+            Running = false;
+            finished = true;
+            lastReported = ActionPhase.None;
+            return true;
+        }
+        if (next == ActionPhase.None) return false;
+        if (target != ActionPhase.None && (int)target < (int)next) return false;
+
+        lastReported = next;
+        entered = next;
+        return true;
+    }
+
+    private static ActionPhase NextAfter(ActionPhase p)
+    {
+        switch (p)
+        {
+            case ActionPhase.None: return ActionPhase.Windup;
+            case ActionPhase.Windup: return ActionPhase.Active;
+            case ActionPhase.Active: return ActionPhase.Recovery;
+            default: return ActionPhase.None;
+        }
+    }
+
+    /// <summary>
+    /// Bu eylemden "into" eylemine su an yasal gecis var mi? Etkin evrede hicbir gecis yoktur (belge 7.4).
+    /// </summary>
+    public bool CanTransitionTo(ActionKind into, float now, ActionRules rules)
+    {
+        if (!Running) return true;
+        ActionPhase phase = PhaseAt(now);
+        if (phase == ActionPhase.None) return true;
+        if (phase == ActionPhase.Active) return false;
+
+        if (phase == ActionPhase.Windup)
+        {
+            if (Spec.committedFromStart) return false;
+            // Yalniz saldiridan, yalniz savunma/hareketle vazgecilir.
+            if (Spec.kind != ActionKind.Attack) return false;
+            if (into != ActionKind.Dash && into != ActionKind.Parry && into != ActionKind.BloodAccept) return false;
+            return Phase01(now) <= rules.windupCancelUntil01;
+        }
+
+        return Phase01(now) >= RecoveryThreshold(into, rules);
+    }
+
+    /// <summary>"into" eylemine gecisin yasal olacagi en erken an (toparlanma penceresi); eylem bitmisse now.</summary>
+    public float EarliestLegal(ActionKind into, float now, ActionRules rules)
+    {
+        if (!Running || now >= EndTime) return now;
+        if (CanTransitionTo(into, now, rules)) return now;
+        float t = RecoveryStart + Spec.recovery * RecoveryThreshold(into, rules);
+        return t < now ? now : t;
+    }
+
+    private float RecoveryThreshold(ActionKind into, ActionRules rules)
+    {
+        float t;
+        switch (into)
+        {
+            case ActionKind.Dash: t = rules.recoveryToDashFrom01; break;
+            case ActionKind.Parry:
+            case ActionKind.BloodAccept: t = rules.recoveryToDefenseFrom01; break;
+            case ActionKind.Attack: t = rules.recoveryToAttackFrom01; break;
+            default: t = 1f; break;
+        }
+        // Ayni turden art arda (Dash sonrasi Dash, Parry sonrasi Parry) yalniz eylem bitince.
+        if (into == Spec.kind && into != ActionKind.Attack) t = 1f;
+        t += Spec.recoveryWindowShift01;
+        // Alt sinir: toparlanmanin en az minRecovery01'i her zaman yasanir.
+        if (t < rules.minRecovery01) t = rules.minRecovery01;
+        return t > 1f ? 1f : t;
+    }
+}
