@@ -5,8 +5,10 @@ using UnityEngine;
 /// <summary>
 /// Oyuncunun eylemlerinden (Vurus/Atilma/Savusturma/Carpisma) nota akisi kurar ve
 /// PlayerCombat saldiriyi baslatirken kalip vurgusu (accent) verir.
-/// Savusturma notasi: ParrySystem.OnParrySuccess (basarili blok/deflect).
-/// Es referansi: PlayerCombat.OnSwingFinished + NextAttackReadyTime (bkz. ComboPatternMatcher).
+/// Savusturma (S) ve Carpisma (C) notalari birincil savunma olgularindan gelir (CombatCore.Facts; tehdit basina bir kez),
+/// Atilma (A) Dash baslangicindan, Vurus (V) saldiri baslangicindan.
+/// Es referansi: PlayerCombat.OnSwingFinished + NextAttackReadyTime (sonraki saldirinin YASAL oldugu an; zorunlu
+/// toparlanma Es sayilmaz, bkz. ComboPatternMatcher).
 /// </summary>
 public class ComboPatternTracker : MonoBehaviour
 {
@@ -100,23 +102,28 @@ public class ComboPatternTracker : MonoBehaviour
     private void OnEnable()
     {
         if (controller != null) controller.OnDodgeStarted += HandleDodge;
-        if (parry != null) parry.OnParrySuccess += HandleParrySuccess;
         if (combat != null) combat.OnSwingFinished += HandleSwingFinished;
-        BladeClash.OnClash += HandleClash;
+        CombatCore.AddFactListener(HandleFact);
     }
 
     private void OnDisable()
     {
         if (controller != null) controller.OnDodgeStarted -= HandleDodge;
-        if (parry != null) parry.OnParrySuccess -= HandleParrySuccess;
         if (combat != null) combat.OnSwingFinished -= HandleSwingFinished;
-        BladeClash.OnClash -= HandleClash;
+        CombatCore.RemoveFactListener(HandleFact);
+        FlushPending();
         SetRestWindow(false);
     }
 
     private void Update()
     {
         UpdateRestWindow();
+    }
+
+    private void LateUpdate()
+    {
+        // Ayni karede cozulen notalar deterministik sirayla (A, S, C) tampona girer.
+        FlushPending();
     }
 
     // ================================================================ cozum / kilit
@@ -160,18 +167,69 @@ public class ComboPatternTracker : MonoBehaviour
     }
 
     // ================================================================ notalar
-    private void HandleDodge(Vector2 dir) => PushNote(ComboNote.Atilma);
-    private void HandleParrySuccess(bool isRanged) => PushNote(ComboNote.Savusturma);
-
-    private void HandleClash(GameObject player, EnemyBase enemy, Vector2 point)
+    // A: Dash baslangici. S ve C: birincil savunma olgulari, tehdit basina bir kez (Facts.TryConsume).
+    // Ayni karede birden cok nota cozulurse sira A, S, C, V: A/S/C kare sonuna (ya da saldiri baslangicina) kadar bekler
+    // ve oyle siralanir; V saldiri baslarken bekleyenlerden SONRA eklenir. Zaman damgalari olcekli oyun zamanidir
+    // (Time.time): vurus duraklamasi ve yavas cekim olcuyu bozmaz, Es penceresi de ayni saatle isler.
+    private struct PendingNote
     {
-        if (player != gameObject) return;
-        PushNote(ComboNote.Carpisma);
-        CombatTelemetryHub.EnsureFor(gameObject)?.RecordAction(CombatActionType.Clash, gameObject, enemy);
+        public ComboNote note;
+        public float time;
+        public int order;
+    }
+
+    private readonly List<PendingNote> pending = new List<PendingNote>(4);
+    private int pendingOrder;
+
+    private void HandleDodge(Vector2 dir) => QueueNote(ComboNote.Atilma);
+
+    private void HandleFact(CombatFact fact)
+    {
+        if (!fact.IsPrimary) return;
+        switch (fact.kind)
+        {
+            case CombatFactKind.Parry:
+            case CombatFactKind.PerfectParry:
+            case CombatFactKind.BloodAccept:
+                if (CombatCore.Facts.TryConsume(fact.rootId, "olcuS"))
+                    QueueNote(ComboNote.Savusturma);
+                break;
+            case CombatFactKind.ClashOverwhelm:
+            case CombatFactKind.ClashWon:
+            case CombatFactKind.ClashEven:
+                if (CombatCore.Facts.TryConsume(fact.rootId, "olcuC"))
+                {
+                    QueueNote(ComboNote.Carpisma);
+                    CombatTelemetryHub.EnsureFor(gameObject)?.RecordAction(CombatActionType.Clash, gameObject, fact.subject as EnemyBase);
+                }
+                break;
+        }
+    }
+
+    private void QueueNote(ComboNote note)
+    {
+        pending.Add(new PendingNote { note = note, time = Time.time, order = pendingOrder++ });
+    }
+
+    private void FlushPending()
+    {
+        if (pending.Count == 0) return;
+        // Sira: once zaman, ayni zamanda (ayni kare) A < S < C.
+        pending.Sort((a, b) =>
+        {
+            int t = a.time.CompareTo(b.time);
+            if (t != 0) return t;
+            int n = ((int)a.note).CompareTo((int)b.note);
+            return n != 0 ? n : a.order.CompareTo(b.order);
+        });
+        for (int i = 0; i < pending.Count; i++)
+            PushNote(pending[i].note, pending[i].time);
+        pending.Clear();
     }
 
     private void HandleSwingFinished(PlayerSwingResult result)
     {
+        FlushPending();
         float nextReady = combat != null ? combat.NextAttackReadyTime : result.time;
         matcher.NotifySwingFinished(result.time, nextReady);
         UpdateRestWindow();
@@ -180,6 +238,7 @@ public class ComboPatternTracker : MonoBehaviour
     /// <summary>Disaridan (silah kiti, yetenek) nota ekler; zaman damgasi simdidir.</summary>
     public void PushExternalNote(ComboNote note)
     {
+        FlushPending();
         PushNote(note);
         if (note == ComboNote.Vurus)
         {
@@ -195,10 +254,12 @@ public class ComboPatternTracker : MonoBehaviour
         forcedPattern = pattern;
     }
 
-    private void PushNote(ComboNote note)
+    private void PushNote(ComboNote note) => PushNote(note, Time.time);
+
+    private void PushNote(ComboNote note, float time)
     {
         Refresh(false);
-        matcher.Push(note, Time.time);
+        matcher.Push(note, time);
         OnNotesChanged?.Invoke();
         UpdateRestWindow();
     }
@@ -207,6 +268,7 @@ public class ComboPatternTracker : MonoBehaviour
     public ComboAccent ConsumeAccentForAttack(out ComboPattern pattern)
     {
         Refresh(true);
+        FlushPending(); // ayni karede cozulen A/S/C notalari V'den once
         float now = Time.time;
         if (forcedPattern != null)
         {

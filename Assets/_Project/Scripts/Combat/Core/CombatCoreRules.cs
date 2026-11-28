@@ -25,6 +25,18 @@ public class ActionRules
     public float dashCooldown = 0.45f;
     public float bloodAcceptStartup = 0.08f;
     public float bloodAcceptCooldown = 0.55f;
+    /// <summary>Temel Dash'in dokunulmazlik penceresi (sn). Form/perk pencereleri bununla toplanmaz, en buyugu gecerlidir.</summary>
+    public float dashInvulnerabilitySeconds = 0.12f;
+    /// <summary>Dash hareketi bittikten sonraki kisa toparlanma (sn).</summary>
+    public float dashRecovery = 0.06f;
+    /// <summary>Parry penceresi kapandiktan sonraki toparlanma (sn).</summary>
+    public float parryRecovery = 0.08f;
+    /// <summary>Kanli Kabul penceresi kapandiktan sonraki toparlanma (sn).</summary>
+    public float bloodAcceptRecovery = 0.08f;
+    /// <summary>Birlesik (Dash sirasinda) saldirinin toparlanma carpani (belge 7.4: daha uzun recovery).</summary>
+    public float combinedAttackRecoveryMultiplier = 1.35f;
+    /// <summary>Saldiri toparlanmasinin turetilmis alt degeri (sn): ritim formulu bunun altina inmez.</summary>
+    public float minAttackRecovery = 0.12f;
 
     // --- Girdi tamponu ---
     public float inputBufferSeconds = 0.18f;

@@ -1,8 +1,25 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class BossProjectile : MonoBehaviour, IDeflectable
+public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
 {
+    /// <summary>Merminin tehdit kimligi (ateslenince verilir).</summary>
+    public int ThreatId => threatId;
+    private int threatId;
+
+    private void EnsureThreat()
+    {
+        if (threatId != 0 || hasBeenDeflected) return;
+        GameObject source = sourceOwner != null ? sourceOwner : owner;
+        if (source != null && source.GetComponentInParent<PlayerCombat>() != null) return;
+        threatId = ThreatBridge.IssueProjectile(gameObject, source, ThreatBridge.EstimateEta(transform.position, speed));
+    }
+
+    private void OnDestroy()
+    {
+        if (threatId != 0) CombatCore.Threats.Expire(threatId, CombatCore.Now);
+    }
+
     [Header("Projectile Settings")]
     public float speed = 5f;
     public float damage = 15f;
@@ -66,6 +83,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable
             sourceOwner = creator;
 
         ApplyVelocity(direction.normalized * speed);
+        EnsureThreat();
     }
 
     public void Deflect(DeflectContext context)
@@ -115,24 +133,26 @@ public class BossProjectile : MonoBehaviour, IDeflectable
         if (isHittingEnemy && !hasBeenDeflected)
             return;
 
+        bool playerThreatHit = false;
         if (other.CompareTag("Player") && !hasBeenDeflected)
         {
+            // Tek savunma sonucu: saptirma, kacinma ve hasar ayni tehdit kimligini cozer.
+            EnsureThreat();
             ParrySystem parry = other.GetComponent<ParrySystem>();
             if (ParryIdentityUtility.AllowsParry(gameObject, ParryInteractionType.Projectile) &&
                 parry != null &&
-                parry.TryDeflect(transform.position, gameObject))
+                parry.TryDeflect(transform.position, gameObject, threatId))
             {
                 Deflect(BuildDeflectContext(other.gameObject, other.transform.position));
                 return;
             }
 
-            var playerController = other.GetComponent<PlayerController>();
-            if (playerController != null && playerController.IsInvulnerable)
+            if (ThreatBridge.TryDodge(other.GetComponent<PlayerController>(), threatId, true, this))
             {
-                other.GetComponent<DashPerkController>()?.NotifyProjectileDodged(this);
                 Destroy(gameObject);
                 return;
             }
+            playerThreatHit = true;
         }
 
         int targetId = other.GetEntityId().GetHashCode();
@@ -151,6 +171,16 @@ public class BossProjectile : MonoBehaviour, IDeflectable
                 0.8f,
                 isParryCounter: true,
                 isPerfectTiming: true);
+            ThreatBridge.Publish(CombatFactKind.ProjectileReflectHit, threatId, damage, enemyTarget);
+        }
+        else if (playerThreatHit)
+        {
+            EnemyBase sourceEnemy = sourceOwner != null ? sourceOwner.GetComponentInParent<EnemyBase>() : null;
+            if (!ThreatBridge.ApplyHit(other.gameObject, threatId, damage, sourceEnemy))
+            {
+                Destroy(gameObject); // tehdit zaten savunuldu: hasar yok
+                return;
+            }
         }
         else
         {

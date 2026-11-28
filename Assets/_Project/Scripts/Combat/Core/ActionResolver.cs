@@ -298,6 +298,34 @@ public sealed class ActionResolver
         if (lane.Running && lane.Spec.kind == kind) StopLane(lane, now, cancelled);
     }
 
+    /// <summary>
+    /// Bu eylemin en erken yasal olacagi an (Olcu "Es" olcumu icin: zorunlu toparlanma Es sayilmaz).
+    /// Iki serit ve bekleme suresi birlikte; dis kilit hesaba katilmaz.
+    /// </summary>
+    public float EarliestLegal(ActionKind kind, float now)
+    {
+        ActionTimeline own = LaneOf(kind);
+        ActionTimeline other = OtherLane(kind);
+        float t = own.EarliestLegal(kind, now, rules);
+        if (other.PhaseAt(now) != ActionPhase.None && !CanCombine(kind, other.Kind))
+            t = Math.Max(t, other.EarliestLegal(kind, now, rules));
+        return Math.Max(t, now + Cooldowns.Remaining(CooldownLedger.KeyOf(kind), now));
+    }
+
+    /// <summary>Suren eylemin etkin evresini uzatir (Parry penceresi blokla uzar).</summary>
+    public bool ExtendActive(ActionKind kind, float extra, float now)
+    {
+        ActionTimeline lane = LaneOf(kind);
+        return lane.Running && lane.Spec.kind == kind && lane.ExtendActive(extra, now);
+    }
+
+    /// <summary>Suren eylemin etkin evresini simdi bitirir; toparlanma kurallari aynen isler.</summary>
+    public bool CutActive(ActionKind kind, float now)
+    {
+        ActionTimeline lane = LaneOf(kind);
+        return lane.Running && lane.Spec.kind == kind && lane.CutActive(now);
+    }
+
     /// <summary>Etkin pencereyi erken kapatip toparlanmaya gecirmek isteyen yurutuculer icin (ornegin Dash duvara carpti).</summary>
     public void EndNow(ActionKind kind, float now) { StopKind(kind, now, false); }
 

@@ -387,7 +387,7 @@ public class ParryPerkController : MonoBehaviour
             parrySystem.ReduceRecoveryCooldown(data.isPerfect ? perfectRecoveryRefund : successRecoveryRefund);
 
             if (data.isPerfect && TempoManager.Instance != null)
-                TempoManager.Instance.AddTempo(perfectTempoGain);
+                TempoManager.Instance.AddDefenseTempo(perfectTempoGain); // savunma Tempo'su: Savunma Butcesinden
         }
 
         if (_hasFeedback && data.isRanged)
@@ -414,7 +414,7 @@ public class ParryPerkController : MonoBehaviour
                 parrySystem.RefreshOrExtendCounterWindow(perfectCycleCounterRefreshDuration);
 
                 if (TempoManager.Instance != null)
-                    TempoManager.Instance.AddTempo(perfectCycleTempoGain);
+                    TempoManager.Instance.AddDefenseTempo(perfectCycleTempoGain); // savunma Tempo'su: Savunma Butcesinden
             }
         }
     }

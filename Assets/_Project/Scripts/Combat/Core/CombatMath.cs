@@ -35,6 +35,24 @@ public static class ClashMath
         return p * Math.Max(0f, extraMultiplier);
     }
 
+    /// <summary>
+    /// Zamanlama kalitesi: dusman darbesinin inis anina (hitAt) uzaklik. 0 sn = 1 (kusursuz), gecerli pencerenin
+    /// kenari ve otesi = 0.
+    /// </summary>
+    public static float Timing01(float secondsFromHit, float validWindow)
+    {
+        if (validWindow <= 0f) return 1f;
+        float d = Math.Abs(secondsFromHit) / validWindow;
+        return d >= 1f ? 0f : 1f - d;
+    }
+
+    /// <summary>Dusman saldirisinin carpisma gucu: hafif 1, agir 1.5; boss bunun 1.4 kati.</summary>
+    public static float EnemyPower(bool heavy, bool boss)
+    {
+        float p = heavy ? 1.5f : 1f;
+        return boss ? p * 1.4f : p;
+    }
+
     public static ClashBand Resolve(ClashRules rules, float playerPower, float enemyPower)
     {
         float ratio = enemyPower <= 0f ? float.MaxValue : playerPower / enemyPower;

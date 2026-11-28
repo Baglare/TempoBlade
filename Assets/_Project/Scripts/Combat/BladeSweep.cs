@@ -63,6 +63,9 @@ public class BladeSweep : MonoBehaviour
     /// <summary>Bu savurus parry'lenemez agir saldiri (koruma yayi bloklamaz; carpisma yine olur).</summary>
     [NonSerialized] public bool unparryable;
 
+    /// <summary>Bu savurusun tasidigi dusman tehdidi kimligi (CombatCore.Threats); oyuncu savurusunda 0.</summary>
+    [NonSerialized] public int threatId;
+
     public bool IsActive => active;
     public GameObject Owner => owner != null ? owner : transform.root.gameObject;
     /// <summary>Bicagin su anki konumu (taban, uc).</summary>

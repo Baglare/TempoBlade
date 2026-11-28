@@ -48,6 +48,7 @@ public static partial class Program
         Group("8 ClashMath", Clash);
         Group("9 ImpactMath", Impact);
         Group("10 EffectMath", Effects);
+        Group("F2 cekirdek eklemeleri", F2Core);
         RunExtraGroups();
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);

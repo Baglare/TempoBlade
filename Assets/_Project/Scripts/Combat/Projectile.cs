@@ -2,8 +2,26 @@ using System.Collections.Generic;
 using UnityEngine;
 using System.Collections;
 
-public class Projectile : MonoBehaviour, IDeflectable
+public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
 {
+    /// <summary>Dusman mermisinin tehdit kimligi (ucmaya baslarken verilir; oyuncu mermisinde 0).</summary>
+    public int ThreatId => threatId;
+    private int threatId;
+
+    /// <summary>Dusmanin attigi mermi icin tehdit acar (bir kez). Sahibi oyuncuysa ya da saptirilmissa acilmaz.</summary>
+    private void EnsureThreat()
+    {
+        if (threatId != 0 || hasBeenDeflected) return;
+        GameObject source = sourceOwner != null ? sourceOwner : owner;
+        if (source != null && source.GetComponentInParent<PlayerCombat>() != null) return;
+        threatId = ThreatBridge.IssueProjectile(gameObject, source, ThreatBridge.EstimateEta(transform.position, speed));
+    }
+
+    private void OnDestroy()
+    {
+        if (threatId != 0) CombatCore.Threats.Expire(threatId, CombatCore.Now);
+    }
+
     public float speed = 10f;
     public float damage = 10f;
     public float lifeTime = 5f;
@@ -88,6 +106,7 @@ public class Projectile : MonoBehaviour, IDeflectable
         ApplyVelocity(direction.normalized * speed);
         ResetTravelTracking();
         AudioManager.Play(AudioEventId.ProjectileLaunch, gameObject);
+        EnsureThreat();
     }
 
     public void Deflect(DeflectContext context)
@@ -144,25 +163,27 @@ public class Projectile : MonoBehaviour, IDeflectable
         if (isHittingEnemy && !hasBeenDeflected)
             return;
 
+        bool playerThreatHit = false;
         if (other.CompareTag("Player") && !hasBeenDeflected)
         {
+            // Tek savunma sonucu: saptirma, kacinma ve hasar ayni tehdit kimligini cozer.
+            EnsureThreat();
             ParrySystem parry = other.GetComponent<ParrySystem>();
             if (CanBeDeflected &&
                 ParryIdentityUtility.AllowsParry(gameObject, ParryInteractionType.Projectile) &&
                 parry != null &&
-                parry.TryDeflect(transform.position, gameObject))
+                parry.TryDeflect(transform.position, gameObject, threatId))
             {
                 Deflect(BuildDeflectContext(other.gameObject, other.transform.position));
                 return;
             }
 
-            var playerController = other.GetComponent<PlayerController>();
-            if (playerController != null && playerController.IsInvulnerable)
+            if (ThreatBridge.TryDodge(other.GetComponent<PlayerController>(), threatId, true, this))
             {
-                other.GetComponent<DashPerkController>()?.NotifyProjectileDodged(this);
                 DestroyProjectile();
                 return;
             }
+            playerThreatHit = true;
         }
 
         int targetId = other.GetEntityId().GetHashCode();
@@ -188,6 +209,17 @@ public class Projectile : MonoBehaviour, IDeflectable
                 0.8f,
                 isParryCounter: true,
                 isPerfectTiming: true);
+            // Yansiyan mermi hasari gercek ilerlemedir (Savunma Butcesini yeniler).
+            ThreatBridge.Publish(CombatFactKind.ProjectileReflectHit, threatId, damage, enemyTarget);
+        }
+        else if (playerThreatHit)
+        {
+            EnemyBase sourceEnemy = sourceOwner != null ? sourceOwner.GetComponentInParent<EnemyBase>() : null;
+            if (!ThreatBridge.ApplyHit(other.gameObject, threatId, damage, sourceEnemy))
+            {
+                DestroyProjectile(); // tehdit zaten savunuldu: hasar yok
+                return;
+            }
         }
         else
         {

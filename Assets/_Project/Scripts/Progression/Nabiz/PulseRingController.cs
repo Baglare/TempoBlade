@@ -86,10 +86,9 @@ public class PulseRingController : MonoBehaviour
             combat.OnAttackHit += HandleAttackHit;
             combat.AddIncomingDamageModifier(durusModifier);
         }
-        if (parry != null) parry.OnParrySuccess += HandleParrySuccess;
-        BladeClash.OnClash += HandleClash;
-        PlayerStyleAnalyzer.OnThreatDodged += HandleThreatDodged;
-        HeroFormController.OnFormAction += HandleFormAction;
+        // Kalp adimlari birincil olgulardan: Insan savunma olgusundan (tehdit basina bir kez), Iblis saldirinin ilk
+        // HitLanded'inden (saldiri basina bir kez). Jeton hasari ikincildir, olgu yayimlamaz: halka kendini besleyemez.
+        CombatCore.AddFactListener(HandleFact);
     }
 
     private void OnDisable()
@@ -100,11 +99,25 @@ public class PulseRingController : MonoBehaviour
             combat.OnAttackHit -= HandleAttackHit;
             combat.RemoveIncomingDamageModifier(durusModifier);
         }
-        if (parry != null) parry.OnParrySuccess -= HandleParrySuccess;
-        BladeClash.OnClash -= HandleClash;
-        PlayerStyleAnalyzer.OnThreatDodged -= HandleThreatDodged;
-        HeroFormController.OnFormAction -= HandleFormAction;
+        CombatCore.RemoveFactListener(HandleFact);
         durusActive = false;
+    }
+
+    private void HandleFact(CombatFact fact)
+    {
+        if (!fact.IsPrimary) return;
+        if (CombatFact.IsDefenseSuccess(fact.kind))
+        {
+            if (CombatCore.Facts.TryConsume(fact.rootId, "heart"))
+                OnDefensiveSuccess(fact.rootId);
+            return;
+        }
+        if (fact.kind == CombatFactKind.HitLanded && fact.subject is EnemyBase enemy && fact.magnitude > 0f
+            && combat != null && fact.rootId == combat.CurrentAttackRoot
+            && CombatCore.Facts.TryConsume(fact.rootId, "demonHeart"))
+        {
+            StepDemon(enemy, fact.magnitude, fact.rootId);
+        }
     }
 
     private void Update()
@@ -163,12 +176,18 @@ public class PulseRingController : MonoBehaviour
         if (data.isAccent) TryHumanConflict();
     }
 
+    // Son isabetin yonu (jeton gorselleri icin); adim karari olgudan gelir.
+    private Vector2 lastHitDirection = Vector2.right;
+
     private void HandleAttackHit(PlayerAttackHitFeedbackData data)
     {
-        if (!armed || data.enemy == null || data.healthDamage <= 0f) return;
-        if (armedAttackId > 0 && data.attackId > 0 && data.attackId != armedAttackId) return;
-        armed = false;
+        if (data.direction.sqrMagnitude > 0.0001f) lastHitDirection = data.direction;
+    }
 
+    /// <summary>Iblis Kalbi: saldirinin ilk hasarli isabeti (HitLanded) halkayi bir adim ilerletir.</summary>
+    private void StepDemon(EnemyBase enemy, float damage, long rootId)
+    {
+        armed = false;
         if (PulseRingRules.GetStatus(PulseHeart.Demon) != PulseHeartStatus.Active) return;
 
         PulseStep step = demonRing.Step();
@@ -176,11 +195,27 @@ public class PulseRingController : MonoBehaviour
 
         if (step.fired)
         {
-            bool accent = (combat != null && combat.IsAccentAttack) || data.isAccent;
+            bool accent = combat != null && combat.IsAccentAttack;
             bool conflict = accent && PulseRingRules.CanConflict(PulseHeart.Demon);
+            Vector2 dir = (Vector2)enemy.transform.position - (Vector2)transform.position;
+            var data = new PlayerAttackHitFeedbackData
+            {
+                attacker = gameObject,
+                enemy = enemy,
+                healthDamage = damage,
+                direction = dir.sqrMagnitude > 0.0001f ? dir.normalized : lastHitDirection,
+                isAccent = accent
+            };
             ApplyDemonToken(step.token, data, conflict);
-            if (conflict) Popup("ÇAKIŞMA!", TempoUITheme.Violet, 6f, 2f);
+            CombatCore.Publish(CombatFactKind.HeartTriggered, rootId, (int)step.token);
+            if (conflict)
+            {
+                CombatCore.Publish(CombatFactKind.PulseOverlap, rootId, (int)step.token);
+                Popup("ÇAKIŞMA!", TempoUITheme.Violet, 6f, 2f);
+            }
         }
+        if (demonRing.Head == 0)
+            CombatCore.Publish(CombatFactKind.PulseFullTurn, rootId);
 
         OnStep?.Invoke(demonRing.Head, step.token);
         OnHeartStep?.Invoke(PulseHeart.Demon, demonRing.Head, step.token);
@@ -262,18 +297,11 @@ public class PulseRingController : MonoBehaviour
     }
 
     // ================================================================ Insan Kalbi
-    private void HandleParrySuccess(bool isRanged) => OnDefensiveSuccess();
-    private void HandleClash(GameObject player, EnemyBase enemy, Vector2 point) { if (player == gameObject) OnDefensiveSuccess(); }
-    private void HandleThreatDodged() => OnDefensiveSuccess();
-
-    private void HandleFormAction(HeroFormAction action)
-    {
-        // Iblis formunda parry tusu Kanli Kabul'dur; emilen darbe savunma basarisidir.
-        if (action == HeroFormAction.BloodAbsorbed) OnDefensiveSuccess();
-    }
-
-    /// <summary>Tek bir savunma basarisi: uyanis sayacina yazilir, kalp aktifse halkayi bir adim ilerletir.</summary>
-    private void OnDefensiveSuccess()
+    /// <summary>
+    /// Tek bir savunma basarisi (Parry, kacinma, carpisma, Kanli Kabul; tehdit basina bir kez): uyanis sayacina yazilir,
+    /// kalp aktifse halkayi bir adim ilerletir.
+    /// </summary>
+    private void OnDefensiveSuccess(long rootId)
     {
         float now = Time.time;
         if (now - lastDefensiveTime < PulseRingRules.MinHumanStepInterval) return;
@@ -281,7 +309,7 @@ public class PulseRingController : MonoBehaviour
 
         CountHumanEvent();
         if (PulseRingRules.GetStatus(PulseHeart.Human) != PulseHeartStatus.Active) return;
-        StepHuman();
+        StepHuman(rootId);
     }
 
     private void CountHumanEvent()
@@ -307,13 +335,16 @@ public class PulseRingController : MonoBehaviour
         OnHumanHeartAwakened?.Invoke();
     }
 
-    private void StepHuman()
+    private void StepHuman(long rootId)
     {
         PulseStep step = humanRing.Step();
         SaveMemory(PulseHeart.Human);
+        if (humanRing.Head == 0)
+            CombatCore.Publish(CombatFactKind.PulseFullTurn, rootId);
 
         if (step.fired)
         {
+            CombatCore.Publish(CombatFactKind.HeartTriggered, rootId, (int)step.token);
             ApplyHumanToken(step.token);
             pendingConflictToken = step.token;
             pendingConflictUntil = Time.time + PulseRingRules.HumanConflictWindow;
@@ -358,6 +389,7 @@ public class PulseRingController : MonoBehaviour
         if (pendingConflictUsed || Time.time > pendingConflictUntil) return;
         if (!PulseRingRules.CanConflict(PulseHeart.Human)) return;
         pendingConflictUsed = true;
+        CombatCore.Publish(CombatFactKind.PulseOverlap, combat != null && combat.CurrentAttackRoot != 0 ? combat.CurrentAttackRoot : CombatCore.Facts.NewRoot());
 
         PulseTokenId token = pendingConflictToken;
         PulseTokenDefinition d = PulseTokenLibrarySO.Get(token);

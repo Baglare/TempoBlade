@@ -3,27 +3,47 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Kilic carpismasi (clash): parry savunmadir, carpisma saldiri aracidir.
-/// Tetiklenme: (a) oyuncunun saldiri bicagi savrulan dusman bicagina deger, ya da
-///             (b) dusman vurmak uzereyken (uyarinin son ani) oyuncu govdesine vurur. (b) penceresi tempoyla daralir.
-/// Odul (parry'nin vermedikleri): bol tempo, kombo bozulmaz; buyuk denge (stability) hasari ile gard kirma;
-/// "acilik": sonraki vurus karsi saldiri bonusu alir. Kizil uyarili (parry'lenemez) agir saldirilar da carpisilabilir.
+/// Kilic carpismasi (clash): parry savunmadir, carpisma iki gecerli saldirinin guc ve zamanlama karsilasmasidir (belge 7.5).
+/// Tetiklenme yollari (hepsi ayni cozumden gecer, Resolve -> Apply):
+///  (a) oyuncunun saldiri bicagi savrulan dusman bicagina deger (bicak-bicak),
+///  (b) dusman vurmak uzereyken (uyarinin son ani) oyuncu govdesine vurur (erken carpisma; pencere tempoyla daralir),
+///  (c) dusman bicagi oyuncuya degdigi an oyuncunun vurusu da cikmak uzere (takas),
+///  (d) carpisma durusu (zincir) acikken gelen vurus.
+/// Sonuc ClashMath ile guc oranindan gelir: oyuncu gucu = silah agirligi x hafif/agir adim x Tempo kademesi x Vurgu x
+/// saldirinin tukettigi Karsilik Gucu x form carpani x zamanlama; dusman gucu tehdidin clashPower'i (boss x1.4).
+///  - Ezici: tam etki (gard kirma, uzun sendeleme, itme).
+///  - Kazanma: orta denge hasari, sendeleme, acilik.
+///  - Dengeli: iki saldiri da kesilir, kucuk karsilikli itme, hasar yok, kisa toparlanma.
+///  - Kayip: oyuncu sendeler ve darbe iner (RegisterHit).
+/// Odul (Tempo, Karsilik Gucu, Olcu C notasi, Nabiz) dogrudan verilmez: tehdit defteri tek cozum, olgu yolu tek odul.
+/// Carpisilabilirlik saldiri basina "clashable" bayragidir (boss dahil; buyu/atis haric).
 /// Parry ekseni T2 "Celik" yolu perk'leri (parry_t2c_*): Celik Yankisi, Kesintisiz Ritim, Kizil Okuma,
-/// Kan Kivilcimi, Celik Firtinasi. Celik secilince Balistik/Mukemmeliyetci kapanir (AxisProgressionManager kurallari).
-/// - Dusman savurusu kesilir (oyuncuya hasar yok), dusman sendeler ve kayarak geri itilir (acilik).
-/// - Oyuncunun bu savurusu da biter (hasar yok), hafifce geri seker; karsiliginda tempo kazanir.
-/// - An okunur olsun diye: uzun vurus duraklamasi, kivilcim patlamasi, sok dalgasi, capraz kilic parlamasi,
-///   "CARPISMA!" yazisi, kamera sarsintisi; 3D modellerde kahraman bloklama, dusman sarsilma animasyonu (OnClash).
-/// Parry'den farki: parry savunmadir (ParrySystem kurallari); carpisma iki saldirinin ayni anda bulusmasidir.
+/// Kan Kivilcimi, Celik Firtinasi.
 /// </summary>
 public static class BladeClash
 {
+    public enum ClashCheck
+    {
+        /// <summary>Carpisma kosulu yok; normal savunma/hasar akisi devam eder.</summary>
+        None = 0,
+        /// <summary>Carpisma oldu ve dusman saldirisi durdu (Ezici/Kazanma/Dengeli).</summary>
+        Clashed = 1,
+        /// <summary>Carpisma oldu ama oyuncu kaybetti: darbe iner (cagiran hasar akisina devam eder).</summary>
+        Lost = 2,
+    }
+
     public static float EnemyStagger = 0.5f;
+    /// <summary>Eski sabit Tempo kazanci; artik kullanilmaz (Tempo Savunma Butcesinden gelir). Gelistirici ayari icin korunur.</summary>
     public static float TempoGain = 15f;
-    /// <summary>Denge hasari; gardli/dengeli dusmanlarda kirilmaya yeter.</summary>
+    /// <summary>Denge hasari (Ezici); gardli/dengeli dusmanlarda kirilmaya yeter.</summary>
     public static float StabilityDamage = 1000f;
-    /// <summary>Carpismadan sonraki ilk vurusun karsi saldiri bonusu (+%75).</summary>
+    /// <summary>Kazanma bandinda denge hasarinin Ezici'ye orani.</summary>
+    public static float WonStabilityFraction = 0.35f;
+    /// <summary>Eski sabit karsi saldiri bonusu; artik Karsilik Gucu olgudan gelir. Gelistirici ayari icin korunur.</summary>
     public static float RiposteBonus = 0.75f;
+
+    /// <summary>Son cozulen carpismanin sonucu (gorsel/ses dinleyicileri icin).</summary>
+    public static ClashBand LastBand { get; private set; } = ClashBand.Won;
 
     /// <summary>Erken carpisma penceresi: dusman uyarisinin bitmesine bu kadar kala (sn). Tempo yukseldikce daralir.</summary>
     public static float EarlyWindow(TempoManager.TempoTier tier) => tier switch
@@ -34,22 +54,34 @@ public static class BladeClash
         _ => 0.16f
     };
 
+    private static TempoManager.TempoTier CurrentTier =>
+        TempoManager.Instance != null ? TempoManager.Instance.CurrentTier : TempoManager.TempoTier.T0;
+
+    /// <summary>Bu saldiri icin gecerli zamanlama penceresi. Kizil Okuma: agir saldirilarda pencere tempoyla daralmaz.</summary>
+    private static float WindowFor(bool heavy)
+    {
+        TempoManager.TempoTier tier = CurrentTier;
+        if (heavy && HasPerk(EffectKeyRegistry.ParryClashCrimsonRead)) tier = TempoManager.TempoTier.T0;
+        return EarlyWindow(tier);
+    }
+
     /// <summary>
-    /// Oyuncu saldirisi dusman govdesine degdi: dusman uyarisinin son anindaysa carpisma say.
-    /// Boss haric (govdeyle saldirir, super zirhli).
+    /// Oyuncu saldirisi dusman govdesine degdi: dusman uyarisinin son anindaysa carpisma say. Carpisma olduysa (kayip dahil)
+    /// true: bu vurus govdeye hasar vermez.
     /// </summary>
     public static bool TryEarlyClash(BladeSweep playerSweep, EnemyBase enemy, Vector2 point)
     {
-        if (playerSweep == null || enemy == null || enemy.IsDying || enemy is EnemyBoss) return false;
+        if (playerSweep == null || enemy == null || enemy.IsDying) return false;
         var telegraph = enemy.GetComponent<EnemyAttackTelegraph>();
         if (telegraph == null || !telegraph.IsWarning) return false;
-        var tier = TempoManager.Instance != null ? TempoManager.Instance.CurrentTier : TempoManager.TempoTier.T0;
-        // Kizil Okuma: agir (kizil) saldirilarda pencere tempoyla daralmaz.
-        if (telegraph.IsHeavy && HasPerk(EffectKeyRegistry.ParryClashCrimsonRead)) tier = TempoManager.TempoTier.T0;
-        if (telegraph.TimeUntilHit > EarlyWindow(tier)) return false;
-        Apply(playerSweep.Owner, playerSweep, null, enemy, point);
-        return true;
+        int id = enemy.CurrentThreatId;
+        ThreatRecord r = CombatCore.Threats.Get(id);
+        if (r == null || !r.IsOpen || !r.info.clashable) return false;
+        float window = WindowFor(telegraph.IsHeavy);
+        if (telegraph.TimeUntilHit > window) return false;
+        return Apply(playerSweep.Owner, playerSweep, null, enemy, point, id, ClashMath.Timing01(telegraph.TimeUntilHit, window), out _);
     }
+
     public static float EnemyPush = 0.9f;
     public static float PlayerPush = 4f;
     public static float HitStopSeconds = 0.13f;
@@ -102,9 +134,8 @@ public static class BladeClash
         guardedUntil.Clear();
         clashGuardUntil = -99f;
         clashImmuneUntil = -99f;
-        lastHitAttacker = null;
-        lastHitVictim = null;
-        lastHitTime = -99f;
+        OnClash = null;
+        OnClashResolved = null;
     }
 
     // ---- Carpisma zinciri: ilk carpismadan sonra kisa bir "carpisma durusu" acilir; o sirada gelen
@@ -124,73 +155,54 @@ public static class BladeClash
     public static int ChainCount => IsChainActive ? chainCount : 0;
 
     /// <summary>
-    /// Carpisma durusu acikken oyuncuya gelen yakin dovus vurusunu carpismaya cevirir (hasar yok).
-    /// EnemyPlayerHitUtility cagirir. Boss haric (govde temasi, super zirh).
+    /// Carpisma durusu acikken oyuncuya gelen yakin dovus vurusunu carpismaya cevirir. Zincirde zamanlama ortalama sayilir
+    /// (0.5); guc orani yine sonucu belirler, kayipta darbe iner.
     /// </summary>
-    public static bool TryChainClash(EnemyBase attacker, GameObject playerObject)
+    public static ClashCheck TryChainClash(EnemyBase attacker, GameObject playerObject, int threatId = 0)
     {
-        if (!IsChainActive || attacker == null || attacker.IsDying || attacker is EnemyBoss) return false;
-        if (playerObject == null || playerObject.transform.root != chainPlayer.transform.root) return false;
+        if (!IsChainActive || attacker == null || attacker.IsDying) return ClashCheck.None;
+        if (playerObject == null || playerObject.transform.root != chainPlayer.transform.root) return ClashCheck.None;
+        int id = threatId > 0 ? threatId : attacker.AcquireThreatForDirectHit(false);
+        ThreatRecord r = CombatCore.Threats.Get(id);
+        if (r != null && !r.info.clashable) return ClashCheck.None;
         Vector2 p = chainPlayer.transform.position;
         Vector2 point = Vector2.Lerp(p, attacker.transform.position, 0.5f);
-        Apply(chainPlayer, null, null, attacker, point);
-        return true;
+        if (!Apply(chainPlayer, null, null, attacker, point, id, 0.5f, out ClashBand band)) return ClashCheck.None;
+        return band == ClashBand.Lost ? ClashCheck.Lost : ClashCheck.Clashed;
     }
 
     /// <summary>
     /// Takas carpismasi (erken carpismanin aynasi): dusman bicagi oyuncuya degdigi an oyuncunun bu dusmana yonelmis
     /// bir vurusu savruluyorsa ya da bicagi en gec EarlyWindow icinde cikacaksa, hasar yerine carpisma olur.
     /// Boylece "iki vurus ayni anda" durumunda hangi bicagin bir kare once degdigi sonucu degistirmez.
-    /// EnemyPlayerHitUtility cagirir. Boss haric.
     /// </summary>
-    public static bool TryTradeClash(EnemyBase attacker, GameObject playerObject)
+    public static ClashCheck TryTradeClash(EnemyBase attacker, GameObject playerObject, int threatId)
     {
-        if (attacker == null || attacker.IsDying || attacker is EnemyBoss || playerObject == null) return false;
+        if (attacker == null || attacker.IsDying || playerObject == null) return ClashCheck.None;
         var combat = playerObject.GetComponentInParent<PlayerCombat>();
-        if (combat == null) return false;
-        if (!combat.TryGetCommittedStrike(attacker.transform.position, out float timeToImpact)) return false;
+        if (combat == null) return ClashCheck.None;
+        int id = threatId > 0 ? threatId : attacker.AcquireThreatForDirectHit(false);
+        ThreatRecord r = CombatCore.Threats.Get(id);
+        if (r != null && !r.info.clashable) return ClashCheck.None;
+        if (!combat.TryGetCommittedStrike(attacker.transform.position, out float timeToImpact)) return ClashCheck.None;
 
-        var tier = TempoManager.Instance != null ? TempoManager.Instance.CurrentTier : TempoManager.TempoTier.T0;
-        var telegraph = attacker.GetComponent<EnemyAttackTelegraph>();
-        if (telegraph != null && telegraph.IsHeavy && HasPerk(EffectKeyRegistry.ParryClashCrimsonRead)) tier = TempoManager.TempoTier.T0;
-        if (timeToImpact > EarlyWindow(tier)) return false;
+        bool heavy = r != null && r.info.weight != ThreatWeight.Light;
+        float window = WindowFor(heavy);
+        if (timeToImpact > window) return ClashCheck.None;
 
         GameObject player = combat.gameObject;
         BladeSweep sweep = combat.bladeSweep != null && combat.bladeSweep.IsActive ? combat.bladeSweep : null;
         Vector2 point = Vector2.Lerp(player.transform.position, attacker.transform.position, 0.5f);
         combat.IgnoreTargetForCurrentStrike(attacker);
-        Apply(player, sweep, null, attacker, point);
-        return true;
+        if (!Apply(player, sweep, null, attacker, point, id, ClashMath.Timing01(timeToImpact, window), out ClashBand band))
+            return ClashCheck.None;
+        return band == ClashBand.Lost ? ClashCheck.Lost : ClashCheck.Clashed;
     }
 
-    // ---- Yedek: hasar carpismadan hemen once islendiyse (or. dusman bicagi oyuncuya degdi, ardindan bicaklar degdi) geri ver.
-    public static float RefundWindow = 0.2f;
-    private static EnemyBase lastHitAttacker;
-    private static PlayerCombat lastHitVictim;
-    private static float lastHitTime = -99f;
-    private static float lastHitHealthLost;
-    private static float lastHitTempoBefore;
-
-    /// <summary>Dusman yakin dovus vurusu oyuncudan can goturdu (EnemyPlayerHitUtility bildirir).</summary>
-    public static void RecordMeleeDamage(EnemyBase attacker, PlayerCombat victim, float healthLost, float tempoBefore)
+    /// <summary>Eski cagiranlar (Dasher, Duelist): carpisma olduysa ve dusman saldirisi durduysa true.</summary>
+    public static bool TryTradeClash(EnemyBase attacker, GameObject playerObject)
     {
-        if (attacker == null || victim == null || healthLost <= 0f) return;
-        lastHitAttacker = attacker;
-        lastHitVictim = victim;
-        lastHitTime = Time.time;
-        lastHitHealthLost = healthLost;
-        lastHitTempoBefore = tempoBefore;
-    }
-
-    private static void RefundRecentHit(GameObject player, EnemyBase enemy)
-    {
-        if (lastHitAttacker != enemy || lastHitVictim == null || Time.time - lastHitTime > RefundWindow) return;
-        if (lastHitVictim.gameObject != player) return;
-        lastHitVictim.RefundClashedDamage(lastHitHealthLost);
-        if (TempoManager.Instance != null && TempoManager.Instance.tempo < lastHitTempoBefore)
-            TempoManager.Instance.SetTempoImmediate(lastHitTempoBefore, false);
-        lastHitAttacker = null;
-        lastHitVictim = null;
+        return TryTradeClash(attacker, playerObject, 0) == ClashCheck.Clashed;
     }
 
     private static void AdvanceChain(GameObject player)
@@ -210,86 +222,216 @@ public static class BladeClash
         }
     }
 
-    /// <summary>Carpisma oldu: (oyuncu, dusman, temas noktasi). Gorsel/animasyon tepkileri buna baglanir.</summary>
+    /// <summary>Carpisma oldu ve dusman saldirisi durdu (Ezici/Kazanma/Dengeli): (oyuncu, dusman, temas noktasi).</summary>
     public static event Action<GameObject, EnemyBase, Vector2> OnClash;
+    /// <summary>Her carpisma cozumu, kayip dahil; sonuc bandiyla (oyuncu, dusman, nokta, band).</summary>
+    public static event Action<GameObject, EnemyBase, Vector2, ClashBand> OnClashResolved;
 
-    /// <summary>Oyuncu saldirisi ile karsi bicak temasi. Carpisma olduysa true.</summary>
+    /// <summary>Oyuncu saldirisi ile karsi bicak temasi. Carpisma olduysa (kayip dahil) true.</summary>
     public static bool Resolve(BladeSweep playerSweep, BladeSweep other, Vector2 point)
     {
         if (playerSweep == null || other == null) return false;
         GameObject owner = other.Owner;
         EnemyBase enemy = owner != null ? owner.GetComponent<EnemyBase>() : null;
         if (enemy == null || enemy.IsDying) return false;
-        Apply(playerSweep.Owner, playerSweep, other, enemy, point);
-        return true;
+        int id = other.threatId > 0 ? other.threatId : enemy.AcquireThreatForDirectHit(other.unparryable);
+        ThreatRecord r = CombatCore.Threats.Get(id);
+        if (r != null && !r.info.clashable) return false;
+        // Bicak-bicak temasi dusman savurusu sirasinda olur: darbe anindan (hitAt) uzaklik pencerenin genis hali ile olculur.
+        bool heavy = r != null && r.info.weight != ThreatWeight.Light;
+        float window = Mathf.Max(WindowFor(heavy), 0.25f);
+        float timing = r != null ? ClashMath.Timing01(CombatCore.Now - r.hitAt, window) : 0.5f;
+        return Apply(playerSweep.Owner, playerSweep, other, enemy, point, id, timing, out _);
     }
 
-    /// <param name="playerSweep">Oyuncunun saldiri bicagi; zincirdeki otomatik carpismada null.</param>
-    private static void Apply(GameObject player, BladeSweep playerSweep, BladeSweep enemySweep, EnemyBase enemy, Vector2 point)
+    /// <summary>Oyuncunun carpisma gucu (PlayerCombat yoksa normal bir kilic).</summary>
+    private static float PlayerPowerOf(GameObject player, float timing01)
     {
-        // Dusmanin saldirisi biter. Oyuncunun savurusu SURER (ayni vurusla ikinci bir dusmanla da carpisabilsin);
-        // yalnizca carpisilan dusmanin govdesine bu savurusta hasar gitmez.
+        var combat = player != null ? player.GetComponent<PlayerCombat>() : null;
+        if (combat != null) return combat.ComputeClashPower(timing01);
+        return ClashMath.PlayerPower(CombatCore.Rules.clash, 1f, false, false, (int)CurrentTier, false, timing01, 1f);
+    }
+
+    /// <summary>
+    /// Butun carpisma yollarinin tek cozumu. Donen deger: carpisma gerceklesti mi (kayip dahil). Tehdit zaten baska bir
+    /// savunmayla cozulduyse ya da carpisilamazsa false.
+    /// </summary>
+    /// <param name="playerSweep">Oyuncunun saldiri bicagi; zincirdeki otomatik carpismada null.</param>
+    private static bool Apply(GameObject player, BladeSweep playerSweep, BladeSweep enemySweep, EnemyBase enemy, Vector2 point,
+        int threatId, float timing01, out ClashBand band)
+    {
+        band = ClashBand.Lost;
+        if (player == null || enemy == null) return false;
+        float now = CombatCore.Now;
+        ThreatLedger threats = CombatCore.Threats;
+        ThreatRecord record = threats.Get(threatId);
+
+        // Tehdit Parry/kacinmayla zaten karsilandiysa carpisma yok (ikinci odul yok). Takas penceresi disinda hasar
+        // vermis tehdit de carpisilamaz (gecikmis temas).
+        if (record != null && !record.IsOpen)
+        {
+            bool tradeGrace = record.outcome == ThreatOutcome.Hit && now - record.resolvedAt <= threats.tradeGraceSeconds;
+            if (!tradeGrace) return false;
+        }
+
+        float playerPower = PlayerPowerOf(player, timing01);
+        float enemyPower = record != null && record.info.clashPower > 0f ? record.info.clashPower : 1f;
+        band = ClashMath.Resolve(CombatCore.Rules.clash, playerPower, enemyPower);
+        LastBand = band;
+
+        Vector2 playerPos = player.transform.position;
+        Vector2 away = (Vector2)enemy.transform.position - playerPos;
+        away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector2.right;
+        var combat = player.GetComponent<PlayerCombat>();
+        var controller = player.GetComponent<PlayerController>();
+
+        if (band == ClashBand.Lost)
+        {
+            ApplyLost(player, playerSweep, enemySweep, enemy, point, threatId, record, away, combat, controller);
+            OnClashResolved?.Invoke(player, enemy, point, band);
+            return true;
+        }
+
+        bool wasHit = record != null && record.outcome == ThreatOutcome.Hit;
+        ThreatResolution res = threats.Defend(threatId, ThreatOutcome.Clashed, now);
+        if (!res.defended) return false;
+        if (wasHit && res.first) ThreatBridge.RefundTrade(record, combat);
+
+        // Dusmanin saldirisi biter. Oyuncunun savurusu Ezici/Kazanma'da SURER (ayni vurusla ikinci bir dusmanla da
+        // carpisabilsin); yalnizca carpisilan dusmanin govdesine bu savurusta hasar gitmez.
         if (enemySweep != null) enemySweep.End();
         if (playerSweep != null) playerSweep.IgnoreOwner(enemy.gameObject);
+        foreach (EnemyBladeSwing swing in enemy.GetComponentsInChildren<EnemyBladeSwing>(true))
+            swing.Cancel();
         clashGuardUntil = Time.time + ClashGuardSeconds;
         clashImmuneUntil = Time.time + ClashImmunitySeconds;
         if (guardedUntil.Count > 64) guardedUntil.Clear(); // yok edilmis dusman kayitlari birikmesin
         guardedUntil[enemy] = clashGuardUntil;
-        // Ayni dusmanin vurusu carpismadan bir iki kare once islendiyse: carpisma = kimse hasar almaz.
-        RefundRecentHit(player, enemy);
-        // Erken carpisma ve zincirde dusmanin kendi savurusu elde degil: o dusmanin suren butun savuruslarini kes.
-        foreach (EnemyBladeSwing swing in enemy.GetComponentsInChildren<EnemyBladeSwing>(true))
-            swing.Cancel();
+        if (combat != null) combat.NotifyBladeClash(); // kombo/tempo bos savurma cezasi yok
+
+        // Ayni tehdit ikinci kez carpisildi (zincir + bicak ayni karede): fiziksel sonuc yeter, odul ve efekt tekrarlanmaz.
+        if (!res.first)
+        {
+            OnClashResolved?.Invoke(player, enemy, point, band);
+            return true;
+        }
+
         AdvanceChain(player);
         bool chained = chainCount > 1;
-        Vector2 playerPos = player.transform.position;
-        Vector2 away = (Vector2)enemy.transform.position - playerPos;
-        away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector2.right;
-
-        // Gard kirma: buyuk denge hasari. Form: Iblis carpismasi ayrica can hasari verir ve daha cok savurur.
         HeroFormProfile form = HeroFormTuning.Active;
-        var formCombat = player.GetComponent<PlayerCombat>();
-        float formHealthDamage = form.clashHealthDamageMultiplier > 0f && formCombat != null
-            ? formCombat.GetFormBaseHitDamage() * form.clashHealthDamageMultiplier
-            : 0f;
+        string label;
+        Color labelColor;
+
+        switch (band)
+        {
+            case ClashBand.Overwhelm:
+            {
+                // Gard kirma: buyuk denge hasari. Form: Iblis carpismasi ayrica can hasari verir ve daha cok savurur.
+                float formHealth = form.clashHealthDamageMultiplier > 0f && combat != null
+                    ? combat.GetFormBaseHitDamage() * form.clashHealthDamageMultiplier : 0f;
+                DamageEnemy(enemy, player, away, formHealth, StabilityDamage * Mathf.Max(0f, form.clashStabilityMultiplier));
+                enemy.Stun(EnemyStagger);
+                ClashSlide.Push(enemy.transform, away * EnemyPush * Mathf.Max(0f, form.clashPushMultiplier), 0.16f);
+                controller?.ApplyExternalStagger(0.1f, -away * PlayerPush, false);
+                label = chained ? $"EZİCİ x{chainCount}!" : "EZİCİ ÇARPIŞMA!";
+                labelColor = TempoUITheme.Violet;
+                break;
+            }
+            case ClashBand.Won:
+            {
+                float formHealth = form.clashHealthDamageMultiplier > 0f && combat != null
+                    ? combat.GetFormBaseHitDamage() * form.clashHealthDamageMultiplier * 0.5f : 0f;
+                DamageEnemy(enemy, player, away, formHealth,
+                    StabilityDamage * WonStabilityFraction * Mathf.Max(0f, form.clashStabilityMultiplier));
+                enemy.Stun(EnemyStagger * 0.6f);
+                ClashSlide.Push(enemy.transform, away * EnemyPush * 0.6f * Mathf.Max(0f, form.clashPushMultiplier), 0.14f);
+                controller?.ApplyExternalStagger(0.1f, -away * PlayerPush * 0.8f, false);
+                label = chained ? $"ÇARPIŞMA x{chainCount}!" : "ÇARPIŞMA!";
+                labelColor = chained ? TempoUITheme.VioletSoft : TempoUITheme.Cyan;
+                break;
+            }
+            default: // Even
+            {
+                // Iki saldiri da kesilir: oyuncunun savurusu biter, kisa sendeleme (toparlanma); dusman kisa sarsilir.
+                enemy.Stun(0.15f);
+                ClashSlide.Push(enemy.transform, away * EnemyPush * 0.35f, 0.12f);
+                if (combat != null) combat.AbortStrikeFromClash();
+                else if (playerSweep != null) playerSweep.End();
+                controller?.ApplyExternalStagger(0.14f, -away * PlayerPush * 0.6f, true);
+                label = "DENGE!";
+                labelColor = TempoUITheme.TextDim;
+                break;
+            }
+        }
+
+        // Odul: tek olgu (Tempo butcesi, Karsilik Gucu, Olcu C, Nabiz aboneleri dinler).
+        ThreatBridge.Publish(ClashMath.FactOf(band), threatId, enemyPower > 0f ? playerPower / enemyPower : 1f, enemy);
+        if (chained) ThreatBridge.Publish(CombatFactKind.ChainSustained, threatId, chainCount, enemy);
+
+        // Zincirde duraklama ve sarsinti kisalir (ritim bozulmasin); dengeli carpisma hafif.
+        float bandScale = band == ClashBand.Overwhelm ? 1f : (band == ClashBand.Won ? 0.8f : 0.5f);
+        if (HitStopManager.Instance != null) HitStopManager.Instance.PlayHitStop((chained ? HitStopSeconds * 0.5f : HitStopSeconds) * bandScale, 0.03f);
+        if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.ShakeCamera((chained ? 1.8f : 2.6f) * bandScale, 0.2f);
+        AudioManager.Play(AudioEventId.PlayerParry, player, point);
+        BladeClashSpark.Spawn(point, away);
+        if (DamagePopupManager.Instance != null)
+            DamagePopupManager.Instance.CreateText((Vector3)point + Vector3.up * 0.9f, label, labelColor, chained ? 8f : 7f);
+
+        if (band != ClashBand.Even) ApplySteelPerks(player, enemy, point);
+
+        OnClash?.Invoke(player, enemy, point);
+        OnClashResolved?.Invoke(player, enemy, point, band);
+        return true;
+    }
+
+    private static void DamageEnemy(EnemyBase enemy, GameObject player, Vector2 away, float health, float stability)
+    {
         enemy.TakeDamage(new EnemyDamagePayload
         {
-            healthDamage = formHealthDamage,
-            stabilityDamage = StabilityDamage * Mathf.Max(0f, form.clashStabilityMultiplier),
+            healthDamage = health,
+            stabilityDamage = stability,
             hasExplicitStabilityDamage = true,
             damageSource = EnemyDamageSource.PlayerAttack,
             hitDirection = away,
             instigator = player
         });
-        enemy.Stun(EnemyStagger);
-        ClashSlide.Push(enemy.transform, away * EnemyPush * Mathf.Max(0f, form.clashPushMultiplier), 0.16f);
-        player.GetComponent<PlayerController>()?.ApplyExternalStagger(0.1f, -away * PlayerPush);
+    }
 
-        var combat = player.GetComponent<PlayerCombat>();
+    /// <summary>Kayip: oyuncu sendeler, vurusu seker; bicak temasinda dusman darbesi hemen iner.</summary>
+    private static void ApplyLost(GameObject player, BladeSweep playerSweep, BladeSweep enemySweep, EnemyBase enemy, Vector2 point,
+        int threatId, ThreatRecord record, Vector2 away, PlayerCombat combat, PlayerController controller)
+    {
         if (combat != null)
         {
-            combat.NotifyBladeClash();                                   // kombo/tempo bos savurma cezasi yok
-            combat.GrantExternalCounterBonus(RiposteBonus, CounterFeedbackSource.Clash); // acilik
+            combat.NotifyBladeClash(); // vurus sekti: bos savurma cezasi ayrica verilmez
+            combat.AbortStrikeFromClash();
+        }
+        else if (playerSweep != null) playerSweep.End();
+        if (playerSweep != null) playerSweep.IgnoreOwner(enemy.gameObject);
+        controller?.ApplyExternalStagger(0.3f, -away * PlayerPush * 0.9f, true);
+
+        if (CombatCore.Facts.TryConsume(ThreatBridge.RootOf(threatId), "clashLost"))
+            ThreatBridge.Publish(CombatFactKind.ClashLost, threatId, 0f, enemy);
+
+        // Bicak-bicak temasinda dusman bicagi oyuncuya ulasti sayilir: bilinen hasar hemen uygulanir.
+        // Erken/takas/zincir yollarinda darbe kendi temasiyla (EnemyPlayerHitUtility) iner.
+        if (enemySweep != null && record != null && record.damage > 0f && record.IsOpen)
+        {
+            enemySweep.End();
+            ThreatBridge.ApplyHit(player, threatId, record.damage, enemy);
         }
 
-        if (TempoManager.Instance != null) TempoManager.Instance.AddTempo(TempoGain * Mathf.Max(0f, form.clashTempoMultiplier));
-        // Zincirde duraklama ve sarsinti kisalir (ritim bozulmasin).
-        if (HitStopManager.Instance != null) HitStopManager.Instance.PlayHitStop(chained ? HitStopSeconds * 0.5f : HitStopSeconds, 0.03f);
-        if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.ShakeCamera(chained ? 1.8f : 2.6f, 0.2f);
+        if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.ShakeCamera(1.6f, 0.15f);
         AudioManager.Play(AudioEventId.PlayerParry, player, point);
-        BladeClashSpark.Spawn(point, away);
+        BladeClashSpark.Spawn(point, -away);
         if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText((Vector3)point + Vector3.up * 0.9f,
-                chained ? $"ÇARPIŞMA x{chainCount}!" : "ÇARPIŞMA!", chained ? TempoUITheme.VioletSoft : TempoUITheme.Cyan, chained ? 8f : 7f);
-
-        ApplySteelPerks(player, enemy, point);
-
-        OnClash?.Invoke(player, enemy, point);
+            DamagePopupManager.Instance.CreateText((Vector3)point + Vector3.up * 0.9f, "GERİ TEPİLDİ", TempoUITheme.TextDim, 6f);
     }
 
     private static void ApplySteelPerks(GameObject player, EnemyBase enemy, Vector2 point)
     {
         // Celik Yankisi: carpisma cevreye sok dalgasi yayar (yakindaki diger dusmanlara denge hasari + sendeleme).
+        // Ikincil etki: olgu yayimlamaz (odul zinciri kurmaz).
         if (HasPerk(EffectKeyRegistry.ParryClashEcho))
         {
             foreach (var other in UnityEngine.Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None))
@@ -311,7 +453,7 @@ public static class BladeClash
             BladeClashSpark.SpawnEcho(point, EchoRadius);
         }
 
-        // Kesintisiz Ritim: carpisma dash'i yeniler.
+        // Kesintisiz Ritim: carpisma dash beklemesini alt sinira kadar yeniler (tam sifirlama yok).
         if (HasPerk(EffectKeyRegistry.ParryClashRhythm))
             player.GetComponent<PlayerController>()?.ResetDodgeCooldown();
 

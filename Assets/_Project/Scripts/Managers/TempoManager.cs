@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class TempoManager : MonoBehaviour
@@ -56,6 +57,19 @@ public class TempoManager : MonoBehaviour
     public Action<float> OnTempoChanged;
 
     private PlayerCombat cachedPlayer;
+    private PlayerController cachedController;
+    private ComboPatternTracker cachedTracker;
+
+    // Baglamsal dusus (belge 8.3) icin son birincil basari ve son saldiri girisimi.
+    private float lastSuccessTime = -99f;
+    private float lastAttackStartTime = -99f;
+
+    /// <summary>Savunma Butcesinin kalan orani (0..1); arayuz icin.</summary>
+    public float DefenseBudget01 => CombatCore.Budget.Max > 0f ? Mathf.Clamp01(CombatCore.Budget.Remaining / CombatCore.Budget.Max) : 0f;
+    /// <summary>Butce yuzunden verilemeyip ilerlemeyle tahsil edilecek savunma Tempo'su; arayuz icin.</summary>
+    public float Alacak => CombatCore.Budget.Alacak;
+    /// <summary>Su anki dusus durumu (hata ayiklama/arayuz).</summary>
+    public CombatActivity CurrentActivity { get; private set; } = CombatActivity.Passive;
 
     private void Awake()
     {
@@ -66,6 +80,101 @@ public class TempoManager : MonoBehaviour
         }
 
         Instance = this;
+    }
+
+    private void OnEnable()
+    {
+        if (Instance == null || Instance == this)
+            CombatCore.AddFactListener(HandleFact);
+    }
+
+    private void OnDisable()
+    {
+        CombatCore.RemoveFactListener(HandleFact);
+    }
+
+    // ───────────────────────── Tempo ekonomisi (belge 8.2) ─────────────────────────
+
+    /// <summary>
+    /// Savunmadan gelen HER Tempo bu yoldan verilir: Savunma Butcesi ardisik basamak ve tavanla sinirlar, verilemeyen
+    /// kismin bir bolumu alacaga yazilir. Eski perk denetcilerinin savunma Tempo'su da buradan gecer.
+    /// </summary>
+    public void AddDefenseTempo(float amount)
+    {
+        if (amount <= 0f)
+            return;
+        DefenseGrant grant = CombatCore.Budget.GrantDefense(amount);
+        if (grant.tempo > 0f)
+            AddTempo(grant.tempo);
+    }
+
+    /// <summary>Birincil olgular: savunma basarisi butceden Tempo, gercek ilerleme butceyi yeniler ve alacagi oder.</summary>
+    private void HandleFact(CombatFact fact)
+    {
+        if (!fact.IsPrimary || Instance != this)
+            return;
+
+        if (CombatFact.IsDefenseSuccess(fact.kind))
+        {
+            lastSuccessTime = fact.time;
+            float baseGain = CombatCore.Budget.BaseGain(fact.kind);
+            float bonus = 0f;
+            switch (fact.kind)
+            {
+                case CombatFactKind.ClashWon:
+                case CombatFactKind.ClashOverwhelm:
+                case CombatFactKind.ClashEven:
+                    bonus = baseGain * (Mathf.Max(0f, HeroFormTuning.Active.clashTempoMultiplier) - 1f);
+                    break;
+                case CombatFactKind.Parry:
+                case CombatFactKind.PerfectParry:
+                    ParrySystem parry = cachedPlayer != null ? cachedPlayer.GetComponent<ParrySystem>() : null;
+                    if (parry != null) bonus = baseGain * (parry.externalTempoMultiplier - 1f);
+                    break;
+            }
+            AddDefenseTempo(Mathf.Max(0f, baseGain + bonus));
+            return;
+        }
+
+        switch (fact.kind)
+        {
+            case CombatFactKind.AttackStarted:
+                lastAttackStartTime = fact.time;
+                break;
+            case CombatFactKind.HitLanded:
+            case CombatFactKind.ProjectileReflectHit:
+            case CombatFactKind.ShadowLungeHit:
+            {
+                EnemyBase enemy = fact.subject as EnemyBase;
+                float maxHealth = enemy != null ? enemy.MaxHealth : 100f;
+                Progress(DefenseBudget.DamageProgress(fact.magnitude, maxHealth));
+                lastSuccessTime = fact.time;
+                break;
+            }
+            case CombatFactKind.GuardBroken:
+            case CombatFactKind.BalanceBroken:
+                Progress(CombatCore.Budget.BreakProgress(fact.enemyId, fact.kind == CombatFactKind.GuardBroken));
+                lastSuccessTime = fact.time;
+                break;
+            case CombatFactKind.Kill:
+                Progress(CombatCore.Budget.KillProgress);
+                lastSuccessTime = fact.time;
+                break;
+            case CombatFactKind.AccentLanded:
+            case CombatFactKind.PatternCompleted:
+            case CombatFactKind.Execution:
+            case CombatFactKind.Riposte:
+                // Basari sayilir (dusus durur) ama ilerleme degildir: Riposte savunmanin kendi sonucudur, dongu kurmaz.
+                lastSuccessTime = fact.time;
+                break;
+        }
+    }
+
+    private void Progress(float progressValue)
+    {
+        ProgressGrant grant = CombatCore.Budget.NotifyProgress(progressValue);
+        if (grant.alacakPaid > 0f)
+            AddTempo(grant.alacakPaid);
     }
 
     public void InitializeLoadedState()
@@ -100,9 +209,14 @@ public class TempoManager : MonoBehaviour
         TempoTier newTier = EvaluateTier(tempo);
         if (newTier != CurrentTier)
         {
+            TempoTier oldTier = CurrentTier;
             CurrentTier = newTier;
             ApplyGlobalSpeed(CurrentTier);
             OnTierChanged?.Invoke(CurrentTier);
+            // Kademe olgusu: iki ve daha fazla kademe birden dusus "cokus".
+            int delta = (int)newTier - (int)oldTier;
+            CombatFactKind kind = delta > 0 ? CombatFactKind.TierUp : (delta <= -2 ? CombatFactKind.TierCrash : CombatFactKind.TierDown);
+            CombatCore.Publish(kind, CombatCore.Facts.NewRoot(), (int)newTier);
         }
 
         if (refreshDecayTimer)
@@ -222,10 +336,18 @@ public class TempoManager : MonoBehaviour
         // Zaman olcegi artik HitStopManager'in isidir (istek bitince 1'e kendisi doner).
     }
 
+    private float nextPlayerSearch;
+
     private void TryCachePlayer()
     {
-        if (cachedPlayer == null)
+        // Oyuncu yokken (menu, gecis) her kare sahne aramasi yapilmasin.
+        if (cachedPlayer == null && Time.unscaledTime >= nextPlayerSearch)
+        {
+            nextPlayerSearch = Time.unscaledTime + 0.5f;
             cachedPlayer = FindFirstObjectByType<PlayerCombat>();
+            cachedController = null;
+            cachedTracker = null;
+        }
     }
 
     private void Update()
@@ -266,7 +388,52 @@ public class TempoManager : MonoBehaviour
 
         if (tempo > 0f)
             AddTempo(-decayPerSecond * overdriveDecayMultiplier * cadenceDecayMultiplier * supportZoneDecayMultiplier
-                * Mathf.Max(0f, HeroFormTuning.Active.tempoDecayMultiplier) * Time.deltaTime);
+                * Mathf.Max(0f, HeroFormTuning.Active.tempoDecayMultiplier) * EvaluateActivityDecayMultiplier() * Time.deltaTime);
+    }
+
+    /// <summary>
+    /// Baglamsal dusus (belge 8.3): basarili savasta korunur, gercek tehdit okunurken yavas, toparlanma/Es sirasinda cok
+    /// yavas, pasif beklemede normal, savasta dusmandan uzaklasarak kacista hizli.
+    /// </summary>
+    private float EvaluateActivityDecayMultiplier()
+    {
+        float now = CombatCore.Now;
+        TryCachePlayer();
+        ActionResolver actions = CombatCore.Actions;
+        bool recovery = actions.Hand.PhaseAt(now) == ActionPhase.Recovery || actions.Move.PhaseAt(now) == ActionPhase.Recovery;
+        if (cachedPlayer != null && cachedTracker == null)
+            cachedTracker = cachedPlayer.GetComponent<ComboPatternTracker>();
+        bool rest = cachedTracker != null && cachedTracker.IsRestWindowOpen;
+
+        bool inCombat = false;
+        bool movingAway = false;
+        IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
+        if (enemies != null && cachedPlayer != null)
+        {
+            Vector2 p = cachedPlayer.transform.position;
+            EnemyBase nearest = null;
+            float best = float.MaxValue;
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                EnemyBase e = enemies[i];
+                if (e == null || e.IsDying) continue;
+                inCombat = true;
+                float d = ((Vector2)e.transform.position - p).sqrMagnitude;
+                if (d < best) { best = d; nearest = e; }
+            }
+            if (cachedController == null)
+                cachedController = cachedPlayer.GetComponent<PlayerController>();
+            if (nearest != null && cachedController != null && cachedController.HasMoveInput)
+            {
+                Vector2 toEnemy = ((Vector2)nearest.transform.position - p).normalized;
+                movingAway = Vector2.Dot(cachedController.CurrentMoveInput.normalized, toEnemy) < -0.3f;
+            }
+        }
+
+        TempoEconomyRules rules = CombatCore.Rules.tempo;
+        CurrentActivity = TempoActivity.Classify(rules, now - lastSuccessTime, CombatCore.Threats.AnyOpen(now, 1f),
+            recovery || rest, inCombat, movingAway, now - lastAttackStartTime);
+        return TempoActivity.DecayMultiplier(rules, CurrentActivity);
     }
 
     private void ReleasePositiveTempoGainSuppression()

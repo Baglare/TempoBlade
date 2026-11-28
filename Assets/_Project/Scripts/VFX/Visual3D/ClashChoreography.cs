@@ -151,6 +151,9 @@ public static class ClashChoreography
     }
 
     /// <summary>Silah agirligi tepkinin buyuklugunu degistirir (hafif silah az, agir silah cok savurur).</summary>
+    /// <summary>Silah agirligi tablosu (carpisma gucu de bunu kullanir: BladeClash / ClashMath.PlayerPower).</summary>
+    public static float WeaponWeight(WeaponType weapon) => WeaponIntensity(weapon);
+
     private static float WeaponIntensity(WeaponType weapon) => weapon switch
     {
         WeaponType.Greatsword or WeaponType.WarHammer => 1.35f,

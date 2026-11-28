@@ -56,7 +56,8 @@ public class ParryBladeGuard : MonoBehaviour
         GameObject attacker = other.Owner;
         if (attacker == null || attacker.GetComponent<EnemyBase>() == null) return;
 
-        if (parry.TryBlockMelee(attacker.transform.position, attacker))
+        // Savurusun tasidigi tehdit kimligi: ayni saldiri govde temasinda tekrar odullendirilmez.
+        if (parry.TryBlockMelee(attacker.transform.position, attacker, other.threatId))
             other.End();
     }
 

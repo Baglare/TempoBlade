@@ -61,6 +61,14 @@ public sealed class ThreatRecord
     public float resolvedAt;
     /// <summary>Oyuncu bu tehdit yuzunden hasar aldi (Kanli Kabul'de de true olabilir).</summary>
     public bool damaged;
+    /// <summary>Bu tehdidin olgu koku (CombatFactBus.NewRoot); savunma/hata olgulari bununla yayimlanir.</summary>
+    public long rootId;
+    /// <summary>Bilinen darbe hasari (0 = bilinmiyor; savurus baslayinca yazilir). Kaybedilen carpisma bunu uygular.</summary>
+    public float damage;
+    /// <summary>Oyuncunun bu tehditten gercekten kaybettigi can (takas carpismasi geri verir).</summary>
+    public float damageTaken;
+    /// <summary>Bu tehdidin hasariyla kaybedilen Tempo (takas carpismasi geri verir).</summary>
+    public float tempoLost;
 
     public bool IsOpen { get { return outcome == ThreatOutcome.Pending; } }
     public bool Defended
@@ -201,6 +209,25 @@ public sealed class ThreatLedger
         return true;
     }
 
+    /// <summary>
+    /// Kimlik hala ayni saldiriyi temsil ediyor mu: kayit var ve "suresi dolmus" degil. Dolmus (iptal, sersemleme)
+    /// kimlik yeniden kullanilmaz: cagiran yeni bir tehdit acar, boylece gec gelen darbe savunulabilir ya da hasar verir.
+    /// </summary>
+    public bool IsLive(int id)
+    {
+        ThreatRecord r = Get(id);
+        return r != null && r.outcome != ThreatOutcome.Expired;
+    }
+
+    /// <summary>
+    /// Dokunulmazlikla karsilanan tehdidin sonucu: Dash darbe anindan en cok "window" sn once basladiysa son an kacinmasi.
+    /// </summary>
+    public static ThreatOutcome DodgeOutcome(float dashStartedAt, float hitAt, float window)
+    {
+        float lead = hitAt - dashStartedAt;
+        return lead >= -0.05f && lead <= window ? ThreatOutcome.LastMomentDodged : ThreatOutcome.Dodged;
+    }
+
     public void Expire(int id, float now)
     {
         ThreatRecord r = Get(id);
@@ -221,6 +248,20 @@ public sealed class ThreatLedger
             if (best == null || r.hitAt < best.hitAt) best = r;
         }
         return best;
+    }
+
+    /// <summary>Darbesi "window" sn icinde inecek butun acik tehditleri "into" listesine ekler (liste temizlenmez).</summary>
+    public void CollectImminent(float now, float window, List<ThreatRecord> into)
+    {
+        if (into == null) return;
+        foreach (var kv in records)
+        {
+            ThreatRecord r = kv.Value;
+            if (!r.IsOpen) continue;
+            float dt = r.hitAt - now;
+            if (dt < -0.05f || dt > window) continue;
+            into.Add(r);
+        }
     }
 
     /// <summary>Su an herhangi bir gercek tehdit hazirlaniyor mu (Tempo'nun "tehdit okuma" durumu icin)?</summary>

@@ -41,8 +41,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     private bool sweepClockwise;
 
     [Header("Vurus Guvenilirligi")]
-    [Tooltip("Bekleme suresindeyken basilan saldiri bu kadar sure hatirlanir ve ilk firsatta cikar (sn). 0 = kapali.")]
-    public float attackInputBuffer = 0.18f;
+    // Girdi tamponu artik eylem cozucusundedir (CombatCore.Actions, ActionRules.inputBufferSeconds).
     [Tooltip("Nisan miknatisi: saldiri yonu en yakin dusmana en cok bu kadar derece cevrilir. 0 = kapali.")]
     public float aimAssistDegrees = 20f;
     [Tooltip("Miknatisin dusman aradigi koni, silah yayinin iki yanina eklenen derece.")]
@@ -55,7 +54,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     [Tooltip("T0 kademesinde iska cezasinin carpani (dusuk tempoda iska oyuncuyu ezmesin).")]
     public float whiffPenaltyScaleAtT0 = 0.4f;
 
-    private float bufferedAttackUntil;
     private Vector2 lockedAttackAim = Vector2.right;
     private float lockedAttackAimUntil;
     private float currentImpactTime;
@@ -81,7 +79,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     [Header("Death")]
     public float deathTargetLossDelay = 0.7f;
 
-    private float nextAttackTime;
+    private float attackLockedUntil;
     private float nextDamageTime;
     private bool isSwinging;
     private float swingEndTime;
@@ -95,9 +93,42 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     private OverdrivePerkController _overdrivePerks;
     private CadencePerkController _cadencePerks;
     private CombatTelemetryHub _telemetry;
-    private float externalCounterBonus;
     private bool clashedThisSwing; // kilic carpismasi bu savurusu bitirdi: bos savurma (whiff) sayilmaz
-    private CounterFeedbackSource externalCounterSource = CounterFeedbackSource.Dash;
+    // Karsilik Gucu'nu en son besleyen savunma (UI geri bildirimi icin).
+    private CounterFeedbackSource counterSource = CounterFeedbackSource.Parry;
+
+    // Gelen tehdit hasari (ThreatBridge.ApplyHit -> TakeThreatDamage): Kanli Kabul ve hasar olgusu okur.
+    private int incomingThreatId;
+    private bool incomingBloodFirst;
+    private long finisherRoot;
+
+    /// <summary>
+    /// Bir saldirinin calisma kaydi: eylem cozucusundeki sira numarasi, adim, evre ilerlemesi, tuketilen Karsilik Gucu ve
+    /// olgu koku. Hazirlik/etkin/toparlanma zamanlamasi CombatCore.Actions.Hand zaman cizgisindedir.
+    /// </summary>
+    private sealed class AttackRun
+    {
+        public int serial;
+        public ComboStepData step;
+        public WeaponResolvedStats stats;
+        public float formStepBonus;
+        public SwingRecord swing;
+        public bool isLastStep;
+        public int hitsDone;
+        public int hitsPlanned;
+        public bool dashStarted;
+        public float dashStartAt;
+        public float counterMult = 1f;
+        public bool counterFeedbackShown;
+        public long rootId;
+        public bool heavy;
+        public bool light;
+        public bool sequenceClosed;
+        public readonly HashSet<int> damagedEnemies = new HashSet<int>();
+    }
+
+    private AttackRun currentRun;
+    private AttackRun lastRun;
 
     private PlayerWeaponRuntime weaponRuntime;
     private PlayerFinisherController finisherController;
@@ -111,7 +142,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     private float lastComboWindowDuration;
     private int formComboLoops;
     private HeroFormController formController;
-    private bool isExecutingComboStep;
 
     public event System.Action<int, int> OnComboChanged;
     public event System.Action<float, float> OnHealthChanged;
@@ -157,6 +187,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         public int openSwings;     // henuz bitmemis savurus sayisi
         public bool sequenceDone;  // saldirinin tum vuruslari baslatildi
         public bool raised;        // OnSwingFinished yayinlandi
+        public bool clashed;       // savurus bir kilic carpismasina girdi (iska sayilmaz)
+        public bool swung;         // en az bir savurus gercekten cikti (hazirlikta kesilen saldiri iska degildir)
+        public long rootId;        // saldirinin olgu koku
     }
 
     private int attackIdCounter;
@@ -164,8 +197,21 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     private readonly List<SwingRecord> liveSwings = new List<SwingRecord>();
     private readonly List<System.Func<float, float>> incomingDamageModifiers = new List<System.Func<float, float>>();
 
-    /// <summary>Bir sonraki saldirinin izin verildigi an (Time.time cinsinden).</summary>
-    public float NextAttackReadyTime => nextAttackTime;
+    /// <summary>
+    /// Bir sonraki saldirinin yasal olacagi en erken an (Time.time cinsinden): eylem cozucusunun toparlanma penceresi.
+    /// Olcu "Es" olcumu buradan baslar (zorunlu toparlanma Es sayilmaz).
+    /// </summary>
+    public float NextAttackReadyTime => CombatCore.Actions.EarliestLegal(ActionKind.Attack, CombatCore.Now);
+    /// <summary>Infaz baslarken konulan kisa saldiri kilidi (eylem kapisi okur).</summary>
+    public float AttackLockedUntil => attackLockedUntil;
+    /// <summary>Infaz calisiyor (eylem kapisi butun eylemleri kilitler).</summary>
+    public bool IsFinisherExecuting => finisherController != null && finisherController.IsExecuting;
+    /// <summary>Su anki saldirinin olgu koku (yoksa 0).</summary>
+    public long CurrentAttackRoot => currentRun != null ? currentRun.rootId : 0;
+    /// <summary>Gelen hasarin tehdit kimligi (TakeThreatDamage sirasinda; yoksa 0).</summary>
+    public int IncomingThreatId => incomingThreatId;
+    /// <summary>Gelen hasar Kanli Kabul ile tehdidi ILK kez karsiladi mi (odul bir kez).</summary>
+    public bool IncomingBloodFirst => incomingBloodFirst;
     /// <summary>Kusanilan silah (yoksa null).</summary>
     public WeaponSO EquippedWeapon => currentWeapon;
     /// <summary>Kusanilan silahin nadirligi (kayitli deger, yoksa seviyeden turetilir).</summary>
@@ -238,6 +284,28 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         olcuTracker = ComboPatternTracker.EnsureFor(gameObject);
         PulseRingController.EnsureFor(gameObject);
         WeaponKitController.EnsureFor(gameObject);
+        PlayerActionDriver.EnsureFor(gameObject);
+    }
+
+    private void OnEnable()
+    {
+        CombatCore.AddFactListener(HandleFact);
+    }
+
+    /// <summary>Karsilik Gucu: gercek, birincil savunma olgulari birikimi besler (her tehdit bir kez).</summary>
+    private void HandleFact(CombatFact fact)
+    {
+        if (!fact.IsPrimary || !CombatFact.IsDefenseSuccess(fact.kind)) return;
+        if (CombatCore.Counter.AddDefense(fact.kind, fact.time) <= 0f) return;
+        switch (fact.kind)
+        {
+            case CombatFactKind.Dodge:
+            case CombatFactKind.LastMomentDodge: counterSource = CounterFeedbackSource.Dash; break;
+            case CombatFactKind.ClashWon:
+            case CombatFactKind.ClashOverwhelm:
+            case CombatFactKind.ClashEven: counterSource = CounterFeedbackSource.Clash; break;
+            default: counterSource = CounterFeedbackSource.Parry; break;
+        }
     }
 
     /// <summary>Forma ozel ek vuruslarin (riposte, dash temasi, infaz patlamasi) temel hasari: silah x kalici yukseltme x tempo.</summary>
@@ -288,17 +356,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         currentAimDir = aimDir;
 
-        // Tamponlanan saldiri: bekleme biter bitmez cikar.
-        if (bufferedAttackUntil > 0f)
-        {
-            if (Time.time > bufferedAttackUntil)
-                bufferedAttackUntil = 0f;
-            else if (Time.time >= nextAttackTime && !isExecutingComboStep)
-            {
-                bufferedAttackUntil = 0f;
-                TryAttack();
-            }
-        }
+        // Saldiri evreleri: coklu vurusun sonraki darbeleri ve atilma vurusunun atilmasi zaman cizgisinden.
+        UpdateAttackRun();
 
         if (isSwinging && Time.time >= swingEndTime)
             isSwinging = false;
@@ -339,69 +398,55 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         comboWindowTimer -= Time.deltaTime;
     }
 
+    /// <summary>Saldiri girdisi: tek eylem kapisindan (PlayerActionDriver -> CombatCore.Actions) gecer.</summary>
     public void TryAttack()
     {
+        PlayerActionDriver.EnsureFor(gameObject).Request(ActionKind.Attack);
+    }
+
+    /// <summary>Silahin kombo adimlari: varliktakiler, bos ise silah turunun kod varsayilani (tek vurus yolu yoktur).</summary>
+    public ComboStepData[] GetComboSteps()
+    {
+        ComboStepData[] steps = currentWeapon != null ? currentWeapon.comboSteps : null;
+        if (steps != null && steps.Length > 0)
+            return steps;
+        return WeaponComboDefaults.For(WeaponArchetypeDefaults.ResolveWeaponType(currentWeapon));
+    }
+
+    private int ComboLength => GetComboSteps().Length;
+
+    /// <summary>
+    /// Kabul edilmis saldiri karari: adimdan evre surelerini kurar ve zaman cizgisini baslatir.
+    /// Hazirlik = adim hazirligi x silah carpani + darbe gecikmesi (atilma vurusunda + atilma suresi), etkin = savurus,
+    /// toparlanma = eski bekleme formulunden (sonraki saldirinin yasal ani eski ritme denk gelir), perk carpanlari
+    /// ActionSpec.Scaled ile alt sinirlara uyarak uygulanir. Darbe etkin evreye girince (OnActionEvent) gelir.
+    /// </summary>
+    public bool BeginAttackAction(ActionDecision decision)
+    {
         if (!CanAcceptCombatInput())
-            return;
+            return false;
 
-        if (isExecutingComboStep)
-        {
-            BufferAttack();
-            return;
-        }
-
-        bool usedDashRecoveryBypass = false;
-        if (Time.time < nextAttackTime)
-        {
-            bool canBypassRecovery = _dashPerks != null && _dashPerks.IsPostDashAttackSpeedActive;
-            if (!canBypassRecovery)
-            {
-                BufferAttack();
-                return;
-            }
-
-            float bypassWindow = GetEffectiveAttackRate() * _dashPerks.GetRecoveryResetRatio();
-            if ((nextAttackTime - Time.time) > bypassWindow)
-            {
-                BufferAttack();
-                return;
-            }
-
-            _dashPerks.ConsumeAttackSpeed();
-            nextAttackTime = Time.time;
-            usedDashRecoveryBypass = true;
-        }
-
-        parrySystem ??= GetComponent<ParrySystem>();
-        if (parrySystem != null && parrySystem.IsParryActive)
-            return;
-
-        bufferedAttackUntil = 0f;
-        AudioManager.Play(AudioEventId.PlayerAttack, gameObject);
-        BeginOlcuAccent();
-        if (_cadencePerks != null)
-            _cadencePerks.NotifyAttackAction();
-        _telemetry?.RecordAction(CombatActionType.Attack, gameObject);
-
-        ComboStepData[] steps = currentWeapon?.comboSteps;
+        float now = CombatCore.Now;
+        ActionRules rules = CombatCore.Actions.Rules;
+        ComboStepData[] steps = GetComboSteps();
         if (steps == null || steps.Length == 0)
-        {
-            Attack();
-            return;
-        }
+            return false;
 
         bool continuingCombo = comboWindowTimer > 0f;
-        if (comboWindowTimer <= 0f && comboIndex > 0)
+        if (!continuingCombo && comboIndex > 0)
         {
             comboIndex = 0;
             OnComboChanged?.Invoke(0, steps.Length);
         }
+        if (comboIndex >= steps.Length)
+            comboIndex = 0;
 
         // Form: Insan ritim vurusu (kombo penceresinin son kismi), Iblis sonsuz kombo turu.
         HeroFormProfile formProfile = HeroFormTuning.Active;
         if (!continuingCombo)
             formComboLoops = 0;
         float formStepBonus = 0f;
+        bool rhythmHit = false;
         if (formProfile.rhythmEarlyFraction > 0f && continuingCombo && lastComboWindowDuration > 0f
             && comboWindowTimer >= lastComboWindowDuration * (1f - formProfile.rhythmEarlyFraction))
         {
@@ -414,6 +459,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             && comboWindowTimer <= lastComboWindowDuration * formProfile.rhythmWindowFraction)
         {
             formStepBonus = formProfile.rhythmDamageBonus;
+            rhythmHit = true;
             if (DamagePopupManager.Instance != null)
                 DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.2f, "RİTİM", TempoUITheme.Cyan, 5f);
         }
@@ -421,112 +467,245 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         WeaponResolvedStats stats = GetResolvedWeaponStats();
         ComboStepData step = steps[comboIndex];
         int firedIndex = comboIndex;
-        feedbackComboStep = firedIndex;
-        feedbackComboLength = steps.Length;
-        BeginActionFacing(CalculateComboStepActionDuration(step, stats), step.type != ComboStepType.DashStrike, step.type, AccentMotionOr(step.motion));
-        SwingRecord swing = currentSwing;
+        bool dashStrike = step.type == ComboStepType.DashStrike;
+        bool combined = decision.combinedWith == ActionKind.Dash;
+
+        // ---- Evre sureleri
+        float windupPart = Mathf.Max(0f, step.windupTime * stats.windupMultiplier) + (dashStrike ? 0f : stats.impactLead);
+        float dashPart = dashStrike ? Mathf.Max(0f, step.dashDuration) : 0f;
+        float windup = windupPart + dashPart;
+        float sweep = Mathf.Max(0.02f, sweepDuration);
+        int hitsPlanned = step.type == ComboStepType.MultiHit ? Mathf.Max(1, step.hitCount) : 1;
+        float active = step.activeTime > 0f
+            ? step.activeTime
+            : (hitsPlanned - 1) * Mathf.Max(0.01f, step.timeBetweenHits) + sweep;
+        float cadence = Mathf.Max(step.cooldownAfter, stats.attackRate) * stats.recoveryMultiplier;
+        float recovery = step.recoveryTime > 0f
+            ? step.recoveryTime
+            : ActionSpec.RecoveryForCadence(cadence, windup, active, rules.recoveryToAttackFrom01, rules.minAttackRecovery);
+        if (combined)
+            recovery *= Mathf.Max(1f, rules.combinedAttackRecoveryMultiplier);
+
+        float recoveryMultiplier = 1f;
+        if (_overdrivePerks != null)
+            recoveryMultiplier *= _overdrivePerks.GetAttackCooldownMultiplier();
+        if (_cadencePerks != null)
+            recoveryMultiplier *= _cadencePerks.GetAttackCooldownMultiplier();
+        if (formProfile.endlessCombo && formComboLoops > 0)
+            recoveryMultiplier /= 1f + Mathf.Min(formComboLoops * formProfile.comboLoopSpeedBonus, formProfile.comboLoopMaxSpeedBonus);
+        // Dash sonrasi saldiri hizi (Dash perk'i): bu saldirinin toparlanmasi kisalir (alt sinirlar korunur).
+        if (_dashPerks != null && _dashPerks.IsPostDashAttackSpeedActive)
+        {
+            recoveryMultiplier *= Mathf.Clamp(1f - _dashPerks.GetRecoveryResetRatio() * 0.5f, 0.1f, 1f);
+            _dashPerks.ConsumeAttackSpeed();
+        }
+
+        ActionSpec spec = ActionSpec.Make(ActionKind.Attack, windup, active, recovery).Scaled(1f, recoveryMultiplier, rules);
+        spec.committedFromStart = step.isUninterruptible || step.committed;
+
+        // Gecisle kesilen onceki saldiri burada kapanir (sonucu yayinlanir); kesilme olayi sonra gelse de yok sayilir.
+        if (currentRun != null)
+        {
+            if (currentRun.hitsDone == 0)
+                pendingStrikeAt = -99f;
+            CloseRun(currentRun);
+            currentRun = null;
+        }
+
+        int serial = CombatCore.Actions.Begin(spec, decision, 0f, now);
+        ActionTimeline lane = CombatCore.Actions.Hand;
+
+        AudioManager.Play(AudioEventId.PlayerAttack, gameObject);
+        BeginOlcuAccent();
+        if (_cadencePerks != null)
+            _cadencePerks.NotifyAttackAction();
+        _telemetry?.RecordAction(CombatActionType.Attack, gameObject);
+
+        // Karsilik Gucu: saldiri GIRISIMINDE birikimin tamami tuketilir ve butun saldirinin carpani olur (iska da tuketir).
+        float counterMult = CombatCore.Counter.Consume();
 
         comboIndex++;
         bool isLastStep = comboIndex >= steps.Length;
         if (isLastStep)
             comboIndex = 0;
 
+        // Kayit, saldiri olaylari (OnAttackStarted) yayinlanmadan once guncel olsun: dinleyiciler bu saldirinin kokunu gorur.
+        AttackRun run = new AttackRun
+        {
+            serial = serial,
+            step = step,
+            stats = stats,
+            formStepBonus = formStepBonus,
+            isLastStep = isLastStep,
+            hitsPlanned = hitsPlanned,
+            dashStartAt = now + windupPart,
+            counterMult = counterMult,
+            rootId = CombatCore.Facts.NewRoot(),
+            heavy = step.damageMultiplier >= stats.heavyHitThreshold || spec.committedFromStart,
+            light = step.type == ComboStepType.MultiHit || step.damageMultiplier < 0.95f
+        };
+        currentRun = run;
+        lastRun = run;
+        pendingStrikeAt = lane.ActiveStart;
+
+        feedbackComboStep = firedIndex;
+        feedbackComboLength = steps.Length;
+        float impactLead = Mathf.Max(0f, lane.ActiveStart - now);
+        BeginActionFacing(CalculateComboStepActionDuration(step, stats), !dashStrike && !combined, step.type, AccentMotionOr(step.motion), impactLead);
+        SwingRecord swing = currentSwing;
+        run.swing = swing;
+        if (swing != null)
+            swing.rootId = run.rootId;
+
         OnComboChanged?.Invoke(firedIndex + 1, steps.Length);
 
-        float effectiveCooldown = Mathf.Max(step.cooldownAfter, stats.attackRate) * stats.recoveryMultiplier;
-        if (_overdrivePerks != null)
-            effectiveCooldown *= _overdrivePerks.GetAttackCooldownMultiplier();
-        if (_cadencePerks != null)
-            effectiveCooldown *= _cadencePerks.GetAttackCooldownMultiplier();
-
-        if (!usedDashRecoveryBypass && _dashPerks != null && _dashPerks.IsPostDashAttackSpeedActive)
-            _dashPerks.ConsumeAttackSpeed();
-
-        if (formProfile.endlessCombo && formComboLoops > 0)
-            effectiveCooldown /= 1f + Mathf.Min(formComboLoops * formProfile.comboLoopSpeedBonus, formProfile.comboLoopMaxSpeedBonus);
-
-        nextAttackTime = Time.time + effectiveCooldown;
-        StartCoroutine(ExecuteComboStep(step, isLastStep, stats, formStepBonus, swing));
+        CombatCore.Publish(CombatFactKind.AttackStarted, run.rootId, counterMult);
+        if (activeAccent != null)
+            CombatCore.Publish(CombatFactKind.PatternCompleted, run.rootId);
+        if (rhythmHit)
+            CombatCore.Publish(CombatFactKind.RhythmHit, run.rootId, formStepBonus);
+        return true;
     }
 
-    private IEnumerator ExecuteComboStep(ComboStepData step, bool isLastStep, WeaponResolvedStats stats, float formStepBonus, SwingRecord swing)
+    /// <summary>Eylem cozucusunun evre olaylari (PlayerActionDriver dagitir).</summary>
+    public void OnActionEvent(ActionEvent e)
     {
-        if (step.isUninterruptible)
-            isExecutingComboStep = true;
+        if (e.kind != ActionKind.Attack)
+            return;
+        AttackRun run = currentRun;
+        if (run == null || e.serial != run.serial)
+            return;
 
-        float effectiveWindup = step.windupTime * stats.windupMultiplier;
-        // Darbe gecikmesi: animasyon darbe karesini bu ana denk getirir (atilma vurusunda atilmanin kendisi gecikmedir).
-        if (step.type != ComboStepType.DashStrike)
-            effectiveWindup += stats.impactLead;
-        pendingStrikeAt = Time.time + Mathf.Max(0f, effectiveWindup)
-            + (step.type == ComboStepType.DashStrike ? Mathf.Max(0f, step.dashDuration) : 0f);
-        if (effectiveWindup > 0f)
-            yield return new WaitForSeconds(effectiveWindup);
-        if (IsDead)
+        if (e.entered == ActionPhase.Active && !e.finished)
         {
-            isExecutingComboStep = false;
-            EndSwingSequence(swing); // olum: dinleyiciler savurusu sonsuza dek beklemesin
-            yield break;
+            if (IsDead)
+            {
+                CloseRun(run);
+                return;
+            }
+            if (run.step.type == ComboStepType.DashStrike && !run.dashStarted)
+                StartDashStrikeMovement(run);
+            PerformRunHit(run);
+            if (run.hitsDone >= run.hitsPlanned)
+                CloseRun(run);
+            return;
         }
 
-        switch (step.type)
+        if (e.finished)
         {
-            case ComboStepType.Normal:
-                PerformHit(step.damageMultiplier, step.rangeBonus, step.type, step.stabilityDamageMultiplier, formStepBonus, swing);
-                break;
-
-            case ComboStepType.MultiHit:
-                float damagePerHit = step.damageMultiplier / Mathf.Max(1, step.hitCount);
-                for (int i = 0; i < step.hitCount; i++)
-                {
-                    if (IsDead)
-                        break; // olumden sonra kalan darbeler baslatilmaz
-                    PerformHit(damagePerHit, step.rangeBonus, step.type, step.stabilityDamageMultiplier, formStepBonus, swing);
-                    if (i < step.hitCount - 1)
-                        yield return new WaitForSeconds(step.timeBetweenHits);
-                }
-                break;
-
-            case ComboStepType.DashStrike:
-                PlayerController playerController = GetComponent<PlayerController>();
-                if (_cadencePerks != null)
-                    _cadencePerks.NotifyDashAction();
-                if (playerController != null)
-                    playerController.StartExternalDash(currentAimDir, step.dashSpeed, step.dashDuration);
-                yield return new WaitForSeconds(step.dashDuration);
-                if (!IsDead)
-                    PerformHit(step.damageMultiplier, step.rangeBonus, step.type, step.stabilityDamageMultiplier, formStepBonus, swing);
-                break;
+            // Hazirlikta yasal vazgecme (Dash/Parry) ya da sendeleme: darbe hic olmaz; savurus sonucu yine yayinlanir.
+            if (e.cancelled && run.hitsDone == 0)
+                pendingStrikeAt = -99f;
+            CloseRun(run);
+            currentRun = null;
         }
+    }
 
-        EndSwingSequence(swing); // butun vuruslar baslatildi; son savurus bitince OnSwingFinished
+    /// <summary>Atilma vurusunun atilmasi ve coklu vurusun sonraki darbeleri (zaman cizgisine gore).</summary>
+    private void UpdateAttackRun()
+    {
+        AttackRun run = currentRun;
+        if (run == null)
+            return;
+        ActionTimeline lane = CombatCore.Actions.Hand;
+        if (!lane.Running || lane.Serial != run.serial || lane.Kind != ActionKind.Attack)
+            return;
+        float now = CombatCore.Now;
 
-        if (!isLastStep)
+        if (run.step.type == ComboStepType.DashStrike && !run.dashStarted && now >= run.dashStartAt && !IsDead)
+            StartDashStrikeMovement(run);
+
+        if (run.hitsDone > 0 && run.hitsDone < run.hitsPlanned && !IsDead)
         {
-            comboWindowTimer = step.comboWindow * stats.comboWindowMultiplier;
+            float interval = Mathf.Max(0.01f, run.step.timeBetweenHits);
+            while (run.hitsDone < run.hitsPlanned && now >= lane.ActiveStart + run.hitsDone * interval)
+                PerformRunHit(run);
+            if (run.hitsDone >= run.hitsPlanned)
+                CloseRun(run);
+        }
+    }
+
+    private void StartDashStrikeMovement(AttackRun run)
+    {
+        run.dashStarted = true;
+        if (_cadencePerks != null)
+            _cadencePerks.NotifyDashAction();
+        playerController ??= GetComponent<PlayerController>();
+        playerController?.StartExternalDash(currentAimDir, run.step.dashSpeed, run.step.dashDuration);
+    }
+
+    private void PerformRunHit(AttackRun run)
+    {
+        ComboStepData step = run.step;
+        float multiplier = step.type == ComboStepType.MultiHit
+            ? step.damageMultiplier / Mathf.Max(1, run.hitsPlanned)
+            : step.damageMultiplier;
+        run.hitsDone++;
+        PerformHit(multiplier, step.rangeBonus, step.type, step.stabilityDamageMultiplier, run.formStepBonus, run.swing, run);
+    }
+
+    /// <summary>Saldirinin butun vuruslari baslatildi ya da saldiri kesildi: savurus sonucu ve kombo penceresi.</summary>
+    private void CloseRun(AttackRun run)
+    {
+        if (run == null || run.sequenceClosed)
+            return;
+        run.sequenceClosed = true;
+        EndSwingSequence(run.swing); // son savurus bitince OnSwingFinished
+
+        if (run.hitsDone == 0)
+            return; // hic darbe cikmadi: kombo penceresi acilmaz
+
+        ComboStepData step = run.step;
+        if (!run.isLastStep)
+        {
+            comboWindowTimer = step.comboWindow * run.stats.comboWindowMultiplier;
             lastComboWindowDuration = comboWindowTimer;
         }
         else if (HeroFormTuning.Active.endlessCombo)
         {
             // Iblis: kombo bitmez, basa doner ve her turda hizlanir.
-            comboWindowTimer = Mathf.Max(step.comboWindow, 0.45f) * stats.comboWindowMultiplier;
+            comboWindowTimer = Mathf.Max(step.comboWindow, 0.45f) * run.stats.comboWindowMultiplier;
             lastComboWindowDuration = comboWindowTimer;
             formComboLoops++;
         }
         else
         {
             comboWindowTimer = 0f;
-            OnComboChanged?.Invoke(0, currentWeapon?.comboSteps?.Length ?? 0);
+            OnComboChanged?.Invoke(0, ComboLength);
         }
-
-        isExecutingComboStep = false;
     }
 
-    private void PerformHit(float multiplier, float rangeBonus, ComboStepType stepType = ComboStepType.Normal, float stabilityStepMultiplier = 1f, float formStepBonus = 0f, SwingRecord swing = null)
+    /// <summary>Oyuncunun carpisma gucu (BladeClash): silah agirligi, adim, Tempo, Vurgu, tuketilen Karsilik Gucu, form, zamanlama.</summary>
+    public float ComputeClashPower(float timing01)
+    {
+        AttackRun run = currentRun ?? lastRun;
+        float weight = ClashChoreography.WeaponWeight(WeaponArchetypeDefaults.ResolveWeaponType(currentWeapon));
+        int tier = TempoManager.Instance != null ? (int)TempoManager.Instance.CurrentTier : 0;
+        bool accent = run != null && run.swing != null && run.swing.isAccent;
+        float form = Mathf.Sqrt(Mathf.Max(0.01f, HeroFormTuning.Active.clashStabilityMultiplier));
+        float extra = (run != null ? run.counterMult : 1f) * form;
+        return ClashMath.PlayerPower(CombatCore.Rules.clash, weight, run != null && run.heavy, run != null && run.light,
+            tier, accent, timing01, extra);
+    }
+
+    /// <summary>Dengeli/kaybedilen carpisma: oyuncunun suren savurusu ve kalan darbeleri kesilir.</summary>
+    public void AbortStrikeFromClash()
+    {
+        if (currentRun != null)
+            currentRun.hitsPlanned = Mathf.Max(currentRun.hitsDone, 0);
+        pendingStrikeAt = -99f;
+        if (bladeSweep != null && bladeSweep.IsActive)
+            bladeSweep.End();
+    }
+
+    private void PerformHit(float multiplier, float rangeBonus, ComboStepType stepType = ComboStepType.Normal, float stabilityStepMultiplier = 1f, float formStepBonus = 0f, SwingRecord swing = null, AttackRun run = null)
     {
         WeaponResolvedStats stats = GetResolvedWeaponStats();
         swing ??= currentSwing ?? BeginSwingRecord(stepType);
+        long rootId = run != null ? run.rootId : (swing.rootId != 0 ? swing.rootId : CombatCore.Facts.NewRoot());
+        if (swing.rootId == 0) swing.rootId = rootId;
         swing.openSwings++;
+        swing.swung = true;
 
         isSwinging = true;
         swingEndTime = Time.time + 0.15f;
@@ -539,13 +718,13 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         }
 
         parrySystem ??= GetComponent<ParrySystem>();
-        float counterBonus = parrySystem != null ? parrySystem.GetCounterMultiplier() : 0f;
+        // Karsilik Gucu: saldiri basinda tuketilen carpan butun saldiriya uygulanir (CombatCore.Counter).
+        float counterBonus = run != null ? Mathf.Max(0f, run.counterMult - 1f) : 0f;
         float dashCounterBonus = _dashPerks != null ? _dashPerks.GetCounterMultiplier() : 0f;
 
         float totalCounter = counterBonus + dashCounterBonus;
         float blindSpotBonus = _dashPerks != null ? _dashPerks.GetBlindSpotCounterBonus() : 0f;
         totalCounter += blindSpotBonus;
-        totalCounter += externalCounterBonus;
         totalCounter *= stats.counterBonusMultiplier;
 
         float flowMarkBonus = _dashPerks != null ? _dashPerks.GetFlowMarkDamageBonus() : 0f;
@@ -622,6 +801,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                         }
                         EnemyDamageResult damageResult = enemy.TakeDamage(payload);
                         appliedHealthDamage = damageResult.ignored ? 0f : damageResult.appliedHealthDamage;
+                        PublishHitFacts(run, swing, rootId, enemy, damageResult, appliedHealthDamage, beforeHealth);
                     }
                     else
                     {
@@ -705,11 +885,14 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                 }
 
                 IDeflectable projectile = hit.GetComponent<IDeflectable>();
-                if (projectile != null && projectile.CanBeDeflected)
+                if (projectile != null && projectile.CanBeDeflected && !projectile.IsDeflected && projectile.ObjectOwner != gameObject)
                 {
+                    // Savurusla mermi saptirma da bir savunmadir: tehdit bir kez cozulur, odul (Tempo butcesi) olgudan gelir.
+                    int projectileThreat = hit.TryGetComponent<IThreatCarrier>(out var carrier) ? carrier.ThreatId : 0;
+                    ThreatResolution res = CombatCore.Threats.Defend(projectileThreat, ThreatOutcome.Parried, CombatCore.Now);
                     projectile.Deflect(DeflectContext.Default(gameObject));
-                    if (TempoManager.Instance != null)
-                        TempoManager.Instance.AddTempo(stats.tempoGainOnProjectileDeflect);
+                    if (res.first && res.defended)
+                        ThreatBridge.Publish(CombatFactKind.Parry, projectileThreat, 0f, null);
                 }
         }
 
@@ -720,13 +903,15 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
             if (hitAny)
             {
-                if (counterBonus > 0f && parrySystem != null)
+                // Karsilik Gucu geri bildirimi: saldiri basina bir kez (coklu vurusta ilk isabetli savurus).
+                if (counterBonus > 0f && run != null && !run.counterFeedbackShown)
                 {
-                    parrySystem.ConsumeCounter();
+                    run.counterFeedbackShown = true;
+                    parrySystem?.ConsumeCounter();
                     AudioManager.Play(AudioEventId.PlayerCounter, gameObject);
                     OnCounterFeedback?.Invoke(new CounterFeedbackData
                     {
-                        source = CounterFeedbackSource.Parry,
+                        source = counterSource,
                         multiplier = 1f + counterBonus,
                         worldPosition = transform.position
                     });
@@ -746,17 +931,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
                 if (blindSpotBonus > 0f && _dashPerks != null)
                     _dashPerks.ConsumeBlindSpotBonus();
-
-                if (externalCounterBonus > 0f)
-                {
-                    OnCounterFeedback?.Invoke(new CounterFeedbackData
-                    {
-                        source = externalCounterSource,
-                        multiplier = 1f + externalCounterBonus,
-                        worldPosition = transform.position
-                    });
-                    externalCounterBonus = 0f;
-                }
             }
 
             if (hitAny || clashedThisSwing)
@@ -769,7 +943,11 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                 consecutiveWhiffs++;
                 // Ilk iska komboyu bozmaz; art arda ikincisi bozar.
                 if (!forgiveFirstWhiff || consecutiveWhiffs >= 2)
+                {
+                    if (comboIndex > 0 || comboWindowTimer > 0f)
+                        CombatCore.Publish(CombatFactKind.ChainLost, rootId);
                     ResetComboState();
+                }
 
                 if (TempoManager.Instance != null)
                 {
@@ -893,38 +1071,32 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         return bladeSweep != null;
     }
 
-    private void Attack()
+    /// <summary>
+    /// Isabet olgulari: hedef basina saldiri basina ilk hasarli isabet HitLanded (buyukluk = can hasari), ilk isabette
+    /// Vurgu, kirilma, oldurme. Ikincil hasar (jeton, kit, sok dalgasi) olgu yayimlamaz.
+    /// </summary>
+    private void PublishHitFacts(AttackRun run, SwingRecord swing, long rootId, EnemyBase enemy, EnemyDamageResult result,
+        float appliedHealthDamage, float beforeHealth)
     {
-        WeaponResolvedStats stats = GetResolvedWeaponStats();
-        float effectiveCooldown = stats.attackRate * stats.recoveryMultiplier;
-        if (_overdrivePerks != null)
-            effectiveCooldown *= _overdrivePerks.GetAttackCooldownMultiplier();
-        if (_cadencePerks != null)
-            effectiveCooldown *= _cadencePerks.GetAttackCooldownMultiplier();
+        if (enemy == null)
+            return;
+        int enemyId = ThreatBridge.EntityId(enemy);
+        ThreatQuality quality = ThreatBridge.QualityOf(enemy);
+        HashSet<int> damaged = run != null ? run.damagedEnemies : null;
 
-        nextAttackTime = Time.time + effectiveCooldown;
-        feedbackComboStep = -1;
-        feedbackComboLength = 0;
-        BeginActionFacing(attackActionLockDuration, true, ComboStepType.Normal, AccentMotionOr(AttackMotion.Auto));
-        SwingRecord swing = currentSwing;
-        pendingStrikeAt = Time.time + Mathf.Max(0f, stats.impactLead);
-        if (stats.impactLead > 0.001f)
+        if (appliedHealthDamage > 0f && (damaged == null || damaged.Add(enemyId)))
         {
-            StartCoroutine(DelayedSingleHit(stats.impactLead, swing));
+            CombatCore.Publish(CombatFactKind.HitLanded, rootId, appliedHealthDamage, 0, enemyId, quality, enemy);
+            if (swing != null && swing.isAccent && CombatCore.Facts.TryConsume(rootId, "accent"))
+                CombatCore.Publish(CombatFactKind.AccentLanded, rootId, appliedHealthDamage, 0, enemyId, quality, enemy);
         }
-        else
-        {
-            PerformHit(1f, 0f, ComboStepType.Normal, 1f, 0f, swing);
-            EndSwingSequence(swing);
-        }
-    }
 
-    private IEnumerator DelayedSingleHit(float lead, SwingRecord swing)
-    {
-        yield return new WaitForSeconds(lead);
-        if (!IsDead)
-            PerformHit(1f, 0f, ComboStepType.Normal, 1f, 0f, swing);
-        EndSwingSequence(swing); // olduyse de dinleyiciler beklemesin
+        if (result.didBreak)
+            CombatCore.Publish(result.guardApplied ? CombatFactKind.GuardBroken : CombatFactKind.BalanceBroken,
+                rootId, result.appliedStabilityDamage, 0, enemyId, quality, enemy);
+
+        if (beforeHealth > 0f && enemy.CurrentHealth <= 0f && CombatCore.Facts.TryConsume(rootId, "kill:" + enemyId))
+            CombatCore.Publish(CombatFactKind.Kill, rootId, beforeHealth, 0, enemyId, quality, enemy);
     }
 
     private void BeginOlcuAccent()
@@ -977,6 +1149,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         record.raised = true;
         liveSwings.Remove(record);
+        // Iska olgusu saldiri basina bir kez (coklu vurusun tek tek savuruslari degil).
+        if (record.swung && !record.anyHit && !record.clashed && record.rootId != 0)
+            CombatCore.Publish(CombatFactKind.AttackWhiffed, record.rootId);
         try
         {
             OnSwingFinished?.Invoke(new PlayerSwingResult
@@ -1005,6 +1180,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
     private void OnDisable()
     {
+        CombatCore.RemoveFactListener(HandleFact);
         FlushLiveSwings();
     }
 
@@ -1024,12 +1200,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     private AttackMotion AccentMotionOr(AttackMotion fallback)
     {
         return activeAccent != null && activeAccent.motion != AttackMotion.Auto ? activeAccent.motion : fallback;
-    }
-
-    private void BufferAttack()
-    {
-        if (attackInputBuffer > 0f)
-            bufferedAttackUntil = Time.time + attackInputBuffer;
     }
 
     /// <summary>Savurus yayinin acisi (derece): elle verilen deger, yoksa silahin kendi yayi.</summary>
@@ -1127,7 +1297,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         return aimDir.normalized;
     }
 
-    private void BeginActionFacing(float duration, bool allowMovementLock, ComboStepType stepType = ComboStepType.Normal, AttackMotion motion = AttackMotion.Auto)
+    /// <param name="impactLead">Basistan etkin evrenin (darbenin) baslangicina kadar sure; animasyon darbe karesini buna hizalar.</param>
+    private void BeginActionFacing(float duration, bool allowMovementLock, ComboStepType stepType, AttackMotion motion, float impactLead)
     {
         float lockDuration = Mathf.Max(0.01f, duration);
         BeginSwingRecord(stepType); // saldiri kimligi: bu cagri saldiri basina bir kez gelir
@@ -1139,7 +1310,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         {
             WeaponResolvedStats aimStats = GetResolvedWeaponStats();
             float reach = currentWeapon != null ? aimStats.attackOffset + aimStats.range : 1.5f;
-            float lead = stepType == ComboStepType.DashStrike ? 0f : aimStats.impactLead;
+            float lead = Mathf.Max(0f, impactLead);
             currentImpactTime = lead + Mathf.Max(0.02f, sweepDuration) * 0.5f;
             // Atilma vurusu kendi hareketini yapar; adim yalniz normal ve coklu vurusta.
             currentAimDir = ApplyAimAssist(currentAimDir, reach, GetAttackArcDegrees(), stepType != ComboStepType.DashStrike);
@@ -1159,7 +1330,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         if (allowMovementLock && lockMovementDuringAttack)
         {
             playerController ??= GetComponent<PlayerController>();
-            playerController?.ApplyMovementLock(lockDuration, false);
+            // Eylemin kendi hareket kilidi: Dash'e yasal gecisi engellemez (dis kilitlerden ayri).
+            playerController?.ApplyActionMovementLock(lockDuration);
             playerController?.StopMovementVelocity();
         }
     }
@@ -1291,6 +1463,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         currentHealth -= amount;
         _telemetry?.RecordDamageTaken(amount);
+        PublishDamageTaken(amount);
         AudioManager.Play(AudioEventId.PlayerDamageTaken, gameObject);
         OnHealthChanged?.Invoke(currentHealth, maxHealth);
 
@@ -1318,6 +1491,38 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         if (currentHealth <= 0f)
             Die();
+    }
+
+    /// <summary>
+    /// Tehdit kimligi bilinen hasar (ThreatBridge.ApplyHit): Kanli Kabul ve hasar olgusu tehdidi okur.
+    /// bloodFirst: Kanli Kabul bu tehdidi ilk kez karsiladi (odul bir kez).
+    /// </summary>
+    public void TakeThreatDamage(float amount, int threatId, bool bloodFirst, EnemyBase attacker)
+    {
+        int previousThreat = incomingThreatId;
+        bool previousBlood = incomingBloodFirst;
+        incomingThreatId = threatId;
+        incomingBloodFirst = bloodFirst;
+        try { TakeDamage(amount); }
+        finally
+        {
+            incomingThreatId = previousThreat;
+            incomingBloodFirst = previousBlood;
+        }
+    }
+
+    private void PublishDamageTaken(float amount)
+    {
+        if (amount <= 0f)
+            return;
+        ThreatRecord record = CombatCore.Threats.Get(incomingThreatId);
+        bool heavy = (maxHealth > 0f && amount >= maxHealth * 0.15f) || (record != null && record.info.weight != ThreatWeight.Light);
+        CombatCore.Counter.OnDamageTaken(heavy);
+        CombatCore.Actions.BreakFocus(CombatCore.Now);
+        if (record != null)
+            ThreatBridge.Publish(heavy ? CombatFactKind.HeavyDamageTaken : CombatFactKind.DamageTaken, incomingThreatId, amount, null);
+        else
+            CombatCore.Publish(heavy ? CombatFactKind.HeavyDamageTaken : CombatFactKind.DamageTaken, CombatCore.Facts.NewRoot(), amount);
     }
 
     public void UpdateHealthUI()
@@ -1381,6 +1586,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         isSwinging = false;
         swingEndTime = 0f;
         attackActionEndTime = 0f;
+        // Olum: iki eylem seridi de kesilir (yarida kalan hazirlik darbe uretmez).
+        PlayerActionDriver.InterruptAll(gameObject);
         ResetComboState();
         FlushLiveSwings(); // yarida kalan savurus sonuclari yayinlansin
 
@@ -1462,30 +1669,35 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     public void NotifyBladeClash()
     {
         clashedThisSwing = true;
+        if (currentSwing != null && !currentSwing.raised)
+            currentSwing.clashed = true;
     }
 
+    /// <summary>
+    /// Eski cagiranlar icin dis karsi saldiri bonusu: Karsilik Gucu'ne toplanmadan (en buyugu) yazilir. Saldiri basinda
+    /// tuketildigi icin ayni saldiri sirasinda verilen bonus o saldiriyi buyutemez, sonrakine kalir (kendini besleme yok).
+    /// </summary>
     public void GrantExternalCounterBonus(float bonus, CounterFeedbackSource source)
     {
         if (bonus <= 0f)
             return;
 
-        externalCounterBonus = Mathf.Max(externalCounterBonus, bonus);
-        externalCounterSource = source;
+        if (CombatCore.Counter.AddExternal(bonus, CombatCore.Now) > 0f)
+            counterSource = source;
     }
 
     public void ResetComboState()
     {
         comboIndex = 0;
         comboWindowTimer = 0f;
-        isExecutingComboStep = false;
-        OnComboChanged?.Invoke(0, currentWeapon?.comboSteps?.Length ?? 0);
+        OnComboChanged?.Invoke(0, ComboLength);
     }
 
     public void SetFinisherActive(bool active)
     {
         finisherActive = active;
         if (active)
-            nextAttackTime = Time.time + 0.15f;
+            attackLockedUntil = Time.time + 0.15f;
     }
 
     public void SetFinisherDamageImmune(bool active)
@@ -1499,11 +1711,26 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             _cadencePerks.NotifySkillAction();
 
         _telemetry?.RecordAction(CombatActionType.Skill, gameObject);
+        finisherRoot = CombatCore.Facts.NewRoot();
     }
 
     public void RecordFinisherHit(EnemyBase enemy, bool killed, float damage)
     {
         _telemetry?.RecordHit(enemy, killed, 1f, 0f, damage);
+        // Infaz birincil olgulari: infaz basina bir Execution; gercek hasar ilerleme sayilir.
+        if (finisherRoot == 0)
+            finisherRoot = CombatCore.Facts.NewRoot();
+        if (enemy != null)
+        {
+            int enemyId = ThreatBridge.EntityId(enemy);
+            ThreatQuality quality = ThreatBridge.QualityOf(enemy);
+            if (CombatCore.Facts.TryConsume(finisherRoot, "execution"))
+                CombatCore.Publish(CombatFactKind.Execution, finisherRoot, damage, 0, enemyId, quality, enemy);
+            if (damage > 0f && CombatCore.Facts.TryConsume(finisherRoot, "hit:" + enemyId))
+                CombatCore.Publish(CombatFactKind.HitLanded, finisherRoot, damage, 0, enemyId, quality, enemy);
+            if (killed && CombatCore.Facts.TryConsume(finisherRoot, "kill:" + enemyId))
+                CombatCore.Publish(CombatFactKind.Kill, finisherRoot, damage, 0, enemyId, quality, enemy);
+        }
 
         if (_overdrivePerks != null)
             _overdrivePerks.NotifyEnemyHit(enemy, killed, 1f, 0f);

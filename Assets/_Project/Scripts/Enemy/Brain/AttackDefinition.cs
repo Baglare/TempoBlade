@@ -1,0 +1,120 @@
+using System;
+
+public enum AttackHeight
+{
+    Mid = 0,
+    Low = 1,
+    High = 2,
+}
+
+/// <summary>Zeka seviyesi (belge 10.1): karsilasma ici uyumun derinligi.</summary>
+public enum EnemyIntelligence
+{
+    /// <summary>Icgudusel: yalniz mesafe ve tehdit.</summary>
+    Instinct = 0,
+    /// <summary>Egitimli: gard, konum, karsilik.</summary>
+    Trained = 1,
+    /// <summary>Veteran: oyuncunun son tekrarlarini okur.</summary>
+    Veteran = 2,
+    /// <summary>Usta: aldatmaca ve koordinasyon.</summary>
+    Master = 3,
+}
+
+/// <summary>Hamlenin hangi oyuncu aliskanligina cevap oldugu; puanlamada kullanilir.</summary>
+[Flags]
+public enum AttackTag
+{
+    None = 0,
+    /// <summary>Surekli Parry'ye karsi: gecikmeli vurus, sahte hamle.</summary>
+    AntiParry = 1 << 0,
+    /// <summary>Surekli Dash'e karsi: mesafe kapatma, sinirli takip.</summary>
+    AntiDash = 1 << 1,
+    /// <summary>Surekli saldiriya karsi: gard, karsilik.</summary>
+    AntiAggression = 1 << 2,
+    /// <summary>Uzaklasmaya karsi: alan kontrolu, atilma.</summary>
+    AntiRetreat = 1 << 3,
+    /// <summary>Ayni komboya karsi: konumsal savunma, yan adim.</summary>
+    AntiRepeat = 1 << 4,
+    /// <summary>Saldiri degil: gard al, konumlan, destekle (tehdit maliyeti 0).</summary>
+    NonAttack = 1 << 5,
+    /// <summary>Sahte hamle: taahhut oncesi penceresinde iptal edilip baska hamleye doner.</summary>
+    Feint = 1 << 6,
+    /// <summary>Zincirin parcasi: tek basina secilmez, bir onceki hamlenin devami.</summary>
+    FollowUp = 1 << 7,
+}
+
+/// <summary>
+/// Bir dusman hamlesinin verisi (belge 9.5 "saldiri metadata'si" + 10). Icerik ScriptableObject'te ya da kod
+/// varsayilaninda durur; karar motoru, tehdit defteri, direktor, uyari ve animasyon ayni kaydi okur.
+/// Hareket sekli (AttackMotion) animasyon ve yay yonu icindir ve motionIndex olarak saklanir ki bu dosya saf kalsin
+/// (AttackMotion enum'unun tam sayi degeri).
+/// </summary>
+[Serializable]
+public class AttackDefinition
+{
+    public string id = "attack";
+    /// <summary>AttackMotion enum degeri (0 = Auto).</summary>
+    public int motionIndex;
+    public AttackHeight height = AttackHeight.Mid;
+    public ThreatWeight weight = ThreatWeight.Light;
+    public AttackTag tags = AttackTag.None;
+
+    // Savunma uyumlulugu
+    public bool parryable = true;
+    public bool clashable = true;
+    public bool dodgeable = true;
+    /// <summary>Carpisma gucu; 1 = normal vurus.</summary>
+    public float clashPower = 1f;
+
+    // Evreler (sn). Hazirlik ASLA baskiyla kisalmaz (adalet kurali); yalniz FairWindup alt siniri uygulanir.
+    public float windup = 0.5f;
+    public float active = 0.14f;
+    public float recovery = 0.6f;
+    /// <summary>Hazirligin bu oranindan sonra hamle degistirilemez ve iptal edilemez (0..1).</summary>
+    public float commitAt01 = 0.35f;
+    /// <summary>Hazirlik basindan itibaren hedefi izleme suresi (sn); sonrasi yon kilitli.</summary>
+    public float trackSeconds = 0.25f;
+    /// <summary>Izleme sirasinda en yuksek donus hizi (derece/sn).</summary>
+    public float trackDegreesPerSecond = 220f;
+
+    // Kullanim kosullari
+    public float minRange = 0f;
+    public float maxRange = 2.2f;
+    public float cooldown = 2.5f;
+    /// <summary>En dusuk zeka seviyesi.</summary>
+    public EnemyIntelligence minIntelligence = EnemyIntelligence.Instinct;
+
+    // Etki
+    public float damageMultiplier = 1f;
+    public float reach = 2.1f;
+    public float arcDegrees = 90f;
+    /// <summary>Tehdit butcesi maliyeti (belge 10.3): hafif 1, agir 2, alan 3, saldiri degil 0.</summary>
+    public int threatCost = 1;
+    /// <summary>Puanlamadaki taban agirlik.</summary>
+    public float baseWeight = 1f;
+    /// <summary>Bu hamleden sonra zincirlenebilecek hamlenin kimligi (bos = yok).</summary>
+    public string followUpId = "";
+
+    public bool IsAttack { get { return (tags & AttackTag.NonAttack) == 0; } }
+    public bool Has(AttackTag t) { return (tags & t) != 0; }
+    public float Total { get { return windup + active + recovery; } }
+
+    public static int DefaultCost(ThreatWeight w)
+    {
+        switch (w)
+        {
+            case ThreatWeight.Heavy: return 2;
+            case ThreatWeight.Area: return 3;
+            default: return 1;
+        }
+    }
+
+    public ThreatInfo ToThreat(int ownerId, ThreatQuality quality)
+    {
+        return new ThreatInfo
+        {
+            ownerId = ownerId, weight = weight, quality = quality, parryable = parryable, clashable = clashable,
+            dodgeable = dodgeable, clashPower = clashPower, attackKey = id, isProjectile = false
+        };
+    }
+}

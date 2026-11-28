@@ -24,6 +24,15 @@ SRC=(
   "Combat/Core/ThreatLedger.cs"
   "Combat/Core/TempoEconomy.cs"
   "Combat/Core/CombatMath.cs"
+  "Enemy/Brain/AttackDefinition.cs"
+  "Enemy/Brain/EnemyBrainCore.cs"
+  "Progression/SkillTree/SkillTreeIds.cs"
+  "Progression/SkillTree/PerkCatalogData.cs"
+  "Progression/SkillTree/PerkCatalog.cs"
+  "Progression/SkillTree/SkillXpCurve.cs"
+  "Progression/SkillTree/SkillTreeState.cs"
+  "Progression/SkillTree/SkillTreeRules.cs"
+  "Progression/SkillTree/SkillXpLedger.cs"
 )
 RSP="$OUT/build.rsp"
 {

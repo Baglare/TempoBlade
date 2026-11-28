@@ -27,6 +27,8 @@ public class EnemyBladeSwing : MonoBehaviour
     private bool clockwise;
 
     public bool IsSwinging => sweep != null && sweep.IsActive;
+    /// <summary>Son savurusun tehdit kimligi (kilic carpismasi ve parry bunu cozer); yoksa 0.</summary>
+    public int ThreatId { get; private set; }
     public BladeSweep Sweep => EnsureSweep();
 
     public static EnemyBladeSwing GetOrAdd(EnemyBase owner)
@@ -49,6 +51,12 @@ public class EnemyBladeSwing : MonoBehaviour
         // Yay yonu uyarilan hareketle ayni olsun (animasyon ve carpisma eslesmesi tutarli kalsin).
         clockwise = enemy != null ? AttackMotionUtility.ClockwiseFor(enemy.CurrentAttackMotion, !clockwise) : !clockwise;
         bool playerResolved = false;
+        // Tehdit kimligi: uyaridan gelen acik tehdit, yoksa (uyarisiz saldiri) savurus aninda yenisi.
+        int threatId = enemy != null ? enemy.AcquireThreatForSwing(unparryable, damage) : 0;
+        ThreatId = threatId;
+        // Temas BeginArc icinde de cozulebilir: bayraklar savurus baslamadan yazilir.
+        s.threatId = threatId;
+        s.unparryable = unparryable;
 
         s.BeginArc(aim, innerRadius, reach, arcDegrees, seconds, clockwise, (col, point) =>
         {
@@ -56,7 +64,7 @@ public class EnemyBladeSwing : MonoBehaviour
             playerResolved = true;
 
             Vector2 origin = enemy != null ? (Vector2)enemy.transform.position : (Vector2)transform.position;
-            EnemyPlayerHitResult result = EnemyPlayerHitUtility.ApplyMeleeHit(enemy, col, origin, damage, unparryable);
+            EnemyPlayerHitResult result = EnemyPlayerHitUtility.ApplyMeleeHit(enemy, col, origin, damage, unparryable, threatId);
             if (logHits)
                 Debug.Log($"EnemyBladeSwing ({name}): oyuncu temasi parry={result.parried} dodge={result.dodged} hasar={result.damaged}", this);
 

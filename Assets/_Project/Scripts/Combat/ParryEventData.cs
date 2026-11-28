@@ -11,4 +11,6 @@ public struct ParryEventData
     public GameObject source;
     public Vector2 parryDirection;
     public int blockedCount;
+    /// <summary>Karsilanan tehdidin kimligi (CombatCore.Threats); bilinmiyorsa 0.</summary>
+    public int threatId;
 }

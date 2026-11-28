@@ -26,6 +26,14 @@ public class ComboStepData
     [Tooltip("Sonraki adım için input penceresi (saniye). Son adımda 0 bırak.")]
     public float comboWindow = 0.6f;
 
+    [Header("Evreler (0 = turet)")]
+    [Tooltip("Etkin evre suresi (sn). 0: savurus suresi (coklu vurusta vuruslar arasi + savurus).")]
+    public float activeTime = 0f;
+    [Tooltip("Toparlanma suresi (sn). 0: eski bekleme formulunden turetilir (max(cooldownAfter, attackRate)).")]
+    public float recoveryTime = 0f;
+    [Tooltip("Hazirlikta Dash/Parry ile vazgecilemez (taahhutlu agir adim).")]
+    public bool committed = false;
+
     [Header("Flags")]
     [Tooltip("Windup sırasında tüm oyuncu inputları bloke edilir")]
     public bool isUninterruptible = false;

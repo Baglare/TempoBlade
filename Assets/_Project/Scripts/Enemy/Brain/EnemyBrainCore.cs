@@ -1,0 +1,594 @@
+using System;
+using System.Collections.Generic;
+
+/// <summary>
+/// Oyuncunun GOZLENEBILIR davranisinin karsilasma ici ozeti (belge 10.1). Girdi okumaz: yalniz gerceklesmis
+/// eylemleri sayar. Yeni karsilasmada sifirlanir; kalici ogrenme yalniz Ayna Boss'a aittir (PlayerStyleAnalyzer).
+/// Oranlar ustel ortalamadir (0..1): "son zamanlarda tehditlere nasil cevap veriyor".
+/// </summary>
+public sealed class EncounterObserver
+{
+    private const float Alpha = 0.3f;
+
+    public float ParryRate { get; private set; }
+    public float DashRate { get; private set; }
+    public float AttackRate { get; private set; }
+    public float RetreatRate { get; private set; }
+    /// <summary>Ayni saldiri/kombo tekrar orani.</summary>
+    public float RepeatRate { get; private set; }
+    public int Samples { get; private set; }
+
+    private string lastPlayerMove;
+
+    /// <summary>Bir dusman tehdidine oyuncunun verdigi ilk cevap.</summary>
+    public void OnThreatResponse(ThreatOutcome outcome)
+    {
+        bool parry = outcome == ThreatOutcome.Parried || outcome == ThreatOutcome.PerfectParried || outcome == ThreatOutcome.BloodAccepted;
+        bool dash = outcome == ThreatOutcome.Dodged || outcome == ThreatOutcome.LastMomentDodged;
+        ParryRate = Blend(ParryRate, parry ? 1f : 0f);
+        DashRate = Blend(DashRate, dash ? 1f : 0f);
+        Samples++;
+    }
+
+    /// <summary>Oyuncu saldirdi; moveKey ayni ise tekrar sayilir.</summary>
+    public void OnPlayerAttack(string moveKey, bool whileEnemyIdle)
+    {
+        AttackRate = Blend(AttackRate, whileEnemyIdle ? 1f : 0.5f);
+        RepeatRate = Blend(RepeatRate, moveKey != null && moveKey == lastPlayerMove ? 1f : 0f);
+        lastPlayerMove = moveKey;
+        Samples++;
+    }
+
+    /// <summary>Belirli araliklarla: oyuncu dusmanlardan uzaklasiyor mu?</summary>
+    public void OnSpacingSample(bool retreating)
+    {
+        RetreatRate = Blend(RetreatRate, retreating ? 1f : 0f);
+        AttackRate = Blend(AttackRate, 0f, 0.05f);
+    }
+
+    private static float Blend(float current, float sample, float alpha = Alpha)
+    {
+        return current + (sample - current) * alpha;
+    }
+
+    public void Reset()
+    {
+        ParryRate = DashRate = AttackRate = RetreatRate = RepeatRate = 0f;
+        Samples = 0;
+        lastPlayerMove = null;
+    }
+}
+
+/// <summary>Bir karar anindaki durum. Hepsi gozlenebilir bilgidir.</summary>
+public struct BrainContext
+{
+    public float distance;
+    public bool lineOfSight;
+    public float selfHealth01;
+    public float selfGuard01;
+    public int alliesAttacking;
+    /// <summary>Oyuncu su an bir saldirinin toparlanmasinda mi (gozle gorulur aciklik)?</summary>
+    public bool playerRecovering;
+    public bool playerAttacking;
+    public EnemyIntelligence intelligence;
+    /// <summary>Direktorden alinabilecek tehdit butcesi.</summary>
+    public int budgetAvailable;
+    public string lastMoveId;
+    public int sameMoveStreak;
+    /// <summary>Bir onceki hamlenin zincir devami (bos = yok).</summary>
+    public string pendingFollowUpId;
+    public EncounterObserver observer;
+}
+
+/// <summary>
+/// Puanlamali karar (belge 10.1 "Utility AI"): gecersiz hamleleri ele, uygunlari puanla, kontrollu cesitlilikle sec.
+/// Tekrar tepkileri kesin karsilik degildir; yalniz puani etkiler ve zeka seviyesiyle olceklenir.
+/// </summary>
+public static class UtilityBrain
+{
+    /// <summary>En iyi puanin bu oraninin altindaki hamleler secime girmez.</summary>
+    public const float VarietyBand = 0.55f;
+    public const float RepeatPenalty = 0.4f;
+    public const float StreakPenalty = 0.15f;
+
+    public static bool IsValid(AttackDefinition m, BrainContext c, Func<string, bool> offCooldown)
+    {
+        if (m == null) return false;
+        if ((int)c.intelligence < (int)m.minIntelligence) return false;
+        if (m.Has(AttackTag.FollowUp) && m.id != c.pendingFollowUpId) return false;
+        if (c.distance < m.minRange || c.distance > m.maxRange) return false;
+        if (m.IsAttack && !c.lineOfSight) return false;
+        if (m.IsAttack && m.threatCost > c.budgetAvailable) return false;
+        if (offCooldown != null && !offCooldown(m.id)) return false;
+        return true;
+    }
+
+    public static float Score(AttackDefinition m, BrainContext c)
+    {
+        float s = Math.Max(0.01f, m.baseWeight);
+
+        // Menzil uyumu: araligin ortasi en iyi.
+        float span = Math.Max(0.01f, m.maxRange - m.minRange);
+        float mid = (m.minRange + m.maxRange) * 0.5f;
+        float fit = 1f - Math.Min(1f, Math.Abs(c.distance - mid) / (span * 0.5f));
+        s *= 0.6f + 0.4f * fit;
+
+        // Tekrar: ayni hamle ust uste secilmesin.
+        if (m.id == c.lastMoveId) s *= c.sameMoveStreak >= 2 ? StreakPenalty : RepeatPenalty;
+
+        // Zincir devami gucludur ama zorunlu degildir.
+        if (m.id == c.pendingFollowUpId) s *= 2.5f;
+
+        // Gozlenebilir aciklik: oyuncu toparlanirken hizli hamleler degerlenir.
+        if (c.playerRecovering && m.IsAttack) s *= 1f + 0.5f * (1f - Math.Min(1f, m.windup / 0.6f));
+
+        // Uyum: zeka seviyesine gore oyuncunun son aliskanliklarina cevap.
+        float adapt = AdaptStrength(c.intelligence);
+        if (adapt > 0f && c.observer != null && c.observer.Samples >= 3)
+        {
+            EncounterObserver o = c.observer;
+            if (m.Has(AttackTag.AntiParry)) s *= 1f + adapt * o.ParryRate;
+            if (m.Has(AttackTag.AntiDash)) s *= 1f + adapt * o.DashRate;
+            if (m.Has(AttackTag.AntiAggression)) s *= 1f + adapt * o.AttackRate;
+            if (m.Has(AttackTag.AntiRetreat)) s *= 1f + adapt * o.RetreatRate;
+            if (m.Has(AttackTag.AntiRepeat)) s *= 1f + adapt * o.RepeatRate;
+        }
+
+        // Yoldaslar zaten saldiriyorsa saldiri degil hamleler (gard, konum, destek) one cikar.
+        if (!m.IsAttack) s *= 1f + 0.35f * Math.Min(3, c.alliesAttacking);
+        // Gardi dusuk dusman gard hamlesine egilir.
+        if (!m.IsAttack && m.Has(AttackTag.AntiAggression)) s *= 1f + (1f - c.selfGuard01) * 0.5f;
+
+        return s;
+    }
+
+    public static float AdaptStrength(EnemyIntelligence i)
+    {
+        switch (i)
+        {
+            case EnemyIntelligence.Trained: return 0.5f;
+            case EnemyIntelligence.Veteran: return 1.2f;
+            case EnemyIntelligence.Master: return 1.8f;
+            default: return 0f;
+        }
+    }
+
+    /// <summary>
+    /// Secim. Donen deger null ise uygun hamle yok (dusman konumlanir / bekler). roll 0..1 dis kaynakli rastgelelik:
+    /// ayni girdi ayni sonucu verir (denenebilirlik).
+    /// </summary>
+    public static AttackDefinition Choose(IList<AttackDefinition> moves, BrainContext c, Func<string, bool> offCooldown, float roll)
+    {
+        if (moves == null || moves.Count == 0) return null;
+        float best = 0f;
+        float[] scores = new float[moves.Count];
+        for (int i = 0; i < moves.Count; i++)
+        {
+            if (!IsValid(moves[i], c, offCooldown)) { scores[i] = 0f; continue; }
+            scores[i] = Score(moves[i], c);
+            if (scores[i] > best) best = scores[i];
+        }
+        if (best <= 0f) return null;
+
+        float total = 0f;
+        float floor = best * VarietyBand;
+        for (int i = 0; i < scores.Length; i++)
+        {
+            if (scores[i] < floor) scores[i] = 0f;
+            total += scores[i];
+        }
+        float pick = Math.Max(0f, Math.Min(0.9999f, roll)) * total;
+        for (int i = 0; i < scores.Length; i++)
+        {
+            if (scores[i] <= 0f) continue;
+            pick -= scores[i];
+            if (pick < 0f) return moves[i];
+        }
+        for (int i = scores.Length - 1; i >= 0; i--) if (scores[i] > 0f) return moves[i];
+        return null;
+    }
+}
+
+public enum EnemyBrainState
+{
+    /// <summary>Gozlem: oyuncuyu izler, karar bekler.</summary>
+    Observe = 0,
+    /// <summary>Konumlanma: hamle icin mesafe/aci alir.</summary>
+    Position = 1,
+    /// <summary>Hazirlik: uyari gorunur, niyet okunur.</summary>
+    Prepare = 2,
+    /// <summary>Taahhut: etkin vurus penceresi.</summary>
+    Commit = 3,
+    /// <summary>Toparlanma: acik.</summary>
+    Recover = 4,
+    /// <summary>Kisa sendeleme / kesinti.</summary>
+    Staggered = 5,
+    /// <summary>Gard ya da denge kirildi: uzun aciklik.</summary>
+    Broken = 6,
+    Dead = 7,
+}
+
+public struct BrainTransition
+{
+    public EnemyBrainState from;
+    public EnemyBrainState to;
+    public AttackDefinition move;
+    /// <summary>Hamle dogal bitmeden mi kesildi?</summary>
+    public bool interrupted;
+}
+
+/// <summary>
+/// Ortak dusman durum makinesi (belge 10.1): gozlem -> konumlanma -> hazirlik -> taahhut -> cozulme -> toparlanma.
+/// Adalet kurallari burada tek kez yazilir:
+///  - Taahhut noktasindan (commitAt01) sonra hamle degistirilemez, sahte hamle iptal edilemez.
+///  - Hedef izleme yalniz hazirligin basindaki trackSeconds boyunca ve sinirli donus hiziyla.
+///  - Hazirlik suresi disaridan kisaltilamaz (yalniz Begin'de verilir).
+/// Saf C#; hareket, uyari ve vurus yurutmesi EnemyBrain bileseninde.
+/// </summary>
+public sealed class EnemyStateMachine
+{
+    public EnemyBrainState State { get; private set; }
+    public AttackDefinition Move { get; private set; }
+    public float StateStart { get; private set; }
+    public float StateEnd { get; private set; }
+    public string LastMoveId { get; private set; }
+    public int SameMoveStreak { get; private set; }
+    public string PendingFollowUpId { get; private set; }
+    public float LastAttackEnd { get; private set; }
+
+    private float windup;
+    private readonly Dictionary<string, float> readyAt = new Dictionary<string, float>();
+
+    public EnemyStateMachine()
+    {
+        State = EnemyBrainState.Observe;
+        LastAttackEnd = float.NegativeInfinity;
+    }
+
+    public bool IsActing
+    {
+        get { return State == EnemyBrainState.Prepare || State == EnemyBrainState.Commit || State == EnemyBrainState.Recover; }
+    }
+
+    public bool CanDecide { get { return State == EnemyBrainState.Observe || State == EnemyBrainState.Position; } }
+
+    public bool OffCooldown(string moveId, float now)
+    {
+        float t;
+        return !readyAt.TryGetValue(moveId, out t) || now >= t;
+    }
+
+    /// <summary>Hamleyi baslatir. windupSeconds adil uyari alt siniri uygulanmis suredir.</summary>
+    public bool Begin(AttackDefinition move, float windupSeconds, float now)
+    {
+        if (move == null || !CanDecide) return false;
+        Move = move;
+        windup = Math.Max(0f, windupSeconds);
+        SameMoveStreak = move.id == LastMoveId ? SameMoveStreak + 1 : 1;
+        LastMoveId = move.id;
+        PendingFollowUpId = null;
+        Enter(EnemyBrainState.Prepare, now, windup);
+        return true;
+    }
+
+    public void SetPositioning(bool positioning, float now)
+    {
+        if (!CanDecide) return;
+        EnemyBrainState target = positioning ? EnemyBrainState.Position : EnemyBrainState.Observe;
+        if (State != target) Enter(target, now, 0f);
+    }
+
+    /// <summary>Hazirlikta taahhut noktasi gecildi mi?</summary>
+    public bool IsCommitted(float now)
+    {
+        if (State == EnemyBrainState.Commit) return true;
+        if (State != EnemyBrainState.Prepare || Move == null) return false;
+        return Progress01(now) >= Move.commitAt01;
+    }
+
+    /// <summary>Su an hedefi izleyebilir mi (yonunu guncelleyebilir mi)?</summary>
+    public bool CanTrack(float now)
+    {
+        if (State != EnemyBrainState.Prepare || Move == null) return false;
+        return now - StateStart <= Move.trackSeconds && !IsCommitted(now);
+    }
+
+    public float Progress01(float now)
+    {
+        float len = StateEnd - StateStart;
+        if (len <= 0f) return 1f;
+        float p = (now - StateStart) / len;
+        return p < 0f ? 0f : (p > 1f ? 1f : p);
+    }
+
+    /// <summary>Darbenin inecegi an (hazirlik bitisi); hamle yoksa negatif sonsuz.</summary>
+    public float HitTime { get { return State == EnemyBrainState.Prepare ? StateEnd : float.NegativeInfinity; } }
+
+    /// <summary>
+    /// Sahte hamle ya da vazgecme: yalniz taahhutten once. Basariliysa hamle kisa bir toparlanmayla biter ve
+    /// bekleme suresinin yarisi yazilir.
+    /// </summary>
+    public bool TryCancelBeforeCommit(float now, out BrainTransition tr)
+    {
+        tr = default(BrainTransition);
+        if (State != EnemyBrainState.Prepare || Move == null || IsCommitted(now)) return false;
+        readyAt[Move.id] = now + Move.cooldown * 0.5f;
+        tr = new BrainTransition { from = State, to = EnemyBrainState.Observe, move = Move, interrupted = true };
+        PendingFollowUpId = Move.Has(AttackTag.Feint) ? Move.followUpId : null;
+        Enter(EnemyBrainState.Observe, now, 0f);
+        return true;
+    }
+
+    /// <summary>Zaman ilerlet; bir gecis olduysa true. Bir karede birden cok gecis icin dongude cagirilir.</summary>
+    public bool Tick(float now, out BrainTransition tr)
+    {
+        tr = default(BrainTransition);
+        if (State == EnemyBrainState.Dead) return false;
+        if (State == EnemyBrainState.Observe || State == EnemyBrainState.Position) return false;
+        if (now < StateEnd) return false;
+
+        EnemyBrainState from = State;
+        AttackDefinition m = Move;
+        switch (State)
+        {
+            case EnemyBrainState.Prepare:
+                Enter(EnemyBrainState.Commit, StateEnd, m != null ? m.active : 0f);
+                break;
+            case EnemyBrainState.Commit:
+                Enter(EnemyBrainState.Recover, StateEnd, m != null ? m.recovery : 0f);
+                break;
+            case EnemyBrainState.Recover:
+                if (m != null)
+                {
+                    readyAt[m.id] = StateEnd + m.cooldown;
+                    PendingFollowUpId = string.IsNullOrEmpty(m.followUpId) ? null : m.followUpId;
+                    if (m.IsAttack) LastAttackEnd = StateEnd;
+                }
+                Enter(EnemyBrainState.Observe, StateEnd, 0f);
+                break;
+            default: // Staggered, Broken
+                Enter(EnemyBrainState.Observe, StateEnd, 0f);
+                break;
+        }
+        tr = new BrainTransition { from = from, to = State, move = m, interrupted = false };
+        return true;
+    }
+
+    /// <summary>
+    /// Kesinti. superArmor true ise taahhut edilmis hamle kisa sendelemeyle kesilmez (yalniz Broken keser).
+    /// Donen deger kesinti uygulandiysa true.
+    /// </summary>
+    public bool Interrupt(bool broken, float seconds, float now, bool superArmor, out BrainTransition tr)
+    {
+        tr = default(BrainTransition);
+        if (State == EnemyBrainState.Dead) return false;
+        if (!broken && superArmor && IsActing && IsCommitted(now)) return false;
+        // Daha uzun bir kirilma surerken kisa sendeleme onu kisaltamaz.
+        if (State == EnemyBrainState.Broken && !broken) return false;
+        if ((State == EnemyBrainState.Broken || State == EnemyBrainState.Staggered) && now + seconds <= StateEnd) return false;
+
+        EnemyBrainState from = State;
+        AttackDefinition m = Move;
+        bool wasActing = IsActing;
+        if (wasActing && m != null)
+        {
+            readyAt[m.id] = now + m.cooldown;
+            if (m.IsAttack) LastAttackEnd = now;
+        }
+        PendingFollowUpId = null;
+        Enter(broken ? EnemyBrainState.Broken : EnemyBrainState.Staggered, now, Math.Max(0f, seconds));
+        tr = new BrainTransition { from = from, to = State, move = wasActing ? m : null, interrupted = wasActing };
+        return true;
+    }
+
+    public void Kill(float now)
+    {
+        Move = null;
+        Enter(EnemyBrainState.Dead, now, 0f);
+    }
+
+    private void Enter(EnemyBrainState s, float now, float duration)
+    {
+        State = s;
+        StateStart = now;
+        StateEnd = now + duration;
+        if (s == EnemyBrainState.Observe || s == EnemyBrainState.Position || s == EnemyBrainState.Staggered || s == EnemyBrainState.Broken)
+            Move = null;
+    }
+}
+
+/// <summary>
+/// Savas Direktoru'nun tehdit butcesi (belge 10.3). Ayni anda hazirlanan/etkin saldirilarin toplam maliyeti
+/// kapasiteyi asamaz; saldiri degil hamleler (maliyet 0) serbesttir. Rezervasyon hazirlik basinda alinir,
+/// hamle bitince (ya da kesilince) birakilir; unutulan kiralar suresi dolunca duser.
+/// Boylece dusmanlar tek tek sira bekleyip dayak yemez, ama ekrani ayni anda kacinilmaz saldiriyla da kaplamaz.
+/// </summary>
+public sealed class ThreatBudget
+{
+    private sealed class Lease
+    {
+        public int ownerId;
+        public int cost;
+        public float expiresAt;
+    }
+
+    private readonly List<Lease> leases = new List<Lease>();
+
+    /// <summary>Normal oda icin ornek 3.</summary>
+    public int Capacity = 3;
+    /// <summary>Ayni anda saldiran dusman sayisi siniri (karsilik firsati korunur).</summary>
+    public int MaxAttackers = 2;
+    /// <summary>Art arda iki agir/alan saldirisi arasinda en az bu kadar sn (ust uste agir yagmuru olmasin).</summary>
+    public float HeavyGapSeconds = 0.6f;
+
+    private float lastHeavyGrantedAt = float.NegativeInfinity;
+
+    // Adil sira: saldirmak isteyip reddedilenler bekleme sirasina girer; bos yer en uzun bekleyene verilir.
+    private sealed class Waiter
+    {
+        public float since;
+        public float lastSeen;
+    }
+    private readonly Dictionary<int, Waiter> waiting = new Dictionary<int, Waiter>();
+    private readonly List<int> staleScratch = new List<int>();
+    /// <summary>Bu kadar sn istek yinelemeyen dusman siradan duser (oldu, sersemledi, vazgecti).</summary>
+    public float WaiterStaleSeconds = 1f;
+
+    private bool IsTurnOf(int ownerId, float now, int freeSlots)
+    {
+        staleScratch.Clear();
+        foreach (var kv in waiting) if (now - kv.Value.lastSeen > WaiterStaleSeconds) staleScratch.Add(kv.Key);
+        for (int i = 0; i < staleScratch.Count; i++) waiting.Remove(staleScratch[i]);
+
+        Waiter me;
+        if (!waiting.TryGetValue(ownerId, out me)) { me = new Waiter { since = now }; waiting[ownerId] = me; }
+        me.lastSeen = now;
+        if (freeSlots <= 0) return false;
+
+        int ahead = 0;
+        foreach (var kv in waiting)
+        {
+            if (kv.Key == ownerId) continue;
+            if (kv.Value.since < me.since || (kv.Value.since == me.since && kv.Key < ownerId)) ahead++;
+        }
+        return ahead < freeSlots;
+    }
+
+    public int Used(float now)
+    {
+        Prune(now);
+        int u = 0;
+        for (int i = 0; i < leases.Count; i++) u += leases[i].cost;
+        return u;
+    }
+
+    public int Available(float now) { return Math.Max(0, Capacity - Used(now)); }
+
+    public int Attackers(float now)
+    {
+        Prune(now);
+        return leases.Count;
+    }
+
+    public bool Holds(int ownerId)
+    {
+        for (int i = 0; i < leases.Count; i++) if (leases[i].ownerId == ownerId) return true;
+        return false;
+    }
+
+    /// <summary>cost 0 her zaman kabul edilir ve kira yazmaz. exempt (boss) butceyi tuketir ama reddedilmez.</summary>
+    public bool TryReserve(int ownerId, int cost, float duration, float now, bool exempt = false)
+    {
+        if (cost <= 0) return true;
+        Prune(now);
+        Release(ownerId);
+        if (!exempt)
+        {
+            if (!IsTurnOf(ownerId, now, MaxAttackers - leases.Count)) return false;
+            if (Used(now) + cost > Capacity) return false;
+            if (cost >= 2 && now - lastHeavyGrantedAt < HeavyGapSeconds) return false;
+        }
+        waiting.Remove(ownerId);
+        leases.Add(new Lease { ownerId = ownerId, cost = cost, expiresAt = now + Math.Max(0.1f, duration) });
+        if (cost >= 2) lastHeavyGrantedAt = now;
+        return true;
+    }
+
+    public void Release(int ownerId)
+    {
+        for (int i = leases.Count - 1; i >= 0; i--) if (leases[i].ownerId == ownerId) leases.RemoveAt(i);
+    }
+
+    private void Prune(float now)
+    {
+        for (int i = leases.Count - 1; i >= 0; i--) if (now >= leases[i].expiresAt) leases.RemoveAt(i);
+    }
+
+    public void Clear()
+    {
+        leases.Clear();
+        waiting.Clear();
+        lastHeavyGrantedAt = float.NegativeInfinity;
+    }
+}
+
+/// <summary>
+/// Gard sayaci (belge 10.4): aktif savunmanin dayanikliligi. Denge (stability) ayri bir kaynaktir ve
+/// EnemyDefenseController'da kalir. Gard kirilinca aktif savunma acilir; fiziksel kontrol kaybi sart degildir.
+/// </summary>
+public sealed class GuardMeter
+{
+    public float Max { get; private set; }
+    public float Value { get; private set; }
+    public bool Broken { get; private set; }
+    public int BreakCount { get; private set; }
+
+    public float RegenDelay = 1.5f;
+    public float RegenPerSecond = 20f;
+    public float BrokenSeconds = 1.3f;
+    /// <summary>Kirilma sonrasi gard bu oranla geri gelir.</summary>
+    public float RecoverTo01 = 1f;
+
+    private float lastHitAt = float.NegativeInfinity;
+    private float brokenUntil;
+    private float lastTick;
+
+    public GuardMeter(float max)
+    {
+        Max = Math.Max(0f, max);
+        Value = Max;
+    }
+
+    public bool HasGuard { get { return Max > 0f; } }
+    public float Fill01 { get { return Max <= 0f ? 0f : Value / Max; } }
+
+    /// <summary>Gardin emdigi darbe. Kirildiysa true.</summary>
+    public bool Absorb(float guardDamage, float now)
+    {
+        if (!HasGuard || Broken || guardDamage <= 0f) return false;
+        Tick(now);
+        lastHitAt = now;
+        Value = Math.Max(0f, Value - guardDamage);
+        if (Value > 0f) return false;
+        Broken = true;
+        BreakCount++;
+        brokenUntil = now + BrokenSeconds;
+        return true;
+    }
+
+    /// <summary>Zorla kirma (ezici carpisma, Vurgu).</summary>
+    public bool Break(float now)
+    {
+        if (!HasGuard || Broken) return false;
+        Value = 0f;
+        Broken = true;
+        BreakCount++;
+        brokenUntil = now + BrokenSeconds;
+        lastHitAt = now;
+        return true;
+    }
+
+    /// <summary>Yenilenme hizini dis etkiler yavaslatabilir (Tahakkum: 0..1 carpan).</summary>
+    public float RegenMultiplier = 1f;
+
+    public void Tick(float now)
+    {
+        float dt = now - lastTick;
+        lastTick = now;
+        if (!HasGuard || dt <= 0f) return;
+        if (Broken)
+        {
+            if (now >= brokenUntil)
+            {
+                Broken = false;
+                Value = Max * Math.Max(0f, Math.Min(1f, RecoverTo01));
+                lastHitAt = now;
+            }
+            return;
+        }
+        // Yalniz gecikme dolduktan SONRAKI sure yenilenme sayilir.
+        float regenTime = Math.Min(dt, now - (lastHitAt + RegenDelay));
+        if (Value < Max && regenTime > 0f)
+            Value = Math.Min(Max, Value + RegenPerSecond * Math.Max(0f, RegenMultiplier) * regenTime);
+    }
+}

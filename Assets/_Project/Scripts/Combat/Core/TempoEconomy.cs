@@ -238,6 +238,23 @@ public sealed class CounterPower
         return bonus - before;
     }
 
+    /// <summary>
+    /// Eski cagiranlar (PlayerCombat.GrantExternalCounterBonus) icin: toplamaz, en buyugunu alir ve tavana takilir.
+    /// Boylece ayni olayin tekrari birikimi buyutemez; tekrar azalmasi ve aile takibi degismez.
+    /// </summary>
+    public float AddExternal(float amount, float now)
+    {
+        if (amount <= 0f) return 0f;
+        Tick(now);
+        float target = Math.Min(Cap, amount);
+        if (target <= bonus) return 0f;
+        float added = target - bonus;
+        bonus = target;
+        lastGainTime = now;
+        lastDecayTime = now;
+        return added;
+    }
+
     /// <summary>Saldiri girisimi: birikimin tamami tuketilir (iska da tuketir). Donen deger saldirinin carpanidir.</summary>
     public float Consume()
     {

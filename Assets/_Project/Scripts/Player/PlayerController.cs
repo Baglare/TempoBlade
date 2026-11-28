@@ -30,7 +30,8 @@ public class PlayerController : MonoBehaviour
 
 
     private Vector2 lastNonZeroMove = Vector2.right;
-    private float dodgeCooldownTimer = 0f;
+    // Dash beklemesi CombatCore.Actions.Cooldowns'tadir (anahtar: CooldownLedger.KeyOf(ActionKind.Dash)).
+    private static string DashKey => CooldownLedger.KeyOf(ActionKind.Dash);
     private float dodgeTimer = 0f;
     private Vector2 dodgeDir;
     private bool invulnerableFlag;
@@ -54,7 +55,10 @@ public class PlayerController : MonoBehaviour
     private float parryCommitmentDodgeCooldownMultiplier = 1f;
     private float externalStaggerTimer;
     private Vector2 externalStaggerVelocity;
+    // Dis hareket kilidi (dusman etkisi, panel): Dash'i de engeller.
     private float movementLockTimer;
+    // Eylemin kendi hareket kilidi (saldiri/Parry sirasinda yurumeme): Dash'e yasal gecisi engellemez.
+    private float actionLockTimer;
     private const float ExternalStaggerDecayPerSecond = 18f;
 
     // --- PERK SİSTEMİ EVENT'LERİ ---
@@ -91,7 +95,13 @@ public class PlayerController : MonoBehaviour
 
     public PlayerState currentState { get; private set; } = PlayerState.Idle;
     public bool IsExternallyStaggered => externalStaggerTimer > 0f;
-    public bool IsMovementLocked => movementLockTimer > 0f;
+    public bool IsMovementLocked => movementLockTimer > 0f || actionLockTimer > 0f;
+    /// <summary>Dis kaynakli hareket kilidi (Dash'i de engeller); eylemin kendi kilidi dahil degil.</summary>
+    public bool IsExternallyMovementLocked => movementLockTimer > 0f;
+    /// <summary>Son Dash'in basladigi an (Time.time).</summary>
+    public float LastDodgeStartTime => lastDodgeStartTime;
+    /// <summary>Dokunulmazlik gercek bir Dash'ten mi geliyor (Dash suruyor ya da az once bitti): son an kacinmasi icin.</summary>
+    public bool IsDashDodgeRecent => currentState == PlayerState.Dodging || Time.time - lastDodgeStartTime <= dodgeDuration + 0.2f;
     public Vector2 CurrentMoveInput => moveInput;
     public Vector2 LastMovementFacing => lastNonZeroMove;
     public bool HasMoveInput => moveInput.sqrMagnitude > movementInputDeadzone * movementInputDeadzone;
@@ -149,6 +159,8 @@ public class PlayerController : MonoBehaviour
     {
         if (movementLockTimer > 0f)
             movementLockTimer = Mathf.Max(0f, movementLockTimer - Time.deltaTime);
+        if (actionLockTimer > 0f)
+            actionLockTimer = Mathf.Max(0f, actionLockTimer - Time.deltaTime);
 
         if (dashPerkController != null && Keyboard.current != null)
         {
@@ -175,11 +187,6 @@ public class PlayerController : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (dodgeCooldownTimer > 0f)
-        {
-            dodgeCooldownTimer -= Time.fixedDeltaTime;
-        }
-
         // Hareket kilitliyse dur
         if (!CanProcessMovement())
         {
@@ -210,16 +217,16 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        if (IsMovementLocked)
-        {
-            rb.linearVelocity = Vector2.zero;
-            if (currentState == PlayerState.Moving || currentState == PlayerState.Dodging || currentState == PlayerState.DashStriking)
-                currentState = PlayerState.Idle;
-            return;
-        }
-
+        // Dash ve atilma vurusu eylemin kendi hareket kilidinden once islenir: birlesik Dash+Parry / Dash+saldiri Dash'i
+        // durdurmaz. (Eskiden Parry'nin kilidi Dash'i EndDodge cagirmadan Idle'a cevirip beklemeyi ve OnDodgeEnded'i atliyordu.)
         if (currentState == PlayerState.Dodging)
         {
+            if (IsExternallyMovementLocked)
+            {
+                EndDodge(true);
+                rb.linearVelocity = Vector2.zero;
+                return;
+            }
             UpdateDodge();
             return;
         }
@@ -227,6 +234,14 @@ public class PlayerController : MonoBehaviour
         if (currentState == PlayerState.DashStriking)
         {
             UpdateExternalDash();
+            return;
+        }
+
+        if (IsMovementLocked)
+        {
+            rb.linearVelocity = Vector2.zero;
+            if (currentState == PlayerState.Moving)
+                currentState = PlayerState.Idle;
             return;
         }
 
@@ -285,29 +300,20 @@ public class PlayerController : MonoBehaviour
         moveInput = CanProcessMovement() ? value.Get<Vector2>() : Vector2.zero;
     }
 
+    // Girdi isleyicileri yalniz eylem istegi yapar; yasallik, tampon, baglam ve bekleme CombatCore.Actions'tadir.
     public void OnAttack(InputValue value)
     {
         if (!value.isPressed) return;
         if (!CanProcessCombatInput()) return;
         if (playerCombat == null) return;
-        if (IsExternallyStaggered) return;
-        if (currentState == PlayerState.Dodging || currentState == PlayerState.DashStriking) return;
-        
-        // Örn: GameManager durduysa falan buradan kesebiliriz (ileride)
-        playerCombat.TryAttack();
+        PlayerActionDriver.EnsureFor(gameObject).Request(ActionKind.Attack);
     }
 
     public void OnDodge(InputValue value)
     {
         if (!value.isPressed) return;
         if (!CanProcessCombatInput()) return;
-        if (IsExternallyStaggered) return;
-        if (IsMovementLocked) return;
-        if (currentState == PlayerState.Dodging) return;
-        if (dodgeCooldownTimer > 0f) return;
-
-        dodgeDir = HasMoveInput ? moveInput.normalized : lastNonZeroMove;
-        StartDodge(dodgeDir);
+        PlayerActionDriver.EnsureFor(gameObject).Request(ActionKind.Dash);
     }
 
     public void OnParry(InputValue value)
@@ -315,20 +321,50 @@ public class PlayerController : MonoBehaviour
         if (!value.isPressed) return;
         if (!CanProcessCombatInput()) return;
         if (parrySystem == null) return;
-        if (IsExternallyStaggered) return;
-
-        // Parry yonunu fare pozisyonundan hesapla
-        // Derinlik kamerasinda ekran noktasi zemin duzlemine indirilir (IsoView).
-        Vector2 mouseWorld = IsoView.ScreenToGameplay(UnityEngine.InputSystem.Mouse.current.position.ReadValue());
-        Vector2 aimDir = (mouseWorld - (Vector2)transform.position).normalized;
-        if (aimDir.sqrMagnitude < 0.001f) aimDir = Vector2.right;
-
         // Form: Iblis'te parry tusu Kanli Kabul'dur.
-        HeroFormController formController = GetComponent<HeroFormController>();
-        if (formController != null && formController.TryHandleParryInput(aimDir))
-            return;
+        ActionKind kind = HeroFormTuning.Active.parryReplacedByBloodAccept && GetComponent<HeroFormController>() != null
+            ? ActionKind.BloodAccept
+            : ActionKind.Parry;
+        PlayerActionDriver.EnsureFor(gameObject).Request(kind);
+    }
 
-        parrySystem.StartParry(aimDir);
+    /// <summary>Fare yonu (Parry yonu): derinlik kamerasinda ekran noktasi zemin duzlemine indirilir (IsoView).</summary>
+    public Vector2 ReadAimDirection()
+    {
+        if (Mouse.current == null) return lastNonZeroMove.sqrMagnitude > 0.001f ? lastNonZeroMove : Vector2.right;
+        Vector2 mouseWorld = IsoView.ScreenToGameplay(Mouse.current.position.ReadValue());
+        Vector2 aimDir = mouseWorld - (Vector2)transform.position;
+        return aimDir.sqrMagnitude < 0.001f ? Vector2.right : aimDir.normalized;
+    }
+
+    /// <summary>
+    /// Kabul edilmis Dash karari: Hareket seridinde etkin evre = Dash suresi, toparlanma kisa. Bekleme suresi eylem
+    /// bitince eylem cozucusunde baglam carpaniyla (birlesik x1.6) baslar.
+    /// </summary>
+    public bool BeginDashAction(ActionDecision decision)
+    {
+        if (rb == null) return false;
+        dodgeDir = HasMoveInput ? moveInput.normalized : lastNonZeroMove;
+        // Eylemin kendi kilidi (saldiri toparlanmasi) Dash'i tutmaz.
+        actionLockTimer = 0f;
+        attackStepTimer = 0f;
+        StartDodge(dodgeDir);
+
+        TempoManager.TempoTier formTier = TempoManager.Instance != null ? TempoManager.Instance.CurrentTier : TempoManager.TempoTier.T0;
+        float baseCooldown = baseDodgeCooldown * dashCommitmentDodgeCooldownMultiplier * parryCommitmentDodgeCooldownMultiplier
+            * HeroFormTuning.Active.GetDodgeCooldownMultiplier(formTier);
+        ActionRules rules = CombatCore.Actions.Rules;
+        ActionSpec spec = ActionSpec.Make(ActionKind.Dash, 0f, Mathf.Max(0.02f, dodgeTimer), rules.dashRecovery);
+        CombatCore.Actions.Begin(spec, decision, baseCooldown, CombatCore.Now);
+        return true;
+    }
+
+    /// <summary>Eylem cozucusunun evre olaylari: Dash bittiyse ya da kesildiyse hareket de biter (OnDodgeEnded bir kez).</summary>
+    public void OnActionEvent(ActionEvent e)
+    {
+        if (e.kind != ActionKind.Dash || !e.finished) return;
+        if (currentState == PlayerState.Dodging)
+            EndDodge(false);
     }
 
     private bool CanProcessMovement()
@@ -378,7 +414,12 @@ public class PlayerController : MonoBehaviour
         
         rb.linearVelocity = Vector2.zero;
         AudioManager.Play(AudioEventId.PlayerDash, gameObject);
-        
+
+        // Temel Dash dokunulmazligi: form/perk pencereleri de Dash basinda baslar ve en buyugu gecerlidir (toplanmaz).
+        GrantFormInvulnerability(CombatCore.Actions.Rules.dashInvulnerabilitySeconds);
+        // Son an kacinmasi adaylari: darbesi yakinda inecek gercek tehditler.
+        ThreatBridge.NotifyDashStarted(this);
+
         OnDodgeStarted?.Invoke(dir);
     }
 
@@ -392,21 +433,25 @@ public class PlayerController : MonoBehaviour
 
         if (dodgeTimer <= 0f)
         {
-            EndDodge();
+            EndDodge(true);
         }
     }
 
-    private void EndDodge()
+    /// <param name="closeLane">Hareket kendiliginden bitti (sure, duvar): Dash eyleminin etkin evresi de kapanir,
+    /// toparlanma ve bekleme eylem cozucusunde baslar. Eylem cozucusu kestiyse false.</param>
+    private void EndDodge(bool closeLane)
     {
+        if (currentState != PlayerState.Dodging)
+            return;
         IsInvulnerable = false;
-        TempoManager.TempoTier formTier = TempoManager.Instance != null ? TempoManager.Instance.CurrentTier : TempoManager.TempoTier.T0;
-        dodgeCooldownTimer = baseDodgeCooldown * dashCommitmentDodgeCooldownMultiplier * parryCommitmentDodgeCooldownMultiplier
-            * HeroFormTuning.Active.GetDodgeCooldownMultiplier(formTier);
+        if (closeLane)
+            CombatCore.Actions.CutActive(ActionKind.Dash, CombatCore.Now);
 
-        rb.linearVelocity = Vector2.zero;
+        if (rb != null)
+            rb.linearVelocity = Vector2.zero;
 
         currentState = HasMoveInput ? PlayerState.Moving : PlayerState.Idle;
-        
+
         OnDodgeEnded?.Invoke();
     }
 
@@ -461,8 +506,21 @@ public class PlayerController : MonoBehaviour
 
     public void ApplyExternalStagger(float duration, Vector2 knockbackVelocity)
     {
+        ApplyExternalStagger(duration, knockbackVelocity, true);
+    }
+
+    /// <param name="interruptActions">Sendeleme eylemleri keser (hazirliktaki saldiri darbe uretmez). Kazanilan carpismanin
+    /// kucuk geri tepmesi gibi durumlarda false: suren saldiri ve Dash devam eder.</param>
+    public void ApplyExternalStagger(float duration, Vector2 knockbackVelocity, bool interruptActions)
+    {
         if (duration <= 0f && knockbackVelocity.sqrMagnitude <= 0.0001f)
             return;
+
+        // Dash, sendeleme altinda dogru kapanir (OnDodgeEnded bir kez, bekleme yazilir); eskiden durum dogrudan Idle oluyordu.
+        if (currentState == PlayerState.Dodging)
+            EndDodge(!interruptActions);
+        if (interruptActions)
+            PlayerActionDriver.InterruptAll(gameObject);
 
         externalStaggerTimer = Mathf.Max(externalStaggerTimer, duration);
         externalStaggerVelocity = knockbackVelocity;
@@ -480,11 +538,25 @@ public class PlayerController : MonoBehaviour
         if (!cancelDash)
             return;
 
+        if (currentState == PlayerState.Dodging)
+        {
+            EndDodge(false);
+            CombatCore.Actions.StopKind(ActionKind.Dash, CombatCore.Now, true);
+            PlayerActionDriver.EnsureFor(gameObject).Flush();
+        }
         IsInvulnerable = false;
         externalDashTimer = 0f;
         dodgeTimer = 0f;
         rb.linearVelocity = Vector2.zero;
         currentState = PlayerState.Idle;
+    }
+
+    /// <summary>Eylemin kendi hareket kilidi (saldiri/Parry sirasinda yurumeme). Dash'i engellemez, Dash baslayinca kalkar.</summary>
+    public void ApplyActionMovementLock(float duration)
+    {
+        if (duration <= 0f)
+            return;
+        actionLockTimer = Mathf.Max(actionLockTimer, duration);
     }
 
     /// <summary>
@@ -514,8 +586,8 @@ public class PlayerController : MonoBehaviour
         IsInvulnerable = true;
         externalDashTimer = 0f;
         dodgeTimer = 0f;
-        dodgeCooldownTimer = 0f;
         externalStaggerTimer = 0f;
+        actionLockTimer = 0f;
         externalStaggerVelocity = Vector2.zero;
         movementLockTimer = float.MaxValue;
         currentState = PlayerState.Idle;
@@ -590,17 +662,9 @@ public class PlayerController : MonoBehaviour
     // --- PARRY FEEDBACK ---
     private void HandleParryResolved(ParryEventData data)
     {
-        if (data.isPerfect && TempoManager.Instance != null)
-        {
-            float gain = TempoManager.Instance.gainOnPerfectParry;
-            gain *= parrySystem != null ? parrySystem.externalTempoMultiplier : 1f;
-            TempoManager.Instance.AddTempo(gain);
-        }
+        // Tempo artik Savunma Butcesinden (Parry olgusu -> TempoManager); vurus duraklamasi ParrySystem'de pencere basina bir kez.
 
-        if (HitStopManager.Instance != null)
-            HitStopManager.Instance.PlayHitStop();
-            
-        // --- T2/T3 Şok Dalgası (Shockwave) ---
+        // --- T2/T3 Şok Dalgası (Shockwave) --- ikincil hasar: olgu yayimlamaz.
         if (data.isPerfect && TempoManager.Instance != null)
         {
             var tier = TempoManager.Instance.CurrentTier;
@@ -658,11 +722,17 @@ public class PlayerController : MonoBehaviour
         if (parrySystem != null) parrySystem.TryParry();
     }
 
-    /// <summary>Dash bekleme suresini sifirlar (Celik yolu: Kesintisiz Ritim).</summary>
+    /// <summary>
+    /// Dash beklemesini yeniler (Celik yolu: Kesintisiz Ritim). Bekleme defteri alt sinira kadar kisaltir: tam sifirlama
+    /// yoktur ve bir beklemeye en cok ActionRules.maxRefundsPerCooldown iade uygulanir.
+    /// </summary>
     public void ResetDodgeCooldown()
     {
-        dodgeCooldownTimer = 0f;
+        CombatCore.Actions.Cooldowns.Refresh(DashKey, CombatCore.Now);
     }
+
+    /// <summary>Kalan Dash beklemesi (sn); arayuz icin.</summary>
+    public float DodgeCooldownRemaining => CombatCore.Actions.Cooldowns.Remaining(DashKey, CombatCore.Now);
 
     public void SetDashCommitmentDodgeCooldownMultiplier(float multiplier)
     {
@@ -679,10 +749,11 @@ public class PlayerController : MonoBehaviour
         SetDashCommitmentDodgeCooldownMultiplier(multiplier);
     }
 
+    /// <summary>Dash beklemesini kisaltir (alt sinir ve iade siniri bekleme defterinde).</summary>
     public void ReduceDodgeCooldown(float amount)
     {
         if (amount <= 0f) return;
-        dodgeCooldownTimer = Mathf.Max(0f, dodgeCooldownTimer - amount);
+        CombatCore.Actions.Cooldowns.Reduce(DashKey, amount, CombatCore.Now);
     }
 
 }

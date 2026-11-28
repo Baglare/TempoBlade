@@ -633,8 +633,8 @@ public class DashPerkController : MonoBehaviour
         if (isRanged && !_hasProjectileDodge) return false;
         if (!isRanged && !_hasMeleeDodge) return false;
 
-        int id = threatSource.GetEntityId().GetHashCode();
-        if (!_countedDodgedThreats.Add(id)) return false;
+        // Tekrar engeli tehdit defterindedir: ThreatBridge.TryDodge bunu yalniz tehdidin ILK cozumunde cagirir
+        // (ayni dusmanin iki ayri gercek saldirisi ayri sayilir; ayni saldiri iki kez sayilmaz).
 
         _successfulDodgeThisDash = true;
         if (isRanged) _dodgedProjectileCountThisDash++;

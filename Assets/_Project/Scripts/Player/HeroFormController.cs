@@ -34,11 +34,18 @@ public class HeroFormController : MonoBehaviour
     private PlayerController controller;
     private ParrySystem parrySystem;
 
-    // Kanli Kabul
+    // Kanli Kabul (eylem cozucusunde El seridinde; pencere etkin evrede acik)
     private float bloodAcceptUntil = -99f;
-    private float bloodAcceptReadyAt = -99f;
     private float bloodAcceptAbsorbed;
     private BloodAcceptAura bloodAura;
+    private int bloodSerial;
+    private bool bloodWindowOpen;
+    private bool unidentifiedRewarded;
+    private float lastEmptyBloodEnd = -99f;
+    private int emptyBloodSerial;
+    private int emptyBloodConsumed;
+    private long dashRoot;
+    private static string BloodKey => CooldownLedger.KeyOf(ActionKind.BloodAccept);
 
     // Golge Atilmasi
     private bool demonDashActive;
@@ -48,8 +55,9 @@ public class HeroFormController : MonoBehaviour
     private Collider2D[] contactBuffer = new Collider2D[16];
     private float restoreCollisionsAt = -1f;
 
-    public bool IsBloodAcceptActive => Time.time < bloodAcceptUntil;
-    public bool IsBloodAcceptReady => Time.time >= bloodAcceptReadyAt;
+    public bool IsBloodAcceptActive => bloodWindowOpen && Time.time < bloodAcceptUntil;
+    public bool IsBloodAcceptReady => CombatCore.Actions.Cooldowns.IsReady(BloodKey, CombatCore.Now)
+        && CombatCore.Actions.PhaseOf(ActionKind.BloodAccept, CombatCore.Now) == ActionPhase.None;
 
     public static HeroFormController EnsureFor(GameObject player)
     {
@@ -93,32 +101,91 @@ public class HeroFormController : MonoBehaviour
     private void HandleFormChanged(TempoBladeForm previous, TempoBladeForm current)
     {
         bloodAcceptUntil = -99f;
+        bloodWindowOpen = false;
     }
 
     // ═══════════ Kanli Kabul (Iblis) ═══════════
 
-    /// <summary>Parry tusu formda Kanli Kabul'e donusmusse true doner (parry baslatilmamali).</summary>
+    /// <summary>
+    /// Eski giris noktasi. Parry tusu formda Kanli Kabul'e donusmusse istegi eylem kapisina verir ve true doner.
+    /// </summary>
     public bool TryHandleParryInput(Vector2 aimDirection)
+    {
+        if (!HeroFormTuning.Active.parryReplacedByBloodAccept)
+            return false;
+        PlayerActionDriver.EnsureFor(gameObject).Request(ActionKind.BloodAccept);
+        return true;
+    }
+
+    /// <summary>
+    /// Kabul edilmis Kanli Kabul karari: hazirlik ActionRules.bloodAcceptStartup, pencere formun suresi, bekleme
+    /// ActionRules.bloodAcceptCooldown x form orani (baglam carpani cozucuden; Dash ile birlesik x1.6).
+    /// </summary>
+    public bool BeginBloodAcceptAction(ActionDecision decision)
     {
         HeroFormProfile profile = HeroFormTuning.Active;
         if (!profile.parryReplacedByBloodAccept)
             return false;
 
-        if (!IsBloodAcceptReady || IsBloodAcceptActive)
-            return true;
-
-        bloodAcceptUntil = Time.time + Mathf.Max(0.05f, profile.bloodAcceptWindow);
-        bloodAcceptReadyAt = bloodAcceptUntil + Mathf.Max(0f, profile.bloodAcceptCooldown);
-        bloodAcceptAbsorbed = 0f;
+        ActionRules rules = CombatCore.Actions.Rules;
+        float window = Mathf.Max(0.05f, profile.bloodAcceptWindow);
+        // Form/perk bekleme orani: profil suresinin kod varsayilanina orani (0.55 sn).
+        float formRatio = Mathf.Max(0.05f, profile.bloodAcceptCooldown / 0.55f);
+        float perkRatio = parrySystem != null ? parrySystem.externalCooldownMultiplier : 1f;
+        ActionSpec spec = ActionSpec.Make(ActionKind.BloodAccept, rules.bloodAcceptStartup, window, rules.bloodAcceptRecovery);
+        bloodSerial = CombatCore.Actions.Begin(spec, decision, rules.bloodAcceptCooldown * formRatio * perkRatio, CombatCore.Now);
         AudioManager.Play(AudioEventId.PlayerParryStart, gameObject);
-        Popup("KANLI KABUL", DemonColor, 5.5f);
-        bloodAura = BloodAcceptAura.Show(transform, bloodAcceptUntil - Time.time);
-        OnFormAction?.Invoke(HeroFormAction.BloodAcceptStarted);
+        return true;
+    }
+
+    /// <summary>Eylem cozucusunun evre olaylari: pencere etkin evrede acik.</summary>
+    public void OnActionEvent(ActionEvent e)
+    {
+        if (e.kind != ActionKind.BloodAccept || e.serial != bloodSerial)
+            return;
+
+        if (e.entered == ActionPhase.Active && !e.finished)
+        {
+            ActionTimeline lane = CombatCore.Actions.Hand;
+            bloodWindowOpen = true;
+            unidentifiedRewarded = false;
+            bloodAcceptAbsorbed = 0f;
+            bloodAcceptUntil = lane.RecoveryStart;
+            Popup("KANLI KABUL", DemonColor, 5.5f);
+            bloodAura = BloodAcceptAura.Show(transform, Mathf.Max(0.05f, bloodAcceptUntil - Time.time));
+            OnFormAction?.Invoke(HeroFormAction.BloodAcceptStarted);
+            return;
+        }
+
+        if (e.entered == ActionPhase.Recovery || e.finished)
+            CloseBloodWindow(e.cancelled);
+    }
+
+    private void CloseBloodWindow(bool cancelled)
+    {
+        if (!bloodWindowOpen)
+            return;
+        bloodWindowOpen = false;
+        bloodAcceptUntil = -99f;
+        if (!cancelled && bloodAcceptAbsorbed <= 0f)
+        {
+            lastEmptyBloodEnd = CombatCore.Now;
+            emptyBloodSerial++;
+        }
+    }
+
+    /// <summary>Hata olgusu (ThreatBridge): son bos Kanli Kabul penceresi "window" sn icinde kapandiysa pencere basina bir kez true.</summary>
+    public bool ConsumeEmptyBloodAcceptMistake(float now, float window)
+    {
+        if (emptyBloodSerial == 0 || emptyBloodConsumed == emptyBloodSerial) return false;
+        if (now - lastEmptyBloodEnd > window) return false;
+        emptyBloodConsumed = emptyBloodSerial;
         return true;
     }
 
     /// <summary>
-    /// PlayerCombat.TakeDamage cagirir. Kanli Kabul aciksa hasari azaltir, emilen kismi tempoya ve sonraki vurusa cevirir.
+    /// PlayerCombat.TakeDamage cagirir. Kanli Kabul aciksa hasari azaltir (bedel korunur: hasarin bir kismi yine alinir).
+    /// Odul (Tempo butcesi, Karsilik Gucu, Nabiz) BloodAccept olgusundan gelir ve her tehdit icin bir kez verilir.
     /// skipTempoPenalty = true ise hasar tempo cezasi uygulanmaz.
     /// </summary>
     public float ModifyIncomingDamage(float amount, out bool skipTempoPenalty)
@@ -132,20 +199,23 @@ public class HeroFormController : MonoBehaviour
         float absorbed = amount - taken;
         bloodAcceptAbsorbed += absorbed;
         skipTempoPenalty = true;
-
-        if (TempoManager.Instance != null && absorbed > 0f)
-            TempoManager.Instance.AddTempo(absorbed * profile.bloodAcceptTempoPerDamage);
-
-        float bonus = Mathf.Min(profile.bloodAcceptMaxCounterBonus,
-            profile.bloodAcceptCounterBonus + bloodAcceptAbsorbed * profile.bloodAcceptCounterBonusPerDamage);
-        combat?.GrantExternalCounterBonus(bonus, CounterFeedbackSource.Parry);
-
-        if (HitStopManager.Instance != null)
-            HitStopManager.Instance.PlayHitStop(0.06f, 0.08f);
-        Popup($"+%{Mathf.RoundToInt(bonus * 100f)} KAN", DemonColor, 6f);
         if (bloodAura != null)
             bloodAura.Absorb();
-        OnFormAction?.Invoke(HeroFormAction.BloodAbsorbed);
+
+        // Tehdit kimligi bilinen darbe: ThreatBridge Defend etti, ilk cozumse odul. Kimliksiz darbe: pencere basina bir kez.
+        int threatId = combat != null ? combat.IncomingThreatId : 0;
+        bool reward = threatId != 0 ? (combat != null && combat.IncomingBloodFirst) : !unidentifiedRewarded;
+        if (threatId == 0 && reward)
+            unidentifiedRewarded = true;
+
+        if (reward)
+        {
+            ThreatBridge.Publish(CombatFactKind.BloodAccept, threatId, absorbed, null);
+            if (HitStopManager.Instance != null)
+                HitStopManager.Instance.PlayHitStop(0.06f, 0.08f);
+            Popup("KAN EMİLDİ", DemonColor, 6f);
+            OnFormAction?.Invoke(HeroFormAction.BloodAbsorbed);
+        }
         return taken;
     }
 
@@ -184,6 +254,8 @@ public class HeroFormController : MonoBehaviour
         EnemyDamageUtility.ApplyDamage(enemy, damage, EnemyDamageSource.ParryCounter, gameObject,
             dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right, isParryCounter: true, isPerfectTiming: data.isPerfect);
         enemy.Stun(profile.riposteStunSeconds);
+        // Riposte ayni tehdidin kokune baglanir (Parry olayi tehdit basina bir kez gelir).
+        ThreatBridge.Publish(CombatFactKind.Riposte, data.threatId, damage, enemy);
         Popup(data.isPerfect ? "KUSURSUZ RİPOSTE" : "RİPOSTE", HumanColor, 6f);
         OnFormAction?.Invoke(HeroFormAction.Riposte);
     }
@@ -202,6 +274,7 @@ public class HeroFormController : MonoBehaviour
 
         if (profile.dashPassesThroughEnemies || profile.dashContactDamageMultiplier > 0f)
         {
+            dashRoot = CombatCore.Facts.NewRoot();
             RestoreEnemyCollisions();
             demonDashActive = true;
             dashHitEnemies.Clear();
@@ -239,10 +312,10 @@ public class HeroFormController : MonoBehaviour
             if (telegraph == null || !telegraph.IsWarning || telegraph.TimeUntilHit > profile.nearMissThreshold)
                 continue;
 
+            // Yalniz his (yavas cekim). Odul (Karsilik Gucu, Tempo) gercek sonuctan gelir: tehdit hic degmeden ya da
+            // dokunulmazlikla gecerse LastMomentDodge olgusu (ThreatBridge).
             if (HitStopManager.Instance != null)
                 HitStopManager.Instance.PlayHitStop(profile.nearMissSlowSeconds, profile.nearMissTimeScale);
-            combat?.GrantExternalCounterBonus(profile.nearMissCounterBonus, CounterFeedbackSource.Dash);
-            Popup("SON AN!", HumanColor, 6.5f);
             OnFormAction?.Invoke(HeroFormAction.NearMiss);
             return;
         }
@@ -313,9 +386,14 @@ public class HeroFormController : MonoBehaviour
                 continue;
 
             Vector2 dir = (Vector2)enemy.transform.position - (Vector2)transform.position;
+            float before = enemy.CurrentHealth;
             EnemyDamageUtility.ApplyDamage(enemy, combat.GetFormBaseHitDamage() * profile.dashContactDamageMultiplier,
                 EnemyDamageSource.DashAttack, gameObject, dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right,
                 isDashAttack: true);
+            float dealt = Mathf.Max(0f, before - enemy.CurrentHealth);
+            if (dealt > 0f)
+                CombatCore.Publish(CombatFactKind.ShadowLungeHit, dashRoot != 0 ? dashRoot : CombatCore.Facts.NewRoot(), dealt,
+                    0, ThreatBridge.EntityId(enemy), ThreatBridge.QualityOf(enemy), enemy);
             if (DamagePopupManager.Instance != null)
                 DamagePopupManager.Instance.CreateHitParticle(enemy.transform.position);
         }

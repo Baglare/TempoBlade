@@ -81,6 +81,17 @@ public struct ActionSpec
         s.recovery = Math.Max(recovery * Math.Max(0f, recoveryMultiplier), br * rules.minRecovery01);
         return s;
     }
+
+    /// <summary>
+    /// Eski "basistan sonraki saldiriya kadar bekleme" ritmini korur: sonraki saldirinin yasal oldugu an
+    /// (hazirlik + etkin + toparlanma * kombo esigi) eski bekleme suresine denk gelecek toparlanmayi verir.
+    /// </summary>
+    public static float RecoveryForCadence(float cadence, float windup, float active, float attackThreshold01, float minRecovery)
+    {
+        float t = Math.Max(0.05f, attackThreshold01);
+        float r = (cadence - windup - active) / t;
+        return Math.Max(Math.Max(0f, minRecovery), r);
+    }
 }
 
 /// <summary>
@@ -118,6 +129,28 @@ public sealed class ActionTimeline
     {
         Running = false;
         lastReported = ActionPhase.None;
+    }
+
+    /// <summary>Etkin evreyi uzatir (ornegin Parry penceresi bloklarla uzar). Yalniz hazirlik ya da etkin evrede.</summary>
+    public bool ExtendActive(float extra, float now)
+    {
+        if (!Running || extra <= 0f) return false;
+        ActionPhase p = PhaseAt(now);
+        if (p != ActionPhase.Windup && p != ActionPhase.Active) return false;
+        ActionSpec s = Spec;
+        s.active += extra;
+        Spec = s;
+        return true;
+    }
+
+    /// <summary>Etkin evreyi simdi bitirir: toparlanma hemen baslar (pencere erken kapandi).</summary>
+    public bool CutActive(float now)
+    {
+        if (!Running || PhaseAt(now) != ActionPhase.Active) return false;
+        ActionSpec s = Spec;
+        s.active = Math.Max(0f, now - ActiveStart);
+        Spec = s;
+        return true;
     }
 
     public ActionPhase PhaseAt(float now)

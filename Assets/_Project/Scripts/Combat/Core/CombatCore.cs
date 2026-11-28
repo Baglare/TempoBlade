@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -42,6 +43,7 @@ public static class CombatCore
     {
         rules = null;
         hooked = false;
+        listeners = null;
         Rebuild();
     }
 
@@ -53,10 +55,38 @@ public static class CombatCore
         SceneManager.sceneLoaded += (scene, mode) => { if (mode == LoadSceneMode.Single) ResetEncounter(); };
     }
 
+    // Olgu dinleyicileri: olgu yolu yeniden kurulsa da (kural yenileme, domain reload) aboneler kaybolmasin.
+    private static Action<CombatFact> listeners;
+
+    /// <summary>Olgu yoluna abone olur; yol yeniden kurulsa da abonelik korunur. Ayni isleyici iki kez eklenmez.</summary>
+    public static void AddFactListener(Action<CombatFact> handler)
+    {
+        if (handler == null) return;
+        listeners -= handler;
+        listeners += handler;
+    }
+
+    public static void RemoveFactListener(Action<CombatFact> handler)
+    {
+        if (handler != null) listeners -= handler;
+    }
+
+    private static void Forward(CombatFact fact)
+    {
+        Action<CombatFact> h = listeners;
+        if (h == null) return;
+        foreach (Delegate d in h.GetInvocationList())
+        {
+            try { ((Action<CombatFact>)d)(fact); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+    }
+
     private static void Rebuild()
     {
         CombatCoreRules r = Rules;
         Facts = new CombatFactBus();
+        Facts.OnFact += Forward;
         Threats = new ThreatLedger();
         Actions = new ActionResolver(r.action);
         Budget = new DefenseBudget(r.tempo);

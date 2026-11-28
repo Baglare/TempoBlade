@@ -78,6 +78,50 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     public AttackMotion CurrentAttackMotion { get; private set; } = AttackMotion.SlashRightToLeft;
     /// <summary>Son uyarilan saldirinin kisa kimligi; bos olabilir.</summary>
     public string CurrentAttackId { get; private set; } = string.Empty;
+    /// <summary>Son uyarilan (ya da vurus aninda acilan) saldirinin tehdit kimligi (CombatCore.Threats); yoksa 0.</summary>
+    public int CurrentThreatId { get; private set; }
+    // Guncel tehdit bir savurusa baglandi mi: ayni uyarisiz ikinci savurus yeni tehdit acar.
+    private bool threatClaimedBySwing;
+
+    /// <summary>
+    /// Bir savurus baslarken cagrilir: acik ve henuz bir savurusa baglanmamis uyari tehdidi varsa onu, yoksa (uyarisiz
+    /// saldiran dusmanlar) yeni bir tehdit verir. Bilinen hasar tehdide yazilir (kaybedilen carpisma bunu uygular).
+    /// </summary>
+    public int AcquireThreatForSwing(bool unparryable, float damage)
+    {
+        ThreatRecord r = CombatCore.Threats.Get(CurrentThreatId);
+        if (r == null || !r.IsOpen || threatClaimedBySwing)
+            CurrentThreatId = ThreatBridge.IssueMelee(this, 0f, unparryable, CurrentAttackMotion, CurrentAttackId);
+        threatClaimedBySwing = true;
+        if (unparryable) ThreatBridge.MarkUnparryable(CurrentThreatId);
+        r = CombatCore.Threats.Get(CurrentThreatId);
+        if (r != null && damage > 0f) r.damage = damage;
+        return CurrentThreatId;
+    }
+
+    /// <summary>
+    /// Savurus disi dogrudan vurus (govde temasi, kalkan darbesi, patlama): acik tehdit varsa o, az once cozulmus ayni
+    /// saldiri varsa o (her karede yeni odul olmasin), yoksa yeni tehdit.
+    /// </summary>
+    public int AcquireThreatForDirectHit(bool unparryable)
+    {
+        ThreatRecord r = CombatCore.Threats.Get(CurrentThreatId);
+        if (r != null)
+        {
+            if (r.IsOpen) return CurrentThreatId;
+            if (r.outcome != ThreatOutcome.Expired && CombatCore.Now - r.resolvedAt <= ThreatBridge.DirectHitReuseSeconds)
+                return CurrentThreatId;
+        }
+        CurrentThreatId = ThreatBridge.IssueMelee(this, 0f, unparryable, CurrentAttackMotion, CurrentAttackId);
+        threatClaimedBySwing = true;
+        return CurrentThreatId;
+    }
+
+    /// <summary>Dusmanin acik butun tehditlerini kapatir (iptal, sersemleme, olum).</summary>
+    protected void ExpireOwnThreats()
+    {
+        CombatCore.Threats.ExpireOwner(ThreatBridge.EntityId(this), CombatCore.Now);
+    }
     private bool attackMotionAlternate;
     /// <summary>Dusmanin gorunurlugu degisti (0 = gorunmez, 1 = tam). 3D model buna gore gizlenir.</summary>
     public event Action<float> OnVisualAlphaChanged;
@@ -335,6 +379,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
                 return;
         }
 
+        // Gercek sersemleme saldiriyi bozar: acik tehditler kapanir. Kisa vurus sendelemesi (isabet basina) kimligi korur;
+        // saldirisi sersemlemeyle durmayan dusmanlarin gec gelen darbesi temas aninda yeni kimlik alir.
+        if (duration >= 0.25f) ExpireOwnThreats();
         AudioManager.Play(AudioEventId.EnemyStun, gameObject);
         OnStunned?.Invoke(duration);
         OnStunnedDetailed?.Invoke(this, duration);
@@ -664,10 +711,11 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     protected void ApplyClashAwareDamage(PlayerCombat victim, float amount)
     {
         if (victim == null) return;
-        float healthBefore = victim.CurrentHealth;
-        float tempoBefore = TempoManager.Instance != null ? TempoManager.Instance.tempo : 0f;
-        victim.TakeDamage(amount);
-        BladeClash.RecordMeleeDamage(this, victim, healthBefore - victim.CurrentHealth, tempoBefore);
+        // Tehdit defteri: ayni saldiri carpisildiysa hasar yok; hasar islenip hemen ardindan carpisilirsa
+        // takas penceresi (ThreatLedger.tradeGraceSeconds) hasari geri verir.
+        int threatId = AcquireThreatForDirectHit(false);
+        if (ThreatBridge.TryDodge(victim.GetComponent<PlayerController>(), threatId, false, this)) return;
+        ThreatBridge.ApplyHit(victim.gameObject, threatId, amount, this);
     }
 
     public float GetEffectiveContactDamage(float fallbackDamage)
@@ -818,6 +866,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         if (hasDied) return;
         CurrentAttackMotion = AttackMotionUtility.Resolve(motion, heavy, ref attackMotionAlternate);
         CurrentAttackId = attackId ?? string.Empty;
+        // Tehdit kimligi: uyari ani verilir, savurus ve temas bunu tasir. Agir (kizil) uyari parry'lenemez.
+        CurrentThreatId = ThreatBridge.IssueMelee(this, secondsUntilHit, heavy, CurrentAttackMotion, CurrentAttackId);
+        threatClaimedBySwing = false;
         Telegraph.Warn(secondsUntilHit, aim, reach, arcDegrees, 0.25f, heavy);
         OnAttackTelegraphed?.Invoke(secondsUntilHit);
         OnAttackTelegraphedDetailed?.Invoke(new EnemyAttackInfo
@@ -835,6 +886,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
 
     protected void CancelTelegraph()
     {
+        ExpireOwnThreats();
         if (attackTelegraph != null) attackTelegraph.Cancel();
     }
 
