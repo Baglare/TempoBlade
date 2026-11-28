@@ -132,7 +132,9 @@ public class TempoManager : MonoBehaviour
                     if (parry != null) bonus = baseGain * (parry.externalTempoMultiplier - 1f);
                     break;
             }
-            AddDefenseTempo(Mathf.Max(0f, baseGain + bonus));
+            // Perk savunma Tempo'su (D04, I03 ...) taban kazanca eklenir ve AYNI Savunma Butcesi cagrisindan gecer:
+            // ayri bir odul basamagi acmaz, butceyi dolayli yoldan asamaz.
+            AddDefenseTempo(Mathf.Max(0f, baseGain + bonus + PerkHooks.DefenseTempoBonus(fact)));
             return;
         }
 
@@ -216,7 +218,13 @@ public class TempoManager : MonoBehaviour
             // Kademe olgusu: iki ve daha fazla kademe birden dusus "cokus".
             int delta = (int)newTier - (int)oldTier;
             CombatFactKind kind = delta > 0 ? CombatFactKind.TierUp : (delta <= -2 ? CombatFactKind.TierCrash : CombatFactKind.TierDown);
-            CombatCore.Publish(kind, CombatCore.Facts.NewRoot(), (int)newTier);
+            // Perk/jeton ciktisi Tempo verirken (ikincil kapsam) kademe olgusu ikincildir: XP ve perk zinciri kurmaz.
+            bool primary = PerkHooks.SecondaryScope <= 0;
+            CombatFact fact = CombatCore.Facts.Primary(kind, CombatCore.Facts.NewRoot(), CombatCore.Now);
+            fact.magnitude = (int)newTier;
+            if (!primary) fact.depth = 1;
+            CombatCore.Facts.Publish(fact);
+            PerkHooks.TierChanged((int)oldTier, (int)newTier, primary);
         }
 
         if (refreshDecayTimer)
@@ -388,7 +396,20 @@ public class TempoManager : MonoBehaviour
 
         if (tempo > 0f)
             AddTempo(-decayPerSecond * overdriveDecayMultiplier * cadenceDecayMultiplier * supportZoneDecayMultiplier
-                * Mathf.Max(0f, HeroFormTuning.Active.tempoDecayMultiplier) * EvaluateActivityDecayMultiplier() * Time.deltaTime);
+                * Mathf.Max(0f, HeroFormTuning.Active.tempoDecayMultiplier) * EvaluateActivityDecayMultiplier()
+                * PerkDecayMultiplier() * Time.deltaTime);
+    }
+
+    /// <summary>
+    /// Perk dusus carpani: C01 Sabit Ritim baglamsal dususe uygulanir (baglam carpaninin ustune), C04 Olculu Sessizlik
+    /// yalniz bilincli Es acikken. Alt sinirlar PerkStatTable'da.
+    /// </summary>
+    private float PerkDecayMultiplier()
+    {
+        float m = PerkStats.Get(PerkStat.TempoDecayMult);
+        if (cachedTracker != null && cachedTracker.IsRestWindowOpen)
+            m *= PerkStats.Get(PerkStat.RestTempoLossMult);
+        return m;
     }
 
     /// <summary>

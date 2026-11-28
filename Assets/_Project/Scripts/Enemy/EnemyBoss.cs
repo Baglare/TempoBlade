@@ -45,8 +45,9 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
         base.Start();
         
         // Eger Inspector'dan dusman degeri verilmemisse, boss iicn yuksek bir deger ata
-        if (enemyData == null) maxHealth = 1000f; 
-        else maxHealth = enemyData.maxHealth;
+        // F3: elit/karsilasma/yogunluk carpanlari dahil (eskiden ham enemyData.maxHealth eziyordu).
+        if (enemyData == null) maxHealth = 1000f;
+        else maxHealth = MaxHealth;
         
         currentHealth = maxHealth;
         
@@ -165,7 +166,7 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
         float cooldown = meleeAttackCooldown;
         if (TempoManager.Instance != null && TempoManager.Instance.CurrentTier >= TempoManager.TempoTier.T2)
         {
-            windup *= 0.7f; // %30 daha hizli vurur
+            // F3 adalet: tempo uyariyi kisaltmaz (eskiden x0.7); yalniz bekleme kisalir.
             cooldown *= 0.8f;
         }
 
@@ -178,9 +179,9 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
             meleeHitUnparryable = i == comboCount - 1;
             windup = CombatRules.FairWindup(windup, meleeHitUnparryable);
             if (player != null)
-                TelegraphAttack(windup, (Vector2)player.position - (Vector2)transform.position, moveSpeed * 6f * 0.2f + 1.2f, 50f, meleeHitUnparryable);
+                BossTelegraph(windup, (Vector2)player.position - (Vector2)transform.position, moveSpeed * 6f * 0.2f + 1.2f, 50f, meleeHitUnparryable);
             else
-                TelegraphAttack(windup, default, 0f, 0f, meleeHitUnparryable);
+                BossTelegraph(windup, default, 0f, 0f, meleeHitUnparryable);
             yield return new WaitForSeconds(windup);
             
             // Attack Strike
@@ -228,9 +229,9 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
         
         // Windup
         if (player != null)
-            TelegraphAttack(0.6f, (Vector2)player.position - (Vector2)transform.position, Mathf.Min(10f, dashSpeed * 0.3f), 18f, false, AttackMotion.Lunge, "dash");
+            BossTelegraph(0.6f, (Vector2)player.position - (Vector2)transform.position, Mathf.Min(10f, dashSpeed * 0.3f), 18f, false, AttackMotion.Lunge, "dash");
         else
-            TelegraphAttack(0.6f, default, 0f, 0f, false, AttackMotion.Lunge, "dash");
+            BossTelegraph(0.6f, default, 0f, 0f, false, AttackMotion.Lunge, "dash");
         yield return new WaitForSeconds(0.6f);
         
         // Dash!
@@ -315,7 +316,10 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
         FacePlayer();
         AudioManager.Play(AudioEventId.EnemyBossBulletBurst, gameObject);
         
-        yield return new WaitForSeconds(0.5f);
+        // F3: mermi halkasi uyarili (adil taban) ve butceye yazilir; mermiler kendi tehditlerini tasir.
+        float burstWindup = CombatRules.FairWindup(0.5f);
+        BossTelegraph(burstWindup, ToPlayer(), 0f, 0f, false, AttackMotion.Cast, "bullets");
+        yield return new WaitForSeconds(burstWindup);
         
         if (projectilePrefab != null && firePoint != null)
         {
@@ -396,6 +400,7 @@ public partial class EnemyBoss : EnemyBase, IParryReactive
             hasPublished = true;
             if (defenseResult.ignored)
                 return;
+            OnHitResolved(defenseResult); // F3: gard durusu tepkisi (gard sayaci)
 
             damageAmount = defenseResult.appliedHealthDamage;
             if (damageAmount <= 0f)

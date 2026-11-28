@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 public enum AttackHeight
 {
@@ -95,6 +96,23 @@ public class AttackDefinition
     /// <summary>Bu hamleden sonra zincirlenebilecek hamlenin kimligi (bos = yok).</summary>
     public string followUpId = "";
 
+    // Yurutme ayrintilari (F3)
+    /// <summary>Taahhut edilmis hamle kisa sendelemeyle kesilmez (yalniz gard/denge kirilmasi keser).</summary>
+    public bool superArmor;
+    /// <summary>Yalniz oyuncu GORUNUR bicimde saldirirken secilebilir (karsilik). Girdi okumaz: eylem durumu.</summary>
+    public bool requiresPlayerAttack;
+    /// <summary>Sahte hamle (Feint) iptal ani: hazirligin bu orani (0..1). commitAt01'den kucuk olmali.</summary>
+    public float feintAt01 = 0f;
+    /// <summary>Taahhut sirasinda hedefe dogru kayma (birim; saplama/atilma). 0 = yerinde.</summary>
+    public float lungeDistance;
+    /// <summary>Isabet olursa oyuncunun sendeleme suresi (sn); 0 = yok.</summary>
+    public float playerStagger;
+    /// <summary>Dusman bu hamlenin hazirliginda gardini kaldirir (gard durusu, karsilik).</summary>
+    public bool guardDuringWindup;
+
+    /// <summary>Bagimsiz kopya (asset verisi calisma aninda degismesin).</summary>
+    public AttackDefinition Clone() { return (AttackDefinition)MemberwiseClone(); }
+
     public bool IsAttack { get { return (tags & AttackTag.NonAttack) == 0; } }
     public bool Has(AttackTag t) { return (tags & t) != 0; }
     public float Total { get { return windup + active + recovery; } }
@@ -107,6 +125,30 @@ public class AttackDefinition
             case ThreatWeight.Area: return 3;
             default: return 1;
         }
+    }
+
+    /// <summary>Saldiri agir mi (kizil uyari; adil uyari alt siniri agir tabandir)?</summary>
+    public bool IsHeavy { get { return weight != ThreatWeight.Light || !parryable; } }
+
+    /// <summary>
+    /// Veri tutarliligi; bos liste = gecerli. Kurallar: taahhut noktasi 0..1; sahte hamle yalniz Feint etiketiyle ve
+    /// taahhutten once; hazirlik adil uyari tabanindan kisa olamaz; saldiri olmayan hamle butce tuketmez.
+    /// </summary>
+    public static List<string> Validate(AttackDefinition m, float minWindup, float minHeavyWindup)
+    {
+        List<string> issues = new List<string>();
+        if (m == null) { issues.Add("bos hamle"); return issues; }
+        string k = string.IsNullOrEmpty(m.id) ? "?" : m.id;
+        if (m.commitAt01 < 0f || m.commitAt01 > 1f) issues.Add(k + ": commitAt01 0..1 disinda");
+        if (m.feintAt01 > 0f && !m.Has(AttackTag.Feint)) issues.Add(k + ": feintAt01 var ama Feint etiketi yok");
+        if (m.Has(AttackTag.Feint) && (m.feintAt01 <= 0f || m.feintAt01 >= m.commitAt01)) issues.Add(k + ": sahte hamle taahhutten once iptal edilmeli");
+        if (m.IsAttack && m.windup + 1e-4f < (m.IsHeavy ? minHeavyWindup : minWindup)) issues.Add(k + ": hazirlik adil uyari tabanindan kisa");
+        if (!m.IsAttack && m.threatCost != 0) issues.Add(k + ": saldiri olmayan hamle tehdit butcesi tuketmemeli");
+        if (m.IsAttack && m.threatCost <= 0) issues.Add(k + ": saldiri hamlesinin maliyeti 0 olamaz");
+        if (m.maxRange < m.minRange) issues.Add(k + ": menzil ters");
+        if (m.trackDegreesPerSecond < 0f || m.trackSeconds < 0f) issues.Add(k + ": takip negatif");
+        if (m.IsAttack && m.active <= 0f) issues.Add(k + ": etkin evre yok");
+        return issues;
     }
 
     public ThreatInfo ToThreat(int ownerId, ThreatQuality quality)

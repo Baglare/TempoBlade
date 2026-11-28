@@ -53,6 +53,10 @@ public class EnemySO : ScriptableObject
     [Tooltip("Yalniz boss'lar: hamle listesi ve repliklar (Docs/design/boss-saldirilari.md). Bossa yoksa eski davranis.")]
     public BossProfileSO bossProfile;
 
+    [Header("Karar motoru (F3)")]
+    [Tooltip("Hamle listesi. Bos ise dusman turunun kod varsayilani kullanilir (EnemyMoveLibrary).")]
+    public EnemyMoveSetSO moveSet;
+
     [Header("Ganimet")]
     [Tooltip("Bu dusmanin ganimet tablosu. Bos ise kod varsayilani (LootDefaults) kullanilir.")]
     public LootTableSO lootTable;

@@ -1,8 +1,15 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class EnemyResonator : EnemyBase
+/// <summary>
+/// Rezonator - karar motorunda (F3, belge 10.2). Egitimli destekci. Yoldaslarin arasindaki en iyi noktada durur,
+/// yaklasandan geri cekilir. Hamleler: Toplanma Darbesi (yakindaki yoldaslara hiz; yoldaslar saldirirken one cikar),
+/// Tempo Statik alani (uzaklasan oyuncuya egilimli), Ses Patlamasi (yakin, parry'lenmez/carpisilmaz, kacilir; artik
+/// tehdit kimligi tasir ve adil uyari gosterir - eskiden 0.12 sn'de iniyordu). Gardi yoktur.
+/// Elit Doruk (ResonatorCrescendo): yakindaki eylemler sayaci doldurur, dolunca kanalli guclendirme + ritim soku.
+/// Destek hamleleri tehdit butcesi tuketmez.
+/// </summary>
+public class EnemyResonator : EnemyBrain
 {
     private const float CrescendoCastDistanceTolerance = 0.45f;
 
@@ -64,46 +71,30 @@ public class EnemyResonator : EnemyBase
     [SerializeField] private float deathAnimDuration = 0.6f;
 
     private readonly List<EnemyBase> nearbyAllies = new List<EnemyBase>();
-
-    private Transform playerTransform;
-    private PlayerController playerController;
-    private PlayerCombat playerCombat;
     private Rigidbody2D playerRb;
-    private Rigidbody2D rb;
     private EnemyOverheadMeter overheadMeter;
     private float crescendoMeter;
-    private bool isCrescendoChanneling;
     private bool crescendoPresentationActive;
     private bool crescendoReadyAnnounced;
-
     private float nextAnchorRefreshTime;
-    private float nextRallyPulseTime;
-    private float nextTempoStaticTime;
-    private float nextSoundBurstTime;
     private Vector2 currentAnchor;
-    private bool isDead;
-    private bool isCasting;
+
+    protected override EnemyArchetype Archetype => EnemyArchetype.Resonator;
+    protected override float DetectRange => Mathf.Max(supportSearchRadius, 8f);
+    protected override float BaseMoveSpeed => repositionMoveSpeed;
+
+    private EliteResonatorCrescendoSettings Crescendo =>
+        HasEliteMechanic(EliteMechanicType.ResonatorCrescendo) && ActiveEliteProfile != null ? ActiveEliteProfile.resonatorCrescendo : null;
 
     protected override void Start()
     {
         base.Start();
         deathDelay = ResolveDeathAnimationDelay(deathAnimDuration);
-
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player != null)
-        {
-            playerTransform = player.transform;
-            playerController = player.GetComponent<PlayerController>();
-            playerCombat = player.GetComponent<PlayerCombat>();
-            playerRb = player.GetComponent<Rigidbody2D>();
-        }
-
-        rb = GetComponent<Rigidbody2D>();
+        if (PlayerTransform != null) playerRb = PlayerTransform.GetComponent<Rigidbody2D>();
         overheadMeter = GetComponent<EnemyOverheadMeter>();
         if (overheadMeter == null)
             overheadMeter = gameObject.AddComponent<EnemyOverheadMeter>();
         RefreshEliteMeterVisibility();
-
         currentAnchor = transform.position;
     }
 
@@ -119,128 +110,201 @@ public class EnemyResonator : EnemyBase
         base.OnDisable();
     }
 
-    private void Update()
+    protected override void OnMovesBuilt(List<AttackDefinition> moves)
     {
-        if (isDead || isStunned || playerTransform == null)
-            return;
-
-        RefreshCrescendoPresentationIfNeeded();
-
-        EliteResonatorCrescendoSettings crescendoSettings = HasEliteMechanic(EliteMechanicType.ResonatorCrescendo) && ActiveEliteProfile != null
-            ? ActiveEliteProfile.resonatorCrescendo
-            : null;
-
-        if (crescendoSettings != null && !isCasting && !isCrescendoChanneling && crescendoMeter >= 1f)
+        foreach (AttackDefinition m in moves)
         {
-            float castDistance = Vector2.Distance(transform.position, playerTransform.position);
-            float desiredCastDistance = Mathf.Clamp(crescendoSettings.pulseRadius * 0.72f, 2.2f, 4.25f);
-            if (castDistance <= desiredCastDistance + CrescendoCastDistanceTolerance)
+            switch (m.id)
             {
-                StartCoroutine(CrescendoRoutine());
-                return;
+                case "sound_burst":
+                    m.maxRange = soundBurstRange;
+                    m.reach = soundBurstRange;
+                    m.cooldown = soundBurstCooldown;
+                    m.playerStagger = soundBurstStagger;
+                    break;
+                case "rally":
+                    m.windup = Mathf.Max(0.1f, rallyPulseWindup);
+                    m.cooldown = rallyPulseCooldown;
+                    break;
+                case "tempo_static":
+                    m.windup = Mathf.Max(0.1f, tempoStaticWindup);
+                    m.cooldown = tempoStaticCooldown;
+                    break;
             }
         }
 
-        float anchorRefresh = anchorRefreshInterval * tempoConfig.anchorRefreshMultiplier.Evaluate(CurrentTempoTier);
-        if (Time.time >= nextAnchorRefreshTime)
+        EliteResonatorCrescendoSettings c = Crescendo;
+        if (c != null)
         {
-            currentAnchor = EnemySupportUtility.FindBestRallyAnchor(transform, supportSearchRadius, GetCurrentRallyRadius(), this, out _);
-            nextAnchorRefreshTime = Time.time + Mathf.Max(0.08f, anchorRefresh);
+            moves.Add(new AttackDefinition
+            {
+                id = "crescendo", motionIndex = EnemyMoveLibrary.MotionCast, tags = AttackTag.NonAttack, windup = Mathf.Max(0.2f, c.channelDuration),
+                active = 0.1f, recovery = 0.3f, commitAt01 = 0.95f, minRange = 0f, maxRange = 999f, cooldown = 1f, threatCost = 0,
+                baseWeight = 5f, parryable = false, clashable = false, dodgeable = false, trackSeconds = 0f
+            });
         }
-
-        if (!isCasting && Time.time >= nextSoundBurstTime && Vector2.Distance(transform.position, playerTransform.position) <= soundBurstRange)
-        {
-            StartCoroutine(SoundBurstRoutine());
-            return;
-        }
-
-        if (!isCasting && Time.time >= nextRallyPulseTime)
-        {
-            StartCoroutine(RallyPulseRoutine());
-            return;
-        }
-
-        if (!isCasting && Time.time >= nextTempoStaticTime)
-        {
-            StartCoroutine(TempoStaticRoutine());
-            return;
-        }
-
-        UpdateMovement();
     }
 
-    public override void TakeDamage(float amount)
-    {
-        if (isDead)
-            return;
+    /// <summary>Destek hamlelerinin bekleme tablosu (rally) tempo kademesiyle; ses patlamasi da ayni olcegi kullanir.</summary>
+    protected override float ExtraCooldownScale => tempoConfig.rallyCooldownMultiplier.Evaluate(CurrentTempoTier);
 
-        base.TakeDamage(amount);
+    protected override bool CanUseMove(AttackDefinition move, float now)
+    {
+        switch (move.id)
+        {
+            case "crescendo":
+            {
+                EliteResonatorCrescendoSettings c = Crescendo;
+                if (c == null || crescendoMeter < 1f || PlayerTransform == null) return false;
+                float desired = Mathf.Clamp(c.pulseRadius * 0.72f, 2.2f, 4.25f);
+                return Vector2.Distance(transform.position, PlayerTransform.position) <= desired + CrescendoCastDistanceTolerance;
+            }
+            case "rally":
+                EnemySupportUtility.GatherNearbyAllies(transform, GetCurrentRallyRadius(), nearbyAllies, this);
+                return nearbyAllies.Count > 0;
+        }
+        return true;
     }
 
-    public override void Stun(float duration)
+    protected override void OnMovePrepare(AttackDefinition move, float windup)
     {
-        if (isDead)
-            return;
+        if (move.id == "rally" || move.id == "crescendo") EmitCombatAction(EnemyCombatActionType.Skill, move.id == "crescendo" ? 1.5f : 1f);
+        else if (move.id == "tempo_static") EmitCombatAction(EnemyCombatActionType.Cast);
+    }
 
-        StopAllCoroutines();
-        CancelTelegraph(); // saldiri rutini durdu; uyari kalmasin
-        isCasting = false;
+    protected override void OnPrepareTick(AttackDefinition move, float now)
+    {
+        if (move.id == "crescendo") overheadMeter?.SetProgress(Machine.Progress01(now));
+    }
 
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
+    protected override void ExecuteCommit(AttackDefinition move)
+    {
+        switch (move.id)
+        {
+            case "sound_burst": DoSoundBurst(move); break;
+            case "rally": DoRally(); break;
+            case "tempo_static": DoTempoStatic(); break;
+            case "crescendo": DoCrescendo(); break;
+        }
+    }
 
-        float finalDuration = duration;
+    protected override void OnMoveInterrupted(AttackDefinition move, bool feint)
+    {
+        if (move.id == "crescendo")
+        {
+            EliteResonatorCrescendoSettings c = Crescendo;
+            if (c != null) crescendoMeter = Mathf.Clamp01(crescendoMeter - c.interruptLoss);
+            UpdateOverheadMeter();
+        }
+    }
+
+    private void DoSoundBurst(AttackDefinition move)
+    {
+        if (PlayerTransform != null)
+        {
+            Vector2 toPlayer = PlayerTransform.position - transform.position;
+            Collider2D col = PlayerTransform.GetComponent<Collider2D>();
+            if (toPlayer.magnitude <= soundBurstRange && col != null)
+            {
+                EnemyPlayerHitResult r = EnemyPlayerHitUtility.ApplyAreaHit(this, col, GetEffectiveDamage(soundBurstDamage), CurrentThreatId);
+                if (r.damaged && PlayerCtl != null)
+                    PlayerCtl.ApplyExternalStagger(soundBurstStagger, toPlayer.normalized * soundBurstKnockback);
+            }
+        }
+        SupportPulseVisualUtility.SpawnPulse(transform.position, 0.2f, soundBurstRange, 0.18f, soundBurstColor);
+        if (DamagePopupManager.Instance != null)
+            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.4f, "PATLAMA!", soundBurstColor, 5.5f);
+    }
+
+    private void DoRally()
+    {
+        float currentRadius = GetCurrentRallyRadius();
+        float currentDuration = CurrentTempoTier < TempoManager.TempoTier.T2 ? rallyBuffDuration : rallyBuffDuration * tempoConfig.t2RallyDurationMultiplier;
+        float moveBuff = rallyMoveSpeedMultiplier;
+        float attackBuff = rallyAttackSpeedMultiplier;
         if (CurrentTempoTier == TempoManager.TempoTier.T3)
         {
-            finalDuration *= tempoConfig.t3IncomingStunMultiplier;
-            nextRallyPulseTime = Mathf.Max(nextRallyPulseTime, Time.time + tempoConfig.t3InterruptCooldownPenalty);
-            nextTempoStaticTime = Mathf.Max(nextTempoStaticTime, Time.time + tempoConfig.t3InterruptCooldownPenalty);
+            moveBuff *= tempoConfig.t3RallyMoveMultiplier;
+            attackBuff *= tempoConfig.t3RallyAttackMultiplier;
         }
+        EnemySupportUtility.GatherNearbyAllies(transform, currentRadius, nearbyAllies, this);
+        for (int i = 0; i < nearbyAllies.Count; i++)
+            nearbyAllies[i]?.GetSupportBuffReceiver()?.ApplyRallyBuff(currentDuration, moveBuff, attackBuff, rallyIgnoreNextLightStagger);
+        SupportPulseVisualUtility.SpawnPulse(transform.position, 0.25f, currentRadius, 0.32f, rallyPulseColor);
+        if (DamagePopupManager.Instance != null)
+            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.8f, "TOPLANIN!", rallyPulseColor, 6f);
+    }
 
-        if (HasEliteMechanic(EliteMechanicType.ResonatorCrescendo) && isCrescendoChanneling)
+    private void DoTempoStatic()
+    {
+        if (PlayerTransform == null) return;
+        Vector3 zonePosition = PlayerTransform.position;
+        if (CurrentTempoTier >= TempoManager.TempoTier.T2 && playerRb != null)
+            zonePosition += (Vector3)(playerRb.linearVelocity * tempoConfig.t2TempoStaticLeadTime);
+        bool t3 = CurrentTempoTier == TempoManager.TempoTier.T3;
+        float radius = t3 ? tempoStaticRadius * tempoConfig.t3TempoStaticRadiusMultiplier : tempoStaticRadius;
+        float gain = t3 ? tempoStaticGainMultiplier * tempoConfig.t3TempoStaticGainMultiplier : tempoStaticGainMultiplier;
+        float decay = t3 ? tempoStaticDecayMultiplier * tempoConfig.t3TempoStaticDecayMultiplier : tempoStaticDecayMultiplier;
+
+        GameObject zoneObject = new GameObject("TempoStaticZone");
+        zoneObject.transform.position = zonePosition;
+        TempoStaticZone zone = zoneObject.AddComponent<TempoStaticZone>();
+        zone.Configure(tempoStaticDuration, radius, gain, decay);
+        SupportPulseVisualUtility.SpawnPulse(zonePosition, 0.25f, radius, 0.25f, tempoStaticColor);
+        if (DamagePopupManager.Instance != null)
+            DamagePopupManager.Instance.CreateText(zonePosition + Vector3.up, "STATİK", tempoStaticColor, 5.5f);
+    }
+
+    private void DoCrescendo()
+    {
+        EliteResonatorCrescendoSettings settings = Crescendo;
+        if (settings == null) return;
+        EnemySupportUtility.GatherNearbyAllies(transform, settings.pulseRadius, nearbyAllies, this);
+        for (int i = 0; i < nearbyAllies.Count; i++)
         {
-            crescendoMeter = Mathf.Clamp01(crescendoMeter - ActiveEliteProfile.resonatorCrescendo.interruptLoss);
-            UpdateOverheadMeter();
-            isCrescendoChanneling = false;
-            StopAllCoroutines();
-            isCasting = false;
+            EnemyBase ally = nearbyAllies[i];
+            ally?.GetSupportBuffReceiver()?.ApplyRallyBuff(settings.pulseDuration, settings.pulseMoveMultiplier, settings.pulseAttackMultiplier, true);
+            if (ally != null && DamagePopupManager.Instance != null)
+                DamagePopupManager.Instance.CreateText(ally.transform.position + Vector3.up * 1.6f, "DORUK+", settings.meterColor, 5.4f);
+        }
+        if (PlayerTransform != null && Vector2.Distance(transform.position, PlayerTransform.position) <= settings.pulseRadius)
+        {
+            if (TempoManager.Instance != null)
+                TempoManager.Instance.AddTempo(-settings.playerRhythmShock);
+            if (DamagePopupManager.Instance != null)
+                DamagePopupManager.Instance.CreateText(PlayerTransform.position + Vector3.up * 1.8f, "RİTİM ŞOKU", settings.meterColor, 6f);
+        }
+        SupportPulseVisualUtility.SpawnPulse(transform.position, 0.3f, settings.pulseRadius, 0.35f, settings.meterColor);
+        crescendoMeter = 0f;
+        crescendoReadyAnnounced = false;
+        UpdateOverheadMeter();
+    }
+
+    // ───────────────────────── konumlanma (eski) ─────────────────────────
+
+    protected override void TickPositioning(float now, float dist, bool refused)
+    {
+        if (PlayerTransform == null) { Motor.Stop(); return; }
+        RefreshCrescendoPresentationIfNeeded();
+
+        float anchorRefresh = anchorRefreshInterval * tempoConfig.anchorRefreshMultiplier.Evaluate(CurrentTempoTier);
+        if (now >= nextAnchorRefreshTime)
+        {
+            currentAnchor = EnemySupportUtility.FindBestRallyAnchor(transform, supportSearchRadius, GetCurrentRallyRadius(), this, out _);
+            nextAnchorRefreshTime = now + Mathf.Max(0.08f, anchorRefresh);
         }
 
-        base.Stun(finalDuration);
-    }
-
-    protected override void OnDeathAnimationStart()
-    {
-        isDead = true;
-        StopAllCoroutines();
-
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-
-        Collider2D col = GetComponent<Collider2D>();
-        if (col != null)
-            col.enabled = false;
-
-    }
-
-    private void UpdateMovement()
-    {
         Vector2 targetPosition = currentAnchor;
         float currentDesiredSupportDistance = desiredSupportDistance;
         float currentRetreatDistance = retreatDistance;
-        EliteResonatorCrescendoSettings crescendoSettings = HasEliteMechanic(EliteMechanicType.ResonatorCrescendo) && ActiveEliteProfile != null
-            ? ActiveEliteProfile.resonatorCrescendo
-            : null;
-        bool crescendoReady = crescendoSettings != null && !isCrescendoChanneling && crescendoMeter >= 1f;
+        EliteResonatorCrescendoSettings c = Crescendo;
+        bool crescendoReady = c != null && crescendoMeter >= 1f;
         if (crescendoReady)
         {
-            Vector2 awayFromPlayer = ((Vector2)transform.position - (Vector2)playerTransform.position).normalized;
-            if (awayFromPlayer.sqrMagnitude <= 0.001f)
-                awayFromPlayer = Vector2.right;
-
-            float desiredCastDistance = Mathf.Clamp(crescendoSettings.pulseRadius * 0.72f, 2.2f, 4.25f);
-            float crescendoDistanceToPlayer = Vector2.Distance(transform.position, playerTransform.position);
-            if (crescendoDistanceToPlayer <= desiredCastDistance + CrescendoCastDistanceTolerance)
+            Vector2 awayFromPlayer = ((Vector2)transform.position - (Vector2)PlayerTransform.position).normalized;
+            if (awayFromPlayer.sqrMagnitude <= 0.001f) awayFromPlayer = Vector2.right;
+            float desiredCastDistance = Mathf.Clamp(c.pulseRadius * 0.72f, 2.2f, 4.25f);
+            if (dist <= desiredCastDistance + CrescendoCastDistanceTolerance)
             {
                 targetPosition = transform.position;
                 currentDesiredSupportDistance = desiredCastDistance;
@@ -248,200 +312,60 @@ public class EnemyResonator : EnemyBase
             }
             else
             {
-                targetPosition = (Vector2)playerTransform.position + awayFromPlayer * desiredCastDistance;
+                targetPosition = (Vector2)PlayerTransform.position + awayFromPlayer * desiredCastDistance;
                 currentDesiredSupportDistance = desiredCastDistance;
                 currentRetreatDistance = desiredCastDistance * 0.45f;
             }
         }
-        else if (crescendoSettings != null)
+        else if (c != null)
         {
             currentDesiredSupportDistance += 1.45f;
             currentRetreatDistance += 0.95f;
         }
 
-        float distanceToPlayer = Vector2.Distance(transform.position, playerTransform.position);
-        if (distanceToPlayer <= currentRetreatDistance)
+        if (dist <= currentRetreatDistance)
         {
-            Vector2 away = ((Vector2)transform.position - (Vector2)playerTransform.position).normalized;
+            Vector2 away = ((Vector2)transform.position - (Vector2)PlayerTransform.position).normalized;
             targetPosition = (Vector2)transform.position + away * currentDesiredSupportDistance;
         }
 
         if (!EnemyLineOfSightUtility.IsPointNavigable(targetPosition, 0.3f, transform))
         {
             RangedTacticalDecision decision = RangedTacticalMovementUtility.EvaluatePosition(
-                transform,
-                playerTransform,
-                transform.position,
-                currentDesiredSupportDistance + 1.2f,
-                supportSearchRadius,
-                2.5f,
-                8,
-                transform);
-            if (decision.foundBetterPosition)
-                targetPosition = decision.moveTarget;
+                transform, PlayerTransform, transform.position, currentDesiredSupportDistance + 1.2f, supportSearchRadius, 2.5f, 8, transform);
+            if (decision.foundBetterPosition) targetPosition = decision.moveTarget;
         }
 
-        Vector2 toTarget = targetPosition - (Vector2)transform.position;
-        bool isMoving = toTarget.magnitude > 0.2f;
-        if (rb != null)
-        {
-            rb.linearVelocity = isMoving
-                ? toTarget.normalized * GetEffectiveMoveSpeed(repositionMoveSpeed)
-                : Vector2.zero;
-        }
-
-        UpdateFacing(playerTransform.position.x);
-
+        Motor.MoveTo(targetPosition, GetEffectiveMoveSpeed(repositionMoveSpeed), 0.2f);
+        UpdateFacing(PlayerTransform.position.x);
     }
 
-    private IEnumerator RallyPulseRoutine()
+    public override void Stun(float duration)
     {
-        isCasting = true;
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-        EmitCombatAction(EnemyCombatActionType.Skill);
-
-        yield return new WaitForSeconds(GetEffectiveCooldownDuration(rallyPulseWindup));
-
-        float currentRadius = GetCurrentRallyRadius();
-        float currentDuration = GetCurrentRallyDuration();
-        float currentMoveBuff = rallyMoveSpeedMultiplier;
-        float currentAttackBuff = rallyAttackSpeedMultiplier;
+        if (IsDying) return;
+        float finalDuration = duration;
         if (CurrentTempoTier == TempoManager.TempoTier.T3)
-        {
-            currentMoveBuff *= tempoConfig.t3RallyMoveMultiplier;
-            currentAttackBuff *= tempoConfig.t3RallyAttackMultiplier;
-        }
-
-        EnemySupportUtility.GatherNearbyAllies(transform, currentRadius, nearbyAllies, this);
-        for (int i = 0; i < nearbyAllies.Count; i++)
-        {
-            EnemyBase ally = nearbyAllies[i];
-            ally?.GetSupportBuffReceiver()?.ApplyRallyBuff(
-                currentDuration,
-                currentMoveBuff,
-                currentAttackBuff,
-                rallyIgnoreNextLightStagger);
-        }
-
-        SupportPulseVisualUtility.SpawnPulse(transform.position, 0.25f, currentRadius, 0.32f, rallyPulseColor);
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.8f, "TOPLANIN!", rallyPulseColor, 6f);
-
-        float cooldown = rallyPulseCooldown * tempoConfig.rallyCooldownMultiplier.Evaluate(CurrentTempoTier);
-        nextRallyPulseTime = Time.time + Mathf.Max(0.2f, GetEffectiveCooldownDuration(cooldown));
-        isCasting = false;
+            finalDuration *= tempoConfig.t3IncomingStunMultiplier;
+        base.Stun(finalDuration);
     }
 
-    private IEnumerator TempoStaticRoutine()
+    protected override void OnDeathAnimationStart()
     {
-        isCasting = true;
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-        EmitCombatAction(EnemyCombatActionType.Cast);
-
-        yield return new WaitForSeconds(GetEffectiveCooldownDuration(tempoStaticWindup));
-
-        Vector3 zonePosition = playerTransform.position;
-        if (CurrentTempoTier >= TempoManager.TempoTier.T2 && playerRb != null)
-            zonePosition += (Vector3)(playerRb.linearVelocity * tempoConfig.t2TempoStaticLeadTime);
-
-        GameObject zoneObject = new GameObject("TempoStaticZone");
-        zoneObject.transform.position = zonePosition;
-        TempoStaticZone zone = zoneObject.AddComponent<TempoStaticZone>();
-        zone.Configure(
-            tempoStaticDuration,
-            GetCurrentTempoStaticRadius(),
-            GetCurrentTempoStaticGainMultiplier(),
-            GetCurrentTempoStaticDecayMultiplier());
-
-        SupportPulseVisualUtility.SpawnPulse(zonePosition, 0.25f, GetCurrentTempoStaticRadius(), 0.25f, tempoStaticColor);
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(zonePosition + Vector3.up, "STATİK", tempoStaticColor, 5.5f);
-
-        nextTempoStaticTime = Time.time + GetEffectiveCooldownDuration(tempoStaticCooldown);
-        isCasting = false;
-    }
-
-    private IEnumerator SoundBurstRoutine()
-    {
-        isCasting = true;
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-        EmitCombatAction(EnemyCombatActionType.Skill);
-
-        yield return new WaitForSeconds(0.12f);
-
-        Vector2 toPlayer = playerTransform.position - transform.position;
-        if (toPlayer.magnitude <= soundBurstRange)
-        {
-            if (playerCombat != null)
-                playerCombat.TakeDamage(GetEffectiveDamage(soundBurstDamage));
-
-            if (playerController != null)
-                playerController.ApplyExternalStagger(soundBurstStagger, toPlayer.normalized * soundBurstKnockback);
-        }
-
-        SupportPulseVisualUtility.SpawnPulse(transform.position, 0.2f, soundBurstRange, 0.18f, soundBurstColor);
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.4f, "PATLAMA!", soundBurstColor, 5.5f);
-
-        nextSoundBurstTime = Time.time + GetEffectiveCooldownDuration(soundBurstCooldown);
-        isCasting = false;
+        base.OnDeathAnimationStart();
+        Collider2D col = GetComponent<Collider2D>();
+        if (col != null) col.enabled = false;
     }
 
     private float GetCurrentRallyRadius()
     {
-        if (CurrentTempoTier < TempoManager.TempoTier.T2)
-            return rallyPulseRadius;
-
-        return rallyPulseRadius * tempoConfig.t2RallyRadiusMultiplier;
-    }
-
-    private float GetCurrentRallyDuration()
-    {
-        if (CurrentTempoTier < TempoManager.TempoTier.T2)
-            return rallyBuffDuration;
-
-        return rallyBuffDuration * tempoConfig.t2RallyDurationMultiplier;
-    }
-
-    private float GetCurrentTempoStaticRadius()
-    {
-        if (CurrentTempoTier != TempoManager.TempoTier.T3)
-            return tempoStaticRadius;
-
-        return tempoStaticRadius * tempoConfig.t3TempoStaticRadiusMultiplier;
-    }
-
-    private float GetCurrentTempoStaticGainMultiplier()
-    {
-        if (CurrentTempoTier != TempoManager.TempoTier.T3)
-            return tempoStaticGainMultiplier;
-
-        return tempoStaticGainMultiplier * tempoConfig.t3TempoStaticGainMultiplier;
-    }
-
-    private float GetCurrentTempoStaticDecayMultiplier()
-    {
-        if (CurrentTempoTier != TempoManager.TempoTier.T3)
-            return tempoStaticDecayMultiplier;
-
-        return tempoStaticDecayMultiplier * tempoConfig.t3TempoStaticDecayMultiplier;
+        return CurrentTempoTier < TempoManager.TempoTier.T2 ? rallyPulseRadius : rallyPulseRadius * tempoConfig.t2RallyRadiusMultiplier;
     }
 
     private void HandleEnemyCombatAction(EnemyCombatActionEvent combatEvent)
     {
-        if (!HasEliteMechanic(EliteMechanicType.ResonatorCrescendo) || combatEvent.source == null || combatEvent.source == this)
-            return;
-
-        EliteResonatorCrescendoSettings settings = ActiveEliteProfile != null ? ActiveEliteProfile.resonatorCrescendo : null;
-        if (settings == null)
-            return;
-
-        float distance = Vector2.Distance(transform.position, combatEvent.worldPosition);
-        if (distance > settings.actionRadius)
-            return;
+        EliteResonatorCrescendoSettings settings = Crescendo;
+        if (settings == null || combatEvent.source == null || combatEvent.source == this) return;
+        if (Vector2.Distance(transform.position, combatEvent.worldPosition) > settings.actionRadius) return;
 
         float meterGain = 0f;
         switch (combatEvent.actionType)
@@ -452,9 +376,7 @@ public class EnemyResonator : EnemyBase
             case EnemyCombatActionType.Skill: meterGain = settings.meterPerSkill; break;
             case EnemyCombatActionType.Summon: meterGain = settings.meterPerSummon; break;
         }
-
-        if (meterGain <= 0f)
-            return;
+        if (meterGain <= 0f) return;
 
         float previousMeter = crescendoMeter;
         crescendoMeter = Mathf.Clamp01(crescendoMeter + meterGain * Mathf.Max(0.2f, combatEvent.weight));
@@ -468,91 +390,33 @@ public class EnemyResonator : EnemyBase
         }
     }
 
-    private IEnumerator CrescendoRoutine()
-    {
-        EliteResonatorCrescendoSettings settings = ActiveEliteProfile != null ? ActiveEliteProfile.resonatorCrescendo : null;
-        if (settings == null)
-            yield break;
-
-        isCasting = true;
-        isCrescendoChanneling = true;
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-        EmitCombatAction(EnemyCombatActionType.Skill, 1.5f);
-
-        float timer = 0f;
-        while (timer < settings.channelDuration)
-        {
-            timer += Time.deltaTime;
-            overheadMeter?.SetProgress(timer / Mathf.Max(0.01f, settings.channelDuration));
-            yield return null;
-        }
-
-        EnemySupportUtility.GatherNearbyAllies(transform, settings.pulseRadius, nearbyAllies, this);
-        for (int i = 0; i < nearbyAllies.Count; i++)
-        {
-            EnemyBase ally = nearbyAllies[i];
-            ally?.GetSupportBuffReceiver()?.ApplyRallyBuff(
-                settings.pulseDuration,
-                settings.pulseMoveMultiplier,
-                settings.pulseAttackMultiplier,
-                true);
-
-            if (ally != null && DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(ally.transform.position + Vector3.up * 1.6f, "DORUK+", settings.meterColor, 5.4f);
-        }
-
-        if (playerTransform != null && Vector2.Distance(transform.position, playerTransform.position) <= settings.pulseRadius)
-        {
-            if (TempoManager.Instance != null)
-                TempoManager.Instance.AddTempo(-settings.playerRhythmShock);
-
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(playerTransform.position + Vector3.up * 1.8f, "RİTİM ŞOKU", settings.meterColor, 6f);
-        }
-
-        SupportPulseVisualUtility.SpawnPulse(transform.position, 0.3f, settings.pulseRadius, 0.35f, settings.meterColor);
-        isCrescendoChanneling = false;
-        isCasting = false;
-        crescendoMeter = 0f;
-        crescendoReadyAnnounced = false;
-        UpdateOverheadMeter();
-    }
-
     private void RefreshEliteMeterVisibility()
     {
-        if (overheadMeter == null)
-            return;
-
-        if (HasEliteMechanic(EliteMechanicType.ResonatorCrescendo) && ActiveEliteProfile != null)
+        if (overheadMeter == null) return;
+        EliteResonatorCrescendoSettings c = Crescendo;
+        if (c != null)
         {
-            overheadMeter.Configure(ActiveEliteProfile.resonatorCrescendo.meterColor, 0.95f, 0.08f);
+            overheadMeter.Configure(c.meterColor, 0.95f, 0.08f);
             overheadMeter.SetVisible(true);
             UpdateOverheadMeter();
             return;
         }
-
         overheadMeter.SetVisible(false);
     }
 
     private void UpdateOverheadMeter()
     {
-        if (overheadMeter == null || !HasEliteMechanic(EliteMechanicType.ResonatorCrescendo))
-            return;
-
+        if (overheadMeter == null || Crescendo == null) return;
         overheadMeter.SetVisible(true);
         overheadMeter.SetProgress(crescendoMeter);
     }
 
     private void RefreshCrescendoPresentationIfNeeded()
     {
-        bool shouldShow = HasEliteMechanic(EliteMechanicType.ResonatorCrescendo) && ActiveEliteProfile != null;
-        if (shouldShow == crescendoPresentationActive)
-            return;
-
+        bool shouldShow = Crescendo != null;
+        if (shouldShow == crescendoPresentationActive) return;
         crescendoPresentationActive = shouldShow;
         RefreshEliteMeterVisibility();
-        if (!shouldShow)
-            crescendoReadyAnnounced = false;
+        if (!shouldShow) crescendoReadyAnnounced = false;
     }
 }

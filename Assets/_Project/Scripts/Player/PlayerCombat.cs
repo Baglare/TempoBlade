@@ -89,9 +89,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     private bool finisherActive;
     private Coroutine deathRoutine;
 
-    private DashPerkController _dashPerks;
-    private OverdrivePerkController _overdrivePerks;
-    private CadencePerkController _cadencePerks;
+    // Perk etkileri PerkStats / PerkHooks uzerinden gelir (Progression/SkillTree/Runtime); eski perk denetcileri emekli.
     private CombatTelemetryHub _telemetry;
     private bool clashedThisSwing; // kilic carpismasi bu savurusu bitirdi: bos savurma (whiff) sayilmaz
     // Karsilik Gucu'nu en son besleyen savunma (UI geri bildirimi icin).
@@ -124,6 +122,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         public bool heavy;
         public bool light;
         public bool sequenceClosed;
+        /// <summary>Perk'lerin saldiri basinda verdigi hasar carpani (PerkHooks.ModifyAttack).</summary>
+        public float perkDamageMult = 1f;
+        /// <summary>Iblis zincir turu: bu saldiri turun son adimi ve gercek bir dusmana isabet etti.</summary>
+        public EnemyBase lastRealTarget;
         public readonly HashSet<int> damagedEnemies = new HashSet<int>();
     }
 
@@ -276,15 +278,20 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         OnHealthChanged?.Invoke(currentHealth, maxHealth);
 
-        _dashPerks = GetComponent<DashPerkController>();
-        _overdrivePerks = GetComponent<OverdrivePerkController>();
-        _cadencePerks = GetComponent<CadencePerkController>();
         _telemetry = CombatTelemetryHub.EnsureFor(gameObject);
         formController = HeroFormController.EnsureFor(gameObject);
         olcuTracker = ComboPatternTracker.EnsureFor(gameObject);
         PulseRingController.EnsureFor(gameObject);
         WeaponKitController.EnsureFor(gameObject);
         PlayerActionDriver.EnsureFor(gameObject);
+        // Skill tree: aktif perk davranislari bu oyuncuya baglanir (yonetici yoksa kurulur; sahne kurulumu yok).
+        SkillTreeManager.EnsureInstance();
+        PerkHooks.BindPlayer(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        PerkHooks.UnbindPlayer(gameObject);
     }
 
     private void OnEnable()
@@ -296,7 +303,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     private void HandleFact(CombatFact fact)
     {
         if (!fact.IsPrimary || !CombatFact.IsDefenseSuccess(fact.kind)) return;
-        if (CombatCore.Counter.AddDefense(fact.kind, fact.time) <= 0f) return;
+        if (CombatCore.Counter.AddDefense(fact.kind, fact.time, PerkHooks.CounterGainMult(fact)) <= 0f) return;
         switch (fact.kind)
         {
             case CombatFactKind.Dodge:
@@ -443,8 +450,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         // Form: Insan ritim vurusu (kombo penceresinin son kismi), Iblis sonsuz kombo turu.
         HeroFormProfile formProfile = HeroFormTuning.Active;
+        // Zincir kesildi: tur birikimi sifirlanir; Kizil Damar (I04) kucuk bir kismini korur (hiz tavani ayni kalir).
         if (!continuingCombo)
-            formComboLoops = 0;
+            formComboLoops = PerkMath.CarryLoops(formComboLoops, PerkStats.Get(PerkStat.ChainCarryAdd));
         float formStepBonus = 0f;
         bool rhythmHit = false;
         if (formProfile.rhythmEarlyFraction > 0f && continuingCombo && lastComboWindowDuration > 0f
@@ -487,21 +495,19 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             recovery *= Mathf.Max(1f, rules.combinedAttackRecoveryMultiplier);
 
         float recoveryMultiplier = 1f;
-        if (_overdrivePerks != null)
-            recoveryMultiplier *= _overdrivePerks.GetAttackCooldownMultiplier();
-        if (_cadencePerks != null)
-            recoveryMultiplier *= _cadencePerks.GetAttackCooldownMultiplier();
         if (formProfile.endlessCombo && formComboLoops > 0)
             recoveryMultiplier /= 1f + Mathf.Min(formComboLoops * formProfile.comboLoopSpeedBonus, formProfile.comboLoopMaxSpeedBonus);
-        // Dash sonrasi saldiri hizi (Dash perk'i): bu saldirinin toparlanmasi kisalir (alt sinirlar korunur).
-        if (_dashPerks != null && _dashPerks.IsPostDashAttackSpeedActive)
-        {
-            recoveryMultiplier *= Mathf.Clamp(1f - _dashPerks.GetRecoveryResetRatio() * 0.5f, 0.1f, 1f);
-            _dashPerks.ConsumeAttackSpeed();
-        }
 
-        ActionSpec spec = ActionSpec.Make(ActionKind.Attack, windup, active, recovery).Scaled(1f, recoveryMultiplier, rules);
+        // Perk kancasi (saldiri oncesi): istatistikler (D03 Dash sonrasi hazirlik vb.) + davranis degistiricileri.
+        // Carpanlar ActionSpec.Scaled ile uygulanir: minimum hazirlik ve toparlanma alt sinirlari korunur.
+        long rootId = CombatCore.Facts.NewRoot();
+        bool heavyStep = step.damageMultiplier >= stats.heavyHitThreshold || step.isUninterruptible || step.committed;
+        PerkAttackInfo perkAttack = PerkHooks.ModifyAttack(rootId, combined, dashStrike, heavyStep);
+        recoveryMultiplier *= perkAttack.recoveryMult;
+
+        ActionSpec spec = ActionSpec.Make(ActionKind.Attack, windup, active, recovery).Scaled(perkAttack.windupMult, recoveryMultiplier, rules);
         spec.committedFromStart = step.isUninterruptible || step.committed;
+        spec.crossKindWindowShift01 = PerkStats.Get(PerkStat.CrossKindWindowShiftAdd);
 
         // Gecisle kesilen onceki saldiri burada kapanir (sonucu yayinlanir); kesilme olayi sonra gelse de yok sayilir.
         if (currentRun != null)
@@ -517,8 +523,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         AudioManager.Play(AudioEventId.PlayerAttack, gameObject);
         BeginOlcuAccent();
-        if (_cadencePerks != null)
-            _cadencePerks.NotifyAttackAction();
         _telemetry?.RecordAction(CombatActionType.Attack, gameObject);
 
         // Karsilik Gucu: saldiri GIRISIMINDE birikimin tamami tuketilir ve butun saldirinin carpani olur (iska da tuketir).
@@ -540,9 +544,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             hitsPlanned = hitsPlanned,
             dashStartAt = now + windupPart,
             counterMult = counterMult,
-            rootId = CombatCore.Facts.NewRoot(),
-            heavy = step.damageMultiplier >= stats.heavyHitThreshold || spec.committedFromStart,
-            light = step.type == ComboStepType.MultiHit || step.damageMultiplier < 0.95f
+            rootId = rootId,
+            heavy = heavyStep,
+            light = step.type == ComboStepType.MultiHit || step.damageMultiplier < 0.95f,
+            perkDamageMult = Mathf.Max(0f, perkAttack.damageMult)
         };
         currentRun = run;
         lastRun = run;
@@ -560,8 +565,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         OnComboChanged?.Invoke(firedIndex + 1, steps.Length);
 
         CombatCore.Publish(CombatFactKind.AttackStarted, run.rootId, counterMult);
-        if (activeAccent != null)
-            CombatCore.Publish(CombatFactKind.PatternCompleted, run.rootId);
+        // Kalip tamamlama (PatternCompleted / HardPatternCompleted) vurgu gercek bir hedefe indiginde yayimlanir
+        // (PublishHitFacts): bosluga vurgu XP vermez, olgu gercek tehdidin kalitesini tasir.
         if (rhythmHit)
             CombatCore.Publish(CombatFactKind.RhythmHit, run.rootId, formStepBonus);
         return true;
@@ -628,8 +633,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     private void StartDashStrikeMovement(AttackRun run)
     {
         run.dashStarted = true;
-        if (_cadencePerks != null)
-            _cadencePerks.NotifyDashAction();
         playerController ??= GetComponent<PlayerController>();
         playerController?.StartExternalDash(currentAimDir, run.step.dashSpeed, run.step.dashDuration);
     }
@@ -720,31 +723,21 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         parrySystem ??= GetComponent<ParrySystem>();
         // Karsilik Gucu: saldiri basinda tuketilen carpan butun saldiriya uygulanir (CombatCore.Counter).
         float counterBonus = run != null ? Mathf.Max(0f, run.counterMult - 1f) : 0f;
-        float dashCounterBonus = _dashPerks != null ? _dashPerks.GetCounterMultiplier() : 0f;
+        const float dashCounterBonus = 0f; // eski Dash perk karsiligi emekli: Dash karsiligi Karsilik Gucu'ndedir
 
-        float totalCounter = counterBonus + dashCounterBonus;
-        float blindSpotBonus = _dashPerks != null ? _dashPerks.GetBlindSpotCounterBonus() : 0f;
-        totalCounter += blindSpotBonus;
-        totalCounter *= stats.counterBonusMultiplier;
-
-        float flowMarkBonus = _dashPerks != null ? _dashPerks.GetFlowMarkDamageBonus() : 0f;
-        float huntBonus = _dashPerks != null ? _dashPerks.HuntKillBonus : 0f;
-        float overdriveGlobalBonus = _overdrivePerks != null ? _overdrivePerks.GetGlobalDamageBonus(multiplier, totalCounter) : 0f;
-        float cadenceGlobalBonus = _cadencePerks != null ? _cadencePerks.GetGlobalDamageBonus(multiplier, totalCounter) : 0f;
+        float totalCounter = counterBonus * stats.counterBonusMultiplier;
 
         float baseDamage = stats.damage;
         float tempoDamageMultiplier = TempoManager.Instance != null ? TempoManager.Instance.GetDamageMultiplier() : 1f;
+        float perkDamage = run != null ? run.perkDamageMult : 1f;
         float totalDamage = baseDamage * damageMultiplier * tempoDamageMultiplier * multiplier
             * (1f + totalCounter)
-            * (1f + flowMarkBonus)
-            * (1f + huntBonus)
-            * (1f + overdriveGlobalBonus + cadenceGlobalBonus)
+            * perkDamage
             * (1f + formStepBonus);
 
         bool hitAny = false;
         // Takas carpismasi bu vurus cikmadan once olduysa savurus "carpisti" sayilir (iska cezasi yok).
         clashedThisSwing = strikeIgnoreTarget != null && Time.time < strikeIgnoreUntil;
-        bool flowMarkAppliedThisAttack = false;
         bool perkTempoBonusApplied = false;
 
         void HandleHit(Collider2D hit)
@@ -767,11 +760,13 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                         BladeClash.TryEarlyClash(bladeSweep, enemy, ResolveHitFeedbackPoint(hit, currentAimDir)))
                         return;
                     float targetDamage = totalDamage;
+                    // Perk kancasi (isabet oncesi): hedef basina hasar/denge carpanlari (P05 vb.).
+                    PerkHitInfo perkHit = default;
                     if (enemy != null)
                     {
-                        float overdriveTargetBonus = _overdrivePerks != null ? _overdrivePerks.GetTargetDamageBonus(enemy, multiplier, totalCounter) : 0f;
-                        float cadenceTargetBonus = _cadencePerks != null ? _cadencePerks.GetTargetDamageBonus(enemy, multiplier, totalCounter) : 0f;
-                        targetDamage *= 1f + overdriveTargetBonus + cadenceTargetBonus;
+                        bool firstOnTarget = run == null || !run.damagedEnemies.Contains(ThreatBridge.EntityId(enemy));
+                        perkHit = PerkHooks.ModifyHit(enemy, rootId, firstOnTarget);
+                        targetDamage *= Mathf.Max(0f, perkHit.healthDamageMult);
                     }
 
                     float beforeHealth = enemy != null ? enemy.CurrentHealth : 0f;
@@ -788,12 +783,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                             stepType,
                             stabilityStepMultiplier,
                             swing.isAccent);
-                        if (BladeClash.IsStormActive)
-                        {
-                            // Celik Firtinasi: kisa sure her vurus gard kirar.
-                            payload.stabilityDamage += BladeClash.StabilityDamage;
-                            payload.hasExplicitStabilityDamage = true;
-                        }
+                        payload.stabilityDamage *= Mathf.Max(0f, perkHit.stabilityMult);
                         if (activeAccent != null && activeAccent.breaksGuard)
                         {
                             payload.stabilityDamage += BladeClash.StabilityDamage;
@@ -810,17 +800,24 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
                     if (TempoManager.Instance != null)
                     {
-                        float tempoGain = stats.tempoGainOnHit;
-                        if (!perkTempoBonusApplied)
+                        float tempoGain = stats.tempoGainOnHit * PerkStats.Get(PerkStat.HitTempoGainMult);
+                        // Perk kancasi: saldiri basina bir kez, yalniz gercek hasarli isabetten sonra (O01 Hararet).
+                        if (!perkTempoBonusApplied && enemy != null && appliedHealthDamage > 0f)
                         {
-                            if (_overdrivePerks != null)
-                                tempoGain += _overdrivePerks.GetTempoGainOnHit();
-                            if (_cadencePerks != null)
-                                tempoGain += _cadencePerks.GetTempoGainOnHit();
+                            tempoGain += PerkHooks.HitTempoBonus(rootId);
                             perkTempoBonusApplied = true;
                         }
 
                         TempoManager.Instance.AddTempo(tempoGain);
+                    }
+                    if (run != null && enemy != null && appliedHealthDamage > 0f)
+                    {
+                        run.lastRealTarget = enemy;
+                        // Zincir komboyu surdurme (belge 4.2 Iblis): sonsuz kombonun tur son adimi gercek bir dusmana
+                        // indi; tur basina bir olgu.
+                        if (run.isLastStep && HeroFormTuning.Active.endlessCombo && CombatCore.Facts.TryConsume(rootId, "chainLoop"))
+                            CombatCore.Publish(CombatFactKind.ChainSustained, rootId, formComboLoops + 1, 0,
+                                ThreatBridge.EntityId(enemy), ThreatBridge.QualityOf(enemy), enemy);
                     }
 
                     bool killed = enemy != null && beforeHealth > 0f && enemy.CurrentHealth <= 0f;
@@ -849,13 +846,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                         damageMultiplier = stats.damage > 0.0001f ? targetDamage / stats.damage : multiplier
                     });
 
-                    if (_overdrivePerks != null)
-                        _overdrivePerks.NotifyEnemyHit(enemy, killed, multiplier, totalCounter);
-                    if (_cadencePerks != null)
-                        _cadencePerks.NotifyEnemyHit(enemy, killed, multiplier, totalCounter);
-                    if (_cadencePerks != null)
-                        _cadencePerks.TryWaveBounce(enemy, appliedHealthDamage);
-
                     if (enemy != null)
                     {
                         float staggerDuration = stats.extraStaggerOnHit;
@@ -873,15 +863,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                         if (activeAccent != null && activeAccent.tempoGain != 0f && TempoManager.Instance != null)
                             TempoManager.Instance.AddTempo(activeAccent.tempoGain);
                     }
-
-                    if (enemy != null && _dashPerks != null)
-                    {
-                        if (_dashPerks.TryApplyFlowMark(enemy))
-                            flowMarkAppliedThisAttack = true;
-
-                        _dashPerks.TryChainBounce(enemy, totalDamage);
-                        _dashPerks.TryBurst(enemy, baseDamage);
-                    }
                 }
 
                 IDeflectable projectile = hit.GetComponent<IDeflectable>();
@@ -898,9 +879,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         void FinishAttack()
         {
-            if (flowMarkAppliedThisAttack && _dashPerks != null)
-                _dashPerks.ConsumeFlowMarkWindow();
-
             if (hitAny)
             {
                 // Karsilik Gucu geri bildirimi: saldiri basina bir kez (coklu vurusta ilk isabetli savurus).
@@ -916,21 +894,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                         worldPosition = transform.position
                     });
                 }
-
-                if (dashCounterBonus > 0f && _dashPerks != null)
-                {
-                    _dashPerks.ConsumeCounter();
-                    AudioManager.Play(AudioEventId.PlayerCounter, gameObject);
-                    OnCounterFeedback?.Invoke(new CounterFeedbackData
-                    {
-                        source = CounterFeedbackSource.Dash,
-                        multiplier = 1f + dashCounterBonus,
-                        worldPosition = transform.position
-                    });
-                }
-
-                if (blindSpotBonus > 0f && _dashPerks != null)
-                    _dashPerks.ConsumeBlindSpotBonus();
             }
 
             if (hitAny || clashedThisSwing)
@@ -954,10 +917,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                     float whiffPenalty = stats.whiffPenalty;
                     if (TempoManager.Instance.CurrentTier == TempoManager.TempoTier.T0)
                         whiffPenalty *= Mathf.Clamp01(whiffPenaltyScaleAtT0);
-                    if (_overdrivePerks != null)
-                        whiffPenalty = _overdrivePerks.ModifyWhiffTempoPenalty(whiffPenalty);
-                    if (_cadencePerks != null)
-                        whiffPenalty = _cadencePerks.ModifyWhiffTempoPenalty(whiffPenalty);
 
                     TempoManager.Instance.AddTempo(whiffPenalty);
                 }
@@ -1088,7 +1047,15 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         {
             CombatCore.Publish(CombatFactKind.HitLanded, rootId, appliedHealthDamage, 0, enemyId, quality, enemy);
             if (swing != null && swing.isAccent && CombatCore.Facts.TryConsume(rootId, "accent"))
+            {
                 CombatCore.Publish(CombatFactKind.AccentLanded, rootId, appliedHealthDamage, 0, enemyId, quality, enemy);
+                // Kalip tamamlama: vurgu gercek bir hedefe indi. Zorlu kalip (en az 4 nota ya da Es) ayrica; defter ayni
+                // kok ve agac icin en yuksek odulu verir (12 + fark 10), iki kez vermez.
+                CombatCore.Publish(CombatFactKind.PatternCompleted, rootId, appliedHealthDamage, 0, enemyId, quality, enemy);
+                ComboNote[] notes = swing.accentPattern != null ? swing.accentPattern.notes : null;
+                if (notes != null && PerkMath.IsHardPattern(notes.Length, System.Array.IndexOf(notes, ComboNote.Es) >= 0))
+                    CombatCore.Publish(CombatFactKind.HardPatternCompleted, rootId, appliedHealthDamage, 0, enemyId, quality, enemy);
+            }
         }
 
         if (result.didBreak)
@@ -1441,15 +1408,13 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         if (playerController != null && playerController.IsInvulnerable)
             return;
 
-        if (_overdrivePerks != null)
-            amount *= _overdrivePerks.GetIncomingDamageMultiplier();
-        if (_cadencePerks != null)
-            amount *= _cadencePerks.GetIncomingDamageMultiplier();
-
         // Form: Iblis Kanli Kabul hasarin bir kismini emer ve tempo cezasini kaldirir.
         bool skipTempoPenalty = false;
         if (formController != null)
             amount = formController.ModifyIncomingDamage(amount, out skipTempoPenalty);
+
+        // Perk kancasi (gelen hasar): istatistik + davranis degistiricileri; azaltma tavani PerkStatTable/EffectMath'te.
+        amount = PerkHooks.ModifyIncomingDamage(amount, incomingThreatId);
 
         // Disaridan kaydedilen hasar degistiriciler (silah kiti, yemin): kayit sirasiyla, saglik dusmeden once.
         for (int i = 0; i < incomingDamageModifiers.Count; i++)
@@ -1533,6 +1498,11 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     public void Heal(float amount)
     {
         if (currentHealth >= maxHealth || amount <= 0f)
+            return;
+
+        // Alinan iyilestirme carpani (H04 Insanligin Atesi: dusuk canda).
+        amount *= PerkStats.Get(PerkStat.HealReceivedMult);
+        if (amount <= 0f)
             return;
 
         currentHealth = Mathf.Min(currentHealth + amount, maxHealth);
@@ -1707,9 +1677,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
     public void NotifyFinisherSkillTriggered()
     {
-        if (_cadencePerks != null)
-            _cadencePerks.NotifySkillAction();
-
         _telemetry?.RecordAction(CombatActionType.Skill, gameObject);
         finisherRoot = CombatCore.Facts.NewRoot();
     }
@@ -1731,11 +1698,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             if (killed && CombatCore.Facts.TryConsume(finisherRoot, "kill:" + enemyId))
                 CombatCore.Publish(CombatFactKind.Kill, finisherRoot, damage, 0, enemyId, quality, enemy);
         }
-
-        if (_overdrivePerks != null)
-            _overdrivePerks.NotifyEnemyHit(enemy, killed, 1f, 0f);
-        if (_cadencePerks != null)
-            _cadencePerks.NotifyEnemyHit(enemy, killed, 1f, 0f);
     }
 
     public string GetWeaponDebugSummary()

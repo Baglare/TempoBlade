@@ -405,21 +405,10 @@ public class CombatTelemetryHub : MonoBehaviour
         OnCombatEvent?.Invoke(telemetryEvent);
     }
 
-    private float GetHighTempoThreshold()
-    {
-        var config = AxisProgressionManager.Instance != null ? AxisProgressionManager.Instance.GetProgressionConfig() : null;
-        return config != null ? config.highTempoThreshold : 70f;
-    }
+    // Eski TreeProgressionConfigSO (AxisProgressionManager) emekli: varsayilan esikleri sabit olarak tutulur.
+    private float GetHighTempoThreshold() => 70f;
 
-    private float GetNearEnemyRadius()
-    {
-        var config = AxisProgressionManager.Instance != null ? AxisProgressionManager.Instance.GetProgressionConfig() : null;
-        return config != null ? config.nearEnemyRadius : 3f;
-    }
+    private float GetNearEnemyRadius() => 3f;
 
-    private float GetThreatRadius()
-    {
-        var config = AxisProgressionManager.Instance != null ? AxisProgressionManager.Instance.GetProgressionConfig() : null;
-        return config != null ? config.threatRadius : 4f;
-    }
+    private float GetThreatRadius() => 4f;
 }

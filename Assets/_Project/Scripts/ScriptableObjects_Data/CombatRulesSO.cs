@@ -55,6 +55,37 @@ public class CombatRulesSO : ScriptableObject
     [Tooltip("Boss parry'lenince kisa kesilme (sn).")]
     public float parriedBossInterruptSeconds = 0.25f;
 
+    [Header("F3 Savas Direktoru (tehdit butcesi)")]
+    [Tooltip("Karsilasma turune gore ayni anda tehdit kapasitesi ve saldiran sayisi (belge 10.3).")]
+    public DirectorBudgetRules director = new DirectorBudgetRules();
+
+    [Header("F3 Oda yogunlugu (calisma ani; asset'lere dokunmaz)")]
+    public EncounterDensityRules density = new EncounterDensityRules();
+    [Tooltip("Sinifa gore can/hasar carpani (Normal, Elit, MiniBoss, Boss). Yogunluk acikken uygulanir.")]
+    public EnemyClassTuning classTuning = new EnemyClassTuning();
+    [Tooltip("Az dusman = az altin olmasin: kalan dusmanlarin altini oda toplamini koruyacak sekilde arttirilir.")]
+    public bool preserveRoomGold = true;
+
+    [Header("F3 Gard ve Denge")]
+    [Tooltip("Gardi olmayan hedefte gard kirma (ezici carpisma, Vurgu) yerine azami dengenin bu orani denge hasari.")]
+    [Range(0f, 1f)] public float guardlessBreakFraction = 0.6f;
+    [Tooltip("Kazanilan carpisma: gard ya da dengeye azami degerin bu orani.")]
+    [Range(0f, 1f)] public float clashWonFraction = 0.35f;
+    [Tooltip("Celik Yankisi sok dalgasi: azami dengenin bu orani.")]
+    [Range(0f, 1f)] public float clashEchoFraction = 0.3f;
+    [Tooltip("Gard kirilinca acik kalma suresi carpani (Normal, Elit, MiniBoss, Boss); taban 1.3 sn.")]
+    public float[] guardBrokenSecondsByClass = { 1.3f, 1.1f, 0.8f, 0.6f };
+    [Tooltip("Gard toparlandiktan sonra yeniden kirilamama suresi (gard kilidi yok).")]
+    public float[] guardRebreakLockByClass = { 0f, 2.5f, 4f, 6f };
+    [Tooltip("Bir denge kirilmasi bittikten sonra ikinci kirilmaya en az sure (devamli sersemletme yok).")]
+    public float[] balanceBreakGapByClass = { 0f, 2f, 5f, 8f };
+
+    public float ByClass(float[] table, EnemyCombatClass c, float fallback)
+    {
+        if (table == null || table.Length == 0) return fallback;
+        return table[Mathf.Clamp((int)c, 0, table.Length - 1)];
+    }
+
     public float Sum(float[] table, int index)
     {
         if (table == null || table.Length == 0) return 0f;

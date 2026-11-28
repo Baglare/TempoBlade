@@ -213,6 +213,50 @@ public partial class EnemyBoss
 
     // ═══════════ Ortak yardimcilar ═══════════
 
+    /// <summary>
+    /// F3 boss uyarisi: TelegraphAttack + hamle basina savunma uyumlulugu (EnemyMoveLibrary.BossThreat: alan vuruslari
+    /// parry/carpisma kabul etmez, atilma ve kombo carpisilir...) + direktor butcesi (boss muaf ama tuketir: boss
+    /// saldirirken destekciler geri durur). Sure FairWindup'tan gecmis olarak gelir; baski kisaltmaz.
+    /// </summary>
+    private void BossTelegraph(float secondsUntilHit, Vector2 aim = default, float reach = 0f, float arcDegrees = 0f, bool heavy = false,
+        AttackMotion motion = AttackMotion.Auto, string attackId = null)
+    {
+        string id = string.IsNullOrEmpty(attackId) ? "combo" : attackId;
+        TelegraphAttack(secondsUntilHit, aim, reach, arcDegrees, heavy, motion, id);
+        AttackDefinition compat = EnemyMoveLibrary.BossThreat(id, heavy);
+        ApplyMoveCompatibility(compat);
+        CombatDirector d = CombatDirector.EnsureInstance();
+        if (d != null) d.Reserve(this, Mathf.Max(1, compat.threatCost), secondsUntilHit + 0.5f, true);
+    }
+
+    /// <summary>Boss gardi (F3): gard sayaci kapasitesi; yalniz Gard durusunda kalkik.</summary>
+    public override EnemyGuardProfile DefaultGuardProfile => new EnemyGuardProfile
+    {
+        capacity = 110f, arcDegrees = 170f, healthReduction = 0.85f, guardDamageMultiplier = 1.2f, regenDelay = 1.2f, regenPerSecond = 40f
+    };
+
+    public override bool IsDefenseGuardActive => guardActive;
+
+    /// <summary>Gard durusunda: emilen darbe karsilik hazirlar, kirilma durusu bitirir (gard sayaci kurali).</summary>
+    protected override void OnHitResolved(EnemyDamageResult result)
+    {
+        if (!guardActive || result.isSecondary) return;
+        if (result.guardBroke)
+        {
+            guardActive = false;
+            guardBrokenPending = true;
+            SetDefenseGuarding(false);
+            Say("GARD KIRILDI!", 6f);
+            return;
+        }
+        if (result.guardApplied)
+        {
+            guardBlocks++;
+            guardCounterPending = true;
+            Say("BLOK", 4.5f);
+        }
+    }
+
     private Vector2 ToPlayer()
     {
         if (player == null) return Vector2.right;
@@ -223,12 +267,12 @@ public partial class EnemyBoss
     private float DistToPlayer() => player != null ? Vector2.Distance(transform.position, player.position) : 99f;
 
     /// <summary>Uyarili tek atilma vurusu (govde temasi eski HandleMeleeHit ile hasar verir).</summary>
-    private IEnumerator TelegraphedLunge(float windup, float speedMul, float activeSeconds, bool heavy)
+    private IEnumerator TelegraphedLunge(float windup, float speedMul, float activeSeconds, bool heavy, string attackId = "lunge")
     {
         windup = CombatRules.FairWindup(windup, heavy);
         Vector2 dir = ToPlayer();
         meleeHitUnparryable = heavy;
-        TelegraphAttack(windup, dir, moveSpeed * speedMul * activeSeconds + 1.2f, heavy ? 60f : 45f, heavy);
+        BossTelegraph(windup, dir, moveSpeed * speedMul * activeSeconds + 1.2f, heavy ? 60f : 45f, heavy, AttackMotion.Auto, attackId);
         yield return new WaitForSeconds(windup);
 
         dir = ToPlayer();
@@ -278,7 +322,7 @@ public partial class EnemyBoss
     {
         float windup = CombatRules.FairWindup(e.windup);
         float spread = 50f;
-        TelegraphAttack(windup, ToPlayer(), 8f, spread, false, AttackMotion.Cast, "fan");
+        BossTelegraph(windup, ToPlayer(), 8f, spread, false, AttackMotion.Cast, "fan");
         yield return new WaitForSeconds(windup);
 
         if (projectilePrefab != null)
@@ -303,7 +347,7 @@ public partial class EnemyBoss
         float windup = CombatRules.FairWindup(e.windup, e.heavy);
         BossGroundMarker.Show(transform.position, e.radius, windup, e.heavy, transform);
         meleeHitUnparryable = e.heavy;
-        TelegraphAttack(windup, ToPlayer(), e.radius, 360f, e.heavy, AttackMotion.Slam, "ground_slam");
+        BossTelegraph(windup, ToPlayer(), e.radius, 360f, e.heavy, AttackMotion.Slam, "ground_slam");
         yield return new WaitForSeconds(windup);
         StrikeArea(transform.position, e.radius, e.damageMultiplier, e.heavy);
         yield return new WaitForSeconds(0.15f);
@@ -324,7 +368,7 @@ public partial class EnemyBoss
         }
 
         BossGroundMarker.Show(target, e.radius, windup, e.heavy);
-        TelegraphAttack(windup, target - (Vector2)transform.position, Vector2.Distance(transform.position, target) + e.radius, 30f, e.heavy, AttackMotion.Slam, "leap");
+        BossTelegraph(windup, target - (Vector2)transform.position, Vector2.Distance(transform.position, target) + e.radius, 30f, e.heavy, AttackMotion.Slam, "leap");
         yield return new WaitForSeconds(windup * 0.45f);
 
         // Sicrama: kalan uyari suresinde hedefe varir.
@@ -393,7 +437,7 @@ public partial class EnemyBoss
         if (counter)
         {
             Say("KARŞILIK!", 5f);
-            yield return TelegraphedLunge(0.25f, 6f, 0.2f, false);
+            yield return TelegraphedLunge(0.25f, 6f, 0.2f, false, "counter_lunge");
         }
     }
 
@@ -401,7 +445,7 @@ public partial class EnemyBoss
     {
         // 1) Normal bir vurus gibi uyar.
         float first = CombatRules.FairWindup(e.windup * 0.6f);
-        TelegraphAttack(first, ToPlayer(), meleeAttackRange + 1.2f, 45f, false, AttackMotion.Overhead, "delayed");
+        BossTelegraph(first, ToPlayer(), meleeAttackRange + 1.2f, 45f, false, AttackMotion.Overhead, "delayed");
         yield return new WaitForSeconds(first);
 
         // 2) Vurmaz, duraksar (erken parry/dash bosa gider).
@@ -409,7 +453,7 @@ public partial class EnemyBoss
         yield return new WaitForSeconds(0.28f);
 
         // 3) Yeniden (kisa ama adil) uyarip vurur.
-        yield return TelegraphedLunge(e.windup * 0.4f, 6f, 0.2f, e.heavy);
+        yield return TelegraphedLunge(e.windup * 0.4f, 6f, 0.2f, e.heavy, "delayed");
     }
 
     private IEnumerator MoveChainStrike(BossMoveEntry e)
@@ -421,7 +465,7 @@ public partial class EnemyBoss
             if (currentHealth <= 0 || currentState == BossState.Dead) yield break;
             bool heavy = i == n - 1 && (e.heavy || mirrorHeavy);
             FacePlayer();
-            yield return TelegraphedLunge(e.windup, 5f, 0.16f, heavy);
+            yield return TelegraphedLunge(e.windup, 5f, 0.16f, heavy, "chain");
             yield return new WaitForSeconds(0.08f);
         }
     }
@@ -446,7 +490,7 @@ public partial class EnemyBoss
         if (bloodAbsorbed > 0f)
         {
             contactDamageMultiplier = 1f + Mathf.Min(1f, bloodAbsorbed / Mathf.Max(1f, maxHealth * 0.08f)) * 0.75f;
-            yield return TelegraphedLunge(0.3f, 7f, 0.22f, true);
+            yield return TelegraphedLunge(0.3f, 7f, 0.22f, true, "blood_lunge");
             contactDamageMultiplier = 1f;
         }
     }
@@ -456,7 +500,7 @@ public partial class EnemyBoss
         float windup = CombatRules.FairWindup(e.windup);
         Vector2 dir = ToPlayer();
         float distance = DistToPlayer() + 3f;
-        TelegraphAttack(windup, dir, distance, 20f, false, AttackMotion.Lunge, "shadow_dash");
+        BossTelegraph(windup, dir, distance, 20f, false, AttackMotion.Lunge, "shadow_dash");
         yield return new WaitForSeconds(windup);
 
         // Oyuncunun icinden gec.
@@ -517,7 +561,7 @@ public partial class EnemyBoss
             }
             else
             {
-                yield return TelegraphedLunge(gap, 5f, 0.16f, i == steps - 1);
+                yield return TelegraphedLunge(gap, 5f, 0.16f, i == steps - 1, "chain");
             }
         }
     }
@@ -541,7 +585,7 @@ public partial class EnemyBoss
     }
 
     /// <summary>
-    /// TakeDamage oncesi profil durumlari: gard bloklar (3. blokta kirilir), Adim dokunulmazligi, Kanli Kabul yarisini emer.
+    /// TakeDamage oncesi profil durumlari: Adim dokunulmazligi, Kanli Kabul yarisini emer (gard: gard sayaci, F3).
     /// true donerse hasar tamamen islenmez.
     /// </summary>
     private bool TryProfileIntercept(ref float damageAmount)
@@ -551,22 +595,7 @@ public partial class EnemyBoss
         if (Time.time < sidestepUntil)
             return true;
 
-        if (guardActive)
-        {
-            guardBlocks++;
-            if (guardBlocks >= 3)
-            {
-                guardActive = false;
-                guardBrokenPending = true;
-                Say("GARD KIRILDI!", 6f);
-                return false;
-            }
-            guardCounterPending = true;
-            Say("BLOK", 4.5f);
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateHitParticle(transform.position);
-            return true;
-        }
+        // F3: Gard artik gard sayacidir (EnemyDefenseController); karsilik/kirilma OnHitResolved'da.
 
         if (bloodStanceActive)
         {

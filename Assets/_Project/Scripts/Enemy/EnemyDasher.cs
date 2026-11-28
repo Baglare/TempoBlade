@@ -110,7 +110,9 @@ public class EnemyDasher : EnemyBase
         EmitCombatAction(EnemyCombatActionType.Attack);
         nextFireTime = Time.time + GetEffectiveCooldownDuration(fireRate) / Mathf.Max(0.01f, GetSupportAttackSpeedMultiplier());
 
-        if (projectilePrefab == null || firePoint == null || playerTransform == null)
+        // F3 adil uyari: atis bas ustu uyarisindan en az FairWindup sonra cikar (eskiden ayni karede).
+        yield return new WaitForSeconds(CombatRules.FairWindup(0f));
+        if (projectilePrefab == null || firePoint == null || playerTransform == null || isStunned || isDead)
             yield break;
 
         Vector2 aimDir = ((Vector2)playerTransform.position - (Vector2)firePoint.position).normalized;
@@ -196,7 +198,20 @@ public class EnemyDasher : EnemyBase
 
     public override void TakeDamage(float amount)
     {
-        if (isDead || isEvading)
+        if (isDead)
+            return;
+
+        // F3: kilic carpismasi ve gard kiran Vurgu kacisla yutulmaz (denge/gard sonucu savunma denetleyicisine gider).
+        EnemyDamagePayload incoming = CurrentDamagePayload(amount);
+        bool unavoidable = incoming.isClash || incoming.breaksGuard || incoming.stabilityFractionOfMax > 0f ||
+                           (BladeClash.StabilityDamage > 1f && incoming.hasExplicitStabilityDamage && incoming.stabilityDamage >= BladeClash.StabilityDamage - 0.01f);
+        if (unavoidable)
+        {
+            base.TakeDamage(amount);
+            return;
+        }
+
+        if (isEvading)
             return;
 
         float reactiveChance = Time.time < eliteDodgeSuppressedUntil ? 0f : dodgeChance * tempoConfig.reactiveDodgeChanceMultiplier.Evaluate(CurrentTempoTier);
@@ -309,29 +324,29 @@ public class EnemyDasher : EnemyBase
         bool snapParried = false;
         Vector2 snapDirection = (((Vector2)playerTransform.position - (Vector2)transform.position).normalized);
         Vector2 snapTarget = (Vector2)playerTransform.position + snapDirection * 1.2f;
-        yield return DashTowardPoint(snapTarget, settings.snapDashDuration + 0.08f, settings.snapDashSpeed * 1.35f);
-        if (Vector2.Distance(transform.position, playerTransform.position) <= 1.25f)
+        // F3: atilma vurusu uyarili ve tehdit kimlikli (parry/kacinma/carpisma tek cozum; olgu uretir).
+        float snapTime = settings.snapDashDuration + 0.08f;
+        TelegraphAttack(CombatRules.FairWindup(snapTime), snapDirection, Vector2.Distance(transform.position, snapTarget), 40f, false, AttackMotion.Lunge, "snap");
+        float snapWait = CombatRules.FairWindup(snapTime) - snapTime;
+        if (snapWait > 0f) yield return new WaitForSeconds(snapWait);
+        yield return DashTowardPoint(snapTarget, snapTime, settings.snapDashSpeed * 1.35f);
+        if (Vector2.Distance(transform.position, playerTransform.position) <= 1.25f && !IsDying)
         {
-            ParrySystem parry = playerTransform.GetComponent<ParrySystem>();
-            if (parry != null && parry.TryBlockMelee(transform.position, gameObject))
+            Collider2D playerCol = playerTransform.GetComponent<Collider2D>();
+            EnemyPlayerHitResult hit = EnemyPlayerHitUtility.ApplyMeleeHit(this, playerCol, transform.position,
+                GetEffectiveDamageFromData(10f) * settings.snapHitDamageMultiplier, false, CurrentThreatId);
+            if (hit.parried && !BladeClash.IsProtectedFrom(this))
             {
                 snapParried = true;
                 eliteDodgeSuppressedUntil = Time.time + settings.exposedDuration;
                 Stun(settings.snapParryStun);
             }
-            else
+            else if (hit.damaged)
             {
-                PlayerController pc = playerTransform.GetComponent<PlayerController>();
-                // Kilic carpismasi: az once carpisildiysa ya da oyuncu ayni anda vuruyorsa hasar yerine carpisma.
-                bool clashed = BladeClash.IsProtectedFrom(this) || BladeClash.TryTradeClash(this, playerTransform.gameObject);
-                if (!clashed && (pc == null || !pc.IsInvulnerable))
-                {
-                    if (!IsDying)
-                        ApplyClashAwareDamage(playerTransform.GetComponent<PlayerCombat>(), GetEffectiveDamageFromData(10f) * settings.snapHitDamageMultiplier);
-                    pc?.ApplyExternalStagger(settings.snapHitStagger, ((Vector2)playerTransform.position - (Vector2)transform.position).normalized * 5f);
-                }
+                hit.playerController?.ApplyExternalStagger(settings.snapHitStagger, ((Vector2)playerTransform.position - (Vector2)transform.position).normalized * 5f);
             }
         }
+        EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Melee);
 
         if (snapParried)
             yield break;

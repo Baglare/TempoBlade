@@ -79,10 +79,6 @@ public static class DevCodeParams
         Add(clash, "clash.chainBase", "Zincir penceresi (sn)", () => BladeClash.ChainBaseWindow, v => BladeClash.ChainBaseWindow = v, 0f, 1.5f);
         Add(clash, "clash.chainExtend", "Zincir uzatma (sn)", () => BladeClash.ChainExtend, v => BladeClash.ChainExtend = v, 0f, 1f);
         Add(clash, "clash.chainMax", "Zincir en uzun (sn)", () => BladeClash.ChainMaxDuration, v => BladeClash.ChainMaxDuration = v, 0f, 5f);
-        Add(clash, "clash.echoRadius", "Çelik Yankısı yarıçapı", () => BladeClash.EchoRadius, v => BladeClash.EchoRadius = v, 0f, 8f);
-        Add(clash, "clash.bloodSpark", "Kan Kıvılcımı iyileşme", () => BladeClash.BloodSparkHeal, v => BladeClash.BloodSparkHeal = v, 0f, 30f);
-        Add(clash, "clash.stormCount", "Çelik Fırtınası için çarpışma", () => BladeClash.StormClashCount, v => BladeClash.StormClashCount = Mathf.RoundToInt(v), 1f, 10f, isInt: true);
-        Add(clash, "clash.stormDuration", "Çelik Fırtınası süresi (sn)", () => BladeClash.StormDuration, v => BladeClash.StormDuration = v, 0f, 20f);
 
         // Saldiri sirasi
         const string slots = "Düşman saldırı sırası";

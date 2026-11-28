@@ -66,7 +66,35 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     public EnemyDefenseController Defense => EnsureDefenseController();
     public EnemyCombatClass CombatClass => ResolveCombatClass();
     public virtual bool IsDefenseGuardActive => false;
+    /// <summary>Dusman turunun gard varsayilani (F3). capacity 0 = gard yok; asset'te guardMax doluysa o kullanilir.</summary>
+    public virtual EnemyGuardProfile DefaultGuardProfile => default;
+    /// <summary>Bolgesel zayif nokta: vurus yonune gore denge hasari carpani (Colossus arkadan/yandan). Varsayilan 1.</summary>
+    public virtual float BalanceDamageMultiplierFor(Vector2 hitDirection) => 1f;
     public static IReadOnlyList<EnemyBase> ActiveEnemies => activeEnemies;
+
+    // ── F3 yogunluk katmani (RoomManager): sinif carpanlari ve oda altinini koruyan altin ──
+    private float densityHealthMultiplier = 1f;
+    private float densityDamageMultiplier = 1f;
+    private int goldOverride = -1;
+
+    /// <summary>
+    /// Yogunluk katmaninin can/hasar carpani ve bu dusmanin olumde verecegi altin (-1 = veri). Dogumdan hemen sonra cagrilir;
+    /// Start'tan sonra cagrilirsa can orani korunur.
+    /// </summary>
+    public void ApplyDensityTuning(float healthMultiplier, float damageMultiplier, int gold)
+    {
+        float oldMax = MaxHealth;
+        densityHealthMultiplier = Mathf.Max(0.05f, healthMultiplier);
+        densityDamageMultiplier = Mathf.Max(0.05f, damageMultiplier);
+        goldOverride = gold;
+        if (!startInitialized) return;
+        float ratio = oldMax > 0f ? currentHealth / oldMax : 1f;
+        currentHealth = Mathf.Clamp01(ratio) * MaxHealth;
+        if (defenseController != null) defenseController.RefreshFromOwnerData(false);
+    }
+
+    /// <summary>Olumde verilecek altin (yogunluk katmani varsa onun dagittigi deger).</summary>
+    public int GoldOnDeath => goldOverride >= 0 ? goldOverride : (enemyData != null ? enemyData.goldDrop : 0);
 
     public event Action<float> OnDamageTaken;
     public event Action<float> OnStunned;
@@ -230,8 +258,23 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         bool diedBefore = hasDied;
         EnemyDamageResult result = ResolveIncomingDamage(damageAmount);
         ApplyResolvedDamage(result, !IsSecondaryDamageActive);
+        if (!diedBefore && !result.ignored)
+            OnHitResolved(result);
         PublishDamageResolved(result, diedBefore);
     }
+
+    /// <summary>
+    /// Cozulmus darbeye tepki (F3): yuk (yon, kaynak, gard/denge sonucu) burada okunur. Hasar ve kirilmalar zaten
+    /// uygulanmistir; alt siniflar hasari yutmak icin TakeDamage(float)'u ezmek yerine bunu kullanir.
+    /// Ikincil hasarda da cagrilir (result.isSecondary bakilmali); olen dusmanda cagrilmaz.
+    /// </summary>
+    protected virtual void OnHitResolved(EnemyDamageResult result) { }
+
+    /// <summary>
+    /// Savunma cozumunden ONCE yukun sekillendirilmesi (yan/arka bolge, zirhli yuzey). Gard ve denge kurallari sonra
+    /// EnemyDefenseController'da tek yerden uygulanir.
+    /// </summary>
+    protected virtual void ShapeIncomingDamage(ref EnemyDamagePayload payload) { }
 
     /// <summary>
     /// Ikincil hasar: silah kiti, yanki gibi yan etkiler. Saglik/dengesizlik dusurur, hasar sayisi gosterir, oldurebilir ve
@@ -315,9 +358,11 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         payload.healthDamage = damageAmount;
         if (supportBuffReceiver != null)
             payload.healthDamage = supportBuffReceiver.ModifyIncomingDamage(payload.healthDamage);
+        ShapeIncomingDamage(ref payload);
 
         bool hasAnyDamage = payload.healthDamage > 0f ||
-                            (payload.hasExplicitStabilityDamage && payload.stabilityDamage > 0f);
+                            (payload.hasExplicitStabilityDamage && payload.stabilityDamage > 0f) ||
+                            payload.breaksGuard || payload.stabilityFractionOfMax > 0f;
         if (!hasAnyDamage)
         {
             lastDamageResult = EnemyDamageResult.Ignored(payload, CombatClass);
@@ -379,12 +424,18 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
                 return;
         }
 
+        // Karar motoru: taahhut edilmis super zirhli hamle kisa sendelemeyi reddedebilir.
+        if (!AcceptStun(duration))
+            return;
+
         // Gercek sersemleme saldiriyi bozar: acik tehditler kapanir. Kisa vurus sendelemesi (isabet basina) kimligi korur;
         // saldirisi sersemlemeyle durmayan dusmanlarin gec gelen darbesi temas aninda yeni kimlik alir.
         if (duration >= 0.25f) ExpireOwnThreats();
         AudioManager.Play(AudioEventId.EnemyStun, gameObject);
         OnStunned?.Invoke(duration);
         OnStunnedDetailed?.Invoke(this, duration);
+
+        OnStunApplied(duration);
 
         float requestedEnd = Time.time + duration;
         if (isStunned && requestedEnd <= stunEndTime)
@@ -400,6 +451,18 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         // Sayac ayri bilesende calisir: alt siniflarin StopAllCoroutines cagrilari onu oldurmez.
         stunRoutine = host.StartCoroutine(StunRoutine(duration));
     }
+
+    /// <summary>Sersemleme kabul edilsin mi (F3 karar motoru: super zirh). Varsayilan evet.</summary>
+    protected virtual bool AcceptStun(float duration) => true;
+
+    /// <summary>Sersemleme kabul edildi (destek tamponlarindan sonra, son sure). Karar motoru hamleyi burada keser.</summary>
+    protected virtual void OnStunApplied(float duration) { }
+
+    /// <summary>Gard sayaci kirildi (F3). Varsayilan: hicbir sey (gard kirilmasi sendeleme sart kilmaz).</summary>
+    public virtual void HandleGuardBroken(EnemyDamageResult result) { }
+
+    /// <summary>Gard sayaci toparlandi.</summary>
+    public virtual void HandleGuardRecovered() { }
 
     /// <summary>
     /// Calisan sersemleme sayacini iptal eder ve dusmani serbest birakir. Kendi durum makinesini
@@ -470,9 +533,11 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
             RoomManager.Instance.OnEnemyDied(gameObject);
 
         // --- ALTIN DÜŞÜR ---
-        if (!suppressDeathRewards && enemyData != null && enemyData.goldDrop > 0 && EconomyManager.Instance != null)
+        // Yogunluk katmani dusman sayisini azalttiysa oda altini kalanlara dagitilmistir (GoldOnDeath).
+        int gold = GoldOnDeath;
+        if (!suppressDeathRewards && gold > 0 && EconomyManager.Instance != null)
         {
-            EconomyManager.Instance.AddRunGold(enemyData.goldDrop);
+            EconomyManager.Instance.AddRunGold(gold);
         }
 
         if (!suppressDeathRewards)
@@ -512,6 +577,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         CancelStunTimer();
         EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Melee);
         EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Ranged);
+        CombatDirector.ReleaseFor(this);
 
         foreach (Collider2D col in GetComponentsInChildren<Collider2D>(true))
             col.enabled = false;
@@ -696,12 +762,12 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
 
     protected float GetEffectiveMaxHealth(float baseHealth)
     {
-        return baseHealth * GetEliteHealthMultiplier() * encounterHealthMultiplier;
+        return baseHealth * GetEliteHealthMultiplier() * encounterHealthMultiplier * densityHealthMultiplier;
     }
 
     protected float GetEffectiveDamage(float baseDamage)
     {
-        return baseDamage * GetEliteDamageMultiplier() * encounterDamageMultiplier;
+        return baseDamage * GetEliteDamageMultiplier() * encounterDamageMultiplier * densityDamageMultiplier;
     }
 
     /// <summary>
@@ -863,11 +929,29 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     protected void TelegraphAttack(float secondsUntilHit, Vector2 aim = default, float reach = 0f, float arcDegrees = 0f, bool heavy = false,
         AttackMotion motion = AttackMotion.Auto, string attackId = null)
     {
+        TelegraphCore(secondsUntilHit, aim, reach, arcDegrees, heavy, motion, attackId, null);
+    }
+
+    /// <summary>
+    /// Hamle verisiyle uyari (F3 karar motoru): tehdit hamlenin savunma uyumlulugunu (parry/carpisma/kacinma, carpisma gucu,
+    /// agirlik) tasir; uyari ve animasyon esitlemesi TelegraphAttack ile aynidir. Sure cagiranda adil tabanla verilmistir.
+    /// </summary>
+    protected void TelegraphMove(AttackDefinition move, float secondsUntilHit, Vector2 aim, float reach, float arcDegrees)
+    {
+        if (move == null) return;
+        TelegraphCore(secondsUntilHit, aim, reach, arcDegrees, move.IsHeavy, (AttackMotion)move.motionIndex, move.id, move);
+    }
+
+    private void TelegraphCore(float secondsUntilHit, Vector2 aim, float reach, float arcDegrees, bool heavy,
+        AttackMotion motion, string attackId, AttackDefinition move)
+    {
         if (hasDied) return;
         CurrentAttackMotion = AttackMotionUtility.Resolve(motion, heavy, ref attackMotionAlternate);
         CurrentAttackId = attackId ?? string.Empty;
         // Tehdit kimligi: uyari ani verilir, savurus ve temas bunu tasir. Agir (kizil) uyari parry'lenemez.
-        CurrentThreatId = ThreatBridge.IssueMelee(this, secondsUntilHit, heavy, CurrentAttackMotion, CurrentAttackId);
+        CurrentThreatId = move != null
+            ? ThreatBridge.IssueMove(this, move, secondsUntilHit, CurrentAttackMotion)
+            : ThreatBridge.IssueMelee(this, secondsUntilHit, heavy, CurrentAttackMotion, CurrentAttackId);
         threatClaimedBySwing = false;
         Telegraph.Warn(secondsUntilHit, aim, reach, arcDegrees, 0.25f, heavy);
         OnAttackTelegraphed?.Invoke(secondsUntilHit);
@@ -882,6 +966,12 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
             motion = CurrentAttackMotion,
             attackId = CurrentAttackId
         });
+    }
+
+    /// <summary>Guncel tehdidin savunma uyumlulugunu hamle verisiyle gunceller (uyumsuz eski yollar: boss hamleleri).</summary>
+    protected void ApplyMoveCompatibility(AttackDefinition move)
+    {
+        ThreatBridge.ApplyDefinition(CurrentThreatId, move);
     }
 
     protected void CancelTelegraph()

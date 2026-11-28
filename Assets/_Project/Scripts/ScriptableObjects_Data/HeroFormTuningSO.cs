@@ -284,10 +284,20 @@ public static class HeroFormTuning
         }
     }
 
+    /// <summary>
+    /// Etkin profil = temel profilin kopyasi. Eski forma bagli T3 skill dugumleri (HeroFormEffectKeys) emeklidir ve artik
+    /// okunmaz; yeni form perk'leri (Insan/Iblis agaclari) PerkStats uzerinden ilgili sistemlerde uygulanir.
+    /// ApplyLegacyT3 eski davranis icin (testler/geri donus) korunur, oynanista cagrilmaz.
+    /// </summary>
     private static HeroFormProfile BuildEffective(HeroFormProfile source)
     {
+        return JsonUtility.FromJson<HeroFormProfile>(JsonUtility.ToJson(source));
+    }
+
+    /// <summary>Emekli: eski T3 form dugumlerinin yuzde bonuslarini profile uygular. Oynanista kullanilmaz.</summary>
+    public static HeroFormProfile ApplyLegacyT3(HeroFormProfile source, PlayerBuild build)
+    {
         HeroFormProfile p = JsonUtility.FromJson<HeroFormProfile>(JsonUtility.ToJson(source));
-        PlayerBuild build = AxisProgressionManager.Instance != null ? AxisProgressionManager.Instance.CurrentBuild : null;
         if (build == null)
             return p;
 

@@ -54,6 +54,11 @@ public struct ActionSpec
     public bool committedFromStart;
     /// <summary>Toparlanma gecis esiklerine eklenen fark (negatif = daha erken gecis; Virtuoz, Tempo).</summary>
     public float recoveryWindowShift01;
+    /// <summary>
+    /// Yalniz FARKLI turden eyleme gecis esiklerine eklenen fark (Cadence C03 Temiz Gecis). Ayni tur (kombo, Dash sonrasi
+    /// Dash) etkilenmez; minRecovery01 alt siniri yine gecerlidir, etkin evrede ve hazirlikta gecis acmaz.
+    /// </summary>
+    public float crossKindWindowShift01;
 
     public float Total { get { return windup + active + recovery; } }
 
@@ -266,6 +271,7 @@ public sealed class ActionTimeline
         // Ayni turden art arda (Dash sonrasi Dash, Parry sonrasi Parry) yalniz eylem bitince.
         if (into == Spec.kind && into != ActionKind.Attack) t = 1f;
         t += Spec.recoveryWindowShift01;
+        if (into != Spec.kind) t += Spec.crossKindWindowShift01;
         // Alt sinir: toparlanmanin en az minRecovery01'i her zaman yasanir.
         if (t < rules.minRecovery01) t = rules.minRecovery01;
         return t > 1f ? 1f : t;

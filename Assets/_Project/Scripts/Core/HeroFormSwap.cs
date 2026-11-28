@@ -1,7 +1,7 @@
 /// <summary>
 /// Catlak Ayna: secilmis formu obur tarafa cevirir (Docs/design/form-sistemi.md, bolum 6).
-/// Bedel altindir (HeroFormTuningSO.crackedMirrorGoldCost). Eski formun acik T3 dugumleri kapatilir,
-/// perk puanlari iade edilir. Form secilmemisse (Karma) kullanilamaz.
+/// Bedel altindir (HeroFormTuningSO.crackedMirrorGoldCost). Eski formun skill tree perk'leri silinir (SkillTreeManager),
+/// form puanlari iade edilir, ortak form seviyesi korunur. Form secilmemisse (Karma) kullanilamaz.
 /// </summary>
 public static class HeroFormSwap
 {
@@ -50,12 +50,11 @@ public static class HeroFormSwap
         }
 
         TempoBladeForm previous = HeroFormState.Current;
-        int released = AxisProgressionManager.Instance != null
-            ? AxisProgressionManager.Instance.ReleaseFormT3Nodes(previous)
-            : 0;
+        // Yeni skill tree: eski formun agacindaki perk'ler silinir, harcanan form puanlari iade olur, ortak form seviyesi korunur.
+        int released = SkillTreeManager.EnsureInstance().ReleaseFormPerks(previous);
 
         HeroFormState.SetForm(Opposite(previous));
-        reason = released > 0 ? $"{released} T3 düğümü iade edildi." : string.Empty;
+        reason = released > 0 ? $"{released} form puanı iade edildi." : string.Empty;
         return true;
     }
 }

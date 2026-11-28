@@ -15,7 +15,6 @@ public class PlayerController : MonoBehaviour
 
     private ParrySystem parrySystem;
     private PlayerCombat playerCombat;
-    private DashPerkController dashPerkController;
     
     [Header("Movement")]
     public float moveSpeed = 6f;
@@ -126,7 +125,6 @@ public class PlayerController : MonoBehaviour
         }
         parrySystem = GetComponent<ParrySystem>();
         playerCombat = GetComponent<PlayerCombat>();
-        dashPerkController = GetComponent<DashPerkController>();
         CombatTelemetryHub.EnsureFor(gameObject);
         CombatFeedbackDirector.EnsureFor(gameObject);
         baseDodgeCooldown = dodgeCooldown;
@@ -161,14 +159,6 @@ public class PlayerController : MonoBehaviour
             movementLockTimer = Mathf.Max(0f, movementLockTimer - Time.deltaTime);
         if (actionLockTimer > 0f)
             actionLockTimer = Mathf.Max(0f, actionLockTimer - Time.deltaTime);
-
-        if (dashPerkController != null && Keyboard.current != null)
-        {
-            if (TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Snapback))
-            {
-                dashPerkController.TrySnapback();
-            }
-        }
 
         // Debug amaciyla inspector'dan tempoyu degistirmek icin
         if (applyTempoButton && TempoManager.Instance != null)
@@ -258,7 +248,7 @@ public class PlayerController : MonoBehaviour
         if (HasMoveInput)
             lastNonZeroMove = moveInput.normalized;
         float tempoSpeedBonus = TempoManager.Instance != null ? TempoManager.Instance.GetSpeedMultiplier() : 1.0f;
-        rb.linearVelocity = moveInput * (moveSpeed * tempoSpeedBonus * speedMultiplier);
+        rb.linearVelocity = moveInput * (moveSpeed * tempoSpeedBonus * speedMultiplier * PerkStats.Get(PerkStat.MoveSpeedMult));
 
         if (HasMoveInput)
         {
@@ -351,10 +341,12 @@ public class PlayerController : MonoBehaviour
         StartDodge(dodgeDir);
 
         TempoManager.TempoTier formTier = TempoManager.Instance != null ? TempoManager.Instance.CurrentTier : TempoManager.TempoTier.T0;
+        // Perk: D01 bekleme carpani baglam carpanindan ONCE uygulanir; birlesik eylem bedeli (x1.6) yine eklenir.
         float baseCooldown = baseDodgeCooldown * dashCommitmentDodgeCooldownMultiplier * parryCommitmentDodgeCooldownMultiplier
-            * HeroFormTuning.Active.GetDodgeCooldownMultiplier(formTier);
+            * HeroFormTuning.Active.GetDodgeCooldownMultiplier(formTier) * PerkStats.Get(PerkStat.DashCooldownMult);
         ActionRules rules = CombatCore.Actions.Rules;
         ActionSpec spec = ActionSpec.Make(ActionKind.Dash, 0f, Mathf.Max(0.02f, dodgeTimer), rules.dashRecovery);
+        spec.crossKindWindowShift01 = PerkStats.Get(PerkStat.CrossKindWindowShiftAdd);
         CombatCore.Actions.Begin(spec, decision, baseCooldown, CombatCore.Now);
         return true;
     }
@@ -404,14 +396,13 @@ public class PlayerController : MonoBehaviour
         dodgeTimer = dodgeDuration * Mathf.Max(0.05f, formProfile.dodgeDurationMultiplier);
         dodgeDir = dir;
 
-        // NOT: IsInvulnerable artık burada açılmaz.
-        // Perk sistemi (DashPerkController) dodge window'a göre açar/kapar.
+        // Temel Dash dokunulmazligi asagida (GrantFormInvulnerability) verilir; perk yatirimi gerektirmez.
         lastDodgeStartTime = Time.time;
         DodgeStartPos = rb.position;
-        
-        currentDodgeSpeed = dodgeSpeed * Mathf.Max(0.05f, formProfile.dodgeSpeedMultiplier);
-        // NOT: Tempo T2/T3 hız bonusu kaldırıldı — skill tree bonusları ile değiştirilecek.
-        
+
+        // Perk: D02 mesafe hizla artar; sure, zaman cizgisi ve dokunulmazlik degismez.
+        currentDodgeSpeed = dodgeSpeed * Mathf.Max(0.05f, formProfile.dodgeSpeedMultiplier) * PerkStats.Get(PerkStat.DashDistanceMult);
+
         rb.linearVelocity = Vector2.zero;
         AudioManager.Play(AudioEventId.PlayerDash, gameObject);
 
@@ -421,11 +412,22 @@ public class PlayerController : MonoBehaviour
         ThreatBridge.NotifyDashStarted(this);
 
         OnDodgeStarted?.Invoke(dir);
+        PerkHooks.DashStarted(dir);
     }
 
     private void UpdateDodge()
     {
         dodgeTimer -= Time.fixedDeltaTime;
+
+        // Perk: H02 Sarsilmaz Adim, Dash sirasinda yon hareket girdisine sinirli hizla doner.
+        float steer = PerkStats.Get(PerkStat.DashSteerDegreesAdd);
+        if (steer > 0f && HasMoveInput)
+        {
+            Vector2 target = moveInput.normalized;
+            float x = dodgeDir.x, y = dodgeDir.y;
+            PerkMath.SteerTowards(ref x, ref y, target.x, target.y, steer * Time.fixedDeltaTime);
+            dodgeDir = new Vector2(x, y);
+        }
 
         Vector2 desiredVelocity = dodgeDir * currentDodgeSpeed;
         PerformDashStep(desiredVelocity, Time.fixedDeltaTime, true);
@@ -453,6 +455,7 @@ public class PlayerController : MonoBehaviour
         currentState = HasMoveInput ? PlayerState.Moving : PlayerState.Idle;
 
         OnDodgeEnded?.Invoke();
+        PerkHooks.DashEnded();
     }
 
     // --- EXTERNAL DASH (DashStrike kombosu) ---
@@ -516,6 +519,10 @@ public class PlayerController : MonoBehaviour
         if (duration <= 0f && knockbackVelocity.sqrMagnitude <= 0.0001f)
             return;
 
+        // Perk: sendeleme direnci (P02 savunma sonrasi, O03 yuksek Tempo, H03 hizli toparlanma); alt sinirlar PerkStatTable'da.
+        duration *= PerkStats.Get(PerkStat.StaggerDurationMult);
+        knockbackVelocity *= PerkStats.Get(PerkStat.StaggerKnockbackMult);
+
         // Dash, sendeleme altinda dogru kapanir (OnDodgeEnded bir kez, bekleme yazilir); eskiden durum dogrudan Idle oluyordu.
         if (currentState == PlayerState.Dodging)
             EndDodge(!interruptActions);
@@ -534,6 +541,8 @@ public class PlayerController : MonoBehaviour
         if (duration <= 0f)
             return;
 
+        // Dis hareket kilidi bir olumsuz etkidir: H01 Ozgur Irade suresini kisaltir.
+        duration *= PerkStats.Get(PerkStat.DebuffDurationMult);
         movementLockTimer = Mathf.Max(movementLockTimer, duration);
         if (!cancelDash)
             return;
@@ -709,8 +718,9 @@ public class PlayerController : MonoBehaviour
     private void HandleParryFail()
     {
 
+        // Perk: P04 Sogukkanlilik bos Parry'nin Tempo kaybini azaltir.
         if (TempoManager.Instance != null)
-            TempoManager.Instance.AddTempo(-6f);
+            TempoManager.Instance.AddTempo(-6f * PerkStats.Get(PerkStat.ParryFailTempoLossMult));
     }
 
 

@@ -28,6 +28,10 @@ public class RoomManager : MonoBehaviour
     // Dalga dusmanlari sirayla (spawnDelay) dogarken true: o sirada sahadaki herkes olse bile dalga bitmis sayilmaz.
     private bool isSpawningWave;
     public int currentWaveIndex = 0;
+    // F3 yogunluk katmani: calisan dalgalar (asset indeksleri). currentWaveIndex bu listenin icindeki siradir.
+    private EncounterDensityLayer.RoomPlan densityPlan;
+    private int WaveCount => densityPlan != null && densityPlan.waves.Count > 0 ? densityPlan.waves.Count : (currentRoomData != null && currentRoomData.waves != null ? currentRoomData.waves.Count : 0);
+    private int WaveAt(int planIndex) => densityPlan != null && planIndex >= 0 && planIndex < densityPlan.waves.Count ? densityPlan.waves[planIndex] : planIndex;
     public List<GameObject> activeEnemies = new List<GameObject>();
     public EliteSpawnWaveMetrics LastEliteSpawnMetrics { get; private set; } = new EliteSpawnWaveMetrics();
 
@@ -132,6 +136,10 @@ public class RoomManager : MonoBehaviour
 
         isRoomActive = true;
         currentWaveIndex = 0;
+        // F3: dalga plani (yogunluk katmani dalga sayisini sinirlayabilir) ve karsilasma direktoru sifirlanir.
+        densityPlan = EncounterDensityLayer.BuildRoomPlan(currentRoomData);
+        CombatDirector roomDirector = CombatDirector.EnsureInstance();
+        if (roomDirector != null) roomDirector.ResetEncounter();
 
         EncounterAffinityManager affinityManager = EncounterAffinityManager.EnsureInstance();
         EncounterBreakdownUI breakdownUi = EncounterBreakdownUI.EnsureInstance();
@@ -166,13 +174,13 @@ public class RoomManager : MonoBehaviour
 
     private IEnumerator SpawnWaveRoutine()
     {
-        if (currentRoomData == null || currentWaveIndex >= currentRoomData.waves.Count)
+        if (currentRoomData == null || currentWaveIndex >= WaveCount)
         {
             RoomCleared();
             yield break;
         }
 
-        var currentWave = currentRoomData.waves[currentWaveIndex];
+        var currentWave = currentRoomData.waves[WaveAt(currentWaveIndex)];
         
         // Eger wave bos ise veya grup yoksa direkt es gec, odayi temizle veya siradakine gec
         if (currentWave == null || currentWave.enemyGroups == null || currentWave.enemyGroups.Count == 0)
@@ -209,7 +217,7 @@ public class RoomManager : MonoBehaviour
         LastEliteSpawnMetrics = EliteSpawnLayer.ApplyConversion(
             currentRoomData,
             currentWave,
-            currentWaveIndex,
+            WaveAt(currentWaveIndex),
             spawnPlan,
             playerCombat,
             eliteSpawnHistory,
@@ -218,6 +226,11 @@ public class RoomManager : MonoBehaviour
 
         // Form rotasi: kahramanin kendi tarafindaki dusmanlar agirlikla karsi taraftaki karsiligina doner.
         RouteEnemySubstitution.Apply(spawnPlan, currentRoomData);
+
+        // F3: hedef yogunluk (asset degismez). Elit/boss kalir, cesitlilik korunur; nadir kalabalik dalga direktore bildirilir.
+        int[] densityGold = EncounterDensityLayer.ApplyToWave(spawnPlan, currentRoomData, densityPlan, currentWaveIndex, WaveAt(currentWaveIndex), out bool crowdWave);
+        CombatDirector director = CombatDirector.EnsureInstance();
+        if (director != null) director.SetCrowdWave(crowdWave);
 
         for (int i = 0; i < spawnPlan.Count; i++)
         {
@@ -234,6 +247,9 @@ public class RoomManager : MonoBehaviour
                 {
                     eb.enemyData = planEntry.enemyType;
                     ApplySpawnPlanElite(eb, planEntry);
+                    // F3 yogunluk katmani: sinif carpanlari ve oda altinini koruyan altin.
+                    if (densityGold != null && i < densityGold.Length)
+                        EncounterDensityLayer.ApplyTuning(eb, planEntry, densityGold[i]);
                 }
                 activeEnemies.Add(enemy);
             }
@@ -278,7 +294,7 @@ public class RoomManager : MonoBehaviour
 
          // Wave bitti
          currentWaveIndex++;
-         if (currentWaveIndex < currentRoomData.waves.Count)
+         if (currentWaveIndex < WaveCount)
          {
              StartCoroutine(SpawnWaveRoutine());
          }

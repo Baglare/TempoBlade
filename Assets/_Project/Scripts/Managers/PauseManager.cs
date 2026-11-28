@@ -80,8 +80,7 @@ public class PauseManager : MonoBehaviour
         if (sp != null && sp.statsPanel != null && sp.statsPanel.activeSelf)
             return true;
 
-        SkillTreePanelUI skillTree = FindAnyObjectByType<SkillTreePanelUI>();
-        if (skillTree != null && skillTree.IsOpen)
+        if (SkillTreeManager.PanelOpen)
             return true;
 
         return false;

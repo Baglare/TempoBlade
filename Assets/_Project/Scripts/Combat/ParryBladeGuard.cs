@@ -23,13 +23,11 @@ public class ParryBladeGuard : MonoBehaviour
     public LayerMask layers = ~0;
 
     private ParrySystem parry;
-    private ParryPerkController perks;
     private BladeSweep sweep;
 
     private void Awake()
     {
         parry = GetComponent<ParrySystem>();
-        perks = GetComponent<ParryPerkController>();
 
         var child = new GameObject("ParryBladeGuardSweep");
         child.transform.SetParent(transform, false);
@@ -86,7 +84,7 @@ public class ParryBladeGuard : MonoBehaviour
         if (projectile.ObjectOwner == gameObject || projectile.IsDeflected || !projectile.CanBeDeflected) return;
         if (!parry.TryDeflect(col.transform.position, col.gameObject)) return;
 
-        DeflectContext context = perks != null ? perks.BuildDeflectContext() : DeflectContext.Default(gameObject);
+        DeflectContext context = parry != null ? parry.BuildDeflectContext() : DeflectContext.Default(gameObject);
         Vector2 normal = point - (Vector2)transform.position;
         if (normal.sqrMagnitude > 0.0001f)
         {

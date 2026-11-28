@@ -10,8 +10,6 @@ using UnityEngine;
 public class GameStateGuard : MonoBehaviour
 {
     private int strayFrames;
-    private SkillTreePanelUI skillTree;
-    private float nextSkillTreeLookup;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -26,16 +24,10 @@ public class GameStateGuard : MonoBehaviour
     {
         if (ModalUIManager.HasOpenModal) return true;
         if (PauseManager.Instance != null && PauseManager.Instance.IsMenuOpen) return true;
-        if (EncounterBreakdownUI.Instance != null && EncounterBreakdownUI.Instance.IsShowing) return true;
         if (FormChoiceUI.Instance != null && FormChoiceUI.Instance.IsShowing) return true;
         if (StoryPanelUI.Instance != null && StoryPanelUI.Instance.IsShowing) return true;
-
-        if (skillTree == null && Time.unscaledTime >= nextSkillTreeLookup)
-        {
-            nextSkillTreeLookup = Time.unscaledTime + 1f;
-            skillTree = FindAnyObjectByType<SkillTreePanelUI>(FindObjectsInactive.Include);
-        }
-        if (skillTree != null && skillTree.IsOpen) return true;
+        // Yeni skill tree paneli (arayuz fazi SkillTreeManager.SetPanelOpen ile yazar).
+        if (SkillTreeManager.PanelOpen) return true;
         return false;
     }
 

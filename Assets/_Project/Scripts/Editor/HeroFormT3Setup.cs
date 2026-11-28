@@ -1,3 +1,7 @@
+// EMEKLI (F5b): eski eksen skill tree kurulum menusu. Yeni skill tree (Progression/SkillTree) bu varliklari kullanmaz;
+// menu devre disi. Eski agac varliklarini yeniden uretmek gerekirse TEMPOBLADE_ESKI_SKILLTREE tanimlanir (eski
+// AxisProgressionManager API'si kaldirildigi icin derlenmeyebilir; yalniz arsiv amacli korunur).
+#if TEMPOBLADE_ESKI_SKILLTREE
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
@@ -248,4 +252,5 @@ public static class HeroFormT3Setup
         AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
     }
 }
+#endif
 #endif

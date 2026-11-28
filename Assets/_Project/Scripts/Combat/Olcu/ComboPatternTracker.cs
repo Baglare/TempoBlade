@@ -35,6 +35,7 @@ public class ComboPatternTracker : MonoBehaviour
     private int shownLevel = -1;
     private bool shownUnlockAll;
     private float nextRefresh;
+    private int timingPerkVersion = -1;
     private bool restOpen;
     private AudioSource cueSource;
 
@@ -131,8 +132,18 @@ public class ComboPatternTracker : MonoBehaviour
     {
         WeaponSO weapon = combat != null ? combat.currentWeapon : null;
         bool weaponChanged = !patternsResolved || weapon != patternsWeapon;
-        if (!force && !weaponChanged && Time.unscaledTime < nextRefresh) return;
+        // Perk istatistikleri degistiyse (C02 Nota Hafizasi) zamanlama yeniden kurulur; notalar silinmez.
+        bool perksChanged = timingPerkVersion != PerkStats.Version;
+        if (!force && !weaponChanged && !perksChanged && Time.unscaledTime < nextRefresh) return;
         nextRefresh = Time.unscaledTime + RefreshSeconds;
+
+        if (weaponChanged || perksChanged)
+        {
+            timingPerkVersion = PerkStats.Version;
+            // Silaha ozgu hafiza suresi (animasyon surelerini zaten icerir) perk carpaniyla uzar.
+            OlcuTimingProfile timing = OlcuDefaults.ResolveTiming(weapon);
+            matcher.SetTiming(timing.maxGap * PerkStats.Get(PerkStat.NoteMemoryMult), timing.restOpen, timing.restWindow);
+        }
 
         if (weaponChanged)
         {
@@ -140,8 +151,6 @@ public class ComboPatternTracker : MonoBehaviour
             patterns = OlcuDefaults.GetPatterns(weapon);
             patternsWeapon = weapon;
             patternsResolved = true;
-            OlcuTimingProfile timing = OlcuDefaults.ResolveTiming(weapon);
-            matcher.SetTiming(timing.maxGap, timing.restOpen, timing.restWindow);
             if (hadWeapon && matcher.Count > 0)
             {
                 matcher.Clear();

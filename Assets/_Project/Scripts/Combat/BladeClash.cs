@@ -17,8 +17,8 @@ using UnityEngine;
 ///  - Kayip: oyuncu sendeler ve darbe iner (RegisterHit).
 /// Odul (Tempo, Karsilik Gucu, Olcu C notasi, Nabiz) dogrudan verilmez: tehdit defteri tek cozum, olgu yolu tek odul.
 /// Carpisilabilirlik saldiri basina "clashable" bayragidir (boss dahil; buyu/atis haric).
-/// Parry ekseni T2 "Celik" yolu perk'leri (parry_t2c_*): Celik Yankisi, Kesintisiz Ritim, Kizil Okuma,
-/// Kan Kivilcimi, Celik Firtinasi.
+/// Eski Parry T2 "Celik" yolu perk'leri (Celik Yankisi, Kesintisiz Ritim, Kizil Okuma, Kan Kivilcimi, Celik Firtinasi)
+/// emeklidir; yeni skill tree etkileri PerkStats (denge hasari) ve PerkHooks.ClashResolved kancasindan gelir.
 /// </summary>
 public static class BladeClash
 {
@@ -57,12 +57,10 @@ public static class BladeClash
     private static TempoManager.TempoTier CurrentTier =>
         TempoManager.Instance != null ? TempoManager.Instance.CurrentTier : TempoManager.TempoTier.T0;
 
-    /// <summary>Bu saldiri icin gecerli zamanlama penceresi. Kizil Okuma: agir saldirilarda pencere tempoyla daralmaz.</summary>
+    /// <summary>Bu saldiri icin gecerli zamanlama penceresi (Tempo kademesiyle daralir).</summary>
     private static float WindowFor(bool heavy)
     {
-        TempoManager.TempoTier tier = CurrentTier;
-        if (heavy && HasPerk(EffectKeyRegistry.ParryClashCrimsonRead)) tier = TempoManager.TempoTier.T0;
-        return EarlyWindow(tier);
+        return EarlyWindow(CurrentTier);
     }
 
     /// <summary>
@@ -86,27 +84,8 @@ public static class BladeClash
     public static float PlayerPush = 4f;
     public static float HitStopSeconds = 0.13f;
 
-    // ---- Celik yolu perk ayarlari
-    public static float EchoRadius = 2.6f;
-    public static float EchoStability = 400f;
-    public static float EchoStagger = 0.35f;
-    public static float BloodSparkHeal = 4f;
-    public static int StormClashCount = 3;
-    public static float StormChainWindow = 4f;
-    public static float StormDuration = 5f;
-
-    private static int stormChain;
-    private static float lastClashTime = -99f;
-    private static float stormUntil = -99f;
-
-    /// <summary>Celik Firtinasi aktif: oyuncunun her vurusu gard kirar (PlayerCombat okur).</summary>
-    public static bool IsStormActive => Time.time < stormUntil;
-
-    private static bool HasPerk(string key)
-    {
-        var mgr = AxisProgressionManager.Instance;
-        return mgr != null && mgr.CurrentBuild != null && mgr.CurrentBuild.HasFlag(key);
-    }
+    /// <summary>Kazanma/Ezici bandinda denge hasari carpani: perk (P05 Celigin Sesi) eki.</summary>
+    private static float PerkBalanceMultiplier => 1f + PerkStats.Get(PerkStat.DefenseBalanceDamageAdd);
 
     /// <summary>Carpismadan sonra oyuncunun yakin dovus hasarina karsi korunma suresi (sn).</summary>
     public static float ClashGuardSeconds = 0.6f;
@@ -288,6 +267,7 @@ public static class BladeClash
         if (band == ClashBand.Lost)
         {
             ApplyLost(player, playerSweep, enemySweep, enemy, point, threatId, record, away, combat, controller);
+            PerkHooks.ClashResolved(player, enemy, band);
             OnClashResolved?.Invoke(player, enemy, point, band);
             return true;
         }
@@ -329,7 +309,9 @@ public static class BladeClash
                 // Gard kirma: buyuk denge hasari. Form: Iblis carpismasi ayrica can hasari verir ve daha cok savurur.
                 float formHealth = form.clashHealthDamageMultiplier > 0f && combat != null
                     ? combat.GetFormBaseHitDamage() * form.clashHealthDamageMultiplier : 0f;
-                DamageEnemy(enemy, player, away, formHealth, StabilityDamage * Mathf.Max(0f, form.clashStabilityMultiplier));
+                // F3: ezici carpisma gard sayacini kirar (gardsiz hedefte azami dengenin orani; eski 1000 sabiti yerine).
+                DamageEnemy(enemy, player, away, formHealth, true,
+                    Mathf.Max(0f, Mathf.Max(0f, form.clashStabilityMultiplier) * PerkBalanceMultiplier - 1f) * 0.3f);
                 enemy.Stun(EnemyStagger);
                 ClashSlide.Push(enemy.transform, away * EnemyPush * Mathf.Max(0f, form.clashPushMultiplier), 0.16f);
                 controller?.ApplyExternalStagger(0.1f, -away * PlayerPush, false);
@@ -341,8 +323,8 @@ public static class BladeClash
             {
                 float formHealth = form.clashHealthDamageMultiplier > 0f && combat != null
                     ? combat.GetFormBaseHitDamage() * form.clashHealthDamageMultiplier * 0.5f : 0f;
-                DamageEnemy(enemy, player, away, formHealth,
-                    StabilityDamage * WonStabilityFraction * Mathf.Max(0f, form.clashStabilityMultiplier));
+                DamageEnemy(enemy, player, away, formHealth, false,
+                    CombatRules.Asset.clashWonFraction * Mathf.Max(0f, form.clashStabilityMultiplier) * PerkBalanceMultiplier);
                 enemy.Stun(EnemyStagger * 0.6f);
                 ClashSlide.Push(enemy.transform, away * EnemyPush * 0.6f * Mathf.Max(0f, form.clashPushMultiplier), 0.14f);
                 controller?.ApplyExternalStagger(0.1f, -away * PlayerPush * 0.8f, false);
@@ -377,19 +359,23 @@ public static class BladeClash
         if (DamagePopupManager.Instance != null)
             DamagePopupManager.Instance.CreateText((Vector3)point + Vector3.up * 0.9f, label, labelColor, chained ? 8f : 7f);
 
-        if (band != ClashBand.Even) ApplySteelPerks(player, enemy, point);
+        PerkHooks.ClashResolved(player, enemy, band);
 
         OnClash?.Invoke(player, enemy, point);
         OnClashResolved?.Invoke(player, enemy, point, band);
         return true;
     }
 
-    private static void DamageEnemy(EnemyBase enemy, GameObject player, Vector2 away, float health, float stability)
+    /// <summary>Carpisma etkisi (F3): gard kirma ve/veya azami gard/denge oraninda hasar; kirilma olgusunu savunma denetleyicisi yayimlar.</summary>
+    private static void DamageEnemy(EnemyBase enemy, GameObject player, Vector2 away, float health, bool breaksGuard, float fractionOfMax)
     {
         enemy.TakeDamage(new EnemyDamagePayload
         {
             healthDamage = health,
-            stabilityDamage = stability,
+            stabilityDamage = 0f,
+            breaksGuard = breaksGuard,
+            stabilityFractionOfMax = Mathf.Clamp01(fractionOfMax),
+            isClash = true,
             hasExplicitStabilityDamage = true,
             damageSource = EnemyDamageSource.PlayerAttack,
             hitDirection = away,
@@ -428,53 +414,6 @@ public static class BladeClash
             DamagePopupManager.Instance.CreateText((Vector3)point + Vector3.up * 0.9f, "GERİ TEPİLDİ", TempoUITheme.TextDim, 6f);
     }
 
-    private static void ApplySteelPerks(GameObject player, EnemyBase enemy, Vector2 point)
-    {
-        // Celik Yankisi: carpisma cevreye sok dalgasi yayar (yakindaki diger dusmanlara denge hasari + sendeleme).
-        // Ikincil etki: olgu yayimlamaz (odul zinciri kurmaz).
-        if (HasPerk(EffectKeyRegistry.ParryClashEcho))
-        {
-            foreach (var other in UnityEngine.Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None))
-            {
-                if (other == null || other == enemy || other.IsDying) continue;
-                Vector2 d = (Vector2)other.transform.position - point;
-                if (d.sqrMagnitude > EchoRadius * EchoRadius) continue;
-                other.TakeDamage(new EnemyDamagePayload
-                {
-                    healthDamage = 0f,
-                    stabilityDamage = EchoStability,
-                    hasExplicitStabilityDamage = true,
-                    damageSource = EnemyDamageSource.Skill,
-                    hitDirection = d.sqrMagnitude > 0.0001f ? d.normalized : Vector2.right,
-                    instigator = player
-                });
-                other.Stun(EchoStagger);
-            }
-            BladeClashSpark.SpawnEcho(point, EchoRadius);
-        }
-
-        // Kesintisiz Ritim: carpisma dash beklemesini alt sinira kadar yeniler (tam sifirlama yok).
-        if (HasPerk(EffectKeyRegistry.ParryClashRhythm))
-            player.GetComponent<PlayerController>()?.ResetDodgeCooldown();
-
-        // Kan Kivilcimi: her carpisma biraz can yeniler.
-        if (HasPerk(EffectKeyRegistry.ParryClashBloodSpark))
-            player.GetComponent<PlayerCombat>()?.Heal(BloodSparkHeal);
-
-        // Celik Firtinasi: art arda 3 carpisma -> kisa sure her vurus gard kirar.
-        if (HasPerk(EffectKeyRegistry.ParryClashStorm))
-        {
-            stormChain = Time.time - lastClashTime <= StormChainWindow ? stormChain + 1 : 1;
-            lastClashTime = Time.time;
-            if (stormChain >= StormClashCount)
-            {
-                stormChain = 0;
-                stormUntil = Time.time + StormDuration;
-                if (DamagePopupManager.Instance != null)
-                    DamagePopupManager.Instance.CreateText((Vector3)point + Vector3.up * 1.6f, "ÇELİK FIRTINASI!", TempoUITheme.Violet, 8f);
-            }
-        }
-    }
 }
 
 /// <summary>Bir nesneyi kisa surede yumusakca kaydirir (isinlamadan geri itme). Kendini yok eder.</summary>

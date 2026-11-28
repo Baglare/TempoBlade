@@ -245,20 +245,28 @@ public class EnemyDeadeye : EnemyBase
             rb.linearVelocity = Vector2.zero;
 
         float timer = 0f;
-        float duration = GetEffectiveCooldownDuration(lockAimDuration * tempoConfig.lockAimDurationMultiplier.Evaluate(CurrentTempoTier));
+        // F3 adalet: nisan suresi baskiyla ya da tempoyla KISALMAZ (eskiden GetEffectiveCooldownDuration ile kisaliyordu);
+        // son %30'unda (en az 0.15 sn) nisan kilitlenir: taahhut sonrasi insanustu takip yok.
+        float duration = CombatRules.FairWindup(lockAimDuration * Mathf.Max(1f, tempoConfig.lockAimDurationMultiplier.Evaluate(CurrentTempoTier)), true);
+        float lockAt = duration - Mathf.Max(0.15f, duration * 0.3f);
         Vector2 finalDirection = Vector2.right;
+        if (playerTransform != null)
+        {
+            Vector2 s0 = firePoint != null ? firePoint.position : transform.position;
+            Vector2 d0 = (Vector2)playerTransform.position - s0;
+            if (d0.sqrMagnitude > 0.001f) finalDirection = d0.normalized;
+        }
         while (timer < duration)
         {
-            if (playerTransform != null)
+            Vector2 start = firePoint != null ? firePoint.position : transform.position;
+            if (playerTransform != null && timer < lockAt)
             {
-                Vector2 start = firePoint != null ? firePoint.position : transform.position;
                 finalDirection = ((Vector2)playerTransform.position - start).normalized;
                 if (finalDirection.sqrMagnitude <= 0.001f)
                     finalDirection = Vector2.right;
-
-                if (aimTelegraph != null)
-                    aimTelegraph.Show(start, start + finalDirection * maximumRange);
             }
+            if (aimTelegraph != null)
+                aimTelegraph.Show(start, start + finalDirection * maximumRange);
 
             timer += Time.deltaTime;
             yield return null;
@@ -394,13 +402,15 @@ public class EnemyDeadeye : EnemyBase
         isActing = true;
         suppressEchoLineForNextShot = true;
         Vector2 aimDirection = ((Vector2)playerTransform.position - (Vector2)(firePoint != null ? firePoint.position : transform.position)).normalized;
-        float duration = ActiveEliteProfile.deadeyeEchoLine.refireLockAimDuration;
+        float duration = CombatRules.FairWindup(ActiveEliteProfile.deadeyeEchoLine.refireLockAimDuration, true);
+        float lockAt = duration - Mathf.Max(0.15f, duration * 0.3f);
         float timer = 0f;
         while (timer < duration)
         {
             if (playerTransform != null && firePoint != null)
             {
-                aimDirection = ((Vector2)playerTransform.position - (Vector2)firePoint.position).normalized;
+                if (timer < lockAt)
+                    aimDirection = ((Vector2)playerTransform.position - (Vector2)firePoint.position).normalized;
                 if (aimTelegraph != null)
                     aimTelegraph.Show(firePoint.position, (Vector2)firePoint.position + aimDirection * maximumRange);
             }

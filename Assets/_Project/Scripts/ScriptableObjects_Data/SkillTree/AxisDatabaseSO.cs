@@ -1,6 +1,7 @@
 using UnityEngine;
 
 /// <summary>
+/// EMEKLI (F5b): eski eksen skill tree verisi. Yeni skill tree (Progression/SkillTree, PerkCatalog) bunu okumaz; tip, eski varliklar (93 dugum) yuklenebilsin ve kayit gocu calissin diye korunur.
 /// Tüm eksen, karşıt çift ve form overlay verilerini tek bir yerden sunan üst registry.
 /// Projede tek bir AxisDatabaseSO asset'i olmalıdır.
 /// </summary>

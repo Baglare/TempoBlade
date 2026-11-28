@@ -107,6 +107,41 @@ public static class ThreatBridge
         return id;
     }
 
+    /// <summary>
+    /// Hamle verisinden (AttackDefinition, belge 9.5 saldiri metadata'si) tehdit acar: parry/carpisma/kacinma uyumlulugu,
+    /// agirlik ve carpisma gucu veriden gelir. Bicaksiz hareket (buyu/atis) carpisilamaz; boss carpani ClashMath'ten.
+    /// </summary>
+    public static int IssueMove(EnemyBase enemy, AttackDefinition move, float secondsUntilHit, AttackMotion resolvedMotion)
+    {
+        if (enemy == null) return 0;
+        if (move == null) return IssueMelee(enemy, secondsUntilHit, false, resolvedMotion, null);
+        float now = CombatCore.Now;
+        ThreatInfo info = move.ToThreat(EntityId(enemy), QualityOf(enemy));
+        info.clashable = move.clashable && AttackMotionUtility.IsBladed(resolvedMotion);
+        bool boss = enemy.CombatClass == EnemyCombatClass.Boss;
+        // Veri gucu "normal vurusa gore" carpandir (agir 1.5 gibi); boss carpani (x1.4) korunur.
+        info.clashPower = move.clashPower > 0f ? move.clashPower * (boss ? 1.4f : 1f) : ClashMath.EnemyPower(move.IsHeavy, boss);
+        if (string.IsNullOrEmpty(info.attackKey)) info.attackKey = "attack";
+        int id = CombatCore.Threats.Issue(info, now, now + Mathf.Max(0f, secondsUntilHit));
+        ThreatRecord r = CombatCore.Threats.Get(id);
+        if (r != null) r.rootId = CombatCore.Facts.NewRoot();
+        return id;
+    }
+
+    /// <summary>Acik bir tehdidin savunma uyumlulugunu hamle verisiyle yazar (eski uyarilarin ustune; boss hamleleri).</summary>
+    public static void ApplyDefinition(int threatId, AttackDefinition move)
+    {
+        if (move == null) return;
+        ThreatRecord r = CombatCore.Threats.Get(threatId);
+        if (r == null || !r.IsOpen) return;
+        r.info.weight = move.weight;
+        r.info.parryable = move.parryable;
+        r.info.clashable = move.clashable && r.info.clashable;
+        r.info.dodgeable = move.dodgeable;
+        if (move.clashPower > 0f) r.info.clashPower = move.clashPower * (r.info.quality == ThreatQuality.Boss ? 1.4f : 1f);
+        if (!string.IsNullOrEmpty(move.id)) r.info.attackKey = move.id;
+    }
+
     /// <summary>Mermi icin tehdit acar (ucmaya baslarken). Parry'lenebilirlik mermi kimliginden (ParryIdentity) gelir.</summary>
     public static int IssueProjectile(GameObject projectile, GameObject source, float etaSeconds)
     {

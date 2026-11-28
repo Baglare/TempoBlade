@@ -26,6 +26,8 @@ SRC=(
   "Combat/Core/CombatMath.cs"
   "Enemy/Brain/AttackDefinition.cs"
   "Enemy/Brain/EnemyBrainCore.cs"
+  "Enemy/Brain/EnemyMoveLibrary.cs"
+  "Enemy/Brain/EncounterDensity.cs"
   "Progression/SkillTree/SkillTreeIds.cs"
   "Progression/SkillTree/PerkCatalogData.cs"
   "Progression/SkillTree/PerkCatalog.cs"
@@ -33,6 +35,14 @@ SRC=(
   "Progression/SkillTree/SkillTreeState.cs"
   "Progression/SkillTree/SkillTreeRules.cs"
   "Progression/SkillTree/SkillXpLedger.cs"
+  "Progression/SkillTree/Runtime/PerkStatKeys.cs"
+  "Progression/SkillTree/Runtime/PerkTriggers.cs"
+  "Progression/SkillTree/Runtime/PerkRules.cs"
+  "Progression/SkillTree/Runtime/PerkRegistry.cs"
+  "UI/RunReport/RunReportBuilder.cs"
+  "UI/SkillTree/SealLayout.cs"
+  "UI/SkillTree/PerkGlyphSeed.cs"
+  "UI/SkillTree/SkillTreeUiText.cs"
 )
 RSP="$OUT/build.rsp"
 {

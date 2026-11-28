@@ -96,6 +96,8 @@ public static class UtilityBrain
         if (m == null) return false;
         if ((int)c.intelligence < (int)m.minIntelligence) return false;
         if (m.Has(AttackTag.FollowUp) && m.id != c.pendingFollowUpId) return false;
+        // Karsilik yalniz gorunur bir oyuncu saldirisina cevaptir (girdi okumaz: eylem zaten basladi).
+        if (m.requiresPlayerAttack && !c.playerAttacking) return false;
         if (c.distance < m.minRange || c.distance > m.maxRange) return false;
         if (m.IsAttack && !c.lineOfSight) return false;
         if (m.IsAttack && m.threatCost > c.budgetAvailable) return false;
@@ -239,6 +241,12 @@ public sealed class EnemyStateMachine
     private float windup;
     private readonly Dictionary<string, float> readyAt = new Dictionary<string, float>();
 
+    /// <summary>
+    /// Bekleme suresi carpani (baski, elit, destek hizi). Yalniz bekleme surelerini olcekler; hazirlik (uyari) suresine
+    /// dokunmaz (adalet kurali).
+    /// </summary>
+    public float CooldownScale = 1f;
+
     public EnemyStateMachine()
     {
         State = EnemyBrainState.Observe;
@@ -312,7 +320,7 @@ public sealed class EnemyStateMachine
     {
         tr = default(BrainTransition);
         if (State != EnemyBrainState.Prepare || Move == null || IsCommitted(now)) return false;
-        readyAt[Move.id] = now + Move.cooldown * 0.5f;
+        readyAt[Move.id] = now + Move.cooldown * 0.5f * CooldownScale;
         tr = new BrainTransition { from = State, to = EnemyBrainState.Observe, move = Move, interrupted = true };
         PendingFollowUpId = Move.Has(AttackTag.Feint) ? Move.followUpId : null;
         Enter(EnemyBrainState.Observe, now, 0f);
@@ -340,7 +348,7 @@ public sealed class EnemyStateMachine
             case EnemyBrainState.Recover:
                 if (m != null)
                 {
-                    readyAt[m.id] = StateEnd + m.cooldown;
+                    readyAt[m.id] = StateEnd + m.cooldown * CooldownScale;
                     PendingFollowUpId = string.IsNullOrEmpty(m.followUpId) ? null : m.followUpId;
                     if (m.IsAttack) LastAttackEnd = StateEnd;
                 }
@@ -372,7 +380,7 @@ public sealed class EnemyStateMachine
         bool wasActing = IsActing;
         if (wasActing && m != null)
         {
-            readyAt[m.id] = now + m.cooldown;
+            readyAt[m.id] = now + m.cooldown * CooldownScale;
             if (m.IsAttack) LastAttackEnd = now;
         }
         PendingFollowUpId = null;
@@ -494,6 +502,70 @@ public sealed class ThreatBudget
         return true;
     }
 
+    /// <summary>
+    /// Yan etkisiz soru: bu dusman simdi rezervasyon alabilir mi? Bekleme sirasina YAZMAZ (pozisyon karari icin);
+    /// sira kurali TryReserve ile aynidir (daha once bekleyen onceliklidir).
+    /// </summary>
+    public bool CanReserve(int ownerId, int cost, float now, bool exempt = false)
+    {
+        if (cost <= 0 || exempt) return true;
+        Prune(now);
+        int others = 0;
+        int usedByOthers = 0;
+        for (int i = 0; i < leases.Count; i++)
+        {
+            if (leases[i].ownerId == ownerId) continue;
+            others++;
+            usedByOthers += leases[i].cost;
+        }
+        int freeSlots = MaxAttackers - others;
+        if (freeSlots <= 0) return false;
+        if (usedByOthers + cost > Capacity) return false;
+        if (cost >= 2 && now - lastHeavyGrantedAt < HeavyGapSeconds) return false;
+
+        Waiter me;
+        float mySince = waiting.TryGetValue(ownerId, out me) ? me.since : now;
+        int ahead = 0;
+        foreach (var kv in waiting)
+        {
+            if (kv.Key == ownerId || now - kv.Value.lastSeen > WaiterStaleSeconds) continue;
+            if (kv.Value.since < mySince || (kv.Value.since == mySince && kv.Key < ownerId)) ahead++;
+        }
+        return ahead < freeSlots;
+    }
+
+    /// <summary>
+    /// Zincir devami: bu dusman zaten kira tutuyorsa (ayni sira) kirayi yeni maliyet ve sureyle gunceller; sira beklemez
+    /// ama kapasite ve agir aralik kurali yine gecerlidir. Kira yoksa false (cagiran TryReserve dener).
+    /// </summary>
+    public bool TryExtend(int ownerId, int cost, float duration, float now)
+    {
+        Prune(now);
+        Lease mine = null;
+        int usedByOthers = 0;
+        for (int i = 0; i < leases.Count; i++)
+        {
+            if (leases[i].ownerId == ownerId) mine = leases[i];
+            else usedByOthers += leases[i].cost;
+        }
+        if (mine == null) return false;
+        if (cost <= 0) { Release(ownerId); return true; }
+        if (usedByOthers + cost > Capacity) return false;
+        if (cost >= 2 && mine.cost < 2 && now - lastHeavyGrantedAt < HeavyGapSeconds) return false;
+        if (cost >= 2 && mine.cost < 2) lastHeavyGrantedAt = now;
+        mine.cost = cost;
+        mine.expiresAt = now + Math.Max(0.1f, duration);
+        return true;
+    }
+
+    /// <summary>Bekleyen (reddedilmis, hala isteyen) dusman sayisi.</summary>
+    public int WaitingCount(float now)
+    {
+        int n = 0;
+        foreach (var kv in waiting) if (now - kv.Value.lastSeen <= WaiterStaleSeconds) n++;
+        return n;
+    }
+
     public void Release(int ownerId)
     {
         for (int i = leases.Count - 1; i >= 0; i--) if (leases[i].ownerId == ownerId) leases.RemoveAt(i);
@@ -539,16 +611,36 @@ public sealed class GuardMeter
         Value = Max;
     }
 
+    /// <summary>Kapasite degisti (elit profili, karsilasma carpani): doluluk orani korunur.</summary>
+    public void Resize(float max)
+    {
+        float fill = Fill01;
+        bool had = HasGuard;
+        Max = Math.Max(0f, max);
+        Value = had ? Max * fill : Max;
+    }
+
     public bool HasGuard { get { return Max > 0f; } }
     public float Fill01 { get { return Max <= 0f ? 0f : Value / Max; } }
+
+    /// <summary>
+    /// Gard toparlandiktan sonra bu kadar sn yeniden KIRILAMAZ (belge 12.2: gard kilidi yok). Darbeyi yine emer ama
+    /// cok az bir payda kalir. Boss/elit icin anlamli; normal dusmanlarda 0.
+    /// </summary>
+    public float RebreakLockSeconds = 0f;
+    private float rebreakLockUntil = float.NegativeInfinity;
+
+    public bool IsRebreakLocked(float now) { return now < rebreakLockUntil; }
 
     /// <summary>Gardin emdigi darbe. Kirildiysa true.</summary>
     public bool Absorb(float guardDamage, float now)
     {
-        if (!HasGuard || Broken || guardDamage <= 0f) return false;
+        if (!HasGuard || guardDamage <= 0f) return false;
         Tick(now);
+        if (Broken) return false;
         lastHitAt = now;
-        Value = Math.Max(0f, Value - guardDamage);
+        float floor = IsRebreakLocked(now) ? Max * 0.05f : 0f;
+        Value = Math.Max(floor, Value - guardDamage);
         if (Value > 0f) return false;
         Broken = true;
         BreakCount++;
@@ -556,10 +648,12 @@ public sealed class GuardMeter
         return true;
     }
 
-    /// <summary>Zorla kirma (ezici carpisma, Vurgu).</summary>
+    /// <summary>Zorla kirma (ezici carpisma, Vurgu). Yeniden kirma kilidi suruyorsa false.</summary>
     public bool Break(float now)
     {
-        if (!HasGuard || Broken) return false;
+        if (!HasGuard) return false;
+        Tick(now);
+        if (Broken || IsRebreakLocked(now)) return false;
         Value = 0f;
         Broken = true;
         BreakCount++;
@@ -583,6 +677,7 @@ public sealed class GuardMeter
                 Broken = false;
                 Value = Max * Math.Max(0f, Math.Min(1f, RecoverTo01));
                 lastHitAt = now;
+                rebreakLockUntil = now + Math.Max(0f, RebreakLockSeconds);
             }
             return;
         }
@@ -590,5 +685,100 @@ public sealed class GuardMeter
         float regenTime = Math.Min(dt, now - (lastHitAt + RegenDelay));
         if (Value < Max && regenTime > 0f)
             Value = Math.Min(Max, Value + RegenPerSecond * Math.Max(0f, RegenMultiplier) * regenTime);
+    }
+}
+
+/// <summary>
+/// Ardisik kirilma siniri (belge 12.2: devamli boss sersemletmesi / gard kilidi yok). Bir denge kirilmasi bittikten sonra
+/// MinGapSeconds dolmadan ikinci kirilma olmaz: denge cok az bir payda kalir. Normal dusmanlarda 0 (sinir yok).
+/// </summary>
+public sealed class BreakLimiter
+{
+    public float MinGapSeconds;
+    private float lastBreakEnd = float.NegativeInfinity;
+    private bool breaking;
+
+    public BreakLimiter(float minGapSeconds) { MinGapSeconds = Math.Max(0f, minGapSeconds); }
+
+    public bool CanBreak(float now) { return !breaking && now >= lastBreakEnd + MinGapSeconds; }
+
+    public void NoteBreakStarted() { breaking = true; }
+
+    public void NoteBreakEnded(float now)
+    {
+        breaking = false;
+        lastBreakEnd = now;
+    }
+
+    public void Reset()
+    {
+        breaking = false;
+        lastBreakEnd = float.NegativeInfinity;
+    }
+}
+
+/// <summary>
+/// Kacis yollari (belge 10.3): oyuncunun etrafinda dusmanlarin acilari (derece). Sira bekleyen ya da kacis yolunu kapatan
+/// dusman, oyuncunun cevresindeki en buyuk boslugu "minGap" altina indiremez; butun kacis yollari asla kapanmaz.
+/// </summary>
+public static class EscapeLanes
+{
+    public static float Normalize(float deg)
+    {
+        deg %= 360f;
+        return deg < 0f ? deg + 360f : deg;
+    }
+
+    /// <summary>En buyuk acisal bosluk (derece) ve baslangici. Aci yoksa 360.</summary>
+    public static float LargestGap(IList<float> angles, out float gapStart)
+    {
+        gapStart = 0f;
+        if (angles == null || angles.Count == 0) return 360f;
+        List<float> a = new List<float>(angles.Count);
+        for (int i = 0; i < angles.Count; i++) a.Add(Normalize(angles[i]));
+        a.Sort();
+        float best = -1f;
+        for (int i = 0; i < a.Count; i++)
+        {
+            float from = a[i];
+            float to = i + 1 < a.Count ? a[i + 1] : a[0] + 360f;
+            float gap = to - from;
+            if (gap > best) { best = gap; gapStart = from; }
+        }
+        return best;
+    }
+
+    /// <summary>candidate acisina bir dusman daha gelirse en buyuk bosluk minGap'in altina iner mi?</summary>
+    public static bool WouldSeal(IList<float> others, float candidate, float minGap)
+    {
+        List<float> all = new List<float>(others != null ? others.Count + 1 : 1);
+        if (others != null) all.AddRange(others);
+        all.Add(candidate);
+        float start;
+        return all.Count >= 2 && LargestGap(all, out start) < minGap;
+    }
+
+    /// <summary>
+    /// Bekleme konumu acisi. Bosluk yeterince genisse (>= 2*minGap) ortasina dogru en cok maxStep kadar yurur: o yolu
+    /// daraltir ama iki yarisi da minGap'ten buyuk kalir. Degilse yerinde kalir; yerinde kalmak bile yolu kapatiyorsa
+    /// sealing = true doner (cagiran geri cekilir).
+    /// </summary>
+    public static float ChooseHoldAngle(float selfAngle, IList<float> others, float minGap, float maxStep, out bool sealing)
+    {
+        sealing = false;
+        selfAngle = Normalize(selfAngle);
+        if (others == null || others.Count == 0) return selfAngle;
+
+        float start;
+        float gap = LargestGap(others, out start);
+        float target = selfAngle;
+        if (gap >= 2f * minGap)
+            target = Normalize(start + gap * 0.5f);
+
+        float delta = Normalize(target - selfAngle + 180f) - 180f;
+        if (Math.Abs(delta) > maxStep) delta = Math.Sign(delta) * maxStep;
+        float result = Normalize(selfAngle + delta);
+        sealing = WouldSeal(others, result, minGap);
+        return result;
     }
 }

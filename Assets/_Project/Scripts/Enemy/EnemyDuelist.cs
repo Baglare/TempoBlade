@@ -1,13 +1,23 @@
-using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
-public class EnemyDuelist : EnemyBase, IParryReactive
+/// <summary>
+/// Duellocu - karar motorunda (F3, belge 10.2). Veteran (elitte Usta). Repertuvar: yatay kesik, agir inis (parry'lenmez,
+/// carpisilir), saplama (dar takip: yana kacis yener), gecikmeli kesik (AntiParry), sahte hamle (yalniz Usta) ve devami,
+/// cift darbe, karsilik (oyuncunun GORUNUR saldirisina cevap; girdi okumaz), gard durusu.
+/// Gard artik gard sayacidir (EnemyDefenseController): menzildeyken ve saldirmazken gard kalkik; on yaydan gelen darbe
+/// cani az dusurur, gard sayacini eritir; sayac bitince gard bir sure acik. Eski "3 blok kirar" sayaci bunun yerine gecti.
+/// Elit Gard Borcu (DuelistGuardDebt): bloklanan her darbe borc yazar; borc dolunca kalkan darbesi + agir yarma zinciri.
+/// Eski tempo tablosundaki hazirlik kisaltmalari kaldirildi (baski/tempo uyariyi kisaltmaz); bekleme carpani duruyor.
+/// </summary>
+public class EnemyDuelist : EnemyBrain, IParryReactive
 {
     [System.Serializable]
     public class DuelistTempoConfig
     {
         public TempoTierFloatValue moveSpeedMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 1.06f, t2 = 1.08f, t3 = 1.12f };
         public TempoTierFloatValue attackCooldownMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.92f, t2 = 0.82f, t3 = 0.76f };
+        [Tooltip("Kullanilmiyor (F3): tempo uyariyi kisaltmaz. Serilestirilmis veri icin duruyor.")]
         public TempoTierFloatValue attackWindupMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.95f, t2 = 0.82f, t3 = 0.7f };
         public TempoTierFloatValue blockAngleBonus = new TempoTierFloatValue { t0 = 0f, t1 = 8f, t2 = 12f, t3 = 16f };
         public float t2ReadWindowDuration = 1f;
@@ -29,33 +39,29 @@ public class EnemyDuelist : EnemyBase, IParryReactive
     public float attackCooldown = 3f;
 
     [Header("Block Settings")]
-    [Tooltip("Blocking angle (degrees). 180 means full frontal block.")]
+    [Tooltip("Gard yayi (derece).")]
     public float blockAngle = 140f;
     [SerializeField] private bool isGuarding = false;
-    [Tooltip("Bu kadar vurus art arda bloklaninca gard kirilir (okunur acilik).")]
+    [Tooltip("Gard sayaci kac ortalama vurusla erir (gard kapasitesi bundan hesaplanir).")]
     public int blocksToBreakGuard = 3;
-    [Tooltip("Bloklanan vurus sayaci bu sure vurus gelmezse sifirlanir (sn).")]
+    [Tooltip("Kullanilmiyor (F3): gard sayaci kendi yenilenme gecikmesini kullanir.")]
     public float blockCounterResetTime = 2.5f;
-    [Tooltip("Gard kirilinca acik kalma suresi (sn).")]
+    [Tooltip("Kullanilmiyor (F3): gard kirilma suresi CombatRulesSO.guardBrokenSecondsByClass.")]
     public float guardBreakDuration = 1.3f;
-    private int blockedHits;
-    private float lastBlockTime;
 
     [Header("Combat")]
     public float damage = 15f;
+    [Tooltip("Kullanilmiyor (F3): hazirlik hamle verisinden.")]
     public float attackWindup = 0.6f;
     public Transform attackPoint;
     public float attackRadius = 1f;
 
     [Header("Kilic supurmesi")]
-    // Vuruslar savrulan bicakla (BladeSweep) gelir.
-    [Tooltip("Savurusun suresi (sn).")]
     public float bladeSwingSeconds = 0.14f;
     [Tooltip("Agir yarma (Guard Debt) savurusunun yay acisi.")]
     public float cleaveSwingArc = 160f;
 
     [Header("Arc Visual")]
-    [Tooltip("WeaponArcVisual component'i. Enemy altindaki child'a eklenir.")]
     public WeaponArcVisual weaponArcVisual;
 
     [Header("Tempo")]
@@ -67,20 +73,7 @@ public class EnemyDuelist : EnemyBase, IParryReactive
     [Header("Attack Alignment")]
     [SerializeField] private bool autoAlignAttackPoint = true;
 
-    private Transform playerTransform;
-    private EnemyBladeSwing bladeSwing;
     private float attackPointDistanceX;
-    private float nextAttackTime;
-    private bool isAttacking;
-    private bool isDead;
-    private bool guardBroken;
-    private Coroutine guardBreakRoutine;
-    private float baseBlockAngle;
-    private float readWindowEndTime;
-    private float duelStanceEndTime;
-    private float nextDuelStanceTime;
-    private float guardHoldUntilTime;
-    private float guardPressureUntilTime;
     private int guardDebtCount;
     private float guardDebtExpireTime;
     private float nextGuardDebtTime;
@@ -88,250 +81,167 @@ public class EnemyDuelist : EnemyBase, IParryReactive
 
     public bool AllowParryExecute => true;
 
+    protected override EnemyArchetype Archetype => EnemyArchetype.Duelist;
+    protected override float BaseMoveSpeed => moveSpeed * tempoConfig.moveSpeedMultiplier.Evaluate(CurrentTempoTier);
+    protected override float ExtraCooldownScale => tempoConfig.attackCooldownMultiplier.Evaluate(CurrentTempoTier);
+    protected override float PreferredRange => attackRange * 0.92f;
+    /// <summary>Gard yayi nisanla doner: hizli ama sinirli; etrafinda donen oyuncu yan acik bulabilir.</summary>
+    protected override float IdleTurnDegreesPerSecond => 320f;
+
+    /// <summary>Ortalama oyuncu vurusu (baslangic kilici ~15) x gard carpani; kapasite = blocksToBreakGuard vurus.</summary>
+    public override EnemyGuardProfile DefaultGuardProfile => new EnemyGuardProfile
+    {
+        capacity = Mathf.Max(1, blocksToBreakGuard) * 17.5f,
+        arcDegrees = blockAngle + tempoConfig.blockAngleBonus.Evaluate(CurrentTempoTier),
+        healthReduction = 0.85f,
+        guardDamageMultiplier = 1.25f,
+        regenDelay = 1.2f,
+        regenPerSecond = 22f
+    };
+
+    /// <summary>Pasif gard: menzildeyken ve hamle yapmazken (gozlem/konumlanma) gard kalkik.</summary>
+    public override bool IsDefenseGuardActive
+    {
+        get
+        {
+            if (IsDying || PlayerTransform == null) return false;
+            if (BrainState != EnemyBrainState.Observe && BrainState != EnemyBrainState.Position) return false;
+            return Vector2.Distance(transform.position, PlayerTransform.position) <= attackRange + blockRangeBonus;
+        }
+    }
+
     protected override void Start()
     {
         base.Start();
         deathDelay = ResolveDeathAnimationDelay(deathAnimDuration);
-        bladeSwing = EnemyBladeSwing.GetOrAdd(this);
-
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player != null)
-            playerTransform = player.transform;
-
         if (attackPoint != null)
             attackPointDistanceX = Mathf.Abs(attackPoint.position.x - transform.position.x);
-        isGuarding = true;
-        guardBroken = false;
         overheadMeter = GetComponent<EnemyOverheadMeter>();
         if (overheadMeter == null)
             overheadMeter = gameObject.AddComponent<EnemyOverheadMeter>();
         RefreshGuardDebtMeter();
-
         if (weaponArcVisual != null)
             weaponArcVisual.range = attackRadius;
-
-        ApplyTempoTuning(CurrentTempoTier);
+        Defense.RefreshFromOwnerData(true); // gard profili alanlardan (blocksToBreakGuard) kurulsun
     }
 
-    protected override void OnTempoTierChanged(TempoManager.TempoTier tier)
+    protected override void OnMovesBuilt(List<AttackDefinition> moves)
     {
-        base.OnTempoTierChanged(tier);
-        ApplyTempoTuning(tier);
+        // Menzil: saldiri noktasi + yaricap (prefab olcusu). Kutuphane 2.0 birim varsayar.
+        float baseReach = attackPoint != null
+            ? Mathf.Abs(attackPoint.position.x - transform.position.x) + attackRadius
+            : attackRange + 0.5f;
+        float k = Mathf.Clamp(baseReach / 2f, 0.6f, 1.6f);
+        foreach (AttackDefinition m in moves)
+        {
+            if (!m.IsAttack) continue;
+            m.reach *= k;
+            m.maxRange *= k;
+            m.minRange *= k;
+            if (m.cooldown > 0f) m.cooldown *= Mathf.Max(0.3f, attackCooldown / 3f);
+        }
+
+        if (HasEliteMechanic(EliteMechanicType.DuelistGuardDebt) && ActiveEliteProfile != null && ActiveEliteProfile.duelistGuardDebt != null)
+        {
+            EliteDuelistGuardDebtSettings s = ActiveEliteProfile.duelistGuardDebt;
+            AttackDefinition bash = new AttackDefinition
+            {
+                id = "debt_bash", motionIndex = EnemyMoveLibrary.MotionBash, weight = ThreatWeight.Light, parryable = true,
+                clashable = false, dodgeable = true, clashPower = 1f, windup = Mathf.Max(0.22f, s.bashWindup), active = 0.12f,
+                recovery = Mathf.Max(0.1f, s.interPhaseDelay), commitAt01 = 0.4f, trackSeconds = 0.1f, trackDegreesPerSecond = 200f,
+                minRange = 0f, maxRange = attackRange + guardDebtRangeBonus, cooldown = s.debtCooldown, damageMultiplier = s.bashDamageMultiplier,
+                reach = Mathf.Max(0.8f, s.bashRange), arcDegrees = 80f, threatCost = 1, baseWeight = 3f, lungeDistance = 0.9f,
+                followUpId = "debt_cleave", minIntelligence = EnemyIntelligence.Instinct
+            };
+            AttackDefinition cleave = new AttackDefinition
+            {
+                id = "debt_cleave", motionIndex = EnemyMoveLibrary.MotionOverhead, weight = ThreatWeight.Heavy, parryable = false,
+                clashable = true, dodgeable = true, clashPower = 1.6f, windup = Mathf.Max(0.35f, s.cleaveWindup), active = bladeSwingSeconds * 1.3f,
+                recovery = 0.75f, commitAt01 = 0.45f, trackSeconds = 0.1f, trackDegreesPerSecond = 150f, minRange = 0f,
+                maxRange = s.cleaveRange + 1f, cooldown = s.debtCooldown, damageMultiplier = s.cleaveDamageMultiplier,
+                reach = (attackPoint != null ? attackPointDistanceX : 0.5f) + s.cleaveRange, arcDegrees = cleaveSwingArc, threatCost = 2,
+                baseWeight = 1f, tags = AttackTag.FollowUp, minIntelligence = EnemyIntelligence.Instinct
+            };
+            moves.Add(bash);
+            moves.Add(cleave);
+        }
     }
 
-    private void Update()
+    protected override bool CanUseMove(AttackDefinition move, float now)
     {
-        if (isDead)
-            return;
-
-        if (weaponArcVisual != null && playerTransform != null)
+        if (move.id == "debt_bash")
         {
-            Vector2 dirToPlayer = ((Vector2)playerTransform.position - (Vector2)transform.position).normalized;
-            weaponArcVisual.UpdateVisuals(transform.position, dirToPlayer, isAttacking, false);
+            EliteDuelistGuardDebtSettings s = ActiveEliteProfile != null ? ActiveEliteProfile.duelistGuardDebt : null;
+            return s != null && guardDebtCount >= Mathf.Max(1, s.requiredGuardHits) && now >= nextGuardDebtTime;
         }
+        return true;
+    }
 
-        bool isMoving = false;
-        if (isStunned || playerTransform == null)
-        {
-            return;
-        }
+    protected override float MoveDamage(AttackDefinition move) => GetEffectiveDamage(damage) * Mathf.Max(0f, move.damageMultiplier);
 
-        FacePlayer();
+    protected override void ApplyFacing(float targetX)
+    {
+        UpdateScaleFacing(targetX);
         SyncAttackPointToFacing();
-        UpdateReadAndStanceState();
+    }
 
-        if (isAttacking)
-            return;
-
-        float dist = Vector2.Distance(transform.position, playerTransform.position);
-        float guardRange = attackRange + blockRangeBonus;
-        float guardDebtRange = attackRange + guardDebtRangeBonus;
-        if (dist <= guardRange)
+    protected override void OnMovePrepare(AttackDefinition move, float windup)
+    {
+        if (move.id == "debt_bash")
         {
-            if (!guardBroken)
-                isGuarding = true;
+            guardDebtCount = 0;
+            guardDebtExpireTime = 0f;
+            RefreshGuardDebtMeter();
+            EmitCombatAction(EnemyCombatActionType.Skill, 1.2f);
+        }
+        if (move.id == "feint_cut" && DamagePopupManager.Instance != null)
+            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.6f, "ALDATMACA", new Color(0.85f, 0.7f, 1f), 4.5f);
+    }
 
-            if (dist <= guardDebtRange &&
-                HasEliteMechanic(EliteMechanicType.DuelistGuardDebt) &&
-                guardDebtCount >= GetGuardDebtRequiredHits() &&
-                Time.time >= nextGuardDebtTime &&
-                !guardBroken)
+    protected override void OnSwingResult(AttackDefinition move, EnemyPlayerHitResult result)
+    {
+        if (move.id == "debt_bash")
+        {
+            EliteDuelistGuardDebtSettings s = ActiveEliteProfile != null ? ActiveEliteProfile.duelistGuardDebt : null;
+            nextGuardDebtTime = CombatCore.Now + (s != null ? s.debtCooldown : 4f);
+            if (s == null) return;
+            if (result.parried)
             {
-                StartCoroutine(GuardDebtRoutine());
-            }
-            else if (dist <= attackRange && Time.time >= nextAttackTime && !guardBroken
-                     && EnemyAttackCoordinator.TryAcquire(this, EnemyAttackSlot.Melee, 3f))
-            {
-                StartCoroutine(AttackRoutine());
-            }
-            else if (!guardBroken)
-            {
-                MaintainGuardSpacing();
-                isMoving = true;
-            }
-        }
-        else
-        {
-            isGuarding = false;
-            MoveTowardsPlayer();
-            isMoving = true;
-        }
-    }
-
-    private void FacePlayer()
-    {
-        if (isAttacking || playerTransform == null)
-            return;
-
-        UpdateScaleFacing(playerTransform.position.x);
-    }
-
-    private void MoveTowardsPlayer()
-    {
-        float moveMultiplier = tempoConfig.moveSpeedMultiplier.Evaluate(CurrentTempoTier);
-        if (IsDuelStanceActive)
-            moveMultiplier *= tempoConfig.t3DuelStanceMoveMultiplier;
-
-        transform.position = Vector2.MoveTowards(
-            transform.position,
-            playerTransform.position,
-            GetEffectiveMoveSpeed(moveSpeed * moveMultiplier) * Time.deltaTime);
-    }
-
-    private void MaintainGuardSpacing()
-    {
-        if (playerTransform == null)
-            return;
-
-        Vector2 currentPosition = transform.position;
-        Vector2 toPlayer = (Vector2)playerTransform.position - currentPosition;
-        float distance = toPlayer.magnitude;
-        if (distance <= 0.001f)
-            return;
-
-        Vector2 radialDirection = toPlayer.normalized;
-        float desiredDistance = attackRange * 0.92f;
-        float tooCloseDistance = attackRange * 0.55f;
-
-        Vector2 moveDirection = Vector2.zero;
-        if (distance > desiredDistance)
-        {
-            moveDirection = radialDirection;
-        }
-        else if (distance < tooCloseDistance)
-        {
-            moveDirection = -radialDirection;
-        }
-
-        if (moveDirection.sqrMagnitude <= 0.001f)
-            return;
-
-        float moveMultiplier = tempoConfig.moveSpeedMultiplier.Evaluate(CurrentTempoTier) * 0.92f;
-        if (IsDuelStanceActive)
-            moveMultiplier *= tempoConfig.t3DuelStanceMoveMultiplier;
-
-        float step = GetEffectiveMoveSpeed(moveSpeed * moveMultiplier) * Time.deltaTime;
-        Vector2 candidate = currentPosition + moveDirection.normalized * step;
-        if (!EnemyLineOfSightUtility.IsPointNavigable(candidate, 0.22f, transform))
-        {
-            return;
-        }
-
-        transform.position = candidate;
-    }
-
-    private IEnumerator AttackRoutine()
-    {
-        isAttacking = true;
-        EmitCombatAction(EnemyCombatActionType.Attack);
-        float attackSpeedMultiplier = Mathf.Max(0.01f, GetSupportAttackSpeedMultiplier());
-        float currentWindup = attackWindup *
-                              tempoConfig.attackWindupMultiplier.Evaluate(CurrentTempoTier) /
-                              attackSpeedMultiplier;
-        if (IsReadWindowActive)
-            currentWindup *= tempoConfig.t2ReadAttackWindupMultiplier;
-        if (IsDuelStanceActive)
-            currentWindup *= 0.9f;
-        currentWindup = CombatRules.FairWindup(currentWindup);
-
-        if (attackPoint != null)
-        {
-            Vector2 toPoint = (Vector2)attackPoint.position - (Vector2)transform.position;
-            float arc = weaponArcVisual != null ? weaponArcVisual.arcAngle : 100f;
-            TelegraphAttack(currentWindup, GetAimToPlayer(), toPoint.magnitude + attackRadius, arc);
-        }
-        else
-            TelegraphAttack(currentWindup);
-
-        yield return new WaitForSeconds(currentWindup);
-
-        isGuarding = false;
-        if (!isDead && !isStunned)
-            ResolveAttackHit();
-
-        float recoveryTime = 0.8f;
-        if (IsReadWindowActive)
-            recoveryTime = 0.5f;
-        if (IsDuelStanceActive)
-            recoveryTime = 0.45f;
-
-        yield return new WaitForSeconds(recoveryTime);
-
-        isGuarding = !guardBroken;
-        isAttacking = false;
-        EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Melee);
-
-        float currentCooldown = attackCooldown *
-                                tempoConfig.attackCooldownMultiplier.Evaluate(CurrentTempoTier) /
-                                attackSpeedMultiplier;
-        if (IsReadWindowActive)
-            currentCooldown *= tempoConfig.t2ReadAttackCooldownMultiplier;
-        if (IsDuelStanceActive)
-            currentCooldown *= 0.85f;
-
-        nextAttackTime = Time.time + GetEffectiveCooldownDuration(currentCooldown);
-    }
-
-    public override void TakeDamage(float amount)
-    {
-        if (isDead)
-            return;
-
-        // Ikincil hasar (kit/yanki yan etkisi) gard tepkisini tetiklemez; dogrudan isler.
-        if (!IsSecondaryDamageActive && isGuarding && !guardBroken && IsPlayerInsideGuardArc())
-        {
-            // Gard sayaci: art arda bloklar gardi kirar (oyuncu ne yapacagini gorsun: "BLOK 2/3").
-            if (Time.time - lastBlockTime > blockCounterResetTime) blockedHits = 0;
-            lastBlockTime = Time.time;
-            blockedHits++;
-            if (blockedHits >= Mathf.Max(1, blocksToBreakGuard))
-            {
-                blockedHits = 0;
-                BreakGuard(guardBreakDuration, "GARD KIRILDI!");
+                Stun(s.bashParryStunDuration);
                 return;
             }
-
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.5f,
-                    $"BLOK {blockedHits}/{Mathf.Max(1, blocksToBreakGuard)}", Color.cyan, 5f);
-
-            if (HasEliteMechanic(EliteMechanicType.DuelistGuardDebt))
+            if (result.damaged && result.playerController != null)
             {
-                guardDebtCount++;
-                guardDebtExpireTime = Time.time + Mathf.Max(10f, ActiveEliteProfile.duelistGuardDebt.debtDecayDelay);
-                RefreshGuardDebtMeter();
+                result.playerController.ApplyMovementLock(s.bashMovementLockDuration, true);
+                result.playerController.GetComponent<ParryPerkController>()?.ForceBaseParryOnly(s.bashBaseParryOnlyDuration);
             }
-
-            guardHoldUntilTime = Mathf.Max(guardHoldUntilTime, Time.time + 0.45f);
-            guardPressureUntilTime = Mathf.Max(guardPressureUntilTime, Time.time + 0.65f);
-            nextAttackTime = Mathf.Max(nextAttackTime, Time.time + 0.2f);
-            if (CurrentTempoTier >= TempoManager.TempoTier.T1)
-                readWindowEndTime = Mathf.Max(readWindowEndTime, Time.time + 0.5f);
-
             return;
         }
+        base.OnSwingResult(move, result);
+    }
 
-        base.TakeDamage(amount);
+    protected override void OnHitResolved(EnemyDamageResult result)
+    {
+        if (result.isSecondary || !result.guardApplied || result.guardBroke) return;
+        if (HasEliteMechanic(EliteMechanicType.DuelistGuardDebt) && ActiveEliteProfile != null && ActiveEliteProfile.duelistGuardDebt != null)
+        {
+            guardDebtCount++;
+            guardDebtExpireTime = Time.time + Mathf.Max(10f, ActiveEliteProfile.duelistGuardDebt.debtDecayDelay);
+            RefreshGuardDebtMeter();
+        }
+    }
+
+    protected override void Update()
+    {
+        base.Update();
+        isGuarding = Defense != null && Defense.IsGuarding;
+        if (guardDebtCount > 0 && Time.time >= guardDebtExpireTime)
+        {
+            guardDebtCount = 0;
+            RefreshGuardDebtMeter();
+        }
+        if (weaponArcVisual != null && PlayerTransform != null && !IsDying)
+            weaponArcVisual.UpdateVisuals(transform.position, Aim, BrainState == EnemyBrainState.Commit || BrainState == EnemyBrainState.Prepare, false);
     }
 
     public override void Stun(float duration)
@@ -339,291 +249,35 @@ public class EnemyDuelist : EnemyBase, IParryReactive
         float finalDuration = duration;
         if (CurrentTempoTier == TempoManager.TempoTier.T3 && duration >= 0.45f)
             finalDuration *= tempoConfig.t3PerfectParryVulnerabilityMultiplier;
-
         base.Stun(finalDuration);
-        bladeSwing?.Cancel();
-        isAttacking = false;
-        isGuarding = false;
-        guardPressureUntilTime = Mathf.Max(guardPressureUntilTime, Time.time + 0.12f);
     }
 
     public void OnParryReaction(ParryReactionContext context)
     {
-        if (isDead)
-            return;
-
-        StopAllCoroutines();
-        bladeSwing?.Cancel();
-        CancelTelegraph();
-        isAttacking = false;
-        isGuarding = false;
-        guardPressureUntilTime = Mathf.Max(guardPressureUntilTime, Time.time + 0.12f);
-
+        if (IsDying) return;
         float reactionDuration = Mathf.Max(0.05f, context.duration);
-        if (CurrentTempoTier == TempoManager.TempoTier.T3)
-            reactionDuration *= tempoConfig.t3PerfectParryVulnerabilityMultiplier;
-
         if (context.breakGuard)
-        {
-            if (guardBreakRoutine != null)
-                StopCoroutine(guardBreakRoutine);
-
-            guardBreakRoutine = StartCoroutine(GuardBreakRoutine(reactionDuration));
-            return;
-        }
-
-        base.Stun(reactionDuration);
-        StartCoroutine(RestoreGuardAfterDelay(reactionDuration));
+            Defense.ForceGuardBreak();
+        // Stun T3 carpanini kendisi uygular.
+        Stun(reactionDuration);
     }
 
-    private void ResolveAttackHit()
-    {
-        if (attackPoint == null)
-            return;
-
-        if (bladeSwing != null)
-        {
-            float arc = weaponArcVisual != null ? weaponArcVisual.arcAngle : 100f;
-            bladeSwing.SwingAtCircle(attackPoint.position, attackRadius, GetAimToPlayer(), arc, bladeSwingSeconds, GetEffectiveDamage(damage));
-        }
-    }
-
-    private void UpdateReadAndStanceState()
-    {
-        if (HasEliteMechanic(EliteMechanicType.DuelistGuardDebt) &&
-            guardDebtCount > 0 &&
-            Time.time >= guardDebtExpireTime)
-        {
-            guardDebtCount = 0;
-            guardDebtExpireTime = 0f;
-            RefreshGuardDebtMeter();
-        }
-
-        if (CurrentTempoTier >= TempoManager.TempoTier.T2 &&
-            EnemySupportUtility.IsPlayerRepeatingBasicAttacks(tempoConfig.t2ReadAttackWindow, tempoConfig.t2ReadAttackCount))
-        {
-            readWindowEndTime = Mathf.Max(readWindowEndTime, Time.time + tempoConfig.t2ReadWindowDuration);
-        }
-
-        if (CurrentTempoTier == TempoManager.TempoTier.T3 &&
-            !IsDuelStanceActive &&
-            Time.time >= nextDuelStanceTime &&
-            playerTransform != null &&
-            Vector2.Distance(transform.position, playerTransform.position) <= attackRange + 0.6f)
-        {
-            duelStanceEndTime = Time.time + tempoConfig.t3DuelStanceDuration;
-            nextDuelStanceTime = Time.time + tempoConfig.t3DuelStanceCooldown;
-        }
-    }
-
-    private void ApplyTempoTuning(TempoManager.TempoTier tier)
-    {
-        if (baseBlockAngle <= 0f)
-            baseBlockAngle = blockAngle;
-
-        blockAngle = baseBlockAngle + tempoConfig.blockAngleBonus.Evaluate(tier);
-    }
-
-    private bool IsReadWindowActive => Time.time < readWindowEndTime;
-    private bool IsDuelStanceActive => Time.time < duelStanceEndTime;
-
-    /// <summary>
-    /// Saldiri noktasini dusmanin baktigi tarafta tutar. Mesafe, Start'ta saldiri noktasinin dusmana olan
-    /// yatay uzakligindan alinir (sprite siniri kullanilmaz); yon, kok olcegin isaretinden gelir.
-    /// </summary>
     private void SyncAttackPointToFacing()
     {
         if (!autoAlignAttackPoint || attackPoint == null)
             return;
-
         float side = transform.localScale.x >= 0f ? 1f : -1f;
         Vector3 position = attackPoint.position;
         position.x = transform.position.x + side * attackPointDistanceX;
         attackPoint.position = position;
     }
 
-    private bool IsPlayerInsideGuardArc()
-    {
-        if (playerTransform == null)
-            return false;
-
-        Vector2 facing = transform.localScale.x >= 0f ? Vector2.right : Vector2.left;
-        Vector2 toPlayer = (Vector2)playerTransform.position - (Vector2)transform.position;
-        if (toPlayer.sqrMagnitude <= 0.04f)
-            return true;
-
-        // Gard yalnizca onundeki acida gecerli (eskiden en az 184 derece = neredeyse her yon bloklaniyordu).
-        // Dusman yalnizca saga/sola donuyor; ustten/alttan (yanlardan) girmek artik gardi atlatir.
-        float effectiveHalfAngle = blockAngle * 0.5f;
-        return Vector2.Angle(facing, toPlayer.normalized) <= effectiveHalfAngle;
-    }
-
     protected override void OnDeathAnimationStart()
     {
-        isDead = true;
-        StopAllCoroutines();
-        bladeSwing?.Cancel();
-
-        Rigidbody2D rb = GetComponent<Rigidbody2D>();
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-
+        base.OnDeathAnimationStart();
         Collider2D col = GetComponent<Collider2D>();
         if (col != null)
             col.enabled = false;
-    }
-
-
-    private void HandleBladeClash(GameObject player, EnemyBase target, Vector2 point)
-    {
-        // Kilic carpismasi gardi aninda kirar (parry'nin veremedigi odul).
-        if (target == this && !isDead)
-            BreakGuard(Mathf.Max(guardBreakDuration, 1.5f), null);
-    }
-
-    private void BreakGuard(float duration, string popup)
-    {
-        if (isDead) return;
-        isGuarding = false;
-        blockedHits = 0;
-        if (guardBreakRoutine != null) StopCoroutine(guardBreakRoutine);
-        guardBreakRoutine = StartCoroutine(GuardBreakRoutine(duration));
-        if (!string.IsNullOrEmpty(popup) && DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.7f, popup, new Color(1f, 0.8f, 0.3f), 7f);
-    }
-
-    protected override void OnEnable()
-    {
-        base.OnEnable();
-        BladeClash.OnClash += HandleBladeClash;
-    }
-    protected override void OnDisable()
-    {
-        base.OnDisable();
-        BladeClash.OnClash -= HandleBladeClash;
-    }
-
-    private IEnumerator GuardBreakRoutine(float duration)
-    {
-        guardBroken = true;
-        base.Stun(duration);
-        yield return new WaitForSeconds(duration);
-
-        guardBroken = false;
-        if (!isDead)
-            isGuarding = true;
-
-        guardBreakRoutine = null;
-    }
-
-    private IEnumerator RestoreGuardAfterDelay(float duration)
-    {
-        yield return new WaitForSeconds(duration);
-        if (!isDead && !guardBroken)
-        {
-            isGuarding = true;
-            guardHoldUntilTime = Mathf.Max(guardHoldUntilTime, Time.time + 0.2f);
-            guardPressureUntilTime = Mathf.Max(guardPressureUntilTime, Time.time + 0.25f);
-        }
-    }
-
-    private IEnumerator GuardDebtRoutine()
-    {
-        EliteDuelistGuardDebtSettings settings = ActiveEliteProfile != null ? ActiveEliteProfile.duelistGuardDebt : null;
-        if (settings == null)
-            yield break;
-
-        isAttacking = true;
-        guardDebtCount = 0;
-        guardDebtExpireTime = 0f;
-        RefreshGuardDebtMeter();
-        EmitCombatAction(EnemyCombatActionType.Skill, 1.2f);
-
-        yield return new WaitForSeconds(settings.bashWindup);
-
-        if (playerTransform != null)
-        {
-            float bashEngageDistance = Mathf.Max(0.8f, settings.bashRange * 0.82f);
-            float currentDistance = Vector2.Distance(transform.position, playerTransform.position);
-            if (currentDistance > bashEngageDistance)
-            {
-                Vector2 engageTarget = Vector2.MoveTowards(transform.position, playerTransform.position, Mathf.Min(currentDistance - bashEngageDistance, 0.9f));
-                transform.position = engageTarget;
-            }
-        }
-
-        isGuarding = false;
-        if (playerTransform != null && Vector2.Distance(transform.position, playerTransform.position) <= settings.bashRange)
-        {
-            PlayerController controller = playerTransform.GetComponent<PlayerController>();
-            ParrySystem parry = playerTransform.GetComponent<ParrySystem>();
-            bool bashParried = parry != null && parry.TryBlockMelee(transform.position, gameObject);
-            if (bashParried)
-            {
-                nextGuardDebtTime = Time.time + settings.debtCooldown;
-                isAttacking = false;
-                isGuarding = false;
-                Stun(settings.bashParryStunDuration);
-                yield break;
-            }
-
-            // Kilic carpismasi: az once carpisildiysa ya da oyuncu ayni anda vuruyorsa hasar yerine carpisma.
-            if (!bashParried && (BladeClash.IsProtectedFrom(this) || BladeClash.TryTradeClash(this, playerTransform.gameObject)))
-            {
-                nextGuardDebtTime = Time.time + settings.debtCooldown;
-                isAttacking = false;
-                isGuarding = false;
-                yield break;
-            }
-
-            if (!bashParried)
-            {
-                ApplyClashAwareDamage(playerTransform.GetComponent<PlayerCombat>(), GetEffectiveDamage(damage) * settings.bashDamageMultiplier);
-                controller?.ApplyMovementLock(settings.bashMovementLockDuration, true);
-                playerTransform.GetComponent<ParryPerkController>()?.ForceBaseParryOnly(settings.bashBaseParryOnlyDuration);
-            }
-        }
-
-        yield return new WaitForSeconds(settings.interPhaseDelay);
-        if (attackPoint != null)
-            TelegraphAttack(settings.cleaveWindup, GetAimToPlayer(),
-                ((Vector2)attackPoint.position - (Vector2)transform.position).magnitude + settings.cleaveRange, cleaveSwingArc, true, AttackMotion.Overhead, "cleave");
-        yield return new WaitForSeconds(settings.cleaveWindup);
-        ResolveGuardDebtCleave(settings);
-
-        nextGuardDebtTime = Time.time + settings.debtCooldown;
-        float debtRecoveryLock = Mathf.Max(0.55f, settings.interPhaseDelay + settings.cleaveWindup + 0.2f);
-        nextAttackTime = Mathf.Max(nextAttackTime, Time.time + debtRecoveryLock);
-        isAttacking = false;
-        isGuarding = true;
-    }
-
-    private void ResolveGuardDebtCleave(EliteDuelistGuardDebtSettings settings)
-    {
-        // Sersemlemis/kirilmis Duelist yarmayi tamamlayamaz (erken carpisma ya da parry sonrasi vurus inmesin).
-        if (attackPoint == null || isDead || isStunned)
-            return;
-
-        if (bladeSwing != null)
-        {
-            bladeSwing.SwingAtCircle(attackPoint.position, settings.cleaveRange, GetAimToPlayer(), cleaveSwingArc,
-                bladeSwingSeconds * 1.3f, GetEffectiveDamage(damage) * settings.cleaveDamageMultiplier, null, true);
-        }
-    }
-
-    private Vector2 GetAimToPlayer()
-    {
-        if (playerTransform == null)
-            return Vector2.right;
-        Vector2 aim = (Vector2)playerTransform.position - (Vector2)transform.position;
-        return aim.sqrMagnitude > 0.0001f ? aim : Vector2.right;
-    }
-
-    private int GetGuardDebtRequiredHits()
-    {
-        return HasEliteMechanic(EliteMechanicType.DuelistGuardDebt) && ActiveEliteProfile != null
-            ? Mathf.Max(1, ActiveEliteProfile.duelistGuardDebt.requiredGuardHits)
-            : 999;
     }
 
     private void RefreshGuardDebtMeter()
@@ -637,8 +291,9 @@ public class EnemyDuelist : EnemyBase, IParryReactive
             return;
         }
 
+        int required = Mathf.Max(1, ActiveEliteProfile.duelistGuardDebt.requiredGuardHits);
         overheadMeter.Configure(ActiveEliteProfile.duelistGuardDebt.debtColor, 0.9f, 0.08f);
         overheadMeter.SetVisible(true);
-        overheadMeter.SetProgress(guardDebtCount / (float)GetGuardDebtRequiredHits());
+        overheadMeter.SetProgress(guardDebtCount / (float)required);
     }
 }

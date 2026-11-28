@@ -67,6 +67,19 @@ public sealed class SkillTreeRules
     /// <summary>Test icin: true ise PerkDef.implemented bayragi yok sayilir (486 kombinasyon testi).</summary>
     public bool ignoreImplementedFlag;
 
+    /// <summary>
+    /// Istege bagli ikinci hazirlik denetimi: perk'in oynanista gercek davranisi var mi (calisma aninda PerkRegistry.Has).
+    /// null ise yalniz PerkDef.implemented bakilir. ignoreImplementedFlag ikisini birden atlar.
+    /// </summary>
+    public Func<string, bool> behaviourCheck;
+
+    /// <summary>Perk bu dalgada satin alinabilir mi (katalog bayragi + davranis denetimi). ignoreImplementedFlag'i dikkate almaz.</summary>
+    public bool IsLive(PerkDef def)
+    {
+        if (def == null || !def.implemented) return false;
+        return behaviourCheck == null || behaviourCheck(def.id);
+    }
+
     public static int Cost(PerkKind kind)
     {
         switch (kind)
@@ -185,7 +198,7 @@ public sealed class SkillTreeRules
         if (book.Has(perkId)) return UnlockReason.AlreadyUnlocked;
         if (!canEdit) return UnlockReason.NotEditableHere;
         if (SkillTreeIds.IsFormTree(def.tree) && SkillTreeIds.FormOfTree(def.tree) != activeForm) return UnlockReason.WrongForm;
-        if (!def.implemented && !ignoreImplementedFlag) return UnlockReason.NotImplemented;
+        if (!ignoreImplementedFlag && !IsLive(def)) return UnlockReason.NotImplemented;
 
         bool specGated = def.kind == PerkKind.Buyuk || def.kind == PerkKind.Ustalik;
         if (specGated && !string.IsNullOrEmpty(book.activeSpecId) && book.activeSpecId != def.spec)

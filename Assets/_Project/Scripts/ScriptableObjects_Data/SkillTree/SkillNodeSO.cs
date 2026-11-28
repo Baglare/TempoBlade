@@ -1,6 +1,7 @@
 using UnityEngine;
 
 /// <summary>
+/// EMEKLI (F5b): eski eksen skill tree verisi. Yeni skill tree (Progression/SkillTree, PerkCatalog) bunu okumaz; tip, eski varliklar (93 dugum) yuklenebilsin ve kayit gocu calissin diye korunur.
 /// Tek bir yetenek düğümünün veri tanımı.
 /// Tier, ön koşullar, etkiler, commitment bayrağı ve görünürlük koşullarını taşır.
 /// </summary>

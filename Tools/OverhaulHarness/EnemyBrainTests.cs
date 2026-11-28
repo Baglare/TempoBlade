@@ -11,6 +11,7 @@ public static partial class Program
         Group("E3 ThreatBudget", BrainBudget);
         Group("E4 GuardMeter", BrainGuard);
         Group("E5 EncounterObserver", BrainObserver);
+        EnemyBrainF3Groups();
     }
 
     private static AttackDefinition Move(string id, float min, float max, AttackTag tags = AttackTag.None,

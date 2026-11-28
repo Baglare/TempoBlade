@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Saldiri sirasi turu: yakin dovus (govdeye gelen) ve uzak (mermi/buyu) ayri sayilir.</summary>
@@ -9,126 +8,78 @@ public enum EnemyAttackSlot
 }
 
 /// <summary>
-/// Dusman saldiri sirasi (Docs/design/yol-haritasi.md, 3a): ayni anda en cok N dusman saldirir, digerleri pozisyon alir.
-/// Yer sureli kiralanir (lease): saldiri bitince birakilir; birakilmasa bile (sersemleme, olum) sure dolunca bosalir.
-/// Bosslar siraya girmez. Elitler sinirin bir fazlasina kadar girebilir.
-/// Sinirlar tempo kademesine gore artar (T0..T3). Destek dusmanlari (Resonator, Linker, Trapper) ve Kamikaze siraya baglanmaz.
+/// Eski saldiri sirasinin ince kabugu (F3): artik Savas Direktoru'nun tehdit butcesine (CombatDirector.Budget) baglanir.
+/// Karar motoruna gecmemis cagiranlar (Dasher, Deadeye...) derlenmeye ve calismaya devam eder:
+///  - Yakin dovus: maliyet 1, sure kira suresi; direktorun sira kurali gecerli.
+///  - Uzak: kullanici karari (2026-11-27) geregi uzak saldirganlar reddedilmez (RangedSlotsEnabled kapali); ama butceyi
+///    TUKETIR: mermi havadayken yakin dovusculer geri durur. Acilirsa normal sira kurali uygulanir.
+///  - Boss muaf ama tuketir.
+/// Enabled kapaliysa herkes serbest (eski gelistirici anahtari). Kademe tablolari gelistirici ayarlari icin korunur;
+/// sinirlar artik CombatRulesSO.director'dan gelir.
 /// </summary>
 public static class EnemyAttackCoordinator
 {
-    /// <summary>Kademe basina ayni anda yakin dovus saldirgani (T0, T1, T2, T3).</summary>
+    /// <summary>Eski kademe tablosu (gelistirici ayarlari okur/yazar); F3'te sinir CombatRulesSO.director.</summary>
     public static int[] MeleeLimitByTier = { 2, 2, 3, 3 };
-    /// <summary>Kademe basina ayni anda uzak saldirgan (T0, T1, T2, T3).</summary>
     public static int[] RangedLimitByTier = { 2, 2, 2, 3 };
     /// <summary>Sistem kapaliysa herkes serbestce saldirir (eski davranis).</summary>
     public static bool Enabled = true;
-    /// <summary>
-    /// Uzak saldirganlar siraya girsin mi? Kullanici karari (2026-11-27): simdilik hayir, uzaktan saldiranlar hep saldirabilir.
-    /// Baglanti kodu yerinde duruyor; acmak icin true yapmak yeterli.
-    /// </summary>
+    /// <summary>Uzak saldirganlar sira bekler mi (kapali: beklemez ama butceyi tuketir).</summary>
     public static bool RangedSlotsEnabled = false;
-
-    private struct Lease
-    {
-        public EnemyBase enemy;
-        public float until;
-    }
-
-    private static readonly List<Lease> melee = new List<Lease>();
-    private static readonly List<Lease> ranged = new List<Lease>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
-        melee.Clear();
-        ranged.Clear();
         Enabled = true;
         RangedSlotsEnabled = false;
     }
 
-    /// <summary>
-    /// Saldirmak icin yer ister. True donerse saldiri baslayabilir (yer <paramref name="leaseSeconds"/> boyunca tutulur).
-    /// Ayni dusman zaten yer tutuyorsa sure yenilenir.
-    /// </summary>
+    private static bool Exempt(EnemyBase enemy, EnemyAttackSlot slot)
+    {
+        return CombatDirector.IsExempt(enemy) || (slot == EnemyAttackSlot.Ranged && !RangedSlotsEnabled);
+    }
+
+    /// <summary>Saldirmak icin yer ister. True donerse saldiri baslayabilir (yer leaseSeconds boyunca tutulur).</summary>
     public static bool TryAcquire(EnemyBase enemy, EnemyAttackSlot slot, float leaseSeconds = 2f)
     {
         if (!Enabled || enemy == null)
             return true;
-        if (enemy is EnemyBoss)
-            return true;
-        if (slot == EnemyAttackSlot.Ranged && !RangedSlotsEnabled)
-            return true;
-
-        List<Lease> list = slot == EnemyAttackSlot.Melee ? melee : ranged;
-        Prune(list);
-
-        float until = Time.time + Mathf.Max(0.2f, leaseSeconds);
-        for (int i = 0; i < list.Count; i++)
-        {
-            if (list[i].enemy == enemy)
-            {
-                list[i] = new Lease { enemy = enemy, until = until };
-                return true;
-            }
-        }
-
-        int limit = GetLimit(slot);
-        if (enemy.IsElite)
-            limit += 1;
-        if (list.Count >= limit)
-            return false;
-
-        list.Add(new Lease { enemy = enemy, until = until });
-        return true;
+        CombatDirector d = CombatDirector.EnsureInstance();
+        if (d == null) return true;
+        return d.Reserve(enemy, 1, Mathf.Max(0.2f, leaseSeconds), Exempt(enemy, slot));
     }
 
-    /// <summary>Yer kapmadan sorar: bu dusman simdi saldirabilir mi (zaten yer tutuyor ya da bos yer var)?</summary>
+    /// <summary>Yer kapmadan sorar: bu dusman simdi saldirabilir mi?</summary>
     public static bool CanAcquire(EnemyBase enemy, EnemyAttackSlot slot)
     {
-        if (!Enabled || enemy == null || enemy is EnemyBoss)
+        if (!Enabled || enemy == null)
             return true;
-        if (slot == EnemyAttackSlot.Ranged && !RangedSlotsEnabled)
-            return true;
-
-        List<Lease> list = slot == EnemyAttackSlot.Melee ? melee : ranged;
-        Prune(list);
-        for (int i = 0; i < list.Count; i++)
-            if (list[i].enemy == enemy)
-                return true;
-
-        int limit = GetLimit(slot) + (enemy.IsElite ? 1 : 0);
-        return list.Count < limit;
+        CombatDirector d = CombatDirector.EnsureInstance();
+        if (d == null) return true;
+        return d.Holds(enemy) || d.CanReserve(enemy, 1, Exempt(enemy, slot));
     }
 
     /// <summary>Saldiri bitti: yeri birak.</summary>
     public static void Release(EnemyBase enemy, EnemyAttackSlot slot)
     {
-        if (enemy == null)
-            return;
-        List<Lease> list = slot == EnemyAttackSlot.Melee ? melee : ranged;
-        list.RemoveAll(l => l.enemy == enemy);
+        CombatDirector.ReleaseFor(enemy);
     }
 
     public static int ActiveCount(EnemyAttackSlot slot)
     {
-        List<Lease> list = slot == EnemyAttackSlot.Melee ? melee : ranged;
-        Prune(list);
-        return list.Count;
+        CombatDirector d = CombatDirector.Instance;
+        return d != null ? d.Budget.Attackers(CombatCore.Now) : 0;
     }
 
     public static int GetLimit(EnemyAttackSlot slot)
     {
-        int[] table = slot == EnemyAttackSlot.Melee ? MeleeLimitByTier : RangedLimitByTier;
-        int tier = TempoManager.Instance != null ? (int)TempoManager.Instance.CurrentTier : 0;
-        if (table == null || table.Length == 0)
-            return int.MaxValue;
-        int extra = slot == EnemyAttackSlot.Melee ? CombatRules.ExtraMeleeSlots : 0; // yuksek baskida +1
-        return Mathf.Max(1, table[Mathf.Clamp(tier, 0, table.Length - 1)] + extra);
+        CombatDirector d = CombatDirector.Instance;
+        return d != null ? d.Budget.MaxAttackers : 2;
     }
 
     /// <summary>
     /// Sira bekleyen dusman icin pozisyon: oyuncunun cevresinde, saldiri menzilinin biraz disinda yan yan dolasir.
-    /// Her dusman kendi yonunde doner (kimlik hash'inden). Hedef konumu dondurur.
+    /// Kacis yolu kurali: butun kacis yollarini kapatacak bir aciya girmez (gerekirse halkanin disinda bekler).
     /// </summary>
     public static Vector2 GetWaitingPosition(EnemyBase enemy, Vector2 playerPosition, float attackRange, float strafeDegreesPerSecond = 40f)
     {
@@ -137,16 +88,23 @@ public static class EnemyAttackCoordinator
         if (fromPlayer.sqrMagnitude < 0.0001f)
             fromPlayer = Vector2.right;
 
-        float sign = (enemy.GetHashCode() & 1) == 0 ? 1f : -1f;
         float desired = Mathf.Max(attackRange * 1.6f, attackRange + 1.2f);
-        float angle = sign * strafeDegreesPerSecond * Time.deltaTime;
-        Vector2 rotated = Quaternion.Euler(0f, 0f, angle) * fromPlayer.normalized;
-        return playerPosition + rotated * desired;
-    }
-
-    private static void Prune(List<Lease> list)
-    {
-        float now = Time.time;
-        list.RemoveAll(l => l.enemy == null || l.enemy.IsDying || !l.enemy.isActiveAndEnabled || now >= l.until);
+        float selfAngle = Mathf.Atan2(fromPlayer.y, fromPlayer.x) * Mathf.Rad2Deg;
+        CombatDirector d = CombatDirector.EnsureInstance();
+        float angle;
+        bool sealing = false;
+        if (d != null)
+        {
+            angle = EscapeLanes.ChooseHoldAngle(selfAngle, d.AnglesAroundPlayer(enemy, playerPosition), d.MinEscapeGap,
+                strafeDegreesPerSecond * Time.deltaTime, out sealing);
+        }
+        else
+        {
+            float sign = (enemy.GetHashCode() & 1) == 0 ? 1f : -1f;
+            angle = selfAngle + sign * strafeDegreesPerSecond * Time.deltaTime;
+        }
+        if (sealing) desired += 1.6f; // yolu kapatmamak icin halkanin disinda bekle
+        float rad = angle * Mathf.Deg2Rad;
+        return playerPosition + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * desired;
     }
 }

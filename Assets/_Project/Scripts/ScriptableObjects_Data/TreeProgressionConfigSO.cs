@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// EMEKLI (F5b): eski eksen skill tree verisi. Yeni skill tree (Progression/SkillTree, PerkCatalog) bunu okumaz; tip, eski varliklar (93 dugum) yuklenebilsin ve kayit gocu calissin diye korunur.
+/// </summary>
 [CreateAssetMenu(fileName = "TreeProgressionConfig", menuName = "TempoBlade/Skill Tree/Tree Progression Config", order = 120)]
 public class TreeProgressionConfigSO : ScriptableObject
 {

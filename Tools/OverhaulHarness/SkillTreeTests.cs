@@ -15,6 +15,9 @@ public static partial class Program
         Group("15 SkillTree respec, form, duzenleme", SkRespecAndForms);
         Group("16 SkillTree planlama", SkSimulate);
         Group("17 SkillXpLedger", SkLedger);
+        PerkRuntimeGroups();
+        RunReportGroups();
+        SealUiGroups();
     }
 
     // ───────────────────────── yardimcilar ─────────────────────────

@@ -238,7 +238,6 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
         {
             EnemyBase enemy = enemyTarget != null ? enemyTarget : other.GetComponent<EnemyBase>();
             owner?.GetComponent<CombatTelemetryHub>()?.RecordDeflectHit(enemy, damage);
-            owner?.GetComponent<ParryPerkController>()?.HandleProjectileHitReaction(other.gameObject);
 
             if (DamagePopupManager.Instance != null)
                 DamagePopupManager.Instance.CreateText(transform.position + Vector3.up, "SAPTIRMA İSABETİ!", Color.magenta, 8f);
@@ -266,8 +265,8 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
 
     private DeflectContext BuildDeflectContext(GameObject newOwner, Vector3 deflectOrigin)
     {
-        var parryPerks = newOwner.GetComponent<ParryPerkController>();
-        DeflectContext context = parryPerks != null ? parryPerks.BuildDeflectContext() : DeflectContext.Default(newOwner);
+        var parry = newOwner != null ? newOwner.GetComponent<ParrySystem>() : null;
+        DeflectContext context = parry != null ? parry.BuildDeflectContext() : DeflectContext.Default(newOwner);
         Vector2 normal = ((Vector2)transform.position - (Vector2)deflectOrigin).normalized;
         if (normal.sqrMagnitude > 0.001f)
         {

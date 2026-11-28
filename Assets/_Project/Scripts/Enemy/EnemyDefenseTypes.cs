@@ -63,6 +63,8 @@ public class EnemyDefenseSettings
     [Range(0f, 0.95f)] public float guardDamageReduction = 0.65f;
     public float guardStabilityMultiplier = 1.25f;
     [Range(1f, 360f)] public float guardArcAngle = 150f;
+    [Tooltip("Gard sayaci kapasitesi (F3). 0 = dusman turunun kod varsayilani (gardi olmayan turde gard yok).")]
+    public float guardMax = 0f;
 
     [Header("Counter / Special Hooks")]
     public bool counterEnabled = false;
@@ -72,6 +74,25 @@ public class EnemyDefenseSettings
     [Header("Debug")]
     public bool logDebug = false;
     public bool showDebugStabilityMeter = false;
+}
+
+/// <summary>
+/// Dusman turunun gard varsayilani (F3; EnemyBase.DefaultGuardProfile). Asset'te guardMax &gt; 0 ise asset degerleri kullanilir.
+/// capacity 0 = gard yok (Caster, Assassin...).
+/// </summary>
+public struct EnemyGuardProfile
+{
+    public float capacity;
+    /// <summary>On yay (derece); 0 = asset guardArcAngle.</summary>
+    public float arcDegrees;
+    /// <summary>Gard emerken cana gecen hasarin azalmasi (0..0.95).</summary>
+    public float healthReduction;
+    /// <summary>Gardin aldigi hasar = max(denge hasari, can hasari) x bu carpan.</summary>
+    public float guardDamageMultiplier;
+    public float regenDelay;
+    public float regenPerSecond;
+
+    public bool HasGuard => capacity > 0f;
 }
 
 [Serializable]
@@ -92,6 +113,12 @@ public struct EnemyDamagePayload
     public bool isSecondary;
     /// <summary>Hasar bir Olcu kalibi vurgusundan (accent) geldi.</summary>
     public bool isAccent;
+    /// <summary>Gardi kirar (ezici carpisma, gard kiran Vurgu). Gardsiz hedefte denge hasarina doner (F3).</summary>
+    public bool breaksGuard;
+    /// <summary>Hedefin azami dengesinin (gardliysa gardinin) bu orani kadar ek hasar (0..1; carpisma bantlari).</summary>
+    public float stabilityFractionOfMax;
+    /// <summary>Kaynak kilic carpismasi (BladeClash): kirilma olgusunu savunma denetleyicisi yayimlar.</summary>
+    public bool isClash;
 
     public static EnemyDamagePayload FromHealthDamage(float healthDamage, GameObject instigator = null)
     {
@@ -127,6 +154,16 @@ public struct EnemyDamageResult
     public bool shouldInterrupt;
     public float interruptDuration;
     public bool ignored;
+
+    // ── F3: uc kaynak (Can / Gard / Denge) ──
+    /// <summary>Bu darbe gardi kirdi (aktif savunma acildi; sendeleme sart degil).</summary>
+    public bool guardBroke;
+    /// <summary>Bu darbe dengeyi kirdi (fiziksel kontrol kaybi).</summary>
+    public bool balanceBroke;
+    /// <summary>Gardin emdigi hasar (gard sayacindan dusen).</summary>
+    public float appliedGuardDamage;
+    /// <summary>Darbe sonrasi gard dolulugu (0..1; gard yoksa 0).</summary>
+    public float guardFill01;
 
     // ── OnAnyDamageResolved dinleyicileri icin yuklenin bayraklari ve sonuc (EnemyBase doldurur) ──
     public bool isSecondary;

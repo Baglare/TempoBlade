@@ -79,4 +79,45 @@ public static class EnemyPlayerHitUtility
         result.damaged = ThreatBridge.ApplyHit(hit.gameObject, id, damage, attacker);
         return result;
     }
+
+    /// <summary>
+    /// Bicaksiz alan/govde vurusu (patlama, ses dalgasi, gozu donmus carpma): parry'lenmez ve carpisilmaz, yalniz kacilir.
+    /// Yine tehdit kimligi tasir: kacinma olgusu, hata olgusu ve tek-tehdit-tek-hasar kurali calisir.
+    /// threatId 0 ise saldiranin guncel (yoksa yeni, parry'lenemez) tehdidi kullanilir.
+    /// </summary>
+    public static EnemyPlayerHitResult ApplyAreaHit(EnemyBase attacker, Collider2D hit, float damage, int threatId = 0)
+    {
+        EnemyPlayerHitResult result = new EnemyPlayerHitResult();
+        if (hit == null || !hit.CompareTag("Player"))
+            return result;
+        if (attacker != null && attacker.IsDying)
+            return result;
+        result.isPlayer = true;
+
+        int id = threatId > 0 && CombatCore.Threats.IsLive(threatId)
+            ? threatId
+            : (attacker != null ? attacker.AcquireThreatForDirectHit(true) : 0);
+        ThreatRecord record = CombatCore.Threats.Get(id);
+        if (record != null && record.IsOpen)
+        {
+            record.info.parryable = false;
+            record.info.clashable = false;
+        }
+        if (record != null && record.Defended && record.outcome != ThreatOutcome.BloodAccepted)
+        {
+            result.dodged = true;
+            return result;
+        }
+
+        PlayerController playerController = hit.GetComponent<PlayerController>();
+        result.playerController = playerController;
+        if (ThreatBridge.TryDodge(playerController, id, false, attacker))
+        {
+            result.dodged = true;
+            return result;
+        }
+
+        result.damaged = ThreatBridge.ApplyHit(hit.gameObject, id, damage, attacker);
+        return result;
+    }
 }

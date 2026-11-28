@@ -28,10 +28,15 @@ public class ParrySystem : MonoBehaviour
     [Tooltip("Her ranged deflect icin eklenen karsi saldiri carpani.")]
     public float counterBonusPerRanged = 0.10f;
 
-    [Header("Perk-Gated Runtime")]
-    [HideInInspector] public bool allowProjectileDeflect = false;
-    [HideInInspector] public bool enablePerfectParry = false;
-    [HideInInspector] public bool enableCounterWindow = false;
+    // Temel mekanikler (belge 2: perk yatirimi olmadan kullanilabilir): mermi saptirma, Perfect Parry ve karsi saldiri
+    // penceresi artik varsayilan olarak aciktir; Awake prefab'da kayitli eski "kapali" degerlerin ustune yazar.
+    // Alanlar baska sistemler (silah kiti, gecici kilitler) kapatabilsin diye korunur.
+    [Header("Base Mechanics")]
+    [HideInInspector] public bool allowProjectileDeflect = true;
+    [HideInInspector] public bool enablePerfectParry = true;
+    [HideInInspector] public bool enableCounterWindow = true;
+    [Tooltip("Saptirilan merminin hiz carpani (eski Parry T1 'Yansitma' degeri; artik temel).")]
+    public float baseDeflectSpeedMultiplier = 1.5f;
     [HideInInspector] public float normalWindowMultiplier = 1f;
     [HideInInspector] public float perfectWindowDuration = 0.06f;
     [HideInInspector] public float deflectEdgeThickness = 0.35f;
@@ -90,7 +95,6 @@ public class ParrySystem : MonoBehaviour
     private PlayerCombat playerCombat;
     private PlayerController playerController;
     private IsoFacingController facingController;
-    private ParryPerkController parryPerkController;
 
     // Dash/Parry commitment carpanlari
     private float dashTempoMultiplier = 1f;
@@ -126,8 +130,26 @@ public class ParrySystem : MonoBehaviour
         playerCombat = GetComponent<PlayerCombat>();
         playerController = GetComponent<PlayerController>();
         facingController = GetComponent<IsoFacingController>();
-        parryPerkController = GetComponent<ParryPerkController>();
+
+        // Temel mekanikler acik (eski Parry perk'lerinin actigi yetenekler; prefab'da kayitli eski degerler ezilir).
+        allowProjectileDeflect = true;
+        enablePerfectParry = true;
+        enableCounterWindow = true;
+        if (perfectWindowDuration <= 0f) perfectWindowDuration = 0.06f;
+        if (counterWindowDuration <= 0f) counterWindowDuration = 0.5f;
+        if (deflectEdgeThickness <= 0f) deflectEdgeThickness = 0.35f;
     }
+
+    /// <summary>Saptirma baglami (mermi yeni sahibi, hiz). Saptirma yapan butun yollar (tarama, kilic koruma, mermi) bunu kullanir.</summary>
+    public DeflectContext BuildDeflectContext()
+    {
+        DeflectContext context = DeflectContext.Default(gameObject);
+        context.speedMultiplier = Mathf.Max(0.1f, baseDeflectSpeedMultiplier);
+        return context;
+    }
+
+    /// <summary>Normal pencere carpani: perk (P01) x form; kusursuz pencere bundan etkilenmez.</summary>
+    private float PerkWindowMultiplier => PerkStats.Get(PerkStat.ParryWindowMult);
 
     public void SetDashCommitmentParryMultipliers(float tempoMultiplier, float cooldownMultiplier, float windowMultiplier)
     {
@@ -169,12 +191,15 @@ public class ParrySystem : MonoBehaviour
         combinedWithDash = decision.combinedWith == ActionKind.Dash;
 
         float tempoSpeed = TempoManager.Instance != null ? TempoManager.Instance.GetSpeedMultiplier() : 1f;
-        float window = Mathf.Max(0.01f, (parryWindow * externalWindowMultiplier * normalWindowMultiplier * Mathf.Max(0.05f, NextWindowMultiplier))
-            / Mathf.Max(0.01f, tempoSpeed));
+        float window = Mathf.Max(0.01f, (parryWindow * externalWindowMultiplier * normalWindowMultiplier * PerkWindowMultiplier
+            * Mathf.Max(0.05f, NextWindowMultiplier)) / Mathf.Max(0.01f, tempoSpeed));
         ActionRules rules = CombatCore.Actions.Rules;
         // Etkin evre pencereden biraz uzun baslar; pencere zamanlayicisi kapaninca (CloseParryWindow) kesilir, bloklar uzatir.
-        ActionSpec spec = ActionSpec.Make(ActionKind.Parry, rules.parryStartup, window + 0.05f, rules.parryRecovery);
-        float baseCooldown = rules.parryCooldown * externalCooldownMultiplier;
+        // Perk: P03 savunma toparlanmasi (minRecovery01 alt siniri ActionSpec.Scaled'da), C03 farkli eyleme gecis.
+        ActionSpec spec = ActionSpec.Make(ActionKind.Parry, rules.parryStartup, window + 0.05f, rules.parryRecovery)
+            .Scaled(1f, PerkStats.Get(PerkStat.DefenseRecoveryMult), rules);
+        spec.crossKindWindowShift01 = PerkStats.Get(PerkStat.CrossKindWindowShiftAdd);
+        float baseCooldown = rules.parryCooldown * externalCooldownMultiplier * PerkStats.Get(PerkStat.ParryCooldownMult);
         actionSerial = CombatCore.Actions.Begin(spec, decision, baseCooldown, CombatCore.Now);
 
         if (actionFacingDuringParry)
@@ -237,12 +262,13 @@ public class ParrySystem : MonoBehaviour
         NextWindowMultiplier = 1f;
 
         float tempoSpeed = TempoManager.Instance != null ? TempoManager.Instance.GetSpeedMultiplier() : 1f;
-        float scaledWindow = (parryWindow * externalWindowMultiplier * normalWindowMultiplier * onceMultiplier) / Mathf.Max(0.01f, tempoSpeed);
+        float perkWindow = PerkWindowMultiplier;
+        float scaledWindow = (parryWindow * externalWindowMultiplier * normalWindowMultiplier * perkWindow * onceMultiplier) / Mathf.Max(0.01f, tempoSpeed);
 
         timer = Mathf.Max(0.01f, scaledWindow);
         initialWindowDuration = timer;
         currentWindowExtension = windowExtensionPerBlock / Mathf.Max(0.01f, tempoSpeed);
-        currentMaxParryWindow = (maxParryWindow * externalWindowMultiplier * normalWindowMultiplier * onceMultiplier) / Mathf.Max(0.01f, tempoSpeed);
+        currentMaxParryWindow = (maxParryWindow * externalWindowMultiplier * normalWindowMultiplier * perkWindow * onceMultiplier) / Mathf.Max(0.01f, tempoSpeed);
         currentPerfectWindow = enablePerfectParry ? perfectWindowDuration / Mathf.Max(0.01f, tempoSpeed) : 0f;
         currentProjectileWindowExtensionMultiplier = Mathf.Max(1f, projectileWindowExtensionMultiplier);
         currentProjectileMaxWindowBonus = (projectileMaxWindowBonus * externalWindowMultiplier * normalWindowMultiplier) / Mathf.Max(0.01f, tempoSpeed);
@@ -552,6 +578,15 @@ public class ParrySystem : MonoBehaviour
             blockedCount = blockCount,
             threatId = threatId
         });
+        PerkHooks.ParryResolved(new ParryEventData
+        {
+            isRanged = isRanged,
+            isPerfect = isPerfect,
+            source = sourceObject,
+            parryDirection = resolvedDirection,
+            blockedCount = blockCount,
+            threatId = threatId
+        });
         return true;
     }
 
@@ -582,9 +617,7 @@ public class ParrySystem : MonoBehaviour
             if (!RegisterBlock(true, hit.gameObject, threatId))
                 continue;
 
-            DeflectContext context = parryPerkController != null
-                ? parryPerkController.BuildDeflectContext()
-                : DeflectContext.Default(gameObject);
+            DeflectContext context = BuildDeflectContext();
             Vector2 surfaceNormal = ((Vector2)hit.transform.position - (Vector2)transform.position).normalized;
             if (surfaceNormal.sqrMagnitude > 0.001f)
             {

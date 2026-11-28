@@ -1,6 +1,17 @@
 using System;
 using UnityEngine;
 
+/// <summary>
+/// Dusmanin uc kaynagi (belge 10.4): Can, Gard, Denge. Butun hasar EnemyDamagePayload olarak buradan gecer.
+///  - Gard (GuardMeter): yalniz gardi olan turlerde. Gard kalkikken on yaydan gelen darbe canin cogunu keser ve gard
+///    sayacindan duser; gard dengeyi korur. Gard kirilinca aktif savunma bir sure acik kalir (sendeleme sart degil).
+///  - Denge (stability): sendeleme / kirilma kaynagi; eski davranis.
+///  - Gard kirma (ezici carpisma, gard kiran Vurgu): gard sayacini kirar; gardsiz hedefte azami dengenin bir orani olur
+///    (eski "1000 denge hasari" sabiti yerine). Eski yol (PlayerCombat'in ekledigi BladeClash.StabilityDamage) taninir.
+///  - Kirilma olgulari (GuardBroken / BalanceBroken) her olay icin bir kez: oyuncunun dogrudan vurusunda PlayerCombat
+///    birini yayimlar, digerleri burada yayimlanir.
+///  - Boss/elit: ardisik kirilma arasi en az sure ve gard yeniden kirma kilidi (devamli sersemletme / gard kilidi yok).
+/// </summary>
 [DisallowMultipleComponent]
 public class EnemyDefenseController : MonoBehaviour
 {
@@ -16,16 +27,30 @@ public class EnemyDefenseController : MonoBehaviour
     private bool isGuarding;
     private bool armorActive;
 
+    private GuardMeter guard;
+    private EnemyGuardProfile guardProfile;
+    private bool guardWasBroken;
+    private BreakLimiter balanceLimiter = new BreakLimiter(0f);
+
     public float CurrentStability => currentStability;
     public float MaxStability => maxStability;
     public bool IsBroken { get; private set; }
-    public bool IsGuarding => isGuarding || (owner != null && owner.IsDefenseGuardActive);
+    /// <summary>Gard su an kalkik ve calisiyor (kirik degil).</summary>
+    public bool IsGuarding => (isGuarding || (owner != null && owner.IsDefenseGuardActive)) && HasGuard && !guard.Broken && !IsBroken;
     public bool ArmorActive => armorActive;
     public float LastStabilityDamageTime => lastStabilityDamageTime;
+    public bool HasGuard => guard != null && guard.HasGuard;
+    public bool IsGuardBroken => guard != null && guard.Broken;
+    public float GuardFill01 => guard != null ? guard.Fill01 : 0f;
+    public GuardMeter Guard => guard;
 
     public event Action<EnemyDamageResult> OnDamageResolved;
     public event Action<EnemyDamageResult> OnBrokenStarted;
     public event Action<EnemyDamageResult> OnBrokenEnded;
+    /// <summary>Gard kirildi (aktif savunma acildi).</summary>
+    public event Action<EnemyDamageResult> OnGuardBroken;
+    /// <summary>Gard toparlandi.</summary>
+    public event Action OnGuardRecovered;
 
     public void Initialize(EnemyBase target)
     {
@@ -64,6 +89,17 @@ public class EnemyDefenseController : MonoBehaviour
             }
         }
 
+        if (guard != null)
+        {
+            guard.Tick(Time.time);
+            if (guardWasBroken && !guard.Broken)
+            {
+                guardWasBroken = false;
+                OnGuardRecovered?.Invoke();
+                owner?.HandleGuardRecovered();
+            }
+        }
+
         RefreshDebugMeter(settings);
     }
 
@@ -79,6 +115,66 @@ public class EnemyDefenseController : MonoBehaviour
             currentStability = maxStability;
         else
             currentStability = Mathf.Clamp(currentStability * (maxStability / oldMax), 0f, maxStability);
+
+        RefreshGuard(settings, combatClass, resetStability);
+        CombatRulesSO rules = CombatRules.Asset;
+        balanceLimiter.MinGapSeconds = Mathf.Max(0f, rules.ByClass(rules.balanceBreakGapByClass, combatClass, 0f));
+    }
+
+    private void RefreshGuard(EnemyDefenseSettings settings, EnemyCombatClass combatClass, bool reset)
+    {
+        guardProfile = ResolveGuardProfile(settings);
+        float capacity = guardProfile.capacity * ResolveClassGuardMultiplier(combatClass);
+        if (capacity <= 0f)
+        {
+            guard = null;
+            return;
+        }
+
+        CombatRulesSO rules = CombatRules.Asset;
+        if (guard == null || reset)
+            guard = new GuardMeter(capacity);
+        else
+            guard.Resize(capacity);
+        guard.RegenDelay = guardProfile.regenDelay > 0f ? guardProfile.regenDelay : 1.5f;
+        guard.RegenPerSecond = guardProfile.regenPerSecond > 0f ? guardProfile.regenPerSecond : Mathf.Max(8f, capacity * 0.25f);
+        guard.BrokenSeconds = Mathf.Max(0.2f, rules.ByClass(rules.guardBrokenSecondsByClass, combatClass, 1.3f));
+        guard.RebreakLockSeconds = Mathf.Max(0f, rules.ByClass(rules.guardRebreakLockByClass, combatClass, 0f));
+    }
+
+    /// <summary>Asset'te guardMax doluysa asset; yoksa dusman turunun kod varsayilani; eski hasGuard bayragi icin can tabanli.</summary>
+    private EnemyGuardProfile ResolveGuardProfile(EnemyDefenseSettings settings)
+    {
+        EnemyGuardProfile fromOwner = owner != null ? owner.DefaultGuardProfile : default;
+        if (settings.guardMax > 0f)
+        {
+            return new EnemyGuardProfile
+            {
+                capacity = settings.guardMax,
+                arcDegrees = settings.guardArcAngle,
+                healthReduction = settings.guardDamageReduction,
+                guardDamageMultiplier = settings.guardStabilityMultiplier,
+                regenDelay = fromOwner.regenDelay,
+                regenPerSecond = fromOwner.regenPerSecond
+            };
+        }
+
+        if (fromOwner.HasGuard)
+            return fromOwner;
+
+        if (settings.hasGuard)
+        {
+            float hp = owner != null && owner.enemyData != null ? owner.enemyData.maxHealth : 100f;
+            return new EnemyGuardProfile
+            {
+                capacity = Mathf.Max(20f, hp * 0.5f),
+                arcDegrees = settings.guardArcAngle,
+                healthReduction = settings.guardDamageReduction,
+                guardDamageMultiplier = settings.guardStabilityMultiplier
+            };
+        }
+
+        return default;
     }
 
     public void SetGuarding(bool active)
@@ -91,17 +187,53 @@ public class EnemyDefenseController : MonoBehaviour
         armorActive = active;
     }
 
+    /// <summary>Gardi zorla kirar (parry'nin gard kiran tepkisi gibi). Kirildiysa true.</summary>
+    public bool ForceGuardBreak()
+    {
+        if (!HasGuard) return false;
+        if (!guard.Break(Time.time)) return false;
+        guardWasBroken = true;
+        EnemyDamageResult r = new EnemyDamageResult
+        {
+            targetClass = owner != null ? owner.CombatClass : EnemyCombatClass.Normal,
+            guardBroke = true, guardApplied = true, didBreak = true, guardFill01 = 0f,
+            currentStability = currentStability, maxStability = maxStability
+        };
+        OnGuardBroken?.Invoke(r);
+        owner?.HandleGuardBroken(r);
+        PublishBreakFact(CombatFactKind.GuardBroken, 0f);
+        ShowGuardBrokenFeedback();
+        return true;
+    }
+
     public EnemyDamageResult ResolveDamage(EnemyDamagePayload payload)
     {
         if (!initialized)
             Initialize(owner);
 
         EnemyDefenseSettings settings = GetSettings();
+        CombatRulesSO rules = CombatRules.Asset;
         EnemyCombatClass combatClass = owner != null ? owner.CombatClass : EnemyCombatClass.Normal;
+        float now = Time.time;
         float healthDamage = Mathf.Max(0f, payload.healthDamage);
         float stabilityDamage = payload.hasExplicitStabilityDamage
             ? Mathf.Max(0f, payload.stabilityDamage)
             : healthDamage * 0.65f;
+
+        // Eski gard kirma isareti: PlayerCombat gard kiran Vurgu / Celik Firtinasi icin BladeClash.StabilityDamage ekler.
+        bool breaksGuard = payload.breaksGuard;
+        float clashToken = BladeClash.StabilityDamage;
+        if (clashToken > 1f)
+        {
+            int guardSafety = 0;
+            while (stabilityDamage >= clashToken - 0.01f && guardSafety++ < 8)
+            {
+                stabilityDamage -= clashToken;
+                breaksGuard = true;
+            }
+            stabilityDamage = Mathf.Max(0f, stabilityDamage);
+        }
+        float fraction = Mathf.Clamp01(payload.stabilityFractionOfMax);
 
         EnemyDamageResult result = new EnemyDamageResult
         {
@@ -115,7 +247,7 @@ public class EnemyDefenseController : MonoBehaviour
             maxStability = maxStability
         };
 
-        if (healthDamage <= 0f && stabilityDamage <= 0f)
+        if (healthDamage <= 0f && stabilityDamage <= 0f && !breaksGuard && fraction <= 0f)
         {
             result.ignored = true;
             OnDamageResolved?.Invoke(result);
@@ -132,20 +264,60 @@ public class EnemyDefenseController : MonoBehaviour
             stabilityDamage *= Mathf.Max(0f, settings.armorStabilityMultiplier);
         }
 
-        if (!IsBroken && settings.hasGuard && IsGuarding && IsHitInsideGuardArc(settings, payload.hitDirection))
+        // ── Gard ──
+        bool guardRaised = IsGuarding && IsHitInsideGuardArc(settings, payload.hitDirection);
+        if (HasGuard && !guard.Broken && breaksGuard)
         {
-            result.guardApplied = true;
-            healthDamage *= 1f - Mathf.Clamp(settings.guardDamageReduction, 0f, 0.95f);
-            stabilityDamage *= Mathf.Max(0f, settings.guardStabilityMultiplier);
+            if (guard.Break(now))
+            {
+                result.guardBroke = true;
+                result.guardApplied = true;
+                result.appliedGuardDamage = guard.Max;
+            }
+            else if (guardRaised)
+            {
+                // Yeniden kirma kilidi: gard darbeyi emer ama kirilmaz (boss/elit gard kilidi yok).
+                guard.Absorb(guard.Max, now);
+                result.guardApplied = true;
+                healthDamage *= 1f - Mathf.Clamp(guardProfile.healthReduction, 0f, 0.95f);
+                stabilityDamage = 0f;
+                fraction = 0f;
+            }
+            breaksGuard = false;
         }
+        else if (guardRaised)
+        {
+            float gd = Mathf.Max(stabilityDamage, healthDamage) * Mathf.Max(0f, guardProfile.guardDamageMultiplier > 0f ? guardProfile.guardDamageMultiplier : 1.25f)
+                       + guard.Max * fraction;
+            healthDamage *= 1f - Mathf.Clamp(guardProfile.healthReduction, 0f, 0.95f);
+            bool broke = guard.Absorb(gd, now);
+            result.guardApplied = true;
+            result.appliedGuardDamage = gd;
+            if (broke) result.guardBroke = true;
+            // Gard dengeyi korur.
+            stabilityDamage = 0f;
+            fraction = 0f;
+        }
+
+        // Gardi olmayan (ya da zaten acik) hedefte gard kirma: denge hasarina doner.
+        if (breaksGuard)
+            stabilityDamage += maxStability * Mathf.Clamp01(rules.guardlessBreakFraction);
+        if (fraction > 0f)
+            stabilityDamage += maxStability * fraction;
 
         stabilityDamage *= Mathf.Max(0f, settings.stabilityDamageTakenMultiplier);
         stabilityDamage *= ResolveClassStabilityDamageTakenMultiplier(combatClass);
+        if (owner != null)
+            stabilityDamage *= Mathf.Max(0f, owner.BalanceDamageMultiplierFor(payload.hitDirection));
 
         if (!IsBroken && stabilityDamage > 0f && maxStability > 0f)
         {
-            currentStability = Mathf.Max(0f, currentStability - stabilityDamage);
-            lastStabilityDamageTime = Time.time;
+            float next = currentStability - stabilityDamage;
+            // Ardisik kirilma siniri: aralik dolmadan denge cok az bir payda kalir.
+            if (next <= 0f && !balanceLimiter.CanBreak(now))
+                next = Mathf.Max(next, Mathf.Min(currentStability, maxStability * 0.05f));
+            currentStability = Mathf.Max(0f, next);
+            lastStabilityDamageTime = now;
             result.appliedStabilityDamage = stabilityDamage;
             result.currentStability = currentStability;
             result.maxStability = maxStability;
@@ -153,25 +325,67 @@ public class EnemyDefenseController : MonoBehaviour
             if (currentStability <= 0f)
             {
                 result.didBreak = true;
+                result.balanceBroke = true;
                 StartBroken(settings, combatClass, ref result);
             }
+        }
+
+        if (result.guardBroke)
+        {
+            // PlayerCombat gard kirilmasini didBreak + guardApplied ile tanir (GuardBroken olgusu).
+            result.didBreak = true;
+            guardWasBroken = true;
         }
 
         result.appliedHealthDamage = healthDamage;
         result.isBroken = IsBroken;
         result.currentStability = currentStability;
         result.maxStability = maxStability;
+        result.guardFill01 = GuardFill01;
         result.shouldInterrupt = ShouldInterrupt(settings, result);
         result.interruptDuration = ResolveInterruptDuration(settings, result);
 
+        if (result.guardBroke)
+        {
+            OnGuardBroken?.Invoke(result);
+            owner?.HandleGuardBroken(result);
+        }
+
         OnDamageResolved?.Invoke(result);
+        PublishBreakFacts(payload, result);
         EmitFeedback(settings, result);
         return result;
+    }
+
+    /// <summary>
+    /// Kirilma olgulari: her kirilma bir kez. Oyuncunun dogrudan (birincil) vurusunda PlayerCombat didBreak'e bakip birini
+    /// (guardApplied ise GuardBroken, degilse BalanceBroken) yayimlar; burasi yalniz kalani yayimlar. Ikincil hasar olgu uretmez.
+    /// </summary>
+    private void PublishBreakFacts(EnemyDamagePayload payload, EnemyDamageResult result)
+    {
+        if (payload.isSecondary || (!result.guardBroke && !result.balanceBroke)) return;
+        bool playerPublishes = !payload.isClash && payload.instigator != null &&
+                               (payload.damageSource == EnemyDamageSource.PlayerAttack ||
+                                payload.damageSource == EnemyDamageSource.ParryCounter ||
+                                payload.damageSource == EnemyDamageSource.DashAttack) &&
+                               payload.instigator.GetComponent<PlayerCombat>() != null;
+
+        if (result.guardBroke && !playerPublishes)
+            PublishBreakFact(CombatFactKind.GuardBroken, result.appliedGuardDamage);
+        if (result.balanceBroke && (!playerPublishes || result.guardApplied))
+            PublishBreakFact(CombatFactKind.BalanceBroken, result.appliedStabilityDamage);
+    }
+
+    private void PublishBreakFact(CombatFactKind kind, float magnitude)
+    {
+        if (owner == null) return;
+        CombatCore.Publish(kind, CombatCore.Facts.NewRoot(), magnitude, 0, ThreatBridge.EntityId(owner), ThreatBridge.QualityOf(owner), owner);
     }
 
     private void StartBroken(EnemyDefenseSettings settings, EnemyCombatClass combatClass, ref EnemyDamageResult result)
     {
         IsBroken = true;
+        balanceLimiter.NoteBreakStarted();
         brokenTimer = Mathf.Max(0.05f, settings.brokenDuration * ResolveClassBrokenDurationMultiplier(combatClass));
         result.interruptDuration = brokenTimer;
         result.shouldInterrupt = true;
@@ -184,6 +398,7 @@ public class EnemyDefenseController : MonoBehaviour
     {
         IsBroken = false;
         brokenTimer = 0f;
+        balanceLimiter.NoteBreakEnded(Time.time);
 
         switch (settings.stabilityRecoveryMode)
         {
@@ -235,6 +450,17 @@ public class EnemyDefenseController : MonoBehaviour
         return Mathf.Max(20f, maxHealth * classMultiplier);
     }
 
+    private static float ResolveClassGuardMultiplier(EnemyCombatClass combatClass)
+    {
+        return combatClass switch
+        {
+            EnemyCombatClass.Elite => 1.25f,
+            EnemyCombatClass.MiniBoss => 1.5f,
+            EnemyCombatClass.Boss => 1.8f,
+            _ => 1f
+        };
+    }
+
     private static float ResolveClassStabilityDamageTakenMultiplier(EnemyCombatClass combatClass)
     {
         return combatClass switch
@@ -259,7 +485,7 @@ public class EnemyDefenseController : MonoBehaviour
 
     private bool ShouldInterrupt(EnemyDefenseSettings settings, EnemyDamageResult result)
     {
-        if (result.didBreak)
+        if (result.balanceBroke)
             return true;
 
         if (settings.poiseLevel == EnemyPoiseLevel.SuperArmor)
@@ -273,7 +499,7 @@ public class EnemyDefenseController : MonoBehaviour
 
     private float ResolveInterruptDuration(EnemyDefenseSettings settings, EnemyDamageResult result)
     {
-        if (result.didBreak)
+        if (result.balanceBroke)
             return result.interruptDuration;
 
         float baseDuration = result.payload.isCritical ? 0.28f : 0.2f;
@@ -290,15 +516,24 @@ public class EnemyDefenseController : MonoBehaviour
 
     private bool IsHitInsideGuardArc(EnemyDefenseSettings settings, Vector2 hitDirection)
     {
-        if (settings.guardArcAngle >= 359f)
+        float arc = guardProfile.arcDegrees > 0f ? guardProfile.arcDegrees : settings.guardArcAngle;
+        if (arc >= 359f)
             return true;
 
         Vector2 directionFromTargetToAttacker = -hitDirection;
         if (directionFromTargetToAttacker.sqrMagnitude <= 0.001f && owner != null)
-            directionFromTargetToAttacker = -owner.GetDefenseForward();
+            directionFromTargetToAttacker = -owner.GetDefenseForward(); // yonsuz hasar (ikincil, alan) gardla karsilanmaz
 
         Vector2 forward = owner != null ? owner.GetDefenseForward() : Vector2.right;
-        return Vector2.Angle(forward, directionFromTargetToAttacker.normalized) <= settings.guardArcAngle * 0.5f;
+        return Vector2.Angle(forward, directionFromTargetToAttacker.normalized) <= arc * 0.5f;
+    }
+
+    private void ShowGuardBrokenFeedback()
+    {
+        if (owner == null) return;
+        EnemyStateFeedback.EnsureFor(owner.gameObject)?.ShowState(EnemyStateFeedbackType.Broken, guard != null ? guard.BrokenSeconds : 1f);
+        if (DamagePopupManager.Instance != null)
+            DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.6f, "GARD KIRILDI!", new Color(1f, 0.8f, 0.3f), 7f);
     }
 
     private void EmitFeedback(EnemyDefenseSettings settings, EnemyDamageResult result)
@@ -306,19 +541,27 @@ public class EnemyDefenseController : MonoBehaviour
         if (owner == null || result.ignored)
             return;
 
-        if (result.didBreak)
+        if (result.balanceBroke)
         {
             EnemyStateFeedback.EnsureFor(owner.gameObject)?.ShowState(EnemyStateFeedbackType.Broken, result.interruptDuration);
             if (DamagePopupManager.Instance != null)
                 DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.5f, "KIRILDI!", new Color(1f, 0.35f, 0.1f), 7f);
         }
+
+        if (result.guardBroke)
+        {
+            ShowGuardBrokenFeedback();
+        }
         else if (result.guardApplied)
         {
             EnemyStateFeedback.EnsureFor(owner.gameObject)?.ShowState(EnemyStateFeedbackType.Guard, 0.25f);
             if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.25f, "GARD", Color.cyan, 5f);
+            {
+                int pct = Mathf.RoundToInt(GuardFill01 * 100f);
+                DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.25f, "GARD " + pct + "%", Color.cyan, 5f);
+            }
         }
-        else if (result.armorApplied)
+        else if (result.armorApplied && !result.balanceBroke)
         {
             EnemyStateFeedback.EnsureFor(owner.gameObject)?.ShowState(EnemyStateFeedbackType.Armor, 0.25f);
             if (DamagePopupManager.Instance != null)
@@ -328,7 +571,7 @@ public class EnemyDefenseController : MonoBehaviour
         if (settings.logDebug)
         {
             Debug.Log(
-                $"[EnemyDefense] {owner.name} class={result.targetClass} stability={result.currentStability:F1}/{result.maxStability:F1} broken={result.isBroken} armor={result.armorApplied} guard={result.guardApplied} hp={result.appliedHealthDamage:F1} stabilityDamage={result.appliedStabilityDamage:F1}");
+                $"[EnemyDefense] {owner.name} class={result.targetClass} stability={result.currentStability:F1}/{result.maxStability:F1} broken={result.isBroken} armor={result.armorApplied} guard={result.guardApplied} guardFill={result.guardFill01:F2} guardBroke={result.guardBroke} hp={result.appliedHealthDamage:F1} stabilityDamage={result.appliedStabilityDamage:F1}");
         }
     }
 

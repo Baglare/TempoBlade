@@ -1,0 +1,451 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+// Savasin Yankilari (F7): run sonu raporunun SAF metin uretimi. UnityEngine kullanmaz; panel yalniz bunu cizer.
+// Belge: Docs/design/skill-tree-ve-combat-overhaul-v1.1.md 4.4
+
+public enum RunOutcome { Death, Victory, Abandoned }
+
+/// <summary>Satir tonu: panel renk ve isaret secimini buradan yapar (renk tek basina anlam tasimaz, metinde isaret de vardir).</summary>
+public enum RunReportTone { Neutral, Positive, Loss, Muted }
+
+public sealed class RunReportRow
+{
+    public string label;
+    public string value;
+    public string note;
+    public RunReportTone tone;
+    public string treeId;
+}
+
+public sealed class RunReportSection
+{
+    public string id;
+    public string title;
+    public List<RunReportRow> rows = new List<RunReportRow>();
+    /// <summary>Duz metin satirlari (savas tarzi cumleleri, bos durum aciklamasi vb.).</summary>
+    public List<string> lines = new List<string>();
+}
+
+public sealed class RunReportTreeCard
+{
+    public string treeId;
+    public string name;
+    public List<RunReportRow> rows = new List<RunReportRow>();
+    /// <summary>Seviye ici ilerleme 0..1; azami seviyede 1.</summary>
+    public float barFraction;
+    public string barLabel;
+    public bool maxLevel;
+    public List<string> notes = new List<string>();
+}
+
+public sealed class RunReportDoc
+{
+    public string outcomeTitle;
+    public List<RunReportRow> headerRows = new List<RunReportRow>();
+    public List<string> lootLines = new List<string>();
+    public List<RunReportTreeCard> trees = new List<RunReportTreeCard>();
+    public List<RunReportSection> sections = new List<RunReportSection>();
+    /// <summary>Hic XP uretilmediyse nedenini soyleyen tek satir; aksi halde bos.</summary>
+    public string noXpLine = string.Empty;
+    public bool hasAnyXp;
+
+    public RunReportSection Section(string id)
+    {
+        for (int i = 0; i < sections.Count; i++) if (sections[i].id == id) return sections[i];
+        return null;
+    }
+}
+
+/// <summary>Bir agacin raporlama aninda kayitli durumu (seviye ve toplam XP).</summary>
+public struct TreeProgressInput
+{
+    public int level;
+    public int xp;
+}
+
+/// <summary>Savas Okuyucu run profilinden arketip puanlari (0..1) ve ornek sayisi.</summary>
+public struct StyleInput
+{
+    public float samples;
+    public float parrier, dancer, berserker, spacer, clasher, opportunist;
+}
+
+public sealed class RunReportInput
+{
+    public SkillRunReport report;
+    public RunOutcome outcome;
+    public int roomsCleared;
+    public int gold;
+    public List<string> lootLines;
+    /// <summary>Secili formun agaci ("human"/"demon"); form secilmediyse null.</summary>
+    public string formTreeId;
+    /// <summary>Agac kimligi -> run sonundaki kayitli seviye/XP. Eksikse seviye satirlari kisaltilir.</summary>
+    public Dictionary<string, TreeProgressInput> progress;
+    public bool hasStyle;
+    public StyleInput style;
+}
+
+public static class RunReportBuilder
+{
+    public const string Minus = "−";
+    /// <summary>Savas tarzi cumlesi icin gereken en az tehdit ornegi.</summary>
+    public const float MinStyleSamples = 8f;
+    public const int TopSources = 6;
+    public const int TopMistakes = 5;
+
+    // ───────────────────────── etiketler ─────────────────────────
+
+    /// <summary>Olgu turunun Turkce adi; None icin bos.</summary>
+    public static string LabelFor(CombatFactKind k)
+    {
+        switch (k)
+        {
+            case CombatFactKind.AttackStarted: return "Saldırı";
+            case CombatFactKind.AttackWhiffed: return "Boşa saldırı";
+            case CombatFactKind.HitLanded: return "İsabetli vuruş";
+            case CombatFactKind.AccentLanded: return "Vurgulu vuruş";
+            case CombatFactKind.GuardBroken: return "Gard kırma";
+            case CombatFactKind.BalanceBroken: return "Denge kırma";
+            case CombatFactKind.Kill: return "Öldürme";
+            case CombatFactKind.Execution: return "İnfaz";
+            case CombatFactKind.ProjectileReflectHit: return "Yansıtılan mermiyle isabet";
+            case CombatFactKind.OpeningUsed: return "Açılan boşluğu kullanma";
+            case CombatFactKind.Parry: return "Parry";
+            case CombatFactKind.PerfectParry: return "Kusursuz Parry";
+            case CombatFactKind.Dodge: return "Kaçınma";
+            case CombatFactKind.LastMomentDodge: return "Son anda kaçınma";
+            case CombatFactKind.ClashWon: return "Kazanılan çarpışma";
+            case CombatFactKind.ClashOverwhelm: return "Ezici çarpışma zaferi";
+            case CombatFactKind.ClashEven: return "Berabere biten çarpışma";
+            case CombatFactKind.BloodAccept: return "Kanlı Kabul";
+            case CombatFactKind.ParryFailed: return "Kaçırılan Parry";
+            case CombatFactKind.DodgeFailed: return "Başarısız kaçınma";
+            case CombatFactKind.ClashLost: return "Kaybedilen çarpışma";
+            case CombatFactKind.BloodAcceptFailed: return "Hatalı Kanlı Kabul";
+            case CombatFactKind.DamageTaken: return "Alınan hasar";
+            case CombatFactKind.HeavyDamageTaken: return "Alınan ağır hasar";
+            case CombatFactKind.PatternBroken: return "Bozulan ölçü kalıbı";
+            case CombatFactKind.ChainLost: return "Kopan zincir kombo";
+            case CombatFactKind.PatternCompleted: return "Ölçü kalıbı";
+            case CombatFactKind.HardPatternCompleted: return "Zorlu ölçü kalıbı";
+            case CombatFactKind.PulseOverlap: return "Nabız çakışması";
+            case CombatFactKind.PulseFullTurn: return "Nabız halkası tam turu";
+            case CombatFactKind.HeartTriggered: return "Kalp tetiklenmesi";
+            case CombatFactKind.TierUp: return "Yeni Tempo kademesi";
+            case CombatFactKind.TierDown: return "Tempo kademesi kaybı";
+            case CombatFactKind.TierCrash: return "T3'ten T0'a düşüş";
+            case CombatFactKind.PeakHeld: return "T3'ü koruma";
+            case CombatFactKind.RhythmHit: return "Ritim vuruşu";
+            case CombatFactKind.Riposte: return "Riposte";
+            case CombatFactKind.ChainSustained: return "Zincir komboyu sürdürme";
+            case CombatFactKind.ShadowLungeHit: return "Gölge atılmasıyla isabet";
+            case CombatFactKind.VariedActionChain: return "Çeşitli eylem zinciri";
+            default: return string.Empty;
+        }
+    }
+
+    /// <summary>Arketip adi (PlayerStyleReport ile ayni Turkce adlar).</summary>
+    public static string ArchetypeName(string key)
+    {
+        switch (key)
+        {
+            case "parrier": return "Savunmacı";
+            case "dancer": return "Dansçı";
+            case "berserker": return "Saldırgan";
+            case "spacer": return "Mesafeci";
+            case "clasher": return "Çarpışmacı";
+            case "opportunist": return "Fırsatçı";
+            default: return "Belirsiz";
+        }
+    }
+
+    private static string ArchetypeDescription(string key)
+    {
+        switch (key)
+        {
+            case "parrier": return "saldırıları Parry ile karşıladın ve savunmayı oyunun merkezine koydun";
+            case "dancer": return "düşmanın etrafında Dash ile kaçarak ve açılan boşlukları kollayarak ilerledin";
+            case "berserker": return "düşmanın tam üzerine gidip yakın mesafede vurmayı seçtin";
+            case "spacer": return "mesafeyi korudun ve düşmanla uzaktan ilgilendin";
+            case "clasher": return "kılıç kılıca çarpışmaya girmeyi tercih ettin";
+            case "opportunist": return "savunmandan hemen sonra karşılık vererek boşlukları cezalandırdın";
+            default: return "belirgin bir yol çizmedin";
+        }
+    }
+
+    /// <summary>Hata turunun tek cumlelik somut onerisi; hata saymadigimiz tur icin bos.</summary>
+    public static string AdviceFor(CombatFactKind k)
+    {
+        switch (k)
+        {
+            case CombatFactKind.ParryFailed: return "Parry'yi kılıç inmeden hemen önce bas; erken basıp kaçırdığını hissedersen o saldırıda Dash'e geç.";
+            case CombatFactKind.DodgeFailed: return "Dash'i saldırı vuruşa yaklaşırken kullan ve saldırının dışına doğru kaç; erken basarsan düşman yönünü düzeltir.";
+            case CombatFactKind.ClashLost: return "Ağır ve kızıl vuruşlara karşı çarpışmaya girme; bunlara Parry ya da Dash ile cevap ver.";
+            case CombatFactKind.BloodAcceptFailed: return "Kanlı Kabul'ü darbe değmeden hemen önceki kısa anda ver; erken ya da geç kalırsan ceza alırsın.";
+            case CombatFactKind.PatternBroken: return "Başladığın ölçü kalıbını bitir; yeni bir kalıba geçmeden önce sıralamayı tamamlamaya çalış.";
+            case CombatFactKind.TierDown: return "Hasar Tempo kademeni düşürüyor; yüksek kademedeyken riskli açılardan uzak dur, önce savun sonra vur.";
+            case CombatFactKind.TierCrash: return "T3'ten tek seferde sıfıra düşmek en pahalı hata; T3'teyken ağır saldırılara Parry ya da Dash ile önlem al.";
+            case CombatFactKind.ChainLost: return "Zincir komboyu düşman müdahalesi kopardı; vurmadan önce düşmanın saldırı sırasını izle ve zinciri güvenli anda sürdür.";
+            default: return string.Empty;
+        }
+    }
+
+    private static readonly CombatFactKind[] MistakeKinds =
+    {
+        CombatFactKind.ParryFailed, CombatFactKind.DodgeFailed, CombatFactKind.ClashLost, CombatFactKind.BloodAcceptFailed,
+        CombatFactKind.PatternBroken, CombatFactKind.TierDown, CombatFactKind.TierCrash, CombatFactKind.ChainLost,
+    };
+
+    /// <summary>Hata listesine girebilen turler (bos Dash/Parry, mekanik kullanmama vb. nötr olanlar burada yoktur).</summary>
+    public static bool IsListedMistake(CombatFactKind k)
+    {
+        for (int i = 0; i < MistakeKinds.Length; i++) if (MistakeKinds[i] == k) return true;
+        return false;
+    }
+
+    // ───────────────────────── bicimleme ─────────────────────────
+
+    public static string Plus(int n) { return "+" + n.ToString(); }
+    public static string Loss(int n) { return n <= 0 ? "0" : Minus + n.ToString(); }
+    public static string Signed(int n) { return n > 0 ? Plus(n) : n < 0 ? Minus + (-n).ToString() : "0"; }
+
+    public static string OutcomeTitle(RunOutcome o)
+    {
+        switch (o)
+        {
+            case RunOutcome.Victory: return "Zafer";
+            case RunOutcome.Abandoned: return "Yarıda bırakıldı";
+            default: return "Düştün";
+        }
+    }
+
+    private static RunReportRow Row(string label, string value, RunReportTone tone, string note = null, string tree = null)
+    {
+        return new RunReportRow { label = label, value = value, tone = tone, note = note, treeId = tree };
+    }
+
+    private static int CountOf(SkillRunReport r, CombatFactKind k)
+    {
+        for (int i = 0; i < r.kindCounts.Count; i++) if (r.kindCounts[i].kind == k) return r.kindCounts[i].count;
+        return 0;
+    }
+
+    private static TreeRunStats StatsOf(SkillRunReport r, string treeId)
+    {
+        for (int i = 0; i < r.trees.Count; i++) if (r.trees[i].treeId == treeId) return r.trees[i];
+        return new TreeRunStats { treeId = treeId };
+    }
+
+    // ───────────────────────── ana yapi ─────────────────────────
+
+    public static RunReportDoc Build(RunReportInput input)
+    {
+        RunReportDoc doc = new RunReportDoc();
+        SkillRunReport rep = (input != null && input.report != null) ? input.report : new SkillRunReport();
+        RunOutcome outcome = input != null ? input.outcome : RunOutcome.Death;
+        doc.outcomeTitle = OutcomeTitle(outcome);
+
+        if (input != null)
+        {
+            doc.headerRows.Add(Row("Temizlenen oda", input.roomsCleared.ToString(), RunReportTone.Neutral));
+            doc.headerRows.Add(Row("Kazanılan altın", Plus(input.gold), input.gold > 0 ? RunReportTone.Positive : RunReportTone.Muted));
+            if (input.lootLines != null) doc.lootLines.AddRange(input.lootLines);
+        }
+
+        // Ozet XP var mi
+        int totalGross = 0, totalNominal = 0;
+        for (int i = 0; i < rep.trees.Count; i++) { totalGross += rep.trees[i].grossPositive; totalNominal += rep.trees[i].nominalPenalty; }
+        doc.hasAnyXp = totalGross > 0 || totalNominal > 0;
+        if (!doc.hasAnyXp)
+        {
+            doc.noXpLine = "Bu run'da hiç XP oluşmadı: eğitim kuklaları, boşluğa yapılan Dash/Parry ve gerçek bir tehdidi olmayan eylemler XP vermez.";
+        }
+
+        // Agac kartlari: 4 temel + secili form
+        string[] shown = input != null && !string.IsNullOrEmpty(input.formTreeId)
+            ? new[] { SkillTreeIds.Dash, SkillTreeIds.Parry, SkillTreeIds.Cadence, SkillTreeIds.Overdrive, input.formTreeId }
+            : SkillTreeIds.BaseTrees;
+        for (int i = 0; i < shown.Length; i++)
+        {
+            TreeProgressInput p;
+            bool has = input != null && input.progress != null && input.progress.TryGetValue(shown[i], out p);
+            p = has ? input.progress[shown[i]] : default(TreeProgressInput);
+            doc.trees.Add(BuildTreeCard(StatsOf(rep, shown[i]), has, p));
+        }
+
+        doc.sections.Add(BuildSources(rep));
+        doc.sections.Add(BuildMistakes(rep));
+        doc.sections.Add(BuildActionStats(rep));
+        if (input != null && input.hasStyle)
+        {
+            RunReportSection style = BuildStyle(input.style);
+            if (style != null) doc.sections.Add(style);
+        }
+        return doc;
+    }
+
+    public static RunReportTreeCard BuildTreeCard(TreeRunStats s, bool hasProgress, TreeProgressInput p)
+    {
+        RunReportTreeCard c = new RunReportTreeCard();
+        c.treeId = s.treeId;
+        c.name = SkillTreeIds.IsFormTree(s.treeId) ? SkillTreeIds.TreeDisplayName(s.treeId) + " formu" : SkillTreeIds.TreeDisplayName(s.treeId);
+
+        c.rows.Add(Row("Kazanılan XP", Plus(s.grossPositive), s.grossPositive > 0 ? RunReportTone.Positive : RunReportTone.Muted, null, s.treeId));
+
+        bool atMax = hasProgress && p.level >= SkillXpCurve.MaxLevel;
+        if (s.nominalPenalty > 0 || s.actuallyLost > 0)
+        {
+            string note = null;
+            if (s.nominalPenalty != s.actuallyLost)
+            {
+                if (atMax)
+                    note = "Ceza " + Minus + s.nominalPenalty + " idi; azami seviyede seviye ilerlemesi geri alınmaz.";
+                else if (s.actuallyLost == 0)
+                    note = "Ceza " + Minus + s.nominalPenalty + " idi; seviye koruması bunu tamamen engelledi, seviye içi ilerleme sıfırın altına inmez.";
+                else
+                    note = "Ceza " + Minus + s.nominalPenalty + " idi; seviye koruması bunun " + (s.nominalPenalty - s.actuallyLost) + " XP'sini geri tuttu.";
+            }
+            c.rows.Add(Row("Kaybedilen XP", Loss(s.actuallyLost), RunReportTone.Loss, note, s.treeId));
+        }
+        else
+        {
+            c.rows.Add(Row("Kaybedilen XP", "0", RunReportTone.Muted, null, s.treeId));
+        }
+
+        c.rows.Add(Row("Net XP", Signed(s.net), s.net > 0 ? RunReportTone.Positive : s.net < 0 ? RunReportTone.Loss : RunReportTone.Muted, null, s.treeId));
+
+        if (hasProgress)
+        {
+            int after = p.level;
+            int before = Math.Max(0, after - s.levelsGained);
+            string lv = before == after ? "Seviye " + after : "Seviye " + before + " → " + after;
+            c.rows.Add(Row("Seviye", lv, s.levelsGained > 0 ? RunReportTone.Positive : RunReportTone.Neutral, null, s.treeId));
+            c.rows.Add(Row("Yeni puan", s.levelsGained > 0 ? Plus(s.levelsGained) : "0", s.levelsGained > 0 ? RunReportTone.Positive : RunReportTone.Muted, null, s.treeId));
+
+            if (after >= SkillXpCurve.MaxLevel)
+            {
+                c.maxLevel = true;
+                c.barFraction = 1f;
+                c.barLabel = "Azami seviye";
+                c.notes.Add("Seviye 25: kalıcı kayıp yok, hatalar yine kaydedilir.");
+            }
+            else
+            {
+                int lo = SkillXpCurve.XpForLevel(after);
+                int hi = SkillXpCurve.XpForLevel(after + 1);
+                int into = Math.Max(0, Math.Min(p.xp - lo, hi - lo));
+                c.barFraction = hi > lo ? (float)into / (hi - lo) : 0f;
+                c.barLabel = into + " / " + (hi - lo) + " XP";
+            }
+        }
+        else
+        {
+            c.barFraction = 0f;
+        }
+
+        int total = s.successCount + s.failureCount;
+        c.rows.Add(Row("Başarı / hata", s.successCount + " / " + s.failureCount, RunReportTone.Neutral, null, s.treeId));
+        c.rows.Add(Row("Başarı oranı", total == 0 ? "—" : "%" + (int)Math.Round(s.SuccessRate * 100.0, MidpointRounding.AwayFromZero), RunReportTone.Neutral, null, s.treeId));
+        return c;
+    }
+
+    private static RunReportSection BuildSources(SkillRunReport rep)
+    {
+        RunReportSection sec = new RunReportSection { id = "sources", title = "Nereden kazandın" };
+        List<FactKindXp> list = new List<FactKindXp>();
+        for (int i = 0; i < rep.kindXp.Count; i++) if (rep.kindXp[i].gained > 0) list.Add(rep.kindXp[i]);
+        list.Sort(delegate (FactKindXp a, FactKindXp b)
+        {
+            int c = b.gained.CompareTo(a.gained);
+            return c != 0 ? c : ((int)a.kind).CompareTo((int)b.kind);
+        });
+        if (list.Count == 0)
+        {
+            sec.lines.Add("Bu run'da XP getiren bir eylem kaydedilmedi.");
+            return sec;
+        }
+        for (int i = 0; i < list.Count && i < TopSources; i++)
+        {
+            int n = CountOf(rep, list[i].kind);
+            sec.rows.Add(Row(LabelFor(list[i].kind), Plus(list[i].gained) + " XP", RunReportTone.Positive, n > 0 ? n + " kez" : null));
+        }
+        return sec;
+    }
+
+    private static RunReportSection BuildMistakes(SkillRunReport rep)
+    {
+        RunReportSection sec = new RunReportSection { id = "mistakes", title = "Neyi geliştirebilirsin" };
+        List<KeyValuePair<CombatFactKind, int>> list = new List<KeyValuePair<CombatFactKind, int>>();
+        for (int i = 0; i < MistakeKinds.Length; i++)
+        {
+            int n = CountOf(rep, MistakeKinds[i]);
+            if (n > 0) list.Add(new KeyValuePair<CombatFactKind, int>(MistakeKinds[i], n));
+        }
+        list.Sort(delegate (KeyValuePair<CombatFactKind, int> a, KeyValuePair<CombatFactKind, int> b)
+        {
+            int c = b.Value.CompareTo(a.Value);
+            return c != 0 ? c : ((int)a.Key).CompareTo((int)b.Key);
+        });
+        if (list.Count == 0)
+        {
+            sec.lines.Add("Bu run'da kayıtlı bir hata yok.");
+            return sec;
+        }
+        for (int i = 0; i < list.Count && i < TopMistakes; i++)
+            sec.rows.Add(Row(LabelFor(list[i].Key), list[i].Value + " kez", RunReportTone.Loss, AdviceFor(list[i].Key)));
+        return sec;
+    }
+
+    private static RunReportSection BuildActionStats(SkillRunReport rep)
+    {
+        RunReportSection sec = new RunReportSection { id = "stats", title = "Temel eylemler" };
+        int won = CountOf(rep, CombatFactKind.ClashWon) + CountOf(rep, CombatFactKind.ClashOverwhelm);
+        int even = CountOf(rep, CombatFactKind.ClashEven);
+        int lost = CountOf(rep, CombatFactKind.ClashLost);
+        int patterns = CountOf(rep, CombatFactKind.PatternCompleted) + CountOf(rep, CombatFactKind.HardPatternCompleted);
+
+        AddStat(sec, "Kusursuz Parry", CountOf(rep, CombatFactKind.PerfectParry));
+        AddStat(sec, "Parry", CountOf(rep, CombatFactKind.Parry));
+        sec.rows.Add(Row("Çarpışma (kazanılan / berabere / kaybedilen)", won + " / " + even + " / " + lost,
+            won + even + lost > 0 ? RunReportTone.Neutral : RunReportTone.Muted));
+        AddStat(sec, "Kaçınma", CountOf(rep, CombatFactKind.Dodge));
+        AddStat(sec, "Son anda kaçınma", CountOf(rep, CombatFactKind.LastMomentDodge));
+        AddStat(sec, "Vurgu (tamamlanan ölçü kalıbı)", patterns);
+        AddStat(sec, "Öldürme", CountOf(rep, CombatFactKind.Kill));
+        AddStat(sec, "İnfaz", CountOf(rep, CombatFactKind.Execution));
+        AddStat(sec, "Gard kırma", CountOf(rep, CombatFactKind.GuardBroken));
+        AddStat(sec, "Zirvede kalma (T3)", CountOf(rep, CombatFactKind.PeakHeld));
+        return sec;
+    }
+
+    private static void AddStat(RunReportSection sec, string label, int n)
+    {
+        sec.rows.Add(Row(label, n.ToString(), n > 0 ? RunReportTone.Neutral : RunReportTone.Muted));
+    }
+
+    /// <summary>Savas tarzi ozeti; ornek yetersizse null (bolum hic gosterilmez).</summary>
+    public static RunReportSection BuildStyle(StyleInput st)
+    {
+        if (st.samples < MinStyleSamples) return null;
+        string[] keys = { "parrier", "dancer", "berserker", "spacer", "clasher", "opportunist" };
+        float[] v = { st.parrier, st.dancer, st.berserker, st.spacer, st.clasher, st.opportunist };
+        int a = 0;
+        for (int i = 1; i < v.Length; i++) if (v[i] > v[a]) a = i;
+        RunReportSection sec = new RunReportSection { id = "style", title = "Savaş tarzı" };
+        if (v[a] < 0.1f)
+        {
+            sec.lines.Add("Bu run'da belirgin bir savaş tarzı oluşmadı; farklı yöntemleri dengeli kullandın.");
+            return sec;
+        }
+        int b = -1;
+        for (int i = 0; i < v.Length; i++)
+            if (i != a && (b < 0 || v[i] > v[b])) b = i;
+        sec.lines.Add("Bu run'da ağırlıklı olarak " + ArchetypeName(keys[a]) + " oynadın: " + ArchetypeDescription(keys[a]) + ".");
+        if (b >= 0 && v[b] >= 0.3f && v[b] >= v[a] * 0.5f)
+            sec.lines.Add(ArchetypeName(keys[b]) + " yönün de belirgindi: " + ArchetypeDescription(keys[b]) + ".");
+        // Kullanilmayan yaklasim hata degildir; belge 4.1 uzmanlasmayi cezalandirmaz, bu yuzden eksik yon belirtilmez.
+        return sec;
+    }
+}

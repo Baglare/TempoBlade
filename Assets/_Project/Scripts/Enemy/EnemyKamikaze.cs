@@ -87,7 +87,8 @@ public class EnemyKamikaze : EnemyBase
                 MoveTowards(chaseTarget, GetEffectiveMoveSpeed(rushSpeed * tempoConfig.rushSpeedMultiplier.Evaluate(CurrentTempoTier)));
                 FaceTarget(chaseTarget);
 
-                if (dist <= explosionRange)
+                // F3: patlama alan tehdididir (maliyet 2); butce yoksa patlamadan cevresinde dolasir.
+                if (dist <= explosionRange && ReserveBlast(false))
                 {
                     EmitCombatAction(EnemyCombatActionType.Skill);
                     state = State.Telegraphing;
@@ -216,8 +217,11 @@ public class EnemyKamikaze : EnemyBase
             angle += 360f / 40f;
         }
 
-        float actualTelegraphDuration = telegraphDuration * tempoConfig.telegraphDurationMultiplier.Evaluate(CurrentTempoTier);
-        actualTelegraphDuration = Mathf.Max(0.08f, actualTelegraphDuration);
+        // F3 adalet: fitil tempoyla KISALMAZ (eski tablo T3'te x0.75 idi); en az agir saldiri tabani.
+        float actualTelegraphDuration = telegraphDuration * Mathf.Max(1f, tempoConfig.telegraphDurationMultiplier.Evaluate(CurrentTempoTier));
+        actualTelegraphDuration = CombatRules.FairWindup(actualTelegraphDuration, true);
+        // Tehdit kimligi: kacilir, parry'lenir (patlamayi parry'lemek onu oldurur), carpisilmaz.
+        TelegraphMove(BlastDefinition(), actualTelegraphDuration, Vector2.zero, 0f, 0f);
 
         float timer = 0f;
         while (timer < actualTelegraphDuration)
@@ -246,39 +250,56 @@ public class EnemyKamikaze : EnemyBase
         if (isDead)
             return;
 
+        int threatId = CurrentThreatId;
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         ParrySystem parry = playerObj != null ? playerObj.GetComponent<ParrySystem>() : null;
-        if (parry != null && parry.TryParry(gameObject))
+        if (parry != null && parry.IsParryActive && parry.TryBlockMelee(transform.position, gameObject, threatId))
         {
+            CombatDirector.ReleaseFor(this);
             TriggerNearbyUnstableCores();
             Die();
             return;
         }
 
-        PlayerController pc = playerObj != null ? playerObj.GetComponent<PlayerController>() : null;
-        bool playerInvulnerable = pc != null && pc.IsInvulnerable;
-
+        // F3: patlama ortak alan yolundan (dokunulmazlik = kacinma olgusu, tek tehdit tek hasar).
         int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(transform.position, explosionRadius, ref explosionHitBuffer, 16);
         for (int i = 0; i < hitCount; i++)
         {
             Collider2D hit = explosionHitBuffer[i];
-            if (hit == null)
+            if (hit == null || !hit.CompareTag("Player"))
                 continue;
-
-            if (!hit.CompareTag("Player"))
-                continue;
-
-            if (playerInvulnerable)
-            {
-                hit.GetComponent<DashPerkController>()?.NotifyMeleeDodged(this);
-                continue;
-            }
-
-            hit.GetComponent<IDamageable>()?.TakeDamage(GetEffectiveDamage(explosionDamage));
+            EnemyPlayerHitUtility.ApplyAreaHit(this, hit, GetEffectiveDamage(explosionDamage), threatId);
+            break;
         }
 
+        CombatDirector.ReleaseFor(this);
         TriggerNearbyUnstableCores();
         Die();
+    }
+
+    private static AttackDefinition blastDefinition;
+
+    /// <summary>Patlamanin savunma verisi: alan (maliyet 2), parry'lenir, carpisilmaz, kacilir.</summary>
+    private static AttackDefinition BlastDefinition()
+    {
+        if (blastDefinition == null)
+        {
+            blastDefinition = new AttackDefinition
+            {
+                id = "blast", motionIndex = EnemyMoveLibrary.MotionSlam, weight = ThreatWeight.Area, parryable = true,
+                clashable = false, dodgeable = true, clashPower = 0f, threatCost = 2, windup = 0.35f, active = 0.1f
+            };
+        }
+        return blastDefinition;
+    }
+
+    /// <summary>Patlama icin direktor butcesi. Zincirle tetiklenen patlama durdurulamaz (muaf ama tuketir).</summary>
+    private bool ReserveBlast(bool forced)
+    {
+        CombatDirector d = CombatDirector.EnsureInstance();
+        if (d == null) return true;
+        float fuse = CombatRules.FairWindup(telegraphDuration, true) + 0.3f;
+        return d.Reserve(this, 2, fuse, forced);
     }
 
     private void TriggerNearbyUnstableCores()
@@ -307,6 +328,7 @@ public class EnemyKamikaze : EnemyBase
             return;
 
         chainPrimed = true;
+        ReserveBlast(true);
         state = State.Telegraphing;
         StartCoroutine(TelegraphAndExplode());
     }

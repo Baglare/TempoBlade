@@ -1,14 +1,23 @@
+using System.Collections.Generic;
 using UnityEngine;
-using System.Collections;
 
-public class EnemyCaster : EnemyBase, IParryReactive
+/// <summary>
+/// Buyucu - karar motorunda (F3, belge 10.2). Egitimli. Menzilli buyu (bolt) ve daha agir, yavas hazirlanan asiri yuklu
+/// buyu (overcharge; uzaklasan oyuncuya egilimli). Hazirlik buyu cemberiyle okunur; hazirlik artik baskiyla KISALMAZ
+/// (eskiden GetEffectiveCooldownDuration ile kisaliyordu). Nisan yalniz hazirligin ilk kisminda izler; T2+'da oyuncunun
+/// gorunen hareketine gore biraz onden nisan alir, taahhutten sonra nisan kilitlidir. Mermi kendi tehdidini tasir.
+/// Butce: uzak saldirgan (kullanici karari) reddedilmez ama butceyi tuketir. Gardi yoktur. Elit Patlayan Kure eski mekanik.
+/// </summary>
+public class EnemyCaster : EnemyBrain, IParryReactive
 {
     [System.Serializable]
     public class CasterTempoConfig
     {
+        [Tooltip("Kullanilmiyor (F3): buyu hazirligi tempoyla kisalmaz.")]
         public TempoTierFloatValue castWindupMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.88f, t2 = 0.88f, t3 = 0.88f };
         public TempoTierFloatValue fireCooldownMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.95f, t2 = 0.95f, t3 = 0.95f };
         public float predictiveLeadTime = 0.25f;
+        [Tooltip("Kullanilmiyor (F3): asiri yukleme artik karar motorunun hamlesi.")]
         public float overchargeChance = 0.35f;
         public float overchargeProjectileScale = 1.35f;
         public float overchargeDamageMultiplier = 1.35f;
@@ -33,29 +42,26 @@ public class EnemyCaster : EnemyBase, IParryReactive
     [Header("Animation")]
     [SerializeField] private float deathAnimDuration = 0.8f;
 
-    private Transform playerTransform;
     private Rigidbody2D playerRb;
     private EnemyCastCircleTelegraph castCircleTelegraph;
-    private float nextFireTime;
-    private bool isCasting;
-    private bool isDead;
-    private bool activeOverchargeCast;
-    private bool activeEliteBurstCast;
-    private Coroutine attackRoutine;
+    private bool canFireFromCurrent;
+    private float nextTacticalEval;
+    private Vector2 tacticalTarget;
+    private bool hasTacticalTarget;
 
     public bool AllowParryExecute => true;
+
+    protected override EnemyArchetype Archetype => EnemyArchetype.Caster;
+    protected override bool BudgetExempt => true;
+    protected override float DetectRange => Mathf.Max(firePermissionRange, enemyData != null ? enemyData.detectionRange : 8f);
+    protected override float BaseMoveSpeed => enemyData != null ? enemyData.moveSpeed : 3f;
+    protected override float ExtraCooldownScale => tempoConfig.fireCooldownMultiplier.Evaluate(CurrentTempoTier) * Mathf.Max(0.3f, fireRate / 2f);
+    protected override float PreferredRange => Mathf.Max(retreatRange + 0.75f, (retreatRange + attackRange) * 0.5f);
 
     protected override void Start()
     {
         base.Start();
-
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player != null)
-        {
-            playerTransform = player.transform;
-            playerRb = player.GetComponent<Rigidbody2D>();
-        }
-
+        if (PlayerTransform != null) playerRb = PlayerTransform.GetComponent<Rigidbody2D>();
         castCircleTelegraph = GetComponent<EnemyCastCircleTelegraph>();
         if (castCircleTelegraph == null)
             castCircleTelegraph = gameObject.AddComponent<EnemyCastCircleTelegraph>();
@@ -63,244 +69,128 @@ public class EnemyCaster : EnemyBase, IParryReactive
         deathDelay = ResolveDeathAnimationDelay(deathAnimDuration);
     }
 
-    private void Update()
+    protected override void OnMovesBuilt(List<AttackDefinition> moves)
     {
-        if (isDead || isStunned || playerTransform == null)
-            return;
-
-        Vector2 origin = firePoint != null ? (Vector2)firePoint.position : (Vector2)transform.position;
-        float dist = Vector2.Distance(transform.position, playerTransform.position);
-        FacePlayer();
-
-        bool moving = false;
-        if (!isCasting)
+        foreach (AttackDefinition m in moves)
         {
-            float maintainRange = Mathf.Max(retreatRange + 0.75f, (retreatRange + attackRange) * 0.5f);
-            RangedTacticalDecision decision = RangedTacticalMovementUtility.EvaluatePosition(
-                transform,
-                playerTransform,
-                origin,
-                maintainRange,
-                firePermissionRange,
-                tacticalSearchRadius,
-                tacticalSampleCount,
-                transform);
-
-            if (decision.canFireFromCurrent && Time.time >= nextFireTime
-                && EnemyAttackCoordinator.TryAcquire(this, EnemyAttackSlot.Ranged, 2f))
-            {
-                StopMovement();
-                attackRoutine = StartCoroutine(AttackRoutine());
-            }
-            else
-            {
-                Vector2 moveTarget = decision.foundBetterPosition ? decision.moveTarget : (Vector2)transform.position;
-                if (dist < retreatRange && !decision.foundBetterPosition)
-                {
-                    Vector2 away = ((Vector2)transform.position - (Vector2)playerTransform.position).normalized;
-                    moveTarget = (Vector2)transform.position + away * tacticalSearchRadius;
-                }
-
-                if ((moveTarget - (Vector2)transform.position).sqrMagnitude > 0.04f)
-                {
-                    MoveTowards(moveTarget);
-                    moving = true;
-                }
-                else
-                {
-                    StopMovement();
-                }
-            }
+            if (!m.IsAttack) continue;
+            m.maxRange = firePermissionRange;
+            m.minRange = Mathf.Min(m.minRange, retreatRange * 0.5f);
+            if (m.id == "bolt") m.windup = Mathf.Max(m.windup, castWindup);
         }
-
     }
 
-    private void FacePlayer()
+    protected override bool CanUseMove(AttackDefinition move, float now) => !move.IsAttack || canFireFromCurrent;
+
+    protected override Vector2 TrackTarget(AttackDefinition move)
     {
-        if (playerTransform == null)
-            return;
-
-        UpdateFacing(playerTransform.position.x);
-    }
-
-    private void MoveTowards(Vector2 target)
-    {
-        float speed = GetEffectiveMoveSpeedFromData(3f);
-        transform.position = Vector2.MoveTowards(transform.position, target, speed * Time.deltaTime);
-    }
-
-    private void StopMovement()
-    {
-        Rigidbody2D rb = GetComponent<Rigidbody2D>();
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-    }
-
-    private IEnumerator AttackRoutine()
-    {
-        isCasting = true;
-        EmitCombatAction(EnemyCombatActionType.Cast);
-        activeOverchargeCast = CurrentTempoTier == TempoManager.TempoTier.T3 && Random.value < tempoConfig.overchargeChance;
-        activeEliteBurstCast = ShouldUseEliteBurstOrb();
-
-        float attackSpeedMultiplier = Mathf.Max(0.01f, GetSupportAttackSpeedMultiplier());
-        float windup = GetEffectiveCooldownDuration(castWindup * tempoConfig.castWindupMultiplier.Evaluate(CurrentTempoTier)) / attackSpeedMultiplier;
-        float timer = 0f;
-        while (timer < windup)
-        {
-            timer += Time.deltaTime;
-            if (castCircleTelegraph != null)
-                castCircleTelegraph.SetProgress(Mathf.Clamp01(timer / Mathf.Max(0.01f, windup)));
-            yield return null;
-        }
-
-        if (castCircleTelegraph != null)
-            castCircleTelegraph.FlashComplete();
-
-        if (projectilePrefab != null && firePoint != null)
-        {
-            Vector2 aimDirection = GetAimDirection();
-            GameObject projObj = Instantiate(projectilePrefab, firePoint.position, Quaternion.identity);
-            Projectile proj = projObj.GetComponent<Projectile>();
-            if (proj != null)
-            {
-                proj.owner = gameObject;
-                proj.damage = GetEffectiveDamageFromData(proj.damage);
-                if (activeOverchargeCast)
-                {
-                    proj.damage *= tempoConfig.overchargeDamageMultiplier;
-                    projObj.transform.localScale *= tempoConfig.overchargeProjectileScale;
-                }
-
-                TryApplyEliteBurstOrb(projObj, activeEliteBurstCast);
-
-                proj.Launch(aimDirection);
-            }
-        }
-
-        float cooldown = GetEffectiveCooldownDuration(fireRate * tempoConfig.fireCooldownMultiplier.Evaluate(CurrentTempoTier)) / attackSpeedMultiplier;
-        nextFireTime = Time.time + cooldown;
-        activeOverchargeCast = false;
-        activeEliteBurstCast = false;
-        isCasting = false;
-        if (castCircleTelegraph != null)
-            castCircleTelegraph.Hide();
-        attackRoutine = null;
-    }
-
-    private Vector2 GetAimDirection()
-    {
-        if (playerTransform == null || firePoint == null)
-            return Vector2.right;
-
-        Vector2 targetPosition = playerTransform.position;
+        if (PlayerTransform == null) return transform.position;
+        Vector2 target = PlayerTransform.position;
         if (CurrentTempoTier >= TempoManager.TempoTier.T2 && playerRb != null)
-            targetPosition += playerRb.linearVelocity * tempoConfig.predictiveLeadTime;
-
-        Vector2 direction = (targetPosition - (Vector2)firePoint.position).normalized;
-        return direction.sqrMagnitude > 0.001f ? direction : Vector2.right;
+            target += playerRb.linearVelocity * tempoConfig.predictiveLeadTime;
+        return target;
     }
 
-    public override void TakeDamage(float amount)
+    protected override void TickPositioning(float now, float dist, bool refused)
     {
-        if (isDead)
-            return;
+        if (PlayerTransform == null) { Motor.Stop(); return; }
+        Vector2 origin = firePoint != null ? (Vector2)firePoint.position : (Vector2)transform.position;
+        if (now >= nextTacticalEval)
+        {
+            nextTacticalEval = now + 0.2f;
+            RangedTacticalDecision decision = RangedTacticalMovementUtility.EvaluatePosition(
+                transform, PlayerTransform, origin, PreferredRange, firePermissionRange, tacticalSearchRadius, tacticalSampleCount, transform);
+            canFireFromCurrent = decision.canFireFromCurrent;
+            hasTacticalTarget = decision.foundBetterPosition;
+            tacticalTarget = decision.moveTarget;
+            if (dist < retreatRange && !decision.foundBetterPosition)
+            {
+                Vector2 away = ((Vector2)transform.position - (Vector2)PlayerTransform.position).normalized;
+                tacticalTarget = (Vector2)transform.position + away * tacticalSearchRadius;
+                hasTacticalTarget = true;
+            }
+        }
 
-        base.TakeDamage(amount);
+        float speed = GetEffectiveMoveSpeed(BaseMoveSpeed);
+        if (hasTacticalTarget && ((Vector2)transform.position - tacticalTarget).sqrMagnitude > 0.04f)
+            Motor.MoveTo(tacticalTarget, speed, 0.2f);
+        else
+            Motor.Stop();
     }
+
+    protected override void OnMovePrepare(AttackDefinition move, float windup)
+    {
+        castCircleTelegraph?.SetProgress(0f);
+    }
+
+    protected override void OnPrepareTick(AttackDefinition move, float now)
+    {
+        castCircleTelegraph?.SetProgress(Machine.Progress01(now));
+    }
+
+    protected override void ExecuteCommit(AttackDefinition move)
+    {
+        castCircleTelegraph?.FlashComplete();
+        if (projectilePrefab == null || firePoint == null) return;
+        bool overcharge = move.id == "overcharge";
+        GameObject projObj = Instantiate(projectilePrefab, firePoint.position, Quaternion.identity);
+        Projectile proj = projObj.GetComponent<Projectile>();
+        if (proj == null) return;
+        proj.owner = gameObject;
+        proj.damage = GetEffectiveDamageFromData(proj.damage) * Mathf.Max(0.1f, move.damageMultiplier);
+        if (overcharge)
+        {
+            proj.damage *= tempoConfig.overchargeDamageMultiplier / Mathf.Max(0.1f, move.damageMultiplier);
+            projObj.transform.localScale *= tempoConfig.overchargeProjectileScale;
+        }
+        TryApplyEliteBurstOrb(projObj, ShouldUseEliteBurstOrb());
+        proj.Launch(Aim);
+    }
+
+    protected override void OnMoveRecover(AttackDefinition move) { castCircleTelegraph?.Hide(); }
+
+    protected override void OnMoveInterrupted(AttackDefinition move, bool feint) { castCircleTelegraph?.Hide(); }
 
     public override void Stun(float duration)
     {
-        if (isDead)
-            return;
-
-        InterruptCast(duration, false);
-    }
-
-    protected override void OnDeathAnimationStart()
-    {
-        isDead = true;
-        isCasting = false;
-        activeOverchargeCast = false;
-        activeEliteBurstCast = false;
-        StopAllCoroutines();
-
-        Rigidbody2D rb = GetComponent<Rigidbody2D>();
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-
-        Collider2D col = GetComponent<Collider2D>();
-        if (col != null)
-            col.enabled = false;
-
+        if (IsDying) return;
+        AttackDefinition m = CurrentMove;
+        if (m != null && m.id == "overcharge" && BrainState == EnemyBrainState.Prepare)
+            duration *= tempoConfig.overchargeInterruptStunMultiplier;
+        base.Stun(duration);
     }
 
     public void OnParryReaction(ParryReactionContext context)
     {
-        if (isDead)
-            return;
-
-        InterruptCast(Mathf.Max(0.05f, context.duration), true);
+        if (IsDying) return;
+        Stun(Mathf.Max(0.05f, context.duration));
     }
 
-    private void InterruptCast(float duration, bool triggerHurt)
+    protected override void OnDeathAnimationStart()
     {
-        if (attackRoutine != null)
-        {
-            StopCoroutine(attackRoutine);
-            attackRoutine = null;
-        }
-
-        isCasting = false;
-
-        if (castCircleTelegraph != null)
-            castCircleTelegraph.Hide();
-
-        float finalDuration = duration;
-        if (activeOverchargeCast)
-        {
-            finalDuration *= tempoConfig.overchargeInterruptStunMultiplier;
-            nextFireTime = Mathf.Max(nextFireTime, Time.time + tempoConfig.overchargeInterruptLockDuration);
-        }
-
-        activeOverchargeCast = false;
-        activeEliteBurstCast = false;
-
-        base.Stun(finalDuration);
-        nextFireTime = Mathf.Max(nextFireTime, Time.time + finalDuration);
+        base.OnDeathAnimationStart();
+        castCircleTelegraph?.Hide();
+        Collider2D col = GetComponent<Collider2D>();
+        if (col != null) col.enabled = false;
     }
 
     private bool ShouldUseEliteBurstOrb()
     {
-        if (ActiveEliteProfile == null)
-            return false;
-
+        if (ActiveEliteProfile == null) return false;
         CasterBurstOrbSettings burstSettings = ActiveEliteProfile.casterBurstOrb;
-        bool mechanicEnabled =
-            HasEliteMechanic(EliteMechanicType.CasterBurstOrb) ||
-            (burstSettings != null && burstSettings.burstOrbChance > 0f);
-
-        if (!mechanicEnabled)
-            return false;
-
-        return burstSettings != null && Random.value <= burstSettings.burstOrbChance;
+        bool mechanicEnabled = HasEliteMechanic(EliteMechanicType.CasterBurstOrb) || (burstSettings != null && burstSettings.burstOrbChance > 0f);
+        if (!mechanicEnabled) return false;
+        return burstSettings != null && Roll01() <= burstSettings.burstOrbChance;
     }
 
     private void TryApplyEliteBurstOrb(GameObject projectileObject, bool useBurstOrb)
     {
-        if (projectileObject == null || !useBurstOrb || ActiveEliteProfile == null)
-            return;
-
+        if (projectileObject == null || !useBurstOrb || ActiveEliteProfile == null) return;
         CasterBurstOrbSettings burstSettings = ActiveEliteProfile.casterBurstOrb;
-        if (burstSettings == null)
-            return;
-
+        if (burstSettings == null) return;
         ProjectileBurstOnImpact burst = projectileObject.GetComponent<ProjectileBurstOnImpact>();
-        if (burst == null)
-            burst = projectileObject.AddComponent<ProjectileBurstOnImpact>();
-
+        if (burst == null) burst = projectileObject.AddComponent<ProjectileBurstOnImpact>();
         burst.ConfigurePrimary(burstSettings, ActiveEliteProfile.eliteAudioEvent, ActiveEliteProfile.eliteCueColor);
         PlayEliteCue(projectileObject.transform.position, true, false);
     }
-
 }

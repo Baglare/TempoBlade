@@ -319,6 +319,7 @@ public static partial class Program
         Check("Kanli Kabul agir saldiriya uygulanir", l.Defend(k, ThreatOutcome.BloodAccepted, 0.5f).first);
         Check("Kanli Kabul'de hasar yine islenir", l.RegisterHit(k, 0.5f));
         Check("Kanli Kabul kaydi hem savunulmus hem hasarli", l.Get(k).Defended && l.Get(k).damaged);
+        Check("Kanli Kabul'de suren temas ikinci kez hasar vermez", !l.RegisterHit(k, 0.75f));
 
         // Mermi carpisilmaz.
         ThreatInfo proj = light; proj.isProjectile = true;

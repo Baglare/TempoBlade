@@ -70,6 +70,13 @@ public class EnemyAttackTelegraph : MonoBehaviour
         }
     }
 
+    /// <summary>Sinirli hedef izleme (F3): uyari yayi nisanla birlikte doner. Sure degismez.</summary>
+    public void SetAim(Vector2 aim)
+    {
+        if (!hasWedge || aim.sqrMagnitude <= 0.0001f) return;
+        wedgeDir = aim.normalized;
+    }
+
     /// <summary>Sure bilinmeyen saldirilar icin: ayni karede acik bir Warn yoksa kisa bas ustu uyari.</summary>
     public void WarnFallback()
     {

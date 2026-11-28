@@ -1,0 +1,622 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Ortak dusman karar katmani (F3, belge 10.1). Karar motoruna gecirilmis butun dusmanlar bundan turer; tek dongu:
+/// gozlem -> konumlanma -> hazirlik -> taahhut -> toparlanma.
+///  - Karar: UtilityBrain.Choose, yalniz gozlenebilir bilgiyle (mesafe, gorus, kendi can/gard, saldiran yoldaslar,
+///    oyuncunun gorunur saldiri/toparlanma durumu, Savas Direktoru'nun karsilasma gozlemi). Girdi okumaz.
+///  - Butce: hazirliktan once direktorden rezervasyon. Reddedilirse sira bekler ama bos durmaz: gard/destek gibi
+///    saldiri olmayan hamle, ya da kacis yolunu tamamen kapatmayan bekleme halkasi.
+///  - Hazirlik: tehdit hamle verisiyle acilir (TelegraphMove), uyari CombatRules.FairWindup tabanindan kisa olamaz;
+///    baski uyariyi KISALTMAZ (yalniz bekleme surelerini olcekler).
+///  - Izleme: yalniz CanTrack suresince ve trackDegreesPerSecond ile; taahhutten sonra nisan donar.
+///  - Sahte hamle: yalniz Feint etiketli ve taahhut oncesi.
+///  - Kesinti (sersemleme, gard/denge kirilmasi, olum) EnemyStateMachine'den gecer: uyari ve tehdit kapanir, butce birakilir.
+///    Super zirhli (hamle ya da poise) taahhutlu hamle kisa sendelemeyle kesilmez.
+/// Alt siniflar kimliklerini kancalarla korur (OnMovePrepare/Commit/Recover, TickPositioning, ExecuteCommit...).
+/// </summary>
+public abstract class EnemyBrain : EnemyBase
+{
+    [Header("Karar motoru (F3)")]
+    [Tooltip("Karar ve gecisleri konsola yaz.")]
+    [SerializeField] protected bool brainLog;
+
+    protected readonly EnemyStateMachine Machine = new EnemyStateMachine();
+    protected readonly List<AttackDefinition> Moves = new List<AttackDefinition>();
+    private readonly Dictionary<string, AttackDefinition> movesById = new Dictionary<string, AttackDefinition>();
+
+    protected EnemyLocomotion Motor { get; private set; }
+    protected EnemyBladeSwing Blade { get; private set; }
+    protected Transform PlayerTransform { get; private set; }
+    protected PlayerController PlayerCtl { get; private set; }
+    protected PlayerCombat PlayerCbt { get; private set; }
+    protected EnemyIntelligence Intelligence { get; private set; }
+    /// <summary>Izlenen nisan (birim vektor). Taahhutten sonra donar.</summary>
+    protected Vector2 Aim { get; private set; } = Vector2.right;
+    protected AttackDefinition CurrentMove => Machine.Move;
+    public EnemyBrainState BrainState => Machine.State;
+
+    private System.Random rng;
+    private bool brainReady;
+    private bool builtForElite;
+    private bool leaseHeld;
+    private bool guardRaisedByMove;
+    private float feintAt = -1f;
+    private float nextDecisionTime;
+    private float engagedUntil = -1f;
+    private float lungeSpeed;
+    private float lungeUntil;
+    private Vector2 lungeDir;
+    private bool pendingBrokenStun;
+    private Vector2 wanderTarget;
+    private float nextWanderTime;
+    private float lastArmorPopup = -9f;
+
+    /// <summary>Son karar butce yuzunden reddedildi mi (bekleme halkasinda dolas).</summary>
+    protected bool RefusedByBudget { get; private set; }
+
+    // ───────────────────────── alt sinif sozlesmesi ─────────────────────────
+
+    protected abstract EnemyArchetype Archetype { get; }
+
+    /// <summary>Kod varsayilani hamleler (EnemySO.moveSet yoksa). Alt sinif elit hamle ekleyebilir (OnMovesBuilt).</summary>
+    protected virtual List<AttackDefinition> BuildDefaultMoves() => EnemyMoveLibrary.For(Archetype);
+    protected virtual void OnMovesBuilt(List<AttackDefinition> moves) { }
+    protected virtual float DecisionInterval => 0.12f;
+    /// <summary>
+    /// Butceden muaf ama tuketir (uzak saldirganlar: kullanici karari 2026-11-27, uzaktan saldiranlar sira beklemez).
+    /// </summary>
+    protected virtual bool BudgetExempt => false;
+    /// <summary>Hazirlikta izlenen nokta (gorunur hareket; varsayilan oyuncunun konumu).</summary>
+    protected virtual Vector2 TrackTarget(AttackDefinition move) => PlayerTransform != null ? (Vector2)PlayerTransform.position : (Vector2)transform.position;
+    /// <summary>Turun ek bekleme carpani (tempo tablosu gibi). Yalniz bekleme; uyariya dokunmaz.</summary>
+    protected virtual float ExtraCooldownScale => 1f;
+    protected virtual float BaseMoveSpeed => enemyData != null ? enemyData.moveSpeed : 3.5f;
+    protected virtual float DetectRange => enemyData != null ? enemyData.detectionRange : 8f;
+    /// <summary>Taahhut disinda nisanin donus hizi (derece/sn).</summary>
+    protected virtual float IdleTurnDegreesPerSecond => 540f;
+    /// <summary>Poise SuperArmor: taahhutlu her hamle kisa sendelemeye dayanir.</summary>
+    protected bool PoiseSuperArmor => enemyData != null && enemyData.defense != null && enemyData.defense.poiseLevel == EnemyPoiseLevel.SuperArmor;
+
+    /// <summary>Tercih edilen mesafe: saldiri hamlelerinin en kisa ust menzilinin %85'i.</summary>
+    protected virtual float PreferredRange
+    {
+        get
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i < Moves.Count; i++)
+                if (Moves[i].IsAttack && !Moves[i].Has(AttackTag.FollowUp) && Moves[i].minRange <= 0.5f)
+                    best = Mathf.Min(best, Moves[i].maxRange);
+            if (best == float.MaxValue) best = enemyData != null ? enemyData.attackRange : 1.8f;
+            return Mathf.Max(0.6f, best * 0.85f);
+        }
+    }
+
+    /// <summary>Hamle simdi kullanilabilir mi (elit mekanigi, tuzak siniri gibi alt sinif kosullari).</summary>
+    protected virtual bool CanUseMove(AttackDefinition move, float now) => true;
+    /// <summary>Karari alt sinif etkileyebilir (ornek: gozlenebilir ek durum).</summary>
+    protected virtual void ModifyContext(ref BrainContext context) { }
+    /// <summary>true donerse bu kare karar dongusu calismaz (Warden gozu donmus, ozel kanal).</summary>
+    protected virtual bool OverrideBrain(float now) => false;
+
+    protected virtual void OnMovePrepare(AttackDefinition move, float windup) { }
+    protected virtual void OnPrepareTick(AttackDefinition move, float now) { }
+    /// <summary>Taahhut: saldiriyi yurut. Varsayilan yakin dovus: EnemyBladeSwing yayi, hamlenin tehdit kimligiyle.</summary>
+    protected virtual void ExecuteCommit(AttackDefinition move)
+    {
+        if (!move.IsAttack || Blade == null) return;
+        Blade.Swing(Aim, Mathf.Max(0.4f, move.reach), Mathf.Max(10f, move.arcDegrees), Mathf.Max(0.05f, move.active),
+            MoveDamage(move), r => OnSwingResult(move, r), !move.parryable);
+    }
+    protected virtual void OnCommitTick(AttackDefinition move, float now) { }
+    protected virtual void OnMoveRecover(AttackDefinition move) { }
+    protected virtual void OnMoveFinished(AttackDefinition move) { }
+    /// <summary>Hamle kesildi (sersemleme, kirilma, sahte hamle, olum).</summary>
+    protected virtual void OnMoveInterrupted(AttackDefinition move, bool feint) { }
+
+    protected virtual float MoveDamage(AttackDefinition move)
+    {
+        return GetEffectiveDamageFromData(10f) * Mathf.Max(0f, move.damageMultiplier);
+    }
+
+    /// <summary>Savurusun oyuncu sonucu. Varsayilan: isabette hamlenin sendelemesi; parry tepkisi ParrySystem'den gelir.</summary>
+    protected virtual void OnSwingResult(AttackDefinition move, EnemyPlayerHitResult result)
+    {
+        if (result.damaged && move.playerStagger > 0f && result.playerController != null)
+            result.playerController.ApplyExternalStagger(move.playerStagger, Aim * 2.5f);
+    }
+
+    /// <summary>Gorsel bakis (yatay). Kok olcek ceviren siniflar UpdateScaleFacing kullanir.</summary>
+    protected virtual void ApplyFacing(float targetX) { UpdateFacing(targetX); }
+
+    // ───────────────────────── kurulum ─────────────────────────
+
+    protected override void Start()
+    {
+        base.Start();
+        Motor = new EnemyLocomotion(this);
+        Blade = EnemyBladeSwing.GetOrAdd(this);
+        ResolvePlayer();
+        int seed = ThreatBridge.EntityId(this) ^ EncounterDensity.StableHash(name);
+        rng = new System.Random(seed);
+        RebuildMoves();
+        CombatDirector.EnsureInstance();
+        Aim = FacingDirection;
+        brainReady = true;
+    }
+
+    private void ResolvePlayer()
+    {
+        if (PlayerTransform != null) return;
+        GameObject p = GameObject.FindGameObjectWithTag("Player");
+        if (p == null) return;
+        PlayerTransform = p.transform;
+        PlayerCtl = p.GetComponent<PlayerController>();
+        PlayerCbt = p.GetComponent<PlayerCombat>();
+    }
+
+    /// <summary>Hamle listesini (asset ya da kod varsayilani) ve zeka seviyesini yeniden kurar.</summary>
+    protected void RebuildMoves()
+    {
+        builtForElite = IsElite;
+        Moves.Clear();
+        movesById.Clear();
+        EnemyMoveSetSO set = enemyData != null ? enemyData.moveSet : null;
+        List<AttackDefinition> src = set != null && set.moves != null && set.moves.Count > 0 ? set.CloneMoves() : BuildDefaultMoves();
+        if (src != null) Moves.AddRange(src);
+        OnMovesBuilt(Moves);
+        for (int i = 0; i < Moves.Count; i++)
+            if (Moves[i] != null && !string.IsNullOrEmpty(Moves[i].id)) movesById[Moves[i].id] = Moves[i];
+
+        Intelligence = set != null && set.overrideIntelligence
+            ? (IsElite ? set.eliteIntelligence : set.intelligence)
+            : EnemyMoveLibrary.DefaultIntelligence(Archetype, IsElite);
+    }
+
+    protected AttackDefinition FindMove(string id)
+    {
+        AttackDefinition m;
+        return id != null && movesById.TryGetValue(id, out m) ? m : null;
+    }
+
+    protected float Roll01() => rng != null ? (float)rng.NextDouble() : Random.value;
+
+    // ───────────────────────── dongu ─────────────────────────
+
+    protected virtual void Update()
+    {
+        if (!brainReady || IsDying) return;
+        float now = Time.time;
+        if (builtForElite != IsElite) RebuildMoves();
+        ResolvePlayer();
+        Machine.CooldownScale = GetEffectiveCooldownDuration(1f) * ExtraCooldownScale / Mathf.Max(0.05f, GetSupportAttackSpeedMultiplier());
+
+        BrainTransition tr;
+        int guard = 0;
+        while (guard++ < 6 && Machine.Tick(now, out tr))
+            HandleTransition(tr, now);
+
+        if (OverrideBrain(now))
+            return;
+
+        switch (Machine.State)
+        {
+            case EnemyBrainState.Staggered:
+            case EnemyBrainState.Broken:
+                Motor.Stop();
+                break;
+            case EnemyBrainState.Prepare:
+                TickPrepare(now);
+                break;
+            case EnemyBrainState.Commit:
+                TickCommit(now);
+                break;
+            case EnemyBrainState.Recover:
+                Motor.Stop();
+                TurnAim(now, IdleTurnDegreesPerSecond * 0.35f);
+                break;
+            default:
+                TickIdle(now);
+                break;
+        }
+
+        Motor.Apply();
+    }
+
+    private void TickIdle(float now)
+    {
+        if (PlayerTransform == null) { Motor.Stop(); return; }
+        Vector2 pos = transform.position;
+        Vector2 pp = PlayerTransform.position;
+        float dist = Vector2.Distance(pos, pp);
+        if (dist <= DetectRange) engagedUntil = now + 2.5f;
+        if (now > engagedUntil)
+        {
+            Machine.SetPositioning(false, now);
+            TickWander(now);
+            return;
+        }
+
+        TurnAim(now, IdleTurnDegreesPerSecond);
+        ApplyFacing(pp.x);
+
+        if (now >= nextDecisionTime)
+        {
+            nextDecisionTime = now + DecisionInterval;
+            if (TryDecide(now, dist)) return;
+        }
+
+        Machine.SetPositioning(true, now);
+        TickPositioning(now, dist, RefusedByBudget);
+    }
+
+    /// <summary>Karar; hamle basladiysa true.</summary>
+    private bool TryDecide(float now, float dist)
+    {
+        CombatDirector director = CombatDirector.EnsureInstance();
+        BrainContext c = BuildContext(now, dist, director);
+        c.budgetAvailable = 99; // once ideal hamle: butce sonra sorulur (reddedilen siraya girer)
+        System.Func<string, bool> ready = id => Machine.OffCooldown(id, now) && UsableNow(id, now);
+
+        AttackDefinition ideal = UtilityBrain.Choose(Moves, c, ready, Roll01());
+        // Zincir devami secilmediyse tutulan kira birakilir (bos kira kimseyi bekletmesin).
+        if (leaseHeld && (ideal == null || ideal.id != Machine.PendingFollowUpId)) ReleaseLease();
+        if (ideal == null) { RefusedByBudget = false; return false; }
+
+        if (!ideal.IsAttack)
+        {
+            RefusedByBudget = false;
+            return BeginMove(ideal, now);
+        }
+
+        if (TryReserveFor(ideal, director))
+        {
+            RefusedByBudget = false;
+            return BeginMove(ideal, now);
+        }
+
+        // Reddedildi: butcenin izin verdigi daha ucuz saldiri, yoksa saldiri olmayan hamle (gard, destek), yoksa bekle.
+        RefusedByBudget = true;
+        c.budgetAvailable = GrantableBudget(director);
+        AttackDefinition fallback = UtilityBrain.Choose(Moves, c, ready, Roll01());
+        if (fallback != null && fallback != ideal && (!fallback.IsAttack ? true : TryReserveFor(fallback, director)))
+        {
+            if (fallback.IsAttack) RefusedByBudget = false;
+            return BeginMove(fallback, now);
+        }
+        return false;
+    }
+
+    private bool UsableNow(string id, float now)
+    {
+        AttackDefinition m = FindMove(id);
+        return m != null && CanUseMove(m, now);
+    }
+
+    private int GrantableBudget(CombatDirector director)
+    {
+        if (director == null) return 99;
+        for (int k = 3; k >= 1; k--) if (director.CanReserve(this, k)) return k;
+        return 0;
+    }
+
+    private bool TryReserveFor(AttackDefinition m, CombatDirector director)
+    {
+        if (director == null) { leaseHeld = false; return true; }
+        float duration = FairWindupFor(m) + m.active + 0.35f;
+        bool ok = m.Has(AttackTag.FollowUp) && leaseHeld
+            ? director.ReserveContinuation(this, m.threatCost, duration)
+            : director.Reserve(this, m.threatCost, duration, BudgetExempt);
+        if (ok) leaseHeld = true;
+        return ok;
+    }
+
+    protected BrainContext BuildContext(float now, float dist, CombatDirector director)
+    {
+        Vector2 pos = transform.position;
+        BrainContext c = new BrainContext
+        {
+            distance = dist,
+            lineOfSight = PlayerTransform != null && EnemyLineOfSightUtility.HasLineOfSight(pos, (Vector2)PlayerTransform.position, PlayerTransform, transform),
+            selfHealth01 = HealthPercent,
+            selfGuard01 = Defense != null && Defense.HasGuard ? Defense.GuardFill01 : 1f,
+            alliesAttacking = director != null ? director.AlliesAttacking(this) : 0,
+            playerRecovering = director != null && director.PlayerRecovering,
+            // "Gorunur saldiri": oyuncu saldiriyor VE bu dusmana yakin (karsilik icin saldiriyi gozleyebilecek mesafe).
+            playerAttacking = director != null && director.PlayerAttacking && dist <= 3.5f,
+            intelligence = Intelligence,
+            budgetAvailable = 99,
+            lastMoveId = Machine.LastMoveId,
+            sameMoveStreak = Machine.SameMoveStreak,
+            pendingFollowUpId = Machine.PendingFollowUpId,
+            observer = director != null ? director.Observer : null
+        };
+        ModifyContext(ref c);
+        return c;
+    }
+
+    /// <summary>Hamlenin uyari suresi: veri (destek hizi bolunur), adil taban; baski KISALTMAZ.</summary>
+    protected float FairWindupFor(AttackDefinition m)
+    {
+        float w = m.windup / Mathf.Max(0.5f, GetSupportAttackSpeedMultiplier());
+        return m.IsAttack ? CombatRules.FairWindup(w, m.IsHeavy) : Mathf.Max(0.02f, w);
+    }
+
+    /// <summary>Hamleyi baslatir (alt siniflar ozel durumlarda dogrudan cagirabilir; karar kurallari yine gecerli).</summary>
+    protected bool BeginMove(AttackDefinition m, float now)
+    {
+        if (m == null) return false;
+        float windup = FairWindupFor(m);
+        if (!Machine.Begin(m, windup, now))
+        {
+            if (m.IsAttack) ReleaseLease();
+            return false;
+        }
+        if (!m.IsAttack) ReleaseLease();
+        Motor.Stop();
+
+        if (PlayerTransform != null)
+        {
+            Vector2 to = (Vector2)PlayerTransform.position - (Vector2)transform.position;
+            if (to.sqrMagnitude > 0.0001f && Machine.CanTrack(now)) Aim = RotateToward(Aim, to.normalized, 999f);
+        }
+
+        feintAt = m.Has(AttackTag.Feint) && m.feintAt01 > 0f ? now + windup * Mathf.Min(m.feintAt01, m.commitAt01 * 0.95f) : -1f;
+        if (m.guardDuringWindup) { SetDefenseGuarding(true); guardRaisedByMove = true; }
+
+        if (m.IsAttack)
+        {
+            bool ranged = EnemyMoveLibrary.IsRangedMotion(m.motionIndex);
+            EmitCombatAction(ranged ? EnemyCombatActionType.Cast : EnemyCombatActionType.Attack, m.IsHeavy ? 1.2f : 1f);
+            if (!ranged)
+                TelegraphMove(m, windup, Aim, Mathf.Max(0.4f, m.reach + m.lungeDistance), m.arcDegrees);
+        }
+        if (brainLog) Debug.Log($"[Brain] {name} {m.id} hazirlik {windup:0.00}s int={Intelligence}", this);
+        OnMovePrepare(m, windup);
+        return true;
+    }
+
+    private void TickPrepare(float now)
+    {
+        AttackDefinition m = Machine.Move;
+        if (m == null) return;
+        Motor.Stop();
+
+        if (feintAt > 0f && now >= feintAt)
+        {
+            feintAt = -1f;
+            BrainTransition tr;
+            if (Machine.TryCancelBeforeCommit(now, out tr))
+            {
+                CleanupMove(tr.move, true);
+                return;
+            }
+        }
+
+        if (Machine.CanTrack(now) && PlayerTransform != null)
+        {
+            Vector2 to = TrackTarget(m) - (Vector2)transform.position;
+            if (to.sqrMagnitude > 0.0001f)
+            {
+                Aim = RotateToward(Aim, to.normalized, m.trackDegreesPerSecond * Time.deltaTime);
+                Telegraph.SetAim(Aim);
+            }
+        }
+        ApplyFacing(transform.position.x + Aim.x);
+        OnPrepareTick(m, now);
+    }
+
+    private void TickCommit(float now)
+    {
+        AttackDefinition m = Machine.Move;
+        if (m == null) return;
+        if (now < lungeUntil && lungeSpeed > 0f) Motor.Dash(lungeDir, lungeSpeed);
+        else Motor.Stop();
+        OnCommitTick(m, now);
+    }
+
+    private void HandleTransition(BrainTransition tr, float now)
+    {
+        AttackDefinition m = tr.move;
+        switch (tr.to)
+        {
+            case EnemyBrainState.Commit:
+                feintAt = -1f;
+                if (m != null && m.guardDuringWindup && m.IsAttack) LowerMoveGuard();
+                if (m != null && m.lungeDistance > 0f && m.active > 0f)
+                {
+                    lungeDir = Aim;
+                    lungeSpeed = m.lungeDistance / m.active;
+                    lungeUntil = now + m.active;
+                }
+                else lungeSpeed = 0f;
+                if (m != null) ExecuteCommit(m);
+                break;
+            case EnemyBrainState.Recover:
+                lungeSpeed = 0f;
+                // Zincir devami: kira kisa sure korunur (sira beklemeden devam), yoksa birakilir.
+                if (m == null || string.IsNullOrEmpty(m.followUpId)) ReleaseLease();
+                if (m != null && !m.IsAttack) LowerMoveGuard();
+                if (m != null) OnMoveRecover(m);
+                break;
+            case EnemyBrainState.Observe:
+                if (tr.from == EnemyBrainState.Recover)
+                {
+                    LowerMoveGuard();
+                    if (m != null) OnMoveFinished(m);
+                    if (m != null && !string.IsNullOrEmpty(m.followUpId)) nextDecisionTime = now; // zincir hemen karar verir
+                    else if (leaseHeld) ReleaseLease();
+                }
+                break;
+        }
+    }
+
+    // ───────────────────────── konumlanma ─────────────────────────
+
+    /// <summary>
+    /// Saldiri yokken konumlan: menzile gel; butce reddettiyse bekleme halkasinda dolas (kacis yolunu kapatmadan).
+    /// Alt siniflar kendi kimliklerine gore ezer (destekci, menzilli, suikastci yan aci).
+    /// </summary>
+    protected virtual void TickPositioning(float now, float dist, bool refused)
+    {
+        if (PlayerTransform == null) { Motor.Stop(); return; }
+        Vector2 pp = PlayerTransform.position;
+        float pref = PreferredRange;
+        float speed = GetEffectiveMoveSpeed(BaseMoveSpeed);
+        if (refused && dist <= pref * 2.6f)
+        {
+            Vector2 hold = EnemyAttackCoordinator.GetWaitingPosition(this, pp, pref, 40f);
+            Motor.MoveTo(hold, speed * 0.65f, 0.15f);
+            return;
+        }
+        if (dist > pref) Motor.MoveTo(pp, speed, pref * 0.9f);
+        else if (dist < pref * 0.45f) Motor.MoveDirection((Vector2)transform.position - pp, speed * 0.6f);
+        else Motor.Stop();
+    }
+
+    private void TickWander(float now)
+    {
+        if (now >= nextWanderTime || Vector2.Distance(transform.position, wanderTarget) < 0.35f)
+        {
+            float a = Roll01() * Mathf.PI * 2f;
+            float r = 1.5f + Roll01() * 2f;
+            wanderTarget = (Vector2)transform.position + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+            nextWanderTime = now + 1.25f + Roll01() * 1.2f;
+        }
+        Motor.MoveTo(wanderTarget, GetEffectiveMoveSpeed(BaseMoveSpeed * 0.5f), 0.3f);
+        ApplyFacing(wanderTarget.x);
+    }
+
+    // ───────────────────────── nisan ─────────────────────────
+
+    private void TurnAim(float now, float degreesPerSecond)
+    {
+        if (PlayerTransform == null) return;
+        Vector2 to = (Vector2)PlayerTransform.position - (Vector2)transform.position;
+        if (to.sqrMagnitude < 0.0001f) return;
+        Aim = RotateToward(Aim, to.normalized, degreesPerSecond * Time.deltaTime);
+    }
+
+    protected static Vector2 RotateToward(Vector2 from, Vector2 to, float maxDegrees)
+    {
+        if (from.sqrMagnitude < 0.0001f) return to;
+        float angle = Vector2.SignedAngle(from, to);
+        float step = Mathf.Clamp(angle, -maxDegrees, maxDegrees);
+        return (Vector2)(Quaternion.Euler(0f, 0f, step) * from).normalized;
+    }
+
+    /// <summary>Gard yayi nisanla ayni yone bakar (yon sinirli izleme gardi da sinirlar).</summary>
+    public override Vector2 GetDefenseForward() => Aim.sqrMagnitude > 0.0001f ? Aim : FacingDirection;
+
+    // ───────────────────────── kesinti ─────────────────────────
+
+    protected override bool AcceptStun(float duration)
+    {
+        if (pendingBrokenStun) return true;
+        AttackDefinition m = Machine.Move;
+        bool armored = (m != null && m.superArmor) || PoiseSuperArmor;
+        if (armored && Machine.IsActing && Machine.IsCommitted(Time.time) && duration < 0.9f)
+        {
+            if (Time.time - lastArmorPopup > 0.4f && DamagePopupManager.Instance != null)
+            {
+                lastArmorPopup = Time.time;
+                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.4f, "SARSILMAZ", new Color(0.85f, 0.75f, 0.6f), 4.5f);
+            }
+            return false;
+        }
+        return true;
+    }
+
+    protected override void OnStunApplied(float duration)
+    {
+        BrainTransition tr;
+        if (Machine.Interrupt(pendingBrokenStun, duration, Time.time, false, out tr) && tr.interrupted)
+            CleanupMove(tr.move, false);
+        else if (tr.from != EnemyBrainState.Dead)
+            ReleaseLeaseIfIdle();
+    }
+
+    public override void HandleDefenseBrokenStarted(EnemyDamageResult result)
+    {
+        pendingBrokenStun = true;
+        try { base.HandleDefenseBrokenStarted(result); }
+        finally { pendingBrokenStun = false; }
+    }
+
+    /// <summary>Gard kirildi: gard durusu ya da gardli hazirlik acilir (kisa sarsinti); taahhutlu saldiri surer.</summary>
+    public override void HandleGuardBroken(EnemyDamageResult result)
+    {
+        AttackDefinition m = Machine.Move;
+        LowerMoveGuard();
+        if (m != null && (!m.IsAttack || (m.guardDuringWindup && !Machine.IsCommitted(Time.time))))
+        {
+            BrainTransition tr;
+            if (Machine.Interrupt(false, CombatClass == EnemyCombatClass.Boss ? 0.2f : 0.45f, Time.time, false, out tr) && tr.interrupted)
+                CleanupMove(tr.move, false);
+        }
+        OnGuardBrokenReaction(result);
+    }
+
+    protected virtual void OnGuardBrokenReaction(EnemyDamageResult result) { }
+
+    private void CleanupMove(AttackDefinition m, bool feint)
+    {
+        CancelTelegraph();
+        Blade?.Cancel();
+        ReleaseLease();
+        LowerMoveGuard();
+        feintAt = -1f;
+        lungeSpeed = 0f;
+        Motor?.Halt();
+        if (m != null) OnMoveInterrupted(m, feint);
+        if (brainLog && m != null) Debug.Log($"[Brain] {name} {m.id} {(feint ? "sahte hamle" : "kesildi")}", this);
+    }
+
+    private void LowerMoveGuard()
+    {
+        if (!guardRaisedByMove) return;
+        guardRaisedByMove = false;
+        SetDefenseGuarding(false);
+    }
+
+    protected void ReleaseLease()
+    {
+        if (!leaseHeld) return;
+        leaseHeld = false;
+        CombatDirector.ReleaseFor(this);
+    }
+
+    private void ReleaseLeaseIfIdle()
+    {
+        if (!Machine.IsActing) ReleaseLease();
+    }
+
+    /// <summary>Alt siniflar icin: calisan hamleyi kes (ozel durum gecisi; kurallar makinede).</summary>
+    protected void InterruptMove(float seconds, bool broken = false)
+    {
+        BrainTransition tr;
+        if (Machine.Interrupt(broken, seconds, Time.time, false, out tr) && tr.interrupted)
+            CleanupMove(tr.move, false);
+    }
+
+    /// <summary>Su an islenen sersemleme bir denge kirilmasindan mi (zirh bunu durduramaz).</summary>
+    protected bool IsBreakStunPending => pendingBrokenStun;
+
+    /// <summary>Taahhut edilmis mi (alt siniflarin ozel tepkileri icin).</summary>
+    protected bool IsCommitted => Machine.IsCommitted(Time.time);
+
+    protected override void OnDeathAnimationStart()
+    {
+        AttackDefinition m = Machine.Move;
+        Machine.Kill(Time.time);
+        CleanupMove(m, false);
+        brainReady = false;
+    }
+
+    protected override void OnDisable()
+    {
+        ReleaseLease();
+        base.OnDisable();
+    }
+}

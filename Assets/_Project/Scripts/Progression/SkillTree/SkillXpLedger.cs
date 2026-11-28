@@ -183,11 +183,21 @@ public struct FactKindCount
     public int count;
 }
 
+/// <summary>Bir olgu turunun run boyunca urettigi XP (tum agaclar toplami): kazanilan (brut) ve nominal ceza (pozitif).</summary>
+public struct FactKindXp
+{
+    public CombatFactKind kind;
+    public int gained;
+    public int penalty;
+}
+
 /// <summary>BuildReport sonucu: duz veri nesnesi.</summary>
 public sealed class SkillRunReport
 {
     public List<TreeRunStats> trees = new List<TreeRunStats>();
     public List<FactKindCount> kindCounts = new List<FactKindCount>();
+    /// <summary>Olgu turu basina XP dokumu (Savasin Yankilari "nereden kazandin" icin); yalniz XP/ceza uretenler.</summary>
+    public List<FactKindXp> kindXp = new List<FactKindXp>();
     public int secondaryFacts;
     public int totalLevelsGained;
 }
@@ -216,6 +226,8 @@ public sealed class SkillXpLedger
     // Run
     private readonly Dictionary<string, TreeRunStats> stats = new Dictionary<string, TreeRunStats>();
     private readonly Dictionary<CombatFactKind, int> kindCounts = new Dictionary<CombatFactKind, int>();
+    private readonly Dictionary<CombatFactKind, int> kindGained = new Dictionary<CombatFactKind, int>();
+    private readonly Dictionary<CombatFactKind, int> kindPenalty = new Dictionary<CombatFactKind, int>();
     private int secondaryFacts;
 
     // Karsilasma
@@ -241,6 +253,8 @@ public sealed class SkillXpLedger
         for (int i = 0; i < SkillTreeIds.AllTrees.Length; i++)
             stats[SkillTreeIds.AllTrees[i]] = new TreeRunStats { treeId = SkillTreeIds.AllTrees[i] };
         kindCounts.Clear();
+        kindGained.Clear();
+        kindPenalty.Clear();
         secondaryFacts = 0;
         ResetEncounter();
     }
@@ -298,6 +312,7 @@ public sealed class SkillXpLedger
                 XpApplied r = rules.AddXp(state, src.treeId, delta);
                 TreeRunStats st = stats[src.treeId];
                 st.grossPositive += delta;
+                AddTo(kindGained, fact.kind, delta);
                 st.net += r.applied;
                 st.levelsGained += r.levelsGained;
                 if (already == 0) st.successCount++;
@@ -326,6 +341,7 @@ public sealed class SkillXpLedger
                 XpApplied r = rules.AddXp(state, pen.treeId, delta);
                 TreeRunStats st = stats[pen.treeId];
                 st.nominalPenalty += -delta;
+                AddTo(kindPenalty, fact.kind, -delta);
                 st.actuallyLost += -r.applied;
                 st.net += r.applied;
                 if (already == 0) st.failureCount++;
@@ -353,8 +369,25 @@ public sealed class SkillXpLedger
         foreach (KeyValuePair<CombatFactKind, int> kv in kindCounts)
             rep.kindCounts.Add(new FactKindCount { kind = kv.Key, count = kv.Value });
         rep.kindCounts.Sort(delegate (FactKindCount a, FactKindCount b) { return ((int)a.kind).CompareTo((int)b.kind); });
+        HashSet<CombatFactKind> xpKinds = new HashSet<CombatFactKind>(kindGained.Keys);
+        xpKinds.UnionWith(kindPenalty.Keys);
+        foreach (CombatFactKind k in xpKinds)
+        {
+            int g, pn;
+            kindGained.TryGetValue(k, out g);
+            kindPenalty.TryGetValue(k, out pn);
+            rep.kindXp.Add(new FactKindXp { kind = k, gained = g, penalty = pn });
+        }
+        rep.kindXp.Sort(delegate (FactKindXp a, FactKindXp b) { return ((int)a.kind).CompareTo((int)b.kind); });
         rep.secondaryFacts = secondaryFacts;
         return rep;
+    }
+
+    private static void AddTo(Dictionary<CombatFactKind, int> map, CombatFactKind kind, int amount)
+    {
+        int c;
+        map.TryGetValue(kind, out c);
+        map[kind] = c + amount;
     }
 
     // ───────────────────────── yardimcilar ─────────────────────────

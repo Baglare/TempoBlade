@@ -68,7 +68,6 @@ public class CombatFeedbackDirector : MonoBehaviour
 
     private PlayerCombat playerCombat;
     private ParrySystem parrySystem;
-    private ParryPerkController parryPerkController;
     private GameObject currentExecuteReadyTarget;
     private float lastPerfectParryPopupTime = -999f;
     private float lastParryPopupTime = -999f;
@@ -95,7 +94,6 @@ public class CombatFeedbackDirector : MonoBehaviour
     {
         playerCombat = GetComponent<PlayerCombat>();
         parrySystem = GetComponent<ParrySystem>();
-        parryPerkController = GetComponent<ParryPerkController>();
     }
 
     private void OnEnable()
@@ -123,9 +121,6 @@ public class CombatFeedbackDirector : MonoBehaviour
             playerCombat.OnAttackHit -= HandleAttackHit;
             playerCombat.OnAttackEnded -= HandleAttackEnded;
         }
-
-        if (parryPerkController != null)
-            parryPerkController.OnEnemyControlFeedback -= HandleEnemyControlFeedback;
 
         ClearExecuteReadyTarget();
     }
@@ -160,12 +155,6 @@ public class CombatFeedbackDirector : MonoBehaviour
             playerCombat.OnAttackHit += HandleAttackHit;
             playerCombat.OnAttackEnded -= HandleAttackEnded;
             playerCombat.OnAttackEnded += HandleAttackEnded;
-        }
-
-        if (parryPerkController != null)
-        {
-            parryPerkController.OnEnemyControlFeedback -= HandleEnemyControlFeedback;
-            parryPerkController.OnEnemyControlFeedback += HandleEnemyControlFeedback;
         }
     }
 
@@ -510,9 +499,8 @@ public class CombatFeedbackDirector : MonoBehaviour
 
     private void RefreshExecuteReadyTarget()
     {
+        // Eski Parry perk'i "Yakin Infaz" emekli: hazir hedef kaynagi yok; gosterge kapanisi asagida isler.
         GameObject nextTarget = null;
-        if (parryPerkController != null)
-            parryPerkController.TryGetCloseExecuteReadyTarget(out nextTarget);
 
         if (nextTarget == null && currentExecuteReadyTarget == null)
         {

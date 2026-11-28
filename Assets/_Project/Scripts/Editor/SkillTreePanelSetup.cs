@@ -1,3 +1,7 @@
+// EMEKLI (F5b): eski eksen skill tree kurulum menusu. Yeni skill tree (Progression/SkillTree) bu varliklari kullanmaz;
+// menu devre disi. Eski agac varliklarini yeniden uretmek gerekirse TEMPOBLADE_ESKI_SKILLTREE tanimlanir (eski
+// AxisProgressionManager API'si kaldirildigi icin derlenmeyebilir; yalniz arsiv amacli korunur).
+#if TEMPOBLADE_ESKI_SKILLTREE
 #if UNITY_EDITOR
 using UnityEngine;
 using UnityEditor;
@@ -54,4 +58,5 @@ public static class SkillTreePanelSetup
         Debug.Log("  Tab tuşuyla açılır/kapanır. DashAxis SO'yu Inspector'dan atamayı unutmayın.");
     }
 }
+#endif
 #endif

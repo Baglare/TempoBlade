@@ -206,7 +206,8 @@ public class PulseRingController : MonoBehaviour
                 direction = dir.sqrMagnitude > 0.0001f ? dir.normalized : lastHitDirection,
                 isAccent = accent
             };
-            ApplyDemonToken(step.token, data, conflict);
+            // Dogal (gecerli) Iblis Kalbi tetiklemesi: I05 Kadim Nabiz gucu yalniz bu yolda (jeton kendi kendini besleyemez).
+            ApplyDemonToken(step.token, data, conflict, PerkStats.Get(PerkStat.DemonHeartPowerMult));
             CombatCore.Publish(CombatFactKind.HeartTriggered, rootId, (int)step.token);
             if (conflict)
             {
@@ -221,40 +222,41 @@ public class PulseRingController : MonoBehaviour
         OnHeartStep?.Invoke(PulseHeart.Demon, demonRing.Head, step.token);
     }
 
-    private void ApplyDemonToken(PulseTokenId token, PlayerAttackHitFeedbackData data, bool conflict)
+    private void ApplyDemonToken(PulseTokenId token, PlayerAttackHitFeedbackData data, bool conflict, float power = 1f)
     {
         EnemyBase target = data.enemy;
         float damage = data.healthDamage;
         PulseTokenDefinition d = PulseTokenLibrarySO.Get(token);
+        float v = PerkMath.HeartScaled(d.Value(conflict), power);
         switch (token)
         {
             case PulseTokenId.Kivilcim:
-                if (TempoManager.Instance != null) TempoManager.Instance.AddTempo(d.Value(conflict));
+                if (TempoManager.Instance != null) TempoManager.Instance.AddTempo(v);
                 break;
 
             case PulseTokenId.Yarik:
-                target.TakeSecondaryDamage(0f, damage * d.Value(conflict), gameObject);
+                target.TakeSecondaryDamage(0f, damage * v, gameObject);
                 break;
 
             case PulseTokenId.Patlama:
-                Explode(target, damage * d.Value(conflict), d.Radius(conflict), data.direction);
+                Explode(target, damage * v, d.Radius(conflict), data.direction);
                 break;
 
             case PulseTokenId.Kanatma:
             {
                 int baseTicks = Mathf.Max(1, d.ticks);
-                float tickDamage = damage * d.Value(conflict) / baseTicks;
+                float tickDamage = damage * v / baseTicks;
                 float interval = d.duration / baseTicks;
                 StartCoroutine(BleedRoutine(target, tickDamage, d.Ticks(conflict), interval));
                 break;
             }
 
             case PulseTokenId.Yanki:
-                StartCoroutine(EchoRoutine(target, damage * d.Value(conflict), d.EchoCount(conflict), d.delay, data.direction));
+                StartCoroutine(EchoRoutine(target, damage * v, d.EchoCount(conflict), d.delay, data.direction));
                 break;
 
             case PulseTokenId.Aclik:
-                if (combat != null) combat.Heal(d.Value(conflict));
+                if (combat != null) combat.Heal(v);
                 break;
         }
     }
@@ -345,7 +347,8 @@ public class PulseRingController : MonoBehaviour
         if (step.fired)
         {
             CombatCore.Publish(CombatFactKind.HeartTriggered, rootId, (int)step.token);
-            ApplyHumanToken(step.token);
+            // Dogal (gecerli) Insan Kalbi tetiklemesi: H05 Kirik Boynuz gucu yalniz bu yolda (Cakisma surumu degismez).
+            ApplyHumanToken(step.token, PerkStats.Get(PerkStat.HumanHeartPowerMult));
             pendingConflictToken = step.token;
             pendingConflictUntil = Time.time + PulseRingRules.HumanConflictWindow;
             pendingConflictUsed = false;
@@ -358,27 +361,29 @@ public class PulseRingController : MonoBehaviour
         OnHeartStep?.Invoke(PulseHeart.Human, humanRing.Head, step.token);
     }
 
-    private void ApplyHumanToken(PulseTokenId token)
+    private void ApplyHumanToken(PulseTokenId token, float power = 1f)
     {
         PulseTokenDefinition d = PulseTokenLibrarySO.Get(token);
         switch (token)
         {
             case PulseTokenId.Nefes:
-                if (combat != null) combat.Heal(d.Value(false));
+                if (combat != null) combat.Heal(PerkMath.HeartScaled(d.Value(false), power));
                 break;
 
             case PulseTokenId.Durus:
-                durusReduction = Mathf.Max(durusActive ? durusReduction : 0f, d.Value(false));
+                // Azaltma orani EffectMath tavanini asamaz.
+                durusReduction = Mathf.Max(durusActive ? durusReduction : 0f,
+                    PerkMath.HeartScaled(d.Value(false), power, EffectMath.MaxDamageReduction));
                 durusActive = true;
                 durusUntil = Time.time + (d.duration > 0f ? d.duration : 6f);
                 break;
 
             case PulseTokenId.Okuma:
-                if (parry != null) parry.NextWindowMultiplier = Mathf.Max(parry.NextWindowMultiplier, d.Value(false));
+                if (parry != null) parry.NextWindowMultiplier = Mathf.Max(parry.NextWindowMultiplier, PerkMath.HeartScaledMultiplier(d.Value(false), power));
                 break;
 
             case PulseTokenId.Sogukkanlilik:
-                if (TempoManager.Instance != null) TempoManager.Instance.FreezeDecay(d.Value(false));
+                if (TempoManager.Instance != null) TempoManager.Instance.FreezeDecay(PerkMath.HeartScaled(d.Value(false), power));
                 break;
         }
     }

@@ -132,7 +132,10 @@ public class HeroFormController : MonoBehaviour
         // Form/perk bekleme orani: profil suresinin kod varsayilanina orani (0.55 sn).
         float formRatio = Mathf.Max(0.05f, profile.bloodAcceptCooldown / 0.55f);
         float perkRatio = parrySystem != null ? parrySystem.externalCooldownMultiplier : 1f;
-        ActionSpec spec = ActionSpec.Make(ActionKind.BloodAccept, rules.bloodAcceptStartup, window, rules.bloodAcceptRecovery);
+        // Perk: P03 savunma toparlanmasi (alt sinir korunur), C03 farkli eyleme gecis.
+        ActionSpec spec = ActionSpec.Make(ActionKind.BloodAccept, rules.bloodAcceptStartup, window, rules.bloodAcceptRecovery)
+            .Scaled(1f, PerkStats.Get(PerkStat.DefenseRecoveryMult), rules);
+        spec.crossKindWindowShift01 = PerkStats.Get(PerkStat.CrossKindWindowShiftAdd);
         bloodSerial = CombatCore.Actions.Begin(spec, decision, rules.bloodAcceptCooldown * formRatio * perkRatio, CombatCore.Now);
         AudioManager.Play(AudioEventId.PlayerParryStart, gameObject);
         return true;
@@ -231,7 +234,8 @@ public class HeroFormController : MonoBehaviour
         if (tier < profile.lifeStealMinTier)
             return;
 
-        combat.Heal(data.healthDamage * profile.lifeStealFraction);
+        // Can calma gercek dogrudan hasar uzerinden (data.healthDamage = uygulanan can hasari); I01 carpani tavanli.
+        combat.Heal(data.healthDamage * profile.lifeStealFraction * PerkStats.Get(PerkStat.LifeStealMult));
     }
 
     // ═══════════ Riposte (Insan) ═══════════
@@ -375,7 +379,9 @@ public class HeroFormController : MonoBehaviour
         if (profile.dashContactDamageMultiplier <= 0f)
             return;
 
-        int count = CombatPhysicsQueryUtility.OverlapCircleAllLayers(transform.position, profile.dashContactRadius, ref contactBuffer, 16);
+        // Perk: I02 Vahsi Icgudu temas kontrolu (yaricap, tavanli).
+        float contactRadius = profile.dashContactRadius * PerkStats.Get(PerkStat.ShadowContactRadiusMult);
+        int count = CombatPhysicsQueryUtility.OverlapCircleAllLayers(transform.position, contactRadius, ref contactBuffer, 16);
         for (int i = 0; i < count; i++)
         {
             Collider2D hit = contactBuffer[i];

@@ -195,7 +195,8 @@ public class EnemyWardenLinker : EnemyBase
         float windupMultiplier = 1f;
         if (HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) && ActiveEliteProfile != null)
             windupMultiplier += Mathf.Max(0, linkCount - 1) * ActiveEliteProfile.wardenLinkerMultipleLink.extraLinkWindupMultiplierPerLink;
-        float windup = GetEffectiveCooldownDuration(guardianLinkWindup * tempoConfig.guardianLinkWindupMultiplier.Evaluate(CurrentTempoTier) * windupMultiplier);
+        // F3 adalet: bag hazirligi baskiyla KISALMAZ (tempo tablosu yalniz uzatabilir).
+        float windup = guardianLinkWindup * Mathf.Max(1f, tempoConfig.guardianLinkWindupMultiplier.Evaluate(CurrentTempoTier)) * windupMultiplier;
         yield return new WaitForSeconds(Mathf.Max(0.05f, windup));
 
         ClearLink();
@@ -264,7 +265,7 @@ public class EnemyWardenLinker : EnemyBase
             rb.linearVelocity = Vector2.zero;
         EmitCombatAction(EnemyCombatActionType.Summon);
 
-        yield return new WaitForSeconds(GetEffectiveCooldownDuration(wardenCallWindup));
+        yield return new WaitForSeconds(CombatRules.FairWindup(wardenCallWindup)); // F3: cagri hazirligi baskiyla kisalmaz
 
         Vector3 summonPosition = transform.position;
         float minRadius = Mathf.Max(0.8f, summonOffset * 1.15f);
@@ -543,7 +544,7 @@ public class EnemyWardenLinker : EnemyBase
                 EnemyBase target = activeLinks[i];
                 if (target == null || target == source)
                     continue;
-                target.TakeDamage(damageAmount);
+                target.TakeSecondaryDamage(damageAmount, 0f, gameObject); // F3: bag yankisi ikincil hasar (gard/kacis tepkisi tetiklemez)
             }
         }
         finally

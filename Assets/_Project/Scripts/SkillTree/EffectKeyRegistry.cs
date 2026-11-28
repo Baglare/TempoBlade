@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
+/// EMEKLI (F5b): eski eksen skill tree verisi. Yeni skill tree (Progression/SkillTree, PerkCatalog) bunu okumaz; tip, eski varliklar (93 dugum) yuklenebilsin ve kayit gocu calissin diye korunur.
 /// Bilinen effect key'lerinin merkezi kaydı.
 /// Katı enum değil — yeni key eklemek tek satır. Ama bilinmeyen key'ler uyarı verir.
 /// </summary>

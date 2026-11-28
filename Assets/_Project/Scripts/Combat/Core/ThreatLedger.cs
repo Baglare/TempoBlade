@@ -200,7 +200,13 @@ public sealed class ThreatLedger
     {
         ThreatRecord r = Get(id);
         if (r == null) return true;
-        if (r.outcome == ThreatOutcome.BloodAccepted) { r.damaged = true; return true; }
+        if (r.outcome == ThreatOutcome.BloodAccepted)
+        {
+            // Kanli Kabul'de de tek tehdit tek hasar: suren temas (boss atilmasi) ikinci kez can dusuremez.
+            if (r.damaged) return false;
+            r.damaged = true;
+            return true;
+        }
         if (r.Defended) return false;
         if (r.outcome == ThreatOutcome.Hit) return false;   // tek tehdit tek hasar
         r.outcome = ThreatOutcome.Hit;
