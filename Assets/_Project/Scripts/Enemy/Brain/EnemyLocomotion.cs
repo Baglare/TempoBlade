@@ -89,9 +89,25 @@ public sealed class EnemyLocomotion
         driven = true;
     }
 
+    private bool yielded;
+
+    /// <summary>
+    /// Bu kare motor govdeye hiz YAZMAZ: senaryolu hareket (boss sicramasi MovePosition) kendi yolundan tasir. Kare sonunda
+    /// ic hiz sifirlanir (sicrama bitince eski hizla kaymasin).
+    /// </summary>
+    public void Yield() { yielded = true; }
+
     /// <summary>Kare sonunda uygula (karar motorunun Update'inin sonu).</summary>
     public void Apply()
     {
+        if (yielded)
+        {
+            yielded = false;
+            driven = false;
+            velocity = Vector2.zero;
+            desired = Vector2.zero;
+            return;
+        }
         if (!driven) desired = Vector2.zero;
         driven = false;
         float dt = Time.deltaTime;

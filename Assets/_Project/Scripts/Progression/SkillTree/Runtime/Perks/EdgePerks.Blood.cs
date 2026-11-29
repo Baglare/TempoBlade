@@ -19,7 +19,8 @@ public sealed class EdgeBloodRitePerk : PerkBehaviour
     private static readonly BloodDebt debt = new BloodDebt();
     private static readonly BloodField field = new BloodField();
     private static readonly CrimsonPact pact = new CrimsonPact();
-    private static readonly PactLimiter pactLimit = new PactLimiter();
+    // I10 hakki ve boss beklemesi run durumunda (RunManager.runEdge; inceleme 4, madde 9): yeni run eski beklemeyi devralmaz.
+    private static PactLimiter PactLimit { get { PactLimiter l = EdgeRun.State.pactLimit; l.bossCooldown = PerkRegistry.I10BossCooldown; return l; } }
     private static readonly List<EdgeBloodRitePerk> live = new List<EdgeBloodRitePerk>();
     private static readonly PerkResourceMeter sealMeter = new PerkResourceMeter { perkId = "I06", name = "Kan Mührü", color = TempoUITheme.Crimson };
     private static readonly PerkResourceMeter pactMeter = new PerkResourceMeter { perkId = "I10", name = "Kızıl Ahit", color = new Color(0.75f, 0.1f, 0.2f) };
@@ -37,7 +38,6 @@ public sealed class EdgeBloodRitePerk : PerkBehaviour
         debt.Clear();
         field.Reset();
         pact.Reset();
-        pactLimit.ResetRoom();
         pactTarget = null;
         debtTarget = null;
     }
@@ -90,7 +90,7 @@ public sealed class EdgeBloodRitePerk : PerkBehaviour
         pact.duration = PerkRegistry.I10Seconds;
         pact.restoreFraction = PerkRegistry.I10Restore;
         pact.bossDamage01 = PerkRegistry.I10BossDamage01;
-        pactLimit.bossCooldown = PerkRegistry.I10BossCooldown;
+        PactLimit.bossCooldown = PerkRegistry.I10BossCooldown;
     }
 
     // ───────────────────────── elle yetenekler (Yetenek kisayolu baglanacak) ─────────────────────────
@@ -119,10 +119,10 @@ public sealed class EdgeBloodRitePerk : PerkBehaviour
         if (target == null) return false;
         bool boss = EdgeFx.IsBossLike(target);
         float now = CombatCore.Now;
-        if (!pactLimit.CanStart(boss, now)) return false;
+        if (!PactLimit.CanStart(boss, now)) return false;
         float paid;
         if (!seals.TryTake(now, out paid)) return false;
-        pactLimit.NoteStarted(boss, now);
+        PactLimit.NoteStarted(boss, now);
         PlayerCombat c = d.Ctx.Combat;
         pact.Start(ThreatBridge.EntityId(target), c.MaxHealth, boss, target.MaxHealth);
         pactTarget = target;
@@ -163,10 +163,8 @@ public sealed class EdgeBloodRitePerk : PerkBehaviour
         if (!armorLimiter.TryInterval(info.threatId, 999f, now)) return; // saldiri basina bir muhur
         float paid;
         if (!seals.TryTake(now, out paid)) return;
-        // Azaltmalar EffectMath ile birlesir: istatistik azaltmasi + Kizil Zirh, toplam %75 tavanli.
-        float statMult = Mathf.Max(0.01f, PerkStats.Get(PerkStat.IncomingDamageMult));
-        float total = EffectMath.CombineReductions(new[] { Mathf.Clamp01(1f - statMult), PerkRegistry.I07Reduction });
-        info.amount *= Mathf.Clamp01((1f - total) / statMult);
+        // Kizil Zirh azaltma olarak eklenir; istatistik, Siginak ve Durus ile tek yerde birlesir (PerkHooks; tavan %75).
+        info.AddReduction(PerkRegistry.I07Reduction);
         armorReadyAt = now + PerkRegistry.I07Cooldown;
         EdgeFx.Cue(Ctx.Player, -8, 0.2f, 2);
     }
@@ -278,7 +276,7 @@ public sealed class EdgeBloodRitePerk : PerkBehaviour
     {
         if (!Driver) return;
         if (pact.State != PactState.None) EndPact(false); // oda degisti: zafer sayilmaz
-        pactLimit.ResetRoom();
+        PactLimit.ResetRoom();
         seals.Clear(); // muhurler odaya bagli
         debt.Clear();
         field.Reset();

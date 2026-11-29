@@ -88,9 +88,18 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
 
     private void Update()
     {
+        if (closed)
+            return;
         remainingLife -= Time.deltaTime;
         Vector2 currentPosition = transform.position;
         traveledDistance += Vector2.Distance(lastTrackedPosition, currentPosition);
+        // Kirik Suret (D09): savunulmamis mermi suretin konumundan gercekten gectiyse surete nisanli saldiri temas eder
+        // (duvara carpan mermi oraya hic varmaz).
+        if (!hasBeenDeflected)
+        {
+            EnemyBase srcEnemy = SourceEnemy();
+            if (srcEnemy != null) PerkHooks.EnemyProjectileMoved(srcEnemy, lastTrackedPosition, currentPosition);
+        }
         lastTrackedPosition = currentPosition;
 
         bool exceededLifetime = remainingLife <= 0f;
@@ -109,6 +118,21 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
                 rb.linearVelocity /= timedSlowScale;
             timedSlowScale = 1f;
         }
+    }
+
+    // Merminin sahibi dusman (yol bildirimi icin; sahip degisince yeniden cozulur).
+    private GameObject cachedSourceObject;
+    private EnemyBase cachedSourceEnemy;
+
+    private EnemyBase SourceEnemy()
+    {
+        GameObject src = sourceOwner != null ? sourceOwner : owner;
+        if (src != cachedSourceObject)
+        {
+            cachedSourceObject = src;
+            cachedSourceEnemy = src != null ? src.GetComponentInParent<EnemyBase>() : null;
+        }
+        return cachedSourceEnemy;
     }
 
     private float timedSlowUntil;
@@ -143,7 +167,7 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
 
     public void Deflect(DeflectContext context)
     {
-        if (hasBeenDeflected || !CanBeDeflected)
+        if (closed || hasBeenDeflected || !CanBeDeflected)
             return;
 
         hasBeenDeflected = true;
@@ -186,6 +210,8 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (closed)
+            return;
         if (owner != null && other.gameObject == owner)
             return;
 
@@ -499,8 +525,13 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
         return true;
     }
 
+    // Mermi kapandi (yakalandi, engellendi, carpti): ayni karedeki diger temaslar islenmez; kapanis tek kez (inceleme 4, madde 12).
+    private bool closed;
+
     private void DestroyProjectile()
     {
+        if (closed) return;
+        closed = true;
         Destroy(gameObject);
     }
 }

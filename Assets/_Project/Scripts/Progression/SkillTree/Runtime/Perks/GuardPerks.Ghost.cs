@@ -40,6 +40,10 @@ public static class GuardGhost
     public static readonly SwapGate Gate = new SwapGate();
     private static readonly Dictionary<int, GuardShape> shapes = new Dictionary<int, GuardShape>();
     private static readonly Dictionary<int, int> assigned = new Dictionary<int, int>();
+    // Taahhutte sabitlenmis saldirilar (dusman -> suret): temas beklenir (inceleme 4, madde 7).
+    private struct Strike { public int decoyId; public bool ranged; public float until; }
+    private static readonly Dictionary<int, Strike> strikes = new Dictionary<int, Strike>();
+    private static readonly List<int> strikeScratch = new List<int>(4);
     private static readonly RepeatLimiter limiter = new RepeatLimiter();
     private static readonly List<DecoyBook.Decoy> expired = new List<DecoyBook.Decoy>();
     private static readonly PerkResourceMeter meter = new PerkResourceMeter { perkId = "D06", name = "Suret", color = TempoUITheme.VioletSoft };
@@ -87,6 +91,7 @@ public static class GuardGhost
         foreach (var kv in shapes) GuardShape.Kill(kv.Value);
         shapes.Clear();
         assigned.Clear();
+        strikes.Clear();
         limiter.Reset();
         expired.Clear();
         hasOrigin = false;
@@ -129,6 +134,12 @@ public static class GuardGhost
 
     public static void Tick(PerkContext ctx, float now)
     {
+        if (strikes.Count > 0)
+        {
+            strikeScratch.Clear();
+            foreach (var kv in strikes) if (now > kv.Value.until || !Book.TryGet(kv.Value.decoyId, out _)) strikeScratch.Add(kv.Key);
+            for (int i = 0; i < strikeScratch.Count; i++) strikes.Remove(strikeScratch[i]);
+        }
         expired.Clear();
         Book.Expire(now, expired);
         for (int i = 0; i < expired.Count; i++)
@@ -184,22 +195,60 @@ public static class GuardGhost
         return true;
     }
 
-    /// <summary>Surete nisanli saldiri taahhut edildi: suret vurulur ve kirilir (D09 alan baskisi).</summary>
+    /// <summary>
+    /// Surete nisanli saldiri taahhut edildi: hedef bu surete SABITLENIR, suret henuz vurulmadi (inceleme 4, madde 7).
+    /// Yakin dovusun temasi EnemyBrain'den (etkin evrede erisim + yay), merminin temasi merminin kendi yolundan gelir.
+    /// Temas olmadan biterse (donemedi, duvara carpti, kesildi) suret yerinde kalir.
+    /// </summary>
     public static void CommittedAt(PerkContext ctx, EnemyBase enemy, Vector2 point, bool ranged)
     {
-        if (enemy == null) return;
+        if (enemy == null || ctx == null) return;
         int eid = ThreatBridge.EntityId(enemy);
         int did;
         if (!assigned.TryGetValue(eid, out did)) return;
         assigned.Remove(eid);
+        if (!Book.TryGet(did, out _)) return;
+        if (strikes.Count > 32) strikes.Clear();
+        strikes[eid] = new Strike { decoyId = did, ranged = ranged, until = ctx.Now + (ranged ? DecoyStrikeRules.RangedWindow : 4f) };
+    }
+
+    /// <summary>Sabitlenmis saldiri surete ulasti: suret tuketilir ve kirilir (D09 alan baskisi).</summary>
+    public static void StrikeReached(PerkContext ctx, EnemyBase enemy)
+    {
+        if (enemy == null) return;
+        int eid = ThreatBridge.EntityId(enemy);
+        Strike st;
+        if (!strikes.TryGetValue(eid, out st)) return;
+        strikes.Remove(eid);
         DecoyBook.Decoy d;
-        if (!Book.TryGet(did, out d)) return;
-        Book.Remove(did);
-        KillShape(did);
+        if (ctx == null || ctx.Now > st.until || !Book.TryGet(st.decoyId, out d)) return;
+        Book.Remove(st.decoyId);
+        KillShape(st.decoyId);
         Vector2 at = new Vector2(d.x, d.y);
         GuardMarker.Flash(at, TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.9f), 0.4f, 0.9f);
         if (Has(Role.Shatter)) Shatter(ctx, at, enemy);
         else GuardUtil.Popup(at, "ALDATILDI", TempoUITheme.VioletSoft, 4.5f);
+    }
+
+    /// <summary>Sabitlenmis yakin dovus saldirisi surete ulasmadan bitti: kayit duser, suret kalir.</summary>
+    public static void StrikeEnded(EnemyBase enemy)
+    {
+        if (enemy == null || strikes.Count == 0) return;
+        int eid = ThreatBridge.EntityId(enemy);
+        Strike st;
+        if (strikes.TryGetValue(eid, out st) && !st.ranged) strikes.Remove(eid);
+    }
+
+    /// <summary>Surete nisanli mermili saldirinin mermisi bu kare suretin yaricapindan gecti mi.</summary>
+    public static void ProjectileMoved(PerkContext ctx, EnemyBase source, Vector2 from, Vector2 to)
+    {
+        if (strikes.Count == 0 || source == null || ctx == null) return;
+        int eid = ThreatBridge.EntityId(source);
+        Strike st;
+        if (!strikes.TryGetValue(eid, out st) || !st.ranged) return;
+        DecoyBook.Decoy d;
+        if (ctx.Now > st.until || !Book.TryGet(st.decoyId, out d)) { strikes.Remove(eid); return; }
+        if (DecoyStrikeRules.ProjectileReaches(from.x, from.y, to.x, to.y, d.x, d.y)) StrikeReached(ctx, source);
     }
 
     // ───────────────────────── takas ─────────────────────────
@@ -294,6 +343,10 @@ public sealed class GhostRolePerk : PerkBehaviour
     {
         if (Leader) GuardGhost.CommittedAt(Ctx, enemy, point, ranged);
     }
+
+    public override void OnEnemyStrikeReachedAlternativeTarget(EnemyBase enemy) { if (Leader) GuardGhost.StrikeReached(Ctx, enemy); }
+    public override void OnEnemyAlternativeStrikeEnded(EnemyBase enemy) { if (Leader) GuardGhost.StrikeEnded(enemy); }
+    public override void OnEnemyProjectileMoved(EnemyBase source, Vector2 from, Vector2 to) { if (Leader) GuardGhost.ProjectileMoved(Ctx, source, from, to); }
 
     public override bool TryRelocateDash(Vector2 from, Vector2 moveInput, out Vector2 to)
     {

@@ -79,18 +79,17 @@ public sealed class EdgeLimitReflexPerk : PerkBehaviour
 /// </summary>
 public sealed class EdgeBeforeBattlePerk : PerkBehaviour
 {
-    private static bool previousWasCalm = true; // run Hub'dan baslar
+    // Onceki alan sakin miydi: run durumunda (RunManager.runEdge; run Hub'dan baslar, yeni run eski run'in son odasini
+    // devralmaz; inceleme 4, madde 9).
+    private static bool PreviousWasCalm { get { return EdgeRun.State.previousWasCalm; } set { EdgeRun.State.previousWasCalm = value; } }
     private bool currentIsCalm = true;
     private bool classified;
     private bool pending;
     private float roomStart;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { previousWasCalm = true; }
-
     public override void OnRoomStarted()
     {
-        if (classified) previousWasCalm = currentIsCalm;
+        if (classified) PreviousWasCalm = currentIsCalm;
         classified = false;
         currentIsCalm = true;
         pending = false;
@@ -104,7 +103,7 @@ public sealed class EdgeBeforeBattlePerk : PerkBehaviour
         RoomSO room = rm != null ? rm.currentRoomData : null;
         currentIsCalm = room == null || room.waves == null || room.waves.Count == 0;
         classified = true;
-        pending = previousWasCalm && !currentIsCalm;
+        pending = PreviousWasCalm && !currentIsCalm;
         if (!pending) return;
         pending = false;
         TempoManager tm = TempoManager.Instance;

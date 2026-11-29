@@ -112,12 +112,28 @@ public sealed class PlayerFinisherController
         owner.NotifyFinisherSkillTriggered();
 
         FinisherResolutionResult resolution = targetResolver.Resolve(finisher);
-        owner.StartCoroutine(executor.Execute(finisher, resolution, HandleExecutionFinished));
+        routine = owner.StartCoroutine(executor.Execute(finisher, resolution, HandleExecutionFinished));
         return true;
+    }
+
+    private Coroutine routine;
+
+    /// <summary>
+    /// Oyuncu oldu (ertelenmis olumcul darbe infaz sirasinda gecebilir): infaz dizisi durur (hareket, hasar adimlari,
+    /// odul olgulari), hareket kilidi ve Tempo baskilamasi executor kapanis yolundan birakilir (inceleme 4, madde 2).
+    /// </summary>
+    public void Cancel()
+    {
+        ClearPending();
+        if (routine != null && owner != null) owner.StopCoroutine(routine);
+        routine = null;
+        executor.Cancel(); // kapanis bitis bildirimini de verir (IsExecuting = false)
+        IsExecuting = false;
     }
 
     private void HandleExecutionFinished()
     {
         IsExecuting = false;
+        routine = null;
     }
 }

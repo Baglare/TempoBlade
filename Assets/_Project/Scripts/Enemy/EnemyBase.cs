@@ -1006,18 +1006,36 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         TelegraphCore(secondsUntilHit, aim, reach, arcDegrees, move.IsHeavy, (AttackMotion)move.motionIndex, move.id, move);
     }
 
+    /// <summary>
+    /// Mermili hamlenin uyarisi (boss mermi halkasi, yelpaze): uyari ve animasyon esitlemesi TelegraphMove ile aynidir
+    /// (OnAttackTelegraphed: buyu klibi uyari bitisine denk gelir) ama hamle tehdidi ACILMAZ: her mermi kendi tehdit
+    /// kimligini atesleninde tasir (diger atici dusmanlar gibi); bir hamle iki kez savunulamaz.
+    /// </summary>
+    protected void TelegraphProjectileMove(AttackDefinition move, float secondsUntilHit, Vector2 aim, float reach, float arcDegrees)
+    {
+        if (move == null) return;
+        TelegraphCore(secondsUntilHit, aim, reach, arcDegrees, move.IsHeavy, (AttackMotion)move.motionIndex, move.id, move, false);
+    }
+
     private void TelegraphCore(float secondsUntilHit, Vector2 aim, float reach, float arcDegrees, bool heavy,
-        AttackMotion motion, string attackId, AttackDefinition move)
+        AttackMotion motion, string attackId, AttackDefinition move, bool issueThreat = true)
     {
         if (hasDied) return;
         CurrentAttackMotion = AttackMotionUtility.Resolve(motion, heavy, ref attackMotionAlternate);
         CurrentAttackId = attackId ?? string.Empty;
         // Tehdit kimligi: uyari ani verilir, savurus ve temas bunu tasir. Agir (kizil) uyari parry'lenemez.
-        CurrentThreatId = move != null
-            ? ThreatBridge.IssueMove(this, move, secondsUntilHit, CurrentAttackMotion)
-            : ThreatBridge.IssueMelee(this, secondsUntilHit, heavy, CurrentAttackMotion, CurrentAttackId);
-        // Uyarinin alani tehdide yazilir: son an kacinmasinin uzamsal iska yolu oyuncunun gercekten alanda olup olmadigina bakar.
-        ThreatBridge.SetArea(CurrentThreatId, aim, reach, arcDegrees);
+        if (issueThreat)
+        {
+            CurrentThreatId = move != null
+                ? ThreatBridge.IssueMove(this, move, secondsUntilHit, CurrentAttackMotion)
+                : ThreatBridge.IssueMelee(this, secondsUntilHit, heavy, CurrentAttackMotion, CurrentAttackId);
+            // Uyarinin alani tehdide yazilir: son an kacinmasinin uzamsal iska yolu oyuncunun gercekten alanda olup olmadigina bakar.
+            ThreatBridge.SetArea(CurrentThreatId, aim, reach, arcDegrees);
+        }
+        else
+        {
+            CurrentThreatId = 0; // mermiler kendi tehditlerini tasir
+        }
         threatClaimedBySwing = false;
         Telegraph.Warn(secondsUntilHit, aim, reach, arcDegrees, 0.25f, heavy);
         OnAttackTelegraphed?.Invoke(secondsUntilHit);

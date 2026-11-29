@@ -745,6 +745,9 @@ public sealed class PactLimiter
     }
 
     public void ResetRoom() { usedThisRoom = false; }
+
+    /// <summary>Run sonu: oda hakki ve boss beklemesi silinir.</summary>
+    public void Reset() { usedThisRoom = false; bossReadyAt = float.NegativeInfinity; }
 }
 
 /// <summary>

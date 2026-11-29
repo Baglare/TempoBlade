@@ -10,6 +10,16 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
     private long reflectRoot;
     private bool reflectFragment;
     private int reflectHits;
+    // Mermi kapandi (yakalandi, engellendi, carpti): ayni karedeki diger temaslar islenmez; kapanis tek kez (inceleme 4, madde 12).
+    private bool closed;
+
+    private void Close()
+    {
+        if (closed) return;
+        closed = true;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+        Destroy(gameObject);
+    }
 
     private void EnsureThreat()
     {
@@ -75,9 +85,35 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
 
     private void Update()
     {
+        if (closed) return;
         remainingLife -= Time.deltaTime;
         if (remainingLife <= 0f)
-            Destroy(gameObject);
+            Close();
+        else if (!hasBeenDeflected)
+            TrackDecoyPath();
+    }
+
+    // Kirik Suret (D09): mermi suretin konumundan gercekten gectiyse (duvara carpmadan) surete nisanli saldiri temas eder.
+    private Vector2 lastPathPoint;
+    private bool hasPathPoint;
+    private GameObject cachedSourceObject;
+    private EnemyBase cachedSourceEnemy;
+
+    private void TrackDecoyPath()
+    {
+        Vector2 p = transform.position;
+        if (hasPathPoint)
+        {
+            GameObject src = sourceOwner != null ? sourceOwner : owner;
+            if (src != cachedSourceObject)
+            {
+                cachedSourceObject = src;
+                cachedSourceEnemy = src != null ? src.GetComponentInParent<EnemyBase>() : null;
+            }
+            if (cachedSourceEnemy != null) PerkHooks.EnemyProjectileMoved(cachedSourceEnemy, lastPathPoint, p);
+        }
+        lastPathPoint = p;
+        hasPathPoint = true;
     }
 
     public void Fire(Vector2 direction, GameObject creator = null)
@@ -92,7 +128,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
 
     public void Deflect(DeflectContext context)
     {
-        if (!isDeflectable || hasBeenDeflected)
+        if (closed || !isDeflectable || hasBeenDeflected)
             return;
 
         hasBeenDeflected = true;
@@ -107,6 +143,14 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
         splitSpeedMultiplier = Mathf.Max(0.05f, context.splitSpeedMultiplier);
 
         damage *= Mathf.Max(0f, context.damageMultiplier);
+
+        // Perk kancasi (Projectile ile ayni kapi): yansitilan mermi saklanabilir; yakalanan mermi bir kez kapanir.
+        if (PerkHooks.TryCaptureDeflectedProjectile(gameObject, damage, reflectRoot, sourceOwner))
+        {
+            Close();
+            return;
+        }
+
         speed *= Mathf.Max(0.05f, context.speedMultiplier);
         remainingLife = Mathf.Max(remainingLife, lifeTime + 2f);
         hitTargets.Clear();
@@ -121,12 +165,17 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (closed)
+            return;
         if (owner != null && other.gameObject == owner)
             return;
 
         if (other.gameObject.layer == LayerMask.NameToLayer("Environment"))
         {
-            Destroy(gameObject);
+            // Perk kancasi: yansitilmis mermi engele carpti (ikincil etki; birincil odul uretmez).
+            if (hasBeenDeflected)
+                PerkHooks.ReflectedProjectileBlocked(transform.position, reflectRoot);
+            Close();
             return;
         }
 
@@ -154,7 +203,14 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
 
             if (ThreatBridge.TryDodge(other.GetComponent<PlayerController>(), threatId, true, this))
             {
-                Destroy(gameObject);
+                Close();
+                return;
+            }
+            // Perk kancasi (Projectile ile ayni kapi): savunulmamis, sektirilebilir mermi sinirli bir kaynakla engellenebilir.
+            if (isDeflectable && ParryIdentityUtility.AllowsParry(gameObject, ParryInteractionType.Projectile)
+                && PerkHooks.TryInterceptProjectile(gameObject, threatId, damage))
+            {
+                Close();
                 return;
             }
             playerThreatHit = true;
@@ -185,7 +241,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
             EnemyBase sourceEnemy = sourceOwner != null ? sourceOwner.GetComponentInParent<EnemyBase>() : null;
             if (!ThreatBridge.ApplyHit(other.gameObject, threatId, damage, sourceEnemy))
             {
-                Destroy(gameObject); // tehdit zaten savunuldu: hasar yok
+                Close(); // tehdit zaten savunuldu: hasar yok
                 return;
             }
         }
@@ -208,7 +264,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
             }
         }
 
-        Destroy(gameObject);
+        Close();
     }
 
     private DeflectContext BuildDeflectContext(GameObject newOwner, Vector3 deflectOrigin)

@@ -217,11 +217,11 @@ public static class GuardDuel
         GuardOpenings.NoteSource(f.rootId, OpeningSource.ParryOrClash);
         if (CombatCore.Facts.TryConsume(f.rootId, "opening"))
             CombatCore.Publish(CombatFactKind.OpeningUsed, f.rootId, f.magnitude, 0, f.enemyId, f.quality, f.subject);
-        if (Has(Role.Seal) && Seals.TryLock(p.enemyId, p.attackKey, p.boss, f.time))
-        {
-            EnemyBase e = GuardUtil.EnemyOf(f);
-            if (e != null) GuardUtil.Popup(e.transform.position, "KILIÇ BAĞI", OpenColor, 4.5f);
-        }
+        // P08: muhur yalniz dusmanin SU AN gercek kosullardan (menzil, bekleme, zincir devami, zeka) gecen baska bir
+        // saldirisi varsa uygulanir; yoksa muhur yok (dusman yapacak saldirisiz kalmaz; inceleme 4, madde 6).
+        EnemyBrain sealBrain = Has(Role.Seal) ? GuardUtil.EnemyOf(f) as EnemyBrain : null;
+        if (sealBrain != null && sealBrain.HasOtherUsableAttack(p.attackKey) && Seals.TryLock(p.enemyId, p.attackKey, p.boss, f.time))
+            GuardUtil.Popup(sealBrain.transform.position, "KILIÇ BAĞI", OpenColor, 4.5f);
     }
 
     public static void Tick(PerkContext ctx, float now)

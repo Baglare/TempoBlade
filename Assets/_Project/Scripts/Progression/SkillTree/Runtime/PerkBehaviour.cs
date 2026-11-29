@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Saldiri baslarken (zaman cizgisi kurulmadan once) perk'lerin degistirebildigi bilgiler.</summary>
@@ -66,16 +67,28 @@ public struct PerkAccentResolution
     public ComboAccent accent;
     /// <summary>Kalip tek yanlis notayla affedildi (C08); zayif vurgu.</summary>
     public bool forgiven;
+    /// <summary>
+    /// Vurgu perk'in urunu (C07 alternatif dizisi ya da C08 affi): bu vurgunun Tempo'su ikincildir (kademe XP'si ve
+    /// Hazne/Taskin dolumu yok; inceleme 4, madde 5).
+    /// </summary>
+    public bool perkSourced;
     /// <summary>Saldirinin olgu koku.</summary>
     public long rootId;
 }
 
-/// <summary>Oyuncuya gelen hasar (perk carpanlari ve form emiliminden sonra, saglik dusmeden once).</summary>
+/// <summary>
+/// Oyuncuya gelen hasar (form emiliminden sonra, saglik dusmeden once). Azaltma asamasinda amount ham hasardir ve
+/// degistirilmez; azaltmalar reductions listesine eklenir (inceleme 4, madde 3). Olumculluk asamasinda amount son hasardir.
+/// </summary>
 public struct PerkIncomingDamage
 {
     public float amount;
     /// <summary>Tehdit kimligi (yoksa 0).</summary>
     public int threatId;
+    /// <summary>Bu darbe icin toplanan azaltmalar (0..1); PerkHooks.ModifyIncomingDamage birlestirir.</summary>
+    public List<float> reductions;
+
+    public void AddReduction(float r) { if (reductions != null && r > 0f) reductions.Add(r); }
 }
 
 /// <summary>
@@ -168,7 +181,13 @@ public abstract class PerkBehaviour
     // ── degistiriciler ──
     public virtual void ModifyAttack(ref PerkAttackInfo info) { }
     public virtual void ModifyHit(ref PerkHitInfo info) { }
+    /// <summary>
+    /// Gelen hasar azaltmasi: davranis info.amount'u DEGISTIRMEZ, azaltmasini info.AddReduction ile ekler. Butun azaltmalar
+    /// (istatistik, davranislar, Durus jetonu) tek yerde EffectMath.CombineReductions kuraliyla birlesir (%75 tavan).
+    /// </summary>
     public virtual void ModifyIncomingDamage(ref PerkIncomingDamage info) { }
+    /// <summary>Birlesik azaltmadan SONRA, saglik dusmeden once: olumcul darbe kurtarmasi (H10). amount son hasardir.</summary>
+    public virtual void ModifyLethalDamage(ref PerkIncomingDamage info) { }
     /// <summary>Oyuncuya uygulanacak kontrol etkisi (sendeleme, hareket kilidi); onlenebilir ya da kisaltilabilir.</summary>
     public virtual void ModifyControl(ref PerkControlInfo info) { }
     /// <summary>Tempo kaybi uygulanmadan once (dogal dusus, hasar cezasi, harcama). amount pozitif kayiptir; azaltilabilir.</summary>
@@ -191,8 +210,17 @@ public abstract class PerkBehaviour
     /// true donerse dusman bu noktayi izler; taahhutten sonra nisan yine donar.
     /// </summary>
     public virtual bool EnemyAlternativeTarget(EnemyBase enemy, float reach, bool ranged, bool begin, out Vector2 point) { point = Vector2.zero; return false; }
-    /// <summary>Alternatif noktaya nisanli saldiri taahhut edildi (nokta "vuruldu"). Ikincil etki icindir.</summary>
+    /// <summary>
+    /// Alternatif noktaya nisanli saldiri taahhut edildi: hedef bu noktaya SABITLENDI (henuz vurulmadi). Temas ayrica
+    /// bildirilir (OnEnemyStrikeReachedAlternativeTarget); temas olmadan biterse OnEnemyAlternativeStrikeEnded.
+    /// </summary>
     public virtual void OnEnemyCommittedAtAlternativeTarget(EnemyBase enemy, Vector2 point, bool ranged) { }
+    /// <summary>Alternatif noktaya nisanli yakin dovus saldirisi etkin evrede o noktaya gercekten ulasti.</summary>
+    public virtual void OnEnemyStrikeReachedAlternativeTarget(EnemyBase enemy) { }
+    /// <summary>Alternatif noktaya nisanli yakin dovus saldirisi temas etmeden bitti ya da kesildi.</summary>
+    public virtual void OnEnemyAlternativeStrikeEnded(EnemyBase enemy) { }
+    /// <summary>Savunulmamis dusman mermisi bu kare from->to parcasini katetti (source: merminin sahibi).</summary>
+    public virtual void OnEnemyProjectileMoved(EnemyBase source, Vector2 from, Vector2 to) { }
     /// <summary>Dusman bu hamleyi su an SECEMEZ mi (karar aninda; taahhutlu hamleye dokunmaz, tek hamleli dusmanda sorulmaz).</summary>
     public virtual bool EnemyMoveSuppressed(EnemyBase enemy, string moveId) { return false; }
 

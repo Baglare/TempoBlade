@@ -71,6 +71,9 @@ public abstract class EnemyBrain : EnemyBase
     // Perk kancasi: taahhut oncesi alternatif nisan noktasi (suret gibi); taahhutte bildirilir ve temizlenir.
     private bool altTargetActive;
     private Vector2 altTarget;
+    // Taahhutte sureye sabitlenmis yakin dovus saldirisi: etkin evrede temas bekleniyor.
+    private bool altStrikePending;
+    private Vector2 altStrikePoint;
     private bool altRanged;
     private float altReach;
     // Perk kancasi: konumlanma sirasinda kisa cekim (yalniz gozlem/konumlanma; hazirlik/taahhut hareketine dokunmaz).
@@ -153,6 +156,13 @@ public abstract class EnemyBrain : EnemyBase
     {
         TelegraphMove(move, windup, Aim, Mathf.Max(0.4f, move.reach + move.lungeDistance), move.arcDegrees);
     }
+
+    /// <summary>
+    /// Mermili hamle de TelegraphAttackMove yolundan uyari verir mi (varsayilan hayir: atici kendi buyu/nisan gostergesini
+    /// kullanir). Evet diyen sinif uyariyi TelegraphProjectileMove ile verir: animasyon olayi uyari suresine esitlenir,
+    /// tehdit kimligini her mermi kendisi tasir.
+    /// </summary>
+    protected virtual bool TelegraphsRangedMove(AttackDefinition move) => false;
 
     protected virtual void OnMovePrepare(AttackDefinition move, float windup) { }
     protected virtual void OnPrepareTick(AttackDefinition move, float now) { }
@@ -341,7 +351,8 @@ public abstract class EnemyBrain : EnemyBase
         CombatDirector director = CombatDirector.EnsureInstance();
         BrainContext c = BuildContext(now, dist, director);
         c.budgetAvailable = 99; // once ideal hamle: butce sonra sorulur (reddedilen siraya girer)
-        System.Func<string, bool> ready = id => Machine.OffCooldown(id, now) && UsableNow(id, now) && !SuppressedByPerk(id);
+        System.Func<string, bool> baseReady = id => Machine.OffCooldown(id, now) && UsableNow(id, now);
+        System.Func<string, bool> ready = id => baseReady(id) && !SuppressedByPerk(id, c, baseReady);
 
         // Zorunlu dizi adimi: puanlama yok, ama butce ve adil hazirlik ayni.
         AttackDefinition forced = ForcedNextMove(now);
@@ -390,14 +401,33 @@ public abstract class EnemyBrain : EnemyBase
 
     /// <summary>
     /// Perk hamle muhuru (gelecek karar): yalniz bagimsiz saldiri hamlesine ve en az iki bagimsiz saldirisi olan dusmana
-    /// uygulanir; zincir devami ve saldiri olmayan hamleler muhurlenmez. Taahhut edilmis hamleye dokunmaz.
+    /// uygulanir; zincir devami ve saldiri olmayan hamleler muhurlenmez. Taahhut edilmis hamleye dokunmaz. Muhur, dusmanin
+    /// su an gercek kosullardan gecen baska bir saldirisi yoksa yok sayilir: dusman yapacak saldirisiz kalmaz (inceleme 4,
+    /// madde 6).
     /// </summary>
-    private bool SuppressedByPerk(string id)
+    private bool SuppressedByPerk(string id, BrainContext c, System.Func<string, bool> baseReady)
     {
         if (independentAttackCount < 2) return false;
         AttackDefinition m = FindMove(id);
         if (m == null || !m.IsAttack || m.Has(AttackTag.FollowUp)) return false;
-        return PerkHooks.EnemyMoveSuppressed(this, id);
+        if (!PerkHooks.EnemyMoveSuppressed(this, id)) return false;
+        return UtilityBrain.HasAlternativeAttack(Moves, id, c, baseReady);
+    }
+
+    /// <summary>
+    /// Kilic Bagi (P08) muhurlemeden once sorar: bu hamle disinda, SU AN gercek gecerlilik kosullarindan (menzil, bekleme,
+    /// zincir devami, zeka, gorus, alt sinif kosulu) gecen baska bir saldiri var mi. Yoksa muhur uygulanmaz.
+    /// </summary>
+    public bool HasOtherUsableAttack(string excludeId)
+    {
+        if (!brainReady || IsDying || independentAttackCount < 2) return false;
+        float now = Time.time;
+        ResolvePlayer();
+        float dist = PlayerTransform != null ? Vector2.Distance(transform.position, PlayerTransform.position) : float.MaxValue;
+        BrainContext c = BuildContext(now, dist, CombatDirector.EnsureInstance());
+        c.budgetAvailable = 99; // muhur butceyi degil hamle cesitliligini sinar
+        System.Func<string, bool> baseReady = id => Machine.OffCooldown(id, now) && UsableNow(id, now);
+        return UtilityBrain.HasAlternativeAttack(Moves, excludeId, c, baseReady);
     }
 
     /// <summary>
@@ -524,7 +554,7 @@ public abstract class EnemyBrain : EnemyBase
         {
             bool ranged = EnemyMoveLibrary.IsRangedMotion(m.motionIndex);
             EmitCombatAction(ranged ? EnemyCombatActionType.Cast : EnemyCombatActionType.Attack, m.IsHeavy ? 1.2f : 1f);
-            if (!ranged)
+            if (!ranged || TelegraphsRangedMove(m))
                 TelegraphAttackMove(m, windup);
         }
         if (brainLog) Debug.Log($"[Brain] {name} {m.id} hazirlik {windup:0.00}s int={Intelligence}", this);
@@ -569,7 +599,27 @@ public abstract class EnemyBrain : EnemyBase
         if (m == null) return;
         if (now < lungeUntil && lungeSpeed > 0f) Motor.Dash(lungeDir, lungeSpeed);
         else Motor.Stop();
+        CheckAltStrike(m);
         OnCommitTick(m, now);
+    }
+
+    /// <summary>Etkin evre: surete sabitlenmis yakin dovus saldirisi suretin konumuna ulasti mi (erisim + yay, donuk nisan).</summary>
+    private void CheckAltStrike(AttackDefinition m)
+    {
+        if (!altStrikePending || m == null) return;
+        Vector2 o = transform.position;
+        if (!DecoyStrikeRules.MeleeReaches(o.x, o.y, Aim.x, Aim.y, Mathf.Max(0.4f, m.reach), m.arcDegrees, altStrikePoint.x, altStrikePoint.y))
+            return;
+        altStrikePending = false;
+        PerkHooks.EnemyStrikeReachedAlternativeTarget(this);
+    }
+
+    /// <summary>Surete nisanli yakin dovus saldirisi temas etmeden bitti / kesildi: suret yerinde kalir.</summary>
+    private void EndAltStrike()
+    {
+        if (!altStrikePending) return;
+        altStrikePending = false;
+        PerkHooks.EnemyAlternativeStrikeEnded(this);
     }
 
     private void HandleTransition(BrainTransition tr, float now)
@@ -590,16 +640,22 @@ public abstract class EnemyBrain : EnemyBase
                     lungeUntil = now + m.active;
                 }
                 else lungeSpeed = 0f;
-                // Perk kancasi: alternatif noktaya nisanli saldiri taahhut edildi (nisan artik donuk).
+                // Perk kancasi: alternatif noktaya nisanli saldiri taahhut edildi: hedef bu noktaya sabitlenir (nisan donuk).
+                // Suret yalniz saldiri gercekten oraya ulasirsa tuketilir (yakin dovus: etkin evrede erisim + yay; mermi:
+                // merminin kendi yolu). Inceleme 4, madde 7.
                 if (altTargetActive)
                 {
                     altTargetActive = false;
                     PerkHooks.EnemyCommittedAtAlternativeTarget(this, altTarget, altRanged);
+                    altStrikePending = !altRanged;
+                    altStrikePoint = altTarget;
                 }
                 if (m != null) ExecuteCommit(m);
+                CheckAltStrike(m); // etkin evrenin ilk ani (cok kisa etkin evre ayni karede biterse de)
                 break;
             case EnemyBrainState.Recover:
                 lungeSpeed = 0f;
+                EndAltStrike();
                 // Zincir devami: kira kisa sure korunur (sira beklemeden devam), yoksa birakilir.
                 if (m == null || string.IsNullOrEmpty(m.followUpId)) ReleaseLease();
                 if (m != null && !m.IsAttack) LowerMoveGuard();
@@ -769,6 +825,7 @@ public abstract class EnemyBrain : EnemyBase
         feintAt = -1f;
         lungeSpeed = 0f;
         altTargetActive = false;
+        EndAltStrike();
         Motor?.Halt();
         if (m != null) OnMoveInterrupted(m, feint);
         if (brainLog && m != null) Debug.Log($"[Brain] {name} {m.id} {(feint ? "sahte hamle" : "kesildi")}", this);

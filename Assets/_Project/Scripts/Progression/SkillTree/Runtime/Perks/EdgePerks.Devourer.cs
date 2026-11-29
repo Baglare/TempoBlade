@@ -18,13 +18,12 @@ using UnityEngine;
 public sealed class EdgeDevourerPerk : PerkBehaviour
 {
     private static readonly List<EdgeDevourerPerk> live = new List<EdgeDevourerPerk>();
-    private static readonly EdgeRunState fallbackState = new EdgeRunState(); // RunManager yokken (dogrudan Gameplay testi)
     private static readonly PerkResourceMeter slotA = new PerkResourceMeter { perkId = "I14", name = "Öz", color = new Color(0.75f, 0.2f, 0.35f) };
     private static readonly PerkResourceMeter slotB = new PerkResourceMeter { perkId = "I17", name = "Öz", color = new Color(0.55f, 0.2f, 0.6f) };
     private static readonly PerkResourceMeter feastMeter = new PerkResourceMeter { perkId = "I18", name = "Melez", color = new Color(0.95f, 0.35f, 0.5f) };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { live.Clear(); fallbackState.Clear(); }
+    private static void ResetStatics() { live.Clear(); }
 
     private readonly ExtractionGate gate = new ExtractionGate
     {
@@ -32,7 +31,9 @@ public sealed class EdgeDevourerPerk : PerkBehaviour
     };
     private readonly HealBudget healBudget = new HealBudget { capacity01 = PerkRegistry.DevourerHealBudget01 };
     // Kucuk tetik durumlari (ornek alani; dusman referanslari oda basinda ve kapanista birakilir).
-    private readonly Dictionary<EnemyBase, float> trackingCut = new Dictionary<EnemyBase, float>();
+    // Takip kesintisi kaydi: kaynak (oz turu / melez) ve son kullanma ani tasir (inceleme 4, madde 11).
+    private readonly TrackingCutBook trackingCut = new TrackingCutBook();
+    private System.Func<int, bool> trackingSourceAlive;
     private readonly List<EnemyBase> scratch = new List<EnemyBase>(16);
     private float counterUntil = float.NegativeInfinity;
     private float guardBreakReadyAt = float.NegativeInfinity;
@@ -48,7 +49,7 @@ public sealed class EdgeDevourerPerk : PerkBehaviour
 
     private static EdgeRunState State
     {
-        get { RunManager rm = RunManager.Instance; return rm != null ? rm.runEdge : fallbackState; }
+        get { return EdgeRun.State; }
     }
 
     public static int EssenceCount { get { return State.pouch.Count; } }
@@ -129,17 +130,35 @@ public sealed class EdgeDevourerPerk : PerkBehaviour
 
     private bool HasSpecial(EssenceSpecial s, out float value)
     {
+        int source;
+        return HasSpecial(s, out value, out source);
+    }
+
+    /// <summary>source: ozelligi veren oz turu ((int)EssenceType) ya da melez (TrackingCutBook.FeastSource).</summary>
+    private bool HasSpecial(EssenceSpecial s, out float value, out int source)
+    {
         value = 0f;
+        source = 0;
         float now = CombatCore.Now;
         EdgeRunState st = State;
-        if (st.feast.Active(now) && st.feast.Current.special == s) { value = st.feast.Current.specialValue; return true; }
+        if (st.feast.Active(now) && st.feast.Current.special == s) { value = st.feast.Current.specialValue; source = TrackingCutBook.FeastSource; return true; }
         if (!Has("I15")) return false;
         for (int i = 0; i < st.pouch.Count; i++)
         {
             EssenceDef d = EssenceTable.Get(st.pouch[i].type);
-            if (d != null && d.special == s) { value = d.specialValue; return true; }
+            if (d != null && d.special == s) { value = d.specialValue; source = (int)st.pouch[i].type; return true; }
         }
         return false;
+    }
+
+    /// <summary>Takip kesintisinin kaynagi hala etkin mi (oz kesede ve I15 acik; ya da ayni ozellikli melez suruyor).</summary>
+    private static bool TrackingSourceAlive(int source)
+    {
+        EdgeRunState st = State;
+        float now = CombatCore.Now;
+        if (source == TrackingCutBook.FeastSource)
+            return st.feast.Active(now) && st.feast.Current.special == EssenceSpecial.TrackingCutOnLastMoment;
+        return Has("I15") && st.pouch.Has((EssenceType)source);
     }
 
     private void ApplyStats(float now)
@@ -246,11 +265,10 @@ public sealed class EdgeDevourerPerk : PerkBehaviour
     private void OnLastMoment(EnemyBase attacker, float now)
     {
         float v;
-        if (attacker != null && HasSpecial(EssenceSpecial.TrackingCutOnLastMoment, out v))
-        {
-            if (trackingCut.Count > 32) trackingCut.Clear();
-            trackingCut[attacker] = v; // yalniz SONRAKI hamle (EnemyBrain hamle basinda sorar); suren saldiri degismez
-        }
+        int source;
+        if (attacker != null && HasSpecial(EssenceSpecial.TrackingCutOnLastMoment, out v, out source))
+            // Yalniz SONRAKI hamle (EnemyBrain hamle basinda sorar); suren saldiri degismez. Kaynak ve son kullanma tasinir.
+            trackingCut.Mark(ThreatBridge.EntityId(attacker), v, source, now);
         if (HasSpecial(EssenceSpecial.DodgeWard, out v))
             PerkHooks.Stats.AddTimed(PerkStat.IncomingDamageMult, 1f - v, now + PerkRegistry.EssenceDodgeWardSeconds, "I18.dodgeWard");
     }
@@ -318,10 +336,9 @@ public sealed class EdgeDevourerPerk : PerkBehaviour
 
     public override float EnemyTrackingCut(EnemyBase enemy)
     {
-        float cut;
-        if (!Driver || enemy == null || !trackingCut.TryGetValue(enemy, out cut)) return 0f;
-        trackingCut.Remove(enemy);
-        return cut;
+        if (!Driver || enemy == null || Ctx == null) return 0f;
+        if (trackingSourceAlive == null) trackingSourceAlive = TrackingSourceAlive;
+        return trackingCut.Take(ThreatBridge.EntityId(enemy), Ctx.Now, trackingSourceAlive);
     }
 
     // ───────────────────────── zaman ─────────────────────────
@@ -336,6 +353,12 @@ public sealed class EdgeDevourerPerk : PerkBehaviour
         st.feast.duration = PerkRegistry.I18Seconds;
         st.feast.cooldown = PerkRegistry.I18Cooldown;
         if (st.feast.Tick(now) && Ctx != null) EdgeWave.Popup(Ctx.Player, "MELEZ SÖNDÜ", TempoUITheme.TextDim, 4f);
+        // Oz sindirildi / suresi doldu / melez bitti: kaynagi giden takip kesintisi kaydi silinir.
+        if (trackingCut.Count > 0)
+        {
+            if (trackingSourceAlive == null) trackingSourceAlive = TrackingSourceAlive;
+            trackingCut.Purge(now, trackingSourceAlive);
+        }
         ApplyStats(now);
 
         WriteSlot(slotA, st.pouch, 0);

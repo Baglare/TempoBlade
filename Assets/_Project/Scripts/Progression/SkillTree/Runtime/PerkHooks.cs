@@ -449,10 +449,35 @@ public static class PerkHooks
         return sum;
     }
 
-    public static float ModifyIncomingDamage(float amount, int threatId)
+    private static readonly List<float> incomingReductions = new List<float>(8);
+
+    public static float ModifyIncomingDamage(float amount, int threatId) { return ModifyIncomingDamage(amount, threatId, null); }
+
+    /// <summary>
+    /// Gelen hasarin TEK birlesim yeri (inceleme 4, madde 3): istatistik carpani (Kabuk, ozler, melez, O09 tahliye, C16/C18
+    /// korumasi, kirilganlik), davranislarin azaltmalari (Siginak H06/H07/H09/H10, Kizil Zirh I07, Guvenli Adim H12) ve dis
+    /// azaltmalar (Nabiz Durus jetonu) EffectMath.ResolveIncoming ile bir kez birlesir; toplam azaltma %75 tavanli. Olumcul
+    /// darbe kurtarmasi (H10) birlesik sonuctan SONRA sorulur: oldurmeyecek bir darbe run hakkini harcamaz.
+    /// </summary>
+    public static float ModifyIncomingDamage(float amount, int threatId, IList<float> externalReductions)
     {
-        PerkIncomingDamage info = new PerkIncomingDamage { amount = amount * PerkStats.Get(PerkStat.IncomingDamageMult), threatId = threatId };
-        for (int i = 0; i < behaviours.Count; i++) behaviours[i].ModifyIncomingDamage(ref info);
+        incomingReductions.Clear();
+        PerkIncomingDamage info = new PerkIncomingDamage { amount = Mathf.Max(0f, amount), threatId = threatId, reductions = incomingReductions };
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { behaviours[i].ModifyIncomingDamage(ref info); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        if (externalReductions != null)
+            for (int i = 0; i < externalReductions.Count; i++) info.AddReduction(externalReductions[i]);
+        info.amount = EffectMath.ResolveIncoming(Mathf.Max(0f, amount), PerkStats.Get(PerkStat.IncomingDamageMult), incomingReductions);
+        info.reductions = null;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { behaviours[i].ModifyLethalDamage(ref info); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        incomingReductions.Clear();
         Context.LastHitThreatId = threatId;
         Context.LastHitTime = CombatCore.Now;
         return Mathf.Max(0f, info.amount);
@@ -664,6 +689,39 @@ public static class PerkHooks
         for (int i = 0; i < behaviours.Count; i++)
         {
             try { behaviours[i].OnEnemyCommittedAtAlternativeTarget(enemy, point, ranged); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+    }
+
+    /// <summary>Alternatif noktaya nisanli yakin dovus saldirisi o noktaya gercekten ulasti (EnemyBrain, etkin evre).</summary>
+    public static void EnemyStrikeReachedAlternativeTarget(EnemyBase enemy)
+    {
+        if (enemy == null) return;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { behaviours[i].OnEnemyStrikeReachedAlternativeTarget(enemy); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+    }
+
+    /// <summary>Alternatif noktaya nisanli yakin dovus saldirisi temas etmeden bitti / kesildi (EnemyBrain).</summary>
+    public static void EnemyAlternativeStrikeEnded(EnemyBase enemy)
+    {
+        if (enemy == null) return;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { behaviours[i].OnEnemyAlternativeStrikeEnded(enemy); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+    }
+
+    /// <summary>Savunulmamis dusman mermisi bu kare bir parca katetti (Projectile, BossProjectile).</summary>
+    public static void EnemyProjectileMoved(EnemyBase source, Vector2 from, Vector2 to)
+    {
+        if (source == null || behaviours.Count == 0) return;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { behaviours[i].OnEnemyProjectileMoved(source, from, to); }
             catch (Exception e) { Debug.LogException(e); }
         }
     }

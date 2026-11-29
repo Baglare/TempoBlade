@@ -285,6 +285,8 @@ public class ComboPatternTracker : MonoBehaviour
 
     /// <summary>Son vurgu tek yanlis notayla affedildi mi (C08; zayif vurgu).</summary>
     public bool LastAccentForgiven { get; private set; }
+    /// <summary>Son Vurgu perk urunu mu (C07 alternatif dizisi, C08 affi): Tempo payi ikincil (inceleme 4, madde 5).</summary>
+    public bool LastAccentPerkSourced { get; private set; }
     /// <summary>Son vurgunun saldiri koku (ConsumeAccentForAttack'a verildiyse; yoksa 0).</summary>
     public long LastAccentRoot { get; private set; }
 
@@ -332,6 +334,7 @@ public class ComboPatternTracker : MonoBehaviour
         // ComboAccent nesnesine yazilmaz; degisiklik kopya vurguyla gelir.
         ComboAccent accent = pattern != null ? pattern.accent : null;
         bool forgiven = false;
+        bool perkSourced = false;
         if (!forced)
         {
             PerkAccentResolution res = new PerkAccentResolution { pattern = pattern, accent = accent, rootId = rootId };
@@ -339,12 +342,14 @@ public class ComboPatternTracker : MonoBehaviour
             pattern = res.pattern;
             accent = res.pattern != null ? (res.accent ?? res.pattern.accent) : null;
             forgiven = res.pattern != null && res.forgiven;
+            perkSourced = res.pattern != null && (res.perkSourced || res.forgiven);
         }
 
         if (pattern != null)
         {
             LastAccentPattern = pattern;
             LastAccentForgiven = forgiven;
+            LastAccentPerkSourced = perkSourced;
             LastAccentRoot = rootId;
             if (RetainNotesOnAccent)
                 matcher.Push(ComboNote.Vurus, now); // tampon korunur, bu vurus da notalara girer

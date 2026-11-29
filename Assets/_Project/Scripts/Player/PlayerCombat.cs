@@ -137,6 +137,11 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         /// <summary>Iblis zincir turu: bu saldiri turun son adimi ve gercek bir dusmana isabet etti.</summary>
         public EnemyBase lastRealTarget;
         public readonly HashSet<int> damagedEnemies = new HashSet<int>();
+        /// <summary>Vurgunun Tempo kazanci ve kaynagi (saldiri basina bir kez, ilk gercek isabette).</summary>
+        public float accentTempo;
+        public bool accentTempoPending;
+        /// <summary>Vurgu perk urunu (C07 alternatif dizisi / C08 affi): Tempo payi ikincil (inceleme 4, madde 5).</summary>
+        public bool accentTempoSecondary;
     }
 
     private AttackRun currentRun;
@@ -181,6 +186,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     public AttackMotion CurrentAttackMotion { get; private set; } = AttackMotion.SlashRightToLeft;
     private bool attackMotionAlternate;
     private ComboAccent activeAccent;
+    private bool activeAccentPerkSourced;
     private bool accentTempoPending;
     private ComboPatternTracker olcuTracker;
     /// <summary>Bu saldiri bir Olcu kalibinin vurgusu mu (PulseRingController Cakisma icin okur).</summary>
@@ -209,6 +215,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     private SwingRecord currentSwing; // en son baslayan saldiri
     private readonly List<SwingRecord> liveSwings = new List<SwingRecord>();
     private readonly List<System.Func<float, float>> incomingDamageModifiers = new List<System.Func<float, float>>();
+    private readonly List<System.Func<float>> incomingDamageReductions = new List<System.Func<float>>();
+    private readonly List<float> incomingReductionScratch = new List<float>(4);
 
     /// <summary>
     /// Bir sonraki saldirinin yasal olacagi en erken an (Time.time cinsinden): eylem cozucusunun toparlanma penceresi.
@@ -305,6 +313,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
     private void OnDestroy()
     {
+        // Infaz surerken oyuncu yok edilirse (sahne gecisi) Tempo baskilamasi sizmasin: ayni kapanis yolu.
+        finisherController?.Cancel();
         PerkHooks.UnbindPlayer(gameObject);
     }
 
@@ -574,9 +584,13 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             heavy = heavyStep,
             light = step.type == ComboStepType.MultiHit || step.damageMultiplier < 0.95f,
             perkDamageMult = Mathf.Max(0f, perkAttack.damageMult),
-            perkReachAdd = Mathf.Clamp(perkAttack.reachAdd, 0f, 1f)
+            perkReachAdd = Mathf.Clamp(perkAttack.reachAdd, 0f, 1f),
+            accentTempo = activeAccent != null ? activeAccent.tempoGain : 0f,
+            accentTempoPending = accentTempoPending,
+            accentTempoSecondary = activeAccentPerkSourced
         };
         currentRun = run;
+        accentTempoPending = false; // saldirinin kaydina tasindi
         pendingStrikeAt = lane.ActiveStart;
 
         feedbackComboStep = firedIndex;
@@ -988,11 +1002,20 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                     }
 
                     hitAny = true;
-                    if (accentTempoPending)
+                    // Vurgu Tempo'su saldiri kaydindan (kaynak saldiriyla tasinir): perk urunu Vurgu (C07/C08) ikincil
+                    // kapsamda verilir: kademe XP'si ve Hazne/Taskin dolumu yok (inceleme 4, madde 5).
+                    bool accentPending = run != null ? run.accentTempoPending : accentTempoPending;
+                    if (accentPending)
                     {
+                        float accentGain = run != null ? run.accentTempo : (activeAccent != null ? activeAccent.tempoGain : 0f);
+                        bool accentSecondary = run != null ? run.accentTempoSecondary : activeAccentPerkSourced;
+                        if (run != null) run.accentTempoPending = false;
                         accentTempoPending = false;
-                        if (activeAccent != null && activeAccent.tempoGain != 0f && TempoManager.Instance != null)
-                            TempoManager.Instance.AddTempoFrom(activeAccent.tempoGain, enemy);
+                        if (accentGain != 0f && TempoManager.Instance != null)
+                        {
+                            if (accentSecondary) PerkHooks.AddSecondaryTempo(accentGain, enemy);
+                            else TempoManager.Instance.AddTempoFrom(accentGain, enemy);
+                        }
                     }
                 }
 
@@ -1215,12 +1238,14 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     {
         activeAccent = null;
         activeAccentPattern = null;
+        activeAccentPerkSourced = false;
         accentTempoPending = false;
         olcuTracker ??= ComboPatternTracker.EnsureFor(gameObject);
         if (olcuTracker == null) return;
         activeAccent = olcuTracker.ConsumeAccentForAttack(out ComboPattern pattern, rootId);
         if (activeAccent == null) return;
         activeAccentPattern = pattern;
+        activeAccentPerkSourced = olcuTracker.LastAccentPerkSourced;
         accentTempoPending = activeAccent.tempoGain != 0f;
         if (DamagePopupManager.Instance != null && pattern != null)
             DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.6f, pattern.displayName.ToUpper(new System.Globalization.CultureInfo("tr-TR")) + "!", TempoUITheme.Cyan, 6f);
@@ -1296,7 +1321,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         FlushLiveSwings();
     }
 
-    /// <summary>Gelen hasara (perk carpanlari ve form emilimi sonrasi, saglik dusmeden once) uygulanan degistirici ekler.</summary>
+    /// <summary>
+    /// Gelen hasara (form emiliminden sonra, azaltma birlesiminden ONCE) uygulanan degistirici ekler. Hasar AZALTMASI icin
+    /// kullanilmaz: azaltma AddIncomingDamageReduction ile tek birlesime girer (%75 tavan).
+    /// </summary>
     public void AddIncomingDamageModifier(System.Func<float, float> modifier)
     {
         if (modifier != null && !incomingDamageModifiers.Contains(modifier))
@@ -1307,6 +1335,22 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     {
         if (modifier != null)
             incomingDamageModifiers.Remove(modifier);
+    }
+
+    /// <summary>
+    /// Gelen hasar azaltma kaynagi (0..1) ekler: her hasarli darbede bir kez sorulur, deger istatistik ve perk azaltmalariyla
+    /// PerkHooks.ModifyIncomingDamage'da tek kez birlesir (EffectMath tavani). Tek kullanimlik kaynak sorulunca kendini tuketir.
+    /// </summary>
+    public void AddIncomingDamageReduction(System.Func<float> source)
+    {
+        if (source != null && !incomingDamageReductions.Contains(source))
+            incomingDamageReductions.Add(source);
+    }
+
+    public void RemoveIncomingDamageReduction(System.Func<float> source)
+    {
+        if (source != null)
+            incomingDamageReductions.Remove(source);
     }
 
     private AttackMotion AccentMotionOr(AttackMotion fallback)
@@ -1564,16 +1608,26 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         if (formController != null)
             amount = formController.ModifyIncomingDamage(amount, out skipTempoPenalty);
 
-        // Perk kancasi (gelen hasar): istatistik + davranis degistiricileri; azaltma tavani PerkStatTable/EffectMath'te.
-        amount = PerkHooks.ModifyIncomingDamage(amount, incomingThreatId);
-
-        // Disaridan kaydedilen hasar degistiriciler (silah kiti, yemin): kayit sirasiyla, saglik dusmeden once.
+        // Disaridan kaydedilen hasar degistiriciler (silah kiti, yemin): kayit sirasiyla, azaltma birlesiminden ONCE.
+        // Azaltma kaynagi buraya degil AddIncomingDamageReduction'a yazilir (tek birlesim, %75 tavan).
         for (int i = 0; i < incomingDamageModifiers.Count; i++)
         {
             System.Func<float, float> modifier = incomingDamageModifiers[i];
             if (modifier != null)
                 amount = Mathf.Max(0f, modifier(amount));
         }
+
+        // Gelen hasarin tek birlesimi (inceleme 4, madde 3): istatistik, perk davranislari ve dis azaltmalar (Nabiz Durus
+        // jetonu) EffectMath ile bir kez birlesir (%75 tavan); olumcul darbe kurtarmasi (H10) birlesik sonuctan sonra.
+        incomingReductionScratch.Clear();
+        if (amount > 0f)
+            for (int i = 0; i < incomingDamageReductions.Count; i++)
+            {
+                System.Func<float> source = incomingDamageReductions[i];
+                float r = source != null ? source() : 0f;
+                if (r > 0f) incomingReductionScratch.Add(r);
+            }
+        amount = PerkHooks.ModifyIncomingDamage(amount, incomingThreatId, incomingReductionScratch);
 
         nextDamageTime = Time.time + 0.2f;
 
@@ -1769,6 +1823,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         IsDead = true;
         currentHealth = 0f;
         nextDamageTime = float.PositiveInfinity;
+        // Suren infaz (ertelenmis olumcul darbe dokunulmazligi gecebilir) burada iptal edilir: hareket, hasar adimlari ve
+        // odul olgulari durur; hareket kilidi ve Tempo baskilamasi tek kapanis yolundan birakilir (inceleme 4, madde 2).
+        finisherController?.Cancel();
         finisherDamageImmune = true;
         isSwinging = false;
         swingEndTime = 0f;
@@ -1905,6 +1962,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
     public void RecordFinisherHit(EnemyBase enemy, bool killed, float damage)
     {
+        if (IsDead) return; // olu oyuncunun infazi odul olgusu uretmez
         _telemetry?.RecordHit(enemy, killed, 1f, 0f, damage);
         // Infaz birincil olgulari: infaz basina bir Execution; gercek hasar ilerleme sayilir.
         if (finisherRoot == 0)

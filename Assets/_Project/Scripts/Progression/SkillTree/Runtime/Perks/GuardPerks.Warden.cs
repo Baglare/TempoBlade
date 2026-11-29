@@ -26,7 +26,6 @@ public static class GuardSanctuary
         wardRefresh = PerkRegistry.H09Refresh, sacrificeLockout = PerkRegistry.H10Lockout,
     };
     private static readonly PerkResourceMeter meter = new PerkResourceMeter { perkId = "H06", name = "Sığınak", color = TempoUITheme.Hex(0xE8C26A) };
-    private static readonly List<float> reductions = new List<float>(5);
     private static GuardShape ring;
     private static float protectUntil = float.NegativeInfinity;
     private static bool inside;
@@ -102,41 +101,35 @@ public static class GuardSanctuary
     }
 
     /// <summary>
-    /// Hasar azaltma (tek yer): yalniz dusman saldirisi hasari (tehditli). Istatistik azaltmasi + alan + H07 + H09 + H10
-    /// korumasi EffectMath ile birlestirilir (alanlar birikmez, tavan %75). Ardindan H10 olumcul darbe kurtarmasi.
+    /// Hasar azaltma: yalniz dusman saldirisi hasari (tehditli). Alan + H07 + H09 + H10 korumasi azaltma olarak eklenir;
+    /// istatistik ve Durus jetonu ile birlikte PerkHooks.ModifyIncomingDamage'da tek kez birlesir (tavan %75; inceleme 4,
+    /// madde 3). H10 olumcul darbe kurtarmasi ayri asamada (ModifyLethalDamage), birlesik sonuctan sonra.
     /// </summary>
     public static void ModifyIncomingDamage(PerkContext ctx, ref PerkIncomingDamage info)
+    {
+        if (ctx == null || ctx.Combat == null || info.amount <= 0f || info.threatId == 0) return;
+        float now = ctx.Now;
+        Vector2 p = ctx.Player != null ? (Vector2)ctx.Player.transform.position : Vector2.zero;
+        bool inZone = ctx.Player != null && Zone.Contains(p.x, p.y, now);
+        ThreatRecord r = CombatCore.Threats.Get(info.threatId);
+        bool heavy = r != null && r.info.weight != ThreatWeight.Light;
+        if (inZone) info.AddReduction(Zone.InsideReduction(now));
+        if (inZone && heavy && Has(Role.Aegis) && Zone.TryAegis(now))
+        {
+            info.AddReduction(PerkRegistry.H07Reduction);
+            GuardUtil.Popup(p, "FEDAKÂRLIK", TempoUITheme.Hex(0xE8C26A), 5f);
+        }
+        if (!inZone && Has(Role.Ward)) info.AddReduction(Zone.WardReduction(now));
+        if (now < protectUntil) info.AddReduction(PerkRegistry.H10Reduction);
+    }
+
+    /// <summary>H10: alan icindeki olumcul darbe (run basina bir). Butun azaltmalar uygulandiktan sonra sorulur.</summary>
+    public static void ModifyLethalDamage(PerkContext ctx, ref PerkIncomingDamage info)
     {
         if (ctx == null || ctx.Combat == null || info.amount <= 0f) return;
         float now = ctx.Now;
         Vector2 p = ctx.Player != null ? (Vector2)ctx.Player.transform.position : Vector2.zero;
         bool inZone = ctx.Player != null && Zone.Contains(p.x, p.y, now);
-
-        if (info.threatId != 0)
-        {
-            ThreatRecord r = CombatCore.Threats.Get(info.threatId);
-            bool heavy = r != null && r.info.weight != ThreatWeight.Light;
-            float statMult = PerkStats.Get(PerkStat.IncomingDamageMult);
-            reductions.Clear();
-            if (inZone) reductions.Add(Zone.InsideReduction(now));
-            if (inZone && heavy && Has(Role.Aegis) && Zone.TryAegis(now))
-            {
-                reductions.Add(PerkRegistry.H07Reduction);
-                GuardUtil.Popup(p, "FEDAKÂRLIK", TempoUITheme.Hex(0xE8C26A), 5f);
-            }
-            if (!inZone && Has(Role.Ward)) reductions.Add(Zone.WardReduction(now));
-            if (now < protectUntil) reductions.Add(PerkRegistry.H10Reduction);
-            bool any = false;
-            for (int i = 0; i < reductions.Count; i++) if (reductions[i] > 0f) { any = true; break; }
-            if (any && statMult > 0f)
-            {
-                reductions.Add(1f - statMult);
-                float combined = EffectMath.CombineReductions(reductions);
-                info.amount = info.amount / statMult * (1f - combined);
-            }
-        }
-
-        // H10: alan icindeki olumcul darbe (run basina bir).
         if (Has(Role.Bastion) && inZone && !BastionSpent)
         {
             bool saved;
@@ -191,5 +184,6 @@ public sealed class SanctuaryRolePerk : PerkBehaviour
     public override void Tick(float now, float dt) { if (Leader) GuardSanctuary.Tick(Ctx, now); }
     public override void OnFact(CombatFact fact) { if (Leader) GuardSanctuary.OnFact(Ctx, fact); }
     public override void ModifyIncomingDamage(ref PerkIncomingDamage info) { if (Leader) GuardSanctuary.ModifyIncomingDamage(Ctx, ref info); }
+    public override void ModifyLethalDamage(ref PerkIncomingDamage info) { if (Leader) GuardSanctuary.ModifyLethalDamage(Ctx, ref info); }
     public override void ModifyControl(ref PerkControlInfo info) { if (Leader) GuardSanctuary.ModifyControl(Ctx, ref info); }
 }

@@ -436,10 +436,67 @@ public sealed class HybridFeast
 }
 
 /// <summary>Yutucu'nun run durumu (oz kesesi + melez): RunManager.runEdge tasir, run bitince temizlenir.</summary>
+/// <summary>
+/// Yutucu "son anda kacinma takip keser" kaydi (inceleme 4, madde 11): dusman basina tek kayit; kaynagi (ozun turu ya da
+/// melez) ve son kullanma ani tasir. Dusmanin SONRAKI hamlesi sorar; kaynak artik etkin degilse (oz sindirildi, suresi
+/// doldu, melez bitti) ya da kayit eskidiyse etki yok ve kayit silinir.
+/// </summary>
+public sealed class TrackingCutBook
+{
+    /// <summary>Melez kaynagi (oz turu degil).</summary>
+    public const int FeastSource = -1;
+    public float lifetime = 6f;
+
+    private struct Rec { public float value; public float until; public int source; }
+    private readonly Dictionary<int, Rec> recs = new Dictionary<int, Rec>();
+    private readonly List<int> scratch = new List<int>(8);
+
+    public int Count { get { return recs.Count; } }
+
+    public void Mark(int enemyId, float value, int source, float now)
+    {
+        if (enemyId == 0 || value <= 0f) return;
+        if (recs.Count > 32) recs.Clear();
+        recs[enemyId] = new Rec { value = value, until = now + lifetime, source = source };
+    }
+
+    /// <summary>Kaydi tuketir: gecerliyse kesilecek sn, degilse 0. Kayit her durumda silinir.</summary>
+    public float Take(int enemyId, float now, Func<int, bool> sourceAlive)
+    {
+        Rec r;
+        if (!recs.TryGetValue(enemyId, out r)) return 0f;
+        recs.Remove(enemyId);
+        if (now > r.until) return 0f;
+        if (sourceAlive != null && !sourceAlive(r.source)) return 0f;
+        return r.value;
+    }
+
+    /// <summary>Kaynagi gitmis ya da eskimis kayitlari siler.</summary>
+    public void Purge(float now, Func<int, bool> sourceAlive)
+    {
+        scratch.Clear();
+        foreach (var kv in recs)
+            if (now > kv.Value.until || (sourceAlive != null && !sourceAlive(kv.Value.source))) scratch.Add(kv.Key);
+        for (int i = 0; i < scratch.Count; i++) recs.Remove(scratch[i]);
+    }
+
+    public void Clear() { recs.Clear(); }
+}
+
 public sealed class EdgeRunState
 {
     public readonly EssencePouch pouch = new EssencePouch();
     public readonly HybridFeast feast = new HybridFeast();
+    // Run'a ait zaman damgalari (inceleme 4, madde 9): odalar arasinda tasinir, run sonunda ve ResetRunData'da silinir.
+    // Statik perk alanlarinda tutulduklarinda (Time.time run'lar arasinda surer) yeni run eski kilidi devraliyordu.
+    /// <summary>O10 Dorduncu Esik: suren durum ve bitis kilidi.</summary>
+    public readonly FourthThreshold t4 = new FourthThreshold();
+    /// <summary>O09 Kontrollu Tahliye beklemesi.</summary>
+    public readonly OverflowVent vent = new OverflowVent();
+    /// <summary>I10 Kizil Ahit: oda basina hak + boss beklemesi.</summary>
+    public readonly PactLimiter pactLimit = new PactLimiter();
+    /// <summary>O19 Savas Oncesi: onceki alan sakin miydi (run Hub'dan baslar).</summary>
+    public bool previousWasCalm = true;
     public int Epoch { get; private set; }
 
     public void Clear()
@@ -447,6 +504,10 @@ public sealed class EdgeRunState
         Epoch++;
         pouch.Clear();
         feast.Reset();
+        t4.Reset();
+        vent.Reset();
+        pactLimit.Reset();
+        previousWasCalm = true;
     }
 }
 
@@ -509,6 +570,13 @@ public sealed class MutationBody
         if (!draining && now - lastGainAt >= idleDelay) Energy = Math.Max(0f, Energy - decayPerSecond * dt);
         if (Energy < tier1 * 0.5f) Dominant = MutationFamily.None; // bedenin dinlenmesi; histerezis payi
         else Resolve(now);
+    }
+
+    /// <summary>I26 bitip kilit basladiginda enerji kilit tavanina kirpilir (asama 2 bonusu kilide tasinmaz).</summary>
+    public void ClampToLockedCap()
+    {
+        float cap = Math.Min(capacity, lockedCap);
+        if (Energy > cap) Energy = cap;
     }
 
     /// <summary>I26 doruk suresince enerjinin yakilmasi.</summary>

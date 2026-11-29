@@ -139,8 +139,9 @@ public class TempoManager : MonoBehaviour
         if (!fact.IsPrimary)
         {
             // Yansimanin ikincil isabetleri (delip gecme, bolunme parcalari) gercek ilerlemedir ama ayni kokun yenileme
-            // siniri icinde kalir: bir yansima bir olaydan fazla butce yenileyemez.
-            if (fact.kind == CombatFactKind.ProjectileReflectHit)
+            // siniri icinde kalir: bir yansima bir olaydan fazla butce yenileyemez. Savunma urunu (Ayna kirigi, salvo) ise
+            // ilerleme degildir: butce yenilemez, Alacak odemez (inceleme 4, madde 1).
+            if (fact.kind == CombatFactKind.ProjectileReflectHit && !fact.defenseOutcome)
                 ReflectProgress(fact);
             return;
         }

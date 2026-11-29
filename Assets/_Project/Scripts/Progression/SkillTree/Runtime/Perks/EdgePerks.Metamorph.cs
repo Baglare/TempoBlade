@@ -55,7 +55,7 @@ public sealed class EdgeMetamorphPerk : PerkBehaviour
             if (visual != null) visual.Hide();
             visual = null;
             ClearStats();
-            if (prime.Active) prime.Stop(CombatCore.Now);
+            if (prime.Active) { prime.Stop(CombatCore.Now); body.ClampToLockedCap(); }
         }
         if (live.Count == 0) PerkHooks.ResourceMeters.Remove(ui);
     }
@@ -182,6 +182,8 @@ public sealed class EdgeMetamorphPerk : PerkBehaviour
             body.Drain(prime.BurnPerSecond(body.capacity) * dt);
             if (prime.Tick(now, body.Energy) && Ctx != null) EdgeWave.Popup(Ctx.Player, "İLKEL İBLİS SÖNDÜ", TempoUITheme.TextDim, 4.5f);
         }
+        // Kilit basladigi anda (ve kilit boyunca) enerji kilit tavaninda: doruk bonusu kilide tasinmaz (inceleme 4, madde 10).
+        if (prime.Locked(now)) body.ClampToLockedCap();
         body.Tick(dt, now, prime.Active);
         ApplyStats();
 
@@ -215,7 +217,7 @@ public sealed class EdgeMetamorphPerk : PerkBehaviour
     public override void OnRoomStarted()
     {
         if (!Driver) return;
-        if (prime.Active) prime.Stop(CombatCore.Now);
+        if (prime.Active) { prime.Stop(CombatCore.Now); body.ClampToLockedCap(); }
         body.Reset(); // beden odaya aittir: yeni odada enerji yeniden toplanir
         hitReadyAt = float.NegativeInfinity;
     }

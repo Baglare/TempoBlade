@@ -5,6 +5,23 @@ using UnityEngine;
 // gecici/kalici halka gorselleri, kisa yazi. Hicbiri olgu yayimlamaz; ikincil hasar EnemyBase.TakeSecondaryDamage ile
 // gider (gard/denge KIRAMAZ, dusman tepkisi ve odul zinciri uretmez).
 
+/// <summary>
+/// Edge davranislarinin run durumu (tek erisim): RunManager.runEdge; RunManager yokken (dogrudan Gameplay testi) yedek.
+/// Run'a ait zaman damgalari statik alanda degil burada tutulur (inceleme 4, madde 9).
+/// </summary>
+internal static class EdgeRun
+{
+    private static readonly EdgeRunState fallback = new EdgeRunState();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() { fallback.Clear(); }
+
+    public static EdgeRunState State
+    {
+        get { RunManager rm = RunManager.Instance; return rm != null ? rm.runEdge : fallback; }
+    }
+}
+
 /// <summary>Dinamik perk istatistikleri: her kare kisa sureli katki olarak yazilir (kaynak+anahtar basina tek kopya).</summary>
 internal static class EdgeStats
 {

@@ -139,8 +139,9 @@ public static partial class Program
         a.Begin(ActionSpec.Make(ActionKind.Attack, 0.2f, 0.3f, 0.4f), d, 0f, 0f);
         Check("hazirlikta devralma yasal (kesilir)", a.CanScriptedTakeover(0.1f));
         Check("etkin evrede devralma yok", !a.CanScriptedTakeover(0.3f));
-        NearEq("etkin evrede ilk yasal an toparlanma basi", a.Hand.RecoveryStart, a.ScriptedTakeoverLegalAt(0.3f), 1e-5f);
-        Check("toparlanmada devralma yasal", a.CanScriptedTakeover(a.Hand.RecoveryStart + 0.01f));
+        // Inceleme 4, madde 4: ilk yasal an toparlanma basi degil, mutlak toparlanma tabani (ReviewFix4Tests ayrintili).
+        NearEq("etkin evrede ilk yasal an toparlanma tabani", a.Hand.RecoveryFloorAt(rules), a.ScriptedTakeoverLegalAt(0.3f), 1e-5f);
+        Check("toparlanma tabanindan sonra devralma yasal", a.CanScriptedTakeover(a.Hand.RecoveryFloorAt(rules) + 0.01f));
 
         // Etkin Dash (hareket seridi) saldiri degildir: infaz bugunku gibi keser.
         ActionResolver b = new ActionResolver(rules);

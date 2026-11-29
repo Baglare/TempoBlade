@@ -159,6 +159,23 @@ public static class UtilityBrain
     /// Secim. Donen deger null ise uygun hamle yok (dusman konumlanir / bekler). roll 0..1 dis kaynakli rastgelelik:
     /// ayni girdi ayni sonucu verir (denenebilirlik).
     /// </summary>
+    /// <summary>
+    /// excludeId disinda, simdiki baglamda GERCEK gecerlilik kosullarindan (zeka, zincir devami, karsilik kosulu, menzil,
+    /// gorus, butce, bekleme / alt sinif kosulu) gecen baska bir saldiri var mi. Kilic Bagi (P08) muhru yalniz bu durumda
+    /// uygulanir: muhur dusmani yapacak saldirisiz birakmaz (inceleme 4, madde 6).
+    /// </summary>
+    public static bool HasAlternativeAttack(IList<AttackDefinition> moves, string excludeId, BrainContext c, Func<string, bool> ready)
+    {
+        if (moves == null) return false;
+        for (int i = 0; i < moves.Count; i++)
+        {
+            AttackDefinition m = moves[i];
+            if (m == null || !m.IsAttack || m.id == excludeId) continue;
+            if (IsValid(m, c, ready)) return true;
+        }
+        return false;
+    }
+
     public static AttackDefinition Choose(IList<AttackDefinition> moves, BrainContext c, Func<string, bool> offCooldown, float roll)
     {
         return Choose(moves, c, offCooldown, roll, VarietyBand);

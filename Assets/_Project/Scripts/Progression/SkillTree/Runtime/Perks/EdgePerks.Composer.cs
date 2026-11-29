@@ -143,6 +143,7 @@ public sealed class EdgeComposerPerk : PerkBehaviour
                 {
                     res.pattern = orig;
                     res.accent = orig.accent;
+                    res.perkSourced = true; // alternatif dizinin Vurgusu perk urunu: Tempo payi ikincil
                 }
             }
         }
@@ -165,6 +166,7 @@ public sealed class EdgeComposerPerk : PerkBehaviour
                 res.pattern = p;
                 res.accent = Weakened(p.accent);
                 res.forgiven = true;
+                res.perkSourced = true; // affedilen Vurgu perk urunu: Tempo payi ikincil
                 EdgeWave.Popup(Ctx != null ? Ctx.Player : null, "DOĞAÇLAMA", TempoUITheme.VioletSoft, 4f);
             }
         }

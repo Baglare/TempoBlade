@@ -51,6 +51,7 @@ public static partial class Program
         Group("13 SeamGeometry", Seam);
         Group("14 SkillTree v2 gecisi", SkillTreeMigration);
         Group("15 Edge ikinci dalga: halka yonu ve Bestekar kaydi", EdgeWave2);
+        Group("16 Inceleme 4: Senkop tur kapanisi ve oda gecisi maskesi", ReviewFix4Pulse);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

@@ -8,19 +8,70 @@ public sealed class FinisherExecutor
     private readonly PlayerCombat owner;
     private readonly PlayerWeaponRuntime weaponRuntime;
 
+    // Suren infazin kapanis durumu: hareket kilidi, Tempo kazanim baskilamasi ve bitis bildirimi TEK kapanis yolundan
+    // (Teardown) birakilir; dogal bitis ve iptal (oyuncu oldu) ayni yolu kullanir (inceleme 4, madde 2).
+    private bool running;
+    private bool cancelled;
+    private IDisposable tempoSuppression;
+    private PlayerController playerController;
+    private Rigidbody2D rb;
+    private Action onComplete;
+
     public FinisherExecutor(PlayerCombat owner, PlayerWeaponRuntime weaponRuntime)
     {
         this.owner = owner;
         this.weaponRuntime = weaponRuntime;
     }
 
+    public bool Running { get { return running; } }
+
+    /// <summary>Infaz devam edebilir mi: iptal edilmedi ve oyuncu canli.</summary>
+    private bool Live { get { return running && !cancelled && owner != null && !owner.IsDead; } }
+
+    /// <summary>
+    /// Suren infazi iptal eder (oyuncu oldu): hareket, hasar adimlari ve odul olgulari durur; kilit ve baskilama ayni
+    /// kapanis yolundan birakilir. Korutini cagiran durdurur; durdurulmasa da her adim Live denetler.
+    /// </summary>
+    public void Cancel()
+    {
+        if (!running) return;
+        cancelled = true;
+        Teardown();
+    }
+
+    private void Teardown()
+    {
+        if (!running) return;
+        running = false;
+        if (owner != null)
+        {
+            owner.SetFinisherDamageImmune(false);
+            owner.SetFinisherActive(false);
+        }
+        if (playerController != null)
+            playerController.canMove = true;
+        if (rb != null)
+            rb.linearVelocity = Vector2.zero;
+        IDisposable suppression = tempoSuppression;
+        tempoSuppression = null;
+        suppression?.Dispose();
+        Action done = onComplete;
+        onComplete = null;
+        done?.Invoke();
+    }
+
     public IEnumerator Execute(FinisherSO finisher, FinisherResolutionResult resolution, Action onComplete)
     {
-        PlayerController playerController = owner.GetComponent<PlayerController>();
-        Rigidbody2D rb = owner.GetComponent<Rigidbody2D>();
+        // Onceki oturum (beklenmedik sekilde) aciksa once kapatilir: kilit ve baskilama sizmaz.
+        Teardown();
+        running = true;
+        cancelled = false;
+        this.onComplete = onComplete;
+        playerController = owner.GetComponent<PlayerController>();
+        rb = owner.GetComponent<Rigidbody2D>();
         Vector2 startPosition = owner.transform.position;
         bool madeContact = false;
-        IDisposable tempoSuppression = null;
+        tempoSuppression = null;
 
         if (TempoManager.Instance != null)
         {
@@ -50,6 +101,7 @@ public sealed class FinisherExecutor
 
         if (finisher.timeScaleBehavior == FinisherTimeScaleBehavior.ShortSlowMotion)
             yield return ApplyShortSlowMotion(finisher.cameraVfxProfile);
+        if (!Live) yield break;
 
         switch (finisher.executionMode)
         {
@@ -66,10 +118,13 @@ public sealed class FinisherExecutor
                 break;
         }
 
+        if (!Live) yield break;
+
         if (finisher.returnBehavior == FinisherReturnBehavior.ReturnToStart)
             yield return MovePlayer(startPosition, 0.08f);
         else if (finisher.returnBehavior == FinisherReturnBehavior.SnapBehindPrimaryTarget && resolution.primaryTarget != null)
             yield return MovePlayer((Vector2)resolution.primaryTarget.transform.position - resolution.aimDirection * 0.55f, 0.05f);
+        if (!Live) yield break;
 
         if (madeContact)
         {
@@ -96,17 +151,7 @@ public sealed class FinisherExecutor
             DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.2f, "BOŞA!", Color.gray, 6f);
         }
 
-        owner.SetFinisherDamageImmune(false);
-        owner.SetFinisherActive(false);
-
-        if (playerController != null)
-            playerController.canMove = true;
-
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-
-        tempoSuppression?.Dispose();
-        onComplete?.Invoke();
+        Teardown();
     }
 
     private IEnumerator ExecuteForwardCleave(FinisherSO finisher, FinisherResolutionResult resolution, Action<bool> registerContact)
@@ -116,6 +161,7 @@ public sealed class FinisherExecutor
             Vector2 stepTarget = (Vector2)owner.transform.position + resolution.aimDirection * 0.55f;
             yield return MovePlayer(stepTarget, 0.08f);
         }
+        if (!Live) yield break;
 
         registerContact?.Invoke(ApplyHitSet(finisher, resolution.targets, weaponRuntime.GetResolvedStats(), false));
     }
@@ -129,6 +175,7 @@ public sealed class FinisherExecutor
         }
 
         yield return new WaitForSecondsRealtime(0.04f);
+        if (!Live) yield break;
         registerContact?.Invoke(ApplyHitSet(finisher, resolution.targets, weaponRuntime.GetResolvedStats(), true));
     }
 
@@ -147,6 +194,7 @@ public sealed class FinisherExecutor
         Vector2 exitPos = targetPos + resolution.aimDirection * 0.8f;
 
         yield return MovePlayer(targetPos, 0.08f);
+        if (!Live) yield break;
 
         int hitCount = Mathf.Max(1, finisher.damageProfile.hitCount);
         float delay = Mathf.Max(0.01f, finisher.damageProfile.timeBetweenHits);
@@ -162,6 +210,7 @@ public sealed class FinisherExecutor
             registerContact?.Invoke(ApplyHitSet(finisher, new List<FinisherResolvedTarget> { singleTarget }, stats, false));
             if (i < hitCount - 1)
                 yield return new WaitForSecondsRealtime(delay);
+            if (!Live) yield break;
         }
 
         yield return MovePlayer(exitPos, 0.09f);
@@ -169,7 +218,7 @@ public sealed class FinisherExecutor
 
     private bool ApplyHitSet(FinisherSO finisher, List<FinisherResolvedTarget> targets, WeaponResolvedStats stats, bool heavyImpact)
     {
-        if (targets == null || targets.Count == 0)
+        if (targets == null || targets.Count == 0 || !Live)
             return false;
 
         bool hitSomeone = false;
@@ -251,12 +300,14 @@ public sealed class FinisherExecutor
 
         while (elapsed < duration)
         {
+            if (!Live) yield break; // olen oyuncu infazla hareket ettirilmez
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
             owner.transform.position = Vector2.Lerp(start, targetPosition, t);
             yield return null;
         }
 
+        if (!Live) yield break;
         owner.transform.position = targetPosition;
     }
 }

@@ -20,17 +20,38 @@ public sealed class EdgeOverflowPerk : PerkBehaviour
 {
     private static readonly List<EdgeOverflowPerk> live = new List<EdgeOverflowPerk>();
     private static readonly OverflowMeter meter = new OverflowMeter();
-    private static readonly OverflowVent vent = new OverflowVent();
-    private static readonly FourthThreshold t4 = new FourthThreshold();
     private static readonly PerkResourceMeter ui = new PerkResourceMeter { perkId = "O06", name = "Taşkın", color = new Color(1f, 0.45f, 0.2f) };
+
+    // T4 durumu/kilidi ve tahliye beklemesi run'a aittir (RunManager.runEdge; inceleme 4, madde 9): oda gecisiyle kilit
+    // atlanamaz, ama yeni run eski run'in kilidini devralmaz (run sonu ve ResetRunData temizler).
+    private static FourthThreshold T4
+    {
+        get
+        {
+            FourthThreshold t = EdgeRun.State.t4;
+            t.duration = PerkRegistry.O10Seconds;
+            t.lockout = PerkRegistry.O10Lockout;
+            t.tempoAfterMistake = PerkRegistry.O10TempoAfterMistake;
+            return t;
+        }
+    }
+
+    private static OverflowVent Vent
+    {
+        get
+        {
+            OverflowVent v = EdgeRun.State.vent;
+            v.minOverflow = PerkRegistry.O09Min;
+            v.cooldown = PerkRegistry.O09Cooldown;
+            return v;
+        }
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
         live.Clear();
         meter.Clear();
-        vent.Reset();
-        t4.Reset();
     }
 
     private bool Driver { get { return live.Count > 0 && live[0] == this; } }
@@ -38,8 +59,8 @@ public sealed class EdgeOverflowPerk : PerkBehaviour
     private static EdgeOverflowPerk DriverInstance { get { return live.Count > 0 ? live[0] : null; } }
 
     public static float Overflow01 { get { return meter.Fill01; } }
-    public static bool Tier4Active { get { return t4.Active; } }
-    public static bool Tier4Locked { get { return t4.Locked(CombatCore.Now); } }
+    public static bool Tier4Active { get { return T4.Active; } }
+    public static bool Tier4Locked { get { return T4.Locked(CombatCore.Now); } }
 
     protected override void OnEnable()
     {
@@ -54,7 +75,7 @@ public sealed class EdgeOverflowPerk : PerkBehaviour
         if (live.Count > 0) return;
         // Respec, form degisimi, olum, sahne (oyuncu her odada yeniden baglanir): suren T4 biter ve kilit islemeye devam
         // eder (oda gecisiyle kilit atlanamaz); taskin silinir, istatistikler duser.
-        if (t4.Active) t4.End(CombatCore.Now, false);
+        if (T4.Active) T4.End(CombatCore.Now, false);
         meter.Clear();
         ClearStats();
         PerkHooks.ResourceMeters.Remove(ui);
@@ -68,11 +89,7 @@ public sealed class EdgeOverflowPerk : PerkBehaviour
         meter.decayDelay = PerkRegistry.O06DecayDelay;
         meter.decayPerSecond = PerkRegistry.O06Decay;
         meter.belowPeakDecayPerSecond = PerkRegistry.O06BelowPeakDecay;
-        vent.minOverflow = PerkRegistry.O09Min;
-        vent.cooldown = PerkRegistry.O09Cooldown;
-        t4.duration = PerkRegistry.O10Seconds;
-        t4.lockout = PerkRegistry.O10Lockout;
-        t4.tempoAfterMistake = PerkRegistry.O10TempoAfterMistake;
+        // T4 ve tahliye sayilari run durumuna her erisimde yazilir (T4 / Vent ozellikleri).
     }
 
     private static bool AtPeak { get { return TempoManager.Instance != null && TempoManager.Instance.CurrentTier == TempoManager.TempoTier.T3; } }
@@ -80,7 +97,7 @@ public sealed class EdgeOverflowPerk : PerkBehaviour
     public override void OnTempoOverflow(float overflow)
     {
         // T4 surerken depolama kapali: T4 kendini uzatamaz (oldurme, savunma, Ilkel Iblis dahil).
-        if (!Driver || !Has("O06") || t4.Active || Ctx == null) return;
+        if (!Driver || !Has("O06") || T4.Active || Ctx == null) return;
         meter.Store(overflow, Ctx.Now);
     }
 
@@ -88,12 +105,12 @@ public sealed class EdgeOverflowPerk : PerkBehaviour
     {
         if (!Driver || !fact.IsPrimary || Ctx == null) return;
         if (fact.kind != CombatFactKind.DamageTaken && fact.kind != CombatFactKind.HeavyDamageTaken) return;
-        if (fact.quality == ThreatQuality.None || !t4.OnRealHit(fact.time)) return; // yalniz gercek dusman isabeti
+        if (fact.quality == ThreatQuality.None || !T4.OnRealHit(fact.time)) return; // yalniz gercek dusman isabeti
         TempoManager tm = TempoManager.Instance;
         if (tm != null)
         {
             // Hata bedeli: harcama nedeniyle (olgu/XP cezasi yok); darbenin kendi Tempo cezasi TempoManager'da ayrica.
-            float target = t4.TempoAfterMistake(tm.tempo);
+            float target = T4.TempoAfterMistake(tm.tempo);
             if (target < tm.tempo) tm.SetTempoImmediate(target, true, TempoChangeCause.Spend);
         }
         meter.Clear();
@@ -104,18 +121,18 @@ public sealed class EdgeOverflowPerk : PerkBehaviour
     {
         if (!Driver) return;
         bool peak = AtPeak;
-        if (t4.Active)
+        if (T4.Active)
         {
-            meter.Drain(t4.BurnPerSecond(meter.capacity) * dt);
-            if (t4.Tick(now, meter.Value, peak) && Ctx != null) EdgeWave.Popup(Ctx.Player, "T4 SÖNDÜ", TempoUITheme.TextDim, 4.5f);
+            meter.Drain(T4.BurnPerSecond(meter.capacity) * dt);
+            if (T4.Tick(now, meter.Value, peak) && Ctx != null) EdgeWave.Popup(Ctx.Player, "T4 SÖNDÜ", TempoUITheme.TextDim, 4.5f);
         }
-        meter.Tick(dt, now, peak, t4.Active);
+        meter.Tick(dt, now, peak, T4.Active);
         ApplyStats();
 
-        if (TempoManager.Instance != null) TempoManager.Instance.SetOverflowState(Has("O06") ? meter.Fill01 : 0f, t4.Active);
+        if (TempoManager.Instance != null) TempoManager.Instance.SetOverflowState(Has("O06") ? meter.Fill01 : 0f, T4.Active);
         ui.fill01 = meter.Fill01;
-        ui.highlighted = t4.Active || meter.IsFull;
-        ui.name = t4.Active ? "Taşkın · DÖRDÜNCÜ EŞİK" : (t4.Locked(now) && Has("O10") ? "Taşkın (T4 kilitli)" : "Taşkın");
+        ui.highlighted = T4.Active || meter.IsFull;
+        ui.name = T4.Active ? "Taşkın · DÖRDÜNCÜ EŞİK" : (T4.Locked(now) && Has("O10") ? "Taşkın (T4 kilitli)" : "Taşkın");
     }
 
     // Dinamik istatistikler: her kare kisa sureli katki (kaynak basina tek kopya).
@@ -127,7 +144,7 @@ public sealed class EdgeOverflowPerk : PerkBehaviour
         EdgeStats.Set(PerkStat.HealReceivedMult, Has("O08") ? OverflowCurve.HealMult(v) : 1f, "O08.heal");
         EdgeStats.Set(PerkStat.BalanceDamageMult, Has("O08") ? OverflowCurve.BalanceMult(v) : 1f, "O08.balance");
 
-        bool on = t4.Active;
+        bool on = T4.Active;
         EdgeStats.Set(PerkStat.DirectDamageMult, on ? FourthThreshold.DamageMult : 1f, "O10.damage");
         EdgeStats.Set(PerkStat.BalanceDamageMult, on ? FourthThreshold.BalanceMult : 1f, "O10.balance");
         EdgeStats.Set(PerkStat.IncomingDamageMult, on ? FourthThreshold.IncomingMult : 1f, "O10.fragile");
@@ -154,7 +171,7 @@ public sealed class EdgeOverflowPerk : PerkBehaviour
     {
         if (!Driver) return;
         // Taskin odaya aittir; suren T4 oda gecisiyle biter (kilit islemeye devam eder).
-        if (t4.Active) t4.End(CombatCore.Now, false);
+        if (T4.Active) T4.End(CombatCore.Now, false);
         meter.Clear();
     }
 
@@ -164,9 +181,9 @@ public sealed class EdgeOverflowPerk : PerkBehaviour
     public static bool TryVent()
     {
         EdgeOverflowPerk d = DriverInstance;
-        if (d == null || !Has("O09") || d.Ctx == null || d.Ctx.Player == null || t4.Active) return false;
+        if (d == null || !Has("O09") || d.Ctx == null || d.Ctx.Player == null || T4.Active) return false;
         float now = CombatCore.Now;
-        float drained = vent.TryVent(meter, now);
+        float drained = Vent.TryVent(meter, now);
         if (drained <= 0f) return false;
         // Kisa koruma: istatistikle (EffectMath tavani PerkStatTable'da).
         PerkHooks.Stats.AddTimed(PerkStat.IncomingDamageMult, 1f - PerkRegistry.O09Ward, now + PerkRegistry.O09WardSeconds, "O09.ward");
@@ -182,13 +199,13 @@ public sealed class EdgeOverflowPerk : PerkBehaviour
     {
         EdgeOverflowPerk d = DriverInstance;
         if (d == null || !Has("O10") || d.Ctx == null) return false;
-        if (!t4.TryEnter(meter.IsFull, AtPeak, CombatCore.Now)) return false;
+        if (!T4.TryEnter(meter.IsFull, AtPeak, CombatCore.Now)) return false;
         EdgeWave.Popup(d.Ctx.Player, "DÖRDÜNCÜ EŞİK", new Color(1f, 0.55f, 0.3f), 7f);
         EdgeFx.Cue(d.Ctx.Player, -12, 0.32f, 3); // mevcut muzik yapisinin ustunde kisa vurgu (yeni parca yok)
         return true;
     }
 
     /// <summary>Tus ipucu icin: tahliye icin yeterli taskin var mi.</summary>
-    public static bool CanVentNow { get { return Has("O09") && !t4.Active && vent.CanVent(meter.Value, CombatCore.Now); } }
-    public static bool CanEnterTier4Now { get { return Has("O10") && t4.CanEnter(meter.IsFull, AtPeak, CombatCore.Now); } }
+    public static bool CanVentNow { get { return Has("O09") && !T4.Active && Vent.CanVent(meter.Value, CombatCore.Now); } }
+    public static bool CanEnterTier4Now { get { return Has("O10") && T4.CanEnter(meter.IsFull, AtPeak, CombatCore.Now); } }
 }

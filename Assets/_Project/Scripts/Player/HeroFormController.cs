@@ -254,12 +254,14 @@ public class HeroFormController : MonoBehaviour
             damage *= profile.ripostePerfectMultiplier;
 
         Vector2 dir = (Vector2)enemy.transform.position - (Vector2)transform.position;
-        EnemyDamageUtility.ApplyDamage(enemy, damage, EnemyDamageSource.ParryCounter, gameObject,
+        EnemyDamageResult riposte = EnemyDamageUtility.ApplyDamage(enemy, damage, EnemyDamageSource.ParryCounter, gameObject,
             dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right, isParryCounter: true, isPerfectTiming: data.isPerfect,
             breakIsDefenseOutcome: true); // savunma sonucu: kirilma olgusu butce ilerlemesi sayilmaz
         enemy.Stun(profile.riposteStunSeconds);
-        // Riposte ayni tehdidin kokune baglanir (Parry olayi tehdit basina bir kez gelir).
-        ThreatBridge.Publish(CombatFactKind.Riposte, data.threatId, damage, enemy);
+        // Riposte ayni tehdidin kokune baglanir (Parry olayi tehdit basina bir kez gelir). Olgu (XP) yalniz hasar gercekten
+        // uygulandiysa: hasari yok sayan dusman (faz gecisi, dokunulmazlik) Riposte odulu vermez.
+        if (!riposte.ignored && (riposte.appliedHealthDamage > 0f || riposte.appliedGuardDamage > 0f || riposte.appliedStabilityDamage > 0f))
+            ThreatBridge.Publish(CombatFactKind.Riposte, data.threatId, Mathf.Max(0f, riposte.appliedHealthDamage), enemy);
         Popup(data.isPerfect ? "KUSURSUZ RİPOSTE" : "RİPOSTE", HumanColor, 6f);
         OnFormAction?.Invoke(HeroFormAction.Riposte);
     }

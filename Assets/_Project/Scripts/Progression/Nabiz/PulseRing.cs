@@ -12,6 +12,11 @@ public struct PulseStep
     public bool turnCompleted;
     /// <summary>Bu adimdan once bir Es yuvasi atlandi (Senkop): atlanan yuva sonuc uretmez.</summary>
     public bool skippedRest;
+    /// <summary>
+    /// Tur, atlanan Es yuvasiyla bu adimin jetonundan ONCE kapandi: adimlanan yuva yeni turun ilk adimidir (tur sayan
+    /// perk once turu kapatir, sonra bu adimi yeni tura yazar; inceleme 4, madde 8). turnCompleted da true olur.
+    /// </summary>
+    public bool lapClosedBeforeStep;
 }
 
 /// <summary>Saf C# nabiz halkasi: 3-8 adim, her adimda bir token; ates eden guclu tokenlar bir sure dinlenir.</summary>
@@ -96,9 +101,11 @@ public class PulseRing
     {
         bool skipped = false;
         bool turn = false;
+        bool closedBefore = false;
         if (skipRest && steps[Head] == PulseTokenId.Es && steps.Count > 1)
         {
-            turn |= Visit(Head); // atlanan Es turu kisaltmaz ama kaybettirmez
+            closedBefore = Visit(Head); // atlanan Es turu kisaltmaz ama kaybettirmez; kapattiysa jetondan once kapanir
+            turn |= closedBefore;
             Head = Wrap(Head + Direction);
             skipped = true;
         }
@@ -107,7 +114,7 @@ public class PulseRing
         Head = Wrap(Head + Direction);
         turn |= Visit(slot);
 
-        var result = new PulseStep { slot = slot, token = token, skippedRest = skipped, turnCompleted = turn };
+        var result = new PulseStep { slot = slot, token = token, skippedRest = skipped, turnCompleted = turn, lapClosedBeforeStep = closedBefore };
         if (token == PulseTokenId.Es) return result;
 
         if (rest[slot] > 0)
@@ -148,6 +155,22 @@ public class PulseRing
         for (int i = 0; i < MaxSteps; i++)
             rest[i] = restState != null && i < restState.Length && i < steps.Count ? System.Math.Max(0, restState[i]) : 0;
     }
+
+    /// <summary>
+    /// Oda gecisi: Head, dinlenmeler, GERCEK ziyaret maskesi ve tur sayaci geri yuklenir (inceleme 4, madde 8). Yon ileriye
+    /// doner ama ters yonde ziyaret edilmemis yuvalar ziyaret edilmis sayilmaz (Head'den tureyen maske kullanilmaz).
+    /// </summary>
+    public void Restore(int head, int[] restState, int visited, int laps)
+    {
+        Restore(head, restState);
+        int full = steps.Count > 0 ? (1 << steps.Count) - 1 : 0;
+        visitedMask = visited & full;
+        if (visitedMask == full) visitedMask = 0; // dolu maske kaydedilmez (tur zaten kapandi)
+        Laps = System.Math.Max(0, laps);
+    }
+
+    /// <summary>Son tam turdan beri ziyaret edilen yuvalarin maskesi (oda gecisi hafizasi icin).</summary>
+    public int VisitedMask => visitedMask;
 
     public int[] CopyRest()
     {

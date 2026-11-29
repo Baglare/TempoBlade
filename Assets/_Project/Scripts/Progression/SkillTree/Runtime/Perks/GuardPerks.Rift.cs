@@ -253,6 +253,8 @@ public static class GuardRift
             if (collapsePending && now >= collapseAt) Collapse(ctx, now);
         }
 
+        // Duraklatilmis kare (dt = 0): suren cekimler oldugu gibi bekler; adim sifir diye listeden dusmez (inceleme 4, madde 13).
+        if (!TrailGeometry.PullFrameAdvances(dt)) return;
         for (int i = collapsePulls.Count - 1; i >= 0; i--)
         {
             CollapsePull cp = collapsePulls[i];

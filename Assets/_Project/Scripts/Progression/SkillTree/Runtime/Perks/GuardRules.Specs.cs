@@ -253,6 +253,11 @@ public static class TrailGeometry
     }
 
     /// <summary>
+    /// Bu kare cekimler islenir mi: duraklatilmis karede (dt &lt;= 0) suren cekimler degismeden bekler, listeden dusmez.
+    /// </summary>
+    public static bool PullFrameAdvances(float dt) { return dt > 0f; }
+
+    /// <summary>
     /// Bir karelik cekim adimi (birim): merkeze yakinlastikca zayiflar (kenarda tam, merkezde %40), merkezi asmaz,
     /// kalan cekim butcesini (toplam yer degistirme tavani) asmaz. Boss sinifinda her zaman 0.
     /// </summary>
@@ -1061,5 +1066,51 @@ public sealed class WhiteFlame
         Pool.Clear();
         lockedUntil = float.NegativeInfinity;
         nextBossGainAt = float.NegativeInfinity;
+    }
+}
+
+// ───────────────────────── inceleme 4 (Codex, be77ef5..056c49a) saf kurallari ─────────────────────────
+
+/// <summary>
+/// Ayna mermisinin isabet sinifi (inceleme 4, madde 1). Yalniz yakalanmis gercek merminin ILK isabeti birincildir;
+/// kirik (P14), salvo (P18) ve iki kirik birlesimi (P16) ikincil hasar yolundan gider.
+/// </summary>
+public static class MirrorBoltRules
+{
+    public static bool IsPrimaryHit(bool fragment, int hitsSoFar) { return !fragment && hitsSoFar == 0; }
+}
+
+/// <summary>
+/// Kirik Suret (D09) temas kurali (inceleme 4, madde 7). Taahhutte hedef surete sabitlenir; suret yalniz saldiri gercekten
+/// onun konumuna ulasirsa tuketilir ve patlar. Yakin dovus: etkin evrede erisim + yay icinde (nisan donuk; donemedigi
+/// suret yay disinda kalir). Mermi: merminin bu kare katettigi parca suretin yaricapindan gecerse (duvara carpan mermi
+/// oraya hic varmaz).
+/// </summary>
+public static class DecoyStrikeRules
+{
+    /// <summary>Suretin gorunen yaricapi + kucuk pay.</summary>
+    public const float DecoyRadius = 0.45f;
+    /// <summary>Mermili saldirinin surete ulasmasi icin taninan en uzun sure (sn); sonra kayit duser.</summary>
+    public const float RangedWindow = 3f;
+
+    public static bool MeleeReaches(float ox, float oy, float aimX, float aimY, float reach, float arcDegrees, float px, float py)
+    {
+        float dx = px - ox, dy = py - oy;
+        float d = (float)Math.Sqrt(dx * dx + dy * dy);
+        if (d > Math.Max(0f, reach) + DecoyRadius) return false;
+        if (d <= DecoyRadius || arcDegrees >= 359f) return true;
+        float al = (float)Math.Sqrt(aimX * aimX + aimY * aimY);
+        if (al < 0.0001f) return false;
+        float cos = (dx * aimX + dy * aimY) / (d * al);
+        if (cos > 1f) cos = 1f; else if (cos < -1f) cos = -1f;
+        float angle = (float)(Math.Acos(cos) * 180.0 / Math.PI);
+        // Suretin acisal genisligi yay sinirina pay olarak eklenir.
+        float pad = (float)(Math.Atan2(DecoyRadius, Math.Max(DecoyRadius, d)) * 180.0 / Math.PI);
+        return angle <= arcDegrees * 0.5f + pad;
+    }
+
+    public static bool ProjectileReaches(float ax, float ay, float bx, float by, float px, float py)
+    {
+        return TrailGeometry.DistanceToSegment(px, py, ax, ay, bx, by) <= DecoyRadius;
     }
 }

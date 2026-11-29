@@ -36,7 +36,7 @@ public class PulseRingController : MonoBehaviour
     private bool pendingConflictUsed = true;
 
     // Duruş: sonraki darbeyi azalt
-    private Func<float, float> durusModifier;
+    private Func<float> durusModifier;
     private bool durusActive;
     private float durusReduction;
     private float durusUntil;
@@ -85,7 +85,7 @@ public class PulseRingController : MonoBehaviour
     {
         combat = GetComponent<PlayerCombat>();
         parry = GetComponent<ParrySystem>();
-        durusModifier = ModifyIncomingDamage;
+        durusModifier = TakeDurusReduction;
         ReloadFromSave();
     }
 
@@ -93,13 +93,13 @@ public class PulseRingController : MonoBehaviour
     {
         if (combat == null) combat = GetComponent<PlayerCombat>();
         if (parry == null) parry = GetComponent<ParrySystem>();
-        if (durusModifier == null) durusModifier = ModifyIncomingDamage;
+        if (durusModifier == null) durusModifier = TakeDurusReduction;
 
         if (combat != null)
         {
             combat.OnAttackStarted += HandleAttackStarted;
             combat.OnAttackHit += HandleAttackHit;
-            combat.AddIncomingDamageModifier(durusModifier);
+            combat.AddIncomingDamageReduction(durusModifier);
         }
         // Kalp adimlari birincil olgulardan: Insan savunma olgusundan (tehdit basina bir kez), Iblis saldirinin ilk
         // HitLanded'inden (saldiri basina bir kez). Jeton hasari ikincildir, olgu yayimlamaz: halka kendini besleyemez.
@@ -112,7 +112,7 @@ public class PulseRingController : MonoBehaviour
         {
             combat.OnAttackStarted -= HandleAttackStarted;
             combat.OnAttackHit -= HandleAttackHit;
-            combat.RemoveIncomingDamageModifier(durusModifier);
+            combat.RemoveIncomingDamageReduction(durusModifier);
         }
         CombatCore.RemoveFactListener(HandleFact);
         durusActive = false;
@@ -155,7 +155,7 @@ public class PulseRingController : MonoBehaviour
 
         PulseHeartCommit.RingMemory mem = PulseHeartCommit.GetMemory(heart);
         if (mem.signature != null && mem.signature == Signature(ring))
-            ring.Restore(mem.head, mem.rest);
+            ring.Restore(mem.head, mem.rest, mem.visited, mem.laps);
     }
 
     private static string Signature(PulseRing ring) => string.Join(",", ring.Steps);
@@ -167,6 +167,8 @@ public class PulseRingController : MonoBehaviour
         mem.signature = Signature(ring);
         mem.head = ring.Head;
         mem.rest = ring.CopyRest();
+        mem.visited = ring.VisitedMask;
+        mem.laps = ring.Laps;
     }
 
     /// <summary>Iblis halkasini gunceller, kayda yazar ve kaydeder (editor araci / eski cagrilar).</summary>
@@ -210,6 +212,9 @@ public class PulseRingController : MonoBehaviour
         PulseStep step = demonRing.Step(demonRing.NextIsRest && PerkHooks.HeartSkipRest(PulseHeart.Demon, demonRing.Laps));
         SaveMemory(PulseHeart.Demon);
         float perkPower = PerkHooks.HeartStepped(PulseHeart.Demon, step, enemy);
+        // Senkop turu atlanan Es ile kapattiysa tur, yeni turun ilk jetonu atesmeden once kapanir (inceleme 4, madde 8).
+        if (step.lapClosedBeforeStep)
+            PublishOrigin(CombatFactKind.PulseFullTurn, rootId, 0f, enemy);
 
         if (step.fired)
         {
@@ -236,7 +241,7 @@ public class PulseRingController : MonoBehaviour
             }
         }
         // Tam tur: en az halka uzunlugu kadar adim (yon degisimi ya da atlama turu kisaltmaz; ileri yonde eskisiyle ayni an).
-        if (step.turnCompleted)
+        if (step.turnCompleted && !step.lapClosedBeforeStep)
             PublishOrigin(CombatFactKind.PulseFullTurn, rootId, 0f, enemy);
 
         OnStep?.Invoke(demonRing.Head, step.token);
@@ -453,11 +458,15 @@ public class PulseRingController : MonoBehaviour
         Popup("ÇAKIŞMA!", TempoUITheme.Cyan, 6f, 2f);
     }
 
-    private float ModifyIncomingDamage(float amount)
+    /// <summary>
+    /// Durus jetonunun azaltmasi (PlayerCombat hasarli darbede sorar). Tek kullanimlik: sorulunca tuketilir. Deger burada
+    /// uygulanmaz; Siginak, Kizil Zirh ve istatistikle tek yerde birlesir (EffectMath tavani; inceleme 4, madde 3).
+    /// </summary>
+    private float TakeDurusReduction()
     {
-        if (!durusActive || amount <= 0f) return amount;
-        durusActive = false; // tek kullanimlik; modifier listeden cikarilmaz (hasar dongusu sirasinda liste degismesin)
-        return amount * (1f - Mathf.Clamp01(durusReduction));
+        if (!durusActive || Time.time > durusUntil) { durusActive = false; return 0f; }
+        durusActive = false; // kaynak listeden cikarilmaz (hasar dongusu sirasinda liste degismesin)
+        return Mathf.Clamp01(durusReduction);
     }
 
     /// <summary>

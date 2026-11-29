@@ -12,6 +12,9 @@ public static class PulseHeartCommit
         public string signature;
         public int head;
         public int[] rest;
+        /// <summary>Son tam turdan beri gercekten ziyaret edilen yuvalar (ters yonde ilerlemis halka icin dogru tur sayimi).</summary>
+        public int visited;
+        public int laps;
     }
 
     private static readonly RingMemory[] memory = { new RingMemory(), new RingMemory() };
@@ -25,6 +28,8 @@ public static class PulseHeartCommit
             memory[i].signature = null;
             memory[i].head = 0;
             memory[i].rest = null;
+            memory[i].visited = 0;
+            memory[i].laps = 0;
         }
     }
 

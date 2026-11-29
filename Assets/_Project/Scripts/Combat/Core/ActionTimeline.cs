@@ -328,10 +328,17 @@ public sealed class ActionTimeline
     /// ShortenRecovery / ShiftWindows / pencere kaymasi / Scaled birlesimi RecoveryStart + taban * minRecovery01'den once
     /// gecis acamaz (inceleme 3, madde 1). Esik 1 ise gecis yalniz eylem bitince.
     /// </summary>
+    /// <summary>Mutlak toparlanma tabani: RecoveryStart + taban toparlanma * minRecovery01 (hicbir gecis bundan once acilmaz).</summary>
+    public float RecoveryFloorAt(ActionRules rules)
+    {
+        if (rules == null) rules = new ActionRules();
+        return RecoveryStart + Spec.BaseRecoveryOrCurrent * Math.Max(0f, rules.minRecovery01);
+    }
+
     public float RecoveryLegalAt(ActionKind into, ActionRules rules)
     {
         if (rules == null) rules = new ActionRules();
-        float floorAt = RecoveryStart + Spec.BaseRecoveryOrCurrent * Math.Max(0f, rules.minRecovery01);
+        float floorAt = RecoveryFloorAt(rules);
         float thr = RecoveryThreshold(into, rules);
         float at = thr >= 1f ? EndTime : RecoveryStart + Spec.recovery * thr;
         return Math.Max(at, floorAt);

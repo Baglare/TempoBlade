@@ -241,9 +241,16 @@ public sealed class GuardMirrorBolt : MonoBehaviour
     private void Hit(EnemyBase e)
     {
         float before = e.CurrentHealth;
-        EnemyDamageUtility.ApplyDamage(e, damage, EnemyDamageSource.ProjectileDeflect, owner, dir, 0.8f,
-            isParryCounter: true, isPerfectTiming: true);
-        ThreatBridge.PublishReflectHit(ref root, fragment, ref hits, 0, e, before);
+        // Yalniz yakalanmis GERCEK merminin ilk isabeti birincildir (mermi basina bir). Kirik, salvo ve iki kirik birlesimi
+        // ikincil hasar yolundan gider: birincil gard/denge kirilmasi, XP, butce ilerlemesi, Alacak ya da Kizil Ahit zaferi
+        // uretemez (inceleme 4, madde 1). Ikincil denge kirma esigine inemez (SecondaryBalanceFloor).
+        bool primary = MirrorBoltRules.IsPrimaryHit(fragment, hits);
+        if (primary)
+            EnemyDamageUtility.ApplyDamage(e, damage, EnemyDamageSource.ProjectileDeflect, owner, dir, 0.8f,
+                isParryCounter: true, isPerfectTiming: true);
+        else
+            e.TakeSecondaryDamage(damage, damage * 0.8f, owner);
+        ThreatBridge.PublishReflectHit(ref root, !primary, ref hits, 0, e, before, defenseProduct: fragment);
         if (extraBalance01 > 0f) GuardUtil.SecondaryBalance(e, extraBalance01, owner);
         if (prism == PrismEffect.Weight) e.TryApplyMoveSlow(PerkRegistry.P16WeightSlow, PerkRegistry.P16WeightSeconds);
         if (prism == PrismEffect.Scatter)

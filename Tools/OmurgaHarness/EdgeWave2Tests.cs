@@ -143,3 +143,35 @@ public static partial class Program
         Check("Capraz Nabiz: her jetonun ailesi var", allKnown);
     }
 }
+
+// Dorduncu dis inceleme (madde 8): Senkop turu jetondan once kapatir; oda gecisi gercek ziyaret maskesini tasir.
+public static partial class Program
+{
+    private static void ReviewFix4Pulse()
+    {
+        // Nefes -> Durus -> Es: son Es atlaninca eski tur, yeni turun Nefes'i atesmeden ONCE kapanir.
+        PulseRing h = new PulseRing(new[] { PulseTokenId.Nefes, PulseTokenId.Durus, PulseTokenId.Es });
+        h.Step(); h.Step();
+        PulseStep sk = h.Step(true);
+        Check("Senkop: atlanan Es turu jetondan once kapatir", sk.skippedRest && sk.lapClosedBeforeStep && sk.turnCompleted);
+        Check("Senkop: atesleyen Nefes yeni turun ilk adimi", sk.slot == 0 && sk.fired && h.VisitedSinceTurn == 1);
+        Eq("Senkop: tek tur sayildi", 1, h.Laps);
+        PulseRing plain = new PulseRing(new[] { PulseTokenId.Nefes, PulseTokenId.Durus, PulseTokenId.Es });
+        plain.Step(); plain.Step();
+        PulseStep normal = plain.Step();
+        Check("atlamasiz turda kapanis adimin kendisinde", normal.turnCompleted && !normal.lapClosedBeforeStep);
+
+        // Ters yonde ilerlemis halka: oda gecisi gercek ziyaret maskesini tasir (Head'den maske turetilmez).
+        PulseRing rev = new PulseRing(new[] { PulseTokenId.Kivilcim, PulseTokenId.Yarik, PulseTokenId.Patlama, PulseTokenId.Yanki });
+        rev.Reverse();
+        PulseStep first = rev.Step(); // ters yonde yuva 2
+        Eq("ters yonde ilk adim yuva 2", 2, first.slot);
+        PulseRing next = new PulseRing(rev.Steps);
+        next.Restore(rev.Head, rev.CopyRest(), rev.VisitedMask, rev.Laps);
+        Eq("geri yukleme: yalniz gercekten ziyaret edilen yuva", 1 << 2, next.VisitedMask);
+        bool early = false;
+        for (int i = 0; i < 3; i++) early |= next.Step().turnCompleted; // yuva 1, 2, 3
+        Check("ziyaret edilmemis yuva sayilmaz: 3 adimda tur yok", !early);
+        Check("eksik yuva (0) adimlaninca tur tamam", next.Step().turnCompleted);
+    }
+}

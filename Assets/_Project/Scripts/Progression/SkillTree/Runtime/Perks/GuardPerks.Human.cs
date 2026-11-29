@@ -13,7 +13,6 @@ public sealed class SafeStepPerk : PerkBehaviour
 {
     private bool used;
     private float until = float.NegativeInfinity;
-    private readonly List<float> reductions = new List<float>(2);
 
     public override void ModifyIncomingDamage(ref PerkIncomingDamage info)
     {
@@ -25,13 +24,8 @@ public sealed class SafeStepPerk : PerkBehaviour
             used = true;
             until = now + PerkRegistry.H12WindowSeconds;
         }
-        float statMult = PerkStats.Get(PerkStat.IncomingDamageMult);
-        if (statMult <= 0f) return;
-        reductions.Clear();
-        reductions.Add(1f - statMult);
-        reductions.Add(PerkRegistry.H12Reduction);
-        float combined = EffectMath.CombineReductions(reductions);
-        info.amount = info.amount / statMult * (1f - combined);
+        // Azaltma olarak eklenir; istatistik ve diger azaltmalarla tek yerde birlesir (PerkHooks; tavan %75).
+        info.AddReduction(PerkRegistry.H12Reduction);
     }
 
     public override void OnRoomStarted() { used = false; until = float.NegativeInfinity; }

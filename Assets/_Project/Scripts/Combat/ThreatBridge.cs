@@ -280,11 +280,12 @@ public static class ThreatBridge
     /// Verilen koke bagli IKINCIL (depth 1) olgu: ayni kok olayin ek sonuclari (delip gecen yansima, bolunme parcalari).
     /// XP ve birincil oduller uretmez; ilerleme sinirini TempoManager kok basina uygular.
     /// </summary>
-    public static void PublishChild(CombatFactKind kind, long rootId, float magnitude, EnemyBase subject)
+    public static void PublishChild(CombatFactKind kind, long rootId, float magnitude, EnemyBase subject, bool defenseOutcome = false)
     {
         if (rootId == 0) rootId = CombatCore.Facts.NewRoot();
         CombatFact f = CombatCore.Facts.Primary(kind, rootId, CombatCore.Now);
         f.depth = 1;
+        f.defenseOutcome = defenseOutcome;
         f.magnitude = magnitude;
         f.enemyId = subject != null ? EntityId(subject) : 0;
         f.quality = QualityOf(subject);
@@ -296,17 +297,20 @@ public static class ThreatBridge
     /// Yansiyan mermi isabeti (Projectile, BossProjectile): buyukluk yalniz gercekten dusen can; hedef hasari yok saydiysa
     /// (faz gecisindeki boss) olgu yok. Merminin ilk isabeti yansimanin kokunde birincil olgu; delip gecen sonraki isabetler
     /// ve bolunme parcalari ayni kokun ikincil olgusu. Kok basina butce yenileme siniri TempoManager'dadir.
+    /// savunmaUrunu: Ayna kirigi / salvo / iki kirik birlesimi gibi gercek mermisi olmayan savunma urunu (inceleme 4,
+    /// madde 1): ikincil olgu savunma sonucu isaretiyle gider; Savunma Butcesini yenilemez, Alacak odemez.
     /// </summary>
-    public static void PublishReflectHit(ref long reflectRoot, bool fragment, ref int hits, int threatId, EnemyBase enemy, float healthBefore)
+    public static void PublishReflectHit(ref long reflectRoot, bool fragment, ref int hits, int threatId, EnemyBase enemy, float healthBefore,
+        bool defenseProduct = false)
     {
         if (enemy == null) return;
         float removed = Mathf.Max(0f, healthBefore - Mathf.Max(0f, enemy.CurrentHealth));
         if (removed <= 0f) return;
         if (reflectRoot == 0) reflectRoot = RootOf(threatId);
-        if (!fragment && hits == 0)
+        if (!fragment && !defenseProduct && hits == 0)
             CombatCore.Publish(CombatFactKind.ProjectileReflectHit, reflectRoot, removed, threatId, EntityId(enemy), QualityOf(enemy), enemy);
         else
-            PublishChild(CombatFactKind.ProjectileReflectHit, reflectRoot, removed, enemy);
+            PublishChild(CombatFactKind.ProjectileReflectHit, reflectRoot, removed, enemy, defenseProduct);
         hits++;
     }
 

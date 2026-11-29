@@ -94,8 +94,11 @@ public sealed class EdgeResonancePerk : PerkBehaviour
 
         if (Has("C18"))
         {
+            // Senkop turu atlanan Es ile kapattiysa once eski tur kapanir; bu adimin jetonu yeni turun ilk jetonudur
+            // (eski tura sayilmaz; inceleme 4, madde 8).
+            if (step.lapClosedBeforeStep) ApplySymphony(laps[h].OnLapCompleted(now));
             laps[h].OnStep(step.fired, (int)step.token);
-            if (step.turnCompleted) ApplySymphony(laps[h].OnLapCompleted(now));
+            if (step.turnCompleted && !step.lapClosedBeforeStep) ApplySymphony(laps[h].OnLapCompleted(now));
         }
         return m;
     }

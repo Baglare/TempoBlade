@@ -314,9 +314,26 @@ public partial class EnemyBoss
 
     // ═══════════ Uyari ═══════════
 
+    // Mermi halkasi ve yelpaze de uyari yolundan gecer: buyu klibi uyariya esitlenir, her mermi kendi tehdidini tasir.
+    protected override bool TelegraphsRangedMove(AttackDefinition move)
+    {
+        string key = EnemyMoveLibrary.StripSuffix(move.id);
+        return key == "bullets" || key == "fan";
+    }
+
     protected override void TelegraphAttackMove(AttackDefinition move, float windup)
     {
         string key = EnemyMoveLibrary.StripSuffix(move.id);
+        if (key == "bullets")
+        {
+            TelegraphProjectileMove(move, windup, Aim, 0f, 0f); // halka: her yon (alan cizgisi yok)
+            return;
+        }
+        if (key == "fan")
+        {
+            TelegraphProjectileMove(move, windup, Aim, move.reach, move.arcDegrees);
+            return;
+        }
         if (key == "leap")
         {
             leapTarget = LeapAimPoint();
@@ -369,11 +386,10 @@ public partial class EnemyBoss
         switch (key)
         {
             case "bullets":
+                // Uyari TelegraphAttackMove'da (TelegraphProjectileMove); mermiler kendi tehditlerini tasir.
                 AudioManager.Play(AudioEventId.EnemyBossBulletBurst, gameObject);
-                Telegraph.Warn(windup, Aim, 0f, 0f, 0.25f, false); // mermiler kendi tehditlerini tasir
                 break;
             case "fan":
-                Telegraph.Warn(windup, Aim, move.reach, move.arcDegrees, 0.25f, false);
                 break;
             case "ground_slam":
                 BossGroundMarker.Show(transform.position, move.reach, windup, true, transform);
@@ -437,7 +453,10 @@ public partial class EnemyBoss
         {
             leapAirborne = true;
             leapFrom = transform.position;
+            Motor.Halt(); // senaryolu sicrama: yuruyus hizi sifirlanir, sicrama MovePosition ile tasinir
         }
+        // Sicrama surerken yuruyus motoru hiz yazmaz (MovePosition ile kavga etmesin).
+        Motor.Yield();
         // Sicrama kalan uyari suresinde hedefe varir (uyari kisalmaz; boss uyari biterken iner).
         float k = Mathf.Clamp01((p - move.commitAt01) / Mathf.Max(0.01f, 1f - move.commitAt01));
         Vector2 pos = Vector2.Lerp(leapFrom, leapTarget, k);
@@ -481,6 +500,7 @@ public partial class EnemyBoss
             }
             case "ground_slam": StrikeArea(transform.position, move.reach, move); return;
             case "leap":
+                Motor.Yield(); // inis karesi: yuruyus motoru MovePosition ile kavga etmez
                 if (rb != null) rb.MovePosition(leapTarget); else transform.position = leapTarget;
                 StrikeArea(leapTarget, move.reach, move);
                 DestroyLeapAnchor();

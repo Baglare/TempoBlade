@@ -233,6 +233,28 @@ public static class EffectMath
         return total > cap ? cap : total;
     }
 
+    /// <summary>
+    /// Oyuncuya gelen hasarin tek birlesimi (inceleme 4, madde 3). statMult: istatistik carpani (PerkStat.IncomingDamageMult;
+    /// 1'in alti azaltma, ustu kirilganlik). reductions: davranis ve jeton azaltmalari. Azaltmalar CombineReductions ile
+    /// carpimsal birlesir ve "cap"e takilir; kirilganlik (statMult > 1) tavanin disinda carpan olarak kalir.
+    /// </summary>
+    public static float ResolveIncoming(float raw, float statMult, IList<float> reductions, float cap = MaxDamageReduction)
+    {
+        if (raw <= 0f) return 0f;
+        float fragility = statMult > 1f ? statMult : 1f;
+        float keep = statMult < 1f ? Math.Max(0f, statMult) : 1f;
+        if (reductions != null)
+            for (int i = 0; i < reductions.Count; i++)
+            {
+                float r = reductions[i];
+                if (r <= 0f) continue;
+                keep *= 1f - Math.Min(r, 1f);
+            }
+        float total = 1f - keep;
+        if (total > cap) total = cap;
+        return Math.Max(0f, raw * fragility * (1f - total));
+    }
+
     /// <summary>Yuzde bonuslari toplanir ve tavana takilir (ornegin can calma, hiz).</summary>
     public static float SumCapped(IList<float> bonuses, float cap)
     {

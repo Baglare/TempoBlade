@@ -343,15 +343,21 @@ public sealed class ActionResolver
     }
 
     /// <summary>
-    /// Senaryolu devralmanin (infaz vb.) suren eylemleri kesmesinin yasal oldugu en erken an. Bir saldirinin ETKIN
-    /// evresi (hasar penceresi) kesilemez: devralma toparlanmanin basina kadar bekler. Hazirlik ve toparlanmada hemen
-    /// yasaldir (Interrupt bugunku gibi keser). Dis kilit ve bekleme suresi hesaba katilmaz.
+    /// Senaryolu devralmanin (infaz vb.) suren eylemleri kesmesinin yasal oldugu en erken an. Diger her gecisle ayni
+    /// mutlak toparlanma tabani gecerlidir (inceleme 4, madde 4): bir saldirinin etkin evresi ve toparlanmasi
+    /// RecoveryStart + taban toparlanma * minRecovery01'den once kesilemez; taahhutlu (committedFromStart) hazirlik da
+    /// kesilemez (o tabana kadar bekler). Taahhutsuz hazirlik hemen yasaldir (vazgecme gibi). Dis kilit ve bekleme suresi
+    /// hesaba katilmaz.
     /// </summary>
     public float ScriptedTakeoverLegalAt(float now)
     {
         float t = now;
-        if (Hand.Kind == ActionKind.Attack && Hand.PhaseAt(now) == ActionPhase.Active)
-            t = Math.Max(t, Hand.RecoveryStart);
+        ActionPhase phase = Hand.PhaseAt(now);
+        if (phase == ActionPhase.None) return t;
+        bool committedWindup = phase == ActionPhase.Windup && Hand.Spec.committedFromStart;
+        bool attackPastWindup = Hand.Kind == ActionKind.Attack && (phase == ActionPhase.Active || phase == ActionPhase.Recovery);
+        if (committedWindup || attackPastWindup)
+            t = Math.Max(t, Math.Min(Hand.RecoveryFloorAt(rules), Hand.EndTime));
         return t;
     }
 
