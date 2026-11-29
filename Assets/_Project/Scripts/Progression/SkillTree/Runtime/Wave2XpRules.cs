@@ -61,8 +61,22 @@ public sealed class HazardDashTracker
         return true;
     }
 
+    private readonly HashSet<int> caughtTraps = new HashSet<int>();
+
+    /// <summary>
+    /// Tuzak temasi karari (inceleme 5, madde 13): Dash ile iliski oyuncunun O TUZAGA yakalandigi anda (patlama onu tuttu)
+    /// bir kez belirlenir. Ayni tuzagin sonraki zehir vuruslari ve sonradan yapilan Dash'ler yeni ceza uretmez. trapId: tuzak
+    /// orneginin kimligi (0 = bilinmiyor: ceza yok). Ceza olgusu yayimlanmali mi.
+    /// </summary>
+    public bool OnTrapCaught(int trapId, float now, float amount, int dashSerial, bool dashing, float lastDashEnd)
+    {
+        if (trapId == 0 || !caughtTraps.Add(trapId)) return false;
+        if (caughtTraps.Count > 256) { caughtTraps.Clear(); caughtTraps.Add(trapId); }
+        return OnHazardDamage(now, amount, dashSerial, dashing, lastDashEnd);
+    }
+
     /// <summary>Oda gecisi: onceki odanin Dash'leri sayilmaz.</summary>
-    public void Reset(int currentSerial) { consumedSerial = currentSerial; }
+    public void Reset(int currentSerial) { consumedSerial = currentSerial; caughtTraps.Clear(); }
 }
 
 /// <summary>Iblis zinciri ve Insan ritmi icin kucuk saf kararlar.</summary>

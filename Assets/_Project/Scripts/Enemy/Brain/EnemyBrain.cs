@@ -55,7 +55,11 @@ public abstract class EnemyBrain : EnemyBase
     private bool builtForElite;
     private bool leaseHeld;
     private bool guardRaisedByMove;
-    private float feintAt = -1f;
+    // Hamlenin uyarisiyla acilan tehdit kimligi (uyarisiz mermili hamlede 0): alan kacinmasi ve nisan guncellemesi bunu kullanir.
+    private int moveThreatId;
+    // Kare basina tek donus butcesi (AimTurnBudget): ayni karede bosta donus + hamlenin ilk izlemesi birlikte siniri asmaz.
+    private int turnFrame = -1;
+    private float turnedThisFrame;
     private float trackCutUntil = float.PositiveInfinity;
     private float nextDecisionTime;
     private float engagedUntil = -1f;
@@ -543,19 +547,24 @@ public abstract class EnemyBrain : EnemyBase
         if (PlayerTransform != null)
         {
             Vector2 to = (altTargetActive ? altTarget : (Vector2)PlayerTransform.position) - (Vector2)transform.position;
-            // Ilk kare de ayni donus siniri altinda (derece/sn x deltaTime); anlik yon degisimi yok.
-            if (to.sqrMagnitude > 0.0001f && Machine.CanTrack(now)) Aim = RotateToward(Aim, to.normalized, m.trackDegreesPerSecond * Time.deltaTime);
+            // Ilk kare de ayni donus siniri altinda (derece/sn x deltaTime) ve bu karenin bosta donusuyle AYNI butceden
+            // (inceleme 5, madde 5): karar karesinde iki donus ust uste binmez.
+            if (to.sqrMagnitude > 0.0001f && Machine.CanTrack(now)) TurnAimBudgeted(to.normalized, m.trackDegreesPerSecond);
         }
 
-        feintAt = m.Has(AttackTag.Feint) && m.feintAt01 > 0f ? now + windup * Mathf.Min(m.feintAt01, m.commitAt01 * 0.95f) : -1f;
+        // Sahte hamlenin iptal ani durum makinesinde (Machine.Begin -> FeintTime); burada kare zamanlayicisi yok.
         if (m.guardDuringWindup) { SetDefenseGuarding(true); guardRaisedByMove = true; }
 
+        moveThreatId = 0;
         if (m.IsAttack)
         {
             bool ranged = EnemyMoveLibrary.IsRangedMotion(m.motionIndex);
             EmitCombatAction(ranged ? EnemyCombatActionType.Cast : EnemyCombatActionType.Attack, m.IsHeavy ? 1.2f : 1f);
             if (!ranged || TelegraphsRangedMove(m))
+            {
                 TelegraphAttackMove(m, windup);
+                moveThreatId = CurrentThreatId;
+            }
         }
         if (brainLog) Debug.Log($"[Brain] {name} {m.id} hazirlik {windup:0.00}s int={Intelligence}", this);
         OnMovePrepare(m, windup);
@@ -568,25 +577,16 @@ public abstract class EnemyBrain : EnemyBase
         if (m == null) return;
         Motor.Stop();
 
-        if (feintAt > 0f && now >= feintAt)
-        {
-            feintAt = -1f;
-            BrainTransition tr;
-            if (Machine.TryCancelBeforeCommit(now, out tr))
-            {
-                CleanupMove(tr.move, true);
-                return;
-            }
-        }
-
         if (Machine.CanTrack(now) && now <= trackCutUntil && PlayerTransform != null)
         {
             if (altTargetActive) altTargetActive = PerkHooks.EnemyAlternativeTarget(this, altReach, altRanged, false, out altTarget);
             Vector2 to = (altTargetActive ? altTarget : TrackTarget(m)) - (Vector2)transform.position;
             if (to.sqrMagnitude > 0.0001f)
             {
-                Aim = RotateToward(Aim, to.normalized, m.trackDegreesPerSecond * Time.deltaTime);
+                TurnAimBudgeted(to.normalized, m.trackDegreesPerSecond);
                 Telegraph.SetAim(Aim);
+                // Uyarinin alani nisanla birlikte izlenir (son an / alan kacinmasi taahhutte donan nisanin alanina bakar).
+                ThreatBridge.UpdateAreaAim(moveThreatId, Aim);
             }
         }
         ApplyFacing(transform.position.x + Aim.x);
@@ -597,7 +597,13 @@ public abstract class EnemyBrain : EnemyBase
     {
         AttackDefinition m = Machine.Move;
         if (m == null) return;
-        if (now < lungeUntil && lungeSpeed > 0f) Motor.Dash(lungeDir, lungeSpeed);
+        // Saldiri atilmasinin yonu taahhutte sabittir: engelden yan kaydirmayla yeni yon SECILMEZ, engelde durur
+        // (inceleme 5, madde 5). Saldiri olmayan konum atilmalari (yan atilma, kacinma) engelden kayabilir.
+        if (now < lungeUntil && lungeSpeed > 0f)
+        {
+            if (m.IsAttack) Motor.DashFixed(lungeDir, lungeSpeed);
+            else Motor.Dash(lungeDir, lungeSpeed);
+        }
         else Motor.Stop();
         CheckAltStrike(m);
         OnCommitTick(m, now);
@@ -628,7 +634,6 @@ public abstract class EnemyBrain : EnemyBase
         switch (tr.to)
         {
             case EnemyBrainState.Commit:
-                feintAt = -1f;
                 if (m != null && m.guardDuringWindup && m.IsAttack) LowerMoveGuard();
                 // Atilma hizi ve yonu taahhut aninda bir kez sabitlenir (perk yavaslatmasi baslamis hamleyi etkilemez).
                 float lungeDist = m != null && m.active > 0f ? CommitLungeDistance(m) : 0f;
@@ -650,6 +655,10 @@ public abstract class EnemyBrain : EnemyBase
                     altStrikePending = !altRanged;
                     altStrikePoint = altTarget;
                 }
+                // Alan saldirisi iniyor: Dash basladiginda alanin icinde olup darbe aninda disarida olan oyuncu bu tehdidi
+                // kacinmis sayilir (defterden, bir kez; AreaDodge buradan). Icerideyse darbe yolu (ExecuteCommit) cozer.
+                if (m != null && m.IsAttack && m.weight == ThreatWeight.Area && moveThreatId != 0 && PlayerTransform != null)
+                    ThreatBridge.ResolveAreaStrike(moveThreatId, this, PlayerTransform.position);
                 if (m != null) ExecuteCommit(m);
                 CheckAltStrike(m); // etkin evrenin ilk ani (cok kisa etkin evre ayni karede biterse de)
                 break;
@@ -662,6 +671,12 @@ public abstract class EnemyBrain : EnemyBase
                 if (m != null) OnMoveRecover(m);
                 break;
             case EnemyBrainState.Observe:
+                if (tr.feint)
+                {
+                    // Sahte hamle (durum makinesinin zamanli iptali): hasarsiz biter, uyari ve tehdit kapanir.
+                    CleanupMove(m, true);
+                    break;
+                }
                 if (tr.from == EnemyBrainState.Recover)
                 {
                     LowerMoveGuard();
@@ -739,7 +754,18 @@ public abstract class EnemyBrain : EnemyBase
         if (PlayerTransform == null) return;
         Vector2 to = (Vector2)PlayerTransform.position - (Vector2)transform.position;
         if (to.sqrMagnitude < 0.0001f) return;
-        Aim = RotateToward(Aim, to.normalized, degreesPerSecond * Time.deltaTime);
+        TurnAimBudgeted(to.normalized, degreesPerSecond);
+    }
+
+    /// <summary>Nisani bu karenin ortak donus butcesinden dondurur (AimTurnBudget).</summary>
+    private void TurnAimBudgeted(Vector2 toDir, float degreesPerSecond)
+    {
+        if (Time.frameCount != turnFrame) { turnFrame = Time.frameCount; turnedThisFrame = 0f; }
+        float allowed = AimTurnBudget.Allowed(degreesPerSecond, Time.deltaTime, turnedThisFrame);
+        if (allowed <= 0f) return;
+        Vector2 before = Aim;
+        Aim = RotateToward(Aim, toDir, allowed);
+        turnedThisFrame += Mathf.Abs(Vector2.SignedAngle(before, Aim));
     }
 
     protected static Vector2 RotateToward(Vector2 from, Vector2 to, float maxDegrees)
@@ -818,11 +844,14 @@ public abstract class EnemyBrain : EnemyBase
 
     private void CleanupMove(AttackDefinition m, bool feint)
     {
+        // Kesilen hamlenin takas icin ertelenmis darbesi de duser (inceleme 5, madde 2): kesilen dusman vurmaz. Yalniz kesilen
+        // hamle bir saldiriysa (guncel kimlik onun); saldiri olmayan durusun kesilmesi onceki, bitmis saldirinin darbesine dokunmaz.
+        if (m != null && m.IsAttack) DropDeferredHitsOfCurrentAttack();
         CancelTelegraph();
         Blade?.Cancel();
         ReleaseLease();
         LowerMoveGuard();
-        feintAt = -1f;
+        moveThreatId = 0;
         lungeSpeed = 0f;
         altTargetActive = false;
         EndAltStrike();

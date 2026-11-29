@@ -157,6 +157,14 @@ public class TrapArea : MonoBehaviour
             break;
         }
 
+        // Yakalanma ani (patlama oyuncuyu tuttu): Dash ile iliski burada, bu tuzak temasi icin bir kez karar verilir
+        // (inceleme 5, madde 13). Sonraki zehir vuruslari ve sonradan yapilan Dash'ler ceza uretmez.
+        if (hitPlayer && player != null)
+        {
+            float tickDamage = poisonDamagePerTick * (runtimeSettings != null ? runtimeSettings.poisonDamageMultiplier : 1f);
+            SkillFactProducers.NotifyTrapCaught(gameObject.GetEntityId().GetHashCode(), tickDamage);
+        }
+
         if (sr != null)
             sr.enabled = false;
         if (triggerCol != null)

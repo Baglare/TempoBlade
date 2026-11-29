@@ -29,14 +29,15 @@ public sealed class SkillFactProducers
     private static void ResetStatics() { hazard.Reset(0); }
 
     /// <summary>
-    /// Oyuncuya cevre tehlikesi (tuzak) hasari uygulandi (PlayerCombat, PerkHooks.HazardScope icinde). Dash bittikten kisa
-    /// sure icinde gelen ilk tehlike hasari TrapCaught (Dash -3) olur; Dash basina bir kez.
+    /// Oyuncu bir tuzaga yakalandi (TrapArea patlamasi onu tuttu; inceleme 5, madde 13). Dash ile iliski BU anda karar verilir:
+    /// Dash suruyorsa ya da kisa sure once bittiyse TrapCaught (Dash -3), tuzak temasi basina bir kez. Sonraki zehir vuruslari
+    /// ve sonradan yapilan Dash'ler ceza uretmez.
     /// </summary>
-    public static void NotifyHazardDamage(float amount)
+    public static void NotifyTrapCaught(int trapId, float amount)
     {
         PerkContext ctx = PerkHooks.Context;
         float now = CombatCore.Now;
-        if (!hazard.OnHazardDamage(now, amount, ctx.DashSerial, ctx.Dashing, ctx.LastDashEnd)) return;
+        if (!hazard.OnTrapCaught(trapId, now, amount, ctx.DashSerial, ctx.Dashing, ctx.LastDashEnd)) return;
         CombatCore.Publish(CombatFactKind.TrapCaught, CombatCore.Facts.NewRoot(), amount);
     }
     private bool listening;

@@ -144,7 +144,9 @@ public static class GuardMirror
         Vector2 aim = GuardUtil.AimOf(ctx);
         Vector2 from = (Vector2)ctx.Player.transform.position + aim * 0.6f;
         // Gizli sinerji (Hayalet + Ayna, Kirik Yansima): takastan hemen sonra salim terk edilen noktadan, kucuk carpanla.
-        float synergyMult = HiddenSynergyRuntime.TryBrokenReflection(ctx, ref from, ref aim, now);
+        // Once yalniz onizleme; tuketim, bekleme ve kesif ancak gecerli bir yuk gercekten alinip ateslenince (inceleme 5, madde 16).
+        Vector2 synOrigin;
+        float synergyMult = HiddenSynergyRuntime.PeekBrokenReflection(ctx, ref from, ref aim, now, out synOrigin);
         MirrorCharge a, b;
         if (Has(Role.Prism) && Pool.TryTakeFusion(now, out a, out b))
         {
@@ -154,12 +156,14 @@ public static class GuardMirror
             bool frag = a.fragment && b.fragment;
             long root = !a.fragment ? a.root : b.root;
             GuardMirrorBolt.Fire(ctx.Player, from, aim, Mathf.Min(dmg, PerkRegistry.P16DamageCap), root, frag, fx, PrismColor);
+            if (synergyMult > 1f) HiddenSynergyRuntime.CommitBrokenReflection(synOrigin, now);
             GuardUtil.Popup(ctx.Player.transform.position, "PRİZMA", PrismColor, 5f);
             return;
         }
         MirrorCharge c;
-        if (!Pool.TryTakeOldest(now, out c)) return;
+        if (!Pool.TryTakeOldest(now, out c)) return; // suresi dolmus yuk: atis yok, sinerji de tuketilmez
         GuardMirrorBolt.Fire(ctx.Player, from, aim, c.damage * PerkRegistry.P15Damage * synergyMult, c.root, c.fragment, PrismEffect.None, BoltColor);
+        if (synergyMult > 1f) HiddenSynergyRuntime.CommitBrokenReflection(synOrigin, now);
     }
 
     private static void Salvo(PerkContext ctx, ParryEventData data, float now)

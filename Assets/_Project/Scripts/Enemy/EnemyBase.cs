@@ -1007,14 +1007,26 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     }
 
     /// <summary>
-    /// Mermili hamlenin uyarisi (boss mermi halkasi, yelpaze): uyari ve animasyon esitlemesi TelegraphMove ile aynidir
-    /// (OnAttackTelegraphed: buyu klibi uyari bitisine denk gelir) ama hamle tehdidi ACILMAZ: her mermi kendi tehdit
-    /// kimligini atesleninde tasir (diger atici dusmanlar gibi); bir hamle iki kez savunulamaz.
+    /// Mermili hamlenin uyarisi (boss mermi halkasi, yelpaze; inceleme 5, madde 4): uyari ve animasyon esitlemesi TelegraphMove
+    /// ile aynidir ve hazirlikta TEK hamle kaydi acilir (hamle kimligi, kok ve hamle verisinin savunma kurallari). Ateslenen
+    /// her mermi kendi kimligini bu kayittan turetir (ThreatBridge.IssueVolleyProjectile): ayni kok, parry ancak hamle izin
+    /// veriyorsa. Hamle kaydi atesleme aninda kapanir (temasi mermiler tasir); kesilen hamlede hic mermi cikmaz.
     /// </summary>
     protected void TelegraphProjectileMove(AttackDefinition move, float secondsUntilHit, Vector2 aim, float reach, float arcDegrees)
     {
         if (move == null) return;
-        TelegraphCore(secondsUntilHit, aim, reach, arcDegrees, move.IsHeavy, (AttackMotion)move.motionIndex, move.id, move, false);
+        TelegraphCore(secondsUntilHit, aim, reach, arcDegrees, move.IsHeavy, (AttackMotion)move.motionIndex, move.id, move, true);
+    }
+
+    /// <summary>
+    /// Kesilen saldirinin takas icin ertelenmis darbeleri birakilir (inceleme 5, madde 2): saldirinin kimligi ve o kimligin tek
+    /// yedegi. Darbe hic uygulanmaz; "vurusum indi" tepkisi de gelmez.
+    /// </summary>
+    protected void DropDeferredHitsOfCurrentAttack()
+    {
+        if (CurrentThreatId > 0) ThreatBridge.DropDeferred(this, CurrentThreatId);
+        if (replacedThreatId > 0 && replacedThreatId == CurrentThreatId && replacementThreatId > 0)
+            ThreatBridge.DropDeferred(this, replacementThreatId);
     }
 
     private void TelegraphCore(float secondsUntilHit, Vector2 aim, float reach, float arcDegrees, bool heavy,

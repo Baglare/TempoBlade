@@ -78,6 +78,7 @@ public static class PerkHooks
         HazardScope = 0;
         ResourceMeters.Clear();
         GuardUtil.ClearScratch();
+        runWatch.Reset();
         listening = false;
         OnActivePerksChanged = null;
     }
@@ -102,13 +103,23 @@ public static class PerkHooks
 
         if (SameSet(next, activeIds)) return;
 
+        activeIds.Clear();
+        activeIds.AddRange(next);
+        RebuildBehaviours(false);
+        OnActivePerksChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Davranis ornekleri, tetikleyiciler ve istatistikler etkin listeden YENIDEN kurulur (yeni ornekler: ornek alanlarindaki
+    /// butun zaman damgalari taze). runStart: yeni run; taze orneklere Attach'tan once OnRunStarted bildirilir.
+    /// </summary>
+    private static void RebuildBehaviours(bool runStart)
+    {
         DetachBehaviours();
         behaviours.Clear();
         triggers.Clear();
         Stats.Clear();
         GuardUtil.ClearScratch();
-        activeIds.Clear();
-        activeIds.AddRange(next);
 
         for (int i = 0; i < activeIds.Count; i++)
         {
@@ -129,8 +140,24 @@ public static class PerkHooks
         // Gizli sinerjiler: iki uzmanlasmasi da etkin en az bir sinerji varsa tek ortak davranis (perk degil).
         if (HiddenSynergyCatalog.AnyActive(activeIds))
             behaviours.Add(new HiddenSynergyBehaviour { PerkId = HiddenSynergyBehaviour.BehaviourId });
+        if (runStart)
+            for (int i = 0; i < behaviours.Count; i++)
+            {
+                try { behaviours[i].OnRunStarted(); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
         AttachBehaviours();
-        OnActivePerksChanged?.Invoke();
+    }
+
+    // Run degisimi (EdgeRunState nesnesi ya da Epoch): perk seti ayni kalsa bile onceki run'in ornek zaman damgalari tasinmaz.
+    private static readonly RunEpochWatcher runWatch = new RunEpochWatcher();
+
+    /// <summary>Oda basinda: run degistiyse davranislar yeniden kurulur (OnRunStarted). Degismediyse bir sey yapmaz.</summary>
+    private static void CheckRunChanged()
+    {
+        EdgeRunState st = EdgeRun.State;
+        if (!runWatch.Changed(st, st != null ? st.Epoch : 0)) return;
+        RebuildBehaviours(true);
     }
 
     private static bool SameSet(List<string> a, List<string> b)
@@ -295,6 +322,7 @@ public static class PerkHooks
     /// <summary>Yeni oda (sahne yuklendi): tetikleyici sayaclari, sureli katkilar ve davranislarin oda durumu sifirlanir.</summary>
     public static void RoomStarted()
     {
+        CheckRunChanged(); // yeni run: taze davranis ornekleri (onceki run'in bekleme/kilit damgalari tasinmaz)
         GuardUtil.ClearScratch(); // statik gecici liste eski odanin dusmanlarini tasimaz
         for (int i = 0; i < triggers.Count; i++) triggers[i].gate.Reset();
         Stats.ClearTimed();

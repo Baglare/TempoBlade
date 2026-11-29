@@ -83,6 +83,23 @@ public sealed class EnemyLocomotion
         velocity = desired;
     }
 
+    /// <summary>
+    /// Taahhut edilmis saldiri atilmasi: yon SABIT. Engel varsa yan kaydirma denenmez (yeni yon secilmez), atilma engelde
+    /// aninda durur (inceleme 5, madde 5).
+    /// </summary>
+    public void DashFixed(Vector2 direction, float speed)
+    {
+        if (direction.sqrMagnitude < 0.0001f || speed <= 0f) { Halt(); driven = true; return; }
+        Vector2 dir = direction.normalized;
+        Vector2 pos = owner.transform.position;
+        // Bir sonraki adim kadar ileri bakar: atilma engelin onunde durur (erken kesilmez, icinden gecmez).
+        float look = Mathf.Max(0.3f, speed * Mathf.Max(0.02f, Time.deltaTime) * 1.5f);
+        if (!IsOpen(pos + dir * look)) { Halt(); driven = true; return; }
+        desired = dir * speed;
+        velocity = desired;
+        driven = true;
+    }
+
     public void Stop()
     {
         desired = Vector2.zero;

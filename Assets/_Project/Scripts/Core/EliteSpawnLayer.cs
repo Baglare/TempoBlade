@@ -270,16 +270,21 @@ public static class EliteSpawnLayer
         return metrics;
     }
 
+    /// <summary>
+    /// Normal elit secimiyle ayni uygunluk kosulu (girdi, kaynak dogma, tur elit olabilir, eski prefab varsayilani degil).
+    /// Duello terfisi de bunu kullanir (inceleme 5, madde 12).
+    /// </summary>
+    public static bool IsEliteEligible(EliteSpawnPlanEntry entry)
+    {
+        if (entry == null || entry.sourceSpawn == null || entry.enemyType == null) return false;
+        if (!entry.enemyType.eliteEligible) return false;
+        return entry.sourceSpawn.eliteSpawnMode != EliteSpawnMode.LegacyPrefabDefault;
+    }
+
     private static bool TryBuildCandidate(EliteSpawnPlanEntry entry, EliteSpawnDebugOverrides debugOverrides, out Candidate candidate)
     {
         candidate = null;
-        if (entry == null || entry.sourceSpawn == null || entry.enemyType == null)
-            return false;
-
-        if (!entry.enemyType.eliteEligible)
-            return false;
-
-        if (entry.sourceSpawn.eliteSpawnMode == EliteSpawnMode.LegacyPrefabDefault)
+        if (!IsEliteEligible(entry))
             return false;
 
         bool debugForcedType = debugOverrides != null &&

@@ -563,16 +563,17 @@ public class EnemyWarden : EnemyBrain, IParryReactive
     /// <summary>Gozu donmus temas: artik tehdit kimligiyle (kacinma/parry olgusu, tek tehdit tek hasar).</summary>
     private void TryApplyBerserkCollisionDamage(Collider2D other)
     {
-        if (!IsBerserk || other == null || !other.CompareTag("Player") || IsDying)
+        if (other == null || !other.CompareTag("Player"))
+            return;
+        // Govde temasi yalniz serbest hareket durumlarinda (inceleme 5, madde 3): hucum hazirlik/etkin evresinde (hucumun
+        // tek darbesi savurustan, uyarinin kimligiyle), toparlanmada, sendelemede, kirilmada, parry tepkisinde ve olurken yok.
+        if (!EnemyReactionRules.BodyContactAllowed(IsBerserk, IsDying, BrainState, isBerserkCharging, InParryReaction))
             return;
         if (Time.time < lastCollisionDamageTime + collisionDamageInterval)
             return;
+        // Zamanlayici yalniz temas yolu gercekten calisinca ilerler.
         lastCollisionDamageTime = Time.time;
         float hitDamage = GetEffectiveDamage(elitePermanentBerserk ? collisionDamage * 1.35f : collisionDamage);
-
-        // Hucum hazirlik/etkin evresindeyken govde temasi hasar vermez: hucumun tek darbesi savurustan, uyarinin kimligiyle gelir
-        // (parry'lenebilir; parry tepkisi ParrySystem'den OnParryReaction ile bir kez). Govde temasi hucumun sonucunu devralmaz.
-        if (isBerserkCharging) return;
 
         // Surekli govde temasi: kendi temas kimligi (hucumun ya da son hamlenin sonucunu devralmaz).
         EnemyPlayerHitUtility.ApplyAreaHit(this, other, hitDamage, ContactThreat(true));

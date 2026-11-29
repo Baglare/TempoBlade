@@ -48,6 +48,10 @@ public class EnemyWardenLinker : EnemyBrain
     public float summonedWardenAlpha = 0.72f;
     public float summonOffset = 1.2f;
     public Color summonCueColor = new Color(0.45f, 1f, 1f, 0.95f);
+    [Tooltip("Bu bagcinin ayni anda canli en cok kac cagrilmis muhafizi olabilir.")]
+    public int maxLiveSummonsPerLinker = 1;
+    [Tooltip("Odada butun bagcilarin ayni anda canli en cok kac cagrilmis muhafizi olabilir.")]
+    public int maxLiveSummonsPerRoom = 2;
 
     [Header("Shield Step")]
     public float interceptOffset = 0.45f;
@@ -115,8 +119,25 @@ public class EnemyWardenLinker : EnemyBrain
     protected override bool CanUseMove(AttackDefinition move, float now)
     {
         if (move.id == "guardian_link") return EnemySupportUtility.SelectGuardianLinkTarget(transform, guardianSearchRadius, this) != null;
-        if (move.id == "warden_call") return summonedWardenPrefab != null;
+        if (move.id == "warden_call") return summonedWardenPrefab != null && SummonCapAllows();
         return true;
+    }
+
+    /// <summary>Canli cagrilmis muhafiz siniri: bagci basina ve oda basina (SummonCapRules).</summary>
+    private bool SummonCapAllows()
+    {
+        int mine = 0, room = 0;
+        IReadOnlyList<EnemyBase> all = EnemyBase.ActiveEnemies;
+        for (int i = 0; i < all.Count; i++)
+        {
+            EnemyBase e = all[i];
+            if (e == null || e.IsDying || !e.gameObject.activeInHierarchy) continue;
+            TemporaryEnemySummon t = e.GetComponent<TemporaryEnemySummon>();
+            if (t == null || !(t.Summoner is EnemyWardenLinker)) continue;
+            room++;
+            if (t.Summoner == this) mine++;
+        }
+        return SummonCapRules.Allows(mine, room, maxLiveSummonsPerLinker, maxLiveSummonsPerRoom);
     }
 
     protected override float WindupScale(AttackDefinition move)
@@ -236,7 +257,8 @@ public class EnemyWardenLinker : EnemyBrain
 
     private void SummonWarden()
     {
-        if (summonedWardenPrefab == null) return;
+        // Hazirlik sirasinda baska bir bagci cagirdiysa sinir taahhutte yeniden sorulur (saldiri degil; yalniz cagri olmaz).
+        if (summonedWardenPrefab == null || !SummonCapAllows()) return;
         Vector3 summonPosition = transform.position;
         float minRadius = Mathf.Max(0.8f, summonOffset * 1.15f);
         float maxRadius = Mathf.Max(minRadius + 0.25f, summonOffset * 2.25f);

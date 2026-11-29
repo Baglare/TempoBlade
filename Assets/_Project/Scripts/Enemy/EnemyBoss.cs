@@ -178,8 +178,9 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
     private void BeginPhaseTransition()
     {
         AudioManager.Play(AudioEventId.EnemyBossPhaseTransition, gameObject);
-        InterruptMove(0.05f);           // suren hamle tek temizlik yolundan kapanir (uyari, tehdit, kira, savurus)
+        InterruptMove(0.05f);           // suren hamle tek temizlik yolundan kapanir (uyari, tehdit, kira, savurus, ertelenmis darbe)
         ResetProfileMoveState();
+        DissipateBolts();               // 1. fazin ucan mermileri soner (senaryolu ara temiz baslar)
         isPhase2 = true;
         RebuildMoves();                 // 2. faz listesi
         scriptedUntil = Time.time + PhaseTransitionSeconds;
@@ -227,6 +228,7 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
         dead = true;
         RestoreShadowCollisions();
         KillSummons();
+        DissipateBolts(); // olen bossun ucan mermileri vurmaz
         if (profile != null && !string.IsNullOrEmpty(profile.deathLine))
             Say(profile.deathLine, 7f);
         else if (DamagePopupManager.Instance != null)

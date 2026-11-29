@@ -252,6 +252,7 @@ public static class EncounterDensityLayer
         List<bool> capable = new List<bool>(entries.Count);
         List<bool> canElite = new List<bool>(entries.Count);
         List<bool> isElite = new List<bool>(entries.Count);
+        List<bool> mustKeep = new List<bool>(entries.Count);
         bool otherMustKeep = false;
         bool anyCandidate = false;
         for (int k = 0; k < entries.Count; k++)
@@ -259,10 +260,13 @@ public static class EncounterDensityLayer
             EliteSpawnPlanEntry p = spawnPlan[valid[k]];
             bool cap = !entries[k].isBoss && IsDuelCapable(p.enemyType);
             bool elite = p.isElite && p.eliteProfile != null;
-            bool canBe = elite || (p.sourceSpawn != null && p.sourceSpawn.eliteProfile != null) || fallback != null;
+            // Elit olmayan aday normal elit seciminin uygunluk kosulundan gecmeli (tur elit olabilir, eski prefab degil).
+            bool canBe = elite || (EliteSpawnLayer.IsEliteEligible(p)
+                && ((p.sourceSpawn != null && p.sourceSpawn.eliteProfile != null) || fallback != null));
             capable.Add(cap);
             canElite.Add(canBe);
             isElite.Add(elite);
+            mustKeep.Add(entries[k].mustKeep);
             if (entries[k].mustKeep && !cap) otherMustKeep = true;
             if (cap && canBe) anyCandidate = true;
         }
@@ -272,6 +276,8 @@ public static class EncounterDensityLayer
         if (!EncounterDensity.IsDuel(d, e, roomPlan.seed, planIndex, optIn, cleared, anyCandidate, otherMustKeep, crowd)) return null;
         int pick = EncounterDensity.PickDuelist(capable, canElite, isElite, roomPlan.seed);
         if (pick < 0) return null;
+        // Duello tek girdi birakir: baska bir zorunlu girdiyi (elit/boss) dusurecekse duello yapilmaz (inceleme 5, madde 12).
+        if (EncounterDensity.DuelDropsMustKeep(mustKeep, pick)) return null;
 
         EliteSpawnPlanEntry chosen = spawnPlan[valid[pick]];
         if (!isElite[pick])

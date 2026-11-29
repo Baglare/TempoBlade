@@ -156,6 +156,13 @@ public sealed class BrokenReflectionState
         until = now + window;
     }
 
+    /// <summary>Takas noktasi su an kullanilabilir mi (tuketmez; inceleme 5, madde 16: once gecerli yuk alinmali).</summary>
+    public bool Peek(float now, out float fromX, out float fromY)
+    {
+        fromX = x; fromY = y;
+        return armed && now <= until;
+    }
+
     public bool TryTake(float now, out float fromX, out float fromY)
     {
         fromX = x; fromY = y;

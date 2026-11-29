@@ -97,6 +97,7 @@ Aileler: **Siper** (Warden, WardenLinker, Colossus), **Kılıç** (Melee, Duelis
 Dasher, Deadeye, Kamikaze, WardenLinker, Warden'ın berserk kipi ve bosslar artık `EnemyBrain` üzerinde. Uyarlayıcı kalmadı; perk'lerin düşman tarafı etkileri (suret, duraksama, yavaşlatma, izleme kesme) hepsinde geçerli.
 
 - **Dasher:** vuruşu yutan %45'lik zar kalktı. Yerine görünür bir sıyrılma hamlesi var: yalnız oyuncunun saldırısı hazırlık evresindeyken seçilir, bekleme süresi 2,4 sn, kendi saldırısı sırasında yapılmaz.
+- **WardenLinker:** canlı çağrı sınırı eklendi (linker başına 1, oda başına 2).
 - **Deadeye:** kontrol atışı artık uyarısız değil (0,3 sn hazırlık). Nişan çizgisi izleme sınırını gösterir, sonra kilitlenir.
 - **Kamikaze:** fitilin ilk yarısında sersemletilirse söner (eskiden sersemken de patlıyordu).
 - **Warden berserk hücumu:** 0,4 sn uyarı kazandı; yönü ve mesafesi taahhütte sabitlenir (eskiden her kare yeniden nişan alıyordu).
@@ -147,7 +148,9 @@ bash Tools/OverhaulHarness/run.sh
 bash Tools/OmurgaHarness/run.sh
 ```
 
-Son sayılar bölüm sonunda güncellenir. İnceleme: Codex (gpt-6.2-sol, salt okunur) bu dalgada iki tur daha inceledi; Gemini Neon 60 perk için sayı taslağı yazdı.
+Son sayılar (2026-11-29): derleme iki birimde 0 hata; `OverhaulHarness` 2983/2983; `OmurgaHarness` 432/432.
+
+İnceleme: Codex (gpt-6.2-sol, salt okunur) bu dalgada iki tur inceledi, 29 bulgu; hepsi düzeltildi ve denemeleri eklendi (iki dalgada toplam beş tur, 69 bulgu). En önemlileri: Ayna'nın ikincil mermilerinin birincil ödül üretmesi, hasar azaltmalarının %75 tavanını aşması, gecikmeli boss vuruşunun sahte adımının düşük kare hızında gerçek hasar vermesi, kesilen hamlenin ertelenmiş darbesinin inmesi, atılma yönünün taahhütten sonra değişmesi, Kamikaze'nin alan dışından Parry ödülü vermesi. Gemini Neon (gemini-4-neon-high) 60 perk için sayı taslağı yazdı.
 
 **Çalıştırılmayan:** Unity Play Mode, derleme (build), gerçek `JsonUtility` ile kayıt gidiş-dönüşü, kare sırası, bütün görsel ve işitsel sonuçlar.
 
@@ -163,6 +166,18 @@ Son sayılar bölüm sonunda güncellenir. İnceleme: Codex (gpt-6.2-sol, salt o
 - **Gard kıran özler** (Duelist özü, Demir Pençe) Duelist ve Warden dövüşlerini önemsizleştirebilir.
 - **Kanlı Kabul + karşı vuruş** İblis formunda Parry ağacını hızlı besler (her seferinde 14 XP).
 - **Saf Yansıma** nadiren tetiklenebilir (Resonator ile menzilli düşman aynı odada olmalı).
+
+## 8b. Beşinci inceleme turu kararları (9b7a45e incelemesi)
+
+- **Sahte hamle** (bossun gecikmeli vuruşu, Düellocu aldatmacası) artık durum makinesinde zamanlı: iptal anı geçildiyse, aynı karede taahhüt anı da geçilmiş olsa önce iptal gelir. Hiçbir kare hızında sahte adım vurmaz; asıl `delayed_strike` kendi tam uyarısıyla gelir.
+- **Kesilen hamlenin ertelenmiş takas darbesi düşer** (faz geçişi, sersemleme, parry tepkisi, ölüm). Sonuç: normal düşmanın vuruşu takas penceresindeyken oyuncunun darbesi onu sendeletirse düşmanın darbesi inmez (oyuncu takası kazanır). Süper zırhlı taahhütlü hamle sendelemediği için onun darbesi iner.
+- **Boss halkası ve yelpazesi:** hazırlıkta tek hamle kaydı açılır. Her mermi ayrı kaçınılır ve ayrı saptırılır, ayrı hasar verir; ama hepsi hamlenin kökünü paylaşır: bir yelpazenin ilk savunma başarısı birincil olgu (ödül), sonrakiler ikincil olgu (ödülsüz). Hamle verisi `parryable = false` derse prefab ne derse desin mermi saptırılamaz; varsayılan veri saptırmaya izin verir (eski davranış korunur).
+- **Uçan boss mermileri:** sersemlemede uçmaya devam eder, boss ölünce ve faz geçişinde söner.
+- **Gard duruşu** yana geçilebilen bir duruştur: görünen bakış ve gard yayı ikisi de taahhütte donan nişandan gelir; duruş boyunca oyuncuyu izlemez.
+- **Alan dışına Dash ile çıkış** kaçınmadır (Dash 15 XP, `AreaDodge`): Dash'e alanın içinde başlayıp darbe inerken dışarıda olmak. Baştan beri dışarıda durmak ya da yürüyerek çıkmak ödül vermez.
+- **Dash ile tuzağa yakalanma** cezası yakalanma anında, tuzak teması başına bir kez karar verilir; zehir vuruşları ve sonraki Dash'ler ceza üretmez.
+- **Perk davranışları yeni run'da yeniden kurulur** (`PerkBehaviour.OnRunStarted`): önceki run'ın bekleme ve kilit damgaları taşınmaz.
+- **WardenLinker çağrısı sınırlı:** bağcı başına 1, odada 2 canlı çağrılmış muhafız (prefab ayarı).
 
 ## 9. Ek test maddeleri
 

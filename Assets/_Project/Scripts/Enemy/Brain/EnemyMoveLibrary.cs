@@ -322,10 +322,17 @@ public static class EnemyMoveLibrary
         snap.trackSeconds = 0.2f; snap.trackDegreesPerSecond = 260f;
         snap.lungeDistance = 4f; // calisma aninda taahhutte oyuncuya mesafeden (ust sinir hizla)
         snap.minIntelligence = EnemyIntelligence.Veteran;
+        // Kacis yalniz harekettir (saldiri degil, atis yok); bitiris atisi ayri, gercek menzilli saldiri adimi: kendi uyarisi
+        // (adil taban), taahhut penceresi, butce ve mermi tehdidi (inceleme 5, madde 8).
         AttackDefinition escape = Stance("false_exit_escape", 0.05f, Math.Max(0.1f, escapeActive), 0.1f, 0f, 99f, 0f);
         escape.tags |= AttackTag.FollowUp;
         escape.minIntelligence = EnemyIntelligence.Veteran;
-        return new List<AttackDefinition> { exit, snap, escape };
+        AttackDefinition shot = A("false_exit_shot", MotionShot, ThreatWeight.Light, 0.3f, 0.05f, 0.25f, 0.6f, 0f, 99f, 0f, 1f, 0f, 0f);
+        shot.clashable = false;
+        shot.tags = AttackTag.FollowUp;
+        shot.trackSeconds = 0.15f; shot.trackDegreesPerSecond = 240f;
+        shot.minIntelligence = EnemyIntelligence.Veteran;
+        return new List<AttackDefinition> { exit, snap, escape, shot };
     }
 
     // ───────────────────────── Deadeye (Caster ailesi, keskin nisanci) ─────────────────────────
@@ -529,14 +536,16 @@ public static class EnemyMoveLibrary
                 list.Add(lead);
                 break;
             case BossMoveType.BulletRing:
+                // Mermiler tek tek saptirilabilir (temel mekanik; inceleme 5, madde 4): hamle verisi parry'ye izin verir, mermi
+                // prefab'i da izin vermelidir. parryable = false yazilirsa hicbir mermisi saptirilamaz.
                 lead = BossAttack("bullets" + sfx, MotionCast, ThreatWeight.Light, 0.5f, 0.05f, 0.2f, 0f, 0f, 0f, 0.25f, 360f);
-                lead.parryable = false; lead.clashable = false;
+                lead.parryable = true; lead.clashable = false;
                 lead.tags = AttackTag.AntiRetreat;
                 list.Add(lead);
                 break;
             case BossMoveType.ProjectileFan:
                 lead = BossAttack("fan" + sfx, MotionCast, ThreatWeight.Light, s.windup, 0.05f, 0.2f, 8f, 50f, 0f, 0.15f, 240f);
-                lead.parryable = false; lead.clashable = false;
+                lead.parryable = true; lead.clashable = false;
                 lead.tags = AttackTag.AntiRetreat;
                 list.Add(lead);
                 break;

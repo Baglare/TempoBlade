@@ -21,12 +21,39 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
         Destroy(gameObject);
     }
 
+    // Hamleye bagli mermi (boss yelpazesi/halkasi): hazirlikta acilan hamle kaydi (inceleme 5, madde 4). 0 = bagimsiz mermi.
+    private int moveThreatId;
+
     private void EnsureThreat()
     {
         if (threatId != 0 || hasBeenDeflected) return;
         GameObject source = sourceOwner != null ? sourceOwner : owner;
         if (source != null && source.GetComponentInParent<PlayerCombat>() != null) return;
-        threatId = ThreatBridge.IssueProjectile(gameObject, source, ThreatBridge.EstimateEta(transform.position, speed));
+        float eta = ThreatBridge.EstimateEta(transform.position, speed);
+        threatId = moveThreatId != 0
+            ? ThreatBridge.IssueVolleyProjectile(gameObject, source, eta, moveThreatId)
+            : ThreatBridge.IssueProjectile(gameObject, source, eta);
+    }
+
+    /// <summary>
+    /// Bu mermi hala saptirilabilir mi: mermi kimligi (prefab) VE tehdit kaydi (hamle verisi; parryable = false olan hamlenin
+    /// mermisi prefab ne derse desin saptirilamaz).
+    /// </summary>
+    private bool ParryAllowed =>
+        isDeflectable && ParryIdentityUtility.AllowsParry(gameObject, ParryInteractionType.Projectile) && ThreatBridge.AllowsParry(threatId);
+
+    /// <summary>Saptirilmamis mermi sahibiyle birlikte sonar (boss olumu ya da faz gecisi): odulsuz, hasarsiz kapanir.</summary>
+    public void Dissipate()
+    {
+        if (closed || hasBeenDeflected) return;
+        Close();
+    }
+
+    /// <summary>Hamleye bagli atis: tehdit kimligi hamle kaydindan turetilir (ortak kok, hamlenin savunma kurallari).</summary>
+    public void FireForMove(Vector2 direction, GameObject creator, int moveThreat)
+    {
+        moveThreatId = moveThreat;
+        Fire(direction, creator);
     }
 
     private void OnDestroy()
@@ -193,7 +220,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
             // Tek savunma sonucu: saptirma, kacinma ve hasar ayni tehdit kimligini cozer.
             EnsureThreat();
             ParrySystem parry = other.GetComponent<ParrySystem>();
-            if (ParryIdentityUtility.AllowsParry(gameObject, ParryInteractionType.Projectile) &&
+            if (ParryAllowed &&
                 parry != null &&
                 parry.TryDeflect(transform.position, gameObject, threatId))
             {
@@ -207,8 +234,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
                 return;
             }
             // Perk kancasi (Projectile ile ayni kapi): savunulmamis, sektirilebilir mermi sinirli bir kaynakla engellenebilir.
-            if (isDeflectable && ParryIdentityUtility.AllowsParry(gameObject, ParryInteractionType.Projectile)
-                && PerkHooks.TryInterceptProjectile(gameObject, threatId, damage))
+            if (ParryAllowed && PerkHooks.TryInterceptProjectile(gameObject, threatId, damage))
             {
                 Close();
                 return;

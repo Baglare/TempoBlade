@@ -240,6 +240,11 @@ public struct BrainTransition
     public AttackDefinition move;
     /// <summary>Hamle dogal bitmeden mi kesildi?</summary>
     public bool interrupted;
+    /// <summary>
+    /// Sahte hamlenin zamanli iptali (durum makinesi; inceleme 5, madde 1): hazirlik taahhut noktasindan once, hasarsiz
+    /// biter. Kare hizindan bagimsizdir: Tick sahte an gecildiyse, ayni karede taahhut ani da gecilmis olsa bile once bunu verir.
+    /// </summary>
+    public bool feint;
 }
 
 /// <summary>
@@ -262,7 +267,22 @@ public sealed class EnemyStateMachine
     public float LastAttackEnd { get; private set; }
 
     private float windup;
+    // Sahte hamlenin iptal ani (mutlak sure; yoksa negatif). Begin'de hamle verisinden bir kez hesaplanir.
+    private float feintAt = -1f;
     private readonly Dictionary<string, float> readyAt = new Dictionary<string, float>();
+
+    /// <summary>Sahte hamlenin zamanli iptal ani (hazirlikta degilse ya da sahte degilse negatif).</summary>
+    public float FeintTime { get { return State == EnemyBrainState.Prepare ? feintAt : -1f; } }
+
+    /// <summary>
+    /// Sahte hamlenin iptal ani: hazirligin feintAt01 orani, en gec taahhut noktasinin %95'i (taahhutten once biter).
+    /// Feint etiketi ya da feintAt01 yoksa negatif.
+    /// </summary>
+    public static float FeintTimeFor(AttackDefinition move, float windupSeconds, float start)
+    {
+        if (move == null || !move.Has(AttackTag.Feint) || move.feintAt01 <= 0f) return -1f;
+        return start + Math.Max(0f, windupSeconds) * Math.Min(move.feintAt01, move.commitAt01 * 0.95f);
+    }
 
     /// <summary>
     /// Bekleme suresi carpani (baski, elit, destek hizi). Yalniz bekleme surelerini olcekler; hazirlik (uyari) suresine
@@ -299,6 +319,7 @@ public sealed class EnemyStateMachine
         LastMoveId = move.id;
         PendingFollowUpId = null;
         Enter(EnemyBrainState.Prepare, now, windup);
+        feintAt = FeintTimeFor(move, windup, now);
         return true;
     }
 
@@ -356,6 +377,19 @@ public sealed class EnemyStateMachine
         tr = default(BrainTransition);
         if (State == EnemyBrainState.Dead) return false;
         if (State == EnemyBrainState.Observe || State == EnemyBrainState.Position) return false;
+
+        // Sahte hamle: iptal ani gecildiyse (ayni karede taahhut ani da gecilmis olsa bile) hamle o anda hasarsiz biter.
+        // Taahhut gecisinden ONCE sorulur; boylece hicbir kare hizinda sahte adim taahhude giremez (inceleme 5, madde 1).
+        if (State == EnemyBrainState.Prepare && Move != null && feintAt >= 0f && now >= feintAt)
+        {
+            AttackDefinition fm = Move;
+            float at = feintAt;
+            readyAt[fm.id] = at + fm.cooldown * 0.5f * CooldownScale;
+            PendingFollowUpId = fm.followUpId;
+            Enter(EnemyBrainState.Observe, at, 0f);
+            tr = new BrainTransition { from = EnemyBrainState.Prepare, to = EnemyBrainState.Observe, move = fm, interrupted = true, feint = true };
+            return true;
+        }
         if (now < StateEnd) return false;
 
         EnemyBrainState from = State;
@@ -434,6 +468,7 @@ public sealed class EnemyStateMachine
 
     private void Enter(EnemyBrainState s, float now, float duration)
     {
+        feintAt = -1f; // her gecis sahte ani temizler (Begin yeni hamleninkini ardindan yazar)
         State = s;
         StateStart = now;
         StateEnd = now + duration;
@@ -884,5 +919,87 @@ public static class EnemyReactionRules
         if (scriptedPause) return false;
         if (breakPending || parryReaction) return true;
         return duration >= BossHitStunThreshold && longStunGapOpen;
+    }
+
+    /// <summary>
+    /// Govde temasi hasari (Warden gozu donmus kipi; inceleme 5, madde 3): yalniz serbest hareket durumlarinda (gozlem,
+    /// konumlanma). Hucum hazirlik/etkin evresinde (hucumun kendi darbesi var), toparlanmada, sendelemede, kirilmada, parry
+    /// tepkisinde ve olurken hic. Temas zamanlayicisi yalniz bu kural gecince ilerler.
+    /// </summary>
+    public static bool BodyContactAllowed(bool berserk, bool dying, EnemyBrainState state, bool chargeActive, bool parryReaction)
+    {
+        if (!berserk || dying || chargeActive || parryReaction) return false;
+        return state == EnemyBrainState.Observe || state == EnemyBrainState.Position;
+    }
+}
+
+/// <summary>
+/// Kare basina tek donus butcesi (inceleme 5, madde 5): ayni karede bosta donus ve yeni hamlenin ilk izlemesi birlikte
+/// calisirsa toplam donus, cagrilardan en hizlisinin bir karelik siniri asmaz; her cagri kendi hiz sinirini da asmaz.
+/// </summary>
+public static class AimTurnBudget
+{
+    /// <summary>Bu cagrinin donebilecegi derece: kendi siniri (hiz x dt) eksi bu karede zaten donulen.</summary>
+    public static float Allowed(float degreesPerSecond, float dt, float usedThisFrame)
+    {
+        float own = Math.Max(0f, degreesPerSecond) * Math.Max(0f, dt);
+        return Math.Max(0f, own - Math.Max(0f, usedThisFrame));
+    }
+}
+
+/// <summary>
+/// Kare hizindan bagimsiz temas: bu karede katedilen parca (onceki -> simdiki konum) ile noktanin uzakligi. Hizli bir govde
+/// atilmasi buyuk kare adiminda hedefin ustunden atlamaz.
+/// </summary>
+public static class SweepContact
+{
+    public static float PointSegmentDistance(float px, float py, float ax, float ay, float bx, float by)
+    {
+        float abx = bx - ax, aby = by - ay;
+        float len = abx * abx + aby * aby;
+        float t = len <= 1e-8f ? 0f : ((px - ax) * abx + (py - ay) * aby) / len;
+        t = t < 0f ? 0f : (t > 1f ? 1f : t);
+        float cx = ax + abx * t - px, cy = ay + aby * t - py;
+        return (float)Math.Sqrt(cx * cx + cy * cy);
+    }
+}
+
+/// <summary>
+/// Zorunlu hamle dizisinin son kullanma saati (inceleme 5, madde 6): toplam dizi suresini degil, yalniz SIRADAKI adimin
+/// baslayamadigi sureyi olcer. Her adim basladiginda ve bittiginde yenilenir; uzun kombo bitiricisini kaybetmez.
+/// </summary>
+public sealed class ForcedSequenceClock
+{
+    public float maxWait = 3f;
+    private float deadline = float.NegativeInfinity;
+
+    public void Touch(float now) { deadline = now + Math.Max(0f, maxWait); }
+    public bool Expired(float now) { return now > deadline; }
+    public void Clear() { deadline = float.NegativeInfinity; }
+}
+
+/// <summary>
+/// Deadeye Yanki Cizgisi (inceleme 5, madde 11): cizgi yalniz yeniden atis istegi KABUL edildiyse tuketilir. Kendi hamlesinin
+/// hazirlik/taahhudunde, sendeleme/kirilmada ya da baska bir zorunlu hamle beklerken istek reddedilir; cizgi yerinde kalir
+/// ve oyuncu hala ustundeyse sonraki karede yeniden sorar.
+/// </summary>
+public static class EchoLineRules
+{
+    public static bool AcceptRefire(bool dying, bool hasMechanic, EnemyBrainState state, bool otherQueued)
+    {
+        if (dying || !hasMechanic || otherQueued) return false;
+        return state == EnemyBrainState.Observe || state == EnemyBrainState.Position || state == EnemyBrainState.Recover;
+    }
+}
+
+/// <summary>
+/// Cagri siniri (WardenLinker muhafiz cagrisi): canli cagrilmis muhafiz sayisi cagiran basina ve oda basina sinirli.
+/// Sinir 0 ya da alti = sinirsiz degil, hic cagri yok.
+/// </summary>
+public static class SummonCapRules
+{
+    public static bool Allows(int liveFromThisSummoner, int liveInRoom, int maxPerSummoner, int maxPerRoom)
+    {
+        return liveFromThisSummoner < maxPerSummoner && liveInRoom < maxPerRoom;
     }
 }

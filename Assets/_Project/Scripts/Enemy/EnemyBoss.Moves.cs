@@ -38,8 +38,14 @@ public partial class EnemyBoss
         public Vector2 localDir;
     }
     private readonly Queue<SequenceStep> sequence = new Queue<SequenceStep>();
-    private float sequenceExpiresAt;
+    // Dizinin son kullanma saati yalniz SIRADAKI adimin baslayamadigi sureyi olcer (her adim basinda/sonunda yenilenir;
+    // inceleme 5, madde 6): uzun yanki kombosu bitiricisini kaybetmez.
+    private readonly ForcedSequenceClock sequenceClock = new ForcedSequenceClock { maxWait = 3f };
     private string sequenceLeadId;
+    // Golge atilmasinin mesafesi uyari cizilirken bir kez sabitlenir (inceleme 5, madde 5); taahhutte yeniden hesaplanmaz.
+    private float shadowDashDistance = 3f;
+    // Ucan (saptirilmamis) boss mermileri: olumde ve faz gecisinde sonerler; sersemlemede ucmaya devam ederler.
+    private readonly List<BossProjectile> liveBolts = new List<BossProjectile>();
     private Vector2 echoDashDir;
 
     // Sicrayip ezme: hedef noktasi yalniz izleme penceresinde (taahhut noktasina kadar) oyuncuyu sinirli hizla izler.
@@ -52,6 +58,7 @@ public partial class EnemyBoss
     // Golge atilmasi
     private bool shadowCollisionIgnored;
     private bool shadowHit;
+    private Vector2 shadowPrevPos;
     private Collider2D[] shadowOwnColliders;
     private Collider2D shadowPlayerCollider;
 
@@ -246,7 +253,7 @@ public partial class EnemyBoss
             if (now <= sidestepRequestedUntil && sequence.Count == 0) return FindMove("sidestep");
         }
         if (sequence.Count == 0) return null;
-        if (now > sequenceExpiresAt) { ClearSequence(); return null; }
+        if (sequenceClock.Expired(now)) { ClearSequence(); return null; }
         SequenceStep step = sequence.Peek();
         AttackDefinition m = FindMove(step.id);
         if (m == null) { sequence.Dequeue(); return null; }
@@ -258,12 +265,13 @@ public partial class EnemyBoss
     {
         if (FindMove(id) == null) return;
         sequence.Enqueue(new SequenceStep { id = id, windup = windup, localDir = localDir });
-        sequenceExpiresAt = Time.time + 3f;
+        sequenceClock.Touch(Time.time);
     }
 
     private void ClearSequence()
     {
         sequence.Clear();
+        sequenceClock.Clear();
         sequenceLeadId = null;
     }
 
@@ -340,12 +348,22 @@ public partial class EnemyBoss
             leapAirborne = false;
             Vector2 to = leapTarget - (Vector2)transform.position;
             TelegraphMove(move, windup, to, to.magnitude + move.reach, 30f);
+            ThreatBridge.SetAreaCircle(CurrentThreatId, leapTarget, move.reach); // inis dairesi (isaretle ayni merkez)
             return;
         }
         if (key == "shadow_dash")
         {
+            // Cizilen uyari ile atilmanin uzunlugu ayni ve bu anda sabit (CommitLungeDistance bunu okur).
             float d = PlayerTransform != null ? Vector2.Distance(transform.position, PlayerTransform.position) : 3f;
-            TelegraphMove(move, windup, Aim, d + 3f, 20f);
+            shadowDashDistance = d + 3f;
+            TelegraphMove(move, windup, Aim, shadowDashDistance, 20f);
+            return;
+        }
+        if (key == "ground_slam")
+        {
+            base.TelegraphAttackMove(move, windup);
+            // Gercek alan: bossun cevresindeki daire (isaretle ayni merkez; boss hazirlikta yerinde durur).
+            ThreatBridge.SetAreaCircle(CurrentThreatId, transform.position, move.reach);
             return;
         }
         base.TelegraphAttackMove(move, windup);
@@ -373,7 +391,11 @@ public partial class EnemyBoss
         string key = EnemyMoveLibrary.StripSuffix(move.id);
         bool isStep = sequence.Count > 0 && sequence.Peek().id == move.id;
         SequenceStep step = default(SequenceStep);
-        if (isStep) step = sequence.Dequeue();
+        if (isStep)
+        {
+            step = sequence.Dequeue();
+            sequenceClock.Touch(Time.time); // adim basladi: sonraki adimin bekleme saati yeniden
+        }
         else if (!move.Has(AttackTag.FollowUp))
         {
             BuildSequenceFor(move);
@@ -386,7 +408,7 @@ public partial class EnemyBoss
         switch (key)
         {
             case "bullets":
-                // Uyari TelegraphAttackMove'da (TelegraphProjectileMove); mermiler kendi tehditlerini tasir.
+                // Uyari ve hamle kaydi TelegraphAttackMove'da (TelegraphProjectileMove); mermiler kimligi ondan turetir.
                 AudioManager.Play(AudioEventId.EnemyBossBulletBurst, gameObject);
                 break;
             case "fan":
@@ -439,13 +461,21 @@ public partial class EnemyBoss
 
     protected override void OnPrepareTick(AttackDefinition move, float now)
     {
-        if (EnemyMoveLibrary.StripSuffix(move.id) != "leap") return;
+        string key = EnemyMoveLibrary.StripSuffix(move.id);
+        if (key == "ground_slam")
+        {
+            // Isaret bossa bagli: alan dairesi de bossun guncel konumu (darbe StrikeArea'da ayni merkezden).
+            ThreatBridge.SetAreaCircle(CurrentThreatId, transform.position, move.reach);
+            return;
+        }
+        if (key != "leap") return;
         // Hedef yalniz izleme penceresinde (taahhut noktasina kadar) ve sinirli hizla oyuncuya gider; sonra donuk.
         if (Machine.CanTrack(now))
         {
             Vector2 aim = LeapAimPoint();
             leapTarget = Vector2.MoveTowards(leapTarget, aim, LeapTrackSpeed * Time.deltaTime);
             if (leapAnchor != null) leapAnchor.position = leapTarget;
+            ThreatBridge.SetAreaCircle(CurrentThreatId, leapTarget, move.reach);
         }
         float p = Machine.Progress01(now);
         if (p < move.commitAt01) return;
@@ -469,7 +499,7 @@ public partial class EnemyBoss
     {
         string key = EnemyMoveLibrary.StripSuffix(move.id);
         if (key == "shadow_dash")
-            return (PlayerTransform != null ? Vector2.Distance(transform.position, PlayerTransform.position) : 3f) + 3f;
+            return shadowDashDistance; // uyari cizilirken sabitlendi (oyuncunun sonraki hareketi mesafeyi degistirmez)
         return move.lungeDistance;
     }
 
@@ -521,7 +551,9 @@ public partial class EnemyBoss
         string key = EnemyMoveLibrary.StripSuffix(move.id);
         if (key == "guard")
         {
-            if (PlayerTransform != null) ApplyFacing(PlayerTransform.position.x);
+            // Gard durusu yana gecilebilen bir durustur (inceleme 5, madde 7): gorunen bakis ve gard yayi AYNI kaynaktan,
+            // taahhutte donan nisandan (GetDefenseForward = Aim). Durus boyunca ikisi de oyuncuyu izlemez.
+            ApplyFacing(transform.position.x + Aim.x);
             if (guardCounterPending && guardActive)
             {
                 guardCounterPending = false;
@@ -532,11 +564,19 @@ public partial class EnemyBoss
             else if (!guardActive) FinishActiveEarly(); // gard kirildi
             return;
         }
-        if (key == "shadow_dash" && !shadowHit && PlayerTransform != null && shadowPlayerCollider != null
-            && Vector2.Distance(transform.position, PlayerTransform.position) < 0.9f)
+        if (key == "shadow_dash" && !shadowHit && PlayerTransform != null && shadowPlayerCollider != null)
         {
-            shadowHit = true;
-            EnemyPlayerHitUtility.ApplyMeleeHit(this, shadowPlayerCollider, transform.position, MoveDamage(move), !move.parryable, CurrentThreatId);
+            // Temas bu karenin katettigi parcaya gore (kare hizindan bagimsiz): dusuk kare hizinda hizli atilma oyuncunun
+            // ustunden atlayip "iskalamaz", yuksek kare hizinda da fazladan temas olmaz (tek darbe).
+            Vector2 cur = transform.position;
+            Vector2 pp = PlayerTransform.position;
+            bool touched = SweepContact.PointSegmentDistance(pp.x, pp.y, shadowPrevPos.x, shadowPrevPos.y, cur.x, cur.y) < 0.9f;
+            shadowPrevPos = cur;
+            if (touched)
+            {
+                shadowHit = true;
+                EnemyPlayerHitUtility.ApplyMeleeHit(this, shadowPlayerCollider, transform.position, MoveDamage(move), !move.parryable, CurrentThreatId);
+            }
         }
     }
 
@@ -558,7 +598,11 @@ public partial class EnemyBoss
 
     protected override void OnMoveFinished(AttackDefinition move)
     {
-        if (sequence.Count > 0) return;
+        if (sequence.Count > 0)
+        {
+            sequenceClock.Touch(Time.time); // adim bitti: siradaki adim bu andan itibaren olculur
+            return;
+        }
         // Dizi bitti: profilin dinlenmesi (2. faz carpani, ayna ritim kirici duzensizligi). Bekleme olcekleri gecerli; uyari degil.
         string lead = sequenceLeadId ?? move.id;
         sequenceLeadId = null;
@@ -643,9 +687,12 @@ public partial class EnemyBoss
 
     // ═══════════ Etkiler ═══════════
 
+    // Halka ve yelpaze: hazirlikta acilan TEK hamle kaydi (TelegraphProjectileMove). Her mermi kimligini ondan turetir (ortak
+    // kok, hamlenin savunma kurallari); atesten sonra hamle kaydi kapanir, temaslari mermiler tasir (inceleme 5, madde 4).
     private void FireRing()
     {
         if (projectilePrefab == null || firePoint == null) { Debug.LogWarning("Boss Projectile Prefab eksik!"); return; }
+        int moveThreat = CurrentThreatId;
         int n = Mathf.Max(1, bulletBurstCount);
         float step = 360f / n;
         for (int i = 0; i < n; i++)
@@ -653,14 +700,16 @@ public partial class EnemyBoss
             float a = step * i;
             Vector2 dir = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
             GameObject proj = Instantiate(projectilePrefab, firePoint.position, Quaternion.Euler(0, 0, a));
-            proj.GetComponent<BossProjectile>()?.Fire(dir, gameObject);
+            LaunchBolt(proj, dir, moveThreat);
         }
+        CloseMoveRecord(moveThreat);
     }
 
     // Yelpaze yonu taahhut anindaki donuk nisandir.
     private void FireFan(int count, float spread)
     {
         if (projectilePrefab == null) return;
+        int moveThreat = CurrentThreatId;
         Vector3 origin = firePoint != null ? firePoint.position : transform.position;
         float baseAngle = Mathf.Atan2(Aim.y, Aim.x) * Mathf.Rad2Deg;
         for (int i = 0; i < count; i++)
@@ -668,9 +717,36 @@ public partial class EnemyBoss
             float a = count == 1 ? baseAngle : baseAngle - spread * 0.5f + spread * i / (count - 1);
             Vector2 dir = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
             GameObject proj = Instantiate(projectilePrefab, origin, Quaternion.Euler(0, 0, a));
-            proj.GetComponent<BossProjectile>()?.Fire(dir, gameObject);
+            LaunchBolt(proj, dir, moveThreat);
         }
+        CloseMoveRecord(moveThreat);
         AudioManager.Play(AudioEventId.EnemyBossBulletBurst, gameObject);
+    }
+
+    private void LaunchBolt(GameObject proj, Vector2 dir, int moveThreat)
+    {
+        BossProjectile bp = proj != null ? proj.GetComponent<BossProjectile>() : null;
+        if (bp == null) return;
+        bp.FireForMove(dir, gameObject, moveThreat);
+        liveBolts.RemoveAll(b => b == null);
+        liveBolts.Add(bp);
+    }
+
+    // Hamle kaydi kimsenin temasi degil: mermiler cikinca kapanir (kok mermilerde yasar; odul tasimaz).
+    private static void CloseMoveRecord(int moveThreat)
+    {
+        if (moveThreat != 0) CombatCore.Threats.Expire(moveThreat, CombatCore.Now);
+    }
+
+    /// <summary>
+    /// Ucan, saptirilmamis mermiler soner (inceleme 5, madde 4 karari): boss olunce ve faz gecisinde. Sersemlemede/parry
+    /// tepkisinde ucmaya devam ederler (firlatilmis mermi kendi yasam dongusune aittir; ThreatLedger.ExpireOwner).
+    /// </summary>
+    private void DissipateBolts()
+    {
+        for (int i = 0; i < liveBolts.Count; i++)
+            if (liveBolts[i] != null) liveBolts[i].Dissipate();
+        liveBolts.Clear();
     }
 
     /// <summary>Alan vurusu: oyuncu yaricap icindeyse alan yolundan (parry/carpisma yok, yalniz kacinma) hamlenin kimligiyle.</summary>
@@ -723,6 +799,7 @@ public partial class EnemyBoss
     private void BeginShadowPass()
     {
         shadowHit = false;
+        shadowPrevPos = transform.position;
         ThreatBridge.MarkActive(CurrentThreatId);
         shadowPlayerCollider = PlayerTransform != null ? PlayerTransform.GetComponent<Collider2D>() : null;
         if (shadowPlayerCollider == null) return;

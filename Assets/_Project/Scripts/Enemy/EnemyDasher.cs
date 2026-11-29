@@ -255,11 +255,12 @@ public class EnemyDasher : EnemyBrain
             FireProjectile(Aim);
             return;
         }
-        if (move.id == "false_exit_escape")
+        if (move.id == "false_exit_shot")
         {
-            FireProjectile(dashDir);
+            FireProjectile(Aim); // kendi hazirliginda izlenip taahhutte donan nisan
             return;
         }
+        if (move.id == "false_exit_escape") return; // yalniz kacis hareketi (atis ayri adim)
         base.ExecuteCommit(move); // snap: savurus atilmayla birlikte
     }
 
@@ -306,6 +307,7 @@ public class EnemyDasher : EnemyBrain
                     evadeSuppressedUntil = Time.time + s.exposedDuration;
                     if (PlayerCbt != null) PlayerCbt.GrantExternalCounterBonus(s.externalCounterBonus, CounterFeedbackSource.Dash);
                 }
+                Queue("false_exit_shot"); // bitiris atisi: zorunlu adim ama uyari, butce ve taahhut kurallariyla
                 break;
         }
     }

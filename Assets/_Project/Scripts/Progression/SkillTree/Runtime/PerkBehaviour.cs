@@ -173,6 +173,12 @@ public abstract class PerkBehaviour
     /// <param name="primary">Kademe degisimi birincil bir kaynaktan mi (perk Tempo'su ikincildir).</param>
     public virtual void OnTierChanged(int fromTier, int toTier, bool primary) { }
     public virtual void OnRoomStarted() { }
+    /// <summary>
+    /// Yeni run (RunManager.ResetRunData -> EdgeRunState.Epoch). PerkHooks bu anda davranis orneklerini YENIDEN KURAR: ornek
+    /// alanlarindaki butun zaman damgalari (readyAt, kilit, bekleme) taze baslar; onceki run'dan bekleme tasinmaz. Bu kanca taze
+    /// ornege, OnEnable ve OnRoomStarted'dan once bir kez cagrilir: statik/paylasilan run'a ait durum burada sifirlanir.
+    /// </summary>
+    public virtual void OnRunStarted() { }
     /// <summary>Dash bir engele carpip erken kesildi. progress01: Dash suresinin gecen orani (0..1).</summary>
     public virtual void OnDashBlocked(bool byEnemy, float progress01) { }
     /// <summary>Oyuncunun yansittigi mermi duvara/engele carpti (ikincil etki icin; birincil odul uretmez).</summary>

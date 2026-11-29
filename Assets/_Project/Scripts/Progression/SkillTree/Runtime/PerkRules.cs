@@ -333,3 +333,26 @@ public static class PerkMath
         dirY = (float)Math.Sin(a);
     }
 }
+
+/// <summary>
+/// Run degisimi bekcisi (perk davranislarinin run basi sifirlamasi): run durumu nesnesi (EdgeRunState) ya da onun Epoch
+/// sayaci degisince yeni run sayilir. Ilk gozlem de yeni run'dir (ornekler o anda zaten tazedir).
+/// </summary>
+public sealed class RunEpochWatcher
+{
+    private object state;
+    private int epoch;
+    private bool seen;
+
+    /// <summary>Yeni run mi (degistiyse kaydeder ve true doner).</summary>
+    public bool Changed(object runState, int runEpoch)
+    {
+        if (seen && ReferenceEquals(state, runState) && epoch == runEpoch) return false;
+        seen = true;
+        state = runState;
+        epoch = runEpoch;
+        return true;
+    }
+
+    public void Reset() { seen = false; state = null; epoch = 0; }
+}

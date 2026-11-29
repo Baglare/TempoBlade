@@ -11,12 +11,13 @@ public class DeadeyeEchoLine : MonoBehaviour
     private float armTime;
     private bool triggered;
     private bool playerHasLeftLine;
-    private Action onTriggered;
+    // Tetik istegi: true = kabul edildi (cizgi tuketilir); false = reddedildi (cizgi yerinde kalir, sonra yeniden sorar).
+    private Func<bool> onTriggered;
     private LineRenderer lineRenderer;
 
     public bool IsActive => !triggered && Time.time < expireTime;
 
-    public void Configure(Vector2 start, Vector2 end, float duration, float lineThickness, Color color, Action callback)
+    public void Configure(Vector2 start, Vector2 end, float duration, float lineThickness, Color color, Func<bool> callback)
     {
         startPoint = start;
         endPoint = end;
@@ -63,8 +64,9 @@ public class DeadeyeEchoLine : MonoBehaviour
         if (Time.time < armTime || !playerHasLeftLine || distance > thickness)
             return;
 
+        // Cizgi yalniz yeniden atis istegi kabul edilince tuketilir (inceleme 5, madde 11).
+        if (onTriggered == null || !onTriggered()) return;
         triggered = true;
-        onTriggered?.Invoke();
         Destroy(gameObject);
     }
 

@@ -404,6 +404,18 @@ public static class EncounterDensity
         return from[Math.Max(0, Math.Min(from.Count - 1, k))];
     }
 
+    /// <summary>
+    /// Duello yalniz secilen girdiyi tutar: secilen disinda korunmasi gereken (mustKeep: elit, boss) bir girdi varsa duello
+    /// IPTAL edilir (inceleme 5, madde 12). true = duello baska bir zorunlu girdiyi dusurur.
+    /// </summary>
+    public static bool DuelDropsMustKeep(IList<bool> mustKeep, int pick)
+    {
+        if (mustKeep == null) return false;
+        for (int i = 0; i < mustKeep.Count; i++)
+            if (i != pick && mustKeep[i]) return true;
+        return false;
+    }
+
     /// <summary>Kararli 0..1 (xorshift).</summary>
     public static float Roll01(int seed)
     {

@@ -51,23 +51,25 @@ public static class CrossPulseRuntime
     public static void OnHeartFired(GameObject player, PulseHeart heart, PulseTokenId token, long rootId, EnemyBase target)
     {
         float now = CombatCore.Now;
-        if (heart == PulseHeart.Demon && target != null) lastDemonTarget = target;
+        // Iblis tetiklemesinin hedefi o tetiklemeye aittir (hedefsiz tetikleme eski hedefi devralmaz).
+        if (heart == PulseHeart.Demon) lastDemonTarget = target;
         float power;
-        CrossPulseEffect e = tracker.OnFire(heart == PulseHeart.Human, (int)token, rootId, now, BothHeartsActive(), Resonance(), out power);
+        CrossPulseEffect e = tracker.Match(heart == PulseHeart.Human, (int)token, rootId, now, BothHeartsActive(), Resonance(), out power);
         if (e == CrossPulseEffect.None) return;
-        Apply(player, e, power, rootId, now);
+        // Etki uygulanamadiysa eslesme tuketilmez ve bekleme baslamaz (inceleme 5, madde 15).
+        if (Apply(player, e, power, rootId, now)) tracker.Consume(now);
     }
 
-    private static void Apply(GameObject player, CrossPulseEffect e, float power, long rootId, float now)
+    private static bool Apply(GameObject player, CrossPulseEffect e, float power, long rootId, float now)
     {
         PerkContext ctx = PerkHooks.Context;
         switch (e)
         {
             case CrossPulseEffect.Sarsinti:
             {
+                // Yalniz Iblis jetonunun kendi canli hedefi: baska (en guclu, uzak) dusmana gecis yok.
                 EnemyBase t = lastDemonTarget;
-                if (t == null || t.IsDying) t = SkillFactProducers.StrongestLiveEnemy();
-                if (t == null) return;
+                if (!CrossPulseTracker.SarsintiTargetValid(t != null, t != null && t.IsDying)) return false;
                 bool boss = GuardMath.IsBossClass(ThreatBridge.QualityOf(t));
                 GuardUtil.SecondaryBalance(t, (boss ? SarsintiBossBalance01 : SarsintiBalance01) * power, player);
                 GuardMarker.Flash(t.transform.position, TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.8f), 0.35f, 0.7f);
@@ -80,11 +82,12 @@ public static class CrossPulseRuntime
                 if (TempoManager.Instance != null) TempoManager.Instance.FreezeDecay(SukunetSeconds * power);
                 break;
             case CrossPulseEffect.KanBagi:
-                if (!GuardHeal.TryHeal(ctx, 0, KanBagiHeal01 * power, null)) return;
+                if (!GuardHeal.TryHeal(ctx, 0, KanBagiHeal01 * power, null)) return false;
                 break;
         }
         if (player != null)
             GuardUtil.Popup(player.transform.position, "ÇAPRAZ NABIZ · " + CrossPulseRules.NameOf(e).ToUpperInvariant(), TempoUITheme.VioletSoft, 5f);
         OnCrossPulse?.Invoke(e);
+        return true;
     }
 }

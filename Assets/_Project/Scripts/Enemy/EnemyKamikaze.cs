@@ -45,6 +45,7 @@ public class EnemyKamikaze : EnemyBrain
     private bool spawnedUnstableCore;
     private bool chainPrimed;
     private bool chainPending;
+    private Vector2 fuseCenter;
     private Collider2D[] explosionHitBuffer = new Collider2D[16];
 
     protected override EnemyArchetype Archetype => EnemyArchetype.Kamikaze;
@@ -121,6 +122,11 @@ public class EnemyKamikaze : EnemyBrain
     protected override void OnMovePrepare(AttackDefinition move, float windup)
     {
         chainPending = false;
+        // Fitil basinda aninda durur ve patlama merkezi BIR KEZ sabitlenir (inceleme 5, madde 10): cizilen cember, alan
+        // tehdidinin dairesi ve patlamanin hasar sorgusu ayni merkezi kullanir (kosudan kalan kayma cemberi kaydirmaz).
+        Motor.Halt();
+        fuseCenter = transform.position;
+        ThreatBridge.SetAreaCircle(CurrentThreatId, fuseCenter, explosionRadius);
         EmitCombatAction(EnemyCombatActionType.Skill);
         ShowIndicator();
     }
@@ -154,23 +160,28 @@ public class EnemyKamikaze : EnemyBrain
     {
         if (IsDying) return;
         int threatId = CurrentThreatId; // fitilin tek tehdit kimligi (TelegraphMove)
-        GameObject playerObj = PlayerTransform != null ? PlayerTransform.gameObject : null;
-        ParrySystem parry = playerObj != null ? playerObj.GetComponent<ParrySystem>() : null;
-        if (parry != null && parry.IsParryActive && parry.TryBlockMelee(transform.position, gameObject, threatId))
-        {
-            TriggerNearbyChain();
-            Die();
-            return;
-        }
-
         ThreatBridge.MarkActive(threatId);
-        int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(transform.position, explosionRadius, ref explosionHitBuffer, 16);
+
+        // Once gercek alan temasi (inceleme 5, madde 9): oyuncu patlama dairesinin icinde mi (fitil basindaki sabit merkez).
+        Collider2D playerHit = null;
+        int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(fuseCenter, explosionRadius, ref explosionHitBuffer, 16);
         for (int i = 0; i < hitCount; i++)
         {
             Collider2D hit = explosionHitBuffer[i];
-            if (hit == null || !hit.CompareTag("Player")) continue;
-            EnemyPlayerHitUtility.ApplyAreaHit(this, hit, GetEffectiveDamage(explosionDamage), threatId);
-            break;
+            if (hit != null && hit.CompareTag("Player")) { playerHit = hit; break; }
+        }
+
+        // Parry ve hasar yalniz bu temas uzerinden: alan disindan parry odulu ya da sondurme yok.
+        if (playerHit != null)
+        {
+            ParrySystem parry = playerHit.GetComponent<ParrySystem>();
+            if (parry != null && parry.IsParryActive && parry.TryBlockMelee(fuseCenter, gameObject, threatId))
+            {
+                TriggerNearbyChain();
+                Die();
+                return;
+            }
+            EnemyPlayerHitUtility.ApplyAreaHit(this, playerHit, GetEffectiveDamage(explosionDamage), threatId);
         }
         TriggerNearbyChain();
         Die();
@@ -214,7 +225,7 @@ public class EnemyKamikaze : EnemyBrain
         aoeIndicator.material = new Material(Shader.Find("Sprites/Default"));
         aoeIndicator.startColor = new Color(1f, 0f, 0f, 0f);
         aoeIndicator.endColor = new Color(1f, 0f, 0f, 0f);
-        Vector3 c = transform.position;
+        Vector3 c = new Vector3(fuseCenter.x, fuseCenter.y, transform.position.z);
         for (int i = 0; i <= 40; i++)
         {
             float a = Mathf.Deg2Rad * (360f / 40f) * i;

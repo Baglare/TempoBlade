@@ -83,6 +83,21 @@ public sealed class ThreatRecord
     /// </summary>
     public float deferredDamage;
 
+    /// <summary>
+    /// Alan tehdidinin gercek dairesi (yer vurusu, sicrama inisi, patlama): merkez ve yaricap. areaCircle false ise alan
+    /// uyarinin dilimidir (areaReach/areaArc, sahibin konumundan).
+    /// </summary>
+    public bool areaCircle;
+    public float areaCenterX, areaCenterY, areaRadius;
+    /// <summary>Oyuncu bir Dash'e bu alanin ICINDE basladi (alan disina Dash ile cikis = kacinma adayi; inceleme 5, madde 14).</summary>
+    public bool dashStartedInside;
+
+    /// <summary>
+    /// Ayni hamlenin mermilerinden biri (boss yelpazesi/halkasi; inceleme 5, madde 4): butun mermiler hamlenin kokunu paylasir.
+    /// Her mermi ayri savunulur ve ayri hasar verir; ama kokteki ilk savunma basarisi birincil olgu, sonrakiler ikincil olgudur.
+    /// </summary>
+    public bool sharedRoot;
+
     public bool IsOpen { get { return outcome == ThreatOutcome.Pending; } }
     public bool Defended
     {
@@ -346,6 +361,78 @@ public sealed class ThreatLedger
         if (r == null || !strikeCommitted) return false;
         if (!r.info.clashable || r.info.isProjectile) return false;
         return timeToImpact <= tradeGraceSeconds;
+    }
+
+    /// <summary>
+    /// Kesilen hamlenin ertelenmis darbesini birakir (inceleme 5, madde 2): hasar hic uygulanmaz (CheckDeferred -> Drop).
+    /// Ertelenmis darbe yoksa bir sey yapmaz. Birakildiysa true.
+    /// </summary>
+    public bool CancelDeferred(int id)
+    {
+        ThreatRecord r = Get(id);
+        if (r == null || r.deferredDamage <= 0f) return false;
+        r.deferredDamage = 0f;
+        return true;
+    }
+
+    /// <summary>Butun acik tehditleri "into" listesine ekler (liste temizlenmez).</summary>
+    public void CollectOpen(List<ThreatRecord> into)
+    {
+        if (into == null) return;
+        foreach (var kv in records) if (kv.Value.IsOpen) into.Add(kv.Value);
+    }
+
+    /// <summary>
+    /// Oyuncu bu tehdidin alaninda mi: kayitli daire (areaCircle) varsa daire, yoksa sahibin konumundan uyari dilimi
+    /// (InsideAttackArea). Alan bilinmiyorsa false.
+    /// </summary>
+    public static bool InsideArea(ThreatRecord r, float ownerX, float ownerY, float playerX, float playerY, float slack)
+    {
+        if (r == null) return false;
+        if (r.areaCircle)
+        {
+            if (r.areaRadius <= 0f) return false;
+            float dx = playerX - r.areaCenterX, dy = playerY - r.areaCenterY;
+            float rr = r.areaRadius + Math.Max(0f, slack);
+            return dx * dx + dy * dy <= rr * rr;
+        }
+        return InsideAttackArea(ownerX, ownerY, r.areaAimX, r.areaAimY, r.areaReach, r.areaArcDegrees, playerX, playerY, slack);
+    }
+
+    /// <summary>
+    /// Alan disina Dash ile cikis (inceleme 5, madde 14): acik, kacinilabilir, mermi olmayan ALAN tehdidi; oyuncu bir Dash'e
+    /// alanin icinde basladi ve darbe gercekten inerken alanin disinda. Butun sure disarida duran oyuncu aday olmaz
+    /// (dashStartedInside hic yazilmaz); Dash'siz yuruyerek cikan da olmaz.
+    /// </summary>
+    public static bool AreaLeaveDodge(ThreatRecord r, bool insideAtStrike)
+    {
+        return r != null && r.IsOpen && r.info.weight == ThreatWeight.Area && !r.info.isProjectile && r.info.dodgeable
+            && r.dashStartedInside && !insideAtStrike;
+    }
+
+    /// <summary>
+    /// Hamleye bagli mermi (boss yelpazesi/halkasi): kimlik bilgisi hamle kaydindan. Parry ancak hamle VE mermi kimligi izin
+    /// veriyorsa (hamle parryable = false ise prefab ne derse desin saptirilamaz); mermidir, carpisilmaz; kacinma hamle verisinden.
+    /// </summary>
+    public static ThreatInfo VolleyInfo(ThreatInfo parent, bool projectileAllowsParry)
+    {
+        ThreatInfo i = parent;
+        i.parryable = parent.parryable && projectileAllowsParry;
+        i.clashable = false;
+        i.clashPower = 0f;
+        i.isProjectile = true;
+        if (string.IsNullOrEmpty(i.attackKey)) i.attackKey = "projectile";
+        return i;
+    }
+
+    /// <summary>
+    /// Ortak kokteki savunma olgusu birincil mi (inceleme 5, madde 4): ortak kok degilse ya da savunma basarisi degilse her
+    /// zaman; ortak kokte yalniz ilk savunma basarisi birincildir (sonrakiler ikincil olgu olarak yayimlanir: odul uretmez).
+    /// </summary>
+    public static bool SharedRootDefenseIsPrimary(CombatFactBus bus, ThreatRecord r, CombatFactKind kind)
+    {
+        if (bus == null || r == null || !r.sharedRoot || r.rootId == 0 || !CombatFact.IsDefenseSuccess(kind)) return true;
+        return bus.TryConsume(r.rootId, "volleyDefense");
     }
 
     public enum DeferredVerdict { Wait = 0, Apply = 1, Drop = 2 }

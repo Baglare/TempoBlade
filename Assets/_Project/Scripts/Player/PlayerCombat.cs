@@ -1699,9 +1699,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         else
             CombatCore.Publish(heavy ? CombatFactKind.HeavyDamageTaken : CombatFactKind.DamageTaken, CombatCore.Facts.NewRoot(), amount);
 
-        // Dash sonrasi tuzak (Dash -3): yalniz cevre tehlikesi kapsamindaki hasar (TrapArea).
-        if (record == null && PerkHooks.HazardScope > 0)
-            SkillFactProducers.NotifyHazardDamage(amount);
+        // Dash sonrasi tuzak cezasi (Dash -3) artik yakalanma aninda TrapArea'da karar verilir (zehir vuruslari ceza uretmez).
 
         BreakDemonChainOnHit(record, amount);
     }

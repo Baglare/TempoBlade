@@ -199,6 +199,36 @@ public static class ThreatBridge
         return id;
     }
 
+    /// <summary>
+    /// Hamleye bagli mermi (boss yelpazesi/halkasi; inceleme 5, madde 4): hazirlikta acilan hamle kaydindan turetilir. Her
+    /// mermi ayri kacinilir / saptirilir ve ayri hasar verir; ama hepsi hamlenin kokunu paylasir (sharedRoot): kokteki ilk
+    /// savunma basarisi birincil, sonrakiler ikincil olgudur (Publish). Parry hamle verisi VE mermi kimligi izin verirse.
+    /// Hamle kaydi yoksa (eski cagiran) IssueProjectile gibi davranir.
+    /// </summary>
+    public static int IssueVolleyProjectile(GameObject projectile, GameObject source, float etaSeconds, int moveThreatId)
+    {
+        ThreatRecord parent = CombatCore.Threats.Get(moveThreatId);
+        if (parent == null) return IssueProjectile(projectile, source, etaSeconds);
+        float now = CombatCore.Now;
+        ThreatInfo info = ThreatLedger.VolleyInfo(parent.info, ParryIdentityUtility.AllowsParry(projectile, ParryInteractionType.Projectile));
+        int id = CombatCore.Threats.Issue(info, now, now + Mathf.Max(0f, etaSeconds));
+        ThreatRecord r = CombatCore.Threats.Get(id);
+        if (r != null)
+        {
+            if (parent.rootId == 0) parent.rootId = CombatCore.Facts.NewRoot();
+            r.rootId = parent.rootId;
+            r.sharedRoot = true;
+        }
+        return id;
+    }
+
+    /// <summary>Tehdidin parry'lenebilirligi (mermi kapisi; kayit yoksa true: eski yol prefab'a bakar).</summary>
+    public static bool AllowsParry(int threatId)
+    {
+        ThreatRecord r = CombatCore.Threats.Get(threatId);
+        return r == null || r.info.parryable;
+    }
+
     /// <summary>Mermiden oyuncuya tahmini varis suresi (sn); oyuncu bulunamazsa 1 sn.</summary>
     public static float EstimateEta(Vector2 from, float speed)
     {
@@ -231,6 +261,45 @@ public static class ThreatBridge
         r.areaArcDegrees = arcDegrees > 0f ? arcDegrees : 360f;
         r.areaAimX = aim.x;
         r.areaAimY = aim.y;
+    }
+
+    /// <summary>Hazirlikta izlenen nisan uyarinin alanina yazilir (acik tehdit; alan dilimi degismez, yalniz yonu).</summary>
+    public static void UpdateAreaAim(int threatId, Vector2 aim)
+    {
+        if (threatId == 0) return;
+        ThreatRecord r = CombatCore.Threats.Get(threatId);
+        if (r == null || !r.IsOpen || aim.sqrMagnitude < 0.0001f) return;
+        r.areaAimX = aim.x;
+        r.areaAimY = aim.y;
+    }
+
+    /// <summary>Alan tehdidinin gercek dairesi (yer vurusu, sicrama inisi, patlama merkezi). Gorunen isaretle ayni merkez.</summary>
+    public static void SetAreaCircle(int threatId, Vector2 center, float radius)
+    {
+        ThreatRecord r = CombatCore.Threats.Get(threatId);
+        if (r == null || !r.IsOpen) return;
+        r.areaCircle = radius > 0f;
+        r.areaCenterX = center.x;
+        r.areaCenterY = center.y;
+        r.areaRadius = Mathf.Max(0f, radius);
+    }
+
+    /// <summary>
+    /// Alan darbesi iniyor (inceleme 5, madde 14): oyuncu bir Dash'e alanin icinde basladiysa ve simdi disaridaysa tehdit
+    /// defterden bir kez "kacinildi" olarak cozulur ve Dodge olgusu yayimlanir (AreaDodge ondan dogar). Icerideyse bir sey
+    /// yapmaz (darbe yolu cozer). Cozulduyse true.
+    /// </summary>
+    public static bool ResolveAreaStrike(int threatId, EnemyBase owner, Vector2 playerPosition)
+    {
+        ThreatRecord r = CombatCore.Threats.Get(threatId);
+        if (r == null || owner == null) return false;
+        Vector2 o = owner.transform.position;
+        bool inside = ThreatLedger.InsideArea(r, o.x, o.y, playerPosition.x, playerPosition.y, AreaSlack);
+        if (!ThreatLedger.AreaLeaveDodge(r, inside)) return false;
+        ThreatResolution res = CombatCore.Threats.Defend(threatId, ThreatOutcome.Dodged, CombatCore.Now);
+        if (!res.first) return false;
+        Publish(CombatFactKind.Dodge, threatId, 0f, owner);
+        return true;
     }
 
     /// <summary>Saldiri gercekten etkin evreye girdi (savurus basladi, govde hamlesi aktif, alan vurusu indi).</summary>
@@ -272,6 +341,20 @@ public static class ThreatBridge
         {
             if (enemyId == 0) enemyId = EntityId(e);
             if (q == ThreatQuality.None) q = QualityOf(e);
+        }
+        // Ayni hamlenin mermileri (ortak kok): kokteki ilk savunma basarisi birincil, sonrakiler ikincil (odulsuz) olgu.
+        if (r != null && !ThreatLedger.SharedRootDefenseIsPrimary(CombatCore.Facts, r, kind))
+        {
+            CombatFact f = CombatCore.Facts.Primary(kind, root, CombatCore.Now);
+            f.depth = 1;
+            f.defenseOutcome = true;
+            f.magnitude = magnitude;
+            f.threatId = threatId;
+            f.enemyId = enemyId;
+            f.quality = q;
+            f.subject = subject;
+            CombatCore.Facts.Publish(f);
+            return;
         }
         CombatCore.Publish(kind, root, magnitude, threatId, enemyId, q, subject);
     }
@@ -364,12 +447,14 @@ public static class ThreatBridge
     {
         if (pc == null) return;
         float now = CombatCore.Now;
+        Vector2 p = pc.transform.position;
+        IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
+        MarkAreaDashStarts(p, enemies);
+
         scratch.Clear();
         CombatCore.Threats.CollectImminent(now, LastMomentWindow, scratch);
         if (scratch.Count == 0) return;
 
-        Vector2 p = pc.transform.position;
-        IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
         for (int i = 0; i < scratch.Count; i++)
         {
             ThreatRecord r = scratch[i];
@@ -410,6 +495,42 @@ public static class ThreatBridge
             GameObject player = GameObject.FindWithTag("Player");
             if (player != null) Popup(player.transform.position, "SON AN!");
         }
+    }
+
+    /// <summary>
+    /// Dash basi: oyuncunun icinde durdugu acik ALAN tehditleri isaretlenir (dashStartedInside). Darbe inerken oyuncu
+    /// disaridaysa ResolveAreaStrike kacinmayi cozer. Disarida duran ya da alani bilinmeyen tehdit isaretlenmez.
+    /// </summary>
+    private static void MarkAreaDashStarts(Vector2 p, IReadOnlyList<EnemyBase> enemies)
+    {
+        scratch.Clear();
+        CombatCore.Threats.CollectOpen(scratch);
+        for (int i = 0; i < scratch.Count; i++)
+        {
+            ThreatRecord r = scratch[i];
+            if (r.info.weight != ThreatWeight.Area || r.info.isProjectile || r.dashStartedInside) continue;
+            Vector2 o = Vector2.zero;
+            if (!r.areaCircle)
+            {
+                EnemyBase owner = FindEnemy(enemies, r.info.ownerId);
+                if (owner == null || owner.IsDying) continue;
+                o = owner.transform.position;
+            }
+            if (ThreatLedger.InsideArea(r, o.x, o.y, p.x, p.y, AreaSlack)) r.dashStartedInside = true;
+        }
+        scratch.Clear();
+    }
+
+    /// <summary>
+    /// Kesilen hamlenin ertelenmis takas darbesi birakilir (inceleme 5, madde 2): yalniz bu saldirganin bu kimlikli darbesi.
+    /// Pencere kapaninca TickDeferred onu "birakildi" olarak kapatir (geri cagri false: vurus tepkisi yok).
+    /// </summary>
+    public static void DropDeferred(EnemyBase attacker, int threatId)
+    {
+        if (attacker == null || threatId <= 0) return;
+        for (int i = 0; i < deferred.Count; i++)
+            if (deferred[i].attacker == attacker && deferred[i].threatId == threatId)
+                CombatCore.Threats.CancelDeferred(threatId);
     }
 
     private static EnemyBase FindEnemy(IReadOnlyList<EnemyBase> enemies, int ownerId)

@@ -329,12 +329,17 @@ public class EnemyDeadeye : EnemyBrain
             settings.echoLineColor, OnEchoLineTriggered);
     }
 
-    /// <summary>Yanki cizgisine basildi: zorunlu ikinci kilitli atis (tam hazirlik; uyarisiz atis yok).</summary>
-    private void OnEchoLineTriggered()
+    /// <summary>
+    /// Yanki cizgisine basildi: zorunlu ikinci kilitli atis (tam hazirlik; uyarisiz atis yok). Istek yalniz kabul edilirse
+    /// cizgi tuketilir (EchoLineRules): kendi hamlesinin ortasinda, sersemken ya da baska zorunlu hamle beklerken reddedilir.
+    /// </summary>
+    private bool OnEchoLineTriggered()
     {
-        if (IsDying || PlayerTransform == null || !HasEliteMechanic(EliteMechanicType.DeadeyeEchoLine) || ActiveEliteProfile == null) return;
-        if (BrainState == EnemyBrainState.Prepare || BrainState == EnemyBrainState.Commit) return;
+        bool otherQueued = !string.IsNullOrEmpty(queuedMove) && Time.time <= queuedUntil && queuedMove != "echo_refire";
+        bool mechanic = HasEliteMechanic(EliteMechanicType.DeadeyeEchoLine) && ActiveEliteProfile != null;
+        if (PlayerTransform == null || !EchoLineRules.AcceptRefire(IsDying, mechanic, BrainState, otherQueued)) return false;
         Queue("echo_refire", 1.5f);
+        return true;
     }
 
     protected override void OnDeathAnimationStart()

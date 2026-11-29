@@ -124,6 +124,18 @@ public sealed class CrossPulseTracker
     /// </summary>
     public CrossPulseEffect OnFire(bool humanHeart, int token, long root, float now, bool bothHearts, bool resonance, out float power)
     {
+        CrossPulseEffect e = Match(humanHeart, token, root, now, bothHearts, resonance, out power);
+        if (e != CrossPulseEffect.None) Consume(now);
+        return e;
+    }
+
+    /// <summary>
+    /// Iki adimli kullanim (inceleme 5, madde 15): tetiklemeyi kaydeder ve eslesen etkiyi DONDURUR ama eslesmeyi tuketmez.
+    /// Etki gercekten uygulandiysa cagiran Consume cagirir (kokler kullanilir, bekleme baslar). Uygulanamadiysa (Sarsinti'nin
+    /// gecerli hedefi yok) eslesme tuketilmez ve bekleme baslamaz.
+    /// </summary>
+    public CrossPulseEffect Match(bool humanHeart, int token, long root, float now, bool bothHearts, bool resonance, out float power)
+    {
         power = 1f;
         if (!bothHearts)
         {
@@ -145,15 +157,29 @@ public sealed class CrossPulseTracker
         CrossPulseEffect e = CrossPulseRules.Resolve(
             CrossPulseRules.FamilyOfToken(human.token), CrossPulseRules.FamilyOfToken(demon.token));
         if (e == CrossPulseEffect.None) return CrossPulseEffect.None;
+        power = resonance ? resonancePower : 1f;
+        return e;
+    }
 
+    /// <summary>Son Match'in eslesmesini tuketir: iki kok kullanilmis sayilir, iki taraf silinir, bekleme baslar.</summary>
+    public void Consume(float now)
+    {
+        if (!human.set || !demon.set) return;
         if (usedRoots.Count > 256) usedRoots.Clear();
-        usedRoots.Add(root);
-        usedRoots.Add(other.root);
+        usedRoots.Add(human.root);
+        usedRoots.Add(demon.root);
         lastEffect = now;
         human.set = false;
         demon.set = false;
-        power = resonance ? resonancePower : 1f;
-        return e;
+    }
+
+    /// <summary>
+    /// Sarsinti yalniz Iblis jetonunun KENDI canli hedefine (inceleme 5, madde 15): hedef yoksa ya da olduyse baska bir
+    /// dusmana gecmez; etki uygulanmaz.
+    /// </summary>
+    public static bool SarsintiTargetValid(bool hasTarget, bool targetDying)
+    {
+        return hasTarget && !targetDying;
     }
 
     public void Reset()

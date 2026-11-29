@@ -96,13 +96,17 @@ public sealed class HiddenSynergyBehaviour : PerkBehaviour
         broken.NoteSwap(from.x, from.y, now);
     }
 
-    /// <summary>Ayna salimi: takastan hemen sonraysa cikis noktasi ve yon degisir, carpan doner (yoksa 1).</summary>
-    internal float TryBrokenReflection(ref Vector2 from, ref Vector2 aim, float now)
+    /// <summary>
+    /// Ayna salimi ONCESI (tuketmez; inceleme 5, madde 16): takastan hemen sonraysa cikis noktasi ve yon degisir, carpan doner
+    /// (yoksa 1). Tuketim, bekleme ve kesif yalniz gecerli bir yuk gercekten alinip ateslenince: CommitBrokenReflection.
+    /// </summary>
+    internal float PeekBrokenReflection(ref Vector2 from, ref Vector2 aim, float now, out Vector2 origin)
     {
+        origin = from;
         if (!IsActive(HiddenSynergyCatalog.BrokenReflection) || Ctx == null || Ctx.Player == null) return 1f;
         float fx, fy;
-        if (!broken.TryTake(now, out fx, out fy) || !brokenGate.TryFire(now)) return 1f;
-        Vector2 origin = new Vector2(fx, fy);
+        if (!broken.Peek(now, out fx, out fy) || !brokenGate.Ready(now)) return 1f;
+        origin = new Vector2(fx, fy);
         // Hedef: oyuncunun nisan yonune en uygun canli gercek dusman (oyuncunun cevresinde); yoksa nisan yonu.
         Vector2 p = Ctx.Player.transform.position;
         EnemyBase best = null;
@@ -118,9 +122,17 @@ public sealed class HiddenSynergyBehaviour : PerkBehaviour
         if (dir.sqrMagnitude < 0.0001f) dir = aim;
         aim = dir.normalized;
         from = origin + aim * 0.4f;
+        return broken.damageMult;
+    }
+
+    /// <summary>Gecerli Ayna yuku alindi ve takas noktasindan ateslendi: takas tuketilir, bekleme baslar, kesif yazilir.</summary>
+    internal void CommitBrokenReflection(Vector2 origin, float now)
+    {
+        if (!IsActive(HiddenSynergyCatalog.BrokenReflection) || Ctx == null) return;
+        float fx, fy;
+        if (!broken.TryTake(now, out fx, out fy) || !brokenGate.TryFire(now)) return;
         GuardMarker.Flash(origin, TempoUITheme.WithAlpha(SynergyColor, 0.9f), 0.4f, 0.6f);
         HiddenSynergyRuntime.Triggered(HiddenSynergyCatalog.BrokenReflection, Ctx, origin);
-        return broken.damageMult;
     }
 
     // ───────────────────────── olgular ─────────────────────────
@@ -298,10 +310,19 @@ public static class HiddenSynergyRuntime
         if (b != null) b.NoteSwap(from, now);
     }
 
-    public static float TryBrokenReflection(PerkContext ctx, ref Vector2 from, ref Vector2 aim, float now)
+    /// <summary>Kirik Yansima onizlemesi (tuketmez): yon/cikis ve carpan. origin: takas noktasi (Commit'e verilir).</summary>
+    public static float PeekBrokenReflection(PerkContext ctx, ref Vector2 from, ref Vector2 aim, float now, out Vector2 origin)
     {
         HiddenSynergyBehaviour b = HiddenSynergyBehaviour.Current;
-        return b != null ? b.TryBrokenReflection(ref from, ref aim, now) : 1f;
+        origin = from;
+        return b != null ? b.PeekBrokenReflection(ref from, ref aim, now, out origin) : 1f;
+    }
+
+    /// <summary>Kirik Yansima gercekten ateslendi (gecerli yuk alindi): tuketim, bekleme, kesif.</summary>
+    public static void CommitBrokenReflection(Vector2 origin, float now)
+    {
+        HiddenSynergyBehaviour b = HiddenSynergyBehaviour.Current;
+        if (b != null) b.CommitBrokenReflection(origin, now);
     }
 
     public static void NotifyWillSpent(PerkContext ctx, int threatId)
