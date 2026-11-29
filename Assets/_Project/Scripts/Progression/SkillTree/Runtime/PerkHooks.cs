@@ -126,6 +126,9 @@ public static class PerkHooks
                 behaviours.Add(b);
             }
         }
+        // Gizli sinerjiler: iki uzmanlasmasi da etkin en az bir sinerji varsa tek ortak davranis (perk degil).
+        if (HiddenSynergyCatalog.AnyActive(activeIds))
+            behaviours.Add(new HiddenSynergyBehaviour { PerkId = HiddenSynergyBehaviour.BehaviourId });
         AttachBehaviours();
         OnActivePerksChanged?.Invoke();
     }
@@ -297,6 +300,7 @@ public static class PerkHooks
         Stats.ClearTimed();
         pendingRefund.Clear();
         pendingRefundUntil.Clear();
+        CrossPulseRuntime.ResetRoom();
         for (int i = 0; i < behaviours.Count; i++)
         {
             try { behaviours[i].OnRoomStarted(); }
@@ -307,6 +311,7 @@ public static class PerkHooks
     public static void DashStarted(Vector2 direction)
     {
         Context.Dashing = true;
+        Context.DashSerial++;
         for (int i = 0; i < behaviours.Count; i++) behaviours[i].OnDashStarted(direction);
     }
 

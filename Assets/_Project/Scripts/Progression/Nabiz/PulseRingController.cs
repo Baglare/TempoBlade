@@ -227,6 +227,8 @@ public class PulseRingController : MonoBehaviour
             // Dogal (gecerli) Iblis Kalbi tetiklemesi: I05 Kadim Nabiz gucu yalniz bu yolda (jeton kendi kendini besleyemez).
             ApplyDemonToken(step.token, data, conflict, PerkStats.Get(PerkStat.DemonHeartPowerMult) * perkPower);
             PublishOrigin(CombatFactKind.HeartTriggered, rootId, (int)step.token, enemy);
+            // Capraz Nabiz: dogal tetikleme (saldirinin ilk gercek isabeti), iki kalp de etkinse uyumlu cift aranir.
+            CrossPulseRuntime.OnHeartFired(gameObject, PulseHeart.Demon, step.token, rootId, enemy);
             if (conflict)
             {
                 PublishOrigin(CombatFactKind.PulseOverlap, rootId, (int)step.token, enemy);
@@ -373,6 +375,8 @@ public class PulseRingController : MonoBehaviour
         if (step.fired)
         {
             PublishFrom(CombatFactKind.HeartTriggered, origin, (int)step.token);
+            // Capraz Nabiz: dogal tetikleme (gercek savunma basarisi, tehdit basina bir).
+            CrossPulseRuntime.OnHeartFired(gameObject, PulseHeart.Human, step.token, origin.rootId, null);
             // Dogal (gecerli) Insan Kalbi tetiklemesi: H05 Kirik Boynuz gucu yalniz bu yolda (Cakisma surumu degismez).
             ApplyHumanToken(step.token, PerkStats.Get(PerkStat.HumanHeartPowerMult) * perkPower);
             pendingConflictToken = step.token;

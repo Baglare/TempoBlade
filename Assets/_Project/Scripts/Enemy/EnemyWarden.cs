@@ -8,7 +8,8 @@ using UnityEngine;
 ///    gard kirma (ezici carpisma, gard kiran Vurgu, parry'nin gard kiran tepkisi) kalkani acar. On darbe oyuncuyu iter.
 ///  - Yan bolge: azaltilmis hasar (eski tablo); arka: tam hasar ve +%50 denge hasari.
 ///  - Konum: koruma noktasina yurur, uzaksa hizli yeniden konumlanir (eski Reposition), menzile gireni cezalandirir.
-///  - Gozu donmus (Berserk): korunacak kimse kalmayinca eski davranis (simdilik degismedi); temas hasari artik tehdit tasir.
+///  - Gozu donmus (Berserk): korunacak kimse kalmayinca kovalar; hucum karar motoru hamlesidir (berserk_charge: uyari, hiz ve
+///    yon taahhutte sabit, tek tehdit kimligi). Hucum disindaki govde temasi kendi temas kimligini tasir.
 ///  - Elit Yasayan Duvar: eski mekanik.
 /// Ceza vurusunun uyarisi artik baskiyla kisalmaz.
 /// </summary>
@@ -100,12 +101,8 @@ public class EnemyWarden : EnemyBrain, IParryReactive
     private float lastShieldPunishTime = -999f;
     private float lastCollisionDamageTime = -999f;
     private float lastProtectTargetRefreshTime = -999f;
-    private float lastBerserkChargeTime = -999f;
-    private float berserkChargeUntil = -1f;
-    // Hucumun saldiri kimligi: hucum baslarken bir kez verilir, hucumun butun govde temaslari bunu tasir.
-    private int berserkChargeThreatId;
-    // Hucum ve yer degistirme atilmasinin hizi taahhut aninda sabitlenir (perk yavaslatmasi baslamis hamleyi etkilemez).
-    private float berserkChargeSpeedFixed;
+    // Yer degistirme atilmasinin hizi baslangicta sabitlenir (perk yavaslatmasi baslamis hamleyi etkilemez). Gozu donmus
+    // hucumu karar motoru hamlesidir (berserk_charge): hizi ve yonu taahhutte sabitlenir, tek tehdit kimligi uyaridan gelir.
     private float repositionDashSpeedFixed;
     private float berserkEndTime = -1f;
     private bool permanentBerserk;
@@ -120,9 +117,17 @@ public class EnemyWarden : EnemyBrain, IParryReactive
     protected override EnemyArchetype Archetype => EnemyArchetype.Warden;
     protected override float BaseMoveSpeed => guardMoveSpeed;
     protected override float IdleTurnDegreesPerSecond => 40f * shieldTurnSpeed * tempoConfig.shieldTurnSpeedMultiplier.Evaluate(CurrentTempoTier);
-    protected override float DetectRange => protectSearchRadius;
+    protected override float DetectRange => IsBerserk ? 99f : protectSearchRadius;
     private bool IsBerserk => currentState == WardenState.Berserk;
-    private bool isBerserkCharging => Time.time < berserkChargeUntil;
+    /// <summary>Gozu donmus hucumu hazirlikta ya da etkin evrede mi.</summary>
+    private bool isBerserkCharging
+    {
+        get
+        {
+            AttackDefinition m = CurrentMove;
+            return m != null && m.id == "berserk_charge" && (BrainState == EnemyBrainState.Prepare || BrainState == EnemyBrainState.Commit);
+        }
+    }
 
     public override EnemyGuardProfile DefaultGuardProfile => new EnemyGuardProfile
     {
@@ -172,16 +177,35 @@ public class EnemyWarden : EnemyBrain, IParryReactive
                 m.reach = Mathf.Max(0.8f, reach * 0.85f);
             }
         }
+        // Gozu donmus kipinin hamlesi: yalniz o kipte secilir (CanUseMove).
+        moves.AddRange(EnemyMoveLibrary.WardenBerserk(berserkChargeSpeed, BerserkChargeDuration, berserkChargeCooldown));
     }
 
     protected override bool CanUseMove(AttackDefinition move, float now)
     {
-        if (livingWall != null && livingWall.IsActive) return false;
-        return !IsBerserk;
+        bool berserkMove = move.id == "berserk_charge";
+        if (IsBerserk) return berserkMove;
+        if (berserkMove) return false;
+        return livingWall == null || !livingWall.IsActive;
+    }
+
+    protected override void OnMovePrepare(AttackDefinition move, float windup)
+    {
+        // Elit kalici gozu donmuslukta bekleme kisalir (eski x0.42); uyari degismez.
+        if (move.id == "berserk_charge") move.cooldown = berserkChargeCooldown * (elitePermanentBerserk ? 0.42f : 1f);
+    }
+
+    // Hucum mesafesi taahhut aninda bir kez: eski hiz x sure (elit kalici x1.3); perk yavaslatmasi gormez.
+    protected override float CommitLungeDistance(AttackDefinition move)
+    {
+        if (move.id != "berserk_charge") return move.lungeDistance;
+        float speed = elitePermanentBerserk ? berserkChargeSpeed * 1.3f : berserkChargeSpeed;
+        return GetCommittedAttackMoveSpeed(speed) * move.active;
     }
 
     protected override float MoveDamage(AttackDefinition move)
     {
+        if (move.id == "berserk_charge") return GetEffectiveDamage(elitePermanentBerserk ? collisionDamage * 1.35f : collisionDamage);
         if (move.id == "punish") return GetEffectiveDamage(closePunishDamage);
         return GetEffectiveDamageFromData(10f) * Mathf.Max(0f, move.damageMultiplier);
     }
@@ -249,13 +273,9 @@ public class EnemyWarden : EnemyBrain, IParryReactive
 
         if (IsBerserk)
         {
-            if (isStunned || BrainState == EnemyBrainState.Staggered || BrainState == EnemyBrainState.Broken)
-            {
-                if (rb != null) rb.linearVelocity = Vector2.zero;
-                return true;
-            }
-            UpdateBerserk();
-            return true;
+            // Gozu donmus kip de karar motorunda: hucum hamlesi (uyari, taahhut, toparlanma), konumlanma kovalama.
+            UpdateBerserkTimer();
+            return false;
         }
 
         if (protectTarget != null && !HasValidProtectTarget())
@@ -287,6 +307,13 @@ public class EnemyWarden : EnemyBrain, IParryReactive
     protected override void TickPositioning(float now, float dist, bool refused)
     {
         if (PlayerTransform == null) { Motor.Stop(); return; }
+        if (IsBerserk)
+        {
+            // Kovalama: yurume hizi perk yavaslatmasini gorur; hucumun kendisi taahhutte sabit.
+            Vector2 dir = ((Vector2)PlayerTransform.position - (Vector2)transform.position).normalized;
+            Motor.MoveDirection(dir, GetEffectiveMoveSpeed(berserkMoveSpeed * (elitePermanentBerserk ? 1.35f : 1f)));
+            return;
+        }
         currentState = WardenState.Guarding;
         if (Time.time >= nextRepathTime)
         {
@@ -328,45 +355,18 @@ public class EnemyWarden : EnemyBrain, IParryReactive
             Motor.Stop();
     }
 
-    private void UpdateBerserk()
+    // Gecici gozu donmusluk biter: korunacak yoldas varsa muhafizliga doner (suren hucum taahhut edilmisse once biter).
+    private void UpdateBerserkTimer()
     {
-        if (PlayerTransform == null) return;
-        UpdateScaleFacing(PlayerTransform.position.x);
-        if (!permanentBerserk && Time.time >= berserkEndTime)
+        if (permanentBerserk || Time.time < berserkEndTime) return;
+        if (BrainState == EnemyBrainState.Prepare || BrainState == EnemyBrainState.Commit) return;
+        if (TryAcquireProtectTarget())
         {
-            if (TryAcquireProtectTarget())
-            {
-                currentState = WardenState.Guarding;
-                permanentBerserk = false;
-                if (rb != null) rb.linearVelocity = Vector2.zero;
-                return;
-            }
-            permanentBerserk = true;
-        }
-
-        Vector2 dir = ((Vector2)PlayerTransform.position - (Vector2)transform.position).normalized;
-        if (isBerserkCharging)
-        {
-            if (rb != null) rb.linearVelocity = dir * berserkChargeSpeedFixed;
+            currentState = WardenState.Guarding;
+            permanentBerserk = false;
             return;
         }
-
-        float chargeCooldown = berserkChargeCooldown * (elitePermanentBerserk ? 0.42f : 1f);
-        if (Time.time >= lastBerserkChargeTime + (GetEffectiveCooldownDuration(chargeCooldown) / Mathf.Max(0.01f, GetSupportAttackSpeedMultiplier())))
-        {
-            lastBerserkChargeTime = Time.time;
-            berserkChargeUntil = Time.time + BerserkChargeDuration;
-            float chargeSpeed = elitePermanentBerserk ? berserkChargeSpeed * 1.3f : berserkChargeSpeed;
-            berserkChargeSpeedFixed = GetCommittedAttackMoveSpeed(chargeSpeed);
-            berserkChargeThreatId = IssueAttackThreat(false, "berserk_charge");
-            return;
-        }
-
-        if (rb != null)
-        {
-            float berserkMove = berserkMoveSpeed * (elitePermanentBerserk ? 1.35f : 1f);
-            rb.linearVelocity = dir * GetEffectiveMoveSpeed(berserkMove);
-        }
+        permanentBerserk = true;
     }
 
     private void EnterBerserk(bool temporary)
@@ -392,7 +392,6 @@ public class EnemyWarden : EnemyBrain, IParryReactive
     public override void Stun(float duration)
     {
         if (IsDying) return;
-        berserkChargeUntil = -1f;
         if (rb != null) rb.linearVelocity = Vector2.zero;
         float finalDuration = duration;
         if (duration >= 0.45f)
@@ -410,7 +409,6 @@ public class EnemyWarden : EnemyBrain, IParryReactive
             duration = Mathf.Max(duration, elitePermanentBerserk ? 1f : 0.8f);
             if (rb != null) rb.linearVelocity = Vector2.zero;
         }
-        berserkChargeUntil = -1f;
         if (context.breakGuard)
             Defense.ForceGuardBreak();
         // Stun agir kirilganlik carpanini kendisi uygular (>= 0.45 sn).
@@ -572,15 +570,9 @@ public class EnemyWarden : EnemyBrain, IParryReactive
         lastCollisionDamageTime = Time.time;
         float hitDamage = GetEffectiveDamage(elitePermanentBerserk ? collisionDamage * 1.35f : collisionDamage);
 
-        if (isBerserkCharging)
-        {
-            // Hucum: parry'lenebilir govde darbesi (eski davranis: parry Warden'i sersemletir).
-            EnemyPlayerHitResult r = EnemyPlayerHitUtility.ApplyMeleeHit(this, other, transform.position, hitDamage, false, berserkChargeThreatId);
-            // Parry tepkisi (sersemleme, hucumun kesilmesi) ParrySystem'den OnParryReaction ile bir kez gelir; burada
-            // ikinci kez cagrilmaz. Carpisma da hucumu durdurur.
-            if (r.parried && rb != null) rb.linearVelocity = Vector2.zero;
-            return;
-        }
+        // Hucum hazirlik/etkin evresindeyken govde temasi hasar vermez: hucumun tek darbesi savurustan, uyarinin kimligiyle gelir
+        // (parry'lenebilir; parry tepkisi ParrySystem'den OnParryReaction ile bir kez). Govde temasi hucumun sonucunu devralmaz.
+        if (isBerserkCharging) return;
 
         // Surekli govde temasi: kendi temas kimligi (hucumun ya da son hamlenin sonucunu devralmaz).
         EnemyPlayerHitUtility.ApplyAreaHit(this, other, hitDamage, ContactThreat(true));

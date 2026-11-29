@@ -92,5 +92,54 @@ public static partial class Program
         Check("SaveData: eksik blok olusturulur", sd.composer != null && sd.composer.alternates != null);
         StringBuilder why = new StringBuilder();
         Check("ComposerSaveState JsonUtility ile uyumlu sekil", JsonShapeOk(typeof(ComposerSaveState), new HashSet<Type>(), why), why.ToString());
+
+        HiddenSynergySave();
+    }
+
+    // Gizli Sinerji kesif kaydi (SaveData.synergies) ve Capraz Nabiz jeton ailesi eslemesinin gercek enum ile uyumu.
+    private static void HiddenSynergySave()
+    {
+        HiddenSynergySaveState h = new HiddenSynergySaveState();
+        Check("sinerji: ilk kesif yazar", h.MarkDiscovered("kirik_yansima"));
+        Check("sinerji: ikinci kesif degisiklik yapmaz", !h.MarkDiscovered("kirik_yansima") && h.discovered.Count == 1);
+        Check("sinerji: bos kimlik yazilmaz", !h.MarkDiscovered("") && !h.MarkDiscovered(null));
+        Check("sinerji: kesif okunur", h.IsDiscovered("kirik_yansima") && !h.IsDiscovered("sakli_irade"));
+        h.discovered.Add("kirik_yansima");
+        h.discovered.Add("");
+        h.discovered.Add("gelecek_sinerji");
+        h.Ensure();
+        h.Ensure(); // idempotent
+        Check("sinerji: temizlik tekrar ve bosu atar, bilinmeyeni korur",
+            h.discovered.Count == 2 && h.discovered[0] == "kirik_yansima" && h.discovered[1] == "gelecek_sinerji");
+        h.discovered = null;
+        h.Ensure();
+        Check("sinerji: null liste onarilir", h.discovered != null && h.discovered.Count == 0);
+
+        SaveData sd = new SaveData();
+        Check("SaveData: yeni kayitta bos sinerji blogu", sd.synergies != null && sd.synergies.discovered.Count == 0);
+        sd.synergies = null;
+        sd.EnsureProgressionState();
+        sd.EnsureProgressionState();
+        Check("SaveData: eski kayitta eksik sinerji blogu olusturulur", sd.synergies != null && sd.synergies.discovered != null);
+        Check("SaveData: sinerji blogu kesif tutar", sd.synergies.MarkDiscovered("saf_yansima") && sd.synergies.IsDiscovered("saf_yansima"));
+        StringBuilder why = new StringBuilder();
+        Check("HiddenSynergySaveState JsonUtility ile uyumlu sekil", JsonShapeOk(typeof(HiddenSynergySaveState), new HashSet<Type>(), why), why.ToString());
+        Check("SaveData.synergies alani serilesen tipte", typeof(SaveData).GetField("synergies").FieldType == typeof(HiddenSynergySaveState));
+
+        // CrossPulseRules int eslemesi gercek PulseTokenId sayilariyla ayni.
+        Check("Capraz Nabiz: Kivilcim tempo", CrossPulseRules.FamilyOfToken((int)PulseTokenId.Kivilcim) == PulseFamily.Tempo);
+        Check("Capraz Nabiz: Yarik/Patlama/Kanatma/Yanki saldiri",
+            CrossPulseRules.FamilyOfToken((int)PulseTokenId.Yarik) == PulseFamily.Attack && CrossPulseRules.FamilyOfToken((int)PulseTokenId.Patlama) == PulseFamily.Attack
+            && CrossPulseRules.FamilyOfToken((int)PulseTokenId.Kanatma) == PulseFamily.Attack && CrossPulseRules.FamilyOfToken((int)PulseTokenId.Yanki) == PulseFamily.Attack);
+        Check("Capraz Nabiz: Aclik ve Nefes iyilesme",
+            CrossPulseRules.FamilyOfToken((int)PulseTokenId.Aclik) == PulseFamily.Healing && CrossPulseRules.FamilyOfToken((int)PulseTokenId.Nefes) == PulseFamily.Healing);
+        Check("Capraz Nabiz: Durus ve Okuma savunma",
+            CrossPulseRules.FamilyOfToken((int)PulseTokenId.Durus) == PulseFamily.Defence && CrossPulseRules.FamilyOfToken((int)PulseTokenId.Okuma) == PulseFamily.Defence);
+        Check("Capraz Nabiz: Sogukkanlilik tempo, Es ailesiz",
+            CrossPulseRules.FamilyOfToken((int)PulseTokenId.Sogukkanlilik) == PulseFamily.Tempo && CrossPulseRules.FamilyOfToken((int)PulseTokenId.Es) == PulseFamily.None);
+        bool allKnown = true;
+        foreach (PulseTokenId id in PulseTokens.All)
+            if (id != PulseTokenId.Es && CrossPulseRules.FamilyOfToken((int)id) == PulseFamily.None) allKnown = false;
+        Check("Capraz Nabiz: her jetonun ailesi var", allKnown);
     }
 }

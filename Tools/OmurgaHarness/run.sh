@@ -48,6 +48,7 @@ SRC=(
   "Progression/Shop/ShopStockResolver.cs"
   "Progression/Nabiz/PulseRing.cs"
   "Progression/Nabiz/PulseToken.cs"
+  "Progression/Nabiz/CrossPulseRules.cs"
   "Player/Kits/RhythmTracker.cs"
   "Player/Kits/SeamGeometry.cs"
   "Combat/Core/CombatFact.cs"

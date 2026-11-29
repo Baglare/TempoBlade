@@ -19,7 +19,26 @@ public sealed class SkillFactProducers
     private readonly PeakHoldTracker peak = new PeakHoldTracker();
     private readonly VariedChainTracker varied = new VariedChainTracker();
     private readonly OpeningTracker opening = new OpeningTracker();
+    // Ikinci dalga: kacis sonrasi ve Kanli Kabul sonrasi karsilik (tehdit basina bir), Dash sonrasi tuzak cezasi.
+    private readonly CounterWindowTracker dodgeCounter = new CounterWindowTracker { window = 1.2f };
+    private readonly CounterWindowTracker bloodCounter = new CounterWindowTracker { window = 1.2f };
+    private static readonly HazardDashTracker hazard = new HazardDashTracker { window = 1.0f };
     private float lastActive = float.NegativeInfinity;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() { hazard.Reset(0); }
+
+    /// <summary>
+    /// Oyuncuya cevre tehlikesi (tuzak) hasari uygulandi (PlayerCombat, PerkHooks.HazardScope icinde). Dash bittikten kisa
+    /// sure icinde gelen ilk tehlike hasari TrapCaught (Dash -3) olur; Dash basina bir kez.
+    /// </summary>
+    public static void NotifyHazardDamage(float amount)
+    {
+        PerkContext ctx = PerkHooks.Context;
+        float now = CombatCore.Now;
+        if (!hazard.OnHazardDamage(now, amount, ctx.DashSerial, ctx.Dashing, ctx.LastDashEnd)) return;
+        CombatCore.Publish(CombatFactKind.TrapCaught, CombatCore.Facts.NewRoot(), amount);
+    }
     private bool listening;
 
     public void Enable()
@@ -41,6 +60,9 @@ public sealed class SkillFactProducers
         peak.Reset();
         varied.Reset();
         opening.Reset();
+        dodgeCounter.Reset();
+        bloodCounter.Reset();
+        hazard.Reset(PerkHooks.Context.DashSerial);
         lastActive = float.NegativeInfinity;
     }
 
@@ -96,6 +118,22 @@ public sealed class SkillFactProducers
             lastActive = fact.time;
         }
 
+        if ((k == CombatFactKind.Dodge || k == CombatFactKind.LastMomentDodge) && real && fact.threatId != 0)
+        {
+            dodgeCounter.Open(fact.enemyId, fact.threatId, fact.rootId, fact.time);
+            // Tehlikeli alan saldirisindan kacinma: ayni kokte ek nitelik (Dash agacinda en yuksek odul gecer).
+            ThreatRecord r = CombatCore.Threats.Get(fact.threatId);
+            if (r != null && Wave2XpRules.IsAreaDodge(r.info.weight, r.info.isProjectile)
+                && CombatCore.Facts.TryConsume(fact.rootId, "areaDodge"))
+                CombatCore.Publish(CombatFactKind.AreaDodge, fact.rootId, 0f, fact.threatId, fact.enemyId, fact.quality, fact.subject);
+            return;
+        }
+        if (k == CombatFactKind.BloodAccept && real && fact.threatId != 0)
+        {
+            bloodCounter.Open(fact.enemyId, fact.threatId, fact.rootId, fact.time);
+            return;
+        }
+
         if (OpeningTracker.Opens(k) && real)
         {
             opening.Open(fact.enemyId, fact.rootId, fact.time);
@@ -107,6 +145,18 @@ public sealed class SkillFactProducers
             bool used = opening.TryUse(fact.enemyId, fact.rootId, fact.time) || IsPositionalOpening(fact);
             if (used && CombatCore.Facts.TryConsume(fact.rootId, "opening"))
                 CombatCore.Publish(CombatFactKind.OpeningUsed, fact.rootId, fact.magnitude, 0, fact.enemyId, fact.quality, fact.subject);
+
+            // Karsi saldirilar yalniz oyuncunun kendi saldirisiyla (infaz/jeton/ikincil degil).
+            PlayerCombat pc = PerkHooks.Context.Combat;
+            if (pc != null && fact.rootId != 0 && fact.rootId == pc.CurrentAttackRoot)
+            {
+                int dodged = dodgeCounter.TryUse(fact.enemyId, fact.rootId, fact.time);
+                if (dodged != 0 && CombatCore.Facts.TryConsume(fact.rootId, "dodgeCounter"))
+                    CombatCore.Publish(CombatFactKind.DodgeCounterHit, fact.rootId, fact.magnitude, dodged, fact.enemyId, fact.quality, fact.subject);
+                int accepted = bloodCounter.TryUse(fact.enemyId, fact.rootId, fact.time);
+                if (accepted != 0 && CombatCore.Facts.TryConsume(fact.rootId, "bloodCounter"))
+                    CombatCore.Publish(CombatFactKind.BloodCounterHit, fact.rootId, fact.magnitude, accepted, fact.enemyId, fact.quality, fact.subject);
+            }
         }
     }
 

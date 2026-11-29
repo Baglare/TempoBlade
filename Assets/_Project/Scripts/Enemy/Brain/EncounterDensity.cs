@@ -46,6 +46,41 @@ public class EncounterDensityRules
     }
 }
 
+/// <summary>
+/// "Duello" karsilasmasi (dalga 1 notu: tek guclu dusman icin karsilasma turu yoktu). Normal odanin ILK dalgasi, 2-3 dusman
+/// yerine duelloya yatkin turden (Duelist, Warden, Berserker, Assassin) TEK bir Elit olur. Kapali varsayilan: yalniz odasi
+/// adiyla katilan (optInRooms) ya da kucuk, oda + run sirasindan tohumlu olasilikla (chance). Altin ayni yoldan korunur
+/// (dalganin payi tek dusmana). Elit profili yoksa (dalga girdisinde ve yedekte) duello olmaz.
+/// </summary>
+[Serializable]
+public class DuelEncounterRules
+{
+    public bool enabled = true;
+    /// <summary>Normal odanin ilk dalgasinin duello olma olasiligi (tohumlu). 0 = yalniz katilan odalar.</summary>
+    public float chance = 0.08f;
+    /// <summary>Run'da en az bu kadar oda temizlenmeden tohumlu duello yok (ilk odalar ogretici kalsin).</summary>
+    public int minRoomsCleared = 2;
+    /// <summary>Bu adli odalar (RoomSO asset adi ya da roomName) ilk dalgada her zaman duello ister.</summary>
+    public string[] optInRooms = new string[0];
+    /// <summary>Duellocunun ek can carpani (sinif carpaninin ustune; tek dusman birkac anlamli alisveris sursun).</summary>
+    public float healthMultiplier = 1.25f;
+    /// <summary>Duellocunun ek hasar carpani.</summary>
+    public float damageMultiplier = 1f;
+
+    public bool OptedIn(string assetName, string roomName)
+    {
+        if (optInRooms == null) return false;
+        for (int i = 0; i < optInRooms.Length; i++)
+        {
+            string n = optInRooms[i];
+            if (string.IsNullOrEmpty(n)) continue;
+            if (string.Equals(n, assetName, StringComparison.OrdinalIgnoreCase) || string.Equals(n, roomName, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+}
+
 /// <summary>Sinifa gore can/hasar carpani (yogunluk dusunce tek dusmanin birkac anlamli alisveris surmesi icin).</summary>
 [Serializable]
 public class EnemyClassTuning
@@ -330,6 +365,43 @@ public static class EncounterDensity
         if (r == null || e != DensityEncounter.Normal || !isLastWave || plannedCount < r.crowdMinPlanned) return false;
         if (r.crowdChance <= 0f) return false;
         return Roll01(seed) < r.crowdChance;
+    }
+
+    /// <summary>Duello tohumu kalabaliktan ayri bir akistir (ayni oda ikisini birden secmesin diye ayri zar).</summary>
+    public const int DuelSeedSalt = 0x5D1E;
+
+    /// <summary>
+    /// Bu dalga duello mu: yalniz Normal oda, ilk dalga (planIndex 0), kalabalik degil, dalgada baska zorunlu (elit/boss)
+    /// yok ve duelloya uygun aday var. Katilan oda her zaman; digerleri minRoomsCleared sonrasi tohumlu olasilikla.
+    /// </summary>
+    public static bool IsDuel(DuelEncounterRules r, DensityEncounter e, int seed, int planIndex, bool optIn, int roomsCleared,
+        bool hasCandidate, bool hasMustKeep, bool crowd)
+    {
+        if (r == null || !r.enabled || e != DensityEncounter.Normal || planIndex != 0 || crowd || hasMustKeep || !hasCandidate) return false;
+        if (optIn) return true;
+        if (r.chance <= 0f || roomsCleared < r.minRoomsCleared) return false;
+        return Roll01(seed ^ DuelSeedSalt) < r.chance;
+    }
+
+    /// <summary>
+    /// Duellocu secimi: duelloya uygun ve elit yapilabilir girdiler arasindan tohumlu biri; yoksa -1. Zaten elit olan aday
+    /// onceliklidir (asset'in kendi elit karari korunur).
+    /// </summary>
+    public static int PickDuelist(IList<bool> duelCapable, IList<bool> canBeElite, IList<bool> alreadyElite, int seed)
+    {
+        int n = duelCapable != null ? duelCapable.Count : 0;
+        List<int> elite = new List<int>();
+        List<int> pool = new List<int>();
+        for (int i = 0; i < n; i++)
+        {
+            if (!duelCapable[i] || canBeElite == null || i >= canBeElite.Count || !canBeElite[i]) continue;
+            pool.Add(i);
+            if (alreadyElite != null && i < alreadyElite.Count && alreadyElite[i]) elite.Add(i);
+        }
+        List<int> from = elite.Count > 0 ? elite : pool;
+        if (from.Count == 0) return -1;
+        int k = (int)(Roll01(seed ^ (DuelSeedSalt * 3)) * from.Count);
+        return from[Math.Max(0, Math.Min(from.Count - 1, k))];
     }
 
     /// <summary>Kararli 0..1 (xorshift).</summary>

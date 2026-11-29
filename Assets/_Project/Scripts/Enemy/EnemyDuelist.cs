@@ -213,7 +213,6 @@ public class EnemyDuelist : EnemyBrain, IParryReactive
             if (result.damaged && result.playerController != null)
             {
                 result.playerController.ApplyMovementLock(s.bashMovementLockDuration, true);
-                result.playerController.GetComponent<ParryPerkController>()?.ForceBaseParryOnly(s.bashBaseParryOnlyDuration);
             }
             return;
         }

@@ -8,6 +8,7 @@ public static partial class Program
     static partial void RunExtraGroups()
     {
         EnemyBrainGroups();
+        EnemyBrain2Groups();
         Group("11 SkillTree katalog", SkCatalog);
         Group("12 SkillTree XP egrisi ve AddXp", SkCurveAndXp);
         Group("13 SkillTree satin alma kurallari", SkUnlockRules);
@@ -27,6 +28,7 @@ public static partial class Program
         GuardPerk2Groups();
         EdgePerkGroups();
         EdgePerk2Groups();
+        Wave2SystemsGroups();
     }
 
     // ───────────────────────── yardimcilar ─────────────────────────

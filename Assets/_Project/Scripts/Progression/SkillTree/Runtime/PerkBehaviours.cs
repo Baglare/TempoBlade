@@ -92,6 +92,7 @@ public sealed class RecoveryPerk : PerkBehaviour
                 if (reward > 0f) Ctx.AddOffenseTempo(reward);
                 break;
             case CombatFactKind.ChainLost:
+            case CombatFactKind.ComboDropped:
             case CombatFactKind.PatternBroken:
             case CombatFactKind.DamageTaken:
             case CombatFactKind.HeavyDamageTaken:

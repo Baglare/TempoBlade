@@ -92,6 +92,10 @@ public class SkillXpRules
             new SkillXpSource(CombatFactKind.Dodge, D, 10),
             new SkillXpSource(CombatFactKind.LastMomentDodge, D, 18),
             new SkillXpSource(CombatFactKind.OpeningUsed, D, 8),
+            // Alan saldirisindan kacinma: Dodge (10) ile ayni kokte en yuksek odul 15; son an (18) zaten kapsar.
+            new SkillXpSource(CombatFactKind.AreaDodge, D, 15),
+            // Kacis sonrasi karsi saldiri: isabet kokunde; ayni isabetin OpeningUsed'i (8) varsa o kapsar.
+            new SkillXpSource(CombatFactKind.DodgeCounterHit, D, 6),
             // Parry (Clash dahil)
             new SkillXpSource(CombatFactKind.Parry, P, 10),
             new SkillXpSource(CombatFactKind.PerfectParry, P, 18),
@@ -99,6 +103,7 @@ public class SkillXpRules
             new SkillXpSource(CombatFactKind.ClashWon, P, 14),
             new SkillXpSource(CombatFactKind.ClashOverwhelm, P, 14),
             new SkillXpSource(CombatFactKind.ClashEven, P, 7),
+            new SkillXpSource(CombatFactKind.BloodCounterHit, P, 14),
             // Cadence
             new SkillXpSource(CombatFactKind.PatternCompleted, C, 12),
             new SkillXpSource(CombatFactKind.HardPatternCompleted, C, 22),
@@ -130,6 +135,8 @@ public class SkillXpRules
         return new[]
         {
             new SkillXpPenalty(CombatFactKind.DodgeFailed, SkillTreeIds.Dash, -4),
+            new SkillXpPenalty(CombatFactKind.TrapCaught, SkillTreeIds.Dash, -3),
+            new SkillXpPenalty(CombatFactKind.RhythmMissed, SkillTreeIds.Human, -2),
             new SkillXpPenalty(CombatFactKind.ParryFailed, SkillTreeIds.Parry, -5),
             new SkillXpPenalty(CombatFactKind.ClashLost, SkillTreeIds.Parry, -4),
             new SkillXpPenalty(CombatFactKind.PatternBroken, SkillTreeIds.Cadence, -2),

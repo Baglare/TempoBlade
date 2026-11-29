@@ -4,7 +4,8 @@ using UnityEngine;
 
 /// <summary>
 /// Boss kimligi (Docs/design/boss-saldirilari.md): fazlara gore agirlikli hamle listesi ve repliklar.
-/// EnemySO.bossProfile ile baglanir. Profil yoksa EnemyBoss eski davranisini birebir surdurur.
+/// EnemySO.bossProfile ile baglanir. Profil yoksa EnemyBoss eski hamle listesiyle (kombo, atilma, mermi halkasi) savasir.
+/// Hamle turu (BossMoveType) saf kalmasi icin EnemyMoveLibrary.cs icindedir; girdiler karar motorunda AttackDefinition olur.
 /// Ayna boss (isMirror) hamle agirliklarini Savas Okuyucu raporuna gore degistirir ve obur formun fiillerini kullanir.
 /// </summary>
 [CreateAssetMenu(menuName = "TempoBlade/Boss Profile", order = 114)]
@@ -37,24 +38,6 @@ public class BossProfileSO : ScriptableObject
     [Range(0f, 1f)] public float mirrorSidestepChance = 0.35f;
 }
 
-/// <summary>Hamle kutuphanesi. Her hamle EnemyBoss.Moves.cs icinde bir rutin.</summary>
-public enum BossMoveType
-{
-    MeleeCombo,     // eski 3'lu kombo (son vurus kizil)
-    SprintDash,     // eski uzun atilma
-    BulletRing,     // eski 360 derece mermi halkasi
-    ProjectileFan,  // oyuncuya dogru mermi yelpazesi
-    GroundSlam,     // kendi cevresine kizil alan vurusu
-    LeapSlam,       // oyuncunun (ya da kacis yonunun) uzerine sicrayip alan vurusu
-    Summon,         // yardimci dusman cagirma
-    GuardStance,    // gard: on taraftan gelen vuruslari bloklar, vurulursa karsilik verir
-    DelayedStrike,  // gecikmeli vurus: uyari biter, duraksar, yeniden uyarip vurur (erken parry'ye karsi)
-    ChainStrike,    // hizli kilic zinciri (son vurus kizil)
-    BloodStance,    // Iblis golgesi: Kanli Kabul durusu (yari hasar alir, sonraki vurus guclenir)
-    ShadowDash,     // Iblis golgesi: oyuncunun icinden gecen, temasla vuran atilma
-    EchoCombo       // Ayna: oyuncunun kaydedilmis en guclu kombosunu geri oynatir
-}
-
 [Serializable]
 public class BossMoveEntry
 {
@@ -78,6 +61,16 @@ public class BossMoveEntry
     public EnemySO summon;
     [Tooltip("Son vurus/alan saldirisi kizil (parry'lenemez) mi.")]
     public bool heavy = false;
+
+    /// <summary>Karar motoru icin saf kopya (EnemyMoveLibrary.BossMoves).</summary>
+    public EnemyMoveLibrary.BossMoveSpec ToSpec()
+    {
+        return new EnemyMoveLibrary.BossMoveSpec
+        {
+            type = type, weight = weight, minRange = minRange, maxRange = maxRange, recovery = recovery, moveCooldown = moveCooldown,
+            windup = windup, count = count, radius = radius, damageMultiplier = damageMultiplier, duration = duration, heavy = heavy
+        };
+    }
 
     public static BossMoveEntry Make(BossMoveType type, float weight, float minRange = 0f, float maxRange = 99f)
     {

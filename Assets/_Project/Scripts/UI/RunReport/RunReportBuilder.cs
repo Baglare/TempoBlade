@@ -142,6 +142,12 @@ public static class RunReportBuilder
             case CombatFactKind.ChainSustained: return "Zincir komboyu sürdürme";
             case CombatFactKind.ShadowLungeHit: return "Gölge atılmasıyla isabet";
             case CombatFactKind.VariedActionChain: return "Çeşitli eylem zinciri";
+            case CombatFactKind.DodgeCounterHit: return "Kaçış sonrası karşı saldırı";
+            case CombatFactKind.BloodCounterHit: return "Kanlı Kabul sonrası karşılık";
+            case CombatFactKind.AreaDodge: return "Tehlikeli alan saldırısından kaçınma";
+            case CombatFactKind.RhythmMissed: return "Kaçırılan ritim vuruşu";
+            case CombatFactKind.TrapCaught: return "Dash sonrası tuzağa yakalanma";
+            case CombatFactKind.ComboDropped: return "Iskayla dağılan kombo";
             default: return string.Empty;
         }
     }
@@ -188,6 +194,8 @@ public static class RunReportBuilder
             case CombatFactKind.TierDown: return "Hasar Tempo kademeni düşürüyor; yüksek kademedeyken riskli açılardan uzak dur, önce savun sonra vur.";
             case CombatFactKind.TierCrash: return "T3'ten tek seferde sıfıra düşmek en pahalı hata; T3'teyken ağır saldırılara Parry ya da Dash ile önlem al.";
             case CombatFactKind.ChainLost: return "Zincir komboyu düşman müdahalesi kopardı; vurmadan önce düşmanın saldırı sırasını izle ve zinciri güvenli anda sürdür.";
+            case CombatFactKind.RhythmMissed: return "İnsan formunda bir sonraki vuruşu acele etme; kombo penceresinin sonuna doğru basınca ritim vuruşu gelir.";
+            case CombatFactKind.TrapCaught: return "Dash'in bittiği yeri önceden seç; kırmızı tuzak halkalarının içine atılma, kenarından geç.";
             default: return string.Empty;
         }
     }
@@ -196,6 +204,7 @@ public static class RunReportBuilder
     {
         CombatFactKind.ParryFailed, CombatFactKind.DodgeFailed, CombatFactKind.ClashLost, CombatFactKind.BloodAcceptFailed,
         CombatFactKind.PatternBroken, CombatFactKind.TierDown, CombatFactKind.TierCrash, CombatFactKind.ChainLost,
+        CombatFactKind.RhythmMissed, CombatFactKind.TrapCaught,
     };
 
     /// <summary>Hata listesine girebilen turler (bos Dash/Parry, mekanik kullanmama vb. nötr olanlar burada yoktur).</summary>

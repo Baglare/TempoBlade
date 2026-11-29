@@ -304,6 +304,33 @@ public static class GuardRift
         GuardUtil.Popup(center, "UZAYIN ÇÖKÜŞÜ", TempoUITheme.Violet, 7f);
     }
 
+    /// <summary>
+    /// Gizli sinerji (Yarik + Celik, Mekansal Carpisma): verilen noktalardan birine en yakin cekim noktasi "radius"
+    /// icindeyse tuketilir (nokta yok olur) ve merkezi doner. Cekim noktasi yoksa ya da D24 rolu yoksa false.
+    /// </summary>
+    public static bool TryConsumeNodeNear(Vector2 a, Vector2 b, float radius, out Vector2 center)
+    {
+        center = Vector2.zero;
+        if (!Has(Role.Node)) return false;
+        IReadOnlyList<TrailField.Node> nodes = Field.Nodes;
+        int best = -1;
+        float bestD = radius;
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            Vector2 c = new Vector2(nodes[i].x, nodes[i].y);
+            float d = Mathf.Min(Vector2.Distance(a, c), Vector2.Distance(b, c));
+            if (d > bestD) continue;
+            bestD = d;
+            best = i;
+        }
+        if (best < 0) return false;
+        int id = nodes[best].id;
+        center = new Vector2(nodes[best].x, nodes[best].y);
+        Field.RemoveNode(id);
+        KillNode(id);
+        return true;
+    }
+
     public static float BalanceRegenMult(EnemyBase enemy)
     {
         if (!Has(Role.Collapse) || enemy == null) return 1f;

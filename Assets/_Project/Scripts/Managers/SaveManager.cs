@@ -331,6 +331,9 @@ public class SaveData
     // ── Bestekar (C07 Cift Yorum, C10 Buyuk Beste): Hub'da Kalip Defteri'nden secilir. Eski kayitta yoksa bos blok. ──
     public ComposerSaveState composer = new ComposerSaveState();
 
+    // ── Gizli Sinerjiler (belge 5.1): ilk tetiklenmede kesfedilir, Hub Arsivi / Muhur Sunagi listesi okur. Eski kayitta bos. ──
+    public HiddenSynergySaveState synergies = new HiddenSynergySaveState();
+
     /// <summary>
     /// Belirtilen silahın yükseltme seviyesini döndürür (0-9).
     /// </summary>
@@ -461,11 +464,51 @@ public class SaveData
             composer = new ComposerSaveState();
         composer.Ensure();
 
+        if (synergies == null)
+            synergies = new HiddenSynergySaveState();
+        synergies.Ensure();
+
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.Gold);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.WeaponMaterial);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.SuccessBooster);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.CoreMaterial);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.SpecialTrophy);
+    }
+}
+
+/// <summary>
+/// Kesfedilen gizli sinerjiler (SaveData.synergies; eklemeli alan, surum artmaz, eski kayitta bos). Bilinmeyen kimlik
+/// silinmez (ileride eklenecek sinerjiler icin), bos ve tekrar eden satirlar temizlenir. Ensure idempotenttir.
+/// </summary>
+[System.Serializable]
+public class HiddenSynergySaveState
+{
+    public List<string> discovered = new List<string>();
+
+    public void Ensure()
+    {
+        if (discovered == null) discovered = new List<string>();
+        var seen = new HashSet<string>();
+        for (int i = 0; i < discovered.Count; i++)
+        {
+            string s = discovered[i];
+            if (string.IsNullOrEmpty(s) || !seen.Add(s)) { discovered.RemoveAt(i); i--; }
+        }
+    }
+
+    public bool IsDiscovered(string id)
+    {
+        return !string.IsNullOrEmpty(id) && discovered != null && discovered.Contains(id);
+    }
+
+    /// <summary>Ilk kesif: listeye yazar ve true dondurur; zaten kesfedildiyse ya da kimlik bossa false (degisiklik yok).</summary>
+    public bool MarkDiscovered(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return false;
+        if (discovered == null) discovered = new List<string>();
+        if (discovered.Contains(id)) return false;
+        discovered.Add(id);
+        return true;
     }
 }
 

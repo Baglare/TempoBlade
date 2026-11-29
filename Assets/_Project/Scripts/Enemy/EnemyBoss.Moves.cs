@@ -1,70 +1,170 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Profil tabanli boss hamleleri (Docs/design/boss-saldirilari.md). EnemySO.bossProfile yoksa bu dosyadaki hicbir sey calismaz.
-/// Butun vuruslar ortak yollardan gecer: uyari (TelegraphAttack), hasar (EnemyPlayerHitUtility: parry, dash, carpisma),
-/// adil uyari alt siniri (CombatRules.FairWindup). Ayna boss Savas Okuyucu raporuyla hamle agirliklarini degistirir.
+/// Profil tabanli boss hamlelerinin yurutmesi (Docs/design/boss-saldirilari.md). Hamle verisi EnemyMoveLibrary.BossMoves'tan;
+/// burada yalniz hamleye ozgu etkiler (mermi, alan vurusu, sicrama, cagirma, durus, golge atilmasi, yanki) ve dizi sirasi.
+/// Adalet: uyari suresi hamle verisi + adil taban; nisan ve sicrama hedefi yalniz taahhut noktasina kadar izler; kesilen hamle
+/// vurmaz (etkiler taahhut aninda ya da etkin evrede, kesinti diziyi de temizler).
 /// </summary>
 public partial class EnemyBoss
 {
     private BossProfileSO profile;
-    private BossMoveType lastMove = (BossMoveType)(-1);
-    private readonly Dictionary<BossMoveType, float> moveReadyAt = new Dictionary<BossMoveType, float>();
+    private bool profileResolved;
+    private readonly Dictionary<string, BossMoveEntry> entryById = new Dictionary<string, BossMoveEntry>();
+    private readonly Dictionary<string, EnemyMoveLibrary.BossMoveSpec> specBySuffix = new Dictionary<string, EnemyMoveLibrary.BossMoveSpec>();
     private readonly List<EnemyBase> summons = new List<EnemyBase>();
 
     private float contactDamageMultiplier = 1f;
     private bool guardActive;
     private int guardBlocks;
     private bool guardCounterPending;
-    private bool guardBrokenPending;
     private bool bloodStanceActive;
     private float bloodAbsorbed;
     private float sidestepUntil = -1f;
+    private bool sidestepRequested;
+    private float sidestepRequestedUntil;
+    private Vector2 sidestepDir;
 
     private PlayerStyleReport mirrorReport;
     private float mirrorReportAt = -99f;
     private PlayerCombat boundPlayerCombat;
 
+    // Hamle dizisi: bas hamleden sonra zorunlu sirayla oynanan adimlar.
+    private struct SequenceStep
+    {
+        public string id;
+        public float windup;
+        public Vector2 localDir;
+    }
+    private readonly Queue<SequenceStep> sequence = new Queue<SequenceStep>();
+    private float sequenceExpiresAt;
+    private string sequenceLeadId;
+    private Vector2 echoDashDir;
+
+    // Sicrayip ezme: hedef noktasi yalniz izleme penceresinde (taahhut noktasina kadar) oyuncuyu sinirli hizla izler.
+    private Vector2 leapTarget;
+    private Vector2 leapFrom;
+    private bool leapAirborne;
+    private Transform leapAnchor;
+    private const float LeapTrackSpeed = 4f;
+
+    // Golge atilmasi
+    private bool shadowCollisionIgnored;
+    private bool shadowHit;
+    private Collider2D[] shadowOwnColliders;
+    private Collider2D shadowPlayerCollider;
+
     private bool HasProfile => profile != null;
     private bool KeepDistanceInPhase2 => profile == null || profile.phase2KeepsDistance;
+    private bool IsHumanMirror => profile != null && profile.isMirror && profile.mirrorForm == TempoBladeForm.Human;
 
     // ═══════════ Kurulum ═══════════
 
+    private void EnsureProfile()
+    {
+        if (profileResolved) return;
+        profileResolved = true;
+        profile = enemyData != null ? enemyData.bossProfile : null;
+        if (profile != null) phase2HealthThreshold = profile.phase2HealthThreshold;
+    }
+
     private void ProfileStart()
     {
-        profile = enemyData != null ? enemyData.bossProfile : null;
-        if (profile == null) return;
-
-        phase2HealthThreshold = profile.phase2HealthThreshold;
-        if (profile.isMirror)
+        if (profile == null || !profile.isMirror) return;
+        RefreshMirrorReport(true);
+        if (profile.mirrorForm == TempoBladeForm.Human && PlayerCbt != null)
         {
-            RefreshMirrorReport(true);
-            if (profile.mirrorForm == TempoBladeForm.Human && player != null)
-            {
-                boundPlayerCombat = player.GetComponent<PlayerCombat>();
-                if (boundPlayerCombat != null)
-                    boundPlayerCombat.OnAttackStarted += HandlePlayerAttackForSidestep;
-            }
+            boundPlayerCombat = PlayerCbt;
+            boundPlayerCombat.OnAttackStarted += HandlePlayerAttackForSidestep;
         }
     }
 
-    private void ProfileOnDestroy()
+    private void OnDestroy()
     {
-        if (boundPlayerCombat != null)
-            boundPlayerCombat.OnAttackStarted -= HandlePlayerAttackForSidestep;
+        if (boundPlayerCombat != null) boundPlayerCombat.OnAttackStarted -= HandlePlayerAttackForSidestep;
         boundPlayerCombat = null;
+        DestroyLeapAnchor();
     }
 
-    private void OnDestroy() => ProfileOnDestroy();
+    private EnemyMoveLibrary.BossTuning Tuning => new EnemyMoveLibrary.BossTuning
+    {
+        meleeWindup = meleeWindup, meleeRange = meleeAttackRange, moveSpeed = moveSpeed, dashSpeed = dashSpeed, comboCount = comboCount
+    };
+
+    /// <summary>Gecerli fazin hamle listesi. Profil girdisi -> AttackDefinition (EnemyMoveLibrary.BossMoves).</summary>
+    private List<AttackDefinition> BuildBossMoves()
+    {
+        entryById.Clear();
+        specBySuffix.Clear();
+        List<EnemyMoveLibrary.BossMoveSpec> specs = new List<EnemyMoveLibrary.BossMoveSpec>();
+        List<BossMoveEntry> entries = null;
+        if (profile != null)
+        {
+            entries = isPhase2 && profile.phase2Moves != null && profile.phase2Moves.Count > 0 ? profile.phase2Moves : profile.phase1Moves;
+            if (entries != null)
+                foreach (BossMoveEntry e in entries)
+                    if (e != null && e.weight > 0f) specs.Add(e.ToSpec());
+        }
+        if (specs.Count == 0)
+        {
+            entries = null;
+            specs = EnemyMoveLibrary.LegacyBossSpecs(isPhase2 ? 2 : 1, Tuning, meleeAttackCooldown, timeBetweenBursts);
+        }
+
+        // Girdi <-> kimlik eslemesi (ayni turden ikinci girdi "#2"): cagirma, yaricap, dinlenme buradan okunur.
+        Dictionary<BossMoveType, int> seen = new Dictionary<BossMoveType, int>();
+        int entryIndex = 0;
+        for (int i = 0; i < specs.Count; i++)
+        {
+            EnemyMoveLibrary.BossMoveSpec s = specs[i];
+            int n;
+            seen.TryGetValue(s.type, out n);
+            seen[s.type] = n + 1;
+            string sfx = n == 0 ? "" : "#" + (n + 1);
+            specBySuffix[TypeSuffixKey(s.type, sfx)] = s;
+            if (entries != null)
+            {
+                while (entryIndex < entries.Count && (entries[entryIndex] == null || entries[entryIndex].weight <= 0f)) entryIndex++;
+                if (entryIndex < entries.Count) entryById[EnemyMoveLibrary.BossKey(s.type) + sfx] = entries[entryIndex];
+                entryIndex++;
+            }
+        }
+        return EnemyMoveLibrary.BossMoves(specs, Tuning, IsHumanMirror);
+    }
+
+    private static string TypeSuffixKey(BossMoveType t, string sfx) => (int)t + sfx;
+
+    private static BossMoveType TypeOfKey(string key)
+    {
+        switch (key)
+        {
+            case "combo": case "combo_2": case "combo_last": return BossMoveType.MeleeCombo;
+            case "dash": return BossMoveType.SprintDash;
+            case "bullets": return BossMoveType.BulletRing;
+            case "fan": return BossMoveType.ProjectileFan;
+            case "ground_slam": return BossMoveType.GroundSlam;
+            case "leap": return BossMoveType.LeapSlam;
+            case "summon": return BossMoveType.Summon;
+            case "guard": case "guard_counter": return BossMoveType.GuardStance;
+            case "delayed": case "delayed_strike": return BossMoveType.DelayedStrike;
+            case "chain": case "chain_next": case "chain_last": case "chain_last_heavy": return BossMoveType.ChainStrike;
+            case "blood_stance": case "blood_lunge": return BossMoveType.BloodStance;
+            case "shadow_dash": return BossMoveType.ShadowDash;
+            default: return BossMoveType.EchoCombo; // echo, echo_next, echo_last, echo_last_heavy, echo_dash
+        }
+    }
+
+    private bool TrySpec(string moveId, out EnemyMoveLibrary.BossMoveSpec spec)
+    {
+        string key = EnemyMoveLibrary.StripSuffix(moveId);
+        return specBySuffix.TryGetValue(TypeSuffixKey(TypeOfKey(key), EnemyMoveLibrary.SuffixOf(moveId)), out spec);
+    }
 
     private void ShowIntroLine()
     {
         if (profile == null) return;
-        string line = profile.isMirror && mirrorReport != null && !string.IsNullOrEmpty(mirrorReport.taunt)
-            ? mirrorReport.taunt
-            : profile.introLine;
+        string line = profile.isMirror && mirrorReport != null && !string.IsNullOrEmpty(mirrorReport.taunt) ? mirrorReport.taunt : profile.introLine;
         Say(line, 7f);
     }
 
@@ -82,56 +182,39 @@ public partial class EnemyBoss
         mirrorReport = PlayerStyleAnalyzer.Instance != null ? PlayerStyleAnalyzer.Instance.BuildReport() : null;
     }
 
-    // ═══════════ Hamle secimi ═══════════
+    // ═══════════ Secim ═══════════
 
-    private void ChooseProfileMove(float dist)
+    /// <summary>
+    /// Karar ani: bas hamlelerin puan agirligi = profil agirligi x (ayna) (1 + uyum x karsi taktik). Mesafe uyumu, tekrar cezasi
+    /// ve gozlenebilir aciklik UtilityBrain'de. Girdi okunmaz: rapor gerceklesmis davranistan.
+    /// </summary>
+    protected override void ModifyContext(ref BrainContext context)
     {
-        List<BossMoveEntry> list = isPhase2 && profile.phase2Moves.Count > 0 ? profile.phase2Moves : profile.phase1Moves;
         RefreshMirrorReport();
-
-        BossMoveEntry chosen = null;
-        float total = 0f;
-        var weights = new List<(BossMoveEntry e, float w)>();
-        foreach (BossMoveEntry e in list)
+        for (int i = 0; i < Moves.Count; i++)
         {
-            if (e == null || e.weight <= 0f) continue;
-            if (dist < e.minRange || dist > e.maxRange) continue;
-            if (moveReadyAt.TryGetValue(e.type, out float ready) && Time.time < ready) continue;
-            if (e.type == BossMoveType.Summon && CountLiveSummons() >= Mathf.Max(1, e.count) * 2) continue;
-
-            float w = e.weight;
-            if (e.type == lastMove) w *= 0.4f;
-            if (profile.isMirror && mirrorReport != null)
-                w *= 1f + profile.mirrorAdaptStrength * CounterBoost(e.type, mirrorReport);
-            weights.Add((e, w));
-            total += w;
+            AttackDefinition m = Moves[i];
+            if (m.Has(AttackTag.FollowUp)) continue;
+            EnemyMoveLibrary.BossMoveSpec s;
+            if (!TrySpec(m.id, out s)) continue;
+            float w = Mathf.Max(0.01f, s.weight);
+            if (profile != null && profile.isMirror && mirrorReport != null)
+                w *= Mathf.Max(0.05f, 1f + profile.mirrorAdaptStrength * CounterBoost(s.type, mirrorReport));
+            m.baseWeight = w;
         }
+    }
 
-        if (weights.Count == 0)
+    protected override bool CanUseMove(AttackDefinition move, float now)
+    {
+        string key = EnemyMoveLibrary.StripSuffix(move.id);
+        if (key == "summon")
         {
-            // Hicbir hamle uymadi: yaklas ya da eski temel saldiri.
-            if (dist <= meleeAttackRange) StartCoroutine(MeleeComboRoutine());
-            else StartCoroutine(SprintDashRoutine());
-            return;
+            BossMoveEntry e;
+            if (!entryById.TryGetValue(move.id, out e) || e.summon == null || e.summon.prefab == null) return false;
+            return CountLiveSummons() < Mathf.Max(1, e.count) * 2;
         }
-
-        float pick = Random.value * total;
-        foreach (var (e, w) in weights)
-        {
-            pick -= w;
-            if (pick <= 0f) { chosen = e; break; }
-        }
-        chosen ??= weights[weights.Count - 1].e;
-
-        lastMove = chosen.type;
-        if (chosen.moveCooldown > 0f)
-            moveReadyAt[chosen.type] = Time.time + chosen.moveCooldown;
-
-        // Adil okuma: ayna boss bir karsi taktik kullanirken bunu belli eder.
-        if (profile.isMirror && mirrorReport != null && CounterBoost(chosen.type, mirrorReport) > 0.45f)
-            Say("OKUYOR", 4.5f);
-
-        StartCoroutine(RunMove(chosen));
+        if (key == "bullets" || key == "fan") return projectilePrefab != null;
+        return true;
     }
 
     /// <summary>Ayna boss: hamle turunun oyuncunun tarzina karsi ne kadar uygun oldugu (0..~2).</summary>
@@ -155,89 +238,362 @@ public partial class EnemyBoss
         }
     }
 
-    private IEnumerator RunMove(BossMoveEntry e)
+    protected override AttackDefinition ForcedNextMove(float now)
     {
-        // Eski hamleler kendi durum/bekleme yonetimini yapar.
-        switch (e.type)
+        if (sidestepRequested)
         {
-            case BossMoveType.MeleeCombo: yield return MeleeComboRoutine(); yield break;
-            case BossMoveType.SprintDash: yield return SprintDashRoutine(); yield break;
-            case BossMoveType.BulletRing: yield return BulletBurstRoutine(); yield break;
+            sidestepRequested = false;
+            if (now <= sidestepRequestedUntil && sequence.Count == 0) return FindMove("sidestep");
         }
-
-        currentState = BossState.ProfileMove;
-        rb.linearVelocity = Vector2.zero;
-        FacePlayer();
-
-        switch (e.type)
-        {
-            case BossMoveType.ProjectileFan: yield return MoveProjectileFan(e); break;
-            case BossMoveType.GroundSlam: yield return MoveGroundSlam(e); break;
-            case BossMoveType.LeapSlam: yield return MoveLeapSlam(e); break;
-            case BossMoveType.Summon: yield return MoveSummon(e); break;
-            case BossMoveType.GuardStance: yield return MoveGuardStance(e); break;
-            case BossMoveType.DelayedStrike: yield return MoveDelayedStrike(e); break;
-            case BossMoveType.ChainStrike: yield return MoveChainStrike(e); break;
-            case BossMoveType.BloodStance: yield return MoveBloodStance(e); break;
-            case BossMoveType.ShadowDash: yield return MoveShadowDash(e); break;
-            case BossMoveType.EchoCombo: yield return MoveEchoCombo(e); break;
-        }
-
-        FinishMove(e);
+        if (sequence.Count == 0) return null;
+        if (now > sequenceExpiresAt) { ClearSequence(); return null; }
+        SequenceStep step = sequence.Peek();
+        AttackDefinition m = FindMove(step.id);
+        if (m == null) { sequence.Dequeue(); return null; }
+        if (step.windup > 0f) m.windup = step.windup; // yanki adimi: oyuncunun kendi araligi (adil taban yine uygulanir)
+        return m;
     }
 
-    private void FinishMove(BossMoveEntry e)
+    private void Enqueue(string id, float windup = 0f, Vector2 localDir = default)
     {
-        isMeleeAttacking = false;
-        meleeHitUnparryable = false;
-        ReleaseAttackLease(); // tamamlanma: iptal yoluyla ayni kira temizligi
-        rb.linearVelocity = Vector2.zero;
-        float recovery = e.recovery * (isPhase2 ? profile.phase2CooldownMultiplier : 1f);
-        if (profile.isMirror && mirrorReport != null)
-            recovery += Random.value * 0.4f * mirrorReport.antiRhythm; // ritim kirici: duzensiz bosluklar
-        nextAttackTime = Time.time + GetEffectiveCooldownDuration(Mathf.Max(0.1f, recovery));
-        if (currentState != BossState.Dead)
-            currentState = BossState.Idle;
+        if (FindMove(id) == null) return;
+        sequence.Enqueue(new SequenceStep { id = id, windup = windup, localDir = localDir });
+        sequenceExpiresAt = Time.time + 3f;
     }
 
-    /// <summary>Parry/denge kirilmasi hamleyi yarida kestiginde gecici durumlari temizler.</summary>
+    private void ClearSequence()
+    {
+        sequence.Clear();
+        sequenceLeadId = null;
+    }
+
+    /// <summary>Bas hamleden sonra oynanacak sabit adimlar (kombo, zincir, yanki) hazirlikta kurulur; sonradan degismez.</summary>
+    private void BuildSequenceFor(AttackDefinition lead)
+    {
+        ClearSequence();
+        sequenceLeadId = lead.id;
+        string key = EnemyMoveLibrary.StripSuffix(lead.id);
+        string sfx = EnemyMoveLibrary.SuffixOf(lead.id);
+        EnemyMoveLibrary.BossMoveSpec s;
+        TrySpec(lead.id, out s);
+        switch (key)
+        {
+            case "combo":
+                foreach (string id in EnemyMoveLibrary.BossSequence(BossMoveType.MeleeCombo, 0, true, comboCount, sfx)) Enqueue(id);
+                break;
+            case "chain":
+            {
+                bool mirrorHeavy = profile != null && profile.isMirror && mirrorReport != null && Roll01() < mirrorReport.unclashable;
+                foreach (string id in EnemyMoveLibrary.BossSequence(BossMoveType.ChainStrike, s.count, s.heavy || mirrorHeavy, comboCount, sfx)) Enqueue(id);
+                break;
+            }
+            case "echo":
+            {
+                RecordedCombo combo = mirrorReport != null && mirrorReport.echoCombos != null && mirrorReport.echoCombos.Count > 0 ? mirrorReport.echoCombos[0] : null;
+                if (combo == null || combo.steps == null || combo.steps.Length == 0)
+                {
+                    foreach (string id in EnemyMoveLibrary.BossSequence(BossMoveType.EchoCombo, s.count, s.heavy, comboCount, sfx)) Enqueue(id);
+                    break;
+                }
+                Say("BU SENİN KOMBON", 5f);
+                // Ilk vurus bas hamledir; kalan adimlar oyuncunun kaydindan (en cok 6 adim toplam).
+                int steps = Mathf.Min(combo.steps.Length, 6);
+                float previousTime = combo.steps[0].time;
+                for (int i = 1; i < steps; i++)
+                {
+                    RecordedCombo.Step st = combo.steps[i];
+                    float gap = Mathf.Clamp(st.time - previousTime, 0.25f, 0.8f);
+                    previousTime = st.time;
+                    if (st.action == StyleAction.Dash) Enqueue("echo_dash" + sfx, 0f, st.localDirection);
+                    else Enqueue((i == steps - 1 ? "echo_last_heavy" : "echo_next") + sfx, gap);
+                }
+                break;
+            }
+        }
+    }
+
+    // ═══════════ Uyari ═══════════
+
+    protected override void TelegraphAttackMove(AttackDefinition move, float windup)
+    {
+        string key = EnemyMoveLibrary.StripSuffix(move.id);
+        if (key == "leap")
+        {
+            leapTarget = LeapAimPoint();
+            leapAirborne = false;
+            Vector2 to = leapTarget - (Vector2)transform.position;
+            TelegraphMove(move, windup, to, to.magnitude + move.reach, 30f);
+            return;
+        }
+        if (key == "shadow_dash")
+        {
+            float d = PlayerTransform != null ? Vector2.Distance(transform.position, PlayerTransform.position) : 3f;
+            TelegraphMove(move, windup, Aim, d + 3f, 20f);
+            return;
+        }
+        base.TelegraphAttackMove(move, windup);
+    }
+
+    // Sicrama hedefi: oyuncu (+ ayna: kacis yonu egilimine gore biraz onde).
+    private Vector2 LeapAimPoint()
+    {
+        Vector2 target = PlayerTransform != null ? (Vector2)PlayerTransform.position : (Vector2)transform.position;
+        if (profile != null && profile.isMirror && mirrorReport != null && PlayerTransform != null)
+        {
+            Vector2 away = target - (Vector2)transform.position;
+            away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector2.right;
+            Vector2 left = new Vector2(-away.y, away.x);
+            Vector2 bias = mirrorReport.dodgeSideBias;
+            target += (away * bias.x + left * bias.y) * 1.5f * mirrorReport.chaseDodge;
+        }
+        return target;
+    }
+
+    // ═══════════ Hazirlik ═══════════
+
+    protected override void OnMovePrepare(AttackDefinition move, float windup)
+    {
+        string key = EnemyMoveLibrary.StripSuffix(move.id);
+        bool isStep = sequence.Count > 0 && sequence.Peek().id == move.id;
+        SequenceStep step = default(SequenceStep);
+        if (isStep) step = sequence.Dequeue();
+        else if (!move.Has(AttackTag.FollowUp))
+        {
+            BuildSequenceFor(move);
+            EnemyMoveLibrary.BossMoveSpec s;
+            // Adil okuma: ayna boss bir karsi taktik kullanirken bunu belli eder.
+            if (TrySpec(move.id, out s) && profile != null && profile.isMirror && mirrorReport != null && CounterBoost(s.type, mirrorReport) > 0.45f)
+                Say("OKUYOR", 4.5f);
+        }
+
+        switch (key)
+        {
+            case "bullets":
+                AudioManager.Play(AudioEventId.EnemyBossBulletBurst, gameObject);
+                Telegraph.Warn(windup, Aim, 0f, 0f, 0.25f, false); // mermiler kendi tehditlerini tasir
+                break;
+            case "fan":
+                Telegraph.Warn(windup, Aim, move.reach, move.arcDegrees, 0.25f, false);
+                break;
+            case "ground_slam":
+                BossGroundMarker.Show(transform.position, move.reach, windup, true, transform);
+                break;
+            case "leap":
+                EnsureLeapAnchor();
+                leapAnchor.position = leapTarget;
+                BossGroundMarker.Show(leapTarget, move.reach, windup, true, leapAnchor);
+                break;
+            case "summon":
+                EmitCombatAction(EnemyCombatActionType.Summon);
+                Say(profile != null && profile.mirrorForm == TempoBladeForm.None && enemyData != null && enemyData.faction == EnemyFaction.Human ? "MUHAFIZLAR!" : "GELİN!", 5.5f);
+                break;
+            case "guard":
+                guardActive = true;
+                guardBlocks = 0;
+                guardCounterPending = false;
+                Say("GARD", 5f);
+                break;
+            case "guard_counter":
+                Say("KARŞILIK!", 5f);
+                break;
+            case "blood_stance":
+            {
+                bloodStanceActive = true;
+                bloodAbsorbed = 0f;
+                BloodAcceptAura.Show(transform, move.active + windup);
+                Say("KANLI KABUL", 5.5f);
+                break;
+            }
+            case "blood_lunge":
+                contactDamageMultiplier = 1f + Mathf.Min(1f, bloodAbsorbed / Mathf.Max(1f, maxHealth * 0.08f)) * 0.75f;
+                break;
+            case "sidestep":
+                Say("ADIM", 4f);
+                break;
+            case "echo_dash":
+            {
+                Vector2 toP = PlayerTransform != null ? ((Vector2)PlayerTransform.position - (Vector2)transform.position).normalized : Vector2.right;
+                Vector2 side = new Vector2(-toP.y, toP.x);
+                Vector2 dir = (toP * step.localDir.x + side * step.localDir.y);
+                echoDashDir = dir.sqrMagnitude > 0.01f ? dir.normalized : side;
+                break;
+            }
+        }
+    }
+
+    protected override void OnPrepareTick(AttackDefinition move, float now)
+    {
+        if (EnemyMoveLibrary.StripSuffix(move.id) != "leap") return;
+        // Hedef yalniz izleme penceresinde (taahhut noktasina kadar) ve sinirli hizla oyuncuya gider; sonra donuk.
+        if (Machine.CanTrack(now))
+        {
+            Vector2 aim = LeapAimPoint();
+            leapTarget = Vector2.MoveTowards(leapTarget, aim, LeapTrackSpeed * Time.deltaTime);
+            if (leapAnchor != null) leapAnchor.position = leapTarget;
+        }
+        float p = Machine.Progress01(now);
+        if (p < move.commitAt01) return;
+        if (!leapAirborne)
+        {
+            leapAirborne = true;
+            leapFrom = transform.position;
+        }
+        // Sicrama kalan uyari suresinde hedefe varir (uyari kisalmaz; boss uyari biterken iner).
+        float k = Mathf.Clamp01((p - move.commitAt01) / Mathf.Max(0.01f, 1f - move.commitAt01));
+        Vector2 pos = Vector2.Lerp(leapFrom, leapTarget, k);
+        if (rb != null) rb.MovePosition(pos); else transform.position = pos;
+    }
+
+    // ═══════════ Taahhut ═══════════
+
+    protected override float CommitLungeDistance(AttackDefinition move)
+    {
+        string key = EnemyMoveLibrary.StripSuffix(move.id);
+        if (key == "shadow_dash")
+            return (PlayerTransform != null ? Vector2.Distance(transform.position, PlayerTransform.position) : 3f) + 3f;
+        return move.lungeDistance;
+    }
+
+    protected override Vector2 CommitLungeDirection(AttackDefinition move)
+    {
+        string key = EnemyMoveLibrary.StripSuffix(move.id);
+        if (key == "sidestep") return sidestepDir;
+        if (key == "echo_dash") return echoDashDir;
+        return Aim;
+    }
+
+    protected override float MoveDamage(AttackDefinition move)
+    {
+        return GetEffectiveContactDamage(10f) * Mathf.Max(0f, move.damageMultiplier) * contactDamageMultiplier;
+    }
+
+    protected override void ExecuteCommit(AttackDefinition move)
+    {
+        string key = EnemyMoveLibrary.StripSuffix(move.id);
+        switch (key)
+        {
+            case "bullets": FireRing(); return;
+            case "fan":
+            {
+                EnemyMoveLibrary.BossMoveSpec s;
+                FireFan(TrySpec(move.id, out s) ? Mathf.Max(1, s.count) : 3, move.arcDegrees);
+                return;
+            }
+            case "ground_slam": StrikeArea(transform.position, move.reach, move); return;
+            case "leap":
+                if (rb != null) rb.MovePosition(leapTarget); else transform.position = leapTarget;
+                StrikeArea(leapTarget, move.reach, move);
+                DestroyLeapAnchor();
+                return;
+            case "summon": SpawnSummons(move.id); return;
+            case "sidestep": sidestepUntil = Time.time + move.active; return;
+            case "shadow_dash": BeginShadowPass(); return;
+            case "guard":
+            case "blood_stance":
+            case "echo_dash":
+                return;
+        }
+        base.ExecuteCommit(move); // atilmali bicak vuruslari: savurus atilmayla birlikte, hamlenin tehdit kimligiyle
+    }
+
+    protected override void OnCommitTick(AttackDefinition move, float now)
+    {
+        string key = EnemyMoveLibrary.StripSuffix(move.id);
+        if (key == "guard")
+        {
+            if (PlayerTransform != null) ApplyFacing(PlayerTransform.position.x);
+            if (guardCounterPending && guardActive)
+            {
+                guardCounterPending = false;
+                guardActive = false;
+                Enqueue("guard_counter" + EnemyMoveLibrary.SuffixOf(move.id));
+                FinishActiveEarly();
+            }
+            else if (!guardActive) FinishActiveEarly(); // gard kirildi
+            return;
+        }
+        if (key == "shadow_dash" && !shadowHit && PlayerTransform != null && shadowPlayerCollider != null
+            && Vector2.Distance(transform.position, PlayerTransform.position) < 0.9f)
+        {
+            shadowHit = true;
+            EnemyPlayerHitUtility.ApplyMeleeHit(this, shadowPlayerCollider, transform.position, MoveDamage(move), !move.parryable, CurrentThreatId);
+        }
+    }
+
+    protected override void OnMoveRecover(AttackDefinition move)
+    {
+        string key = EnemyMoveLibrary.StripSuffix(move.id);
+        switch (key)
+        {
+            case "shadow_dash": RestoreShadowCollisions(); break;
+            case "guard": guardActive = false; break;
+            case "blood_stance":
+                bloodStanceActive = false;
+                // Emilen hasar bir sonraki saldiriyi guclendirir, hemen saldirir (yine tam uyariyla).
+                if (bloodAbsorbed > 0f) Enqueue("blood_lunge" + EnemyMoveLibrary.SuffixOf(move.id));
+                break;
+            case "blood_lunge": contactDamageMultiplier = 1f; break;
+        }
+    }
+
+    protected override void OnMoveFinished(AttackDefinition move)
+    {
+        if (sequence.Count > 0) return;
+        // Dizi bitti: profilin dinlenmesi (2. faz carpani, ayna ritim kirici duzensizligi). Bekleme olcekleri gecerli; uyari degil.
+        string lead = sequenceLeadId ?? move.id;
+        sequenceLeadId = null;
+        float rest = RestAfter(lead);
+        if (lead != "sidestep") restUntil = Time.time + rest;
+        DelayNextDecision(rest);
+    }
+
+    private float restUntil;
+
+    private float RestAfter(string leadId)
+    {
+        if (leadId == "sidestep") return Mathf.Max(0f, restUntil - Time.time); // Adim oncesi kalan dinlenme
+        EnemyMoveLibrary.BossMoveSpec s;
+        float rest = TrySpec(leadId, out s) ? s.recovery : 0.6f;
+        if (profile == null)
+        {
+            // Eski profilsiz bekleme: T2+ hizli tempoda kisalir (yalniz bekleme).
+            bool fast = TempoManager.Instance != null && TempoManager.Instance.CurrentTier >= TempoManager.TempoTier.T2;
+            if (fast) rest *= EnemyMoveLibrary.StripSuffix(leadId) == "bullets" ? 0.6f : 0.8f;
+            return Mathf.Max(0.05f, rest);
+        }
+        rest *= isPhase2 ? profile.phase2CooldownMultiplier : 1f;
+        if (profile.isMirror && mirrorReport != null) rest += Roll01() * 0.4f * mirrorReport.antiRhythm;
+        return GetEffectiveCooldownDuration(Mathf.Max(0.1f, rest));
+    }
+
+    protected override void OnMoveInterrupted(AttackDefinition move, bool feint)
+    {
+        string key = EnemyMoveLibrary.StripSuffix(move.id);
+        if (feint && key == "delayed")
+        {
+            // Gecikmeli vurus: uyari bitti, vurmadi; duraksar ve yeniden (tam, adil) uyariyla vurur.
+            ClearSequence();
+            sequenceLeadId = move.id;
+            Enqueue("delayed_strike" + EnemyMoveLibrary.SuffixOf(move.id));
+            DelayNextDecision(0.28f);
+            return;
+        }
+        ClearSequence();
+        ResetProfileMoveState();
+        DelayNextDecision(0.5f); // kendine gelis
+    }
+
+    /// <summary>Kesinti/faz gecisi: gecici durumlar temizlenir.</summary>
     private void ResetProfileMoveState()
     {
         guardActive = false;
         guardCounterPending = false;
-        guardBrokenPending = false;
         bloodStanceActive = false;
         contactDamageMultiplier = 1f;
-        isMeleeAttacking = false;
-        meleeHitUnparryable = false;
+        leapAirborne = false;
+        RestoreShadowCollisions();
+        DestroyLeapAnchor();
     }
-
-    // ═══════════ Ortak yardimcilar ═══════════
-
-    /// <summary>
-    /// F3 boss uyarisi: TelegraphAttack + hamle basina savunma uyumlulugu (EnemyMoveLibrary.BossThreat: alan vuruslari
-    /// parry/carpisma kabul etmez, atilma ve kombo carpisilir...) + direktor butcesi (boss muaf ama tuketir: boss
-    /// saldirirken destekciler geri durur). Sure FairWindup'tan gecmis olarak gelir; baski kisaltmaz.
-    /// </summary>
-    private void BossTelegraph(float secondsUntilHit, Vector2 aim = default, float reach = 0f, float arcDegrees = 0f, bool heavy = false,
-        AttackMotion motion = AttackMotion.Auto, string attackId = null)
-    {
-        string id = string.IsNullOrEmpty(attackId) ? "combo" : attackId;
-        TelegraphAttack(secondsUntilHit, aim, reach, arcDegrees, heavy, motion, id);
-        AttackDefinition compat = EnemyMoveLibrary.BossThreat(id, heavy);
-        ApplyMoveCompatibility(compat);
-        bossAttackThreatId = CurrentThreatId; // saldirinin tek kimligi: butun temaslar bunu tasir
-        CombatDirector d = CombatDirector.EnsureInstance();
-        if (d != null) d.Reserve(this, Mathf.Max(1, compat.threatCost), secondsUntilHit + 0.5f, true);
-    }
-
-    /// <summary>Boss gardi (F3): gard sayaci kapasitesi; yalniz Gard durusunda kalkik.</summary>
-    public override EnemyGuardProfile DefaultGuardProfile => new EnemyGuardProfile
-    {
-        capacity = 110f, arcDegrees = 170f, healthReduction = 0.85f, guardDamageMultiplier = 1.2f, regenDelay = 1.2f, regenPerSecond = 40f
-    };
-
-    public override bool IsDefenseGuardActive => guardActive;
 
     /// <summary>Gard durusunda: emilen darbe karsilik hazirlar, kirilma durusu bitirir (gard sayaci kurali).</summary>
     protected override void OnHitResolved(EnemyDamageResult result)
@@ -246,8 +602,6 @@ public partial class EnemyBoss
         if (result.guardBroke)
         {
             guardActive = false;
-            guardBrokenPending = true;
-            SetDefenseGuarding(false);
             Say("GARD KIRILDI!", 6f);
             return;
         }
@@ -259,46 +613,73 @@ public partial class EnemyBoss
         }
     }
 
-    private Vector2 ToPlayer()
+    /// <summary>Boss gardi: gard sayaci kapasitesi; yalniz Gard durusunda kalkik.</summary>
+    public override EnemyGuardProfile DefaultGuardProfile => new EnemyGuardProfile
     {
-        if (player == null) return Vector2.right;
-        Vector2 d = (Vector2)player.position - (Vector2)transform.position;
-        return d.sqrMagnitude > 0.0001f ? d.normalized : Vector2.right;
+        capacity = 110f, arcDegrees = 170f, healthReduction = 0.85f, guardDamageMultiplier = 1.2f, regenDelay = 1.2f, regenPerSecond = 40f
+    };
+
+    public override bool IsDefenseGuardActive => guardActive;
+
+    // ═══════════ Etkiler ═══════════
+
+    private void FireRing()
+    {
+        if (projectilePrefab == null || firePoint == null) { Debug.LogWarning("Boss Projectile Prefab eksik!"); return; }
+        int n = Mathf.Max(1, bulletBurstCount);
+        float step = 360f / n;
+        for (int i = 0; i < n; i++)
+        {
+            float a = step * i;
+            Vector2 dir = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
+            GameObject proj = Instantiate(projectilePrefab, firePoint.position, Quaternion.Euler(0, 0, a));
+            proj.GetComponent<BossProjectile>()?.Fire(dir, gameObject);
+        }
     }
 
-    private float DistToPlayer() => player != null ? Vector2.Distance(transform.position, player.position) : 99f;
-
-    /// <summary>Uyarili tek atilma vurusu (govde temasi eski HandleMeleeHit ile hasar verir).</summary>
-    private IEnumerator TelegraphedLunge(float windup, float speedMul, float activeSeconds, bool heavy, string attackId = "lunge")
+    // Yelpaze yonu taahhut anindaki donuk nisandir.
+    private void FireFan(int count, float spread)
     {
-        windup = CombatRules.FairWindup(windup, heavy);
-        Vector2 dir = ToPlayer();
-        meleeHitUnparryable = heavy;
-        BossTelegraph(windup, dir, moveSpeed * speedMul * activeSeconds + 1.2f, heavy ? 60f : 45f, heavy, AttackMotion.Auto, attackId);
-        yield return new WaitForSeconds(windup);
-
-        // Taahhut: yon uyari aninda saklandi; uyari basladiktan sonra yeniden nisan alinmaz.
-        float oldDamping = rb.linearDamping;
-        rb.linearDamping = 0f;
-        rb.linearVelocity = dir * moveSpeed * speedMul;
-        isMeleeAttacking = true;
-        yield return new WaitForSeconds(activeSeconds);
-        isMeleeAttacking = false;
-        rb.linearDamping = oldDamping;
-        rb.linearVelocity = Vector2.zero;
-        meleeHitUnparryable = false;
+        if (projectilePrefab == null) return;
+        Vector3 origin = firePoint != null ? firePoint.position : transform.position;
+        float baseAngle = Mathf.Atan2(Aim.y, Aim.x) * Mathf.Rad2Deg;
+        for (int i = 0; i < count; i++)
+        {
+            float a = count == 1 ? baseAngle : baseAngle - spread * 0.5f + spread * i / (count - 1);
+            Vector2 dir = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
+            GameObject proj = Instantiate(projectilePrefab, origin, Quaternion.Euler(0, 0, a));
+            proj.GetComponent<BossProjectile>()?.Fire(dir, gameObject);
+        }
+        AudioManager.Play(AudioEventId.EnemyBossBulletBurst, gameObject);
     }
 
-    /// <summary>Alan vurusu: oyuncu yaricap icindeyse ortak yakin dovus yolundan (parry/dash/carpisma) hasar.</summary>
-    private void StrikeArea(Vector2 center, float radius, float damageMultiplier, bool heavy)
+    /// <summary>Alan vurusu: oyuncu yaricap icindeyse alan yolundan (parry/carpisma yok, yalniz kacinma) hamlenin kimligiyle.</summary>
+    private void StrikeArea(Vector2 center, float radius, AttackDefinition move)
     {
-        ImpactDirector.Jolt(heavy ? 4.5f : 3f, 0.2f);
-        ThreatBridge.MarkActive(bossAttackThreatId); // vurus indi (oyuncu disarida olsa da)
-        if (player == null) return;
-        if (Vector2.Distance(center, player.position) > radius + 0.3f) return;
-        Collider2D col = player.GetComponent<Collider2D>();
+        ImpactDirector.Jolt(4.5f, 0.2f);
+        ThreatBridge.MarkActive(CurrentThreatId); // vurus indi (oyuncu disarida olsa da)
+        if (PlayerTransform == null || Vector2.Distance(center, PlayerTransform.position) > radius + 0.3f) return;
+        Collider2D col = PlayerTransform.GetComponent<Collider2D>();
         if (col == null) return;
-        EnemyPlayerHitUtility.ApplyMeleeHit(this, col, center, GetEffectiveContactDamage(10f) * damageMultiplier * contactDamageMultiplier, heavy, bossAttackThreatId);
+        EnemyPlayerHitUtility.ApplyAreaHit(this, col, MoveDamage(move), CurrentThreatId);
+    }
+
+    private void SpawnSummons(string moveId)
+    {
+        BossMoveEntry e;
+        if (!entryById.TryGetValue(moveId, out e) || e.summon == null || e.summon.prefab == null) return;
+        int n = Mathf.Max(1, e.count);
+        for (int i = 0; i < n; i++)
+        {
+            float a = Roll01() * Mathf.PI * 2f;
+            Vector2 offset = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Mathf.Lerp(2f, 3.2f, Roll01());
+            GameObject go = Instantiate(e.summon.prefab, (Vector2)transform.position + offset, Quaternion.identity);
+            EnemyBase eb = go.GetComponent<EnemyBase>();
+            if (eb == null) continue;
+            eb.enemyData = e.summon;
+            eb.SetSuppressDeathRewards(true);
+            summons.Add(eb);
+        }
     }
 
     private int CountLiveSummons()
@@ -318,289 +699,69 @@ public partial class EnemyBoss
         summons.Clear();
     }
 
-    // ═══════════ Hamleler ═══════════
-
-    private IEnumerator MoveProjectileFan(BossMoveEntry e)
+    // Golge atilmasi: oyuncunun icinden gecer (yalniz etkin evrede carpisma kapali), temasta bir kez vurur.
+    private void BeginShadowPass()
     {
-        float windup = CombatRules.FairWindup(e.windup);
-        float spread = 50f;
-        // Taahhut: yelpazenin yonu uyarida gosterilen yondur (bekleme sonunda yeniden nisan yok).
-        Vector2 baseDir = ToPlayer();
-        BossTelegraph(windup, baseDir, 8f, spread, false, AttackMotion.Cast, "fan");
-        yield return new WaitForSeconds(windup);
-
-        if (projectilePrefab != null)
-        {
-            Vector3 origin = firePoint != null ? firePoint.position : transform.position;
-            int n = Mathf.Max(1, e.count);
-            float baseAngle = Mathf.Atan2(baseDir.y, baseDir.x) * Mathf.Rad2Deg;
-            for (int i = 0; i < n; i++)
-            {
-                float a = n == 1 ? baseAngle : baseAngle - spread * 0.5f + spread * i / (n - 1);
-                Vector2 dir = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
-                GameObject proj = Instantiate(projectilePrefab, origin, Quaternion.Euler(0, 0, a));
-                proj.GetComponent<BossProjectile>()?.Fire(dir, gameObject);
-            }
-            AudioManager.Play(AudioEventId.EnemyBossBulletBurst, gameObject);
-        }
+        shadowHit = false;
+        ThreatBridge.MarkActive(CurrentThreatId);
+        shadowPlayerCollider = PlayerTransform != null ? PlayerTransform.GetComponent<Collider2D>() : null;
+        if (shadowPlayerCollider == null) return;
+        shadowOwnColliders = GetComponentsInChildren<Collider2D>();
+        foreach (Collider2D c in shadowOwnColliders)
+            if (c != null && !c.isTrigger) Physics2D.IgnoreCollision(c, shadowPlayerCollider, true);
+        shadowCollisionIgnored = true;
     }
 
-    private IEnumerator MoveGroundSlam(BossMoveEntry e)
+    private void RestoreShadowCollisions()
     {
-        float windup = CombatRules.FairWindup(e.windup, e.heavy);
-        BossGroundMarker.Show(transform.position, e.radius, windup, e.heavy, transform);
-        meleeHitUnparryable = e.heavy;
-        BossTelegraph(windup, ToPlayer(), e.radius, 360f, e.heavy, AttackMotion.Slam, "ground_slam");
-        yield return new WaitForSeconds(windup);
-        StrikeArea(transform.position, e.radius, e.damageMultiplier, e.heavy);
-        yield return new WaitForSeconds(0.15f);
+        if (!shadowCollisionIgnored) return;
+        shadowCollisionIgnored = false;
+        if (shadowPlayerCollider == null || shadowOwnColliders == null) return;
+        foreach (Collider2D c in shadowOwnColliders)
+            if (c != null) Physics2D.IgnoreCollision(c, shadowPlayerCollider, false);
     }
 
-    private IEnumerator MoveLeapSlam(BossMoveEntry e)
+    private void EnsureLeapAnchor()
     {
-        float windup = CombatRules.FairWindup(e.windup, e.heavy);
-        Vector2 target = player != null ? (Vector2)player.position : (Vector2)transform.position;
-
-        // Ayna: oyuncunun kacis yonu egilimine gore biraz onden nisan al.
-        if (profile.isMirror && mirrorReport != null && player != null)
-        {
-            Vector2 away = ToPlayer();
-            Vector2 left = new Vector2(-away.y, away.x);
-            Vector2 bias = mirrorReport.dodgeSideBias;
-            target += (away * bias.x + left * bias.y) * 1.5f * mirrorReport.chaseDodge;
-        }
-
-        BossGroundMarker.Show(target, e.radius, windup, e.heavy);
-        BossTelegraph(windup, target - (Vector2)transform.position, Vector2.Distance(transform.position, target) + e.radius, 30f, e.heavy, AttackMotion.Slam, "leap");
-        yield return new WaitForSeconds(windup * 0.45f);
-
-        // Sicrama: kalan uyari suresinde hedefe varir.
-        Vector2 from = transform.position;
-        float travel = windup * 0.55f;
-        float t0 = Time.time;
-        while (Time.time - t0 < travel)
-        {
-            float k = (Time.time - t0) / travel;
-            rb.MovePosition(Vector2.Lerp(from, target, k));
-            yield return null;
-        }
-        rb.MovePosition(target);
-        StrikeArea(target, e.radius, e.damageMultiplier, e.heavy);
-        yield return new WaitForSeconds(0.2f);
+        if (leapAnchor != null) return;
+        leapAnchor = new GameObject("BossLeapTarget").transform;
     }
 
-    private IEnumerator MoveSummon(BossMoveEntry e)
+    private void DestroyLeapAnchor()
     {
-        if (e.summon == null || e.summon.prefab == null) yield break;
-        Say(profile.mirrorForm == TempoBladeForm.None && enemyData != null && enemyData.faction == EnemyFaction.Human ? "MUHAFIZLAR!" : "GELİN!", 5.5f);
-        yield return new WaitForSeconds(CombatRules.FairWindup(e.windup));
-
-        int n = Mathf.Max(1, e.count);
-        for (int i = 0; i < n; i++)
-        {
-            Vector2 offset = Random.insideUnitCircle.normalized * Random.Range(2f, 3.2f);
-            GameObject go = Instantiate(e.summon.prefab, (Vector2)transform.position + offset, Quaternion.identity);
-            EnemyBase eb = go.GetComponent<EnemyBase>();
-            if (eb != null)
-            {
-                eb.enemyData = e.summon;
-                eb.SetSuppressDeathRewards(true);
-                summons.Add(eb);
-            }
-        }
-    }
-
-    private IEnumerator MoveGuardStance(BossMoveEntry e)
-    {
-        guardActive = true;
-        guardBlocks = 0;
-        guardCounterPending = false;
-        guardBrokenPending = false;
-        Say("GARD", 5f);
-
-        float end = Time.time + Mathf.Max(0.3f, e.duration);
-        while (Time.time < end && guardActive && !guardCounterPending)
-        {
-            FacePlayer();
-            yield return null;
-        }
-
-        bool counter = guardCounterPending && guardActive;
-        guardActive = false;
-
-        // Gard kirildi: hamle icinde acik kalir (boss hamle sirasinda sersemlemeye karsi zirhli oldugundan Stun yerine).
-        if (guardBrokenPending)
-        {
-            guardBrokenPending = false;
-            yield return new WaitForSeconds(0.8f);
-            yield break;
-        }
-
-        // Gard sirasinda vurulduysa karsilik: hizli atilma.
-        if (counter)
-        {
-            Say("KARŞILIK!", 5f);
-            yield return TelegraphedLunge(0.25f, 6f, 0.2f, false, "counter_lunge");
-        }
-    }
-
-    private IEnumerator MoveDelayedStrike(BossMoveEntry e)
-    {
-        // 1) Normal bir vurus gibi uyar.
-        float first = CombatRules.FairWindup(e.windup * 0.6f);
-        BossTelegraph(first, ToPlayer(), meleeAttackRange + 1.2f, 45f, false, AttackMotion.Overhead, "delayed");
-        yield return new WaitForSeconds(first);
-
-        // 2) Vurmaz, duraksar (erken parry/dash bosa gider).
-        CancelTelegraph();
-        yield return new WaitForSeconds(0.28f);
-
-        // 3) Yeniden (kisa ama adil) uyarip vurur.
-        yield return TelegraphedLunge(e.windup * 0.4f, 6f, 0.2f, e.heavy, "delayed");
-    }
-
-    private IEnumerator MoveChainStrike(BossMoveEntry e)
-    {
-        int n = Mathf.Max(2, e.count);
-        bool mirrorHeavy = profile.isMirror && mirrorReport != null && Random.value < mirrorReport.unclashable;
-        for (int i = 0; i < n; i++)
-        {
-            if (currentHealth <= 0 || currentState == BossState.Dead) yield break;
-            bool heavy = i == n - 1 && (e.heavy || mirrorHeavy);
-            FacePlayer();
-            yield return TelegraphedLunge(e.windup, 5f, 0.16f, heavy, "chain");
-            yield return new WaitForSeconds(0.08f);
-        }
-    }
-
-    private IEnumerator MoveBloodStance(BossMoveEntry e)
-    {
-        bloodStanceActive = true;
-        bloodAbsorbed = 0f;
-        BloodAcceptAura.Show(transform, e.duration);
-        Say("KANLI KABUL", 5.5f);
-
-        float end = Time.time + Mathf.Max(0.3f, e.duration);
-        while (Time.time < end && bloodStanceActive)
-        {
-            FacePlayer();
-            yield return null;
-        }
-
-        bloodStanceActive = false;
-
-        // Emilen hasar bir sonraki saldiriyi guclendirir, hemen saldirir.
-        if (bloodAbsorbed > 0f)
-        {
-            contactDamageMultiplier = 1f + Mathf.Min(1f, bloodAbsorbed / Mathf.Max(1f, maxHealth * 0.08f)) * 0.75f;
-            yield return TelegraphedLunge(0.3f, 7f, 0.22f, true, "blood_lunge");
-            contactDamageMultiplier = 1f;
-        }
-    }
-
-    private IEnumerator MoveShadowDash(BossMoveEntry e)
-    {
-        float windup = CombatRules.FairWindup(e.windup);
-        Vector2 dir = ToPlayer();
-        float distance = DistToPlayer() + 3f;
-        BossTelegraph(windup, dir, distance, 20f, false, AttackMotion.Lunge, "shadow_dash");
-        yield return new WaitForSeconds(windup);
-
-        // Oyuncunun icinden gec.
-        Collider2D playerCol = player != null ? player.GetComponent<Collider2D>() : null;
-        Collider2D[] mine = GetComponentsInChildren<Collider2D>();
-        if (playerCol != null)
-            foreach (Collider2D c in mine) if (c != null && !c.isTrigger) Physics2D.IgnoreCollision(c, playerCol, true);
-
-        bool hit = false;
-        Vector2 from = transform.position;
-        Vector2 to = from + dir * distance;
-        float travel = 0.28f;
-        float t0 = Time.time;
-        ThreatBridge.MarkActive(bossAttackThreatId);
-        while (Time.time - t0 < travel)
-        {
-            rb.MovePosition(Vector2.Lerp(from, to, (Time.time - t0) / travel));
-            if (!hit && player != null && Vector2.Distance(transform.position, player.position) < 0.9f && playerCol != null)
-            {
-                EnemyPlayerHitUtility.ApplyMeleeHit(this, playerCol, transform.position, GetEffectiveContactDamage(10f) * e.damageMultiplier, false, bossAttackThreatId);
-                hit = true;
-            }
-            yield return null;
-        }
-
-        if (playerCol != null)
-            foreach (Collider2D c in mine) if (c != null && !c.isTrigger) Physics2D.IgnoreCollision(c, playerCol, false);
-    }
-
-    private IEnumerator MoveEchoCombo(BossMoveEntry e)
-    {
-        RecordedCombo combo = mirrorReport != null && mirrorReport.echoCombos != null && mirrorReport.echoCombos.Count > 0
-            ? mirrorReport.echoCombos[0]
-            : null;
-        if (combo == null || combo.steps == null || combo.steps.Length == 0)
-        {
-            yield return MoveChainStrike(e);
-            yield break;
-        }
-
-        Say("BU SENİN KOMBON", 5f);
-        float previousTime = 0f;
-        int steps = Mathf.Min(combo.steps.Length, 6);
-        for (int i = 0; i < steps; i++)
-        {
-            RecordedCombo.Step step = combo.steps[i];
-            float gap = Mathf.Clamp(step.time - previousTime, 0.25f, 0.8f);
-            previousTime = step.time;
-
-            if (step.action == StyleAction.Dash)
-            {
-                // Oyuncunun kacis yonunu yansit.
-                Vector2 toP = ToPlayer();
-                Vector2 side = new Vector2(-toP.y, toP.x);
-                Vector2 dir = (toP * step.localDirection.x + side * step.localDirection.y).normalized;
-                rb.linearVelocity = (dir.sqrMagnitude > 0.01f ? dir : side) * moveSpeed * 5f;
-                yield return new WaitForSeconds(0.15f);
-                rb.linearVelocity = Vector2.zero;
-            }
-            else
-            {
-                yield return TelegraphedLunge(gap, 5f, 0.16f, i == steps - 1, "chain");
-            }
-        }
+        if (leapAnchor != null) Destroy(leapAnchor.gameObject);
+        leapAnchor = null;
     }
 
     // ═══════════ Ayna: Insan golgesinin Adim'i ═══════════
 
+    /// <summary>
+    /// Oyuncu yakinda GORUNUR bicimde saldirmaya basladi (olay, girdi degil): Adim istegi. Yalniz boss karar verebilir
+    /// durumdayken; kendi hamlesinin ortasinda asla. Adim kisa saldiri olmayan atilmadir, etkin evresinde dokunulmaz.
+    /// </summary>
     private void HandlePlayerAttackForSidestep(PlayerAttackFeedbackData data)
     {
-        if (profile == null || currentState == BossState.Dead || currentState == BossState.ProfileMove || isMeleeAttacking) return;
-        if (currentState != BossState.Idle && currentState != BossState.Chase) return;
-        if (DistToPlayer() > 3f) return;
-
+        if (profile == null || dead || IsInScriptedPause || !IsHumanMirror) return;
+        if (BrainState != EnemyBrainState.Observe && BrainState != EnemyBrainState.Position) return;
+        if (sequence.Count > 0 || PlayerTransform == null) return;
+        if (Vector2.Distance(transform.position, PlayerTransform.position) > 3f) return;
         float chance = profile.mirrorSidestepChance * (mirrorReport != null ? 0.6f + mirrorReport.predictability : 1f);
-        if (Random.value > chance) return;
-
-        Vector2 toP = ToPlayer();
-        Vector2 side = Random.value < 0.5f ? new Vector2(-toP.y, toP.x) : new Vector2(toP.y, -toP.x);
-        rb.linearVelocity = side * moveSpeed * 4f;
-        sidestepUntil = Time.time + 0.2f;
-        Say("ADIM", 4f);
+        if (Roll01() > chance) return;
+        Vector2 toP = ((Vector2)PlayerTransform.position - (Vector2)transform.position).normalized;
+        sidestepDir = Roll01() < 0.5f ? new Vector2(-toP.y, toP.x) : new Vector2(toP.y, -toP.x);
+        sidestepRequested = true;
+        sidestepRequestedUntil = Time.time + 0.25f;
+        RequestImmediateDecision(); // Adim dinlenmeyi bozmaz: kalan dinlenme Adim'dan sonra surer (RestAfter)
     }
 
     /// <summary>
-    /// TakeDamage oncesi profil durumlari: Adim dokunulmazligi, Kanli Kabul yarisini emer (gard: gard sayaci, F3).
+    /// TakeDamage oncesi profil durumlari: Adim dokunulmazligi, Kanli Kabul yarisini emer (gard: gard sayaci).
     /// true donerse hasar tamamen islenmez.
     /// </summary>
     private bool TryProfileIntercept(ref float damageAmount)
     {
         if (profile == null) return false;
-
-        if (Time.time < sidestepUntil)
-            return true;
-
-        // F3: Gard artik gard sayacidir (EnemyDefenseController); karsilik/kirilma OnHitResolved'da.
-
+        if (Time.time < sidestepUntil) return true;
         if (bloodStanceActive)
         {
             float absorbed = damageAmount * 0.5f;

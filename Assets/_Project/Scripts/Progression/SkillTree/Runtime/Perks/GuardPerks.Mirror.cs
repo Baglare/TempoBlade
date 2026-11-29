@@ -143,11 +143,13 @@ public static class GuardMirror
         if (!Has(Role.Release) || Pool.Count == 0) return;
         Vector2 aim = GuardUtil.AimOf(ctx);
         Vector2 from = (Vector2)ctx.Player.transform.position + aim * 0.6f;
+        // Gizli sinerji (Hayalet + Ayna, Kirik Yansima): takastan hemen sonra salim terk edilen noktadan, kucuk carpanla.
+        float synergyMult = HiddenSynergyRuntime.TryBrokenReflection(ctx, ref from, ref aim, now);
         MirrorCharge a, b;
         if (Has(Role.Prism) && Pool.TryTakeFusion(now, out a, out b))
         {
             PrismEffect fx = PrismTable.Resolve(a.source, b.source);
-            float dmg = PrismTable.FusedDamage(a.damage, b.damage, PerkRegistry.P16SecondShare, PerkRegistry.P16DamageCap) * PerkRegistry.P15Damage;
+            float dmg = PrismTable.FusedDamage(a.damage, b.damage, PerkRegistry.P16SecondShare, PerkRegistry.P16DamageCap) * PerkRegistry.P15Damage * synergyMult;
             // Birlesik mermi: gercek saklanan merminin koku varsa onun ilk isabeti birincil; iki kirik birlesimi ikincil.
             bool frag = a.fragment && b.fragment;
             long root = !a.fragment ? a.root : b.root;
@@ -157,7 +159,7 @@ public static class GuardMirror
         }
         MirrorCharge c;
         if (!Pool.TryTakeOldest(now, out c)) return;
-        GuardMirrorBolt.Fire(ctx.Player, from, aim, c.damage * PerkRegistry.P15Damage, c.root, c.fragment, PrismEffect.None, BoltColor);
+        GuardMirrorBolt.Fire(ctx.Player, from, aim, c.damage * PerkRegistry.P15Damage * synergyMult, c.root, c.fragment, PrismEffect.None, BoltColor);
     }
 
     private static void Salvo(PerkContext ctx, ParryEventData data, float now)

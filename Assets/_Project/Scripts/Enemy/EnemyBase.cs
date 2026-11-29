@@ -624,8 +624,6 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     {
         CancelTelegraph();
         CancelStunTimer();
-        EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Melee);
-        EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Ranged);
         CombatDirector.ReleaseFor(this);
 
         foreach (Collider2D col in GetComponentsInChildren<Collider2D>(true))

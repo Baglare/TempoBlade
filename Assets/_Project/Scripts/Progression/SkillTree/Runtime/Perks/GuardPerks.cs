@@ -581,6 +581,8 @@ public static class GuardWill
             resistedThreats.Add(info.threatId);
             info.prevented = true;
             if (ctx != null && ctx.Player != null) GuardUtil.Popup(ctx.Player.transform.position, "KARARLILIK", TempoUITheme.Hex(0xE8C26A), 5f);
+            // Gizli sinerji (Hazne + Azim, Sakli Irade): Irade harcandi, bu darbenin Tempo kaybi hafifleyebilir.
+            HiddenSynergyRuntime.NotifyWillSpent(ctx, info.threatId);
             return;
         }
         // H26: kararlilik halinde agir kontrol kisalir (tam bagisiklik yok; kanca alt siniri kisa sarsilmayi korur).

@@ -39,7 +39,7 @@ public class EnemyColossus : EnemyBrain
 
     protected override bool AcceptStun(float duration)
     {
-        if (!IsBreakStunPending && duration < staggerImmunityBelow)
+        if (!IsBreakStunPending && !InParryReaction && duration < staggerImmunityBelow)
             return false;
         return base.AcceptStun(duration);
     }

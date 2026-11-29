@@ -71,18 +71,42 @@ public class OlcuNabizHUD : MonoBehaviour
     private RectTransform restGlowRt;
     private bool restGlowOn;
 
+    // Capraz Nabiz ipucu: iki halkanin ustunde kisa yazi (CrossPulseRuntime.OnCrossPulse).
+    private TextMeshProUGUI crossText;
+    private float crossUntil;
+    private const float CrossCueSeconds = 1.4f;
+
     private void Awake()
     {
         if (instance != null && instance != this) { Destroy(gameObject); return; }
         instance = this;
         BuildUi();
         widget.SetActive(false);
+        CrossPulseRuntime.OnCrossPulse += HandleCrossPulse;
     }
 
     private void OnDestroy()
     {
         Unbind();
+        CrossPulseRuntime.OnCrossPulse -= HandleCrossPulse;
         if (instance == this) instance = null;
+    }
+
+    private void HandleCrossPulse(CrossPulseEffect e)
+    {
+        if (crossText == null) return;
+        crossText.text = "ÇAPRAZ NABIZ · " + CrossPulseRules.NameOf(e).ToUpperInvariant();
+        crossUntil = Time.unscaledTime + CrossCueSeconds;
+    }
+
+    private void UpdateCrossCue()
+    {
+        if (crossText == null) return;
+        float left = crossUntil - Time.unscaledTime;
+        bool on = left > 0f;
+        if (crossText.gameObject.activeSelf != on) crossText.gameObject.SetActive(on);
+        if (!on) return;
+        crossText.alpha = Mathf.Clamp01(left / 0.4f);
     }
 
     // ================================================================ baglama / gorunurluk
@@ -158,6 +182,7 @@ public class OlcuNabizHUD : MonoBehaviour
         UpdateNotes();
         UpdateRestPulse();
         UpdatePatterns();
+        UpdateCrossCue();
     }
 
     private void UpdateRing()
@@ -405,6 +430,18 @@ public class OlcuNabizHUD : MonoBehaviour
         rings[(int)PulseHeart.Demon] = BuildRing(wrt, "Ring", new Vector2(76f, 0f));
         rings[(int)PulseHeart.Human] = BuildRing(wrt, "HumanRing", new Vector2(-56f, 0f));
         rings[(int)PulseHeart.Human].root.gameObject.SetActive(false);
+
+        // ---- Capraz Nabiz ipucu: iki halkanin arasinin ustunde
+        crossText = NewText("CrossCue", wrt, 14f, TempoUITheme.FontRole.Heading, TempoUITheme.VioletSoft);
+        crossText.alignment = TextAlignmentOptions.Center;
+        crossText.textWrappingMode = TextWrappingModes.NoWrap;
+        crossText.overflowMode = TextOverflowModes.Overflow;
+        RectTransform cr = crossText.rectTransform;
+        cr.anchorMin = cr.anchorMax = new Vector2(0f, 0.5f);
+        cr.pivot = new Vector2(0.5f, 0.5f);
+        cr.sizeDelta = new Vector2(240f, 20f);
+        cr.anchoredPosition = new Vector2(10f, 72f);
+        crossText.gameObject.SetActive(false);
 
         // ---- olcu seridi (sag)
         RectTransform strip = NewRect("Strip", wrt);

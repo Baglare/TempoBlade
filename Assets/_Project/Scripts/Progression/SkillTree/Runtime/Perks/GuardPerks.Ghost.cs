@@ -224,6 +224,8 @@ public static class GuardGhost
         GuardUtil.Popup(target, "TAKAS", TempoUITheme.Violet, 5f);
         // Birakilan konumda dikkat dagilir (D07): oyuncunun az onceki yeri bos kalir.
         if (Has(Role.Lure)) Lure(ctx, from, now);
+        // Gizli sinerji (Hayalet + Ayna, Kirik Yansima): terk edilen nokta kisa sure saklanir.
+        HiddenSynergyRuntime.NoteGhostSwap(from, now);
         return true;
     }
 

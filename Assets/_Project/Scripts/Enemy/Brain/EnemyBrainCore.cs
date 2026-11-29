@@ -161,6 +161,12 @@ public static class UtilityBrain
     /// </summary>
     public static AttackDefinition Choose(IList<AttackDefinition> moves, BrainContext c, Func<string, bool> offCooldown, float roll)
     {
+        return Choose(moves, c, offCooldown, roll, VarietyBand);
+    }
+
+    /// <summary>Cesitlilik bandi verilen secim (0 = butun gecerli hamleler puaniyla orantili; boss profil agirligi).</summary>
+    public static AttackDefinition Choose(IList<AttackDefinition> moves, BrainContext c, Func<string, bool> offCooldown, float roll, float varietyBand)
+    {
         if (moves == null || moves.Count == 0) return null;
         float best = 0f;
         float[] scores = new float[moves.Count];
@@ -173,7 +179,7 @@ public static class UtilityBrain
         if (best <= 0f) return null;
 
         float total = 0f;
-        float floor = best * VarietyBand;
+        float floor = best * Math.Max(0f, Math.Min(1f, varietyBand));
         for (int i = 0; i < scores.Length; i++)
         {
             if (scores[i] < floor) scores[i] = 0f;
@@ -386,6 +392,20 @@ public sealed class EnemyStateMachine
         PendingFollowUpId = null;
         Enter(broken ? EnemyBrainState.Broken : EnemyBrainState.Staggered, now, Math.Max(0f, seconds));
         tr = new BrainTransition { from = from, to = State, move = wasActing ? m : null, interrupted = wasActing };
+        return true;
+    }
+
+    /// <summary>
+    /// Durus hamlesi (gard, Kanli Kabul) etkin evresini erken bitirir: toparlanmaya gecer. Yalniz saldiri OLMAYAN hamlede
+    /// (saldirinin etkin evresi kisaltilamaz; vurus penceresi veridir).
+    /// </summary>
+    public bool FinishActiveEarly(float now, out BrainTransition tr)
+    {
+        tr = default(BrainTransition);
+        if (State != EnemyBrainState.Commit || Move == null || Move.IsAttack) return false;
+        EnemyBrainState from = State;
+        Enter(EnemyBrainState.Recover, now, Move.recovery);
+        tr = new BrainTransition { from = from, to = State, move = Move, interrupted = false };
         return true;
     }
 
@@ -819,5 +839,33 @@ public static class EnemyMoveSpeedRules
     public static float AttackCommit(float baseSpeed, float otherMultiplier)
     {
         return Math.Max(0f, baseSpeed) * Math.Max(0f, otherMultiplier);
+    }
+}
+
+/// <summary>
+/// Donusturulen dusmanlarin tepki kurallari (saf; konsol denemesi kontrol eder).
+///  - Kacinma (Dasher): eski "%45 olasilikla hasari yut" zari yerine gozlenebilir hamle. Yalniz dusman karar verebilir
+///    durumdayken (kendi hazirlik/taahhut/toparlanmasinda degil), oyuncunun saldirisi HAZIRLIKTA iken (henuz inmemis),
+///    menzil icinde ve ceza penceresi disinda secilebilir. Bekleme suresi hamle verisinde.
+///  - Boss sersemlemesi: senaryolu arada hic, denge kirilmasi ve parry tepkisi her zaman; isabet sendelemesi (kisa) hic;
+///    uzun dis sersemleme yalniz araliklarla (devamli kilit yok).
+/// </summary>
+public static class EnemyReactionRules
+{
+    public static bool EvadeAllowed(bool selfCanDecide, bool playerAttackWindup, float distance, float maxDistance, bool punishWindow)
+    {
+        return selfCanDecide && playerAttackWindup && distance <= maxDistance && !punishWindow;
+    }
+
+    /// <summary>Bu sureden kisa sersemleme bossta isabet sendelemesidir: uygulanmaz.</summary>
+    public const float BossHitStunThreshold = 0.9f;
+    /// <summary>Kabul edilen iki uzun dis sersemleme arasi en az (sn).</summary>
+    public const float BossLongStunGap = 3f;
+
+    public static bool BossAcceptsStun(bool scriptedPause, bool breakPending, bool parryReaction, float duration, bool longStunGapOpen)
+    {
+        if (scriptedPause) return false;
+        if (breakPending || parryReaction) return true;
+        return duration >= BossHitStunThreshold && longStunGapOpen;
     }
 }

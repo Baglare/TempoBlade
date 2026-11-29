@@ -42,7 +42,8 @@ public class EnemyBerserker : EnemyBrain
 
     protected override bool AcceptStun(float duration)
     {
-        if (!IsBreakStunPending && InChain && duration < chainArmorThreshold)
+        // Parry tepkisi zinciri her zaman keser (parry'lenen darbe surdurulemez).
+        if (!IsBreakStunPending && !InParryReaction && InChain && duration < chainArmorThreshold)
             return false;
         return base.AcceptStun(duration);
     }

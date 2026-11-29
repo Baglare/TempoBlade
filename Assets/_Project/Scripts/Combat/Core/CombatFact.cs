@@ -17,6 +17,10 @@ public enum CombatFactKind
     Execution = 17,
     ProjectileReflectHit = 18,
     OpeningUsed = 19,
+    /// <summary>Kacinilan saldirinin sahibine kisa pencerede gercek isabet (tehdit basina bir; isabet kokunde).</summary>
+    DodgeCounterHit = 20,
+    /// <summary>Kanli Kabul ile karsilanan saldirinin sahibine kisa pencerede gercek isabet (tehdit basina bir).</summary>
+    BloodCounterHit = 21,
 
     // Savunma (her tehdit en cok bir tanesini uretir)
     Parry = 30,
@@ -36,7 +40,12 @@ public enum CombatFactKind
     DamageTaken = 54,
     HeavyDamageTaken = 55,
     PatternBroken = 56,
+    /// <summary>Iblis sonsuz zinciri gercek bir dusman darbesiyle koptu (iska ile kopma ComboDropped, notr).</summary>
     ChainLost = 57,
+    /// <summary>Insan: ritim vurusu icin erken basilan ("ERKEN") saldiri gercek bir dusmana indi.</summary>
+    RhythmMissed = 58,
+    /// <summary>Dash bittikten kisa sure icinde tuzak/zemin tehlikesi hasari (Dash basina bir).</summary>
+    TrapCaught = 59,
 
     // Akis
     PatternCompleted = 70,
@@ -53,6 +62,13 @@ public enum CombatFactKind
     ChainSustained = 81,
     ShadowLungeHit = 82,
     VariedActionChain = 83,
+    /// <summary>
+    /// Kacinilan tehdit alan (Area) agirlikliydi: Dodge/LastMomentDodge ile ayni kokte ek nitelik. Savunma bandinda DEGIL
+    /// (ikinci savunma odulu, Tempo ya da kalp adimi uretmesin); XP defteri ayni kok ve agacta en yuksek odulu verir.
+    /// </summary>
+    AreaDodge = 84,
+    /// <summary>Kombo art arda iskayla dagildi (notr: XP ve ceza yok; C05 Toparlanma kirilma olarak okur).</summary>
+    ComboDropped = 85,
 }
 
 /// <summary>Olgunun bagli oldugu dusmanin sinifi; XP carpani ve efekt siddeti buradan gelir (belge 4.2).</summary>

@@ -126,6 +126,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         public bool cancelled;
         /// <summary>Saldiri ritim araliginda baslatildi; RhythmHit olgusu ilk gercek isabette (hedef koken) yayimlanir.</summary>
         public bool rhythmHit;
+        /// <summary>Insan: saldiri ritim icin erken basildi ("ERKEN"); RhythmMissed yalniz ilk gercek isabette yayimlanir.</summary>
+        public bool rhythmEarly;
+        /// <summary>Bu saldiri surerken Iblis zinciri dusman darbesiyle koptu: kapanista kombo penceresi acilmaz.</summary>
+        public bool chainBroken;
         /// <summary>Perk'lerin saldiri basinda verdigi hasar carpani (PerkHooks.ModifyAttack).</summary>
         public float perkDamageMult = 1f;
         /// <summary>Perk'lerin saldiri basinda verdigi erisim eki (PerkHooks.ModifyAttack reachAdd).</summary>
@@ -474,11 +478,13 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             formComboLoops = PerkMath.CarryLoops(formComboLoops, PerkStats.Get(PerkStat.ChainCarryAdd));
         float formStepBonus = 0f;
         bool rhythmHit = false;
+        bool rhythmEarly = false;
         if (formProfile.rhythmEarlyFraction > 0f && continuingCombo && lastComboWindowDuration > 0f
             && comboWindowTimer >= lastComboWindowDuration * (1f - formProfile.rhythmEarlyFraction))
         {
             // Insan: acele edilen vurus ritmi bozar.
             formStepBonus = -Mathf.Clamp01(formProfile.rhythmEarlyPenalty);
+            rhythmEarly = true;
             if (DamagePopupManager.Instance != null)
                 DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.2f, "ERKEN", TempoUITheme.TextDim, 4.5f);
         }
@@ -590,6 +596,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         // Ritim sonucu saldirida saklanir; RhythmHit yalniz bu saldirinin ILK gercek isabetinde, kokeni isabet alan
         // dusman olarak yayimlanir (PublishHitFacts). Iska ritim XP'si vermez (inceleme 3, madde 4).
         run.rhythmHit = rhythmHit;
+        // Erken basma cezasi (Insan -2) de yalniz bu saldirinin ilk gercek isabetinde: bosluga savurus notr kalir.
+        run.rhythmEarly = rhythmEarly;
         return true;
     }
 
@@ -698,6 +706,15 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         if (run.hitsDone == 0)
             return; // hic darbe cikmadi: kombo penceresi acilmaz
+
+        if (run.chainBroken)
+        {
+            // Iblis zinciri bu saldiri surerken dusman darbesiyle koptu: pencere acilmaz, tur birikimi sonraki saldirida sifirlanir.
+            comboWindowTimer = 0f;
+            comboIndex = 0;
+            OnComboChanged?.Invoke(0, ComboLength);
+            return;
+        }
 
         ComboStepData step = run.step;
         if (!run.isLastStep)
@@ -1023,8 +1040,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                 // Ilk iska komboyu bozmaz; art arda ikincisi bozar.
                 if (!forgiveFirstWhiff || consecutiveWhiffs >= 2)
                 {
+                    // Iskayla dagilan kombo notrdur (ComboDropped); Iblis cezasi ChainLost yalniz dusman darbesiyle kopmada.
                     if (comboIndex > 0 || comboWindowTimer > 0f)
-                        CombatCore.Publish(CombatFactKind.ChainLost, rootId);
+                        CombatCore.Publish(CombatFactKind.ComboDropped, rootId);
                     ResetComboState();
                 }
 
@@ -1168,6 +1186,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             CombatCore.Publish(CombatFactKind.HitLanded, rootId, appliedHealthDamage, 0, enemyId, quality, enemy);
             if (run != null && run.rhythmHit && CombatCore.Facts.TryConsume(rootId, "rhythm"))
                 CombatCore.Publish(CombatFactKind.RhythmHit, rootId, run.formStepBonus, 0, enemyId, quality, enemy);
+            if (run != null && Wave2XpRules.RhythmMissCounts(run.rhythmEarly, quality != ThreatQuality.None, true)
+                && CombatCore.Facts.TryConsume(rootId, "rhythmMiss"))
+                CombatCore.Publish(CombatFactKind.RhythmMissed, rootId, run.formStepBonus, 0, enemyId, quality, enemy);
             if (swing != null && swing.isAccent && CombatCore.Facts.TryConsume(rootId, "accent"))
             {
                 CombatCore.Publish(CombatFactKind.AccentLanded, rootId, appliedHealthDamage, 0, enemyId, quality, enemy);
@@ -1623,6 +1644,31 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             ThreatBridge.Publish(heavy ? CombatFactKind.HeavyDamageTaken : CombatFactKind.DamageTaken, incomingThreatId, amount, null);
         else
             CombatCore.Publish(heavy ? CombatFactKind.HeavyDamageTaken : CombatFactKind.DamageTaken, CombatCore.Facts.NewRoot(), amount);
+
+        // Dash sonrasi tuzak (Dash -3): yalniz cevre tehlikesi kapsamindaki hasar (TrapArea).
+        if (record == null && PerkHooks.HazardScope > 0)
+            SkillFactProducers.NotifyHazardDamage(amount);
+
+        BreakDemonChainOnHit(record, amount);
+    }
+
+    /// <summary>
+    /// Iblis sonsuz zinciri gercek bir dusman darbesiyle kopar (belge 4.3 "dusman mudahalesiyle zincir kombo kaybi", Iblis -3).
+    /// Kanli Kabul'un karsiladigi darbe koparmaz. Tehdit basina bir ChainLost; kombo penceresi kapanir, suren saldiri
+    /// kapanista pencere acmaz (tur birikimi sonraki saldirida I04 tasimasiyla sifirlanir).
+    /// </summary>
+    private void BreakDemonChainOnHit(ThreatRecord record, float amount)
+    {
+        HeroFormProfile profile = HeroFormTuning.Active;
+        bool realThreat = record != null && record.info.quality != ThreatQuality.None;
+        bool live = comboWindowTimer > 0f || (currentRun != null && !currentRun.sequenceClosed);
+        bool blood = incomingBloodFirst || (formController != null && formController.IsBloodAcceptActive);
+        if (!Wave2XpRules.ChainBreaksOnHit(profile.endlessCombo, formComboLoops, comboIndex, live, realThreat, blood, amount))
+            return;
+        if (currentRun != null) currentRun.chainBroken = true;
+        ResetComboState();
+        if (CombatCore.Facts.TryConsume(ThreatBridge.RootOf(incomingThreatId), "chainLost"))
+            ThreatBridge.Publish(CombatFactKind.ChainLost, incomingThreatId, formComboLoops, null);
     }
 
     public void UpdateHealthUI()

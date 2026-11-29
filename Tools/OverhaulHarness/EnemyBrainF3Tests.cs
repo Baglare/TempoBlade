@@ -68,11 +68,19 @@ public static partial class Program
         Eq("Melee elit Egitimli", EnemyIntelligence.Trained, EnemyMoveLibrary.DefaultIntelligence(EnemyArchetype.Melee, true));
         Eq("Warden Egitimli", EnemyIntelligence.Trained, EnemyMoveLibrary.DefaultIntelligence(EnemyArchetype.Warden, false));
 
-        AttackDefinition slam = EnemyMoveLibrary.BossThreat("ground_slam", true);
+        // Boss uyumlulugu artik hamle verisinde (EnemyMoveLibrary.BossMoves; ayrinti EnemyBrain2Tests).
+        List<EnemyMoveLibrary.BossMoveSpec> bossSpecs = new List<EnemyMoveLibrary.BossMoveSpec>
+        {
+            new EnemyMoveLibrary.BossMoveSpec { type = BossMoveType.GroundSlam, weight = 1f, maxRange = 99f, windup = 0.6f, radius = 2.5f, damageMultiplier = 1f },
+            new EnemyMoveLibrary.BossMoveSpec { type = BossMoveType.SprintDash, weight = 1f, maxRange = 99f, windup = 0.6f, damageMultiplier = 1f },
+            new EnemyMoveLibrary.BossMoveSpec { type = BossMoveType.ChainStrike, weight = 1f, maxRange = 99f, windup = 0.3f, count = 3, damageMultiplier = 1f },
+        };
+        List<AttackDefinition> bossMoves = EnemyMoveLibrary.BossMoves(bossSpecs, EnemyMoveLibrary.BossTuning.Default, false);
+        AttackDefinition slam = bossMoves.Find(m => m.id == "ground_slam");
         Check("boss yer vurusu alan: parry/carpisma yok, kacilir", !slam.parryable && !slam.clashable && slam.dodgeable && slam.weight == ThreatWeight.Area);
-        AttackDefinition bossDash = EnemyMoveLibrary.BossThreat("dash", false);
+        AttackDefinition bossDash = bossMoves.Find(m => m.id == "dash");
         Check("boss atilmasi carpisilir ve parry'lenir", bossDash.clashable && bossDash.parryable);
-        Check("boss agir vurus parry'lenmez", !EnemyMoveLibrary.BossThreat("chain", true).parryable);
+        Check("boss agir vurus parry'lenmez", !bossMoves.Find(m => m.id == "chain_last_heavy").parryable);
 
         // Kopya bagimsiz.
         AttackDefinition c = overhead.Clone();

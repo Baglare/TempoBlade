@@ -66,6 +66,12 @@ public class CombatRulesSO : ScriptableObject
     [Tooltip("Az dusman = az altin olmasin: kalan dusmanlarin altini oda toplamini koruyacak sekilde arttirilir.")]
     public bool preserveRoomGold = true;
 
+    [Header("Duello karsilasmasi (tek guclu dusman)")]
+    [Tooltip("Normal odanin ilk dalgasi yerine tek Elit duellocu (Duelist, Warden, Berserker, Assassin). Katilan oda ya da tohumlu olasilik.")]
+    public DuelEncounterRules duel = new DuelEncounterRules();
+    [Tooltip("Duello adayinin dalga girdisinde elit profili yoksa kullanilacak profil (bos = o aday duello olamaz).")]
+    public EliteProfileSO duelFallbackEliteProfile;
+
     [Header("F3 Gard ve Denge")]
     [Tooltip("Gardi olmayan hedefte gard kirma (ezici carpisma, Vurgu) yerine azami dengenin bu orani denge hasari.")]
     [Range(0f, 1f)] public float guardlessBreakFraction = 0.6f;

@@ -96,6 +96,22 @@ public abstract class EnemyBrain : EnemyBase
     /// Butceden muaf ama tuketir (uzak saldirganlar: kullanici karari 2026-11-27, uzaktan saldiranlar sira beklemez).
     /// </summary>
     protected virtual bool BudgetExempt => false;
+    /// <summary>Hamle basina butce muafiyeti (karma dusman: uzak atis muaf, yakin atilma sira bekler).</summary>
+    protected virtual bool BudgetExemptFor(AttackDefinition move) => BudgetExempt;
+    /// <summary>
+    /// Zorunlu sonraki hamle (alt sinifin hamle dizisi: boss zinciri, sahte hamle devami, tepkisel adim). Karar aninda
+    /// puanlamadan once sorulur; null = normal karar. Donen hamle yine butceden, adil uyaridan ve kendi hazirlik/taahhut
+    /// penceresinden gecer (yeni hedef secen alt darbe kendi uyarisini alir).
+    /// </summary>
+    protected virtual AttackDefinition ForcedNextMove(float now) => null;
+    /// <summary>Puanlamadaki cesitlilik bandi (boss profil agirliklariyla secer: 0 = butun gecerli hamleler agirligiyla).</summary>
+    protected virtual float VarietyBand => UtilityBrain.VarietyBand;
+    /// <summary>Hazirlik uzatma carpani (tempo tablosu, coklu bag). Yalniz UZATIR: 1'in alti yok sayilir (adalet kurali).</summary>
+    protected virtual float WindupScale(AttackDefinition move) => 1f;
+    /// <summary>Taahhut aninda bir kez okunan atilma mesafesi (hiz = mesafe / etkin evre; sonra degismez).</summary>
+    protected virtual float CommitLungeDistance(AttackDefinition move) => move.lungeDistance;
+    /// <summary>Taahhut aninda bir kez okunan atilma yonu (varsayilan donmus nisan).</summary>
+    protected virtual Vector2 CommitLungeDirection(AttackDefinition move) => Aim;
     /// <summary>Hazirlikta izlenen nokta (gorunur hareket; varsayilan oyuncunun konumu).</summary>
     protected virtual Vector2 TrackTarget(AttackDefinition move) => PlayerTransform != null ? (Vector2)PlayerTransform.position : (Vector2)transform.position;
     /// <summary>Turun ek bekleme carpani (tempo tablosu gibi). Yalniz bekleme; uyariya dokunmaz.</summary>
@@ -127,6 +143,16 @@ public abstract class EnemyBrain : EnemyBase
     protected virtual void ModifyContext(ref BrainContext context) { }
     /// <summary>true donerse bu kare karar dongusu calismaz (Warden gozu donmus, ozel kanal).</summary>
     protected virtual bool OverrideBrain(float now) => false;
+
+    /// <summary>
+    /// Yakin dovus hamlesinin uyarisi (tehdit kimligi burada bir kez verilir). Varsayilan: nisan yonunde erisim + atilma.
+    /// Uyari alani baska noktada olan hamle (sicrayip ezme) ya da taahhutte uzunlugu belli olan atilma alt sinifta ezer;
+    /// sure her zaman verilen adil suredir.
+    /// </summary>
+    protected virtual void TelegraphAttackMove(AttackDefinition move, float windup)
+    {
+        TelegraphMove(move, windup, Aim, Mathf.Max(0.4f, move.reach + move.lungeDistance), move.arcDegrees);
+    }
 
     protected virtual void OnMovePrepare(AttackDefinition move, float windup) { }
     protected virtual void OnPrepareTick(AttackDefinition move, float now) { }
@@ -172,6 +198,30 @@ public abstract class EnemyBrain : EnemyBase
         CombatDirector.EnsureInstance();
         Aim = FacingDirection;
         brainReady = true;
+    }
+
+    /// <summary>Parry tepkisi isleniyor mu (zirh bu sersemlemeyi reddetmez).</summary>
+    protected bool InParryReaction => parryReactionDepth > 0;
+
+    /// <summary>Sonraki karari en az bu kadar sn ertele (hamle dizisi sonu dinlenmesi; suren hamleye dokunmaz).</summary>
+    protected void DelayNextDecision(float seconds)
+    {
+        if (seconds > 0f) nextDecisionTime = Mathf.Max(nextDecisionTime, Time.time + seconds);
+    }
+
+    /// <summary>Bir sonraki karar bu kare verilsin (tepkisel adim istegi; hamle yine kurallardan gecer).</summary>
+    protected void RequestImmediateDecision()
+    {
+        nextDecisionTime = Time.time;
+    }
+
+    /// <summary>Durus hamlesini (gard, Kanli Kabul) etkin evresinde erken bitir: toparlanmaya gecer.</summary>
+    protected bool FinishActiveEarly()
+    {
+        BrainTransition tr;
+        if (!Machine.FinishActiveEarly(Time.time, out tr)) return false;
+        HandleTransition(tr, Time.time);
+        return true;
     }
 
     private void ResolvePlayer()
@@ -227,6 +277,8 @@ public abstract class EnemyBrain : EnemyBase
         int guard = 0;
         while (guard++ < 6 && Machine.Tick(now, out tr))
             HandleTransition(tr, now);
+        // Gecis sirasinda olduyse (patlama, olumcul karsilik) bu kare baska bir sey yapilmaz.
+        if (!brainReady || IsDying) return;
 
         if (OverrideBrain(now))
             return;
@@ -291,7 +343,17 @@ public abstract class EnemyBrain : EnemyBase
         c.budgetAvailable = 99; // once ideal hamle: butce sonra sorulur (reddedilen siraya girer)
         System.Func<string, bool> ready = id => Machine.OffCooldown(id, now) && UsableNow(id, now) && !SuppressedByPerk(id);
 
-        AttackDefinition ideal = UtilityBrain.Choose(Moves, c, ready, Roll01());
+        // Zorunlu dizi adimi: puanlama yok, ama butce ve adil hazirlik ayni.
+        AttackDefinition forced = ForcedNextMove(now);
+        if (forced != null)
+        {
+            if (!forced.IsAttack) { ReleaseLease(); RefusedByBudget = false; return BeginMove(forced, now); }
+            if (TryReserveFor(forced, director)) { RefusedByBudget = false; return BeginMove(forced, now); }
+            RefusedByBudget = true;
+            return false;
+        }
+
+        AttackDefinition ideal = UtilityBrain.Choose(Moves, c, ready, Roll01(), VarietyBand);
         // Zincir devami secilmediyse tutulan kira birakilir (bos kira kimseyi bekletmesin).
         if (leaseHeld && (ideal == null || ideal.id != Machine.PendingFollowUpId)) ReleaseLease();
         if (ideal == null) { RefusedByBudget = false; return false; }
@@ -311,7 +373,7 @@ public abstract class EnemyBrain : EnemyBase
         // Reddedildi: butcenin izin verdigi daha ucuz saldiri, yoksa saldiri olmayan hamle (gard, destek), yoksa bekle.
         RefusedByBudget = true;
         c.budgetAvailable = GrantableBudget(director);
-        AttackDefinition fallback = UtilityBrain.Choose(Moves, c, ready, Roll01());
+        AttackDefinition fallback = UtilityBrain.Choose(Moves, c, ready, Roll01(), VarietyBand);
         if (fallback != null && fallback != ideal && (!fallback.IsAttack ? true : TryReserveFor(fallback, director)))
         {
             if (fallback.IsAttack) RefusedByBudget = false;
@@ -384,7 +446,7 @@ public abstract class EnemyBrain : EnemyBase
         float duration = FairWindupFor(m) + m.active + 0.35f;
         bool ok = m.Has(AttackTag.FollowUp) && leaseHeld
             ? director.ReserveContinuation(this, m.threatCost, duration)
-            : director.Reserve(this, m.threatCost, duration, BudgetExempt);
+            : director.Reserve(this, m.threatCost, duration, BudgetExemptFor(m));
         if (ok) leaseHeld = true;
         return ok;
     }
@@ -419,7 +481,8 @@ public abstract class EnemyBrain : EnemyBase
     /// </summary>
     protected float FairWindupFor(AttackDefinition m)
     {
-        return AttackDefinition.FairWindupSeconds(m, CombatRules.Asset.minWindup, CombatRules.Asset.minHeavyWindup);
+        float scale = m != null ? Mathf.Max(1f, WindupScale(m)) : 1f;
+        return AttackDefinition.FairWindupSeconds(m, CombatRules.Asset.minWindup, CombatRules.Asset.minHeavyWindup) * scale;
     }
 
     /// <summary>Hamleyi baslatir (alt siniflar ozel durumlarda dogrudan cagirabilir; karar kurallari yine gecerli).</summary>
@@ -462,7 +525,7 @@ public abstract class EnemyBrain : EnemyBase
             bool ranged = EnemyMoveLibrary.IsRangedMotion(m.motionIndex);
             EmitCombatAction(ranged ? EnemyCombatActionType.Cast : EnemyCombatActionType.Attack, m.IsHeavy ? 1.2f : 1f);
             if (!ranged)
-                TelegraphMove(m, windup, Aim, Mathf.Max(0.4f, m.reach + m.lungeDistance), m.arcDegrees);
+                TelegraphAttackMove(m, windup);
         }
         if (brainLog) Debug.Log($"[Brain] {name} {m.id} hazirlik {windup:0.00}s int={Intelligence}", this);
         OnMovePrepare(m, windup);
@@ -517,10 +580,13 @@ public abstract class EnemyBrain : EnemyBase
             case EnemyBrainState.Commit:
                 feintAt = -1f;
                 if (m != null && m.guardDuringWindup && m.IsAttack) LowerMoveGuard();
-                if (m != null && m.lungeDistance > 0f && m.active > 0f)
+                // Atilma hizi ve yonu taahhut aninda bir kez sabitlenir (perk yavaslatmasi baslamis hamleyi etkilemez).
+                float lungeDist = m != null && m.active > 0f ? CommitLungeDistance(m) : 0f;
+                if (m != null && lungeDist > 0f)
                 {
-                    lungeDir = Aim;
-                    lungeSpeed = m.lungeDistance / m.active;
+                    lungeDir = CommitLungeDirection(m);
+                    if (lungeDir.sqrMagnitude < 0.0001f) lungeDir = Aim;
+                    lungeSpeed = lungeDist / m.active;
                     lungeUntil = now + m.active;
                 }
                 else lungeSpeed = 0f;
@@ -565,13 +631,36 @@ public abstract class EnemyBrain : EnemyBase
         float speed = GetEffectiveMoveSpeed(BaseMoveSpeed);
         if (refused && dist <= pref * 2.6f)
         {
-            Vector2 hold = EnemyAttackCoordinator.GetWaitingPosition(this, pp, pref, 40f);
+            Vector2 hold = WaitingPosition(pp, pref, 40f);
             Motor.MoveTo(hold, speed * 0.65f, 0.15f);
             return;
         }
         if (dist > pref) Motor.MoveTo(pp, speed, pref * 0.9f);
         else if (dist < pref * 0.45f) Motor.MoveDirection((Vector2)transform.position - pp, speed * 0.6f);
         else Motor.Stop();
+    }
+
+    /// <summary>
+    /// Sira bekleyen dusmanin konumu: oyuncunun cevresinde, saldiri menzilinin biraz disinda yan yan dolasir. Kacis yolu
+    /// kurali: butun kacis yollarini kapatacak bir aciya girmez (gerekirse halkanin disinda bekler).
+    /// </summary>
+    protected Vector2 WaitingPosition(Vector2 playerPosition, float attackRange, float strafeDegreesPerSecond)
+    {
+        Vector2 fromPlayer = (Vector2)transform.position - playerPosition;
+        if (fromPlayer.sqrMagnitude < 0.0001f) fromPlayer = Vector2.right;
+        float desired = Mathf.Max(attackRange * 1.6f, attackRange + 1.2f);
+        float selfAngle = Mathf.Atan2(fromPlayer.y, fromPlayer.x) * Mathf.Rad2Deg;
+        CombatDirector d = CombatDirector.EnsureInstance();
+        float angle;
+        bool sealing = false;
+        if (d != null)
+            angle = EscapeLanes.ChooseHoldAngle(selfAngle, d.AnglesAroundPlayer(this, playerPosition), d.MinEscapeGap,
+                strafeDegreesPerSecond * Time.deltaTime, out sealing);
+        else
+            angle = selfAngle + ((GetHashCode() & 1) == 0 ? 1f : -1f) * strafeDegreesPerSecond * Time.deltaTime;
+        if (sealing) desired += 1.6f; // yolu kapatmamak icin halkanin disinda bekle
+        float rad = angle * Mathf.Deg2Rad;
+        return playerPosition + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * desired;
     }
 
     private void TickWander(float now)

@@ -101,6 +101,8 @@ public sealed class PerkContext
     /// <summary>Son Dash'in bittigi an (Dash suruyorsa +sonsuz).</summary>
     public float LastDashEnd { get; internal set; } = float.NegativeInfinity;
     public bool Dashing { get; internal set; }
+    /// <summary>Baslayan Dash sayaci (0 = bu oyuncuyla hic Dash yok); Dash basina bir kez olan kurallar icin.</summary>
+    public int DashSerial { get; internal set; }
 
     /// <summary>Oyuncuya can hasari veren son tehdit (PerkHooks.ModifyIncomingDamage yazar; tehditsiz hasar 0 yazar).</summary>
     public int LastHitThreatId { get; internal set; }

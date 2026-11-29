@@ -1,18 +1,23 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Intihar bombacisi dusman.
-/// Oyuncuyu fark edince kosar; patlama menziline girince telegraph baslar.
-/// Perfect parry patlamayi iptal eder. Dodge i-frame ile hasar atlatilabilir.
+/// Intihar bombacisi - karar motorunda. Icgudusel. Arketip listesinde Berserker ailesinin "tehlike" varyantidir: tek ve
+/// kesilmesi zor bir alan darbesi, ardindan kendisi yok olur (EnemyMoveLibrary.Family).
+///  - Yaklasma: oyuncuya kosar (T2+ yanindaki yoldasin obur yanindan sikistirir); butce yoksa patlamadan cevresinde dolasir.
+///  - Fitil (fuse): alan tehdidi (maliyet 2), kirmizi cember ve buyume ile okunur. Hazirligin ilk yarisinda sersemletilirse
+///    fitil soner (kesilen dusman vurmaz); sonrasi super zirhli (yalniz denge kirilmasi keser). Fitil tempoyla kisalmaz.
+///  - Patlama: kusursuz parry patlamayi sondurur (dusman olur, hasar yok); dokunulmazlik kacinma olgusudur.
+///  - Zincir (T3): patlama yakindaki Kamikaze'lerin zincir fitilini tutusturur (zorunlu hamle; muaf ama butceyi tuketir).
+///  - Elit Kararsiz Cekirdek: olumde cekirdek birakir (eski mekanik).
 /// </summary>
-public class EnemyKamikaze : EnemyBase
+public class EnemyKamikaze : EnemyBrain
 {
     [System.Serializable]
     public class KamikazeTempoConfig
     {
         public TempoTierFloatValue rushSpeedMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 1.12f, t2 = 1.12f, t3 = 1.25f };
+        [Tooltip("Fitil suresi carpani; yalniz 1'in ustu uygulanir (adalet kurali: kisalmaz).")]
         public TempoTierFloatValue telegraphDurationMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 1f, t2 = 0.85f, t3 = 0.75f };
         public float t2SqueezeOffsetDistance = 1.1f;
         public float t3IncomingDamageMultiplier = 1.25f;
@@ -25,7 +30,7 @@ public class EnemyKamikaze : EnemyBase
     public float explosionRadius = 2.5f;
     public float explosionDamage = 30f;
     public float rushSpeed = 7.5f;
-    [Tooltip("Telegraph suresi (saniye). Oyuncunun parry/dodge yapabilecegi pencere.")]
+    [Tooltip("Fitil suresi (saniye). Oyuncunun parry/dodge yapabilecegi pencere; en az agir saldiri tabani.")]
     public float telegraphDuration = 0.45f;
 
     [Header("Tempo")]
@@ -34,310 +39,209 @@ public class EnemyKamikaze : EnemyBase
     [Header("Animasyon")]
     [SerializeField] private float deathAnimDuration = 0.5f;
 
-    private enum State { Wandering, Chasing, Telegraphing }
-    private State state = State.Wandering;
-
-    private Transform playerTransform;
     private Vector3 originalScale;
-
-    private Vector2 wanderTarget;
-    private float wanderTimer;
-    private bool isDead;
-    private bool chainPrimed;
     private GameObject indicatorObj;
+    private LineRenderer aoeIndicator;
     private bool spawnedUnstableCore;
+    private bool chainPrimed;
+    private bool chainPending;
     private Collider2D[] explosionHitBuffer = new Collider2D[16];
+
+    protected override EnemyArchetype Archetype => EnemyArchetype.Kamikaze;
+    protected override float DetectRange => detectionRange;
+    protected override float BaseMoveSpeed => rushSpeed * tempoConfig.rushSpeedMultiplier.Evaluate(CurrentTempoTier);
+    protected override float PreferredRange => explosionRange * 0.8f;
+    // Zincir fitili durdurulamaz: butceden muaf ama tuketir.
+    protected override bool BudgetExemptFor(AttackDefinition move) => move.id == "chain_fuse";
 
     protected override void Start()
     {
         base.Start();
         deathDelay = ResolveDeathAnimationDelay(deathAnimDuration);
-
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player != null)
-            playerTransform = player.transform;
-
         originalScale = transform.localScale;
-
-        SetNewWanderTarget();
     }
 
-    private void Update()
+    protected override void OnMovesBuilt(List<AttackDefinition> moves)
     {
-        if (isDead || isStunned || playerTransform == null)
-            return;
-
-        float dist = Vector2.Distance(transform.position, playerTransform.position);
-        switch (state)
+        foreach (AttackDefinition m in moves)
         {
-            case State.Wandering:
-                DoWander();
-                if (dist <= detectionRange)
-                    state = State.Chasing;
-                break;
-
-            case State.Chasing:
-                if (dist > detectionRange * 1.4f)
-                {
-                    state = State.Wandering;
-                    break;
-                }
-
-                Vector2 chaseTarget = GetChaseTargetPosition();
-                MoveTowards(chaseTarget, GetEffectiveMoveSpeed(rushSpeed * tempoConfig.rushSpeedMultiplier.Evaluate(CurrentTempoTier)));
-                FaceTarget(chaseTarget);
-
-                // F3: patlama alan tehdididir (maliyet 2); butce yoksa patlamadan cevresinde dolasir.
-                if (dist <= explosionRange && ReserveBlast(false))
-                {
-                    EmitCombatAction(EnemyCombatActionType.Skill);
-                    state = State.Telegraphing;
-                    StartCoroutine(TelegraphAndExplode());
-                }
-                break;
+            m.windup = Mathf.Max(0.35f, telegraphDuration);
+            m.reach = explosionRadius;
+            if (m.id == "fuse") m.maxRange = explosionRange;
         }
     }
 
-    public override void TakeDamage(float amount)
-    {
-        if (isDead)
-            return;
+    protected override float WindupScale(AttackDefinition move) => tempoConfig.telegraphDurationMultiplier.Evaluate(CurrentTempoTier);
 
+    protected override bool CanUseMove(AttackDefinition move, float now) => move.id != "chain_fuse" || chainPending;
+
+    protected override AttackDefinition ForcedNextMove(float now) => chainPending ? FindMove("chain_fuse") : null;
+
+    protected override float MoveDamage(AttackDefinition move) => GetEffectiveDamage(explosionDamage);
+
+    protected override void ShapeIncomingDamage(ref EnemyDamagePayload payload)
+    {
         if (CurrentTempoTier == TempoManager.TempoTier.T3)
-            amount *= tempoConfig.t3IncomingDamageMultiplier;
-
-        base.TakeDamage(amount);
+            payload.healthDamage *= tempoConfig.t3IncomingDamageMultiplier;
     }
 
-    protected override void OnDeathAnimationStart()
+    // ───────────────────────── yaklasma ─────────────────────────
+
+    protected override void TickPositioning(float now, float dist, bool refused)
     {
-        isDead = true;
-        StopAllCoroutines();
-
-        if (indicatorObj != null)
-            Destroy(indicatorObj);
-
-        transform.localScale = originalScale;
-
-        TrySpawnUnstableCore();
-
-        Rigidbody2D rb = GetComponent<Rigidbody2D>();
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-
-        Collider2D col = GetComponent<Collider2D>();
-        if (col != null)
-            col.enabled = false;
-    }
-
-    private void DoWander()
-    {
-        wanderTimer -= Time.deltaTime;
-        if (wanderTimer <= 0f || Vector2.Distance(transform.position, wanderTarget) < 0.5f)
-            SetNewWanderTarget();
-
-        float speed = GetEffectiveMoveSpeedFromData(2f);
-        MoveTowards(wanderTarget, speed);
-
-    }
-
-    private void SetNewWanderTarget()
-    {
-        wanderTarget = (Vector2)transform.position + Random.insideUnitCircle.normalized * 4f;
-        wanderTimer = Random.Range(2f, 4f);
-    }
-
-    private void MoveTowards(Vector2 target, float speed)
-    {
-        transform.position = Vector2.MoveTowards(transform.position, target, speed * Time.deltaTime);
-    }
-
-    private void FaceTarget(Vector2 target)
-    {
-        UpdateFacing(target.x);
+        if (PlayerTransform == null) { Motor.Stop(); return; }
+        if (refused) { base.TickPositioning(now, dist, true); return; }
+        Vector2 target = GetChaseTargetPosition();
+        Motor.MoveTo(target, GetEffectiveMoveSpeed(BaseMoveSpeed), explosionRange * 0.6f);
+        ApplyFacing(target.x);
     }
 
     private Vector2 GetChaseTargetPosition()
     {
-        Vector2 playerPosition = playerTransform.position;
-        if (CurrentTempoTier < TempoManager.TempoTier.T2)
-            return playerPosition;
-
+        Vector2 playerPosition = PlayerTransform.position;
+        if (CurrentTempoTier < TempoManager.TempoTier.T2) return playerPosition;
         IReadOnlyList<EnemyBase> allEnemies = EnemyBase.ActiveEnemies;
         for (int i = 0; i < allEnemies.Count; i++)
         {
             EnemyBase enemy = allEnemies[i];
-            if (enemy == null || enemy == this || enemy.CurrentHealth <= 0f || !enemy.gameObject.activeInHierarchy)
-                continue;
-
-            if (Vector2.Distance(transform.position, enemy.transform.position) > 2.5f)
-                continue;
-
+            if (enemy == null || enemy == this || enemy.CurrentHealth <= 0f || !enemy.gameObject.activeInHierarchy) continue;
+            if (Vector2.Distance(transform.position, enemy.transform.position) > 2.5f) continue;
             Vector2 toPlayer = (playerPosition - (Vector2)transform.position).normalized;
-            if (toPlayer.sqrMagnitude <= 0.001f)
-                return playerPosition;
-
+            if (toPlayer.sqrMagnitude <= 0.001f) return playerPosition;
             Vector2 perpendicular = new Vector2(-toPlayer.y, toPlayer.x);
             float side = Mathf.Sign(Vector2.Dot(perpendicular, (Vector2)enemy.transform.position - playerPosition));
-            if (Mathf.Approximately(side, 0f))
-                side = Random.value < 0.5f ? -1f : 1f;
-
+            if (Mathf.Approximately(side, 0f)) side = 1f;
             return playerPosition + perpendicular * side * tempoConfig.t2SqueezeOffsetDistance;
         }
-
         return playerPosition;
     }
 
-    private IEnumerator TelegraphAndExplode()
+    // ───────────────────────── fitil ─────────────────────────
+
+    protected override void OnMovePrepare(AttackDefinition move, float windup)
     {
-        Rigidbody2D rb = GetComponent<Rigidbody2D>();
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
+        chainPending = false;
+        EmitCombatAction(EnemyCombatActionType.Skill);
+        ShowIndicator();
+    }
 
-        if (indicatorObj != null)
-            Destroy(indicatorObj);
-
-        indicatorObj = new GameObject("Kamikaze_AoE_Indicator");
-        indicatorObj.transform.position = transform.position;
-        LineRenderer aoeIndicator = indicatorObj.AddComponent<LineRenderer>();
-        aoeIndicator.startWidth = 0.08f;
-        aoeIndicator.endWidth = 0.08f;
-        aoeIndicator.positionCount = 41;
-        aoeIndicator.useWorldSpace = false;
-        aoeIndicator.material = new Material(Shader.Find("Sprites/Default"));
-        aoeIndicator.startColor = new Color(1f, 0f, 0f, 0f);
-        aoeIndicator.endColor = new Color(1f, 0f, 0f, 0f);
-
-        float angle = 0f;
-        for (int i = 0; i <= 40; i++)
+    protected override void OnPrepareTick(AttackDefinition move, float now)
+    {
+        float t = Machine.Progress01(now);
+        transform.localScale = Vector3.Lerp(originalScale, originalScale * 1.5f, t);
+        if (aoeIndicator != null)
         {
-            float x = Mathf.Sin(Mathf.Deg2Rad * angle) * explosionRadius;
-            float y = Mathf.Cos(Mathf.Deg2Rad * angle) * explosionRadius;
-            aoeIndicator.SetPosition(i, new Vector3(x, y, 0f));
-            angle += 360f / 40f;
+            Color c = new Color(1f, 0.1f, 0.1f, Mathf.Lerp(0.1f, 0.6f, t));
+            aoeIndicator.startColor = c;
+            aoeIndicator.endColor = c;
         }
+    }
 
-        // F3 adalet: fitil tempoyla KISALMAZ (eski tablo T3'te x0.75 idi); en az agir saldiri tabani.
-        float actualTelegraphDuration = telegraphDuration * Mathf.Max(1f, tempoConfig.telegraphDurationMultiplier.Evaluate(CurrentTempoTier));
-        actualTelegraphDuration = CombatRules.FairWindup(actualTelegraphDuration, true);
-        // Tehdit kimligi: kacilir, parry'lenir (patlamayi parry'lemek onu oldurur), carpisilmaz.
-        TelegraphMove(BlastDefinition(), actualTelegraphDuration, Vector2.zero, 0f, 0f);
-
-        float timer = 0f;
-        while (timer < actualTelegraphDuration)
-        {
-            float t = timer / actualTelegraphDuration;
-            transform.localScale = Vector3.Lerp(originalScale, originalScale * 1.5f, t);
-
-            if (aoeIndicator != null)
-            {
-                aoeIndicator.startColor = new Color(1f, 0.1f, 0.1f, Mathf.Lerp(0.1f, 0.6f, t));
-                aoeIndicator.endColor = new Color(1f, 0.1f, 0.1f, Mathf.Lerp(0.1f, 0.6f, t));
-            }
-
-            timer += Time.deltaTime;
-            yield return null;
-        }
-
-        if (indicatorObj != null)
-            Destroy(indicatorObj);
-
+    protected override void ExecuteCommit(AttackDefinition move)
+    {
+        HideIndicator();
         Explode();
+    }
+
+    protected override void OnMoveInterrupted(AttackDefinition move, bool feint)
+    {
+        // Fitil sondu: buyume ve isaret geri alinir.
+        HideIndicator();
+        transform.localScale = originalScale;
     }
 
     private void Explode()
     {
-        if (isDead)
-            return;
-
-        int threatId = CurrentThreatId;
-        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+        if (IsDying) return;
+        int threatId = CurrentThreatId; // fitilin tek tehdit kimligi (TelegraphMove)
+        GameObject playerObj = PlayerTransform != null ? PlayerTransform.gameObject : null;
         ParrySystem parry = playerObj != null ? playerObj.GetComponent<ParrySystem>() : null;
         if (parry != null && parry.IsParryActive && parry.TryBlockMelee(transform.position, gameObject, threatId))
         {
-            CombatDirector.ReleaseFor(this);
-            TriggerNearbyUnstableCores();
+            TriggerNearbyChain();
             Die();
             return;
         }
 
-        // F3: patlama ortak alan yolundan (dokunulmazlik = kacinma olgusu, tek tehdit tek hasar).
+        ThreatBridge.MarkActive(threatId);
         int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(transform.position, explosionRadius, ref explosionHitBuffer, 16);
         for (int i = 0; i < hitCount; i++)
         {
             Collider2D hit = explosionHitBuffer[i];
-            if (hit == null || !hit.CompareTag("Player"))
-                continue;
+            if (hit == null || !hit.CompareTag("Player")) continue;
             EnemyPlayerHitUtility.ApplyAreaHit(this, hit, GetEffectiveDamage(explosionDamage), threatId);
             break;
         }
-
-        CombatDirector.ReleaseFor(this);
-        TriggerNearbyUnstableCores();
+        TriggerNearbyChain();
         Die();
     }
 
-    private static AttackDefinition blastDefinition;
-
-    /// <summary>Patlamanin savunma verisi: alan (maliyet 2), parry'lenir, carpisilmaz, kacilir.</summary>
-    private static AttackDefinition BlastDefinition()
+    private void TriggerNearbyChain()
     {
-        if (blastDefinition == null)
-        {
-            blastDefinition = new AttackDefinition
-            {
-                id = "blast", motionIndex = EnemyMoveLibrary.MotionSlam, weight = ThreatWeight.Area, parryable = true,
-                clashable = false, dodgeable = true, clashPower = 0f, threatCost = 2, windup = 0.35f, active = 0.1f
-            };
-        }
-        return blastDefinition;
-    }
-
-    /// <summary>Patlama icin direktor butcesi. Zincirle tetiklenen patlama durdurulamaz (muaf ama tuketir).</summary>
-    private bool ReserveBlast(bool forced)
-    {
-        CombatDirector d = CombatDirector.EnsureInstance();
-        if (d == null) return true;
-        float fuse = CombatRules.FairWindup(telegraphDuration, true) + 0.3f;
-        return d.Reserve(this, 2, fuse, forced);
-    }
-
-    private void TriggerNearbyUnstableCores()
-    {
-        if (CurrentTempoTier != TempoManager.TempoTier.T3)
-            return;
-
+        if (CurrentTempoTier != TempoManager.TempoTier.T3) return;
         int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(transform.position, tempoConfig.t3ChainReactionRadius, ref explosionHitBuffer, 16);
         for (int i = 0; i < hitCount; i++)
         {
             Collider2D hit = explosionHitBuffer[i];
-            if (hit == null)
-                continue;
-
+            if (hit == null) continue;
             EnemyKamikaze other = hit.GetComponent<EnemyKamikaze>();
-            if (other == null || other == this)
-                continue;
-
+            if (other == null || other == this) continue;
             other.PrimeFromChain();
         }
     }
 
+    /// <summary>Zincir: bir sonraki karar aninda tam fitille (adil uyari) patlar; suren fitili hizlandirmaz.</summary>
     private void PrimeFromChain()
     {
-        if (isDead || state == State.Telegraphing || chainPrimed)
-            return;
-
+        if (IsDying || chainPrimed) return;
+        AttackDefinition m = CurrentMove;
+        if (m != null && (BrainState == EnemyBrainState.Prepare || BrainState == EnemyBrainState.Commit)) return;
         chainPrimed = true;
-        ReserveBlast(true);
-        state = State.Telegraphing;
-        StartCoroutine(TelegraphAndExplode());
+        chainPending = true;
+    }
+
+    private void ShowIndicator()
+    {
+        HideIndicator();
+        indicatorObj = new GameObject("Kamikaze_AoE_Indicator");
+        indicatorObj.transform.SetParent(transform, false);
+        indicatorObj.transform.localPosition = Vector3.zero;
+        aoeIndicator = indicatorObj.AddComponent<LineRenderer>();
+        aoeIndicator.startWidth = 0.08f;
+        aoeIndicator.endWidth = 0.08f;
+        aoeIndicator.positionCount = 41;
+        aoeIndicator.useWorldSpace = true;
+        aoeIndicator.material = new Material(Shader.Find("Sprites/Default"));
+        aoeIndicator.startColor = new Color(1f, 0f, 0f, 0f);
+        aoeIndicator.endColor = new Color(1f, 0f, 0f, 0f);
+        Vector3 c = transform.position;
+        for (int i = 0; i <= 40; i++)
+        {
+            float a = Mathf.Deg2Rad * (360f / 40f) * i;
+            aoeIndicator.SetPosition(i, c + new Vector3(Mathf.Sin(a) * explosionRadius, Mathf.Cos(a) * explosionRadius, 0f));
+        }
+    }
+
+    private void HideIndicator()
+    {
+        if (indicatorObj != null) Destroy(indicatorObj);
+        indicatorObj = null;
+        aoeIndicator = null;
+    }
+
+    protected override void OnDeathAnimationStart()
+    {
+        base.OnDeathAnimationStart();
+        HideIndicator();
+        transform.localScale = originalScale;
+        TrySpawnUnstableCore();
+        Collider2D col = GetComponent<Collider2D>();
+        if (col != null) col.enabled = false;
     }
 
     private void TrySpawnUnstableCore()
     {
-        if (spawnedUnstableCore || !HasEliteMechanic(EliteMechanicType.KamikazeUnstableCore) || ActiveEliteProfile == null)
-            return;
-
+        if (spawnedUnstableCore || !HasEliteMechanic(EliteMechanicType.KamikazeUnstableCore) || ActiveEliteProfile == null) return;
         spawnedUnstableCore = true;
         GameObject coreObject = new GameObject("UnstableCore");
         coreObject.transform.position = transform.position;

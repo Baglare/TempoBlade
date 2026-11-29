@@ -466,6 +466,19 @@ public sealed class EdgeReservePerk : PerkBehaviour
         return d.Release(true, CombatCore.Now);
     }
 
+    /// <summary>
+    /// Gizli sinerji (Hazne + Azim, Sakli Irade): rezervden "amount" harcar. Depolama perk'i (O14/O15) yoksa, Ikinci Zirve
+    /// surerken ya da rezerv yetmezse false (hicbir sey harcanmaz). Harcanan rezerv Tempo'ya donmez.
+    /// </summary>
+    public static bool TrySpendForSynergy(float amount)
+    {
+        if (DriverInstance == null || !Storing || peak.Active || amount <= 0f) return false;
+        LoadFromRun();
+        if (reserve.Value < amount) return false;
+        reserve.SetValue(reserve.Value - amount);
+        return true;
+    }
+
     /// <summary>O18 elle baslatma (rezerv tam doluyken). Basariliysa true.</summary>
     public static bool TryManualSecondPeak()
     {

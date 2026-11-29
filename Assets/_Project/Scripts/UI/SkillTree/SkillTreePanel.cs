@@ -70,6 +70,7 @@ public class SkillTreePanel : MonoBehaviour
     // ---- arayuz
     private Canvas canvas;
     private GameObject root, selectorPage, sealPage, compareOverlay, dialog, messageOverlay;
+    private TMP_Text synergyList;
     private TMP_Text eyebrow, title, modeLine, messageText;
     private RectTransform viewport, content;
     private SealViewportInput viewportInput;
@@ -510,7 +511,8 @@ public class SkillTreePanel : MonoBehaviour
             int points = ctx.rules.AvailablePoints(ctx.state, tree);
             md.level.text = level.ToString();
             md.line1.text = "Seviye " + level + " / 25  ·  " + (points > 0 ? "<color=#F5F5F5>" + points + " puan boşta</color>" : "puan yok");
-            md.line2.text = string.IsNullOrEmpty(spec) ? "Uzmanlaşma seçilmedi" : "Uzmanlaşma: <color=#F5F5F5>" + SkillTreeIds.SpecDisplayName(spec) + "</color>";
+            md.line2.text = string.IsNullOrEmpty(spec) ? "Uzmanlaşma seçilmedi" : "Uzmanlaşma: <color=#F5F5F5>" + SkillTreeIds.SpecDisplayName(spec) + "</color>"
+                + (HiddenSynergyCatalog.SpecInDiscovered(spec, HiddenSynergyRuntime.IsDiscovered) ? "  <color=#C4B5FD>· sinerji</color>" : string.Empty);
             if (SkillTreeIds.IsFormTree(tree))
             {
                 SkillFormKind f = SkillTreeIds.FormOfTree(tree);
@@ -533,6 +535,43 @@ public class SkillTreePanel : MonoBehaviour
             bool focus = i == selectorFocus;
             md.frame.color = focus ? PerkGlyphFactory.TreeColor(tree) : TempoUITheme.WithAlpha(TempoUITheme.Line, 1f);
         }
+        RefreshSynergyList();
+    }
+
+    /// <summary>
+    /// Kesfedilen sinerjiler: kesfedilen ad, dal cifti ve aciklama; iki dali da secili ama kesfedilmemis "???" ve dal adlari;
+    /// digerleri gizli. Hic satir yoksa liste gorunmez.
+    /// </summary>
+    private void RefreshSynergyList()
+    {
+        if (synergyList == null) return;
+        StringBuilder sb = new StringBuilder();
+        IReadOnlyList<HiddenSynergyDef> all = HiddenSynergyCatalog.All;
+        int found = 0, shown = 0;
+        for (int i = 0; i < all.Count; i++)
+        {
+            HiddenSynergyDef d = all[i];
+            bool disc = HiddenSynergyRuntime.IsDiscovered(d.id);
+            if (disc) found++;
+            SynergyVisibility v = HiddenSynergyCatalog.Visibility(d, disc, OwnsSpec(d.specA), OwnsSpec(d.specB));
+            if (v == SynergyVisibility.Hidden) continue;
+            string pair = SkillTreeIds.SpecDisplayName(d.specA) + " + " + SkillTreeIds.SpecDisplayName(d.specB);
+            if (v == SynergyVisibility.Discovered)
+                sb.Append("<color=#C4B5FD><b>").Append(d.name).Append("</b></color>  <color=#8A8A93>").Append(pair).Append("</color>  ").Append(d.description).Append('\n');
+            else
+                sb.Append("<color=#8A8A93><b>???</b>  ").Append(pair).Append("  ·  bu iki dal birlikte bir şey saklıyor</color>\n");
+            shown++;
+        }
+        if (shown == 0) { synergyList.gameObject.SetActive(false); return; }
+        synergyList.gameObject.SetActive(true);
+        synergyList.text = "<color=#F5F5F5><b>KEŞFEDİLEN SİNERJİLER</b></color>  <color=#8A8A93>" + found + " / " + all.Count + "</color>\n" + sb.ToString().TrimEnd('\n');
+    }
+
+    private bool OwnsSpec(string specId)
+    {
+        string tree = SkillTreeIds.TreeOfSpec(specId);
+        SkillPerkBook b = tree != null ? ctx.state.Book(tree) : null;
+        return b != null && b.activeSpecId == specId;
     }
 
     private static string StageWord(int st)
@@ -1347,6 +1386,17 @@ public class SkillTreePanel : MonoBehaviour
             Place(md.newTag.rectTransform, 280f, -240f, 270f, 22f);
             medallions[i] = md;
         }
+
+        // Kesfedilen gizli sinerjiler (belge 5.1 / 6): madalyonlarin altinda kisa liste.
+        synergyList = NewText(page, 14f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
+        synergyList.richText = true;
+        synergyList.alignment = TextAlignmentOptions.TopLeft;
+        synergyList.textWrappingMode = TextWrappingModes.NoWrap;
+        synergyList.overflowMode = TextOverflowModes.Ellipsis;
+        var sl = synergyList.rectTransform;
+        sl.anchorMin = new Vector2(0f, 0f); sl.anchorMax = new Vector2(1f, 0f);
+        sl.pivot = new Vector2(0.5f, 0f);
+        sl.offsetMin = new Vector2(80f, 52f); sl.offsetMax = new Vector2(-80f, 150f);
 
         TMP_Text hint = NewText(page, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
         hint.richText = true;

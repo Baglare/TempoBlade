@@ -7,6 +7,7 @@ using UnityEngine;
 ///  - Dalga ust siniri: ilk ve son dalga (ve boss dalgasi) kalir, aradakiler esit aralikla.
 ///  - Dalga ici secim: elit/boss/mini boss her zaman kalir; cesitlilik icin once her turden biri (EncounterDensity.Select).
 ///  - Nadir kalabalik: normal odalarin son dalgasi, oda + run sirasindan tohumlu kararla 6-8 dusman.
+///  - Duello: normal odanin ilk dalgasi, katilan oda ya da tohumlu kucuk olasilikla tek Elit duellocu (CombatRulesSO.duel).
 ///  - Sinif carpanlari: tek dusman birkac anlamli alisveris sursun diye olculu can/hasar (CombatRulesSO.classTuning).
 ///  - Altin: oda toplam altini (asset'teki butun dalgalar) kalan dusmanlara dagitilir; oda geliri ayni kalir.
 /// Ganimet tablosu ve XP olum basina oldugu icin azalir (rapora bakin).
@@ -24,6 +25,9 @@ public static class EncounterDensityLayer
         public int carryGold;
         /// <summary>Altin korunuyor mu (waveGoldTarget tam toplamli dagitim).</summary>
         public bool preserveGold;
+        /// <summary>Duello dalgasinin tek girdisi (yoksa null) ve dalga sirasi.</summary>
+        public EliteSpawnPlanEntry duelEntry;
+        public int duelWave = -1;
     }
 
     public static bool Enabled
@@ -167,8 +171,12 @@ public static class EncounterDensityLayer
         int difficulty = (int)room.difficulty;
         bool isLast = planIndex == roomPlan.waves.Count - 1;
         crowd = EncounterDensity.IsCrowd(r, e, roomPlan.seed, isLast, entries.Count);
-        int target = EncounterDensity.TargetCount(r, e, difficulty, planIndex, entries, crowd);
-        List<int> keep = EncounterDensity.Select(entries, target);
+        List<int> keep = TryDuel(spawnPlan, valid, entries, room, roomPlan, planIndex, crowd);
+        if (keep == null)
+        {
+            int target = EncounterDensity.TargetCount(r, e, difficulty, planIndex, entries, crowd);
+            keep = EncounterDensity.Select(entries, target);
+        }
 
         List<EliteSpawnPlanEntry> reduced = new List<EliteSpawnPlanEntry>(keep.Count);
         List<int> weights = new List<int>(keep.Count);
@@ -197,13 +205,80 @@ public static class EncounterDensityLayer
     }
 
     /// <summary>Sinif carpanlarini ve dagitilan altini dogan dusmana uygular (Start'tan once).</summary>
-    public static void ApplyTuning(EnemyBase enemy, EliteSpawnPlanEntry entry, int gold)
+    public static void ApplyTuning(EnemyBase enemy, EliteSpawnPlanEntry entry, int gold, RoomPlan roomPlan = null)
     {
         if (enemy == null || !Enabled) return;
         EnemyCombatClass c = entry != null && entry.isElite ? EnemyCombatClass.Elite
             : (entry != null && IsBossType(entry.enemyType) ? EnemyCombatClass.Boss
             : (entry != null && entry.enemyType != null ? entry.enemyType.combatClass : EnemyCombatClass.Normal));
         EnemyClassTuning t = CombatRules.Asset.classTuning ?? new EnemyClassTuning();
-        enemy.ApplyDensityTuning(t.Health((int)c), t.Damage((int)c), gold);
+        float hp = t.Health((int)c), dmg = t.Damage((int)c);
+        if (IsDuelEntry(roomPlan, entry))
+        {
+            DuelEncounterRules d = CombatRules.Asset.duel ?? new DuelEncounterRules();
+            hp *= Mathf.Max(0.1f, d.healthMultiplier);
+            dmg *= Mathf.Max(0.1f, d.damageMultiplier);
+        }
+        enemy.ApplyDensityTuning(hp, dmg, gold);
+    }
+
+    // ───────────────────────── duello ─────────────────────────
+
+    /// <summary>Duelloya yatkin aileler (belge 10.2): Duelist, Warden, Berserker, Assassin.</summary>
+    public static bool IsDuelCapable(EnemySO so)
+    {
+        if (so == null || so.prefab == null) return false;
+        GameObject p = so.prefab;
+        return p.GetComponent<EnemyDuelist>() != null || p.GetComponent<EnemyWarden>() != null
+            || p.GetComponent<EnemyBerserker>() != null || p.GetComponent<EnemyAssassin>() != null;
+    }
+
+    public static bool IsDuelEntry(RoomPlan roomPlan, EliteSpawnPlanEntry entry)
+    {
+        return roomPlan != null && entry != null && roomPlan.duelEntry == entry;
+    }
+
+    /// <summary>
+    /// Duello kurali (EncounterDensity.IsDuel): uyarsa dalga tek girdiye iner, girdi elit yapilir (kendi profili, yoksa
+    /// CombatRulesSO.duelFallbackEliteProfile) ve tutulacak indeks listesi doner; uymazsa null. Altin ApplyToWave'de ayni
+    /// yoldan dagitilir (dalganin butun payi duellocuya).
+    /// </summary>
+    private static List<int> TryDuel(List<EliteSpawnPlanEntry> spawnPlan, List<int> valid, List<DensityEntry> entries, RoomSO room,
+        RoomPlan roomPlan, int planIndex, bool crowd)
+    {
+        DuelEncounterRules d = CombatRules.Asset.duel;
+        if (d == null || !d.enabled) return null;
+        EliteProfileSO fallback = CombatRules.Asset.duelFallbackEliteProfile;
+        List<bool> capable = new List<bool>(entries.Count);
+        List<bool> canElite = new List<bool>(entries.Count);
+        List<bool> isElite = new List<bool>(entries.Count);
+        bool otherMustKeep = false;
+        bool anyCandidate = false;
+        for (int k = 0; k < entries.Count; k++)
+        {
+            EliteSpawnPlanEntry p = spawnPlan[valid[k]];
+            bool cap = !entries[k].isBoss && IsDuelCapable(p.enemyType);
+            bool elite = p.isElite && p.eliteProfile != null;
+            bool canBe = elite || (p.sourceSpawn != null && p.sourceSpawn.eliteProfile != null) || fallback != null;
+            capable.Add(cap);
+            canElite.Add(canBe);
+            isElite.Add(elite);
+            if (entries[k].mustKeep && !cap) otherMustKeep = true;
+            if (cap && canBe) anyCandidate = true;
+        }
+        DensityEncounter e = (DensityEncounter)(int)room.encounterType;
+        bool optIn = d.OptedIn(room.name, room.roomName);
+        int cleared = RunManager.Instance != null ? RunManager.Instance.roomsCleared : 0;
+        if (!EncounterDensity.IsDuel(d, e, roomPlan.seed, planIndex, optIn, cleared, anyCandidate, otherMustKeep, crowd)) return null;
+        int pick = EncounterDensity.PickDuelist(capable, canElite, isElite, roomPlan.seed);
+        if (pick < 0) return null;
+
+        EliteSpawnPlanEntry chosen = spawnPlan[valid[pick]];
+        if (!isElite[pick])
+            chosen.ApplyElite(chosen.sourceSpawn != null && chosen.sourceSpawn.eliteProfile != null ? chosen.sourceSpawn.eliteProfile : fallback);
+        if (!chosen.isElite) return null;
+        roomPlan.duelEntry = chosen;
+        roomPlan.duelWave = planIndex;
+        return new List<int> { pick };
     }
 }

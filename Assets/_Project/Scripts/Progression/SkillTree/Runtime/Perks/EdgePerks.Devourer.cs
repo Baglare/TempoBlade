@@ -55,6 +55,13 @@ public sealed class EdgeDevourerPerk : PerkBehaviour
     public static bool CanMerge { get { return State.pouch.CanMerge; } }
     public static bool FeastActive { get { return State.feast.Active(CombatCore.Now); } }
 
+    /// <summary>Tasinan i. ozun ailesi (Yabanci Ritim gizli sinerjisi okur); yoksa None.</summary>
+    public static EssenceFamily CarriedFamily(int i)
+    {
+        EssencePouch p = State.pouch;
+        return i >= 0 && i < p.Count ? EssenceTable.FamilyOf(p[i].type) : EssenceFamily.None;
+    }
+
     protected override void OnEnable()
     {
         if (!live.Contains(this)) live.Add(this);

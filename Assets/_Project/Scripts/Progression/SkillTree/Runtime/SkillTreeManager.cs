@@ -307,6 +307,9 @@ public class SkillTreeManager : MonoBehaviour
         return true;
     }
 
+    /// <summary>Kalici durum degisti (gizli sinerji kesfi vb.): sonraki oda gecisinde ya da cikista yazilir.</summary>
+    public void MarkDirty() { dirty = true; }
+
     /// <summary>Tek kayit islemi tamamlandi (cagiran yazdi): yazma basariliysa kirli bayrak temizlenir.</summary>
     public void NotifySavedExternally(bool success)
     {

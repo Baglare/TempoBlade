@@ -1,11 +1,25 @@
+using System.Collections.Generic;
 using UnityEngine;
-using System.Collections;
 
-public class EnemyDasher : EnemyBase
+/// <summary>
+/// Kacan atici - karar motorunda (Assassin ailesi, belge 10.2). Egitimli, elitte Veteran.
+///  - Konum: tercih mesafesinde yan yan dolasir; yaklasana geri cekilir, uzaklasana yarim hizla yaklasir.
+///  - Atis (shot): kisa telegrafli mermi; nisan yalniz hazirligin basinda sinirli donusle izler, sonra donuk. Uzak atis
+///    sira beklemez ama butceyi tuketir.
+///  - Yan atilma (side_dash): saldiri olmayan yeniden konumlanma (maliyet 0). T0'da yalniz elit. T2+ hafif sahte yon, T3'te
+///    ikinci atilma ve uzaga atildiysa ceza penceresi (yavas, kacinmasiz): okunabilir aciklik.
+///  - Kacinma (evade): eski "%45 olasilikla hasari yut" zari kaldirildi. Oyuncunun saldirisi GORUNUR BICIMDE HAZIRLIKTA
+///    iken (henuz inmemis) secilen, bekleme sureli, gercek bir atilma; kendi saldirisinin ortasinda asla. Hasari yutmaz:
+///    atilma vurusun yayindan cikamazsa vurus isabet eder.
+///  - Elit Sahte Cikis: cikis atilmasi -> telegrafli hamle (snap, kendi uyari/taahhut penceresi) -> parry'lenmediyse kacis
+///    atilmasi ve kontrol atisi. Parry'lenen hamle Dasher'i sersemletir ve kacinmasini kapatir.
+/// </summary>
+public class EnemyDasher : EnemyBrain
 {
     [System.Serializable]
     public class DasherTempoConfig
     {
+        [Tooltip("Kacinma hamlesinin secilme agirligi carpani (yuksek tempoda daha az kacar).")]
         public TempoTierFloatValue reactiveDodgeChanceMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.9f, t2 = 0.7f, t3 = 0.5f };
         public TempoTierFloatValue proactiveDashCooldownMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.85f, t2 = 0.72f, t3 = 0.6f };
         public TempoTierFloatValue aggressionRangeMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 1f, t2 = 0.88f, t3 = 0.82f };
@@ -23,10 +37,13 @@ public class EnemyDasher : EnemyBase
     public float minRange = 4f;
     public float fireRate = 1.2f;
 
-    [Header("Perfect Dash (i-frame kaÃ§Ä±nma)")]
+    [Header("Kacinma (gozlenebilir atilma)")]
+    [Tooltip("Kacinma hamlesinin secilme agirligi (eskiden hasari yutma olasiligi). Zar yok: oyuncunun saldirisi hazirliktayken secilir.")]
     [Range(0f, 1f)] public float dodgeChance = 0.45f;
     public float dodgeSpeed = 18f;
     public float dodgeDuration = 0.28f;
+    [Tooltip("Kacinma hamlesinin bekleme suresi (sn). Elitte x0.6.")]
+    public float evadeCooldown = 2.4f;
 
     [Header("Tempo")]
     public DasherTempoConfig tempoConfig = new DasherTempoConfig();
@@ -34,418 +51,305 @@ public class EnemyDasher : EnemyBase
     [Header("Animation")]
     [SerializeField] private float deathAnimDuration = 0.8f;
 
-    private enum State { Kiting, DashEvading, PunishWindow }
-    private State state = State.Kiting;
-
-    private Transform playerTransform;
-    private Rigidbody2D rb;
-
-    private float nextFireTime;
-    private float nextProactiveDashTime;
     private float punishWindowEndTime;
-    private float eliteDodgeSuppressedUntil;
-    private float nextReactiveEvadeTime;
-    private bool isDead;
-    private bool isEvading;
-    private float nextEliteFalseExitTime;
+    private float evadeSuppressedUntil;
+    private string queuedMove;
+    private float queuedUntil;
+    private Vector2 dashDir = Vector2.right;
+    private float dashDistance;
+    private float dashStartDistance;
+    private Vector2 escapePoint;
+    private int strafeSign = 1;
+
+    protected override EnemyArchetype Archetype => EnemyArchetype.Dasher;
+    protected override bool BudgetExemptFor(AttackDefinition move) => EnemyMoveLibrary.IsRangedMotion(move.motionIndex);
+    protected override float DetectRange => Mathf.Max(preferredRange * 1.5f, enemyData != null ? enemyData.detectionRange : 8f);
+    protected override float PreferredRange => preferredRange;
+    protected override float BaseMoveSpeed => (enemyData != null ? enemyData.moveSpeed : 7f) * (IsPunishWindowActive ? 0.55f : 1f);
+
+    private bool HasFalseExit => HasEliteMechanic(EliteMechanicType.DasherFalseExit) && ActiveEliteProfile != null && ActiveEliteProfile.dasherFalseExit != null;
+    private bool IsPunishWindowActive => Time.time < punishWindowEndTime;
 
     protected override void Start()
     {
         base.Start();
         deathDelay = ResolveDeathAnimationDelay(deathAnimDuration);
-
-        rb = GetComponent<Rigidbody2D>();
-
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player != null)
-            playerTransform = player.transform;
-
+        strafeSign = (ThreatBridge.EntityId(this) & 1) == 0 ? 1 : -1;
     }
 
-    private void Update()
+    protected override void OnMovesBuilt(List<AttackDefinition> moves)
     {
-        if (isDead || isStunned || playerTransform == null)
-            return;
-        if (state == State.DashEvading)
-            return;
-
-        if (state == State.PunishWindow && Time.time >= punishWindowEndTime)
-            state = State.Kiting;
-
-        float dist = Vector2.Distance(transform.position, playerTransform.position);
-        float speed = GetEffectiveMoveSpeedFromData(7f);
-        if (state == State.PunishWindow)
-            speed *= 0.55f;
-
-        FacePlayer();
-        float aggressiveMinRange = minRange * tempoConfig.aggressionRangeMultiplier.Evaluate(CurrentTempoTier);
-        Vector2 awayDir = ((Vector2)transform.position - (Vector2)playerTransform.position).normalized;
-
-        if (CanStartProactiveDash(dist) && EnemyAttackCoordinator.TryAcquire(this, EnemyAttackSlot.Melee, 1.5f))
+        float dashLen = dodgeSpeed * dodgeDuration;
+        bool elite = HasFalseExit;
+        foreach (AttackDefinition m in moves)
         {
-            StartCoroutine(CombatDashRoutine(dist));
-            return;
-        }
-
-        if (dist < aggressiveMinRange)
-        {
-            MoveBy(awayDir * speed);
-        }
-        else if (dist > preferredRange * 1.3f)
-        {
-            MoveBy(-awayDir * speed * 0.5f);
-        }
-        else
-        {
-            Vector2 strafe = new Vector2(-awayDir.y, awayDir.x);
-            MoveBy(strafe * speed * 0.75f);
-        }
-
-        if (fireRoutine == null && Time.time >= nextFireTime && EnemyAttackCoordinator.TryAcquire(this, EnemyAttackSlot.Ranged, 1.5f))
-            fireRoutine = StartCoroutine(FireRoutine());
-    }
-
-    // Uyarisi suren atis: kabul edilen sersemleme bunu iptal eder (kesilen dusman vurusunu indirmez).
-    private Coroutine fireRoutine;
-
-    private IEnumerator FireRoutine()
-    {
-        EmitCombatAction(EnemyCombatActionType.Attack);
-        nextFireTime = Time.time + GetEffectiveCooldownDuration(fireRate) / Mathf.Max(0.01f, GetSupportAttackSpeedMultiplier());
-
-        // F3 adil uyari: atis bas ustu uyarisindan en az FairWindup sonra cikar (eskiden ayni karede).
-        yield return new WaitForSeconds(CombatRules.FairWindup(0f));
-        fireRoutine = null;
-        if (projectilePrefab == null || firePoint == null || playerTransform == null || isStunned || isDead)
-        {
-            EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Ranged);
-            yield break;
-        }
-
-        Vector2 aimDir = ((Vector2)playerTransform.position - (Vector2)firePoint.position).normalized;
-        GameObject projObj = Instantiate(projectilePrefab, firePoint.position, Quaternion.identity);
-        Projectile proj = projObj.GetComponent<Projectile>();
-        if (proj != null)
-        {
-            proj.owner = gameObject;
-            proj.damage = GetEffectiveDamageFromData(proj.damage);
-            proj.Launch(aimDir);
-        }
-    }
-
-    private IEnumerator CombatDashRoutine(float distanceToPlayer)
-    {
-        isEvading = true;
-        state = State.DashEvading;
-        EmitCombatAction(EnemyCombatActionType.Dash);
-        bool shouldUseEliteFollowup =
-            HasEliteMechanic(EliteMechanicType.DasherFalseExit) &&
-            ActiveEliteProfile != null &&
-            Time.time >= nextEliteFalseExitTime &&
-            distanceToPlayer <= preferredRange * 1.1f &&
-            Random.value < 0.7f;
-
-        float cooldown = GetEffectiveCooldownDuration(tempoConfig.proactiveDashBaseCooldown * tempoConfig.proactiveDashCooldownMultiplier.Evaluate(CurrentTempoTier));
-        if (HasEliteMechanic(EliteMechanicType.DasherFalseExit))
-            cooldown *= 0.6f;
-        nextProactiveDashTime = Time.time + cooldown;
-
-        Vector2 toPlayer = ((Vector2)playerTransform.position - (Vector2)transform.position).normalized;
-        Vector2 lateral = new Vector2(-toPlayer.y, toPlayer.x) * (Random.value < 0.5f ? -1f : 1f);
-        Vector2 dashDir = lateral;
-
-        if (CurrentTempoTier >= TempoManager.TempoTier.T2)
-        {
-            bool feint = Random.value < tempoConfig.t2FeintChance;
-            dashDir = (lateral + (feint ? toPlayer * tempoConfig.feintTowardBias : toPlayer * 0.18f)).normalized;
-        }
-
-        yield return DashInDirection(dashDir);
-
-        bool shouldPunish = distanceToPlayer > preferredRange * 1.15f;
-        if (CurrentTempoTier == TempoManager.TempoTier.T3 && Random.value < tempoConfig.t3DoubleDashChance)
-        {
-            Vector2 secondDir = (new Vector2(-dashDir.y, dashDir.x) + toPlayer * 0.22f).normalized;
-            yield return DashInDirection(secondDir);
-            shouldPunish = true;
-        }
-
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-
-        if (shouldUseEliteFollowup && playerTransform != null && !isStunned)
-        {
-            yield return EliteFalseExitRoutine(Vector2.Distance(transform.position, playerTransform.position));
-        }
-
-        isEvading = false;
-        if (CurrentTempoTier == TempoManager.TempoTier.T3 && shouldPunish)
-            EnterPunishWindow();
-        else
-            state = State.Kiting;
-    }
-
-    private IEnumerator DashEvade()
-    {
-        isEvading = true;
-        state = State.DashEvading;
-
-        Vector2 dodgeDir = playerTransform != null
-            ? ((Vector2)transform.position - (Vector2)playerTransform.position).normalized
-            : Random.insideUnitCircle.normalized;
-
-        yield return DashInDirection(dodgeDir);
-
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-
-        isEvading = false;
-        state = State.Kiting;
-    }
-
-    public override void TakeDamage(float amount)
-    {
-        if (isDead)
-            return;
-
-        // F3: kilic carpismasi ve gard kiran Vurgu kacisla yutulmaz (denge/gard sonucu savunma denetleyicisine gider).
-        EnemyDamagePayload incoming = CurrentDamagePayload(amount);
-        bool unavoidable = incoming.isClash || incoming.breaksGuard || incoming.stabilityFractionOfMax > 0f;
-        if (unavoidable)
-        {
-            base.TakeDamage(amount);
-            return;
-        }
-
-        if (isEvading)
-            return;
-
-        float reactiveChance = Time.time < eliteDodgeSuppressedUntil ? 0f : dodgeChance * tempoConfig.reactiveDodgeChanceMultiplier.Evaluate(CurrentTempoTier);
-        if (HasEliteMechanic(EliteMechanicType.DasherFalseExit))
-            reactiveChance = Mathf.Clamp01(Mathf.Max(reactiveChance, 0.52f));
-        // Ikincil hasar kacis zarini tetiklemez (yine de kacis sirasindaki dokunulmazlik yukarida korunur).
-        if (!IsSecondaryDamageActive && state != State.DashEvading && Time.time >= nextReactiveEvadeTime && Random.value < reactiveChance)
-        {
-            nextReactiveEvadeTime = Time.time + (HasEliteMechanic(EliteMechanicType.DasherFalseExit) ? 0.75f : 0.35f);
-            StartCoroutine(DashEvade());
-            if (DamagePopupManager.Instance != null)
+            switch (m.id)
             {
-                DamagePopupManager.Instance.CreateText(
-                    transform.position + Vector3.up * 1.2f,
-                    "EVADE!",
-                    new Color(0.4f, 0.9f, 1f),
-                    5f);
+                case "shot":
+                    m.minRange = minRange * 0.5f;
+                    m.maxRange = preferredRange * 1.4f;
+                    m.cooldown = fireRate;
+                    break;
+                case "side_dash":
+                    m.minRange = minRange * 0.7f;
+                    m.maxRange = preferredRange * (elite ? 1.3f : 1.15f);
+                    m.cooldown = tempoConfig.proactiveDashBaseCooldown * (elite ? 0.6f : 1f);
+                    m.active = dodgeDuration; m.lungeDistance = dashLen;
+                    break;
+                case "side_dash2":
+                    m.active = dodgeDuration; m.lungeDistance = dashLen;
+                    break;
+                case "evade":
+                    m.cooldown = evadeCooldown * (elite ? 0.6f : 1f);
+                    m.active = dodgeDuration; m.lungeDistance = dashLen;
+                    break;
             }
-            return;
         }
-
-        base.TakeDamage(amount);
-    }
-
-    public override void Stun(float duration)
-    {
-        if (isEvading)
+        if (elite)
         {
-            StopAllCoroutines();
-            CancelFireRoutine();
-            CancelTelegraph();
-            isEvading = false;
-            state = State.Kiting;
-            if (rb != null)
-                rb.linearVelocity = Vector2.zero;
+            EliteDasherFalseExitSettings s = ActiveEliteProfile.dasherFalseExit;
+            List<AttackDefinition> fe = EnemyMoveLibrary.DasherFalseExit(s.snapDashDuration + 0.08f, s.firstDashDuration + 0.12f, s.thirdDashDuration + 0.18f);
+            foreach (AttackDefinition m in fe)
+            {
+                if (m.id == "false_exit") m.maxRange = preferredRange * 1.1f;
+                if (m.id == "snap") { m.damageMultiplier = s.snapHitDamageMultiplier; m.playerStagger = s.snapHitStagger; }
+            }
+            moves.AddRange(fe);
         }
-
-        base.Stun(duration);
+        RefreshEvadeWeight(moves.Find(x => x.id == "evade"));
     }
 
-    protected override void OnStunApplied(float duration)
+    protected override void OnTempoTierChanged(TempoManager.TempoTier tier)
     {
-        // Kabul edilen sersemleme uyarisi suren atisi keser: uyari, tehdit ve butce kirasi birlikte kapanir.
-        if (fireRoutine == null)
-            return;
-        CancelFireRoutine();
-        CancelTelegraph();
+        base.OnTempoTierChanged(tier);
+        RefreshEvadeWeight(FindMove("evade"));
     }
 
-    private void CancelFireRoutine()
+    // Kacinma agirligi: eski olasilik tablosunun karsiligi (zar yerine puan; elit en az eski %52 tabani).
+    private void RefreshEvadeWeight(AttackDefinition m)
     {
-        if (fireRoutine == null)
-            return;
-        StopCoroutine(fireRoutine);
-        fireRoutine = null;
-        EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Ranged);
+        if (m == null) return;
+        float chance = HasFalseExit ? Mathf.Max(dodgeChance, 0.52f) : dodgeChance;
+        m.baseWeight = (1f + chance * 4f) * tempoConfig.reactiveDodgeChanceMultiplier.Evaluate(CurrentTempoTier);
     }
 
-    protected override void OnDeathAnimationStart()
+    protected override bool CanUseMove(AttackDefinition move, float now)
     {
-        isDead = true;
-        isEvading = false;
-        StopAllCoroutines();
-        fireRoutine = null;
-
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-
-        Collider2D col = GetComponent<Collider2D>();
-        if (col != null)
-            col.enabled = false;
-    }
-
-    private bool CanStartProactiveDash(float distanceToPlayer)
-    {
-        if (CurrentTempoTier == TempoManager.TempoTier.T0 && !HasEliteMechanic(EliteMechanicType.DasherFalseExit))
-            return false;
-        if (state == State.PunishWindow)
-            return false;
-        if (Time.time < nextProactiveDashTime)
-            return false;
-
-        float maxRangeMultiplier = HasEliteMechanic(EliteMechanicType.DasherFalseExit) ? 1.3f : 1.15f;
-        return distanceToPlayer <= preferredRange * maxRangeMultiplier && distanceToPlayer >= minRange * 0.7f;
-    }
-
-    private IEnumerator DashInDirection(Vector2 direction)
-    {
-        float timer = 0f;
-        while (timer < dodgeDuration)
+        float dist = PlayerTransform != null ? Vector2.Distance(transform.position, PlayerTransform.position) : 99f;
+        switch (move.id)
         {
-            if (rb != null)
-                rb.linearVelocity = direction * dodgeSpeed;
-            timer += Time.deltaTime;
-            yield return null;
+            case "side_dash":
+                return !IsPunishWindowActive && (CurrentTempoTier != TempoManager.TempoTier.T0 || HasFalseExit);
+            case "evade":
+                return now >= evadeSuppressedUntil && EnemyReactionRules.EvadeAllowed(true, PlayerAttackInWindup(), dist, move.maxRange, IsPunishWindowActive);
+            case "false_exit":
+                return HasFalseExit && !IsPunishWindowActive;
+            default:
+                return true;
         }
+    }
+
+    /// <summary>Oyuncunun saldirisi hazirlikta mi (gozlenebilir: vurus henuz inmedi). Girdi okumaz.</summary>
+    private static bool PlayerAttackInWindup()
+    {
+        return CombatCore.Actions != null && CombatCore.Actions.PhaseOf(ActionKind.Attack, CombatCore.Now) == ActionPhase.Windup;
+    }
+
+    protected override AttackDefinition ForcedNextMove(float now)
+    {
+        if (string.IsNullOrEmpty(queuedMove)) return null;
+        if (now > queuedUntil) { queuedMove = null; return null; }
+        return FindMove(queuedMove);
+    }
+
+    private void Queue(string id)
+    {
+        queuedMove = id;
+        queuedUntil = Time.time + 1f;
+    }
+
+    protected override float MoveDamage(AttackDefinition move)
+    {
+        return GetEffectiveDamageFromData(10f) * Mathf.Max(0f, move.damageMultiplier);
+    }
+
+    // ───────────────────────── hamleler ─────────────────────────
+
+    protected override void OnMovePrepare(AttackDefinition move, float windup)
+    {
+        if (move.id == queuedMove) queuedMove = null;
+        Vector2 self = transform.position;
+        Vector2 pp = PlayerTransform != null ? (Vector2)PlayerTransform.position : self + Vector2.right;
+        Vector2 toPlayer = (pp - self).sqrMagnitude > 0.0001f ? (pp - self).normalized : Vector2.right;
+        Vector2 lateral = new Vector2(-toPlayer.y, toPlayer.x) * (Roll01() < 0.5f ? -1f : 1f);
+        dashStartDistance = Vector2.Distance(self, pp);
+        dashDistance = move.lungeDistance;
+
+        switch (move.id)
+        {
+            case "side_dash":
+                // Bekleme tempo tablosuyla kisalir (uyari degil). Yon hazirlikta secilir ve sonra degismez.
+                move.cooldown = tempoConfig.proactiveDashBaseCooldown * tempoConfig.proactiveDashCooldownMultiplier.Evaluate(CurrentTempoTier) * (HasFalseExit ? 0.6f : 1f);
+                dashDir = lateral;
+                if (CurrentTempoTier >= TempoManager.TempoTier.T2)
+                {
+                    bool feint = Roll01() < tempoConfig.t2FeintChance;
+                    dashDir = (lateral + toPlayer * (feint ? tempoConfig.feintTowardBias : 0.18f)).normalized;
+                }
+                EmitCombatAction(EnemyCombatActionType.Dash);
+                break;
+            case "side_dash2":
+                dashDir = (new Vector2(-dashDir.y, dashDir.x) + toPlayer * 0.22f).normalized;
+                EmitCombatAction(EnemyCombatActionType.Dash);
+                break;
+            case "evade":
+                dashDir = (-toPlayer + lateral * 0.6f).normalized;
+                EmitCombatAction(EnemyCombatActionType.Dash);
+                if (DamagePopupManager.Instance != null)
+                    DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.2f, "SIYRILDI!", new Color(0.4f, 0.9f, 1f), 5f);
+                break;
+            case "false_exit":
+            {
+                EliteDasherFalseExitSettings s = ActiveEliteProfile.dasherFalseExit;
+                Vector2 fromPlayer = -toPlayer;
+                float exitOffset = Roll01() < 0.5f ? -s.falseExitArcDegrees * 0.5f : s.falseExitArcDegrees * 0.5f;
+                Vector2 exitDir = Quaternion.Euler(0f, 0f, exitOffset) * fromPlayer;
+                float orbitRadius = Mathf.Max(s.firstDashDistance + 6.8f, dashStartDistance + 6f);
+                Vector2 exitPoint = pp + exitDir * orbitRadius;
+                dashDir = (exitPoint - self).normalized;
+                dashDistance = Mathf.Min(Vector2.Distance(self, exitPoint), dodgeSpeed * 1.25f * move.active);
+                EmitCombatAction(EnemyCombatActionType.Dash);
+                break;
+            }
+            case "false_exit_escape":
+            {
+                EliteDasherFalseExitSettings s = ActiveEliteProfile.dasherFalseExit;
+                float retreat = Mathf.Max(s.thirdDashDistance + 7.2f, preferredRange * 2f);
+                if (!RangedTacticalMovementUtility.TryFindEscapePoint(transform, pp, retreat, s.thirdDashSectorDegrees, 12, transform, out escapePoint))
+                    escapePoint = self - toPlayer * retreat;
+                dashDir = (escapePoint - self).normalized;
+                dashDistance = Mathf.Min(Vector2.Distance(self, escapePoint), dodgeSpeed * 1.3f * move.active);
+                break;
+            }
+        }
+    }
+
+    protected override Vector2 CommitLungeDirection(AttackDefinition move) => move.IsAttack ? Aim : dashDir;
+
+    protected override float CommitLungeDistance(AttackDefinition move)
+    {
+        if (move.id == "snap" && HasFalseExit && PlayerTransform != null)
+        {
+            // Taahhut ani: oyuncunun 1.2 birim otesine, en cok eski hamle hiziyla (sonra degismez).
+            EliteDasherFalseExitSettings s = ActiveEliteProfile.dasherFalseExit;
+            float d = Vector2.Distance(transform.position, PlayerTransform.position) + 1.2f;
+            return Mathf.Min(d, s.snapDashSpeed * 1.35f * move.active);
+        }
+        return move.IsAttack ? move.lungeDistance : dashDistance;
+    }
+
+    protected override void ExecuteCommit(AttackDefinition move)
+    {
+        if (move.id == "shot")
+        {
+            FireProjectile(Aim);
+            return;
+        }
+        if (move.id == "false_exit_escape")
+        {
+            FireProjectile(dashDir);
+            return;
+        }
+        base.ExecuteCommit(move); // snap: savurus atilmayla birlikte
+    }
+
+    protected override void OnSwingResult(AttackDefinition move, EnemyPlayerHitResult result)
+    {
+        if (move.id == "snap" && HasFalseExit)
+        {
+            EliteDasherFalseExitSettings s = ActiveEliteProfile.dasherFalseExit;
+            if (result.parried && !BladeClash.IsProtectedFrom(this))
+            {
+                evadeSuppressedUntil = Time.time + s.exposedDuration;
+                Stun(s.snapParryStun);
+                return;
+            }
+            if (result.damaged && result.playerController != null && PlayerTransform != null)
+                result.playerController.ApplyExternalStagger(s.snapHitStagger, ((Vector2)PlayerTransform.position - (Vector2)transform.position).normalized * 5f);
+            return;
+        }
+        base.OnSwingResult(move, result);
+    }
+
+    protected override void OnMoveFinished(AttackDefinition move)
+    {
+        bool t3 = CurrentTempoTier == TempoManager.TempoTier.T3;
+        switch (move.id)
+        {
+            case "side_dash":
+                if (t3 && Roll01() < tempoConfig.t3DoubleDashChance) { Queue("side_dash2"); break; }
+                if (t3 && dashStartDistance > preferredRange * 1.15f) EnterPunishWindow();
+                break;
+            case "side_dash2":
+                if (t3) EnterPunishWindow();
+                break;
+            case "false_exit":
+                Queue("snap");
+                break;
+            case "snap":
+                Queue("false_exit_escape");
+                break;
+            case "false_exit_escape":
+                if (PlayerTransform != null && HasFalseExit && Vector2.Distance(transform.position, PlayerTransform.position) > preferredRange * 0.85f)
+                {
+                    EliteDasherFalseExitSettings s = ActiveEliteProfile.dasherFalseExit;
+                    evadeSuppressedUntil = Time.time + s.exposedDuration;
+                    if (PlayerCbt != null) PlayerCbt.GrantExternalCounterBonus(s.externalCounterBonus, CounterFeedbackSource.Dash);
+                }
+                break;
+        }
+    }
+
+    protected override void OnMoveInterrupted(AttackDefinition move, bool feint)
+    {
+        queuedMove = null; // kesilen zincir devam etmez
+    }
+
+    // ───────────────────────── konumlanma ─────────────────────────
+
+    protected override void TickPositioning(float now, float dist, bool refused)
+    {
+        if (PlayerTransform == null) { Motor.Stop(); return; }
+        float speed = GetEffectiveMoveSpeed(BaseMoveSpeed);
+        float aggressiveMin = minRange * tempoConfig.aggressionRangeMultiplier.Evaluate(CurrentTempoTier);
+        Vector2 away = ((Vector2)transform.position - (Vector2)PlayerTransform.position).normalized;
+        if (dist < aggressiveMin) Motor.MoveDirection(away, speed);
+        else if (dist > preferredRange * 1.3f) Motor.MoveDirection(-away, speed * 0.5f);
+        else Motor.MoveDirection(new Vector2(-away.y, away.x) * strafeSign, speed * 0.75f);
     }
 
     private void EnterPunishWindow()
     {
         punishWindowEndTime = Time.time + tempoConfig.t3PunishWindowDuration;
-        state = State.PunishWindow;
-        nextReactiveEvadeTime = Mathf.Max(nextReactiveEvadeTime, punishWindowEndTime);
-    }
-
-    private IEnumerator EliteFalseExitRoutine(float distanceToPlayer)
-    {
-        EliteDasherFalseExitSettings settings = ActiveEliteProfile != null ? ActiveEliteProfile.dasherFalseExit : null;
-        if (settings == null || playerTransform == null)
-            yield break;
-
-        float cooldown = GetEffectiveCooldownDuration(tempoConfig.proactiveDashBaseCooldown * tempoConfig.proactiveDashCooldownMultiplier.Evaluate(CurrentTempoTier));
-        nextProactiveDashTime = Time.time + cooldown * 0.6f;
-        nextEliteFalseExitTime = Time.time + Mathf.Max(0.8f, cooldown * 0.4f);
-
-        Vector2 playerPos = playerTransform.position;
-        Vector2 selfPos = transform.position;
-        Vector2 fromPlayer = (selfPos - playerPos).normalized;
-        if (fromPlayer.sqrMagnitude <= 0.001f)
-            fromPlayer = Vector2.up;
-
-        float exitOffset = Random.value < 0.5f ? -settings.falseExitArcDegrees * 0.5f : settings.falseExitArcDegrees * 0.5f;
-        Vector2 exitDir = Quaternion.Euler(0f, 0f, exitOffset) * fromPlayer;
-        float orbitRadius = Mathf.Max(settings.firstDashDistance + 6.8f, distanceToPlayer + 6f);
-        Vector2 exitPoint = playerPos + exitDir * orbitRadius;
-        yield return DashTowardPoint(exitPoint, settings.firstDashDuration + 0.12f, dodgeSpeed * 1.25f);
-
-        yield return new WaitForSeconds(0.08f);
-
-        bool snapParried = false;
-        Vector2 snapDirection = (((Vector2)playerTransform.position - (Vector2)transform.position).normalized);
-        Vector2 snapTarget = (Vector2)playerTransform.position + snapDirection * 1.2f;
-        // F3: atilma vurusu uyarili ve tehdit kimlikli (parry/kacinma/carpisma tek cozum; olgu uretir).
-        float snapTime = settings.snapDashDuration + 0.08f;
-        TelegraphAttack(CombatRules.FairWindup(snapTime), snapDirection, Vector2.Distance(transform.position, snapTarget), 40f, false, AttackMotion.Lunge, "snap");
-        float snapWait = CombatRules.FairWindup(snapTime) - snapTime;
-        if (snapWait > 0f) yield return new WaitForSeconds(snapWait);
-        int snapThreatId = CurrentThreatId; // atilmanin tek kimligi
-        ThreatBridge.MarkActive(snapThreatId);
-        yield return DashTowardPoint(snapTarget, snapTime, settings.snapDashSpeed * 1.35f);
-        if (Vector2.Distance(transform.position, playerTransform.position) <= 1.25f && !IsDying)
-        {
-            Collider2D playerCol = playerTransform.GetComponent<Collider2D>();
-            float snapStagger = settings.snapHitStagger;
-            // Ertelenen (takas) darbede sendeleme darbe gercekten uygulaninca verilir.
-            EnemyPlayerHitResult hit = EnemyPlayerHitUtility.ApplyMeleeHit(this, playerCol, transform.position,
-                GetEffectiveDamageFromData(10f) * settings.snapHitDamageMultiplier, false, snapThreatId,
-                landed => landed.playerController?.ApplyExternalStagger(snapStagger,
-                    playerTransform != null ? ((Vector2)playerTransform.position - (Vector2)transform.position).normalized * 5f : Vector2.zero));
-            if (hit.parried && !BladeClash.IsProtectedFrom(this))
-            {
-                snapParried = true;
-                eliteDodgeSuppressedUntil = Time.time + settings.exposedDuration;
-                Stun(settings.snapParryStun);
-            }
-            else if (hit.damaged)
-            {
-                hit.playerController?.ApplyExternalStagger(settings.snapHitStagger, ((Vector2)playerTransform.position - (Vector2)transform.position).normalized * 5f);
-            }
-        }
-        EnemyAttackCoordinator.Release(this, EnemyAttackSlot.Melee);
-
-        if (snapParried)
-            yield break;
-
-        Vector2 escapePoint;
-        float retreatDistance = Mathf.Max(settings.thirdDashDistance + 7.2f, preferredRange * 2f);
-        if (!RangedTacticalMovementUtility.TryFindEscapePoint(transform, playerTransform.position, retreatDistance, settings.thirdDashSectorDegrees, 12, transform, out escapePoint))
-            escapePoint = (Vector2)transform.position + ((Vector2)transform.position - (Vector2)playerTransform.position).normalized * retreatDistance;
-
-        Vector2 escapeDirection = (escapePoint - (Vector2)transform.position).normalized;
-        FireProjectile(escapeDirection);
-        yield return DashTowardPoint(escapePoint, settings.thirdDashDuration + 0.18f, dodgeSpeed * 1.3f);
-
-        if (Vector2.Distance(transform.position, playerTransform.position) > preferredRange * 0.85f)
-        {
-            eliteDodgeSuppressedUntil = Time.time + settings.exposedDuration;
-            PlayerCombat playerCombat = playerTransform.GetComponent<PlayerCombat>();
-            if (playerCombat != null)
-                playerCombat.GrantExternalCounterBonus(settings.externalCounterBonus, CounterFeedbackSource.Dash);
-        }
-    }
-
-    private IEnumerator DashTowardPoint(Vector2 target, float duration, float speedOverride = -1f)
-    {
-        float timer = 0f;
-        while (timer < duration)
-        {
-            Vector2 direction = (target - (Vector2)transform.position).normalized;
-            float speedValue = speedOverride > 0f ? speedOverride : dodgeSpeed;
-            if (rb != null)
-                rb.linearVelocity = direction * speedValue;
-            timer += Time.deltaTime;
-            yield return null;
-        }
-
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
+        evadeSuppressedUntil = Mathf.Max(evadeSuppressedUntil, punishWindowEndTime);
     }
 
     private void FireProjectile(Vector2 direction)
     {
-        if (projectilePrefab == null || firePoint == null)
-            return;
-
+        if (projectilePrefab == null || firePoint == null || direction.sqrMagnitude < 0.0001f) return;
         GameObject projObj = Instantiate(projectilePrefab, firePoint.position, Quaternion.identity);
         Projectile proj = projObj.GetComponent<Projectile>();
-        if (proj == null)
-            return;
-
+        if (proj == null) return;
         proj.owner = gameObject;
         proj.damage = GetEffectiveDamageFromData(proj.damage);
-        proj.Launch(direction);
+        proj.Launch(direction.normalized);
     }
 
-    private void MoveBy(Vector2 velocity)
+    protected override void OnDeathAnimationStart()
     {
-        if (rb != null)
-            rb.linearVelocity = velocity;
-        else
-            transform.position += (Vector3)(velocity * Time.deltaTime);
-    }
-
-    private void FacePlayer()
-    {
-        if (playerTransform == null)
-            return;
-        UpdateFacing(playerTransform.position.x);
+        base.OnDeathAnimationStart();
+        Collider2D col = GetComponent<Collider2D>();
+        if (col != null) col.enabled = false;
     }
 
     private void OnDrawGizmosSelected()

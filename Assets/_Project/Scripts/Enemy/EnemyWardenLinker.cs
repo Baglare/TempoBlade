@@ -1,12 +1,21 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class EnemyWardenLinker : EnemyBase
+/// <summary>
+/// Bag kuran destek - karar motorunda (Resonator ailesi, belge 10.2). Egitimli.
+///  - Muhafiz bagi (guardian_link) ve muhafiz cagrisi (warden_call): ikisi de saldiri degil, tehdit butcesi tuketmez (maliyet 0).
+///    Hazirlik taahhut noktasindan (%50) once kesilirse bag/cagri olmaz; hazirlik tempo tablosuyla yalniz uzar.
+///  - Konum: bagli (ya da korunacak) yoldasin oyuncuya gore arka-yanina siper adimi.
+///  - T3 yanki: bagli yoldas agir darbe alinca bag kurana ikincil hasar ve kisa sendeleme (bagi kirma firsati).
+///  - Elit Coklu Bag: birden cok yoldas; birine gelen birincil hasarin bir payi digerlerine IKINCIL hasar olarak gecer
+///    (ikincil hasar yeniden zincir, gard ya da kacis tepkisi tetiklemez).
+/// </summary>
+public class EnemyWardenLinker : EnemyBrain
 {
     [System.Serializable]
     public class LinkerTempoConfig
     {
+        [Tooltip("Bag hazirligi carpani; yalniz 1'in ustu uygulanir (adalet kurali: kisalmaz).")]
         public TempoTierFloatValue guardianLinkWindupMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.88f, t2 = 0.88f, t3 = 0.8f };
         public TempoTierFloatValue summonCooldownMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 1f, t2 = 0.9f, t3 = 0.85f };
         public TempoTierFloatValue shieldStepMoveMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 1f, t2 = 1.12f, t3 = 1.18f };
@@ -54,151 +63,136 @@ public class EnemyWardenLinker : EnemyBase
     [Header("Animation")]
     [SerializeField] private float deathAnimDuration = 0.6f;
 
-    private Transform playerTransform;
-    private Rigidbody2D rb;
     private SupportLinkVisual linkVisual;
     private readonly List<EnemyBase> activeLinks = new List<EnemyBase>();
     private readonly List<SupportLinkVisual> extraLinkVisuals = new List<SupportLinkVisual>();
-
+    private readonly Dictionary<EnemyBase, System.Action<EnemyBase, float>> stunHandlers = new Dictionary<EnemyBase, System.Action<EnemyBase, float>>();
     private EnemyBase linkedTarget;
     private EnemyBase positioningTarget;
     private float linkEndTime;
-    private float nextLinkTime;
-    private float nextWardenCallTime;
     private float nextShieldStepRefreshTime;
     private Vector2 currentInterceptPoint;
-    private bool isDead;
-    private bool isCasting;
     private bool suppressEchoCallbacks;
-    private readonly Dictionary<EnemyBase, System.Action<EnemyBase, float>> damageHandlers = new Dictionary<EnemyBase, System.Action<EnemyBase, float>>();
-    private readonly Dictionary<EnemyBase, System.Action<EnemyBase, float>> stunHandlers = new Dictionary<EnemyBase, System.Action<EnemyBase, float>>();
-    private float lastHeavyLinkHitTime = -999f;
+    // Hazirlikta secilen bag hedefleri (taahhutte uygulanir; hedef sonradan degismez).
+    private List<EnemyBase> pendingLinkTargets;
+
+    protected override EnemyArchetype Archetype => EnemyArchetype.WardenLinker;
+    protected override float DetectRange => guardianSearchRadius;
+    protected override float BaseMoveSpeed => shieldStepMoveSpeed * tempoConfig.shieldStepMoveMultiplier.Evaluate(CurrentTempoTier) * (linkedTarget == null ? 0.92f : 1f);
+
+    private bool HasMultiLink => HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) && ActiveEliteProfile != null && ActiveEliteProfile.wardenLinkerMultipleLink != null;
 
     protected override void Start()
     {
         base.Start();
         deathDelay = ResolveDeathAnimationDelay(deathAnimDuration);
-
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player != null)
-            playerTransform = player.transform;
-
-        rb = GetComponent<Rigidbody2D>();
         linkVisual = GetComponent<SupportLinkVisual>();
-        if (linkVisual == null)
-            linkVisual = gameObject.AddComponent<SupportLinkVisual>();
+        if (linkVisual == null) linkVisual = gameObject.AddComponent<SupportLinkVisual>();
     }
 
-    private void Update()
+    protected override void OnEnable()
     {
-        if (isDead || isStunned || playerTransform == null)
-            return;
+        base.OnEnable();
+        EnemyBase.OnAnyDamageResolved += HandleAnyDamageResolved;
+    }
 
+    protected override void OnDisable()
+    {
+        EnemyBase.OnAnyDamageResolved -= HandleAnyDamageResolved;
+        ClearLink();
+        base.OnDisable();
+    }
+
+    protected override void OnMovesBuilt(List<AttackDefinition> moves)
+    {
+        foreach (AttackDefinition m in moves)
+        {
+            if (m.id == "guardian_link") { m.windup = Mathf.Max(0.05f, guardianLinkWindup); m.cooldown = guardianLinkCooldown; }
+            else if (m.id == "warden_call") { m.windup = Mathf.Max(0.22f, wardenCallWindup); m.cooldown = wardenCallCooldown; }
+        }
+    }
+
+    protected override bool CanUseMove(AttackDefinition move, float now)
+    {
+        if (move.id == "guardian_link") return EnemySupportUtility.SelectGuardianLinkTarget(transform, guardianSearchRadius, this) != null;
+        if (move.id == "warden_call") return summonedWardenPrefab != null;
+        return true;
+    }
+
+    protected override float WindupScale(AttackDefinition move)
+    {
+        if (move.id != "guardian_link") return 1f;
+        float scale = tempoConfig.guardianLinkWindupMultiplier.Evaluate(CurrentTempoTier);
+        if (HasMultiLink && pendingLinkTargets != null)
+            scale = Mathf.Max(1f, scale) * (1f + Mathf.Max(0, pendingLinkTargets.Count - 1) * ActiveEliteProfile.wardenLinkerMultipleLink.extraLinkWindupMultiplierPerLink);
+        return scale;
+    }
+
+    protected override void Update()
+    {
+        if (!IsDying) RefreshLinkValidity();
+        base.Update();
+    }
+
+    private void RefreshLinkValidity()
+    {
         if (linkedTarget != null && (!linkedTarget.gameObject.activeInHierarchy || linkedTarget.CurrentHealth <= 0f))
         {
             ApplyDeathStaggerToLinkedTargets();
             ClearLink();
         }
-
-        if (linkedTarget != null && Time.time >= linkEndTime)
-            ClearLink();
-
+        if (linkedTarget != null && Time.time >= linkEndTime) ClearLink();
         for (int i = 0; i < activeLinks.Count; i++)
         {
-            EnemyBase activeLink = activeLinks[i];
-            if (activeLink == null || !activeLink.gameObject.activeInHierarchy || activeLink.CurrentHealth <= 0f)
+            EnemyBase l = activeLinks[i];
+            if (l == null || !l.gameObject.activeInHierarchy || l.CurrentHealth <= 0f)
             {
                 ApplyDeathStaggerToLinkedTargets();
                 ClearLink();
                 break;
             }
         }
-
         if (positioningTarget != null && (!positioningTarget.gameObject.activeInHierarchy || positioningTarget.CurrentHealth <= 0f))
             positioningTarget = null;
-
-        if (!isCasting && Time.time >= nextLinkTime)
-        {
-            StartCoroutine(GuardianLinkRoutine());
-            return;
-        }
-
-        if (!isCasting && Time.time >= nextWardenCallTime && summonedWardenPrefab != null)
-        {
-            StartCoroutine(WardenCallRoutine());
-            return;
-        }
-
-        UpdatePositioning();
     }
 
-    public override void TakeDamage(float amount)
+    // ───────────────────────── hamleler ─────────────────────────
+
+    // Bag hedefleri karar aninda (BeginMove'dan hemen once) secilir ki hazirlik suresi bag sayisini bilsin.
+    protected override void ModifyContext(ref BrainContext context)
     {
-        if (isDead)
-            return;
-
-        base.TakeDamage(amount);
-
-        if (HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) && ActiveEliteProfile != null && !suppressEchoCallbacks)
-            ChainDamageToOtherLinks(null, amount * ActiveEliteProfile.wardenLinkerMultipleLink.chainDamageFraction);
-    }
-
-    public override void Stun(float duration)
-    {
-        if (isDead)
-            return;
-
-        StopAllCoroutines();
-        CancelTelegraph(); // saldiri rutini durdu; uyari kalmasin
-        isCasting = false;
-
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-
-        base.Stun(duration);
-    }
-
-    protected override void OnDeathAnimationStart()
-    {
-        isDead = true;
-        StopAllCoroutines();
-        ClearLink();
-
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-
-        Collider2D col = GetComponent<Collider2D>();
-        if (col != null)
-            col.enabled = false;
-
-    }
-
-    private IEnumerator GuardianLinkRoutine()
-    {
-        isCasting = true;
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-
         EnemyBase target = EnemySupportUtility.SelectGuardianLinkTarget(transform, guardianSearchRadius, this);
-        if (target == null)
+        pendingLinkTargets = target != null ? BuildDesiredLinkSet(target) : null;
+    }
+
+    protected override void OnMovePrepare(AttackDefinition move, float windup)
+    {
+        if (move.id == "guardian_link")
         {
-            nextLinkTime = Time.time + GetEffectiveCooldownDuration(guardianLinkCooldown);
-            isCasting = false;
-            yield break;
+            EmitCombatAction(EnemyCombatActionType.Skill);
+            float cdMul = 1f;
+            int count = pendingLinkTargets != null ? pendingLinkTargets.Count : 1;
+            if (HasMultiLink) cdMul += Mathf.Max(0, count - 1) * ActiveEliteProfile.wardenLinkerMultipleLink.extraLinkCooldownMultiplierPerLink;
+            move.cooldown = guardianLinkCooldown * cdMul;
         }
+        else if (move.id == "warden_call")
+        {
+            EmitCombatAction(EnemyCombatActionType.Summon);
+            float cd = wardenCallCooldown * tempoConfig.summonCooldownMultiplier.Evaluate(CurrentTempoTier);
+            if (HasMultiLink) cd *= ActiveEliteProfile.wardenLinkerMultipleLink.summonCooldownMultiplier;
+            move.cooldown = Mathf.Max(1f, cd);
+        }
+    }
 
-        List<EnemyBase> desiredTargets = BuildDesiredLinkSet(target);
-        int linkCount = Mathf.Max(1, desiredTargets.Count);
+    protected override void ExecuteCommit(AttackDefinition move)
+    {
+        if (move.id == "guardian_link") ApplyGuardianLinks(pendingLinkTargets);
+        else if (move.id == "warden_call") SummonWarden();
+    }
 
-        EmitCombatAction(EnemyCombatActionType.Skill);
-
-        float windupMultiplier = 1f;
-        if (HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) && ActiveEliteProfile != null)
-            windupMultiplier += Mathf.Max(0, linkCount - 1) * ActiveEliteProfile.wardenLinkerMultipleLink.extraLinkWindupMultiplierPerLink;
-        // F3 adalet: bag hazirligi baskiyla KISALMAZ (tempo tablosu yalniz uzatabilir).
-        float windup = guardianLinkWindup * Mathf.Max(1f, tempoConfig.guardianLinkWindupMultiplier.Evaluate(CurrentTempoTier)) * windupMultiplier;
-        yield return new WaitForSeconds(Mathf.Max(0.05f, windup));
-
+    private void ApplyGuardianLinks(List<EnemyBase> targets)
+    {
+        if (targets == null || targets.Count == 0) return;
         ClearLink();
         linkEndTime = Time.time + guardianLinkDuration;
 
@@ -215,275 +209,190 @@ public class EnemyWardenLinker : EnemyBase
             staggerMultiplier *= tempoConfig.t3GuardianStaggerMultiplier;
         }
 
-        for (int i = 0; i < desiredTargets.Count; i++)
+        for (int i = 0; i < targets.Count; i++)
         {
-            EnemyBase nextTarget = desiredTargets[i];
-            if (nextTarget == null)
-                continue;
-
-            float durationMultiplier = 1f;
-            if (HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) && ActiveEliteProfile != null)
-                durationMultiplier = Mathf.Max(0.35f, 1f - (i * ActiveEliteProfile.wardenLinkerMultipleLink.extraLinkDurationPenaltyPerLink));
-
-            nextTarget.GetSupportBuffReceiver()?.ApplyGuardianLink(
-                guardianLinkDuration * durationMultiplier,
-                damageMultiplier,
-                staggerMultiplier,
-                guardianIgnoreNextHeavyStagger);
-
-            activeLinks.Add(nextTarget);
-            SubscribeToLinkedTarget(nextTarget);
-            if (i == 0)
+            EnemyBase t = targets[i];
+            if (t == null || t.IsDying || !t.gameObject.activeInHierarchy) continue;
+            float durationMultiplier = HasMultiLink
+                ? Mathf.Max(0.35f, 1f - (i * ActiveEliteProfile.wardenLinkerMultipleLink.extraLinkDurationPenaltyPerLink))
+                : 1f;
+            t.GetSupportBuffReceiver()?.ApplyGuardianLink(guardianLinkDuration * durationMultiplier, damageMultiplier, staggerMultiplier, guardianIgnoreNextHeavyStagger);
+            activeLinks.Add(t);
+            SubscribeStun(t);
+            if (linkedTarget == null)
             {
-                linkedTarget = nextTarget;
-                linkVisual.SetTarget(nextTarget.transform);
+                linkedTarget = t;
+                linkVisual?.SetTarget(t.transform);
             }
             else
             {
-                SupportLinkVisual extraVisual = GetOrCreateExtraLinkVisual(i - 1);
-                extraVisual.SetTarget(nextTarget.transform);
-                if (DamagePopupManager.Instance != null)
-                    DamagePopupManager.Instance.CreateText(nextTarget.transform.position + Vector3.up * 1.6f, "BAĞLANDI", guardianLinkColor, 5.5f);
+                GetOrCreateExtraLinkVisual(activeLinks.Count - 2).SetTarget(t.transform);
             }
+            if (DamagePopupManager.Instance != null)
+                DamagePopupManager.Instance.CreateText(t.transform.position + Vector3.up * 1.6f, "BAĞLANDI", guardianLinkColor, 5.5f);
         }
-
         SupportPulseVisualUtility.SpawnPulse(transform.position, 0.2f, 1.5f, 0.22f, guardianLinkColor);
-        if (DamagePopupManager.Instance != null && linkedTarget != null)
-            DamagePopupManager.Instance.CreateText(linkedTarget.transform.position + Vector3.up * 1.6f, "BAĞLANDI", guardianLinkColor, 5.5f);
-
-        float cooldownMultiplier = 1f;
-        if (HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) && ActiveEliteProfile != null)
-            cooldownMultiplier += Mathf.Max(0, linkCount - 1) * ActiveEliteProfile.wardenLinkerMultipleLink.extraLinkCooldownMultiplierPerLink;
-        nextLinkTime = Time.time + GetEffectiveCooldownDuration(guardianLinkCooldown * cooldownMultiplier);
-        isCasting = false;
     }
 
-    private IEnumerator WardenCallRoutine()
+    private void SummonWarden()
     {
-        isCasting = true;
-        if (rb != null)
-            rb.linearVelocity = Vector2.zero;
-        EmitCombatAction(EnemyCombatActionType.Summon);
-
-        yield return new WaitForSeconds(CombatRules.FairWindup(wardenCallWindup)); // F3: cagri hazirligi baskiyla kisalmaz
-
+        if (summonedWardenPrefab == null) return;
         Vector3 summonPosition = transform.position;
         float minRadius = Mathf.Max(0.8f, summonOffset * 1.15f);
         float maxRadius = Mathf.Max(minRadius + 0.25f, summonOffset * 2.25f);
-        bool foundPosition = false;
+        bool found = false;
         for (int attempt = 0; attempt < 10; attempt++)
         {
-            Vector2 randomDir = Random.insideUnitCircle.normalized;
-            if (randomDir.sqrMagnitude <= 0.001f)
-                randomDir = Vector2.right;
-            float randomRadius = Random.Range(minRadius, maxRadius);
-            Vector2 candidate = (Vector2)transform.position + randomDir * randomRadius;
-            if (!EnemyLineOfSightUtility.IsPointNavigable(candidate, 0.35f, transform))
-                continue;
-
+            float a = Roll01() * Mathf.PI * 2f;
+            Vector2 candidate = (Vector2)transform.position + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Mathf.Lerp(minRadius, maxRadius, Roll01());
+            if (!EnemyLineOfSightUtility.IsPointNavigable(candidate, 0.35f, transform)) continue;
             summonPosition = candidate;
-            foundPosition = true;
+            found = true;
             break;
         }
+        if (!found) summonPosition = transform.position + Vector3.right * minRadius;
 
-        if (!foundPosition)
-            summonPosition = transform.position + (Vector3)(Random.insideUnitCircle.normalized * minRadius);
-
-        EliteProfileSO summonProfile = null;
-        if (HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink))
-            summonProfile = summonedEliteWardenProfile;
+        EliteProfileSO summonProfile = HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) ? summonedEliteWardenProfile : null;
         EnemySummonHelper.SummonTemporaryEnemy(summonedWardenPrefab, summonPosition, summonedWardenDuration, summonedWardenAlpha, summonProfile, this);
         SupportPulseVisualUtility.SpawnPulse(summonPosition, 0.2f, 1.1f, 0.25f, summonCueColor);
         if (DamagePopupManager.Instance != null)
             DamagePopupManager.Instance.CreateText(summonPosition + Vector3.up, "MUHAFIZ!", summonCueColor, 6f);
-
-        float summonCooldown = wardenCallCooldown * tempoConfig.summonCooldownMultiplier.Evaluate(CurrentTempoTier);
-        if (HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) && ActiveEliteProfile != null)
-            summonCooldown *= ActiveEliteProfile.wardenLinkerMultipleLink.summonCooldownMultiplier;
-        nextWardenCallTime = Time.time + Mathf.Max(1f, GetEffectiveCooldownDuration(summonCooldown));
-        isCasting = false;
     }
 
-    private void UpdatePositioning()
+    // ───────────────────────── konumlanma ─────────────────────────
+
+    protected override void TickPositioning(float now, float dist, bool refused)
     {
-        if (Time.time >= nextShieldStepRefreshTime)
+        if (PlayerTransform == null) { Motor.Stop(); return; }
+        if (now >= nextShieldStepRefreshTime)
         {
             currentInterceptPoint = ComputeInterceptPoint();
-            nextShieldStepRefreshTime = Time.time + shieldStepRefreshInterval;
+            nextShieldStepRefreshTime = now + shieldStepRefreshInterval;
         }
-
-        Vector2 toPoint = currentInterceptPoint - (Vector2)transform.position;
-        bool isMoving = toPoint.magnitude > shieldStepTolerance;
-
-        if (rb != null)
-        {
-            float stepSpeed = shieldStepMoveSpeed * tempoConfig.shieldStepMoveMultiplier.Evaluate(CurrentTempoTier);
-            if (linkedTarget == null)
-                stepSpeed *= 0.92f;
-            rb.linearVelocity = isMoving
-                ? toPoint.normalized * GetEffectiveMoveSpeed(stepSpeed)
-                : Vector2.zero;
-        }
-
-        UpdateFacing(playerTransform.position.x);
-
+        if ((currentInterceptPoint - (Vector2)transform.position).magnitude > shieldStepTolerance)
+            Motor.MoveTo(currentInterceptPoint, GetEffectiveMoveSpeed(BaseMoveSpeed), shieldStepTolerance);
+        else
+            Motor.Stop();
     }
 
     private Vector2 ComputeInterceptPoint()
     {
-        if (linkedTarget != null && linkedTarget.CurrentHealth > 0f)
-            positioningTarget = linkedTarget;
+        if (linkedTarget != null && linkedTarget.CurrentHealth > 0f) positioningTarget = linkedTarget;
         else if (positioningTarget == null || positioningTarget.CurrentHealth <= 0f)
             positioningTarget = EnemySupportUtility.SelectGuardianLinkTarget(transform, guardianSearchRadius, this);
 
-        EnemyBase target = linkedTarget != null && linkedTarget.CurrentHealth > 0f
-            ? linkedTarget
-            : positioningTarget;
+        EnemyBase target = positioningTarget;
+        if (target == null || target.CurrentHealth <= 0f) return transform.position;
 
-        if (target != null && target.CurrentHealth > 0f)
+        Vector2 targetPos = target.transform.position;
+        Vector2 toPlayer = (Vector2)PlayerTransform.position - targetPos;
+        if (toPlayer.sqrMagnitude <= 0.001f) return targetPos;
+
+        Vector2 awayFromPlayer = (-toPlayer).normalized;
+        bool targetIsWarden = target is EnemyWarden;
+        float sideSign = ((ThreatBridge.EntityId(this) & 1) == 0) ? 1f : -1f;
+        float supportAngle = targetIsWarden ? 72f : 58f;
+        Vector2 supportDirection = (Quaternion.Euler(0f, 0f, supportAngle * sideSign) * awayFromPlayer).normalized;
+        float orbitRadius = targetIsWarden
+            ? Mathf.Max(interceptOffset * 2.35f, maxDistanceFromGuardTarget * 0.96f)
+            : Mathf.Max(interceptOffset * 1.75f, maxDistanceFromGuardTarget * 0.82f);
+        Vector2 interceptPoint = targetPos + supportDirection * orbitRadius;
+
+        if (!EnemyLineOfSightUtility.IsPointNavigable(interceptPoint, 0.28f, transform))
         {
-            Vector2 targetPos = target.transform.position;
-            Vector2 toPlayer = (Vector2)playerTransform.position - targetPos;
-            if (toPlayer.sqrMagnitude > 0.001f)
-            {
-                Vector2 awayFromPlayer = (-toPlayer).normalized;
-                Vector2 lateral = new Vector2(-toPlayer.y, toPlayer.x).normalized;
-                bool targetIsWarden = target is EnemyWarden;
-                float sideSign = ((GetEntityId().GetHashCode() & 1) == 0) ? 1f : -1f;
-                float supportAngle = targetIsWarden ? 72f : 58f;
-                Vector2 supportDirection = (Quaternion.Euler(0f, 0f, supportAngle * sideSign) * awayFromPlayer).normalized;
-                float orbitRadius = targetIsWarden
-                    ? Mathf.Max(interceptOffset * 2.35f, maxDistanceFromGuardTarget * 0.96f)
-                    : Mathf.Max(interceptOffset * 1.75f, maxDistanceFromGuardTarget * 0.82f);
-                Vector2 interceptPoint = targetPos + supportDirection * orbitRadius;
-
-                if (!EnemyLineOfSightUtility.IsPointNavigable(interceptPoint, 0.28f, transform))
-                {
-                    RangedTacticalDecision decision = RangedTacticalMovementUtility.EvaluatePosition(
-                        transform,
-                        playerTransform,
-                        transform.position,
-                        maxDistanceFromGuardTarget + 0.8f,
-                        guardianSearchRadius,
-                        2f,
-                        8,
-                        transform);
-                    if (decision.foundBetterPosition)
-                        interceptPoint = decision.moveTarget;
-                }
-
-                if (Vector2.Distance(interceptPoint, playerTransform.position) < retreatDistance * 1.1f)
-                    interceptPoint = targetPos + awayFromPlayer * Mathf.Max(interceptOffset * 1.8f, maxDistanceFromGuardTarget * 0.88f);
-
-                return interceptPoint;
-            }
-
-            return targetPos;
+            RangedTacticalDecision decision = RangedTacticalMovementUtility.EvaluatePosition(
+                transform, PlayerTransform, transform.position, maxDistanceFromGuardTarget + 0.8f, guardianSearchRadius, 2f, 8, transform);
+            if (decision.foundBetterPosition) interceptPoint = decision.moveTarget;
         }
-
-        return transform.position;
+        if (Vector2.Distance(interceptPoint, PlayerTransform.position) < retreatDistance * 1.1f)
+            interceptPoint = targetPos + awayFromPlayer * Mathf.Max(interceptOffset * 1.8f, maxDistanceFromGuardTarget * 0.88f);
+        return interceptPoint;
     }
 
-    private void ClearLink()
+    // ───────────────────────── bag tepkileri ─────────────────────────
+
+    /// <summary>Bag kuranin kendisi BIRINCIL hasar aldi: elit coklu bagda pay diger baglilara ikincil hasar olarak gecer.</summary>
+    protected override void OnHitResolved(EnemyDamageResult result)
     {
-        UnsubscribeAllLinkedTargets();
-        linkedTarget = null;
-        linkEndTime = 0f;
-        activeLinks.Clear();
-        if (linkVisual != null)
-            linkVisual.SetTarget(null);
-        for (int i = 0; i < extraLinkVisuals.Count; i++)
-            extraLinkVisuals[i]?.SetTarget(null);
+        if (result.isSecondary || suppressEchoCallbacks || !HasMultiLink) return;
+        ChainDamageToOtherLinks(null, Mathf.Max(0f, result.appliedHealthDamage) * ActiveEliteProfile.wardenLinkerMultipleLink.chainDamageFraction);
     }
 
-    private void SubscribeToLinkedTarget(EnemyBase target)
+    /// <summary>Bagli bir yoldas BIRINCIL hasar aldi (ikincil hasar zincir baslatmaz: dongu yok).</summary>
+    private void HandleAnyDamageResolved(EnemyBase source, EnemyDamageResult result)
     {
-        if (target == null)
-            return;
+        if (source == null || source == this || IsDying || suppressEchoCallbacks || result.isSecondary || result.ignored) return;
+        if (!activeLinks.Contains(source)) return;
+        float amount = Mathf.Max(0f, result.healthDamageDealt);
+        if (amount <= 0f) return;
 
-        if (damageHandlers.ContainsKey(target))
-            return;
+        if (CurrentTempoTier == TempoManager.TempoTier.T3 && amount >= source.MaxHealth * tempoConfig.t3HeavyHitHealthFraction)
+            ApplyEcho(amount * tempoConfig.t3EchoDamageFraction, true);
 
-        System.Action<EnemyBase, float> damageHandler = (source, amount) => HandleLinkedTargetDamageTaken(source, amount);
-        System.Action<EnemyBase, float> stunHandler = (source, duration) => HandleLinkedTargetStunned(source, duration);
-        damageHandlers[target] = damageHandler;
-        stunHandlers[target] = stunHandler;
-        target.OnDamageTakenDetailed += damageHandler;
-        target.OnStunnedDetailed += stunHandler;
-    }
-
-    private void UnsubscribeAllLinkedTargets()
-    {
-        foreach (var pair in damageHandlers)
-        {
-            if (pair.Key != null)
-                pair.Key.OnDamageTakenDetailed -= pair.Value;
-        }
-        foreach (var pair in stunHandlers)
-        {
-            if (pair.Key != null)
-                pair.Key.OnStunnedDetailed -= pair.Value;
-        }
-        damageHandlers.Clear();
-        stunHandlers.Clear();
-    }
-
-    private void HandleLinkedTargetDamageTaken(EnemyBase source, float amount)
-    {
-        if (source == null || suppressEchoCallbacks)
-            return;
-
-        if (CurrentTempoTier == TempoManager.TempoTier.T3)
-        {
-            float heavyThreshold = source.MaxHealth * tempoConfig.t3HeavyHitHealthFraction;
-            if (amount >= heavyThreshold)
-            {
-                lastHeavyLinkHitTime = Time.time;
-                ApplyEcho(amount * tempoConfig.t3EchoDamageFraction, true);
-            }
-        }
-
-        if (HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) && ActiveEliteProfile != null)
+        if (HasMultiLink)
             ChainDamageToOtherLinks(source, amount * ActiveEliteProfile.wardenLinkerMultipleLink.chainDamageFraction);
     }
 
     private void HandleLinkedTargetStunned(EnemyBase source, float duration)
     {
-        if (CurrentTempoTier != TempoManager.TempoTier.T3 || suppressEchoCallbacks)
-            return;
-
-        if (duration < tempoConfig.t3HeavyStunThreshold)
-            return;
-
+        if (CurrentTempoTier != TempoManager.TempoTier.T3 || suppressEchoCallbacks || duration < tempoConfig.t3HeavyStunThreshold) return;
         ApplyEcho(0f, true);
     }
 
+    // Yanki: bag kurana ikincil hasar (tepki tetiklemez) ve kisa sendeleme (hazirligi taahhutten once keser).
     private void ApplyEcho(float damageAmount, bool applyStagger)
     {
         suppressEchoCallbacks = true;
         try
         {
-            if (damageAmount > 0f)
-                base.TakeDamage(damageAmount);
+            if (damageAmount > 0f) TakeSecondaryDamage(damageAmount, 0f, null);
+            if (applyStagger && !IsDying) Stun(tempoConfig.t3EchoStaggerDuration);
+        }
+        finally { suppressEchoCallbacks = false; }
+    }
 
-            if (applyStagger)
-                base.Stun(tempoConfig.t3EchoStaggerDuration);
-        }
-        finally
+    private void ChainDamageToOtherLinks(EnemyBase source, float damageAmount)
+    {
+        if (damageAmount <= 0f) return;
+        suppressEchoCallbacks = true;
+        try
         {
-            suppressEchoCallbacks = false;
+            for (int i = 0; i < activeLinks.Count; i++)
+            {
+                EnemyBase target = activeLinks[i];
+                if (target == null || target == source) continue;
+                target.TakeSecondaryDamage(damageAmount, 0f, gameObject);
+            }
         }
+        finally { suppressEchoCallbacks = false; }
+    }
+
+    private void SubscribeStun(EnemyBase target)
+    {
+        if (target == null || stunHandlers.ContainsKey(target)) return;
+        System.Action<EnemyBase, float> h = (s, d) => HandleLinkedTargetStunned(s, d);
+        stunHandlers[target] = h;
+        target.OnStunnedDetailed += h;
+    }
+
+    private void ClearLink()
+    {
+        foreach (var pair in stunHandlers)
+            if (pair.Key != null) pair.Key.OnStunnedDetailed -= pair.Value;
+        stunHandlers.Clear();
+        linkedTarget = null;
+        linkEndTime = 0f;
+        activeLinks.Clear();
+        if (linkVisual != null) linkVisual.SetTarget(null);
+        for (int i = 0; i < extraLinkVisuals.Count; i++) extraLinkVisuals[i]?.SetTarget(null);
     }
 
     private List<EnemyBase> BuildDesiredLinkSet(EnemyBase primaryTarget)
     {
         List<EnemyBase> result = new List<EnemyBase>();
-        if (primaryTarget == null)
-            return result;
-
+        if (primaryTarget == null) return result;
         result.Add(primaryTarget);
-        if (!HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) || ActiveEliteProfile == null)
-            return result;
+        if (!HasMultiLink) return result;
 
         EliteWardenLinkerMultipleLinkSettings settings = ActiveEliteProfile.wardenLinkerMultipleLink;
         List<EnemyBase> candidates = new List<EnemyBase>();
@@ -491,80 +400,51 @@ public class EnemyWardenLinker : EnemyBase
         for (int i = 0; i < enemies.Count; i++)
         {
             EnemyBase enemy = enemies[i];
-            if (enemy == null || enemy == this || enemy == primaryTarget || enemy.CurrentHealth <= 0f || !enemy.gameObject.activeInHierarchy)
-                continue;
-            if (enemy.GetComponent<TemporaryEnemySummon>() != null)
-                continue;
-            if (Vector2.Distance(primaryTarget.transform.position, enemy.transform.position) > settings.clusterRadius)
-                continue;
+            if (enemy == null || enemy == this || enemy == primaryTarget || enemy.CurrentHealth <= 0f || !enemy.gameObject.activeInHierarchy) continue;
+            if (enemy.GetComponent<TemporaryEnemySummon>() != null) continue;
+            if (Vector2.Distance(primaryTarget.transform.position, enemy.transform.position) > settings.clusterRadius) continue;
             candidates.Add(enemy);
         }
-
         candidates.Sort((a, b) =>
         {
             float aScore = EnemySupportUtility.GetGuardianPriorityScore(a) - Vector2.Distance(transform.position, a.transform.position) * 0.08f;
             float bScore = EnemySupportUtility.GetGuardianPriorityScore(b) - Vector2.Distance(transform.position, b.transform.position) * 0.08f;
             return bScore.CompareTo(aScore);
         });
-
-        while (candidates.Count >= result.Count)
-        {
-            EnemyBase nextTarget = candidates[result.Count - 1];
-            if (nextTarget == null)
-                break;
-            result.Add(nextTarget);
-        }
-
+        // Eski davranis: adaylar yettikce eklenir.
+        for (int i = 0; i < candidates.Count; i++) if (candidates[i] != null) result.Add(candidates[i]);
         return result;
     }
 
     private SupportLinkVisual GetOrCreateExtraLinkVisual(int index)
     {
+        index = Mathf.Max(0, index);
         while (extraLinkVisuals.Count <= index)
         {
             GameObject child = new GameObject($"ExtraLink_{extraLinkVisuals.Count}");
             child.transform.SetParent(transform, false);
-            SupportLinkVisual visual = child.AddComponent<SupportLinkVisual>();
-            extraLinkVisuals.Add(visual);
+            extraLinkVisuals.Add(child.AddComponent<SupportLinkVisual>());
         }
-
         return extraLinkVisuals[index];
-    }
-
-    private void ChainDamageToOtherLinks(EnemyBase source, float damageAmount)
-    {
-        if (damageAmount <= 0f)
-            return;
-
-        suppressEchoCallbacks = true;
-        try
-        {
-            for (int i = 0; i < activeLinks.Count; i++)
-            {
-                EnemyBase target = activeLinks[i];
-                if (target == null || target == source)
-                    continue;
-                target.TakeSecondaryDamage(damageAmount, 0f, gameObject); // F3: bag yankisi ikincil hasar (gard/kacis tepkisi tetiklemez)
-            }
-        }
-        finally
-        {
-            suppressEchoCallbacks = false;
-        }
     }
 
     private void ApplyDeathStaggerToLinkedTargets()
     {
-        if (!HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) || ActiveEliteProfile == null)
-            return;
-
+        if (!HasMultiLink) return;
         float staggerDuration = ActiveEliteProfile.wardenLinkerMultipleLink.deathStaggerDuration;
         for (int i = 0; i < activeLinks.Count; i++)
         {
             EnemyBase target = activeLinks[i];
-            if (target == null || target == linkedTarget)
-                continue;
+            if (target == null || target == linkedTarget || target.IsDying) continue;
             target.Stun(staggerDuration);
         }
+    }
+
+    protected override void OnDeathAnimationStart()
+    {
+        base.OnDeathAnimationStart();
+        ClearLink();
+        Collider2D col = GetComponent<Collider2D>();
+        if (col != null) col.enabled = false;
     }
 }
