@@ -2,6 +2,9 @@ Shader "TempoBlade/NeonScreen"
 {
     Properties
     {
+        // uGUI sozlesmesi: sprite'siz Image material.mainTexture okur ve CanvasRenderer dokuyu buraya yazar. Efekt
+        // dokuyu orneklemez (tamamen prosedurel).
+        [PerRendererData] _MainTex ("UI Texture", 2D) = "white" {}
         _Strength ("Strength", Float) = 1.0
     }
 

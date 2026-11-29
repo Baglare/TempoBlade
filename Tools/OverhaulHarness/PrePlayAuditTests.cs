@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Text.RegularExpressions;
 
 // Oynanis testinden onceki denetim (2026-11-29): savunulabilirlik cizelgesi, direktor sinirlari, uzmanlasma dislamasi,
 // XP egrisi ve kayit uzlastirmasi. Unity tarafi (EnemyBrain baglantisi, PerkHooks yeniden kurulumu) burada calismaz.
@@ -16,6 +18,30 @@ public static partial class Program
         Group("OD-7 XP esikleri formulle ayni, kayit uzlastirilir", PaXp);
         Group("OD-8 ondeki yoldas yakin dovusu kesmez, duvar ve mermi kurali ayni", PaAllySight);
         Group("OD-9 boss cagirmasi oda icinde dogar, yer yoksa kapasite harcanmaz", PaSummonPlacement);
+        Group("OD-10 uGUI shader'lari _MainTex bildirir", PaUiShaders);
+    }
+
+    /// <summary>
+    /// Kaynak denetimi (shader burada calismaz). Grafige atanan material'in shader'i _MainTex dokusu bildirmezse sprite'siz
+    /// Image her yenilemede hata verir. Yeni bir arayuz shader'i eklenince listeye yaz.
+    /// </summary>
+    private static void PaUiShaders()
+    {
+        DirectoryInfo dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "Assets", "_Project"))) dir = dir.Parent;
+        Check("proje koku bulundu", dir != null);
+        if (dir == null) return;
+        string folder = Path.Combine(dir.FullName, "Assets", "_Project", "Resources", "Shaders");
+        foreach (string name in new[] { "TempoNeonScreen", "TempoNeonComposite" })
+        {
+            string src = Regex.Replace(File.ReadAllText(Path.Combine(folder, name + ".shader")), @"//[^\r\n]*", "");
+            int sub = src.IndexOf("SubShader", StringComparison.Ordinal);
+            string props = sub > 0 ? src.Substring(0, sub) : "";
+            Check(name + ": Properties icinde 2D _MainTex", Regex.IsMatch(props, @"\b_MainTex\s*\(\s*""[^""]*""\s*,\s*2D\s*\)"));
+            if (name != "TempoNeonScreen") continue;
+            Check(name + ": efekt dokuyu kullanmaz (gorunum ayni)", sub > 0 && !src.Substring(sub).Contains("_MainTex"));
+            Check(name + ": _Strength varsayilani ayni", Regex.IsMatch(props, @"_Strength\s*\(""Strength"",\s*Float\)\s*=\s*1\.0"));
+        }
     }
 
     private static void PaSummonPlacement()
