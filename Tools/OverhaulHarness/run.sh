@@ -27,6 +27,7 @@ SRC=(
   "Combat/Core/ImpactCameraMath.cs"
   "Enemy/Brain/AttackDefinition.cs"
   "Enemy/Brain/EnemyBrainCore.cs"
+  "Enemy/Brain/StrikeFairness.cs"
   "Enemy/Brain/EnemyMoveLibrary.cs"
   "Enemy/Brain/EncounterDensity.cs"
   "Progression/SkillTree/SkillTreeIds.cs"

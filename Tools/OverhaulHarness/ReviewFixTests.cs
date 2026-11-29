@@ -269,7 +269,7 @@ public static partial class Program
 
         // Ortak form havuzu: iki formun toplami havuz seviyesini asamaz.
         SkillTreeSaveState fm = SkState(25);
-        fm.formPool.level = 3;
+        fm.formPool.level = 3; fm.formPool.xp = SkillXpCurve.XpForLevel(3);
         fm.human.unlockedPerkIds.AddRange(new[] { "H01", "H02" });
         fm.demon.unlockedPerkIds.AddRange(new[] { "I01", "I02" });
         fm.Ensure();

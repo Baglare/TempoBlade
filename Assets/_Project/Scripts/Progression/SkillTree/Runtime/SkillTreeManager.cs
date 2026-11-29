@@ -328,10 +328,11 @@ public class SkillTreeManager : MonoBehaviour
     public void RefreshActivePerks()
     {
         lastForm = HeroFormState.Current;
+        bool stateChanged = lastPerkState != null && !ReferenceEquals(State, lastPerkState);
         lastPerkState = State;
         SkillFormKind form = ToSkillForm(lastForm);
         List<string> unlocked = rules.ActivePerks(State, form);
-        PerkHooks.SetActivePerks(PerkRegistry.FilterActivatable(unlocked, form));
+        PerkHooks.SetActivePerks(PerkRegistry.FilterActivatable(unlocked, form), stateChanged);
     }
 
     // ───────────────────────── XP ─────────────────────────

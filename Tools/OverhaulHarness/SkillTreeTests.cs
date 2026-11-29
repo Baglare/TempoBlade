@@ -24,6 +24,7 @@ public static partial class Program
         ReviewFix3Groups();
         ReviewFix4Groups();
         ReviewFix5Groups();
+        PrePlayAuditGroups();
         ImpactGroups();
         HudGroups();
         GuardPerkGroups();

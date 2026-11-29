@@ -16,14 +16,19 @@ public class CombatDirector : MonoBehaviour
     public static CombatDirector Instance { get; private set; }
 
     public readonly ThreatBudget Budget = new ThreatBudget();
+    /// <summary>Yakin dovus darbelerinin savunulabilirlik cizelgesi (StrikeFairness.cs).</summary>
+    public readonly StrikeSchedule Strikes = new StrikeSchedule();
     public readonly EncounterObserver Observer = new EncounterObserver();
 
     public DensityEncounter Encounter { get; private set; } = DensityEncounter.Normal;
     public int Difficulty { get; private set; } = 1;
     public bool CrowdWave { get; private set; }
 
+    private DefenseProfile defense = DefenseProfile.Parry(null, 0.22f, 0.65f, 0.15f, 0.05f, 0.5f);
     private Transform player;
     private PlayerCombat playerCombat;
+    private PlayerController playerController;
+    private ParrySystem playerParry;
     private float nextSpacingSample;
     private float lastSpacing = -1f;
     private RoomSO configuredRoom;
@@ -78,6 +83,7 @@ public class CombatDirector : MonoBehaviour
     public void ResetEncounter()
     {
         Budget.Clear();
+        Strikes.Clear();
         Observer.Reset();
         lastSpacing = -1f;
         configuredRoom = null;
@@ -105,8 +111,34 @@ public class CombatDirector : MonoBehaviour
         // (repertuvari degismez); suren kiralar ve taahhut edilmis saldirilar etkilenmez, yalniz yeni rezervasyon.
         int maxAttackers = rules.MaxAttackers(Encounter, CrowdWave) + extra;
         int perkCut = PerkHooks.DirectorAttackerReduction();
-        Budget.MaxAttackers = perkCut > 0 ? Mathf.Max(1, maxAttackers - perkCut) : maxAttackers;
+        Budget.BaseMaxAttackers = maxAttackers;
+        Budget.MaxAttackers = SovereignRamp.ApplyReduction(maxAttackers, perkCut);
         Budget.HeavyGapSeconds = Mathf.Max(0f, rules.heavyGapSeconds);
+        RefreshDefenseProfile();
+    }
+
+    /// <summary>
+    /// Savunma modeli: oyuncunun perk'siz taban sureleri + form + Tempo hizi (yalniz Parry penceresini daraltir). Perk
+    /// indirimleri ve kademeyle kisalan Dash beklemesi bilerek yok: guclenmek dusmani hizlandirmaz.
+    /// </summary>
+    private void RefreshDefenseProfile()
+    {
+        ResolvePlayer();
+        if (playerController == null || playerParry == null) return;
+        ActionRules rules = CombatCore.Rules.action;
+        HeroFormProfile form = HeroFormTuning.Active;
+        float dash = playerController.dodgeDuration * Mathf.Max(0.05f, form.dodgeDurationMultiplier);
+        float dashCooldown = playerController.BaseDodgeCooldown;
+        if (form.parryReplacedByBloodAccept)
+        {
+            defense = DefenseProfile.BloodAccept(rules, dash, dashCooldown, Mathf.Max(0.05f, form.bloodAcceptWindow),
+                Mathf.Max(0.05f, form.bloodAcceptCooldown / 0.55f));
+            return;
+        }
+        float speed = Mathf.Max(1f, TempoManager.Instance != null ? TempoManager.Instance.GetSpeedMultiplier() : 1f);
+        float window = Mathf.Max(0.05f, form.parryWindowMultiplier) / speed;
+        defense = DefenseProfile.Parry(rules, dash, dashCooldown, playerParry.parryWindow * window,
+            playerParry.windowExtensionPerBlock / speed, playerParry.maxParryWindow * window);
     }
 
     private void EnsureConfigured()
@@ -137,14 +169,41 @@ public class CombatDirector : MonoBehaviour
     }
 
     /// <summary>Zincir devami: kira suruyorsa sira beklemeden gunceller, yoksa normal rezervasyon.</summary>
-    public bool ReserveContinuation(EnemyBase e, int cost, float duration)
+    public bool ReserveContinuation(EnemyBase e, int cost, float duration, bool exempt = false)
     {
         if (e == null) return false;
         EnsureConfigured();
         int id = ThreatBridge.EntityId(e);
         float now = CombatCore.Now;
         if (Budget.TryExtend(id, cost, duration, now)) return true;
-        return Budget.TryReserve(id, cost, duration, now, IsExempt(e));
+        return Budget.TryReserve(id, cost, duration, now, exempt || IsExempt(e));
+    }
+
+    // ───────────────────────── savunulabilirlik ─────────────────────────
+
+    /// <summary>Bu dizi simdi baslarsa butun darbelere yasal bir savunma kaliyor mu?</summary>
+    public bool StrikesAllow(EnemyBase e, IList<StrikeStep> steps, bool midChain)
+    {
+        EnsureConfigured();
+        return e == null || Strikes.CanAdmit(ThreatBridge.EntityId(e), steps, CombatCore.Now, defense, midChain);
+    }
+
+    public void RegisterStrikes(EnemyBase e, IList<StrikeStep> steps)
+    {
+        if (e != null) Strikes.Admit(ThreatBridge.EntityId(e), steps, CombatCore.Now, defense);
+    }
+
+    public bool StrikeProjected(EnemyBase e) => e != null && Strikes.HasProjection(ThreatBridge.EntityId(e), CombatCore.Now);
+
+    public void ConfirmStrike(EnemyBase e, float windup)
+    {
+        if (e != null) Strikes.Confirm(ThreatBridge.EntityId(e), CombatCore.Now + windup, CombatCore.Now);
+    }
+
+    /// <summary>Hamle kesildi / dusman kapandi: inmemis darbeler cizelgeden duser.</summary>
+    public static void CancelStrikesFor(EnemyBase e)
+    {
+        if (Instance != null && e != null) Instance.Strikes.Cancel(ThreatBridge.EntityId(e), CombatCore.Now);
     }
 
     public void Release(EnemyBase e)
@@ -180,6 +239,8 @@ public class CombatDirector : MonoBehaviour
         if (p == null) return;
         player = p.transform;
         playerCombat = p.GetComponent<PlayerCombat>();
+        playerController = p.GetComponent<PlayerController>();
+        playerParry = p.GetComponent<ParrySystem>();
     }
 
     /// <summary>Oyuncu gorunur bicimde saldiriyor mu (hazirlik ya da etkin evre).</summary>

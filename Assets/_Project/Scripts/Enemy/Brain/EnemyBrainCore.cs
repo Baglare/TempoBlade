@@ -490,6 +490,7 @@ public sealed class ThreatBudget
         public int ownerId;
         public int cost;
         public float expiresAt;
+        public bool exempt;
     }
 
     private readonly List<Lease> leases = new List<Lease>();
@@ -498,6 +499,12 @@ public sealed class ThreatBudget
     public int Capacity = 3;
     /// <summary>Ayni anda saldiran dusman sayisi siniri (karsilik firsati korunur).</summary>
     public int MaxAttackers = 2;
+    /// <summary>
+    /// Perk azaltmasindan (O26) onceki sinir; MaxAttackers'tan buyukse azaltma surer. Azaltma butcedeki dusmanlari kalici
+    /// olarak saldirisiz birakamaz: butun yerler muaf saldirganlarla (boss, uzak) doluyken StarvationSeconds bekleyen
+    /// dusman icin bu sinir gecerlidir.
+    /// </summary>
+    public int BaseMaxAttackers;
     /// <summary>Art arda iki agir/alan saldirisi arasinda en az bu kadar sn (ust uste agir yagmuru olmasin).</summary>
     public float HeavyGapSeconds = 0.6f;
 
@@ -519,6 +526,17 @@ public sealed class ThreatBudget
     public float WaiterStaleSeconds = 1f;
     /// <summary>Bu kadar sn bekleyen (sigmayan) hamle icin kapasite ayrilir; sonradan gelenler o payi kullanamaz.</summary>
     public float StarvationSeconds = 2.5f;
+
+    private int SlotLimit(int ownerId, float now)
+    {
+        if (BaseMaxAttackers <= MaxAttackers) return MaxAttackers;
+        Waiter me;
+        if (!waiting.TryGetValue(ownerId, out me) || now - me.lastSeen > WaiterStaleSeconds || now - me.since < StarvationSeconds)
+            return MaxAttackers;
+        for (int i = 0; i < leases.Count; i++)
+            if (leases[i].ownerId != ownerId && !leases[i].exempt) return MaxAttackers;
+        return BaseMaxAttackers;
+    }
 
     private bool IsTurnOf(int ownerId, int cost, float now, int freeSlots, int freeCapacity)
     {
@@ -593,11 +611,11 @@ public sealed class ThreatBudget
         Release(ownerId);
         if (!exempt)
         {
-            if (!IsTurnOf(ownerId, cost, now, MaxAttackers - leases.Count, Capacity - Used(now))) return false;
+            if (!IsTurnOf(ownerId, cost, now, SlotLimit(ownerId, now) - leases.Count, Capacity - Used(now))) return false;
             if (cost >= 2 && now - lastHeavyGrantedAt < HeavyGapSeconds) return false;
         }
         waiting.Remove(ownerId);
-        leases.Add(new Lease { ownerId = ownerId, cost = cost, expiresAt = now + Math.Max(0.1f, duration) });
+        leases.Add(new Lease { ownerId = ownerId, cost = cost, expiresAt = now + Math.Max(0.1f, duration), exempt = exempt });
         if (cost >= 2) lastHeavyGrantedAt = now;
         return true;
     }
@@ -622,7 +640,7 @@ public sealed class ThreatBudget
 
         Waiter me;
         float mySince = waiting.TryGetValue(ownerId, out me) ? me.since : now;
-        return TurnAllows(ownerId, mySince, cost, now, MaxAttackers - others, Capacity - usedByOthers);
+        return TurnAllows(ownerId, mySince, cost, now, SlotLimit(ownerId, now) - others, Capacity - usedByOthers);
     }
 
     /// <summary>

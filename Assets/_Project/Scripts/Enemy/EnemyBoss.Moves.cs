@@ -320,6 +320,62 @@ public partial class EnemyBoss
         }
     }
 
+    /// <summary>
+    /// Savunulabilirlik cizelgesi icin dizi (BuildSequenceFor ile ayni adimlar). Ayna bossun rastgele agir sonu burada hep
+    /// agir sayilir (guvenli taraf). Kosullu karsiliklar (gard, Kanli Kabul) siralari gelince kendileri sorulur.
+    /// </summary>
+    protected override void CollectStrikeSteps(AttackDefinition lead, List<StrikeStep> into)
+    {
+        AddStrikeStep(into, lead.id, 0f, 0f);
+        if (lead.Has(AttackTag.FollowUp)) return; // siradaki adim: yalniz kendisi
+        string key = EnemyMoveLibrary.StripSuffix(lead.id);
+        string sfx = EnemyMoveLibrary.SuffixOf(lead.id);
+        EnemyMoveLibrary.BossMoveSpec s;
+        TrySpec(lead.id, out s);
+        switch (key)
+        {
+            case "combo":
+                foreach (string id in EnemyMoveLibrary.BossSequence(BossMoveType.MeleeCombo, 0, true, comboCount, sfx)) AddStrikeStep(into, id, 0f, 0f);
+                break;
+            case "chain":
+                foreach (string id in EnemyMoveLibrary.BossSequence(BossMoveType.ChainStrike, s.count, s.heavy || (profile != null && profile.isMirror), comboCount, sfx))
+                    AddStrikeStep(into, id, 0f, 0f);
+                break;
+            case "delayed":
+                AddStrikeStep(into, "delayed_strike" + sfx, 0f, DelayedStrikePause);
+                break;
+            case "echo":
+            {
+                RecordedCombo combo = mirrorReport != null && mirrorReport.echoCombos != null && mirrorReport.echoCombos.Count > 0 ? mirrorReport.echoCombos[0] : null;
+                if (combo == null || combo.steps == null || combo.steps.Length == 0)
+                {
+                    foreach (string id in EnemyMoveLibrary.BossSequence(BossMoveType.EchoCombo, s.count, s.heavy, comboCount, sfx)) AddStrikeStep(into, id, 0f, 0f);
+                    break;
+                }
+                int steps = Mathf.Min(combo.steps.Length, 6);
+                for (int i = 1; i < steps; i++)
+                {
+                    float gap = Mathf.Clamp(combo.steps[i].time - combo.steps[i - 1].time, 0.25f, 0.8f);
+                    if (combo.steps[i].action == StyleAction.Dash) AddStrikeStep(into, "echo_dash" + sfx, 0f, 0f);
+                    else AddStrikeStep(into, (i == steps - 1 ? "echo_last_heavy" : "echo_next") + sfx, gap, 0f);
+                }
+                break;
+            }
+        }
+    }
+
+    private void AddStrikeStep(List<StrikeStep> into, string id, float windup, float pause)
+    {
+        AttackDefinition m = FindMove(id);
+        if (m == null) return;
+        // Yanki adiminin uyarisi oyuncunun araligidir (ForcedNextMove yazar); adil taban yine uygulanir.
+        float w = windup > 0f ? CombatRules.FairWindup(windup, m.IsHeavy) : FairWindupFor(m);
+        into.Add(new StrikeStep { move = m, windup = w, pause = pause });
+    }
+
+    /// <summary>Gecikmeli vurusun iki uyarisi arasindaki duraksama (sn).</summary>
+    private const float DelayedStrikePause = 0.28f;
+
     // ═══════════ Uyari ═══════════
 
     // Mermi halkasi ve yelpaze de uyari yolundan gecer: buyu klibi uyariya esitlenir, her mermi kendi tehdidini tasir.
@@ -639,7 +695,7 @@ public partial class EnemyBoss
             ClearSequence();
             sequenceLeadId = move.id;
             Enqueue("delayed_strike" + EnemyMoveLibrary.SuffixOf(move.id));
-            DelayNextDecision(0.28f);
+            DelayNextDecision(DelayedStrikePause);
             return;
         }
         ClearSequence();

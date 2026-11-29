@@ -72,13 +72,11 @@ public class SkillTreeSaveState
         for (int i = 0; i < trees.Count; i++)
         {
             SanitizeBook(trees[i], trees[i].treeId);
-            trees[i].level = Clamp(trees[i].level, 0, SkillXpCurve.MaxLevel);
-            if (trees[i].xp < 0) trees[i].xp = 0;
+            Reconcile(ref trees[i].xp, ref trees[i].level);
         }
         SanitizeBook(human, SkillTreeIds.Human);
         SanitizeBook(demon, SkillTreeIds.Demon);
-        formPool.level = Clamp(formPool.level, 0, SkillXpCurve.MaxLevel);
-        if (formPool.xp < 0) formPool.xp = 0;
+        Reconcile(ref formPool.xp, ref formPool.level);
 
         ValidatePerks();
     }
@@ -225,6 +223,18 @@ public class SkillTreeSaveState
         b.treeId = treeId;
         if (b.unlockedPerkIds == null) b.unlockedPerkIds = new List<string>();
         if (b.activeSpecId == null) b.activeSpecId = "";
+    }
+
+    /// <summary>
+    /// Kayitli XP ile seviyeyi egriyle uzlastirir (egri degisti ya da kayit elle bozuldu). AddXp'nin uretebildigi tek durum
+    /// seviye == LevelForXp(xp)'dir. Kazanim geri alinmaz: XP daha yuksek seviyeyi gosteriyorsa seviye, seviye daha
+    /// yuksekse XP (o seviyenin tabanina) yukseltilir. XP azami esigi asamaz.
+    /// </summary>
+    private static void Reconcile(ref int xp, ref int level)
+    {
+        xp = Clamp(xp, 0, SkillXpCurve.MaxXp);
+        level = Math.Max(Clamp(level, 0, SkillXpCurve.MaxLevel), SkillXpCurve.LevelForXp(xp));
+        xp = Math.Max(xp, SkillXpCurve.XpForLevel(level));
     }
 
     private static int Clamp(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }

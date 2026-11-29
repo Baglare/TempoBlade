@@ -62,7 +62,7 @@ Sayıların tamamı `CombatCoreRules` içinde (kod varsayılanı). Asset isteğe
 ## 5. Skill Tree
 
 - **Kurallar** (`Progression/SkillTree/SkillTreeRules.cs`): 6 ağaç, seviye 0–25, seviye başına 1 puan; Temel 1, Yan 1, Büyük 2, Ustalık 3. Ağaç başına tek uzmanlaşma (ilk Büyük alımıyla seçilir). Büyük perk için en az 3 Temel ve aynı dalın bir önceki Büyük'ü gerekir; Ustalık için dört Büyük'ün tamamı. İnsan ve İblis ortak form havuzunu paylaşır; yalnız etkin formun ağacı düzenlenir.
-- **XP eğrisi:** seviye n'nin bedeli `60 + 30n + 5n²`. Birikimli: seviye 5 için 1.075, 10 için 4.175, 15 için 10.150, 20 için 20.275, 25 için 38.875.
+- **XP eğrisi:** seviye n'nin bedeli `60 + 30n + 5n²`. Birikimli: seviye 5 için 1.025, 10 için 4.175, 15 için 10.700, 20 için 21.850, 25 için 38.875. Yüklemede seviye ve XP birbiriyle uzlaştırılır: seviye düşmez, eksik olan taraf yükseltilir, XP 38.875'i aşamaz.
 - **XP kaynağı:** oda sonu puanı yerine olgu başına XP (belge §4.2 tablosu, tehdit kalitesi çarpanı). Eksi XP yalnız doğrulanabilir hatalardan; seviye tabanının altına inmez. Pasif Tempo düşüşü XP kesmez; yalnız hasarla gelen kademe kaybı keser. Hub'da ve eğitim kuklasında XP yok. Kazanılan XP ölümle kaybolmaz.
 - **Kayıt v2:** eski eksen rütbesi × 25 / 11 (aşağı yuvarlanır) yeni seviyeye taşınır, harcanmış bütün puanlar iade edilir, eski düğümler kapanır. Göçten önce `save.v1.bak.json` alınır.
 - **Perk katmanı** (`Progression/SkillTree/Runtime/`): stat anahtarları (tek yerde birleşir, alt ve üst sınırlı), veri tetikleyicileri (sınırlayıcılı), özel davranış sınıfları. Eski dört perk kontrolcüsü ve eski ağaç yöneticisi etkisiz kabuk; prefab ve sahnelerden temizlik menüsüyle kaldırılır.

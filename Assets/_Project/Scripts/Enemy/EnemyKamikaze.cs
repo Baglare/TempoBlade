@@ -55,6 +55,8 @@ public class EnemyKamikaze : EnemyBrain
     // Zincir fitili durdurulamaz: butceden muaf ama tuketir.
     protected override bool BudgetExemptFor(AttackDefinition move) => move.id == "chain_fuse";
 
+    protected override bool SkipsStrikeGate(AttackDefinition move) => move.id == "chain_fuse";
+
     protected override void Start()
     {
         base.Start();

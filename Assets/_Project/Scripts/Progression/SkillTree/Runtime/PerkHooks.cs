@@ -92,8 +92,11 @@ public static class PerkHooks
 
     // ───────────────────────── etkinlestirme ─────────────────────────
 
-    /// <summary>Aktif perk listesini uygular (SkillTreeManager cagirir). Ayni liste tekrar verilirse bir sey yapmaz.</summary>
-    public static void SetActivePerks(IList<string> ids)
+    /// <summary>
+    /// Aktif perk listesini uygular (SkillTreeManager cagirir). Ayni liste tekrar verilirse bir sey yapmaz; stateChanged
+    /// (baska kayit yuklendi) ise ayni liste de yeniden kurulur: onceki kaydin enerjisi, sureli katkisi tasinmaz.
+    /// </summary>
+    public static void SetActivePerks(IList<string> ids, bool stateChanged = false)
     {
         EnsureListening();
         List<string> next = new List<string>();
@@ -101,7 +104,7 @@ public static class PerkHooks
             for (int i = 0; i < ids.Count; i++)
                 if (PerkRegistry.Has(ids[i]) && !next.Contains(ids[i])) next.Add(ids[i]);
 
-        if (SameSet(next, activeIds)) return;
+        if (!stateChanged && SameSet(next, activeIds)) return;
 
         activeIds.Clear();
         activeIds.AddRange(next);
@@ -120,6 +123,9 @@ public static class PerkHooks
         triggers.Clear();
         Stats.Clear();
         GuardUtil.ClearScratch();
+        // Kapanan perk'in bekletilen bekleme iadesi yeni kuruluma uygulanmaz (respec, uzmanlasma, form, kayit).
+        pendingRefund.Clear();
+        pendingRefundUntil.Clear();
 
         for (int i = 0; i < activeIds.Count; i++)
         {

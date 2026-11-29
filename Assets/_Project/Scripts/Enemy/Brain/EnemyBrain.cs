@@ -105,6 +105,24 @@ public abstract class EnemyBrain : EnemyBase
     protected virtual bool BudgetExempt => false;
     /// <summary>Hamle basina butce muafiyeti (karma dusman: uzak atis muaf, yakin atilma sira bekler).</summary>
     protected virtual bool BudgetExemptFor(AttackDefinition move) => BudgetExempt;
+    /// <summary>Savunulabilirlik cizelgesini bekleyemeyen hamle (durdurulamaz zincir fitili). Darbesi yine yazilir.</summary>
+    protected virtual bool SkipsStrikeGate(AttackDefinition move) => false;
+    /// <summary>
+    /// Bas hamleyle birlikte cizelgeye yazilacak adimlar (hamlenin kendisi dahil). Varsayilan: followUpId zinciri (zekasi
+    /// yetmeyen devam girmez). Kendi dizisini kuran alt sinif (boss) ezer. Yalniz okur, durum degistirmez.
+    /// </summary>
+    protected virtual void CollectStrikeSteps(AttackDefinition lead, List<StrikeStep> into)
+    {
+        AttackDefinition m = lead;
+        for (int i = 0; m != null && i < 8; i++)
+        {
+            into.Add(new StrikeStep { move = m, windup = FairWindupFor(m) });
+            m = string.IsNullOrEmpty(m.followUpId) ? null : FindMove(m.followUpId);
+            if (m != null && Intelligence < m.minIntelligence) m = null;
+        }
+    }
+    private readonly List<StrikeStep> strikeSteps = new List<StrikeStep>(8);
+
     /// <summary>
     /// Zorunlu sonraki hamle (alt sinifin hamle dizisi: boss zinciri, sahte hamle devami, tepkisel adim). Karar aninda
     /// puanlamadan once sorulur; null = normal karar. Donen hamle yine butceden, adil uyaridan ve kendi hazirlik/taahhut
@@ -477,12 +495,26 @@ public abstract class EnemyBrain : EnemyBase
     private bool TryReserveFor(AttackDefinition m, CombatDirector director)
     {
         if (director == null) { leaseHeld = false; return true; }
-        float duration = FairWindupFor(m) + m.active + 0.35f;
+        float windup = FairWindupFor(m);
+        // Savunulabilirlik (StrikeFairness): yalniz yakin dovus. Plani yazilmis zincir adimi yeniden sorulmaz.
+        bool melee = !EnemyMoveLibrary.IsRangedMotion(m.motionIndex);
+        bool planned = melee && m.Has(AttackTag.FollowUp) && director.StrikeProjected(this);
+        strikeSteps.Clear();
+        if (melee && !planned)
+        {
+            CollectStrikeSteps(m, strikeSteps);
+            if (!SkipsStrikeGate(m) && !director.StrikesAllow(this, strikeSteps, m.Has(AttackTag.FollowUp))) return false;
+        }
+        float duration = windup + m.active + 0.35f;
+        bool exempt = BudgetExemptFor(m);
         bool ok = m.Has(AttackTag.FollowUp) && leaseHeld
-            ? director.ReserveContinuation(this, m.threatCost, duration)
-            : director.Reserve(this, m.threatCost, duration, BudgetExemptFor(m));
-        if (ok) leaseHeld = true;
-        return ok;
+            ? director.ReserveContinuation(this, m.threatCost, duration, exempt)
+            : director.Reserve(this, m.threatCost, duration, exempt);
+        if (!ok) return false;
+        leaseHeld = true;
+        if (planned) director.ConfirmStrike(this, windup);
+        else if (melee) director.RegisterStrikes(this, strikeSteps);
+        return true;
     }
 
     protected BrainContext BuildContext(float now, float dist, CombatDirector director)
@@ -526,7 +558,7 @@ public abstract class EnemyBrain : EnemyBase
         float windup = FairWindupFor(m);
         if (!Machine.Begin(m, windup, now))
         {
-            if (m.IsAttack) ReleaseLease();
+            if (m.IsAttack) { ReleaseLease(); CombatDirector.CancelStrikesFor(this); }
             return false;
         }
         if (!m.IsAttack) ReleaseLease();
@@ -804,7 +836,10 @@ public abstract class EnemyBrain : EnemyBase
         if (Machine.Interrupt(pendingBrokenStun, duration, Time.time, false, out tr) && tr.interrupted)
             CleanupMove(tr.move, false);
         else if (tr.from != EnemyBrainState.Dead)
+        {
             ReleaseLeaseIfIdle();
+            if (!Machine.IsActing) CombatDirector.CancelStrikesFor(this); // adimlar arasinda kesilen zincir
+        }
     }
 
     /// <summary>
@@ -850,6 +885,7 @@ public abstract class EnemyBrain : EnemyBase
         CancelTelegraph();
         Blade?.Cancel();
         ReleaseLease();
+        if (!feint) CombatDirector.CancelStrikesFor(this); // sahte hamlenin devami planda kalir
         LowerMoveGuard();
         moveThreatId = 0;
         lungeSpeed = 0f;
@@ -904,6 +940,7 @@ public abstract class EnemyBrain : EnemyBase
     protected override void OnDisable()
     {
         ReleaseLease();
+        CombatDirector.CancelStrikesFor(this);
         base.OnDisable();
     }
 }

@@ -50,6 +50,8 @@ public class PlayerController : MonoBehaviour
     private float lastDodgeStartTime = -999f;
     private float currentDodgeSpeed;
     private float baseDodgeCooldown;
+    /// <summary>Perk, form ve baglam carpanlarindan onceki Dash beklemesi.</summary>
+    public float BaseDodgeCooldown => baseDodgeCooldown;
     private float dashCommitmentDodgeCooldownMultiplier = 1f;
     private float parryCommitmentDodgeCooldownMultiplier = 1f;
     private float externalStaggerTimer;
