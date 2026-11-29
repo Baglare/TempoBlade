@@ -14,6 +14,45 @@ public static partial class Program
         Group("OD-5 Tahakkum ve muaf saldirganlar", PaDirector);
         Group("OD-6 Hayalet ve Yarik birbirini dislar", PaExclusiveSpecs);
         Group("OD-7 XP esikleri formulle ayni, kayit uzlastirilir", PaXp);
+        Group("OD-8 ondeki yoldas yakin dovusu kesmez, duvar ve mermi kurali ayni", PaAllySight);
+    }
+
+    private static void PaAllySight()
+    {
+        Func<string, bool> all = id => true;
+        List<AttackDefinition> melee = EnemyMoveLibrary.Melee();
+        BrainContext c = R4Ctx(1.5f);
+        c.lineOfSight = false;
+        Check("duvar: yakin dovus yok", UtilityBrain.Choose(melee, c, all, 0.5f) == null);
+        c.sightBlockedOnlyByBodies = true;
+        AttackDefinition pick = UtilityBrain.Choose(melee, c, all, 0.5f);
+        Check("yalniz yoldas govdesi: yakin dovus var", pick != null && pick.IsAttack);
+        c.distance = 50f;
+        Check("menzil kurali degismez", UtilityBrain.Choose(melee, c, all, 0.5f) == null);
+        c.distance = 1.5f;
+        c.budgetAvailable = 0;
+        Check("butce kurali degismez", UtilityBrain.Choose(melee, c, all, 0.5f) == null);
+
+        // Butun arsetiplerin butun saldirilari: duvar hepsini, yoldas govdesi yalniz mermiyi keser.
+        int near = 0, ranged = 0;
+        foreach (EnemyArchetype a in (EnemyArchetype[])Enum.GetValues(typeof(EnemyArchetype)))
+        {
+            List<AttackDefinition> moves = EnemyMoveLibrary.For(a);
+            if (moves == null) continue;
+            foreach (AttackDefinition m in moves)
+            {
+                if (!m.IsAttack) continue;
+                BrainContext x = new BrainContext();
+                bool shot = EnemyMoveLibrary.IsRangedMotion(m.motionIndex);
+                if (shot) ranged++; else near++;
+                Check(a + "/" + m.id + ": duvar keser", !UtilityBrain.SightAllows(m, x));
+                x.sightBlockedOnlyByBodies = true;
+                Check(a + "/" + m.id + ": yoldas yalniz mermiyi keser", UtilityBrain.SightAllows(m, x) == !shot);
+                x = new BrainContext { lineOfSight = true };
+                Check(a + "/" + m.id + ": acik gorus izin verir", UtilityBrain.SightAllows(m, x));
+            }
+        }
+        Check("iki tur de denendi", near > 5 && ranged >= 3, near + "/" + ranged);
     }
 
     // Player.prefab (dodgeDuration 0.22, dodgeCooldown 0.65, parryWindow 0.15, uzama 0.05, tavan 0.5) ve HeroFormTuning.

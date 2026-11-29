@@ -520,10 +520,13 @@ public abstract class EnemyBrain : EnemyBase
     protected BrainContext BuildContext(float now, float dist, CombatDirector director)
     {
         Vector2 pos = transform.position;
+        bool sight = PlayerTransform != null && EnemyLineOfSightUtility.HasLineOfSight(pos, (Vector2)PlayerTransform.position, PlayerTransform, transform);
         BrainContext c = new BrainContext
         {
             distance = dist,
-            lineOfSight = PlayerTransform != null && EnemyLineOfSightUtility.HasLineOfSight(pos, (Vector2)PlayerTransform.position, PlayerTransform, transform),
+            lineOfSight = sight,
+            sightBlockedOnlyByBodies = !sight && PlayerTransform != null
+                && EnemyLineOfSightUtility.HasSolidLineOfSight(pos, (Vector2)PlayerTransform.position, PlayerTransform, transform),
             selfHealth01 = HealthPercent,
             selfGuard01 = Defense != null && Defense.HasGuard ? Defense.GuardFill01 : 1f,
             alliesAttacking = director != null ? director.AlliesAttacking(this) : 0,

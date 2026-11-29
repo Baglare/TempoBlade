@@ -64,6 +64,11 @@ public struct BrainContext
 {
     public float distance;
     public bool lineOfSight;
+    /// <summary>
+    /// Gorus kapali, ama sabit engel yok: araya yalniz dusman (ya da itilebilen) govdeler girdi. Yakin dovusu kesmez,
+    /// mermiyi keser. lineOfSight aciksa anlamsizdir.
+    /// </summary>
+    public bool sightBlockedOnlyByBodies;
     public float selfHealth01;
     public float selfGuard01;
     public int alliesAttacking;
@@ -99,10 +104,19 @@ public static class UtilityBrain
         // Karsilik yalniz gorunur bir oyuncu saldirisina cevaptir (girdi okumaz: eylem zaten basladi).
         if (m.requiresPlayerAttack && !c.playerAttacking) return false;
         if (c.distance < m.minRange || c.distance > m.maxRange) return false;
-        if (m.IsAttack && !c.lineOfSight) return false;
+        if (m.IsAttack && !SightAllows(m, c)) return false;
         if (m.IsAttack && m.threatCost > c.budgetAvailable) return false;
         if (offCooldown != null && !offCooldown(m.id)) return false;
         return true;
+    }
+
+    /// <summary>
+    /// Gorus saldiriya izin veriyor mu. Mermi acik gorus ister; yakin dovusu yalniz sabit engel keser (ondeki yoldasin
+    /// govdesi arkadaki dusmani, bossu da, saldirisiz birakmasin).
+    /// </summary>
+    public static bool SightAllows(AttackDefinition m, BrainContext c)
+    {
+        return c.lineOfSight || (c.sightBlockedOnlyByBodies && !EnemyMoveLibrary.IsRangedMotion(m.motionIndex));
     }
 
     public static float Score(AttackDefinition m, BrainContext c)

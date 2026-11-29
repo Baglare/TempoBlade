@@ -40,6 +40,42 @@ public static class EnemyLineOfSightUtility
         return true;
     }
 
+    /// <summary>
+    /// Yalniz sabit engeller (duvar, dekor) keser; dusman govdeleri ve itilebilen govdeler kesmez. Sabit engel tanimi
+    /// EnemyLocomotion.IsOpen ile ayni. Yakin dovus karari icin; mermi ve nisan HasLineOfSight kullanir.
+    /// </summary>
+    public static bool HasSolidLineOfSight(Vector2 origin, Vector2 targetPoint, Transform targetRoot = null, Transform ignoreRoot = null)
+    {
+        Vector2 direction = targetPoint - origin;
+        float distance = direction.magnitude;
+        if (distance <= 0.001f)
+            return true;
+
+        Vector2 dir = direction / distance;
+        RaycastHit2D[] hits = Physics2D.RaycastAll(origin + dir * 0.05f, dir, distance);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider2D col = hits[i].collider;
+            if (!IsRelevantSolid(col))
+                continue;
+
+            Transform root = col.transform.root;
+            if ((ignoreRoot != null && root == ignoreRoot.root) || (targetRoot != null && root == targetRoot.root))
+                continue;
+            if (col.attachedRigidbody != null && col.attachedRigidbody.bodyType == RigidbodyType2D.Dynamic)
+                continue;
+            if (col.GetComponentInParent<EnemyBase>() != null)
+                continue;
+
+            // Oyuncudan sonraki duvar isinin ucuna (0.05 pay) takilmasin.
+            if (hits[i].distance + 0.05f >= distance)
+                continue;
+            return false;
+        }
+
+        return true;
+    }
+
     public static bool HasProjectileCorridor(Vector2 origin, Vector2 targetPoint, float radius, Transform ignoreRoot = null, Transform targetRoot = null)
     {
         Vector2 direction = targetPoint - origin;

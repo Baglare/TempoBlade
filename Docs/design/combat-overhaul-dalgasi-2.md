@@ -148,7 +148,7 @@ bash Tools/OverhaulHarness/run.sh
 bash Tools/OmurgaHarness/run.sh
 ```
 
-Son sayılar (2026-11-29, oynanış öncesi denetimden sonra): derleme iki birimde 0 hata; `OverhaulHarness` 3075/3075; `OmurgaHarness` 432/432.
+Son sayılar (2026-11-29, oynanış öncesi denetimden sonra): derleme iki birimde 0 hata; `OverhaulHarness` 3173/3173; `OmurgaHarness` 432/432.
 
 İnceleme: Codex (gpt-6.2-sol, salt okunur) bu dalgada iki tur inceledi, 29 bulgu; hepsi düzeltildi ve denemeleri eklendi (iki dalgada toplam beş tur, 69 bulgu). En önemlileri: Ayna'nın ikincil mermilerinin birincil ödül üretmesi, hasar azaltmalarının %75 tavanını aşması, gecikmeli boss vuruşunun sahte adımının düşük kare hızında gerçek hasar vermesi, kesilen hamlenin ertelenmiş darbesinin inmesi, atılma yönünün taahhütten sonra değişmesi, Kamikaze'nin alan dışından Parry ödülü vermesi. Gemini Neon (gemini-4-neon-high) 60 perk için sayı taslağı yazdı.
 
@@ -183,13 +183,15 @@ Son sayılar (2026-11-29, oynanış öncesi denetimden sonra): derleme iki birim
 
 - **Savunulabilirlik çizelgesi** (`Enemy/Brain/StrikeFairness.cs`): yeni bir yakın dövüş saldırısı, son ve planlı darbelerle birlikte hata yapmayan, perk'siz bir oyuncunun Dash ve Parry (İblis'te Kanlı Kabul) ile hepsine cevap verebildiği ana kadar **başlamayı** erteler. Uyarı, etkin evre, bekleme, hasar ve menzil değişmez. Zincir baş hamlede birlikte planlanır; tek başına savunulamayan zincirin (İblis'te 5–6 vuruşluk boss zincirleri) kalan adımları sıraları gelince sorulur. Model oyuncunun o anki bekleme süresini okumaz: boşa giden Parry cezalı kalır. Yürüyerek kaçma ve çarpışma modele girmez (ek seçenektir).
 - **Geçmiş seçim:** inmiş (ya da tuşuna basılmış olabilecek) darbelerde oyuncunun seçebileceği her geçerli cevaptan sonra devam savunulabilir olmalıdır; henüz cevaplanmamış darbelerde tek plan yeter. Bu darbelerde 0,05 sn kare kayması payı istenir. 2,5 sn bekleyen saldırı ve yarım kalmış dizi önceliklidir.
-- **Benzetim** (`PrePlayAuditTests.cs`, 3 form × 3 oda × 40 tohum × 40 sn; hata yapmayan ama geri dönemeyen oyuncu): savunulamayan darbe her senaryoda 0. Kuralsız karışık odada formsuz 1.215, İnsan 1.193, İblis 643. Saldırı sayısı karışık odada %8–11, boss + üç destekçide %28–39 azalıyor. En uzun bekleme 5,5 sn. İblis'te boss + destekçide zincir içi duraksama 2,8 sn'ye çıkabiliyor; boss dizisi 3 sn'de düşer. Benzetim hareketi, menzili ve mermileri içermez.
+- **Benzetim** (`PrePlayAuditTests.cs`, 3 form × 3 oda × 40 tohum × 40 sn; hata yapmayan ama geri dönemeyen oyuncu): savunulamayan darbe her senaryoda 0. Kuralsız karışık odada formsuz 1.215, İnsan 1.193, İblis 643. Saldırı sayısı karışık odada %8–11, boss + üç destekçide yaklaşık %28–40 azalıyor. En uzun bekleme 5,5 sn. İblis'te boss + destekçide zincir içi duraksama 2,8 sn'ye çıkabiliyor; boss dizisi 3 sn'de düşer. Benzetim hareketi, menzili ve mermileri içermez.
 - **Sınırları:** mermiler girmez (uçuş süresi belirsiz, uzak saldırganlar sıra beklemez); darbe anı etkin evrenin başı sayılır, uzun atılmalarda gerçek temas daha geç olabilir; durdurulamaz Kamikaze zincir fitili beklemez ama darbesi yazılır.
 - **Parry bağlamı:** kodda Parry hiçbir zaman "normal" bağlamda başlamaz; Odaklanmış, Geçişli ya da Birleşiktir. Sayılar değişmedi.
 - **Tahakküm:** saldırgan sınırı en az 1 kalır. Azaltma yüzünden bütün yerleri muaf saldırganlar (boss, uzak) doldurursa 2,5 sn bekleyen düşman için perk'siz sınır geçerlidir.
 - **Zincir muafiyeti:** kira tutarken zincire devam eden muaf düşman (Deadeye'ın yankı atışı) artık bütçeye takılmaz.
 - **Perk kalıntısı:** perk seti yeniden kurulunca bekletilen bekleme iadesi silinir; başka kayıt aynı perk'lerle yüklense de davranışlar yeniden kurulur.
 - **XP:** belge ve kod yorumundaki 5, 15 ve 20. seviye toplamları düzeltildi (formül değişmedi); yüklemede seviye ve XP uzlaştırılır.
+- **Görüş hattı:** öndeki düşmanın gövdesi arkadakinin (bossun da) yakın dövüşünü artık kesmez; yakın dövüş kararını yalnız sabit engel (duvar, dekor) keser. Mermi eskisi gibi açık görüş ister (`UtilityBrain.SightAllows`, `EnemyLineOfSightUtility.HasSolidLineOfSight`). Süre, hasar ve menzil değişmedi.
+- **İzole Play Mode ölçümü** (3 form × 4 düzen × 30 sn, tek koşu; oyuncu yürümez, canı doldurulur, oda yoğunluğu düşman sayısını azaltır): kural açıkken dokuz boss senaryosunda bossun toplam saldırısı 88'den 149'a çıktı; düzeltmeden önce 0'a düşen senaryolar vardı, sonra her birinde 15–18. Savunma planı olmayan 3 sn'lik pencere kural kapalıyken 9, açıkken 0. Beklerken düşen boss dizisi görülmedi. Konumlar koşudan koşuya değiştiği için sayılar denge ölçüsü değildir.
 - **İlk oynamada bakılacak:** kalabalıkta ve destekçili bosslarda tempo fazla düşüyor mu, İblis'te uzun boss zincirlerinin sonu duraksıyor ya da kayboluyor mu?
 
 ## 9. Ek test maddeleri
