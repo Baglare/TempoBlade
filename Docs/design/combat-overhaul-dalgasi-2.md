@@ -148,7 +148,7 @@ bash Tools/OverhaulHarness/run.sh
 bash Tools/OmurgaHarness/run.sh
 ```
 
-Son sayılar (2026-11-29, oynanış öncesi denetimden sonra): derleme iki birimde 0 hata; `OverhaulHarness` 3173/3173; `OmurgaHarness` 432/432.
+Son sayılar (2026-11-29, oynanış öncesi denetimden sonra): derleme iki birimde 0 hata; `OverhaulHarness` 3183/3183; `OmurgaHarness` 432/432.
 
 İnceleme: Codex (gpt-6.2-sol, salt okunur) bu dalgada iki tur inceledi, 29 bulgu; hepsi düzeltildi ve denemeleri eklendi (iki dalgada toplam beş tur, 69 bulgu). En önemlileri: Ayna'nın ikincil mermilerinin birincil ödül üretmesi, hasar azaltmalarının %75 tavanını aşması, gecikmeli boss vuruşunun sahte adımının düşük kare hızında gerçek hasar vermesi, kesilen hamlenin ertelenmiş darbesinin inmesi, atılma yönünün taahhütten sonra değişmesi, Kamikaze'nin alan dışından Parry ödülü vermesi. Gemini Neon (gemini-4-neon-high) 60 perk için sayı taslağı yazdı.
 
@@ -191,6 +191,7 @@ Son sayılar (2026-11-29, oynanış öncesi denetimden sonra): derleme iki birim
 - **Perk kalıntısı:** perk seti yeniden kurulunca bekletilen bekleme iadesi silinir; başka kayıt aynı perk'lerle yüklense de davranışlar yeniden kurulur.
 - **XP:** belge ve kod yorumundaki 5, 15 ve 20. seviye toplamları düzeltildi (formül değişmedi); yüklemede seviye ve XP uzlaştırılır.
 - **Görüş hattı:** öndeki düşmanın gövdesi arkadakinin (bossun da) yakın dövüşünü artık kesmez; yakın dövüş kararını yalnız sabit engel (duvar, dekor) keser. Mermi eskisi gibi açık görüş ister (`UtilityBrain.SightAllows`, `EnemyLineOfSightUtility.HasSolidLineOfSight`). Süre, hasar ve menzil değişmedi.
+- **Boss çağırması:** çağrılan düşman yalnız odanın içinde doğar (bossa kadar arada sabit engel yok, gövde duvara girmeden sığıyor). Önce eski rastgele nokta, olmazsa aynı 2–3,2 birimlik halkadaki sabit noktalar denenir (`SummonPlacement`). Hiç yer yoksa hamle seçilmez; doğmayan düşman çağırma sınırından yer harcamaz. Sayı, sınır ve bekleme değişmedi.
 - **İzole Play Mode ölçümü** (3 form × 4 düzen × 30 sn, tek koşu; oyuncu yürümez, canı doldurulur, oda yoğunluğu düşman sayısını azaltır): kural açıkken dokuz boss senaryosunda bossun toplam saldırısı 88'den 149'a çıktı; düzeltmeden önce 0'a düşen senaryolar vardı, sonra her birinde 15–18. Savunma planı olmayan 3 sn'lik pencere kural kapalıyken 9, açıkken 0. Beklerken düşen boss dizisi görülmedi. Konumlar koşudan koşuya değiştiği için sayılar denge ölçüsü değildir.
 - **İlk oynamada bakılacak:** kalabalıkta ve destekçili bosslarda tempo fazla düşüyor mu, İblis'te uzun boss zincirlerinin sonu duraksıyor ya da kayboluyor mu?
 

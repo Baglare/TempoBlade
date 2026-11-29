@@ -14,6 +14,10 @@ public partial class EnemyBoss
     private readonly Dictionary<string, BossMoveEntry> entryById = new Dictionary<string, BossMoveEntry>();
     private readonly Dictionary<string, EnemyMoveLibrary.BossMoveSpec> specBySuffix = new Dictionary<string, EnemyMoveLibrary.BossMoveSpec>();
     private readonly List<EnemyBase> summons = new List<EnemyBase>();
+    // Cagirma yeri sorusu ayni karede tekrarlanmasin.
+    private int summonSpotFrame = -1;
+    private string summonSpotMoveId;
+    private bool summonSpotOpen;
 
     private float contactDamageMultiplier = 1f;
     private bool guardActive;
@@ -218,7 +222,7 @@ public partial class EnemyBoss
         {
             BossMoveEntry e;
             if (!entryById.TryGetValue(move.id, out e) || e.summon == null || e.summon.prefab == null) return false;
-            return CountLiveSummons() < Mathf.Max(1, e.count) * 2;
+            return CountLiveSummons() < Mathf.Max(1, e.count) * 2 && HasSummonSpot(move.id, e.summon.prefab);
         }
         if (key == "bullets" || key == "fan") return projectilePrefab != null;
         return true;
@@ -820,18 +824,50 @@ public partial class EnemyBoss
     {
         BossMoveEntry e;
         if (!entryById.TryGetValue(moveId, out e) || e.summon == null || e.summon.prefab == null) return;
-        int n = Mathf.Max(1, e.count);
-        for (int i = 0; i < n; i++)
+        Vector2 origin = transform.position;
+        float clearance = SummonClearance(e.summon.prefab);
+        List<SummonPlacement.Spot> spots = SummonPlacement.Plan(Mathf.Max(1, e.count), clearance, Roll01, s => IsSummonSpotOpen(origin, s, clearance));
+        for (int i = 0; i < spots.Count; i++)
         {
-            float a = Roll01() * Mathf.PI * 2f;
-            Vector2 offset = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Mathf.Lerp(2f, 3.2f, Roll01());
-            GameObject go = Instantiate(e.summon.prefab, (Vector2)transform.position + offset, Quaternion.identity);
+            GameObject go = Instantiate(e.summon.prefab, origin + new Vector2(spots[i].x, spots[i].y), Quaternion.identity);
             EnemyBase eb = go.GetComponent<EnemyBase>();
             if (eb == null) continue;
             eb.enemyData = e.summon;
             eb.SetSuppressDeathRewards(true);
             summons.Add(eb);
         }
+    }
+
+    /// <summary>Su an cagrilacak en az bir gecerli yer var mi (yoksa hamle secilmez, bekleme suresi de harcanmaz).</summary>
+    private bool HasSummonSpot(string moveId, GameObject prefab)
+    {
+        if (summonSpotFrame == Time.frameCount && summonSpotMoveId == moveId) return summonSpotOpen;
+        Vector2 origin = transform.position;
+        float clearance = SummonClearance(prefab);
+        summonSpotFrame = Time.frameCount;
+        summonSpotMoveId = moveId;
+        summonSpotOpen = SummonPlacement.AnyOpen(s => IsSummonSpotOpen(origin, s, clearance));
+        return summonSpotOpen;
+    }
+
+    /// <summary>
+    /// Dogma noktasi odanin icinde mi: bossa kadar arada sabit engel yok (duvarin arkasi ve oda disi elenir) ve govde
+    /// duvara girmeden sigiyor.
+    /// </summary>
+    private bool IsSummonSpotOpen(Vector2 origin, SummonPlacement.Spot spot, float clearance)
+    {
+        Vector2 p = origin + new Vector2(spot.x, spot.y);
+        return EnemyLineOfSightUtility.IsClearOfFixedObstacles(p, clearance, transform)
+            && EnemyLineOfSightUtility.HasSolidLineOfSight(origin, p, null, transform);
+    }
+
+    /// <summary>Cagrilan govdenin cevreleyen yaricapi (kutunun yari kosegeni).</summary>
+    private static float SummonClearance(GameObject prefab)
+    {
+        BoxCollider2D box = prefab.GetComponent<BoxCollider2D>();
+        if (box == null) return 0.75f;
+        Vector2 scale = prefab.transform.lossyScale;
+        return Mathf.Max(0.1f, Vector2.Scale(box.size, scale).magnitude * 0.5f + Vector2.Scale(box.offset, scale).magnitude);
     }
 
     private int CountLiveSummons()

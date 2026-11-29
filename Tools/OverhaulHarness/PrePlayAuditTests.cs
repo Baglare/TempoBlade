@@ -15,6 +15,65 @@ public static partial class Program
         Group("OD-6 Hayalet ve Yarik birbirini dislar", PaExclusiveSpecs);
         Group("OD-7 XP esikleri formulle ayni, kayit uzlastirilir", PaXp);
         Group("OD-8 ondeki yoldas yakin dovusu kesmez, duvar ve mermi kurali ayni", PaAllySight);
+        Group("OD-9 boss cagirmasi oda icinde dogar, yer yoksa kapasite harcanmaz", PaSummonPlacement);
+    }
+
+    private static void PaSummonPlacement()
+    {
+        Random rng = new Random(7);
+        Func<float> roll = () => (float)rng.NextDouble();
+        const float body = 0.71f; // 1x1 kutunun yari kosegeni
+        // Boss odasi: ic sinir x +-25, y +-12.5 (Room_Boss). Boss odanin cesitli noktalarinda, duvar dibi ve koseler dahil.
+        float[] xs = { -24.4f, -22f, 0f, 22f, 24.4f };
+        float[] ys = { -11.9f, -10f, 0f, 10f, 11.9f };
+        bool inside = true, ring = true, full = true, spaced = true, any = true;
+        int oldOutside = 0;
+        foreach (float bx in xs)
+            foreach (float by in ys)
+            {
+                Func<SummonPlacement.Spot, bool> open = s => Math.Abs(bx + s.x) + body <= 25f && Math.Abs(by + s.y) + body <= 12.5f;
+                any &= SummonPlacement.AnyOpen(open);
+                for (int t = 0; t < 200; t++)
+                {
+                    double a = roll() * Math.PI * 2.0, d = 2.0 + 1.2 * roll(); // duzeltmeden onceki denetimsiz secim
+                    if (!open(new SummonPlacement.Spot { x = (float)(Math.Cos(a) * d), y = (float)(Math.Sin(a) * d) })) oldOutside++;
+                    List<SummonPlacement.Spot> spots = SummonPlacement.Plan(3, body, roll, open);
+                    full &= spots.Count == 3;
+                    for (int i = 0; i < spots.Count; i++)
+                    {
+                        double len = Math.Sqrt(spots[i].x * spots[i].x + spots[i].y * spots[i].y);
+                        inside &= open(spots[i]);
+                        ring &= len >= SummonPlacement.MinRadius - 0.001 && len <= SummonPlacement.MaxRadius + 0.001;
+                        for (int j = 0; j < i; j++)
+                        {
+                            double dx = spots[i].x - spots[j].x, dy = spots[i].y - spots[j].y;
+                            spaced &= Math.Sqrt(dx * dx + dy * dy) >= body - 0.001;
+                        }
+                    }
+                }
+            }
+        Check("eski secim duvara ya da disari dusuyordu", oldOutside > 0, "n=" + oldOutside);
+        Check("her nokta oda icinde ve govde sigiyor", inside);
+        Check("halka mesafesi ayni (2-3.2)", ring);
+        Check("duvar dibinde ve kosede de istenen sayi dogar", full && any);
+        Check("ayni cagridaki noktalar ust uste binmez", spaced);
+
+        // Yer yok: hamle secilmez, dogan yok (kapasite yalniz doganlari sayar).
+        Check("yer yoksa hamle uygun degil", !SummonPlacement.AnyOpen(s => false));
+        Check("yer yoksa hic nokta uretilmez", SummonPlacement.Plan(3, body, roll, s => false).Count == 0);
+
+        // Tek dar acikliga yalniz sigan kadar dogar; on kontrol gectiyse ilk cagri her atista yer bulur.
+        Func<SummonPlacement.Spot, bool> pocket = s => s.x > 1.9f && s.x < 2.1f && Math.Abs(s.y) < 0.1f;
+        bool one = SummonPlacement.AnyOpen(pocket);
+        for (int t = 0; t < 500; t++) one &= SummonPlacement.Plan(3, body, roll, pocket).Count == 1;
+        Check("dar yerde yalniz sigan dogar, on kontrolle tutarli", one);
+
+        // Acik alanda ilk rastgele nokta aynen kullanilir (eski dagilim korunur).
+        float[] fixedRolls = { 0.25f, 0.5f };
+        int k = 0;
+        List<SummonPlacement.Spot> free = SummonPlacement.Plan(1, body, () => fixedRolls[k++], s => true);
+        Check("acik alanda eski formul ayni", free.Count == 1 && Math.Abs(free[0].x) < 0.001f && Math.Abs(free[0].y - 2.6f) < 0.001f);
+        Check("atis 1 olsa da sinir asilmaz", SummonPlacement.Plan(1, body, () => 1f, pocket).Count == 1);
     }
 
     private static void PaAllySight()

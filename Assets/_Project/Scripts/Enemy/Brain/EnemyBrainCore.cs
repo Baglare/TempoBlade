@@ -59,6 +59,75 @@ public sealed class EncounterObserver
     }
 }
 
+/// <summary>
+/// Cagrilan dusmanin dogma noktasi (cagirana gore konum). Once eskisi gibi halkadaki rastgele nokta, uygun degilse ayni
+/// halkadaki sabit noktalar denenir. Sabit noktalar atistan bagimsizdir (atis yalniz sirayi secer): AnyOpen true ise ayni
+/// yerde ilk cagri kesin yer bulur. Gecerli yer yoksa nokta uretilmez (cagiran dusman dogurmaz, kapasite kullanmaz).
+/// </summary>
+public static class SummonPlacement
+{
+    public const float MinRadius = 2f;
+    public const float MaxRadius = 3.2f;
+    public const int AngleSteps = 16;
+    public const int RadiusSteps = 3;
+
+    public struct Spot { public float x, y; }
+
+    private static Spot At(float angle, float radius)
+    {
+        return new Spot { x = (float)Math.Cos(angle) * radius, y = (float)Math.Sin(angle) * radius };
+    }
+
+    private static Spot Fixed(int angleIndex, int radiusIndex)
+    {
+        return At(angleIndex * 2f * (float)Math.PI / AngleSteps, MinRadius + (MaxRadius - MinRadius) * radiusIndex / (RadiusSteps - 1));
+    }
+
+    /// <summary>Halkada en az bir gecerli sabit nokta var mi (hamle secilmeden once sorulur).</summary>
+    public static bool AnyOpen(Func<Spot, bool> isOpen)
+    {
+        for (int a = 0; a < AngleSteps; a++)
+            for (int r = 0; r < RadiusSteps; r++)
+                if (isOpen(Fixed(a, r))) return true;
+        return false;
+    }
+
+    /// <summary>En cok count gecerli nokta; aralarinda en az separation. Yer yetmezse daha az (sifir da olabilir).</summary>
+    public static List<Spot> Plan(int count, float separation, Func<float> roll, Func<Spot, bool> isOpen)
+    {
+        List<Spot> spots = new List<Spot>();
+        for (int i = 0; i < count; i++)
+        {
+            float angleRoll = roll();
+            Spot s = At(angleRoll * 2f * (float)Math.PI, MinRadius + (MaxRadius - MinRadius) * roll());
+            if (Usable(s, spots, separation, isOpen)) { spots.Add(s); continue; }
+
+            int first = Math.Min(AngleSteps - 1, (int)(angleRoll * AngleSteps));
+            bool found = false;
+            for (int k = 0; k < AngleSteps && !found; k++)
+                for (int r = 0; r < RadiusSteps && !found; r++)
+                {
+                    s = Fixed((first + k) % AngleSteps, r);
+                    if (!Usable(s, spots, separation, isOpen)) continue;
+                    spots.Add(s);
+                    found = true;
+                }
+            if (!found) break; // sabit noktalar doldu: kalan cagrilar da yapilmaz
+        }
+        return spots;
+    }
+
+    private static bool Usable(Spot s, List<Spot> taken, float separation, Func<Spot, bool> isOpen)
+    {
+        for (int i = 0; i < taken.Count; i++)
+        {
+            float dx = s.x - taken[i].x, dy = s.y - taken[i].y;
+            if (dx * dx + dy * dy < separation * separation) return false;
+        }
+        return isOpen(s);
+    }
+}
+
 /// <summary>Bir karar anindaki durum. Hepsi gozlenebilir bilgidir.</summary>
 public struct BrainContext
 {

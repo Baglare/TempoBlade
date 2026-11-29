@@ -56,15 +56,9 @@ public static class EnemyLineOfSightUtility
         for (int i = 0; i < hits.Length; i++)
         {
             Collider2D col = hits[i].collider;
-            if (!IsRelevantSolid(col))
+            if (!IsFixedObstacle(col, ignoreRoot))
                 continue;
-
-            Transform root = col.transform.root;
-            if ((ignoreRoot != null && root == ignoreRoot.root) || (targetRoot != null && root == targetRoot.root))
-                continue;
-            if (col.attachedRigidbody != null && col.attachedRigidbody.bodyType == RigidbodyType2D.Dynamic)
-                continue;
-            if (col.GetComponentInParent<EnemyBase>() != null)
+            if (targetRoot != null && col.transform.root == targetRoot.root)
                 continue;
 
             // Oyuncudan sonraki duvar isinin ucuna (0.05 pay) takilmasin.
@@ -74,6 +68,23 @@ public static class EnemyLineOfSightUtility
         }
 
         return true;
+    }
+
+    /// <summary>Bu daire hicbir sabit engele (duvar, dekor) degmiyor mu. Dusman ve itilebilen govdeler engel sayilmaz.</summary>
+    public static bool IsClearOfFixedObstacles(Vector2 point, float radius, Transform ignoreRoot = null)
+    {
+        int n = CombatPhysicsQueryUtility.OverlapCircleAllLayers(point, radius, ref overlapBuffer, 32);
+        for (int i = 0; i < n; i++)
+            if (IsFixedObstacle(overlapBuffer[i], ignoreRoot)) return false;
+        return true;
+    }
+
+    private static bool IsFixedObstacle(Collider2D col, Transform ignoreRoot)
+    {
+        if (!IsRelevantSolid(col)) return false;
+        if (ignoreRoot != null && col.transform.root == ignoreRoot.root) return false;
+        if (col.attachedRigidbody != null && col.attachedRigidbody.bodyType == RigidbodyType2D.Dynamic) return false;
+        return col.GetComponentInParent<EnemyBase>() == null;
     }
 
     public static bool HasProjectileCorridor(Vector2 origin, Vector2 targetPoint, float radius, Transform ignoreRoot = null, Transform targetRoot = null)
