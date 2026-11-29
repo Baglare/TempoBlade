@@ -161,6 +161,14 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
 
         damage *= Mathf.Max(0f, context.damageMultiplier);
 
+        // Perk kancasi: yansitilan mermi saklanabilir (yakalanan mermi yok edilir; hasar ve yansima koku davranisa gecer).
+        if (PerkHooks.TryCaptureDeflectedProjectile(gameObject, damage, reflectRoot, sourceOwner))
+        {
+            if (rb != null) rb.linearVelocity = Vector2.zero;
+            DestroyProjectile();
+            return;
+        }
+
         Vector2 newDirection = ResolveDeflectDirection(context);
         float finalSpeed = speed * Mathf.Max(0.05f, context.speedMultiplier);
         speed = finalSpeed;
@@ -216,6 +224,13 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
             }
 
             if (ThreatBridge.TryDodge(other.GetComponent<PlayerController>(), threatId, true, this))
+            {
+                DestroyProjectile();
+                return;
+            }
+            // Perk kancasi: savunulmamis, sektirilebilir mermi sinirli bir kaynakla engellenebilir (odulsuz, olgusuz).
+            if (CanBeDeflected && ParryIdentityUtility.AllowsParry(gameObject, ParryInteractionType.Projectile)
+                && PerkHooks.TryInterceptProjectile(gameObject, threatId, damage))
             {
                 DestroyProjectile();
                 return;

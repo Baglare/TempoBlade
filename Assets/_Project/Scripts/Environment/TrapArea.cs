@@ -84,9 +84,25 @@ public class TrapArea : MonoBehaviour
         }
     }
 
+    private float suppressedUntil = -1f;
+
+    /// <summary>Henuz patlamamis tuzak (temizleme gibi ikincil etkilerin hedefi).</summary>
+    public bool IsArmed => !isTriggered;
+
+    /// <summary>
+    /// Tuzagi kisa sure etkisizlestirir (perk ikincil etkisi): bu surede oyuncu girisi tetiklemez. Patlamis ya da patlamakta
+    /// olan tuzaga uygulanmaz. Uygulandiysa true.
+    /// </summary>
+    public bool Suppress(float seconds)
+    {
+        if (isTriggered || seconds <= 0f) return false;
+        suppressedUntil = Mathf.Max(suppressedUntil, Time.time + Mathf.Min(seconds, 10f));
+        return true;
+    }
+
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (isTriggered)
+        if (isTriggered || Time.time < suppressedUntil)
             return;
 
         if (collision.CompareTag("Player"))

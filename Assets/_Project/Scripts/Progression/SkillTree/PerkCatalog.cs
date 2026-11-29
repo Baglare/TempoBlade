@@ -34,6 +34,12 @@ public static partial class PerkCatalog
     {
         SkillTreeIds.DashAkinci, SkillTreeIds.ParryCelik, SkillTreeIds.CadenceVirtuoz,
         SkillTreeIds.OverdriveHazne, SkillTreeIds.HumanAzim, SkillTreeIds.DemonKanAyini,
+        // Dalga 2 Guard: Hayalet, Yarik, Duellocu, Ayna, Muhafiz, Arindirici.
+        SkillTreeIds.DashHayalet, SkillTreeIds.DashYarik, SkillTreeIds.ParryDuellocu,
+        SkillTreeIds.ParryAyna, SkillTreeIds.HumanMuhafiz, SkillTreeIds.HumanArindirici,
+        // Dalga 2 Edge: Bestekar, Rezonans, Taskin, Tahakkum, Yutucu, Baskalasim.
+        SkillTreeIds.CadenceBestekar, SkillTreeIds.CadenceRezonans, SkillTreeIds.OverdriveTaskin,
+        SkillTreeIds.OverdriveTahakkum, SkillTreeIds.DemonYutucu, SkillTreeIds.DemonBaskalasim,
     };
 
     private static readonly List<PerkDef> all = new List<PerkDef>();

@@ -155,6 +155,7 @@ public class TempoBladeMeterUI : MonoBehaviour
         }
 
         UpdateAlacakAndBudget(dt);
+        UpdateOverflow(dt);
 
         health.fillAmount = Mathf.MoveTowards(health.fillAmount, targetHealth01, 2f * dt);
         UpdateHealthFeel();
@@ -420,6 +421,7 @@ public class TempoBladeMeterUI : MonoBehaviour
         runes = Placed("Runes", "runes_white", 0f, 0f, FillW, FillH, fillMask);
 
         BuildAlacakAndBudget();
+        BuildOverflow();
 
         health = Placed("Health", "health_white", FillX, 140f, FillW, 8f);
         health.type = Image.Type.Filled;
@@ -447,6 +449,40 @@ public class TempoBladeMeterUI : MonoBehaviour
         perkStrip = PerkResourceStrip.Create(root, new Vector2(0f, -(DesignHeight * meterScale + 4f)));
 
         built = true;
+    }
+
+    // ── Taskin (O06) ve T4: bicak dolgusunun UCUNUN OTESINDE kisa bir akkor parca; T4'ta nabiz gibi atar. ──
+    private const float OverflowW = 64f, OverflowGap = 4f;
+    private RectTransform overflowRoot;
+    private Image overflowFrame, overflowFill;
+    private float shownOverflow01;
+
+    private void BuildOverflow()
+    {
+        overflowRoot = NewRect("TaskinOverflow", content);
+        PlaceRect(overflowRoot, FillX + FillW + OverflowGap, FillY + FillH * 0.15f, OverflowW, FillH * 0.7f);
+        overflowFrame = SlicedChild("Frame", overflowRoot, TempoUITheme.RoundedFrame);
+        overflowFill = SlicedChild("Fill", overflowRoot, TempoUITheme.RoundedBox);
+        overflowFill.type = Image.Type.Filled;
+        overflowFill.fillMethod = Image.FillMethod.Horizontal;
+        overflowFill.fillAmount = 0f;
+        overflowRoot.gameObject.SetActive(false);
+    }
+
+    private void UpdateOverflow(float dt)
+    {
+        if (overflowRoot == null) return;
+        float target = tempoManager != null ? tempoManager.Overflow01 : 0f;
+        bool t4 = tempoManager != null && tempoManager.EffectiveTierIndex >= 4;
+        shownOverflow01 = Mathf.MoveTowards(shownOverflow01, target, Mathf.Max(0.02f, Mathf.Abs(target - shownOverflow01)) * fillLerpSpeed * dt);
+        bool show = shownOverflow01 > 0.005f || t4;
+        if (overflowRoot.gameObject.activeSelf != show) overflowRoot.gameObject.SetActive(show);
+        if (!show) return;
+        Color hot = new Color(1f, 0.55f, 0.25f);
+        float pulse = t4 ? 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 10f) : 1f;
+        overflowFill.fillAmount = shownOverflow01;
+        overflowFill.color = new Color(hot.r, hot.g, hot.b, 0.9f * pulse);
+        overflowFrame.color = t4 ? new Color(1f, 0.9f, 0.7f, pulse) : new Color(hot.r, hot.g, hot.b, 0.6f);
     }
 
     private void BuildAlacakAndBudget()

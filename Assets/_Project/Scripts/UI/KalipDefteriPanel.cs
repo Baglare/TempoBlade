@@ -162,7 +162,126 @@ public class KalipDefteriPanel : MonoBehaviour
         if (combat == null) return "none";
         WeaponSO weapon = combat.currentWeapon;
         return (weapon != null ? weapon.GetEntityId().ToString() : "-") + "|" + (int)combat.CurrentWeaponRarity + "|" +
-               combat.CurrentWeaponLevel + "|" + OlcuDefaults.UnlockAllForPrototype;
+               combat.CurrentWeaponLevel + "|" + OlcuDefaults.UnlockAllForPrototype + "|" +
+               PerkHooks.IsActive("C07") + PerkHooks.IsActive("C10");
+    }
+
+    // ================================================================ Bestekar (C07 Cift Yorum, C10 Buyuk Beste)
+    // Secimler yalniz Hub'da degistirilir ve kayda yazilir (SaveData.composer); oyun sahnesinde salt okunur gosterilir.
+    private static ComposerSaveState ComposerSave =>
+        SaveManager.Instance != null && SaveManager.Instance.data != null ? SaveManager.Instance.data.composer : null;
+
+    private static bool ComposerAlternatesOn => PerkHooks.IsActive("C07");
+    private static bool ComposerSuiteOn => PerkHooks.IsActive("C10");
+
+    private void CycleAlternate(ComboPattern pattern, List<ComboNote[]> options)
+    {
+        ComposerSaveState s = ComposerSave;
+        if (s == null || pattern == null || options == null || options.Count == 0 || !IsInHub()) return;
+        string current = s.GetAlternate(pattern.id);
+        int index = -1;
+        for (int i = 0; i < options.Count; i++)
+            if (ComposerRules.Encode(options[i]) == current) index = i;
+        int next = index + 1; // -1 (asil) -> 0 -> 1 -> ... -> asil
+        s.SetAlternate(pattern.id, next < options.Count ? ComposerRules.Encode(options[next]) : null);
+        SaveManager.Instance.Save();
+        Refresh();
+    }
+
+    private void ToggleSuite(ComboPattern pattern, string weaponKey)
+    {
+        ComposerSaveState s = ComposerSave;
+        if (s == null || pattern == null || !IsInHub()) return;
+        List<string> suite = s.GetSuite(weaponKey);
+        if (suite.Contains(pattern.id)) suite.Remove(pattern.id);
+        else if (suite.Count < 3) suite.Add(pattern.id);
+        else return;
+        s.SetSuite(weaponKey, suite);
+        SaveManager.Instance.Save();
+        Refresh();
+    }
+
+    private void AddComposerHeader(string weaponKey, IReadOnlyList<ComboPattern> all)
+    {
+        ComposerSaveState s = ComposerSave;
+        List<string> suite = s != null ? s.GetSuite(weaponKey) : new List<string>();
+        var names = new List<string>();
+        for (int i = 0; i < suite.Count; i++)
+        {
+            string n = suite[i];
+            for (int k = 0; all != null && k < all.Count; k++)
+                if (all[k] != null && all[k].id == suite[i] && !string.IsNullOrEmpty(all[k].displayName)) n = all[k].displayName;
+            names.Add((i + 1) + ". " + n);
+        }
+        string line = suite.Count == 0
+            ? "Büyük Beste: henüz sıra yok. Üç kalıbı sırayla seç; sırayla gerçek hedefe inen üçüncü Vurgu güçlenir."
+            : "Büyük Beste: " + string.Join("  →  ", names) + (suite.Count < 3 ? "   (" + (3 - suite.Count) + " kalıp daha)" : "");
+        if (!IsInHub()) line += "   · Sıra yalnız Hub'da değişir.";
+        AddNote(line);
+    }
+
+    private static Button AddButton(Transform parent, string label, float x, float y, float w, float h, UnityEngine.Events.UnityAction onClick)
+    {
+        RectTransform rt = NewRect("Button", parent);
+        Place(rt, x, y, w, h);
+        var img = rt.gameObject.AddComponent<Image>();
+        img.sprite = TempoUITheme.RoundedBox;
+        img.type = Image.Type.Sliced;
+        img.color = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.35f);
+        var b = rt.gameObject.AddComponent<Button>();
+        b.targetGraphic = img;
+        if (onClick != null) b.onClick.AddListener(onClick);
+        TMP_Text t = NewText(rt, 17f, TempoUITheme.FontRole.Heading, TempoUITheme.TextBright);
+        t.richText = true;
+        t.alignment = TextAlignmentOptions.Center;
+        t.text = label;
+        Stretch(t.rectTransform);
+        return b;
+    }
+
+    private static string GlyphsOf(ComboNote[] notes)
+    {
+        if (notes == null) return string.Empty;
+        var parts = new string[notes.Length];
+        for (int i = 0; i < notes.Length; i++) parts[i] = OlcuDefaults.NoteGlyph(notes[i]);
+        return string.Join(" ", parts);
+    }
+
+    /// <summary>Acik kalip satirina Bestekar denetimleri (Hub'da dugme, baska yerde bilgi).</summary>
+    private void AddComposerControls(RectTransform row, ComboPattern pattern, IReadOnlyList<ComboPattern> all, string weaponKey)
+    {
+        bool hub = IsInHub();
+        ComposerSaveState s = ComposerSave;
+        float y = -92f;
+        if (ComposerAlternatesOn)
+        {
+            List<ComboNote[]> options = ComposerRules.GenerateAlternates(pattern.notes, EdgeComposerPerk.NotesOf(all));
+            ComboNote[] chosen = EdgeComposerPerk.StoredAlternate(pattern, all);
+            string label = options.Count == 0 ? "Çift Yorum: geçerli alternatif yok"
+                : "Çift Yorum: " + (chosen != null ? GlyphsOf(chosen) : "yalnız asıl dizi");
+            if (hub && options.Count > 0)
+                AddButton(row, label + "  ▸", 22f, y, 440f, 30f, () => CycleAlternate(pattern, options));
+            else
+            {
+                TMP_Text t = NewText(row, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
+                t.text = label;
+                Place(t.rectTransform, 22f, y - 4f, 440f, 26f);
+            }
+        }
+        if (ComposerSuiteOn)
+        {
+            List<string> suite = s != null ? s.GetSuite(weaponKey) : new List<string>();
+            int at = suite.IndexOf(pattern.id);
+            string label = at >= 0 ? "Bestede " + (at + 1) + ". (çıkar)" : (suite.Count < 3 ? "Besteye ekle" : "Beste dolu");
+            if (hub)
+                AddButton(row, label, 490f, y, 260f, 30f, () => ToggleSuite(pattern, weaponKey));
+            else if (at >= 0)
+            {
+                TMP_Text t = NewText(row, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
+                t.text = "Bestede " + (at + 1) + ".";
+                Place(t.rectTransform, 490f, y - 4f, 260f, 26f);
+            }
+        }
     }
 
     private void Refresh()
@@ -200,7 +319,18 @@ public class KalipDefteriPanel : MonoBehaviour
             AddNote("Bu silahın kalıbı yok.");
             return;
         }
-        for (int i = 0; i < open.Count; i++) AddRow(open[i], true, rarity);
+        string weaponKey = EdgeComposerPerk.WeaponKey(combat.currentWeapon);
+        if (ComposerSuiteOn) AddComposerHeader(weaponKey, all);
+        for (int i = 0; i < open.Count; i++)
+        {
+            RectTransform row = AddRow(open[i], true, rarity);
+            if (ComposerAlternatesOn || ComposerSuiteOn)
+            {
+                row.GetComponent<LayoutElement>().preferredHeight = 132f;
+                row.GetComponent<LayoutElement>().minHeight = 132f;
+                AddComposerControls(row, open[i], all, weaponKey);
+            }
+        }
         for (int i = 0; i < locked.Count; i++) AddRow(locked[i], false, rarity);
 
         if (scroll != null) scroll.verticalNormalizedPosition = 1f;
@@ -215,7 +345,7 @@ public class KalipDefteriPanel : MonoBehaviour
         Stretch(t.rectTransform);
     }
 
-    private void AddRow(ComboPattern pattern, bool unlocked, WeaponRarity current)
+    private RectTransform AddRow(ComboPattern pattern, bool unlocked, WeaponRarity current)
     {
         RectTransform row = NewRect("Row_" + pattern.id, content);
         var le = row.gameObject.AddComponent<LayoutElement>();
@@ -250,6 +380,7 @@ public class KalipDefteriPanel : MonoBehaviour
             lockText.text = BuildLockText(pattern, current);
             Place(lockText.rectTransform, 490f, -62f, 560f, 26f);
         }
+        return row;
     }
 
     private static string BuildLockText(ComboPattern pattern, WeaponRarity current)

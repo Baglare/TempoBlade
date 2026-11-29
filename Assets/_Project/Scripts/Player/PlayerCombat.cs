@@ -396,7 +396,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         if (weaponArcVisual != null)
         {
             float attackOffset = currentWeapon != null ? GetResolvedWeaponStats().attackOffset : 1.0f;
-            weaponArcVisual.range = GetEffectiveRange() + attackOffset;
+            // Perk erisim eki (Yirtici Uzuvlar vb.) suren saldirinin hasar yayina eklenir; gorunen yay da ayni eki tasir.
+            float perkReach = currentRun != null && !currentRun.cancelled ? currentRun.perkReachAdd : 0f;
+            weaponArcVisual.range = GetEffectiveRange() + attackOffset + perkReach;
             // Gorunen yay, vurus tespitinin kullandigi yayla ayni olsun.
             weaponArcVisual.arcAngle = GetAttackArcDegrees();
 
@@ -540,7 +542,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         ActionTimeline lane = CombatCore.Actions.Hand;
 
         AudioManager.Play(AudioEventId.PlayerAttack, gameObject);
-        BeginOlcuAccent();
+        BeginOlcuAccent(rootId);
         _telemetry?.RecordAction(CombatActionType.Attack, gameObject);
 
         // Karsilik Gucu: saldiri GIRISIMINDE birikimin tamami tuketilir ve butun saldirinin carpani olur (iska da tuketir).
@@ -724,7 +726,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         // 1x Karsilik Gucu: onceki saldirinin tuketilmis carpani ve Vurgusu ikinci bir carpismayi buyutemez.
         AttackRun run = LiveRun();
         float weight = ClashChoreography.WeaponWeight(WeaponArchetypeDefaults.ResolveWeaponType(currentWeapon));
-        int tier = TempoManager.Instance != null ? (int)TempoManager.Instance.CurrentTier : 0;
+        // Etkin kademe 0-4: T4 (Taskin ustaligi) carpisma gucu tablosunun besinci basamagini kullanir.
+        int tier = TempoManager.Instance != null ? TempoManager.Instance.EffectiveTierIndex : 0;
         bool accent = run != null && run.swing != null && run.swing.isAccent;
         float form = Mathf.Sqrt(Mathf.Max(0.01f, HeroFormTuning.Active.clashStabilityMultiplier));
         float extra = (run != null ? run.counterMult : 1f) * form;
@@ -890,6 +893,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                         payload.stabilityDamage *= Mathf.Max(0f, perkHit.stabilityMult);
                         // Gard kiran Vurgu: acik bayrak (eski 1000 denge hasari isareti emekli).
                         if (activeAccent != null && activeAccent.breaksGuard)
+                            payload.breaksGuard = true;
+                        // Perk kancasi: bu isabet gardi kirar (acik bayrak; yeniden kirma kilidi savunma tarafinda).
+                        if (perkHit.breaksGuard)
                             payload.breaksGuard = true;
                         EnemyDamageResult damageResult = enemy.TakeDamage(payload);
                         appliedHealthDamage = damageResult.ignored ? 0f : damageResult.appliedHealthDamage;
@@ -1184,14 +1190,14 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             CombatCore.Publish(CombatFactKind.Kill, rootId, beforeHealth, 0, enemyId, quality, enemy);
     }
 
-    private void BeginOlcuAccent()
+    private void BeginOlcuAccent(long rootId = 0)
     {
         activeAccent = null;
         activeAccentPattern = null;
         accentTempoPending = false;
         olcuTracker ??= ComboPatternTracker.EnsureFor(gameObject);
         if (olcuTracker == null) return;
-        activeAccent = olcuTracker.ConsumeAccentForAttack(out ComboPattern pattern);
+        activeAccent = olcuTracker.ConsumeAccentForAttack(out ComboPattern pattern, rootId);
         if (activeAccent == null) return;
         activeAccentPattern = pattern;
         accentTempoPending = activeAccent.tempoGain != 0f;

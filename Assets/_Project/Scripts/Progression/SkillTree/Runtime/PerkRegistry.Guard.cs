@@ -44,6 +44,46 @@ public static partial class PerkRegistry
     public const string BehaviourGuardH28 = "guard.H28";
     public const string BehaviourGuardH29 = "guard.H29";
 
+    // Dalga 2: Hayalet, Yarik, Duellocu, Ayna, Muhafiz, Arindirici (Buyuk + Ustalik). Davranislar GuardPerks.<Dal>.cs.
+    public const string BehaviourGuardD06 = "guard.D06";
+    public const string BehaviourGuardD07 = "guard.D07";
+    public const string BehaviourGuardD08 = "guard.D08";
+    public const string BehaviourGuardD09 = "guard.D09";
+    public const string BehaviourGuardD10 = "guard.D10";
+    public const string BehaviourGuardD22 = "guard.D22";
+    public const string BehaviourGuardD23 = "guard.D23";
+    public const string BehaviourGuardD24 = "guard.D24";
+    public const string BehaviourGuardD25 = "guard.D25";
+    public const string BehaviourGuardD26 = "guard.D26";
+    public const string BehaviourGuardP06 = "guard.P06";
+    public const string BehaviourGuardP07 = "guard.P07";
+    public const string BehaviourGuardP08 = "guard.P08";
+    public const string BehaviourGuardP09 = "guard.P09";
+    public const string BehaviourGuardP10 = "guard.P10";
+    public const string BehaviourGuardP14 = "guard.P14";
+    public const string BehaviourGuardP15 = "guard.P15";
+    public const string BehaviourGuardP16 = "guard.P16";
+    public const string BehaviourGuardP17 = "guard.P17";
+    public const string BehaviourGuardP18 = "guard.P18";
+    public const string BehaviourGuardH06 = "guard.H06";
+    public const string BehaviourGuardH07 = "guard.H07";
+    public const string BehaviourGuardH08 = "guard.H08";
+    public const string BehaviourGuardH09 = "guard.H09";
+    public const string BehaviourGuardH10 = "guard.H10";
+    public const string BehaviourGuardH14 = "guard.H14";
+    public const string BehaviourGuardH15 = "guard.H15";
+    public const string BehaviourGuardH16 = "guard.H16";
+    public const string BehaviourGuardH17 = "guard.H17";
+    public const string BehaviourGuardH18 = "guard.H18";
+
+    /// <summary>Dalga 2 Guard Buyuk/Ustalik perk'leri (30). Testler ve katalog denetimi buradan okur.</summary>
+    public static readonly string[] GuardSpecIds =
+    {
+        "D06", "D07", "D08", "D09", "D10", "D22", "D23", "D24", "D25", "D26",
+        "P06", "P07", "P08", "P09", "P10", "P14", "P15", "P16", "P17", "P18",
+        "H06", "H07", "H08", "H09", "H10", "H14", "H15", "H16", "H17", "H18",
+    };
+
     /// <summary>Bu dalgada bilincli olarak kaydedilmeyen Guard perk'leri (sistemleri yok). Arayuz "etkin degil" gosterir.</summary>
     public static readonly string[] GuardInactive = { "D28", "P29", "H11" };
 
@@ -181,6 +221,169 @@ public static partial class PerkRegistry
     public const float H29Interval = 5f;
     public const float H29MinControl = 0.2f;
 
+    // ── Dash: Hayalet (D06-D10) ──
+    public const float D06Lifetime = 3.5f;
+    public const float D06SpawnCooldown = 1.5f;
+    public const float D06EliteChance = 0.5f;
+    public const float D06DistanceSlack = 1.5f;
+    public const float D06RangedReach = 12f;
+    public const float D06MeleeReachPad = 0.6f;
+    public const float D07Radius = 5f;
+    public const float D07Hesitate = 0.35f;
+    public const float D07EliteHesitate = 0.2f;
+    public const float D07PerEnemy = 5f;
+    public const float D08Window = 1.2f;
+    public const float D08MaxRange = 10f;
+    public const float D08MinInterval = 2f;
+    public const float D09Radius = 3.2f;
+    public const float D09Balance01 = 0.15f;
+    public const float D09BossBalance01 = 0.06f;
+    public const float D09Health = 4f;
+    public const float D09PerEnemy = 2.5f;
+    public const int D10Capacity = 3;
+    public const float D10Lifetime = 4.5f;
+    public const float D10SwapInterval = 1f;
+    public const int D10SwapsPerWindow = 2;
+    public const float D10SwapWindow = 6f;
+
+    // ── Dash: Yarik (D22-D26) ──
+    public const float D22HalfWidth = 0.55f;
+    public const float D22Duration = 4.5f;
+    public const int D22Capacity = 4;
+    public const float D23Slow = 0.65f;
+    public const float D23EliteSlow = 0.8f;
+    public const float D23BossSlow = 0.88f;
+    public const float D23Seconds = 0.9f;
+    public const float D23BossSeconds = 0.6f;
+    public const float D23PerEnemy = 1.5f;
+    public const float D23BossPerEnemy = 4f;
+    public const float D24Radius = 3f;
+    public const float D24Duration = 2.2f;
+    public const int D24Capacity = 2;
+    public const float D24PullSpeed = 2.8f;
+    public const float D24PullBudget = 2f;
+    public const float D24HeavyBalance01 = 0.08f;
+    public const float D24HeavyInterval = 3f;
+    public const float D25AnchorRadius = 2f;
+    public const float D25Radius = 3.6f;
+    public const float D25NodeBalance01 = 0.25f;
+    public const float D25NodeHealth = 12f;
+    public const float D25SegmentBalance01 = 0.14f;
+    public const float D25SegmentHealth = 6f;
+    public const float D25BossNodeBalance01 = 0.16f;
+    public const float D25BossSegmentBalance01 = 0.1f;
+    public const float D25PerEnemy = 2.5f;
+    public const float D26MinArea = 1f;
+    public const float D26MaxRadius = 6f;
+    public const float D26Delay = 0.35f;
+    public const float D26Cooldown = 7f;
+    public const float D26PullSpeed = 6f;
+    public const float D26PullBudget = 3.5f;
+    public const float D26ReducedFactor = 0.3f;
+    public const float D26Balance01 = 0.3f;
+    public const float D26Health = 14f;
+    public const float D26BossBalance01 = 0.22f;
+    public const float D26BossRegenMult = 0.6f;
+    public const float D26BossRegenSeconds = 3.5f;
+
+    // ── Parry: Duellocu (P06-P10) ──
+    public const float P06Duration = 2.2f;
+    public const float P06BossDuration = 1.8f;
+    public const float P06HalfArc = 60f;
+    public const float P06Health = 1.25f;
+    public const float P06Balance = 1.4f;
+    public const float P06BossBalance = 1.25f;
+    public const float P07Hold = 1f;
+    public const float P07MaxDistance = 4.5f;
+    public const float P07ReadSeconds = 4f;
+    public const float P07Cooldown = 5f;
+    public const float P07BossCooldown = 6f;
+    public const float P08Seconds = 5f;
+    public const float P08BossSeconds = 3f;
+    public const float P08Immunity = 3f;
+    public const float P08BossImmunity = 6f;
+    public const int P09Required = 3;
+    public const float P09Cooldown = 8f;
+    public const float P09WeakSeconds = 4.5f;
+    public const float P09Health = 1.2f;
+    public const float P09Balance = 1.3f;
+    public const float P09BossBalance01 = 0.2f;
+    public const float P09BossSeconds = 3.5f;
+    public const float P09BossHealth = 1.15f;
+    public const int P10MaxStacks = 2;
+    public const float P10Gap = 4f;
+    public const float P10WindowPerStack = 0.015f;
+    public const float P10WindowCap = 0.03f;
+    public const float P10BossWindowCap = 0.025f;
+    public const float P10CounterWindow = 1.5f;
+    public const float P10HealthPerStack = 0.12f;
+    public const float P10BalancePerStack = 0.1f;
+
+    // ── Parry: Ayna (P14-P18) ──
+    public const int P14Capacity = 2;
+    public const float P14Lifetime = 10f;
+    public const float P14DamageCap = 28f;
+    public const float P14ShardDamage = 12f;
+    public const float P14ShardCooldown = 2.5f;
+    public const float P14OrbitRadius = 1.1f;
+    public const float P15Speed = 22f;
+    public const float P15Range = 14f;
+    public const float P15Damage = 1.2f;
+    public const float P15HitRadius = 0.45f;
+    public const float P16SecondShare = 0.6f;
+    public const float P16DamageCap = 40f;
+    public const float P16FuseCooldown = 2f;
+    public const float P16ShatterBalance01 = 0.12f;
+    public const float P16ScatterRadius = 2.2f;
+    public const float P16ScatterDamage = 8f;
+    public const float P16WeightSlow = 0.75f;
+    public const float P16WeightSeconds = 1.8f;
+    public const float P17Cooldown = 1.5f;
+    public const int P18Capacity = 5;
+    public const float P18Cone = 28f;
+    public const float P18BoltCap = 22f;
+    public const float P18BossFollowShare = 0.7f;
+    public const float P18Cooldown = 6f;
+    public const float P18Stagger = 0.05f;
+
+    // ── Insan: Muhafiz (H06-H10) ──
+    public const float H06Radius = 3.4f;
+    public const float H06Duration = 5.5f;
+    public const float H06Reduction = 0.25f;
+    public const float H06Cooldown = 2.5f;
+    public const float H07Reduction = 0.2f;
+    public const float H08WeakRadius = 2.4f;
+    public const float H08WeakReduction = 0.12f;
+    public const float H08Interval = 6f;
+    public const float H09Share = 0.6f;
+    public const float H09Seconds = 2.2f;
+    public const float H09Refresh = 3f;
+    public const float H10MinHealth01 = 0.05f;
+    public const float H10Reduction = 0.65f;
+    public const float H10Seconds = 2.5f;
+    public const float H10Invulnerability = 0.6f;
+    public const float H10PulseRadius = 4f;
+    public const float H10PulseBalance01 = 0.15f;
+    public const float H10BossPulseBalance01 = 0.08f;
+    public const float H10Lockout = 8f;
+
+    // ── Insan: Arindirici (H14-H18) ──
+    public const int H14EveryN = 2;
+    public const float H14Cooldown = 4f;
+    public const float H14Immunity = 1.5f;
+    public const float H15Health = 10f;
+    public const float H15Balance01 = 0.1f;
+    public const float H15PerEnemy = 5f;
+    public const float H16Seconds = 6f;
+    public const float H16BossSeconds = 4f;
+    public const float H17Radius = 4.8f;
+    public const float H17Seconds = 4f;
+    public const float H18WaveRadius = 5.5f;
+    public const float H18Health = 18f;
+    public const float H18Balance01 = 0.2f;
+    public const float H18BossBalance01 = 0.16f;
+    public const float H18ChainShare = 0.5f;
+
     static partial void RegisterGuardTrees()
     {
         // ── Dash ──
@@ -227,5 +430,17 @@ public static partial class PerkRegistry
         Add(new PerkEntry { id = "H27", behaviour = BehaviourGuardH27 });
         Add(new PerkEntry { id = "H28", behaviour = BehaviourGuardH28 });
         Add(new PerkEntry { id = "H29", behaviour = BehaviourGuardH29 });
+
+        // ── Dalga 2: uzmanlasma Buyuk/Ustalik perk'leri (hepsi davranisli; ortak kaynaklar GuardPerks.<Dal>.cs) ──
+        string[] keys =
+        {
+            BehaviourGuardD06, BehaviourGuardD07, BehaviourGuardD08, BehaviourGuardD09, BehaviourGuardD10,
+            BehaviourGuardD22, BehaviourGuardD23, BehaviourGuardD24, BehaviourGuardD25, BehaviourGuardD26,
+            BehaviourGuardP06, BehaviourGuardP07, BehaviourGuardP08, BehaviourGuardP09, BehaviourGuardP10,
+            BehaviourGuardP14, BehaviourGuardP15, BehaviourGuardP16, BehaviourGuardP17, BehaviourGuardP18,
+            BehaviourGuardH06, BehaviourGuardH07, BehaviourGuardH08, BehaviourGuardH09, BehaviourGuardH10,
+            BehaviourGuardH14, BehaviourGuardH15, BehaviourGuardH16, BehaviourGuardH17, BehaviourGuardH18,
+        };
+        for (int i = 0; i < GuardSpecIds.Length; i++) Add(new PerkEntry { id = GuardSpecIds[i], behaviour = keys[i] });
     }
 }

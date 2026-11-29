@@ -91,6 +91,8 @@ public class EnemyDefenseController : MonoBehaviour
 
         if (guard != null)
         {
+            // Perk kancasi (Tahakkum): gard yenilenmesi yavaslayabilir (0.25..1; kirilma ve yeniden kirma kilidi degismez).
+            guard.RegenMultiplier = PerkHooks.EnemyGuardRegenMult(owner);
             guard.Tick(Time.time);
             if (guardWasBroken && !guard.Broken)
             {

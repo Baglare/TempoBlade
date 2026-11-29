@@ -90,6 +90,13 @@ public class RunManager : MonoBehaviour
     /// </summary>
     [System.NonSerialized] public readonly HazneRunState runReserve = new HazneRunState();
     public float runTempoReserve { get { return runReserve.value; } }
+    /// <summary>
+    /// Edge ikinci dalga run durumu (Yutucu oz kesesi ve melez): odalar arasinda tasinir (tekli bossta onceki odanin ozu),
+    /// run bitisinde (EconomyManager.EndRun) ve ResetRunData'da temizlenir; kalici kayda yazilmaz, sahne nesnesi tutmaz.
+    /// </summary>
+    [System.NonSerialized] public readonly EdgeRunState runEdge = new EdgeRunState();
+    /// <summary>H10 Insanligin Son Kalesi run hakki harcandi mi (run-yerel; ResetRunData temizler, kalici kayda yazilmaz).</summary>
+    [System.NonSerialized] public bool runLastBastionSpent;
 
     public RunModifierContext CurrentRunModifierContext { get; private set; } = PactContractService.BuildDefaultRunModifierContext();
 
@@ -124,6 +131,8 @@ public class RunManager : MonoBehaviour
         runHumanHeartEvents = 0;
         runHumanHeartAwakened = false;
         runReserve.Clear();
+        runEdge.Clear();
+        runLastBastionSpent = false;
         if (EconomyManager.Instance != null)
             EconomyManager.Instance.ResetRunEndGuard(); // yeni run: bitis islemi yeniden yapilabilir
         CurrentRunModifierContext = PactContractService.BuildDefaultRunModifierContext();

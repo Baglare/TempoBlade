@@ -23,6 +23,8 @@ public class TempoEmissionDriver : MonoBehaviour
     [ColorUsage(false, true)] public Color tier1 = new Color(0.13f, 0.83f, 0.93f) * 2f;
     [ColorUsage(false, true)] public Color tier2 = new Color(0.55f, 0.36f, 0.96f) * 3f;
     [ColorUsage(false, true)] public Color tier3 = new Color(0.94f, 0.27f, 0.27f) * 4f;
+    [Tooltip("T4 (Taskin ustaligi, T3 ustunde gecici durum): akkor; nabiz gibi atar.")]
+    [ColorUsage(false, true)] public Color tier4 = new Color(1f, 0.55f, 0.35f) * 6f;
 
     [Tooltip("Gecis suresi (saniye)")]
     public float blendTime = 0.25f;
@@ -98,6 +100,17 @@ public class TempoEmissionDriver : MonoBehaviour
 
     private void Update()
     {
+        // T4: kademe olayi degismez (T3 kalir); etkin kademe 4 iken hedef renk akkor ve atan bir nabiz.
+        TempoManager tm = TempoManager.Instance;
+        if (tm != null && tm.EffectiveTierIndex >= 4)
+        {
+            float pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 9f);
+            target = tier4 * pulse;
+        }
+        else if (tm != null)
+        {
+            target = ColorFor(tm.CurrentTier);
+        }
         if (current == target) return;
         float k = blendTime <= 0f ? 1f : Time.unscaledDeltaTime / blendTime;
         current = Color.Lerp(current, target, Mathf.Clamp01(k * 4f));

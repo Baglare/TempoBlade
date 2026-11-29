@@ -248,7 +248,8 @@ public class PlayerController : MonoBehaviour
         if (HasMoveInput)
             lastNonZeroMove = moveInput.normalized;
         float tempoSpeedBonus = TempoManager.Instance != null ? TempoManager.Instance.GetSpeedMultiplier() : 1.0f;
-        rb.linearVelocity = moveInput * (moveSpeed * tempoSpeedBonus * speedMultiplier * PerkStats.Get(PerkStat.MoveSpeedMult));
+        float externalSpeed = Time.time < slowSuppressedUntil ? Mathf.Max(1f, speedMultiplier) : speedMultiplier;
+        rb.linearVelocity = moveInput * (moveSpeed * tempoSpeedBonus * externalSpeed * PerkStats.Get(PerkStat.MoveSpeedMult));
 
         if (HasMoveInput)
         {
@@ -338,7 +339,19 @@ public class PlayerController : MonoBehaviour
         // Eylemin kendi kilidi (saldiri toparlanmasi) Dash'i tutmaz.
         actionLockTimer = 0f;
         attackStepTimer = 0f;
-        StartDodge(dodgeDir);
+        // Perk kancasi: baglamsal yer degistirme (takas). Dash hareketi, dokunulmazligi ve Dash olaylari baslamaz; eylem
+        // kisa bir Dash gibi zaman cizgisine yazilir, bekleme normal Dash beklemesidir.
+        Vector2 relocateTo;
+        bool relocated = PerkHooks.TryRelocateDash(rb.position, HasMoveInput ? moveInput : Vector2.zero, out relocateTo);
+        if (relocated)
+        {
+            rb.position = relocateTo;
+            transform.position = new Vector3(relocateTo.x, relocateTo.y, transform.position.z);
+            rb.linearVelocity = Vector2.zero;
+            dodgeTimer = 0.05f;
+        }
+        else
+            StartDodge(dodgeDir);
 
         TempoManager.TempoTier formTier = TempoManager.Instance != null ? TempoManager.Instance.CurrentTier : TempoManager.TempoTier.T0;
         // Perk: D01 bekleme carpani baglam carpanindan ONCE uygulanir; birlesik eylem bedeli (x1.6) yine eklenir.
@@ -570,6 +583,33 @@ public class PlayerController : MonoBehaviour
         rb.linearVelocity = Vector2.zero;
         currentState = PlayerState.Idle;
     }
+
+    // Temizleme: dis yavaslatma (tuzak, bag) bu ana kadar bastirilir.
+    private float slowSuppressedUntil = -1f;
+
+    /// <summary>
+    /// "Temizlenebilir" olumsuz etkilerin TEK tanimi: dis hareket kilidi ve dis hiz yavaslatmasi (tuzak, Avci bagi).
+    /// Sendeleme, hasar ve form etkileri temizlenemez. Kilit hemen kalkar; yavaslatma slowSuppressSeconds boyunca
+    /// bastirilir (kaynagi kendi suresini bitirince kendiliginden kalkar). Donen deger: temizlenen etki sayisi (0-2).
+    /// </summary>
+    public int CleanseExternalEffects(float slowSuppressSeconds)
+    {
+        int n = 0;
+        if (movementLockTimer > 0f)
+        {
+            movementLockTimer = 0f;
+            n++;
+        }
+        if (speedMultiplier < 0.999f && Time.time >= slowSuppressedUntil)
+        {
+            slowSuppressedUntil = Time.time + Mathf.Clamp(slowSuppressSeconds, 0f, 6f);
+            n++;
+        }
+        return n;
+    }
+
+    /// <summary>Temizlenebilir olumsuz etki var mi (dis hareket kilidi ya da bastirilmamis dis yavaslatma).</summary>
+    public bool HasCleansableEffect => movementLockTimer > 0f || (speedMultiplier < 0.999f && Time.time >= slowSuppressedUntil);
 
     /// <summary>Eylemin kendi hareket kilidi (saldiri/Parry sirasinda yurumeme). Dash'i engellemez, Dash baslayinca kalkar.</summary>
     public void ApplyActionMovementLock(float duration)

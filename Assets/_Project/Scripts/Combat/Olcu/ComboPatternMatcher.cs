@@ -190,6 +190,28 @@ public class ComboPatternMatcher
         return best;
     }
 
+    /// <summary>
+    /// Su an bir Vurus eklense olusacak varsayimsal akis (eskiden yeniye; son eleman V). MatchAttack ile ayni kurallar:
+    /// suresi dolmus tampon bos, Es penceresi aciksa araya tek Es. Tampon degismez. Donus: akisin uzunlugu.
+    /// </summary>
+    public int BuildAttackStream(float now, List<ComboNote> into)
+    {
+        into?.Clear();
+        RestPhase phase = GetRestPhase(now);
+        int effective = (phase == RestPhase.None || phase == RestPhase.Expired) ? 0 : count;
+        bool rest = effective > 0 && phase == RestPhase.Open;
+        int total = effective + (rest ? 1 : 0) + 1;
+        int skip = total > Capacity ? total - Capacity : 0;
+        if (into != null)
+        {
+            for (int i = 0; i < effective; i++) into.Add(GetNote(i));
+            if (rest) into.Add(ComboNote.Es);
+            into.Add(ComboNote.Vurus);
+            if (skip > 0) into.RemoveRange(0, skip);
+        }
+        return total - skip;
+    }
+
     private bool EndsWithPattern(ComboPattern pattern, int effective, bool rest, int total, int skip)
     {
         int len = pattern.notes.Length;

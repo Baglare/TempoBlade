@@ -52,6 +52,22 @@ public struct PerkHitInfo
     public bool firstHitOnTarget;
     public float healthDamageMult;
     public float stabilityMult;
+    /// <summary>Bu isabet gardi kirar (acik bayrak; boss/elit yeniden kirma kilidi EnemyDefenseController'da gecerli).</summary>
+    public bool breaksGuard;
+}
+
+/// <summary>
+/// Saldiri baslarken Olcu vurgu cozumu (ComboPatternTracker): eslesen kalip (yoksa null) ve uygulanacak vurgu. Perk'ler
+/// yalniz bu saldirinin vurgusunu degistirir: kalibin paylasilan ComboAccent nesnesine yazilmaz (kopya verilir).
+/// </summary>
+public struct PerkAccentResolution
+{
+    public ComboPattern pattern;
+    public ComboAccent accent;
+    /// <summary>Kalip tek yanlis notayla affedildi (C08); zayif vurgu.</summary>
+    public bool forgiven;
+    /// <summary>Saldirinin olgu koku.</summary>
+    public long rootId;
 }
 
 /// <summary>Oyuncuya gelen hasar (perk carpanlari ve form emiliminden sonra, saglik dusmeden once).</summary>
@@ -167,9 +183,50 @@ public abstract class PerkBehaviour
     public virtual float EnemyBalanceRegenMult(EnemyBase enemy) { return 1f; }
     /// <summary>Dusman YENI bir hamleye baslarken bir kez sorulur: hedef izleme suresinden kesilecek sn (0 = degismez).</summary>
     public virtual float EnemyTrackingCut(EnemyBase enemy) { return 0f; }
+    /// <summary>
+    /// Dusman YENI bir saldiriya hazirlanirken (taahhut ONCESI) sorulur: oyuncu yerine nisan alinacak alternatif nokta
+    /// (suret gibi). reach: saldirinin erisimi; begin: hamle basi (true) ya da hazirlikta yeniden dogrulama (false).
+    /// true donerse dusman bu noktayi izler; taahhutten sonra nisan yine donar.
+    /// </summary>
+    public virtual bool EnemyAlternativeTarget(EnemyBase enemy, float reach, bool ranged, bool begin, out Vector2 point) { point = Vector2.zero; return false; }
+    /// <summary>Alternatif noktaya nisanli saldiri taahhut edildi (nokta "vuruldu"). Ikincil etki icindir.</summary>
+    public virtual void OnEnemyCommittedAtAlternativeTarget(EnemyBase enemy, Vector2 point, bool ranged) { }
+    /// <summary>Dusman bu hamleyi su an SECEMEZ mi (karar aninda; taahhutlu hamleye dokunmaz, tek hamleli dusmanda sorulmaz).</summary>
+    public virtual bool EnemyMoveSuppressed(EnemyBase enemy, string moveId) { return false; }
+
+    // ── oyuncu eylem kancalari ──
+    /// <summary>
+    /// Kabul edilmis Dash baslamadan once: Dash yerine baska bir konuma yer degistirme (takas). true donerse oyuncu "to"
+    /// noktasina tasinir, Dash hareketi ve dokunulmazligi baslamaz; bekleme suresi normal Dash gibi isler.
+    /// </summary>
+    public virtual bool TryRelocateDash(Vector2 from, Vector2 moveInput, out Vector2 to) { to = from; return false; }
+    /// <summary>Kusursuz Parry penceresine bu tehdit icin eklenecek sn (tavanli; Parry penceresi acik olmali).</summary>
+    public virtual float PerfectParryWindowBonus(int threatId) { return 0f; }
+    /// <summary>
+    /// Oyuncunun yansittigi mermi yansitma aninda yakalanabilir (saklanir). true: mermi yok edilir; hasari ve yansima koku
+    /// davranisa gecer. source: merminin asil sahibi.
+    /// </summary>
+    public virtual bool TryCaptureDeflectedProjectile(GameObject projectile, float damage, long reflectRoot, GameObject source) { return false; }
+    /// <summary>Savunulmamis dusman mermisi oyuncuya isabet etmek uzere: davranis engelleyebilir (odulsuz, olgusuz).</summary>
+    public virtual bool TryInterceptProjectile(GameObject projectile, int threatId, float damage) { return false; }
 
     /// <summary>Mesru fazla Tempo: birincil kazanc Tempo tavanini astiginda tasan miktar (ikincil kapsamda cagrilmaz).</summary>
     public virtual void OnTempoOverflow(float overflow) { }
+
+    // ── F6 ikinci dalga "Edge" kancalari (Olcu, Nabiz, dusman yenilenmesi, direktor) ──
+    /// <summary>Saldiri baslarken Olcu vurgu cozumu: kalip/vurgu degistirilebilir (alternatif dizi, affetme, final).</summary>
+    public virtual void ResolveAccent(ComboPatternTracker tracker, float now, ref PerkAccentResolution res) { }
+    /// <summary>
+    /// Nabiz halkasi bir adim atti (jeton uygulanmadan once). Donus: ates eden jetonun guc carpani (1 = degismez).
+    /// Es/dinlenen adim da bildirilir (fired false). target: Iblis halkasinda isabet alan dusman; Insan halkasinda null.
+    /// </summary>
+    public virtual float HeartStepped(PulseHeart heart, PulseStep step, EnemyBase target) { return 1f; }
+    /// <summary>Halka adim atmadan once: siradaki Es yuvasi atlansin mi (bir sonraki yuvaya gecilir).</summary>
+    public virtual bool HeartSkipRest(PulseHeart heart, int lapIndex) { return false; }
+    /// <summary>Dusmanin gard yenilenme carpani.</summary>
+    public virtual float EnemyGuardRegenMult(EnemyBase enemy) { return 1f; }
+    /// <summary>Savas direktorunun ayni anda izin verdigi saldirgan sayisindan dusulecek miktar (direktor en az 1 tutar).</summary>
+    public virtual int DirectorAttackerReduction() { return 0; }
 
     // ── sorgular (olguyu isleyen sistem bir kez sorar) ──
     /// <summary>Saldirinin ilk gercek isabetinden sonra saldiri basina bir kez sorulur: ek saldiri Tempo'su.</summary>

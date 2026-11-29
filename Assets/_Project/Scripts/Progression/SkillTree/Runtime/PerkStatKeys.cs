@@ -90,6 +90,10 @@ public enum PerkStat
     RecoveryWindowShiftAdd = 120,
     /// <summary>Olcu Es penceresinin genisligi (bilincli Es toleransi; acilis ani degismez).</summary>
     RestWindowMult = 121,
+
+    // ── F6 ikinci dalga "Edge" anahtarlari (140-159 araligi) ──
+    /// <summary>Vurgu sonrasi tamponda tutulan son nota sayisi (0 = tampon sifirlanir; en cok 1). ComboPatternTracker okur.</summary>
+    AccentCarryNotesAdd = 140,
 }
 
 /// <summary>Bir istatistik katkisinin ne zaman gecerli oldugu. Degerlendirme calisma aninda (PerkHooks) yapilir.</summary>
@@ -179,6 +183,7 @@ public static class PerkStatTable
             case PerkStat.RecoveryWindowShiftAdd: return Add(-0.2f, 0.2f);
             case PerkStat.RestWindowMult: return Mult(0.5f, 1.6f);
             case PerkStat.CounterGainMult: return Mult(0f, 2f);
+            case PerkStat.AccentCarryNotesAdd: return Add(0f, 1f);
             default: return Mult(0f, 10f);
         }
     }

@@ -5,6 +5,9 @@ using UnityEngine;
 /// Oyuncuda tek; PlayerCombat.Start calisma aninda ekler (WeaponKitController kalibi, prefab degisikligi yok).
 ///  Tempo: Hazne tam + Ikinci Zirve (O18) varsa onu, yoksa Geri Besleme (O16) varsa elle aktarimi dener.
 ///  Form: dokunus = Kan Adagi (I06); 0.4 sn basili tutma = Kizil Ahit (I10). Ahit yoksa dokunus basista hemen calisir.
+///  Edge ikinci dalga (ayni agacin uzmanlasmalari birlikte secilemez; tus etkin uzmanlasmaya gore dagitilir):
+///   Tempo: Taskin -> dokunus Kontrollu Tahliye (O09), basili tutma Dorduncu Esik (O10).
+///   Form: Yutucu -> dokunus Sindirim (I16), basili tutma Tanrilarin Sofrasi (I18); Baskalasim -> dokunus Ilkel Iblis (I26).
 /// Hicbir perk sahipligi yoksa tus sessizce hicbir sey yapmaz. Perk sahipliyken basarisiz olursa kisa bir ipucu yazilir.
 /// </summary>
 [DisallowMultipleComponent]
@@ -32,6 +35,7 @@ public class PerkAbilityKeys : MonoBehaviour
     private void OnDisable()
     {
         formKey.Reset();
+        tempoKey.Reset();
     }
 
     /// <summary>PlayerActionDriver.Gate ile ayni dis kosullar + beceri agaci paneli.</summary>
@@ -48,11 +52,98 @@ public class PerkAbilityKeys : MonoBehaviour
         if (!CanAct())
         {
             formKey.Reset(); // panel/olum sirasinda yarim kalan basis sonradan ates etmesin
+            tempoKey.Reset();
             return;
         }
 
-        if (TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.PerkTempo)) UseTempo();
-        UseForm();
+        // Ayni agacin uzmanlasmalari birlikte secilemez: tus etkin uzmanlasmaya gore dagitilir.
+        if (PerkHooks.IsActive("O09") || PerkHooks.IsActive("O10")) UseOverflow();
+        else
+        {
+            tempoKey.Reset();
+            if (TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.PerkTempo)) UseTempo();
+        }
+
+        if (PerkHooks.IsActive("I16") || PerkHooks.IsActive("I18")) UseDevourer();
+        else if (PerkHooks.IsActive("I26")) UseMetamorph();
+        else UseForm();
+    }
+
+    // ───────────────────────── Taskin (O09 / O10) ─────────────────────────
+
+    private readonly TapHoldTracker tempoKey = new TapHoldTracker();
+
+    /// <summary>Dokunus: Kontrollu Tahliye (O09). Basili tutma: Dorduncu Esik (O10, tam taskin + T3). O10 yoksa dokunus hemen.</summary>
+    private void UseOverflow()
+    {
+        var key = TempoKeybinds.ExtraKey.PerkTempo;
+        bool pressed = TempoKeybinds.WasPressed(key);
+        bool o09 = PerkHooks.IsActive("O09");
+        if (!PerkHooks.IsActive("O10"))
+        {
+            tempoKey.Reset();
+            if (pressed && o09) Vent();
+            return;
+        }
+        HudPress p = tempoKey.Step(pressed, TempoKeybinds.IsHeld(key), TempoKeybinds.WasReleased(key), Time.unscaledTime, HoldSeconds);
+        if (p == HudPress.Tap) { if (o09) Vent(); }
+        else if (p == HudPress.Hold)
+        {
+            if (EdgeOverflowPerk.TryEnterTier4()) return;
+            if (EdgeOverflowPerk.Tier4Active) Hint("Dördüncü Eşik sürüyor");
+            else if (EdgeOverflowPerk.Tier4Locked) Hint("Eşik soğuyor");
+            else if (EdgeOverflowPerk.Overflow01 < 0.999f) Hint("Taşkın dolu değil");
+            else Hint("Zirve (T3) gerekli");
+        }
+    }
+
+    private void Vent()
+    {
+        if (EdgeOverflowPerk.TryVent()) return;
+        if (EdgeOverflowPerk.Tier4Active) Hint("Dördüncü Eşik sürüyor");
+        else Hint("Tahliye bekliyor");
+    }
+
+    // ───────────────────────── Yutucu (I16 / I18) ve Baskalasim (I26) ─────────────────────────
+
+    /// <summary>Dokunus: Sindirim (I16, en eski oz). Basili tutma: Tanrilarin Sofrasi (I18, iki farkli oz). I18 yoksa dokunus hemen.</summary>
+    private void UseDevourer()
+    {
+        var key = TempoKeybinds.ExtraKey.PerkForm;
+        bool pressed = TempoKeybinds.WasPressed(key);
+        bool i16 = PerkHooks.IsActive("I16");
+        if (!PerkHooks.IsActive("I18"))
+        {
+            formKey.Reset();
+            if (pressed && i16) Digest();
+            return;
+        }
+        HudPress p = formKey.Step(pressed, TempoKeybinds.IsHeld(key), TempoKeybinds.WasReleased(key), Time.unscaledTime, HoldSeconds);
+        if (p == HudPress.Tap) { if (i16) Digest(); }
+        else if (p == HudPress.Hold)
+        {
+            if (EdgeDevourerPerk.TryFeast()) return;
+            if (EdgeDevourerPerk.FeastActive) Hint("Melez sürüyor");
+            else if (!EdgeDevourerPerk.CanMerge) Hint("İki farklı öz gerekli");
+            else Hint("Sofra bekliyor");
+        }
+    }
+
+    private void Digest()
+    {
+        if (EdgeDevourerPerk.TryDigest()) return;
+        Hint(EdgeDevourerPerk.EssenceCount == 0 ? "Öz yok" : "Sindirim bekliyor");
+    }
+
+    /// <summary>Dokunus: Ilkel Iblis (I26, tam donusum enerjisi).</summary>
+    private void UseMetamorph()
+    {
+        formKey.Reset();
+        if (!TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.PerkForm)) return;
+        if (EdgeMetamorphPerk.TryPrime()) return;
+        if (EdgeMetamorphPerk.PrimeActive) Hint("İlkel İblis sürüyor");
+        else if (EdgeMetamorphPerk.Energy01 < 0.999f) Hint("Dönüşüm dolu değil");
+        else Hint("Beden soğuyor");
     }
 
     // ───────────────────────── Tempo yetenegi ─────────────────────────

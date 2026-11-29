@@ -293,7 +293,8 @@ public class ImpactDirector : MonoBehaviour
         ResolvePlayer();
         var p = new Pend { victim = victim, frame = Time.frameCount, attacker = combat };
         p.input.counterMultiplier = 1f;
-        p.input.tempoTier = TempoManager.Instance != null ? (int)TempoManager.Instance.CurrentTier : 0;
+        // Etkin kademe 0-4: T4 (Taskin) darbe siddeti hesabinin besinci basamagini kullanir (ImpactMath 0..4 destekler).
+        p.input.tempoTier = TempoManager.Instance != null ? TempoManager.Instance.EffectiveTierIndex : 0;
         WeaponType w = combat != null && combat.currentWeapon != null ? combat.currentWeapon.weaponType : WeaponType.Unknown;
         p.input.weaponWeight = ClashChoreography.WeaponWeight(w);
         pending.Add(p);

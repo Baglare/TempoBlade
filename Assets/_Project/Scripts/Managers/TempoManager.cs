@@ -71,6 +71,29 @@ public class TempoManager : MonoBehaviour
     /// <summary>Su anki dusus durumu (hata ayiklama/arayuz).</summary>
     public CombatActivity CurrentActivity { get; private set; } = CombatActivity.Passive;
 
+    // ── Taskin / T4 (O06-O10) ──
+    // T4, 40/70/90 kademe tablosunda yeni bir esik DEGILDIR: T3 ustunde gecici bir durumdur. Sahibi perk davranisidir
+    // (EdgeOverflowPerk) ve her kare yazar; arayuz ve his (sayac, parlama, ImpactDirector, carpisma gucu) buradan okur.
+    /// <summary>Taskin enerjisinin doluluk orani (0..1; Taskin uzmanligi yoksa 0). Tempo sayacinin ucunun otesinde cizilir.</summary>
+    public float Overflow01 { get; private set; }
+    /// <summary>T4 "Dorduncu Esik" suruyor (yalniz T3 ustunde).</summary>
+    public bool Tier4Active { get; private set; }
+    /// <summary>Etkin kademe 0-4: T3 + T4 durumu = 4. Kademe esikleri ve CurrentTier degismez.</summary>
+    public int EffectiveTierIndex => CurrentTier == TempoTier.T3 && Tier4Active ? 4 : (int)CurrentTier;
+    /// <summary>Taskin/T4 durumu degisti (arayuz).</summary>
+    public event Action OnOverflowStateChanged;
+
+    /// <summary>Perk katmani taskin/T4 durumunu yazar (her kare cagrilabilir; degisince olay). Tempo'ya dokunmaz.</summary>
+    public void SetOverflowState(float overflow01, bool tier4)
+    {
+        overflow01 = Mathf.Clamp01(overflow01);
+        tier4 = tier4 && CurrentTier == TempoTier.T3;
+        bool changed = tier4 != Tier4Active || Mathf.Abs(overflow01 - Overflow01) > 0.001f;
+        Overflow01 = overflow01;
+        Tier4Active = tier4;
+        if (changed) OnOverflowStateChanged?.Invoke();
+    }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)

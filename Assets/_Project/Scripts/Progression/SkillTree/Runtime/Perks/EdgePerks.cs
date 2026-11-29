@@ -40,6 +40,13 @@ public static partial class PerkBehaviours
             case PerkRegistry.BehaviourI27: result = new EdgeHornSensePerk(); break;
             case PerkRegistry.BehaviourI28: result = new EdgeBoneRegrowthPerk(); break;
             case PerkRegistry.BehaviourI29: result = new EdgeShadowMemoryPerk(); break;
+            // ikinci dalga: uzmanlasma basina ortak davranis
+            case PerkRegistry.BehaviourComposer: result = new EdgeComposerPerk(); break;
+            case PerkRegistry.BehaviourResonance: result = new EdgeResonancePerk(); break;
+            case PerkRegistry.BehaviourOverflow: result = new EdgeOverflowPerk(); break;
+            case PerkRegistry.BehaviourDominion: result = new EdgeDominionPerk(); break;
+            case PerkRegistry.BehaviourDevourer: result = new EdgeDevourerPerk(); break;
+            case PerkRegistry.BehaviourMetamorph: result = new EdgeMetamorphPerk(); break;
         }
     }
 }

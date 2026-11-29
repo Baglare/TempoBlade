@@ -101,7 +101,11 @@ public class CombatDirector : MonoBehaviour
         DirectorBudgetRules rules = CombatRules.Asset.director ?? new DirectorBudgetRules();
         int extra = CombatRules.ExtraMeleeSlots; // yuksek baskida +1 (uyari surelerine dokunmaz)
         Budget.Capacity = rules.Capacity(Encounter, Difficulty, CrowdWave) + extra;
-        Budget.MaxAttackers = rules.MaxAttackers(Encounter, CrowdWave) + extra;
+        // Perk kancasi (O26 Hukumranlik): ayni anda saldiran sayisi en cok bir azalir, en az 1 kalir. Boss butceden muaftir
+        // (repertuvari degismez); suren kiralar ve taahhut edilmis saldirilar etkilenmez, yalniz yeni rezervasyon.
+        int maxAttackers = rules.MaxAttackers(Encounter, CrowdWave) + extra;
+        int perkCut = PerkHooks.DirectorAttackerReduction();
+        Budget.MaxAttackers = perkCut > 0 ? Mathf.Max(1, maxAttackers - perkCut) : maxAttackers;
         Budget.HeavyGapSeconds = Mathf.Max(0f, rules.heavyGapSeconds);
     }
 

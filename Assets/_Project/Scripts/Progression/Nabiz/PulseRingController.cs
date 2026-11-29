@@ -58,6 +58,21 @@ public class PulseRingController : MonoBehaviour
 
     private PulseRing GetRing(PulseHeart heart) => heart == PulseHeart.Demon ? demonRing : humanRing;
 
+    /// <summary>Halkanin adim yonu (+1 ileri, -1 geri).</summary>
+    public int GetDirection(PulseHeart heart) => GetRing(heart).Direction;
+
+    /// <summary>
+    /// Halka yonunu cevirir (perk ikincil etkisi; olgu uretmez, odul vermez). Kalp etkin degilse bir sey yapmaz.
+    /// Oda gecisinde halka hafizasi yonu tasimaz (ileri yonle surer).
+    /// </summary>
+    public bool ReverseDirection(PulseHeart heart)
+    {
+        if (PulseRingRules.GetStatus(heart) != PulseHeartStatus.Active) return false;
+        GetRing(heart).Reverse();
+        SaveMemory(heart);
+        return true;
+    }
+
     public static PulseRingController EnsureFor(GameObject player)
     {
         if (player == null) return null;
@@ -190,8 +205,11 @@ public class PulseRingController : MonoBehaviour
         armed = false;
         if (PulseRingRules.GetStatus(PulseHeart.Demon) != PulseHeartStatus.Active) return;
 
-        PulseStep step = demonRing.Step();
+        // Perk kancalari: siradaki Es yuvasi atlanabilir (Senkop), adim bildirilir ve ates eden jetona guc carpani doner
+        // (Sakli Vurus, Armoni). Jeton etkisi ikincildir; halkayi yeniden adimlatmaz.
+        PulseStep step = demonRing.Step(demonRing.NextIsRest && PerkHooks.HeartSkipRest(PulseHeart.Demon, demonRing.Laps));
         SaveMemory(PulseHeart.Demon);
+        float perkPower = PerkHooks.HeartStepped(PulseHeart.Demon, step, enemy);
 
         if (step.fired)
         {
@@ -207,7 +225,7 @@ public class PulseRingController : MonoBehaviour
                 isAccent = accent
             };
             // Dogal (gecerli) Iblis Kalbi tetiklemesi: I05 Kadim Nabiz gucu yalniz bu yolda (jeton kendi kendini besleyemez).
-            ApplyDemonToken(step.token, data, conflict, PerkStats.Get(PerkStat.DemonHeartPowerMult));
+            ApplyDemonToken(step.token, data, conflict, PerkStats.Get(PerkStat.DemonHeartPowerMult) * perkPower);
             PublishOrigin(CombatFactKind.HeartTriggered, rootId, (int)step.token, enemy);
             if (conflict)
             {
@@ -215,7 +233,8 @@ public class PulseRingController : MonoBehaviour
                 Popup("ÇAKIŞMA!", TempoUITheme.Violet, 6f, 2f);
             }
         }
-        if (demonRing.Head == 0)
+        // Tam tur: en az halka uzunlugu kadar adim (yon degisimi ya da atlama turu kisaltmaz; ileri yonde eskisiyle ayni an).
+        if (step.turnCompleted)
             PublishOrigin(CombatFactKind.PulseFullTurn, rootId, 0f, enemy);
 
         OnStep?.Invoke(demonRing.Head, step.token);
@@ -345,16 +364,17 @@ public class PulseRingController : MonoBehaviour
 
     private void StepHuman(CombatFact origin)
     {
-        PulseStep step = humanRing.Step();
+        PulseStep step = humanRing.Step(humanRing.NextIsRest && PerkHooks.HeartSkipRest(PulseHeart.Human, humanRing.Laps));
         SaveMemory(PulseHeart.Human);
-        if (humanRing.Head == 0)
+        float perkPower = PerkHooks.HeartStepped(PulseHeart.Human, step, null);
+        if (step.turnCompleted)
             PublishFrom(CombatFactKind.PulseFullTurn, origin, 0f);
 
         if (step.fired)
         {
             PublishFrom(CombatFactKind.HeartTriggered, origin, (int)step.token);
             // Dogal (gecerli) Insan Kalbi tetiklemesi: H05 Kirik Boynuz gucu yalniz bu yolda (Cakisma surumu degismez).
-            ApplyHumanToken(step.token, PerkStats.Get(PerkStat.HumanHeartPowerMult));
+            ApplyHumanToken(step.token, PerkStats.Get(PerkStat.HumanHeartPowerMult) * perkPower);
             pendingConflictToken = step.token;
             pendingConflictUntil = Time.time + PulseRingRules.HumanConflictWindow;
             pendingConflictUsed = false;

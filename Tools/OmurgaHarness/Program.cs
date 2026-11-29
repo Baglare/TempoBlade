@@ -50,6 +50,7 @@ public static partial class Program
         Group("12 RhythmTracker", Rhythm);
         Group("13 SeamGeometry", Seam);
         Group("14 SkillTree v2 gecisi", SkillTreeMigration);
+        Group("15 Edge ikinci dalga: halka yonu ve Bestekar kaydi", EdgeWave2);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

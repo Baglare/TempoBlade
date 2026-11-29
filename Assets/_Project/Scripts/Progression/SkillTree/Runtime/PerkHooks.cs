@@ -571,6 +571,161 @@ public static class PerkHooks
         }
         return Mathf.Clamp(cut, 0f, 0.3f);
     }
+
+    // ───────────────────────── Edge ikinci dalga kancalari (Olcu, Nabiz, yenilenme, direktor) ─────────────────────────
+
+    /// <summary>Saldiri baslarken Olcu vurgu cozumu (ComboPatternTracker). Perk'ler sirayla degistirir.</summary>
+    public static void ResolveAccent(ComboPatternTracker tracker, float now, ref PerkAccentResolution res)
+    {
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { behaviours[i].ResolveAccent(tracker, now, ref res); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+    }
+
+    /// <summary>Nabiz halkasi adim atti (PulseRingController): ates eden jetonun ek guc carpani. Tavanli 0.5..1.6.</summary>
+    public static float HeartStepped(PulseHeart heart, PulseStep step, EnemyBase target)
+    {
+        if (behaviours.Count == 0) return 1f;
+        float m = 1f;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { m *= behaviours[i].HeartStepped(heart, step, target); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        return Mathf.Clamp(m, 0.5f, 1.6f);
+    }
+
+    /// <summary>Halka adim atmadan once: siradaki Es yuvasi atlansin mi (PulseRingController).</summary>
+    public static bool HeartSkipRest(PulseHeart heart, int lapIndex)
+    {
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { if (behaviours[i].HeartSkipRest(heart, lapIndex)) return true; }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        return false;
+    }
+
+    /// <summary>Dusmanin gard yenilenme carpani (EnemyDefenseController). Tavanli: 0.25..1.</summary>
+    public static float EnemyGuardRegenMult(EnemyBase enemy)
+    {
+        if (enemy == null || behaviours.Count == 0) return 1f;
+        float m = 1f;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { m *= behaviours[i].EnemyGuardRegenMult(enemy); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        return Mathf.Clamp(m, 0.25f, 1f);
+    }
+
+    /// <summary>Savas direktorunun saldirgan tavanindan dusulecek miktar (CombatDirector; en cok 1, en az 1 saldirgan kalir).</summary>
+    public static int DirectorAttackerReduction()
+    {
+        int r = 0;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { r = Mathf.Max(r, behaviours[i].DirectorAttackerReduction()); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        return Mathf.Clamp(r, 0, 1);
+    }
+
+    // ───────────────────────── dalga 2 genel kancalari (alternatif hedef, takas, mermi, pencere) ─────────────────────────
+
+    /// <summary>
+    /// Dusman taahhut ONCESI saldiri hazirligindayken (EnemyBrain): oyuncu yerine nisan alinacak nokta. Ilk dogru donen
+    /// davranis gecerli. Taahhut edilmis saldiriya hic sorulmaz.
+    /// </summary>
+    public static bool EnemyAlternativeTarget(EnemyBase enemy, float reach, bool ranged, bool begin, out Vector2 point)
+    {
+        point = Vector2.zero;
+        if (enemy == null || behaviours.Count == 0) return false;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { if (behaviours[i].EnemyAlternativeTarget(enemy, reach, ranged, begin, out point)) return true; }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        point = Vector2.zero;
+        return false;
+    }
+
+    /// <summary>Alternatif noktaya nisanli saldiri taahhut edildi (EnemyBrain).</summary>
+    public static void EnemyCommittedAtAlternativeTarget(EnemyBase enemy, Vector2 point, bool ranged)
+    {
+        if (enemy == null) return;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { behaviours[i].OnEnemyCommittedAtAlternativeTarget(enemy, point, ranged); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+    }
+
+    /// <summary>Dusman bu hamleyi su an secemez mi (EnemyBrain karar ani). Tek saldirili dusmanda cagiran sormaz.</summary>
+    public static bool EnemyMoveSuppressed(EnemyBase enemy, string moveId)
+    {
+        if (enemy == null || string.IsNullOrEmpty(moveId) || behaviours.Count == 0) return false;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { if (behaviours[i].EnemyMoveSuppressed(enemy, moveId)) return true; }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        return false;
+    }
+
+    /// <summary>Kabul edilmis Dash yerine yer degistirme (PlayerController.BeginDashAction). Ilk dogru donen gecerli.</summary>
+    public static bool TryRelocateDash(Vector2 from, Vector2 moveInput, out Vector2 to)
+    {
+        to = from;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { if (behaviours[i].TryRelocateDash(from, moveInput, out to)) return true; }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        to = from;
+        return false;
+    }
+
+    /// <summary>Kusursuz Parry penceresi tehdit basina eki (ParrySystem). En buyugu, tavanli 0..PerfectWindowBonusCap.</summary>
+    public const float PerfectWindowBonusCap = 0.03f;
+
+    public static float PerfectParryWindowBonus(int threatId)
+    {
+        if (threatId == 0 || behaviours.Count == 0) return 0f;
+        float b = 0f;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { b = Mathf.Max(b, behaviours[i].PerfectParryWindowBonus(threatId)); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        return Mathf.Clamp(b, 0f, PerfectWindowBonusCap);
+    }
+
+    /// <summary>Yansitilan mermi yakalanir mi (Projectile.Deflect). true: cagiran mermiyi yok eder.</summary>
+    public static bool TryCaptureDeflectedProjectile(GameObject projectile, float damage, long reflectRoot, GameObject source)
+    {
+        if (projectile == null) return false;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { if (behaviours[i].TryCaptureDeflectedProjectile(projectile, damage, reflectRoot, source)) return true; }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        return false;
+    }
+
+    /// <summary>Savunulmamis dusman mermisi oyuncuya isabet etmek uzere (Projectile). true: cagiran mermiyi hasarsiz yok eder.</summary>
+    public static bool TryInterceptProjectile(GameObject projectile, int threatId, float damage)
+    {
+        if (projectile == null) return false;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { if (behaviours[i].TryInterceptProjectile(projectile, threatId, damage)) return true; }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        return false;
+    }
 }
 
 /// <summary>Bir perk kaynaginin arayuz verisi (PerkHooks.ResourceMeters). Sahibi doluluk ve durumu her kare yazar.</summary>

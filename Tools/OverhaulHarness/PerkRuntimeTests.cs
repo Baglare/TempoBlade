@@ -154,11 +154,13 @@ public static partial class Program
         }
         Check("her kayit en az bir etki tasir", everyEntryDoesSomething, missing);
 
-        List<string> unlocked = new List<string> { "D01", "H01", "I01", "D01", "X99", "D06", "C05" };
+        List<string> unlocked = new List<string> { "D01", "H01", "I01", "D01", "X99", "D28", "C05" };
         List<string> demon = PerkRegistry.FilterActivatable(unlocked, SkillFormKind.Demon);
         Check("Iblis formunda Insan perk'i aktiflesmez", !demon.Contains("H01") && demon.Contains("I01"));
         Check("yinelenen ve bilinmeyen kimlik ayiklanir", demon.FindAll(x => x == "D01").Count == 1 && !demon.Contains("X99"));
-        Check("implemented olmayan / kayitsiz perk aktiflesmez (D06)", !demon.Contains("D06"));
+        Check("kayitsiz perk aktiflesmez (D28)", !demon.Contains("D28"));
+        WithUnimplemented(new[] { "D06" }, () =>
+            Check("implemented olmayan perk aktiflesmez (D06 gecici kapali)", !PerkRegistry.FilterActivatable(new List<string> { "D06" }, SkillFormKind.None).Contains("D06")));
         List<string> none = PerkRegistry.FilterActivatable(unlocked, SkillFormKind.None);
         Check("form secilmeden form perk'i yok", !none.Contains("H01") && !none.Contains("I01") && none.Contains("C05"));
 

@@ -531,7 +531,8 @@ public class ParrySystem : MonoBehaviour
     /// </summary>
     private bool RegisterBlock(bool isRanged, GameObject sourceObject, int threatId)
     {
-        bool isPerfect = enablePerfectParry && parryElapsed <= currentPerfectWindow;
+        // Perk kancasi: ogrenilmis saldiriya karsi kusursuz pencere tehdit basina sinirli genisler (pencere yine acik olmali).
+        bool isPerfect = enablePerfectParry && parryElapsed <= currentPerfectWindow + PerkHooks.PerfectParryWindowBonus(threatId);
         ThreatResolution res = CombatCore.Threats.Defend(threatId,
             isPerfect ? ThreatOutcome.PerfectParried : ThreatOutcome.Parried, CombatCore.Now);
         if (!res.defended)

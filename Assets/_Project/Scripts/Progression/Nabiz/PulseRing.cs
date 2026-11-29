@@ -8,6 +8,10 @@ public struct PulseStep
     public bool resting;
     /// <summary>Token gercekten atesledi (Es degil, dinlenmiyor).</summary>
     public bool fired;
+    /// <summary>Bu adimla halka bir tam tur tamamladi (en az halka uzunlugu kadar adim; yon degisimi turu kisaltmaz).</summary>
+    public bool turnCompleted;
+    /// <summary>Bu adimdan once bir Es yuvasi atlandi (Senkop): atlanan yuva sonuc uretmez.</summary>
+    public bool skippedRest;
 }
 
 /// <summary>Saf C# nabiz halkasi: 3-8 adim, her adimda bir token; ates eden guclu tokenlar bir sure dinlenir.</summary>
@@ -45,16 +49,65 @@ public class PulseRing
         return token;
     }
 
+    /// <summary>Adim yonu: +1 ileri (varsayilan), -1 geri (C15 Ters Nabiz).</summary>
+    public int Direction { get; private set; } = 1;
+    /// <summary>Tamamlanan tur sayaci (Reset/SetSteps sifirlar).</summary>
+    public int Laps { get; private set; }
+    // Son tam turdan beri adimlanan (ya da atlanan) yuvalar. Tam tur = butun yuvalar ziyaret edildi: ileri yonde eskisiyle
+    // ayni an (Head 0'a donus); yon degisimiyle ayni yuvalarda sallanmak turu tamamlamaz.
+    private int visitedMask;
+
+    /// <summary>Son tam turdan beri ziyaret edilen farkli yuva sayisi.</summary>
+    public int VisitedSinceTurn
+    {
+        get { int n = 0; for (int i = 0; i < steps.Count; i++) if ((visitedMask & (1 << i)) != 0) n++; return n; }
+    }
+
+    private bool Visit(int slot)
+    {
+        visitedMask |= 1 << slot;
+        int full = (1 << steps.Count) - 1;
+        if ((visitedMask & full) != full) return false;
+        visitedMask = 0;
+        Laps++;
+        return true;
+    }
+
+    /// <summary>Yonu cevirir (Head yerinde kalir; sonraki adim ters yondeki yuvadir).</summary>
+    public void Reverse()
+    {
+        // Ileride Head "atilacak" yuvadir; geri yonde atilacak yuva Head'in bir oncesidir (ayni yuva tekrar atilmaz).
+        Head = Wrap(Head - 2 * Direction);
+        Direction = -Direction;
+    }
+
+    /// <summary>Siradaki adimin yuvasi Es mi (Senkop karari icin).</summary>
+    public bool NextIsRest => steps.Count > 0 && steps[Head] == PulseTokenId.Es;
+
+    private int Wrap(int i) => steps.Count > 0 ? ((i % steps.Count) + steps.Count) % steps.Count : 0;
+
     /// <summary>
     /// Bir adim ilerler. Dinlenen yuva ates etmez ve dinlenmesi bir tur azalir; ates eden yuva tokenin restSteps kadar dinlenir.
     /// </summary>
-    public PulseStep Step()
+    public PulseStep Step() => Step(false);
+
+    /// <summary>skipRest: siradaki yuva Es ise o yuva atlanir ve bir sonraki yuva adimlanir (jeton yuvasi atlanmaz).</summary>
+    public PulseStep Step(bool skipRest)
     {
+        bool skipped = false;
+        bool turn = false;
+        if (skipRest && steps[Head] == PulseTokenId.Es && steps.Count > 1)
+        {
+            turn |= Visit(Head); // atlanan Es turu kisaltmaz ama kaybettirmez
+            Head = Wrap(Head + Direction);
+            skipped = true;
+        }
         int slot = Head;
         PulseTokenId token = steps[slot];
-        Head = (Head + 1) % steps.Count;
+        Head = Wrap(Head + Direction);
+        turn |= Visit(slot);
 
-        var result = new PulseStep { slot = slot, token = token };
+        var result = new PulseStep { slot = slot, token = token, skippedRest = skipped, turnCompleted = turn };
         if (token == PulseTokenId.Es) return result;
 
         if (rest[slot] > 0)
@@ -89,6 +142,9 @@ public class PulseRing
     public void Restore(int head, int[] restState)
     {
         Head = steps.Count > 0 ? ((head % steps.Count) + steps.Count) % steps.Count : 0;
+        Direction = 1;
+        // Ileri yonde 0..Head-1 yuvalari bu turda ziyaret edilmis sayilir: tur eskisiyle ayni yerde (Head 0'a donus) biter.
+        visitedMask = Head > 0 ? (1 << Head) - 1 : 0;
         for (int i = 0; i < MaxSteps; i++)
             rest[i] = restState != null && i < restState.Length && i < steps.Count ? System.Math.Max(0, restState[i]) : 0;
     }
@@ -103,6 +159,9 @@ public class PulseRing
     public void Reset()
     {
         Head = 0;
+        Direction = 1;
+        visitedMask = 0;
+        Laps = 0;
         for (int i = 0; i < MaxSteps; i++) rest[i] = 0;
     }
 }

@@ -240,7 +240,160 @@ public static partial class PerkRegistry
         EdgeBeh("I27", BehaviourI27);
         EdgeBeh("I28", BehaviourI28);
         EdgeBeh("I29", BehaviourI29);
+
+        RegisterEdgeWave2();
     }
 
     private static void EdgeBeh(string id, string behaviour) { Add(new PerkEntry { id = id, behaviour = behaviour }); }
+
+    // ═══════════════════════════════ ikinci dalga: Bestekar, Rezonans, Taskin, Tahakkum, Yutucu, Baskalasim ═══════════════════════════════
+    // Sayilar Docs/design/perk-sayi-taslagi-gemini-2.md taslagindan; sapmalar rapordadir. Davranislar: Perks/EdgePerks.<uzmanlasma>.cs,
+    // saf kurallar: Perks/EdgeRules.Cadence2.cs, EdgeRules.Overdrive2.cs, EdgeRules.Demon2.cs. Her uzmanlasmanin perk'leri
+    // tek ortak davranisi paylasir (ilk acik ornek surucu; Hazne kalibi), her perk kendi parcasini acar.
+    public const string BehaviourComposer = "edge.composer";   // C07-C10
+    public const string BehaviourResonance = "edge.resonance"; // C14-C18
+    public const string BehaviourOverflow = "edge.overflow";   // O06-O10
+    public const string BehaviourDominion = "edge.dominion";   // O22-O26
+    public const string BehaviourDevourer = "edge.devourer";   // I14-I18
+    public const string BehaviourMetamorph = "edge.metamorph"; // I22-I26
+
+    // ── Bestekar ──
+    public const float C08Keep = 0.6f;          // zayif Vurgu: bonus payinin %60'i kalir
+    public const float C08Cooldown = 4f;
+    public const float C09RecoveryCut = 0.28f;  // kalan toparlanmanin orani (minRecovery01 alt siniri)
+    public const float C09Lifetime = 8f;
+    public const float C09RebuildLock = 3f;
+    public const float C10Window = 10f;
+    public const float C10Cooldown = 14f;
+    public const float C10DamageBoost = 1.35f;  // final Vurgusunun bonus carpani
+    public const float C10BalanceBoost = 1.5f;
+    public const float C10WaveRadius = 4f;
+    public const float C10WaveDamage = 16f;
+    public const float C10WaveBalance = 24f;
+
+    // ── Rezonans ──
+    public const int C14MaxCharges = 2;
+    public const float C14PerCharge = 0.18f;
+    public const float C15Cooldown = 2.5f;
+    public const float C15RevisitBonus = 0.1f;
+    public const float C16Window = 6f;
+    public const float C16Cooldown = 2f;
+    public const float C16PulseRadius = 2.6f;
+    public const float C16WardSeconds = 2f;
+    public const float C17PrimeSeconds = 5f;
+    public const int C18MinFired = 3;
+    public const float C18Cooldown = 8f;
+    public const float C18WaveRadius = 4f;
+    public const float C18WaveDamage = 14f;
+    public const float C18WaveBalance = 20f;
+    public const float C18Ward = 0.2f;
+    public const float C18WardSeconds = 3f;
+    public const float C18BalancePulse = 16f;
+    public const float C18Heal = 8f;
+    public const float C18Tempo = 6f;
+    public const float C18RecoveryCut = 0.25f;
+    public const float CadenceHealBudget01 = 0.15f; // C16 + C18 iyilesmesi: oda basina azami canin %15'i
+
+    // ── Taskin ──
+    public const float O06Capacity = 50f;
+    public const float O06PerGain = 12f;
+    public const float O06DecayDelay = 2.5f;
+    public const float O06Decay = 5f;
+    public const float O06BelowPeakDecay = 20f;
+    public const float O09Min = 15f;
+    public const float O09Cooldown = 6f;
+    public const float O09Ward = 0.25f;
+    public const float O09WardSeconds = 2.5f;
+    public const float O09Radius = 2.8f;
+    public const float O09Balance = 15f;
+    public const float O10Seconds = 7f;
+    public const float O10Lockout = 25f;
+    public const float O10TempoAfterMistake = 55f;
+
+    // ── Tahakkum ──
+    public const float O24Cooldown = 7f;
+    public const float O25Radius = 4.5f;
+    public const float O25Balance = 18f;
+    public const float O25Cooldown = 3.5f;
+    public const float O25MarkSeconds = 4f;
+    public const float O25MarkRegen = 0.5f;
+    public const float O26Ramp = 3f;
+
+    // ── Yutucu ──
+    public const float I14Window = 2.5f;
+    public const float I14Icd = 3f;
+    public const float I14Lifetime = 20f;       // yalniz savasta isler
+    public const float I14BossInterval = 12f;
+    public const int I14BossMax = 3;
+    public const float I16Cooldown = 4f;
+    public const float I18Seconds = 10f;
+    public const float I18Cooldown = 14f;
+    public const float EssenceWaveRange = 7f;
+    public const float EssenceWaveArc = 70f;
+    public const float EssenceWaveIcd = 1.5f;
+    public const float EssenceSlowSeconds = 2.5f;
+    public const float EssenceSlowRadius = 2.4f;
+    public const float EssenceCounterWindow = 1.2f;
+    public const float EssenceDodgeWardSeconds = 2f;
+    public const float DevourerHealBudget01 = 0.2f;
+
+    // ── Baskalasim ──
+    public const float I22Accent = 8f;
+    public const float I22Hit = 4f;
+    public const float I22HitIcd = 0.4f;
+    public const float I22Defense = 10f;  // Kanli Kabul, kazanilan/ezici Clash
+    public const float I22Even = 5f;      // dengeli Clash
+    public const float I22Shadow = 8f;    // Golge Atilmasi isabeti, son anda kacinma
+    public const float I22Dodge = 4f;
+    public const float I26Seconds = 9f;
+    public const float I26Lockout = 18f;
+
+    /// <summary>Ikinci dalganin kaydettigi 30 perk kimligi (testler okur).</summary>
+    public static readonly string[] EdgeIds2 =
+    {
+        "C06", "C07", "C08", "C09", "C10", "C14", "C15", "C16", "C17", "C18",
+        "O06", "O07", "O08", "O09", "O10", "O22", "O23", "O24", "O25", "O26",
+        "I14", "I15", "I16", "I17", "I18", "I22", "I23", "I24", "I25", "I26",
+    };
+
+    private static void RegisterEdgeWave2()
+    {
+        // C06 Bagli Nota: Vurgu'nun son notasi (V) yeni kalibin ilk notasi olarak tamponda kalir (ComboPatternTracker okur;
+        // ayni kalip tasinan notayla hemen tekrar tamamlanamaz).
+        Add(new PerkEntry { id = "C06", stats = new[] { new PerkStatMod(PerkStat.AccentCarryNotesAdd, 1f) } });
+        EdgeBeh("C07", BehaviourComposer);
+        EdgeBeh("C08", BehaviourComposer);
+        EdgeBeh("C09", BehaviourComposer);
+        EdgeBeh("C10", BehaviourComposer);
+
+        EdgeBeh("C14", BehaviourResonance);
+        EdgeBeh("C15", BehaviourResonance);
+        EdgeBeh("C16", BehaviourResonance);
+        EdgeBeh("C17", BehaviourResonance);
+        EdgeBeh("C18", BehaviourResonance);
+
+        EdgeBeh("O06", BehaviourOverflow);
+        EdgeBeh("O07", BehaviourOverflow);
+        EdgeBeh("O08", BehaviourOverflow);
+        EdgeBeh("O09", BehaviourOverflow);
+        EdgeBeh("O10", BehaviourOverflow);
+
+        EdgeBeh("O22", BehaviourDominion);
+        EdgeBeh("O23", BehaviourDominion);
+        EdgeBeh("O24", BehaviourDominion);
+        EdgeBeh("O25", BehaviourDominion);
+        EdgeBeh("O26", BehaviourDominion);
+
+        EdgeBeh("I14", BehaviourDevourer);
+        EdgeBeh("I15", BehaviourDevourer);
+        EdgeBeh("I16", BehaviourDevourer);
+        EdgeBeh("I17", BehaviourDevourer);
+        EdgeBeh("I18", BehaviourDevourer);
+
+        EdgeBeh("I22", BehaviourMetamorph);
+        EdgeBeh("I23", BehaviourMetamorph);
+        EdgeBeh("I24", BehaviourMetamorph);
+        EdgeBeh("I25", BehaviourMetamorph);
+        EdgeBeh("I26", BehaviourMetamorph);
+    }
 }

@@ -283,13 +283,34 @@ public class ComboPatternTracker : MonoBehaviour
         UpdateRestWindow();
     }
 
+    /// <summary>Son vurgu tek yanlis notayla affedildi mi (C08; zayif vurgu).</summary>
+    public bool LastAccentForgiven { get; private set; }
+    /// <summary>Son vurgunun saldiri koku (ConsumeAccentForAttack'a verildiyse; yoksa 0).</summary>
+    public long LastAccentRoot { get; private set; }
+
+    // C06 Bagli Nota: vurgudan sonra tamponda birakilan son nota (tasinan nota) ve onu ureten kalip.
+    private ComboPattern carryFrom;
+    private float carryTime = float.NegativeInfinity;
+    private readonly List<ComboPattern> carryScratch = new List<ComboPattern>(8);
+
+    /// <summary>Tasinan nota hala tamponun en eski girdisi mi.</summary>
+    private bool CarryPresent(float now)
+    {
+        if (carryFrom == null || matcher.Count == 0 || matcher.IsExpired(now)) return false;
+        return matcher.GetNote(0) == ComboNote.Vurus && Mathf.Approximately(matcher.GetTime(0), carryTime);
+    }
+
     /// <summary>Saldiri basladiginda cagrilir. Kalip tamamlandiysa vurguyu dondurur, degilse Vurus notasini ekler ve null doner.</summary>
-    public ComboAccent ConsumeAccentForAttack(out ComboPattern pattern)
+    public ComboAccent ConsumeAccentForAttack(out ComboPattern pattern) => ConsumeAccentForAttack(out pattern, 0);
+
+    /// <summary>rootId: saldirinin olgu koku (perk vurgu cozumu ve Vurgu olgulari ayni koku izler).</summary>
+    public ComboAccent ConsumeAccentForAttack(out ComboPattern pattern, long rootId)
     {
         Refresh(true);
         FlushPending(); // ayni karede cozulen A/S/C notalari V'den once
         float now = Time.time;
-        if (forcedPattern != null)
+        bool forced = forcedPattern != null;
+        if (forced)
         {
             pattern = forcedPattern;
             forcedPattern = null;
@@ -297,20 +318,53 @@ public class ComboPatternTracker : MonoBehaviour
         else
         {
             pattern = matcher.MatchAttack(now, active);
+            // C06: tasinan notayla ayni kalip hemen tekrar tamamlanamaz (her saldiri vurgu olmasin); baska kalip olabilir.
+            if (pattern != null && pattern == carryFrom && CarryPresent(now)
+                && ComposerRules.CarryBlocks(true, true, pattern.notes.Length, matcher.BuildAttackStream(now, null)))
+            {
+                carryScratch.Clear();
+                for (int i = 0; i < active.Count; i++) if (active[i] != carryFrom) carryScratch.Add(active[i]);
+                pattern = matcher.MatchAttack(now, carryScratch);
+            }
+        }
+
+        // Perk kancasi: alternatif dizi (C07), tek yanlis notanin affi (C08), Buyuk Beste finali (C10). Paylasilan
+        // ComboAccent nesnesine yazilmaz; degisiklik kopya vurguyla gelir.
+        ComboAccent accent = pattern != null ? pattern.accent : null;
+        bool forgiven = false;
+        if (!forced)
+        {
+            PerkAccentResolution res = new PerkAccentResolution { pattern = pattern, accent = accent, rootId = rootId };
+            PerkHooks.ResolveAccent(this, now, ref res);
+            pattern = res.pattern;
+            accent = res.pattern != null ? (res.accent ?? res.pattern.accent) : null;
+            forgiven = res.pattern != null && res.forgiven;
         }
 
         if (pattern != null)
         {
             LastAccentPattern = pattern;
+            LastAccentForgiven = forgiven;
+            LastAccentRoot = rootId;
             if (RetainNotesOnAccent)
                 matcher.Push(ComboNote.Vurus, now); // tampon korunur, bu vurus da notalara girer
             else
+            {
                 matcher.Clear(); // vurgular ust uste binmesin; bu saldiri icin nota eklenmez
+                carryFrom = null;
+                // C06 Bagli Nota: son nota (V) yeni kalibin ilk notasi olarak kalir.
+                if (PerkStats.Get(PerkStat.AccentCarryNotesAdd) >= 0.5f)
+                {
+                    matcher.Push(ComboNote.Vurus, now);
+                    carryFrom = pattern;
+                    carryTime = now;
+                }
+            }
             OnNotesChanged?.Invoke();
             UpdateRestWindow();
             CombatTelemetryHub.EnsureFor(gameObject)?.RecordAction(CombatActionType.Accent, gameObject);
             OnAccent?.Invoke(pattern);
-            return pattern.accent;
+            return accent;
         }
 
         matcher.Push(ComboNote.Vurus, now);

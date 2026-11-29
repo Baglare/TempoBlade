@@ -154,7 +154,8 @@ public static partial class Program
 
         Eq("davranis denetimi: kayitli Temel alinabilir", UnlockReason.Ok, live.CanUnlock(s, "D01", SkillFormKind.None, true));
         Eq("davranis denetimi: kaydi olmayan Yan reddedilir", UnlockReason.NotImplemented, live.CanUnlock(s, "D28", SkillFormKind.None, true));
-        Eq("davranis denetimi: implemented=false Buyuk reddedilir", UnlockReason.NotImplemented, live.CanUnlock(s, "D06", SkillFormKind.None, true));
+        WithUnimplemented(new[] { "D06" }, () =>
+            Eq("davranis denetimi: implemented=false Buyuk reddedilir", UnlockReason.NotImplemented, live.CanUnlock(s, "D06", SkillFormKind.None, true)));
         Check("IsLive: D01 evet, D28 hayir", live.IsLive(PerkCatalog.Get("D01")) && !live.IsLive(PerkCatalog.Get("D28")));
         SkillTreeRules legacy = new SkillTreeRules();
         Eq("denetim yokken Yan eskisi gibi alinabilir", UnlockReason.Ok, legacy.CanUnlock(s, "D28", SkillFormKind.None, true));

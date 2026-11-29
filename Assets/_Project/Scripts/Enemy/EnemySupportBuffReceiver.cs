@@ -52,8 +52,42 @@ public class EnemySupportBuffReceiver : MonoBehaviour
         RefreshMarker();
     }
 
+    // Dis guclendirme engeli (perk ikincil etkisi): bu ana kadar yeni rally/bag kabul edilmez.
+    private float externalBlockedUntil = -1f;
+
+    public bool ExternalBuffsBlocked => Time.time < externalBlockedUntil;
+
+    /// <summary>
+    /// Dis kaynakli gecici guclendirmeleri (rally, koruyucu bag) keser. Donen deger: kesilen guclendirme sayisi (0-2).
+    /// </summary>
+    public int CutExternalBuffs()
+    {
+        int n = 0;
+        if (IsRallyActive) { rallyEndTime = 0f; n++; }
+        if (IsGuardianLinked) { guardianEndTime = 0f; n++; }
+        if (n > 0)
+        {
+            rallyMoveSpeedMultiplier = 1f;
+            rallyAttackSpeedMultiplier = 1f;
+            rallyIgnoreNextLightStagger = false;
+            guardianDamageTakenMultiplier = 1f;
+            guardianStaggerDurationMultiplier = 1f;
+            guardianIgnoreNextHeavyStagger = false;
+            RefreshMarker();
+        }
+        return n;
+    }
+
+    /// <summary>Kisa sure yeni dis guclendirme kabul edilmez (uzatilabilir, birikmez; en cok 10 sn).</summary>
+    public void BlockExternalBuffs(float seconds)
+    {
+        if (seconds <= 0f) return;
+        externalBlockedUntil = Mathf.Max(externalBlockedUntil, Time.time + Mathf.Min(seconds, 10f));
+    }
+
     public void ApplyRallyBuff(float duration, float moveSpeedMultiplier, float attackSpeedMultiplier, bool ignoreNextLightStagger)
     {
+        if (ExternalBuffsBlocked) return;
         rallyEndTime = Mathf.Max(rallyEndTime, Time.time + Mathf.Max(0.05f, duration));
         rallyMoveSpeedMultiplier = Mathf.Max(rallyMoveSpeedMultiplier, moveSpeedMultiplier);
         rallyAttackSpeedMultiplier = Mathf.Max(rallyAttackSpeedMultiplier, attackSpeedMultiplier);
@@ -63,6 +97,7 @@ public class EnemySupportBuffReceiver : MonoBehaviour
 
     public void ApplyGuardianLink(float duration, float damageTakenMultiplier, float staggerDurationMultiplier, bool ignoreNextHeavyStagger)
     {
+        if (ExternalBuffsBlocked) return;
         guardianEndTime = Mathf.Max(guardianEndTime, Time.time + Mathf.Max(0.05f, duration));
         guardianDamageTakenMultiplier = Mathf.Min(guardianDamageTakenMultiplier, Mathf.Clamp(damageTakenMultiplier, 0.05f, 1f));
         guardianStaggerDurationMultiplier = Mathf.Min(guardianStaggerDurationMultiplier, Mathf.Clamp(staggerDurationMultiplier, 0.05f, 1f));

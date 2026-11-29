@@ -72,7 +72,10 @@ public class EconomyManager : MonoBehaviour
 
         // Hazne run'a aittir: rezerv ve beklemeleri bitiste temizlenir (sonraki run devralmaz).
         if (RunManager.Instance != null)
+        {
             RunManager.Instance.runReserve.Clear();
+            RunManager.Instance.runEdge.Clear(); // Yutucu ozleri de run'a aittir
+        }
 
         runDepositCommitted = true;
 

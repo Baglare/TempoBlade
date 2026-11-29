@@ -48,6 +48,46 @@ public static partial class PerkBehaviours
             case PerkRegistry.BehaviourGuardH27: result = new RiseUpPerk(); break;
             case PerkRegistry.BehaviourGuardH28: result = new LastHopePerk(); break;
             case PerkRegistry.BehaviourGuardH29: result = new UnbreakablePerk(); break;
+            default: result = CreateGuardSpec(key); break;
+        }
+    }
+
+    /// <summary>Dalga 2 uzmanlasma perk'leri: her perk kendi dalinin ortak servisinde bir rol acar (GuardPerks.<Dal>.cs).</summary>
+    private static PerkBehaviour CreateGuardSpec(string key)
+    {
+        switch (key)
+        {
+            case PerkRegistry.BehaviourGuardD06: return new GhostRolePerk(GuardGhost.Role.Decoy);
+            case PerkRegistry.BehaviourGuardD07: return new GhostRolePerk(GuardGhost.Role.Lure);
+            case PerkRegistry.BehaviourGuardD08: return new GhostRolePerk(GuardGhost.Role.Swap);
+            case PerkRegistry.BehaviourGuardD09: return new GhostRolePerk(GuardGhost.Role.Shatter);
+            case PerkRegistry.BehaviourGuardD10: return new GhostRolePerk(GuardGhost.Role.Dance);
+            case PerkRegistry.BehaviourGuardD22: return new RiftRolePerk(GuardRift.Role.Trail);
+            case PerkRegistry.BehaviourGuardD23: return new RiftRolePerk(GuardRift.Role.Slow);
+            case PerkRegistry.BehaviourGuardD24: return new RiftRolePerk(GuardRift.Role.Node);
+            case PerkRegistry.BehaviourGuardD25: return new RiftRolePerk(GuardRift.Role.Break);
+            case PerkRegistry.BehaviourGuardD26: return new RiftRolePerk(GuardRift.Role.Collapse);
+            case PerkRegistry.BehaviourGuardP06: return new DuelRolePerk(GuardDuel.Role.Opening);
+            case PerkRegistry.BehaviourGuardP07: return new DuelRolePerk(GuardDuel.Role.Read);
+            case PerkRegistry.BehaviourGuardP08: return new DuelRolePerk(GuardDuel.Role.Seal);
+            case PerkRegistry.BehaviourGuardP09: return new DuelRolePerk(GuardDuel.Role.Verdict);
+            case PerkRegistry.BehaviourGuardP10: return new DuelRolePerk(GuardDuel.Role.Mastery);
+            case PerkRegistry.BehaviourGuardP14: return new MirrorRolePerk(GuardMirror.Role.Store);
+            case PerkRegistry.BehaviourGuardP15: return new MirrorRolePerk(GuardMirror.Role.Release);
+            case PerkRegistry.BehaviourGuardP16: return new MirrorRolePerk(GuardMirror.Role.Prism);
+            case PerkRegistry.BehaviourGuardP17: return new MirrorRolePerk(GuardMirror.Role.Intercept);
+            case PerkRegistry.BehaviourGuardP18: return new MirrorRolePerk(GuardMirror.Role.Crown);
+            case PerkRegistry.BehaviourGuardH06: return new SanctuaryRolePerk(GuardSanctuary.Role.Zone);
+            case PerkRegistry.BehaviourGuardH07: return new SanctuaryRolePerk(GuardSanctuary.Role.Aegis);
+            case PerkRegistry.BehaviourGuardH08: return new SanctuaryRolePerk(GuardSanctuary.Role.Fortify);
+            case PerkRegistry.BehaviourGuardH09: return new SanctuaryRolePerk(GuardSanctuary.Role.Ward);
+            case PerkRegistry.BehaviourGuardH10: return new SanctuaryRolePerk(GuardSanctuary.Role.Bastion);
+            case PerkRegistry.BehaviourGuardH14: return new PurifierRolePerk(GuardPurifier.Role.Cleanse);
+            case PerkRegistry.BehaviourGuardH15: return new PurifierRolePerk(GuardPurifier.Role.Cut);
+            case PerkRegistry.BehaviourGuardH16: return new PurifierRolePerk(GuardPurifier.Role.Pure);
+            case PerkRegistry.BehaviourGuardH17: return new PurifierRolePerk(GuardPurifier.Role.Ground);
+            case PerkRegistry.BehaviourGuardH18: return new PurifierRolePerk(GuardPurifier.Role.Flame);
+            default: return null;
         }
     }
 }

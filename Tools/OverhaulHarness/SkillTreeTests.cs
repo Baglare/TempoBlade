@@ -24,7 +24,9 @@ public static partial class Program
         ImpactGroups();
         HudGroups();
         GuardPerkGroups();
+        GuardPerk2Groups();
         EdgePerkGroups();
+        EdgePerk2Groups();
     }
 
     // ───────────────────────── yardimcilar ─────────────────────────
@@ -86,16 +88,28 @@ public static partial class Program
             if (p.implemented) implementedTotal++;
             if (p.implemented && (p.kind == PerkKind.Buyuk || p.kind == PerkKind.Ustalik)) bigImpl++;
         }
-        Eq("tam 114 perk hazir", 114, implementedTotal);
-        Eq("hazir Buyuk+Ustalik = 6 uzmanlasma x 5", 30, bigImpl);
-        Eq("PerkCatalog.CountImplemented", 114, PerkCatalog.CountImplemented());
+        // Dalga 2: uzmanlasmalar dalga dalga hazirlanir; her uzmanlasmanin Buyuk+Ustalik'i ya hep ya hic hazir.
+        int specsReady = 0;
+        foreach (string tree in SkillTreeIds.AllTrees)
+            foreach (string spec in SkillTreeIds.SpecsOf(tree))
+            {
+                int n = 0;
+                foreach (PerkDef p in PerkCatalog.ForSpec(spec)) if (p.implemented && (p.kind == PerkKind.Buyuk || p.kind == PerkKind.Ustalik)) n++;
+                Check(spec + ": Buyuk+Ustalik ya hep ya hic hazir", n == 0 || n == 5);
+                if (n == 5) specsReady++;
+            }
+        Check("en az 12 uzmanlasma hazir (dalga 1 + Guard dalga 2)", specsReady >= 12, specsReady.ToString());
+        Eq("hazir perk = 84 Temel/Yan + 5 x hazir uzmanlasma", 84 + 5 * specsReady, implementedTotal);
+        Eq("hazir Buyuk+Ustalik = hazir uzmanlasma x 5", 5 * specsReady, bigImpl);
+        Eq("PerkCatalog.CountImplemented", implementedTotal, PerkCatalog.CountImplemented());
 
         bool temelYanAlways = true;
         foreach (PerkDef p in PerkCatalog.All)
             if ((p.kind == PerkKind.Temel || p.kind == PerkKind.Yan) && !p.implemented) temelYanAlways = false;
         Check("tum Temel ve Yan perk'ler hazir", temelYanAlways);
 
-        string[] implSpecs = { SkillTreeIds.DashAkinci, SkillTreeIds.ParryCelik, SkillTreeIds.CadenceVirtuoz, SkillTreeIds.OverdriveHazne, SkillTreeIds.HumanAzim, SkillTreeIds.DemonKanAyini };
+        string[] implSpecs = { SkillTreeIds.DashAkinci, SkillTreeIds.ParryCelik, SkillTreeIds.CadenceVirtuoz, SkillTreeIds.OverdriveHazne, SkillTreeIds.HumanAzim, SkillTreeIds.DemonKanAyini,
+            SkillTreeIds.DashHayalet, SkillTreeIds.DashYarik, SkillTreeIds.ParryDuellocu, SkillTreeIds.ParryAyna, SkillTreeIds.HumanMuhafiz, SkillTreeIds.HumanArindirici };
         foreach (string spec in implSpecs)
         {
             bool all = true;
@@ -103,7 +117,7 @@ public static partial class Program
             Check(spec + ": Buyuk+Ustalik hazir", all);
         }
         PerkDef d06 = PerkCatalog.Get("D06"), d14 = PerkCatalog.Get("D14");
-        Check("Hayalet Buyuk hazir degil, Akinci Buyuk hazir", !d06.implemented && d14.implemented);
+        Check("Hayalet Buyuk hazir (Guard dalga 2), Akinci Buyuk hazir", d06.implemented && d14.implemented);
         Check("Hayalet Yan perk hazir", PerkCatalog.Get("D11").implemented);
 
         // kimlik -> tur/uzmanlasma/sira
@@ -252,12 +266,17 @@ public static partial class Program
         Eq("agaclar bagimsiz puan (Parry kendi seviyesi kadar)", 1, r.AvailablePoints(s, SkillTreeIds.Parry));
 
         // hazir olmayan perk
+        // (Hayalet dalga 2'de hazir; kural denemesi icin katalog bayragi gecici kapatilir.)
         SkillTreeSaveState t = SkState();
-        Eq("Hayalet Buyuk hazir degil", UnlockReason.NotImplemented, r.CanUnlock(t, "D06", SkillFormKind.None, true));
-        Eq("Hayalet Ustalik hazir degil", UnlockReason.NotImplemented, r.CanUnlock(t, "D10", SkillFormKind.None, true));
-        Eq("Hayalet Yan alinabilir", UnlockReason.Ok, r.CanUnlock(t, "D11", SkillFormKind.None, true));
         SkillTreeRules loose = new SkillTreeRules { ignoreImplementedFlag = true };
-        Eq("bayrak yok sayilinca on kosul sorulur", UnlockReason.MissingPrerequisite, loose.CanUnlock(t, "D06", SkillFormKind.None, true));
+        WithUnimplemented(new[] { "D06", "D10" }, () =>
+        {
+            Eq("hazir olmayan Buyuk reddedilir", UnlockReason.NotImplemented, r.CanUnlock(t, "D06", SkillFormKind.None, true));
+            Eq("hazir olmayan Ustalik reddedilir", UnlockReason.NotImplemented, r.CanUnlock(t, "D10", SkillFormKind.None, true));
+            Eq("bayrak yok sayilinca on kosul sorulur", UnlockReason.MissingPrerequisite, loose.CanUnlock(t, "D06", SkillFormKind.None, true));
+        });
+        Eq("Hayalet Yan alinabilir", UnlockReason.Ok, r.CanUnlock(t, "D11", SkillFormKind.None, true));
+        Eq("Hayalet Buyuk hazir: on kosul sorulur", UnlockReason.MissingPrerequisite, r.CanUnlock(t, "D07", SkillFormKind.None, true));
 
         // Buyuk on kosullari (Akinci: D14..D17, Ustalik D18)
         Eq("0 Temel ile Buyuk: on kosul eksik", UnlockReason.MissingPrerequisite, r.CanUnlock(t, "D14", SkillFormKind.None, true));
@@ -339,16 +358,20 @@ public static partial class Program
 
         // gercek (hazir bayrakli) kurallarla, hazir 6 uzmanlasma da 25 puan
         SkillTreeRules real = new SkillTreeRules();
-        string[] implSpecs = { SkillTreeIds.DashAkinci, SkillTreeIds.ParryCelik, SkillTreeIds.CadenceVirtuoz, SkillTreeIds.OverdriveHazne, SkillTreeIds.HumanAzim, SkillTreeIds.DemonKanAyini };
+        string[] implSpecs = { SkillTreeIds.DashAkinci, SkillTreeIds.ParryCelik, SkillTreeIds.CadenceVirtuoz, SkillTreeIds.OverdriveHazne, SkillTreeIds.HumanAzim, SkillTreeIds.DemonKanAyini,
+            SkillTreeIds.DashHayalet, SkillTreeIds.DashYarik, SkillTreeIds.ParryDuellocu, SkillTreeIds.ParryAyna, SkillTreeIds.HumanMuhafiz, SkillTreeIds.HumanArindirici };
         foreach (string spec in implSpecs)
         {
             string tree = SkillTreeIds.TreeOfSpec(spec);
             PlanResult plan = real.Simulate(SkState(), SkFullBuild(tree, spec), SkFormOf(tree), true);
             Check(spec + ": gercek kurallarla da alinabilir", plan.ok && plan.totalCost == 25, plan.blocked.Count > 0 ? plan.blocked[0].perkId + ":" + plan.blocked[0].reason : "");
         }
-        // hazir olmayan dal gercek kurallarla alinamaz
-        PlanResult nope = real.Simulate(SkState(), SkFullBuild(SkillTreeIds.Dash, SkillTreeIds.DashHayalet), SkillFormKind.None, true);
-        Check("Hayalet build'i gercek kurallarla reddedilir (NotImplemented)", !nope.ok && nope.blocked.Count == 5 && nope.blocked[0].reason == UnlockReason.NotImplemented);
+        // hazir olmayan dal gercek kurallarla alinamaz (Hayalet dalga 2'de hazir: bayrak gecici kapatilir)
+        WithUnimplemented(new[] { "D06", "D07", "D08", "D09", "D10" }, () =>
+        {
+            PlanResult nope = real.Simulate(SkState(), SkFullBuild(SkillTreeIds.Dash, SkillTreeIds.DashHayalet), SkillFormKind.None, true);
+            Check("hazir olmayan dal gercek kurallarla reddedilir (NotImplemented)", !nope.ok && nope.blocked.Count == 5 && nope.blocked[0].reason == UnlockReason.NotImplemented);
+        });
 
         // 3^4 x 2 form x 3 form dali = 486
         string[] baseTrees = SkillTreeIds.BaseTrees;
@@ -507,8 +530,11 @@ public static partial class Program
         Check("acik perk atlanir ve maliyete girmez", p.ok && p.totalCost == 1 && p.order.Count == 1 && p.pointsBefore == 24);
         p = r.Simulate(t, new List<string> { "H01" }, SkillFormKind.Demon, false);
         Check("yanlis form planda WrongForm", !p.ok && p.blocked[0].reason == UnlockReason.WrongForm);
-        p = r.Simulate(t, new List<string> { "D06" }, SkillFormKind.None, false);
-        Check("hazir olmayan perk planda NotImplemented", !p.ok && p.blocked[0].reason == UnlockReason.NotImplemented);
+        WithUnimplemented(new[] { "D06" }, () =>
+        {
+            PlanResult q = r.Simulate(t, new List<string> { "D06" }, SkillFormKind.None, false);
+            Check("hazir olmayan perk planda NotImplemented", !q.ok && q.blocked[0].reason == UnlockReason.NotImplemented);
+        });
     }
 
     // ───────────────────────── 7 XP defteri ─────────────────────────

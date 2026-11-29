@@ -68,6 +68,18 @@ public abstract class EnemyBrain : EnemyBase
     private Vector2 wanderTarget;
     private float nextWanderTime;
     private float lastArmorPopup = -9f;
+    // Perk kancasi: taahhut oncesi alternatif nisan noktasi (suret gibi); taahhutte bildirilir ve temizlenir.
+    private bool altTargetActive;
+    private Vector2 altTarget;
+    private bool altRanged;
+    private float altReach;
+    // Perk kancasi: konumlanma sirasinda kisa cekim (yalniz gozlem/konumlanma; hazirlik/taahhut hareketine dokunmaz).
+    private Vector2 pullPoint;
+    private float pullSpeed;
+    private float pullUntil = -1f;
+    private float pullBudget;
+    // Takip hamlesi olmayan saldiri sayisi (perk hamle muhuru tek saldirili dusmana uygulanmaz).
+    private int independentAttackCount;
 
     /// <summary>Son karar butce yuzunden reddedildi mi (bekleme halkasinda dolas).</summary>
     protected bool RefusedByBudget { get; private set; }
@@ -184,6 +196,9 @@ public abstract class EnemyBrain : EnemyBase
         OnMovesBuilt(Moves);
         for (int i = 0; i < Moves.Count; i++)
             if (Moves[i] != null && !string.IsNullOrEmpty(Moves[i].id)) movesById[Moves[i].id] = Moves[i];
+        independentAttackCount = 0;
+        for (int i = 0; i < Moves.Count; i++)
+            if (Moves[i] != null && Moves[i].IsAttack && !Moves[i].Has(AttackTag.FollowUp)) independentAttackCount++;
 
         Intelligence = set != null && set.overrideIntelligence
             ? (IsElite ? set.eliteIntelligence : set.intelligence)
@@ -234,6 +249,7 @@ public abstract class EnemyBrain : EnemyBase
                 break;
             default:
                 TickIdle(now);
+                ApplyPositionalPull();
                 break;
         }
 
@@ -273,7 +289,7 @@ public abstract class EnemyBrain : EnemyBase
         CombatDirector director = CombatDirector.EnsureInstance();
         BrainContext c = BuildContext(now, dist, director);
         c.budgetAvailable = 99; // once ideal hamle: butce sonra sorulur (reddedilen siraya girer)
-        System.Func<string, bool> ready = id => Machine.OffCooldown(id, now) && UsableNow(id, now);
+        System.Func<string, bool> ready = id => Machine.OffCooldown(id, now) && UsableNow(id, now) && !SuppressedByPerk(id);
 
         AttackDefinition ideal = UtilityBrain.Choose(Moves, c, ready, Roll01());
         // Zincir devami secilmediyse tutulan kira birakilir (bos kira kimseyi bekletmesin).
@@ -308,6 +324,51 @@ public abstract class EnemyBrain : EnemyBase
     {
         AttackDefinition m = FindMove(id);
         return m != null && CanUseMove(m, now);
+    }
+
+    /// <summary>
+    /// Perk hamle muhuru (gelecek karar): yalniz bagimsiz saldiri hamlesine ve en az iki bagimsiz saldirisi olan dusmana
+    /// uygulanir; zincir devami ve saldiri olmayan hamleler muhurlenmez. Taahhut edilmis hamleye dokunmaz.
+    /// </summary>
+    private bool SuppressedByPerk(string id)
+    {
+        if (independentAttackCount < 2) return false;
+        AttackDefinition m = FindMove(id);
+        if (m == null || !m.IsAttack || m.Has(AttackTag.FollowUp)) return false;
+        return PerkHooks.EnemyMoveSuppressed(this, id);
+    }
+
+    /// <summary>
+    /// Kisa konumsal cekim (perk ikincil etkisi): yalniz gozlem/konumlanma durumunda, verilen sure ve en cok maxDistance
+    /// kadar "point"e dogru yurur (engeller gecerli). Hazirlik, taahhut ve toparlanmadaki hareket degismez. Uygulandiysa true.
+    /// </summary>
+    public bool TryApplyPositionalPull(Vector2 point, float speed, float seconds, float maxDistance)
+    {
+        if (!brainReady || IsDying || speed <= 0f || seconds <= 0f || maxDistance <= 0f) return false;
+        EnemyBrainState s = Machine.State;
+        if (s != EnemyBrainState.Observe && s != EnemyBrainState.Position) return false;
+        pullPoint = point;
+        pullSpeed = speed;
+        pullUntil = Time.time + Mathf.Min(seconds, 1.5f);
+        pullBudget = maxDistance;
+        return true;
+    }
+
+    private void ApplyPositionalPull()
+    {
+        if (pullUntil < 0f) return;
+        EnemyBrainState s = Machine.State;
+        if (Time.time > pullUntil || pullBudget <= 0f || (s != EnemyBrainState.Observe && s != EnemyBrainState.Position))
+        {
+            pullUntil = -1f;
+            return;
+        }
+        Vector2 to = pullPoint - (Vector2)transform.position;
+        float d = to.magnitude;
+        if (d < 0.25f) { pullUntil = -1f; return; }
+        float step = Mathf.Min(pullSpeed * Time.deltaTime, pullBudget);
+        pullBudget -= step;
+        Motor.MoveDirection(to / d, step / Mathf.Max(0.0001f, Time.deltaTime));
     }
 
     private int GrantableBudget(CombatDirector director)
@@ -375,10 +436,20 @@ public abstract class EnemyBrain : EnemyBase
         Motor.Stop();
         // Perk kancasi: YENI hamlenin hedef izlemesi erken biter (henuz taahhut edilmemis saldiri; uyari suresi degismez).
         trackCutUntil = m.IsAttack ? now + Mathf.Max(0f, m.trackSeconds - PerkHooks.EnemyTrackingCut(this)) : float.PositiveInfinity;
+        pullUntil = -1f;
+
+        // Perk kancasi: henuz taahhut edilmemis saldiri oyuncu yerine alternatif bir noktayi (suret) hedefleyebilir.
+        altTargetActive = false;
+        if (m.IsAttack)
+        {
+            altRanged = EnemyMoveLibrary.IsRangedMotion(m.motionIndex);
+            altReach = altRanged ? 0f : Mathf.Max(0.4f, m.reach + m.lungeDistance);
+            altTargetActive = PerkHooks.EnemyAlternativeTarget(this, altReach, altRanged, true, out altTarget);
+        }
 
         if (PlayerTransform != null)
         {
-            Vector2 to = (Vector2)PlayerTransform.position - (Vector2)transform.position;
+            Vector2 to = (altTargetActive ? altTarget : (Vector2)PlayerTransform.position) - (Vector2)transform.position;
             // Ilk kare de ayni donus siniri altinda (derece/sn x deltaTime); anlik yon degisimi yok.
             if (to.sqrMagnitude > 0.0001f && Machine.CanTrack(now)) Aim = RotateToward(Aim, to.normalized, m.trackDegreesPerSecond * Time.deltaTime);
         }
@@ -417,7 +488,8 @@ public abstract class EnemyBrain : EnemyBase
 
         if (Machine.CanTrack(now) && now <= trackCutUntil && PlayerTransform != null)
         {
-            Vector2 to = TrackTarget(m) - (Vector2)transform.position;
+            if (altTargetActive) altTargetActive = PerkHooks.EnemyAlternativeTarget(this, altReach, altRanged, false, out altTarget);
+            Vector2 to = (altTargetActive ? altTarget : TrackTarget(m)) - (Vector2)transform.position;
             if (to.sqrMagnitude > 0.0001f)
             {
                 Aim = RotateToward(Aim, to.normalized, m.trackDegreesPerSecond * Time.deltaTime);
@@ -452,6 +524,12 @@ public abstract class EnemyBrain : EnemyBase
                     lungeUntil = now + m.active;
                 }
                 else lungeSpeed = 0f;
+                // Perk kancasi: alternatif noktaya nisanli saldiri taahhut edildi (nisan artik donuk).
+                if (altTargetActive)
+                {
+                    altTargetActive = false;
+                    PerkHooks.EnemyCommittedAtAlternativeTarget(this, altTarget, altRanged);
+                }
                 if (m != null) ExecuteCommit(m);
                 break;
             case EnemyBrainState.Recover:
@@ -601,6 +679,7 @@ public abstract class EnemyBrain : EnemyBase
         LowerMoveGuard();
         feintAt = -1f;
         lungeSpeed = 0f;
+        altTargetActive = false;
         Motor?.Halt();
         if (m != null) OnMoveInterrupted(m, feint);
         if (brainLog && m != null) Debug.Log($"[Brain] {name} {m.id} {(feint ? "sahte hamle" : "kesildi")}", this);

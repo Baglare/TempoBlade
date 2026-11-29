@@ -328,6 +328,9 @@ public class SaveData
     // ── Skill tree v2 (surum 2): 4 temel agac + ortak form havuzu. Eski treeProgressions/unlockedSkillNodeIds yalniz geri donus icin tutulur. ──
     public SkillTreeSaveState skillTrees = new SkillTreeSaveState();
 
+    // ── Bestekar (C07 Cift Yorum, C10 Buyuk Beste): Hub'da Kalip Defteri'nden secilir. Eski kayitta yoksa bos blok. ──
+    public ComposerSaveState composer = new ComposerSaveState();
+
     /// <summary>
     /// Belirtilen silahın yükseltme seviyesini döndürür (0-9).
     /// </summary>
@@ -454,11 +457,94 @@ public class SaveData
         if (skillTrees.lastDropped != null && skillTrees.lastDropped.Count > 0)
             Debug.LogWarning("[SaveData] Skill tree kaydindan gecersiz perk'ler dusuruldu: " + string.Join(", ", skillTrees.lastDropped));
 
+        if (composer == null)
+            composer = new ComposerSaveState();
+        composer.Ensure();
+
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.Gold);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.WeaponMaterial);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.SuccessBooster);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.CoreMaterial);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.SpecialTrophy);
+    }
+}
+
+/// <summary>
+/// Bestekar uzmanlasmasinin Hub secimleri (eklemeli alan, surum artmaz; eski kayitta bos):
+///  alternates: "kalipKimligi:notaDizisi" (C07; dizi ComposerRules.Encode). Gecersiz/eskimis secim okunurken yok sayilir.
+///  suites: "silahTuru|kimlik1,kimlik2,kimlik3" (C10; silah turu basina bir beste).
+/// </summary>
+[System.Serializable]
+public class ComposerSaveState
+{
+    public List<string> alternates = new List<string>();
+    public List<string> suites = new List<string>();
+
+    public void Ensure()
+    {
+        if (alternates == null) alternates = new List<string>();
+        if (suites == null) suites = new List<string>();
+        // Bozuk satirlari ve tekrarlari temizle (idempotent).
+        Dedupe(alternates, ':');
+        Dedupe(suites, '|');
+    }
+
+    private static void Dedupe(List<string> lines, char sep)
+    {
+        var seen = new HashSet<string>();
+        for (int i = lines.Count - 1; i >= 0; i--)
+        {
+            string l = lines[i];
+            int k = string.IsNullOrEmpty(l) ? -1 : l.LastIndexOf(sep);
+            if (k <= 0 || k >= l.Length - 1) { lines.RemoveAt(i); continue; }
+            if (!seen.Add(l.Substring(0, k))) lines.RemoveAt(i); // son yazilan kazanir (sondan gidiyoruz)
+        }
+    }
+
+    /// <summary>Kalip icin kayitli alternatif dizi metni (yoksa null).</summary>
+    public string GetAlternate(string patternId)
+    {
+        if (string.IsNullOrEmpty(patternId) || alternates == null) return null;
+        string prefix = patternId + ":";
+        for (int i = alternates.Count - 1; i >= 0; i--)
+            if (alternates[i] != null && alternates[i].StartsWith(prefix, System.StringComparison.Ordinal)) return alternates[i].Substring(prefix.Length);
+        return null;
+    }
+
+    /// <summary>Alternatifi yazar; notes bos/null ise secimi kaldirir (asil diziye doner).</summary>
+    public void SetAlternate(string patternId, string notes)
+    {
+        if (string.IsNullOrEmpty(patternId)) return;
+        Ensure();
+        string prefix = patternId + ":";
+        alternates.RemoveAll(l => l != null && l.StartsWith(prefix, System.StringComparison.Ordinal));
+        if (!string.IsNullOrEmpty(notes)) alternates.Add(prefix + notes);
+    }
+
+    /// <summary>Silah turunun bestesi (yoksa bos liste).</summary>
+    public List<string> GetSuite(string weaponKey)
+    {
+        var res = new List<string>();
+        if (string.IsNullOrEmpty(weaponKey) || suites == null) return res;
+        string prefix = weaponKey + "|";
+        for (int i = suites.Count - 1; i >= 0; i--)
+        {
+            string l = suites[i];
+            if (l == null || !l.StartsWith(prefix, System.StringComparison.Ordinal)) continue;
+            foreach (string id in l.Substring(prefix.Length).Split(','))
+                if (!string.IsNullOrEmpty(id)) res.Add(id);
+            break;
+        }
+        return res;
+    }
+
+    public void SetSuite(string weaponKey, IList<string> ids)
+    {
+        if (string.IsNullOrEmpty(weaponKey)) return;
+        Ensure();
+        string prefix = weaponKey + "|";
+        suites.RemoveAll(l => l != null && l.StartsWith(prefix, System.StringComparison.Ordinal));
+        if (ids != null && ids.Count > 0) suites.Add(prefix + string.Join(",", ids));
     }
 }
 
