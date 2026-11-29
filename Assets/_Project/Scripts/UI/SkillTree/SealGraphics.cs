@@ -7,7 +7,10 @@ using UnityEngine.UI;
 /// Insan muhrunde catlaklarin ustunde duzenli onarim dikisleri, Iblis muhrunde alinan perk sayisiyla genisleyen isik sizintisi vardir.
 /// Koordinatlar grafigin yerel merkezine gore pikseldir; RectTransform boyutu cizimi etkilemez (raycast kapali).
 /// Mesh yalniz Configure/SetLeak cagrilinca yeniden kurulur.
+/// CanvasRenderer zorunlulugu burada yazilmali: uGUI'de taban Graphic yalniz RectTransform ister (Image, RawImage ve TMP
+/// kendileri bildirir). Bildirilmezse editorde Graphic.canvasRenderer sahte null tutar ve bileseni hic eklemez.
 /// </summary>
+[RequireComponent(typeof(CanvasRenderer))]
 public class SealArcGraphic : MaskableGraphic
 {
     public float innerR = 100f, outerR = 200f, startDeg = 0f, endDeg = 90f;
@@ -173,6 +176,7 @@ public enum VeinMode : byte { Locked, Purchasable, Owned, Highlight, Hidden }
 /// parlaklik cekirdekten uzakliga gore hesaplanir. Kare basina bellek ayirmaz: parca listesi bir kez kurulur,
 /// Tick yalniz faz degerini ilerletip mesh'i kirli isaretler.
 /// </summary>
+[RequireComponent(typeof(CanvasRenderer))]
 public class SealVeinGraphic : MaskableGraphic
 {
     private struct Seg
