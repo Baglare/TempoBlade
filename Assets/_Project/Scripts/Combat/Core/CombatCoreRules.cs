@@ -598,7 +598,8 @@ public class ImpactRules
 
 /// <summary>
 /// Combat V3 P4: arketip basina dusman aktif savunma profili (tasarim 3.3, 6.1; plan bolum 3 "Okunabilirlik esikleri").
-/// Esikler AttackPressure okunabilirligine (0..1) gore; 1'in ustu = o savunma yok. Kararlar zar degildir.
+/// V3 P10: blok, siyrilma, zirhli karsilik ve pasif gard esikleri BASKIYA (max(okuma, yuk)); Parry okumaya ya da yuke
+/// (parryLoadThreshold); Perfect Parry yalniz okumaya bakar. 1'in ustu = o savunma yok. Kararlar zar degildir.
 /// </summary>
 [Serializable]
 public struct EnemyDefenseProfile
@@ -618,6 +619,11 @@ public struct EnemyDefenseProfile
     /// 1'in ustu = hic (yalniz acik gard hamlesi / blok karari).
     /// </summary>
     public float guardUpThreshold;
+    /// <summary>
+    /// V3 P10 inceleme (#7): pasif gardin YUK esigi (okuma guardUpThreshold'a bakar). 0 ve alti = guardUpThreshold (alan
+    /// eklenmeden kurulan profiller). Kalkis gorunurdur ve kaldiran saldiri gardlanmaz (EnemyPassiveGuardTell).
+    /// </summary>
+    public float guardUpLoadThreshold;
     /// <summary>Parry tepkisinden sonra karar gecikmesi (sn): normal / Perfect (Perfect normalden kisa olmaz).</summary>
     public float parryDecisionDelay;
     public float perfectParryDecisionDelay;
@@ -628,13 +634,23 @@ public struct EnemyDefenseProfile
     public float behindTurnDelay;
     /// <summary>Normal Parry ile kesildikten sonra geri cekilme suresi (sn; Melee "geri cekilir"). 0 = yok.</summary>
     public float parryRetreatSeconds;
+    /// <summary>
+    /// V3 P10 (kullanici duzeltmesi 2026-11-30): Parry YUK kanaliyla da acilir (AttackPressure.Load bu degere ulasinca;
+    /// okuma parryThreshold'u gecmese de). Parry kimlikli profillerde var; 1'in ustu ya da 0 ve alti = yok (alan eklenmeden
+    /// kurulan profillerin varsayilani 0'dir: yuk Parry'si acmaz). Perfect Parry yuk ile ACILMAZ (yalniz okuma).
+    /// </summary>
+    public float parryLoadThreshold;
+
+    /// <summary>Yuk kanaliyla Parry tanimli mi (0 &lt; esik &lt;= 1).</summary>
+    public bool HasLoadParry => parryLoadThreshold > 0f && parryLoadThreshold <= 1f;
 
     public static EnemyDefenseProfile None(float decision = 0.35f, float perfectDecision = 0.6f)
     {
         return new EnemyDefenseProfile
         {
             blockThreshold = 2f, parryThreshold = 2f, perfectThreshold = 2f, slipThreshold = 2f, armoredThreshold = 2f,
-            guardUpThreshold = 0f, parryDecisionDelay = decision, perfectParryDecisionDelay = perfectDecision
+            guardUpThreshold = 0f, parryDecisionDelay = decision, perfectParryDecisionDelay = perfectDecision,
+            parryLoadThreshold = 2f
         };
     }
 }
@@ -715,6 +731,34 @@ public class EnemyDefenseRules
     /// <summary>Dusman savununca okuma kismen sifirlanir: son bu kadar gozlem kalir.</summary>
     public int keepAfterDefense = 2;
 
+    // --- V3 P10 Saldiri Baskisi YUK kanali (kullanici duzeltmesi 2026-11-30; plan P10, plan karari 1'in yerine) ---
+    // Yuk "ne kadar dovuluyorum": bu dusmana yonelen her taahhut edilmis saldiri arttirir; ritim, hamle ve yonden bagimsizdir
+    // (hicbir RhythmBreak yuku sifirlamaz). Yeni alanlar: asset'te yok, kod varsayilani gecerli. Asistan varsayimi.
+    /// <summary>Saldiri basina yuk artisi: hafif/normal, agir ya da Vurgu, Dash+saldiri (en buyugu gecerli).</summary>
+    public float loadPerAttack = 0.22f;
+    public float loadPerHeavy = 0.30f;
+    public float loadPerDashAttack = 0.26f;
+    /// <summary>
+    /// Son gozlenen saldiridan bu kadar sn sonra yuk saniyede loadDecayPerSecond soner (beklemek baskiyi keser). V3 P10
+    /// inceleme (#6): 0.18 -> 0.35: 1.5 sn bekleme bir vurustan fazla yuk siler, 3 sn bekleme uclu seriyi tamamen siler
+    /// (vur-kac acik kalir); 0.6 sn'den sik spam hic sonmez.
+    /// </summary>
+    public float loadDecayDelay = 0.6f;
+    public float loadDecayPerSecond = 0.35f;
+    /// <summary>
+    /// V3 P10 inceleme (#4, tasarim 3.3): yenilik indirimi. Hamle sekli yuke yazan son loadNoveltyMemory saldirida yoksa artis
+    /// loadNovelMoveScale ile, gelis yonu onceki saldiridan loadNovelAngleDegrees'ten fazla saptiysa loadNovelAngleScale ile
+    /// carpilir. Zamanlama yuku azaltmaz; taban 0.75 x 0.75 &gt; 0 oldugundan duzensiz spam savunmayi yine kapatamaz.
+    /// </summary>
+    public int loadNoveltyMemory = 3;
+    public float loadNovelMoveScale = 0.75f;
+    public float loadNovelAngleDegrees = 40f;
+    public float loadNovelAngleScale = 0.75f;
+    /// <summary>Bu dusman savununca yuk bu kadar duser (her vurusu karsilamasin; savunmadan sonra kisa nefes).</summary>
+    public float loadDefendedDrop = 0.35f;
+    /// <summary>Oyuncu bu dusmanin saldirisini basariyla savununca yuk bu carpanla kalir (yariya iner).</summary>
+    public float loadPlayerDefenseKeep = 0.5f;
+
     // --- Savunma karari ---
     /// <summary>
     /// Okuma esigi gecilince savunma durusu bu kadar sn gorunur kalir; durusu ilk gosteren saldiri karsilanmaz, durus
@@ -769,61 +813,61 @@ public class EnemyDefenseRules
     {
         blockThreshold = 0.80f, parryThreshold = 2f, perfectThreshold = 2f, slipThreshold = 2f, armoredThreshold = 2f,
         guardUpThreshold = 2f, parryDecisionDelay = 0.45f, perfectParryDecisionDelay = 0.70f,
-        turnDegreesPerSecond = 220f, recoverTurnDegreesPerSecond = 90f, parryRetreatSeconds = 0.5f
+        turnDegreesPerSecond = 220f, recoverTurnDegreesPerSecond = 90f, parryRetreatSeconds = 0.5f, parryLoadThreshold = 2f
     };
     public EnemyDefenseProfile meleeElite = new EnemyDefenseProfile
     {
         blockThreshold = 0.65f, parryThreshold = 2f, perfectThreshold = 2f, slipThreshold = 2f, armoredThreshold = 2f,
         guardUpThreshold = 2f, parryDecisionDelay = 0.38f, perfectParryDecisionDelay = 0.60f,
-        turnDegreesPerSecond = 240f, recoverTurnDegreesPerSecond = 100f, parryRetreatSeconds = 0.4f
+        turnDegreesPerSecond = 240f, recoverTurnDegreesPerSecond = 100f, parryRetreatSeconds = 0.4f, parryLoadThreshold = 2f
     };
     public EnemyDefenseProfile duelist = new EnemyDefenseProfile
     {
         blockThreshold = 2f, parryThreshold = 0.55f, perfectThreshold = 0.82f, slipThreshold = 2f, armoredThreshold = 2f,
-        guardUpThreshold = 0.30f, parryDecisionDelay = 0.30f, perfectParryDecisionDelay = 0.55f,
-        turnDegreesPerSecond = 280f, recoverTurnDegreesPerSecond = 130f
+        guardUpThreshold = 0.30f, guardUpLoadThreshold = 0.50f, parryDecisionDelay = 0.30f, perfectParryDecisionDelay = 0.55f,
+        turnDegreesPerSecond = 280f, recoverTurnDegreesPerSecond = 130f, parryLoadThreshold = 0.85f
     };
     public EnemyDefenseProfile duelistElite = new EnemyDefenseProfile
     {
         blockThreshold = 2f, parryThreshold = 0.48f, perfectThreshold = 0.75f, slipThreshold = 2f, armoredThreshold = 2f,
-        guardUpThreshold = 0.25f, parryDecisionDelay = 0.25f, perfectParryDecisionDelay = 0.50f,
-        turnDegreesPerSecond = 300f, recoverTurnDegreesPerSecond = 140f
+        guardUpThreshold = 0.25f, guardUpLoadThreshold = 0.45f, parryDecisionDelay = 0.25f, perfectParryDecisionDelay = 0.50f,
+        turnDegreesPerSecond = 300f, recoverTurnDegreesPerSecond = 140f, parryLoadThreshold = 0.75f
     };
     public EnemyDefenseProfile warden = new EnemyDefenseProfile
     {
         blockThreshold = 0.55f, parryThreshold = 2f, perfectThreshold = 2f, slipThreshold = 2f, armoredThreshold = 2f,
         guardUpThreshold = 0f, parryDecisionDelay = 0.40f, perfectParryDecisionDelay = 0.65f,
-        turnDegreesPerSecond = 110f, recoverTurnDegreesPerSecond = 60f, behindTurnDelay = 0.35f
+        turnDegreesPerSecond = 110f, recoverTurnDegreesPerSecond = 60f, behindTurnDelay = 0.35f, parryLoadThreshold = 2f
     };
     public EnemyDefenseProfile wardenElite = new EnemyDefenseProfile
     {
         blockThreshold = 0.50f, parryThreshold = 2f, perfectThreshold = 2f, slipThreshold = 2f, armoredThreshold = 2f,
         guardUpThreshold = 0f, parryDecisionDelay = 0.35f, perfectParryDecisionDelay = 0.60f,
-        turnDegreesPerSecond = 120f, recoverTurnDegreesPerSecond = 65f, behindTurnDelay = 0.3f
+        turnDegreesPerSecond = 120f, recoverTurnDegreesPerSecond = 65f, behindTurnDelay = 0.3f, parryLoadThreshold = 2f
     };
     public EnemyDefenseProfile assassin = new EnemyDefenseProfile
     {
         blockThreshold = 2f, parryThreshold = 2f, perfectThreshold = 2f, slipThreshold = 0.60f, armoredThreshold = 2f,
         guardUpThreshold = 2f, parryDecisionDelay = 0.35f, perfectParryDecisionDelay = 0.65f,
-        turnDegreesPerSecond = 340f, recoverTurnDegreesPerSecond = 150f
+        turnDegreesPerSecond = 340f, recoverTurnDegreesPerSecond = 150f, parryLoadThreshold = 2f
     };
     public EnemyDefenseProfile assassinElite = new EnemyDefenseProfile
     {
         blockThreshold = 2f, parryThreshold = 2f, perfectThreshold = 2f, slipThreshold = 0.52f, armoredThreshold = 2f,
         guardUpThreshold = 2f, parryDecisionDelay = 0.30f, perfectParryDecisionDelay = 0.55f,
-        turnDegreesPerSecond = 360f, recoverTurnDegreesPerSecond = 160f
+        turnDegreesPerSecond = 360f, recoverTurnDegreesPerSecond = 160f, parryLoadThreshold = 2f
     };
     public EnemyDefenseProfile berserker = new EnemyDefenseProfile
     {
         blockThreshold = 2f, parryThreshold = 2f, perfectThreshold = 2f, slipThreshold = 2f, armoredThreshold = 0.70f,
         guardUpThreshold = 2f, parryDecisionDelay = 0.30f, perfectParryDecisionDelay = 0.60f,
-        turnDegreesPerSecond = 170f, recoverTurnDegreesPerSecond = 75f
+        turnDegreesPerSecond = 170f, recoverTurnDegreesPerSecond = 75f, parryLoadThreshold = 2f
     };
     public EnemyDefenseProfile berserkerElite = new EnemyDefenseProfile
     {
         blockThreshold = 2f, parryThreshold = 2f, perfectThreshold = 2f, slipThreshold = 2f, armoredThreshold = 0.62f,
         guardUpThreshold = 2f, parryDecisionDelay = 0.25f, perfectParryDecisionDelay = 0.55f,
-        turnDegreesPerSecond = 185f, recoverTurnDegreesPerSecond = 80f
+        turnDegreesPerSecond = 185f, recoverTurnDegreesPerSecond = 80f, parryLoadThreshold = 2f
     };
     /// <summary>Profili olmayan turler (menzilliler, destekler, Colossus, boss): okumayla savunma yok, sinifin donusu.</summary>
     public EnemyDefenseProfile fallback = EnemyDefenseProfile.None();
@@ -872,28 +916,32 @@ public class BossRules
     public EnemyDefenseProfile technical = new EnemyDefenseProfile
     {
         blockThreshold = 2f, parryThreshold = 0.55f, perfectThreshold = 0.80f, slipThreshold = 2f, armoredThreshold = 2f,
-        guardUpThreshold = 2f, parryDecisionDelay = 0.30f, perfectParryDecisionDelay = 0.55f, behindTurnDelay = 0.15f
+        guardUpThreshold = 2f, parryDecisionDelay = 0.30f, perfectParryDecisionDelay = 0.55f, behindTurnDelay = 0.15f, parryLoadThreshold = 0.85f
     };
     /// <summary>Disiplinli: blok, Parry, Perfect (gard durusu olan profiller).</summary>
     public EnemyDefenseProfile disciplined = new EnemyDefenseProfile
     {
         blockThreshold = 0.45f, parryThreshold = 0.62f, perfectThreshold = 0.88f, slipThreshold = 2f, armoredThreshold = 2f,
-        guardUpThreshold = 2f, parryDecisionDelay = 0.35f, perfectParryDecisionDelay = 0.60f, behindTurnDelay = 0.2f
+        guardUpThreshold = 2f, parryDecisionDelay = 0.35f, perfectParryDecisionDelay = 0.60f, behindTurnDelay = 0.2f, parryLoadThreshold = 0.85f
     };
     /// <summary>Fiziksel hukumdar: yalniz blok; ustunlugu Clash momentumundan (UtilityBrain.MomentumFactor).</summary>
     public EnemyDefenseProfile physical = new EnemyDefenseProfile
     {
         blockThreshold = 0.50f, parryThreshold = 2f, perfectThreshold = 2f, slipThreshold = 2f, armoredThreshold = 2f,
-        guardUpThreshold = 2f, parryDecisionDelay = 0.40f, perfectParryDecisionDelay = 0.65f, behindTurnDelay = 0.25f
+        guardUpThreshold = 2f, parryDecisionDelay = 0.40f, perfectParryDecisionDelay = 0.65f, behindTurnDelay = 0.25f, parryLoadThreshold = 2f
     };
-    /// <summary>Vahsi (Iblis golgesi): gec Parry, Perfect yok.</summary>
+    /// <summary>
+    /// Vahsi (Iblis golgesi): gec Parry, Perfect yok. V3 P10 inceleme (#3/#9, plan P10 profil listesine eklendi): bu kimligin
+    /// blok/siyrilma/zirhli karsiligi yok; yuk Parry'si (0.90, teknikten gec) olmasa duzensiz spam onu hic savunmasiz birakir
+    /// (kullanici kurali). Perfect yine yalniz okumayla (zaten yok).
+    /// </summary>
     public EnemyDefenseProfile feral = new EnemyDefenseProfile
     {
         blockThreshold = 2f, parryThreshold = 0.70f, perfectThreshold = 2f, slipThreshold = 2f, armoredThreshold = 2f,
-        guardUpThreshold = 2f, parryDecisionDelay = 0.30f, perfectParryDecisionDelay = 0.55f, behindTurnDelay = 0.1f
+        guardUpThreshold = 2f, parryDecisionDelay = 0.30f, perfectParryDecisionDelay = 0.55f, behindTurnDelay = 0.1f, parryLoadThreshold = 0.90f
     };
     /// <summary>
-    /// Insan golgesi gorunur siyrilma okuma esigi (profil v3SlipThreshold negatifse). Eski olasilik alani (mirrorSidestepChance)
+    /// Insan golgesi gorunur siyrilma baski esigi (V3 P10: max(okuma, yuk); profil v3SlipThreshold negatifse). Eski olasilik alani (mirrorSidestepChance)
     /// V3'te okunmaz (asset tuzagi); 0.59 eski 0.35 verisinin onceki karsiligidir.
     /// </summary>
     public float mirrorSlipThreshold = 0.59f;

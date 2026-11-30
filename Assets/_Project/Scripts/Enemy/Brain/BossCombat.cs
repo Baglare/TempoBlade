@@ -4,8 +4,9 @@ using System.Collections.Generic;
 // Combat V3 P8 — Boss V3 saf kurallari (tasarim 6.4, 4.1, 3.3, 3.4; plan P8). UnityEngine'siz: EnemyBoss ve
 // EnemyDefenseController bunlari cagirir, konsol denemesi ayni kodu derler. Sayilar CombatCoreRules.boss ve
 // CombatCoreRules.enemy.doubleBreak (yeni alanlar; asset'te yok, kod varsayilani gecerli).
-// Ilke: boss'a ozel hile yok. Boss girdi okumaz; savunmasi ayni ritim okumasi (AttackPressure), ayni "gosterilmeden
-// kullanilmaz" kurali ve ayni hamleye ozgu Parry tepkisiyle calisir; cezalandirma yalniz oyuncu gorunur kilitteyken.
+// Ilke: boss'a ozel hile yok. Boss girdi okumaz; savunmasi ayni Saldiri Baskisi (AttackPressure: V3 P10 yuk + okuma), ayni
+// "gosterilmeden kullanilmaz" kurali, ayni GuardReady sarti ve ayni hamleye ozgu Parry tepkisiyle calisir; cezalandirma
+// yalniz oyuncu gorunur kilitteyken. Perfect Parry yalniz okumayla; duzensiz spam yukle blok/Parry/siyrilma alir.
 
 /// <summary>Bossun gozlenebilir savunma durumu (tasarim 6.4).</summary>
 public enum BossDefenseState
@@ -106,7 +107,8 @@ public static class BossIdentityRules
 
     /// <summary>
     /// Kimligin savunma profili. Insan golgesi siyrilir (eski rastgele, dokunulmaz Adim yerine gorunur siyrilma): esik
-    /// profilin V3 alanindan (slipThreshold01 negatifse BossRules.mirrorSlipThreshold; alt sinir 0.2).
+    /// profilin V3 alanindan (slipThreshold01 negatifse BossRules.mirrorSlipThreshold; alt sinir 0.2). V3 P10: siyrilma esigi
+    /// baskiya (max(okuma, yuk)) bakar; teknik/disiplinli/vahsi kimliklerde Parry yukle de acilir (parryLoadThreshold).
     /// </summary>
     public static EnemyDefenseProfile Profile(BossIdentity id, BossRules r, bool humanMirror, float slipThreshold01)
     {
@@ -425,7 +427,10 @@ public enum BossPhaseTrigger
     SummonsDefeated = 3,
     /// <summary>Fazda value sn gecti.</summary>
     Elapsed = 4,
-    /// <summary>Oyuncu bossa karsi okunur (tekduze) oynuyor: okunabilirlik value ustunde (gozlenen davranis, girdi degil).</summary>
+    /// <summary>
+    /// Oyuncu bossa karsi okunur (tekduze) oynuyor: okunabilirlik value ustunde (gozlenen davranis, girdi degil). V3 P10:
+    /// yalniz OKUMA kanali (yuk "dovuluyorum"dur, tekduzelik degil).
+    /// </summary>
     PlayerReadable = 5,
 }
 

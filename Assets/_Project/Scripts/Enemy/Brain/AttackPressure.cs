@@ -3,7 +3,12 @@ using System;
 // Combat V3 P4 — dusman aktif savunmasinin saf kurallari (tasarim 3.3, 3.4, 4.1, 4.2, 6.1; plan karari 1 "Ritim okuma").
 // UnityEngine'siz: EnemyBrain, EnemyDefenseController ve PlayerCombat bunlari cagirir; konsol denemesi ayni kodu derler.
 // Ilke: savunma zar degildir ve oyuncunun girdisini, tamponunu ya da gizli beklemesini OKUMAZ. Her dusman yalniz kendisine
-// yonelen, taahhut edilmis (gorunur) oyuncu saldirilarini gozler; tekduze tempo okunur, ritmi bozan oyuncu okunmaz.
+// yonelen, on yayindan gelen, taahhut edilmis (gorunur) oyuncu saldirilarini gozler.
+// V3 P10 (kullanici duzeltmesi 2026-11-30; plan P10 karari 1'in yerine gecer): Saldiri Baskisi IKI bagimsiz kanaldir.
+//  - YUK (0..1) "ne kadar dovuluyorum": her gozlenen saldiri arttirir, ritimden/hamleden/yonden bagimsiz; bekleme, bu dusmanin
+//    savunmasi, kirilma/sendeleme ve oyuncunun bu dusmana basarili savunmasi dusurur. Duzensiz spam savunmayi kapatamaz.
+//  - OKUMA (0..1) "ne yapacagini biliyorum": eski ritim okumasi aynen; savunmanin OLUP OLMAYACAGINI degil KALITESINI belirler
+//    (Perfect Parry yalniz okumayla). Baski = max(okuma, yuk).
 
 /// <summary>Dusmanin oyuncu saldirisina verdigi aktif savunma (arketip verisi secer).</summary>
 public enum EnemyDefenseKind
@@ -59,13 +64,23 @@ public struct PlayerAttackSample
     public bool heavy;
     public bool accent;
     public bool dashAttack;
+    /// <summary>
+    /// V3 P10 inceleme: dusman su an savunamiyor (kirik, sendelemede, kendi hamlesinde/toparlanmasinda, boss senaryolu
+    /// arasinda). Boyle bir acikliga gelen saldiri YUK ve nefes sayacina yazmaz (acikligi cezalandirmak yuku geri
+    /// doldurmaz); okuma kanali gozlemeye devam eder.
+    /// </summary>
+    public bool enemyOpen;
 }
 
 /// <summary>
-/// Saldiri Baskisi / ritim okuma (plan karari 1). Bir dusmanin oyuncuya dair okunabilirlik degeri (0..1): aralik
-/// duzenliligi (metronom ya da tekrarlanan kombo periyodu), ayni hamle sekli kalibi, ayni yonden gelis ve isabet serisi.
-/// Kurulmus bir ritmi bozan saldiri (bekleme, tempo degisimi, agir darbe, Vurgu, hucum adimi, yon degisimi, kalibi bozan
-/// hamle) ya da araya giren savunma okumayi sifirlar; dusman savununca okuma kismen sifirlanir. Gorunur bar degildir.
+/// Saldiri Baskisi (plan P10: iki kanal). OKUMA (Readability, eski plan karari 1): bir dusmanin oyuncuya dair okunabilirlik
+/// degeri (0..1): aralik duzenliligi (metronom ya da tekrarlanan kombo periyodu), ayni hamle sekli kalibi, ayni yonden gelis
+/// ve isabet serisi. Kurulmus bir ritmi bozan saldiri (bekleme, tempo degisimi, agir darbe, Vurgu, hucum adimi, yon degisimi,
+/// kalibi bozan hamle) ya da araya giren savunma okumayi sifirlar; dusman savununca okuma kismen sifirlanir.
+/// YUK (Load): her gozlenen saldiri arttirir (hafif/normal, agir/Vurgu, Dash+saldiri); hicbir ritim bozumu yuku sifirlamaz.
+/// Yeni hamle ya da yeni aci artisi kucultur (asla sifirlamaz); dusmanin acikligina gelen saldiri yazmaz (enemyOpen).
+/// Son saldiridan loadDecayDelay sn sonra soner; dusman savununca loadDefendedDrop duser; kirilma/sendeleme sifirlar; oyuncu
+/// bu dusmanin saldirisini basariyla savununca yariya iner. Baski = max(okuma, yuk). Gorunur bar degildir.
 /// </summary>
 public sealed class AttackPressure
 {
@@ -78,18 +93,42 @@ public sealed class AttackPressure
     private long lastRoot;
     private bool lastRootHit;
 
+    // V3 P10 yuk kanali: deger loadAt aninda gercekledi; sonme lastLoadAttack + loadDecayDelay'den baslar (tembel hesap).
+    private float load;
+    private float loadAt = float.NegativeInfinity;
+    private float lastLoadAttack = float.NegativeInfinity;
+    // Son dusman savunmasindan (ya da kirilmadan) bu yana yuke yazan saldiri sayisi (nefes kurali).
+    private int sinceDefended = NeverDefended;
+    private const int NeverDefended = 1 << 20;
+    // V3 P10 inceleme (#4): yuke yazan son saldirilarin hamle sekilleri ve son gelis yonu (yenilik indirimi). Okuma
+    // tamponundan bagimsizdir: ritim bozumu bunu sifirlamaz (yalniz Reset).
+    private const int LoadMemoryCapacity = 4;
+    private readonly int[] loadKeys = new int[LoadMemoryCapacity];
+    private int loadKeyCount;
+    private int loadKeyHead;
+    private float lastLoadDir;
+
     public EnemyDefenseRules Rules;
     public RhythmBreak LastBreak { get; private set; }
     public int Count { get { return count; } }
     public int HitStreak { get { return hitStreak; } }
     /// <summary>Son gozlenen saldirinin zamani (yoksa negatif sonsuz).</summary>
     public float LastTime { get { return count > 0 ? buf[count - 1].time : float.NegativeInfinity; } }
+    /// <summary>Yuke yazan son saldirinin zamani (okuma tamponu sifirlansa da kalir; yoksa negatif sonsuz).</summary>
+    public float LastLoadTime { get { return lastLoadAttack; } }
+    /// <summary>
+    /// V3 P10 nefes: son gozlenen saldiri, bu dusmanin bir savunmasindan sonraki ILK saldiri mi. Durus yolu bunu kendiliginden
+    /// saglar (savunma durusu kapatir, yeniden gosteren saldiri karsilanmaz); tepkisel savunma (siyrilma, zirhli karsilik) bu
+    /// saldiriya baslamaz: savunduktan sonra oyuncuya en az bir vurusluk nefes kalir. V3 P10 inceleme: kirilma/sendeleme
+    /// (ClearLoad) de nefes sayacini baslatir; aciklik icindeki saldirilar sayilmaz (enemyOpen).
+    /// </summary>
+    public bool FirstAttackAfterDefense { get { return sinceDefended == 1; } }
 
     public AttackPressure(EnemyDefenseRules rules = null) { Rules = rules ?? new EnemyDefenseRules(); }
 
     /// <summary>
-    /// Yeni gozlem. Kurulmus ritmi bozuyorsa once okuma sifirlanir (bozum turu doner), sonra gozlem yeni dizinin
-    /// basi olur. Ayni kokun ikinci gozlemi yok sayilir.
+    /// Yeni gozlem. Once yuk artar (ritimden bagimsiz). Kurulmus ritmi bozuyorsa okuma sifirlanir (bozum turu doner), sonra
+    /// gozlem yeni dizinin basi olur. Ayni kokun ikinci gozlemi yok sayilir (ne yuk ne okuma).
     /// </summary>
     public RhythmBreak Observe(PlayerAttackSample s)
     {
@@ -97,6 +136,11 @@ public sealed class AttackPressure
         if (lastRoot != 0 && !lastRootHit) hitStreak = 0; // onceki saldiri bu dusmana inmedi: seri koptu
         lastRoot = s.rootId;
         lastRootHit = false;
+        if (!s.enemyOpen)
+        {
+            AddLoad(s);
+            if (sinceDefended < NeverDefended) sinceDefended++;
+        }
 
         RhythmBreak br = RhythmBreak.None;
         if (count > 0)
@@ -138,7 +182,10 @@ public sealed class AttackPressure
         hitStreak++;
     }
 
-    /// <summary>Oyuncu araya savunma koydu (Parry, Dash, Clash, Gard, Kanli Kabul): okuma sifirlanir.</summary>
+    /// <summary>
+    /// Oyuncu araya savunma koydu (Parry, Dash, Clash, Gard, Kanli Kabul): okuma sifirlanir. Yuk degismez (oteki
+    /// dusmanlarin dovulmesi bitmedi); bu dusmanin saldirisini basariyla savunduysa NotePlayerDefense(now, true).
+    /// </summary>
     public void NotePlayerDefense()
     {
         count = 0;
@@ -146,14 +193,46 @@ public sealed class AttackPressure
         LastBreak = RhythmBreak.PlayerDefended;
     }
 
-    /// <summary>Dusman savundu: okuma kismen sifirlanir (son keepAfterDefense gozlem kalir).</summary>
+    /// <summary>
+    /// V3 P10: okuma sifirlanir; relieveLoad (oyuncu BU dusmanin saldirisini basariyla savundu) ise yuk loadPlayerDefenseKeep
+    /// carpaniyla kalir (yariya iner).
+    /// </summary>
+    public void NotePlayerDefense(float now, bool relieveLoad)
+    {
+        NotePlayerDefense();
+        if (!relieveLoad) return;
+        Materialize(now);
+        load = Clamp01(load * Clamp01(Rules.loadPlayerDefenseKeep));
+    }
+
+    /// <summary>Dusman savundu: okuma kismen sifirlanir (son keepAfterDefense gozlem kalir); yuk loadDefendedDrop duser.</summary>
     public void NoteDefended()
+    {
+        NoteDefended(float.IsNegativeInfinity(lastLoadAttack) ? 0f : Math.Max(lastLoadAttack, loadAt));
+    }
+
+    /// <summary>Dusman savundu (an bilgisiyle): okuma kismen sifirlanir, yuk loadDefendedDrop duser (nefes payi).</summary>
+    public void NoteDefended(float now)
     {
         KeepLast(Math.Max(0, Rules.keepAfterDefense));
         hitStreak = 0;
         LastBreak = RhythmBreak.EnemyDefended;
+        sinceDefended = 0;
+        Materialize(now);
+        load = Clamp01(load - Math.Max(0f, Rules.loadDefendedDrop));
     }
 
+    /// <summary>
+    /// V3 P10: gard ya da denge kirildi, dusman sendeledi: yuk 0'a iner (aciklik gercektir). Okuma kanali degismez.
+    /// V3 P10 inceleme (#1): kirilma nefes sayacini da baslatir: acikliktan sonraki ilk saldiriya tepkisel hamle baslamaz.
+    /// </summary>
+    public void ClearLoad()
+    {
+        load = 0f;
+        sinceDefended = 0;
+    }
+
+    /// <summary>Karsilasma sifirlamasi, olum: okuma ve yuk sifirlanir.</summary>
     public void Reset()
     {
         count = 0;
@@ -161,6 +240,95 @@ public sealed class AttackPressure
         lastRoot = 0;
         lastRootHit = false;
         LastBreak = RhythmBreak.None;
+        load = 0f;
+        loadAt = float.NegativeInfinity;
+        lastLoadAttack = float.NegativeInfinity;
+        sinceDefended = NeverDefended;
+        loadKeyCount = 0;
+        loadKeyHead = 0;
+        lastLoadDir = 0f;
+    }
+
+    /// <summary>
+    /// V3 P10 YUK (0..1): bu dusmana yonelen taahhut edilmis saldirilardan; son saldiridan loadDecayDelay sn sonra saniyede
+    /// loadDecayPerSecond soner. Ritim (zamanlama) kullanilmaz; yeni hamle ve yeni aci yalniz artisi kucultur (LoadGain).
+    /// </summary>
+    public float Load(float now)
+    {
+        if (load <= 0f) return 0f;
+        float from = Math.Max(loadAt, lastLoadAttack + Math.Max(0f, Rules.loadDecayDelay));
+        float dt = now - from;
+        if (dt <= 0f) return load;
+        return Clamp01(load - Math.Max(0f, Rules.loadDecayPerSecond) * dt);
+    }
+
+    /// <summary>Baski = max(okuma, yuk): blok, siyrilma, zirhli karsilik, pasif gard ve AI puani bunu kullanir.</summary>
+    public float Pressure(float now)
+    {
+        return Math.Max(Readability(now), Load(now));
+    }
+
+    /// <summary>Saldiri turune gore yuk artisi (agir/Vurgu, Dash+saldiri, hafif/normal: en buyugu).</summary>
+    public static float LoadGain(EnemyDefenseRules r, bool heavy, bool accent, bool dashAttack)
+    {
+        EnemyDefenseRules x = r ?? new EnemyDefenseRules();
+        float g = Math.Max(0f, x.loadPerAttack);
+        if (heavy || accent) g = Math.Max(g, x.loadPerHeavy);
+        if (dashAttack) g = Math.Max(g, x.loadPerDashAttack);
+        return g;
+    }
+
+    /// <summary>
+    /// V3 P10 inceleme (#4, tasarim 3.3 "farkli hamleler, aci ... ile baskiyi yonetir"): yenilik indirimli yuk artisi.
+    /// Hamle sekli yuke yazan son loadNoveltyMemory saldirida yoksa (yeni hamle) loadNovelMoveScale, gelis yonu yuke yazan
+    /// onceki saldiridan loadNovelAngleDegrees'ten fazla saptiysa (yeni aci) loadNovelAngleScale carpilir. Zamanlama
+    /// (ritim) yuku HIC azaltmaz; indirimin tabani (iki carpan) sifirdan buyuk oldukca araliksiz spam her esige ulasir.
+    /// </summary>
+    public static float LoadGain(EnemyDefenseRules r, PlayerAttackSample s, bool novelMove, bool novelAngle)
+    {
+        EnemyDefenseRules x = r ?? new EnemyDefenseRules();
+        float g = LoadGain(x, s.heavy, s.accent, s.dashAttack);
+        if (novelMove) g *= Clamp01(x.loadNovelMoveScale);
+        if (novelAngle) g *= Clamp01(x.loadNovelAngleScale);
+        return g;
+    }
+
+    /// <summary>Hamle sekli yuke yazan son loadNoveltyMemory saldirida yok mu (ilk saldiri yeni sayilmaz).</summary>
+    public bool IsNovelMove(int moveKey)
+    {
+        if (loadKeyCount == 0) return false;
+        int n = Math.Min(loadKeyCount, Math.Max(1, Math.Min(LoadMemoryCapacity, Rules.loadNoveltyMemory)));
+        for (int i = 0; i < n; i++)
+        {
+            int idx = (loadKeyHead - 1 - i + LoadMemoryCapacity * 2) % LoadMemoryCapacity;
+            if (loadKeys[idx] == moveKey) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Gelis yonu yuke yazan onceki saldiridan belirgin farkli mi (ilk saldiri yeni sayilmaz).</summary>
+    public bool IsNovelAngle(float dirDeg)
+    {
+        if (loadKeyCount == 0) return false;
+        return Math.Abs(DeltaDeg(dirDeg, lastLoadDir)) > Math.Max(0f, Rules.loadNovelAngleDegrees);
+    }
+
+    private void AddLoad(PlayerAttackSample s)
+    {
+        Materialize(s.time);
+        load = Clamp01(load + LoadGain(Rules, s, IsNovelMove(s.moveKey), IsNovelAngle(s.dirDeg)));
+        if (s.time > lastLoadAttack || float.IsNegativeInfinity(lastLoadAttack)) lastLoadAttack = s.time;
+        loadAt = Math.Max(loadAt, s.time);
+        loadKeys[loadKeyHead] = s.moveKey;
+        loadKeyHead = (loadKeyHead + 1) % LoadMemoryCapacity;
+        if (loadKeyCount < LoadMemoryCapacity) loadKeyCount++;
+        lastLoadDir = s.dirDeg;
+    }
+
+    private void Materialize(float now)
+    {
+        load = Load(now);
+        if (now > loadAt || float.IsNegativeInfinity(loadAt)) loadAt = now;
     }
 
     /// <summary>Okunabilirlik (0..1). Son saldiridan bu yana breakGapSeconds gectiyse 0 (bekleme ritmi bozar).</summary>
@@ -337,6 +505,16 @@ public static class PlayerDefenseReading
         if (kind == CombatFactKind.Guarded) return PlayerDefenseReach.Owner;
         return CombatFact.IsDefenseSuccess(kind) ? PlayerDefenseReach.All : PlayerDefenseReach.None;
     }
+
+    /// <summary>
+    /// V3 P10: oyuncunun BU dusmanin (olgunun sahibi) saldirisini basariyla savunmasi o dusmanin yukunu yariya indirir
+    /// (Parry, Perfect, Dash, Clash, Kanli Kabul). Gard dusuk odullu guvenliktir: yuku dusurmez (gard farmi yok; asistan
+    /// varsayimi). Oteki dusmanlarin yuku degismez.
+    /// </summary>
+    public static bool RelievesOwnerLoad(CombatFactKind kind, bool primary)
+    {
+        return primary && CombatFact.IsDefenseSuccess(kind);
+    }
 }
 
 /// <summary>Arketip -> savunma profili (CombatCoreRules.enemy verisi).</summary>
@@ -362,7 +540,7 @@ public static class EnemyDefenseProfiles
         switch (k)
         {
             case EnemyDefenseKind.Block: return p.blockThreshold <= 1f;
-            case EnemyDefenseKind.Parry: return p.parryThreshold <= 1f;
+            case EnemyDefenseKind.Parry: return p.parryThreshold <= 1f || p.HasLoadParry;
             case EnemyDefenseKind.PerfectParry: return p.parryThreshold <= 1f && p.perfectThreshold <= 1f;
             case EnemyDefenseKind.Slip: return p.slipThreshold <= 1f;
             case EnemyDefenseKind.ArmoredCounter: return p.armoredThreshold <= 1f;
@@ -371,25 +549,43 @@ public static class EnemyDefenseProfiles
     }
 }
 
-/// <summary>Okunabilirlikten savunma secimi (zar yok; ayni girdi ayni karar).</summary>
+/// <summary>Okuma ve yukten savunma secimi (zar yok; ayni girdi ayni karar).</summary>
 public static class EnemyDefenseChoice
 {
     /// <summary>
-    /// Bu okunabilirlikte en guclu yasal savunma. canAct false (dusman kendi saldirisinda, sendelemede) ise hic.
-    /// Blok gard ister, Parry kirik olmayan gard (gard kirilmasi aktif savunmayi acar) ister.
+    /// Yalniz okumayla secim (eski P4 imzasi; yuk 0). Oyun kodu iki kanalli asiriyuklemeyi kullanir.
     /// </summary>
     public static EnemyDefenseKind Choose(EnemyDefenseProfile p, float readability, bool canAct, bool canBlock, bool canParry,
         bool canReact)
     {
+        return Choose(p, readability, 0f, canAct, canBlock, canParry, canReact);
+    }
+
+    /// <summary>
+    /// V3 P10 iki kanalli secim: baski = max(okuma, yuk). Perfect Parry yalniz okumayla (okuma &gt;= perfectThreshold):
+    /// tahmin edilemeyen oyuncu en agir cezayi yemez. Parry okuma &gt;= parryThreshold YA DA yuk &gt;= parryLoadThreshold.
+    /// Blok, siyrilma ve zirhli karsilik baski &gt;= esik. canAct false (dusman kendi saldirisinda, sendelemede) ise hic.
+    /// Blok gard ister, Parry kirik olmayan gard (gard kirilmasi aktif savunmayi acar) ister.
+    /// </summary>
+    public static EnemyDefenseKind Choose(EnemyDefenseProfile p, float read, float load, bool canAct, bool canBlock, bool canParry,
+        bool canReact)
+    {
         if (!canAct) return EnemyDefenseKind.None;
-        float r = readability;
+        float pressure = Math.Max(read, load);
         float perfect = Math.Max(p.perfectThreshold, p.parryThreshold);
-        if (canParry && EnemyDefenseProfiles.Allows(p, EnemyDefenseKind.PerfectParry) && r >= perfect) return EnemyDefenseKind.PerfectParry;
-        if (canParry && EnemyDefenseProfiles.Allows(p, EnemyDefenseKind.Parry) && r >= p.parryThreshold) return EnemyDefenseKind.Parry;
-        if (canBlock && EnemyDefenseProfiles.Allows(p, EnemyDefenseKind.Block) && r >= p.blockThreshold) return EnemyDefenseKind.Block;
-        if (canReact && EnemyDefenseProfiles.Allows(p, EnemyDefenseKind.Slip) && r >= p.slipThreshold) return EnemyDefenseKind.Slip;
-        if (canReact && EnemyDefenseProfiles.Allows(p, EnemyDefenseKind.ArmoredCounter) && r >= p.armoredThreshold) return EnemyDefenseKind.ArmoredCounter;
+        if (canParry && EnemyDefenseProfiles.Allows(p, EnemyDefenseKind.PerfectParry) && read >= perfect) return EnemyDefenseKind.PerfectParry;
+        if (canParry && ParryOpens(p, read, load)) return EnemyDefenseKind.Parry;
+        if (canBlock && EnemyDefenseProfiles.Allows(p, EnemyDefenseKind.Block) && pressure >= p.blockThreshold) return EnemyDefenseKind.Block;
+        if (canReact && EnemyDefenseProfiles.Allows(p, EnemyDefenseKind.Slip) && pressure >= p.slipThreshold) return EnemyDefenseKind.Slip;
+        if (canReact && EnemyDefenseProfiles.Allows(p, EnemyDefenseKind.ArmoredCounter) && pressure >= p.armoredThreshold) return EnemyDefenseKind.ArmoredCounter;
         return EnemyDefenseKind.None;
+    }
+
+    /// <summary>Parry acik mi: okuma parryThreshold'u ya da yuk parryLoadThreshold'u gecti (profil izin veriyorsa).</summary>
+    public static bool ParryOpens(EnemyDefenseProfile p, float read, float load)
+    {
+        if (p.parryThreshold <= 1f && read >= p.parryThreshold) return true;
+        return p.HasLoadParry && load >= p.parryLoadThreshold;
     }
 
     /// <summary>Hazir savunmanin gucu (blok &lt; Parry &lt; Perfect Parry); hazir savunma olmayan tur 0.</summary>
@@ -426,12 +622,34 @@ public static class EnemyDefenseChoice
         return now - shownAt + 1e-4f >= Math.Max(0f, minReactionSeconds) ? shown : priorShown;
     }
 
-    /// <summary>Pasif gard kalkik mi (fiziksel kalkan: esik 0 ve alti her zaman; 1 ustu hic).</summary>
-    public static bool GuardUp(EnemyDefenseProfile p, float readability)
+    /// <summary>
+    /// Pasif gard kalkik mi (fiziksel kalkan: esik 0 ve alti her zaman; 1 ustu hic). V3 P10: oyun kodu baskiyi
+    /// (max(okuma, yuk)) verir: duzensiz spam da Duelist'in gardini kaldirir.
+    /// </summary>
+    public static bool GuardUp(EnemyDefenseProfile p, float pressure)
     {
         if (p.guardUpThreshold <= 0f) return true;
         if (p.guardUpThreshold > 1f) return false;
-        return readability >= p.guardUpThreshold;
+        return pressure >= p.guardUpThreshold;
+    }
+
+    /// <summary>
+    /// V3 P10 inceleme (#7) iki kanalli pasif gard: okuma guardUpThreshold'u ya da yuk guardUpLoadThreshold'u (0 ve alti =
+    /// guardUpThreshold) gecince. Yukun kendi esigi daha yuksektir: iki siradan vurus Duelist'i kapatmaz.
+    /// </summary>
+    public static bool GuardUp(EnemyDefenseProfile p, float read, float load)
+    {
+        if (p.guardUpThreshold <= 0f) return true;
+        if (p.guardUpThreshold > 1f) return false;
+        if (read >= p.guardUpThreshold) return true;
+        float lt = p.guardUpLoadThreshold > 0f ? p.guardUpLoadThreshold : p.guardUpThreshold;
+        return lt <= 1f && load >= lt;
+    }
+
+    /// <summary>Pasif gard baskiyla kalkan turden mi (fiziksel kalkan degil): kalkisi gorunur olmali (EnemyPassiveGuardTell).</summary>
+    public static bool GuardNeedsTell(EnemyDefenseProfile p)
+    {
+        return p.guardUpThreshold > 0f && p.guardUpThreshold <= 1f;
     }
 
     /// <summary>
@@ -446,6 +664,16 @@ public static class EnemyDefenseChoice
         return s == EnemyBrainState.Commit && !moveIsAttack;
     }
 
+    /// <summary>
+    /// V3 P10: gozlenen saldiri baskiya (yuk ve okuma) yazar mi: oyuncu (origin) dusmanin (enemy) on yayinda mi. Yan/arka
+    /// konumdan gelen saldiri hic yazmaz (arkadan vurmak hala cevaptir); cakisik konum on sayilir.
+    /// </summary>
+    public static bool ObservedFromFront(float forwardX, float forwardY, float enemyX, float enemyY, float originX, float originY,
+        float arcHalfDegrees)
+    {
+        return FromFront(forwardX, forwardY, enemyX - originX, enemyY - originY, arcHalfDegrees);
+    }
+
     /// <summary>Temas on yaydan mi (toDefenderFromAttacker: saldirgandan savunana yon; forward: savunanin bakisi).</summary>
     public static bool FromFront(float forwardX, float forwardY, float attackDirX, float attackDirY, float arcHalfDegrees)
     {
@@ -457,6 +685,123 @@ public static class EnemyDefenseChoice
         float dot = (forwardX * ax + forwardY * ay) / (fl * al);
         dot = dot < -1f ? -1f : (dot > 1f ? 1f : dot);
         return Math.Acos(dot) * 180.0 / Math.PI <= arcHalfDegrees;
+    }
+}
+
+/// <summary>
+/// Gorunur savunma durusu (EnemyBrain'in hazir durusu; saf, harness ayni kodu kosar). Kurallar: durusu ILK gosteren saldiri
+/// karsilanmaz (savunma onceden belli olur); durus gorunurken gelen sonraki saldiri tepki payindan sonra karsilanir; vurustaki
+/// secim gosterilen durustan guclu olamaz. V3 P10: ritim bozumu durusu ancak yeni secim savunma VERMIYORSA kapatir (yuk
+/// suruyorsa durus ve onun koku korunur; duzensiz spam durusu her saldirida "taze" yapip savunmayi kapatamaz).
+/// </summary>
+public sealed class EnemyReadyStance
+{
+    public EnemyDefenseKind Kind { get; private set; }
+    public float Since { get; private set; }
+    public float Until { get; private set; } = -1f;
+    /// <summary>Durusu ilk gosteren saldirinin koku (bu saldiri karsilanmaz).</summary>
+    public long Root { get; private set; }
+    public EnemyDefenseKind Shown { get; private set; }
+    public float ShownAt { get; private set; } = float.NegativeInfinity;
+    public EnemyDefenseKind PriorShown { get; private set; }
+
+    public void Clear()
+    {
+        Kind = EnemyDefenseKind.None;
+        Until = -1f;
+        Root = 0;
+        Shown = EnemyDefenseKind.None;
+        PriorShown = EnemyDefenseKind.None;
+        ShownAt = float.NegativeInfinity;
+    }
+
+    /// <summary>
+    /// Gozlemden sonraki secim (k; siyrilma / zirhli karsilik burada degil). Donus: simdi gosterilecek durus (taze ya da
+    /// guclenen secim), yoksa None. k None ise: ritim bozulduysa durus kapanir, yoksa suresi dolunca.
+    /// </summary>
+    public EnemyDefenseKind Observe(EnemyDefenseKind k, bool rhythmBroke, long root, float now, float holdSeconds)
+    {
+        if (EnemyDefenseChoice.Strength(k) == 0)
+        {
+            if (rhythmBroke) Clear();
+            else if (now > Until) Kind = EnemyDefenseKind.None;
+            return EnemyDefenseKind.None;
+        }
+        bool fresh = Kind == EnemyDefenseKind.None || now > Until;
+        Kind = k;
+        if (fresh) { Since = now; Root = root; }
+        Until = now + Math.Max(0.05f, holdSeconds);
+        if (fresh)
+        {
+            PriorShown = EnemyDefenseKind.None;
+            Shown = k;
+            ShownAt = now;
+            return k;
+        }
+        if (EnemyDefenseChoice.Strength(k) > EnemyDefenseChoice.Strength(Shown))
+        {
+            PriorShown = Shown;
+            Shown = k;
+            ShownAt = now;
+            return k;
+        }
+        return EnemyDefenseKind.None;
+    }
+
+    /// <summary>Bu saldiri (kok) durusla karsilanabilir mi: durusu gosteren saldiri degil, sure icinde, tepki payindan sonra.</summary>
+    public bool CanMeet(long root, float now, float minReactionSeconds)
+    {
+        if (root != 0 && root == Root) return false;
+        if (EnemyDefenseChoice.Strength(Kind) == 0) return false;
+        return now <= Until && now - Since >= minReactionSeconds;
+    }
+
+    /// <summary>Vurustaki secim gosterilen (tepki payindan sonra gecerli) durustan guclu olamaz.</summary>
+    public EnemyDefenseKind Cap(EnemyDefenseKind choice, float now, float minReactionSeconds)
+    {
+        return EnemyDefenseChoice.CapToShown(choice, EnemyDefenseChoice.EffectiveShown(Shown, ShownAt, PriorShown, now, minReactionSeconds));
+    }
+}
+
+/// <summary>
+/// V3 P10 inceleme (#2/#7): baskiyla kalkan pasif gard (Duelist) da "gosterilmeden kullanilmaz" kuralina uyar. Gard ancak bir
+/// gozlemde (dusman serbestken) gorunur bicimde kalkar; kaldiran saldiri gardla karsilanmaz, sonraki saldiri tepki payindan
+/// sonra karsilanir. Dusman savununca, kirilinca ya da kendi saldirisina gecince gard iner (Clear): savunmadan sonraki ilk
+/// saldiri gardi yeniden kaldirir ama kendisi gardlanmaz (nefes). Fiziksel kalkan (esik 0) bu kurala girmez.
+/// </summary>
+public sealed class EnemyPassiveGuardTell
+{
+    public bool Raised { get; private set; }
+    public float RaisedAt { get; private set; } = float.NegativeInfinity;
+    /// <summary>Gardi kaldiran saldirinin koku (bu saldiri gardlanmaz).</summary>
+    public long Root { get; private set; }
+
+    public void Clear()
+    {
+        Raised = false;
+        RaisedAt = float.NegativeInfinity;
+        Root = 0;
+    }
+
+    /// <summary>
+    /// Gozlem: upBefore gozlemden onceki, upAfter sonraki gard kosulu. Donus true: gard simdi kalkti (gorunur uyari ver).
+    /// </summary>
+    public bool Observe(bool upBefore, bool upAfter, long root, float now)
+    {
+        if (!upAfter) { Clear(); return false; }
+        if (Raised && upBefore) return false;
+        Raised = true;
+        RaisedAt = now;
+        Root = root;
+        return true;
+    }
+
+    /// <summary>Bu vurus (kok) gardla karsilanir mi: kosul suruyor, gard gorunur kalkmis, kaldiran saldiri degil, tepki payi gecti.</summary>
+    public bool Active(bool upNow, long strikeRoot, float now, float minReactionSeconds)
+    {
+        if (!upNow || !Raised) return false;
+        if (strikeRoot != 0 && strikeRoot == Root) return false;
+        return now - RaisedAt + 1e-4f >= Math.Max(0f, minReactionSeconds);
     }
 }
 
@@ -541,6 +886,16 @@ public static class EnemyParryReactionRules
         plan.stunSeconds = perfect ? stunP : stunN;
         plan.decisionDelay = perfect ? delayP : delayN;
         return plan;
+    }
+
+    /// <summary>
+    /// V3 P10 inceleme (#5): Parry tepkisi yuku sifirlar mi. Yalniz gercek sendeleme: gard ya da denge kirildi, ya da Perfect
+    /// zinciri kesti. Normal Parry geri tepmesi oyuncunun bu dusmana basarili savunmasidir: yuk olgu yoluyla yariya iner
+    /// (PlayerDefenseReading.RelievesOwnerLoad), sifirlanmaz.
+    /// </summary>
+    public static bool ClearsLoad(EnemyParryReactionPlan plan, bool perfect, bool broke)
+    {
+        return broke || (perfect && plan.interrupt);
     }
 
     /// <summary>Gard ya da denge kirildi: zincir her zaman kesilir (kirilma anlamli sonuc verir).</summary>

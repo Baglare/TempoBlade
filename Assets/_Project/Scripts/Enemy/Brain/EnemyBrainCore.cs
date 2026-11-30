@@ -162,8 +162,9 @@ public struct BrainContext
     public string pendingFollowUpId;
     public EncounterObserver observer;
     /// <summary>
-    /// V3 P4: bu dusmanin oyuncuya dair ritim okumasi (AttackPressure.Readability, 0..1). Yalniz bu dusmana yonelen gorunur
-    /// saldirilardan; girdi/tampon/bekleme okunmaz. Yuksek baski savunma ve karsilik ihtiyacini arttirir.
+    /// V3 P4/P10: bu dusmanin Saldiri Baskisi (AttackPressure.Pressure = max(okuma, yuk), 0..1). Yalniz bu dusmana yonelen,
+    /// on yayindan gelen gorunur saldirilardan; girdi/tampon/bekleme okunmaz. Yuksek baski savunma ve karsilik ihtiyacini
+    /// arttirir (duzensiz spam da: yuk ritimden bagimsizdir).
     /// </summary>
     public float attackPressure;
     /// <summary>
@@ -269,7 +270,7 @@ public static class UtilityBrain
         // Gardi dusuk dusman gard hamlesine egilir.
         if (!m.IsAttack && m.Has(AttackTag.AntiAggression)) s *= 1f + (1f - c.selfGuard01) * 0.5f;
 
-        // V3 P4: yuksek saldiri baskisi (ritim okumasi) gard/karsilik hamlelerini one cikarir (zar degil, puan).
+        // V3 P4/P10: yuksek saldiri baskisi (max(okuma, yuk)) gard/karsilik hamlelerini one cikarir (zar degil, puan).
         float pressure = c.attackPressure < 0f ? 0f : (c.attackPressure > 1f ? 1f : c.attackPressure);
         if (m.Has(AttackTag.AntiAggression)) s *= 1f + PressureWeight * pressure;
         // Gorunur aciklik: cezalandirma hamlesi (gecerliyse) gucludur.

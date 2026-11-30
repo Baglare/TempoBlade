@@ -99,8 +99,10 @@ public class EnemyDuelist : EnemyBrain, IParryReactive
     };
 
     /// <summary>
-    /// Pasif gard: menzildeyken ve hamle yapmazken (gozlem/konumlanma). V3 P4: yalniz baskiyi fark edince (ritim okumasi
-    /// profilin guardUpThreshold'unu gecince) kalkar; cesitli saldiri gardsiz yakalar, tekduze baski Parry'ye doner.
+    /// Pasif gard: menzildeyken ve hamle yapmazken (gozlem/konumlanma). V3 P4: yalniz baskiyi fark edince kalkar. V3 P10:
+    /// okuma guardUpThreshold'u ya da yuk guardUpLoadThreshold'u gecince; duzensiz spam da gardi kaldirir, tekduze baski
+    /// Parry/Perfect'e, yuksek yuk Parry'ye doner. Inceleme: kalkis gorunur ('GARD'), kaldiran saldiri gardlanmaz, savunma
+    /// ya da kirilma gardi indirir (PassiveGuardUp, EnemyPassiveGuardTell).
     /// </summary>
     public override bool IsDefenseGuardActive
     {

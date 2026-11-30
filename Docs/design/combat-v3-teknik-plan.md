@@ -128,6 +128,28 @@ Boss sınıfları, `BossProfileSO` (yeni alanlar isteğe bağlı, altı asset de
 - XP: (rakip, hamle) tekrar anahtarı; manuel Riposte; Gard farmı yok.
 - Perk denetimi: kod haritasının `economy-perks` listesindeki etkilenen perk'ler Ek A "V3 uyarlaması" sütununa göre düzeltilir (P03, P05 başta). 171 çalışan perk çalışır kalır; D28/P29/H11 pasif.
 
+### P10 — Saldırı Baskısı: Yük + Okuma (kullanıcı düzeltmesi, 2026-11-30)
+`Enemy/Brain/AttackPressure.cs`, `CombatCoreRules` (EnemyDefenseRules, EnemyDefenseProfile), `EnemyBrain`, `BossCombat`/`EnemyBoss`, P4/P8 testleri.
+
+**Kullanıcı kararı:** düşmanın aktif savunması yalnız oyuncunun saldırı ritmine bağlı olamaz; düzensiz saldırı spamı savunmayı etkisizleştirememeli.
+
+**P4'teki kusur (kodda doğrulandı):** okunabilirlik yalnız düzenlilik, tekrar, yön ve isabet serisinden doğuyor ve gözlem sayısına bağlı güvenle çarpılıyor; tempo değişimi, kalıp bozumu, ağır darbe, Vurgu, Dash+saldırı ve yön değişimi gözlem tamponunu sıfırlıyor ya da 1'e indiriyor. Aralıklarını rastgele oynatan ya da hafif/ağır karıştıran oyuncuda güven hiç 0'ın üstüne çıkmıyor: düşman hiç savunmuyor.
+
+**Yeni model, iki bağımsız kanal (bu karar §2 madde 1'in yerine geçer):**
+- **Yük (0..1): "ne kadar dövülüyorum".** Bu düşmana yönelen her taahhüt edilmiş oyuncu saldırısı yükü artırır (hafif/normal +0,22, ağır ya da Vurgu +0,30, Dash+saldırı +0,26). Ritimden, hamleden ve yönden bağımsızdır: hiçbir `RhythmBreak` türü yükü sıfırlamaz. Son saldırıdan 0,6 sn sonra 0,35/sn söner (inceleme: 0,18 kısa beklemeyi ödüllendirmiyordu). Yenilik indirimi (inceleme, tasarım §3.3): hamle şekli yüke yazan son 3 saldırıda yoksa artış ×0,75, geliş yönü öncekinden 40°'den fazla saptıysa ×0,75; zamanlama yükü azaltmaz ve taban sıfırdan büyüktür (düzensiz spam yine her eşiğe ulaşır). Düşman savunamıyorken (kırık, sendeleme, kendi hamlesi/toparlanması, boss açık/senaryolu arası) gelen saldırı yük ve nefes sayacına yazmaz. Yükü düşürenler oyuncunun gerçekten baskıyı kesmesidir: beklemek (sönme), bu düşmanın savunması (−0,35: her vuruşu karşılamasın, savunduktan sonra oyuncuya bir iki vuruşluk nefes kalsın), gardının ya da dengesinin kırılması ve sendelemesi (0'a iner; açıklık gerçektir; nefes sayacı da başlar), oyuncunun bu düşmanın saldırısını başarıyla savunması (yarıya iner; okuma kanalı eskisi gibi sıfırlanır). Normal Parry geri tepmesi bu ikinci gruptadır; yalnız Perfect kesmesi, gard/denge kırılması, ezici Clash kesmesi ve çifte kırılma 0'a indirir. Iska da yük sayılır (taahhüt görünür), ama düşmanın ön yayı dışından gelen saldırı yük ve okuma yazmaz (arkadan vurmak hâlâ cevaptır).
+- **Okuma (0..1): "ne yapacağını biliyorum".** Mevcut ritim okuması aynen kalır. Artık savunmanın *olup olmayacağını* değil *kalitesini* belirler.
+- **Seçim:** baskı = max(okuma, yük). Blok, sıyrılma ve zırhlı karşılık `baskı ≥ eşik` ile açılır (eşikler aynı). Parry `okuma ≥ parryThreshold` **ya da** `yük ≥ parryLoadThreshold` ile açılır (yeni profil alanı; Parry kimlikli arketiplerde var: Duelist 0,85, elit Duelist 0,75, teknik/disiplinli boss kimlikleri 0,85, vahşi boss kimliği 0,90; diğerlerinde 2 = yok). Vahşi kimlik inceleme sonrası eklendi: blok/sıyrılma/zırhlı karşılığı olmadığı için yük Parry'si olmadan düzensiz spam onu savunmasız bırakırdı. Perfect Parry yalnız okumayla açılır (`okuma ≥ perfectThreshold`): tahmin edilemeyen oyuncu en ağır cezayı yemez, ama bedava da vuramaz.
+- Gösterilmeden kullanılmaz kuralı, ön yay şartı, yalnız Gözlem/Konumlanma'da savunma, boss'un GuardReady şartı ve duruş kuralları aynen geçerli; yük de yalnız gözlenebilir veriden (taahhüt edilmiş saldırı) doğar, girdi/tampon/bekleme okunmaz.
+- `BrainContext.attackPressure` (AntiAggression puanı) baskıyı (max) kullanır. Duelist pasif gardı (inceleme): okuma `guardUpThreshold` ya da yük `guardUpLoadThreshold` (0,50 / elit 0,45); kalkışı görünürdür ('GARD'), kaldıran saldırı gardlanmaz, düşman savununca/kırılınca/saldırıya geçince iner.
+- Kalabalık oda (inceleme): saldırı olan tepkisel hamle direktör/adalet kirasını alamazsa aynı türün saldırı olmayan yedeği denenir (Berserker zırhlı duruşu `armored_brace`).
+- Yük karşılaşma sıfırlamasında, düşman ölümünde ve `AttackPressure.Reset`'te sıfırlanır.
+
+**Beklenen oynanış:** düzenli spam → okunur → Parry/Perfect Parry yer (eskisi gibi). Düzensiz spam → yük dolar → blok/sıyrılma/zırhlı karşılık gelir, Duelist yüksek yükte Parry atar; Perfect Parry gelmez. Savunmayı açmanın yolları: ağır darbe ve Vurgu ile gardı kırmak, yan/arka açı, kısa bekleme, başka hedefe dönmek, düşmanın saldırısını cezalandırmak.
+
+**Risk (asistan):** düşmanlar "hasar süngeri gibi siniyor" hissi verebilir; +0,22 / −0,35 / 0,18/sn sayıları ve Melee'nin 0,80 eşiği (aralıksız dördüncü vuruştan sonra blok) tahmindir. Yük sönmesi çok yavaşsa vur-kaç oyunu cezalanır, çok hızlıysa spam yine geçer.
+
+**Testler:** saf sınıfta: rastgele aralıklı, hafif/ağır karışık, yön değiştiren spam her arketipte savunmayı tetikler; aynı spam Perfect Parry tetiklemez; bekleme yükü söndürür; savunma sonrası nefes penceresi; kırılma yükü sıfırlar; düzenli spam eskisi gibi Parry/Perfect verir; ön yay dışı saldırı yük yazmaz. P4/P8'in "ritmi bozan oyuncu okunmaz" diyen testleri yeni kurala göre yeniden yazılır (okuma düşer, yük kalır).
+
 ## 5. Doğrulama sınırı
 
 Derleme ve saf mantık testleri kuralların tutarlılığını gösterir, oynanışı göstermez (§13.3). Bu dalga bittiğinde hiçbir şey oynanmamış olacak; kabul, kullanıcının Play Mode'da §13.3 tablosunu sınamasıdır. Oynanış test listesi dalga sonunda `combat-v3-dalgasi.md` içine yazılır.

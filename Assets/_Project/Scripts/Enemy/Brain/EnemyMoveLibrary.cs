@@ -445,7 +445,14 @@ public static class EnemyMoveLibrary
         armored.armorDuringWindup = true; armored.superArmor = true;
         armored.lungeDistance = 0.6f;
         ParryData(armored, 20f, 50f, 0.55f, 1.0f);
-        return new List<AttackDefinition> { c1, c2, c3, charge, sweep, leap, crush, armored };
+        // V3 P10 inceleme (#11): zirhli durus, zirhli karsiligin saldiri olmayan yedegi. Karsilik direktor/adalet kirasini
+        // alamazsa (kalabalik oda) Berserker darbeyi zirhla karsilar (hasar azalir, kisa sendelemeye dayanir) ama vurmaz:
+        // butce dolu diye duzensiz spam savunmasiz kalmaz, tehdit butcesi de tukenmez. Puanlamayla secilmez (Reactive).
+        AttackDefinition brace = Stance("armored_brace", 0.10f, 0.55f, 0.25f, 0f, 3.5f, 2.5f);
+        brace.tags |= AttackTag.Reactive;
+        brace.defenseKind = (int)EnemyDefenseKind.ArmoredCounter;
+        brace.armorDuringWindup = true; brace.superArmor = true;
+        return new List<AttackDefinition> { c1, c2, c3, charge, sweep, leap, crush, armored, brace };
     }
 
     // ───────────────────────── V3 P6: elit repertuvari (tasarim 6.3) ─────────────────────────

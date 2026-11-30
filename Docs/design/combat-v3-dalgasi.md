@@ -19,13 +19,13 @@ Modüler karakter modeli ve gömülü kılıcın ayrılması, bireysel silah kli
 
 ## En riskli noktalar (önce bunlara bakılmalı)
 
-1. **Ritim okuma** (asistanın özgün kararı): düşman savunması oyuncunun saldırı ritminin düzenliliğinden doğuyor. Oyunda "düşman sebepsiz blokluyor" ya da "hiç savunmuyor" gibi hissedilebilir; eşikler (Melee 0,80, Warden/Duelist 0,55, Assassin 0,60, Berserker 0,70) tahmindir.
+1. **Saldırı Baskısı: Yük + Okuma** (P10, kullanıcı düzeltmesi): düşman savunması iki bağımsız kanaldan doğuyor; ritimden bağımsız *yük* ("ne kadar dövülüyorum") savunmanın gelip gelmeyeceğini, saldırı ritminin düzenliliğinden doğan *okuma* ise kalitesini belirliyor (Perfect Parry yalnız okumayla), bu yüzden düzensiz spam blok/Parry/sıyrılma/zırhlı karşılık yer ama Perfect yemez. Oyunda "düşman hasar süngeri gibi siniyor" ya da vur-kaç cezalanıyor gibi hissedilebilir; eşikler (Melee 0,80, Warden 0,55, Duelist okuma 0,55 / yük 0,85, Assassin 0,60, Berserker 0,70) ve yük sayıları (+0,22 / −0,35 / 0,6 sn sonra 0,35/sn; yeni hamle ve yeni açı ×0,75'er) tahmindir. İnceleme sonrası: düşmanın açıklığına (kırık, sendeleme, kendi saldırısı, boss faz arası) gelen vuruş yük yazmıyor, normal Parry yükü sıfırlamıyor yarıya indiriyor, Duelist'in pasif gardı 'GARD' ile görünür kalkıyor ve kaldıran vuruşu gardlamıyor. Çeşitli oynayan oyuncu daha seyrek ama yine savunma yiyor; bu denge oynanarak sınanmalı.
 2. **Clash sıklığı**: Clash artık yalnız iki bıçağın gerçek temasında. Belirgin biçimde seyrekleşmesi bekleniyor; yay, bıçak yarıçapı ve etkin süreler ayar isteyebilir.
 3. **Saldırı taahhüdü**: saldırırken serbest hareket alt evreye göre kısılıyor ve silahın kendi adımı oyuncuyu ileri taşıyor. Kite kapanmalı, ama kontrol "ağır" hissedilebilir.
 4. **Yoğunluk**: odalar artık 3–4 düşmana küçültülmüyor (Karma 6–10, Kalabalık 10–18). Adalet benzetiminde çizelge kaynaklı sıkışma 0, ama gerçek oyunda kalabalık odalar ayrıca gözlenmeli.
 5. **Sayılar**: plan §3 tablosundaki ve paketlerin eklediği bütün sayılar asistan varsayımıdır.
 
-## Play Mode test listesi (117 madde)
+## Play Mode test listesi (124 madde)
 
 Paketlerin bildirdiği, oyuncunun görebileceği davranış değişiklikleri. Tasarım §13.3 kabul tablosuyla birlikte kullanılmalı.
 
@@ -78,15 +78,15 @@ Paketlerin bildirdiği, oyuncunun görebileceği davranış değişiklikleri. Ta
 
 ### P4 — Düşman aktif savunması ve tepkiler
 
-- [ ] Sol tık spamı: aynı tempo ve yönde art arda vuruş yapılınca Duelist 4. saldırıda 'OKUDU' duruşu gösterir, 5. saldırıyı Parry ya da Perfect Parry ile karşılar. Melee 5. saldırıda duruşa geçer, 6. saldırıyı bloklar. Warden okunan spamı kalkanla geri teper ve kalkan darbesiyle cezalandırır.
-- [ ] Ritmi bozan oyuncu (1,3 sn bekleme, ağır darbe, Vurgu, Dash+saldırı, yön değişimi, araya Parry/Dash/Gard) okunmaz; bu kontrol edilmeli.
+- [ ] (P10 ile güncellendi) Sol tık spamı (aynı hamle ve yön, aralar 0,6 sn'den kısa): Melee 4. saldırıda 'OKUDU' duruşu gösterir, 5. saldırıyı bloklar. Duelist 3. saldırıda 'GARD' gösterir (4. saldırı gardla azalır), 4. saldırıda 'OKUDU' duruşu gösterir, 5. saldırıyı Parry'ler; tempo metronom gibi düzenliyse Perfect Parry de gelir. Warden okunan spamı kalkanla geri teper ve kalkan darbesiyle cezalandırır.
+- [ ] (P10 ile güncellendi) Ritmi bozan oyuncu (1,3 sn bekleme, ağır darbe, Vurgu, Dash+saldırı, yön değişimi, araya Parry/Dash/Gard) okunmaz, yani Perfect Parry yemez. Ama savunma kapanmaz: yük birikmeye devam eder ve blok, Parry, sıyrılma ya da zırhlı karşılık yine gelir. Kontrol: düzensiz spam hiç Perfect Parry yemiyor ama sınırsız da geçmiyor.
 - [ ] Düşman Parry'sinde oyuncunun saldırısı kesilir: saldırı 0,70 sn, Parry/Gard 0,30 sn, Dash 0,15 sn kilitli ve kombo sıfırlanır. Perfect'te: saldırı 1,0 sn, Parry/Gard 0,55 sn, Dash 0,45 sn, hareket ×0,3. Blokta kılıç geri teper, saldırı 0,35 sn kilitlenir. Kontrol edilecekler: bu sürelerde Dash'in önce açılması, cezalandırma hamlelerinin (riposte, slow_punish, shield_bash, execution_cut, crushing_punish) yalnız bu kilitte gelmesi.
 - [ ] Oyuncunun normal Parry'si Berserker'in chain1/chain2 ve Duelist'in double zincirini kesmez: gard baskısı, 'ZİNCİR SÜRÜYOR' yazısı, sonraki adım zayıf iner. Perfect Parry keser. Diğer saldırılarda Parry sonrası düşman hamleye özgü süre kadar sarsılır ve hemen yeniden saldırmaz (karar gecikmesi); Melee geri çekilir, Warden'ın kalkanı bir süre iner.
 - [ ] Hafif vuruşlar taahhüt etmiş düşmanı artık irkiltmez; ilk irkilmeden sonra 0,9 sn yeni hafif irkilme yok. Düşmanlar spam altında karşılık verebilmeli.
 - [ ] Gardın emdiği (kırılmayan) darbe isabet Tempo'su vermez.
 - [ ] Assassin okunan spamda yana sıyrılır (görünür atılma izi). Berserker zırhlı karşılık hamlesine geçer: hazırlıkta zırhlı, uyarılı ağır kesik.
 - [ ] Düşmanlar daha yakından saldırır (kesik menzili erişimin %92'si) ve daha yavaş döner: Melee 220°/sn, Duelist 280°/sn, Assassin 340°/sn, Berserker 170°/sn, toparlanmada daha yavaş. Warden kalkanı 110°/sn döner, arkaya geçen oyuncuya 0,35 sn gecikmeyle döner. Yan ve arkadan saldırı savunulmaz.
-- [ ] Duelist'in pasif gardı artık her zaman kalkık değil, yalnız baskıyı fark edince kalkar. İlk ve çeşitli vuruşlar gardsız yakalar. Elit Duelist Gard Borcu daha yavaş dolabilir.
+- [ ] (P10 ile güncellendi) Duelist'in pasif gardı artık her zaman kalkık değil, yalnız baskıyı fark edince kalkar: düzenli ritimde okumayla, düzensiz spamda üçüncü vuruş civarında yükle. Kalkışı 'GARD' yazısı ve halkayla görünür; ilk iki vuruş ve gardı kaldıran vuruş gardsız iner. Elit Duelist Gard Borcu daha yavaş dolabilir.
 
 ### P5 — Clash V3
 
@@ -139,7 +139,7 @@ Paketlerin bildirdiği, oyuncunun görebileceği davranış değişiklikleri. Ta
 
 ### P8 — Boss V3
 
-- [ ] Bossa aynı ritimle (eşit aralık, aynı hamle, aynı yön) vurunca boss okuyor: önce 'OKUDU' duruşu görünüyor, sonraki vuruşlar kimliğine göre bloklanıyor ya da Parry'leniyor. Heroine ve DemonKing blok + Parry + Perfect, İnsan gölgesi Parry + Perfect + sıyrılma, BüyükŞeytan ve Yankı yalnız blok, İblis gölgesi geç Parry yapıyor. Ritmi bozan (bekleme, ağır vuruş, Vurgu, yön değişimi) okunmuyor.
+- [ ] Bossa aynı ritimle (eşit aralık, aynı hamle, aynı yön) vurunca boss okuyor: önce 'OKUDU' duruşu görünüyor, sonraki vuruşlar kimliğine göre bloklanıyor ya da Parry'leniyor. Heroine ve DemonKing blok + Parry + Perfect, İnsan gölgesi Parry + Perfect + sıyrılma, BüyükŞeytan ve Yankı yalnız blok, İblis gölgesi geç Parry yapıyor. (P10 ile güncellendi) Ritmi bozan (bekleme, ağır vuruş, Vurgu, yön değişimi) okunmuyor, Perfect Parry gelmiyor. Ama yük dolunca kimliğine göre blok ya da Parry yine geliyor (teknik/disiplinli yükte 0,85'te, İblis gölgesi 0,90'da Parry). Faz geçişi arasında vurmak yükü doldurmuyor.
 - [ ] Boss saldırısı ya da zinciri bittikten hemen sonra kısa bir açık pencere var (ıskalayınca daha uzun ve 'AÇIK' yazısı çıkıyor). Bu pencerede ve kendi zincirinin adımları arasında boss savunmuyor.
 - [ ] Boss bloklayınca ya da Parry'leyince, oyuncu görünür ceza kilidindeyken 'KARŞILIK!' uyarılı boss_riposte gelebiliyor.
 - [ ] Normal Parry boss kombosunu ve hafif zincirini artık kesmiyor ('ZİNCİR SÜRÜYOR'): gard baskısı uygulanıyor, kalan adımlar zayıflıyor. Perfect Parry kesiyor. Heroine'in ağır zincirinde ilk vuruş Perfect'te bile sürüyor, ikinci vuruşu Parry'lemek zinciri kesiyor.
@@ -181,6 +181,16 @@ Paketlerin bildirdiği, oyuncunun görebileceği davranış değişiklikleri. Ta
 - [ ] Plandan geç başlayan zincir adımı (bütçe reddi, kare kayması), kaymış hali savunulamaz oluyorsa yeniden sorulur ve gerekirse kısa bekler. Zincir içi duraksama biraz artabilir (benzetimde en çok 0.9 sn); karşılığında hatasız oyuncunun cevapsız kalması bitti.
 - [ ] Karma düşmanın (Dasher) menzilli atışı, yakın dövüş saldırgan yerleri doluyken yedek hamle olarak süzülmez; ağır olmayan zincir hamleleri de ağır aralığı yüzünden elenmez.
 - [ ] İnsan Gölgesi bossunun sıyrılma eşiği yeni v3SlipThreshold alanından okunur (varsayılan 0.59, davranış aynı). Inspector'da ayarlanabilir.
+
+### P10 — Saldırı Baskısı: Yük + Okuma (inceleme düzeltmeleriyle)
+
+- [ ] Savunmadan sonra nefes: düşman bir vuruşu karşılayınca sonraki vuruş temiz iner. Duruş yeniden görünebilir ama o vuruşu karşılamaz; Duelist'in gardı da iner ve 'GARD' ile yeniden kalkar.
+- [ ] Düşmanın yanından ya da arkasından gelen vuruşlar yük yazmaz: yan/arka açıdan sürekli vuran oyuncuya duruş gelmez.
+- [ ] Bekleme yükü söndürür: 1,5 sn bekleme bir vuruştan fazlasını siler; 3 sn beklemeli üçlü seri (vur-kaç) Melee'ye ve Duelist'e karşılanmaz.
+- [ ] Çeşit: her vuruşta farklı hamle (son üçte olmayan) ya da belirgin farklı açı (40°'den fazla) yükü daha yavaş doldurur. Aynı hızda çeşitli oynayan oyuncu daha seyrek, ama yine savunma yer. Üçlü kombo döngüsü (A-B-C-A-B-C) aynı hamle sayılır.
+- [ ] Açıklık gerçek: gard ya da denge kırıkken, sendelemede, düşmanın kendi saldırısı ve toparlanması sırasında ve boss faz arasında vurulan vuruşlar yükü doldurmaz. Açıklıktan çıkan düşman ilk vuruşa sıyrılma ya da zırhlı karşılık başlatmaz.
+- [ ] Oyuncunun normal Parry'sinden sonra düşmanın yükü yarıya iner, sıfırlanmaz: Melee yaklaşık iki vuruş sonra yeniden duruş gösterir. Perfect Parry ile gard ya da denge kırılması yükü sıfırlar.
+- [ ] Kalabalık odada Berserker zırhlı karşılığı başlatamazsa (saldırı bütçesi dolu) 'ZIRHLANDI' yazısıyla zırhlı duruşa geçer: hasarı azaltır, kısa sendelemeye dayanır, vurmaz.
 
 ## Yapılmayanlar ve sınırlar
 
@@ -700,3 +710,13 @@ Testler: Program.cs grup 6 (V2'nin 24 / 12-8-4-0 kuralı) V3'e yeniden yazıldı
 - Parry penceresinin Tempo hızına bölünmesi (T3'te pencere 0,12 sn) V2 kuralı ve plan tablosuyla çelişen bir uyumsuzluk sayıldı ve kaldırıldı. CombatDirector'daki adalet modeli de aynı kurala çekildi.
 - P05'in eski 'Parry'den sonraki ilk isabete denge' işareti (SteelVoicePerk) kaldırıldı; V3'te Parry gard baskısı ParryReactionContext.guardPressureMult üzerinden doğrudan uygulanıyor. BehaviourSteelVoice sabiti emekli olarak kaldı.
 - P13'ün geçici istatistik ömrü 0,15 sn'den 0,4 sn'ye uzatıldı; kısaltma artık pencere başarıyla kapanınca uygulandığı için katkı pencere boyunca yaşamalı.
+
+### P10 — Saldırı Baskısı (inceleme düzeltmeleri)
+
+- Vahşi boss kimliği (İblis gölgesi) yük Parry'si 0,90 ile kaldı; plan P10 profil listesine eklendi. Bu kimliğin blok, sıyrılma ya da zırhlı karşılığı yok; yük Parry'si olmasa düzensiz spam onu hiç savunmasız bırakırdı (kullanıcı kuralı). Eşik teknik kimliğin 0,85'inden geç. Perfect yine yalnız okumayla (bu kimlikte Perfect yok).
+- Yük artışına yenilik indirimi eklendi (tasarım §3.3 "farklı hamleler, açı ... ile baskıyı yönetir"). Hamle şekli yüke yazan son 3 saldırıda yoksa ×0,75, geliş yönü önceki saldırıdan 40°'den fazla saptıysa ×0,75 uygulanıyor. Zamanlama (ritim) yükü hiç azaltmıyor; taban 0,5625 > 0 olduğu için 0,6 sn'den sık spam her eşiğe ulaşıyor. Sayılar asistan varsayımı.
+- Yük sönmesi 0,18/sn'den 0,35/sn'ye çıktı (gecikme 0,6 sn aynı). Bu P10 alanı hiçbir asset'te serileştirilmediği için yeni ad gerekmedi.
+- Duelist'in pasif gardı plan P10'daki "baskı (max)" kuralından ayrıldı. Okuma eşiği aynı (0,30 / elit 0,25), yük için kendi eşiği var (yeni alan guardUpLoadThreshold: 0,50 / elit 0,45). Kalkış görünür ('GARD'); kaldıran vuruş gardlanmıyor ve düşman savununca, kırılınca ya da saldırıya geçince gard iniyor. Gerekçe: "gösterilmeden kullanılmaz" ve "savunmadan sonra nefes" kuralları.
+- Düşman savunamıyorken (CanActivelyDefend false: kırık, sendeleme, kendi hamlesi/toparlanması, boss açık ya da taahhütlü; ayrıca boss senaryolu arası) gözlenen saldırı yük ve nefes sayacına yazmıyor, okuma kanalı gözlemeye devam ediyor. Kırılma (ClearLoad) nefes sayacını da başlatıyor.
+- Normal Parry geri tepmesi "oyuncunun başarılı savunması" sayıldı (yük yarıya, olgu yolu). Yükü sıfırlayan yalnız gerçek sendeleme: gard ya da denge kırılması, Perfect kesmesi, ezici Clash kesmesi, çifte kırılma.
+- Kalabalık oda yedeği: Berserker'e saldırı olmayan, tepkisel zırhlı duruş (armored_brace: 0,10 / 0,55 / 0,25 sn, bekleme 2,5 sn) eklendi. Zırhlı karşılık direktör/adalet kirasını alamazsa bu duruş deneniyor. Assassin'in sıyrılması zaten saldırı değil, kira istemiyor.

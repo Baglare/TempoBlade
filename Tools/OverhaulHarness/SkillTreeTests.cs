@@ -43,6 +43,7 @@ public static partial class Program
         CombatV3BossGroups();
         CombatV3EconomyGroups();
         CombatV3ReviewP789Groups();
+        CombatV3PressureLoadGroups();
     }
 
     // ───────────────────────── yardimcilar ─────────────────────────

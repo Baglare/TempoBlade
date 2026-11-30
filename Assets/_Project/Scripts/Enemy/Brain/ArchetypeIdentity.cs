@@ -215,8 +215,8 @@ public static class LeadLungeRules
 /// <summary>
 /// Acikca isaretli savunma durusu (tasarim 3.3 "savunma yalniz Gozlem/Konumlanma'da ya da acikca isaretli hamlede, gorunur
 /// durusla"): gardli saldiri olmayan durusun ETKIN evresinde on yaydan gelen hafif/normal vurus durusun savunmasiyla
-/// karsilanir. Agir darbe, infaz ve ikincil hasar durusu deler (agir darbe cevaptir). Parry durusu okuma Perfect esigini
-/// gecmisse Perfect Parry yapar. Zar yok. Durus "onceden belli olur" (plan karari 1): yalniz durus GORUNDUKTEN en az
+/// karsilanir. Agir darbe, infaz ve ikincil hasar durusu deler (agir darbe cevaptir). Parry durusu OKUMA Perfect esigini
+/// gecmisse Perfect Parry yapar (V3 P10: readability yalniz okuma kanalidir; yuk Perfect'e yukseltmez). Zar yok. Durus "onceden belli olur" (plan karari 1): yalniz durus GORUNDUKTEN en az
 /// tellLeadSeconds sonra taahhut edilen saldiriyi karsilar; durus gorunmeden once (ya da tepki payi icinde) taahhut edilen,
 /// oyuncunun artik iptal edemedigi saldiri durusla karsilanmaz.
 /// </summary>

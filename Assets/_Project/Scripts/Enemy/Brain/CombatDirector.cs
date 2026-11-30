@@ -100,6 +100,7 @@ public class CombatDirector : MonoBehaviour
         Budget.Clear();
         Strikes.Clear();
         Observer.Reset();
+        EnemyBrain.ResetAllPressure(); // V3 P10: okuma ve yuk karsilasmayla sifirlanir
         roles.Clear();
         lastSpacing = -1f;
         configuredRoom = null;
@@ -550,12 +551,11 @@ public class CombatDirector : MonoBehaviour
     private void HandleFact(CombatFact f)
     {
         // V3 P4 ritim okuma: araya giren basarili oyuncu savunmasi butun okumalari sifirlar; Gard (dusuk odul) yalniz gardlanan
-        // saldirinin sahibininkini. Isabet, isabet alan dusmanin serisidir.
-        switch (PlayerDefenseReading.Reach(f.kind, f.IsPrimary))
-        {
-            case PlayerDefenseReach.All: EnemyBrain.NotifyPlayerDefended(); break;
-            case PlayerDefenseReach.Owner: EnemyBrain.NotifyPlayerDefended(f.enemyId); break;
-        }
+        // saldirinin sahibininkini. V3 P10 yuk: basarili savunma yalniz tehdidin sahibinin yukunu yariya indirir (Gard indirmez).
+        // Isabet, isabet alan dusmanin serisidir.
+        PlayerDefenseReach reach = PlayerDefenseReading.Reach(f.kind, f.IsPrimary);
+        if (reach != PlayerDefenseReach.None)
+            EnemyBrain.NotifyPlayerDefended(reach, f.enemyId, PlayerDefenseReading.RelievesOwnerLoad(f.kind, f.IsPrimary));
         if (f.IsPrimary && f.kind == CombatFactKind.HitLanded && f.subject is EnemyBrain hitBrain)
             hitBrain.NotePlayerHitLanded(f.rootId);
 

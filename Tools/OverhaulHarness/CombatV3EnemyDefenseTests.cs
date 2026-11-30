@@ -12,13 +12,13 @@ public static partial class Program
     {
         Group("V3-E0 P4 sayilari (plan bolum 3)", V3ENumbers);
         Group("V3-E1 Ritim okuma: tekduze tempo okunur", V3EPressureReads);
-        Group("V3-E2 Ritim okuma: ritmi bozan okunmaz", V3EPressureBreaks);
+        Group("V3-E2 Ritim okuma: ritmi bozan okunmaz, yuk kalir (P10)", V3EPressureBreaks);
         Group("V3-E3 Savunma secimi ve kosullari", V3EDefenseChoice);
         Group("V3-E4 Hamleye ozgu Parry tepkisi", V3EParryReaction);
         Group("V3-E5 Vurusla kesilme", V3EFlinch);
         Group("V3-E6 Donus ve erisim", V3ETurnAndReach);
         Group("V3-E7 Cezalandirma ve tepkisel hamleler", V3EPunishMoves);
-        Group("V3-E8 Kabul: spam okunur, cesit okunmaz", V3EAcceptance);
+        Group("V3-E8 Kabul: spam okunur; cesitli spam okunmaz ama yukle karsilanir (P10)", V3EAcceptance);
         Group("V3-E9 Dusman savunmasinin cezasi ve hissi", V3EPunishAndImpact);
     }
 
@@ -129,33 +129,46 @@ public static partial class Program
         V3ESpam(p, 5);
         float t = 4 * 0.45f;
         Check("bekleme okumayi dusurur (gozlemsiz de)", p.Readability(t + 1.4f) == 0f && p.Readability(t + 0.2f) > 0.8f);
+        // P10: yuk ritimden bagimsiz: 1.4 sn beklemede okuma 0, yuk 0.35/sn soner (0.6 sn gecikmeden sonra; inceleme #6).
+        NearEq("P10 bekleme: okuma 0, yuk 0.6 sn sonra 0.35/sn soner", 1f - 0.35f * 0.8f, p.Load(t + 1.4f));
         Eq("bekleyip gelen saldiri: ritim bozumu", RhythmBreak.Wait, p.Observe(V3ES(50, t + 1.5f)));
         Check("bekleme sonrasi okuma sifir", p.Count == 1 && p.Readability(t + 1.5f) == 0f);
+        Check("P10 bekleme sonrasi gelen saldiri yuke yazar", p.Load(t + 1.5f) > 0.9f, p.Load(t + 1.5f).ToString("0.000"));
 
         p = new AttackPressure(); V3ESpam(p, 5);
         Eq("agir darbe ritmi bozar", RhythmBreak.Heavy, p.Observe(V3ES(60, t + 0.45f, 1, 0f, true)));
         Check("agir darbe sonrasi okuma yok", p.Readability(t + 0.45f) == 0f);
+        Check("P10 agir darbe sonrasi yuk kalir (okuma duser, yuk kalir)", p.Load(t + 0.45f) >= 0.99f);
         p = new AttackPressure(); V3ESpam(p, 5);
         Eq("Vurgu ritmi bozar", RhythmBreak.Accent, p.Observe(V3ES(61, t + 0.45f, 1, 0f, false, true)));
+        Check("P10 Vurgu sonrasi yuk kalir", p.Readability(t + 0.45f) == 0f && p.Load(t + 0.45f) >= 0.99f);
         p = new AttackPressure(); V3ESpam(p, 5);
         Eq("Dash+saldiri ritmi bozar", RhythmBreak.DashAttack, p.Observe(V3ES(62, t + 0.45f, 1, 0f, false, false, true)));
+        Check("P10 Dash+saldiri sonrasi yuk kalir", p.Load(t + 0.45f) >= 0.99f);
         p = new AttackPressure(); V3ESpam(p, 5);
         Eq("yon degisimi ritmi bozar", RhythmBreak.DirectionChange, p.Observe(V3ES(63, t + 0.45f, 1, 80f)));
         Check("yon degisimi sonrasi yeni dizi", p.Count == 1);
+        Check("P10 yon degisimi sonrasi yuk kalir", p.Load(t + 0.45f) >= 0.99f);
         p = new AttackPressure(); V3ESpam(p, 5);
         Eq("kurulmus tempodan sapma ritmi bozar", RhythmBreak.TempoChange, p.Observe(V3ES(64, t + 0.9f)));
         Check("tempo bozumu zaman capasini tutar", p.Count == 2 && p.Readability(t + 0.9f) == 0f);
+        Check("P10 tempo bozumu yuku sifirlamaz", p.Load(t + 0.9f) >= 0.99f);
         p = new AttackPressure(); V3ESpam(p, 5);
         Eq("kurulmus kalibi bozan hamle ritmi bozar", RhythmBreak.PatternBroken, p.Observe(V3ES(65, t + 0.45f, 9)));
+        Check("P10 kalip bozumu yuku sifirlamaz", p.Load(t + 0.45f) >= 0.99f);
         p = new AttackPressure(); V3ESpam(p, 2);
         Eq("kurulmamis ritimde farkli aralik bozum degil", RhythmBreak.None, p.Observe(V3ES(66, 0.45f + 0.9f)));
 
         p = new AttackPressure(); V3ESpam(p, 5);
         p.NotePlayerDefense();
         Check("araya savunma okumayi sifirlar", p.Count == 0 && p.Readability(t) == 0f && p.LastBreak == RhythmBreak.PlayerDefended);
+        Check("P10 baska dusmana savunma bu dusmanin yukunu degistirmez", p.Load(t) >= 0.99f);
+        p.NotePlayerDefense(t, true);
+        NearEq("P10 bu dusmanin saldirisini basariyla savunmak yuku yariya indirir", 0.5f, p.Load(t));
         p = new AttackPressure(); V3ESpam(p, 5);
-        p.NoteDefended();
+        p.NoteDefended(t);
         Check("dusman savununca okuma kismen sifirlanir (son 2 gozlem)", p.Count == 2 && p.Readability(t) == 0f && p.HitStreak == 0);
+        NearEq("P10 dusman savununca yuk 0.35 duser", 0.65f, p.Load(t));
         p.Observe(V3ES(70, t + 0.45f));
         Check("savunmadan sonra hemen yeniden esik yok", p.Readability(t + 0.45f) < 0.55f);
 
@@ -172,6 +185,9 @@ public static partial class Program
             v.NoteHit(200 + i);
         }
         Check("cesitli tempo/hamle/yon Parry esigine okunmaz", max < 0.55f, max.ToString("0.000"));
+        // P10 (kullanici duzeltmesi): ayni cesitli oyuncu okunmaz ama dovdukce yuk birikir: savunma kapanmaz.
+        Check("P10 cesitli spam yuk biriktirir (Duelist Parry yuk esigi 0.85)", v.Load(times[times.Length - 1]) >= 0.85f,
+            v.Load(times[times.Length - 1]).ToString("0.000"));
     }
 
     // ───────────────────────── V3-E3 ─────────────────────────
@@ -386,51 +402,18 @@ public static partial class Program
     }
 
     // ───────────────────────── V3-E8 ─────────────────────────
-    // EnemyBrain'in akisinin saf modeli: gozlem -> okuma -> (taze ise) gorunur durus; durus gorunurken gelen SONRAKI saldiri
-    // karsilanir, okuma kismen sifirlanir. Durusu ilk gosteren saldiri karsilanmaz (savunma onceden belli olur).
+    // EnemyBrain'in akisinin saf modeli (V3PSimulate, CombatV3PressureLoadTests): gozlem -> okuma + yuk -> (taze ise) gorunur
+    // durus; durus gorunurken gelen SONRAKI saldiri karsilanir. Durusu ilk gosteren saldiri karsilanmaz. P10: ritmi bozan
+    // oyuncu okunmaz (Perfect yok) ama yuk kalir: savunma kapanmaz.
     private static int V3ESimulate(EnemyDefenseProfile prof, float[] times, int[] keys, bool[] heavy, out int firstDefendedAt, out EnemyDefenseKind firstKind)
     {
-        EnemyDefenseRules e = new EnemyDefenseRules();
-        AttackPressure p = new AttackPressure(e);
-        EnemyDefenseKind ready = EnemyDefenseKind.None;
-        float readyUntil = -1f;
-        long readyRoot = 0;
-        int defended = 0;
-        firstDefendedAt = -1;
-        firstKind = EnemyDefenseKind.None;
+        V3PAtk[] atks = new V3PAtk[times.Length];
         for (int i = 0; i < times.Length; i++)
-        {
-            long root = 1000 + i;
-            float t = times[i];
-            RhythmBreak br = p.Observe(V3ES(root, t, keys[i % keys.Length], 0f, heavy != null && heavy[i % heavy.Length]));
-            if (br != RhythmBreak.None) ready = EnemyDefenseKind.None;
-            EnemyDefenseKind k = EnemyDefenseChoice.Choose(prof, p.Readability(t), true, true, true, false);
-            if (k != EnemyDefenseKind.None)
-            {
-                bool fresh = ready == EnemyDefenseKind.None || t > readyUntil;
-                ready = k;
-                readyUntil = t + e.readyHoldSeconds;
-                if (fresh) readyRoot = root;
-            }
-            else if (t > readyUntil) ready = EnemyDefenseKind.None;
-            // Temas (ayni saldiri, biraz sonra): durus taze degilse karsilanir.
-            float contact = t + 0.15f;
-            bool defend = ready != EnemyDefenseKind.None && root != readyRoot && contact <= readyUntil && !(heavy != null && heavy[i % heavy.Length]);
-            if (defend)
-            {
-                EnemyDefenseKind kind = EnemyDefenseChoice.Choose(prof, p.Readability(contact), true, true, true, false);
-                if (kind != EnemyDefenseKind.None)
-                {
-                    defended++;
-                    if (firstDefendedAt < 0) { firstDefendedAt = i; firstKind = kind; }
-                    p.NoteDefended();
-                    ready = EnemyDefenseKind.None;
-                    continue;
-                }
-            }
-            p.NoteHit(root);
-        }
-        return defended;
+            atks[i] = new V3PAtk { t = times[i], key = keys[i % keys.Length], heavy = heavy != null && heavy[i % heavy.Length] };
+        V3PSimResult r = V3PSimulate(prof, atks);
+        firstDefendedAt = r.firstAt;
+        firstKind = r.firstKind;
+        return r.defended;
     }
 
     private static void V3EAcceptance()
@@ -444,16 +427,29 @@ public static partial class Program
         Check("savunma onceden gorunur: ilk karsilanan, durusun gorundugu saldiridan sonra", at >= 4, at.ToString());
         Check("tekduze spam Perfect Parry'ye acik", kind == EnemyDefenseKind.PerfectParry, kind.ToString());
         int dm = V3ESimulate(e.melee, spam, new[] { 1 }, null, out at, out kind);
-        Check("Melee spami gec ama karsilar (blok)", dm >= 1 && kind == EnemyDefenseKind.Block && at >= 5, dm + "@" + at);
+        // P10: Melee 0.80 yuk esigini araliksiz dorduncu vurusta gecer (durus), besinci vurus bloklanir.
+        Check("Melee spami karsilar (blok, dorduncu vurustan sonra)", dm >= 1 && kind == EnemyDefenseKind.Block && at == 4, dm + "@" + at);
 
-        // Ritmi bozan oyuncu (her ucuncu saldiri agir): hic karsilanmaz.
-        int dh = V3ESimulate(e.duelist, spam, new[] { 1 }, new[] { false, false, true }, out at, out kind);
-        Eq("agir darbeyle ritmi bozan oyuncu okunmaz", 0, dh);
-        // Bekleyerek ritmi bozan oyuncu (uclu seri + 1.5 sn bekleme).
+        // P10 (kullanici duzeltmesi): ritmi bozan oyuncu okunmaz (Perfect yok) ama yuk kalir: savunma kapanmaz.
+        bool[] everyThirdHeavy = { false, false, true };
+        V3PAtk[] mixed = new V3PAtk[spam.Length];
+        for (int i = 0; i < spam.Length; i++) mixed[i] = new V3PAtk { t = spam[i], key = 1, heavy = everyThirdHeavy[i % 3] };
+        V3PSimResult dh = V3PSimulate(e.duelist, mixed);
+        Check("agir darbeyle ritmi bozan oyuncu da karsilanir (yuk Parry'si)", dh.defended >= 1 && dh.parries >= 1, dh.defended.ToString());
+        Eq("agir darbeyle ritmi bozan oyuncu Perfect Parry yemez (okuma duser)", 0, dh.perfects);
+        Check("agir darbe kendisi karsilanmaz (gard kirmanin yolu)", !dh.defendedHeavyByStance);
+        // Bekleyerek ritmi bozan oyuncu (uclu seri + 1.5 sn bekleme): kisa bekleme okumayi siler, yuku yalniz azaltir.
         float[] waits = { 0f, 0.45f, 0.9f, 2.4f, 2.85f, 3.3f, 4.8f, 5.25f, 5.7f };
-        Eq("bekleyerek ritmi bozan oyuncu okunmaz", 0, V3ESimulate(e.duelist, waits, new[] { 1 }, null, out at, out kind));
-        Eq("Warden yalniz okunan spama blok-geri tepmesi verir; ritim bozulursa vermez", 0, V3ESimulate(e.warden, waits, new[] { 1 }, null, out at, out kind));
+        int dw = V3ESimulate(e.duelist, waits, new[] { 1 }, null, out at, out kind);
+        Check("kisa beklemeli seri: Duelist yine de karsilar ama Perfect yok", dw >= 1 && kind == EnemyDefenseKind.Parry, dw + " " + kind);
+        int ww = V3ESimulate(e.warden, waits, new[] { 1 }, null, out at, out kind);
+        Check("Warden kisa beklemeli seriye de blok verir (yuk)", ww >= 1 && kind == EnemyDefenseKind.Block, ww.ToString());
         Check("Warden spami okur", V3ESimulate(e.warden, spam, new[] { 1 }, null, out at, out kind) >= 1 && kind == EnemyDefenseKind.Block);
+        // Gercek bekleme (uclu seri + 4 sn): yuk soner, durus suresi dolar: vur-kac acik kalir.
+        float[] longWaits = { 0f, 0.45f, 0.9f, 4.9f, 5.35f, 5.8f, 9.8f, 10.25f, 10.7f };
+        Eq("uzun beklemeli vur-kac Duelist'e karsilanmaz", 0, V3ESimulate(e.duelist, longWaits, new[] { 1 }, null, out at, out kind));
+        Eq("uzun beklemeli vur-kac Melee'ye karsilanmaz", 0, V3ESimulate(e.melee, longWaits, new[] { 1 }, null, out at, out kind));
+        Eq("uzun beklemeli vur-kac Warden'a karsilanmaz (durus gorunur, sure dolar)", 0, V3ESimulate(e.warden, longWaits, new[] { 1 }, null, out at, out kind));
     }
 
     // ───────────────────────── V3-E9 ─────────────────────────
