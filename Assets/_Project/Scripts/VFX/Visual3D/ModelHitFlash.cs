@@ -141,6 +141,16 @@ public class ModelHitFlash : MonoBehaviour
         splitOffset = wantSplit ? (Vector3)(hitDirection.normalized * splitDistance) : Vector3.zero;
     }
 
+    /// <summary>
+    /// Renderer listesini birakir; bir sonraki parlamada yeniden toplanir (or. sokete yeni silah takildi).
+    /// Parlama suruyorsa once eski malzemeler geri yuklenir.
+    /// </summary>
+    public void InvalidateRenderers()
+    {
+        if (flashing) Restore();
+        renderers = null;
+    }
+
     private void EnsureRenderers()
     {
         if (renderers != null) return;
@@ -148,9 +158,10 @@ public class ModelHitFlash : MonoBehaviour
         foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
         {
             if (!(r is SkinnedMeshRenderer) && !(r is MeshRenderer)) continue;
-            // Neon kabuk gibi efekt kopyalari govde degildir.
+            // Neon kabuk gibi efekt kopyalari govde degildir (Asset Studio silahi govdedir: TempoBlade/AstralWeapon).
             Material m = r.sharedMaterial;
-            if (m != null && m.shader != null && m.shader.name.StartsWith("TempoBlade/")) continue;
+            if (m != null && m.shader != null && m.shader.name.StartsWith("TempoBlade/")
+                && m.shader.name != "TempoBlade/AstralWeapon") continue;
             list.Add(r);
         }
 

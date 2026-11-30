@@ -1,0 +1,94 @@
+{
+  "schema": "tb.weapon.manifest/1",
+  "id": "greatsword_dikilitas",
+  "displayName": "Dikilitaş",
+  "weaponType": "Greatsword",
+  "rarity": 4,
+  "hands": 2,
+  "animationKey": "dikilitas",
+  "core": {
+    "color": "violet",
+    "strength": 2.2
+  },
+  "identity": {
+    "fikir": "Kırık bir katedral sütunundan yontulmuş obsidyen levha. Uç bölgesi paramparça, parçalar havada asılı; pençe balçak.",
+    "hareketKimligi": "Kütle önce gelir: kalça ve omuz silahı taşır, bıçak geç kalır ve düşer; darbe sonrası yere saplanır gibi durur."
+  },
+  "parts": [
+    {
+      "role": "main",
+      "object": "greatsword_dikilitas_main",
+      "tris": 1274,
+      "verts": 701,
+      "bladeLength": 1.42,
+      "reach": 1.505,
+      "gripLength": 0.4,
+      "shardCount": 7,
+      "faultLines": [
+        0.56,
+        0.7,
+        0.82,
+        0.92
+      ],
+      "materials": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "frames": {
+        "Grip": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "BladeBase": [
+          0.0,
+          0.0,
+          0.097
+        ],
+        "BladeTip": [
+          0.0,
+          0.0,
+          1.505
+        ],
+        "EdgeRef": [
+          0.1,
+          0.0,
+          0.097
+        ],
+        "GripOff": [
+          0.0,
+          0.0,
+          -0.16
+        ]
+      },
+      "maxDrift": 0.2244,
+      "fbx": "greatsword_dikilitas_main.fbx"
+    }
+  ],
+  "frameConvention": "Blender: +Z bicak boyu, +X keskin kenar, +Y yuz normali; koken = ana tutus (Grip)",
+  "shaderData": {
+    "uv1": "Drift1 (kenar, yuz) m",
+    "uv2": "Drift2 (boy, faz)",
+    "color": "R isima, G boy t, B parca"
+  },
+  "totalTris": 1274,
+  "blend": "D:/TempoBladeStudio/work/weapons/greatsword_dikilitas/greatsword_dikilitas.blend",
+  "preview": {
+    "engine": "BLENDER_EEVEE",
+    "sheet": "greatsword_dikilitas_tabaka.png",
+    "silhouette": "greatsword_dikilitas_siluet.png",
+    "images": [
+      "greatsword_dikilitas_yuz.png",
+      "greatsword_dikilitas_kenar.png",
+      "greatsword_dikilitas_uc_ceyrek.png",
+      "greatsword_dikilitas_arka_ceyrek.png",
+      "greatsword_dikilitas_kirilma_000.png",
+      "greatsword_dikilitas_kirilma_050.png",
+      "greatsword_dikilitas_kirilma_100.png",
+      "greatsword_dikilitas_siluet.png"
+    ]
+  }
+}

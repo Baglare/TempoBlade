@@ -1,0 +1,156 @@
+{
+  "schema": "tb.move/1",
+  "clip": "Hero_Greatsword_Overhead_dikilitas",
+  "layer": "weapon",
+  "weaponType": "Greatsword",
+  "weaponId": "greatsword_dikilitas",
+  "animationKey": "dikilitas",
+  "motion": "Overhead",
+  "comboStep": 1,
+  "grip": "twoHand",
+  "identity": "Kutle once gelir: kalca ve omuz silahi kaldirir, bicak basin arkasina devrilir ve gec kalir; yukaridan duser, darbe karesinde hedef hizasina inmistir, ardindan yere saplanmis gibi durur. Iki el kabzada (sol el GripOff), agirlik on ayaga coker.",
+  "timing": {
+    "windup": 0.5333,
+    "active": 0.1333,
+    "recovery": 0.8,
+    "fps": 30
+  },
+  "mechanics": {
+    "arcDegrees": 140,
+    "reach": 2.26,
+    "impactLead": 0.18,
+    "windup": 0.3688,
+    "active": 0.14,
+    "recovery": 0.851,
+    "impactTime": 0.4,
+    "playbackSpeed": 1.333,
+    "source": "Greatsword adim 1 (Overhead, committed): windup = windupTime 0.16 x windupMultiplier 1.18 + impactLead 0.18; active = sweepDuration 0.14; recovery = (cooldownAfter 0.8 x recoveryMultiplier 1.08 x 1.18 - windup - active) / 0.6 (attackRate <= 0.8 varsayildi); impactTime = windup + 0.07 = 0.4388, surucu 0.40'a kistirir; reach = attackOffset 1.0 + 0.08 + range 1.0 x 1.08 + rangeBonus 0.1",
+    "cancel": {
+      "windupCancelUntil01": 0.35,
+      "recoveryToDash01": 0.45,
+      "recoveryToDefense01": 0.55,
+      "recoveryToAttack01": 0.6
+    },
+    "attackStep": {
+      "distance": 0.95,
+      "duration": 0.2,
+      "startAt01": 0.55
+    },
+    "committed": true
+  },
+  "bladeKeys": [
+    {
+      "at": "start",
+      "grip": [
+        0.05,
+        0.48,
+        1.12
+      ],
+      "az": 0,
+      "el": 35,
+      "ease": "hold"
+    },
+    {
+      "at": "windup:0.34",
+      "grip": [
+        0.02,
+        0.46,
+        1.5
+      ],
+      "az": 0,
+      "el": 78,
+      "ease": "pass"
+    },
+    {
+      "at": "windup:0.66",
+      "grip": [
+        -0.04,
+        0.3,
+        1.82
+      ],
+      "az": 180,
+      "el": 48
+    },
+    {
+      "at": "windup:0.88",
+      "grip": [
+        -0.03,
+        0.66,
+        1.72
+      ],
+      "az": 0,
+      "el": 82,
+      "ease": "pass"
+    },
+    {
+      "at": "impact",
+      "grip": [
+        -0.02,
+        0.84,
+        1.04
+      ],
+      "az": 0,
+      "el": 8
+    },
+    {
+      "at": "active:1.0",
+      "grip": [
+        -0.02,
+        0.7,
+        0.86
+      ],
+      "az": 0,
+      "el": -30
+    },
+    {
+      "at": "recovery:0.35",
+      "grip": [
+        -0.02,
+        0.7,
+        0.86
+      ],
+      "az": 0,
+      "el": -30,
+      "ease": "hold"
+    },
+    {
+      "at": "recovery:0.72",
+      "grip": [
+        0.03,
+        0.56,
+        1.04
+      ],
+      "az": 0,
+      "el": 10
+    },
+    {
+      "at": "end",
+      "grip": [
+        0.05,
+        0.48,
+        1.12
+      ],
+      "az": 0,
+      "el": 35
+    }
+  ],
+  "offKeys": [],
+  "body": [],
+  "style": {
+    "anticipation": 0.8,
+    "snap": 0.9,
+    "overshoot": 0.0,
+    "settle": 0.7,
+    "stop": "hard",
+    "lockFrames": 3,
+    "twist": 0.5,
+    "lean": 1.5,
+    "hips": 1.5,
+    "crouch": 0.06,
+    "bodyLead": 2.0,
+    "stepVisual": 0.4,
+    "wristCock": 15,
+    "wristSnap": 32,
+    "weight": 1.2
+  }
+}

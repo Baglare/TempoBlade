@@ -1,0 +1,625 @@
+{
+  "schema": "tb.inspect/1",
+  "id": "dualblades_ikiz_kiymik",
+  "kind": "weapon",
+  "checks": [
+    {
+      "name": "main.ucgen",
+      "ok": true,
+      "value": 644,
+      "limit": 1500,
+      "note": "manifest: 644",
+      "level": "error"
+    },
+    {
+      "name": "main.ucgen.manifestUyumu",
+      "ok": true,
+      "value": 644,
+      "limit": 644,
+      "note": "manifestteki tris ile .blend ayni olmali",
+      "level": "warn"
+    },
+    {
+      "name": "main.malzemeYuvasi.sayi",
+      "ok": true,
+      "value": 6,
+      "limit": 6,
+      "note": "kullanilan: ['AF_Obsidian', 'AF_DarkMetal', 'AF_Core', 'AF_Wrap', 'AF_Crystal']",
+      "level": "error"
+    },
+    {
+      "name": "main.malzemeYuvasi.adlar",
+      "ok": true,
+      "value": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "limit": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "note": "yuva adlari sozlesmedeki kumeden olmali (Unity koprusu adla esler)",
+      "level": "error"
+    },
+    {
+      "name": "main.malzemeYuvasi.manifestUyumu",
+      "ok": true,
+      "value": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "limit": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "note": "manifest.materials kullanilan yuvalarla ayni olmali",
+      "level": "warn"
+    },
+    {
+      "name": "main.cerceve.var",
+      "ok": true,
+      "value": [
+        "BladeBase",
+        "BladeTip",
+        "EdgeRef",
+        "Grip"
+      ],
+      "limit": [
+        "Grip",
+        "BladeBase",
+        "BladeTip",
+        "EdgeRef"
+      ],
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "main.cerceve.gripKokende",
+      "ok": true,
+      "value": 0.0,
+      "limit": 0.0001,
+      "note": "agin kokeni Grip noktasi olmali (sokete birim donusumle takilir)",
+      "level": "error"
+    },
+    {
+      "name": "main.cerceve.reach",
+      "ok": true,
+      "value": 0.463,
+      "limit": 0.463,
+      "note": "BladeTip-Grip uzunlugu manifest reach ile +-0.01 m",
+      "level": "error"
+    },
+    {
+      "name": "main.cerceve.kenarDik",
+      "ok": true,
+      "value": 0.0997,
+      "limit": "> 0.02",
+      "note": "EdgeRef, bicak eksenine dik bilesen tasimali (x = kenar yonu)",
+      "level": "error"
+    },
+    {
+      "name": "main.kabza.yaricap",
+      "ok": true,
+      "value": 0.0135,
+      "limit": [
+        0.011,
+        0.02
+      ],
+      "note": "ele siginan kabza yaricapi (m)",
+      "level": "error"
+    },
+    {
+      "name": "main.kabza.uzunluk",
+      "ok": true,
+      "value": 0.125,
+      "limit": ">= 0.11",
+      "note": "tek el",
+      "level": "error"
+    },
+    {
+      "name": "main.kabza.gripUzerinde",
+      "ok": true,
+      "value": 0.0,
+      "limit": [
+        -0.063,
+        0.062
+      ],
+      "note": "Grip noktasi kabza tupunun uzerinde olmali",
+      "level": "error"
+    },
+    {
+      "name": "main.ag.kopukKose",
+      "ok": true,
+      "value": 0,
+      "limit": 0,
+      "note": "yuzu olmayan kose",
+      "level": "error"
+    },
+    {
+      "name": "main.ag.dejenereYuz",
+      "ok": true,
+      "value": 0,
+      "limit": 0,
+      "note": "alan < 1e-09 m2",
+      "level": "warn"
+    },
+    {
+      "name": "main.ag.manifoldOlmayanKenar",
+      "ok": true,
+      "value": 0,
+      "limit": "<= %5 kenar (35)",
+      "note": "acik kenar ya da ikiden cok yuzlu kenar (halka topuz gibi bilerek acik parcalar olabilir)",
+      "level": "warn"
+    },
+    {
+      "name": "main.katman.Drift1",
+      "ok": true,
+      "value": [
+        "UVMap",
+        "Drift1",
+        "Drift2"
+      ],
+      "limit": "Drift1",
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "main.katman.Drift2",
+      "ok": true,
+      "value": [
+        "UVMap",
+        "Drift1",
+        "Drift2"
+      ],
+      "limit": "Drift2",
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "main.katman.Col",
+      "ok": true,
+      "value": [
+        "Col"
+      ],
+      "limit": "Col",
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "main.kirilma.maxDrift",
+      "ok": true,
+      "value": 0.1199,
+      "limit": [
+        0.02,
+        0.35
+      ],
+      "note": "manifest: 0.1199",
+      "level": "error"
+    },
+    {
+      "name": "main.kirilma.manifestUyumu",
+      "ok": true,
+      "value": 0.1199,
+      "limit": 0.1199,
+      "note": "UV'deki suruklenme manifest maxDrift ile ayni olmali",
+      "level": "warn"
+    },
+    {
+      "name": "main.denge.agirlikMerkezi",
+      "ok": true,
+      "value": 0.1681,
+      "limit": null,
+      "note": "Grip'ten bicak yonunde 0.168 m (erisimin %36'i); yuzey alani agirlikli yaklasim",
+      "level": "info"
+    },
+    {
+      "name": "main.kamera.boyPiksel",
+      "ok": true,
+      "value": 45.1,
+      "limit": null,
+      "note": "1080p oyun kamerasinda yaklasik boy (ekran merkezi, silah ekrana paralel)",
+      "level": "info"
+    },
+    {
+      "name": "main.kamera.bicakGenisligi",
+      "ok": true,
+      "value": 3.08,
+      "limit": ">= 3.0 px",
+      "note": "bicak genisligi (t 0.1-0.8 medyan) oyun kamerasinda; altinda bicak tek cizgiye doner",
+      "level": "warn"
+    },
+    {
+      "name": "main.kamera.kirilmaAyrismasi",
+      "ok": true,
+      "value": 9.52,
+      "limit": ">= 3.0 px",
+      "note": "_Fracture=1 iken parcalarin ekrandaki en buyuk ayrilmasi; dinlenmede fay bosluklari (gap) bu kamerada genelde okunmaz",
+      "level": "warn"
+    },
+    {
+      "name": "off.ucgen",
+      "ok": true,
+      "value": 712,
+      "limit": 1500,
+      "note": "manifest: 712",
+      "level": "error"
+    },
+    {
+      "name": "off.ucgen.manifestUyumu",
+      "ok": true,
+      "value": 712,
+      "limit": 712,
+      "note": "manifestteki tris ile .blend ayni olmali",
+      "level": "warn"
+    },
+    {
+      "name": "off.malzemeYuvasi.sayi",
+      "ok": true,
+      "value": 6,
+      "limit": 6,
+      "note": "kullanilan: ['AF_Obsidian', 'AF_DarkMetal', 'AF_Core', 'AF_Wrap', 'AF_Crystal']",
+      "level": "error"
+    },
+    {
+      "name": "off.malzemeYuvasi.adlar",
+      "ok": true,
+      "value": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "limit": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "note": "yuva adlari sozlesmedeki kumeden olmali (Unity koprusu adla esler)",
+      "level": "error"
+    },
+    {
+      "name": "off.malzemeYuvasi.manifestUyumu",
+      "ok": true,
+      "value": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "limit": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "note": "manifest.materials kullanilan yuvalarla ayni olmali",
+      "level": "warn"
+    },
+    {
+      "name": "off.cerceve.var",
+      "ok": true,
+      "value": [
+        "BladeBase",
+        "BladeTip",
+        "EdgeRef",
+        "Grip"
+      ],
+      "limit": [
+        "Grip",
+        "BladeBase",
+        "BladeTip",
+        "EdgeRef"
+      ],
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "off.cerceve.gripKokende",
+      "ok": true,
+      "value": 0.0,
+      "limit": 0.0001,
+      "note": "agin kokeni Grip noktasi olmali (sokete birim donusumle takilir)",
+      "level": "error"
+    },
+    {
+      "name": "off.cerceve.reach",
+      "ok": true,
+      "value": 0.4031,
+      "limit": 0.4031,
+      "note": "BladeTip-Grip uzunlugu manifest reach ile +-0.01 m",
+      "level": "error"
+    },
+    {
+      "name": "off.cerceve.kenarDik",
+      "ok": true,
+      "value": 0.0996,
+      "limit": "> 0.02",
+      "note": "EdgeRef, bicak eksenine dik bilesen tasimali (x = kenar yonu)",
+      "level": "error"
+    },
+    {
+      "name": "off.kabza.yaricap",
+      "ok": true,
+      "value": 0.0135,
+      "limit": [
+        0.011,
+        0.02
+      ],
+      "note": "ele siginan kabza yaricapi (m)",
+      "level": "error"
+    },
+    {
+      "name": "off.kabza.uzunluk",
+      "ok": true,
+      "value": 0.125,
+      "limit": ">= 0.11",
+      "note": "tek el",
+      "level": "error"
+    },
+    {
+      "name": "off.kabza.gripUzerinde",
+      "ok": true,
+      "value": 0.0,
+      "limit": [
+        -0.063,
+        0.062
+      ],
+      "note": "Grip noktasi kabza tupunun uzerinde olmali",
+      "level": "error"
+    },
+    {
+      "name": "off.ag.kopukKose",
+      "ok": true,
+      "value": 0,
+      "limit": 0,
+      "note": "yuzu olmayan kose",
+      "level": "error"
+    },
+    {
+      "name": "off.ag.dejenereYuz",
+      "ok": true,
+      "value": 0,
+      "limit": 0,
+      "note": "alan < 1e-09 m2",
+      "level": "warn"
+    },
+    {
+      "name": "off.ag.manifoldOlmayanKenar",
+      "ok": true,
+      "value": 0,
+      "limit": "<= %5 kenar (41)",
+      "note": "acik kenar ya da ikiden cok yuzlu kenar (halka topuz gibi bilerek acik parcalar olabilir)",
+      "level": "warn"
+    },
+    {
+      "name": "off.katman.Drift1",
+      "ok": true,
+      "value": [
+        "UVMap",
+        "Drift1",
+        "Drift2"
+      ],
+      "limit": "Drift1",
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "off.katman.Drift2",
+      "ok": true,
+      "value": [
+        "UVMap",
+        "Drift1",
+        "Drift2"
+      ],
+      "limit": "Drift2",
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "off.katman.Col",
+      "ok": true,
+      "value": [
+        "Col"
+      ],
+      "limit": "Col",
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "off.kirilma.maxDrift",
+      "ok": true,
+      "value": 0.0969,
+      "limit": [
+        0.02,
+        0.35
+      ],
+      "note": "manifest: 0.0969",
+      "level": "error"
+    },
+    {
+      "name": "off.kirilma.manifestUyumu",
+      "ok": true,
+      "value": 0.0969,
+      "limit": 0.0969,
+      "note": "UV'deki suruklenme manifest maxDrift ile ayni olmali",
+      "level": "warn"
+    },
+    {
+      "name": "off.denge.agirlikMerkezi",
+      "ok": true,
+      "value": 0.1432,
+      "limit": null,
+      "note": "Grip'ten bicak yonunde 0.143 m (erisimin %36'i); yuzey alani agirlikli yaklasim",
+      "level": "info"
+    },
+    {
+      "name": "off.kamera.boyPiksel",
+      "ok": true,
+      "value": 40.4,
+      "limit": null,
+      "note": "1080p oyun kamerasinda yaklasik boy (ekran merkezi, silah ekrana paralel)",
+      "level": "info"
+    },
+    {
+      "name": "off.kamera.bicakGenisligi",
+      "ok": true,
+      "value": 3.77,
+      "limit": ">= 3.0 px",
+      "note": "bicak genisligi (t 0.1-0.8 medyan) oyun kamerasinda; altinda bicak tek cizgiye doner",
+      "level": "warn"
+    },
+    {
+      "name": "off.kamera.kirilmaAyrismasi",
+      "ok": true,
+      "value": 7.69,
+      "limit": ">= 3.0 px",
+      "note": "_Fracture=1 iken parcalarin ekrandaki en buyuk ayrilmasi; dinlenmede fay bosluklari (gap) bu kamerada genelde okunmaz",
+      "level": "warn"
+    }
+  ],
+  "ok": true,
+  "tool": "inspector.py",
+  "blender": "5.3.0",
+  "generatedAt": "2026-11-30T16:04:58",
+  "limits": {
+    "trisPerPart": 1500,
+    "materialSlots": 6,
+    "frameTolerance": 0.005,
+    "reachTolerance": 0.01,
+    "driftMin": 0.02,
+    "driftMax": 0.35,
+    "gripRadiusMin": 0.011,
+    "gripRadiusMax": 0.02,
+    "gripLengthOneHand": 0.11,
+    "gripLengthTwoHand": 0.3,
+    "handSpacingMin": 0.08,
+    "nonManifoldRatioWarn": 0.05,
+    "degenerateArea": 1e-09,
+    "silhouetteRes": 256,
+    "silhouetteIoUDistinct": 0.72,
+    "pxPerUnit1080p": 79.4,
+    "minReadablePx": 3.0
+  },
+  "manifest": "D:/TempoBladeStudio/tmp/orch/staging/weapons/dualblades_ikiz_kiymik/dualblades_ikiz_kiymik.weapon.json",
+  "blend": "D:/TempoBladeStudio/tmp/orch/staging/weapons/dualblades_ikiz_kiymik/dualblades_ikiz_kiymik.blend",
+  "parts": {
+    "main": {
+      "object": "dualblades_ikiz_kiymik_main",
+      "tris": 644,
+      "reach": 0.463,
+      "grip": {
+        "zTop": 0.062,
+        "zBottom": -0.063,
+        "length": 0.125,
+        "radius": 0.0135
+      },
+      "mesh": {
+        "verts": 352,
+        "edges": 701,
+        "nonManifoldEdges": 0,
+        "looseVerts": 0,
+        "degenerateFaces": 0
+      },
+      "maxDrift": 0.1199,
+      "centerOfMass": {
+        "local": [
+          0.0061,
+          -0.0001,
+          0.1681
+        ],
+        "alongBlade01": 0.363
+      },
+      "gameCamera": {
+        "pxPerUnit": 79.4,
+        "lengthPx": 45.1,
+        "bladeWidthPxMedian": 3.08,
+        "bladeWidthPxMax": 7.15,
+        "fractureSeparationPx": 9.52
+      },
+      "silhouette": {
+        "scalePxPerM": 436.47,
+        "zmin": -0.1062,
+        "zmax": 0.462,
+        "res": 256,
+        "fill": 0.0857,
+        "maskPng": "D:/TempoBladeStudio/tmp/orch/staging/weapons/dualblades_ikiz_kiymik/maske/dualblades_ikiz_kiymik_main_maske.png"
+      }
+    },
+    "off": {
+      "object": "dualblades_ikiz_kiymik_off",
+      "tris": 712,
+      "reach": 0.4031,
+      "grip": {
+        "zTop": 0.062,
+        "zBottom": -0.063,
+        "length": 0.125,
+        "radius": 0.0135
+      },
+      "mesh": {
+        "verts": 392,
+        "edges": 821,
+        "nonManifoldEdges": 0,
+        "looseVerts": 0,
+        "degenerateFaces": 0
+      },
+      "maxDrift": 0.0969,
+      "centerOfMass": {
+        "local": [
+          -0.0059,
+          -0.0001,
+          0.1432
+        ],
+        "alongBlade01": 0.355
+      },
+      "gameCamera": {
+        "pxPerUnit": 79.4,
+        "lengthPx": 40.4,
+        "bladeWidthPxMedian": 3.77,
+        "bladeWidthPxMax": 6.86,
+        "fractureSeparationPx": 7.69
+      },
+      "silhouette": {
+        "scalePxPerM": 488.0,
+        "zmin": -0.1062,
+        "zmax": 0.402,
+        "res": 256,
+        "fill": 0.0909,
+        "maskPng": "D:/TempoBladeStudio/tmp/orch/staging/weapons/dualblades_ikiz_kiymik/maske/dualblades_ikiz_kiymik_off_maske.png"
+      }
+    }
+  },
+  "compare": [],
+  "stagedFrom": "D:/TempoBladeStudio/tmp/orch/staging/weapons/dualblades_ikiz_kiymik",
+  "promoted": true,
+  "promotedTo": {
+    "files": [
+      "Assets/_Project/Art/Generated/Weapons/dualblades_ikiz_kiymik/dualblades_ikiz_kiymik_main.fbx",
+      "Assets/_Project/Art/Generated/Weapons/dualblades_ikiz_kiymik/dualblades_ikiz_kiymik_off.fbx",
+      "Assets/_Project/Art/Generated/Weapons/dualblades_ikiz_kiymik/dualblades_ikiz_kiymik.weapon.json"
+    ],
+    "blend": "D:/TempoBladeStudio/work/weapons/dualblades_ikiz_kiymik/dualblades_ikiz_kiymik.blend",
+    "preview": "Docs/AssetStudio/onizleme/silahlar/dualblades_ikiz_kiymik",
+    "staleFbx": []
+  }
+}

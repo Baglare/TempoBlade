@@ -1,0 +1,87 @@
+{
+  "schema": "tb.weapon.manifest/1",
+  "id": "sword_kirik_akor",
+  "displayName": "Kırık Akor",
+  "weaponType": "Sword",
+  "rarity": 2,
+  "hands": 1,
+  "animationKey": "kirikakor",
+  "core": {
+    "color": "cyan",
+    "strength": 2.0
+  },
+  "identity": {
+    "fikir": "Geniş, tek ağızlı pala. Kabuk basamak basamak kaymış, dijital bozulma gibi; sırtında dikenler, yıldız balçak, camgöbeği öz.",
+    "hareketKimligi": "Ağır sarkaç: geniş, dolanan yaylar; darbe sonrası taşar ve gövdeyi peşinden sürükler."
+  },
+  "parts": [
+    {
+      "role": "main",
+      "object": "sword_kirik_akor_main",
+      "tris": 1040,
+      "verts": 559,
+      "bladeLength": 0.86,
+      "reach": 0.9307,
+      "gripLength": 0.18,
+      "shardCount": 3,
+      "faultLines": [
+        0.4,
+        0.6
+      ],
+      "materials": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap"
+      ],
+      "frames": {
+        "Grip": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "BladeBase": [
+          0.0,
+          0.0,
+          0.082
+        ],
+        "BladeTip": [
+          0.035,
+          0.0,
+          0.93
+        ],
+        "EdgeRef": [
+          0.1,
+          0.0,
+          0.082
+        ]
+      },
+      "maxDrift": 0.1041,
+      "fbx": "sword_kirik_akor_main.fbx"
+    }
+  ],
+  "frameConvention": "Blender: +Z bicak boyu, +X keskin kenar, +Y yuz normali; koken = ana tutus (Grip)",
+  "shaderData": {
+    "uv1": "Drift1 (kenar, yuz) m",
+    "uv2": "Drift2 (boy, faz)",
+    "color": "R isima, G boy t, B parca"
+  },
+  "totalTris": 1040,
+  "blend": "D:/TempoBladeStudio/work/weapons/sword_kirik_akor/sword_kirik_akor.blend",
+  "preview": {
+    "engine": "BLENDER_EEVEE",
+    "sheet": "sword_kirik_akor_tabaka.png",
+    "silhouette": "sword_kirik_akor_siluet.png",
+    "images": [
+      "sword_kirik_akor_yuz.png",
+      "sword_kirik_akor_kenar.png",
+      "sword_kirik_akor_uc_ceyrek.png",
+      "sword_kirik_akor_arka_ceyrek.png",
+      "sword_kirik_akor_kirilma_000.png",
+      "sword_kirik_akor_kirilma_050.png",
+      "sword_kirik_akor_kirilma_100.png",
+      "sword_kirik_akor_siluet.png"
+    ]
+  }
+}

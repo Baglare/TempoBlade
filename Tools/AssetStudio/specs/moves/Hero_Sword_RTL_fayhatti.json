@@ -1,0 +1,147 @@
+{
+  "schema": "tb.move/1",
+  "clip": "Hero_Sword_RTL_fayhatti",
+  "layer": "weapon",
+  "weaponType": "Sword",
+  "weaponId": "sword_fay_hatti",
+  "animationKey": "fayhatti",
+  "motion": "SlashRightToLeft",
+  "comboStep": 0,
+  "grip": "oneHand",
+  "identity": "Tek cizgi (fay hatti gibi egik): kisa ve siki kurulum (bicak sag omzun yaninda, bilek kurulu), cok gec ve sert patlama, sag ustten sol alta TEK egik duzlemde dar kesis; darbe sonrasi bicak sol kalcanin onunde dusmus kare gibi ANIDEN durur. Omuz hatti bicaktan once doner, agirlik darbede on ayaga gecer.",
+  "timing": {
+    "windup": 0.2333,
+    "active": 0.1333,
+    "recovery": 0.4333,
+    "fps": 30
+  },
+  "mechanics": {
+    "arcDegrees": 100,
+    "reach": 1.95,
+    "impactLead": 0.07,
+    "windup": 0.11,
+    "active": 0.14,
+    "recovery": 0.4167,
+    "impactTime": 0.18,
+    "playbackSpeed": 1.296,
+    "source": "Sword adim 0 (SlashRightToLeft): windup = windupTime 0.04 x windupMultiplier 1.0 + impactLead 0.07; active = sweepDuration 0.14; recovery = (max(cooldownAfter 0.30, attackRate 0.5) x recoveryMultiplier 1.0 - windup - active) / 0.6; impactTime = windup + 0.07 (HeroAnimatorDriver klibi buna hizalar); playbackSpeed = klip windup / impactTime; reach = attackOffset 1.0 + range 0.95 (Weapon_Starter)",
+    "cancel": {
+      "windupCancelUntil01": 0.35,
+      "recoveryToDash01": 0.45,
+      "recoveryToDefense01": 0.55,
+      "recoveryToAttack01": 0.6
+    },
+    "attackStep": {
+      "distance": 0.45,
+      "duration": 0.1,
+      "startAt01": 0.35
+    },
+    "committed": false
+  },
+  "bladeKeys": [
+    {
+      "at": "start",
+      "grip": [
+        0.26,
+        0.22,
+        0.96
+      ],
+      "az": -5,
+      "el": 35,
+      "ease": "hold"
+    },
+    {
+      "at": "windup:0.6",
+      "grip": [
+        0.34,
+        0.2,
+        1.24
+      ],
+      "az": 112,
+      "el": 10
+    },
+    {
+      "at": "impact",
+      "grip": [
+        0.02,
+        0.5,
+        1.28
+      ],
+      "az": 0,
+      "el": 0
+    },
+    {
+      "at": "active:1.0",
+      "grip": [
+        -0.27,
+        0.32,
+        1.27
+      ],
+      "az": -76,
+      "el": -4
+    },
+    {
+      "at": "recovery:0.6",
+      "grip": [
+        0.06,
+        0.28,
+        1.04
+      ],
+      "az": -30,
+      "el": 16
+    },
+    {
+      "at": "end",
+      "grip": [
+        0.26,
+        0.22,
+        0.96
+      ],
+      "az": -5,
+      "el": 35
+    }
+  ],
+  "offKeys": [],
+  "body": [
+    {
+      "at": "start",
+      "twist": 6
+    },
+    {
+      "at": "windup:0.6",
+      "twist": 34
+    },
+    {
+      "at": "impact",
+      "twist": -30
+    },
+    {
+      "at": "active:1.0",
+      "twist": -52
+    },
+    {
+      "at": "recovery:0.45",
+      "twist": -40
+    },
+    {
+      "at": "end",
+      "twist": 6
+    }
+  ],
+  "style": {
+    "anticipation": 0.95,
+    "snap": 1.0,
+    "overshoot": 0.0,
+    "settle": 0.6,
+    "stop": "hard",
+    "lockFrames": 2,
+    "twist": 1.0,
+    "lean": 0.8,
+    "hips": 0.8,
+    "crouch": 0.03,
+    "wristCock": 22,
+    "wristSnap": 30,
+    "weight": 1.0,
+    "offhand": "guard"
+  }
+}

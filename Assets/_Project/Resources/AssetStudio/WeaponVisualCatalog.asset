@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83a984535db9d144b9837a9faf349c88, type: 3}
+  m_Name: WeaponVisualCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponVisualCatalogSO
+  entries:
+  - weaponId: dualblades_ikiz_kiymik
+    displayName: "\u0130kiz K\u0131ym\u0131k"
+    weaponName: "\u0130kiz K\u0131ym\u0131k"
+    weaponType: 2
+    typeDefault: 1
+    mainPrefab: {fileID: 8579038464752849439, guid: 7752dad4fd359df408f1cb4b04f07063, type: 3}
+    offPrefab: {fileID: 1500267170647489092, guid: 1e66c0f1475373e4da2574ba93613352, type: 3}
+    animationKey: ikizkiymik
+    hands: 1
+    rarity: 3
+  - weaponId: greatsword_dikilitas
+    displayName: "Dikilita\u015F"
+    weaponName: "Dikilita\u015F"
+    weaponType: 3
+    typeDefault: 1
+    mainPrefab: {fileID: 8255198854294013913, guid: c382c6ddf2c3aaf4e867adc504f78809, type: 3}
+    offPrefab: {fileID: 0}
+    animationKey: dikilitas
+    hands: 2
+    rarity: 4
+  - weaponId: sword_fay_hatti
+    displayName: "Fay Hatt\u0131"
+    weaponName: "Fay Hatt\u0131"
+    weaponType: 1
+    typeDefault: 1
+    mainPrefab: {fileID: 8388535098259563677, guid: 91f5540e8c1506146a6343a7f367fe0b, type: 3}
+    offPrefab: {fileID: 0}
+    animationKey: fayhatti
+    hands: 1
+    rarity: 3
+  - weaponId: sword_kirik_akor
+    displayName: "K\u0131r\u0131k Akor"
+    weaponName: "K\u0131r\u0131k Akor"
+    weaponType: 1
+    typeDefault: 0
+    mainPrefab: {fileID: 1217905889892074246, guid: f5d32ef972b92214c8644bb4c0de322c, type: 3}
+    offPrefab: {fileID: 0}
+    animationKey: kirikakor
+    hands: 1
+    rarity: 2
+  applyTypeDefaults: 1
+  studioClips:
+  - {fileID: 3251680840183475108, guid: 72e4b3ecb3478794180cabd18f2344f0, type: 3}
+  - {fileID: -1860287939594985771, guid: 7f0d51cb08586af4387e9a6a330f22d5, type: 3}
+  - {fileID: -2420062881132905239, guid: aafe9dfc4f1d5844fbabef45d4792d49, type: 3}
+  - {fileID: -2607091757870999837, guid: 775c2c164ffd11d48a9d0d0628f6a186, type: 3}
+  - {fileID: -2631169539647389377, guid: 53cd9902901732646b802bdfd5e28c7d, type: 3}
+  rightLocalPosition: {x: 0.010058844, y: 0.085013576, z: 0.016523592}
+  rightLocalRotation: {x: 0.30113795, y: 0.06559432, z: -0.6717711, w: -0.6736002}
+  leftLocalPosition: {x: -0.006636843, y: 0.08397953, z: 0.022470899}
+  leftLocalRotation: {x: 0.1544717, y: 0.35803822, z: 0.6728674, w: 0.6286468}
+  socketsMeasured: 1
+  socketNote: 'Assets/_Project/Art/Models/Hero/Hero.fbx; anatomik cekic tutusu: oran 0,72, avuc 24 mm, capraz 25 derece; |Hand-Middle1| 0,1164 m; kemikler Humanoid ile bulundu; 2026-11-30 16:05'

@@ -1,0 +1,131 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8388535098259563677
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 470379183537353275}
+  - component: {fileID: 3797761327347686729}
+  m_Layer: 0
+  m_Name: WPN_sword_fay_hatti_main
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &470379183537353275
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8388535098259563677}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1923021486923919855}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3797761327347686729
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8388535098259563677}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bc772ac0d0582b49bedb4a96d4a7c6c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponVisual
+  weaponId: sword_fay_hatti
+  role: main
+  bladeBase: {fileID: 1677782002578414234}
+  bladeTip: {fileID: 2631468033757804241}
+  gripOff: {fileID: 0}
+  renderers:
+  - {fileID: 784995253505804928}
+--- !u!1001 &2100164687381812740
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 470379183537353275}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+      propertyPath: m_Name
+      value: sword_fay_hatti_main
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+--- !u!23 &784995253505804928 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+  m_PrefabInstance: {fileID: 2100164687381812740}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1677782002578414234 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 751508983701605534, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+  m_PrefabInstance: {fileID: 2100164687381812740}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1923021486923919855 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+  m_PrefabInstance: {fileID: 2100164687381812740}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2631468033757804241 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4152761530072146133, guid: 744685fc8bdf753449a36621d0d3d1fd, type: 3}
+  m_PrefabInstance: {fileID: 2100164687381812740}
+  m_PrefabAsset: {fileID: 0}

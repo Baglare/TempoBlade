@@ -1,0 +1,354 @@
+{
+  "schema": "tb.inspect/1",
+  "id": "sword_fay_hatti",
+  "kind": "weapon",
+  "checks": [
+    {
+      "name": "main.ucgen",
+      "ok": true,
+      "value": 1238,
+      "limit": 1500,
+      "note": "manifest: 1238",
+      "level": "error"
+    },
+    {
+      "name": "main.ucgen.manifestUyumu",
+      "ok": true,
+      "value": 1238,
+      "limit": 1238,
+      "note": "manifestteki tris ile .blend ayni olmali",
+      "level": "warn"
+    },
+    {
+      "name": "main.malzemeYuvasi.sayi",
+      "ok": true,
+      "value": 6,
+      "limit": 6,
+      "note": "kullanilan: ['AF_Obsidian', 'AF_DarkMetal', 'AF_Core', 'AF_Trim', 'AF_Wrap', 'AF_Crystal']",
+      "level": "error"
+    },
+    {
+      "name": "main.malzemeYuvasi.adlar",
+      "ok": true,
+      "value": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "limit": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "note": "yuva adlari sozlesmedeki kumeden olmali (Unity koprusu adla esler)",
+      "level": "error"
+    },
+    {
+      "name": "main.malzemeYuvasi.manifestUyumu",
+      "ok": true,
+      "value": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "limit": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "note": "manifest.materials kullanilan yuvalarla ayni olmali",
+      "level": "warn"
+    },
+    {
+      "name": "main.cerceve.var",
+      "ok": true,
+      "value": [
+        "BladeBase",
+        "BladeTip",
+        "EdgeRef",
+        "Grip"
+      ],
+      "limit": [
+        "Grip",
+        "BladeBase",
+        "BladeTip",
+        "EdgeRef"
+      ],
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "main.cerceve.gripKokende",
+      "ok": true,
+      "value": 0.0,
+      "limit": 0.0001,
+      "note": "agin kokeni Grip noktasi olmali (sokete birim donusumle takilir)",
+      "level": "error"
+    },
+    {
+      "name": "main.cerceve.reach",
+      "ok": true,
+      "value": 1.01,
+      "limit": 1.01,
+      "note": "BladeTip-Grip uzunlugu manifest reach ile +-0.01 m",
+      "level": "error"
+    },
+    {
+      "name": "main.cerceve.kenarDik",
+      "ok": true,
+      "value": 0.1,
+      "limit": "> 0.02",
+      "note": "EdgeRef, bicak eksenine dik bilesen tasimali (x = kenar yonu)",
+      "level": "error"
+    },
+    {
+      "name": "main.kabza.yaricap",
+      "ok": true,
+      "value": 0.0145,
+      "limit": [
+        0.011,
+        0.02
+      ],
+      "note": "ele siginan kabza yaricapi (m)",
+      "level": "error"
+    },
+    {
+      "name": "main.kabza.uzunluk",
+      "ok": true,
+      "value": 0.19,
+      "limit": ">= 0.11",
+      "note": "tek el",
+      "level": "error"
+    },
+    {
+      "name": "main.kabza.gripUzerinde",
+      "ok": true,
+      "value": 0.0,
+      "limit": [
+        -0.12,
+        0.07
+      ],
+      "note": "Grip noktasi kabza tupunun uzerinde olmali",
+      "level": "error"
+    },
+    {
+      "name": "main.ag.kopukKose",
+      "ok": true,
+      "value": 0,
+      "limit": 0,
+      "note": "yuzu olmayan kose",
+      "level": "error"
+    },
+    {
+      "name": "main.ag.dejenereYuz",
+      "ok": true,
+      "value": 0,
+      "limit": 0,
+      "note": "alan < 1e-09 m2",
+      "level": "warn"
+    },
+    {
+      "name": "main.ag.manifoldOlmayanKenar",
+      "ok": true,
+      "value": 0,
+      "limit": "<= %5 kenar (67)",
+      "note": "acik kenar ya da ikiden cok yuzlu kenar (halka topuz gibi bilerek acik parcalar olabilir)",
+      "level": "warn"
+    },
+    {
+      "name": "main.katman.Drift1",
+      "ok": true,
+      "value": [
+        "UVMap",
+        "Drift1",
+        "Drift2"
+      ],
+      "limit": "Drift1",
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "main.katman.Drift2",
+      "ok": true,
+      "value": [
+        "UVMap",
+        "Drift1",
+        "Drift2"
+      ],
+      "limit": "Drift2",
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "main.katman.Col",
+      "ok": true,
+      "value": [
+        "Col"
+      ],
+      "limit": "Col",
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "main.kirilma.maxDrift",
+      "ok": true,
+      "value": 0.161,
+      "limit": [
+        0.02,
+        0.35
+      ],
+      "note": "manifest: 0.161",
+      "level": "error"
+    },
+    {
+      "name": "main.kirilma.manifestUyumu",
+      "ok": true,
+      "value": 0.161,
+      "limit": 0.161,
+      "note": "UV'deki suruklenme manifest maxDrift ile ayni olmali",
+      "level": "warn"
+    },
+    {
+      "name": "main.denge.agirlikMerkezi",
+      "ok": true,
+      "value": 0.3857,
+      "limit": null,
+      "note": "Grip'ten bicak yonunde 0.386 m (erisimin %38'i); yuzey alani agirlikli yaklasim",
+      "level": "info"
+    },
+    {
+      "name": "main.kamera.boyPiksel",
+      "ok": true,
+      "value": 94.7,
+      "limit": null,
+      "note": "1080p oyun kamerasinda yaklasik boy (ekran merkezi, silah ekrana paralel)",
+      "level": "info"
+    },
+    {
+      "name": "main.kamera.bicakGenisligi",
+      "ok": true,
+      "value": 7.52,
+      "limit": ">= 3.0 px",
+      "note": "bicak genisligi (t 0.1-0.8 medyan) oyun kamerasinda; altinda bicak tek cizgiye doner",
+      "level": "warn"
+    },
+    {
+      "name": "main.kamera.kirilmaAyrismasi",
+      "ok": true,
+      "value": 12.78,
+      "limit": ">= 3.0 px",
+      "note": "_Fracture=1 iken parcalarin ekrandaki en buyuk ayrilmasi; dinlenmede fay bosluklari (gap) bu kamerada genelde okunmaz",
+      "level": "warn"
+    },
+    {
+      "name": "main.siluet.ayirtEdilebilir[sword_kirik_akor]",
+      "ok": true,
+      "value": 0.5343,
+      "limit": "< 0.72",
+      "note": "sword_kirik_akor ile yuz silueti IoU (uzunluga gore normalize, ayna dahil en yuksek); ayni tur icin < 0.72 = ayirt edilebilir",
+      "level": "warn"
+    }
+  ],
+  "ok": true,
+  "tool": "inspector.py",
+  "blender": "5.3.0",
+  "generatedAt": "2026-11-30T16:04:45",
+  "limits": {
+    "trisPerPart": 1500,
+    "materialSlots": 6,
+    "frameTolerance": 0.005,
+    "reachTolerance": 0.01,
+    "driftMin": 0.02,
+    "driftMax": 0.35,
+    "gripRadiusMin": 0.011,
+    "gripRadiusMax": 0.02,
+    "gripLengthOneHand": 0.11,
+    "gripLengthTwoHand": 0.3,
+    "handSpacingMin": 0.08,
+    "nonManifoldRatioWarn": 0.05,
+    "degenerateArea": 1e-09,
+    "silhouetteRes": 256,
+    "silhouetteIoUDistinct": 0.72,
+    "pxPerUnit1080p": 79.4,
+    "minReadablePx": 3.0
+  },
+  "manifest": "D:/TempoBladeStudio/tmp/orch/staging/weapons/sword_fay_hatti/sword_fay_hatti.weapon.json",
+  "blend": "D:/TempoBladeStudio/tmp/orch/staging/weapons/sword_fay_hatti/sword_fay_hatti.blend",
+  "parts": {
+    "main": {
+      "object": "sword_fay_hatti_main",
+      "tris": 1238,
+      "reach": 1.01,
+      "grip": {
+        "zTop": 0.07,
+        "zBottom": -0.12,
+        "length": 0.19,
+        "radius": 0.0145
+      },
+      "mesh": {
+        "verts": 667,
+        "edges": 1354,
+        "nonManifoldEdges": 0,
+        "looseVerts": 0,
+        "degenerateFaces": 0
+      },
+      "maxDrift": 0.161,
+      "centerOfMass": {
+        "local": [
+          0.0004,
+          0.0001,
+          0.3857
+        ],
+        "alongBlade01": 0.382
+      },
+      "gameCamera": {
+        "pxPerUnit": 79.4,
+        "lengthPx": 94.7,
+        "bladeWidthPxMedian": 7.52,
+        "bladeWidthPxMax": 8.64,
+        "fractureSeparationPx": 12.78
+      },
+      "silhouette": {
+        "scalePxPerM": 207.98,
+        "zmin": -0.1824,
+        "zmax": 1.01,
+        "res": 256,
+        "fill": 0.0603,
+        "maskPng": "D:/TempoBladeStudio/tmp/orch/staging/weapons/sword_fay_hatti/maske/sword_fay_hatti_main_maske.png"
+      }
+    }
+  },
+  "compare": [
+    {
+      "against": "sword_kirik_akor",
+      "role": "main",
+      "iou": 0.5343,
+      "sameType": true,
+      "threshold": 0.72,
+      "distinct": true
+    }
+  ],
+  "stagedFrom": "D:/TempoBladeStudio/tmp/orch/staging/weapons/sword_fay_hatti",
+  "promoted": true,
+  "promotedTo": {
+    "files": [
+      "Assets/_Project/Art/Generated/Weapons/sword_fay_hatti/sword_fay_hatti_main.fbx",
+      "Assets/_Project/Art/Generated/Weapons/sword_fay_hatti/sword_fay_hatti.weapon.json"
+    ],
+    "blend": "D:/TempoBladeStudio/work/weapons/sword_fay_hatti/sword_fay_hatti.blend",
+    "preview": "Docs/AssetStudio/onizleme/silahlar/sword_fay_hatti",
+    "staleFbx": []
+  }
+}

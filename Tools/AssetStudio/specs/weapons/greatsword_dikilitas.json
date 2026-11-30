@@ -1,0 +1,135 @@
+{
+  "schema": "tb.weapon/1",
+  "id": "greatsword_dikilitas",
+  "displayName": "Dikilitaş",
+  "weaponType": "Greatsword",
+  "rarity": 4,
+  "hands": 2,
+  "animationKey": "dikilitas",
+  "seed": 41,
+  "identity": {
+    "fikir": "Kırık bir katedral sütunundan yontulmuş obsidyen levha. Uç bölgesi paramparça, parçalar havada asılı; pençe balçak.",
+    "hareketKimligi": "Kütle önce gelir: kalça ve omuz silahı taşır, bıçak geç kalır ve düşer; darbe sonrası yere saplanır gibi durur."
+  },
+  "core": {
+    "color": "violet",
+    "strength": 2.2
+  },
+  "parts": [
+    {
+      "role": "main",
+      "blade": {
+        "length": 1.42,
+        "section": "hex",
+        "stations": 18,
+        "width": [
+          [
+            0.0,
+            0.07
+          ],
+          [
+            0.06,
+            0.086
+          ],
+          [
+            0.8,
+            0.094
+          ],
+          [
+            0.93,
+            0.074
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "thickness": [
+          [
+            0.0,
+            0.019
+          ],
+          [
+            0.8,
+            0.014
+          ],
+          [
+            1.0,
+            0.005
+          ]
+        ],
+        "spine": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "tipBias": 0.35,
+        "notches": [
+          {
+            "t": 0.22,
+            "depth": 0.018,
+            "width": 0.06,
+            "side": "edge"
+          },
+          {
+            "t": 0.22,
+            "depth": 0.018,
+            "width": 0.06,
+            "side": "back"
+          }
+        ],
+        "vein": {
+          "from": 0.05,
+          "to": 0.84,
+          "width": 0.011
+        },
+        "facet": 0.3,
+        "facetSeed": 41
+      },
+      "fracture": {
+        "pattern": "shatter",
+        "cuts": [
+          0.56,
+          0.7,
+          0.82,
+          0.92
+        ],
+        "tilt": 26,
+        "tiltJitter": 14,
+        "gap": 0.014,
+        "restStep": 0.01,
+        "drift": 0.1,
+        "spread": 0.2,
+        "split": 2
+      },
+      "coreBlade": {
+        "scale": 0.32,
+        "thickness": 0.55
+      },
+      "guard": {
+        "type": "claw",
+        "span": 0.13,
+        "reach": 0.12,
+        "curl": 115,
+        "radius": 0.016
+      },
+      "grip": {
+        "length": 0.4,
+        "radius": 0.0165,
+        "wrap": 6,
+        "anchor": 0.085,
+        "offHand": 0.245
+      },
+      "pommel": {
+        "type": "shard",
+        "size": 0.034
+      },
+      "orbiters": 3
+    }
+  ]
+}

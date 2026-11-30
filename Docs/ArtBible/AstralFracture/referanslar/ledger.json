@@ -1,0 +1,1192 @@
+{
+  "schema": "tb.ledger/1",
+  "ceilingUsd": 7.5,
+  "entries": [
+    {
+      "id": "kr-01-kahraman-model-sheet",
+      "attempt": 1,
+      "at": "2026-11-30T01:33:31.248Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "../03_concept_fractured_reality.png"
+      ],
+      "estimateUsd": 0.069275,
+      "actualUsd": 0.055539,
+      "exact": true,
+      "category": "karakter",
+      "purpose": "Kahramanin on/yan/arka model sayfasi (Karma form, T0)",
+      "standard": "Art Bible 3.1-3.2",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Use the reference image only for style, palette and material language; do not copy its composition. The hero: a young half-human half-demon swordsman, about 7.2 heads tall, long legs, lean build, short dark hair with a pale streak, two small dark horns. Asymmetric costume: one side 'sealed' (dark steel pauldron, gold-buckled strap, closed high collar), the other side 'fractured' (torn coat tail made of flat angular cloth shards, a thin seam of violet light). Long dark obsidian-violet coat, bone-white inner tabard and scarf, pale gold buckles, dark boots. Character model sheet with exactly three full-body views side by side at the same scale and height: front view, left side view, back view. Relaxed A-pose, arms slightly away from the body, empty hands, no weapon. Neutral calm state: horns dim, no glowing except one hair-thin violet seam on the fractured side.",
+      "promptChars": 1935,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\karakter\\kr-01-kahraman-model-sheet.png",
+      "usage": {
+        "input_tokens": 1971,
+        "input_tokens_details": {
+          "image_tokens": 1508,
+          "text_tokens": 463
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3343
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "kr-02-kahraman-insan-formu",
+      "attempt": 1,
+      "at": "2026-11-30T07:05:22.118Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "@kr-01-kahraman-model-sheet"
+      ],
+      "estimateUsd": 0.06551,
+      "actualUsd": 0.055813,
+      "exact": true,
+      "category": "karakter",
+      "purpose": "Insan formu 'Kirik Boynuz' on/arka",
+      "standard": "Art Bible 3.2",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. The reference image shows this exact character; keep the same face, hair, costume and proportions. The hero: a young half-human half-demon swordsman, about 7.2 heads tall, long legs, lean build, short dark hair with a pale streak, two small dark horns. Asymmetric costume: one side 'sealed' (dark steel pauldron, gold-buckled strap, closed high collar), the other side 'fractured' (torn coat tail made of flat angular cloth shards, a thin seam of violet light). Long dark obsidian-violet coat, bone-white inner tabard and scarf, pale gold buckles, dark boots. Variant 'Human form, Broken Horn': the horns are broken off, the stumps wrapped in bone-white bandage; added kingdom steel armor pieces and a round gold seal clasp on the chest; coat intact and closed; cloth mostly bone-white; no glow anywhere on the body. Two full-body views at the same scale: front view and back view, relaxed A-pose, empty hands.",
+      "promptChars": 1974,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\karakter\\kr-02-kahraman-insan-formu.png",
+      "usage": {
+        "input_tokens": 2009,
+        "input_tokens_details": {
+          "image_tokens": 1536,
+          "text_tokens": 473
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3381
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "kr-03-kahraman-iblis-formu",
+      "attempt": 1,
+      "at": "2026-11-30T07:06:09.102Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "@kr-01-kahraman-model-sheet"
+      ],
+      "estimateUsd": 0.065831,
+      "actualUsd": 0.055858,
+      "exact": true,
+      "category": "karakter",
+      "purpose": "Iblis formu 'Kana Teslim' on/arka",
+      "standard": "Art Bible 3.2",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. The reference image shows this exact character; keep the same face, hair, costume and proportions. The hero: a young half-human half-demon swordsman, about 7.2 heads tall, long legs, lean build, short dark hair with a pale streak, two small dark horns. Asymmetric costume: one side 'sealed' (dark steel pauldron, gold-buckled strap, closed high collar), the other side 'fractured' (torn coat tail made of flat angular cloth shards, a thin seam of violet light). Long dark obsidian-violet coat, bone-white inner tabard and scarf, pale gold buckles, dark boots. Variant 'Demon form, Surrender to Blood': full-size swept-back horns; the coat tails are split into separate flat angular shards of cloth floating with gaps between them; seams of violet light open on the chest and on one forearm; cloth darker, the bone-white tabard torn. Tragic, not monstrous. Two full-body views at the same scale: front view and back view, relaxed A-pose, empty hands.",
+      "promptChars": 2013,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\karakter\\kr-03-kahraman-iblis-formu.png",
+      "usage": {
+        "input_tokens": 2018,
+        "input_tokens_details": {
+          "image_tokens": 1536,
+          "text_tokens": 482
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3390
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "kr-04-tempo-kademeleri",
+      "attempt": 1,
+      "at": "2026-11-30T07:06:51.311Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "@kr-01-kahraman-model-sheet"
+      ],
+      "estimateUsd": 0.065951,
+      "actualUsd": 0.055978,
+      "exact": true,
+      "category": "karakter",
+      "purpose": "Tempo T0-T3 gorsel tirmanisi (ayni kahraman, dort durum)",
+      "standard": "Art Bible 3.2 Tempo tablosu",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. The reference image shows this exact character; keep the same face, hair, costume and proportions. The hero: a young half-human half-demon swordsman, about 7.2 heads tall, long legs, lean build, short dark hair with a pale streak, two small dark horns. Asymmetric costume: one side 'sealed' (dark steel pauldron, gold-buckled strap, closed high collar), the other side 'fractured' (torn coat tail made of flat angular cloth shards, a thin seam of violet light). Long dark obsidian-violet coat, bone-white inner tabard and scarf, pale gold buckles, dark boots. Four full-body front views of the same character in a row, same pose and scale, showing an escalation from left to right: 1) fully sealed, calm, almost no light; 2) horn tips and eyes faintly lit, a hairline crack of light on the coat; 3) coat tail shards begin to separate, violet light in the seams; 4) seams wide open with white-violet light and a slight cyan/violet chromatic split on the edges, coat shards floating apart. The last state must not use red.",
+      "promptChars": 2084,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\karakter\\kr-04-tempo-kademeleri.png",
+      "usage": {
+        "input_tokens": 2042,
+        "input_tokens_details": {
+          "image_tokens": 1536,
+          "text_tokens": 506
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3414
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "kr-05-baskalasim-aileleri",
+      "attempt": 1,
+      "at": "2026-11-30T07:07:35.513Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "@kr-01-kahraman-model-sheet"
+      ],
+      "estimateUsd": 0.066066,
+      "actualUsd": 0.055968,
+      "exact": true,
+      "category": "karakter",
+      "purpose": "Baskalasim uc ailesi: Kemik Kabuk, Yirtici Uzuvlar, Golge Damarlari",
+      "standard": "Art Bible 3.3",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. The reference image shows this exact character; keep the same face, hair, costume and proportions. The hero: a young half-human half-demon swordsman, about 7.2 heads tall, long legs, lean build, short dark hair with a pale streak, two small dark horns. Asymmetric costume: one side 'sealed' (dark steel pauldron, gold-buckled strap, closed high collar), the other side 'fractured' (torn coat tail made of flat angular cloth shards, a thin seam of violet light). Long dark obsidian-violet coat, bone-white inner tabard and scarf, pale gold buckles, dark boots. Three full-body front views of the same character side by side showing three body mutations: left 'Bone Shell': pale bone plates grown over chest and shoulders like armor, heavier silhouette, no glow; middle 'Predator Limbs': the right forearm's obsidian shell broken away revealing an elongated arm and claw made of violet light, longer reach; right 'Shadow Veins': parts of the torso and one leg are missing and replaced by a flat dark void filled with tiny stars (an astral starfield seen through the body), thinner silhouette.",
+      "promptChars": 2154,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\karakter\\kr-05-baskalasim-aileleri.png",
+      "usage": {
+        "input_tokens": 2040,
+        "input_tokens_details": {
+          "image_tokens": 1536,
+          "text_tokens": 504
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3412
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "sl-01-kilic",
+      "attempt": 1,
+      "at": "2026-11-30T07:08:24.622Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.05544,
+      "actualUsd": 0.04319,
+      "exact": true,
+      "category": "silah",
+      "purpose": "Kilic turnaround (tek el, dengeli)",
+      "standard": "Art Bible 4.1 Kilic",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Weapon turnaround sheet for 3D modeling: the same single weapon shown in four orthographic views at the same scale, arranged in a row: flat side view, edge-on view, opposite flat side view, and a three-quarter view. The blade points up. The blade is a black obsidian shell split by clean fault lines; through the gaps a blade-shaped core of violet light is visible; the shell shards sit slightly offset from each other. A thin glowing vein runs along the lower blade. One-handed longsword, total length about 1.15 m, straight double-edged blade with three diagonal fault lines in the upper half, guard shaped as a broken halo (two incomplete arcs of pale gold around the blade base), dark wrapped grip, small crystal shard pommel.",
+      "promptChars": 1794,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\silah\\sl-01-kilic.png",
+      "usage": {
+        "input_tokens": 406,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 406
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1778
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "sl-03-buyuk-kilic",
+      "attempt": 1,
+      "at": "2026-11-30T07:09:01.332Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.05146,
+      "actualUsd": 0.043255,
+      "exact": true,
+      "category": "silah",
+      "purpose": "Buyuk Kilic turnaround (iki el, levha)",
+      "standard": "Art Bible 4.1 Buyuk Kilic",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Weapon turnaround sheet for 3D modeling: the same single weapon shown in four orthographic views at the same scale, arranged in a row: flat side view, edge-on view, opposite flat side view, and a three-quarter view. The blade points up. The blade is a black obsidian shell split by clean fault lines; through the gaps a blade-shaped core of violet light is visible; the shell shards sit slightly offset from each other. A thin glowing vein runs along the lower blade. Two-handed greatsword, total length about 1.85 m, a massive obsidian slab like a broken cathedral column; the tip third is shattered into several large shards that float slightly apart, with three small free crystals hovering beside the blade; guard of two curved dark steel claws; long wrapped two-handed grip with a crystal shard pommel.",
+      "promptChars": 1871,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\silah\\sl-03-buyuk-kilic.png",
+      "usage": {
+        "input_tokens": 419,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 419
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1791
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "sl-09-nadirlik-merdiveni",
+      "attempt": 1,
+      "at": "2026-11-30T07:09:35.435Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.05115,
+      "actualUsd": 0.04315,
+      "exact": true,
+      "category": "silah",
+      "purpose": "Bes nadirlik seviyesinin gorsel hiyerarsisi (ayni kilic)",
+      "standard": "Art Bible 4.3",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Five versions of the same longsword in a row, blade up, flat side view, same scale, showing increasing fracture from left to right: 1) intact matte obsidian blade, no cracks, only a hair-thin glowing vein, plain dark steel fittings; 2) one fault line, vein clearly visible, one pale gold ring; 3) three fault lines with the light core visible in the gaps, broken halo guard; 4) four fault lines plus a lengthwise split, the tip shards floating apart, two small free crystals, gold filigree; 5) almost no shell left: the blade is pure light split into violet and cyan, with the obsidian shards orbiting around it, no gold.",
+      "promptChars": 1685,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\silah\\sl-09-nadirlik-merdiveni.png",
+      "usage": {
+        "input_tokens": 398,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 398
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1770
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "sl-02-cift-hancer",
+      "attempt": 1,
+      "at": "2026-11-30T07:10:32.181Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.050715,
+      "actualUsd": 0.04282,
+      "exact": true,
+      "category": "silah",
+      "purpose": "Cift Hancer (asimetrik cift)",
+      "standard": "Art Bible 4.1 Cift Hancer",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Weapon sheet: a pair of asymmetric daggers about 0.5 m each, shown side by side in flat side view and edge-on view. They look like two splinters broken from the same crystal: one longer with one diagonal fault line, one shorter with two. Black obsidian shell, violet light core visible in the gaps, short dark steel guards, wrapped grips, tiny crystal pommels.",
+      "promptChars": 1424,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\silah\\sl-02-cift-hancer.png",
+      "usage": {
+        "input_tokens": 332,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 332
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1704
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "sl-04-mizrak",
+      "attempt": 1,
+      "at": "2026-11-30T07:11:08.232Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1024x1536",
+      "refs": [],
+      "estimateUsd": 0.05505,
+      "actualUsd": 0.04296,
+      "exact": true,
+      "category": "silah",
+      "purpose": "Mizrak turnaround",
+      "standard": "Art Bible 4.1 Mizrak",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Weapon turnaround sheet for 3D modeling: the same single weapon shown in four orthographic views at the same scale, arranged in a row: flat side view, edge-on view, opposite flat side view, and a three-quarter view. The blade points up. Spear, total length about 2.2 m: a long intact dark steel shaft with pale gold rings, and a short leaf-shaped obsidian head split by a single fault line revealing a violet light core. The shaft itself is not fractured. Small crystal counterweight at the butt.",
+      "promptChars": 1560,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\silah\\sl-04-mizrak.png",
+      "usage": {
+        "input_tokens": 360,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 360
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1732
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "sl-05-katana",
+      "attempt": 1,
+      "at": "2026-11-30T07:11:38.942Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.05104,
+      "actualUsd": 0.04304,
+      "exact": true,
+      "category": "silah",
+      "purpose": "Katana turnaround",
+      "standard": "Art Bible 4.1 Katana",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Weapon turnaround sheet for 3D modeling: the same single weapon shown in four orthographic views at the same scale, arranged in a row: flat side view, edge-on view, opposite flat side view, and a three-quarter view. The blade points up. Katana-like single-edged blade, total length about 1.1 m, slender with a gentle curve, black obsidian with one single very thin diagonal fault line showing a hairline of cyan light (#22D3EE); small round guard of pale gold shaped like an incomplete ring; long wrapped grip. Also show its plain dark scabbard beside it.",
+      "promptChars": 1619,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\silah\\sl-05-katana.png",
+      "usage": {
+        "input_tokens": 376,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 376
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1748
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "sl-06-tirpan",
+      "attempt": 1,
+      "at": "2026-11-30T07:12:17.941Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1024x1536",
+      "refs": [],
+      "estimateUsd": 0.050905,
+      "actualUsd": 0.04294,
+      "exact": true,
+      "category": "silah",
+      "purpose": "Tirpan turnaround",
+      "standard": "Art Bible 4.1 Tirpan",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Weapon turnaround sheet for 3D modeling: the same single weapon shown in four orthographic views at the same scale, arranged in a row: flat side view, edge-on view, opposite flat side view, and a three-quarter view. The blade points up. War scythe, total length about 2.0 m: long dark steel shaft, a large crescent obsidian blade stepped into three offset slabs like a digital glitch, with violet light in the gaps between the slabs; pale gold collar where blade meets shaft.",
+      "promptChars": 1539,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\silah\\sl-06-tirpan.png",
+      "usage": {
+        "input_tokens": 356,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 356
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1728
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "sl-07-savas-cekici",
+      "attempt": 1,
+      "at": "2026-11-30T07:12:52.278Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.05092,
+      "actualUsd": 0.04296,
+      "exact": true,
+      "category": "silah",
+      "purpose": "Savas Cekici turnaround",
+      "standard": "Art Bible 4.1 Savas Cekici",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Weapon turnaround sheet for 3D modeling: the same single weapon shown in four orthographic views at the same scale, arranged in a row: flat side view, edge-on view, opposite flat side view, and a three-quarter view. The blade points up. Two-handed war hammer, total length about 1.5 m: the head is a cracked obsidian block with a core of violet light visible deep inside the cracks, bound by two pale gold bands; one face flat, the other a blunt wedge; dark steel shaft, wrapped grip.",
+      "promptChars": 1548,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\silah\\sl-07-savas-cekici.png",
+      "usage": {
+        "input_tokens": 360,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 360
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1732
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "sl-08-cift-kilic",
+      "attempt": 1,
+      "at": "2026-11-30T07:13:27.792Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.05064,
+      "actualUsd": 0.042755,
+      "exact": true,
+      "category": "silah",
+      "purpose": "Cift Kilic (ayna cift)",
+      "standard": "Art Bible 4.1 Cift Kilic",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Weapon sheet: a pair of slim mirrored one-handed swords about 0.9 m each, shown side by side in flat side view and edge-on view. Each has two diagonal fault lines mirrored against the other sword, obsidian shell, one with violet and one with cyan light core, small four-pointed-star dark steel guards, wrapped grips.",
+      "promptChars": 1380,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\silah\\sl-08-cift-kilic.png",
+      "usage": {
+        "input_tokens": 319,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 319
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1691
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "sl-10-tutuslar",
+      "attempt": 1,
+      "at": "2026-11-30T07:14:18.111Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.050735,
+      "actualUsd": 0.04281,
+      "exact": true,
+      "category": "silah",
+      "purpose": "Silah tutuslari: tek el, iki el, cift, aralikli sap",
+      "standard": "Art Bible 4.1 tutus standardi",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Grip reference sheet: four close-up studies of gloved hands holding weapons, each isolated: a one-handed sword hammer grip; a two-handed greatsword grip with hands apart on a long handle; a dagger in each hand; a wide two-handed grip on a spear shaft. Clear view of palm placement, thumb and finger wrap, wrist angle. Dark leather gloves, obsidian and dark steel weapons.",
+      "promptChars": 1435,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\silah\\sl-10-tutuslar.png",
+      "usage": {
+        "input_tokens": 330,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 330
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1702
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "ds-01-insan-fraksiyonu",
+      "attempt": 1,
+      "at": "2026-11-30T07:14:57.409Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.051145,
+      "actualUsd": 0.04313,
+      "exact": true,
+      "category": "dusman",
+      "purpose": "Insan Kralligi dusman siluetleri ve isik imzalari",
+      "standard": "Art Bible 6.1-6.2",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Enemy lineup, faction 'Human Kingdom, Sealed Order': seven full-body front views in a row at relative scale, each a distinct silhouette: a footman with round shield and axe; a slim duelist with a single sword; a marksman with a wide heavy crossbow; a hunched trapper with chains and a net; a large paladin with a tower shield; a robed inquisitor carrying a hanging censer lantern; a broad bare-armed berserker with a great axe. Symmetric, upright, closed shapes; dark steel, bone-white cloth, wine-red tabards, pale gold seals; light only inside containers (a lantern, a seal). Each has exactly one small glowing mark.",
+      "promptChars": 1682,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\dusman\\ds-01-insan-fraksiyonu.png",
+      "usage": {
+        "input_tokens": 394,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 394
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1766
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "ds-02-iblis-fraksiyonu",
+      "attempt": 1,
+      "at": "2026-11-30T07:15:39.824Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.0511,
+      "actualUsd": 0.04309,
+      "exact": true,
+      "category": "dusman",
+      "purpose": "Iblis Diyari dusman siluetleri ve isik imzalari",
+      "standard": "Art Bible 6.1-6.2",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Enemy lineup, faction 'Demon Realm, Open Wound': six full-body front views in a row at relative scale, each a distinct silhouette: a robed warlock with a floating orb; a small bloated imp with a pulsing core; a thin shade assassin that is partly a starry void with only two glowing eyes; a horned skirmisher leaning forward; a chanter with open arms and a high collar; a huge colossus whose limbs are bigger than its torso with glowing cracks at the joints. Asymmetric, leaning, open shapes; obsidian, bone, exposed violet light leaking from cracks; incomplete rings, horns, shards. No gold.",
+      "promptChars": 1655,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\dusman\\ds-02-iblis-fraksiyonu.png",
+      "usage": {
+        "input_tokens": 386,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 386
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1758
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "ds-03-elit-kirik-hale",
+      "attempt": 1,
+      "at": "2026-11-30T07:16:15.636Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.0507,
+      "actualUsd": 0.042785,
+      "exact": true,
+      "category": "dusman",
+      "purpose": "Elit isareti: kirik hale; normal ve elit karsilastirmasi",
+      "standard": "Art Bible 6.3",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Comparison sheet: the same armored duelist knight shown twice at the same scale, full body front view. Left: normal version. Right: elite version, 10 percent larger, with a rotating incomplete ring (a broken halo of light) floating above the head, and its single glowing mark doubled in size. The broken halo is the only new element; do not use orange.",
+      "promptChars": 1416,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\dusman\\ds-03-elit-kirik-hale.png",
+      "usage": {
+        "input_tokens": 325,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 325
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1697
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "ds-04-boss-heroine-demonking",
+      "attempt": 1,
+      "at": "2026-11-30T07:16:56.319Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "../07_boss_encounter.png"
+      ],
+      "estimateUsd": 0.065251,
+      "actualUsd": 0.055144,
+      "exact": true,
+      "category": "dusman",
+      "purpose": "Boss motifleri: Heroine (butun muhur) ve Demon King (boynuz taci)",
+      "standard": "Art Bible 6.4",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Use the reference image only for style, palette and material language; do not copy its composition. Two boss character designs side by side, full body front view, much taller than a normal human (show a small human silhouette for scale between them). Left 'the Heroine': the most sealed being in the world, battered silver and bone-white armor, complete gold seals, a holy sword, protective stance, dignified and wounded. Right 'the Demon King': tall noble ruler, his horns form a complete ring like a crown, his cape is a flat dark void filled with stars, obsidian armor with restrained violet light.",
+      "promptChars": 1665,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\dusman\\ds-04-boss-heroine-demonking.png",
+      "usage": {
+        "input_tokens": 1892,
+        "input_tokens_details": {
+          "image_tokens": 1508,
+          "text_tokens": 384
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3264
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "ds-05-dev-anatomi",
+      "attempt": 1,
+      "at": "2026-11-30T07:17:34.715Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.050715,
+      "actualUsd": 0.042805,
+      "exact": true,
+      "category": "dusman",
+      "purpose": "Dev (Colossus) anatomi ve bolgesel zirh referansi",
+      "standard": "Art Bible 6.2 Colossus",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Creature anatomy sheet for a 3.5 m tall demon colossus: front view, side view and back view at the same scale. Limbs larger than the torso, small head between massive shoulders, obsidian plates as regional armor on forearms, shoulders and shins, with glowing violet cracks at the joints where the plates do not cover (weak points). Bone spikes along the spine.",
+      "promptChars": 1424,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\dusman\\ds-05-dev-anatomi.png",
+      "usage": {
+        "input_tokens": 329,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 329
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1701
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "mt-01-yuzey-panosu",
+      "attempt": 1,
+      "at": "2026-11-30T07:18:06.516Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.050405,
+      "actualUsd": 0.04266,
+      "exact": true,
+      "category": "materyal",
+      "purpose": "Alti yuzey standardi: obsidyen, koyu metal, oz, kristal, altin, sargi",
+      "standard": "Art Bible 5",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Material board: six material sample spheres in a row on a dark grey studio background, evenly lit with a thin rim light, each sphere on a small faceted chip of the same material: 1) black obsidian volcanic glass with chiseled flat facets and sharp glossy highlights; 2) dark forged steel; 3) pure violet light core (emissive); 4) semi-translucent violet crystal with inner glow; 5) pale brushed gold, not glowing; 6) dark matte leather wrap. No text, no labels.",
+      "promptChars": 1238,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\materyal\\mt-01-yuzey-panosu.png",
+      "usage": {
+        "input_tokens": 300,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 300
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1672
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "mt-02-kumas-panosu",
+      "attempt": 1,
+      "at": "2026-11-30T07:18:44.648Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.05026,
+      "actualUsd": 0.042495,
+      "exact": true,
+      "category": "materyal",
+      "purpose": "Kumas standardi: koyu, kemik, sarap; duzlemsel yirtik kenar",
+      "standard": "Art Bible 3.1, 5",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Cloth material board on a dark grey studio background: three hanging cloth swatches side by side: dark obsidian-violet heavy coat fabric; bone-white tabard fabric with a thin pale gold border; deep wine-red banner fabric with a pale four-pointed star emblem. The lower edges are torn into flat angular shards like broken glass rather than soft frays. Matte, no glow. No text.",
+      "promptChars": 1152,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\materyal\\mt-02-kumas-panosu.png",
+      "usage": {
+        "input_tokens": 267,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 267
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1639
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "mm-01-kit-muhurlu",
+      "attempt": 1,
+      "at": "2026-11-30T07:19:30.067Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "../02_concept_astral_architecture.png"
+      ],
+      "estimateUsd": 0.065276,
+      "actualUsd": 0.055174,
+      "exact": true,
+      "category": "mimari",
+      "purpose": "Moduler kit, muhurlu (Insan) hali",
+      "standard": "Art Bible 7.3",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Use the reference image only for style, palette and material language; do not copy its composition. Modular environment kit sheet, 'sealed' intact version, isometric three-quarter view of separate pieces arranged on a grid, not assembled: a floor tile with a gold inlay line; a plain wall segment; a wall segment with a pointed gothic arch; a column base, shaft and capital; a low balustrade segment and corner; a closed lantern brazier with light contained inside; a hanging wine-red banner with a gold four-pointed star; a short stair. Dark stone and obsidian, pale gold inlay, complete rings and symmetric shapes.",
+      "promptChars": 1680,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\mimari\\mm-01-kit-muhurlu.png",
+      "usage": {
+        "input_tokens": 1898,
+        "input_tokens_details": {
+          "image_tokens": 1508,
+          "text_tokens": 390
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3270
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "mm-02-kit-kirik",
+      "attempt": 1,
+      "at": "2026-11-30T07:20:16.826Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "@mm-01-kit-muhurlu"
+      ],
+      "estimateUsd": 0.065116,
+      "actualUsd": 0.055288,
+      "exact": true,
+      "category": "mimari",
+      "purpose": "Ayni kitin kirik (Iblis) hali",
+      "standard": "Art Bible 7.3",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. The reference image shows an intact modular kit; redraw the same pieces in the same layout as their 'fractured' versions: a cracked floor tile with a missing corner; a wall segment whose top is broken into shards floating above it; a broken arch with a gap; a column split in the middle with the upper part hovering; a broken balustrade; an open crystal brazier with exposed violet light and no container; a floating cluster of stone shards; an incomplete ring fragment. Obsidian, no gold, light exposed through breaks.",
+      "promptChars": 1583,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\mimari\\mm-02-kit-kirik.png",
+      "usage": {
+        "input_tokens": 1904,
+        "input_tokens_details": {
+          "image_tokens": 1536,
+          "text_tokens": 368
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3276
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "mm-03-zemin-desenleri",
+      "attempt": 1,
+      "at": "2026-11-30T07:20:55.192Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.050425,
+      "actualUsd": 0.04265,
+      "exact": true,
+      "category": "mimari",
+      "purpose": "Zemin karolari ve altin kakma desenleri (ustten)",
+      "standard": "Art Bible 7.2",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Top-down orthographic sheet of floor tiles on a dark background, arranged as a 3 by 3 grid of square tiles: plain dark stone tile; tile with a straight pale gold inlay line; tile with a quarter-circle gold inlay arc; tile with a four-pointed star inlay; cracked tile (cracks dark, not glowing); wet glossy tile with a soft highlight streak; edge tile with a raised border; corner tile; tile with a concentric ring segment. Mid-dark value, readable, not pure black. No text.",
+      "promptChars": 1250,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\mimari\\mm-03-zemin-desenleri.png",
+      "usage": {
+        "input_tokens": 298,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 298
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1670
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "mm-04-hub-plan",
+      "attempt": 1,
+      "at": "2026-11-30T07:21:49.553Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "../04_hub.png"
+      ],
+      "estimateUsd": 0.064951,
+      "actualUsd": 0.054959,
+      "exact": true,
+      "category": "mimari",
+      "purpose": "Hub yerlesim plani (yedi yapi, dairesel avlu)",
+      "standard": "Art Bible 7.4",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Use the reference image only for style, palette and material language; do not copy its composition. High-angle isometric layout view of a circular courtyard hub: in the center a giant violet crystal with a broken ring slowly orbiting it (the expedition gate) on a round stepped dais; around the courtyard seven distinct small structures evenly spaced: a blacksmith forge, a pulse chamber shrine with concentric gold floor rings, an armory rack building, a training ground with a dummy, an archive with tall shelves, a merchant stall with a wine-red awning, and the gate itself. Wine-red leafed trees at the edges, low balustrades, gold inlay circles on the floor. Clear walkable space in the middle. No text.",
+      "promptChars": 1485,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\mimari\\mm-04-hub-plan.png",
+      "usage": {
+        "input_tokens": 1855,
+        "input_tokens_details": {
+          "image_tokens": 1508,
+          "text_tokens": 347
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3227
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "mm-05-isik-kaplari",
+      "attempt": 1,
+      "at": "2026-11-30T07:22:24.575Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.05074,
+      "actualUsd": 0.04279,
+      "exact": true,
+      "category": "mimari",
+      "purpose": "Isik kaplari: fener, mangal, kristal kaide (muhurlu ve kirik)",
+      "standard": "Art Bible 6.1, 7.3",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. Prop sheet of light containers shown as pairs, sealed version next to fractured version: a closed gold-framed lantern with light inside, and the same lantern broken open with light spilling; a covered brazier, and an open crystal brazier; a crystal on a ringed pedestal with a complete ring, and one with a broken incomplete ring. Front orthographic views at the same scale.",
+      "promptChars": 1438,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\mimari\\mm-05-isik-kaplari.png",
+      "usage": {
+        "input_tokens": 326,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 326
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1698
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "an-01-kilic-rtl",
+      "attempt": 1,
+      "at": "2026-11-30T07:23:08.815Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "@kr-01-kahraman-model-sheet"
+      ],
+      "estimateUsd": 0.066081,
+      "actualUsd": 0.056043,
+      "exact": true,
+      "category": "animasyon",
+      "purpose": "Kilic sagdan sola kesis: bekleme, kurulum, darbe, tasma, toparlanma",
+      "standard": "Art Bible 9.1-9.3",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. The reference image shows this exact character; keep the same face, hair, costume and proportions. The hero: a young half-human half-demon swordsman, about 7.2 heads tall, long legs, lean build, short dark hair with a pale streak, two small dark horns. Asymmetric costume: one side 'sealed' (dark steel pauldron, gold-buckled strap, closed high collar), the other side 'fractured' (torn coat tail made of flat angular cloth shards, a thin seam of violet light). Long dark obsidian-violet coat, bone-white inner tabard and scarf, pale gold buckles, dark boots. Animation key pose sheet: five full-body poses of the same character in a row, three-quarter front view, performing one horizontal right-to-left sword slash with a one-handed longsword: 1) guard stance, side-on, blade forward at mid height; 2) wind-up, blade drawn back outside the body silhouette, torso coiled; 3) impact frame, arm extended, blade horizontal in front, weight on the front foot; 4) follow-through, blade past the body on the left; 5) recovery back toward guard. Feet planted, clear line of action, cloth lagging behind.",
+      "promptChars": 2161,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\animasyon\\an-01-kilic-rtl.png",
+      "usage": {
+        "input_tokens": 2055,
+        "input_tokens_details": {
+          "image_tokens": 1536,
+          "text_tokens": 519
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3427
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "an-02-buyuk-kilic-overhead",
+      "attempt": 1,
+      "at": "2026-11-30T07:23:53.777Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "@kr-01-kahraman-model-sheet"
+      ],
+      "estimateUsd": 0.065996,
+      "actualUsd": 0.055998,
+      "exact": true,
+      "category": "animasyon",
+      "purpose": "Buyuk Kilic yukaridan vurus key pose'lari (iki el)",
+      "standard": "Art Bible 9.2",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. The reference image shows this exact character; keep the same face, hair, costume and proportions. The hero: a young half-human half-demon swordsman, about 7.2 heads tall, long legs, lean build, short dark hair with a pale streak, two small dark horns. Asymmetric costume: one side 'sealed' (dark steel pauldron, gold-buckled strap, closed high collar), the other side 'fractured' (torn coat tail made of flat angular cloth shards, a thin seam of violet light). Long dark obsidian-violet coat, bone-white inner tabard and scarf, pale gold buckles, dark boots. Animation key pose sheet: five full-body poses in a row, three-quarter front view, performing a two-handed overhead strike with a massive obsidian greatsword: 1) blade resting on the shoulder, weight on the back foot; 2) hips and shoulders lift the blade overhead, the blade lagging behind; 3) the blade falling, body dropping; 4) impact, blade tip at the ground in front, knees bent, both hands on the long grip; 5) heavy recovery, pulling the blade back. Mass leads, blade arrives late.",
+      "promptChars": 2112,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\animasyon\\an-02-buyuk-kilic-overhead.png",
+      "usage": {
+        "input_tokens": 2046,
+        "input_tokens_details": {
+          "image_tokens": 1536,
+          "text_tokens": 510
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3418
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "an-03-cift-hancer-makas",
+      "attempt": 1,
+      "at": "2026-11-30T07:24:38.212Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "@kr-01-kahraman-model-sheet"
+      ],
+      "estimateUsd": 0.065766,
+      "actualUsd": 0.055783,
+      "exact": true,
+      "category": "animasyon",
+      "purpose": "Cift Hancer 'makas' key pose'lari",
+      "standard": "Art Bible 9.2",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. The reference image shows this exact character; keep the same face, hair, costume and proportions. The hero: a young half-human half-demon swordsman, about 7.2 heads tall, long legs, lean build, short dark hair with a pale streak, two small dark horns. Asymmetric costume: one side 'sealed' (dark steel pauldron, gold-buckled strap, closed high collar), the other side 'fractured' (torn coat tail made of flat angular cloth shards, a thin seam of violet light). Long dark obsidian-violet coat, bone-white inner tabard and scarf, pale gold buckles, dark boots. Animation key pose sheet: five full-body poses in a row, three-quarter front view, dual dagger 'scissor' attack: low forward-loaded stance with arms open; right dagger cuts right-to-left while the left dagger opens the opposite way; arms crossed at impact; arms open again; return to the low stance. The two blades always move in opposite directions.",
+      "promptChars": 1974,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\animasyon\\an-03-cift-hancer-makas.png",
+      "usage": {
+        "input_tokens": 2003,
+        "input_tokens_details": {
+          "image_tokens": 1536,
+          "text_tokens": 467
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3375
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "an-04-savunma-pozlari",
+      "attempt": 1,
+      "at": "2026-11-30T07:25:22.876Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "@kr-01-kahraman-model-sheet"
+      ],
+      "estimateUsd": 0.066061,
+      "actualUsd": 0.055993,
+      "exact": true,
+      "category": "animasyon",
+      "purpose": "Parry, Clash, Dash, Kanli Kabul duruslari",
+      "standard": "Art Bible 9.4",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Production reference sheet for 3D modeling. Orthographic views with no perspective distortion, flat even studio lighting with a thin violet rim light, seamless neutral dark grey background (#1b1b20). Absolutely no text, no letters, no numbers, no labels, no arrows, no watermark, no UI. The reference image shows this exact character; keep the same face, hair, costume and proportions. The hero: a young half-human half-demon swordsman, about 7.2 heads tall, long legs, lean build, short dark hair with a pale streak, two small dark horns. Asymmetric costume: one side 'sealed' (dark steel pauldron, gold-buckled strap, closed high collar), the other side 'fractured' (torn coat tail made of flat angular cloth shards, a thin seam of violet light). Long dark obsidian-violet coat, bone-white inner tabard and scarf, pale gold buckles, dark boots. Pose sheet with four separate full-body action poses of the same character, three-quarter front view: 1) parry: blade raised perpendicular to an incoming strike, body pressing forward not leaning back; 2) blade clash: two swords locked, body braced and pushing, an opponent's blade entering from the edge of the frame; 3) dash: body displaced forward in one frame, coat and scarf left behind as frozen trailing shapes; 4) 'blood acceptance': not blocking, the body leaning into the hit with one arm opened wide, accepting it.",
+      "promptChars": 2149,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\animasyon\\an-04-savunma-pozlari.png",
+      "usage": {
+        "input_tokens": 2045,
+        "input_tokens_details": {
+          "image_tokens": 1536,
+          "text_tokens": 509
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3417
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "vf-01-savunma-vfx",
+      "attempt": 1,
+      "at": "2026-11-30T07:26:04.525Z",
+      "mode": "generate",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [],
+      "estimateUsd": 0.050705,
+      "actualUsd": 0.04283,
+      "exact": true,
+      "category": "vfx",
+      "purpose": "Parry muhur halkasi, Clash kirik cizgisi, Dash kare izi, Kanli Kabul",
+      "standard": "Art Bible 10",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. VFX reference board on a dark background, four separate effect studies in a 2 by 2 grid, each centered: 1) parry: a thin cyan ring closing inward around a contact point with a few pale gold sparks, like a seal snapping shut; 2) clash: a vertical jagged fracture line where violet and a second color collide, with violet/cyan chromatic split on both sides; 3) dash: two or three frozen cyan ghost copies of a running figure left behind as rectangular frame echoes; 4) blood acceptance: a dark wine-colored ring collapsing inward then a burst of violet light outward, no gold. Flat graphic shapes, readable, no smoke clouds, no fire. No text.",
+      "promptChars": 1417,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\vfx\\vf-01-savunma-vfx.png",
+      "usage": {
+        "input_tokens": 334,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 334
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 1706
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "vf-02-glitch-olcekleri",
+      "attempt": 1,
+      "at": "2026-11-30T07:26:51.551Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "../05_normal_combat.png"
+      ],
+      "estimateUsd": 0.064886,
+      "actualUsd": 0.054859,
+      "exact": true,
+      "category": "vfx",
+      "purpose": "Glitch uc boyu: mikro, orta, buyuk",
+      "standard": "Art Bible 10 glitch kurali",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Use the reference image only for style, palette and material language; do not copy its composition. Three panels side by side showing the same combat moment (a swordsman striking an armored enemy on a dark stone floor, high-angle game camera) with three scales of digital glitch: left 'micro': distortion only on the weapon and the target, a few displaced horizontal slices; middle 'medium': a local region around the contact point is offset in horizontal bands with violet/cyan chromatic aberration; right 'large': the whole frame is sliced into displaced bands with strong chromatic split and small rectangular fragments, but the characters remain readable. No text.",
+      "promptChars": 1445,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\vfx\\vf-02-glitch-olcekleri.png",
+      "usage": {
+        "input_tokens": 1835,
+        "input_tokens_details": {
+          "image_tokens": 1508,
+          "text_tokens": 327
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3207
+      },
+      "error": null,
+      "status": "ok"
+    },
+    {
+      "id": "vf-03-arena-tempo",
+      "attempt": 1,
+      "at": "2026-11-30T07:27:43.542Z",
+      "mode": "edit",
+      "model": "gpt-image-2.6-sunburst",
+      "quality": "high",
+      "size": "1536x1024",
+      "refs": [
+        "../05_normal_combat.png"
+      ],
+      "estimateUsd": 0.064756,
+      "actualUsd": 0.054844,
+      "exact": true,
+      "category": "vfx",
+      "purpose": "Arena T0'dan T3'e: muhurluden kiriga",
+      "standard": "Art Bible 3.2 Tempo tablosu, 7.2",
+      "prompt": "Art direction 'Astral Fracture' for the action game TempoBlade: dark, noble, cosmic gothic. Stylized semi-realistic, anime-inspired 3D game art. Materials: faceted black obsidian (volcanic glass with chiseled flat planes and hard edges), dark forged steel, pale brushed gold trim that does NOT glow, bone-white cloth, deep wine-red cloth that does NOT glow. 'Shell and Core' rule: every important object is a dark obsidian shell wrapped around a core of violet light (#8B5CF6); the light is only visible through clean fault lines, cracks and inside crystals, never painted on the surface. Sparse cyan (#22D3EE) accents. Clean, elegant, strongly readable silhouettes. No random neon strips, no dirt or grunge, no skulls, no dragons, no flames, no generic fantasy RPG ornaments. Use the reference image only for style, palette and material language; do not copy its composition. Two panels side by side, the same combat arena seen from the same high-angle game camera. Left 'calm': intact dark stone floor with faint pale gold inlay circles, balustrades whole, sky quiet. Right 'peak tempo': the same arena with the gold inlay circles lit violet, edge stones lifted and floating, the outer rim of the floor broken away into hovering shards, and a dark tear in the sky filled with stars. The center of the floor stays clear and readable in both. No characters, no text.",
+      "promptChars": 1366,
+      "file": "C:\\AvenoxBrain\\Projects\\TempoBlade\\Docs\\ArtBible\\AstralFracture\\referanslar\\vfx\\vf-03-arena-tempo.png",
+      "usage": {
+        "input_tokens": 1832,
+        "input_tokens_details": {
+          "image_tokens": 1508,
+          "text_tokens": 324
+        },
+        "output_tokens": 1372,
+        "output_tokens_details": {
+          "image_tokens": 1372,
+          "text_tokens": 0
+        },
+        "total_tokens": 3204
+      },
+      "error": null,
+      "status": "ok"
+    }
+  ]
+}

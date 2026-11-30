@@ -1,0 +1,128 @@
+{
+  "schema": "tb.weapon/1",
+  "id": "sword_fay_hatti",
+  "displayName": "Fay Hattı",
+  "weaponType": "Sword",
+  "rarity": 3,
+  "hands": 1,
+  "seed": 11,
+  "identity": {
+    "fikir": "Zarif düello kılıcı. Obsidyen kabuk üç eğik fay hattından kayar; kırık hale balçak.",
+    "hareketKimligi": "Geç patlayan, dar ve kesin yaylar; her vuruş tek bir temiz çizgi."
+  },
+  "core": {
+    "color": "violet",
+    "strength": 2.2
+  },
+  "parts": [
+    {
+      "role": "main",
+      "blade": {
+        "length": 0.94,
+        "section": "hex",
+        "stations": 18,
+        "width": [
+          [
+            0.0,
+            0.046
+          ],
+          [
+            0.08,
+            0.056
+          ],
+          [
+            0.62,
+            0.047
+          ],
+          [
+            0.86,
+            0.036
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "thickness": [
+          [
+            0.0,
+            0.012
+          ],
+          [
+            0.7,
+            0.008
+          ],
+          [
+            1.0,
+            0.003
+          ]
+        ],
+        "spine": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "tipBias": 0.0,
+        "vein": {
+          "from": 0.05,
+          "to": 0.84,
+          "width": 0.0075
+        },
+        "facet": 0.22,
+        "facetSeed": 11
+      },
+      "fracture": {
+        "pattern": "shear",
+        "cuts": [
+          0.46,
+          0.66,
+          0.83
+        ],
+        "tilt": 38,
+        "tiltJitter": 6,
+        "gap": 0.011,
+        "restStep": 0.008,
+        "drift": 0.07,
+        "spread": 0.16,
+        "split": 0
+      },
+      "coreBlade": {
+        "scale": 0.36,
+        "thickness": 0.6
+      },
+      "guard": {
+        "type": "halo",
+        "span": 0.11,
+        "radius": 0.105,
+        "tube": 0.011,
+        "lift": 0.055,
+        "arcs": [
+          [
+            200,
+            338
+          ],
+          [
+            22,
+            150
+          ]
+        ]
+      },
+      "grip": {
+        "length": 0.19,
+        "radius": 0.0145,
+        "wrap": 4
+      },
+      "pommel": {
+        "type": "shard",
+        "size": 0.026
+      },
+      "orbiters": 0
+    }
+  ],
+  "animationKey": "fayhatti"
+}

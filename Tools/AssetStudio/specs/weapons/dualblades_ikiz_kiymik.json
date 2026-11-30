@@ -1,0 +1,213 @@
+{
+  "schema": "tb.weapon/1",
+  "id": "dualblades_ikiz_kiymik",
+  "displayName": "İkiz Kıymık",
+  "weaponType": "DualBlades",
+  "rarity": 3,
+  "hands": 1,
+  "animationKey": "ikizkiymik",
+  "seed": 57,
+  "identity": {
+    "fikir": "Aynı kristalden kopmuş iki kıymık. Sağ el uzun ve mor özlü, sol el kısa ve iki fay hatlı; ikisi birbirinin kırık yarısı.",
+    "hareketKimligi": "Makas: iki bıçak hep karşıt yönde hareket eder, biri açılırken öbürü kapanır; duruş alçak ve öne yüklü."
+  },
+  "core": {
+    "color": "violet",
+    "strength": 2.2
+  },
+  "parts": [
+    {
+      "role": "main",
+      "blade": {
+        "length": 0.4,
+        "section": "diamond",
+        "stations": 12,
+        "width": [
+          [
+            0.0,
+            0.03
+          ],
+          [
+            0.18,
+            0.046
+          ],
+          [
+            0.62,
+            0.036
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "thickness": [
+          [
+            0.0,
+            0.012
+          ],
+          [
+            0.6,
+            0.008
+          ],
+          [
+            1.0,
+            0.003
+          ]
+        ],
+        "spine": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.6,
+            0.01
+          ],
+          [
+            1.0,
+            0.03
+          ]
+        ],
+        "tipBias": 0.3,
+        "vein": {
+          "from": 0.08,
+          "to": 0.82,
+          "width": 0.006
+        },
+        "facet": 0.26,
+        "facetSeed": 57
+      },
+      "fracture": {
+        "pattern": "shear",
+        "cuts": [
+          0.58
+        ],
+        "tilt": 42,
+        "tiltJitter": 5,
+        "gap": 0.01,
+        "restStep": 0.007,
+        "drift": 0.05,
+        "spread": 0.1,
+        "split": 0
+      },
+      "coreBlade": {
+        "scale": 0.42,
+        "thickness": 0.6
+      },
+      "guard": {
+        "type": "bar",
+        "span": 0.058,
+        "radius": 0.01,
+        "droop": 0.25
+      },
+      "grip": {
+        "length": 0.125,
+        "radius": 0.0135,
+        "wrap": 3,
+        "anchor": 0.062
+      },
+      "pommel": {
+        "type": "shard",
+        "size": 0.018
+      },
+      "orbiters": 0
+    },
+    {
+      "role": "off",
+      "blade": {
+        "length": 0.34,
+        "section": "diamond",
+        "stations": 12,
+        "width": [
+          [
+            0.0,
+            0.03
+          ],
+          [
+            0.18,
+            0.046
+          ],
+          [
+            0.62,
+            0.036
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "thickness": [
+          [
+            0.0,
+            0.012
+          ],
+          [
+            0.6,
+            0.008
+          ],
+          [
+            1.0,
+            0.003
+          ]
+        ],
+        "spine": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.6,
+            -0.01
+          ],
+          [
+            1.0,
+            -0.03
+          ]
+        ],
+        "tipBias": -0.3,
+        "vein": {
+          "from": 0.08,
+          "to": 0.82,
+          "width": 0.006
+        },
+        "facet": 0.26,
+        "facetSeed": 58
+      },
+      "fracture": {
+        "pattern": "shear",
+        "cuts": [
+          0.5,
+          0.74
+        ],
+        "tilt": -42,
+        "tiltJitter": 5,
+        "gap": 0.01,
+        "restStep": 0.007,
+        "drift": 0.05,
+        "spread": 0.1,
+        "split": 0
+      },
+      "coreBlade": {
+        "scale": 0.42,
+        "thickness": 0.6
+      },
+      "guard": {
+        "type": "bar",
+        "span": 0.058,
+        "radius": 0.01,
+        "droop": 0.25
+      },
+      "grip": {
+        "length": 0.125,
+        "radius": 0.0135,
+        "wrap": 3,
+        "anchor": 0.062
+      },
+      "pommel": {
+        "type": "shard",
+        "size": 0.018
+      },
+      "orbiters": 0
+    }
+  ]
+}

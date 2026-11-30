@@ -1,0 +1,1104 @@
+{
+  "schema": "tb.unity-showcase/1",
+  "generatedAt": "2026-11-30T16:05:42",
+  "unity": "6000.6.5f1",
+  "graphics": "Direct3D12",
+  "gameCamera": {
+    "fov": 24,
+    "pitchDeg": 30,
+    "distance": 32,
+    "width": 1920,
+    "height": 1080
+  },
+  "shader": {
+    "name": "TempoBlade/AstralWeapon",
+    "found": true,
+    "isSupported": true,
+    "hasError": false,
+    "messages": [],
+    "passCount": 1
+  },
+  "catalog": {
+    "applyTypeDefaults": false,
+    "socketsMeasured": true,
+    "socketNote": "Assets/_Project/Art/Models/Hero/Hero.fbx; anatomik cekic tutusu: oran 0,72, avuc 24 mm, capraz 25 derece; |Hand-Middle1| 0,1164 m; kemikler Humanoid ile bulundu; 2026-11-30 16:05",
+    "rightLocalPosition": [0.0101, 0.085, 0.0165],
+    "rightLocalEuler": [341.4843, 328.6765, 95.0774],
+    "leftLocalPosition": [-0.0066, 0.084, 0.0225],
+    "leftLocalEuler": [343.2852, 43.3984, 87.2006],
+    "studioClips": [
+      "Hero_DualBlades_RTL_ikizkiymik",
+      "Hero_Greatsword_Overhead_dikilitas",
+      "Hero_Sword_LTR",
+      "Hero_Sword_RTL_fayhatti",
+      "Hero_Sword_RTL_kirikakor"
+    ]
+  },
+  "chain": [
+    {
+      "weaponSO": "Weapon_Starter",
+      "weaponName": "Starting Weapon",
+      "weaponType": "Sword",
+      "visual": null,
+      "matchedBy": "yok (eski kilic)",
+      "animationKey": null,
+      "visualIfTypeDefaultsOn": "sword_fay_hatti",
+      "set": "HeroSet_Sword",
+      "clipPicks": [
+        "SlashRightToLeft adim 0 -> Hero_Slash1",
+        "SlashRightToLeft adim 1 -> Hero_Slash1",
+        "SlashRightToLeft adim 2 -> Hero_Slash1",
+        "SlashLeftToRight adim 0 -> Hero_Slash2",
+        "SlashLeftToRight adim 1 -> Hero_Sword_LTR",
+        "SlashLeftToRight adim 2 -> Hero_Slash2",
+        "Overhead adim 0 -> Hero_Slash3",
+        "Overhead adim 1 -> Hero_Slash3",
+        "Overhead adim 2 -> Hero_Slash3"
+      ]
+    },
+    {
+      "weaponSO": "Weapon_Dagger",
+      "weaponName": "Combo Dagger",
+      "weaponType": "DualBlades",
+      "visual": null,
+      "matchedBy": "yok (eski kilic)",
+      "animationKey": null,
+      "visualIfTypeDefaultsOn": "dualblades_ikiz_kiymik",
+      "set": "HeroSet_DualBlades",
+      "clipPicks": [
+        "SlashRightToLeft adim 0 -> Hero_Slash1",
+        "SlashRightToLeft adim 1 -> Hero_Slash1",
+        "SlashRightToLeft adim 2 -> Hero_Slash1",
+        "SlashLeftToRight adim 0 -> Hero_Slash2",
+        "SlashLeftToRight adim 1 -> Hero_Slash2",
+        "SlashLeftToRight adim 2 -> Hero_Slash2",
+        "Overhead adim 0 -> Hero_Slash3",
+        "Overhead adim 1 -> Hero_Slash3",
+        "Overhead adim 2 -> Hero_Slash3"
+      ]
+    },
+    {
+      "weaponSO": "Weapon_Test",
+      "weaponName": "Test Weapon",
+      "weaponType": "Greatsword",
+      "visual": null,
+      "matchedBy": "yok (eski kilic)",
+      "animationKey": null,
+      "visualIfTypeDefaultsOn": "greatsword_dikilitas",
+      "set": "HeroSet_Greatsword",
+      "clipPicks": [
+        "SlashRightToLeft adim 0 -> Hero_Slash1",
+        "SlashRightToLeft adim 1 -> Hero_Slash1",
+        "SlashRightToLeft adim 2 -> Hero_Slash1",
+        "SlashLeftToRight adim 0 -> Hero_Slash2",
+        "SlashLeftToRight adim 1 -> Hero_Slash2",
+        "SlashLeftToRight adim 2 -> Hero_Slash2",
+        "Overhead adim 0 -> Hero_Slash3",
+        "Overhead adim 1 -> Hero_Slash3",
+        "Overhead adim 2 -> Hero_Slash3"
+      ]
+    },
+    {
+      "weaponSO": "Weapon_Gen_dualblades_ikiz_kiymik",
+      "weaponName": "İkiz Kıymık",
+      "weaponType": "DualBlades",
+      "visual": "dualblades_ikiz_kiymik",
+      "matchedBy": "ad",
+      "animationKey": "ikizkiymik",
+      "visualIfTypeDefaultsOn": "dualblades_ikiz_kiymik",
+      "set": "HeroSet_DualBlades",
+      "clipPicks": [
+        "SlashRightToLeft adim 0 -> Hero_DualBlades_RTL_ikizkiymik",
+        "SlashRightToLeft adim 1 -> Hero_Slash1",
+        "SlashRightToLeft adim 2 -> Hero_Slash1",
+        "SlashLeftToRight adim 0 -> Hero_DualBlades_RTL_ikizkiymik",
+        "SlashLeftToRight adim 1 -> Hero_Slash2",
+        "SlashLeftToRight adim 2 -> Hero_Slash2",
+        "Overhead adim 0 -> Hero_Slash3",
+        "Overhead adim 1 -> Hero_Slash3",
+        "Overhead adim 2 -> Hero_Slash3"
+      ]
+    },
+    {
+      "weaponSO": "Weapon_Gen_greatsword_dikilitas",
+      "weaponName": "Dikilitaş",
+      "weaponType": "Greatsword",
+      "visual": "greatsword_dikilitas",
+      "matchedBy": "ad",
+      "animationKey": "dikilitas",
+      "visualIfTypeDefaultsOn": "greatsword_dikilitas",
+      "set": "HeroSet_Greatsword",
+      "clipPicks": [
+        "SlashRightToLeft adim 0 -> Hero_Slash1",
+        "SlashRightToLeft adim 1 -> Hero_Slash1",
+        "SlashRightToLeft adim 2 -> Hero_Slash1",
+        "SlashLeftToRight adim 0 -> Hero_Slash2",
+        "SlashLeftToRight adim 1 -> Hero_Slash2",
+        "SlashLeftToRight adim 2 -> Hero_Slash2",
+        "Overhead adim 0 -> Hero_Slash3",
+        "Overhead adim 1 -> Hero_Greatsword_Overhead_dikilitas",
+        "Overhead adim 2 -> Hero_Slash3"
+      ]
+    },
+    {
+      "weaponSO": "Weapon_Gen_sword_fay_hatti",
+      "weaponName": "Fay Hattı",
+      "weaponType": "Sword",
+      "visual": "sword_fay_hatti",
+      "matchedBy": "ad",
+      "animationKey": "fayhatti",
+      "visualIfTypeDefaultsOn": "sword_fay_hatti",
+      "set": "HeroSet_Sword",
+      "clipPicks": [
+        "SlashRightToLeft adim 0 -> Hero_Sword_RTL_fayhatti",
+        "SlashRightToLeft adim 1 -> Hero_Slash1",
+        "SlashRightToLeft adim 2 -> Hero_Slash1",
+        "SlashLeftToRight adim 0 -> Hero_Sword_RTL_fayhatti",
+        "SlashLeftToRight adim 1 -> Hero_Sword_LTR",
+        "SlashLeftToRight adim 2 -> Hero_Slash2",
+        "Overhead adim 0 -> Hero_Slash3",
+        "Overhead adim 1 -> Hero_Slash3",
+        "Overhead adim 2 -> Hero_Slash3"
+      ]
+    },
+    {
+      "weaponSO": "Weapon_Gen_sword_kirik_akor",
+      "weaponName": "Kırık Akor",
+      "weaponType": "Sword",
+      "visual": "sword_kirik_akor",
+      "matchedBy": "ad",
+      "animationKey": "kirikakor",
+      "visualIfTypeDefaultsOn": "sword_kirik_akor",
+      "set": "HeroSet_Sword",
+      "clipPicks": [
+        "SlashRightToLeft adim 0 -> Hero_Sword_RTL_kirikakor",
+        "SlashRightToLeft adim 1 -> Hero_Slash1",
+        "SlashRightToLeft adim 2 -> Hero_Slash1",
+        "SlashLeftToRight adim 0 -> Hero_Sword_RTL_kirikakor",
+        "SlashLeftToRight adim 1 -> Hero_Sword_LTR",
+        "SlashLeftToRight adim 2 -> Hero_Slash2",
+        "Overhead adim 0 -> Hero_Slash3",
+        "Overhead adim 1 -> Hero_Slash3",
+        "Overhead adim 2 -> Hero_Slash3"
+      ]
+    }
+  ],
+  "pairs": [
+    {
+      "clip": "Hero_DualBlades_RTL_ikizkiymik",
+      "weapon": "dualblades_ikiz_kiymik",
+      "attachedEntry": "dualblades_ikiz_kiymik",
+      "animationKey": "ikizkiymik",
+      "socketR": true,
+      "socketL": true,
+      "legacySwordHidden": true,
+      "prefabs": [
+        "WPN_dualblades_ikiz_kiymik_main",
+        "WPN_dualblades_ikiz_kiymik_off"
+      ],
+      "gamePick": "Hero_DualBlades_RTL_ikizkiymik",
+      "gamePickIsThisClip": true,
+      "impactNormalized": 0.27778,
+      "playbackSpeedRaw": 1.31234,
+      "playbackSpeedClamped": 1.31234,
+      "restHips": [0.0008, 1.0575, 0.0141],
+      "charOrigin": [0.0008, 0, 0.0141],
+      "gripToWristDistance": 0.08719,
+      "gripToPalmCenter": 0.02777,
+      "wristToMiddle1": 0.11641,
+      "bladeVsFingerAxisDeg": 64.99999,
+      "bladeVsForearmDeg": 69.45293,
+      "edgeVsFingerAxisDot": 0.90631,
+      "sampler": "PlayableGraph",
+      "clipLength": 0.6,
+      "clipHumanMotion": true,
+      "trackComparedWith": "uc ve taban (klibin kendi silahi)",
+      "tipErrorMax": 0.00557,
+      "tipErrorMean": 0.00225,
+      "tipErrorWorstFrame": 10,
+      "baseErrorMax": 0.00471,
+      "tipErrorIfMirrored": 1.39257,
+      "tipSamples": [
+        {
+          "frame": 0,
+          "tip": [0.4259, 0.6735, 1.2855],
+          "manifest": [0.4259, 0.6735, 1.2856]
+        },
+        {
+          "frame": 5,
+          "tip": [-0.0413, 1.0653, 1.2053],
+          "manifest": [-0.0412, 1.0655, 1.2005]
+        },
+        {
+          "frame": 18,
+          "tip": [0.4259, 0.6979, 1.2618],
+          "manifest": [0.4259, 0.6979, 1.2618]
+        }
+      ],
+      "offTipErrorMax": 0.00474,
+      "footMoveMaxL": 0.18099,
+      "footMoveMaxR": 0.00532,
+      "stepFoot": "L",
+      "plantedFootSlideMax": 0.00532,
+      "frames": [0, 4, 5, 9, 13],
+      "heroPixelHeight": 105.3666
+    },
+    {
+      "clip": "Hero_Greatsword_Overhead_dikilitas",
+      "weapon": "greatsword_dikilitas",
+      "attachedEntry": "greatsword_dikilitas",
+      "animationKey": "dikilitas",
+      "socketR": true,
+      "socketL": true,
+      "legacySwordHidden": true,
+      "prefabs": [
+        "WPN_greatsword_dikilitas_main"
+      ],
+      "gamePick": "Hero_Greatsword_Overhead_dikilitas",
+      "gamePickIsThisClip": true,
+      "impactNormalized": 0.36364,
+      "playbackSpeedRaw": 1.33333,
+      "playbackSpeedClamped": 1.33333,
+      "restHips": [0.0008, 1.0575, 0.0141],
+      "charOrigin": [0.0008, 0, 0.0141],
+      "gripToWristDistance": 0.08719,
+      "gripToPalmCenter": 0.02777,
+      "wristToMiddle1": 0.11641,
+      "bladeVsFingerAxisDeg": 64.99999,
+      "bladeVsForearmDeg": 69.45293,
+      "edgeVsFingerAxisDot": 0.90631,
+      "sampler": "PlayableGraph",
+      "clipLength": 1.46667,
+      "clipHumanMotion": true,
+      "trackComparedWith": "uc ve taban (klibin kendi silahi)",
+      "tipErrorMax": 0.02983,
+      "tipErrorMean": 0.008,
+      "tipErrorWorstFrame": 34,
+      "baseErrorMax": 0.00902,
+      "tipErrorIfMirrored": 0.63086,
+      "tipSamples": [
+        {
+          "frame": 0,
+          "tip": [0.1035, 1.7087, 2.0159],
+          "manifest": [0.1035, 1.7087, 2.0159]
+        },
+        {
+          "frame": 16,
+          "tip": [-0.0114, 2.3326, 1.2378],
+          "manifest": [-0.0115, 2.3328, 1.236]
+        },
+        {
+          "frame": 44,
+          "tip": [-0.005, 1.7517, 1.9655],
+          "manifest": [-0.0052, 1.7519, 1.9652]
+        }
+      ],
+      "offGripDistanceMax": 0.01013,
+      "offGripDistanceAtImpact": 0.00001,
+      "footMoveMaxL": 0.38251,
+      "footMoveMaxR": 0.00462,
+      "stepFoot": "L",
+      "plantedFootSlideMax": 0.00462,
+      "frames": [0, 12, 16, 20, 32],
+      "heroPixelHeight": 106.6358
+    },
+    {
+      "clip": "Hero_Sword_LTR",
+      "weapon": "sword_fay_hatti",
+      "attachedEntry": "sword_fay_hatti",
+      "animationKey": "fayhatti",
+      "socketR": true,
+      "socketL": true,
+      "legacySwordHidden": true,
+      "prefabs": [
+        "WPN_sword_fay_hatti_main"
+      ],
+      "gamePick": "Hero_Sword_LTR",
+      "gamePickIsThisClip": true,
+      "impactNormalized": 0.29167,
+      "playbackSpeedRaw": 1.2963,
+      "playbackSpeedClamped": 1.2963,
+      "restHips": [0.0008, 1.0575, 0.0141],
+      "charOrigin": [0.0008, 0, 0.0141],
+      "gripToWristDistance": 0.08719,
+      "gripToPalmCenter": 0.02777,
+      "wristToMiddle1": 0.11641,
+      "bladeVsFingerAxisDeg": 64.99999,
+      "bladeVsForearmDeg": 69.45293,
+      "edgeVsFingerAxisDot": 0.90631,
+      "sampler": "PlayableGraph",
+      "clipLength": 0.8,
+      "clipHumanMotion": true,
+      "trackComparedWith": "uc ve taban (klibin kendi silahi)",
+      "tipErrorMax": 0.00846,
+      "tipErrorMean": 0.00238,
+      "tipErrorWorstFrame": 16,
+      "baseErrorMax": 0.00544,
+      "tipErrorIfMirrored": 3.02696,
+      "tipSamples": [
+        {
+          "frame": 0,
+          "tip": [0.1879, 1.0442, 1.5393],
+          "manifest": [0.1879, 1.0442, 1.5393]
+        },
+        {
+          "frame": 7,
+          "tip": [0.4002, 1.3887, 1.2204],
+          "manifest": [0.4002, 1.3891, 1.2196]
+        },
+        {
+          "frame": 24,
+          "tip": [0.1866, 1.0734, 1.5092],
+          "manifest": [0.1866, 1.0734, 1.5092]
+        }
+      ],
+      "footMoveMaxL": 0.27125,
+      "footMoveMaxR": 0.00479,
+      "stepFoot": "L",
+      "plantedFootSlideMax": 0.00479,
+      "frames": [0, 5, 7, 11, 17],
+      "heroPixelHeight": 107.1247
+    },
+    {
+      "clip": "Hero_Sword_RTL_fayhatti",
+      "weapon": "sword_fay_hatti",
+      "attachedEntry": "sword_fay_hatti",
+      "animationKey": "fayhatti",
+      "socketR": true,
+      "socketL": true,
+      "legacySwordHidden": true,
+      "prefabs": [
+        "WPN_sword_fay_hatti_main"
+      ],
+      "gamePick": "Hero_Sword_RTL_fayhatti",
+      "gamePickIsThisClip": true,
+      "impactNormalized": 0.29167,
+      "playbackSpeedRaw": 1.2963,
+      "playbackSpeedClamped": 1.2963,
+      "restHips": [0.0008, 1.0575, 0.0141],
+      "charOrigin": [0.0008, 0, 0.0141],
+      "gripToWristDistance": 0.08719,
+      "gripToPalmCenter": 0.02777,
+      "wristToMiddle1": 0.11641,
+      "bladeVsFingerAxisDeg": 64.99999,
+      "bladeVsForearmDeg": 69.45293,
+      "edgeVsFingerAxisDot": 0.90631,
+      "sampler": "PlayableGraph",
+      "clipLength": 0.8,
+      "clipHumanMotion": true,
+      "trackComparedWith": "uc ve taban (klibin kendi silahi)",
+      "tipErrorMax": 0.00639,
+      "tipErrorMean": 0.0024,
+      "tipErrorWorstFrame": 11,
+      "baseErrorMax": 0.00473,
+      "tipErrorIfMirrored": 2.57678,
+      "tipSamples": [
+        {
+          "frame": 0,
+          "tip": [0.1879, 1.0442, 1.5393],
+          "manifest": [0.1879, 1.0442, 1.5393]
+        },
+        {
+          "frame": 7,
+          "tip": [0.0281, 1.5073, 1.2774],
+          "manifest": [0.0281, 1.5073, 1.2774]
+        },
+        {
+          "frame": 24,
+          "tip": [0.1869, 1.0733, 1.5078],
+          "manifest": [0.1869, 1.0733, 1.5078]
+        }
+      ],
+      "footMoveMaxL": 0.27142,
+      "footMoveMaxR": 0.0046,
+      "stepFoot": "L",
+      "plantedFootSlideMax": 0.0046,
+      "frames": [0, 5, 7, 11, 17],
+      "heroPixelHeight": 107.9272
+    },
+    {
+      "clip": "Hero_Sword_RTL_kirikakor",
+      "weapon": "sword_kirik_akor",
+      "attachedEntry": "sword_kirik_akor",
+      "animationKey": "kirikakor",
+      "socketR": true,
+      "socketL": true,
+      "legacySwordHidden": true,
+      "prefabs": [
+        "WPN_sword_kirik_akor_main"
+      ],
+      "gamePick": "Hero_Sword_RTL_kirikakor",
+      "gamePickIsThisClip": true,
+      "impactNormalized": 0.29032,
+      "playbackSpeedRaw": 1.66667,
+      "playbackSpeedClamped": 1.66667,
+      "restHips": [0.0008, 1.0575, 0.0141],
+      "charOrigin": [0.0008, 0, 0.0141],
+      "gripToWristDistance": 0.08719,
+      "gripToPalmCenter": 0.02777,
+      "wristToMiddle1": 0.11641,
+      "bladeVsFingerAxisDeg": 64.99999,
+      "bladeVsForearmDeg": 69.45293,
+      "edgeVsFingerAxisDot": 0.90631,
+      "sampler": "PlayableGraph",
+      "clipLength": 1.03333,
+      "clipHumanMotion": true,
+      "trackComparedWith": "uc ve taban (klibin kendi silahi)",
+      "tipErrorMax": 0.00924,
+      "tipErrorMean": 0.00279,
+      "tipErrorWorstFrame": 17,
+      "baseErrorMax": 0.00453,
+      "tipErrorIfMirrored": 2.71473,
+      "tipSamples": [
+        {
+          "frame": 0,
+          "tip": [0.7818, 0.0735, 2.1624],
+          "manifest": [0.7818, 0.0735, 2.1624]
+        },
+        {
+          "frame": 9,
+          "tip": [-0.1015, 1.6513, 1.1076],
+          "manifest": [-0.1013, 1.6512, 1.1081]
+        },
+        {
+          "frame": 31,
+          "tip": [0.7824, 0.1298, 2.1489],
+          "manifest": [0.7814, 0.1287, 2.1488]
+        }
+      ],
+      "footMoveMaxL": 0.27142,
+      "footMoveMaxR": 0.00488,
+      "stepFoot": "L",
+      "plantedFootSlideMax": 0.00488,
+      "frames": [0, 7, 9, 14, 22],
+      "heroPixelHeight": 104.1049
+    },
+    {
+      "clip": "Hero_Sword_LTR",
+      "weapon": "sword_kirik_akor",
+      "attachedEntry": "sword_kirik_akor",
+      "animationKey": "kirikakor",
+      "socketR": true,
+      "socketL": true,
+      "legacySwordHidden": true,
+      "prefabs": [
+        "WPN_sword_kirik_akor_main"
+      ],
+      "gamePick": "Hero_Sword_LTR",
+      "gamePickIsThisClip": true,
+      "impactNormalized": 0.29167,
+      "playbackSpeedRaw": 1.2963,
+      "playbackSpeedClamped": 1.2963,
+      "restHips": [0.0008, 1.0575, 0.0141],
+      "charOrigin": [0.0008, 0, 0.0141],
+      "gripToWristDistance": 0.08719,
+      "gripToPalmCenter": 0.02777,
+      "wristToMiddle1": 0.11641,
+      "bladeVsFingerAxisDeg": 64.99999,
+      "bladeVsForearmDeg": 69.45293,
+      "edgeVsFingerAxisDot": 0.90631,
+      "sampler": "PlayableGraph",
+      "clipLength": 0.8,
+      "clipHumanMotion": true,
+      "trackComparedWith": "yalniz taban (manifest sword_fay_hatti ile olculdu)",
+      "tipErrorMax": 0.00753,
+      "tipErrorMean": 0.0035,
+      "tipErrorWorstFrame": 20,
+      "baseErrorMax": 0.00753,
+      "tipErrorIfMirrored": 2.94941,
+      "tipSamples": [
+        {
+          "frame": 0,
+          "tip": [0.1936, 0.9795, 1.4938],
+          "manifest": [0.1879, 1.0442, 1.5393]
+        },
+        {
+          "frame": 7,
+          "tip": [0.4002, 1.3093, 1.2204],
+          "manifest": [0.4002, 1.3891, 1.2196]
+        },
+        {
+          "frame": 24,
+          "tip": [0.1924, 1.0075, 1.4653],
+          "manifest": [0.1866, 1.0734, 1.5092]
+        }
+      ],
+      "footMoveMaxL": 0.27125,
+      "footMoveMaxR": 0.00479,
+      "stepFoot": "L",
+      "plantedFootSlideMax": 0.00479,
+      "frames": [0, 5, 7, 11, 17],
+      "heroPixelHeight": 107.1247
+    }
+  ],
+  "weapons": [
+    {
+      "weapon": "dualblades_ikiz_kiymik",
+      "materials": [
+        "dualblades_ikiz_kiymik_AF_Obsidian [TempoBlade/AstralWeapon]",
+        "dualblades_ikiz_kiymik_AF_Core [TempoBlade/AstralWeapon]",
+        "dualblades_ikiz_kiymik_AF_DarkMetal [TempoBlade/AstralWeapon]",
+        "dualblades_ikiz_kiymik_AF_Wrap [TempoBlade/AstralWeapon]",
+        "dualblades_ikiz_kiymik_AF_Crystal [TempoBlade/AstralWeapon]"
+      ],
+      "axisEdge": [-1, 0, 0],
+      "axisFlat": [0, 0, -1],
+      "axisAlong": [0, 1, 0],
+      "flatDriftVerts": [
+        {
+          "pos": [-0.0064, 0.0095, 0.3008],
+          "drift": [0.0421, 0.0115, 0.1117],
+          "uv1": [0.0492, -0.0115, 0.1087]
+        },
+        {
+          "pos": [-0.0036, 0.0058, 0.3263],
+          "drift": [0.0421, 0.0115, 0.1117],
+          "uv1": [0.0492, -0.0115, 0.1087]
+        },
+        {
+          "pos": [0.0002, 0.0081, 0.2963],
+          "drift": [0.0421, 0.0115, 0.1117],
+          "uv1": [0.0492, -0.0115, 0.1087]
+        },
+        {
+          "pos": [0.0017, 0.0043, 0.4199],
+          "drift": [0.0421, 0.0115, 0.1117],
+          "uv1": [0.0492, -0.0115, 0.1087]
+        },
+        {
+          "pos": [-0.0002, -0.0068, 0.2963],
+          "drift": [0.0421, 0.0115, 0.1117],
+          "uv1": [0.0492, -0.0115, 0.1087]
+        },
+        {
+          "pos": [-0.0048, -0.0065, 0.3262],
+          "drift": [0.0421, 0.0115, 0.1117],
+          "uv1": [0.0492, -0.0115, 0.1087]
+        },
+        {
+          "pos": [-0.0054, -0.0079, 0.2997],
+          "drift": [0.0421, 0.0115, 0.1117],
+          "uv1": [0.0492, -0.0115, 0.1087]
+        },
+        {
+          "pos": [-0.0032, -0.0056, 0.3578],
+          "drift": [0.0421, 0.0115, 0.1117],
+          "uv1": [0.0492, -0.0115, 0.1087]
+        }
+      ],
+      "tiles": [
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.00793,
+          "violetGlowFraction": 0.00793,
+          "meanLuma": 0.06797,
+          "step": "F0"
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.01076,
+          "violetGlowFraction": 0.01076,
+          "meanLuma": 0.06986,
+          "step": "F03",
+          "diffFromF0": 0.00402
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.01272,
+          "violetGlowFraction": 0.01272,
+          "meanLuma": 0.07115,
+          "step": "F06",
+          "diffFromF0": 0.00484
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.01348,
+          "violetGlowFraction": 0.01348,
+          "meanLuma": 0.07161,
+          "step": "F10",
+          "diffFromF0": 0.00543
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.01226,
+          "violetGlowFraction": 0.00419,
+          "meanLuma": 0.07424,
+          "step": "glitch",
+          "diffFromF0": 0.01156,
+          "diffFromF03": 0.01164
+        }
+      ]
+    },
+    {
+      "weapon": "greatsword_dikilitas",
+      "materials": [
+        "greatsword_dikilitas_AF_Obsidian [TempoBlade/AstralWeapon]",
+        "greatsword_dikilitas_AF_Core [TempoBlade/AstralWeapon]",
+        "greatsword_dikilitas_AF_DarkMetal [TempoBlade/AstralWeapon]",
+        "greatsword_dikilitas_AF_Wrap [TempoBlade/AstralWeapon]",
+        "greatsword_dikilitas_AF_Crystal [TempoBlade/AstralWeapon]"
+      ],
+      "axisEdge": [-1, 0, 0],
+      "axisFlat": [0, 0, -1],
+      "axisAlong": [0, 1, 0],
+      "flatDriftVerts": [
+        {
+          "pos": [-0.1254, -0.0034, 0.6891],
+          "drift": [-0.0794, 0.0417, 0.0601],
+          "uv1": [-0.0794, -0.0417, 0.0601]
+        },
+        {
+          "pos": [-0.1243, 0.0033, 0.7246],
+          "drift": [-0.0794, 0.0417, 0.0601],
+          "uv1": [-0.0794, -0.0417, 0.0601]
+        },
+        {
+          "pos": [-0.1262, 0.0092, 0.689],
+          "drift": [-0.0794, 0.0417, 0.0601],
+          "uv1": [-0.0794, -0.0417, 0.0601]
+        },
+        {
+          "pos": [-0.1164, 0.0033, 0.6668],
+          "drift": [-0.0794, 0.0417, 0.0601],
+          "uv1": [-0.0794, -0.0417, 0.0601]
+        },
+        {
+          "pos": [-0.1137, 0.01, 0.6907],
+          "drift": [-0.0794, 0.0417, 0.0601],
+          "uv1": [-0.0794, -0.0417, 0.0601]
+        },
+        {
+          "pos": [-0.1129, -0.0026, 0.6908],
+          "drift": [-0.0794, 0.0417, 0.0601],
+          "uv1": [-0.0794, -0.0417, 0.0601]
+        },
+        {
+          "pos": [-0.1477, -0.0155, 0.6451],
+          "drift": [-0.0755, 0.0415, 0.0517],
+          "uv1": [-0.0755, -0.0415, 0.0517]
+        },
+        {
+          "pos": [-0.1492, -0.0049, 0.6908],
+          "drift": [-0.0755, 0.0415, 0.0517],
+          "uv1": [-0.0755, -0.0415, 0.0517]
+        }
+      ],
+      "tiles": [
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.01014,
+          "violetGlowFraction": 0.01014,
+          "meanLuma": 0.06726,
+          "step": "F0"
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.01198,
+          "violetGlowFraction": 0.01198,
+          "meanLuma": 0.06848,
+          "step": "F03",
+          "diffFromF0": 0.00611
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.01384,
+          "violetGlowFraction": 0.01384,
+          "meanLuma": 0.0699,
+          "step": "F06",
+          "diffFromF0": 0.00751
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.01486,
+          "violetGlowFraction": 0.01486,
+          "meanLuma": 0.07073,
+          "step": "F10",
+          "diffFromF0": 0.00827
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.0124,
+          "violetGlowFraction": 0.00353,
+          "meanLuma": 0.07262,
+          "step": "glitch",
+          "diffFromF0": 0.01252,
+          "diffFromF03": 0.00934
+        }
+      ]
+    },
+    {
+      "weapon": "sword_fay_hatti",
+      "materials": [
+        "sword_fay_hatti_AF_Obsidian [TempoBlade/AstralWeapon]",
+        "sword_fay_hatti_AF_Core [TempoBlade/AstralWeapon]",
+        "sword_fay_hatti_AF_Trim [TempoBlade/AstralWeapon]",
+        "sword_fay_hatti_AF_DarkMetal [TempoBlade/AstralWeapon]",
+        "sword_fay_hatti_AF_Wrap [TempoBlade/AstralWeapon]",
+        "sword_fay_hatti_AF_Crystal [TempoBlade/AstralWeapon]"
+      ],
+      "axisEdge": [-1, 0, 0],
+      "axisFlat": [0, 0, -1],
+      "axisAlong": [0, 1, 0],
+      "flatDriftVerts": [
+        {
+          "pos": [-0.021, -0.008, 0.7967],
+          "drift": [-0.0408, -0.025, 0.1015],
+          "uv1": [-0.0408, 0.025, 0.1015]
+        },
+        {
+          "pos": [0.017, -0.0064, 0.8266],
+          "drift": [-0.0408, -0.025, 0.1015],
+          "uv1": [-0.0408, 0.025, 0.1015]
+        },
+        {
+          "pos": [0.0035, -0.006, 0.8372],
+          "drift": [-0.0408, -0.025, 0.1015],
+          "uv1": [-0.0408, 0.025, 0.1015]
+        },
+        {
+          "pos": [0.0157, -0.008, 0.7509],
+          "drift": [-0.0408, -0.025, 0.1015],
+          "uv1": [-0.0408, 0.025, 0.1015]
+        },
+        {
+          "pos": [0.0151, -0.0058, 0.7967],
+          "drift": [-0.0408, -0.025, 0.1015],
+          "uv1": [-0.0408, 0.025, 0.1015]
+        },
+        {
+          "pos": [-0.027, -0.009, 0.7509],
+          "drift": [-0.0408, -0.025, 0.1015],
+          "uv1": [-0.0408, 0.025, 0.1015]
+        },
+        {
+          "pos": [-0.0257, -0.0092, 0.7183],
+          "drift": [-0.0408, -0.025, 0.1015],
+          "uv1": [-0.0408, 0.025, 0.1015]
+        },
+        {
+          "pos": [-0.0191, -0.0092, 0.7121],
+          "drift": [-0.0408, -0.025, 0.1015],
+          "uv1": [-0.0408, 0.025, 0.1015]
+        }
+      ],
+      "tiles": [
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.00593,
+          "violetGlowFraction": 0.00588,
+          "meanLuma": 0.0662,
+          "step": "F0"
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.01054,
+          "violetGlowFraction": 0.0105,
+          "meanLuma": 0.06941,
+          "step": "F03",
+          "diffFromF0": 0.00487
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.01235,
+          "violetGlowFraction": 0.01231,
+          "meanLuma": 0.07062,
+          "step": "F06",
+          "diffFromF0": 0.00621
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.01292,
+          "violetGlowFraction": 0.01288,
+          "meanLuma": 0.07092,
+          "step": "F10",
+          "diffFromF0": 0.00684
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.011,
+          "violetGlowFraction": 0.00472,
+          "meanLuma": 0.07253,
+          "step": "glitch",
+          "diffFromF0": 0.01287,
+          "diffFromF03": 0.013
+        }
+      ]
+    },
+    {
+      "weapon": "sword_kirik_akor",
+      "materials": [
+        "sword_kirik_akor_AF_Obsidian [TempoBlade/AstralWeapon]",
+        "sword_kirik_akor_AF_Core [TempoBlade/AstralWeapon]",
+        "sword_kirik_akor_AF_DarkMetal [TempoBlade/AstralWeapon]",
+        "sword_kirik_akor_AF_Trim [TempoBlade/AstralWeapon]",
+        "sword_kirik_akor_AF_Wrap [TempoBlade/AstralWeapon]"
+      ],
+      "axisEdge": [-1, 0, 0],
+      "axisFlat": [0, 0, -1],
+      "axisAlong": [0, 1, 0],
+      "flatDriftVerts": [
+        {
+          "pos": [-0.0097, -0.0053, 0.883],
+          "drift": [0.0224, 0.0203, 0.0996],
+          "uv1": [0.0261, -0.0203, 0.0987]
+        },
+        {
+          "pos": [-0.0245, -0.0039, 0.8825],
+          "drift": [0.0224, 0.0203, 0.0996],
+          "uv1": [0.0261, -0.0203, 0.0987]
+        },
+        {
+          "pos": [-0.0246, 0.0034, 0.8824],
+          "drift": [0.0224, 0.0203, 0.0996],
+          "uv1": [0.0261, -0.0203, 0.0987]
+        },
+        {
+          "pos": [-0.0099, 0.0062, 0.883],
+          "drift": [0.0224, 0.0203, 0.0996],
+          "uv1": [0.0261, -0.0203, 0.0987]
+        },
+        {
+          "pos": [-0.013, -0.009, 0.6089],
+          "drift": [0.0224, 0.0203, 0.0996],
+          "uv1": [0.0261, -0.0203, 0.0987]
+        },
+        {
+          "pos": [-0.0144, -0.0094, 0.5919],
+          "drift": [0.0224, 0.0203, 0.0996],
+          "uv1": [0.0261, -0.0203, 0.0987]
+        },
+        {
+          "pos": [-0.0054, -0.0113, 0.668],
+          "drift": [0.0224, 0.0203, 0.0996],
+          "uv1": [0.0261, -0.0203, 0.0987]
+        },
+        {
+          "pos": [-0.0583, -0.0109, 0.6072],
+          "drift": [0.0224, 0.0203, 0.0996],
+          "uv1": [0.0261, -0.0203, 0.0987]
+        }
+      ],
+      "tiles": [
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.00557,
+          "violetGlowFraction": 0.00003,
+          "meanLuma": 0.06562,
+          "step": "F0"
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.00613,
+          "violetGlowFraction": 0.00003,
+          "meanLuma": 0.06603,
+          "step": "F03",
+          "diffFromF0": 0.00303
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.00742,
+          "violetGlowFraction": 0.00003,
+          "meanLuma": 0.06699,
+          "step": "F06",
+          "diffFromF0": 0.00478
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.00937,
+          "violetGlowFraction": 0.00003,
+          "meanLuma": 0.06846,
+          "step": "F10",
+          "diffFromF0": 0.00549
+        },
+        {
+          "pinkFraction": 0,
+          "brightFraction": 0.0066,
+          "violetGlowFraction": 0.00278,
+          "meanLuma": 0.06693,
+          "step": "glitch",
+          "diffFromF0": 0.00994,
+          "diffFromF03": 0.00895
+        }
+      ]
+    }
+  ],
+  "postProcessing": {
+    "meanDiffPostOnVsOff": 0.00001,
+    "brightFractionPostOn": 0.00647,
+    "brightFractionPostOff": 0.00647,
+    "effective": false,
+    "note": "post-processing bu yakalama yolunda ETKISIZ (post acik/kapali kareler ayni); goruntuler fiilen post'suz"
+  },
+  "files": [
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dualblades_ikiz_kiymik__Hero_DualBlades_RTL_ikizkiymik_studyo.png",
+      "width": 2824,
+      "height": 568,
+      "note": "yakin studyo: baslangic | kurulum %75 | darbe | etkin sonu | toparlanma ortasi"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dualblades_ikiz_kiymik__Hero_DualBlades_RTL_ikizkiymik_oyun.png",
+      "width": 3024,
+      "height": 528,
+      "note": "oyun kamerasi (1080p'den 300x260 kesit, x2): ayni bes kare"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dualblades_ikiz_kiymik__Hero_DualBlades_RTL_ikizkiymik_oyun_tam_darbe.png",
+      "width": 1920,
+      "height": 1080,
+      "note": "oyun kamerasi tam kare 1920x1080, darbe karesi"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dualblades_ikiz_kiymik_el.png",
+      "width": 2824,
+      "height": 568,
+      "note": "el yakin cekim (bicak ekranda yukari): baslangic 1. yon | baslangic 2. yon | darbe 1. yon | darbe 2. yon | darbe (_Fracture 0.55)"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/greatsword_dikilitas__Hero_Greatsword_Overhead_dikilitas_studyo.png",
+      "width": 2824,
+      "height": 568,
+      "note": "yakin studyo: baslangic | kurulum %75 | darbe | etkin sonu | toparlanma ortasi"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/greatsword_dikilitas__Hero_Greatsword_Overhead_dikilitas_oyun.png",
+      "width": 3024,
+      "height": 528,
+      "note": "oyun kamerasi (1080p'den 300x260 kesit, x2): ayni bes kare"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/greatsword_dikilitas__Hero_Greatsword_Overhead_dikilitas_oyun_tam_darbe.png",
+      "width": 1920,
+      "height": 1080,
+      "note": "oyun kamerasi tam kare 1920x1080, darbe karesi"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/greatsword_dikilitas_el.png",
+      "width": 2824,
+      "height": 568,
+      "note": "el yakin cekim (bicak ekranda yukari): baslangic 1. yon | baslangic 2. yon | darbe 1. yon | darbe 2. yon | darbe (_Fracture 0.55)"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_fay_hatti__Hero_Sword_LTR_studyo.png",
+      "width": 2824,
+      "height": 568,
+      "note": "yakin studyo: baslangic | kurulum %75 | darbe | etkin sonu | toparlanma ortasi"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_fay_hatti__Hero_Sword_LTR_oyun.png",
+      "width": 3024,
+      "height": 528,
+      "note": "oyun kamerasi (1080p'den 300x260 kesit, x2): ayni bes kare"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_fay_hatti__Hero_Sword_LTR_oyun_tam_darbe.png",
+      "width": 1920,
+      "height": 1080,
+      "note": "oyun kamerasi tam kare 1920x1080, darbe karesi"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_fay_hatti_el.png",
+      "width": 2824,
+      "height": 568,
+      "note": "el yakin cekim (bicak ekranda yukari): baslangic 1. yon | baslangic 2. yon | darbe 1. yon | darbe 2. yon | darbe (_Fracture 0.55)"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_fay_hatti__Hero_Sword_RTL_fayhatti_studyo.png",
+      "width": 2824,
+      "height": 568,
+      "note": "yakin studyo: baslangic | kurulum %75 | darbe | etkin sonu | toparlanma ortasi"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_fay_hatti__Hero_Sword_RTL_fayhatti_oyun.png",
+      "width": 3024,
+      "height": 528,
+      "note": "oyun kamerasi (1080p'den 300x260 kesit, x2): ayni bes kare"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_fay_hatti__Hero_Sword_RTL_fayhatti_oyun_tam_darbe.png",
+      "width": 1920,
+      "height": 1080,
+      "note": "oyun kamerasi tam kare 1920x1080, darbe karesi"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_kirik_akor__Hero_Sword_RTL_kirikakor_studyo.png",
+      "width": 2824,
+      "height": 568,
+      "note": "yakin studyo: baslangic | kurulum %75 | darbe | etkin sonu | toparlanma ortasi"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_kirik_akor__Hero_Sword_RTL_kirikakor_oyun.png",
+      "width": 3024,
+      "height": 528,
+      "note": "oyun kamerasi (1080p'den 300x260 kesit, x2): ayni bes kare"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_kirik_akor__Hero_Sword_RTL_kirikakor_oyun_tam_darbe.png",
+      "width": 1920,
+      "height": 1080,
+      "note": "oyun kamerasi tam kare 1920x1080, darbe karesi"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_kirik_akor_el.png",
+      "width": 2824,
+      "height": 568,
+      "note": "el yakin cekim (bicak ekranda yukari): baslangic 1. yon | baslangic 2. yon | darbe 1. yon | darbe 2. yon | darbe (_Fracture 0.55)"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_kirik_akor__Hero_Sword_LTR_studyo.png",
+      "width": 2824,
+      "height": 568,
+      "note": "yakin studyo: baslangic | kurulum %75 | darbe | etkin sonu | toparlanma ortasi"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_kirik_akor__Hero_Sword_LTR_oyun.png",
+      "width": 3024,
+      "height": 528,
+      "note": "oyun kamerasi (1080p'den 300x260 kesit, x2): ayni bes kare"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_kirik_akor__Hero_Sword_LTR_oyun_tam_darbe.png",
+      "width": 1920,
+      "height": 1080,
+      "note": "oyun kamerasi tam kare 1920x1080, darbe karesi"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/_kiliclar_oyun_karsilastirma.png",
+      "width": 3620,
+      "height": 788,
+      "note": "iki kilic oyun kamerasinda: fay hatti (baslangic, darbe) | kirik akor (baslangic, darbe)"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dualblades_ikiz_kiymik_kirilma.png",
+      "width": 2428,
+      "height": 808,
+      "note": "_Fracture 0 | 0.3 | 0.6 | 1.0 | 0.3 + _GlitchAmount 1 | 1.0 kenardan"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/greatsword_dikilitas_kirilma.png",
+      "width": 2428,
+      "height": 808,
+      "note": "_Fracture 0 | 0.3 | 0.6 | 1.0 | 0.3 + _GlitchAmount 1 | 1.0 kenardan"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_fay_hatti_kirilma.png",
+      "width": 2428,
+      "height": 808,
+      "note": "_Fracture 0 | 0.3 | 0.6 | 1.0 | 0.3 + _GlitchAmount 1 | 1.0 kenardan"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/sword_kirik_akor_kirilma.png",
+      "width": 2428,
+      "height": 808,
+      "note": "_Fracture 0 | 0.3 | 0.6 | 1.0 | 0.3 + _GlitchAmount 1 | 1.0 kenardan"
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/_silahlar_dizi.png",
+      "width": 1400,
+      "height": 800,
+      "note": "butun silah prefab'lari yan yana (_Fracture 0.12), katalog sirasiyla"
+    }
+  ],
+  "problems": [],
+  "ok": true
+}

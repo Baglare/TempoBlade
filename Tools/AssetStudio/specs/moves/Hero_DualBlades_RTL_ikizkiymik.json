@@ -1,0 +1,177 @@
+{
+  "schema": "tb.move/1",
+  "clip": "Hero_DualBlades_RTL_ikizkiymik",
+  "layer": "weapon",
+  "weaponType": "DualBlades",
+  "weaponId": "dualblades_ikiz_kiymik",
+  "animationKey": "ikizkiymik",
+  "motion": "SlashRightToLeft",
+  "comboStep": 0,
+  "grip": "dual",
+  "identity": "Makas: iki bicak yanlara acilir (sag bicak saga, sol bicak sola bakar), bilekten kapanir; darbe aninda govdenin onunde X yaparak kesisir ve birbirinin icinden gecip acilir. Eller govdeye yakin kalir, hareket bilek ve on koldan gelir; durus alcak ve one yuklu. Sol bicak sag bicagin altindan gecer.",
+  "timing": {
+    "windup": 0.1667,
+    "active": 0.1333,
+    "recovery": 0.3,
+    "fps": 30
+  },
+  "mechanics": {
+    "arcDegrees": 70,
+    "reach": 1.478,
+    "impactLead": 0.04,
+    "windup": 0.057,
+    "active": 0.14,
+    "recovery": 0.12,
+    "impactTime": 0.127,
+    "playbackSpeed": 1.312,
+    "source": "DualBlades adim 0 (SlashRightToLeft): windup = windupTime 0.02 x windupMultiplier 0.85 + impactLead 0.04; active = sweepDuration 0.14; recovery = (max(cooldownAfter 0.26, attackRate 0.2) x 0.92 x 0.92 - windup - active) / 0.6 -> alt sinir 0.12; impactTime = windup + 0.07; reach = attackOffset 1.0 - 0.05 + range 0.55 x 0.96 (Weapon_Dagger)",
+    "cancel": {
+      "windupCancelUntil01": 0.35,
+      "recoveryToDash01": 0.45,
+      "recoveryToDefense01": 0.55,
+      "recoveryToAttack01": 0.6
+    },
+    "attackStep": {
+      "distance": 0.3,
+      "duration": 0.08,
+      "startAt01": 0.35,
+      "lateralDegrees": 25
+    },
+    "committed": false
+  },
+  "stance": {
+    "footL": [
+      -0.22,
+      0.2,
+      -10
+    ],
+    "footR": [
+      0.24,
+      -0.18,
+      35
+    ]
+  },
+  "bladeKeys": [
+    {
+      "at": "start",
+      "grip": [
+        0.36,
+        0.3,
+        1.02
+      ],
+      "az": 10,
+      "el": 35,
+      "ease": "hold"
+    },
+    {
+      "at": "windup:0.5",
+      "grip": [
+        0.24,
+        0.24,
+        1.3
+      ],
+      "az": 78,
+      "el": 12
+    },
+    {
+      "at": "impact",
+      "grip": [
+        0.08,
+        0.62,
+        1.2
+      ],
+      "az": -15,
+      "el": 0
+    },
+    {
+      "at": "active:1.0",
+      "grip": [
+        0.04,
+        0.52,
+        1.22
+      ],
+      "az": -74,
+      "el": -5
+    },
+    {
+      "at": "end",
+      "grip": [
+        0.36,
+        0.3,
+        1.02
+      ],
+      "az": 10,
+      "el": 35
+    }
+  ],
+  "offKeys": [
+    {
+      "at": "start",
+      "grip": [
+        -0.36,
+        0.3,
+        1.02
+      ],
+      "az": -10,
+      "el": 35,
+      "ease": "hold"
+    },
+    {
+      "at": "windup:0.5",
+      "grip": [
+        -0.24,
+        0.24,
+        1.16
+      ],
+      "az": -78,
+      "el": 8
+    },
+    {
+      "at": "impact",
+      "grip": [
+        -0.08,
+        0.6,
+        1.06
+      ],
+      "az": 15,
+      "el": -4
+    },
+    {
+      "at": "active:1.0",
+      "grip": [
+        -0.04,
+        0.5,
+        1.06
+      ],
+      "az": 72,
+      "el": -8
+    },
+    {
+      "at": "end",
+      "grip": [
+        -0.36,
+        0.3,
+        1.02
+      ],
+      "az": -10,
+      "el": 35
+    }
+  ],
+  "body": [],
+  "style": {
+    "anticipation": 0.5,
+    "snap": 0.9,
+    "overshoot": 0.1,
+    "settle": 0.5,
+    "stop": "soft",
+    "twist": 0.8,
+    "lean": 1.4,
+    "hips": 1.2,
+    "crouch": 0.1,
+    "edge": "x",
+    "edgeLimit": 100,
+    "wristCock": 10,
+    "wristSnap": 34,
+    "weight": 1.0
+  }
+}

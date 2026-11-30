@@ -73,7 +73,9 @@ public static class TempoBuild
         new ShaderKeep("Keep_Unlit_Transparent", "Universal Render Pipeline/Unlit", false, true),
         new ShaderKeep("Keep_ParticlesUnlit_Transparent", "Universal Render Pipeline/Particles/Unlit", false, true),
         new ShaderKeep("Keep_SpriteUnlit", "Universal Render Pipeline/2D/Sprite-Unlit-Default", false, false),
-        new ShaderKeep("Keep_SpritesDefault", "Sprites/Default", false, false)
+        new ShaderKeep("Keep_SpritesDefault", "Sprites/Default", false, false),
+        // Asset Studio silahlari (WeaponVisualCatalog prefab malzemeleri de tasir; katalogsuz build'de de shader kalsin).
+        new ShaderKeep("Keep_AstralWeapon", "TempoBlade/AstralWeapon", false, false)
     };
 
     private readonly struct ShaderKeep

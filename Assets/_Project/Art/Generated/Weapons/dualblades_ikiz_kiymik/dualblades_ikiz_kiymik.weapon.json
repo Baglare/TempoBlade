@@ -1,0 +1,131 @@
+{
+  "schema": "tb.weapon.manifest/1",
+  "id": "dualblades_ikiz_kiymik",
+  "displayName": "İkiz Kıymık",
+  "weaponType": "DualBlades",
+  "rarity": 3,
+  "hands": 1,
+  "animationKey": "ikizkiymik",
+  "core": {
+    "color": "violet",
+    "strength": 2.2
+  },
+  "identity": {
+    "fikir": "Aynı kristalden kopmuş iki kıymık. Sağ el uzun ve mor özlü, sol el kısa ve iki fay hatlı; ikisi birbirinin kırık yarısı.",
+    "hareketKimligi": "Makas: iki bıçak hep karşıt yönde hareket eder, biri açılırken öbürü kapanır; duruş alçak ve öne yüklü."
+  },
+  "parts": [
+    {
+      "role": "main",
+      "object": "dualblades_ikiz_kiymik_main",
+      "tris": 644,
+      "verts": 352,
+      "bladeLength": 0.4,
+      "reach": 0.463,
+      "gripLength": 0.125,
+      "shardCount": 2,
+      "faultLines": [
+        0.58
+      ],
+      "materials": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "frames": {
+        "Grip": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "BladeBase": [
+          0.0,
+          0.0,
+          0.074
+        ],
+        "BladeTip": [
+          0.03,
+          0.0,
+          0.462
+        ],
+        "EdgeRef": [
+          0.1,
+          0.0,
+          0.074
+        ]
+      },
+      "maxDrift": 0.1199,
+      "fbx": "dualblades_ikiz_kiymik_main.fbx"
+    },
+    {
+      "role": "off",
+      "object": "dualblades_ikiz_kiymik_off",
+      "tris": 712,
+      "verts": 392,
+      "bladeLength": 0.34,
+      "reach": 0.4031,
+      "gripLength": 0.125,
+      "shardCount": 3,
+      "faultLines": [
+        0.5,
+        0.74
+      ],
+      "materials": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "frames": {
+        "Grip": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "BladeBase": [
+          0.0,
+          0.0,
+          0.074
+        ],
+        "BladeTip": [
+          -0.03,
+          0.0,
+          0.402
+        ],
+        "EdgeRef": [
+          0.1,
+          0.0,
+          0.074
+        ]
+      },
+      "maxDrift": 0.0969,
+      "fbx": "dualblades_ikiz_kiymik_off.fbx"
+    }
+  ],
+  "frameConvention": "Blender: +Z bicak boyu, +X keskin kenar, +Y yuz normali; koken = ana tutus (Grip)",
+  "shaderData": {
+    "uv1": "Drift1 (kenar, yuz) m",
+    "uv2": "Drift2 (boy, faz)",
+    "color": "R isima, G boy t, B parca"
+  },
+  "totalTris": 1356,
+  "blend": "D:/TempoBladeStudio/work/weapons/dualblades_ikiz_kiymik/dualblades_ikiz_kiymik.blend",
+  "preview": {
+    "engine": "BLENDER_EEVEE",
+    "sheet": "dualblades_ikiz_kiymik_tabaka.png",
+    "silhouette": "dualblades_ikiz_kiymik_siluet.png",
+    "images": [
+      "dualblades_ikiz_kiymik_yuz.png",
+      "dualblades_ikiz_kiymik_kenar.png",
+      "dualblades_ikiz_kiymik_uc_ceyrek.png",
+      "dualblades_ikiz_kiymik_arka_ceyrek.png",
+      "dualblades_ikiz_kiymik_kirilma_000.png",
+      "dualblades_ikiz_kiymik_kirilma_050.png",
+      "dualblades_ikiz_kiymik_kirilma_100.png",
+      "dualblades_ikiz_kiymik_siluet.png"
+    ]
+  }
+}

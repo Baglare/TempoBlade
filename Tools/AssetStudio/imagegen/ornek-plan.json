@@ -1,0 +1,40 @@
+{
+  "ceilingUsd": 7.5,
+  "defaults": {
+    "model": "gpt-image-2.6-sunburst",
+    "quality": "high",
+    "size": "1536x1024",
+    "outputFormat": "png",
+    "background": "opaque",
+    "moderation": "auto"
+  },
+  "items": [
+    {
+      "id": "ks-01-taslak-obsidyen-salon",
+      "category": "kesif",
+      "purpose": "Kompozisyon taslağı: obsidyen salon, astral kırık ışık",
+      "standard": "Mimari dil",
+      "prompt": "Concept sketch of a vast obsidian hall fractured by violet astral light, isometric 2.5D game environment, dark fantasy with subtle cyber-glitch artifacts, palette #0A0A0A #292929 #8B5CF6 #22D3EE #EF4444.",
+      "model": "gpt-image-2.5-flare",
+      "quality": "low"
+    },
+    {
+      "id": "kr-01-kahraman-on-yan-arka",
+      "category": "karakter",
+      "purpose": "Kahraman ön/yan/arka karakter sayfası",
+      "standard": "Karakter dili",
+      "prompt": "Character turnaround sheet of the hero: front, side and back views on one neutral dark backdrop, consistent proportions, dark fantasy armor with violet emissive trims, matching the style of the reference image.",
+      "refs": ["../../../Docs/ArtBible/AstralFracture/01_concept_obsidian.png"]
+    },
+    {
+      "id": "kr-02-kahraman-tutus-pozlari",
+      "category": "karakter",
+      "purpose": "Kahramanın silah tutuş / key pose panosu",
+      "standard": "Poz ve tutuş",
+      "prompt": "Key pose board of the same hero from the reference turnaround: idle, guard, overhead strike, dash; same costume and proportions, clean readable silhouettes.",
+      "size": "1024x1536",
+      "refs": ["@kr-01-kahraman-on-yan-arka"],
+      "dependsOn": ["kr-01-kahraman-on-yan-arka"]
+    }
+  ]
+}

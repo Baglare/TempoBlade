@@ -1,0 +1,356 @@
+{
+  "schema": "tb.inspect/1",
+  "id": "greatsword_dikilitas",
+  "kind": "weapon",
+  "checks": [
+    {
+      "name": "main.ucgen",
+      "ok": true,
+      "value": 1274,
+      "limit": 1500,
+      "note": "manifest: 1274",
+      "level": "error"
+    },
+    {
+      "name": "main.ucgen.manifestUyumu",
+      "ok": true,
+      "value": 1274,
+      "limit": 1274,
+      "note": "manifestteki tris ile .blend ayni olmali",
+      "level": "warn"
+    },
+    {
+      "name": "main.malzemeYuvasi.sayi",
+      "ok": true,
+      "value": 6,
+      "limit": 6,
+      "note": "kullanilan: ['AF_Obsidian', 'AF_DarkMetal', 'AF_Core', 'AF_Wrap', 'AF_Crystal']",
+      "level": "error"
+    },
+    {
+      "name": "main.malzemeYuvasi.adlar",
+      "ok": true,
+      "value": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "limit": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "note": "yuva adlari sozlesmedeki kumeden olmali (Unity koprusu adla esler)",
+      "level": "error"
+    },
+    {
+      "name": "main.malzemeYuvasi.manifestUyumu",
+      "ok": true,
+      "value": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "limit": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "note": "manifest.materials kullanilan yuvalarla ayni olmali",
+      "level": "warn"
+    },
+    {
+      "name": "main.cerceve.var",
+      "ok": true,
+      "value": [
+        "BladeBase",
+        "BladeTip",
+        "EdgeRef",
+        "Grip",
+        "GripOff"
+      ],
+      "limit": [
+        "Grip",
+        "BladeBase",
+        "BladeTip",
+        "EdgeRef",
+        "GripOff"
+      ],
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "main.cerceve.gripKokende",
+      "ok": true,
+      "value": 0.0,
+      "limit": 0.0001,
+      "note": "agin kokeni Grip noktasi olmali (sokete birim donusumle takilir)",
+      "level": "error"
+    },
+    {
+      "name": "main.cerceve.reach",
+      "ok": true,
+      "value": 1.505,
+      "limit": 1.505,
+      "note": "BladeTip-Grip uzunlugu manifest reach ile +-0.01 m",
+      "level": "error"
+    },
+    {
+      "name": "main.cerceve.kenarDik",
+      "ok": true,
+      "value": 0.1,
+      "limit": "> 0.02",
+      "note": "EdgeRef, bicak eksenine dik bilesen tasimali (x = kenar yonu)",
+      "level": "error"
+    },
+    {
+      "name": "main.kabza.yaricap",
+      "ok": true,
+      "value": 0.0165,
+      "limit": [
+        0.011,
+        0.02
+      ],
+      "note": "ele siginan kabza yaricapi (m)",
+      "level": "error"
+    },
+    {
+      "name": "main.kabza.uzunluk",
+      "ok": true,
+      "value": 0.4,
+      "limit": ">= 0.3",
+      "note": "iki el",
+      "level": "error"
+    },
+    {
+      "name": "main.kabza.gripUzerinde",
+      "ok": true,
+      "value": 0.0,
+      "limit": [
+        -0.315,
+        0.085
+      ],
+      "note": "Grip noktasi kabza tupunun uzerinde olmali",
+      "level": "error"
+    },
+    {
+      "name": "main.cerceve.gripOffKabzada",
+      "ok": true,
+      "value": -0.16,
+      "limit": [
+        -0.295,
+        0.085
+      ],
+      "note": "iki elli tutusta GripOff kabza tupunun uzerinde ve ucundan en az 2 cm icerde olmali",
+      "level": "error"
+    },
+    {
+      "name": "main.cerceve.elAraligi",
+      "ok": true,
+      "value": 0.16,
+      "limit": ">= 0.08",
+      "note": "iki avuc ust uste binmemeli",
+      "level": "error"
+    },
+    {
+      "name": "main.ag.kopukKose",
+      "ok": true,
+      "value": 0,
+      "limit": 0,
+      "note": "yuzu olmayan kose",
+      "level": "error"
+    },
+    {
+      "name": "main.ag.dejenereYuz",
+      "ok": true,
+      "value": 0,
+      "limit": 0,
+      "note": "alan < 1e-09 m2",
+      "level": "warn"
+    },
+    {
+      "name": "main.ag.manifoldOlmayanKenar",
+      "ok": true,
+      "value": 0,
+      "limit": "<= %5 kenar (71)",
+      "note": "acik kenar ya da ikiden cok yuzlu kenar (halka topuz gibi bilerek acik parcalar olabilir)",
+      "level": "warn"
+    },
+    {
+      "name": "main.katman.Drift1",
+      "ok": true,
+      "value": [
+        "UVMap",
+        "Drift1",
+        "Drift2"
+      ],
+      "limit": "Drift1",
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "main.katman.Drift2",
+      "ok": true,
+      "value": [
+        "UVMap",
+        "Drift1",
+        "Drift2"
+      ],
+      "limit": "Drift2",
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "main.katman.Col",
+      "ok": true,
+      "value": [
+        "Col"
+      ],
+      "limit": "Col",
+      "note": "",
+      "level": "error"
+    },
+    {
+      "name": "main.kirilma.maxDrift",
+      "ok": true,
+      "value": 0.2244,
+      "limit": [
+        0.02,
+        0.35
+      ],
+      "note": "manifest: 0.2244",
+      "level": "error"
+    },
+    {
+      "name": "main.kirilma.manifestUyumu",
+      "ok": true,
+      "value": 0.2244,
+      "limit": 0.2244,
+      "note": "UV'deki suruklenme manifest maxDrift ile ayni olmali",
+      "level": "warn"
+    },
+    {
+      "name": "main.denge.agirlikMerkezi",
+      "ok": true,
+      "value": 0.6396,
+      "limit": null,
+      "note": "Grip'ten bicak yonunde 0.640 m (erisimin %43'i); yuzey alani agirlikli yaklasim",
+      "level": "info"
+    },
+    {
+      "name": "main.kamera.boyPiksel",
+      "ok": true,
+      "value": 151.0,
+      "limit": null,
+      "note": "1080p oyun kamerasinda yaklasik boy (ekran merkezi, silah ekrana paralel)",
+      "level": "info"
+    },
+    {
+      "name": "main.kamera.bicakGenisligi",
+      "ok": true,
+      "value": 13.67,
+      "limit": ">= 3.0 px",
+      "note": "bicak genisligi (t 0.1-0.8 medyan) oyun kamerasinda; altinda bicak tek cizgiye doner",
+      "level": "warn"
+    },
+    {
+      "name": "main.kamera.kirilmaAyrismasi",
+      "ok": true,
+      "value": 17.82,
+      "limit": ">= 3.0 px",
+      "note": "_Fracture=1 iken parcalarin ekrandaki en buyuk ayrilmasi; dinlenmede fay bosluklari (gap) bu kamerada genelde okunmaz",
+      "level": "warn"
+    }
+  ],
+  "ok": true,
+  "tool": "inspector.py",
+  "blender": "5.3.0",
+  "generatedAt": "2026-11-30T16:04:53",
+  "limits": {
+    "trisPerPart": 1500,
+    "materialSlots": 6,
+    "frameTolerance": 0.005,
+    "reachTolerance": 0.01,
+    "driftMin": 0.02,
+    "driftMax": 0.35,
+    "gripRadiusMin": 0.011,
+    "gripRadiusMax": 0.02,
+    "gripLengthOneHand": 0.11,
+    "gripLengthTwoHand": 0.3,
+    "handSpacingMin": 0.08,
+    "nonManifoldRatioWarn": 0.05,
+    "degenerateArea": 1e-09,
+    "silhouetteRes": 256,
+    "silhouetteIoUDistinct": 0.72,
+    "pxPerUnit1080p": 79.4,
+    "minReadablePx": 3.0
+  },
+  "manifest": "D:/TempoBladeStudio/tmp/orch/staging/weapons/greatsword_dikilitas/greatsword_dikilitas.weapon.json",
+  "blend": "D:/TempoBladeStudio/tmp/orch/staging/weapons/greatsword_dikilitas/greatsword_dikilitas.blend",
+  "parts": {
+    "main": {
+      "object": "greatsword_dikilitas_main",
+      "tris": 1274,
+      "reach": 1.505,
+      "grip": {
+        "zTop": 0.085,
+        "zBottom": -0.315,
+        "length": 0.4,
+        "radius": 0.0165
+      },
+      "mesh": {
+        "verts": 701,
+        "edges": 1433,
+        "nonManifoldEdges": 0,
+        "looseVerts": 0,
+        "degenerateFaces": 0
+      },
+      "maxDrift": 0.2244,
+      "centerOfMass": {
+        "local": [
+          -0.0008,
+          -0.0005,
+          0.6396
+        ],
+        "alongBlade01": 0.425
+      },
+      "gameCamera": {
+        "pxPerUnit": 79.4,
+        "lengthPx": 151.0,
+        "bladeWidthPxMedian": 13.67,
+        "bladeWidthPxMax": 15.42,
+        "fractureSeparationPx": 17.82
+      },
+      "silhouette": {
+        "scalePxPerM": 130.42,
+        "zmin": -0.3966,
+        "zmax": 1.505,
+        "res": 256,
+        "fill": 0.0659,
+        "maskPng": "D:/TempoBladeStudio/tmp/orch/staging/weapons/greatsword_dikilitas/maske/greatsword_dikilitas_main_maske.png"
+      }
+    }
+  },
+  "compare": [],
+  "stagedFrom": "D:/TempoBladeStudio/tmp/orch/staging/weapons/greatsword_dikilitas",
+  "promoted": true,
+  "promotedTo": {
+    "files": [
+      "Assets/_Project/Art/Generated/Weapons/greatsword_dikilitas/greatsword_dikilitas_main.fbx",
+      "Assets/_Project/Art/Generated/Weapons/greatsword_dikilitas/greatsword_dikilitas.weapon.json"
+    ],
+    "blend": "D:/TempoBladeStudio/work/weapons/greatsword_dikilitas/greatsword_dikilitas.blend",
+    "preview": "Docs/AssetStudio/onizleme/silahlar/greatsword_dikilitas",
+    "staleFbx": []
+  }
+}

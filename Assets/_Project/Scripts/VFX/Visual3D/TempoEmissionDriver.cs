@@ -118,8 +118,35 @@ public class TempoEmissionDriver : MonoBehaviour
         Apply(current);
     }
 
+    /// <summary>
+    /// Calisma aninda takilan ek renderer'lar (Asset Studio silahi, HeroWeaponSocket). Yalniz _EmissionColor yazilir
+    /// (taban rengi boyanmaz; AstralWeapon emisyonu kendi maskesiyle karistirir). null ya da bos = ek yok.
+    /// </summary>
+    public void SetExtraRenderers(Renderer[] renderers)
+    {
+        extraRenderers = renderers;
+        if (block == null) block = new MaterialPropertyBlock();
+        ApplyExtras(current);
+    }
+
+    private Renderer[] extraRenderers;
+
+    private void ApplyExtras(Color c)
+    {
+        if (extraRenderers == null) return;
+        for (int i = 0; i < extraRenderers.Length; i++)
+        {
+            var r = extraRenderers[i];
+            if (r == null) continue;
+            r.GetPropertyBlock(block);
+            block.SetColor(EmissionId, c);
+            r.SetPropertyBlock(block);
+        }
+    }
+
     private void Apply(Color c)
     {
+        ApplyExtras(c);
         if (emissiveRenderers == null) return;
         Color baseColor = new Color(Mathf.Min(1f, c.r), Mathf.Min(1f, c.g), Mathf.Min(1f, c.b), 1f);
         for (int i = 0; i < emissiveRenderers.Length; i++)

@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d6b7fc5fd644154aaa3f7f04fe998c3, type: 3}
+  m_Name: HeroSet_Sword
+  m_EditorClassIdentifier: Assembly-CSharp::CombatAnimationSetSO
+  label: 'Kahraman: Sword'
+  attacks:
+  - motion: 1
+    attackId: kirikakor
+    comboStep: 0
+    clip: {fileID: -2631169539647389377, guid: 53cd9902901732646b802bdfd5e28c7d, type: 3}
+    speed: 1
+    impactNormalized: 0.290323
+  - motion: 1
+    attackId: fayhatti
+    comboStep: 0
+    clip: {fileID: -2607091757870999837, guid: 775c2c164ffd11d48a9d0d0628f6a186, type: 3}
+    speed: 1
+    impactNormalized: 0.291667
+  - motion: 2
+    attackId: 
+    comboStep: 1
+    clip: {fileID: -2420062881132905239, guid: aafe9dfc4f1d5844fbabef45d4792d49, type: 3}
+    speed: 1
+    impactNormalized: 0.291667
+  - motion: 1
+    attackId: 
+    comboStep: -1
+    clip: {fileID: -203655887218126122, guid: 752d149b451fde74db70db176a62f43e, type: 3}
+    speed: 1
+    impactNormalized: 0.41
+  - motion: 2
+    attackId: 
+    comboStep: -1
+    clip: {fileID: -203655887218126122, guid: 9137f3a0d077d0044aebc078ecd6fd98, type: 3}
+    speed: 1
+    impactNormalized: 0.49
+  - motion: 3
+    attackId: 
+    comboStep: -1
+    clip: {fileID: -203655887218126122, guid: 7fff21ca9c92d414593b9b460f8c9420, type: 3}
+    speed: 1
+    impactNormalized: 0.55
+  reactions: []

@@ -1,0 +1,159 @@
+{
+  "schema": "tb.weapon/1",
+  "id": "sword_kirik_akor",
+  "displayName": "Kırık Akor",
+  "weaponType": "Sword",
+  "rarity": 2,
+  "hands": 1,
+  "animationKey": "kirikakor",
+  "seed": 23,
+  "identity": {
+    "fikir": "Geniş, tek ağızlı pala. Kabuk basamak basamak kaymış, dijital bozulma gibi; sırtında dikenler, yıldız balçak, camgöbeği öz.",
+    "hareketKimligi": "Ağır sarkaç: geniş, dolanan yaylar; darbe sonrası taşar ve gövdeyi peşinden sürükler."
+  },
+  "core": {
+    "color": "cyan",
+    "strength": 2.0
+  },
+  "parts": [
+    {
+      "role": "main",
+      "blade": {
+        "length": 0.86,
+        "section": "single",
+        "stations": 16,
+        "width": [
+          [
+            0.0,
+            0.05
+          ],
+          [
+            0.25,
+            0.062
+          ],
+          [
+            0.7,
+            0.092
+          ],
+          [
+            0.9,
+            0.07
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "backWidth": [
+          [
+            0.0,
+            0.03
+          ],
+          [
+            0.5,
+            0.034
+          ],
+          [
+            0.85,
+            0.03
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
+        "thickness": [
+          [
+            0.0,
+            0.013
+          ],
+          [
+            0.7,
+            0.01
+          ],
+          [
+            1.0,
+            0.004
+          ]
+        ],
+        "spine": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.004
+          ],
+          [
+            1.0,
+            0.035
+          ]
+        ],
+        "tipBias": -0.6,
+        "notches": [
+          {
+            "t": 0.34,
+            "depth": 0.012,
+            "width": 0.07,
+            "side": "back"
+          },
+          {
+            "t": 0.52,
+            "depth": 0.014,
+            "width": 0.07,
+            "side": "back"
+          },
+          {
+            "t": 0.7,
+            "depth": 0.012,
+            "width": 0.06,
+            "side": "back"
+          }
+        ],
+        "vein": {
+          "from": 0.06,
+          "to": 0.8,
+          "width": 0.0085,
+          "offset": -0.1
+        },
+        "facet": 0.3,
+        "facetSeed": 23
+      },
+      "fracture": {
+        "pattern": "step",
+        "cuts": [
+          0.4,
+          0.6
+        ],
+        "gap": 0.012,
+        "restStep": 0.014,
+        "drift": 0.06,
+        "spread": 0.12,
+        "split": 0
+      },
+      "coreBlade": {
+        "scale": 0.34,
+        "thickness": 0.6
+      },
+      "guard": {
+        "type": "star",
+        "span": 0.105,
+        "up": 0.06,
+        "down": 0.045,
+        "waist": 0.02,
+        "depth": 0.02
+      },
+      "grip": {
+        "length": 0.18,
+        "radius": 0.015,
+        "wrap": 3
+      },
+      "pommel": {
+        "type": "ring",
+        "size": 0.024
+      },
+      "orbiters": 0
+    }
+  ]
+}

@@ -51,6 +51,7 @@ public class HeroAnimatorDriver : MonoBehaviour
     private float nextIdleVariant;
     private TrailRenderer dashTrail;
     private static Material dashTrailMaterial;
+    private HeroWeaponSocket weaponSocket;
 
     private void Awake()
     {
@@ -65,6 +66,8 @@ public class HeroAnimatorDriver : MonoBehaviour
         if (clipPlayer.animator == null) clipPlayer.animator = animator;
         // Gorunurluk (kenar isigi + zemin halkasi): prefab'da yoksa varsayilan ayarlarla eklenir.
         if (GetComponent<HeroPresence>() == null) gameObject.AddComponent<HeroPresence>();
+        // Asset Studio: el soketleri + takili silah gorseli (katalog yoksa eski Hero_Sword kalir).
+        weaponSocket = HeroWeaponSocket.EnsureFor(this);
         ScheduleIdleVariant();
     }
 
@@ -276,7 +279,16 @@ public class HeroAnimatorDriver : MonoBehaviour
         float wanted = Mathf.Max(0.12f, data.duration);
 
         var set = CurrentSet(data.weaponType);
-        var entry = set != null ? set.FindAttack(data.motion, null, data.comboStep, attackCount) : null;
+        string weaponKey = weaponSocket != null ? weaponSocket.CurrentAnimationKey : null;
+        var entry = set != null ? set.FindAttack(data.motion, weaponKey, data.comboStep, attackCount) : null;
+        // Asset Studio klibi yalniz Asset Studio gorseli takiliyken oynar (eski kilicta tutus farkli): varsayilan sete don.
+        if (entry != null && weaponSocket != null && weaponSocket.BlocksClip(entry.clip))
+        {
+            var library = CombatAnimationLibrarySO.Instance;
+            var fallbackSet = library != null ? library.defaultHeroSet : null;
+            entry = fallbackSet != null && fallbackSet != set ? fallbackSet.FindAttack(data.motion, null, data.comboStep, attackCount) : null;
+            if (entry != null && weaponSocket.BlocksClip(entry.clip)) entry = null;
+        }
         if (entry != null)
         {
             // Darbe ani saldiri penceresinin icine dussun: klibin darbe noktasina kadar olan kismi hizlandirilir.

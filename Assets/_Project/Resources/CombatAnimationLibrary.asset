@@ -13,7 +13,13 @@ MonoBehaviour:
   m_Name: CombatAnimationLibrary
   m_EditorClassIdentifier: Assembly-CSharp::CombatAnimationLibrarySO
   defaultHeroSet: {fileID: 11400000, guid: 088a8a630cb06774cb79917760b97232, type: 2}
-  heroSets: []
+  heroSets:
+  - weaponType: 2
+    set: {fileID: 11400000, guid: 8805f6751d6b5df4185190a717018568, type: 2}
+  - weaponType: 3
+    set: {fileID: 11400000, guid: 627bbfff23afbf54e8a2d390fb34a890, type: 2}
+  - weaponType: 1
+    set: {fileID: 11400000, guid: bf21cd1e004ca554481eaebf648cdd9b, type: 2}
   defaultEnemySet: {fileID: 11400000, guid: b5f3b3de73a595443ab07b7af0c35299, type: 2}
   enemySets: []
   clashRules:

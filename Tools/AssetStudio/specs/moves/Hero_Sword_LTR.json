@@ -1,0 +1,122 @@
+{
+  "schema": "tb.move/1",
+  "clip": "Hero_Sword_LTR",
+  "layer": "weaponType",
+  "weaponType": "Sword",
+  "weaponId": "sword_fay_hatti",
+  "motion": "SlashLeftToRight",
+  "comboStep": 1,
+  "grip": "oneHand",
+  "identity": "Tur katmani: notr, okunakli ters el savurusu (backhand). Bicak govdenin solunda kurulur, avuc asagi bakarak gercek kenarla soldan saga keser; omuz hatti acilir, agirlik on ayaga gecer, bos el geriye acilarak dengeler. Iki kilic da bunu paylasir; tek agizli silah sirtiyla kesmez.",
+  "timing": {
+    "windup": 0.2333,
+    "active": 0.1333,
+    "recovery": 0.4333,
+    "fps": 30
+  },
+  "mechanics": {
+    "arcDegrees": 100,
+    "reach": 1.95,
+    "impactLead": 0.07,
+    "windup": 0.11,
+    "active": 0.14,
+    "recovery": 0.4167,
+    "impactTime": 0.18,
+    "playbackSpeed": 1.296,
+    "source": "Sword adim 1 (SlashLeftToRight): windup = windupTime 0.04 x windupMultiplier 1.0 + impactLead 0.07; active = sweepDuration 0.14; recovery = (max(cooldownAfter 0.32, attackRate 0.5) x recoveryMultiplier 1.0 - windup - active) / 0.6; impactTime = windup + 0.07 (HeroAnimatorDriver klibi buna hizalar); playbackSpeed = klip windup / impactTime; reach = attackOffset 1.0 + range 0.95 (Weapon_Starter)",
+    "cancel": {
+      "windupCancelUntil01": 0.35,
+      "recoveryToDash01": 0.45,
+      "recoveryToDefense01": 0.55,
+      "recoveryToAttack01": 0.6
+    },
+    "attackStep": {
+      "distance": 0.45,
+      "duration": 0.1,
+      "startAt01": 0.35
+    },
+    "committed": false
+  },
+  "bladeKeys": [
+    {
+      "at": "start",
+      "grip": [
+        0.26,
+        0.22,
+        0.96
+      ],
+      "az": -5,
+      "el": 35,
+      "ease": "hold"
+    },
+    {
+      "at": "windup:0.55",
+      "grip": [
+        0.1,
+        0.36,
+        1.28
+      ],
+      "az": -100,
+      "el": 12
+    },
+    {
+      "at": "impact",
+      "grip": [
+        0.4,
+        0.38,
+        1.22
+      ],
+      "az": 0,
+      "el": 0
+    },
+    {
+      "at": "active:1.0",
+      "grip": [
+        0.52,
+        0.1,
+        1.28
+      ],
+      "az": 74,
+      "el": 2
+    },
+    {
+      "at": "recovery:0.5",
+      "grip": [
+        0.38,
+        0.2,
+        1.14
+      ],
+      "az": 35,
+      "el": 55
+    },
+    {
+      "at": "end",
+      "grip": [
+        0.26,
+        0.22,
+        0.96
+      ],
+      "az": -5,
+      "el": 35
+    }
+  ],
+  "offKeys": [],
+  "body": [],
+  "style": {
+    "anticipation": 0.6,
+    "snap": 0.8,
+    "overshoot": 0.15,
+    "settle": 0.5,
+    "stop": "soft",
+    "twist": 1.3,
+    "lean": 1.0,
+    "hips": 1.0,
+    "edge": "x",
+    "edgeLimit": 110,
+    "edgeUntil": "active:0.6",
+    "wristCock": 20,
+    "wristSnap": 34,
+    "weight": 1.0,
+    "offhand": "guard"
+  }
+}
