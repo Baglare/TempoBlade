@@ -188,3 +188,54 @@ public class PulseRing
         for (int i = 0; i < MaxSteps; i++) rest[i] = 0;
     }
 }
+
+/// <summary>
+/// V3 P9 Insan Kalbi yuklem tablosu (tasarim 8.3; plan P9). Adim: gercek kacinma (Dash, Perfect Dash), kazanilan Clash
+/// (zafer, ezici zafer), Perfect Parry ve normal basarili Parry (onceki kural korunur; tasarim 8.3'teki acik soru icin plan
+/// varsayimi). Kanli Kabul, dengeli Clash, Gard (Guarded) ve basarisiz savunma adim uretmez. Eylem basina en cok bir dogal
+/// adim: ayni oyuncu eylemi (ayni Parry penceresi, ayni Dash, ayni saldiri) birden cok tehdidi karsilasa da tek adim; farkli
+/// eylemler arka arkaya gelse de (eski 0.15 sn kuresel bekleme kalkti) ayri adim. Saf.
+/// </summary>
+public sealed class HumanHeartGate
+{
+    private readonly Queue<long> order = new Queue<long>();
+    private readonly HashSet<long> used = new HashSet<long>();
+    private const int Memory = 64;
+
+    public static bool Advances(CombatFactKind kind)
+    {
+        switch (kind)
+        {
+            case CombatFactKind.Dodge:
+            case CombatFactKind.LastMomentDodge:
+            case CombatFactKind.ClashWon:
+            case CombatFactKind.ClashOverwhelm:
+            case CombatFactKind.PerfectParry:
+            case CombatFactKind.Parry:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// Bu olgu kalbi adimlatir mi: yuklem dogru ve eylem anahtari (oyuncu eyleminin kimligi; bilinmiyorsa 0 = olgunun kendi
+    /// koku) daha once adim uretmedi. Adim uretirse anahtar tuketilir.
+    /// </summary>
+    public bool TryStep(CombatFactKind kind, long actionKey)
+    {
+        if (!Advances(kind)) return false;
+        if (actionKey == 0) return true;
+        if (used.Contains(actionKey)) return false;
+        used.Add(actionKey);
+        order.Enqueue(actionKey);
+        while (order.Count > Memory) used.Remove(order.Dequeue());
+        return true;
+    }
+
+    public void Reset()
+    {
+        order.Clear();
+        used.Clear();
+    }
+}

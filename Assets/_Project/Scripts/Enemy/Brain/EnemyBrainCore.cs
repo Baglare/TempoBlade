@@ -14,6 +14,8 @@ public sealed class EncounterObserver
     public float DashRate { get; private set; }
     public float AttackRate { get; private set; }
     public float RetreatRate { get; private set; }
+    /// <summary>V3: tehditlere yonlu Gard ile cevap orani (Parry orani ayri; Gard parry sayilmaz).</summary>
+    public float GuardRate { get; private set; }
     /// <summary>Ayni saldiri/kombo tekrar orani.</summary>
     public float RepeatRate { get; private set; }
     public int Samples { get; private set; }
@@ -25,8 +27,10 @@ public sealed class EncounterObserver
     {
         bool parry = outcome == ThreatOutcome.Parried || outcome == ThreatOutcome.PerfectParried || outcome == ThreatOutcome.BloodAccepted;
         bool dash = outcome == ThreatOutcome.Dodged || outcome == ThreatOutcome.LastMomentDodged;
+        bool guard = outcome == ThreatOutcome.Guarded;
         ParryRate = Blend(ParryRate, parry ? 1f : 0f);
         DashRate = Blend(DashRate, dash ? 1f : 0f);
+        GuardRate = Blend(GuardRate, guard ? 1f : 0f);
         Samples++;
     }
 
@@ -53,7 +57,7 @@ public sealed class EncounterObserver
 
     public void Reset()
     {
-        ParryRate = DashRate = AttackRate = RetreatRate = RepeatRate = 0f;
+        ParryRate = DashRate = AttackRate = RetreatRate = RepeatRate = GuardRate = 0f;
         Samples = 0;
         lastPlayerMove = null;
     }
@@ -147,11 +151,43 @@ public struct BrainContext
     public EnemyIntelligence intelligence;
     /// <summary>Direktorden alinabilecek tehdit butcesi.</summary>
     public int budgetAvailable;
+    /// <summary>
+    /// V3 butce sorusu (null = eski budgetAvailable / threatCost karsilastirmasi): hamle basina V3 karmasiklik maliyeti ve kira
+    /// moduyla (hamleye ozgu oncelik, agir aralik yalniz agir sinifta) butce bu saldiriyi simdi verir mi. Yan etkisiz olmali.
+    /// </summary>
+    public Func<AttackDefinition, bool> budgetAllows;
     public string lastMoveId;
     public int sameMoveStreak;
     /// <summary>Bir onceki hamlenin zincir devami (bos = yok).</summary>
     public string pendingFollowUpId;
     public EncounterObserver observer;
+    /// <summary>
+    /// V3 P4: bu dusmanin oyuncuya dair ritim okumasi (AttackPressure.Readability, 0..1). Yalniz bu dusmana yonelen gorunur
+    /// saldirilardan; girdi/tampon/bekleme okunmaz. Yuksek baski savunma ve karsilik ihtiyacini arttirir.
+    /// </summary>
+    public float attackPressure;
+    /// <summary>
+    /// V3 P4: oyuncu gorunur bir zorunlu kilitte (dusman blogu/Parry'si, kirilan gard: geri tepme/sarsilma pozu). Cezalandirma
+    /// (Punish) hamleleri yalniz bu durumda gecerlidir.
+    /// </summary>
+    public bool playerPunishLocked;
+    /// <summary>
+    /// V3 P5: bu dusmanin oyuncuya karsi Clash momentumu, DUSMAN bakisindan (+ = dusman ustun; ClashMomentumLedger degerinin
+    /// tersi, -3..3). Yalniz cozulmus, gozlenebilir Clash sonuclarindan; girdi okumaz.
+    /// </summary>
+    public float clashMomentum;
+    /// <summary>
+    /// V3 P6: Berserker elit momentum ofkesi etkin (MomentumRage; gozlenebilir sonuclardan: inen darbeler, Parry'ye dayanan
+    /// zincir, kazanilan Clash). requiresRage hamleleri yalniz bu durumda gecerlidir.
+    /// </summary>
+    public bool rageActive;
+    /// <summary>
+    /// V3 P7: direktorun verdigi kalabalik rolu (baskici, kusatici, cezalandirici, alan, destekci). Yalniz puan tercihi;
+    /// gecerlilik, butce ve adil uyari degismez. None = etkisiz.
+    /// </summary>
+    public EncounterRole role;
+    /// <summary>Rol sayilari (null = RoleAssigner.Defaults).</summary>
+    public EncounterRoleRules roleRules;
 }
 
 /// <summary>
@@ -164,6 +200,10 @@ public static class UtilityBrain
     public const float VarietyBand = 0.55f;
     public const float RepeatPenalty = 0.4f;
     public const float StreakPenalty = 0.15f;
+    /// <summary>V3 P4: saldiri baskisinin (0..1) AntiAggression hamle puanina katkisi.</summary>
+    public const float PressureWeight = 1.5f;
+    /// <summary>V3 P4: gecerli cezalandirma hamlesinin puan carpani.</summary>
+    public const float PunishWeight = 2.5f;
 
     public static bool IsValid(AttackDefinition m, BrainContext c, Func<string, bool> offCooldown)
     {
@@ -172,9 +212,14 @@ public static class UtilityBrain
         if (m.Has(AttackTag.FollowUp) && m.id != c.pendingFollowUpId) return false;
         // Karsilik yalniz gorunur bir oyuncu saldirisina cevaptir (girdi okumaz: eylem zaten basladi).
         if (m.requiresPlayerAttack && !c.playerAttacking) return false;
+        // V3 P4: tepkisel savunma puanlamayla secilmez (ritim okumasi baslatir); cezalandirma yalniz gorunur kilitte.
+        if (m.Has(AttackTag.Reactive)) return false;
+        if (m.Has(AttackTag.Punish) && !c.playerPunishLocked) return false;
+        // V3 P6: ofke zinciri yalniz ofke etkinken.
+        if (m.requiresRage && !c.rageActive) return false;
         if (c.distance < m.minRange || c.distance > m.maxRange) return false;
         if (m.IsAttack && !SightAllows(m, c)) return false;
-        if (m.IsAttack && m.threatCost > c.budgetAvailable) return false;
+        if (m.IsAttack && (c.budgetAllows != null ? !c.budgetAllows(m) : m.threatCost > c.budgetAvailable)) return false;
         if (offCooldown != null && !offCooldown(m.id)) return false;
         return true;
     }
@@ -224,7 +269,36 @@ public static class UtilityBrain
         // Gardi dusuk dusman gard hamlesine egilir.
         if (!m.IsAttack && m.Has(AttackTag.AntiAggression)) s *= 1f + (1f - c.selfGuard01) * 0.5f;
 
+        // V3 P4: yuksek saldiri baskisi (ritim okumasi) gard/karsilik hamlelerini one cikarir (zar degil, puan).
+        float pressure = c.attackPressure < 0f ? 0f : (c.attackPressure > 1f ? 1f : c.attackPressure);
+        if (m.Has(AttackTag.AntiAggression)) s *= 1f + PressureWeight * pressure;
+        // Gorunur aciklik: cezalandirma hamlesi (gecerliyse) gucludur.
+        if (m.Has(AttackTag.Punish)) s *= PunishWeight;
+
+        // V3 P5 Clash momentumu (tasarim 4.3: rakipler ustunlugu gozlenebilir sonuclardan degerlendirir): ustun dusman
+        // carpisilabilir guclu saldirilarla baskiyi artirir, geride kalan teknik/savunma hamlelerine (gard, karsilik, konum)
+        // egilir. Puan etkisidir, zorunlu tepki degil; arketipe ozgu ayar P6.
+        s *= MomentumFactor(m, c.clashMomentum);
+
+        // V3 P7 kalabalik rolu: baskici saldirir, cezalandirici aciklik bekler, destekci destekler (puan, zorunlu degil).
+        s *= RoleAssigner.ScoreFactor(c.role, m, c.playerRecovering, c.playerPunishLocked, c.roleRules);
+
         return s;
+    }
+
+    /// <summary>V3 P5: momentumun hamle puanina en buyuk etkisi (|m| = tavan iken).</summary>
+    public const float MomentumWeight = 0.6f;
+    public const float MomentumCap = 3f;
+
+    /// <summary>Momentum puan carpani (1 = etkisiz). clashMomentum dusman bakisindan.</summary>
+    public static float MomentumFactor(AttackDefinition m, float clashMomentum)
+    {
+        if (m == null || clashMomentum == 0f) return 1f;
+        float lead = Math.Max(-1f, Math.Min(1f, clashMomentum / MomentumCap));
+        if (lead > 0f)
+            return m.IsAttack && m.clashable && m.clashPower >= 1f ? 1f + MomentumWeight * lead : 1f;
+        bool technical = !m.IsAttack || m.Has(AttackTag.AntiAggression);
+        return technical ? 1f + MomentumWeight * -lead : 1f;
     }
 
     public static float AdaptStrength(EnemyIntelligence i)
@@ -344,6 +418,8 @@ public sealed class EnemyStateMachine
     public AttackDefinition Move { get; private set; }
     public float StateStart { get; private set; }
     public float StateEnd { get; private set; }
+    /// <summary>Suren hamlenin basladigi an (hazirligin basi = uyari/durus gorunur oldu). Hamle yoksa negatif sonsuz.</summary>
+    public float MoveStart { get; private set; } = float.NegativeInfinity;
     public string LastMoveId { get; private set; }
     public int SameMoveStreak { get; private set; }
     public string PendingFollowUpId { get; private set; }
@@ -402,6 +478,7 @@ public sealed class EnemyStateMachine
         LastMoveId = move.id;
         PendingFollowUpId = null;
         Enter(EnemyBrainState.Prepare, now, windup);
+        MoveStart = now;
         feintAt = FeintTimeFor(move, windup, now);
         return true;
     }
@@ -480,7 +557,8 @@ public sealed class EnemyStateMachine
         switch (State)
         {
             case EnemyBrainState.Prepare:
-                Enter(EnemyBrainState.Commit, StateEnd, m != null ? m.active : 0f);
+                // V3 P6: atilma oncusu (lungeLeadSeconds) taahhut evresine eklenir: once govde atilir, sonra bicak savrulur.
+                Enter(EnemyBrainState.Commit, StateEnd, m != null ? m.CommitSeconds : 0f);
                 break;
             case EnemyBrainState.Commit:
                 Enter(EnemyBrainState.Recover, StateEnd, m != null ? m.recovery : 0f);
@@ -573,7 +651,12 @@ public sealed class ThreatBudget
         public int ownerId;
         public int cost;
         public float expiresAt;
+        /// <summary>Oncelikli ya da zorunlu kira (saldirgan yeri kuralina tabi degil).</summary>
         public bool exempt;
+        // V3 P7 karmasiklik ozeti: sinif ve oyuncuya gore yon.
+        public ThreatShape shape;
+        public bool hasAngle;
+        public float angle;
     }
 
     private readonly List<Lease> leases = new List<Lease>();
@@ -602,6 +685,8 @@ public sealed class ThreatBudget
         public float since;
         public float lastSeen;
         public int cost;
+        /// <summary>Sirali (Queued) istek: saldirgan yeri kuralina tabi (oncelikli bekleyen yer istemez).</summary>
+        public bool queued;
     }
     private readonly Dictionary<int, Waiter> waiting = new Dictionary<int, Waiter>();
     private readonly List<int> staleScratch = new List<int>();
@@ -631,6 +716,7 @@ public sealed class ThreatBudget
         if (!waiting.TryGetValue(ownerId, out me)) { me = new Waiter { since = now }; waiting[ownerId] = me; }
         me.lastSeen = now;
         me.cost = cost;
+        me.queued = true;
         return TurnAllows(ownerId, me.since, cost, now, freeSlots, freeCapacity);
     }
 
@@ -686,21 +772,88 @@ public sealed class ThreatBudget
         return false;
     }
 
-    /// <summary>cost 0 her zaman kabul edilir ve kira yazmaz. exempt (boss) butceyi tuketir ama reddedilmez.</summary>
+    /// <summary>
+    /// cost 0 her zaman kabul edilir ve kira yazmaz. exempt: zorunlu kira (butceyi tuketir ama reddedilmez; V3'te yalniz
+    /// baslamis durdurulamaz olaylar). Eski maliyet 2 ve ustu agir aralik kuralina girer.
+    /// </summary>
     public bool TryReserve(int ownerId, int cost, float duration, float now, bool exempt = false)
     {
-        if (cost <= 0) return true;
+        return TryReserve(ownerId, ThreatRequest.Legacy(cost, duration, exempt), now);
+    }
+
+    /// <summary>
+    /// V3 P7 kira: maliyet karmasikliktan (ThreatComplexity), kapasiteyle kirpilir (bos butceye her tek tehdit sigar: sifir
+    /// saldirgan yok). Queued sira + saldirgan yeri + agir aralik + kapasite; Priority yalniz kapasite (ac bekleyenin payi
+    /// ayrilir, reddedilen oncelikli istek de sirada sayilir); Mandatory her zaman.
+    /// </summary>
+    public bool TryReserve(int ownerId, ThreatRequest q, float now)
+    {
+        if (q.cost <= 0) return true;
         Prune(now);
         Release(ownerId);
-        if (!exempt)
+        int cost = FitCost(q.cost);
+        if (q.mode == ThreatLeaseMode.Queued)
         {
             if (!IsTurnOf(ownerId, cost, now, SlotLimit(ownerId, now) - leases.Count, Capacity - Used(now))) return false;
-            if (cost >= 2 && now - lastHeavyGrantedAt < HeavyGapSeconds) return false;
+            if (q.heavy && now - lastHeavyGrantedAt < HeavyGapSeconds) return false;
+        }
+        else if (q.mode == ThreatLeaseMode.Priority && !PriorityFits(ownerId, cost, now))
+        {
+            Touch(ownerId, cost, now); // bekleyen oncelikli istek de aclik kuralina girer
+            return false;
         }
         waiting.Remove(ownerId);
-        leases.Add(new Lease { ownerId = ownerId, cost = cost, expiresAt = now + Math.Max(0.1f, duration), exempt = exempt });
-        if (cost >= 2) lastHeavyGrantedAt = now;
+        leases.Add(new Lease
+        {
+            ownerId = ownerId, cost = cost, expiresAt = now + Math.Max(0.1f, q.duration), exempt = q.mode != ThreatLeaseMode.Queued,
+            shape = q.shape, hasAngle = q.hasAngle, angle = q.angle
+        });
+        if (q.heavy) lastHeavyGrantedAt = now;
         return true;
+    }
+
+    /// <summary>Maliyet kapasiteyle kirpilir: kapasiteden pahali tehdit bos butceyi bekleyip yine de sigar.</summary>
+    private int FitCost(int cost) { return Math.Min(cost, Math.Max(1, Capacity)); }
+
+    private void Touch(int ownerId, int cost, float now)
+    {
+        Waiter me;
+        if (!waiting.TryGetValue(ownerId, out me) || now - me.lastSeen > WaiterStaleSeconds) { me = new Waiter { since = now }; waiting[ownerId] = me; }
+        me.lastSeen = now;
+        me.cost = cost;
+        me.queued = false;
+    }
+
+    /// <summary>
+    /// Oncelikli istek simdi sigar mi: baskalarinin kullanimi + en eski ac bekleyenin (sigabilen) payi. Ac bekleyen sirali
+    /// (Queued) ise bir saldirgan yeri de ayrilir: oncelikli kiralar da yer kaplar (leases.Count) ve ust uste binen menzilli
+    /// kiralar yakin dovuscuyu sonsuza dek bekletemez (tasarim 6.2 "surekli sirada kalan dusman yok").
+    /// </summary>
+    private bool PriorityFits(int ownerId, int cost, float now)
+    {
+        int usedByOthers = 0;
+        for (int i = 0; i < leases.Count; i++) if (leases[i].ownerId != ownerId) usedByOthers += leases[i].cost;
+        int free = Capacity - usedByOthers;
+        if (cost > free) return false;
+        Waiter starving = null;
+        int starvingId = 0;
+        foreach (var kv in waiting)
+        {
+            if (kv.Key == ownerId || now - kv.Value.lastSeen > WaiterStaleSeconds) continue;
+            Waiter w = kv.Value;
+            if (now - w.since >= StarvationSeconds && w.cost <= Capacity && (starving == null || w.since < starving.since))
+            {
+                starving = w;
+                starvingId = kv.Key;
+            }
+        }
+        if (starving == null) return true;
+        if (cost + starving.cost > free) return false;
+        if (!starving.queued) return true;
+        // Bu kira verilirse ac sirali bekleyene bir saldirgan yeri kalmali (kendi yer siniriyla; kendi eski kirasi sayilmaz).
+        int held = 0;
+        for (int i = 0; i < leases.Count; i++) if (leases[i].ownerId != ownerId && leases[i].ownerId != starvingId) held++;
+        return held + 1 < SlotLimit(starvingId, now);
     }
 
     /// <summary>
@@ -709,8 +862,15 @@ public sealed class ThreatBudget
     /// </summary>
     public bool CanReserve(int ownerId, int cost, float now, bool exempt = false)
     {
-        if (cost <= 0 || exempt) return true;
+        return CanReserve(ownerId, ThreatRequest.Legacy(cost, 1f, exempt), now);
+    }
+
+    public bool CanReserve(int ownerId, ThreatRequest q, float now)
+    {
+        if (q.cost <= 0 || q.mode == ThreatLeaseMode.Mandatory) return true;
         Prune(now);
+        int cost = FitCost(q.cost);
+        if (q.mode == ThreatLeaseMode.Priority) return PriorityFits(ownerId, cost, now);
         int others = 0;
         int usedByOthers = 0;
         for (int i = 0; i < leases.Count; i++)
@@ -719,7 +879,7 @@ public sealed class ThreatBudget
             others++;
             usedByOthers += leases[i].cost;
         }
-        if (cost >= 2 && now - lastHeavyGrantedAt < HeavyGapSeconds) return false;
+        if (q.heavy && now - lastHeavyGrantedAt < HeavyGapSeconds) return false;
 
         Waiter me;
         float mySince = waiting.TryGetValue(ownerId, out me) ? me.since : now;
@@ -732,6 +892,11 @@ public sealed class ThreatBudget
     /// </summary>
     public bool TryExtend(int ownerId, int cost, float duration, float now)
     {
+        return TryExtend(ownerId, ThreatRequest.Legacy(cost, duration, false), now);
+    }
+
+    public bool TryExtend(int ownerId, ThreatRequest q, float now)
+    {
         Prune(now);
         Lease mine = null;
         int usedByOthers = 0;
@@ -741,13 +906,27 @@ public sealed class ThreatBudget
             else usedByOthers += leases[i].cost;
         }
         if (mine == null) return false;
-        if (cost <= 0) { Release(ownerId); return true; }
-        if (usedByOthers + cost > Capacity) return false;
-        if (cost >= 2 && mine.cost < 2 && now - lastHeavyGrantedAt < HeavyGapSeconds) return false;
-        if (cost >= 2 && mine.cost < 2) lastHeavyGrantedAt = now;
+        if (q.cost <= 0) { Release(ownerId); return true; }
+        int cost = FitCost(q.cost);
+        if (usedByOthers + cost > Capacity && q.mode != ThreatLeaseMode.Mandatory) return false;
+        bool wasHeavy = ThreatComplexity.IsHeavyClass(mine.shape);
+        if (q.heavy && !wasHeavy && now - lastHeavyGrantedAt < HeavyGapSeconds && q.mode == ThreatLeaseMode.Queued) return false;
+        if (q.heavy && !wasHeavy) lastHeavyGrantedAt = now;
         mine.cost = cost;
-        mine.expiresAt = now + Math.Max(0.1f, duration);
+        mine.expiresAt = now + Math.Max(0.1f, q.duration);
+        mine.shape = q.shape;
+        mine.hasAngle = q.hasAngle;
+        mine.angle = q.angle;
         return true;
+    }
+
+    /// <summary>Suren kiralarin karmasiklik ozeti (CombatDirector maliyet hesabi).</summary>
+    public void ActiveLeases(float now, List<ThreatLeaseView> into)
+    {
+        into.Clear();
+        Prune(now);
+        for (int i = 0; i < leases.Count; i++)
+            into.Add(new ThreatLeaseView { ownerId = leases[i].ownerId, shape = leases[i].shape, hasAngle = leases[i].hasAngle, angle = leases[i].angle });
     }
 
     /// <summary>Bekleyen (reddedilmis, hala isteyen) dusman sayisi.</summary>

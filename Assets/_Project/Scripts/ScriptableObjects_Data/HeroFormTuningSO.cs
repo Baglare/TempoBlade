@@ -21,8 +21,11 @@ public class HeroFormProfile
     public float healthRegenMultiplier = 1f;
 
     [Header("Parry")]
-    [Tooltip("Parry penceresi carpani.")]
+    [Tooltip("V2 Parry penceresi carpani. V3 okumaz (parryWindowMultiplierV3); asset uyumlulugu icin durur.")]
     public float parryWindowMultiplier = 1f;
+    [Tooltip("V3 P9 Parry penceresi carpani (plan bolum 3: pencere 0.18 / Perfect 0.08 sn; form farki sektor acisindadir). " +
+             "Yeni alan: eski asset'te yok, kod varsayilani 1 gecerli.")]
+    public float parryWindowMultiplierV3 = 1f;
     [Tooltip("Yakin dovus parry'si otomatik karsi vurus (riposte) yapar.")]
     public bool riposteOnMeleeParry = false;
     [Tooltip("Riposte hasari: tempo carpanli temel vurus hasarinin kati.")]
@@ -58,8 +61,11 @@ public class HeroFormProfile
     public float dodgeDurationMultiplier = 1f;
     [Tooltip("Dash bekleme suresi carpani (T0, T1, T2, T3).")]
     public float[] dodgeCooldownByTier = { 1f, 1f, 1f, 1f };
-    [Tooltip("Dash basinda formun verdigi dokunulmazlik (perk'lerden bagimsiz). 0 = yok.")]
+    [Tooltip("V2 Dash form dokunulmazligi. V3 okumaz (formDodgeInvulnerabilityV3); asset uyumlulugu icin durur.")]
     public float formDodgeInvulnerability = 0f;
+    [Tooltip("V3 P9 formun Dash dokunulmazlik penceresi (sn; Dash'in kendi 0.16 sn penceresiyle en buyugu). Plan bolum 3 " +
+             "tablosu 0.16 sn; yeni alan, kod varsayilani 0 (eski asset'in Insan 0.2 degeri V3 Dash'i uzatmaz).")]
+    public float formDodgeInvulnerabilityV3 = 0f;
     [Tooltip("Son anda kacis: dash basladiginda yakin bir dusmanin vurusuna en cok bu kadar kaldiysa tetiklenir. 0 = kapali.")]
     public float nearMissThreshold = 0f;
     public float nearMissRadius = 3f;

@@ -22,7 +22,8 @@ public static partial class PerkRegistry
     public const string BehaviourHeat = "heat";          // O01
     public const string BehaviourClimb = "climb";        // O05
     public const string BehaviourRecovery = "recovery";  // C05
-    public const string BehaviourSteelVoice = "steelVoice"; // P05
+    /// <summary>Emekli (V3 P9): P05 artik yalniz istatistiktir.</summary>
+    public const string BehaviourSteelVoice = "steelVoice";
 
     // Sayilar (testler ve davranislar buradan okur)
     public const float D01DashCooldown = 0.8f;
@@ -35,9 +36,13 @@ public static partial class PerkRegistry
     public const float P01ParryWindow = 1.2f;
     public const float P02Stagger = 0.6f;
     public const float P02Seconds = 2f;
+    /// <summary>V3 P9: basarili savunmadan sonra P02Seconds boyunca zorunlu ceza kilidine kontrol direnci (tavan maxPunishResist01).</summary>
+    public const float P02PunishResist = 0.2f;
     public const float P03DefenseRecovery = 0.75f;
     public const float P04FailTempoLoss = 0.5f;
     public const float P05BalanceAdd = 0.3f;
+    /// <summary>V3 P9: P05 Parry gard baskisi eki (Clash dengesi P05BalanceAdd ile ayri).</summary>
+    public const float P05GuardPressureAdd = 0.3f;
     public const float P05MarkSeconds = 2.5f;
     public const float C01Decay = 0.8f;
     public const float C02NoteMemory = 1.25f;
@@ -86,11 +91,18 @@ public static partial class PerkRegistry
         Stat("P01", new PerkStatMod(PerkStat.ParryWindowMult, P01ParryWindow));
         Trig("P02",
             new PerkTriggerDef(PerkTriggerEffect.TimedStat, P02Stagger, defenses) { stat = PerkStat.StaggerDurationMult, duration = P02Seconds },
-            new PerkTriggerDef(PerkTriggerEffect.TimedStat, P02Stagger, defenses) { stat = PerkStat.StaggerKnockbackMult, duration = P02Seconds });
+            new PerkTriggerDef(PerkTriggerEffect.TimedStat, P02Stagger, defenses) { stat = PerkStat.StaggerKnockbackMult, duration = P02Seconds },
+            // V3 P9 (Ek A "basarili savunma sonrasi sinirli kontrol direnci"): ceza kilidine de sinirli direnc.
+            new PerkTriggerDef(PerkTriggerEffect.TimedStat, P02PunishResist, defenses) { stat = PerkStat.PunishResistAdd, duration = P02Seconds });
         Stat("P03", new PerkStatMod(PerkStat.DefenseRecoveryMult, P03DefenseRecovery));
         Stat("P04", new PerkStatMod(PerkStat.ParryFailTempoLossMult, P04FailTempoLoss));
-        Get("P05").stats = new[] { new PerkStatMod(PerkStat.DefenseBalanceDamageAdd, P05BalanceAdd) };
-        Get("P05").behaviour = BehaviourSteelVoice;
+        // V3 P9 (Ek A): Parry ilave GARD baskisi (ParryReaction baglami), Clash ilave DENGE (BladeClash). Eski "Parry'den
+        // sonraki ilk isabete denge" isareti (SteelVoicePerk) kalkti.
+        Get("P05").stats = new[]
+        {
+            new PerkStatMod(PerkStat.DefenseBalanceDamageAdd, P05BalanceAdd),
+            new PerkStatMod(PerkStat.ParryGuardPressureAdd, P05GuardPressureAdd),
+        };
 
         // ── Cadence ──
         Stat("C01", new PerkStatMod(PerkStat.TempoDecayMult, C01Decay));

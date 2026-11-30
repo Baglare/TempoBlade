@@ -79,8 +79,10 @@ public sealed class PatientSteelPerk : PerkBehaviour
     public override void Tick(float now, float dt)
     {
         gate.Seed(now);
+        // V3 P9: kisaltma pencere BASARIYLA kapaninca uygulanir (ParrySystem.CloseParryWindow); katki pencere boyunca
+        // (en uzun ~0.4 sn) yasamali. Bosa / yanlis yon Parry'de etkisi yoktur.
         if (gate.Ready(now))
-            PerkHooks.Stats.AddTimed(PerkStat.DefenseRecoveryMult, PerkRegistry.P13Recovery, now + 0.15f, PerkId);
+            PerkHooks.Stats.AddTimed(PerkStat.DefenseRecoveryMult, PerkRegistry.P13Recovery, now + 0.4f, PerkId);
     }
 
     public override void OnParryResolved(ParryEventData data)

@@ -128,6 +128,19 @@ public sealed class EdgeMetamorphPerk : PerkBehaviour
         info.knockback *= m;
     }
 
+    /// <summary>
+    /// V3 P9 I23 Kemik Kabuk: agir cezalandirma kilidine (Perfect Parry'lenme, ezici Clash, kirilan gard) kontrol direnciyle
+    /// ayni olcude sinirli direnc (tavan maxPunishResist01; kilit silinmez).
+    /// </summary>
+    public override float PunishResist01(PunishSource source, long rootId)
+    {
+        if (!Driver || !PunishResistMath.IsHeavy(source)) return 0f;
+        float m = 1f;
+        if (body.Dominant == MutationFamily.Carapace && Owns(MutationFamily.Carapace)) m = MutationEffects.ControlMult(Stage);
+        else if (Secondary == MutationFamily.Carapace && Owns(MutationFamily.Carapace)) m = MutationEffects.Half(MutationEffects.ControlMult(1));
+        return Mathf.Clamp01(1f - m);
+    }
+
     private float ReachAdd()
     {
         if (body.Dominant == MutationFamily.Predator && Owns(MutationFamily.Predator)) return MutationEffects.ReachAdd(Stage);

@@ -419,6 +419,24 @@ public static class PerkHooks
         return info;
     }
 
+    /// <summary>
+    /// V3 P9 (tasarim 4.2, 13.1; plan karari 3): zorunlu cezalandirma kilidine acik kontrol direnci. Istatistik
+    /// (PunishResistAdd: P02 basarili savunma sonrasi) ve davranislar (Azim H23/H26, Celik P24, Kemik Kabuk I23, ozler) en
+    /// buyugu; tavan ActionRules.maxPunishResist01. Dengeli Clash ve kaynagi bilinmeyen ceza 0. Tempo, genel hiz ve iade bu
+    /// yoldan gelmez: kilit sinirli kisalir, silinmez.
+    /// </summary>
+    public static float PunishResist01(PunishSource source, long rootId)
+    {
+        if (!PunishResistMath.Resistible(source)) return 0f;
+        float b = 0f;
+        for (int i = 0; i < behaviours.Count; i++)
+        {
+            try { b = Mathf.Max(b, behaviours[i].PunishResist01(source, rootId)); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        return PunishResistMath.Combine(PerkStats.Get(PerkStat.PunishResistAdd), b, CombatCore.Actions.Rules.maxPunishResist01);
+    }
+
     public static void ParryResolved(ParryEventData data)
     {
         for (int i = 0; i < behaviours.Count; i++) behaviours[i].OnParryResolved(data);

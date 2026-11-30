@@ -21,6 +21,19 @@ public enum ThreatOutcome
     Hit = 7,
     /// <summary>Kimseye degmeden bitti (menzil disi, saldiran oldu, iptal).</summary>
     Expired = 8,
+    /// <summary>
+    /// V3 yonlu Gard / Kanli Durus ile karsilandi (tasarim 3.4): savunulmus sayilir (tek tehdit tek sonuc) ama ODUL BANDI
+    /// DISINDADIR: Tempo, Karsilik Gucu, Olcu notasi, XP ve kalp adimi uretmez (olgusu CombatFactKind.Guarded).
+    /// </summary>
+    Guarded = 9,
+}
+
+/// <summary>Karsilanan isabetin gard uzerindeki agirligi (V3 Gard tuketimi hafif / normal / agir).</summary>
+public enum ThreatForce
+{
+    Light = 0,
+    Normal = 1,
+    Heavy = 2,
 }
 
 /// <summary>Bir dusman saldirisinin (ya da merminin) savunma acisindan tasidigi veri.</summary>
@@ -38,6 +51,15 @@ public struct ThreatInfo
     /// <summary>Saldirinin oturum ici adi ("cleave", "stab"...); Duellocu perk'leri ve AI tekrar takibi icin.</summary>
     public string attackKey;
     public bool isProjectile;
+    /// <summary>
+    /// V3 (tasarim 7): Kanli Kabul ile kabul edilebilir. Varsayilan false: kimligi bilinmeyen saldiri kabul edilmez; tehdit
+    /// ureticileri (ThreatBridge, AttackDefinition.ToThreat, Melee) acikca yazar.
+    /// </summary>
+    public bool bloodAcceptable;
+    /// <summary>V3 (tasarim 3.4): yonlu Gard / Kanli Durus ile karsilanabilir ("bazi saldirilar gardlanamaz").</summary>
+    public bool guardable;
+    /// <summary>V3 Gard tuketimi ve geri itme icin isabet agirligi.</summary>
+    public ThreatForce force;
 
     public static ThreatInfo Melee(int ownerId, ThreatWeight weight, ThreatQuality quality, string attackKey)
     {
@@ -45,8 +67,35 @@ public struct ThreatInfo
         {
             ownerId = ownerId, weight = weight, quality = quality, attackKey = attackKey,
             parryable = weight == ThreatWeight.Light, clashable = true, dodgeable = true,
-            clashPower = weight == ThreatWeight.Light ? 1f : 1.5f
+            clashPower = weight == ThreatWeight.Light ? 1f : 1.5f,
+            bloodAcceptable = DefaultBloodAcceptable(weight, false), guardable = DefaultGuardable(weight, false),
+            force = DefaultForce(weight, false)
         };
+    }
+
+    /// <summary>
+    /// V3 P2 varsayilan Kanli Kabul uygunlugu (tasarim 7 "hangi saldirinin kabul edilebildigi"): alan saldirisi (yer
+    /// vurusu, patlama, govde carpmasi) kabul edilemez, yalniz kacinilir; yakin dovus ve mermi kabul edilir.
+    /// </summary>
+    public static bool DefaultBloodAcceptable(ThreatWeight weight, bool isProjectile)
+    {
+        return weight != ThreatWeight.Area;
+    }
+
+    /// <summary>
+    /// Varsayilan isabet agirligi: mermi hafif, siradan yakin dovus normal, agir ve alan saldirisi agir. Hamle verisi
+    /// ayrica tanimlamadikca bu kullanilir.
+    /// </summary>
+    public static ThreatForce DefaultForce(ThreatWeight weight, bool isProjectile)
+    {
+        if (isProjectile) return ThreatForce.Light;
+        return weight == ThreatWeight.Light ? ThreatForce.Normal : ThreatForce.Heavy;
+    }
+
+    /// <summary>Varsayilan gardlanabilirlik: alan (yer vurusu, patlama) gardlanamaz; kacinilir. Digerleri gardlanir.</summary>
+    public static bool DefaultGuardable(ThreatWeight weight, bool isProjectile)
+    {
+        return weight != ThreatWeight.Area;
     }
 }
 
@@ -98,7 +147,39 @@ public sealed class ThreatRecord
     /// </summary>
     public bool sharedRoot;
 
+    /// <summary>
+    /// Gard ile karsilanan tehditte oyuncu yine kismi hasar alir (Kanli Durus azaltmasi): savunan yazar. Kanli Kabul'de
+    /// kismi hasar her zaman vardir (TakesDamageThroughDefense).
+    /// </summary>
+    public bool partialDamage;
+
+    /// <summary>
+    /// V3 Gard kirilmasi (PlayerGuardRules.ApplyBreak): bu isabet gardi kirdi; ham hasarin guardBreakDamage01'i can hasari
+    /// olarak gecer (karsilanmayan tasma + Kanli Durus'un engellemedigi kisim). partialDamage ile birlikte yazilir.
+    /// </summary>
+    public bool guardBroke;
+    public float guardBreakDamage01;
+
+    /// <summary>
+    /// V3 P2: savunma hasarin tamamini emdi (Perfect Kanli Kabul, kabul edilebilir saldiri): Kanli Kabul'de bile hasar
+    /// uygulanmaz (tehdit Parry'lenmis gibi kapanir). Savunan yazar.
+    /// </summary>
+    public bool fullyAbsorbed;
+
+    /// <summary>V3 P2: savunmanin kademesi (Normal / Perfect; Parry ve Kanli Kabul yazar). Hasar ve odul bunu okur.</summary>
+    public DefenseOutcomeClass defenseClass;
+
     public bool IsOpen { get { return outcome == ThreatOutcome.Pending; } }
+
+    /// <summary>Savunuldu ama hasar (bir kez) yine uygulanir: Kanli Kabul ya da kismi hasarli Gard.</summary>
+    public bool TakesDamageThroughDefense
+    {
+        get
+        {
+            return (outcome == ThreatOutcome.BloodAccepted && !fullyAbsorbed)
+                || (outcome == ThreatOutcome.Guarded && partialDamage);
+        }
+    }
     public bool Defended
     {
         get { return outcome != ThreatOutcome.Pending && outcome != ThreatOutcome.Hit && outcome != ThreatOutcome.Expired; }
@@ -174,7 +255,8 @@ public sealed class ThreatLedger
             case ThreatOutcome.Clashed: return info.clashable && !info.isProjectile;
             case ThreatOutcome.Dodged:
             case ThreatOutcome.LastMomentDodged: return info.dodgeable;
-            case ThreatOutcome.BloodAccepted: return true;
+            case ThreatOutcome.BloodAccepted: return info.bloodAcceptable;
+            case ThreatOutcome.Guarded: return info.guardable;
             default: return true;
         }
     }
@@ -228,9 +310,9 @@ public sealed class ThreatLedger
     {
         ThreatRecord r = Get(id);
         if (r == null) return true;
-        if (r.outcome == ThreatOutcome.BloodAccepted)
+        if (r.TakesDamageThroughDefense)
         {
-            // Kanli Kabul'de de tek tehdit tek hasar: suren temas (boss atilmasi) ikinci kez can dusuremez.
+            // Kanli Kabul / kismi hasarli Gard'da da tek tehdit tek hasar: suren temas (boss atilmasi) ikinci kez can dusuremez.
             if (r.damaged) return false;
             r.damaged = true;
             return true;
@@ -254,12 +336,16 @@ public sealed class ThreatLedger
     }
 
     /// <summary>
-    /// Dokunulmazlikla karsilanan tehdidin sonucu: Dash darbe anindan en cok "window" sn once basladiysa son an kacinmasi.
+    /// V3 Perfect Dash (tasarim 5): saldirinin GERCEK temasi Dash'in sinirli dokunulmazlik penceresi icinde
+    /// [invulnFrom, invulnUntil) karsilanirsa son an kacinmasi (LastMomentDodged); dokunulmazlik baska kaynaktan geliyorsa
+    /// ya da temas pencere disindaysa duz kacinma. V2'nin "Dash darbeden en cok 0.25 sn once basladi" kurali kalkti: Dash
+    /// baslangicinda (dokunulmazlik yok) ya da cikisinda gelen temas Perfect degildir.
     /// </summary>
-    public static ThreatOutcome DodgeOutcome(float dashStartedAt, float hitAt, float window)
+    public static ThreatOutcome DashContactOutcome(float invulnFrom, float invulnUntil, float contactAt)
     {
-        float lead = hitAt - dashStartedAt;
-        return lead >= -0.05f && lead <= window ? ThreatOutcome.LastMomentDodged : ThreatOutcome.Dodged;
+        return invulnUntil > invulnFrom && contactAt >= invulnFrom && contactAt < invulnUntil
+            ? ThreatOutcome.LastMomentDodged
+            : ThreatOutcome.Dodged;
     }
 
     public void Expire(int id, float now)
@@ -421,6 +507,7 @@ public sealed class ThreatLedger
         i.clashable = false;
         i.clashPower = 0f;
         i.isProjectile = true;
+        i.force = ThreatForce.Light;
         if (string.IsNullOrEmpty(i.attackKey)) i.attackKey = "projectile";
         return i;
     }

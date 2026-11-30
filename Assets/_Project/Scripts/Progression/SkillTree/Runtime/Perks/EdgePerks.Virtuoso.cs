@@ -88,8 +88,18 @@ public sealed class EdgeVirtuosoPerk : PerkBehaviour
             case CombatFactKind.DodgeFailed:
             case CombatFactKind.ClashLost:
             case CombatFactKind.BloodAcceptFailed:
+            // V3 hata olgulari ayni aileden: akisi bozar, odul vermez.
+            case CombatFactKind.ParryWhiffed:
+            case CombatFactKind.ParryWrongDirection:
+            case CombatFactKind.ClashCrushed:
+            case CombatFactKind.PlayerGuardBroken:
+            case CombatFactKind.AttackBlocked:
+            case CombatFactKind.AttackParriedByEnemy:
+            case CombatFactKind.AttackPerfectParriedByEnemy:
                 flow.Whiff(now);
                 return;
+            case CombatFactKind.Guarded:
+                return; // Gard akis eylemi degil (odulsuz guvenlik)
             case CombatFactKind.AccentLanded:
                 return; // vurgu, isabet olgusunda (IsAccentAttack) sayilir: bir savurus iki eylem yazamaz
         }

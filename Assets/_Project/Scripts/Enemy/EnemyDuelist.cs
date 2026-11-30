@@ -85,8 +85,7 @@ public class EnemyDuelist : EnemyBrain, IParryReactive
     protected override float BaseMoveSpeed => moveSpeed * tempoConfig.moveSpeedMultiplier.Evaluate(CurrentTempoTier);
     protected override float ExtraCooldownScale => tempoConfig.attackCooldownMultiplier.Evaluate(CurrentTempoTier);
     protected override float PreferredRange => attackRange * 0.92f;
-    /// <summary>Gard yayi nisanla doner: hizli ama sinirli; etrafinda donen oyuncu yan acik bulabilir.</summary>
-    protected override float IdleTurnDegreesPerSecond => 320f;
+    // V3 P4: donus hizi arketip profilinden (CombatCoreRules.enemy.duelist 280 / elit 300; toparlanmada yavas).
 
     /// <summary>Ortalama oyuncu vurusu (baslangic kilici ~15) x gard carpani; kapasite = blocksToBreakGuard vurus.</summary>
     public override EnemyGuardProfile DefaultGuardProfile => new EnemyGuardProfile
@@ -99,13 +98,17 @@ public class EnemyDuelist : EnemyBrain, IParryReactive
         regenPerSecond = 22f
     };
 
-    /// <summary>Pasif gard: menzildeyken ve hamle yapmazken (gozlem/konumlanma) gard kalkik.</summary>
+    /// <summary>
+    /// Pasif gard: menzildeyken ve hamle yapmazken (gozlem/konumlanma). V3 P4: yalniz baskiyi fark edince (ritim okumasi
+    /// profilin guardUpThreshold'unu gecince) kalkar; cesitli saldiri gardsiz yakalar, tekduze baski Parry'ye doner.
+    /// </summary>
     public override bool IsDefenseGuardActive
     {
         get
         {
             if (IsDying || PlayerTransform == null) return false;
             if (BrainState != EnemyBrainState.Observe && BrainState != EnemyBrainState.Position) return false;
+            if (!PassiveGuardUp) return false;
             return Vector2.Distance(transform.position, PlayerTransform.position) <= attackRange + blockRangeBonus;
         }
     }
@@ -254,11 +257,9 @@ public class EnemyDuelist : EnemyBrain, IParryReactive
     public void OnParryReaction(ParryReactionContext context)
     {
         if (IsDying) return;
-        float reactionDuration = Mathf.Max(0.05f, context.duration);
-        if (context.breakGuard)
-            Defense.ForceGuardBreak();
-        // Stun T3 carpanini kendisi uygular.
-        Stun(reactionDuration);
+        // V3 P4: hamleye ozgu tepki (gard baskisi, zincir, karar gecikmesi). Duelist kilicini hizli toparlar: profilin kisa
+        // karar gecikmesi. Stun T3 carpanini kendisi uygular.
+        ApplyParryReaction(context);
     }
 
     private void SyncAttackPointToFacing()

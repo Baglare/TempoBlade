@@ -36,7 +36,20 @@ public static class ImpactFacts
             case CombatFactKind.ClashWon:
             case CombatFactKind.ClashEven:
             case CombatFactKind.ClashLost:
+            case CombatFactKind.ClashCrushed:
+            // P2: oyuncu savunmasinin odulsuz / olumsuz anlari ayri girdilerle (ImpactMath.DefenseFeedbackPlan).
+            case CombatFactKind.Guarded:
+            case CombatFactKind.ParryWrongDirection:
+            case CombatFactKind.ParryWhiffed:
+            case CombatFactKind.BloodAcceptFailed:
+            // P4: dusmanin aktif savunmasi oyuncunun cezasi olarak ayri girdiyle (odul anlarindan ayirt edilir).
+            case CombatFactKind.AttackBlocked:
+            case CombatFactKind.AttackParriedByEnemy:
+            case CombatFactKind.AttackPerfectParriedByEnemy:
+            // P8: cifte kirilma (gard + denge birlikte) buyuk aciklik.
+            case CombatFactKind.DoubleBreak:
                 return true;
+            // Bilincli olarak darbe girdisi degil: PlayerGuardBroken'in hissi oyuncu animasyon pozunda.
         }
         return false;
     }
@@ -51,6 +64,7 @@ public static class ImpactFacts
             case CombatFactKind.AccentLanded: i.accent = true; return true;
             case CombatFactKind.GuardBroken: i.guardBreak = true; return true;
             case CombatFactKind.BalanceBroken: i.balanceBreak = true; return true;
+            case CombatFactKind.DoubleBreak: i.guardBreak = true; i.balanceBreak = true; return true;
             case CombatFactKind.Kill: i.kill = true; return true;
             case CombatFactKind.Execution: i.execution = true; return true;
             case CombatFactKind.Parry:
@@ -60,6 +74,15 @@ public static class ImpactFacts
             case CombatFactKind.ClashWon: i.isClash = true; i.clash = ClashBand.Won; return true;
             case CombatFactKind.ClashEven: i.isClash = true; i.clash = ClashBand.Even; return true;
             case CombatFactKind.ClashLost: i.isClash = true; i.clash = ClashBand.Lost; return true;
+            // V3 P5 ezici yenilgi: ayri bant (agir, oyuncuya dogru tek tarafli tepme).
+            case CombatFactKind.ClashCrushed: i.isClash = true; i.clash = ClashBand.Crushed; return true;
+            case CombatFactKind.Guarded: i.guarded = true; return true;
+            case CombatFactKind.ParryWrongDirection:
+            case CombatFactKind.BloodAcceptFailed: i.defenseMiss = true; return true;
+            case CombatFactKind.ParryWhiffed: i.defenseWhiff = true; return true;
+            case CombatFactKind.AttackBlocked: i.enemyBlocked = true; return true;
+            case CombatFactKind.AttackParriedByEnemy: i.enemyParried = true; return true;
+            case CombatFactKind.AttackPerfectParriedByEnemy: i.enemyPerfectParried = true; return true;
         }
         return false;
     }

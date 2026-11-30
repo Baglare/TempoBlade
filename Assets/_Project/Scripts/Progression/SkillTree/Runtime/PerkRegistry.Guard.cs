@@ -210,6 +210,14 @@ public static partial class PerkRegistry
     public const float H25ResistCooldown = 10f;
     public const float H25ResistFactor = 0.5f;
     public const float H26ControlFactor = 0.25f;
+    /// <summary>
+    /// V3 P9 cezalandirma kilidi direnci (tavan ActionRules.maxPunishResist01; kilit silinmez): H23 Irade harcayarak agir
+    /// cezaya (Perfect Parry'lenme, ezici Clash, kirilan gard), H26 kararlilik halinde her cezaya, P24 Celik enerjisi harcayarak
+    /// kaybedilen Clash'e. Asistan varsayimi.
+    /// </summary>
+    public const float H23PunishResist = 0.4f;
+    public const float H26PunishResist = 0.3f;
+    public const float P24PunishResist = 0.3f;
     public const float H26CounterWindow = 1.5f;
     public const float H26CounterBalance = 1.6f;
     public const float H27Recovery = 0.6f;

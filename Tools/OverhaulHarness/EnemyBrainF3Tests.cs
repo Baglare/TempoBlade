@@ -257,31 +257,42 @@ public static partial class Program
         wave.Add(E("Duelist", true, 15, false, true)); // elit
         for (int i = 0; i < 3; i++) wave.Add(E("Assassin", false, 17));
 
+        // V3 P7 (tasarim 6.3): normal oda Karma (6-10), ilk dalga alt sinir + zorluk; V2'nin 3-4'e kucultmesi kalkti.
         int target = EncounterDensity.TargetCount(r, DensityEncounter.Normal, 1, 0, wave, false);
-        Eq("normal oda ilk dalga hedefi", 3, target);
+        Eq("V3 karma oda ilk dalga hedefi (6 + zorluk)", 7, target);
         List<int> keep = EncounterDensity.Select(wave, target);
         Eq("hedef kadar secilir", target, keep.Count);
         Check("elit her zaman kalir", keep.Contains(15));
         HashSet<string> types = new HashSet<string>();
         foreach (int i in keep) types.Add(wave[i].typeKey);
-        Check("cesitlilik: tur tekrari yok", types.Count == keep.Count, "turler=" + types.Count);
+        Check("cesitlilik: her tur temsil edilir", types.Count == 4, "turler=" + types.Count);
         List<int> again = EncounterDensity.Select(wave, target);
         Check("deterministik", string.Join(",", keep) == string.Join(",", again));
         Check("ozgun sira korunur", IsSorted(keep));
 
         int later = EncounterDensity.TargetCount(r, DensityEncounter.Normal, 2, 1, wave, false);
-        Eq("zor oda sonraki dalga 5", 5, later);
-        Check("hedef normal 2-5 bandinda", target >= 2 && later <= 5);
-        Eq("kalabalik 6-10", 7, EncounterDensity.TargetCount(r, DensityEncounter.Normal, 1, 2, wave, true));
+        Eq("V3 zor karma oda sonraki dalga ust sinir 10", 10, later);
+        Check("V3 karma hedef 6-10 bandinda", target >= 6 && later <= 10);
+        Eq("V3 kolay karma sonraki dalga 6", 6, EncounterDensity.TargetCount(r, DensityEncounter.Normal, 0, 1, wave, false));
+        Eq("V3 kalabalik 10-18 (normal zorluk 14)", 14, EncounterDensity.TargetCount(r, DensityEncounter.Normal, 1, 2, wave, true));
+        Eq("V3 kalabalik zor ust sinir 18", 18, EncounterDensity.KindTarget(r, DensityKind.Crowd, 2, 1));
+        Eq("V3 oda tercihi Teknik (3-5): normal zorluk 4", 4,
+            EncounterDensity.TargetCount(r, DensityEncounter.Normal, 1, 1, wave, false, RoomDensityKind.Technical));
+        Eq("V3 oda tercihi Kalabalik dalgayi kalabalik yapar", DensityKind.Crowd,
+            EncounterDensity.KindOf(DensityEncounter.Normal, false, RoomDensityKind.Crowd));
+        Eq("V3 normal oda Auto = Karma", DensityKind.Mixed, EncounterDensity.KindOf(DensityEncounter.Normal, false, RoomDensityKind.Auto));
+        Eq("V3 elit oda Auto = Teknik", DensityKind.Technical, EncounterDensity.KindOf(DensityEncounter.Elite, false, RoomDensityKind.Auto));
+        Eq("V3 dalga siniri normal 2", 2, EncounterDensity.WaveCap(r, DensityEncounter.Normal));
 
         List<DensityEntry> bossWave = new List<DensityEntry> { E("Melee"), E("Boss", true, 75, true), E("Melee"), E("Caster") };
         Eq("boss + 1 destekci", 2, EncounterDensity.TargetCount(r, DensityEncounter.Boss, 1, 1, bossWave, false));
         Check("boss dalgasinda boss kalir", EncounterDensity.Select(bossWave, 2).Contains(1));
-        List<DensityEntry> eliteWave = new List<DensityEntry> { E("Melee"), E("Melee"), E("Warden", true, 5, false, true), E("Caster") };
-        Eq("elit oda: elit + 1", 2, EncounterDensity.TargetCount(r, DensityEncounter.Elite, 1, 0, eliteWave, false));
-        Eq("elit oda kolay: elit tek", 1, EncounterDensity.TargetCount(r, DensityEncounter.Elite, 0, 0, eliteWave, false));
-        List<DensityEntry> manyElites = new List<DensityEntry> { E("A", true, 1, false, true), E("B", true, 1, false, true), E("C", true, 1, false, true) };
-        Check("korunanlar hedefi asarsa hepsi kalir", EncounterDensity.TargetCount(r, DensityEncounter.Normal, 1, 0, manyElites, false) == 3);
+        Eq("V3 boss on dalgasi Teknik (normal 4)", 4, EncounterDensity.TargetCount(r, DensityEncounter.Boss, 1, 0, wave, false));
+        List<DensityEntry> eliteWave = new List<DensityEntry> { E("Melee"), E("Melee"), E("Warden", true, 5, false, true), E("Caster"), E("Melee"), E("Caster") };
+        Eq("V3 elit oda Teknik: normal zorluk 4 (elit dahil)", 4, EncounterDensity.TargetCount(r, DensityEncounter.Elite, 1, 0, eliteWave, false));
+        Eq("V3 elit oda kolay: Teknik alt sinir 3", 3, EncounterDensity.TargetCount(r, DensityEncounter.Elite, 0, 0, eliteWave, false));
+        List<DensityEntry> manyElites = new List<DensityEntry> { E("A", true, 1, false, true), E("B", true, 1, false, true), E("C", true, 1, false, true), E("D", true, 1, false, true) };
+        Check("korunanlar hedefi asarsa hepsi kalir", EncounterDensity.TargetCount(r, DensityEncounter.Elite, 0, 0, manyElites, false) == 4);
         Eq("az planli dalga dokunulmaz", 2, EncounterDensity.Select(new List<DensityEntry> { E("A"), E("B") }, 5).Count);
 
         Eq("dalga siniri 3: 0,2,4 (5 dalga)", "0,2,4", string.Join(",", EncounterDensity.SelectWaves(5, 3)));
@@ -296,23 +307,36 @@ public static partial class Program
         int[] even = EncounterDensity.DistributeGold(new List<int> { 0, 0, 0 }, 10);
         Eq("agirliksiz esit", 10, even[0] + even[1] + even[2]);
 
+        // V3 olum odulu: kucultulen dalganin dusman basi carpani oda payini tasir, buyuyen oda sisirmez, ust sinirli.
+        NearEq("V3 odul carpani: 15 planli 8 kalan", 15f / 8f, EncounterDensity.KillRewardScale(15, 8, 3f));
+        NearEq("V3 odul carpani: kuculmeyen dalga 1", 1f, EncounterDensity.KillRewardScale(6, 6, 3f));
+        NearEq("V3 odul carpani: duello ust sinir", 3f, EncounterDensity.KillRewardScale(9, 1, 3f));
+        int[] shares = EncounterDensity.WaveGoldTargets(new List<int> { 0, 3 }, new List<int> { 6, 9, 12, 15 }, null, 42);
+        Eq("V3 oda odul payi toplami korunur", 42, shares[0] + shares[1]);
+
         bool c1 = EncounterDensity.IsCrowd(r, DensityEncounter.Normal, 1234, true, 20);
         bool c2 = EncounterDensity.IsCrowd(r, DensityEncounter.Normal, 1234, true, 20);
         Check("kalabalik karari tohumla kararli", c1 == c2);
-        Check("kalabalik yalniz son dalgada", !EncounterDensity.IsCrowd(new EncounterDensityRules { crowdChance = 1f }, DensityEncounter.Normal, 1, false, 20));
+        Check("kalabalik yalniz son dalgada", !EncounterDensity.IsCrowd(new EncounterDensityRules { crowdChanceV3 = 1f }, DensityEncounter.Normal, 1, false, 20));
+        Check("V3 kalabalik planda en az 10 ister", !EncounterDensity.IsCrowd(new EncounterDensityRules { crowdChanceV3 = 1f }, DensityEncounter.Normal, 1, true, 9));
         int crowds = 0;
         for (int s = 0; s < 1000; s++) if (EncounterDensity.IsCrowd(r, DensityEncounter.Normal, s * 7919, true, 20)) crowds++;
         Check("kalabalik nadir (~%15)", crowds > 80 && crowds < 230, "sayi=" + crowds);
 
+        // V3 P7 direktor: karmasiklik kapasitesi (2-3 basit ya da 1 karmasik tehdit), saldirgan siniri yumusak tavan.
         DirectorBudgetRules d = new DirectorBudgetRules();
-        Eq("normal butce 3", 3, d.Capacity(DensityEncounter.Normal, 1, false));
-        Eq("zor butce 4", 4, d.Capacity(DensityEncounter.Normal, 2, false));
-        Eq("normal 2 saldirgan", 2, d.MaxAttackers(DensityEncounter.Normal, false));
-        Eq("elit 3 saldirgan", 3, d.MaxAttackers(DensityEncounter.Elite, false));
-        Eq("kalabalik 4/3", 4, d.Capacity(DensityEncounter.Normal, 1, true));
+        Eq("V3 normal karmasiklik kapasitesi 4", 4, d.Capacity(DensityEncounter.Normal, 1, false));
+        Eq("V3 zor kapasite 5", 5, d.Capacity(DensityEncounter.Normal, 2, false));
+        Eq("V3 normal yumusak tavan 3 saldirgan", 3, d.MaxAttackers(DensityEncounter.Normal, false));
+        Eq("V3 elit 3 saldirgan", 3, d.MaxAttackers(DensityEncounter.Elite, false));
+        Eq("V3 kalabalik kapasite 5", 5, d.Capacity(DensityEncounter.Normal, 1, DensityKind.Crowd));
+        Eq("V3 kalabalik 4 saldirgan", 4, d.MaxAttackers(DensityEncounter.Normal, DensityKind.Crowd));
+        Eq("V3 boss kapasitesi 6", 6, d.Capacity(DensityEncounter.Boss, 1, false));
 
         EnemyClassTuning tune = new EnemyClassTuning();
-        Check("normal can carpani olculu", tune.Health(0) > 1f && tune.Health(0) <= 1.5f);
+        NearEq("V3 normal can carpani 1 (kucultme telafisi kalkti)", 1f, tune.Health(0));
+        NearEq("V3 kalabalikta normal dusman zayif", 0.8f, tune.Health(0, DensityKind.Crowd));
+        NearEq("V3 kalabalikta elit etkilenmez", tune.Health(1), tune.Health(1, DensityKind.Crowd));
         NearEq("boss can carpani 1", 1f, tune.Health(3));
     }
 

@@ -90,6 +90,97 @@ public class ComboPatternMatcher
         start = 0;
         swingOpen = false;
         viewDirty = true;
+        Version++;
+    }
+
+    // ───────────── V3 P9: gecici V (tasarim 8.2 "V baslangicta gecici kaydedilir, erken iptalde geri alinir") ─────────────
+
+    /// <summary>Tamponun her degisiminde (nota, Es, sifirlama, geri alma) artar: geri almanin guvenli olup olmadigi.</summary>
+    public int Version { get; private set; }
+
+    /// <summary>Tamponun tam kopyasi (geri alma icin).</summary>
+    public struct State
+    {
+        internal ComboNote[] notes;
+        internal float[] times;
+        internal int count, start;
+        internal float anchor;
+        internal bool swingOpen;
+        public bool IsValid => notes != null;
+    }
+
+    public State Capture()
+    {
+        return new State
+        {
+            notes = (ComboNote[])notes.Clone(), times = (float[])times.Clone(),
+            count = count, start = start, anchor = anchor, swingOpen = swingOpen
+        };
+    }
+
+    public void Restore(State s)
+    {
+        if (!s.IsValid) return;
+        Array.Copy(s.notes, notes, Capacity);
+        Array.Copy(s.times, times, Capacity);
+        count = s.count;
+        start = s.start;
+        anchor = s.anchor;
+        swingOpen = s.swingOpen;
+        viewDirty = true;
+        Version++;
+    }
+
+    /// <summary>
+    /// Saldiri erken iptal edildi: o saldirinin V notasi geri alinir. Tampon V'den beri degismediyse (versionAfter) tam
+    /// onceki hale doner (vurgu tuketip tamponu sildiyse kalip geri gelir); degistiyse (arada baska nota girdi) yalniz o
+    /// zamandaki V cikarilir. Geri alindiysa true.
+    /// </summary>
+    public bool RevertAttack(State before, int versionAfter, float vTime)
+    {
+        if (before.IsValid && Version == versionAfter)
+        {
+            Restore(before);
+            return true;
+        }
+        if (float.IsNaN(vTime)) return false;
+        for (int i = count - 1; i >= 0; i--)
+        {
+            if (GetNote(i) != ComboNote.Vurus || Math.Abs(GetTime(i) - vTime) > 1e-4f) continue;
+            RemoveAt(i);
+            return true;
+        }
+        return false;
+    }
+
+    private void RemoveAt(int index)
+    {
+        for (int i = index; i < count - 1; i++)
+        {
+            int a = (start + i) % Capacity, b = (start + i + 1) % Capacity;
+            notes[a] = notes[b];
+            times[a] = times[b];
+        }
+        count--;
+        // Ardisik iki Es olusmasin: kaldirilan V iki Es arasindaysa sonraki Es de gider.
+        if (index > 0 && index < count && GetNote(index) == ComboNote.Es && GetNote(index - 1) == ComboNote.Es)
+            RemoveAt(index);
+        if (count > 0 && GetNote(count - 1) == ComboNote.Es) count--;
+        swingOpen = false;
+        anchor = count > 0 ? GetTime(count - 1) : anchor;
+        viewDirty = true;
+        Version++;
+    }
+
+    /// <summary>
+    /// V3 P9 (tasarim 8.2 "zorunlu bekleme Es degil; sonraki eylem yasal olduktan sonra olculur", her nota icin): sonraki
+    /// saldiri now'dan sonra legalAt'e kadar yasal degilse Es olcum referansi oraya kayar. Son nota Vurus ve savurusu
+    /// suruyorsa NotifySwingFinished karar verir. Referans hic geri gitmez.
+    /// </summary>
+    public void ExtendAnchor(float legalAt, float now)
+    {
+        if (count == 0 || swingOpen || legalAt <= now || legalAt <= anchor) return;
+        anchor = legalAt;
     }
 
     /// <summary>
@@ -151,6 +242,42 @@ public class ComboPatternMatcher
         times[idx] = time;
         count++;
         viewDirty = true;
+        Version++;
+    }
+
+    /// <summary>
+    /// V3 P9 (tasarim 8.2): kalibi bozan olgu. Dusmanin Perfect Parry'si, ezici Clash yenilgisi, kirilan gard ve savunulmamis
+    /// agir isabet (agir sendeleme). Normal dusman Parry'si, blok, Gard ve basarisiz savunma tamponu silmez.
+    /// defendedThreat: agir isabetin tehdidi savunuldu mu (Kanli Kabul / kismi Gard: sendeleme yok).
+    /// </summary>
+    public static bool BreaksPattern(CombatFactKind kind, bool defendedThreat)
+    {
+        switch (kind)
+        {
+            case CombatFactKind.AttackPerfectParriedByEnemy:
+            case CombatFactKind.ClashCrushed:
+            case CombatFactKind.PlayerGuardBroken:
+                return true;
+            case CombatFactKind.HeavyDamageTaken:
+                return !defendedThreat;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>V3 P9: bu olgu S ya da C notasi verir mi (Gard, basarisiz savunma ve kaybedilen Clash vermez).</summary>
+    public static ComboNote NoteOf(CombatFactKind kind)
+    {
+        switch (kind)
+        {
+            case CombatFactKind.Parry:
+            case CombatFactKind.PerfectParry:
+            case CombatFactKind.BloodAccept: return ComboNote.Savusturma;
+            case CombatFactKind.ClashOverwhelm:
+            case CombatFactKind.ClashWon:
+            case CombatFactKind.ClashEven: return ComboNote.Carpisma;
+            default: return ComboNote.Es; // Es = nota yok
+        }
     }
 
     /// <summary>Kalip dizisi gecerli mi: en az 2 nota, son nota Vurus, ardisik iki Es yok.</summary>
@@ -298,5 +425,31 @@ public class ComboPatternMatcher
         for (int k = 0; k < n; k++)
             if (GetNote(count - 1 - k) != pattern.notes[n - 1 - k]) return false;
         return true;
+    }
+}
+
+/// <summary>
+/// V3 P9 (tasarim 8.2 "V gecici"): saldiri baslarken vurgu tarafinin geri alinabilir kaydi. Taahhutten once iptal edilen
+/// saldiri zorla verilen vurguyu (SwordRhythmKit) tuketmis ve son vurgu bilgisini yazmis olabilir; vurgu uygulanmadigi icin
+/// ikisi de geri gelir (inceleme P7-9 #5). Saf: ComboPatternTracker tutar.
+/// </summary>
+public struct AccentMemory
+{
+    /// <summary>Siradaki saldiriya zorla verilecek kalip (null = yok).</summary>
+    public ComboPattern forced;
+    public ComboPattern lastPattern;
+    public bool lastForgiven;
+    public bool lastPerkSourced;
+    public long lastRoot;
+
+    /// <summary>
+    /// Iptal sonrasi durum: saldiri oncesi kayit geri gelir; ama saldiri basladiktan sonra yeni bir zorla vurgu siraya
+    /// girdiyse (current.forced) o korunur.
+    /// </summary>
+    public static AccentMemory AfterCancel(AccentMemory before, AccentMemory current)
+    {
+        AccentMemory r = before;
+        if (current.forced != null) r.forced = current.forced;
+        return r;
     }
 }

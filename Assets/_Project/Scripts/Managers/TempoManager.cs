@@ -126,9 +126,51 @@ public class TempoManager : MonoBehaviour
     {
         if (amount <= 0f)
             return;
+        // Kimliksiz eski yol (perk denetcisi, I21): yalniz karsilasma havuzu (katman 3).
+        RefreshEncounterBudget(true);
         DefenseGrant grant = CombatCore.Budget.GrantDefense(amount);
         if (grant.tempo > 0f)
             AddTempo(grant.tempo);
+    }
+
+    /// <summary>
+    /// V3 P9 savunma olgusunun Tempo'su: uc katmanli Savunma Butcesi (tehdit kimligi, (rakip, hamle, savunma ailesi) tekrar
+    /// carpani, karsilasma havuzu). Hamle adi tehdit defterinden.
+    /// </summary>
+    private void AddDefenseTempo(CombatFact fact, float amount)
+    {
+        if (amount <= 0f)
+            return;
+        RefreshEncounterBudget(true);
+        ThreatRecord record = fact.threatId != 0 ? CombatCore.Threats.Get(fact.threatId) : null;
+        DefenseGrant grant = CombatCore.Budget.GrantDefense(fact, amount, record != null ? record.info.attackKey : null);
+        if (grant.tempo > 0f)
+            AddTempo(grant.tempo);
+    }
+
+    private float nextBudgetRefresh;
+
+    /// <summary>Karsilasma havuzunun buyuklugu canli dusman sayisina (ve boss'a) gore (30 + 4 x canli, boss +30).</summary>
+    private void RefreshEncounterBudget(bool force)
+    {
+        if (!force && Time.unscaledTime < nextBudgetRefresh)
+            return;
+        nextBudgetRefresh = Time.unscaledTime + 0.25f;
+        int live = 0;
+        bool boss = false;
+        IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
+        if (enemies != null)
+        {
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                EnemyBase e = enemies[i];
+                if (e == null || e.IsDying) continue;
+                live++;
+                if (ThreatBridge.QualityOf(e) == ThreatQuality.Boss) boss = true;
+            }
+        }
+        if (live != CombatCore.Budget.LiveEnemies || boss != CombatCore.Budget.BossPresent)
+            CombatCore.Budget.SetEncounter(live, boss);
     }
 
     /// <summary>Birincil olgular: savunma basarisi butceden Tempo, gercek ilerleme butceyi yeniler ve alacagi oder.</summary>
@@ -197,7 +239,8 @@ public class TempoManager : MonoBehaviour
         if (CombatFact.IsDefenseSuccess(fact.kind))
         {
             lastSuccessTime = fact.time;
-            float baseGain = CombatCore.Budget.BaseGain(fact.kind);
+            // V3 Kanli Kabul: taban, donusen hasardan (olgunun buyuklugu); digerleri turun duz kazanci.
+            float baseGain = CombatCore.Budget.BaseGain(fact);
             float bonus = 0f;
             switch (fact.kind)
             {
@@ -213,8 +256,17 @@ public class TempoManager : MonoBehaviour
                     break;
             }
             // Perk savunma Tempo'su (D04, I03 ...) taban kazanca eklenir ve AYNI Savunma Butcesi cagrisindan gecer:
-            // ayri bir odul basamagi acmaz, butceyi dolayli yoldan asamaz.
-            AddDefenseTempo(Mathf.Max(0f, baseGain + bonus + PerkHooks.DefenseTempoBonus(fact)));
+            // ayri bir odul basamagi acmaz, butceyi dolayli yoldan asamaz (tekrar carpani ve havuz ikisine birden isler).
+            AddDefenseTempo(fact, Mathf.Max(0f, baseGain + bonus + PerkHooks.DefenseTempoBonus(fact)));
+            return;
+        }
+
+        // V3 P9: rakip oyuncunun saldirisini karsiladi / ezici Clash yenilgisi / kirilan gard: Tempo kaybi (kademe silmez,
+        // Hazne karsilamaz: neden Other). Odul yok.
+        float punishLoss = PunishTempo.LossOf(CombatCore.Rules.tempo, fact.kind);
+        if (punishLoss > 0f)
+        {
+            AddTempo(-punishLoss, TempoChangeCause.Other);
             return;
         }
 
@@ -237,14 +289,23 @@ public class TempoManager : MonoBehaviour
             }
             case CombatFactKind.GuardBroken:
             case CombatFactKind.BalanceBroken:
-                // Savunma sonucunun (Riposte, savunma Dash'i) kirmasi basari sayilir ama butceyi yenilemez.
+                // Savunma sonucunun (Riposte, savunma Dash'i) kirmasi basari sayilir ama butceyi yenilemez. V3 P9: Parry
+                // gard baskisinin gercek kirmasi azaltilmis, rakip basi sinirli ilerlemedir.
                 if (CombatFact.CountsAsBudgetProgress(fact))
                     Progress(CombatCore.Budget.BreakProgress(fact.enemyId, fact.kind == CombatFactKind.GuardBroken));
+                else if (CombatFact.CountsAsPressureProgress(fact))
+                    Progress(CombatCore.Budget.PressureBreakProgress(fact.enemyId, fact.kind == CombatFactKind.GuardBroken));
                 lastSuccessTime = fact.time;
                 break;
             case CombatFactKind.Kill:
                 Progress(CombatCore.Budget.KillProgress);
                 lastSuccessTime = fact.time;
+                break;
+            case CombatFactKind.ParryWhiffed:
+            case CombatFactKind.ParryWrongDirection:
+                // V3 (P2): gercek tehdit karsisinda bosa / yanlis yon Parry'nin Tempo kaybi olgu abonesinde (eskiden
+                // PlayerController.HandleParryFail dogrudan AddTempo yaziyordu). Perk: P04 Sogukkanlilik kaybi azaltir.
+                AddTempo(-Mathf.Max(0f, CombatCore.Rules.action.parryMissTempoLoss) * PerkStats.Get(PerkStat.ParryFailTempoLossMult));
                 break;
             case CombatFactKind.AccentLanded:
             case CombatFactKind.PatternCompleted:
@@ -491,6 +552,8 @@ public class TempoManager : MonoBehaviour
 
     private void Update()
     {
+        // Savunma havuzunun buyuklugu (arayuz DefenseBudget01 ve yeni dalga) karede bir degil, ceyrek saniyede bir.
+        RefreshEncounterBudget(false);
         if (!enableDecay)
             return;
 
@@ -552,7 +615,10 @@ public class TempoManager : MonoBehaviour
         float now = CombatCore.Now;
         TryCachePlayer();
         ActionResolver actions = CombatCore.Actions;
-        bool recovery = actions.Hand.PhaseAt(now) == ActionPhase.Recovery || actions.Move.PhaseAt(now) == ActionPhase.Recovery;
+        // V3 P9 (tasarim 8.1 "zorunlu recovery'de sinirli"): rakibin zorladigi ceza kilidi de toparlanma sayilir; oyuncu
+        // kilitliyken etkisiz bekleme hizinda Tempo kaybetmez.
+        bool recovery = actions.Hand.PhaseAt(now) == ActionPhase.Recovery || actions.Move.PhaseAt(now) == ActionPhase.Recovery
+            || actions.AnyLocked(now);
         if (cachedPlayer != null && cachedTracker == null)
             cachedTracker = cachedPlayer.GetComponent<ComboPatternTracker>();
         bool rest = cachedTracker != null && cachedTracker.IsRestWindowOpen;

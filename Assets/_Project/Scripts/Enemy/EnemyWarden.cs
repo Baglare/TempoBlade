@@ -5,7 +5,9 @@ using UnityEngine;
 /// Muhafiz - karar motorunda (F3, belge 10.2). Egitimli. Kimlik: bir yoldasi korur (oyuncu ile korudugu arasina girer),
 /// kalkani onunde, yaklasana agir ceza vurusu (parry'lenmez, carpisilir).
 ///  - Kalkan = gard sayaci: on yaydan gelen darbe cana %10 gecer, gard sayaci yavas erir (hafif vurus yagmuruna direncli);
-///    gard kirma (ezici carpisma, gard kiran Vurgu, parry'nin gard kiran tepkisi) kalkani acar. On darbe oyuncuyu iter.
+///    gard kirma (ezici carpisma, gard kiran Vurgu, parry'nin gard kiran tepkisi) kalkani acar. V3 P4: on darbe artik her
+///    seferinde oyuncuyu itmez; ritim okumasi esigi (0.55) gecince blok geri tepmesi ve kalkan darbesi (shield_bash) gelir.
+///    Kalkan sinirli hizla doner, arkaya gecen oyuncuya gecikmeyle doner; Parry'lenince durusunu kaybeder.
 ///  - Yan bolge: azaltilmis hasar (eski tablo); arka: tam hasar ve +%50 denge hasari.
 ///  - Konum: koruma noktasina yurur, uzaksa hizli yeniden konumlanir (eski Reposition), menzile gireni cezalandirir.
 ///  - Gozu donmus (Berserk): korunacak kimse kalmayinca kovalar; hucum karar motoru hamlesidir (berserk_charge: uyari, hiz ve
@@ -50,8 +52,11 @@ public class EnemyWarden : EnemyBrain, IParryReactive
 
     [Header("Shield")]
     public float shieldFrontHalfAngle = 60f;
+    [Tooltip("Kullanilmiyor (V3 P4): kalkan donusu CombatCoreRules.enemy.warden profilinden (110 der/sn, arkaya 0.35 sn gecikme).")]
     public float shieldTurnSpeed = 14f;
+    [Tooltip("Kullanilmiyor (V3 P4): on blok artik her darbede sendeletmez; okunan spam blok-geri tepmesi (punishEnemyBlock) alir.")]
     public float shieldHitPlayerStaggerDuration = 0.2f;
+    [Tooltip("Kullanilmiyor (V3 P4): dogrudan Tempo kaybi kaldirildi (olgu yolu kurali).")]
     public float shieldHitTempoSteal = 8f;
     public float shieldHitKnockback = 7f;
 
@@ -116,7 +121,22 @@ public class EnemyWarden : EnemyBrain, IParryReactive
 
     protected override EnemyArchetype Archetype => EnemyArchetype.Warden;
     protected override float BaseMoveSpeed => guardMoveSpeed;
-    protected override float IdleTurnDegreesPerSecond => 40f * shieldTurnSpeed * tempoConfig.shieldTurnSpeedMultiplier.Evaluate(CurrentTempoTier);
+    /// <summary>
+    /// V3 P4: kalkan yonlu ve fiziksel; sinirli hizla doner (profil 110 der/sn x tempo carpani), arkaya gecen oyuncuya
+    /// donmeden once bekler (BehindTurnDelay). Gozu donmus kipte kalkan yok: hizli doner, gecikme yok.
+    /// </summary>
+    protected override float IdleTurnDegreesPerSecond
+    {
+        get
+        {
+            if (IsBerserk) return 360f;
+            float t = DefenseProfile.turnDegreesPerSecond;
+            return (t > 0f ? t : 40f * shieldTurnSpeed) * tempoConfig.shieldTurnSpeedMultiplier.Evaluate(CurrentTempoTier);
+        }
+    }
+    protected override float BehindTurnDelay => IsBerserk ? 0f : base.BehindTurnDelay;
+    /// <summary>Toparlanmada yavas donus: kalkanli kipte profil (60 der/sn); gozu donmus kipte kalkansiz hizli donusun %35'i.</summary>
+    protected override float RecoverTurnDegreesPerSecond => IsBerserk ? IdleTurnDegreesPerSecond * 0.35f : base.RecoverTurnDegreesPerSecond;
     protected override float DetectRange => IsBerserk ? 99f : protectSearchRadius;
     private bool IsBerserk => currentState == WardenState.Berserk;
     /// <summary>Gozu donmus hucumu hazirlikta ya da etkin evrede mi.</summary>
@@ -139,9 +159,17 @@ public class EnemyWarden : EnemyBrain, IParryReactive
         regenPerSecond = 30f
     };
 
-    /// <summary>Kalkan: gozu donmus degilken ve ceza vurusunu savurmuyorken kalkik.</summary>
+    /// <summary>
+    /// Kalkan: gozu donmus degilken, durusunu kaybetmemisken ve serbest durumdayken (gozlem, konumlanma, kisa sendeleme)
+    /// kalkik. V3 P4: kendi saldirisinin hazirliginda sebepsiz kalkmaz; kalkanla yapilan hamle (shove, shield_bash)
+    /// guardDuringWindup ile acikca isaretlidir.
+    /// </summary>
     public override bool IsDefenseGuardActive =>
-        !IsBerserk && !IsDying && BrainState != EnemyBrainState.Commit && BrainState != EnemyBrainState.Recover;
+        !IsBerserk && !IsDying && Time.time >= stanceLostUntil
+        && (BrainState == EnemyBrainState.Observe || BrainState == EnemyBrainState.Position || BrainState == EnemyBrainState.Staggered);
+
+    // V3 P4: Parry'lenince Warden durusunu kaybeder (kalkan bir sure inik).
+    private float stanceLostUntil = -1f;
 
     protected override void Start()
     {
@@ -171,7 +199,7 @@ public class EnemyWarden : EnemyBrain, IParryReactive
                 m.arcDegrees = bladeSwingArc;
                 m.playerStagger = closePunishStunDuration;
             }
-            else if (m.id == "shove")
+            else if (m.id == "shove" || m.id == "shield_bash")
             {
                 m.maxRange = closePunishRange;
                 m.reach = Mathf.Max(0.8f, reach * 0.85f);
@@ -222,7 +250,7 @@ public class EnemyWarden : EnemyBrain, IParryReactive
 
     protected override void OnSwingResult(AttackDefinition move, EnemyPlayerHitResult result)
     {
-        if (move.id == "shove" && result.damaged && result.playerController != null)
+        if ((move.id == "shove" || move.id == "shield_bash") && result.damaged && result.playerController != null)
         {
             result.playerController.ApplyExternalStagger(move.playerStagger, Aim * shieldHitKnockback);
             return;
@@ -236,6 +264,8 @@ public class EnemyWarden : EnemyBrain, IParryReactive
 
     protected override void ShapeIncomingDamage(ref EnemyDamagePayload payload)
     {
+        // V3 P8: ortak sekil (cifte kirilma acikligi, zirhli hazirlik) once.
+        base.ShapeIncomingDamage(ref payload);
         if (IsBerserk || Defense == null || Defense.IsGuardBroken) return;
         Vector2 toAttacker = -payload.hitDirection;
         if (toAttacker.sqrMagnitude < 0.0001f) return;
@@ -251,11 +281,9 @@ public class EnemyWarden : EnemyBrain, IParryReactive
         payload.healthDamage *= tempoConfig.sideDamageMultiplier.Evaluate(CurrentTempoTier);
     }
 
-    protected override void OnHitResolved(EnemyDamageResult result)
-    {
-        if (result.isSecondary || !result.guardApplied || result.guardBroke) return;
-        ApplyShieldFrontPunish();
-    }
+    // V3 P4: on blokta otomatik sendeleme + dogrudan Tempo kaybi (eski ApplyShieldFrontPunish) kaldirildi. Hafif spam gard
+    // sayacini dusuk baskiyla eritir; ritim okununca blok geri tepmesi (PlayerCombat, punishEnemyBlock) ve kalkan darbesi
+    // (shield_bash, yalniz oyuncu gorunur kilitteyken) gelir.
 
     // ───────────────────────── dongu ─────────────────────────
 
@@ -402,17 +430,20 @@ public class EnemyWarden : EnemyBrain, IParryReactive
     public void OnParryReaction(ParryReactionContext context)
     {
         if (IsDying) return;
-        // Parry'lenen gozu donmus hucum daha uzun sersemletir (eski davranis); tepki ParrySystem'den tehdit basina bir kez.
-        float duration = Mathf.Max(0.05f, context.duration);
-        if (isBerserkCharging)
-        {
-            duration = Mathf.Max(duration, elitePermanentBerserk ? 1f : 0.8f);
-            if (rb != null) rb.linearVelocity = Vector2.zero;
-        }
-        if (context.breakGuard)
-            Defense.ForceGuardBreak();
-        // Stun agir kirilganlik carpanini kendisi uygular (>= 0.45 sn).
-        Stun(duration);
+        if (isBerserkCharging && rb != null) rb.linearVelocity = Vector2.zero;
+        // V3 P4: hamleye ozgu tepki (ModifyParryReaction Warden kimligini ekler). Stun agir kirilganlik carpanini kendisi uygular.
+        ApplyParryReaction(context);
+    }
+
+    /// <summary>
+    /// Warden kimligi (tasarim 4.1 "Warden durusunu kaybeder"): Parry'lenen gozu donmus hucum daha uzun sersemletir (eski
+    /// davranis); kesilen Warden'in kalkani tepki + kisa bir sure inik kalir.
+    /// </summary>
+    protected override void ModifyParryReaction(ref EnemyParryReactionPlan plan, ParryReactionContext ctx, AttackDefinition move)
+    {
+        if (isBerserkCharging && plan.interrupt)
+            plan.stunSeconds = Mathf.Max(plan.stunSeconds, elitePermanentBerserk ? 1f : 0.8f);
+        stanceLostUntil = Mathf.Max(stanceLostUntil, Time.time + (plan.interrupt ? plan.stunSeconds + 0.6f : 0.35f));
     }
 
     protected override void OnDeathAnimationStart()
@@ -504,20 +535,6 @@ public class EnemyWarden : EnemyBrain, IParryReactive
         if (toPlayer.sqrMagnitude <= 0.001f)
             return targetPos;
         return targetPos + toPlayer.normalized * interceptOffset;
-    }
-
-    private void ApplyShieldFrontPunish()
-    {
-        if (Time.time < lastShieldPunishTime + ShieldPunishCooldown)
-            return;
-        lastShieldPunishTime = Time.time;
-        if (PlayerCtl != null && PlayerTransform != null)
-        {
-            Vector2 away = ((Vector2)PlayerTransform.position - (Vector2)transform.position).normalized;
-            PlayerCtl.ApplyExternalStagger(shieldHitPlayerStaggerDuration, away * shieldHitKnockback);
-        }
-        if (TempoManager.Instance != null && shieldHitTempoSteal > 0f)
-            TempoManager.Instance.AddTempo(-shieldHitTempoSteal);
     }
 
     private void TryUpdateLivingWall()

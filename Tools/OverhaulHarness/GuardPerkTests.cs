@@ -243,7 +243,8 @@ public static partial class Program
             && GuardMath.IsHeavyThreat(ThreatWeight.Area, ThreatQuality.Boss) && !GuardMath.IsHeavyThreat(ThreatWeight.Light, ThreatQuality.Elite)
             && !GuardMath.IsHeavyThreat(ThreatWeight.Heavy, ThreatQuality.None));
         Check("savunma cevaplari (hasar alma degil)", GuardMath.IsDefenseAnswer(CombatFactKind.LastMomentDodge) && GuardMath.IsDefenseAnswer(CombatFactKind.BloodAccept)
-            && !GuardMath.IsDefenseAnswer(CombatFactKind.ClashLost) && !GuardMath.IsDefenseAnswer(CombatFactKind.HeavyDamageTaken));
+            && !GuardMath.IsDefenseAnswer(CombatFactKind.ClashLost) && !GuardMath.IsDefenseAnswer(CombatFactKind.HeavyDamageTaken)
+            && !GuardMath.IsDefenseAnswer(CombatFactKind.Guarded));
     }
 
     // ───────────────────────── G6 ─────────────────────────

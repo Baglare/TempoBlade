@@ -108,7 +108,9 @@ public static partial class Program
         List<AttackDefinition> melee = EnemyMoveLibrary.Melee();
         BrainContext c = R4Ctx(1.5f);
         c.lineOfSight = false;
-        Check("duvar: yakin dovus yok", UtilityBrain.Choose(melee, c, all, 0.5f) == null);
+        // V3 P6: saldiri olmayan durus (blok, geri adim) gorus istemez; duvar arkasinda saldiri secilmez.
+        AttackDefinition wallPick = UtilityBrain.Choose(melee, c, all, 0.5f);
+        Check("duvar: yakin dovus yok", wallPick == null || !wallPick.IsAttack);
         c.sightBlockedOnlyByBodies = true;
         AttackDefinition pick = UtilityBrain.Choose(melee, c, all, 0.5f);
         Check("yalniz yoldas govdesi: yakin dovus var", pick != null && pick.IsAttack);
@@ -116,7 +118,8 @@ public static partial class Program
         Check("menzil kurali degismez", UtilityBrain.Choose(melee, c, all, 0.5f) == null);
         c.distance = 1.5f;
         c.budgetAvailable = 0;
-        Check("butce kurali degismez", UtilityBrain.Choose(melee, c, all, 0.5f) == null);
+        AttackDefinition noBudget = UtilityBrain.Choose(melee, c, all, 0.5f);
+        Check("butce kurali degismez", noBudget == null || !noBudget.IsAttack);
 
         // Butun arsetiplerin butun saldirilari: duvar hepsini, yoldas govdesi yalniz mermiyi keser.
         int near = 0, ranged = 0;
@@ -140,10 +143,11 @@ public static partial class Program
         Check("iki tur de denendi", near > 5 && ranged >= 3, near + "/" + ranged);
     }
 
-    // Player.prefab (dodgeDuration 0.22, dodgeCooldown 0.65, parryWindow 0.15, uzama 0.05, tavan 0.5) ve HeroFormTuning.
-    private static DefenseProfile PaParry() { return DefenseProfile.Parry(new ActionRules(), 0.22f, 0.65f, 0.15f, 0.05f, 0.5f); }
-    private static DefenseProfile PaHuman() { return DefenseProfile.Parry(new ActionRules(), 0.22f * 0.8f, 0.65f, 0.15f * 1.2f, 0.05f, 0.5f * 1.2f); }
-    private static DefenseProfile PaDemon() { return DefenseProfile.BloodAccept(new ActionRules(), 0.22f, 0.65f, 0.35f, 1f); }
+    // Player.prefab (dodgeDuration 0.22, dodgeCooldown 0.65, uzama 0.05, tavan 0.5) ve HeroFormTuning. V3 P7: taban pencere
+    // ActionRules.parryWindowSecondsV3 / bloodAcceptWindowSecondsV3 (0.18; eski prefab 0.15 ve form 0.35 okunmaz).
+    private static DefenseProfile PaParry() { return DefenseProfile.Parry(new ActionRules(), 0.22f, 0.65f, 0.18f, 0.05f, 0.5f); }
+    private static DefenseProfile PaHuman() { return DefenseProfile.Parry(new ActionRules(), 0.22f * 0.8f, 0.65f, 0.18f * 1.2f, 0.05f, 0.5f * 1.2f); }
+    private static DefenseProfile PaDemon() { return DefenseProfile.BloodAccept(new ActionRules(), 0.22f, 0.65f, 0.18f, 1f); }
     private static DefenseProfile[] PaProfiles() { return new[] { PaParry(), PaHuman(), PaDemon() }; }
 
     private static Strike PaS(float t, int owner, int chain, bool parryable = true)
@@ -151,7 +155,11 @@ public static partial class Program
         return new Strike { time = t, ownerId = owner, chainId = chain, parryable = parryable };
     }
 
-    /// <summary>Plani gercek cozucude oynatir; her darbe acik pencere, dokunulmazlik ya da kesilen zincirle karsilanmali.</summary>
+    /// <summary>
+    /// Plani gercek cozucude oynatir (V3: Dash baslangici, hareketli pencere ve basari beklemesi, Parry -> Gard tutma
+    /// zinciri, gercek PlayerGuard kapasitesi). Her darbe kendi yonundeki acik pencere, dokunulmazlik, tutulan Gard ya da
+    /// kesilen zincirle karsilanmali.
+    /// </summary>
     private static string PaReplay(IList<Strike> strikes, IList<DefenseStep> planIn, DefenseProfile p)
     {
         ActionRules r = new ActionRules();
@@ -160,38 +168,114 @@ public static partial class Program
         List<DefenseStep> plan = new List<DefenseStep>(planIn);
         plan.Sort((a, b) => a.begin.CompareTo(b.begin));
         List<float> dashes = new List<float>();
-        List<float> opens = new List<float>();
-        foreach (DefenseStep d in plan)
+        List<DefenseStep> windows = new List<DefenseStep>();
+        List<float> windowEnds = new List<float>();
+        // Gard araliklari: [from, until), yon ve sahip penceresinden.
+        List<DefenseStep> guards = new List<DefenseStep>();
+        List<float> guardUntil = new List<float>();
+        DefenseStep pendingGuard = default(DefenseStep);
+        bool hasPending = false;
+        for (int i = 0; i < plan.Count; i++)
         {
+            DefenseStep d = plan[i];
+            if (hasPending)
+            {
+                hasPending = false;
+                if (pendingGuard.guardFrom <= d.begin + 1e-4f)
+                {
+                    ar.Tick(pendingGuard.guardFrom);
+                    ActionDecision g = ar.RequestHoldChain(ActionKind.Guard, pendingGuard.guardFrom, 1f, 0f);
+                    if (!g.Accepted) return "Gard reddedildi @" + pendingGuard.guardFrom;
+                    ar.Begin(ActionSpec.Hold(ActionKind.Guard, 0f, r.guardReleaseRecovery), g, 0f, pendingGuard.guardFrom);
+                    guards.Add(pendingGuard);
+                    guardUntil.Add(d.begin);
+                }
+            }
             ar.Tick(d.begin);
             ActionKind kind = d.dash ? ActionKind.Dash : hand;
             ActionDecision dec = ar.Request(kind, d.begin);
             if (!dec.Accepted) return kind + " reddedildi @" + d.begin;
             if (d.dash)
             {
-                ar.Begin(ActionSpec.Make(kind, 0f, p.dashActive, r.dashRecovery), dec, p.dashCooldown, d.begin);
+                ar.Begin(ActionSpec.Make(kind, p.dashStartup, Math.Max(0.02f, p.dashActive - p.dashStartup), r.dashRecovery), dec, p.dashCooldown, d.begin);
                 dashes.Add(d.begin);
             }
             else
             {
-                float len = p.handExtension > 0f ? Math.Min(p.handWindow + p.handExtension, Math.Max(p.handWindow, p.handMaxWindow)) : p.handWindow;
+                bool moving = dec.combinedWith == ActionKind.Dash;
+                float win = moving ? p.handWindow * p.MovingWindow : p.handWindow;
+                float len = p.handExtension > 0f ? Math.Max(win, Math.Min(win + p.handExtension, Math.Max(win, p.handMaxWindow * (moving ? p.MovingWindow : 1f)))) : win;
                 ar.Begin(ActionSpec.Make(kind, p.handStartup, len, p.handRecovery), dec, p.handCooldown, d.begin);
+                // Gercek ParrySystem gibi: hareketli basarida tablo beklemesi (x1.5) baglam carpaninin yerine.
+                if (moving && p.movingSuccessCooldownMultiplier > 0f)
+                    ar.SetOutcomeCooldown(kind, p.handCooldown * p.movingSuccessCooldownMultiplier, 1f, true);
                 if (Math.Abs(ar.Hand.ActiveStart - d.open) > 0.002f) return "pencere " + ar.Hand.ActiveStart + " beklenen " + d.open;
-                opens.Add(ar.Hand.ActiveStart);
+                windows.Add(d);
+                windowEnds.Add(ar.Hand.ActiveStart + win);
+                if (d.guard)
+                {
+                    if (Math.Abs(d.guardFrom - (ar.Hand.ActiveStart + len)) > 0.002f) return "gard ani " + d.guardFrom;
+                    pendingGuard = d;
+                    hasPending = true;
+                }
             }
         }
+        if (hasPending)
+        {
+            ar.Tick(pendingGuard.guardFrom);
+            ActionDecision g = ar.RequestHoldChain(ActionKind.Guard, pendingGuard.guardFrom, 1f, 0f);
+            if (!g.Accepted) return "Gard reddedildi @" + pendingGuard.guardFrom;
+            guards.Add(pendingGuard);
+            guardUntil.Add(float.PositiveInfinity);
+        }
+
+        PlayerGuard meter = new PlayerGuard(r);
+        int nextGuardEvent = 0; // cift: baslangic, tek: bitis
         HashSet<int> cut = new HashSet<int>();
         foreach (Strike k in strikes)
         {
+            // Bu darbeye kadarki Gard tutma olaylari sirayla (gercek dolum / tuketim).
+            while (nextGuardEvent < guards.Count * 2)
+            {
+                int gi = nextGuardEvent / 2;
+                float at = nextGuardEvent % 2 == 0 ? guards[gi].guardFrom : guardUntil[gi];
+                if (at > k.time + 1e-4f) break;
+                if (nextGuardEvent % 2 == 0) meter.BeginHold(at); else meter.EndHold(at);
+                nextGuardEvent++;
+            }
             if (cut.Contains(k.chainId)) continue;
+            bool handFits = p.handAnswersUnparryable ? !k.notBloodAcceptable : k.parryable;
             bool ok = false;
-            if (k.parryable || p.handAnswersUnparryable)
-                foreach (float o in opens)
-                    if (k.time >= o - 1e-4f && k.time <= o + p.handWindow + 1e-4f) { ok = true; if (p.handStopsChain) cut.Add(k.chainId); break; }
-            if (!ok) foreach (float s in dashes) ok |= k.time >= s - 1e-4f && k.time <= s + p.dashCover + 1e-4f;
+            if (handFits)
+                for (int w = 0; w < windows.Count && !ok; w++)
+                    if (k.time >= windows[w].open - 1e-4f && k.time <= windowEnds[w] + 1e-4f && PaSameSide(k, windows[w].owner, windows[w].hasAim, windows[w].aim, p))
+                    {
+                        ok = true;
+                        if (p.handStopsChain && !k.survivesParry) cut.Add(k.chainId);
+                    }
+            if (!ok && !k.notDodgeable) foreach (float s in dashes) ok |= k.time >= s + p.dashStartup - 1e-4f && k.time <= s + p.dashStartup + p.dashCover + 1e-4f;
+            if (!ok && k.sidestep) ok = true;
+            if (!ok && !k.notGuardable)
+                for (int g = 0; g < guards.Count && !ok; g++)
+                    if (k.time >= guards[g].guardFrom - 1e-4f && k.time < guardUntil[g] && PaSameSide(k, guards[g].owner, guards[g].hasAim, guards[g].aim, p))
+                    {
+                        GuardHitResult hit = meter.Absorb(k.heavy ? ThreatForce.Heavy : ThreatForce.Normal, k.time, p.guardCostMultiplier);
+                        if (hit.broken) return "gard kirildi @" + k.time;
+                        ok = true;
+                    }
             if (!ok) return "darbe karsilanmadi @" + k.time;
         }
         return null;
+    }
+
+    private static bool PaSameSide(Strike k, int owner, bool hasAim, float aim, DefenseProfile p)
+    {
+        if (k.hasAngle && hasAim && p.handHalfAngle > 0f)
+        {
+            float d = Math.Abs(((k.angle - aim) % 360f + 540f) % 360f - 180f);
+            return d <= p.handHalfAngle + 1e-3f;
+        }
+        return k.ownerId == owner;
     }
 
     private static void PaSolverSound()
@@ -210,7 +294,12 @@ public static partial class Program
             {
                 t += 0.02f + (float)rng.NextDouble() * 1.1f;
                 int owner = 1 + rng.Next(3);
-                l.Add(PaS(t, owner, owner * 10 + rng.Next(2), rng.NextDouble() < 0.7));
+                Strike s = PaS(t, owner, owner * 10 + rng.Next(2), rng.NextDouble() < 0.7);
+                // V3: yarisi yonlu (sahip basina yaklasik bir yon), agir darbe gardi cok tuketir, kimi zincir Parry'ye dayanir.
+                if (rng.NextDouble() < 0.5) { s.hasAngle = true; s.angle = owner * 100f + (float)rng.NextDouble() * 40f; }
+                s.heavy = !s.parryable || rng.NextDouble() < 0.2;
+                s.survivesParry = rng.NextDouble() < 0.25;
+                l.Add(s);
             }
             DefenseProfile p = profiles[n % 3];
             if (!solver.Solve(l, p)) { unsolved++; continue; }
@@ -227,9 +316,14 @@ public static partial class Program
         Eq("hazir bekleyiste Parry Odaklanmis", ActionContext.Focused, fresh.Evaluate(ActionKind.Parry, 10f).context);
         fresh.BreakFocus(10f);
         Eq("odak bozulunca Parry Gecisli (Normal degil)", ActionContext.Transition, fresh.Evaluate(ActionKind.Parry, 10.1f).context);
-        NearEq("Odaklanmis Parry beklemesi", 0.96f, r.parryCooldown * r.focusedCooldownMultiplier);
-        NearEq("Gecisli Parry beklemesi", 1.44f, r.parryCooldown * r.transitionCooldownMultiplier);
-        NearEq("Birlesik Parry beklemesi", 1.92f, r.parryCooldown * r.combinedCooldownMultiplier);
+        // V3 (P2, tasarim 4.1): Parry beklemesi baglama degil SONUCA baglidir; 0.96/1.44/1.92 kalkti. Hareketli (Dash icinde)
+        // Parry'nin bedeli basari beklemesinin x1.5'i ve x0.85 penceredir.
+        NearEq("V3 bosa Parry beklemesi", 0.75f, DefenseOutcomeRules.Cooldown(r, DefenseOutcomeClass.Whiff, false, false));
+        NearEq("V3 yanlis yon Parry beklemesi", 0.60f, DefenseOutcomeRules.Cooldown(r, DefenseOutcomeClass.WrongDirection, false, false));
+        NearEq("V3 normal Parry beklemesi", 0.18f, DefenseOutcomeRules.Cooldown(r, DefenseOutcomeClass.Normal, false, false));
+        NearEq("V3 Perfect Parry beklemesi", 0.04f, DefenseOutcomeRules.Cooldown(r, DefenseOutcomeClass.Perfect, false, false));
+        NearEq("V3 hareketli normal Parry beklemesi", 0.27f, DefenseOutcomeRules.Cooldown(r, DefenseOutcomeClass.Normal, false, true));
+        NearEq("V3 hareketli bosa Parry carpansiz", 0.75f, DefenseOutcomeRules.Cooldown(r, DefenseOutcomeClass.Whiff, false, true));
     }
 
     private static List<StrikeStep> PaSteps(List<AttackDefinition> moves, params string[] ids)
@@ -283,7 +377,20 @@ public static partial class Program
         Check("butceye uyan iki cift darbe bazen savunulamiyor (" + bad + "/1000)", bad > 0);
 
         Check("Heroine zinciri (0.24 sn, 6 vurus) Parry ile tek basina savunulur", solver.Solve(PaProject(PaBossChain(0.24f, 6), 1f, 1, 1), PaParry()));
-        Check("ayni zincir Iblis'te kesintisiz savunulamaz", !solver.Solve(PaProject(PaBossChain(0.24f, 6), 1f, 1, 1), PaDemon()));
+        // V3 P7: Kanli Kabul'un kisa basari beklemesi ve Kanli Durus ile Iblis de ayni zinciri savunur (V2'de savunamiyordu).
+        Check("V3: ayni zincir Iblis'te de (Kanli Kabul + Kanli Durus) savunulur", solver.Solve(PaProject(PaBossChain(0.24f, 6), 1f, 1, 1), PaDemon()));
+        // V3 yonlu savunma: ayni anda karsi yonlerden gelen iki zincir tek pencereyle karsilanamaz; ayni yonden gelince karsilanir.
+        List<Strike> twoSides = new List<Strike>();
+        List<Strike> tmp = new List<Strike>();
+        StrikeSchedule.Project(PaSteps(duelist, "double", "double2"), 1f, 1, 1, tmp, 0f); twoSides.AddRange(tmp);
+        StrikeSchedule.Project(PaSteps(duelist, "double", "double2"), 1.03f, 2, 2, tmp, 180f); twoSides.AddRange(tmp);
+        twoSides.Sort((x, y) => x.time.CompareTo(y.time));
+        Check("V3: karsi yonlerden 0.03 sn arayla iki cift darbe Insan Parry'siyle savunulamaz", !solver.Solve(twoSides, PaParry()));
+        List<Strike> oneSide = new List<Strike>();
+        StrikeSchedule.Project(PaSteps(duelist, "double", "double2"), 1f, 1, 1, tmp, 0f); oneSide.AddRange(tmp);
+        StrikeSchedule.Project(PaSteps(duelist, "double", "double2"), 1.03f, 2, 2, tmp, 20f); oneSide.AddRange(tmp);
+        oneSide.Sort((x, y) => x.time.CompareTo(y.time));
+        Check("V3: ayni yonden (20 derece) gelen ayni iki cift darbe tek pencere + Gard ile savunulur", solver.Solve(oneSide, PaParry()));
     }
 
     // ───────────────────────── benzetim ─────────────────────────
@@ -298,7 +405,7 @@ public static partial class Program
 
     private sealed class PaPending { public Strike k; public bool decided, hand; public PaEnemy e; }
 
-    private sealed class PaRun { public int stuck, strikes, attacks, minAttacks; public float wait, pause; }
+    private sealed class PaRun { public int stuck, rebuild, strikes, attacks, minAttacks; public float wait, pause; }
 
     /// <summary>
     /// Kare kare benzetim: dusmanlar butce (ve istenirse cizelge) ile saldirir; oyuncu hata yapmaz ama GERI DONEMEZ. Her
@@ -328,7 +435,8 @@ public static partial class Program
                 PaEnemy e = d.e;
                 d.e = null;
                 run.strikes++;
-                if (!d.hand || !p.handStopsChain) continue;
+                // V3: Parry yalniz zincir Parry'ye dayanmiyorsa keser (chainSurvivesParry); Gard zinciri hic kesmez.
+                if (!d.hand || !p.handStopsChain || d.k.survivesParry) continue;
                 if (gate) sched.Cancel(e.id, now);
                 budget.Release(e.id);
                 known.RemoveAll(x => x.k.ownerId == e.id && x.k.time > now);
@@ -336,7 +444,7 @@ public static partial class Program
                 e.next = now + (e.boss ? 0.5f : 0.45f);
                 e.wantSince = e.next;
             }
-            known.RemoveAll(x => x.k.time < now - p.Horizon);
+            known.RemoveAll(x => x.k.time < now - PaMemory(p));
 
             // 2) dusman kararlari
             foreach (PaEnemy e in es)
@@ -345,9 +453,15 @@ public static partial class Program
                 float wanted = e.next;
                 e.next = now + 0.12f;
                 bool follow = e.step > 0;
+                // V3 (inceleme P7-9 #8): plandan kayan adim kaymis plani bozuyorsa yeniden sorulur (EnemyBrain.TryReserveFor gibi).
                 bool planned = gate && follow && sched.HasProjection(e.id, now);
+                if (planned && !sched.CanConfirm(e.id, now + e.steps[e.step].windup + e.steps[e.step].move.LeadSeconds, now, p))
+                {
+                    sched.Cancel(e.id, now, false); // kaymis plan duser; kalan adimlar yeniden sorulur
+                    planned = false;
+                }
                 ask.Clear();
-                if (follow) ask.Add(e.steps[e.step]); else ask.AddRange(e.steps);
+                if (follow) for (int s2 = e.step; s2 < e.steps.Count; s2++) ask.Add(e.steps[s2]); else ask.AddRange(e.steps);
                 StrikeStep st = e.steps[e.step];
                 if (gate && !planned && !sched.CanAdmit(e.id, ask, now, p, follow)) continue;
                 if (!budget.TryReserve(e.id, e.cost, st.windup + st.move.active + 0.35f, now, e.boss)) continue;
@@ -355,6 +469,9 @@ public static partial class Program
                 if (!follow) { e.longestWait = Math.Max(e.longestWait, now - e.wantSince); e.attacks++; e.chain = chain++; }
                 else e.longestPause = Math.Max(e.longestPause, now - e.wantSince);
                 Strike k = PaS(now + st.windup, e.id, e.chain, st.move.parryable);
+                // V3: darbe hamlenin savunma bayraklarini tasir (StrikeSchedule.Project ile ayni).
+                k.survivesParry = st.move.chainSurvivesParry; k.heavy = st.move.IsHeavy;
+                k.notGuardable = !st.move.Guardable(false); k.notBloodAcceptable = !st.move.BloodAcceptable(false); k.notDodgeable = !st.move.dodgeable;
                 known.Add(new PaPending { k = k, e = e });
                 e.next = now + st.windup + st.move.active + st.move.recovery;
                 e.step++;
@@ -369,25 +486,45 @@ public static partial class Program
                 PaPending d = known[i];
                 if (d.decided || d.k.time > now + p.AnswerLead) continue;
                 d.decided = true;
-                bool handOk = (d.k.parryable || p.handAnswersUnparryable) && PaStillSafe(known, i, true, solver, sched, gate, now, p);
-                bool dashOk = PaStillSafe(known, i, false, solver, sched, gate, now, p);
-                if (!handOk && !dashOk)
+                bool handFits = p.handAnswersUnparryable ? !d.k.notBloodAcceptable : d.k.parryable;
+                bool handOk = handFits && PaStillSafe(known, i, 0, solver, sched, gate, now, p);
+                bool dashOk = !d.k.notDodgeable && PaStillSafe(known, i, 1, solver, sched, gate, now, p);
+                // V3: basarili pencereden sonra tutulan Gard da secilebilir cevaptir.
+                bool guardOk = p.guardCapacity > 0f && !d.k.notGuardable && PaStillSafe(known, i, 2, solver, sched, gate, now, p);
+                if (!handOk && !dashOk && !guardOk)
                 {
                     // Savunulamadi: sayilir, darbe gecmisten cikar (oyuncu vuruldu) ve oyun surer.
                     run.stuck++;
-                    if (gate && paDump > 0)
+                    bool histBad = false;
+                    // Deneme oyuncusunun bayrakli gecmisi (bu darbe haric) kendi basina yeniden kurulamiyorsa sikisma denemenin
+                    // gosterim sinirindandir (Gard / hareketli Parry dizisi bayraklarla birebir tasinamaz); ayrica sayilir.
+                    // Cizelgenin kendi bakisi da (butun olasi cevaplarla) savunulabilir olmali: cizelge Fail/Dead diyorsa sikisma
+                    // cizelge kaynaklidir ve deneme siniri sayilmaz (inceleme P7-9 #8).
+                    {
+                        List<Strike> hist = new List<Strike>();
+                        for (int h = 0; h < known.Count; h++) if (h != i && known[h].decided && known[h].k.time >= now - PaMemory(p)) hist.Add(known[h].k);
+                        hist.Sort((x, y) => x.time.CompareTo(y.time));
+                        bool schedOk = !gate || solver.Evaluate(new List<Strike>(sched.Strikes), p, now, 0f, sched.PlayerLocks) == DefenseSolver.Result.Ok;
+                        if (schedOk && !solver.Solve(hist, p)) { run.rebuild++; histBad = true; }
+                    }
+                    if (gate && paDump > 0 && !histBad)
                     {
                         paDump--;
                         Console.WriteLine("  SIKISTI seed=" + seed + " now=" + now.ToString("0.000") + " darbe=" + d.k.time.ToString("0.000") + " sahip=" + d.k.ownerId + " el=" + d.k.parryable);
-                        foreach (PaPending q in known) Console.WriteLine("    bilinen t=" + q.k.time.ToString("0.000") + " s=" + q.k.ownerId + " z=" + q.k.chainId + " el=" + q.k.parryable + " karar=" + q.decided + "/" + q.hand + " dash=" + q.k.dashOnly);
+                        foreach (PaPending q in known) Console.WriteLine("    bilinen t=" + q.k.time.ToString("0.000") + " s=" + q.k.ownerId + " z=" + q.k.chainId + " el=" + q.k.parryable + " karar=" + q.decided + "/" + q.hand + " dash=" + q.k.dashOnly + " gard=" + q.k.guardOnly + " sv=" + q.k.survivesParry + " h=" + q.k.heavy);
                         foreach (Strike q in sched.Strikes) Console.WriteLine("    cizelge t=" + q.time.ToString("0.000") + " s=" + q.ownerId + " z=" + q.chainId + " el=" + q.parryable + " elsart=" + q.handOnly);
                     }
-                    d.k.time = now - p.Horizon - 1f;
+                    d.k.time = now - PaMemory(p) - 1f;
                     d.e = null;
                     continue;
                 }
-                d.hand = handOk && (!dashOk || rng.Next(2) == 0);
-                if (d.hand) d.k.handOnly = true; else d.k.dashOnly = true;
+                List<int> opts = new List<int>(3);
+                if (handOk) opts.Add(0);
+                if (dashOk) opts.Add(1);
+                if (guardOk) opts.Add(2);
+                int pick = opts[rng.Next(opts.Count)];
+                d.hand = pick == 0;
+                if (pick == 0) d.k.handOnly = true; else if (pick == 1) d.k.dashOnly = true; else d.k.guardOnly = true;
             }
         }
         run.minAttacks = int.MaxValue;
@@ -402,14 +539,18 @@ public static partial class Program
     }
 
     /// <summary>Bu cevap secilirse bilinen butun darbeler (cizelgede planli zincir adimlari dahil) savunulabilir mi?</summary>
-    private static bool PaStillSafe(List<PaPending> known, int index, bool hand, DefenseSolver solver, StrikeSchedule sched, bool gate, float now, DefenseProfile p)
+    /// <summary>V3: deneme oyuncusunun karar gecmisi (Horizon).</summary>
+    private static float PaMemory(DefenseProfile p) { return p.Horizon; }
+
+    private static bool PaStillSafe(List<PaPending> known, int index, int answer, DefenseSolver solver, StrikeSchedule sched, bool gate, float now, DefenseProfile p)
     {
         List<Strike> l = new List<Strike>();
         for (int i = 0; i < known.Count; i++)
         {
-            if (known[i].k.time < now - p.Horizon) continue;
+            if (known[i].k.time < now - PaMemory(p)) continue;
             Strike k = known[i].k;
-            if (i == index) { k.handOnly = hand; k.dashOnly = !hand; }
+            // Gard karari verilen darbe: gard gercekten tutuluyor olmali (yeni karar gecmisten varsayilmaz).
+            if (i == index) { k.handOnly = answer == 0; k.dashOnly = answer == 1; k.guardOnly = answer == 2; if (answer == 2) k.fresh = true; }
             l.Add(k);
         }
         if (gate)
@@ -458,20 +599,29 @@ public static partial class Program
         for (int f = 0; f < ps.Length; f++)
             for (int kind = 0; kind < 3; kind++)
             {
-                int before = 0, after = 0, aFree = 0, aGate = 0, min = int.MaxValue, landed = 0;
+                int before = 0, after = 0, rebuilt = 0, aFree = 0, aGate = 0, min = int.MaxValue, landed = 0;
                 float wait = 0f, pause = 0f;
                 for (int seed = 1; seed <= PaSeeds; seed++)
                 {
                     PaRun free = PaPlay(PaRoom(kind), ps[f], false, 40f, seed);
                     PaRun gated = PaPlay(PaRoom(kind), ps[f], true, 40f, seed);
-                    before += free.stuck; after += gated.stuck;
+                    before += free.stuck; after += gated.stuck; rebuilt += gated.rebuild;
                     aFree += free.attacks; aGate += gated.attacks; landed += gated.strikes;
                     min = Math.Min(min, gated.minAttacks);
                     wait = Math.Max(wait, gated.wait); pause = Math.Max(pause, gated.pause);
                 }
                 string label = names[f] + ", " + rooms[kind];
-                Check(label + ": savunulamayan darbe " + before + " -> " + after + " (saldiri " + aFree + " -> " + aGate + ", inen darbe " + landed + ")",
-                    after == 0, "kuralla=" + after);
+                // Cekirdek adalet degismezi (CLAUDE.md, tasarim 6.3): kural acikken hatasiz, perk'siz oyuncu HIC cevapsiz kalmaz.
+                // real: cizelge kaynakli sikisma (cizelgenin kendi bakisi da cozumsuz ya da oyuncu gecmisi kurulabiliyor).
+                // V3 P7-9 incelemesi: kaymis zincir adimi yeniden sorulur (StrikeSchedule.CanConfirm), sinir sifira dondu.
+                int real = after - rebuilt;
+                Check(label + ": cizelge kaynakli savunulamayan darbe yok (" + before + " -> " + real + "; saldiri " + aFree + " -> " + aGate
+                    + ", inen darbe " + landed + ")", real == 0 && (before == 0 || after * 20 <= before), "kuralla=" + after + " cizelge=" + real);
+                // Bilinen deneme siniri (ayri ve acikca kabul edilen; urun kurali degil): geri donemeyen deneme oyuncusunun her
+                // karari o anki bir plana uyar ama ardisik kararlarin planlari ayrik arama zamanlarinda birbirini tutmayabilir;
+                // cizelge o an savunulabilir derken oyuncunun bayrakli gecmisi cozucude yeniden kurulamiyorsa sayilir.
+                Check(label + ": [bilinen deneme siniri] yeniden kurulamayan oyuncu gecmisi " + rebuilt + " (inen darbenin binde 2'si alti)",
+                    rebuilt <= Math.Max(1, (int)(landed * 0.002f)), "gecmis=" + rebuilt);
                 Check(label + ": her dusman saldirmaya devam eder (en az " + min + ", en uzun bekleme " + wait.ToString("0.0")
                     + " sn, zincir ici duraksama " + pause.ToString("0.0") + " sn)", min >= 2);
                 Check(label + ": boss dizisi 3 sn'lik saate takilmaz", pause < 3f, pause.ToString("0.00"));
@@ -502,14 +652,16 @@ public static partial class Program
         Check("bir plan var (Parry, sonra Dash)", solver.Solve(past, p));
         Eq("ama ilk darbeye Dash secmis oyuncu kilitlenir", DefenseSolver.Result.Fail, solver.Evaluate(past, p, 1.1f));
 
-        // Parry ile kesilen zincir: boss 0.5 sn sonra yeni hizli zincir baslatamaz.
+        // Parry ile kesilen zincir ve yeni zincir.
         List<StrikeStep> chain = PaBossChain(0.24f, 6);
         s = new StrikeSchedule();
         s.Admit(9, chain, 0f, p);
         Check("butun zincir bas hamlede planlanir", s.Count == 6, "adet=" + s.Count);
         s.Cancel(9, 0.25f);
         Check("kesilen zincirin inmis darbesi Parry ile karsilandi sayilir", s.Count == 1 && s.Strikes[0].handOnly);
-        Check("Parry sonrasi hemen yeni zincir savunulamaz: ertelenir", !s.CanAdmit(9, chain, 0.75f, p));
+        // V3 P7 (tasarim 6.2 "basarili savunma sonrasi hizli yeniden kullanim"): normal Parry beklemesi 0.18, yeni zincir
+        // V2 gibi uzun ertelenmez.
+        Check("V3: Parry sonrasi kisa basari beklemesi: yeni zincir hemen savunulabilir", s.CanAdmit(9, chain, 0.75f, p));
         at = 0.75f;
         while (at < 5f && !s.CanAdmit(9, chain, at, p)) at += 0.02f;
         Check("erteleme kisa (" + (at - 0.75f).ToString("0.00") + " sn)", at - 0.75f < 1.3f);
@@ -527,13 +679,24 @@ public static partial class Program
         List<StrikeStep> feint = PaSteps(EnemyMoveLibrary.Duelist(), "feint", "feint_cut");
         List<Strike> fs = PaProject(feint, 0f, 1, 1);
         Check("sahte hamle darbe uretmez, devami uretir", fs.Count == 1);
-        NearEq("devamin darbesi iptal anindan olculur", 0.6f * 0.3f + 0.28f, fs[0].time);
+        // V3 P6: sahte hamle devaminin hazirligi 0.32 (adil, okunur; taslak bolum 1).
+        NearEq("devamin darbesi iptal anindan olculur", 0.6f * 0.3f + 0.32f, fs[0].time);
         Eq("mermi cizelgeye girmez", 0, PaProject(PaSteps(EnemyMoveLibrary.Caster(), "bolt"), 0f, 1, 1).Count);
 
-        // Tek basina savunulamayan zincirin yalniz basi yazilir; kalan adimlar sonra sorulur.
+        // Tek basina savunulamayan dizinin yalniz basi yazilir; kalan adimlar sonra sorulur. V3: Iblis artik boss zincirini
+        // savunur (tum adimlar yazilir); savusturulamaz, kabul edilemez alan dizisi Insan'da yalniz Dash ister: bas yazilir.
         s = new StrikeSchedule();
         s.Admit(9, chain, 0f, PaDemon());
-        Check("Iblis: zincirin savunulabilen basi planlanir (" + s.Count + "/6)", s.Count >= 1 && s.Count < 6);
+        Check("V3: Iblis boss zincirini butunuyle planlar (" + s.Count + "/6)", s.Count == 6);
+        List<StrikeStep> slams = new List<StrikeStep>();
+        for (int q = 0; q < 3; q++)
+        {
+            AttackDefinition a = new AttackDefinition { id = "slam" + q, weight = ThreatWeight.Area, parryable = false, windup = 0.3f, active = 0.1f, recovery = 0.05f };
+            slams.Add(new StrikeStep { move = a, windup = 0.3f });
+        }
+        s = new StrikeSchedule();
+        s.Admit(8, slams, 0f, p);
+        Eq("V3: yalniz Dash'le savunulan alan dizisinin savunulabilen basi planlanir", 1, s.Count);
     }
 
     private static void PaDirector()

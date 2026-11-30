@@ -53,6 +53,13 @@ public class SkillXpRules
     /// <summary>Azalmanin tabani (carpan bunun altina inmez).</summary>
     public float diminishFloor = 0.3f;
 
+    // V3 P9 (tasarim 12, B.4): (rakip, hamle) tekrar anahtari. Ayni rakibin ayni hamlesine verilen savunma/karsilik XP'si
+    // repeatFreeEventsV3 olaydan sonra azalir; boss/mini boss dusman basi azalmadan muaftir ama hamle tekrarina tabidir.
+    // Yeni alanlar (asset'te yok, kod varsayilani). Asistan varsayimi.
+    public int repeatFreeEventsV3 = 2;
+    public float repeatStepV3 = 0.2f;
+    public float repeatFloorV3 = 0.3f;
+
     public SkillXpSource[] sources = DefaultSources();
     public SkillXpPenalty[] penalties = DefaultPenalties();
 
@@ -72,6 +79,15 @@ public class SkillXpRules
     }
 
     public static bool IsDiminishExempt(ThreatQuality q) { return q == ThreatQuality.MiniBoss || q == ThreatQuality.Boss; }
+
+    /// <summary>V3: ayni (rakip, hamle) anahtarindan onceden uretilmis "prior" sayida olaydan sonraki olayin carpani.</summary>
+    public float RepeatFactor(int prior)
+    {
+        int over = prior - repeatFreeEventsV3 + 1;
+        if (over <= 0) return 1f;
+        float f = 1f - repeatStepV3 * over;
+        return f < repeatFloorV3 ? repeatFloorV3 : f;
+    }
 
     /// <summary>Ayni dusmandan onceden uretilmis "ordinal" sayida XP olayindan sonraki olayin carpani.</summary>
     public float DiminishFactor(int priorEvents)
@@ -104,6 +120,8 @@ public class SkillXpRules
             new SkillXpSource(CombatFactKind.ClashOverwhelm, P, 14),
             new SkillXpSource(CombatFactKind.ClashEven, P, 7),
             new SkillXpSource(CombatFactKind.BloodCounterHit, P, 14),
+            // V3 P9 manuel karsilik (tasarim 4.4, 12 "Parry ardisik savunma/Clash/manuel karsilik"): otomatik Riposte yok.
+            new SkillXpSource(CombatFactKind.Riposte, P, 8),
             // Cadence
             new SkillXpSource(CombatFactKind.PatternCompleted, C, 12),
             new SkillXpSource(CombatFactKind.HardPatternCompleted, C, 22),
@@ -139,7 +157,16 @@ public class SkillXpRules
             new SkillXpPenalty(CombatFactKind.RhythmMissed, SkillTreeIds.Human, -2),
             new SkillXpPenalty(CombatFactKind.ParryFailed, SkillTreeIds.Parry, -5),
             new SkillXpPenalty(CombatFactKind.ClashLost, SkillTreeIds.Parry, -4),
+            // V3 hata olgulari eski karsiliklarinin cezasini alir (ayni kokte en buyuk ceza; ikisi birden yayimlansa da toplanmaz).
+            // P2: ParryWhiffed XP cezasi yok (tasarim B.4.3: bosluga Parry notr; ceza yalniz "zamanlamayi kacirip hasar almak").
+            // Bosa Parry + gercek hasar ParryFailed (-5) olur; bosa Parry'nin kendi bedeli uzun beklemedir.
+            new SkillXpPenalty(CombatFactKind.ParryWrongDirection, SkillTreeIds.Parry, -5),
+            new SkillXpPenalty(CombatFactKind.ClashCrushed, SkillTreeIds.Parry, -4),
             new SkillXpPenalty(CombatFactKind.PatternBroken, SkillTreeIds.Cadence, -2),
+            // V3 P9: okunur ritim rakibe Parry / Perfect Parry verdi (dogrulanabilir hata). Blok olagan baskidir: ceza yok.
+            // Ayni kokte PatternBroken (-2) ile ust uste binmez (kok ve agac basina en buyuk ceza).
+            new SkillXpPenalty(CombatFactKind.AttackParriedByEnemy, SkillTreeIds.Cadence, -2),
+            new SkillXpPenalty(CombatFactKind.AttackPerfectParriedByEnemy, SkillTreeIds.Cadence, -3),
             new SkillXpPenalty(CombatFactKind.TierDown, SkillTreeIds.Overdrive, -4),
             // TierCrash ayni olayda TierDown ile ust uste binmez: ayni kok icin en buyuk ceza gecerlidir
             new SkillXpPenalty(CombatFactKind.TierCrash, SkillTreeIds.Overdrive, -8),
@@ -230,6 +257,18 @@ public sealed class SkillXpLedger
 
     public event Action<SkillXpEvent> OnXp;
 
+    /// <summary>
+    /// V3 P7 yogunluk: olum olgusunun (Kill) dusman basi odul carpani (kucultulen dalgada oda toplami korunur; 1 alti yok
+    /// sayilir). Calisma katmani dusmanin EnemyBase.DensityRewardScale degerini verir; null = 1.
+    /// </summary>
+    public Func<CombatFact, float> KillXpScale;
+
+    /// <summary>
+    /// V3 P9: olgunun tehdidinin hamle adi (ThreatInfo.attackKey; calisma katmani tehdit defterinden verir). Bilinmiyorsa
+    /// null: o olgu (rakip, hamle) tekrar azalmasina girmez.
+    /// </summary>
+    public Func<CombatFact, string> AttackKeyOf;
+
     // Run
     private readonly Dictionary<string, TreeRunStats> stats = new Dictionary<string, TreeRunStats>();
     private readonly Dictionary<CombatFactKind, int> kindCounts = new Dictionary<CombatFactKind, int>();
@@ -241,6 +280,8 @@ public sealed class SkillXpLedger
     private readonly Dictionary<long, int> granted = new Dictionary<long, int>();        // (kok, agac, isaret) -> verilen miktar
     private readonly Dictionary<int, int> enemyEvents = new Dictionary<int, int>();       // dusman -> XP olayi sayisi
     private readonly Dictionary<long, int> rootOrdinal = new Dictionary<long, int>();     // (kok, dusman) -> olayin sirasi
+    private readonly Dictionary<long, int> repeatEvents = new Dictionary<long, int>();    // V3 (dusman, hamle) -> olay sayisi
+    private readonly Dictionary<long, int> rootRepeat = new Dictionary<long, int>();      // V3 kok -> (dusman, hamle) sirasi
 
     public SkillXpLedger(SkillTreeSaveState state, SkillTreeRules rules = null, SkillXpRules xpRules = null)
     {
@@ -272,6 +313,8 @@ public sealed class SkillXpLedger
         granted.Clear();
         enemyEvents.Clear();
         rootOrdinal.Clear();
+        repeatEvents.Clear();
+        rootRepeat.Clear();
     }
 
     /// <summary>Bir olguyu isler. Donus: XP degisimi uygulanan satir (agac) sayisi.</summary>
@@ -293,6 +336,19 @@ public sealed class SkillXpLedger
         if (qmul > 0f && xpRules.sources != null)
         {
             bool exempt = SkillXpRules.IsDiminishExempt(fact.quality);
+            // V3 P9 (rakip, hamle) tekrari: boss dahil; ayni kok icin ilk sira sabit.
+            long repKey = 0;
+            int repOrdinal = -1;
+            if (fact.threatId != 0 && AttackKeyOf != null)
+            {
+                string ak = AttackKeyOf(fact);
+                if (!string.IsNullOrEmpty(ak))
+                {
+                    repKey = RepeatKey(fact.enemyId, ak);
+                    repOrdinal = RepeatOrdinalFor(fact.rootId, repKey);
+                }
+            }
+            float repFactor = repOrdinal >= 0 ? xpRules.RepeatFactor(repOrdinal) : 1f;
             for (int i = 0; i < xpRules.sources.Length; i++)
             {
                 SkillXpSource src = xpRules.sources[i];
@@ -302,8 +358,10 @@ public sealed class SkillXpLedger
 
                 int ordinal = 0;
                 if (!exempt && fact.enemyId != 0) ordinal = OrdinalFor(fact);
-                float dim = exempt ? 1f : xpRules.DiminishFactor(ordinal);
-                int amount = (int)Math.Round(src.xp * qmul * dim, MidpointRounding.AwayFromZero);
+                float dim = Math.Min(exempt ? 1f : xpRules.DiminishFactor(ordinal), repFactor);
+                // V3 P7 yogunluk: kucultulen dalganin dusman basi olum odulu (oda toplami korunur).
+                float density = fact.kind == CombatFactKind.Kill && KillXpScale != null ? Math.Max(1f, KillXpScale(fact)) : 1f;
+                int amount = (int)Math.Round(src.xp * qmul * dim * density, MidpointRounding.AwayFromZero);
                 if (amount < 1) amount = 1;
 
                 long key = TrackKey(fact.rootId, src.treeId, false);
@@ -315,6 +373,7 @@ public sealed class SkillXpLedger
 
                 if (tracked) { PruneTracker(); granted[key] = amount; }
                 if (!exempt && fact.enemyId != 0) RegisterEnemyEvent(fact, ordinal);
+                if (repOrdinal >= 0) RegisterRepeat(fact.rootId, repKey, repOrdinal);
 
                 XpApplied r = rules.AddXp(state, src.treeId, delta);
                 TreeRunStats st = stats[src.treeId];
@@ -435,8 +494,34 @@ public sealed class SkillXpLedger
         enemyEvents[f.enemyId] = n + 1;
     }
 
+    private static long RepeatKey(int enemyId, string attackKey)
+    {
+        unchecked { return ((long)enemyId << 32) ^ (uint)attackKey.GetHashCode(); }
+    }
+
+    private int RepeatOrdinalFor(long rootId, long key)
+    {
+        int ord;
+        if (rootId != 0 && rootRepeat.TryGetValue(rootId, out ord)) return ord;
+        repeatEvents.TryGetValue(key, out ord);
+        return ord;
+    }
+
+    private void RegisterRepeat(long rootId, long key, int ordinal)
+    {
+        if (rootId != 0)
+        {
+            if (rootRepeat.ContainsKey(rootId)) return;
+            rootRepeat[rootId] = ordinal;
+        }
+        int n;
+        repeatEvents.TryGetValue(key, out n);
+        repeatEvents[key] = n + 1;
+    }
+
     private void PruneTracker()
     {
+        if (rootRepeat.Count > TrackerLimit) rootRepeat.Clear();
         if (granted.Count > TrackerLimit) granted.Clear();
         if (rootOrdinal.Count > TrackerLimit) rootOrdinal.Clear();
     }

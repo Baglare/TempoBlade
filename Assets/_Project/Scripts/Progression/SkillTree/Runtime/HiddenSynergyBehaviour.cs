@@ -148,7 +148,7 @@ public sealed class HiddenSynergyBehaviour : PerkBehaviour
     private void TrySpatialClash(CombatFact f)
     {
         if (!IsActive(HiddenSynergyCatalog.SpatialClash) || f.quality == ThreatQuality.None) return;
-        if (GuardMath.BandOf(f.kind) == ClashBand.Lost) return;
+        if (ClashMath.IsLoss(GuardMath.BandOf(f.kind))) return;
         if (!spatialGate.Ready(f.time)) return;
         EnemyBase e = GuardUtil.EnemyOf(f);
         Vector2 p = Ctx.Player.transform.position;

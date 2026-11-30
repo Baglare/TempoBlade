@@ -4,8 +4,11 @@ public class ParrySystem : MonoBehaviour
 {
     private static readonly Collider2D[] projectileScanBuffer = new Collider2D[32];
 
-    [Header("Parry Timing")]
-    [Tooltip("Parry penceresi (saniye). Ornek: 0.15 - 0.20")]
+    // V3 (P2): pencere, Perfect penceresi, sektor acisi ve mermi kipi artik CombatCoreRules'tan (ActionRules.parry*V3,
+    // parryHalfAngleHuman) okunur. Asagidaki eski serilestirilmis alanlar (Player.prefab: parryWindow 0.15, parryArcHalfAngle
+    // 14, projectileParryMode EdgeLine) yalniz geriye donuk uyumluluk icin durur, V3 davranisini SURMEZ.
+    [Header("Parry Timing (eski; V3 okumaz)")]
+    [Tooltip("ESKI: V3 penceresi ActionRules.parryWindowSecondsV3. Bu alan okunmaz.")]
     public float parryWindow = 0.18f;
     [Tooltip("Parry kacarsa recovery suresi (saniye).")]
     public float parryRecovery = 0.08f;
@@ -17,7 +20,7 @@ public class ParrySystem : MonoBehaviour
     public float maxParryWindow = 0.60f;
 
     [Header("Directional Parry")]
-    [Tooltip("Parry yari acisi (derece). 90 = +/-90 = 180 derece koni.")]
+    [Tooltip("ESKI: V3 sektoru ActionRules.parryHalfAngleHuman x silah x perk (CurrentHalfAngle). Bu alan okunmaz.")]
     public float parryArcHalfAngle = 90f;
 
     [Header("Counter Attack")]
@@ -51,7 +54,7 @@ public class ParrySystem : MonoBehaviour
     [HideInInspector] public bool omniProjectileDeflectWhileActive = false;
 
     [Header("Projectile Parry Mode")]
-    [Tooltip("Cone: tum koni icindeki projectile'lar. EdgeLine: sadece en on cizgiye yakin projectile'lar.")]
+    [Tooltip("ESKI: V3 her zaman koni + menzil kullanir (yaklasma yonu = merminin hizinin tersi). Bu alan okunmaz.")]
     public ProjectileParryMode projectileParryMode = ProjectileParryMode.Cone;
 
     [Header("Action Facing / Movement Lock")]
@@ -74,7 +77,23 @@ public class ParrySystem : MonoBehaviour
     private int actionSerial;
     private bool combinedWithDash;
     private Vector2 pendingAim = Vector2.right;
-    public bool IsPerfectWindowActive => enablePerfectParry && IsParryActive && parryElapsed <= currentPerfectWindow;
+    // V3 pencere durumu ve sonuc sinifi (bosa / yanlis yon / normal / Perfect; tasarim 4.1).
+    private readonly DefenseWindow defenseWindow = new DefenseWindow();
+    private DefenseOutcomeClass lastOutcome = DefenseOutcomeClass.Whiff;
+    public bool IsPerfectWindowActive => enablePerfectParry && IsParryActive && defenseWindow.InPerfect(CombatCore.Now);
+    /// <summary>Son kapanan Parry penceresinin sonuc sinifi.</summary>
+    public DefenseOutcomeClass LastOutcome => lastOutcome;
+    /// <summary>Acik pencerenin su ana kadarki sonuc sinifi (kapaliysa son kapanan).</summary>
+    public DefenseOutcomeClass CurrentOutcome => IsParryActive ? defenseWindow.Outcome : lastOutcome;
+    /// <summary>
+    /// V3 sektor yari acisi (derece): ActionRules.parryHalfAngleHuman x silah (WeaponArchetypeDefaults.GetParryArcMultiplier)
+    /// x perk (PerkStat.DefenseArcMult). ParryBladeGuard ve gorunen yay ayni degeri cizer.
+    /// </summary>
+    public float CurrentHalfAngle => DefenseSector.HalfAngle(CombatCore.Actions.Rules, false,
+        WeaponArchetypeDefaults.GetParryArcMultiplier(playerCombat != null ? playerCombat.currentWeapon : null),
+        PerkStats.Get(PerkStat.DefenseArcMult));
+    /// <summary>V3 taban pencere (sn; perk/form/Tempo carpanlarindan once). Adalet modeli (CombatDirector) bunu okur.</summary>
+    public static float BaseWindowSeconds => CombatCore.Actions.Rules.parryWindowSecondsV3;
     public float CurrentDeflectRange => GetDeflectRange();
     /// <summary>Mermi saptirma acik mi: Parry perk'i (allowProjectileDeflect) veya kahraman formu (Insan).</summary>
     public bool CanDeflectProjectiles => allowProjectileDeflect || HeroFormTuning.Active.parryDeflectsProjectiles;
@@ -108,9 +127,12 @@ public class ParrySystem : MonoBehaviour
 
     public float externalTempoMultiplier => dashTempoMultiplier * parryTempoMultiplier;
     public float externalCooldownMultiplier => dashCooldownMultiplier * parryCooldownMultiplier;
-    /// <summary>Perk carpanlari x kahraman formunun parry penceresi carpani (form + T3 bonuslari).</summary>
+    /// <summary>
+    /// Perk carpanlari x kahraman formunun V3 parry penceresi carpani. V3 P9 sayi uzlasmasi: eski serilestirilmis
+    /// parryWindowMultiplier (Insan 1.2) plan bolum 3'un 0.18 sn penceresini degistirmesin diye yeni alan okunur.
+    /// </summary>
     public float externalWindowMultiplier => dashWindowMultiplier * parryWindowMultiplier
-        * Mathf.Max(0.05f, HeroFormTuning.Active.parryWindowMultiplier);
+        * Mathf.Max(0.05f, HeroFormTuning.Active.parryWindowMultiplierV3);
 
     /// <summary>Bir sonraki acilan parry penceresinin suresini carpar; pencere acilirken 1'e sifirlanir (tek kullanimlik).</summary>
     public float NextWindowMultiplier = 1f;
@@ -174,7 +196,7 @@ public class ParrySystem : MonoBehaviour
     public void StartParry(Vector2 aimDirection)
     {
         pendingAim = aimDirection;
-        PlayerActionDriver.EnsureFor(gameObject).Request(ActionKind.Parry);
+        PlayerActionDriver.EnsureFor(gameObject).Request(ActionKind.Parry, aimDirection);
     }
 
     /// <summary>
@@ -185,24 +207,32 @@ public class ParrySystem : MonoBehaviour
     public bool BeginParryAction(ActionDecision decision, Vector2 aimDirection)
     {
         if (IsParryActive)
-            return false;
+        {
+            // Perfect sonrasi yeni yonle hemen yeniden Parry (tasarim 4.1; ActionResolver.AllowRepeat): eski pencere basariyla
+            // kapanir (sonuc beklemesi yazilir), yeni pencere yeni nisanla acilir. Diger durumlarda acik pencere korunur.
+            if (!DefenseOutcomeRules.AllowsRepeat(defenseWindow.Outcome))
+                return false;
+            CloseParryWindow();
+        }
         if (aimDirection.sqrMagnitude < 0.001f)
             aimDirection = pendingAim.sqrMagnitude > 0.001f ? pendingAim : Vector2.right;
         pendingAim = Vector2.zero;
         parryDirection = aimDirection.normalized;
         combinedWithDash = decision.combinedWith == ActionKind.Dash;
 
-        float tempoSpeed = TempoManager.Instance != null ? TempoManager.Instance.GetSpeedMultiplier() : 1f;
-        float window = Mathf.Max(0.01f, (parryWindow * externalWindowMultiplier * normalWindowMultiplier * PerkWindowMultiplier
-            * Mathf.Max(0.05f, NextWindowMultiplier)) / Mathf.Max(0.01f, tempoSpeed));
+        float window = ScaledWindow(Mathf.Max(0.05f, NextWindowMultiplier));
         ActionRules rules = CombatCore.Actions.Rules;
-        // Etkin evre pencereden biraz uzun baslar; pencere zamanlayicisi kapaninca (CloseParryWindow) kesilir, bloklar uzatir.
-        // Perk: P03 savunma toparlanmasi (minRecovery01 alt siniri ActionSpec.Scaled'da), C03 farkli eyleme gecis.
-        ActionSpec spec = ActionSpec.Make(ActionKind.Parry, rules.parryStartup, window + 0.05f, rules.parryRecovery)
-            .Scaled(1f, PerkStats.Get(PerkStat.DefenseRecoveryMult), rules);
+        // V3 hazirlik ActionRules.parryPrepSecondsV3 (baglam carpani cozucuden). Etkin evre pencereden biraz uzun baslar;
+        // pencere zamanlayicisi kapaninca (CloseParryWindow) kesilir, bloklar uzatir.
+        // Perk: P03/P13 savunma toparlanmasi V3'te basariya baglidir (Ek A): kisaltan carpan pencere basariyla kapaninca
+        // uygulanir (CloseParryWindow), uzatan carpan hemen. C03 farkli eyleme gecis.
+        ActionSpec spec = ActionSpec.Make(ActionKind.Parry, rules.parryPrepSecondsV3, window + 0.05f, rules.parryRecovery)
+            .Scaled(1f, DefenseOutcomeRules.BeginRecoveryMultiplier(PerkStats.Get(PerkStat.DefenseRecoveryMult)), rules);
         spec.crossKindWindowShift01 = PerkStats.Get(PerkStat.CrossKindWindowShiftAdd);
         spec.recoveryWindowShift01 = PerkStats.Get(PerkStat.RecoveryWindowShiftAdd);
-        float baseCooldown = rules.parryCooldown * externalCooldownMultiplier * PerkStats.Get(PerkStat.ParryCooldownMult);
+        // Bekleme sonuca baglidir ve pencere kapanirken yazilir (ApplyOutcome -> SetOutcomeCooldown). Buradaki taban yalniz
+        // pencere kapanmadan kesilen (sendeleme/olum) eylem icindir: normal basari beklemesi.
+        float baseCooldown = DefenseOutcomeRules.Cooldown(rules, DefenseOutcomeClass.Normal, false, combinedWithDash) * OutcomeCooldownMultiplier;
         actionSerial = CombatCore.Actions.Begin(spec, decision, baseCooldown, CombatCore.Now);
 
         if (actionFacingDuringParry)
@@ -215,6 +245,68 @@ public class ParrySystem : MonoBehaviour
             playerController?.StopMovementVelocity();
         }
         return true;
+    }
+
+    /// <summary>
+    /// V3 pencere (sn): ActionRules.parryWindowSecondsV3 (hareketli Parry'de x movingParryWindowMultiplier) x form/perk
+    /// carpanlari x tek kullanimlik carpan / Tempo hizi.
+    /// </summary>
+    private float ScaledWindow(float onceMultiplier)
+    {
+        // V3 P9 sayi uzlasmasi: pencere Tempo hiziyla daralmaz (plan bolum 3: 0.18 / Perfect 0.08 sn; tasarim 8.1 "Tempo'nun
+        // avantaji sirf hizlanma degil"). Eski V2 "/ Tempo hizi" boleni kalkti.
+        float baseWindow = DefenseOutcomeRules.WindowSeconds(CombatCore.Actions.Rules, false, combinedWithDash);
+        return Mathf.Max(0.01f, baseWindow * externalWindowMultiplier * normalWindowMultiplier * PerkWindowMultiplier
+            * Mathf.Max(0.05f, onceMultiplier));
+    }
+
+    /// <summary>
+    /// Hareketli Parry mi (tasarim 5; plan bolum 3 "pencere x0.85, basari beklemesi x1.5"): Parry Dash icinde basladi ya da
+    /// pencere acikken Dash katildi (ActionResolver.CombinedWith). Bedel girdi sirasina bagli degildir: sonradan katilan
+    /// Dash'te acik pencere de hareketli olcuye kisalir. Pencereyi burada kapatmaz (Update zamanlayiciyla kapatir).
+    /// </summary>
+    private bool RefreshMovingParry()
+    {
+        if (combinedWithDash) return true;
+        if (CombatCore.Actions.CombinedWith(ActionKind.Parry) != ActionKind.Dash) return false;
+        combinedWithDash = true;
+        if (IsParryActive)
+        {
+            float delta = DefenseOutcomeRules.LateMovingWindowDelta(CombatCore.Actions.Rules, openedWindowDuration);
+            timer += delta;
+            openedWindowDuration = Mathf.Max(0.01f, openedWindowDuration + delta);
+            initialWindowDuration = Mathf.Max(0.01f, initialWindowDuration + delta);
+        }
+        return true;
+    }
+
+    /// <summary>Sonuca bagli beklemenin carpani: perk (ParryCooldownMult) x dis carpanlar (silah kiti, yemin).</summary>
+    private float OutcomeCooldownMultiplier => externalCooldownMultiplier * PerkStats.Get(PerkStat.ParryCooldownMult);
+
+    /// <summary>
+    /// Pencere kapanirken sonuca gore bekleme (bosa 0.75 / yanlis yon 0.60 / normal 0.18 / Perfect 0.04; hareketli basari
+    /// x1.5) yazilir. Basarisizlik Gard'i da ayni sure kilitler (Gard'a gecmek ceza kilidini asamaz, tasarim 3.1). Perfect
+    /// yeni yonle hemen yeniden Parry'yi yasal kilar.
+    /// </summary>
+    private void ApplyOutcome(DefenseOutcomeClass outcome)
+    {
+        ActionResolver actions = CombatCore.Actions;
+        ActionRules rules = actions.Rules;
+        float now = CombatCore.Now;
+        // Hareketli Parry bedeli girdi sirasindan bagimsiz: Parry'den sonra katilan Dash da sayilir.
+        bool moving = RefreshMovingParry();
+        float seconds = DefenseOutcomeRules.Cooldown(rules, outcome, false, moving);
+        // V3 P9: perk/dis indirim yalniz basarinin beklemesine; bosa / yanlis yon cezasi kisalmaz ve iade almaz (I16 vb.).
+        float mult = DefenseOutcomeRules.OutcomeCooldownMultiplier(outcome, OutcomeCooldownMultiplier);
+        bool refundable = DefenseOutcomeRules.RefundableCooldown(outcome);
+        // Baglam bedeli (Odaklanmis/Gecis/Birlesik) cozucude korunur; hareketli basarida tablo degeri (x1.5) Birlesik'in yerine.
+        if (!actions.SetOutcomeCooldown(ActionKind.Parry, seconds, mult, moving && DefenseOutcomeRules.IsSuccess(outcome), refundable))
+            actions.Cooldowns.Start(ParryKey, seconds * mult, now, refundable);
+        float guardLock = DefenseOutcomeRules.GuardLockAfter(rules, outcome, false, rules.parryRecovery);
+        if (guardLock > 0f)
+            actions.Lock(ActionKind.Guard, guardLock, now, ActionLockClass.DefenseMiss);
+        if (DefenseOutcomeRules.AllowsRepeat(outcome))
+            actions.AllowRepeat(ActionKind.Parry);
     }
 
     /// <summary>Eylem cozucusunun evre olaylari (PlayerActionDriver dagitir).</summary>
@@ -248,6 +340,8 @@ public class ParrySystem : MonoBehaviour
         if (IsParryActive)
             return;
 
+        // Hazirlikta katilan Dash: pencere hareketli olcuyle acilir (ScaledWindow combinedWithDash okur).
+        RefreshMovingParry();
         IsParryActive = true;
         blockCount = 0;
         pendingRecoveryReduction = 0f;
@@ -264,16 +358,20 @@ public class ParrySystem : MonoBehaviour
         float onceMultiplier = Mathf.Max(0.05f, NextWindowMultiplier);
         NextWindowMultiplier = 1f;
 
-        float tempoSpeed = TempoManager.Instance != null ? TempoManager.Instance.GetSpeedMultiplier() : 1f;
+        // V3 P9: pencere olculeri Tempo hizindan bagimsiz (ScaledWindow ile ayni).
+        const float tempoSpeed = 1f;
         float perkWindow = PerkWindowMultiplier;
-        float scaledWindow = (parryWindow * externalWindowMultiplier * normalWindowMultiplier * perkWindow * onceMultiplier) / Mathf.Max(0.01f, tempoSpeed);
+        float scaledWindow = ScaledWindow(onceMultiplier);
 
         timer = Mathf.Max(0.01f, scaledWindow);
         initialWindowDuration = timer;
         openedWindowDuration = timer;
         currentWindowExtension = windowExtensionPerBlock / Mathf.Max(0.01f, tempoSpeed);
         currentMaxParryWindow = (maxParryWindow * externalWindowMultiplier * normalWindowMultiplier * perkWindow * onceMultiplier) / Mathf.Max(0.01f, tempoSpeed);
-        currentPerfectWindow = enablePerfectParry ? perfectWindowDuration / Mathf.Max(0.01f, tempoSpeed) : 0f;
+        currentPerfectWindow = enablePerfectParry
+            ? DefenseOutcomeRules.PerfectSeconds(CombatCore.Actions.Rules, false) / Mathf.Max(0.01f, tempoSpeed)
+            : 0f;
+        defenseWindow.Open(CombatCore.Now, currentPerfectWindow);
         currentProjectileWindowExtensionMultiplier = Mathf.Max(1f, projectileWindowExtensionMultiplier);
         currentProjectileMaxWindowBonus = (projectileMaxWindowBonus * externalWindowMultiplier * normalWindowMultiplier) / Mathf.Max(0.01f, tempoSpeed);
 
@@ -286,6 +384,8 @@ public class ParrySystem : MonoBehaviour
     {
         if (IsParryActive)
         {
+            // Pencere acikken katilan Dash kalan pencereyi hareketli olcuye kisaltir (girdi sirasi bedeli silmez).
+            RefreshMovingParry();
             parryElapsed += Time.deltaTime;
             timer -= Time.deltaTime;
 
@@ -326,16 +426,38 @@ public class ParrySystem : MonoBehaviour
         if (!ParryIdentityUtility.AllowsParry(sourceObject, ParryInteractionType.Projectile))
             return false;
 
-        if (!CanDeflectProjectileAt(projectileWorldPos))
+        if (!CanDeflectProjectiles || !IsParryActive)
             return false;
 
         if (threatId == 0 && sourceObject != null && sourceObject.TryGetComponent<IThreatCarrier>(out var carrier))
             threatId = carrier.ThreatId;
-        return RegisterBlock(true, sourceObject, threatId);
+
+        // V3 yon: merminin gercek yaklasmasi (hizin tersi); saldiranin anlik konumu kullanilmaz (tasarim 3.2).
+        Vector2 approach = ProjectileApproach(projectileWorldPos, VelocityOf(sourceObject));
+        Vector2 toProjectile = projectileWorldPos - (Vector2)transform.position;
+        if (toProjectile.magnitude > GetDeflectRange())
+            return false;
+        if (!omniProjectileDeflectWhileActive && !IsDirectionParryable(approach))
+        {
+            NoteWrongDirection(threatId, sourceObject);
+            return false;
+        }
+        return RegisterBlock(true, sourceObject, threatId, approach);
     }
 
     /// <param name="threatId">Saldirinin tehdit kimligi; 0 ise saldiranin guncel tehdidi (yoksa yeni) kullanilir.</param>
+    /// <remarks>Eski sozlesme: yon verilen konumdan (temas noktasi olarak) hesaplanir.</remarks>
     public bool TryBlockMelee(Vector2 attackerWorldPos, GameObject sourceObject = null, int threatId = 0)
+    {
+        return TryBlockMelee(attackerWorldPos, Vector2.zero, sourceObject, threatId);
+    }
+
+    /// <summary>
+    /// V3 yakin dovus Parry'si (tasarim 3.2): karar temasin geldigi yone gore verilir. approachDirection (oyuncudan temasin
+    /// geldigi yone) verilmisse o, yoksa temas noktasinin oyuncuya gore yonu. Sektor disindaki temas YANLIS YON'dur:
+    /// korumaz, pencere basina bir ParryWrongDirection olgusu yayimlanir.
+    /// </summary>
+    public bool TryBlockMelee(Vector2 contactPoint, Vector2 approachDirection, GameObject sourceObject, int threatId)
     {
         if (!ParryIdentityUtility.AllowsParry(sourceObject, ParryInteractionType.Melee))
             return false;
@@ -343,14 +465,21 @@ public class ParrySystem : MonoBehaviour
         if (!IsParryActive)
             return false;
 
-        Vector2 toAttacker = attackerWorldPos - (Vector2)transform.position;
-        Vector2 incomingDir = toAttacker.sqrMagnitude > 0.001f ? toAttacker.normalized : GetCurrentParryDirection();
-        if (!IsDirectionParryable(incomingDir))
-            return false;
-
         if (threatId == 0 && sourceObject != null)
             threatId = ThreatBridge.ResolveMeleeId(sourceObject.GetComponentInParent<EnemyBase>(), 0, false);
-        return RegisterBlock(false, sourceObject, threatId);
+
+        Vector2 approach = approachDirection.sqrMagnitude > 0.0001f
+            ? approachDirection
+            : contactPoint - (Vector2)transform.position;
+        if (approach.sqrMagnitude <= 0.0001f) approach = GetCurrentParryDirection();
+        approach.Normalize();
+        if (!IsDirectionParryable(approach))
+        {
+            NoteWrongDirection(threatId, sourceObject);
+            return false;
+        }
+
+        return RegisterBlock(false, sourceObject, threatId, approach);
     }
 
     public bool TryParry(GameObject sourceObject = null)
@@ -361,7 +490,39 @@ public class ParrySystem : MonoBehaviour
         if (sourceObject != null)
             return TryBlockMelee(sourceObject.transform.position, sourceObject);
 
-        return RegisterBlock(false, sourceObject, 0);
+        return RegisterBlock(false, sourceObject, 0, Vector2.zero);
+    }
+
+    /// <summary>
+    /// Pencere acikken parry'lenebilir gercek bir tehdit sektor disindan geldi: pencere yanlis yon olarak isaretlenir
+    /// (bekleme sinifi) ve pencere basina bir kez ParryWrongDirection olgusu (hata bandi; Tempo cezasi olgu abonesinde).
+    /// </summary>
+    private void NoteWrongDirection(int threatId, GameObject sourceObject)
+    {
+        if (!IsParryActive) return;
+        ThreatRecord r = CombatCore.Threats.Get(threatId);
+        if (r == null || !r.IsOpen || !r.info.parryable) return;
+        defenseWindow.Classify(false, CombatCore.Now);
+        if (!defenseWindow.ConsumeWrongDirectionReport()) return;
+        EnemyBase enemy = sourceObject != null ? sourceObject.GetComponentInParent<EnemyBase>() : null;
+        if (enemy == null && sourceObject != null && sourceObject.TryGetComponent<IDeflectable>(out var d) && d.SourceOwner != null)
+            enemy = d.SourceOwner.GetComponentInParent<EnemyBase>();
+        AudioManager.Play(AudioEventId.PlayerParryFail, gameObject);
+        ThreatBridge.Publish(CombatFactKind.ParryWrongDirection, threatId, 0f, enemy);
+    }
+
+    private static Vector2 VelocityOf(GameObject o)
+    {
+        if (o == null) return Vector2.zero;
+        Rigidbody2D rb = o.GetComponent<Rigidbody2D>();
+        return rb != null ? rb.linearVelocity : Vector2.zero;
+    }
+
+    private Vector2 ProjectileApproach(Vector2 projectileWorldPos, Vector2 velocity)
+    {
+        Vector2 p = transform.position;
+        return DefenseSector.ProjectileApproach(velocity.x, velocity.y, p.x, p.y, projectileWorldPos.x, projectileWorldPos.y,
+            out float ax, out float ay) ? new Vector2(ax, ay) : GetCurrentParryDirection();
     }
 
     /// <summary>Karsilik Gucu artik CombatCore.Counter'dadir; karsi saldiri penceresi aciksa birikimi (carpan - 1) dondurur.</summary>
@@ -432,28 +593,27 @@ public class ParrySystem : MonoBehaviour
 
     public bool CanDeflectProjectileAt(Vector2 projectileWorldPos)
     {
+        return CanDeflectProjectileAt(projectileWorldPos, Vector2.zero);
+    }
+
+    /// <summary>
+    /// V3: menzil icinde ve gercek yaklasma yonu (hizin tersi; hiz yoksa oyuncudan mermiye) sektorde. Eski EdgeLine kipi
+    /// (prefab projectileParryMode) artik okunmaz: koni + menzil.
+    /// </summary>
+    public bool CanDeflectProjectileAt(Vector2 projectileWorldPos, Vector2 projectileVelocity)
+    {
         if (!CanDeflectProjectiles || !IsParryActive)
             return false;
 
         float maxRange = GetDeflectRange();
         Vector2 toProjectile = projectileWorldPos - (Vector2)transform.position;
-        float distance = toProjectile.magnitude;
-        if (distance > maxRange)
+        if (toProjectile.magnitude > maxRange)
             return false;
 
         if (omniProjectileDeflectWhileActive)
             return true;
 
-        if (projectileParryMode == ProjectileParryMode.EdgeLine)
-        {
-            float thickness = Mathf.Max(0.01f, deflectEdgeThickness);
-            float minRange = Mathf.Max(0f, maxRange - thickness);
-            if (distance < minRange)
-                return false;
-        }
-
-        Vector2 incomingDir = toProjectile.sqrMagnitude > 0.001f ? toProjectile.normalized : GetCurrentParryDirection();
-        return IsDirectionParryable(incomingDir);
+        return IsDirectionParryable(ProjectileApproach(projectileWorldPos, projectileVelocity));
     }
 
     public void SetProjectileParryMode(ProjectileParryMode mode)
@@ -477,6 +637,7 @@ public class ParrySystem : MonoBehaviour
     {
         bool wasOpen = IsParryActive;
         IsParryActive = false;
+        if (wasOpen) lastOutcome = defenseWindow.Close();
         timer = 0f;
         parryElapsed = 0f;
         blockCount = 0;
@@ -502,8 +663,22 @@ public class ParrySystem : MonoBehaviour
         IsParryActive = false;
         timer = 0f;
         OnWindowNormalized?.Invoke(0f);
+        DefenseOutcomeClass outcome = defenseWindow.Close();
+        lastOutcome = outcome;
+        // V3 sonuca bagli bekleme ve kilit (serit bitmeden yazilir). Sendeleme/olum: yalniz kapanir (taban bekleme).
+        if (!silent)
+            ApplyOutcome(outcome);
         // Pencere kapandi: Parry eylemi toparlanmaya gecer; bekleme eylem bitince baslar (CombatCore.Actions).
         CombatCore.Actions.CutActive(ActionKind.Parry, CombatCore.Now);
+        // Perfect toparlanmayi keser (alt sinir minRecovery01): yeni yonle savunma ya da karsilik hemen acilir.
+        if (!silent && DefenseOutcomeRules.AllowsRepeat(outcome))
+            CombatCore.Actions.ShortenRecovery(ActionKind.Parry, 1f, CombatCore.Now);
+        else if (!silent)
+        {
+            // V3 P9 P03/P13: basarili savunmanin normal toparlanmasi kisalir (basarisizlikta 0).
+            float cut = DefenseOutcomeRules.SuccessRecoveryCut(outcome, PerkStats.Get(PerkStat.DefenseRecoveryMult));
+            if (cut > 0f) CombatCore.Actions.ShortenRecovery(ActionKind.Parry, cut, CombatCore.Now);
+        }
 
         if (blockCount > 0 && enableCounterWindow)
         {
@@ -521,6 +696,10 @@ public class ParrySystem : MonoBehaviour
             emptyWindowSerial++;
             AudioManager.Play(AudioEventId.PlayerParryFail, gameObject);
             OnParryFail?.Invoke();
+            // V3 bosa Parry olgusu (hata bandi; Tempo cezasi olgu abonesinde): yalniz gercek bir tehdit karsisinda. Bosluga
+            // Parry notrdur (tasarim B.4.3): yalniz uzun bekleme. Yanlis yonun olgusu temas aninda yayimlandi.
+            if (outcome == DefenseOutcomeClass.Whiff && lastEmptyWindowHadThreat)
+                CombatCore.Publish(CombatFactKind.ParryWhiffed, CombatCore.Facts.NewRoot());
         }
     }
 
@@ -529,16 +708,24 @@ public class ParrySystem : MonoBehaviour
     /// tehdidin sonraki temaslari yalniz hasari engeller. Bir pencere farkli tehditleri ayri ayri bloklayabilir; vurus
     /// duraklamasi pencere basina bir kez. Donen deger: hasar engellendi mi.
     /// </summary>
-    private bool RegisterBlock(bool isRanged, GameObject sourceObject, int threatId)
+    private bool RegisterBlock(bool isRanged, GameObject sourceObject, int threatId, Vector2 contactDirection)
     {
         // Perk kancasi: ogrenilmis saldiriya karsi kusursuz pencere tehdit basina sinirli genisler (pencere yine acik olmali).
-        bool isPerfect = enablePerfectParry && parryElapsed <= currentPerfectWindow + PerkHooks.PerfectParryWindowBonus(threatId);
+        DefenseOutcomeClass tier = defenseWindow.Classify(true, CombatCore.Now, PerkHooks.PerfectParryWindowBonus(threatId));
+        bool isPerfect = enablePerfectParry && tier == DefenseOutcomeClass.Perfect;
+        if (!isPerfect) tier = DefenseOutcomeClass.Normal;
         ThreatResolution res = CombatCore.Threats.Defend(threatId,
             isPerfect ? ThreatOutcome.PerfectParried : ThreatOutcome.Parried, CombatCore.Now);
         if (!res.defended)
             return false;  // tehdit parry'lenemez (agir) ya da zaten hasar verdi
         if (!res.first)
             return true;   // ayni tehdit: hasar yok, ikinci odul yok
+
+        defenseWindow.Commit(tier);
+        ThreatRecord record = CombatCore.Threats.Get(threatId);
+        if (record != null) record.defenseClass = tier;
+        // Perfect: ayni pencerede yeni yonle yeniden Parry yasal (eski pencere yeni basista basariyla kapanir).
+        if (isPerfect) CombatCore.Actions.AllowRepeat(ActionKind.Parry);
 
         blockCount++;
 
@@ -580,29 +767,27 @@ public class ParrySystem : MonoBehaviour
         EnemyBase enemy = sourceObject != null ? sourceObject.GetComponentInParent<EnemyBase>() : null;
         ThreatBridge.Publish(isPerfect ? CombatFactKind.PerfectParry : CombatFactKind.Parry, threatId, 0f, enemy);
 
+        ParryEventData data = new ParryEventData
+        {
+            isRanged = isRanged,
+            isPerfect = isPerfect,
+            source = sourceObject,
+            parryDirection = resolvedDirection,
+            blockedCount = blockCount,
+            threatId = threatId,
+            outcome = tier,
+            contactDirection = contactDirection
+        };
         OnParrySuccess?.Invoke(isRanged);
-        OnParryResolved?.Invoke(new ParryEventData
-        {
-            isRanged = isRanged,
-            isPerfect = isPerfect,
-            source = sourceObject,
-            parryDirection = resolvedDirection,
-            blockedCount = blockCount,
-            threatId = threatId
-        });
-        PerkHooks.ParryResolved(new ParryEventData
-        {
-            isRanged = isRanged,
-            isPerfect = isPerfect,
-            source = sourceObject,
-            parryDirection = resolvedDirection,
-            blockedCount = blockCount,
-            threatId = threatId
-        });
+        OnParryResolved?.Invoke(data);
+        PerkHooks.ParryResolved(data);
         // Dusmanin tepkisi tehdit basina bir kez (ilk cozum, yakin dovus): IParryReactive kendi tepkisini verir, digerleri
-        // varsayilan sersemleme / kusursuz Parry'de gard kirma. Karar motoru dusmani durum makinesiyle kesilir.
+        // varsayilan tepki. V3 baglami kademe, gard hasari, tepki sinifi ve temas yonunu tasir (hamleye ozgu uygulama P4).
+        // Riposte otomatik degildir (tasarim 4.4): karsilik oyuncunun kendi saldirisidir (SkillFactProducers).
+        // contactDirection oyuncudan kaynaga (temas/yaklasma vektoru) = ParryReactionContext sozlesmesi "oyuncudan dusmana
+        // dogru savrulma yonu": isaret cevrilmez (eskiden ters isaretle dusmani oyuncuya dogru iterdi).
         if (ParryReactionRules.ShouldDispatch(res.first, isRanged, enemy != null))
-            ParryReaction.Apply(enemy.gameObject, ParryReaction.MeleeContext(enemy, isPerfect, gameObject));
+            ParryReaction.Apply(enemy.gameObject, ParryReaction.MeleeContext(enemy, tier, contactDirection, threatId, gameObject));
         return true;
     }
 
@@ -626,11 +811,12 @@ public class ParrySystem : MonoBehaviour
             if (!ParryIdentityUtility.AllowsParry(hit.gameObject, ParryInteractionType.Projectile))
                 continue;
 
-            if (!CanDeflectProjectileAt(hit.transform.position))
+            Vector2 velocity = VelocityOf(hit.gameObject);
+            if (!CanDeflectProjectileAt(hit.transform.position, velocity))
                 continue;
 
             int threatId = hit.TryGetComponent<IThreatCarrier>(out var carrier) ? carrier.ThreatId : 0;
-            if (!RegisterBlock(true, hit.gameObject, threatId))
+            if (!RegisterBlock(true, hit.gameObject, threatId, ProjectileApproach(hit.transform.position, velocity)))
                 continue;
 
             DeflectContext context = BuildDeflectContext();
@@ -644,9 +830,10 @@ public class ParrySystem : MonoBehaviour
         }
     }
 
+    /// <summary>Gelen yon (oyuncudan temasin geldigi yone) V3 sektorunde mi. Perk'lerin cift/donen yay kipleri korunur.</summary>
     private bool IsDirectionParryable(Vector2 incomingDirection)
     {
-        float frontHalfAngle = useDualArc ? dualArcFrontHalfAngle : parryArcHalfAngle;
+        float frontHalfAngle = useDualArc ? dualArcFrontHalfAngle : CurrentHalfAngle;
         if (rotateArcWhileActive && IsParryActive)
         {
             if (IsDirectionWithinRotatingSweep(incomingDirection, frontHalfAngle))

@@ -22,14 +22,16 @@ public enum PerkStat
     // ── Parry / savunma ──
     /// <summary>Normal Parry penceresi (kusursuz pencere degismez: zamanlama ayrimi korunur).</summary>
     ParryWindowMult = 10,
-    /// <summary>Parry / Kanli Kabul toparlanmasi (ActionRules.minRecovery01 alt siniri ayrica gecerli).</summary>
+    /// <summary>Parry / Kanli Kabul toparlanmasi (ActionRules.minRecovery01 alt siniri ayrica gecerli). V3: 1'in alti yalniz basarida.</summary>
     DefenseRecoveryMult = 11,
     /// <summary>Bos Parry penceresinin Tempo kaybi.</summary>
     ParryFailTempoLossMult = 12,
-    /// <summary>Parry/Clash sonrasi denge hasarina eklenen oran (0.3 = %30 fazla).</summary>
+    /// <summary>Clash denge hasarina eklenen oran (0.3 = %30 fazla). V3: Parry'nin karsiligi ParryGuardPressureAdd (gard).</summary>
     DefenseBalanceDamageAdd = 13,
-    /// <summary>Parry bekleme suresi.</summary>
+    /// <summary>Parry bekleme suresi. V3: yalniz basarili (normal/Perfect) sonucun beklemesini kisaltir; bosa/yanlis yon cezasi kisalmaz.</summary>
     ParryCooldownMult = 14,
+    /// <summary>V3 yonlu savunma sektorunun (Parry / Kanli Kabul / Gard) yari acisi carpani (tasarim 3.2: aci perk'e gore degisebilir).</summary>
+    DefenseArcMult = 15,
 
     // ── Cadence ──
     /// <summary>Tempo'nun dogal dususu (baglamsal dusus carpanina ek olarak).</summary>
@@ -94,6 +96,15 @@ public enum PerkStat
     // ── F6 ikinci dalga "Edge" anahtarlari (140-159 araligi) ──
     /// <summary>Vurgu sonrasi tamponda tutulan son nota sayisi (0 = tampon sifirlanir; en cok 1). ComboPatternTracker okur.</summary>
     AccentCarryNotesAdd = 140,
+
+    // ── V3 P9 anahtarlari (141-159 araligi devam) ──
+    /// <summary>
+    /// Zorunlu cezalandirma kilidine acik kontrol direnci (0..1; tasarim 4.2, 13.1). Davranislarin direnciyle en buyugu alinir,
+    /// tavan ActionRules.maxPunishResist01 (PerkHooks.PunishResist01). Tempo ya da genel hiz bu yoldan gelmez.
+    /// </summary>
+    PunishResistAdd = 141,
+    /// <summary>Parry'nin rakibe gard baskisina eklenen oran (P05 Celigin Sesi: Parry ilave GARD, Clash ilave DENGE).</summary>
+    ParryGuardPressureAdd = 142,
 }
 
 /// <summary>Bir istatistik katkisinin ne zaman gecerli oldugu. Degerlendirme calisma aninda (PerkHooks) yapilir.</summary>
@@ -156,6 +167,7 @@ public static class PerkStatTable
             case PerkStat.ParryFailTempoLossMult: return Mult(0.25f, 2f);
             case PerkStat.DefenseBalanceDamageAdd: return Add(0f, 1f);
             case PerkStat.ParryCooldownMult: return Mult(Math.Max(0.5f, a.minCooldown01), 2f);
+            case PerkStat.DefenseArcMult: return Mult(0.75f, 1.5f);
             case PerkStat.TempoDecayMult: return Mult(0.4f, 2f);
             case PerkStat.NoteMemoryMult: return Mult(0.5f, 1.6f);
             case PerkStat.CrossKindWindowShiftAdd: return Add(-0.2f, 0.3f);
@@ -184,6 +196,8 @@ public static class PerkStatTable
             case PerkStat.RestWindowMult: return Mult(0.5f, 1.6f);
             case PerkStat.CounterGainMult: return Mult(0f, 2f);
             case PerkStat.AccentCarryNotesAdd: return Add(0f, 1f);
+            case PerkStat.PunishResistAdd: return Add(0f, Math.Max(0f, a.maxPunishResist01));
+            case PerkStat.ParryGuardPressureAdd: return Add(0f, 1f);
             default: return Mult(0f, 10f);
         }
     }

@@ -88,19 +88,48 @@ public abstract class EnemyBrain : EnemyBase
     // Takip hamlesi olmayan saldiri sayisi (perk hamle muhuru tek saldirili dusmana uygulanmaz).
     private int independentAttackCount;
 
+    // ── V3 P4: ritim okuma ve aktif savunma ──
+    private AttackPressure pressure;
+    // Okuma esigi gecildi: gorunur savunma durusu (tur, gorunur olma ani, bitis).
+    private EnemyDefenseKind readyKind;
+    private float readySince;
+    private float readyUntil;
+    // Durusu ilk kez gosteren saldiri karsilanmaz: savunma gorunur durusla ONCEDEN belli olur (plan karari 1).
+    private long readyRoot;
+    // Gosterilen durus turu (vurustaki secim bundan guclu olamaz; guclenince yeniden gosterilir) ve onceki gosterilen tur.
+    private EnemyDefenseKind shownKind;
+    private float shownKindAt = float.NegativeInfinity;
+    private EnemyDefenseKind priorShownKind;
+    private long lastDefendedRoot;
+    private float lastFlinchAt = float.NegativeInfinity;
+    private float behindSince = -1f;
+    private float parryRetreatUntil = -1f;
+    // Normal Parry'ye dayanan zincirin sonraki adimlarinin hasar carpani (zincir bitince 1).
+    private float chainDamageScale = 1f;
+    // Tepkisel savunma hamlesinin (siyrilma) taahhutte okunacak atilma yonu.
+    private bool reactiveLungeActive;
+    private Vector2 reactiveLungeDir;
+
+    // ── V3 P6: atilma oncusu (once govde, sonra bicak) ──
+    private AttackDefinition leadStrikeMove;
+    private float leadStrikeAt;
+
     /// <summary>Son karar butce yuzunden reddedildi mi (bekleme halkasinda dolas).</summary>
     protected bool RefusedByBudget { get; private set; }
 
     // ───────────────────────── alt sinif sozlesmesi ─────────────────────────
 
     protected abstract EnemyArchetype Archetype { get; }
+    /// <summary>Arketip (salt okunur; elit varsayilan profili gibi dis sorgular icin).</summary>
+    public EnemyArchetype ArchetypeId => Archetype;
 
     /// <summary>Kod varsayilani hamleler (EnemySO.moveSet yoksa). Alt sinif elit hamle ekleyebilir (OnMovesBuilt).</summary>
     protected virtual List<AttackDefinition> BuildDefaultMoves() => EnemyMoveLibrary.For(Archetype);
     protected virtual void OnMovesBuilt(List<AttackDefinition> moves) { }
     protected virtual float DecisionInterval => 0.12f;
     /// <summary>
-    /// Butceden muaf ama tuketir (uzak saldirganlar: kullanici karari 2026-11-27, uzaktan saldiranlar sira beklemez).
+    /// Oncelikli kira (uzak saldirganlar, boss): sira beklemez (kullanici karari 2026-11-27) ama V3 P7 (tasarim 6.2) butce
+    /// icindedir: kapasiteye sigmali, koordinasyon disinda sinirsiz tehdit uretmez. SkipsStrikeGate ile birlikte zorunlu kira.
     /// </summary>
     protected virtual bool BudgetExempt => false;
     /// <summary>Hamle basina butce muafiyeti (karma dusman: uzak atis muaf, yakin atilma sira bekler).</summary>
@@ -133,18 +162,84 @@ public abstract class EnemyBrain : EnemyBase
     protected virtual float VarietyBand => UtilityBrain.VarietyBand;
     /// <summary>Hazirlik uzatma carpani (tempo tablosu, coklu bag). Yalniz UZATIR: 1'in alti yok sayilir (adalet kurali).</summary>
     protected virtual float WindupScale(AttackDefinition move) => 1f;
-    /// <summary>Taahhut aninda bir kez okunan atilma mesafesi (hiz = mesafe / etkin evre; sonra degismez).</summary>
-    protected virtual float CommitLungeDistance(AttackDefinition move) => move.lungeDistance;
-    /// <summary>Taahhut aninda bir kez okunan atilma yonu (varsayilan donmus nisan).</summary>
-    protected virtual Vector2 CommitLungeDirection(AttackDefinition move) => Aim;
+    /// <summary>
+    /// Taahhut aninda bir kez okunan atilma mesafesi (hiz = mesafe / atilma suresi; sonra degismez). V3 P6: atilma oncusu
+    /// olan saldiri govdeyi hedefe erisiminin bir kismi kalana dek tasir (LeadLungeRules; yon donmus nisan, takip yok).
+    /// </summary>
+    protected virtual float CommitLungeDistance(AttackDefinition move)
+    {
+        if (move == null) return 0f;
+        if (move.LeadSeconds > 0f && move.weight != ThreatWeight.Area && PlayerTransform != null)
+            return LeadLungeRules.Distance(move.lungeDistance, Vector2.Distance(transform.position, PlayerTransform.position),
+                move.reach, CombatCore.Rules.enemy.leadLungeStopOfReach);
+        return move.lungeDistance;
+    }
+    /// <summary>
+    /// Taahhut aninda bir kez okunan atilma yonu (varsayilan donmus nisan; tepkisel siyrilma kendi yanal yonu; V3 P6 saldiri
+    /// olmayan acili atilma: geri adim / yan adim nisana gore lungeAngleDegrees).
+    /// </summary>
+    protected virtual Vector2 CommitLungeDirection(AttackDefinition move)
+    {
+        if (reactiveLungeActive && move != null && move.Has(AttackTag.Reactive) && !move.IsAttack) return reactiveLungeDir;
+        if (move != null && !move.IsAttack && move.lungeAngleDegrees != 0f)
+            return (Vector2)(Quaternion.Euler(0f, 0f, move.lungeAngleDegrees) * (Vector3)Aim);
+        return Aim;
+    }
     /// <summary>Hazirlikta izlenen nokta (gorunur hareket; varsayilan oyuncunun konumu).</summary>
     protected virtual Vector2 TrackTarget(AttackDefinition move) => PlayerTransform != null ? (Vector2)PlayerTransform.position : (Vector2)transform.position;
     /// <summary>Turun ek bekleme carpani (tempo tablosu gibi). Yalniz bekleme; uyariya dokunmaz.</summary>
     protected virtual float ExtraCooldownScale => 1f;
     protected virtual float BaseMoveSpeed => enemyData != null ? enemyData.moveSpeed : 3.5f;
     protected virtual float DetectRange => enemyData != null ? enemyData.detectionRange : 8f;
-    /// <summary>Taahhut disinda nisanin donus hizi (derece/sn).</summary>
-    protected virtual float IdleTurnDegreesPerSecond => 540f;
+    /// <summary>
+    /// Taahhut disinda nisanin donus hizi (derece/sn). V3 P4: arketip profili (CombatCoreRules.enemy) varsa o, yoksa eski 540.
+    /// </summary>
+    protected virtual float IdleTurnDegreesPerSecond
+    {
+        get
+        {
+            float t = DefenseProfile.turnDegreesPerSecond;
+            return t > 0f ? t : 540f;
+        }
+    }
+    /// <summary>Toparlanmada yavas donus (profil; yoksa bosta donusun %35'i).</summary>
+    protected virtual float RecoverTurnDegreesPerSecond
+    {
+        get
+        {
+            float t = DefenseProfile.recoverTurnDegreesPerSecond;
+            return t > 0f ? t : IdleTurnDegreesPerSecond * 0.35f;
+        }
+    }
+
+    /// <summary>
+    /// V3 P4 arketip savunma profili (ritim okuma esikleri, karar gecikmesi, donus). V3 P8: boss profil verisinden kendi
+    /// kimliginin profilini verir (ayni okuma, ayni gosterilmeden kullanilmaz kurali).
+    /// </summary>
+    protected virtual EnemyDefenseProfile DefenseProfile => EnemyDefenseProfiles.For(CombatCore.Rules.enemy, Archetype, IsElite);
+
+    /// <summary>
+    /// V3 P8: aktif savunma (okumayla blok/Parry/siyrilma, durus savunmasi) su an kilitli mi. Varsayilan hayir; boss acik
+    /// durumunda (saldiri sonrasi aciklik, kirik gard) savunmaz.
+    /// </summary>
+    protected virtual bool ActiveDefenseLocked(float now) => false;
+
+    /// <summary>
+    /// V3 P8 tekrar kontrol siniri: oyuncunun verdigi kontrol suresi (Parry/Clash kesmesi sersemlemesi). Varsayilan aynen;
+    /// boss ard arda kontrolde kisaltir (ControlFatigue). Cifte kirilma acikligi buna girmez.
+    /// </summary>
+    protected virtual float ScaleControlSeconds(float seconds) => seconds;
+
+    // V3 P8: cifte kirilma acikligi (can hasari carpani; ozel bitiris potansiyeli).
+    private float doubleOpenUntil = float.NegativeInfinity;
+    /// <summary>Cifte kirilma acikligi suruyor mu.</summary>
+    protected bool InDoubleBreakOpening => Time.time < doubleOpenUntil;
+
+    /// <summary>Bu dusmanin oyuncuya dair su anki okunabilirligi (0..1; gorunur bar degil, karar girdisi).</summary>
+    public float AttackReadability => pressure != null ? pressure.Readability(Time.time) : 0f;
+
+    /// <summary>Profilin pasif gardi su okumayla kalkik mi (Duelist baski fark edince gard alir; kalkan her zaman).</summary>
+    protected bool PassiveGuardUp => EnemyDefenseChoice.GuardUp(DefenseProfile, AttackReadability);
     /// <summary>Poise SuperArmor: taahhutlu her hamle kisa sendelemeye dayanir.</summary>
     protected bool PoiseSuperArmor => enemyData != null && enemyData.defense != null && enemyData.defense.poiseLevel == EnemyPoiseLevel.SuperArmor;
 
@@ -192,9 +287,13 @@ public abstract class EnemyBrain : EnemyBase
     protected virtual void ExecuteCommit(AttackDefinition move)
     {
         if (!move.IsAttack || Blade == null) return;
+        // V3 P4: normal Parry'ye dayanan zincirin adimlari zayiflamis gucle iner (ChainDamageScale).
         Blade.Swing(Aim, Mathf.Max(0.4f, move.reach), Mathf.Max(10f, move.arcDegrees), Mathf.Max(0.05f, move.active),
-            MoveDamage(move), r => OnSwingResult(move, r), !move.parryable);
+            MoveDamage(move) * ChainDamageScale, r => OnSwingResult(move, r), !move.parryable);
     }
+
+    /// <summary>Parry'ye dayanan zincirin hasar carpani (zincir disinda 1).</summary>
+    protected float ChainDamageScale => chainDamageScale;
     protected virtual void OnCommitTick(AttackDefinition move, float now) { }
     protected virtual void OnMoveRecover(AttackDefinition move) { }
     protected virtual void OnMoveFinished(AttackDefinition move) { }
@@ -226,6 +325,7 @@ public abstract class EnemyBrain : EnemyBase
         ResolvePlayer();
         int seed = ThreatBridge.EntityId(this) ^ EncounterDensity.StableHash(name);
         rng = new System.Random(seed);
+        pressure = new AttackPressure(CombatCore.Rules.enemy);
         RebuildMoves();
         CombatDirector.EnsureInstance();
         Aim = FacingDirection;
@@ -273,9 +373,17 @@ public abstract class EnemyBrain : EnemyBase
         Moves.Clear();
         movesById.Clear();
         EnemyMoveSetSO set = enemyData != null ? enemyData.moveSet : null;
-        List<AttackDefinition> src = set != null && set.moves != null && set.moves.Count > 0 ? set.CloneMoves() : BuildDefaultMoves();
+        bool fromAsset = set != null && set.moves != null && set.moves.Count > 0;
+        List<AttackDefinition> src = fromAsset ? set.CloneMoves() : BuildDefaultMoves();
         if (src != null) Moves.AddRange(src);
+        // V3 P6 (tasarim 6.3): elit kimligi hamle verisidir; profil mekanigi ne olursa olsun arketip varsayilani eklenir
+        // (asset hamle seti kendi elitini tanimlar). Alt sinifin profil mekanigi (OnMovesBuilt) bunun ustune gelir.
+        if (IsElite && !fromAsset) EnemyMoveLibrary.ApplyElite(Archetype, Moves);
         OnMovesBuilt(Moves);
+        // V3 P4 (tasarim 5): yakin dovus hamlesi gercek erisiminde baslar; uzun erisim yalniz uyarili atilmada. Kopyalar
+        // uzerinde (asset verisi degismez). V3 P8: boss bas hamleleri de (profilin 99 ust menzili atilmanin gercek
+        // erisimine iner; zincir adimlari, alan ve mermi degismez).
+        for (int i = 0; i < Moves.Count; i++) EnemyReachRules.ClampToReach(Moves[i], CombatCore.Rules.enemy);
         for (int i = 0; i < Moves.Count; i++)
             if (Moves[i] != null && !string.IsNullOrEmpty(Moves[i].id)) movesById[Moves[i].id] = Moves[i];
         independentAttackCount = 0;
@@ -329,7 +437,7 @@ public abstract class EnemyBrain : EnemyBase
                 break;
             case EnemyBrainState.Recover:
                 Motor.Stop();
-                TurnAim(now, IdleTurnDegreesPerSecond * 0.35f);
+                TurnAim(now, RecoverTurnDegreesPerSecond);
                 break;
             default:
                 TickIdle(now);
@@ -405,7 +513,8 @@ public abstract class EnemyBrain : EnemyBase
 
         // Reddedildi: butcenin izin verdigi daha ucuz saldiri, yoksa saldiri olmayan hamle (gard, destek), yoksa bekle.
         RefusedByBudget = true;
-        c.budgetAvailable = GrantableBudget(director);
+        c.budgetAvailable = 99;
+        c.budgetAllows = director != null ? BudgetProbeFor(director) : null;
         AttackDefinition fallback = UtilityBrain.Choose(Moves, c, ready, Roll01(), VarietyBand);
         if (fallback != null && fallback != ideal && (!fallback.IsAttack ? true : TryReserveFor(fallback, director)))
         {
@@ -485,36 +594,105 @@ public abstract class EnemyBrain : EnemyBase
         Motor.MoveDirection(to / d, step / Mathf.Max(0.0001f, Time.deltaTime));
     }
 
-    private int GrantableBudget(CombatDirector director)
+    // V3 inceleme (P7-9 #9): yedek hamle suzgeci gercek kirayla ayni V3 istegi sorar (karmasiklik maliyeti, hamleye ozgu
+    // oncelik BudgetExemptFor, agir aralik yalniz agir sinifta); eski threatCost / ThreatRequest.Legacy yoklamasi kalkti.
+    private readonly List<StrikeStep> probeSteps = new List<StrikeStep>(8);
+    private System.Func<AttackDefinition, bool> budgetProbe;
+    private CombatDirector probeDirector;
+
+    private System.Func<AttackDefinition, bool> BudgetProbeFor(CombatDirector director)
     {
-        if (director == null) return 99;
-        for (int k = 3; k >= 1; k--) if (director.CanReserve(this, k)) return k;
-        return 0;
+        probeDirector = director;
+        if (budgetProbe == null) budgetProbe = mv => BudgetAllowsNow(mv, probeDirector);
+        return budgetProbe;
+    }
+
+    /// <summary>Yan etkisiz: bu saldiri icin TryReserveFor'un isteyecegi kira simdi verilir mi (cizelge ayrica sorulur).</summary>
+    private bool BudgetAllowsNow(AttackDefinition m, CombatDirector director)
+    {
+        if (director == null || m == null || !m.IsAttack) return true;
+        if (m.Has(AttackTag.FollowUp) && leaseHeld) return true; // zincir devami kirayi uzatir; karar TryReserveFor'da
+        int count;
+        if (m.Has(AttackTag.FollowUp) && director.StrikeProjected(this)) count = Mathf.Max(1, director.ProjectedStrikeCount(this));
+        else
+        {
+            probeSteps.Clear();
+            CollectStrikeSteps(m, probeSteps);
+            count = Mathf.Max(1, probeSteps.Count);
+        }
+        bool priority = BudgetExemptFor(m);
+        ThreatLeaseMode mode = CombatDirector.ModeFor(this, priority && SkipsStrikeGate(m), priority);
+        ThreatRequest q = director.RequestFor(this, m, count, FairWindupFor(m) + m.CommitSeconds + 0.35f, mode);
+        return director.CanReserve(this, q);
     }
 
     private bool TryReserveFor(AttackDefinition m, CombatDirector director)
     {
         if (director == null) { leaseHeld = false; return true; }
         float windup = FairWindupFor(m);
-        // Savunulabilirlik (StrikeFairness): yalniz yakin dovus. Plani yazilmis zincir adimi yeniden sorulmaz.
-        bool melee = !EnemyMoveLibrary.IsRangedMotion(m.motionIndex);
-        bool planned = melee && m.Has(AttackTag.FollowUp) && director.StrikeProjected(this);
+        // Savunulabilirlik (StrikeFairness V3): yakin dovus ve mermiler (tahmini ucus suresiyle). Plani yazilmis zincir
+        // adimi, kaymasi plani bozmuyorsa yeniden sorulmaz.
+        bool planned = m.Has(AttackTag.FollowUp) && director.StrikeProjected(this);
+        // V3 inceleme (P7-9 #8): plandan kayan adim (kare kaymasi, butce reddi, karar gecikmesi) kaymis plani bozuyorsa plan
+        // duser ve adim kalan dizisiyle yeniden sorulur; Confirm kaydirmayi sorgusuz yapmaz.
+        if (planned && !director.ConfirmStillFair(this, windup + m.LeadSeconds)) planned = false;
+        // V3 inceleme (P7-9 #2/#7): devam adimi suren zincirin kalan planli darbeleriyle siniflanir (zincir orta kalir).
+        int projected = planned ? director.ProjectedStrikeCount(this) : 0;
         strikeSteps.Clear();
-        if (melee && !planned)
+        if (!planned)
         {
             CollectStrikeSteps(m, strikeSteps);
+            AddProjectileTravel(strikeSteps);
             if (!SkipsStrikeGate(m) && !director.StrikesAllow(this, strikeSteps, m.Has(AttackTag.FollowUp))) return false;
         }
-        float duration = windup + m.active + 0.35f;
-        bool exempt = BudgetExemptFor(m);
-        bool ok = m.Has(AttackTag.FollowUp) && leaseHeld
-            ? director.ReserveContinuation(this, m.threatCost, duration, exempt)
-            : director.Reserve(this, m.threatCost, duration, exempt);
+        float duration = windup + m.CommitSeconds + 0.35f;
+        // V3 P7: maliyet tehdit karmasikligindan; boss ve menzilliler butce icinde (oncelikli), durdurulamaz fitil zorunlu.
+        int strikeCount = planned ? Mathf.Max(1, projected) : Mathf.Max(1, strikeSteps.Count);
+        bool priority = BudgetExemptFor(m);
+        ThreatLeaseMode mode = CombatDirector.ModeFor(this, priority && SkipsStrikeGate(m), priority);
+        ThreatRequest q = director.RequestFor(this, m, strikeCount, duration, mode);
+        bool ok = m.Has(AttackTag.FollowUp) && leaseHeld ? director.ReserveContinuation(this, q) : director.Reserve(this, q);
         if (!ok) return false;
         leaseHeld = true;
-        if (planned) director.ConfirmStrike(this, windup);
-        else if (melee) director.RegisterStrikes(this, strikeSteps);
+        if (planned) director.ConfirmStrike(this, windup + m.LeadSeconds); // V3 P6: darbe atilma oncusundan sonra
+        else director.RegisterStrikes(this, strikeSteps);
         return true;
+    }
+
+    /// <summary>
+    /// V3 P7: mermi adimlarina tahmini ucus suresi (mesafe / mermi hizi). Ucus uzunsa konumla kacinilabilir sayilir
+    /// (StrikeFairnessRules.projectileSidestepSeconds). Hamle verisi degismez.
+    /// </summary>
+    private void AddProjectileTravel(List<StrikeStep> steps)
+    {
+        if (PlayerTransform == null) return;
+        float dist = Vector2.Distance(transform.position, PlayerTransform.position);
+        StrikeFairnessRules f = CombatCore.Rules.fairness;
+        for (int i = 0; i < steps.Count; i++)
+        {
+            StrikeStep s = steps[i];
+            if (s.move == null || !s.move.IsAttack || !EnemyMoveLibrary.IsRangedMotion(s.move.motionIndex) || s.travel > 0f) continue;
+            float speed = Mathf.Max(0.5f, ProjectileSpeedFor(s.move));
+            s.travel = Mathf.Max(0.05f, dist / speed);
+            s.sidestep = s.travel >= f.projectileSidestepSeconds;
+            steps[i] = s;
+        }
+    }
+
+    /// <summary>Mermi hizi tahmini (birim/sn); menzilli alt sinif mermi prefab'inin hizini verir.</summary>
+    protected virtual float ProjectileSpeedFor(AttackDefinition move) => CombatCore.Rules.fairness.defaultProjectileSpeed;
+
+    /// <summary>Mermi prefab'inin hizi (Projectile / BossProjectile); yoksa varsayilan.</summary>
+    protected static float PrefabProjectileSpeed(GameObject prefab)
+    {
+        if (prefab != null)
+        {
+            Projectile p = prefab.GetComponent<Projectile>();
+            if (p != null && p.speed > 0f) return p.speed;
+            BossProjectile b = prefab.GetComponent<BossProjectile>();
+            if (b != null && b.speed > 0f) return b.speed;
+        }
+        return CombatCore.Rules.fairness.defaultProjectileSpeed;
     }
 
     protected BrainContext BuildContext(float now, float dist, CombatDirector director)
@@ -538,7 +716,14 @@ public abstract class EnemyBrain : EnemyBase
             lastMoveId = Machine.LastMoveId,
             sameMoveStreak = Machine.SameMoveStreak,
             pendingFollowUpId = Machine.PendingFollowUpId,
-            observer = director != null ? director.Observer : null
+            observer = director != null ? director.Observer : null,
+            attackPressure = pressure != null ? pressure.Readability(now) : 0f,
+            playerPunishLocked = PlayerVisiblyPunished(now),
+            // V3 P5: defter oyuncu lehine pozitif tutar; baglam dusman bakisindan.
+            clashMomentum = CombatCore.Momentum != null ? -CombatCore.Momentum.Value(ThreatBridge.EntityId(this), now) : 0f,
+            // V3 P7 kalabalik rolu (direktor dagitir; puan tercihi).
+            role = director != null ? director.RoleOf(this) : EncounterRole.None,
+            roleRules = director != null ? director.RoleRules : null
         };
         ModifyContext(ref c);
         return c;
@@ -565,6 +750,7 @@ public abstract class EnemyBrain : EnemyBase
             return false;
         }
         if (!m.IsAttack) ReleaseLease();
+        else if (!m.Has(AttackTag.Reactive)) ClearReady(); // kendi saldirisina gecen dusman savunma durusunu birakir
         Motor.Stop();
         // Perk kancasi: YENI hamlenin hedef izlemesi erken biter (henuz taahhut edilmemis saldiri; uyari suresi degismez).
         trackCutUntil = m.IsAttack ? now + Mathf.Max(0f, m.trackSeconds - PerkHooks.EnemyTrackingCut(this)) : float.PositiveInfinity;
@@ -597,7 +783,8 @@ public abstract class EnemyBrain : EnemyBase
             EmitCombatAction(ranged ? EnemyCombatActionType.Cast : EnemyCombatActionType.Attack, m.IsHeavy ? 1.2f : 1f);
             if (!ranged || TelegraphsRangedMove(m))
             {
-                TelegraphAttackMove(m, windup);
+                // V3 P6: atilma oncusu olan hamlenin darbesi hazirlik + atilma aninda iner; uyari o ana gore.
+                TelegraphAttackMove(m, windup + m.LeadSeconds);
                 moveThreatId = CurrentThreatId;
             }
         }
@@ -640,9 +827,34 @@ public abstract class EnemyBrain : EnemyBase
             else Motor.Dash(lungeDir, lungeSpeed);
         }
         else Motor.Stop();
+        // V3 P6: atilma oncusu bitti, govde vardi: bicak simdi savrulur (gercek temas; Parry ve Clash bu savurusla).
+        if (leadStrikeMove != null && leadStrikeMove == m && now >= leadStrikeAt)
+        {
+            leadStrikeMove = null;
+            Motor.Stop();
+            StrikeNow(m);
+        }
         CheckAltStrike(m);
         OnCommitTick(m, now);
     }
+
+    /// <summary>Darbe ani: alan saldirisinin kacinma cozumu, yurutme (savurus) ve suret temasi.</summary>
+    private void StrikeNow(AttackDefinition m)
+    {
+        if (m == null) return;
+        // Alan saldirisi iniyor: Dash basladiginda alanin icinde olup darbe aninda disarida olan oyuncu bu tehdidi
+        // kacinmis sayilir (defterden, bir kez; AreaDodge buradan). Icerideyse darbe yolu (ExecuteCommit) cozer.
+        if (m.IsAttack && m.weight == ThreatWeight.Area && moveThreatId != 0 && PlayerTransform != null)
+            ThreatBridge.ResolveAreaStrike(moveThreatId, this, PlayerTransform.position);
+        ExecuteCommit(m);
+        CheckAltStrike(m); // etkin evrenin ilk ani (cok kisa etkin evre ayni karede biterse de)
+    }
+
+    /// <summary>V3 P6: atilma oncusu basladi (govde tasiniyor, bicak henuz savrulmadi). Sicrama/atilma gorunumu icin.</summary>
+    protected virtual void OnLeadLungeStarted(AttackDefinition move) { }
+
+    /// <summary>Atilma oncusu suruyor mu (bicak henuz savrulmadi).</summary>
+    protected bool LeadLungePending => leadStrikeMove != null;
 
     /// <summary>Etkin evre: surete sabitlenmis yakin dovus saldirisi suretin konumuna ulasti mi (erisim + yay, donuk nisan).</summary>
     private void CheckAltStrike(AttackDefinition m)
@@ -672,14 +884,21 @@ public abstract class EnemyBrain : EnemyBase
                 if (m != null && m.guardDuringWindup && m.IsAttack) LowerMoveGuard();
                 // Atilma hizi ve yonu taahhut aninda bir kez sabitlenir (perk yavaslatmasi baslamis hamleyi etkilemez).
                 float lungeDist = m != null && m.active > 0f ? CommitLungeDistance(m) : 0f;
-                if (m != null && lungeDist > 0f)
+                // V3 P6: atilma oncusu varsa atilma yalniz onculuk suresince (bicak sonra savrulur).
+                float lead = m != null ? m.LeadSeconds : 0f;
+                float lungeTime = m != null ? (lead > 0f ? lead : m.active) : 0f;
+                if (m != null && lungeDist > 0f && lungeTime > 0f)
                 {
                     lungeDir = CommitLungeDirection(m);
                     if (lungeDir.sqrMagnitude < 0.0001f) lungeDir = Aim;
-                    lungeSpeed = lungeDist / m.active;
-                    lungeUntil = now + m.active;
+                    lungeSpeed = lungeDist / lungeTime;
+                    lungeUntil = now + lungeTime;
                 }
                 else lungeSpeed = 0f;
+                // V3 P4/P6: tepkisel siyrilma ve acili adim (geri adim) gorunur atilmadir (atilma animasyonu + iz). Kendi
+                // atilmasini bildiren siniflar (Dasher, Deadeye) burada tekrar bildirilmez (Resonator olcegi cift saymasin).
+                if (m != null && !m.IsAttack && (m.Has(AttackTag.Reactive) || m.lungeAngleDegrees != 0f) && lungeSpeed > 0f)
+                    EmitCombatAction(EnemyCombatActionType.Dash);
                 // Perk kancasi: alternatif noktaya nisanli saldiri taahhut edildi: hedef bu noktaya sabitlenir (nisan donuk).
                 // Suret yalniz saldiri gercekten oraya ulasirsa tuketilir (yakin dovus: etkin evrede erisim + yay; mermi:
                 // merminin kendi yolu). Inceleme 4, madde 7.
@@ -690,15 +909,28 @@ public abstract class EnemyBrain : EnemyBase
                     altStrikePending = !altRanged;
                     altStrikePoint = altTarget;
                 }
-                // Alan saldirisi iniyor: Dash basladiginda alanin icinde olup darbe aninda disarida olan oyuncu bu tehdidi
-                // kacinmis sayilir (defterden, bir kez; AreaDodge buradan). Icerideyse darbe yolu (ExecuteCommit) cozer.
-                if (m != null && m.IsAttack && m.weight == ThreatWeight.Area && moveThreatId != 0 && PlayerTransform != null)
-                    ThreatBridge.ResolveAreaStrike(moveThreatId, this, PlayerTransform.position);
-                if (m != null) ExecuteCommit(m);
-                CheckAltStrike(m); // etkin evrenin ilk ani (cok kisa etkin evre ayni karede biterse de)
+                if (m != null && lead > 0f && m.IsAttack)
+                {
+                    // Bicak govde vardiginda (atilma oncusu bitince) savrulur: TickCommit baslatir.
+                    leadStrikeMove = m;
+                    leadStrikeAt = now + lead;
+                    OnLeadLungeStarted(m);
+                    break;
+                }
+                StrikeNow(m);
                 break;
             case EnemyBrainState.Recover:
                 lungeSpeed = 0f;
+                reactiveLungeActive = false;
+                // V3 P6: atilma oncusunun bicagi henuz savrulmadiysa (kare takilmasi Commit'i tek Update'te atladi) taahhut
+                // edilmis darbe kaybolmaz: once savrulur (gercek temas, Parry/Clash ve isabet yine bu savurusla).
+                if (LeadLungeRules.StrikeBeforeRecover(leadStrikeMove != null && leadStrikeMove == m, tr.interrupted))
+                {
+                    leadStrikeMove = null;
+                    Motor.Stop();
+                    StrikeNow(m);
+                }
+                leadStrikeMove = null;
                 EndAltStrike();
                 // Zincir devami: kira kisa sure korunur (sira beklemeden devam), yoksa birakilir.
                 if (m == null || string.IsNullOrEmpty(m.followUpId)) ReleaseLease();
@@ -718,6 +950,7 @@ public abstract class EnemyBrain : EnemyBase
                     if (m != null) OnMoveFinished(m);
                     if (m != null && !string.IsNullOrEmpty(m.followUpId)) nextDecisionTime = now; // zincir hemen karar verir
                     else if (leaseHeld) ReleaseLease();
+                    if (m == null || string.IsNullOrEmpty(m.followUpId)) chainDamageScale = 1f; // zincir bitti
                 }
                 break;
         }
@@ -727,7 +960,9 @@ public abstract class EnemyBrain : EnemyBase
 
     /// <summary>
     /// Saldiri yokken konumlan: menzile gel; butce reddettiyse bekleme halkasinda dolas (kacis yolunu kapatmadan).
-    /// Alt siniflar kendi kimliklerine gore ezer (destekci, menzilli, suikastci yan aci).
+    /// V3 P7: kalabalik rolu konumu secer -- kusatici baskicinin yanindan yaklasir, cezalandirici orta mesafede bekler,
+    /// destekci (muhafiz) korudugu yoldasin onune gecer. Alt siniflar kendi kimliklerine gore ezer (destekci, menzilli,
+    /// suikastci yan aci).
     /// </summary>
     protected virtual void TickPositioning(float now, float dist, bool refused)
     {
@@ -735,20 +970,71 @@ public abstract class EnemyBrain : EnemyBase
         Vector2 pp = PlayerTransform.position;
         float pref = PreferredRange;
         float speed = GetEffectiveMoveSpeed(BaseMoveSpeed);
+        // V3 P4: Parry'lenip kesilen dusman (profil: Melee) kisa sure geri cekilir.
+        if (now < parryRetreatUntil)
+        {
+            Motor.MoveDirection((Vector2)transform.position - pp, speed * 0.7f);
+            return;
+        }
+        CombatDirector director = CombatDirector.EnsureInstance();
+        EncounterRole role = director != null ? director.RoleOf(this) : EncounterRole.None;
         if (refused && dist <= pref * 2.6f)
         {
             Vector2 hold = WaitingPosition(pp, pref, 40f);
             Motor.MoveTo(hold, speed * 0.65f, 0.15f);
             return;
         }
-        if (dist > pref) Motor.MoveTo(pp, speed, pref * 0.9f);
+        // Rolu olan bekleyen (cezalandirici, destekci) saldiri kararina kadar kendi konumunu tutar.
+        if (!refused && (role == EncounterRole.Punisher || role == EncounterRole.Support) && dist <= pref * 3f
+            && TryRoleHold(director, role, pp, pref, out Vector2 roleHold))
+        {
+            Motor.MoveTo(roleHold, speed * 0.75f, 0.2f);
+            return;
+        }
+        if (dist > pref)
+        {
+            // Kusatici yaklasirken aci degistirir: baskicinin yanindaki noktaya (kacis yolunu kapatmayan aciysa).
+            Vector2 approach = pp;
+            if (role == EncounterRole.Flank && director != null && director.TryPressureAnchor(this, out float anchor) && dist > pref * 1.3f)
+            {
+                Vector2 from = (Vector2)transform.position - pp;
+                float self = Mathf.Atan2(from.y, from.x) * Mathf.Rad2Deg;
+                float target = RoleAssigner.FlankAngle(anchor, self, director.RoleRules);
+                if (!EscapeLanes.WouldSeal(director.AnglesAroundPlayer(this, pp), target, director.MinEscapeGap))
+                {
+                    float rad = target * Mathf.Deg2Rad;
+                    approach = pp + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * pref * 0.9f;
+                }
+            }
+            Motor.MoveTo(approach, speed, approach == pp ? pref * 0.9f : 0.2f);
+        }
         else if (dist < pref * 0.45f) Motor.MoveDirection((Vector2)transform.position - pp, speed * 0.6f);
         else Motor.Stop();
     }
 
+    /// <summary>Cezalandirici / destekci rol konumu (kacis yolu kurali gecerli); yoksa false.</summary>
+    private bool TryRoleHold(CombatDirector director, EncounterRole role, Vector2 playerPosition, float attackRange, out Vector2 hold)
+    {
+        hold = transform.position;
+        if (director == null) return false;
+        if (role == EncounterRole.Support)
+        {
+            if (!director.TryProtectAnchor(this, out Vector2 ally)) return false;
+            Vector2 toAlly = ally - playerPosition;
+            float allyDist = toAlly.magnitude;
+            if (allyDist < 0.01f) return false;
+            float ring = Mathf.Max(attackRange * 1.1f, allyDist - director.RoleRules.guardAheadOfAlly);
+            hold = playerPosition + toAlly / allyDist * ring;
+            return true;
+        }
+        hold = WaitingPosition(playerPosition, attackRange, 30f);
+        return true;
+    }
+
     /// <summary>
     /// Sira bekleyen dusmanin konumu: oyuncunun cevresinde, saldiri menzilinin biraz disinda yan yan dolasir. Kacis yolu
-    /// kurali: butun kacis yollarini kapatacak bir aciya girmez (gerekirse halkanin disinda bekler).
+    /// kurali: butun kacis yollarini kapatacak bir aciya girmez (gerekirse halkanin disinda bekler). V3 P7: kusatici
+    /// baskicinin yanina dogru aci degistirir, cezalandirici daha genis halkada bekler.
     /// </summary>
     protected Vector2 WaitingPosition(Vector2 playerPosition, float attackRange, float strafeDegreesPerSecond)
     {
@@ -760,8 +1046,19 @@ public abstract class EnemyBrain : EnemyBase
         float angle;
         bool sealing = false;
         if (d != null)
-            angle = EscapeLanes.ChooseHoldAngle(selfAngle, d.AnglesAroundPlayer(this, playerPosition), d.MinEscapeGap,
-                strafeDegreesPerSecond * Time.deltaTime, out sealing);
+        {
+            List<float> others = d.AnglesAroundPlayer(this, playerPosition);
+            angle = EscapeLanes.ChooseHoldAngle(selfAngle, others, d.MinEscapeGap, strafeDegreesPerSecond * Time.deltaTime, out sealing);
+            EncounterRole role = d.RoleOf(this);
+            float ringScale = RoleAssigner.RingScale(role, d.RoleRules);
+            if (ringScale > 0f) desired = Mathf.Max(attackRange * ringScale, attackRange + 0.8f);
+            if (role == EncounterRole.Flank && d.TryPressureAnchor(this, out float anchor))
+            {
+                float target = RoleAssigner.FlankAngle(anchor, selfAngle, d.RoleRules);
+                float step = RoleAssigner.StepToward(selfAngle, target, strafeDegreesPerSecond * 1.5f * Time.deltaTime);
+                if (!EscapeLanes.WouldSeal(others, step, d.MinEscapeGap)) { angle = step; sealing = false; }
+            }
+        }
         else
             angle = selfAngle + ((GetHashCode() & 1) == 0 ? 1f : -1f) * strafeDegreesPerSecond * Time.deltaTime;
         if (sealing) desired += 1.6f; // yolu kapatmamak icin halkanin disinda bekle
@@ -789,6 +1086,10 @@ public abstract class EnemyBrain : EnemyBase
         if (PlayerTransform == null) return;
         Vector2 to = (Vector2)PlayerTransform.position - (Vector2)transform.position;
         if (to.sqrMagnitude < 0.0001f) return;
+        // V3 P4: arkaya gecen oyuncuya aninda donus yok (BehindTurnDelay: profil; alt sinif kipine gore degistirir, ornegin
+        // kalkansiz gozu donmus Warden gecikmesiz doner).
+        if (!EnemyTurnRules.CanTurn(Vector2.Angle(Aim, to), CombatCore.Rules.enemy.backAngleDegrees, BehindTurnDelay, now, ref behindSince))
+            return;
         TurnAimBudgeted(to.normalized, degreesPerSecond);
     }
 
@@ -814,6 +1115,420 @@ public abstract class EnemyBrain : EnemyBase
     /// <summary>Gard yayi nisanla ayni yone bakar (yon sinirli izleme gardi da sinirlar).</summary>
     public override Vector2 GetDefenseForward() => Aim.sqrMagnitude > 0.0001f ? Aim : FacingDirection;
 
+    /// <summary>Arkaya gecen hedefe donmeden once bekleme (sn; profil). Alt sinif kipine gore degistirebilir.</summary>
+    protected virtual float BehindTurnDelay => DefenseProfile.behindTurnDelay;
+
+    // ───────────────────────── V3 P4: ritim okuma ve aktif savunma ─────────────────────────
+
+    /// <summary>
+    /// Oyuncu gorunur bir zorunlu kilitte mi (dusman blogu/Parry'si ya da kirilan gard: geri tepme/sarsilma pozuyla
+    /// gorunur). Cezalandirma hamleleri yalniz bu durumda secilir; normal toparlanma ve gizli bekleme okunmaz.
+    /// </summary>
+    protected static bool PlayerVisiblyPunished(float now)
+    {
+        ActionResolver a = CombatCore.Actions;
+        if (a == null) return false;
+        return IsPunishClass(a.LockOf(ActionKind.Attack, now).lockClass) || IsPunishClass(a.LockOf(ActionKind.Parry, now).lockClass);
+    }
+
+    private static bool IsPunishClass(ActionLockClass c) => c == ActionLockClass.Punish || c == ActionLockClass.GuardBreak;
+
+    /// <summary>
+    /// Oyuncu bir saldiriyi TAAHHUT etti (PlayerCombat.CommitAttack): saldirinin yoneldigi (erisim + nisan yayi icindeki)
+    /// dusmanlar onu gozler. Girdi, tampon ve bekleme okunmaz; yalniz gorunur, baslamis saldiri.
+    /// </summary>
+    public static void ObservePlayerAttack(PlayerAttackObservation o)
+    {
+        IReadOnlyList<EnemyBase> all = EnemyBase.ActiveEnemies;
+        EnemyDefenseRules r = CombatCore.Rules.enemy;
+        for (int i = 0; i < all.Count; i++)
+        {
+            EnemyBrain b = all[i] as EnemyBrain;
+            if (b == null || b.IsDying || !b.brainReady) continue;
+            Vector2 e = b.transform.position;
+            if (!StrikeObservation.Aimed(o.origin.x, o.origin.y, o.aim.x, o.aim.y, o.reach, o.arcDegrees, e.x, e.y,
+                    r.observeArcSlackDegrees, r.observeReachSlack))
+                continue;
+            b.OnPlayerAttackObserved(o);
+        }
+    }
+
+    /// <summary>Oyuncu araya savunma koydu (Parry, Dash, Clash, Gard, Kanli Kabul): butun dusmanlarin okumasi sifirlanir.</summary>
+    public static void NotifyPlayerDefended()
+    {
+        IReadOnlyList<EnemyBase> all = EnemyBase.ActiveEnemies;
+        for (int i = 0; i < all.Count; i++)
+        {
+            EnemyBrain b = all[i] as EnemyBrain;
+            if (b == null || b.pressure == null) continue;
+            b.pressure.NotePlayerDefense();
+            b.ClearReady();
+        }
+    }
+
+    /// <summary>Yalniz bu dusmanin (ThreatBridge.EntityId) okumasi sifirlanir (Gard: dusuk odullu savunma). 0 = kimse.</summary>
+    public static void NotifyPlayerDefended(int enemyId)
+    {
+        if (enemyId == 0) return;
+        IReadOnlyList<EnemyBase> all = EnemyBase.ActiveEnemies;
+        for (int i = 0; i < all.Count; i++)
+        {
+            EnemyBrain b = all[i] as EnemyBrain;
+            if (b == null || b.pressure == null || ThreatBridge.EntityId(b) != enemyId) continue;
+            b.pressure.NotePlayerDefense();
+            b.ClearReady();
+            return;
+        }
+    }
+
+    /// <summary>Gozlenen saldiri bu dusmana gercekten indi (isabet serisi; HitLanded olgusundan).</summary>
+    public void NotePlayerHitLanded(long rootId)
+    {
+        pressure?.NoteHit(rootId);
+    }
+
+    private void OnPlayerAttackObserved(PlayerAttackObservation o)
+    {
+        if (pressure == null) return;
+        float now = Time.time;
+        Vector2 toPlayer = o.origin - (Vector2)transform.position;
+        RhythmBreak br = pressure.Observe(new PlayerAttackSample
+        {
+            rootId = o.rootId, time = now, moveKey = o.moveKey,
+            dirDeg = Mathf.Atan2(toPlayer.y, toPlayer.x) * Mathf.Rad2Deg,
+            heavy = o.heavy, accent = o.accent, dashAttack = o.dashAttack
+        });
+        if (br != RhythmBreak.None) ClearReady();
+
+        float read = pressure.Readability(now);
+        EnemyDefenseProfile prof = DefenseProfile;
+        EnemyDefenseKind k = EnemyDefenseChoice.Choose(prof, read, CanActivelyDefend(now), CanBlockNow, CanParryNow, Machine.CanDecide);
+        if (brainLog && k != EnemyDefenseKind.None) Debug.Log($"[Brain] {name} okuma {read:0.00} -> {k}", this);
+        if (k == EnemyDefenseKind.None)
+        {
+            if (now > readyUntil) readyKind = EnemyDefenseKind.None;
+            return;
+        }
+        if (k == EnemyDefenseKind.Slip || k == EnemyDefenseKind.ArmoredCounter)
+        {
+            TryBeginReactiveDefense(k, o, now);
+            return;
+        }
+        bool fresh = readyKind == EnemyDefenseKind.None || now > readyUntil;
+        readyKind = k;
+        if (fresh) { readySince = now; readyRoot = o.rootId; }
+        readyUntil = now + Mathf.Max(0.05f, CombatCore.Rules.enemy.readyHoldSeconds);
+        // Gosterilen durus: taze durus ya da guclenen secim (Parry -> Perfect) yeniden gosterilir; vurus bundan guclu olamaz.
+        if (fresh)
+        {
+            priorShownKind = EnemyDefenseKind.None;
+            shownKind = k;
+            shownKindAt = now;
+            ShowDefenseReady(k);
+        }
+        else if (EnemyDefenseChoice.Strength(k) > EnemyDefenseChoice.Strength(shownKind))
+        {
+            priorShownKind = shownKind;
+            shownKind = k;
+            shownKindAt = now;
+            ShowDefenseReady(k);
+        }
+    }
+
+    /// <summary>Su an aktif savunma yapabilir mi (serbest durum ya da acikca isaretli gard hamlesi; tasarim 3.3).</summary>
+    protected bool CanActivelyDefend(float now)
+    {
+        if (IsDying || ActiveDefenseLocked(now)) return false;
+        AttackDefinition m = Machine.Move;
+        return EnemyDefenseChoice.CanAct(Machine.State, m != null && m.guardDuringWindup, m == null || m.IsAttack, Machine.IsCommitted(now));
+    }
+
+    private bool CanBlockNow => Defense != null && Defense.HasGuard && !Defense.IsGuardBroken && !Defense.IsBroken;
+    // Parry gardla yapilir: kirik gard aktif savunmayi acar (tasarim 3.4).
+    private bool CanParryNow => Defense == null || (!Defense.IsGuardBroken && !Defense.IsBroken);
+
+    private void ClearReady()
+    {
+        readyKind = EnemyDefenseKind.None;
+        readyUntil = -1f;
+        readyRoot = 0;
+        shownKind = EnemyDefenseKind.None;
+        priorShownKind = EnemyDefenseKind.None;
+        shownKindAt = float.NegativeInfinity;
+    }
+
+    /// <summary>Gorunur savunma durusu: halka, kisa metin ve prosedurel poz (yeni klip yok).</summary>
+    private void ShowDefenseReady(EnemyDefenseKind k)
+    {
+        float hold = Mathf.Max(0.1f, CombatCore.Rules.enemy.readyHoldSeconds);
+        EnemyStateFeedback.EnsureFor(gameObject)?.ShowState(EnemyStateFeedbackType.Guard, hold);
+        NotifyDefensePose(EnemyDefensePose.Ready, k == EnemyDefenseKind.PerfectParry ? 1f : 0.7f);
+        if (DamagePopupManager.Instance != null)
+        {
+            Color c = k == EnemyDefenseKind.Block ? new Color(0.45f, 0.85f, 1f)
+                : (k == EnemyDefenseKind.PerfectParry ? new Color(1f, 0.35f, 0.3f) : new Color(0.72f, 0.5f, 1f));
+            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.7f, "OKUDU", c, 4.5f);
+        }
+    }
+
+    /// <summary>Okuma esiginde tepkisel savunma hamlesi (siyrilma / zirhli karsilik): kendi hazirligi, butcesi, uyarisi.</summary>
+    private void TryBeginReactiveDefense(EnemyDefenseKind k, PlayerAttackObservation o, float now)
+    {
+        if (!Machine.CanDecide) return;
+        AttackDefinition m = null;
+        for (int i = 0; i < Moves.Count; i++)
+        {
+            AttackDefinition c = Moves[i];
+            if (c == null || !c.Has(AttackTag.Reactive) || c.defenseKind != (int)k) continue;
+            if ((int)Intelligence < (int)c.minIntelligence || !Machine.OffCooldown(c.id, now) || !UsableNow(c.id, now)) continue;
+            m = c;
+            break;
+        }
+        if (m == null) return;
+        if (m.IsAttack && !TryReserveFor(m, CombatDirector.EnsureInstance())) return;
+        if (k == EnemyDefenseKind.Slip)
+        {
+            // Yanal siyrilma: oyuncunun saldiri hattina dik, iki yandan biri (deterministik atis).
+            Vector2 away = (Vector2)transform.position - o.origin;
+            if (away.sqrMagnitude < 0.0001f) away = -Aim;
+            away.Normalize();
+            Vector2 side = new Vector2(-away.y, away.x) * (Roll01() < 0.5f ? 1f : -1f);
+            reactiveLungeDir = (side * 0.85f + away * 0.35f).normalized;
+            reactiveLungeActive = true;
+        }
+        if (!BeginMove(m, now))
+        {
+            reactiveLungeActive = false;
+            return;
+        }
+        pressure.NoteDefended();
+        ClearReady();
+        NotifyDefensePose(k == EnemyDefenseKind.Slip ? EnemyDefensePose.Slip : EnemyDefensePose.Armored, 1f);
+        if (k == EnemyDefenseKind.ArmoredCounter)
+        {
+            EnemyStateFeedback.EnsureFor(gameObject)?.ShowState(EnemyStateFeedbackType.Armor, Mathf.Max(0.2f, FairWindupFor(m)));
+            if (DamagePopupManager.Instance != null)
+                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.7f, "ZIRHLI KARŞILIK", new Color(1f, 0.6f, 0.25f), 4.5f);
+        }
+    }
+
+    /// <summary>
+    /// Oyuncu kilicinin bu dusmana temasi (PlayerCombat, hasardan ONCE): gorunur savunma durusu suruyorsa ve dusman serbest
+    /// ise, on yaydan gelen saldiriyi okumanin o anki seviyesine gore bloklar / Parry'ler / Perfect Parry'ler. Agir darbe,
+    /// infaz ve ikincil hasar karsilanmaz (agir darbe okumayi zaten sifirlar). Bir saldiri bir kez karsilanir.
+    /// Donus None ise normal hasar yolu.
+    /// </summary>
+    public EnemyDefenseKind ResolvePlayerStrike(PlayerStrikeInfo s)
+    {
+        if (!brainReady || IsDying || pressure == null) return EnemyDefenseKind.None;
+        float now = Time.time;
+        if (s.rootId != 0 && s.rootId == lastDefendedRoot) return EnemyDefenseKind.None;
+        // V3 P6 acikca isaretli savunma durusu (basit/disiplinli blok, kalkan duvari, Parry durusu): durus etkin evresinde
+        // on yaydan gelen hafif/normal vurus karsilanir. Durusun hazirligi gorunur uyaridir (otomatik Parry degil).
+        EnemyDefenseKind stance = StanceDefenseFor(s, now);
+        if (stance != EnemyDefenseKind.None)
+        {
+            lastDefendedRoot = s.rootId;
+            pressure.NoteDefended();
+            ClearReady();
+            return stance;
+        }
+        if (s.rootId != 0 && s.rootId == readyRoot) return EnemyDefenseKind.None;
+        if (readyKind != EnemyDefenseKind.Block && readyKind != EnemyDefenseKind.Parry && readyKind != EnemyDefenseKind.PerfectParry)
+            return EnemyDefenseKind.None;
+        EnemyDefenseRules r = CombatCore.Rules.enemy;
+        if (now > readyUntil || now - readySince < r.minReactionSeconds) return EnemyDefenseKind.None;
+        if (s.heavy || s.finisher || s.secondary || !CanActivelyDefend(now)) return EnemyDefenseKind.None;
+        Vector2 fwd = GetDefenseForward();
+        if (!EnemyDefenseChoice.FromFront(fwd.x, fwd.y, s.hitDirection.x, s.hitDirection.y, r.defenseArcHalfDegrees))
+            return EnemyDefenseKind.None;
+        EnemyDefenseKind k = EnemyDefenseChoice.Choose(DefenseProfile, pressure.Readability(now), true, CanBlockNow, CanParryNow, false);
+        // Plan karari 1: kullanilan savunma gosterilen durustan guclu olamaz (mor Parry durusu kirmizi Perfect'e donusmez).
+        k = EnemyDefenseChoice.CapToShown(k, EnemyDefenseChoice.EffectiveShown(shownKind, shownKindAt, priorShownKind, now, r.minReactionSeconds));
+        if (k == EnemyDefenseKind.None) return k;
+        lastDefendedRoot = s.rootId;
+        pressure.NoteDefended();
+        ClearReady();
+        return k;
+    }
+
+    /// <summary>Suren durus hamlesinin bu vurusa savunmasi (EnemyStanceRules; None = durus yok ya da karsilamaz).</summary>
+    private EnemyDefenseKind StanceDefenseFor(PlayerStrikeInfo s, float now)
+    {
+        AttackDefinition m = Machine.Move;
+        if (m == null || m.stanceDefense == 0 || ActiveDefenseLocked(now)) return EnemyDefenseKind.None;
+        Vector2 fwd = GetDefenseForward();
+        bool front = EnemyDefenseChoice.FromFront(fwd.x, fwd.y, s.hitDirection.x, s.hitDirection.y, CombatCore.Rules.enemy.defenseArcHalfDegrees);
+        // Durus gorunmeden once (ya da tepki payi icinde) taahhut edilen, oyuncunun artik iptal edemedigi saldiri karsilanmaz.
+        return EnemyStanceRules.Resolve(m, Machine.State, front, s.heavy, s.finisher, s.secondary, CanBlockNow, CanParryNow,
+            pressure.Readability(now), DefenseProfile, Machine.MoveStart, s.committedAt, CombatCore.Rules.enemy.stanceTellLeadSeconds);
+    }
+
+    /// <summary>
+    /// Savunmanin sonucu oyuncu tarafinda uygulandi (PlayerCombat): poz ve geri bildirim; Parry'den sonra gorunur kilitteki
+    /// oyuncuya karsilik karari hemen verilir (hamle yine butce, adalet ve uyaridan gecer).
+    /// </summary>
+    public void NotifyStrikeDefended(EnemyDefenseKind k)
+    {
+        if (IsDying) return;
+        switch (k)
+        {
+            case EnemyDefenseKind.Block:
+                NotifyDefensePose(EnemyDefensePose.Blocked, 0.8f);
+                break;
+            case EnemyDefenseKind.Parry:
+            case EnemyDefenseKind.PerfectParry:
+            {
+                bool perfect = k == EnemyDefenseKind.PerfectParry;
+                NotifyDefensePose(perfect ? EnemyDefensePose.PerfectParriedPlayer : EnemyDefensePose.ParriedPlayer, perfect ? 1.2f : 0.9f);
+                AudioManager.Play(perfect ? AudioEventId.PlayerPerfectParry : AudioEventId.PlayerParry, gameObject, transform.position);
+                if (DamagePopupManager.Instance != null)
+                    DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.7f, perfect ? "KUSURSUZ SAVUŞTURMA" : "SAVUŞTURDU",
+                        perfect ? new Color(1f, 0.35f, 0.3f) : new Color(0.72f, 0.5f, 1f), perfect ? 6f : 5f);
+                // V3 P6 Parry durusu (Duelist elit Parry zinciri): Parry'den sonra durus biter, kisa toparlanmadan sonra
+                // gorunur kilitteki oyuncuya karsilik ikilisi gelir (hamle yine butce, adalet ve uyaridan gecer).
+                AttackDefinition cur = Machine.Move;
+                if (cur != null && cur.stanceDefense != 0 && !cur.IsAttack) FinishActiveEarly();
+                if (Machine.CanDecide) RequestImmediateDecision();
+                break;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Oyuncunun Parry'sine hamleye ozgu tepki (tasarim 4.1; P2 ParryReactionContext). Normal Parry gard baskisi uygular ve
+    /// akiskan/agir zincirde yalniz bu darbeyi engeller; zincir kesilirse hamleye ozgu toparlanma ve karar gecikmesi.
+    /// Perfect hicbir zaman normalden zayif degildir. Gard ya da denge kirilirsa zincir her zaman kesilir.
+    /// </summary>
+    public void ApplyParryReaction(ParryReactionContext ctx)
+    {
+        if (IsDying) return;
+        if (!brainReady || pressure == null)
+        {
+            if (!ctx.interruptOnly && ctx.duration > 0f) Stun(ctx.duration);
+            return;
+        }
+        float now = Time.time;
+        DefenseOutcomeClass outcome = ctx.outcome;
+        if (outcome != DefenseOutcomeClass.Normal && outcome != DefenseOutcomeClass.Perfect)
+            outcome = ctx.isPerfect ? DefenseOutcomeClass.Perfect : DefenseOutcomeClass.Normal; // eski baglam
+        bool perfect = outcome == DefenseOutcomeClass.Perfect;
+        AttackDefinition move = ParriedMove(ctx.threatId);
+        EnemyDefenseProfile prof = DefenseProfile;
+        float baseStun = CombatRules.ParriedStun(this);
+        EnemyParryReactionPlan plan = EnemyParryReactionRules.Plan(move, outcome, CombatCore.Actions.Rules, baseStun, prof);
+        ModifyParryReaction(ref plan, ctx, move);
+        // V3 P9: oyuncu tarafinin gard baskisi (P05 Celigin Sesi) hamle planinin gard hasarini buyutur.
+        plan.guardDamage *= ctx.GuardPressureMultiplier;
+
+        bool guardBroke = false, balanceBroke = false;
+        EnemyDefenseController def = Defense;
+        if (def != null && plan.guardDamage > 0f)
+            guardBroke = def.ApplyParryPressure(plan.guardDamage, CombatCore.Rules.enemy.parryGuardlessBalanceFactor, out balanceBroke);
+        if (!guardBroke && ctx.breakGuard && def != null)
+            guardBroke = def.ForceGuardBreak(true);
+        if (guardBroke || balanceBroke)
+            plan = EnemyParryReactionRules.OnBreak(plan, baseStun, prof.parryDecisionDelay);
+
+        if (plan.interrupt)
+        {
+            chainDamageScale = 1f;
+            // V3 P8 tekrar kontrol siniri (boss): ard arda kontrol kisalir; kirilma/hasar degismez.
+            if (plan.stunSeconds > 0f) plan.stunSeconds = Mathf.Max(0.05f, ScaleControlSeconds(plan.stunSeconds));
+            if (plan.stunSeconds > 0f && !ctx.interruptOnly) Stun(plan.stunSeconds);
+            else if (ctx.interruptOnly) InterruptMove(0.05f);
+            float held = (Machine.State == EnemyBrainState.Staggered || Machine.State == EnemyBrainState.Broken)
+                ? Mathf.Max(0f, Machine.StateEnd - now) : plan.stunSeconds;
+            DelayNextDecision(held + plan.decisionDelay);
+            if (prof.parryRetreatSeconds > 0f) parryRetreatUntil = now + held + prof.parryRetreatSeconds;
+            NotifyDefensePose(EnemyDefensePose.ParryStagger, perfect ? 1.2f : 0.9f);
+        }
+        else
+        {
+            if (plan.weakenChain) chainDamageScale = Mathf.Min(chainDamageScale, Mathf.Clamp01(CombatCore.Rules.enemy.weakenedChainDamage));
+            NotifyDefensePose(EnemyDefensePose.ParryRecoil, perfect ? 1f : 0.7f);
+            if (DamagePopupManager.Instance != null)
+                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.5f, "ZİNCİR SÜRÜYOR", new Color(1f, 0.75f, 0.35f), 4f);
+        }
+        if (brainLog) Debug.Log($"[Brain] {name} parry tepkisi {outcome} kes={plan.interrupt} sure={plan.stunSeconds:0.00} gard={plan.guardDamage:0}", this);
+        OnParryReactionResolved(perfect, plan, guardBroke || balanceBroke);
+    }
+
+    /// <summary>Arketip kimligi (Warden durus kaybi, hucum sersemlemesi vb.). Varsayilan: veri plani aynen.</summary>
+    protected virtual void ModifyParryReaction(ref EnemyParryReactionPlan plan, ParryReactionContext ctx, AttackDefinition move) { }
+
+    /// <summary>
+    /// V3 P6: Parry tepkisi uygulandi (Assassin gizliligi bozulur, Berserker ofkesi zincir surdukce birikir / Perfect ve
+    /// kirilmada soner). plan.interrupt false ise zincir surdu.
+    /// </summary>
+    protected virtual void OnParryReactionResolved(bool perfect, EnemyParryReactionPlan plan, bool broke) { }
+
+    /// <summary>V3 P6: ezici Clash zaferiyle hamle/zincir fiziksel olarak kesildi (Assassin ifsa, Berserker ofke soner).</summary>
+    protected virtual void OnClashChainCut() { }
+
+    /// <summary>Parry'lenen hamle: tehdidin hamle anahtari (yoksa suren hamle).</summary>
+    private AttackDefinition ParriedMove(int threatId)
+    {
+        AttackDefinition cur = Machine.Move;
+        ThreatRecord rec = threatId != 0 ? CombatCore.Threats.Get(threatId) : null;
+        string key = rec != null ? rec.info.attackKey : null;
+        if (cur != null && (string.IsNullOrEmpty(key) || key == cur.id)) return cur;
+        AttackDefinition byKey = FindMove(key);
+        return byKey ?? cur;
+    }
+
+    /// <summary>
+    /// Vurusla kesilme hamle ve evreye bagli (EnemyFlinchRules): taahhutten sonra hafif vurus irkiltmez, hafif irkilme
+    /// sonrasi kisa bagisiklik (surekli sersemletme yok), zirhli hazirlik kisa sendelemeye dayanir.
+    /// </summary>
+    public bool AllowsHitFlinch(bool heavyHit)
+    {
+        if (!brainReady || IsDying) return true;
+        float now = Time.time;
+        AttackDefinition m = Machine.Move;
+        return EnemyFlinchRules.Allows(Machine.State, Machine.IsCommitted(now), (m != null && m.superArmor) || PoiseSuperArmor,
+            m != null && m.armorDuringWindup, heavyHit, now, lastFlinchAt, CombatCore.Rules.enemy.flinchImmunitySeconds);
+    }
+
+    /// <summary>Silahin isabet sendelemesi (PlayerCombat): kesilme kuraliyla; kabul edildiyse bagisiklik baslar.</summary>
+    public bool AcceptHitStagger(bool heavyHit)
+    {
+        if (!AllowsHitFlinch(heavyHit)) return false;
+        lastFlinchAt = Time.time;
+        return true;
+    }
+
+    protected override void ApplyResolvedDamage(EnemyDamageResult result, bool applyDefaultHitStun)
+    {
+        bool flinch = applyDefaultHitStun && !result.ignored && result.shouldInterrupt && !result.didBreak && result.interruptDuration > 0f;
+        if (flinch)
+        {
+            bool heavy = result.payload.isCritical || result.payload.isFinisher || result.payload.isParryCounter;
+            if (AllowsHitFlinch(heavy)) lastFlinchAt = Time.time;
+            else applyDefaultHitStun = false;
+        }
+        base.ApplyResolvedDamage(result, applyDefaultHitStun);
+    }
+
+    /// <summary>Zirhli karsilik hazirliginda gelen darbe zirhla karsilanir (can hasari azalir, denge korunur).</summary>
+    protected override void ShapeIncomingDamage(ref EnemyDamagePayload payload)
+    {
+        // V3 P8 cifte kirilma acikligi: ozel bitiris potansiyeli (yalniz birincil vurus; bagisiklik degil, ek firsat).
+        if (!payload.isSecondary && InDoubleBreakOpening)
+        {
+            DoubleBreakTuning t = CombatCore.Rules.enemy.doubleBreak;
+            if (t != null) payload.healthDamage *= Mathf.Max(1f, t.openingDamageTakenMultiplier);
+        }
+        AttackDefinition m = Machine.Move;
+        if (payload.isSecondary || m == null || !m.armorDuringWindup) return;
+        if (Machine.State != EnemyBrainState.Prepare && Machine.State != EnemyBrainState.Commit) return;
+        EnemyDefenseRules r = CombatCore.Rules.enemy;
+        float st = payload.hasExplicitStabilityDamage ? payload.stabilityDamage : payload.healthDamage * 0.65f;
+        payload.healthDamage *= 1f - Mathf.Clamp01(r.armoredDamageReduction);
+        payload.stabilityDamage = st * Mathf.Max(0f, r.armoredStabilityMultiplier);
+        payload.hasExplicitStabilityDamage = true;
+    }
+
     // ───────────────────────── kesinti ─────────────────────────
 
     protected override bool AcceptStun(float duration)
@@ -821,7 +1536,9 @@ public abstract class EnemyBrain : EnemyBase
         if (pendingBrokenStun || parryReactionDepth > 0) return true;
         AttackDefinition m = Machine.Move;
         bool armored = (m != null && m.superArmor) || PoiseSuperArmor;
-        if (armored && Machine.IsActing && Machine.IsCommitted(Time.time) && duration < 0.9f)
+        // V3 P4 zirhli karsilik: hazirlik boyunca da kisa sendelemeye dayanir (darbeyi zirhla alip karsi vurur).
+        bool armoredWindup = m != null && m.armorDuringWindup && Machine.State == EnemyBrainState.Prepare;
+        if ((armored && Machine.IsActing && Machine.IsCommitted(Time.time) || armoredWindup) && duration < 0.9f)
         {
             if (Time.time - lastArmorPopup > 0.4f && DamagePopupManager.Instance != null)
             {
@@ -847,8 +1564,28 @@ public abstract class EnemyBrain : EnemyBase
 
     /// <summary>
     /// Parry tepkisi (ParryReaction.Apply): icindeki sersemleme kabul edilir ve hamleyi durum makinesi uzerinden keser
-    /// (Machine.Interrupt -> CleanupMove: uyari, tehdit, kira). Zirh parry'lenmis saldiriyi surduremez.
+    /// (Machine.Interrupt -> CleanupMove: uyari, tehdit, kira). Zirh bu sersemlemeyi reddedemez; V3 P4'te zincirin normal
+    /// Parry'ye dayanip dayanmadigi hamle verisidir (ApplyParryReaction), zirh degil.
     /// </summary>
+    /// <summary>
+    /// V3 P5 ezici Clash zaferi (tasarim 4.3 "rakibin uygun saldirisi/zinciri fiziksel olarak kesilir"): sersemleme zirhla
+    /// reddedilemez (Parry tepkisiyle ayni yol), suren hamle ve zincirin kalan adimlari kesilir, karar sersemleme + kisa
+    /// gecikme kadar bekler. Yalniz carpisilabilir (Clash'e giren) saldiri buraya gelir.
+    /// </summary>
+    public void ApplyClashChainCut(float stunSeconds, float decisionDelay)
+    {
+        if (IsDying) return;
+        float now = Time.time;
+        stunSeconds = Mathf.Max(0.05f, ScaleControlSeconds(Mathf.Max(0.05f, stunSeconds)));
+        RunParryReaction(() => Stun(stunSeconds));
+        chainDamageScale = 1f;
+        float held = (Machine.State == EnemyBrainState.Staggered || Machine.State == EnemyBrainState.Broken)
+            ? Mathf.Max(0f, Machine.StateEnd - now) : stunSeconds;
+        DelayNextDecision(held + Mathf.Max(0f, decisionDelay));
+        CombatDirector.CancelStrikesFor(this);
+        OnClashChainCut();
+    }
+
     public void RunParryReaction(System.Action reaction)
     {
         if (reaction == null) return;
@@ -880,6 +1617,24 @@ public abstract class EnemyBrain : EnemyBase
 
     protected virtual void OnGuardBrokenReaction(EnemyDamageResult result) { }
 
+    /// <summary>
+    /// V3 P8 cifte kirilma: buyuk aciklik. Kirik durum aciklik suresine uzar (kisaltilamaz), suren hamle ve zincirin kalan
+    /// adimlari duser; aciklik boyunca alinan can hasari artar (DoubleBreakTuning). Tekrar siniri savunma denetcisinde.
+    /// </summary>
+    public override void HandleDoubleBreak(float openingSeconds)
+    {
+        if (IsDying || openingSeconds <= 0f) return;
+        doubleOpenUntil = Time.time + openingSeconds;
+        InterruptMove(openingSeconds, true);
+        CombatDirector.CancelStrikesFor(this);
+        DelayNextDecision(openingSeconds);
+        NotifyDefensePose(EnemyDefensePose.ParryStagger, 1.4f);
+        OnDoubleBreak(openingSeconds);
+    }
+
+    /// <summary>Alt sinif kancasi (boss faz tetigi, replik).</summary>
+    protected virtual void OnDoubleBreak(float openingSeconds) { }
+
     private void CleanupMove(AttackDefinition m, bool feint)
     {
         // Kesilen hamlenin takas icin ertelenmis darbesi de duser (inceleme 5, madde 2): kesilen dusman vurmaz. Yalniz kesilen
@@ -892,6 +1647,9 @@ public abstract class EnemyBrain : EnemyBase
         LowerMoveGuard();
         moveThreatId = 0;
         lungeSpeed = 0f;
+        reactiveLungeActive = false;
+        leadStrikeMove = null; // kesilen atilmanin bicagi savrulmaz
+        if (!feint) chainDamageScale = 1f; // kesilen zincir biter (sahte hamlenin devami planda kalir)
         altTargetActive = false;
         EndAltStrike();
         Motor?.Halt();
@@ -946,4 +1704,33 @@ public abstract class EnemyBrain : EnemyBase
         CombatDirector.CancelStrikesFor(this);
         base.OnDisable();
     }
+}
+
+/// <summary>V3 P4: oyuncunun taahhut ettigi saldiri (gozlenebilir veri; PlayerCombat.CommitAttack yayar).</summary>
+public struct PlayerAttackObservation
+{
+    public long rootId;
+    public Vector2 origin;
+    /// <summary>Kilitlenmis saldiri yonu (birim).</summary>
+    public Vector2 aim;
+    public float reach;
+    public float arcDegrees;
+    /// <summary>Hareket sekli anahtari (AttackMotion + adim turu).</summary>
+    public int moveKey;
+    public bool heavy;
+    public bool accent;
+    public bool dashAttack;
+}
+
+/// <summary>V3 P4: oyuncu kilicinin bir dusmana temasi (hasardan once savunma karari icin).</summary>
+public struct PlayerStrikeInfo
+{
+    public long rootId;
+    /// <summary>Oyuncu saldirisinin taahhut ani (Time.time): durus savunmasi yalniz durus bundan once gorunduyse.</summary>
+    public float committedAt;
+    /// <summary>Oyuncudan dusmana vurus yonu (birim).</summary>
+    public Vector2 hitDirection;
+    public bool heavy;
+    public bool finisher;
+    public bool secondary;
 }

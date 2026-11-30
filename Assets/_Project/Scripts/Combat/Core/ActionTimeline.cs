@@ -10,6 +10,31 @@ public enum ActionKind
     BloodAccept = 4,
     Interact = 5,
     Ability = 6,
+    /// <summary>
+    /// V3 yonlu Gard / Kanli Durus (El seridi): sag tik basili tutuldukca suren tutma eylemi. Sure siniri yoktur
+    /// (ActionSpec.hold); birakinca (ActionResolver.ReleaseHold) toparlanmaya gecer ve biter. Bekleme suresi yoktur.
+    /// </summary>
+    Guard = 7,
+}
+
+/// <summary>
+/// V3 (tasarim 5) bes evre. Uc degerli ActionPhase ve olaylari degismez; alt evre ondan ve ActionSpec oranlarindan
+/// turetilir (ActionTimeline.SubPhaseAt): Hazirlik = hazirligin iptal siniri oncesi, Taahhut = hazirligin kalani,
+/// Darbe = etkin evre, Takip = toparlanmanin takip sonu oncesi, Toparlanma = kalani.
+/// </summary>
+public enum ActionSubPhase
+{
+    None = 0,
+    /// <summary>Hazirlik: yon duzeltilebilir, Dash/Parry ile vazgecilir.</summary>
+    Prep = 1,
+    /// <summary>Taahhut: yon ve yer degistirme kilitli, genel iptal yok.</summary>
+    Commit = 2,
+    /// <summary>Darbe: etkin geometri ve temas.</summary>
+    Impact = 3,
+    /// <summary>Takip: silahin fiziksel hareketi tamamlanir.</summary>
+    FollowThrough = 4,
+    /// <summary>Toparlanma: hareket kademeli geri gelir, gec evrede yeni saldiri.</summary>
+    Recovery = 5,
 }
 
 public enum ActionPhase
@@ -60,6 +85,27 @@ public struct ActionSpec
     /// </summary>
     public float crossKindWindowShift01;
 
+    /// <summary>
+    /// V3 alt evre: hazirligin bu oranina kadar Hazirlik (vazgecilebilir), sonrasi Taahhut. 0 = ActionRules.windupCancelUntil01.
+    /// committedFromStart true ise hazirligin tamami Taahhut'tur.
+    /// </summary>
+    public float prepCancel01;
+    /// <summary>V3 alt evre: toparlanmanin bu oranina kadar Takip, sonrasi Toparlanma. 0 = ActionRules.followThroughEnd01.</summary>
+    public float followThroughEnd01;
+    /// <summary>
+    /// Tutma eylemi (Gard): etkin evre HoldSeconds kadar uzun baslar ve ActionResolver.ReleaseHold ile biter. Tutma
+    /// suresince baska ture gecis yasaldir (tutmanin taahhudu yoktur); ayni tur yeniden baslamaz.
+    /// </summary>
+    public bool hold;
+    /// <summary>
+    /// Ayni turun hemen yeniden baslamasi yasal (Perfect Parry sonrasi yeni yonle Parry; ActionResolver.AllowRepeat yazar).
+    /// Etkin evrede ve toparlanmada ayni tur icin esik ve taban beklenmez; baska turlerin gecisleri degismez.
+    /// </summary>
+    public bool repeatOpen;
+
+    /// <summary>Tutma eyleminin etkin evre ust siniri (sn): pratikte sinirsiz, aritmetik guvenli.</summary>
+    public const float HoldSeconds = 3600f;
+
     public float Total { get { return windup + active + recovery; } }
 
     /// <summary>Carpanlardan onceki hazirlik (taban yoksa simdiki deger).</summary>
@@ -91,6 +137,14 @@ public struct ActionSpec
             kind = kind, windup = Math.Max(0f, windup), active = Math.Max(0f, active), recovery = Math.Max(0f, recovery),
             baseWindup = Math.Max(0f, windup), baseRecovery = Math.Max(0f, recovery)
         };
+    }
+
+    /// <summary>Tutma eylemi (Gard): hazirlik, sinirsiz etkin evre (birakilana kadar) ve birakma toparlanmasi.</summary>
+    public static ActionSpec Hold(ActionKind kind, float windup, float recovery)
+    {
+        ActionSpec s = Make(kind, windup, HoldSeconds, recovery);
+        s.hold = true;
+        return s;
     }
 
     /// <summary>
@@ -176,12 +230,56 @@ public sealed class ActionTimeline
         return true;
     }
 
+    /// <summary>
+    /// Etkin evreyi "seconds" kisaltir (hareketli savunmaya donen pencere): yalniz hazirlik ya da etkin evrede; etkin evre
+    /// gecmis zamana (now) kadar kisalabilir, daha geriye inmez. Kisaltma yapildiysa true.
+    /// </summary>
+    public bool ShortenActive(float seconds, float now)
+    {
+        if (!Running || seconds <= 0f) return false;
+        ActionPhase p = PhaseAt(now);
+        if (p != ActionPhase.Windup && p != ActionPhase.Active) return false;
+        ActionSpec s = Spec;
+        float floor = p == ActionPhase.Active ? Math.Max(0f, now - ActiveStart) : 0f;
+        float target = Math.Max(floor, s.active - seconds);
+        if (target >= s.active) return false;
+        s.active = target;
+        Spec = s;
+        return true;
+    }
+
     /// <summary>Etkin evreyi simdi bitirir: toparlanma hemen baslar (pencere erken kapandi).</summary>
     public bool CutActive(float now)
     {
         if (!Running || PhaseAt(now) != ActionPhase.Active) return false;
         ActionSpec s = Spec;
         s.active = Math.Max(0f, now - ActiveStart);
+        Spec = s;
+        return true;
+    }
+
+    /// <summary>
+    /// Tutma eylemini birakir (Gard): etkin evredeyse simdi biter ve birakma toparlanmasi baslar; hazirliktaysa etkin evre
+    /// sifira iner (hazirlik bitince dogrudan toparlanma). Tutma eylemi degilse ya da etkin/hazirlik disindaysa false.
+    /// </summary>
+    public bool Release(float now)
+    {
+        if (!Running || !Spec.hold) return false;
+        ActionPhase p = PhaseAt(now);
+        if (p == ActionPhase.Active) return CutActive(now);
+        if (p != ActionPhase.Windup) return false;
+        ActionSpec s = Spec;
+        s.active = 0f;
+        Spec = s;
+        return true;
+    }
+
+    /// <summary>Ayni turun hemen yeniden baslamasini yasal kilar (ActionSpec.repeatOpen). Calisan eylem yoksa false.</summary>
+    public bool AllowRepeat()
+    {
+        if (!Running) return false;
+        ActionSpec s = Spec;
+        s.repeatOpen = true;
         Spec = s;
         return true;
     }
@@ -251,6 +349,60 @@ public sealed class ActionTimeline
         return r < 0f ? 0f : (r > 1f ? 1f : r);
     }
 
+    /// <summary>Hazirligin iptal siniri (0..1): spec degeri ya da kural varsayilani; taahhutlu hazirlikta 0.</summary>
+    public float PrepCancel01(ActionRules rules)
+    {
+        if (Spec.committedFromStart) return 0f;
+        float v = Spec.prepCancel01 > 0f ? Spec.prepCancel01 : (rules != null ? rules.windupCancelUntil01 : 0.35f);
+        return v < 0f ? 0f : (v > 1f ? 1f : v);
+    }
+
+    /// <summary>Toparlanmanin takip sonu (0..1): spec degeri ya da kural varsayilani.</summary>
+    public float FollowThroughEnd01(ActionRules rules)
+    {
+        float v = Spec.followThroughEnd01 > 0f ? Spec.followThroughEnd01 : (rules != null ? rules.followThroughEnd01 : 0.45f);
+        return v < 0f ? 0f : (v > 1f ? 1f : v);
+    }
+
+    /// <summary>Taahhudun mutlak ani (Hazirlik -> Taahhut). Taahhutlu hazirlikta StartTime.</summary>
+    public float CommitTime(ActionRules rules) { return StartTime + Spec.windup * PrepCancel01(rules); }
+
+    /// <summary>Takibin bittigi mutlak an (Takip -> Toparlanma).</summary>
+    public float FollowThroughEndTime(ActionRules rules) { return RecoveryStart + Spec.recovery * FollowThroughEnd01(rules); }
+
+    /// <summary>V3 bes evreden hangisi (tasarim 5). Eylem yoksa None. Sinir anlari sonraki evreye aittir.</summary>
+    public ActionSubPhase SubPhaseAt(float now, ActionRules rules)
+    {
+        switch (PhaseAt(now))
+        {
+            case ActionPhase.Windup:
+                if (Spec.committedFromStart) return ActionSubPhase.Commit;
+                return now < CommitTime(rules) ? ActionSubPhase.Prep : ActionSubPhase.Commit;
+            case ActionPhase.Active: return ActionSubPhase.Impact;
+            case ActionPhase.Recovery:
+                return now < FollowThroughEndTime(rules) ? ActionSubPhase.FollowThrough : ActionSubPhase.Recovery;
+            default: return ActionSubPhase.None;
+        }
+    }
+
+    /// <summary>Icinde bulunulan alt evrenin 0..1 ilerlemesi (hareket rampasi icin). Eylem yoksa 1.</summary>
+    public float SubPhase01(float now, ActionRules rules)
+    {
+        switch (SubPhaseAt(now, rules))
+        {
+            case ActionSubPhase.Prep: return Ratio(now - StartTime, CommitTime(rules) - StartTime);
+            case ActionSubPhase.Commit:
+            {
+                float from = CommitTime(rules);
+                return Ratio(now - from, ActiveStart - from);
+            }
+            case ActionSubPhase.Impact: return Ratio(now - ActiveStart, Spec.active);
+            case ActionSubPhase.FollowThrough: return Ratio(now - RecoveryStart, FollowThroughEndTime(rules) - RecoveryStart);
+            case ActionSubPhase.Recovery: return Ratio(now - FollowThroughEndTime(rules), EndTime - FollowThroughEndTime(rules));
+            default: return 1f;
+        }
+    }
+
     /// <summary>
     /// Evre degisimini bir kez bildirir. Donen deger yeni girilen evredir; degisim yoksa None.
     /// Bir karede birden cok evre atlandiysa sirayla cagrildikca hepsi bildirilir (Etkin evre asla atlanmaz).
@@ -299,15 +451,21 @@ public sealed class ActionTimeline
         if (!Running) return true;
         ActionPhase phase = PhaseAt(now);
         if (phase == ActionPhase.None) return true;
-        if (phase == ActionPhase.Active) return false;
+        // Perfect sonrasi ayni tur (yeni yonle Parry): etkin evrede ve toparlanmada hemen yasal.
+        if (Spec.repeatOpen && into == Spec.kind && phase != ActionPhase.Windup) return true;
+        if (phase == ActionPhase.Active)
+        {
+            // Tutma (Gard) taahhut degildir: birakip baska eyleme gecmek yasal; ayni tur yeniden baslamaz.
+            return Spec.hold && into != Spec.kind && into != ActionKind.None;
+        }
 
         if (phase == ActionPhase.Windup)
         {
             if (Spec.committedFromStart) return false;
-            // Yalniz saldiridan, yalniz savunma/hareketle vazgecilir.
+            // Yalniz saldiridan, yalniz savunma/hareketle vazgecilir; yalniz Hazirlik alt evresinde (Taahhut'te degil).
             if (Spec.kind != ActionKind.Attack) return false;
             if (into != ActionKind.Dash && into != ActionKind.Parry && into != ActionKind.BloodAccept) return false;
-            return Phase01(now) <= rules.windupCancelUntil01;
+            return Phase01(now) <= PrepCancel01(rules);
         }
 
         return now >= RecoveryLegalAt(into, rules);
@@ -338,10 +496,20 @@ public sealed class ActionTimeline
     public float RecoveryLegalAt(ActionKind into, ActionRules rules)
     {
         if (rules == null) rules = new ActionRules();
+        // Perfect sonrasi yeniden Parry ve savunma -> Gard zinciri (ayni tus basili): toparlanmanin basindan yasal. Taban,
+        // perk kisaltmasina karsi korumadir; bunlar kisaltma degil tasarimin acik gecisleridir (tasarim 3.1, 4.1).
+        if (Spec.repeatOpen && into == Spec.kind) return RecoveryStart;
+        if (IsDefenseHoldChain(Spec.kind, into)) return RecoveryStart;
         float floorAt = RecoveryFloorAt(rules);
         float thr = RecoveryThreshold(into, rules);
         float at = thr >= 1f ? EndTime : RecoveryStart + Spec.recovery * thr;
         return Math.Max(at, floorAt);
+    }
+
+    /// <summary>Parry / Kanli Kabul penceresi kapaninca tus hala basili: Gard'a gecis toparlanma beklemez.</summary>
+    public static bool IsDefenseHoldChain(ActionKind from, ActionKind into)
+    {
+        return into == ActionKind.Guard && (from == ActionKind.Parry || from == ActionKind.BloodAccept);
     }
 
     private float RecoveryThreshold(ActionKind into, ActionRules rules)
@@ -351,7 +519,8 @@ public sealed class ActionTimeline
         {
             case ActionKind.Dash: t = rules.recoveryToDashFrom01; break;
             case ActionKind.Parry:
-            case ActionKind.BloodAccept: t = rules.recoveryToDefenseFrom01; break;
+            case ActionKind.BloodAccept:
+            case ActionKind.Guard: t = rules.recoveryToDefenseFrom01; break;
             case ActionKind.Attack: t = rules.recoveryToAttackFrom01; break;
             default: t = 1f; break;
         }

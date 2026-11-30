@@ -71,6 +71,24 @@ public class BladeSweep : MonoBehaviour
     /// <summary>Bicagin su anki konumu (taban, uc).</summary>
     public Vector2 CurrentBase => prevA;
     public Vector2 CurrentTip => prevB;
+    /// <summary>V3 P5: ucun son karedeki hareketi (temas acisi; savurus yeni basladiysa sifir olabilir).</summary>
+    public Vector2 TipMotion => prevB - lastB;
+    /// <summary>V3 P5: bicak dogrultusu (tabandan uca).</summary>
+    public Vector2 BladeDirection => prevB - prevA;
+    /// <summary>
+    /// V3 P5: savurusun ucunun yayi boyunca anlik hareket yonu (prosedurel yayda hareket henuz olusmamissa yayin teget yonu).
+    /// </summary>
+    public Vector2 TipMotionOrTangent
+    {
+        get
+        {
+            Vector2 m = prevB - lastB;
+            if (m.sqrMagnitude > 1e-6f || mode != Mode.Arc) return m;
+            Vector2 radial = prevB - (Vector2)transform.position;
+            Vector2 tangent = clockwise ? new Vector2(radial.y, -radial.x) : new Vector2(-radial.y, radial.x);
+            return tangent;
+        }
+    }
 
     private static readonly List<BladeSweep> activeSweeps = new List<BladeSweep>();
     /// <summary>Su an savurusta olan tum bicaklar.</summary>

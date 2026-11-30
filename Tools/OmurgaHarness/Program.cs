@@ -52,6 +52,9 @@ public static partial class Program
         Group("14 SkillTree v2 gecisi", SkillTreeMigration);
         Group("15 Edge ikinci dalga: halka yonu ve Bestekar kaydi", EdgeWave2);
         Group("16 Inceleme 4: Senkop tur kapanisi ve oda gecisi maskesi", ReviewFix4Pulse);
+        Group("17 Combat V3 P9: Olcu gecici V, zorunlu bekleme, kalip bozan olgular", CombatV3Olcu);
+        Group("18 Combat V3 P9: Insan Kalbi yuklem tablosu", CombatV3Heart);
+        Group("19 Combat V3 P9 inceleme: iptal edilen saldirinin zorla vurgusu geri gelir", CombatV3AccentRevert);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

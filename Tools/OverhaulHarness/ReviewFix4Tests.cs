@@ -105,11 +105,14 @@ public static partial class Program
         List<AttackDefinition> melee = EnemyMoveLibrary.Melee();
         Func<string, bool> all = id => true;
         // Yakin mesafe: lunge menzil disinda, slash_back zincire bagli -> slash muhurlenemez.
-        Check("yakinda slash disinda gecerli saldiri yok", !UtilityBrain.HasAlternativeAttack(melee, "slash", R4Ctx(1f), all));
+        // V3 P6: Melee repertuvarinda yakin dikey kesik var; muhur ona yer birakir. Zincir/zeka kurali onsuz sinanir.
+        Check("yakinda dikey kesik alternatif (V3 repertuvari)", UtilityBrain.HasAlternativeAttack(melee, "slash", R4Ctx(1f), all));
+        Func<string, bool> noVertical = id => id != "vertical_slash";
+        Check("yakinda slash ve dikey kesik disinda gecerli saldiri yok", !UtilityBrain.HasAlternativeAttack(melee, "slash", R4Ctx(1f), noVertical));
         BrainContext trained = R4Ctx(1f, "slash_back");
         trained.intelligence = EnemyIntelligence.Trained;
-        Check("egitimli dusmanda zincir devami bekliyorsa slash_back alternatif", UtilityBrain.HasAlternativeAttack(melee, "slash", trained, all));
-        Check("icgudusel dusmanda slash_back zeka esigini gecmez", !UtilityBrain.HasAlternativeAttack(melee, "slash", R4Ctx(1f, "slash_back"), all));
+        Check("egitimli dusmanda zincir devami bekliyorsa slash_back alternatif", UtilityBrain.HasAlternativeAttack(melee, "slash", trained, noVertical));
+        Check("icgudusel dusmanda slash_back zeka esigini gecmez", !UtilityBrain.HasAlternativeAttack(melee, "slash", R4Ctx(1f, "slash_back"), noVertical));
         Check("uzakta lunge alternatif", UtilityBrain.HasAlternativeAttack(melee, "slash", R4Ctx(3f), all));
         Func<string, bool> lungeCooling = id => id != "lunge";
         Check("lunge beklemedeyse alternatif yok", !UtilityBrain.HasAlternativeAttack(melee, "slash", R4Ctx(3f), lungeCooling));

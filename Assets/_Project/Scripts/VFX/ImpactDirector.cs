@@ -245,6 +245,21 @@ public class ImpactDirector : MonoBehaviour
         if (f.depth == 0) p.secondaryOnly = false;
         if (p.root == 0) p.root = f.rootId;
         ImpactFacts.Merge(ref p.input, f.kind);
+        // V3 P5: Clash momentumu darbe hissinde okunur (kazanan tarafin, sonuc yazildiktan sonraki momentumu).
+        if (p.input.isClash && f.enemyId != 0 && CombatCore.Momentum != null)
+        {
+            float m = CombatCore.Momentum.Value(f.enemyId, CombatCore.Now);
+            bool playerWon = p.input.clash >= ClashBand.Won;
+            bool enemyWon = ClashMath.IsLoss(p.input.clash);
+            float lead = playerWon ? m : (enemyWon ? -m : 0f);
+            p.input.clashMomentum01 = Mathf.Max(p.input.clashMomentum01, lead > 0f ? CombatCore.Momentum.Advantage01(lead) : 0f);
+        }
+        // V3 Gard: agir isabet (ThreatForce.Heavy) daha tok bir tepki alir (DefenseFeedbackPlan).
+        if (f.kind == CombatFactKind.Guarded)
+        {
+            ThreatRecord r = CombatCore.Threats.Get(f.threatId);
+            if (r != null && r.info.force == ThreatForce.Heavy) p.input.heavyAttack = true;
+        }
     }
 
     private void OnAttackHit(PlayerAttackHitFeedbackData data)
@@ -369,8 +384,10 @@ public class ImpactDirector : MonoBehaviour
         if ((ch & ImpactChannels.Impulse) != 0 && (plan.cls >= ImpactClass.Heavy || clash))
         {
             float power = Mathf.Max(plan.intensity, clash ? 0.45f : 0f);
-            // Clash: iki silah da geri teper: once darbe yonunde, kisa sonra ters yonde.
-            Kick(dir, r.impulsePeak * power, clash, r);
+            // V3 P5: kaybedilen Clash tek tarafli: kamera oyuncuya dogru teper (oyuncu geri savrulur). Kazanilan/dengeli Clash:
+            // iki silah da geri teper (once darbe yonunde, kisa sonra ters yonde).
+            if (clash && ClashMath.IsLoss(p.input.clash)) Kick(-dir, r.impulsePeak * power, false, r);
+            else Kick(dir, r.impulsePeak * power, clash, r);
         }
         if ((ch & ImpactChannels.Zoom) != 0 && plan.zoom01 > 0.001f)
             Zoom(plan.zoom01, hs, vPos, hasV, cinematic, r);

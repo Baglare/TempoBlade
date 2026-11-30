@@ -314,9 +314,12 @@ public static partial class Program
         l.RegisterHit(t2, 0.5f);
         Check("gec gelen carpisma kabul edilmez", !l.Defend(t2, ThreatOutcome.Clashed, 0.9f).first);
 
-        // Kanli Kabul: savunulur ama hasar da alinir.
+        // Kanli Kabul: savunulur ama hasar da alinir. V3: yalniz kabul edilebilir (bloodAcceptable) saldiriya.
         int k = l.Issue(heavy, 0f, 0.5f);
-        Check("Kanli Kabul agir saldiriya uygulanir", l.Defend(k, ThreatOutcome.BloodAccepted, 0.5f).first);
+        Check("Kanli Kabul kabul edilebilir agir saldiriya uygulanir", heavy.bloodAcceptable && l.Defend(k, ThreatOutcome.BloodAccepted, 0.5f).first);
+        ThreatInfo heavyNoBlood = heavy; heavyNoBlood.bloodAcceptable = false;
+        int kn = l.Issue(heavyNoBlood, 0f, 0.5f);
+        Check("V3: kabul edilemez saldiriya Kanli Kabul uygulanmaz", !l.Defend(kn, ThreatOutcome.BloodAccepted, 0.5f).first);
         Check("Kanli Kabul'de hasar yine islenir", l.RegisterHit(k, 0.5f));
         Check("Kanli Kabul kaydi hem savunulmus hem hasarli", l.Get(k).Defended && l.Get(k).damaged);
         Check("Kanli Kabul'de suren temas ikinci kez hasar vermez", !l.RegisterHit(k, 0.75f));
@@ -381,29 +384,63 @@ public static partial class Program
     }
 
     // ───────────────────────── 6 ─────────────────────────
+    // V3 P9: uc katmanli Savunma Butcesi (eski 24 / +12 +8 +4 +0 kuresel basamak testleri V3 kuralina yeniden yazildi).
+    private static CombatFact BudgetFact(CombatFactKind k, int threat, int enemy, float t)
+    {
+        return new CombatFact { kind = k, threatId = threat, enemyId = enemy, time = t, rootId = 1000 + threat };
+    }
+
     private static void Budget()
     {
         TempoEconomyRules r = new TempoEconomyRules();
         r.alacakEnabled = false;
         DefenseBudget b = new DefenseBudget(r);
 
-        // Belgedeki ornek: butce 24, art arda Perfect Parry +12 / +8 / +4 / +0.
-        NearEq("1. Perfect Parry", 12f, b.GrantDefense(r.gainPerfectParry).tempo, 0.01f);
-        NearEq("2. Perfect Parry", 8f, b.GrantDefense(r.gainPerfectParry).tempo, 0.01f);
-        NearEq("3. Perfect Parry", 4f, b.GrantDefense(r.gainPerfectParry).tempo, 0.01f);
-        NearEq("4. Perfect Parry", 0f, b.GrantDefense(r.gainPerfectParry).tempo, 0.01f);
-        NearEq("butce tukendi", 0f, b.Remaining, 0.01f);
+        // Katman 3: karsilasma havuzu 30 + 4 x canli dusman, boss +30; yeni dalga havuzu hemen buyutur.
+        NearEq("havuz tabani 30 (dusmansiz)", 30f, b.Max);
+        b.SetEncounter(5, false);
+        NearEq("5 dusman: 50", 50f, b.Max);
+        NearEq("buyuyen havuz kullanilabilir", 50f, b.Remaining);
+        b.SetEncounter(1, true);
+        NearEq("boss + 1 dusman: 64", 64f, b.Max);
+        b.SetEncounter(0, false);
+        NearEq("kuculen havuz kalani kisar", 30f, b.Remaining);
 
-        // Yalniz savunmayla T3 (90) uretilemez: 200 kusursuz savunma.
-        b.ResetEncounter();
+        // Katman 2: ayni rakibin ayni hamlesine ayni savunma ailesi 1 / 0.6 / 0.3 / 0.1.
+        b = new DefenseBudget(r);
+        b.SetEncounter(10, false);
+        NearEq("1. Perfect Parry tam", 12f, b.GrantDefense(BudgetFact(CombatFactKind.PerfectParry, 1, 7, 0f), 12f, "cleave").tempo, 0.01f);
+        NearEq("2. ayni hamle x0.6", 7.2f, b.GrantDefense(BudgetFact(CombatFactKind.PerfectParry, 2, 7, 0.5f), 12f, "cleave").tempo, 0.01f);
+        NearEq("3. ayni hamle x0.3 (normal Parry ayni aile)", 3.6f, b.GrantDefense(BudgetFact(CombatFactKind.Parry, 3, 7, 1f), 12f, "cleave").tempo, 0.01f);
+        NearEq("4. ayni hamle x0.1", 1.2f, b.GrantDefense(BudgetFact(CombatFactKind.PerfectParry, 4, 7, 1.5f), 12f, "cleave").tempo, 0.01f);
+        NearEq("5. taban x0.1", 1.2f, b.GrantDefense(BudgetFact(CombatFactKind.PerfectParry, 5, 7, 2f), 12f, "cleave").tempo, 0.01f);
+        Eq("son basamak 4", 4, b.Step);
+        NearEq("farkli hamle taze", 12f, b.GrantDefense(BudgetFact(CombatFactKind.PerfectParry, 6, 7, 2f), 12f, "stab").tempo, 0.01f);
+        NearEq("farkli rakip taze", 12f, b.GrantDefense(BudgetFact(CombatFactKind.PerfectParry, 7, 8, 2f), 12f, "cleave").tempo, 0.01f);
+        NearEq("farkli savunma ailesi (kacinma) taze", 9f, b.GrantDefense(BudgetFact(CombatFactKind.LastMomentDodge, 8, 7, 2f), 9f, "cleave").tempo, 0.01f);
+
+        // Katman 1: ayni tehdit ikinci odul almaz.
+        DefenseGrant dup = b.GrantDefense(BudgetFact(CombatFactKind.Parry, 1, 7, 2.1f), 6f, "cleave");
+        Check("ayni tehdit ikinci odul almaz", dup.duplicate && dup.tempo == 0f && dup.toAlacak == 0f);
+
+        // 4 sn'de bir basamak geri.
+        b = new DefenseBudget(r);
+        b.GrantDefense(BudgetFact(CombatFactKind.Parry, 1, 3, 0f), 6f, "x");
+        b.GrantDefense(BudgetFact(CombatFactKind.Parry, 2, 3, 0.1f), 6f, "x");
+        NearEq("hemen: x0.3", 0.3f, b.PeekRepeatFactor(3, "x", CombatFactKind.PerfectParry, 0.2f));
+        NearEq("4 sn sonra bir basamak geri: x0.6", 0.6f, b.PeekRepeatFactor(3, "x", CombatFactKind.Parry, 4.1f));
+        NearEq("8 sn sonra taze", 1f, b.PeekRepeatFactor(3, "x", CombatFactKind.Parry, 8.2f));
+
+        // Yalniz savunmayla T3 (90) uretilemez: 200 farkli rakibin kusursuz savunmasi bile havuzu asamaz.
+        b = new DefenseBudget(r);
         float tempo = 0f;
-        for (int i = 0; i < 200; i++) tempo += b.GrantDefense(r.gainPerfectParry).tempo;
-        Check("yalniz savunma butceyi asamaz", tempo <= r.defenseBudget + 0.01f, "tempo=" + tempo);
+        for (int i = 0; i < 200; i++) tempo += b.GrantDefense(BudgetFact(CombatFactKind.PerfectParry, 100 + i, 500 + i, i * 0.1f), 12f, "a").tempo;
+        Check("yalniz savunma havuzu asamaz", tempo <= b.Max + 0.01f, "tempo=" + tempo);
         Check("yalniz savunma T1'e bile cikamaz (40)", tempo < 40f);
 
-        // Ilerleme butceyi yeniler; tek hafif isabet tumunu yenilemez.
+        // Ilerleme havuzu yeniler; tek hafif isabet tumunu yenilemez.
         ProgressGrant small = b.NotifyProgress(DefenseBudget.DamageProgress(10f, 100f));
-        Check("hafif isabet az yeniler", small.refilled > 0f && small.refilled < r.defenseBudget * 0.25f, "yenilenen=" + small.refilled);
+        Check("hafif isabet az yeniler", small.refilled > 0f && small.refilled < b.Max * 0.25f, "yenilenen=" + small.refilled);
         ProgressGrant big = b.NotifyProgress(1f);
         NearEq("tek olay ust siniri", r.maxRefillPerEvent, big.refilled, 0.01f);
 
@@ -412,35 +449,58 @@ public static partial class Program
         Check("ayni dusmanda gard kirma azalir", g1 > g2 && g2 > g3);
         NearEq("baska dusmanda taze", g1, b.BreakProgress(6, true));
 
-        // Basamak ilerlemeyle geri gelir.
-        b.ResetEncounter();
-        b.GrantDefense(12f); b.GrantDefense(12f);
-        Eq("iki savunma sonrasi basamak", 2, b.Step);
-        b.NotifyProgress(r.refillPerStepBack / r.refillPerProgress);
-        Eq("ilerleme basamagi geri alir", 1, b.Step);
+        // Parry baskisinin kirmasi: azaltilmis ve rakip basina sinirli.
+        float p1 = b.PressureBreakProgress(40, true), p2 = b.PressureBreakProgress(40, true), p3 = b.PressureBreakProgress(40, true);
+        NearEq("baski kirmasi normalin %40'i", r.progressGuardBreak * r.pressureBreakProgressMultV3, p1);
+        Check("baski kirmasi tekrarda azalir", p2 > 0f && p2 < p1);
+        NearEq("rakip basina en cok 2 kez", 0f, p3);
+        NearEq("baska rakipte taze", p1, b.PressureBreakProgress(41, true));
 
-        // Alacak: tukenen butcede savunma bosa gitmez, ama tavani ve tahsil kosulu vardir.
+        // Alacak: yalniz HAVUZ eksigi alacaga yazilir; tekrar carpaninin kestigi kisim yazilmaz.
         r = new TempoEconomyRules();
         b = new DefenseBudget(r);
+        for (int i = 0; i < 4; i++) b.GrantDefense(BudgetFact(CombatFactKind.PerfectParry, 1 + i, 9, i * 0.2f), 12f, "z");
+        NearEq("ayni hamle farm'i alacak biriktirmez", 0f, b.Alacak);
+        b = new DefenseBudget(r);
         float direct = 0f;
-        for (int i = 0; i < 50; i++) direct += b.GrantDefense(r.gainPerfectParry).tempo;
-        NearEq("alacak aciksa da dogrudan Tempo butceyi asmaz", r.defenseBudget, direct, 0.01f);
+        for (int i = 0; i < 50; i++) direct += b.GrantDefense(BudgetFact(CombatFactKind.PerfectParry, 1 + i, 1 + i, i * 0.1f), 12f, "z").tempo;
+        NearEq("alacak aciksa da dogrudan Tempo havuzu asmaz", b.Max, direct, 0.01f);
         NearEq("alacak tavana takilir", r.alacakCap, b.Alacak, 0.01f);
         ProgressGrant pay = b.NotifyProgress(0.25f);
         Check("ilerleme alacagi tahsil eder", pay.alacakPaid > 0f && pay.alacakPaid <= r.alacakCap);
-        NearEq("tahsil yenilenen butce kadar", Math.Min(r.alacakCap, 0.25f * r.refillPerProgress * r.alacakPayoutPerRefill), pay.alacakPaid, 0.01f);
+        NearEq("tahsil yenilenen kadar (kucuk isabet butun rezervi bosaltmaz)", Math.Min(r.alacakCap, 0.25f * r.refillPerProgress * r.alacakPayoutPerRefill), pay.alacakPaid, 0.01f);
 
-        // Savunma + ilerleme dongusu: 60 sn boyunca her 1.5 sn'de bir savunma ve bir hafif isabet. T3'e (90) cikiyor mu?
+        // Ayni rakibin ayni hamlesini farm'lamak + hafif isabet: 60 sn, her 1.5 sn'de bir.
         b = new DefenseBudget(r);
         float t = 0f, loopTempo = 0f;
+        int id = 1;
         while (t < 60f)
         {
-            loopTempo += b.GrantDefense(r.gainPerfectParry).tempo;
+            loopTempo += b.GrantDefense(BudgetFact(CombatFactKind.PerfectParry, id++, 4, t), 12f, "cleave").tempo;
             loopTempo += b.NotifyProgress(DefenseBudget.DamageProgress(8f, 100f)).alacakPaid;
             t += 1.5f;
         }
-        Console.WriteLine("     bilgi: 60 sn savunma+hafif isabet dongusunde savunma kaynakli Tempo = " + loopTempo.ToString("0.0"));
-        Check("savunma + hafif isabet dongusu saniyede 2 Tempo'yu asamaz", loopTempo / 60f <= 2f, "tempo/sn=" + (loopTempo / 60f));
+        Console.WriteLine("     bilgi: 60 sn ayni hamle farm'i + hafif isabet: savunma kaynakli Tempo = " + loopTempo.ToString("0.0"));
+        Check("ayni hamle farm'i saniyede 1.5 Tempo'yu asamaz", loopTempo / 60f <= 1.5f, "tempo/sn=" + (loopTempo / 60f));
+        // Farkli rakiplerin farkli hamleleri ayni surede daha verimli (tasarim 8.1 "cesitlilik odullendirilir").
+        DefenseBudget v = new DefenseBudget(r);
+        v.SetEncounter(6, false);
+        float varied = 0f;
+        t = 0f; id = 1;
+        string[] moves = { "cleave", "stab", "sweep" };
+        while (t < 60f)
+        {
+            varied += v.GrantDefense(BudgetFact(CombatFactKind.PerfectParry, id, 1 + id % 6, t), 12f, moves[id % 3]).tempo;
+            varied += v.NotifyProgress(DefenseBudget.DamageProgress(8f, 100f)).alacakPaid;
+            id++;
+            t += 1.5f;
+        }
+        Check("cesitli savunma ayni hamle farm'indan verimli", varied > loopTempo * 1.5f, "cesitli=" + varied + " farm=" + loopTempo);
+
+        // Kimliksiz eski yol (I21): yalniz havuz.
+        b = new DefenseBudget(r);
+        float legacy = b.GrantDefense(12f).tempo + b.GrantDefense(12f).tempo + b.GrantDefense(12f).tempo;
+        NearEq("kimliksiz yol yalniz havuzla sinirli", b.Max, legacy, 0.01f);
 
         // Ilerleme sifirsa hicbir sey olmaz (bosluga saldiri, bekleme).
         ProgressGrant none = b.NotifyProgress(0f);
@@ -510,11 +570,15 @@ public static partial class Program
         Eq("dengeli ust", ClashBand.Even, ClashMath.Resolve(r, 1.15f, 1f));
         Eq("dengeli alt", ClashBand.Even, ClashMath.Resolve(r, 0.85f, 1f));
         Eq("kayip", ClashBand.Lost, ClashMath.Resolve(r, 0.84f, 1f));
+        // V3 P5 bes bant: yenilgi 0.58'e kadar, alti ezici yenilgi.
+        Eq("kayip alt sinir", ClashBand.Lost, ClashMath.Resolve(r, 0.58f, 1f));
+        Eq("ezici yenilgi", ClashBand.Crushed, ClashMath.Resolve(r, 0.57f, 1f));
 
         // Hafif silah kotu zamanlamayla agir saldiriya kaybeder, iyi zamanlama + Tempo ile karsi koyar.
         float daggerBad = ClashMath.PlayerPower(r, 0.8f, false, true, 0, false, 0f, 1f);
         float daggerGood = ClashMath.PlayerPower(r, 0.8f, false, false, 3, true, 1f, 1.2f);
-        Eq("hancer kotu zamanlama agir saldiriya kaybeder", ClashBand.Lost, ClashMath.Resolve(r, daggerBad, 1.5f));
+        // V3 P5: oran ~0.36 (< 0.58) artik ezici yenilgidir (V2'de tek yenilgi bandi vardi).
+        Eq("hancer kotu zamanlama agir saldiriya ezilir", ClashBand.Crushed, ClashMath.Resolve(r, daggerBad, 1.5f));
         Check("hancer iyi zamanlama + Tempo + Vurgu ile karsi koyar", ClashMath.Resolve(r, daggerGood, 1.5f) >= ClashBand.Even, "guc=" + daggerGood);
         // Agir silahin fiziksel ustunlugu korunur.
         float greatsword = ClashMath.PlayerPower(r, 1.35f, true, false, 0, false, 0.5f, 1f);

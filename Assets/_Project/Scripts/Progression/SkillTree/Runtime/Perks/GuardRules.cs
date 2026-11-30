@@ -319,7 +319,7 @@ public sealed class SteelEnergy
     public float OnClash(ClashBand band, float clashPower, long distinctKey, bool distinctEnabled, float now)
     {
         float gain = BandGain(band) * PowerScale(clashPower);
-        bool distinct = band != ClashBand.Lost && Recent.PushIsDistinct(distinctKey);
+        bool distinct = band >= ClashBand.Even && Recent.PushIsDistinct(distinctKey);
         if (distinct && distinctEnabled) gain += distinctBonus;
         lastGainAt = now;
         return Pool.Add(gain);
@@ -630,7 +630,7 @@ public static class GuardMath
     public static bool IsClashKind(CombatFactKind k)
     {
         return k == CombatFactKind.ClashWon || k == CombatFactKind.ClashOverwhelm || k == CombatFactKind.ClashEven
-            || k == CombatFactKind.ClashLost;
+            || k == CombatFactKind.ClashLost || k == CombatFactKind.ClashCrushed;
     }
 
     public static ClashBand BandOf(CombatFactKind k)
@@ -640,6 +640,8 @@ public static class GuardMath
             case CombatFactKind.ClashOverwhelm: return ClashBand.Overwhelm;
             case CombatFactKind.ClashWon: return ClashBand.Won;
             case CombatFactKind.ClashEven: return ClashBand.Even;
+            // V3 P5 ezici yenilgi: yenilgi ailesi (enerji kazanci lostGain, farkli-dusman eki ve halka yok).
+            case CombatFactKind.ClashCrushed: return ClashBand.Crushed;
             default: return ClashBand.Lost;
         }
     }

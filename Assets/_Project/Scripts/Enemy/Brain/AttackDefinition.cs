@@ -42,6 +42,16 @@ public enum AttackTag
     Feint = 1 << 6,
     /// <summary>Zincirin parcasi: tek basina secilmez, bir onceki hamlenin devami.</summary>
     FollowUp = 1 << 7,
+    /// <summary>
+    /// V3 cezalandirma hamlesi (tasarim 4.2): yalniz oyuncu GORUNUR bir zorunlu kilitteyken (dusman blogu/Parry'si,
+    /// kirilan gard sonrasi geri tepme) secilebilir. Gizli bekleme okunmaz.
+    /// </summary>
+    Punish = 1 << 8,
+    /// <summary>
+    /// V3 tepkisel savunma hamlesi (siyrilma, zirhli karsilik): puanlamayla secilmez; yalniz ritim okumasi esigi gecince
+    /// EnemyBrain baslatir (kendi hazirligi, butcesi ve adil uyarisi yine gecerli).
+    /// </summary>
+    Reactive = 1 << 9,
 }
 
 /// <summary>
@@ -110,12 +120,62 @@ public class AttackDefinition
     /// <summary>Dusman bu hamlenin hazirliginda gardini kaldirir (gard durusu, karsilik).</summary>
     public bool guardDuringWindup;
 
+    // ── V3 P4: hamleye ozgu Parry tepkisi (tasarim 4.1). 0 = kural varsayilani (CombatRules.ParriedStun, ActionRules) ──
+    /// <summary>Normal Parry'de zincir kesilirse tepki (sersemleme) suresi (sn).</summary>
+    public float parriedRecovery;
+    /// <summary>Perfect Parry tepki suresi (sn); normalden kisa olamaz (EnemyParryReactionRules alt siniri uygular).</summary>
+    public float perfectParriedRecovery;
+    /// <summary>Akiskan / agir zincir: normal Parry yalniz bu darbeyi engeller, zincir surer (gard baskisi yine uygulanir).</summary>
+    public bool chainSurvivesParry;
+    /// <summary>Agir taahhut: Perfect Parry'de bile gard hasarini alip surer (gard/denge kirilirsa yine kesilir).</summary>
+    public bool chainSurvivesPerfect;
+    /// <summary>Parry gard hasari: normal / Perfect (0 = ActionRules.parryGuardDamageNormal / Perfect).</summary>
+    public float parryGuardDamage;
+    public float perfectParryGuardDamage;
+    /// <summary>Hazirlik boyunca zirhli (zirhli karsilik): kisa sendeleme islemez, can hasari azalir.</summary>
+    public bool armorDuringWindup;
+    /// <summary>Tepkisel savunma hamlesinin turu (Reactive etiketiyle; EnemyDefenseKind tam sayi degeri, 0 = yok).</summary>
+    public int defenseKind;
+
+    // ── V3 P6: arketip repertuvari (tasarim 6.1; baslangic verisi combat-v3-hamle-taslagi-gemini.md bolum 1) ──
+    /// <summary>
+    /// Atilma once govdeyi tasir, bicak SONRA savrulur (sn; 0 = bicak atilmayla birlikte). Taahhut evresi lungeLeadSeconds +
+    /// active surer; uyari darbenin gercek anina (hazirlik + atilma) gore verilir. Gercek temas: savurus govde vardiginda
+    /// baslar (Assassin atilmasinin eski sirasi: once atil, sonra vur).
+    /// </summary>
+    public float lungeLeadSeconds;
+    /// <summary>Atilmanin nisana gore acisi (derece; 0 ileri, 180 geri adim, +-90 yana). Yalniz saldiri olmayan hamlede.</summary>
+    public float lungeAngleDegrees;
+    /// <summary>
+    /// Durus hamlesinin acikca isaretli savunmasi (EnemyDefenseKind tam sayi degeri; 0 = yok). Saldiri olmayan, gardli
+    /// (guardDuringWindup) durusun etkin evresinde on yaydan gelen hafif/normal vurus bu savunmayla karsilanir (tasarim 3.3
+    /// "acikca isaretli hamle"). Parry durusunda okuma Perfect esigini gecmisse Perfect.
+    /// </summary>
+    public int stanceDefense;
+    /// <summary>Gardlanamaz (Gard ile karsilanamaz; kacinma/Parry/Clash gerekir). Varsayilan: yalniz alan saldirisi.</summary>
+    public bool notGuardable;
+    /// <summary>Kanli Kabul ile kabul edilemez. Varsayilan: yalniz alan saldirisi.</summary>
+    public bool notBloodAcceptable;
+    /// <summary>Yalniz ofke (MomentumRage) etkinken secilir (Berserker elit momentum ofkesi).</summary>
+    public bool requiresRage;
+
     /// <summary>Bagimsiz kopya (asset verisi calisma aninda degismesin).</summary>
     public AttackDefinition Clone() { return (AttackDefinition)MemberwiseClone(); }
 
     public bool IsAttack { get { return (tags & AttackTag.NonAttack) == 0; } }
     public bool Has(AttackTag t) { return (tags & t) != 0; }
-    public float Total { get { return windup + active + recovery; } }
+    /// <summary>Taahhut evresinin suresi: atilma oncusu + etkin evre.</summary>
+    public float CommitSeconds { get { return active + LeadSeconds; } }
+    /// <summary>Gecerli atilma oncusu (yalniz atilmali saldirida).</summary>
+    public float LeadSeconds { get { return IsAttack && lungeDistance > 0f && lungeLeadSeconds > 0f ? lungeLeadSeconds : 0f; } }
+    public float Total { get { return windup + CommitSeconds + recovery; } }
+
+    /// <summary>Atilmanin "uzun" sayildigi mesafe (birim): uzun atilma okunur bir hazirlik ister (tasarim 6.1).</summary>
+    public const float LongLungeDistance = 2f;
+    public const float LongLungeMinWindup = 0.3f;
+
+    public bool Guardable(bool isProjectile) { return ThreatInfo.DefaultGuardable(weight, isProjectile) && !notGuardable; }
+    public bool BloodAcceptable(bool isProjectile) { return ThreatInfo.DefaultBloodAcceptable(weight, isProjectile) && !notBloodAcceptable; }
 
     public static int DefaultCost(ThreatWeight w)
     {
@@ -148,8 +208,44 @@ public class AttackDefinition
         if (m.maxRange < m.minRange) issues.Add(k + ": menzil ters");
         if (m.trackDegreesPerSecond < 0f || m.trackSeconds < 0f) issues.Add(k + ": takip negatif");
         if (m.IsAttack && m.active <= 0f) issues.Add(k + ": etkin evre yok");
+        // V3 P4: Perfect hicbir zaman normalden zayif degil; cezalandirma saldiridir; tepkisel hamle savunma turu tasir.
+        if (m.perfectParriedRecovery > 0f && m.parriedRecovery > 0f && m.perfectParriedRecovery + 1e-4f < m.parriedRecovery)
+            issues.Add(k + ": Perfect Parry tepkisi normalden kisa");
+        if (m.perfectParryGuardDamage > 0f && m.parryGuardDamage > 0f && m.perfectParryGuardDamage + 1e-4f < m.parryGuardDamage)
+            issues.Add(k + ": Perfect Parry gard hasari normalden az");
+        if (m.chainSurvivesPerfect && !m.chainSurvivesParry) issues.Add(k + ": Perfect'e dayanan zincir normal Parry'ye de dayanmali");
+        if (m.Has(AttackTag.Punish) && !m.IsAttack) issues.Add(k + ": cezalandirma hamlesi saldiri olmali");
+        if (m.Has(AttackTag.Reactive) && m.defenseKind == 0) issues.Add(k + ": tepkisel hamlenin savunma turu yok");
+        // V3 P6: atilma oncusu yalniz atilmali saldirida; durus savunmasi yalniz acikca isaretli (gardli) saldiri olmayan
+        // durusta; acili atilma yalniz saldiri olmayan hamlede; ofke hamlesi saldiridir.
+        if (m.lungeLeadSeconds > 0f && (!m.IsAttack || m.lungeDistance <= 0f)) issues.Add(k + ": atilma oncusu atilmasiz/saldirisiz hamlede");
+        if (m.lungeLeadSeconds < 0f) issues.Add(k + ": atilma oncusu negatif");
+        if (m.stanceDefense != 0 && (m.IsAttack || !m.guardDuringWindup)) issues.Add(k + ": durus savunmasi yalniz gardli durusta");
+        if (m.lungeAngleDegrees != 0f && m.IsAttack) issues.Add(k + ": acili atilma yalniz saldiri olmayan hamlede");
+        if (m.requiresRage && !m.IsAttack) issues.Add(k + ": ofke hamlesi saldiri olmali");
         return issues;
     }
+
+    /// <summary>
+    /// V3 P6 arketip repertuvari kurallari (Validate + tasarim 6.1 / 5): uzun atilma (LongLungeDistance) okunur hazirlik ister;
+    /// atilmasiz yakin dovus hamlesinin erisimi gercek kilic erisimini (MaxStrikeReachWithoutLunge) asmaz. Boss profil verisi
+    /// ve dev (Colossus) uzuvlari P8 / ayri asset isinde bu kurala getirilir; bu yuzden genel Validate'ten ayridir.
+    /// </summary>
+    public static List<string> ValidateRepertoire(AttackDefinition m, float minWindup, float minHeavyWindup)
+    {
+        List<string> issues = Validate(m, minWindup, minHeavyWindup);
+        if (m == null) return issues;
+        string k = string.IsNullOrEmpty(m.id) ? "?" : m.id;
+        if (m.IsAttack && m.lungeDistance >= LongLungeDistance && m.windup + 1e-4f < LongLungeMinWindup)
+            issues.Add(k + ": uzun atilma okunur hazirlik istemeli");
+        if (m.IsAttack && !EnemyMoveLibrary.IsRangedMotion(m.motionIndex) && m.weight != ThreatWeight.Area
+            && m.lungeDistance < 1f && m.reach > MaxStrikeReachWithoutLunge)
+            issues.Add(k + ": atilmasiz hamlenin erisimi gercek kilic erisiminden uzun");
+        return issues;
+    }
+
+    /// <summary>Atilmasiz yakin dovus hamlesinin en uzun erisimi (birim; uzun erisim yalniz atilmada).</summary>
+    public const float MaxStrikeReachWithoutLunge = 2.6f;
 
     /// <summary>
     /// Hamlenin uyari suresi (adalet kurali): yalniz hamle verisi ve adil taban. Baski, tempo ve hiz tamponu (Rally)
@@ -182,7 +278,10 @@ public class AttackDefinition
         return new ThreatInfo
         {
             ownerId = ownerId, weight = weight, quality = quality, parryable = parryable, clashable = clashable,
-            dodgeable = dodgeable, clashPower = clashPower, attackKey = id, isProjectile = false
+            dodgeable = dodgeable, clashPower = clashPower, attackKey = id, isProjectile = false,
+            // V3 bayraklari: varsayilan (alan saldirisi kabul edilemez ve gardlanmaz) + hamle verisi (P6 notGuardable/notBloodAcceptable).
+            bloodAcceptable = BloodAcceptable(false), guardable = Guardable(false),
+            force = ThreatInfo.DefaultForce(weight, false)
         };
     }
 }

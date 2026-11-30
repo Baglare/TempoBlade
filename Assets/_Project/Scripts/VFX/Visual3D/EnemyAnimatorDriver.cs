@@ -37,6 +37,9 @@ public class EnemyAnimatorDriver : MonoBehaviour
     [Tooltip("Gorunurluk bunun altina dusunce model golge siluetine doner.")]
     public float hideBelowAlpha = 0.5f;
     public Color shadeColor = new Color(0.55f, 0.36f, 0.96f, 0.16f);
+    [Tooltip("V3 P6: gorunurluk esige yaklastikca golgenin ulastigi opaklik (kismi gorunurluk, hazirlik silueti).")]
+    public float partialShadeAlpha = 0.55f;
+    private float shadeStrength;
 
     [Header("Atilma izi")]
     public Color dashTrailColor = new Color(0.13f, 0.83f, 0.93f, 0.7f);
@@ -91,8 +94,9 @@ public class EnemyAnimatorDriver : MonoBehaviour
         enemy.OnDamageTaken += HandleDamage;
         enemy.OnStunned += HandleStun;
         enemy.OnVisualAlphaChanged += HandleVisualAlpha;
+        enemy.OnDefensePose += HandleDefensePose;
         EnemyBase.OnEnemyCombatAction += HandleCombatAction;
-        BladeClash.OnClash += HandleClash;
+        BladeClash.OnClashResolved += HandleClash;
         subscribed = true;
         lastPos = enemy.transform.position;
     }
@@ -104,8 +108,9 @@ public class EnemyAnimatorDriver : MonoBehaviour
         enemy.OnDamageTaken -= HandleDamage;
         enemy.OnStunned -= HandleStun;
         enemy.OnVisualAlphaChanged -= HandleVisualAlpha;
+        enemy.OnDefensePose -= HandleDefensePose;
         EnemyBase.OnEnemyCombatAction -= HandleCombatAction;
-        BladeClash.OnClash -= HandleClash;
+        BladeClash.OnClashResolved -= HandleClash;
         subscribed = false;
     }
 
@@ -124,7 +129,8 @@ public class EnemyAnimatorDriver : MonoBehaviour
         if (shaded && shadeMaterial != null)
         {
             // Golge titremesi (glitch): saydamlik ara ara sicrar.
-            float a = shadeColor.a * (Random.value < 0.08f ? 2.2f : 1f) * (0.8f + Mathf.PerlinNoise(Time.time * 6f, 0f) * 0.4f);
+            float baseA = Mathf.Lerp(shadeColor.a, Mathf.Max(shadeColor.a, partialShadeAlpha), shadeStrength);
+            float a = Mathf.Min(1f, baseA * (Random.value < 0.08f ? 2.2f : 1f) * (0.8f + Mathf.PerlinNoise(Time.time * 6f, 0f) * 0.4f));
             shadeMaterial.SetColor("_BaseColor", new Color(shadeColor.r, shadeColor.g, shadeColor.b, a));
         }
 
@@ -215,6 +221,28 @@ public class EnemyAnimatorDriver : MonoBehaviour
         animator.SetTrigger(AttackId);
     }
 
+    /// <summary>
+    /// V3 P4 aktif savunma pozlari (yeni klip yok; mevcut prosedurel tepki pozlari): okuma durusu kilitlenme yuklenmesi,
+    /// blok geri sekme, Parry bicagi one surme, Parry'lenen dusmanin geri sekmesi ya da sarsilmasi, zirhli durus.
+    /// </summary>
+    private void HandleDefensePose(EnemyDefensePose pose, float intensity)
+    {
+        if (clipPlayer == null || enemy == null || enemy.IsDying) return;
+        switch (pose)
+        {
+            case EnemyDefensePose.Ready: clipPlayer.PlayReaction(ClashReaction.Bind, 0.5f * intensity); break;
+            case EnemyDefensePose.Blocked: clipPlayer.PlayReaction(ClashReaction.RecoilBack, 0.6f * intensity); break;
+            case EnemyDefensePose.ParriedPlayer:
+            case EnemyDefensePose.PerfectParriedPlayer:
+                clipPlayer.StopClip();
+                clipPlayer.PlayReaction(ClashReaction.FollowThrough, intensity);
+                break;
+            case EnemyDefensePose.ParryRecoil: clipPlayer.PlayReaction(ClashReaction.RecoilBack, intensity); break;
+            case EnemyDefensePose.ParryStagger: clipPlayer.PlayReaction(ClashReaction.Stagger, intensity); break;
+            case EnemyDefensePose.Armored: clipPlayer.PlayReaction(ClashReaction.Bind, 0.8f * intensity); break;
+        }
+    }
+
     private void HandleDamage(float amount)
     {
         if (animator == null || enemy.IsDying) return;
@@ -230,14 +258,20 @@ public class EnemyAnimatorDriver : MonoBehaviour
         animator.SetTrigger(HitId);
     }
 
-    private void HandleClash(GameObject player, EnemyBase target, Vector2 point)
+    private void HandleClash(GameObject player, EnemyBase target, Vector2 point, ClashBand band)
     {
         if (animator == null || target != enemy) return;
-        // Saldiri yarida kesildi: iki tarafin hareketine gore secilen tepki (kahramanla ayni sonuc).
+        // Iki tarafin hareketine ve V3 P5 sonuc bandina gore secilen tepki (kahramanla ayni sonuc).
         clashFrame = Time.frameCount;
+        ClashOutcome outcome = ClashChoreography.Resolve(player, enemy, band);
+        // Rakip carpismayi kazandi (yenilgi/ezici yenilgi): saldirisi surer, yalniz kisa one yuklenme.
+        if (outcome.enemyReaction == ClashReaction.FollowThrough && outcome.enemyClip == null)
+        {
+            if (clipPlayer != null) clipPlayer.PlayReaction(ClashReaction.FollowThrough, outcome.intensity);
+            return;
+        }
         animator.ResetTrigger(AttackId);
 
-        ClashOutcome outcome = ClashChoreography.Resolve(player, enemy);
         var set = CurrentSet();
         AnimationClip clip = outcome.enemyClip;
         float clipSpeed = 1f, procedural = 1f;
@@ -264,6 +298,8 @@ public class EnemyAnimatorDriver : MonoBehaviour
     private void HandleVisualAlpha(float alpha)
     {
         bool wantShade = alpha < hideBelowAlpha;
+        // V3 P6: golgenin opakligi alfayla artar (Assassin kismi gorunurluk / siluet gercekten gorunur; 0 neredeyse gorunmez).
+        shadeStrength = hideBelowAlpha > 0f ? Mathf.Clamp01(alpha / hideBelowAlpha) : 0f;
         if (wantShade == shaded) return;
         shaded = wantShade;
 

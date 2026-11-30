@@ -130,6 +130,13 @@ public struct EnemyDamagePayload
     /// (savunma kendi kendini besleyemez).
     /// </summary>
     public bool breakIsDefenseOutcome;
+    /// <summary>
+    /// V3 P4: dusmanin bu darbeye aktif savunma karari (EnemyBrain.ResolvePlayerStrike). Block: gard bu darbe icin kalkar
+    /// (on yay ve gard varsa); Parry / PerfectParry: hasar islenmez, sonuc bayragi doner. None: normal yol.
+    /// </summary>
+    public EnemyDefenseKind enemyDefense;
+    /// <summary>V3 P4: gard baskisi carpani (saldiri agirligi; hafif dusuk baski). 0 = 1.</summary>
+    public float guardPressureMultiplier;
 
     public static EnemyDamagePayload FromHealthDamage(float healthDamage, GameObject instigator = null)
     {
@@ -175,6 +182,18 @@ public struct EnemyDamageResult
     public float appliedGuardDamage;
     /// <summary>Darbe sonrasi gard dolulugu (0..1; gard yoksa 0).</summary>
     public float guardFill01;
+
+    // ── V3 P4: dusmanin aktif savunma sonucu (oyuncuya ceza profili ve olgu buradan) ──
+    /// <summary>Dusman bu darbeyi aktif olarak blokladi (gard emdi, kirilmadi): oyuncu geri teper.</summary>
+    public bool blockedByEnemy;
+    /// <summary>Dusman bu darbeyi Parry'ledi (hasar yok).</summary>
+    public bool parriedByEnemy;
+    /// <summary>Dusman bu darbeyi Perfect Parry'ledi (hasar yok, agir aciklik).</summary>
+    public bool perfectParriedByEnemy;
+    /// <summary>Gard darbeyi emdi (pasif ya da aktif) ve kirilmadi: oyuncuya isabet Tempo'su yok.</summary>
+    public bool AbsorbedByGuard => guardApplied && !guardBroke;
+    /// <summary>V3 P8: bu darbe cifte kirilmayi tamamladi (gard + denge birlikte; buyuk aciklik basladi).</summary>
+    public bool doubleBreak;
 
     // ── OnAnyDamageResolved dinleyicileri icin yuklenin bayraklari ve sonuc (EnemyBase doldurur) ──
     public bool isSecondary;

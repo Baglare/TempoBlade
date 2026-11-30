@@ -63,6 +63,7 @@ public class EnemyDasher : EnemyBrain
 
     protected override EnemyArchetype Archetype => EnemyArchetype.Dasher;
     protected override bool BudgetExemptFor(AttackDefinition move) => EnemyMoveLibrary.IsRangedMotion(move.motionIndex);
+    protected override float ProjectileSpeedFor(AttackDefinition move) => PrefabProjectileSpeed(projectilePrefab);
     protected override float DetectRange => Mathf.Max(preferredRange * 1.5f, enemyData != null ? enemyData.detectionRange : 8f);
     protected override float PreferredRange => preferredRange;
     protected override float BaseMoveSpeed => (enemyData != null ? enemyData.moveSpeed : 7f) * (IsPunishWindowActive ? 0.55f : 1f);

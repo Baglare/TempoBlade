@@ -213,7 +213,9 @@ public sealed class VariedChainTracker
             case CombatFactKind.AttackWhiffed:
                 return true;
             default:
-                return false;
+                // V3 savunma hatalari (bosa/yanlis yon Parry, ezici Clash yenilgisi, kirilan gard) ve rakibin karsiladigi
+                // saldiri zinciri bozar; Gard (Guarded) ne ilerletir ne bozar.
+                return CombatFact.IsDefenseFailure(k) || CombatFact.IsAttackPunished(k);
         }
     }
 

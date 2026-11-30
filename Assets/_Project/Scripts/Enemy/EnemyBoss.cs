@@ -7,8 +7,16 @@ using UnityEngine;
 /// agirliklariyla (cesitlilik bandi 0: butun gecerli hamleler agirligiyla); ayna boss Savas Okuyucu karsi taktiklerini
 /// agirliga ekler. Her adim kendi uyarisi, taahhudu ve tehdit kimligiyle oynanir (yeni hedef secen alt darbe kendi uyarisini
 /// alir). Profilsiz boss eski repertuvari kullanir: yakinda kombo, uzakta atilma, 2. fazda mermi halkasi.
-///  - Sersemleme: isabet sendelemesi yok; parry tepkisi ve denge kirilmasi hamleyi keser (BreakLimiter boss araligi);
-///    uzun dis sersemleme en cok 3 sn'de bir (devamli kilit yok). Taahhutlu hamle super zirhli.
+/// V3 P8 (tasarim 6.4):
+///  - Durumlar (BossStateRules): acik (saldiri sonrasi aciklik, kirik gard, toparlanma: savunmaz, hasar ve baski alir),
+///    savunmaya hazir (ritim okumasiyla blok / Parry / Perfect Parry / siyrilma, gosterilmeden kullanilmaz; ardindan gorunur
+///    kilitteki oyuncuya karsilik), taahhutlu (kendi saldirisi; keyfi savunma yok, fiziksel direnc: super zirh ve hamleye
+///    ozgu Parry verisi). Rastgele dokunulmazlik yok (Insan golgesinin Adim'i gorunur siyrilmadir); her saldiriya otomatik
+///    Parry yok.
+///  - Parry tepkisi hamle verisinden (EnemyBrain.ApplyParryReaction): akiskan boss zinciri normal Parry'ye dayanir, Perfect
+///    keser; ozel zincirin bas hamlesi Perfect'e de dayanir. Ard arda kontrol kisalir (ControlFatigue).
+///  - Dallanan zincirler (EnemyBoss.Moves.cs, BossChainRules), cifte kirilma acikligi (EnemyBrain.HandleDoubleBreak),
+///    istege bagli faz listesi (can esigi tek tetik degil), kapasiteye uygun cagirma.
 ///  - Senaryolu ara (giris 1.5 sn, faz gecisi 2 sn): hasar ve sersemleme yok, karar yok (IsInScriptedPause).
 /// Hamle yurutmesi EnemyBoss.Moves.cs icinde.
 /// </summary>
@@ -40,12 +48,24 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
 
     private Rigidbody2D rb;
     private float maxHealth;
-    private bool isPhase2;
     private bool dead;
     private float scriptedUntil;
     private bool introLinePending;
     // Uzun dis sersemlemeler arasi en az sure (perk sersemletmesiyle devamli kilit yok).
     private readonly BreakLimiter longStunGap = new BreakLimiter(EnemyReactionRules.BossLongStunGap);
+
+    // ── V3 P8 ──
+    // Fazlar (BossPhaseRules): 0 = ilk faz. Sayaclar faz basindan.
+    private readonly List<BossPhaseSpec> phases = new List<BossPhaseSpec>();
+    private int phaseIndex;
+    private float phaseStartedAt;
+    private int phaseGuardBreaks;
+    private int phaseDoubleBreaks;
+    private int phaseSummonsDefeated;
+    // Saldiri sonrasi acik pencere (aktif savunma yok).
+    private float openUntil = float.NegativeInfinity;
+    private readonly ControlFatigue fatigue = new ControlFatigue();
+    private BossIdentity identity = BossIdentity.Auto;
 
     /// <summary>Giris ve faz gecisi senaryolu aradir (perk savas hedefi zamanlayicilari durur).</summary>
     public override bool IsInScriptedPause => !dead && Time.time < scriptedUntil;
@@ -60,6 +80,49 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
     protected override float DecisionInterval => 0.1f;
     protected override void ApplyFacing(float targetX) { UpdateScaleFacing(targetX); }
 
+    private static BossRules BossR => CombatCore.Rules.boss ?? new BossRules();
+
+    /// <summary>Gecerli faz (0 = ilk). Eski iki fazli profilde 1 = 2. faz.</summary>
+    public int PhaseIndex => phaseIndex;
+    private bool IsLaterPhase => phaseIndex > 0;
+    private BossPhaseSpec CurrentPhase => phaseIndex >= 0 && phaseIndex < phases.Count ? phases[phaseIndex] : default;
+    private bool HasNextPhase => phaseIndex + 1 < phases.Count;
+    private BossPhaseSpec NextPhase => HasNextPhase ? phases[phaseIndex + 1] : default;
+
+    /// <summary>Bossun gozlenebilir savunma durumu (acik / savunmaya hazir / taahhutlu / kirik).</summary>
+    public BossDefenseState DefenseState
+    {
+        get
+        {
+            AttackDefinition m = CurrentMove;
+            // Zincir adimlari arasinda da taahhutlu: siradaki adim belli, keyfi savunmaya gecmez (tasarim 6.4).
+            return BossStateRules.Derive(BrainState, m == null || m.IsAttack, m != null && m.guardDuringWindup,
+                Defense != null && Defense.IsGuardBroken, Defense != null && Defense.IsBroken, Time.time, openUntil,
+                sequence.Count > 0);
+        }
+    }
+
+    /// <summary>V3 P8: kimligin okuma profili (ayni ritim okumasi ve gosterilmeden kullanilmaz kurali).</summary>
+    protected override EnemyDefenseProfile DefenseProfile
+    {
+        get
+        {
+            EnsureProfile();
+            // V3 alan (asset tuzagi): eski mirrorSidestepChance okunmaz.
+            float slip = profile != null ? profile.v3SlipThreshold : -1f;
+            return BossIdentityRules.Profile(identity, BossR, IsHumanMirror, slip);
+        }
+    }
+
+    /// <summary>
+    /// Yalniz savunmaya hazir boss aktif savunur: acik (saldiri sonrasi aciklik, kirik gard), kirik ve taahhutlu (zincir
+    /// adimlari arasi dahil) boss savunmaz.
+    /// </summary>
+    protected override bool ActiveDefenseLocked(float now) => !BossStateRules.CanDefend(DefenseState);
+
+    /// <summary>Tekrar kontrol siniri: ard arda Parry/Clash kesmesi kisalir (can hasari degismez).</summary>
+    protected override float ScaleControlSeconds(float seconds) => fatigue.Apply(seconds, Time.time, BossR);
+
     protected override void Start()
     {
         EnsureProfile();
@@ -71,6 +134,7 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
         if (weaponArcVisual != null) weaponArcVisual.range = meleeAttackRange;
         ProfileStart();
         scriptedUntil = Time.time + IntroSeconds;
+        phaseStartedAt = scriptedUntil;
         introLinePending = true;
     }
 
@@ -92,14 +156,35 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
             introLinePending = false;
             ShowIntroLine();
         }
+        // V3 P8: can disi faz tetikleri yalniz boss serbestken (suren hamle ya da aciklik bozulmaz).
+        if (!dead && HasNextPhase && (BrainState == EnemyBrainState.Observe || BrainState == EnemyBrainState.Position)
+            && BossPhaseRules.ShouldEnter(NextPhase, PhaseSignals(now)))
+        {
+            BeginPhaseTransition();
+            return true;
+        }
         return false;
+    }
+
+    private BossPhaseSignals PhaseSignals(float now)
+    {
+        CountLiveSummons(); // yenilen destekciler sayilir
+        return new BossPhaseSignals
+        {
+            health01 = maxHealth > 0f ? currentHealth / maxHealth : 1f,
+            guardBreaks = phaseGuardBreaks,
+            doubleBreaks = phaseDoubleBreaks,
+            summonsDefeated = phaseSummonsDefeated,
+            phaseElapsed = Mathf.Max(0f, now - phaseStartedAt),
+            readability = AttackReadability
+        };
     }
 
     protected override void Update()
     {
         base.Update();
         if (dead || weaponArcVisual == null) return;
-        if (!isPhase2 || !KeepDistanceInPhase2)
+        if (!CurrentKeepsDistance)
             weaponArcVisual.UpdateVisuals(transform.position, Aim, BrainState == EnemyBrainState.Commit, false);
     }
 
@@ -110,7 +195,7 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
         if (PlayerTransform == null) { Motor.Stop(); return; }
         Vector2 pp = PlayerTransform.position;
         float speed = GetEffectiveMoveSpeed(moveSpeed);
-        if (isPhase2 && KeepDistanceInPhase2)
+        if (CurrentKeepsDistance)
         {
             if (dist < 4f) Motor.MoveDirection((Vector2)transform.position - pp, speed * 1.5f);
             else Motor.Stop();
@@ -132,14 +217,9 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
         bool secondary = IsSecondaryDamageActive;
         try
         {
-            // Profil durumlari: Adim dokunulmazligi, Kanli Kabul (EnemyBoss.Moves.cs). Ikincil hasar yalniz Adim'a saygi duyar.
-            bool intercepted = secondary ? Time.time < sidestepUntil : TryProfileIntercept(ref damageAmount);
-            if (intercepted)
-            {
-                published = EnemyDamageResult.Ignored(CurrentDamagePayload(damageAmount), CombatClass);
-                hasPublished = true;
-                return;
-            }
+            // Profil durumu: Kanli Kabul durusu yarisini emer (gorunur durus; dokunulmazlik degil). V3 P8: Adim
+            // dokunulmazligi kaldirildi (rastgele dokunulmazlik yok).
+            if (!secondary) TryProfileIntercept(ref damageAmount);
 
             EnemyDamageResult defenseResult = ResolveIncomingDamage(damageAmount);
             published = defenseResult;
@@ -159,10 +239,10 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
             }
             ModelHitFlash.Flash(gameObject);
 
-            // Faz degisimi: can tam esige sabitlenir (guclu kombo 2. fazi atlatmasin).
-            if (!isPhase2 && currentHealth <= maxHealth * phase2HealthThreshold)
+            // Faz degisimi (can esigi): can tam esige sabitlenir (guclu kombo fazi atlatmasin). Diger tetikler OverrideBrain'de.
+            if (HasNextPhase && NextPhase.healthBelow > 0f && currentHealth <= maxHealth * NextPhase.healthBelow)
             {
-                currentHealth = maxHealth * phase2HealthThreshold;
+                currentHealth = maxHealth * NextPhase.healthBelow;
                 BeginPhaseTransition();
                 return;
             }
@@ -177,25 +257,32 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
 
     private void BeginPhaseTransition()
     {
+        if (!HasNextPhase) return;
         AudioManager.Play(AudioEventId.EnemyBossPhaseTransition, gameObject);
         InterruptMove(0.05f);           // suren hamle tek temizlik yolundan kapanir (uyari, tehdit, kira, savurus, ertelenmis darbe)
         ResetProfileMoveState();
-        DissipateBolts();               // 1. fazin ucan mermileri soner (senaryolu ara temiz baslar)
-        isPhase2 = true;
-        RebuildMoves();                 // 2. faz listesi
+        DissipateBolts();               // onceki fazin ucan mermileri soner (senaryolu ara temiz baslar)
+        phaseIndex++;
+        phaseGuardBreaks = 0;
+        phaseDoubleBreaks = 0;
+        phaseSummonsDefeated = 0;
+        openUntil = float.NegativeInfinity;
+        fatigue.Clear();
+        RebuildMoves();                 // yeni fazin listesi
         scriptedUntil = Time.time + PhaseTransitionSeconds;
+        phaseStartedAt = scriptedUntil;
         Motor.Halt();
-        if (weaponArcVisual != null && KeepDistanceInPhase2) weaponArcVisual.SetVisible(false);
-        if (profile != null) Say(profile.phase2Line, 7f);
+        if (weaponArcVisual != null && CurrentKeepsDistance) weaponArcVisual.SetVisible(false);
+        Say(PhaseLine(phaseIndex), 7f);
         if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 2f, "2. AŞAMA!", Color.magenta, 10f);
+            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 2f, (phaseIndex + 1) + ". AŞAMA!", Color.magenta, 10f);
         ImpactDirector.Moment(0.8f, transform.position, Vector2.zero, ImpactChannels.HitStop | ImpactChannels.Shake);
         DelayNextDecision(PhaseTransitionSeconds + 1f); // hemen vurmasin
     }
 
     /// <summary>
-    /// Boss sersemleme kurali (EnemyReactionRules.BossAcceptsStun): senaryolu arada hic; denge kirilmasi ve parry tepkisi
-    /// her zaman (hamleyi keser); isabet sendelemesi hic; uzun dis sersemleme yalniz aralikla.
+    /// Boss sersemleme kurali (EnemyReactionRules.BossAcceptsStun): senaryolu arada hic; denge kirilmasi ve parry tepkisinin
+    /// kestigi hamle her zaman; isabet sendelemesi hic; uzun dis sersemleme yalniz aralikla.
     /// </summary>
     protected override bool AcceptStun(float duration)
     {
@@ -209,17 +296,41 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
         return ok;
     }
 
+    /// <summary>
+    /// V3 P8: Parry tepkisi hamle verisinden (EnemyBrain.ApplyParryReaction; P4 kurallari): taahhutlu akiskan zincir normal
+    /// Parry'de surer (gard baskisi + zayiflamis zincir), Perfect keser (ozel zincirin bas hamlesi Perfect'e de dayanir),
+    /// gard/denge kirilirsa her zaman keser. Eski "her Parry hamleyi keser" kurali kalkti.
+    /// </summary>
     public void OnParryReaction(ParryReactionContext context)
     {
         if (dead || IsInScriptedPause) return;
-        // Parry hamleyi durum makinesi uzerinden keser (uyari, tehdit, kira, dizi temizlenir).
-        Stun(Mathf.Max(0.05f, context.duration));
+        if (context.isProjectile)
+        {
+            // Saptirilan mermi: eski kisa kesinti (halkanin her mermisi gard baskisi yazmaz), tekrar kontrol siniriyla.
+            if (context.interruptOnly) InterruptMove(0.05f);
+            else Stun(Mathf.Max(0.05f, ScaleControlSeconds(Mathf.Max(0.05f, context.duration))));
+            return;
+        }
+        ApplyParryReaction(context);
     }
 
+    /// <summary>
+    /// V3 P8 (tasarim 3.4 "gard kirilmasi aktif savunmayi bozar, rakip otomatik olarak hareketsiz kalmaz"): gard durusu
+    /// biter (taban sinif), boss gard kirik kaldikca acik durumdadir; taahhutlu saldirisi surer. Buyuk aciklik cifte kirilmadir.
+    /// </summary>
     protected override void OnGuardBrokenReaction(EnemyDamageResult result)
     {
-        // Gard kirildi: kisa ama gercek aciklik (eski 0.8 sn). Yeniden kirma kilidi gard sayacinda (boss 6 sn).
-        if (!dead) InterruptMove(0.8f);
+        if (dead) return;
+        phaseGuardBreaks++;
+        guardActive = false;
+    }
+
+    protected override void OnDoubleBreak(float openingSeconds)
+    {
+        if (dead) return;
+        phaseDoubleBreaks++;
+        ClearSequence();
+        ResetProfileMoveState();
     }
 
     protected override void Die()

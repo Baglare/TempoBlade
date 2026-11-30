@@ -9,6 +9,10 @@ using UnityEngine;
 /// T3'te iskalayan/parry'lenen saldiridan sonra cezalandirma penceresi (gorunur, yavas): okunabilir aciklik.
 /// Elit Golge Yankisi (AssassinShadowEcho): iki darbelik aldatmaca; her darbe adil uyari ve tehdit tasir.
 /// Gardi yoktur (belge 10.4).
+/// V3 P6 (tasarim 6.1 Assassin regresyonu): gizlilik katmanlari AssassinStealth kuralindan (konumlanmada neredeyse
+/// gorunmez, hazirlikta kisa siluet + ses, taahhutten sonra ve atilmada belirgin, toparlanmada acik; az dusman / yalniz
+/// Assassin'ler kalinca kismi). Atilma once govdeyi tasir, bicak govde varinca savrulur (gercek temas: yonlu Parry ve
+/// Clash bu savurusla); Parry ve kaybedilen Clash gizliligi bozar (Perfect daha uzun), Perfect atilmayi keser.
 /// </summary>
 public class EnemyAssassin : EnemyBrain
 {
@@ -57,6 +61,14 @@ public class EnemyAssassin : EnemyBrain
     private Coroutine echoRoutine;
     private float currentAlpha = -1f;
     private Collider2D[] attackHitBuffer = new Collider2D[16];
+    // V3 P6 gizlilik: bozuk kaldigi son an (toparlanma kuyrugu, Parry/Clash ifsasi, T3 cezalandirma), son katman.
+    private float exposedUntil = -1f;
+    private StealthTier lastTier = StealthTier.Hidden;
+    // Eski yan dolasma (orbitDistance / orbitRefreshInterval): gizliyken yan degistirir.
+    private int orbitSide = 1;
+    private float nextOrbitRefreshTime;
+
+    private static StealthRules Stealth => CombatCore.Rules.enemy.stealth;
 
     protected override EnemyArchetype Archetype => EnemyArchetype.Assassin;
     protected override float DetectRange => detectionRange;
@@ -115,7 +127,7 @@ public class EnemyAssassin : EnemyBrain
 
     protected override void OnMovePrepare(AttackDefinition move, float windup)
     {
-        SetAlpha(1f);
+        // V3 P6: gorunurluk hazirligin evresinden (RefreshVisibility -> AssassinStealth): once siluet + ses, taahhutte tam.
         lastStrikeLanded = false;
         if (move != null && move.id == "shadow_echo")
         {
@@ -147,15 +159,32 @@ public class EnemyAssassin : EnemyBrain
     protected override void OnMoveRecover(AttackDefinition move)
     {
         retreatUntil = Time.time + retreatDuration;
-        if (CurrentTempoTier == TempoManager.TempoTier.T3 && !lastStrikeLanded)
+        // V3 P6: saldiridan sonra toparlanma acik, ardindan kisa kuyruk (gizlenmeye donus gorulur).
+        if (move.IsAttack) Expose(move.recovery + Stealth.exposedTailSeconds);
+        if (move.IsAttack && CurrentTempoTier == TempoManager.TempoTier.T3 && !lastStrikeLanded)
             EnterPunishWindow();
     }
 
     protected override void OnMoveInterrupted(AttackDefinition move, bool feint)
     {
         if (echoRoutine != null) { StopCoroutine(echoRoutine); echoRoutine = null; }
-        if (CurrentTempoTier == TempoManager.TempoTier.T3)
+        if (CurrentTempoTier == TempoManager.TempoTier.T3 && !feint)
             EnterPunishWindow();
+    }
+
+    // V3 P6: Parry gizliligi bozar (Perfect daha uzun; Perfect atilmayi zaten keser: tepki plani). Kaybedilen ezici Clash da.
+    protected override void OnParryReactionResolved(bool perfect, EnemyParryReactionPlan plan, bool broke)
+    {
+        Expose(AssassinStealth.RevealSeconds(perfect, false, Stealth));
+        if (perfect && DamagePopupManager.Instance != null)
+            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.6f, "GİZLİLİK BOZULDU", new Color(0.8f, 0.55f, 1f), 4.5f);
+    }
+
+    protected override void OnClashChainCut() { Expose(AssassinStealth.RevealSeconds(false, true, Stealth)); }
+
+    private void Expose(float seconds)
+    {
+        if (seconds > 0f) exposedUntil = Mathf.Max(exposedUntil, Time.time + seconds);
     }
 
     // ───────────────────────── konumlanma ─────────────────────────
@@ -181,8 +210,17 @@ public class EnemyAssassin : EnemyBrain
         float angle = d != null
             ? EscapeLanes.ChooseHoldAngle(selfAngle, d.AnglesAroundPlayer(this, pp), d.MinEscapeGap, 220f * Time.deltaTime, out sealing)
             : selfAngle;
-        float ring = attackRange * (refused ? 2.6f : 1.8f) + tempoConfig.orbitDistance.Evaluate(CurrentTempoTier) * 0.5f;
+        // V3 P6: gizliyken biraz daha yakin halka (atilma oncusu govdeyi erisime tasir) ve eski yan dolasma: tempo kademesine
+        // gore yan degistirir (orbitRefreshInterval), aci kacis yolu kuralinin verdigi aciya eklenir.
+        float orbit = tempoConfig.orbitDistance.Evaluate(CurrentTempoTier);
+        float ring = attackRange * (refused ? 2.6f : 1.65f) + orbit * 0.5f;
         if (sealing) ring += 1.5f;
+        if (orbit > 0f && now >= nextOrbitRefreshTime)
+        {
+            nextOrbitRefreshTime = now + Mathf.Max(0.1f, tempoConfig.orbitRefreshInterval.Evaluate(CurrentTempoTier));
+            orbitSide = Roll01() < 0.5f ? -1 : 1;
+        }
+        if (orbit > 0f && !sealing) angle += orbitSide * Mathf.Atan2(orbit, Mathf.Max(0.5f, ring)) * Mathf.Rad2Deg;
         float rad = angle * Mathf.Deg2Rad;
         Vector2 target = pp + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * ring;
         Motor.MoveTo(target, speed, 0.15f);
@@ -312,22 +350,42 @@ public class EnemyAssassin : EnemyBrain
     {
         if (IsDying) return;
         EnemyBrainState s = BrainState;
-        if (s == EnemyBrainState.Prepare || (s == EnemyBrainState.Commit && echoRoutine == null)) { SetAlpha(1f); return; }
-        if (s == EnemyBrainState.Commit) return; // yanki kendi gorunurlugunu yonetir
-        if (IsPunishWindowActive() || s == EnemyBrainState.Staggered || s == EnemyBrainState.Broken) { SetAlpha(1f); return; }
-        SetAlpha(ShouldBeRevealed() ? semiVisibleAlpha : invisibleAlpha);
+        if (s == EnemyBrainState.Commit && echoRoutine != null) return; // yanki kendi gorunurlugunu yonetir
+        float now = Time.time;
+        if (IsPunishWindowActive()) exposedUntil = Mathf.Max(exposedUntil, punishWindowEndTime);
+        int count;
+        bool onlyAssassins;
+        CountRoom(out count, out onlyAssassins);
+        AttackDefinition m = CurrentMove;
+        StealthTier tier = AssassinStealth.Tier(new StealthInput
+        {
+            state = s, prepareProgress01 = Machine.Progress01(now), attackMove = m != null && m.IsAttack, now = now,
+            exposedUntil = exposedUntil, activeEnemies = count, onlyStealthersRemain = onlyAssassins, dying = IsDying
+        }, Stealth);
+        // Ses ipucu: gizliden siluete gecerken bir kez (gorunmezlik kacinilmaz hasar degildir).
+        // Katalogda Assassin saldiri sesi yoksa prosedurel bicak hisirtisi (PlayerWhiff) yer tutucudur (yeni ses uretimi yok).
+        if (AssassinStealth.CueOnEnter(lastTier, tier) && !AudioManager.Play(AudioEventId.EnemyAttack, gameObject, transform.position))
+            AudioManager.Play(AudioEventId.PlayerWhiff, gameObject, transform.position);
+        lastTier = tier;
+        // Eski serilestirilmis alanlar (invisibleAlpha / semiVisibleAlpha) prefab'da kalir; V3 katman alfasi kuraldan.
+        SetAlpha(AssassinStealth.Alpha(tier, Stealth));
     }
 
-    private bool ShouldBeRevealed()
+    /// <summary>Odadaki canli dusman sayisi ve hepsi Assassin mi (kismi gorunurluk girdisi; eski kural).</summary>
+    private static void CountRoom(out int count, out bool onlyAssassins)
     {
-        if (RoomManager.Instance == null) return false;
+        count = 0;
+        onlyAssassins = false;
+        if (RoomManager.Instance == null) return;
         var enemies = RoomManager.Instance.activeEnemies;
-        if (enemies.Count == 0) return false;
-        if (enemies.Count <= 3) return true;
+        bool all = true;
         foreach (var enemy in enemies)
-            if (enemy != null && enemy.GetComponent<EnemyAssassin>() == null)
-                return false;
-        return true;
+        {
+            if (enemy == null) continue;
+            count++;
+            if (enemy.GetComponent<EnemyAssassin>() == null) all = false;
+        }
+        onlyAssassins = count > 0 && all;
     }
 
     private void SetAlpha(float alpha)

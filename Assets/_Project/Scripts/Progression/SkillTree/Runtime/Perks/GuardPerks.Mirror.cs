@@ -102,12 +102,17 @@ public static class GuardMirror
             GuardUtil.Popup(ctx.Player.transform.position, "AYNA KIRIĞI", BoltColor, 4.5f);
     }
 
-    /// <summary>Iblis uyarlamasi: Kanli Kabul (birincil, gercek tehdit) enerji kirigi uretir (ayni aralik).</summary>
+    /// <summary>
+    /// Iblis uyarlamasi: Kanli Kabul (birincil, gercek tehdit) enerji kirigi uretir (ayni aralik). V3 P9 (Ek A P14 "uygun
+    /// Perfect Kabul"): yalniz Perfect kademeli Kanli Kabul; normal kabul kirik uretmez (Parry yolu zaten Perfect ister).
+    /// </summary>
     public static void OnFact(PerkContext ctx, CombatFact f)
     {
         if (ctx == null || ctx.Player == null) return;
         if (f.kind == CombatFactKind.AttackStarted && f.IsPrimary) { OnAttack(ctx, f.time); return; }
         if (!Has(Role.Store) || f.kind != CombatFactKind.BloodAccept || !f.IsPrimary || f.quality == ThreatQuality.None) return;
+        ThreatRecord accepted = f.threatId != 0 ? CombatCore.Threats.Get(f.threatId) : null;
+        if (accepted == null || accepted.defenseClass != DefenseOutcomeClass.Perfect) return;
         if (!CombatCore.Facts.TryConsume(f.rootId, "mirrorBlood")) return;
         EnemyBase e = GuardUtil.EnemyOf(f);
         if (Has(Role.Crown) && Pool.SalvoReady(f.time))

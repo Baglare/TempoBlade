@@ -67,7 +67,11 @@ public static class GuardSanctuary
         get { return RunManager.Instance == null || RunManager.Instance.runLastBastionSpent; }
     }
 
-    private static bool IsBlock(CombatFactKind k)
+    /// <summary>
+    /// V3 P9 (Ek A H06 "gercek zamanlanmis/agir savunma; normal Gard spami degil"): Parry (zamanlanmis savunma) ve kazanilan
+    /// ya da dengeli Clash. Gard (Guarded) bilerek yok: tutulan Gard odulsuz guvenliktir, Siginak dogurmaz.
+    /// </summary>
+    public static bool IsBlock(CombatFactKind k)
     {
         return k == CombatFactKind.Parry || k == CombatFactKind.PerfectParry || k == CombatFactKind.ClashWon
             || k == CombatFactKind.ClashOverwhelm || k == CombatFactKind.ClashEven;

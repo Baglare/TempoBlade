@@ -15,6 +15,8 @@ public sealed class CooldownLedger
         public float duration;      // baslangictaki sure
         public float readyAt;
         public int refunds;
+        /// <summary>V3 P9: ceza beklemesi (bosa / yanlis yon savunma): indirim ve iade islemez.</summary>
+        public bool locked;
     }
 
     private readonly Dictionary<string, Entry> entries = new Dictionary<string, Entry>();
@@ -30,6 +32,15 @@ public sealed class CooldownLedger
     /// <summary>Beklemeyi baslatir (uzerine yazar). Sure 0 ya da negatifse bekleme temizlenir.</summary>
     public void Start(string key, float seconds, float now)
     {
+        Start(key, seconds, now, true);
+    }
+
+    /// <summary>
+    /// refundable false: V3 P9 ceza beklemesi (tasarim 4.1 bosa / yanlis yon savunmanin uzun beklemesi). Perk indirimi,
+    /// iadesi ve Refresh bu beklemeyi kisaltamaz (basarisizlik basari olmaz; Ek A P03, D01).
+    /// </summary>
+    public void Start(string key, float seconds, float now, bool refundable)
+    {
         if (seconds <= 0f) { entries.Remove(key); return; }
         Entry e;
         if (!entries.TryGetValue(key, out e)) { e = new Entry(); entries[key] = e; }
@@ -37,6 +48,14 @@ public sealed class CooldownLedger
         e.duration = seconds;
         e.readyAt = now + seconds;
         e.refunds = 0;
+        e.locked = !refundable;
+    }
+
+    /// <summary>Bekleme iade alamayan ceza beklemesi mi (bekleme yoksa false).</summary>
+    public bool IsPenalty(string key, float now)
+    {
+        Entry e;
+        return entries.TryGetValue(key, out e) && e.locked && e.readyAt > now;
     }
 
     public float Remaining(string key, float now)
@@ -66,6 +85,7 @@ public sealed class CooldownLedger
         Entry e;
         if (seconds <= 0f || !entries.TryGetValue(key, out e)) return 0f;
         if (e.readyAt <= now) return 0f;
+        if (e.locked) return 0f;
         if (e.refunds >= rules.maxRefundsPerCooldown) return 0f;
 
         float earliest = e.startedAt + e.duration * rules.minCooldown01;

@@ -168,6 +168,33 @@ public sealed class EliteSpawnPlanEntry
     }
 }
 
+/// <summary>
+/// V3 P6 (plan P6 "elit: profili olmayan dogusa arketip varsayilani"): turun arketipine gore calisma aninda kurulan
+/// varsayilan elit profili (Elite_*_Default asset'leriyle ayni carpanlar ve mekanik; asset yazilmaz). Elit kimligi (disiplinli
+/// blok, Parry zinciri, momentum ofkesi...) zaten koddaki elit repertuvarindan gelir (EnemyMoveLibrary.ApplyElite).
+/// </summary>
+public static class EliteDefaultProfiles
+{
+    private static readonly Dictionary<int, EliteProfileSO> cache = new Dictionary<int, EliteProfileSO>();
+
+    public static EliteProfileSO For(EnemySO enemyType)
+    {
+        if (enemyType == null || enemyType.prefab == null) return null;
+        EnemyBase enemy = enemyType.prefab.GetComponent<EnemyBase>();
+        if (enemy == null || enemy.EnemyData != null && enemy.EnemyData.combatClass == EnemyCombatClass.Boss) return null;
+        EnemyBrain brain = enemy as EnemyBrain;
+        int mechanic = brain != null ? EliteArchetypeDefaults.MechanicId(brain.ArchetypeId) : 0;
+        if (brain != null && brain.ArchetypeId == EnemyArchetype.Boss) return null;
+        if (cache.TryGetValue(mechanic, out EliteProfileSO p) && p != null) return p;
+        p = ScriptableObject.CreateInstance<EliteProfileSO>();
+        p.name = "Elite_ArchetypeDefault_" + mechanic;
+        p.hideFlags = HideFlags.DontSave;
+        p.eliteMechanicType = (EliteMechanicType)mechanic;
+        cache[mechanic] = p;
+        return p;
+    }
+}
+
 public static class EliteSpawnLayer
 {
     private sealed class Candidate
@@ -294,6 +321,13 @@ public static class EliteSpawnLayer
         EliteProfileSO profile = debugForcedType && debugOverrides.forceEliteProfileOverride != null
             ? debugOverrides.forceEliteProfileOverride
             : entry.sourceSpawn.eliteProfile;
+
+        // V3 P6: elit olmasi istenen (ForceElite / ChanceBased) ama profili olmayan girdiye arketip varsayilani. NormalOnly
+        // girdisi profilsiz kalir (her zaman normal).
+        bool wantsElite = entry.sourceSpawn.eliteSpawnMode == EliteSpawnMode.ForceElite
+                          || entry.sourceSpawn.eliteSpawnMode == EliteSpawnMode.ChanceBased || debugForcedType;
+        if (EliteArchetypeDefaults.WantsDefault(profile != null, wantsElite))
+            profile = EliteDefaultProfiles.For(entry.enemyType);
 
         if (profile == null)
             return false;

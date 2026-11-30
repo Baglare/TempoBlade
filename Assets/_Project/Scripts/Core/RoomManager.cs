@@ -38,6 +38,34 @@ public class RoomManager : MonoBehaviour
     private readonly EliteSpawnHistoryState eliteSpawnHistory = new EliteSpawnHistoryState();
     private MiniBossRoomController miniBossRoomController;
 
+    // V3 P8: oda geometrisinin sinir kutusu (sabit carpisma kutularinin birlesimi; boss cagirma yeri oda icinde mi).
+    private RoomLayout boundsLayout;
+    private Bounds roomBounds;
+    private bool roomBoundsKnown;
+
+    /// <summary>
+    /// V3 P8 (tasarim 6.2 "boss cagirma konumlari oda icinde gecerli"): nokta oda geometrisinin (tetik olmayan carpisma
+    /// kutularinin birlesimi) icinde mi. Oda ya da geometri bilinmiyorsa true (gorus/engel kontrolu yine gecerli).
+    /// </summary>
+    public bool ContainsGameplayPoint(Vector2 p, float margin)
+    {
+        if (currentRoomLayout == null) return true;
+        if (boundsLayout != currentRoomLayout)
+        {
+            boundsLayout = currentRoomLayout;
+            roomBoundsKnown = false;
+            foreach (Collider2D c in currentRoomLayout.GetComponentsInChildren<Collider2D>())
+            {
+                if (c == null || c.isTrigger) continue;
+                if (!roomBoundsKnown) { roomBounds = c.bounds; roomBoundsKnown = true; }
+                else roomBounds.Encapsulate(c.bounds);
+            }
+        }
+        if (!roomBoundsKnown) return true;
+        float m = Mathf.Max(0f, margin);
+        return p.x > roomBounds.min.x + m && p.x < roomBounds.max.x - m && p.y > roomBounds.min.y + m && p.y < roomBounds.max.y - m;
+    }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -232,7 +260,13 @@ public class RoomManager : MonoBehaviour
         // F3: hedef yogunluk (asset degismez). Elit/boss kalir, cesitlilik korunur; nadir kalabalik dalga direktore bildirilir.
         int[] densityGold = EncounterDensityLayer.ApplyToWave(spawnPlan, currentRoomData, densityPlan, currentWaveIndex, WaveAt(currentWaveIndex), out bool crowdWave);
         CombatDirector director = CombatDirector.EnsureInstance();
-        if (director != null) director.SetCrowdWave(crowdWave);
+        // V3 P7: dalganin yogunluk turu (Duello / Teknik / Karma / Kalabalik) direktor butcesini secer.
+        if (director != null)
+        {
+            DensityKind kind = densityPlan != null && densityPlan.enabled ? densityPlan.waveKind
+                : (crowdWave ? DensityKind.Crowd : DensityKind.Mixed);
+            director.SetDensity(crowdWave ? DensityKind.Crowd : kind);
+        }
 
         for (int i = 0; i < spawnPlan.Count; i++)
         {

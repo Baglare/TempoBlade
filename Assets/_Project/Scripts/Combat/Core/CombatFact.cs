@@ -21,6 +21,11 @@ public enum CombatFactKind
     DodgeCounterHit = 20,
     /// <summary>Kanli Kabul ile karsilanan saldirinin sahibine kisa pencerede gercek isabet (tehdit basina bir).</summary>
     BloodCounterHit = 21,
+    /// <summary>
+    /// V3: saldiri Hazirlik alt evresinde Dash/Parry ile iptal edildi (tasarim 5). Notr: odul, Es ya da hata degil; ayni
+    /// kokteki AttackStarted'in gecici etkilerini (Olcu V, Karsilik Gucu tuketimi) geri almak icin.
+    /// </summary>
+    AttackCancelled = 22,
 
     // Savunma (her tehdit en cok bir tanesini uretir)
     Parry = 30,
@@ -47,6 +52,22 @@ public enum CombatFactKind
     /// <summary>Dash bittikten kisa sure icinde tuzak/zemin tehlikesi hasari (Dash basina bir).</summary>
     TrapCaught = 59,
 
+    // V3 hata/ceza olgulari (hata bandinda: odul yok; ceza kilidi ActionResolver.ApplyPunish ile ayrica)
+    /// <summary>Parry penceresi hicbir tehdit karsilamadan kapandi (tasarim 4.1 "bosa").</summary>
+    ParryWhiffed = 60,
+    /// <summary>Pencere acikken tehdit sektor disindan geldi: yanlis yon korumaz.</summary>
+    ParryWrongDirection = 61,
+    /// <summary>Oyuncunun saldirisi dusman tarafindan bloklandi (geri tepme).</summary>
+    AttackBlocked = 62,
+    /// <summary>Oyuncunun saldirisi dusman tarafindan Parry'lendi.</summary>
+    AttackParriedByEnemy = 63,
+    /// <summary>Oyuncunun saldirisi dusman tarafindan Perfect Parry'lendi (agir aciklik).</summary>
+    AttackPerfectParriedByEnemy = 64,
+    /// <summary>Clash ezici yenilgi (V3 bes bant; ClashLost'un agir hali).</summary>
+    ClashCrushed = 65,
+    /// <summary>Oyuncunun gardi kirildi (dusmanin gardi kirilmasi GuardBroken'dir).</summary>
+    PlayerGuardBroken = 66,
+
     // Akis
     PatternCompleted = 70,
     HardPatternCompleted = 71,
@@ -69,6 +90,19 @@ public enum CombatFactKind
     AreaDodge = 84,
     /// <summary>Kombo art arda iskayla dagildi (notr: XP ve ceza yok; C05 Toparlanma kirilma olarak okur).</summary>
     ComboDropped = 85,
+    /// <summary>
+    /// V3 P8 cifte kirilma (tasarim 3.4, 6.4): dusmanin gardi ve dengesi birlikte kirildi, buyuk aciklik basladi
+    /// (magnitude = aciklik suresi). Kirilma olgularinin ikincil olgusu olarak yayimlanir (derinlik 1): birincil odul
+    /// uretmez (odul kirilma olgularinda zaten var); darbe hissi ve rapor bunu okur.
+    /// </summary>
+    DoubleBreak = 86,
+
+    // Notr savunma (90-99): tehdit savunuldu ama ODUL BANDI DISINDA (IsDefenseSuccess false)
+    /// <summary>
+    /// V3 yonlu Gard / Kanli Durus isabeti karsiladi (ThreatOutcome.Guarded). Tempo, Karsilik Gucu, Olcu notasi, XP,
+    /// Savunma Butcesi ve kalp adimi URETMEZ (tasarim 3.4: dusuk odullu guvenlik, gard farmi yok).
+    /// </summary>
+    Guarded = 90,
 }
 
 /// <summary>Olgunun bagli oldugu dusmanin sinifi; XP carpani ve efekt siddeti buradan gelir (belge 4.2).</summary>
@@ -104,8 +138,20 @@ public struct CombatFact
     /// ama Savunma Butcesini yenileyen ilerleme DEGILDIR (savunma -> kirilma -> yenileme -> savunma dongusu kurulmaz).
     /// </summary>
     public bool defenseOutcome;
+    /// <summary>
+    /// V3 P9: kirilma oyuncunun Parry gard baskisinin urunu (defenseOutcome ile birlikte). Normal ilerleme degildir; Savunma
+    /// Butcesi bunu azaltilmis ve rakip basi sinirli ilerleme olarak sayar (DefenseBudget.PressureBreakProgress).
+    /// </summary>
+    public bool pressureBreak;
 
     public bool IsPrimary { get { return depth == 0; } }
+
+    /// <summary>V3 P9: Parry baskisinin kirdigi gard/denge: kontrollu (azaltilmis, rakip basi sinirli) butce ilerlemesi.</summary>
+    public static bool CountsAsPressureProgress(CombatFact f)
+    {
+        return f.IsPrimary && f.pressureBreak
+            && (f.kind == CombatFactKind.GuardBroken || f.kind == CombatFactKind.BalanceBroken);
+    }
 
     /// <summary>Bu olgu Savunma Butcesini ilerleme olarak yenileyebilir mi (isabet, kirilma, oldurme; savunma urunu degil).</summary>
     public static bool CountsAsBudgetProgress(CombatFact f)
@@ -127,6 +173,34 @@ public struct CombatFact
 
     public static bool IsDefenseSuccess(CombatFactKind k) { return (int)k >= 30 && (int)k < 50; }
     public static bool IsMistake(CombatFactKind k) { return (int)k >= 50 && (int)k < 70; }
+    /// <summary>Savunuldu ama odulsuz (Gard): hicbir odul abonesi bunu basari saymaz.</summary>
+    public static bool IsNeutralDefense(CombatFactKind k) { return (int)k >= 90 && (int)k < 100; }
+
+    /// <summary>Oyuncunun kendi savunma hatasi (zincirleri bozar; odul yok).</summary>
+    public static bool IsDefenseFailure(CombatFactKind k)
+    {
+        switch (k)
+        {
+            case CombatFactKind.ParryFailed:
+            case CombatFactKind.DodgeFailed:
+            case CombatFactKind.ClashLost:
+            case CombatFactKind.BloodAcceptFailed:
+            case CombatFactKind.ParryWhiffed:
+            case CombatFactKind.ParryWrongDirection:
+            case CombatFactKind.ClashCrushed:
+            case CombatFactKind.PlayerGuardBroken:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Rakip oyuncunun saldirisini karsiladi (blok, Parry, Perfect Parry): oyuncuya ceza kilidi, odul yok.</summary>
+    public static bool IsAttackPunished(CombatFactKind k)
+    {
+        return k == CombatFactKind.AttackBlocked || k == CombatFactKind.AttackParriedByEnemy
+            || k == CombatFactKind.AttackPerfectParriedByEnemy;
+    }
 }
 
 /// <summary>

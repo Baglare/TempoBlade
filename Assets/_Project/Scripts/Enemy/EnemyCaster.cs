@@ -52,7 +52,9 @@ public class EnemyCaster : EnemyBrain, IParryReactive
     public bool AllowParryExecute => true;
 
     protected override EnemyArchetype Archetype => EnemyArchetype.Caster;
+    // V3 P7: menzilli saldirgan butce icindedir (oncelikli kira: sira beklemez ama kapasiteye sigmali).
     protected override bool BudgetExempt => true;
+    protected override float ProjectileSpeedFor(AttackDefinition move) => PrefabProjectileSpeed(projectilePrefab);
     protected override float DetectRange => Mathf.Max(firePermissionRange, enemyData != null ? enemyData.detectionRange : 8f);
     protected override float BaseMoveSpeed => enemyData != null ? enemyData.moveSpeed : 3f;
     protected override float ExtraCooldownScale => tempoConfig.fireCooldownMultiplier.Evaluate(CurrentTempoTier) * Mathf.Max(0.3f, fireRate / 2f);
@@ -163,7 +165,8 @@ public class EnemyCaster : EnemyBrain, IParryReactive
     public void OnParryReaction(ParryReactionContext context)
     {
         if (IsDying) return;
-        Stun(Mathf.Max(0.05f, context.duration));
+        // V3 P4: karar motorunun hamleye ozgu tepkisi (sersemleme Stun ezmesinden gecer).
+        ApplyParryReaction(context);
     }
 
     protected override void OnDeathAnimationStart()

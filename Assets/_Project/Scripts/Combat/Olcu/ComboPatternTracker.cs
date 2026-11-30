@@ -120,6 +120,10 @@ public class ComboPatternTracker : MonoBehaviour
 
     private void Update()
     {
+        // V3 P9: zorunlu bekleme (ceza kilidi, Dash/Parry toparlanmasi, bekleme suresi) Es sayilmaz; Es olcumu sonraki
+        // saldiri yasal oldugunda baslar (her nota icin; V'nin savurus sonu kurali NotifySwingFinished'ta).
+        if (combat != null && matcher.Count > 0)
+            matcher.ExtendAnchor(combat.NextAttackReadyTime, Time.time);
         UpdateRestWindow();
     }
 
@@ -205,24 +209,104 @@ public class ComboPatternTracker : MonoBehaviour
     private void HandleFact(CombatFact fact)
     {
         if (!fact.IsPrimary) return;
-        switch (fact.kind)
+        // V3 P9: Gard (Guarded), basarisiz savunma ve kaybedilen Clash nota vermez (ComboPatternMatcher.NoteOf).
+        ComboNote note = ComboPatternMatcher.NoteOf(fact.kind);
+        if (note == ComboNote.Savusturma)
         {
-            case CombatFactKind.Parry:
-            case CombatFactKind.PerfectParry:
-            case CombatFactKind.BloodAccept:
-                if (CombatCore.Facts.TryConsume(fact.rootId, "olcuS"))
-                    QueueNote(ComboNote.Savusturma);
-                break;
-            case CombatFactKind.ClashOverwhelm:
-            case CombatFactKind.ClashWon:
-            case CombatFactKind.ClashEven:
-                if (CombatCore.Facts.TryConsume(fact.rootId, "olcuC"))
-                {
-                    QueueNote(ComboNote.Carpisma);
-                    CombatTelemetryHub.EnsureFor(gameObject)?.RecordAction(CombatActionType.Clash, gameObject, fact.subject as EnemyBase);
-                }
-                break;
+            if (CombatCore.Facts.TryConsume(fact.rootId, "olcuS"))
+                QueueNote(ComboNote.Savusturma);
+            return;
         }
+        if (note == ComboNote.Carpisma)
+        {
+            if (CombatCore.Facts.TryConsume(fact.rootId, "olcuC"))
+            {
+                QueueNote(ComboNote.Carpisma);
+                CombatTelemetryHub.EnsureFor(gameObject)?.RecordAction(CombatActionType.Clash, gameObject, fact.subject as EnemyBase);
+            }
+            return;
+        }
+
+        // V3 P9: taahhutten once iptal edilen saldirinin gecici V'si geri alinir (vurgu tuketildiyse kalip geri gelir).
+        if (fact.kind == CombatFactKind.AttackCancelled)
+        {
+            RevertPendingAttack(fact.rootId);
+            return;
+        }
+
+        // V3 P9: dusmanin Perfect Parry'si ve agir sendeleme kalibi bozar.
+        if (ComboPatternMatcher.BreaksPattern(fact.kind, DefendedThreat(fact)))
+            BreakPattern(fact);
+    }
+
+    private static bool DefendedThreat(CombatFact fact)
+    {
+        ThreatRecord r = fact.threatId != 0 ? CombatCore.Threats.Get(fact.threatId) : null;
+        return r != null && r.Defended;
+    }
+
+    /// <summary>Tamponu siler ve (tamponda nota varsa) PatternBroken yayimlar; olgu ayni kokte (XP ceza siniri kok basina).</summary>
+    private void BreakPattern(CombatFact cause)
+    {
+        FlushPending();
+        pendingAttack = default(PendingAttack);
+        if (matcher.Count == 0) return;
+        matcher.Clear();
+        carryFrom = null;
+        OnNotesChanged?.Invoke();
+        UpdateRestWindow();
+        long root = cause.rootId != 0 ? cause.rootId : CombatCore.Facts.NewRoot();
+        if (CombatCore.Facts.TryConsume(root, "olcuBreak"))
+            CombatCore.Publish(CombatFactKind.PatternBroken, root, 0f, cause.threatId, cause.enemyId, cause.quality, cause.subject);
+    }
+
+    // V3 P9: taahhut edilmemis saldirinin V notasi (geri alinabilir kayit).
+    private struct PendingAttack
+    {
+        public long rootId;
+        public ComboPatternMatcher.State before;
+        public int versionAfter;
+        public float vTime;
+        public bool pushedV;
+        public ComboPattern carryFrom;
+        public float carryTime;
+        /// <summary>Zorla vurgu ve son vurgu bilgisi (iptalde geri gelir; inceleme P7-9 #5).</summary>
+        public AccentMemory accent;
+    }
+
+    private AccentMemory CaptureAccent()
+    {
+        return new AccentMemory
+        {
+            forced = forcedPattern, lastPattern = LastAccentPattern, lastForgiven = LastAccentForgiven,
+            lastPerkSourced = LastAccentPerkSourced, lastRoot = LastAccentRoot
+        };
+    }
+
+    private void RestoreAccent(AccentMemory a)
+    {
+        forcedPattern = a.forced;
+        LastAccentPattern = a.lastPattern;
+        LastAccentForgiven = a.lastForgiven;
+        LastAccentPerkSourced = a.lastPerkSourced;
+        LastAccentRoot = a.lastRoot;
+    }
+
+    private PendingAttack pendingAttack;
+
+    private void RevertPendingAttack(long rootId)
+    {
+        if (rootId == 0 || pendingAttack.rootId != rootId) return;
+        PendingAttack p = pendingAttack;
+        pendingAttack = default(PendingAttack);
+        FlushPending();
+        // Vurgu uygulanmadi: tuketilen zorla vurgu ve son vurgu bilgisi tampondan bagimsiz geri gelir.
+        RestoreAccent(AccentMemory.AfterCancel(p.accent, CaptureAccent()));
+        if (!matcher.RevertAttack(p.before, p.versionAfter, p.pushedV ? p.vTime : float.NaN)) return;
+        carryFrom = p.carryFrom;
+        carryTime = p.carryTime;
+        OnNotesChanged?.Invoke();
+        UpdateRestWindow();
     }
 
     private void QueueNote(ComboNote note)
@@ -311,6 +395,21 @@ public class ComboPatternTracker : MonoBehaviour
         Refresh(true);
         FlushPending(); // ayni karede cozulen A/S/C notalari V'den once
         float now = Time.time;
+        // V3 P9: V gecicidir; saldiri taahhutten once iptal edilirse (AttackCancelled, ayni kok) bu kayitla geri alinir.
+        pendingAttack = new PendingAttack
+        {
+            rootId = rootId, before = rootId != 0 ? matcher.Capture() : default(ComboPatternMatcher.State),
+            vTime = now, carryFrom = carryFrom, carryTime = carryTime, accent = CaptureAccent()
+        };
+        ComboAccent result = ConsumeAccentInner(out pattern, rootId, now);
+        pendingAttack.versionAfter = matcher.Version;
+        pendingAttack.pushedV = matcher.Count > 0 && matcher.GetNote(matcher.Count - 1) == ComboNote.Vurus
+            && Mathf.Approximately(matcher.GetTime(matcher.Count - 1), now);
+        return result;
+    }
+
+    private ComboAccent ConsumeAccentInner(out ComboPattern pattern, long rootId, float now)
+    {
         bool forced = forcedPattern != null;
         if (forced)
         {

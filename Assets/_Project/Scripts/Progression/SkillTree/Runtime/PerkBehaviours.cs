@@ -10,7 +10,6 @@ public static partial class PerkBehaviours
             case PerkRegistry.BehaviourHeat: return new HeatPerk();
             case PerkRegistry.BehaviourClimb: return new ClimbPerk();
             case PerkRegistry.BehaviourRecovery: return new RecoveryPerk();
-            case PerkRegistry.BehaviourSteelVoice: return new SteelVoicePerk();
             default:
             {
                 PerkBehaviour b = null;
@@ -102,33 +101,4 @@ public sealed class RecoveryPerk : PerkBehaviour
     }
 
     public override void OnRoomStarted() { rule.Reset(); }
-}
-
-/// <summary>
-/// P05 Celigin Sesi: Clash'in denge hasari dogrudan istatistikle artar (BladeClash okur); basarili yakin dovus Parry'si
-/// saldirani isaretler ve ona ilk dogrudan isabetin denge hasari ayni oranla artar (isaret basina bir kez).
-/// </summary>
-public sealed class SteelVoicePerk : PerkBehaviour
-{
-    private EnemyBase marked;
-    private float markedUntil;
-
-    public override void OnParryResolved(ParryEventData data)
-    {
-        if (data.isRanged || data.source == null || Ctx == null) return;
-        EnemyBase e = data.source.GetComponentInParent<EnemyBase>();
-        if (e == null || e.IsDying) return;
-        marked = e;
-        markedUntil = Ctx.Now + PerkRegistry.P05MarkSeconds;
-    }
-
-    public override void ModifyHit(ref PerkHitInfo info)
-    {
-        if (marked == null || info.enemy != marked || Ctx == null || Ctx.Now > markedUntil) return;
-        info.stabilityMult *= 1f + PerkStats.Get(PerkStat.DefenseBalanceDamageAdd);
-        marked = null;
-    }
-
-    public override void OnRoomStarted() { marked = null; }
-    protected override void OnDisable() { marked = null; }
 }

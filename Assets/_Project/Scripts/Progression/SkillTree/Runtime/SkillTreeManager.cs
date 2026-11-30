@@ -349,6 +349,14 @@ public class SkillTreeManager : MonoBehaviour
                 ledgerState = s;
                 ledger = new SkillXpLedger(s, rules);
                 ledger.OnXp += HandleXp;
+                // V3 P7 yogunluk odulu: kucultulen dalganin dusmani olumde oda payini tasir.
+                ledger.KillXpScale = f => f.subject is EnemyBase e ? e.DensityRewardScale : 1f;
+                // V3 P9 (rakip, hamle) XP tekrar anahtari: hamle adi tehdit defterinden.
+                ledger.AttackKeyOf = f =>
+                {
+                    ThreatRecord r = f.threatId != 0 ? CombatCore.Threats.Get(f.threatId) : null;
+                    return r != null ? r.info.attackKey : null;
+                };
             }
             return ledger;
         }

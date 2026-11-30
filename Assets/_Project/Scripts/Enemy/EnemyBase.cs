@@ -85,6 +85,18 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     /// </summary>
     public void ApplyDensityTuning(float healthMultiplier, float damageMultiplier, int gold)
     {
+        ApplyDensityTuning(healthMultiplier, damageMultiplier, gold, DensityRewardScale);
+    }
+
+    /// <summary>
+    /// V3 P7 yogunluk odulu: kucultulen dalgada dusman basi olum odulu (XP) carpani (oda toplami korunur; 1 = degismez).
+    /// SkillXpLedger.KillXpScale olum olgusunda okur.
+    /// </summary>
+    public float DensityRewardScale { get; private set; } = 1f;
+
+    public void ApplyDensityTuning(float healthMultiplier, float damageMultiplier, int gold, float rewardScale)
+    {
+        DensityRewardScale = Mathf.Max(1f, rewardScale);
         float oldMax = MaxHealth;
         densityHealthMultiplier = Mathf.Max(0.05f, healthMultiplier);
         densityDamageMultiplier = Mathf.Max(0.05f, damageMultiplier);
@@ -203,6 +215,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     /// <summary>Dusmanin gorunurlugu degisti (0 = gorunmez, 1 = tam). 3D model buna gore gizlenir.</summary>
     public event Action<float> OnVisualAlphaChanged;
     protected void NotifyVisualAlpha(float alpha) => OnVisualAlphaChanged?.Invoke(alpha);
+    /// <summary>V3 P4: aktif savunma / Parry tepkisi pozu (yalniz gorunum: poz turu ve siddet).</summary>
+    public event Action<EnemyDefensePose, float> OnDefensePose;
+    protected void NotifyDefensePose(EnemyDefensePose pose, float intensity) => OnDefensePose?.Invoke(pose, intensity);
 
     /// <summary>Die() calisti (olum animasyonu suruyor olabilir).</summary>
     public bool IsDying => hasDied;
@@ -514,6 +529,12 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     public virtual void HandleGuardRecovered() { }
 
     /// <summary>
+    /// V3 P8 cifte kirilma: gard ve denge birlikte kirildi (EnemyDefenseController). Denge kirikligi zaten openingSeconds'a
+    /// uzatildi; karar motoru buyuk acikligi kendi durumuna isler. Varsayilan: hicbir sey.
+    /// </summary>
+    public virtual void HandleDoubleBreak(float openingSeconds) { }
+
+    /// <summary>
     /// Calisan sersemleme sayacini iptal eder ve dusmani serbest birakir. Kendi durum makinesini
     /// (ornegin parry kesintisi, faz gecisi) baslatan siniflar, eski sayacin daha sonra durumu ezmemesi icin cagirir.
     /// </summary>
@@ -575,6 +596,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
             return;
         hasDied = true;
         CancelTelegraph();
+        // V3 P5: olen rakibe karsi Clash momentumu silinir (oldurme olgusu olmayan olumler dahil; baska rakibe tasinmaz).
+        CombatCore.Momentum?.Forget(ThreatBridge.EntityId(this));
         OnAnyEnemyKilled?.Invoke(this); // hissiyat (GameFeelDirector); oynanis buna bagli degil
 
         AudioManager.Play(AudioEventId.EnemyDeath, gameObject);
@@ -1003,7 +1026,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     protected void TelegraphMove(AttackDefinition move, float secondsUntilHit, Vector2 aim, float reach, float arcDegrees)
     {
         if (move == null) return;
-        TelegraphCore(secondsUntilHit, aim, reach, arcDegrees, move.IsHeavy, (AttackMotion)move.motionIndex, move.id, move);
+        // V3 P6 uyari dili (tasarim 6.3): kizil isaret savusturulamaz/alan saldirisinindir; agir ama parry'lenen hamle
+        // (Berserker zinciri, Warden agir kesik) belirgin hazirlikla okunur, kizil isaretle karismaz.
+        bool redMark = !move.parryable || move.weight == ThreatWeight.Area;
+        TelegraphCore(secondsUntilHit, aim, reach, arcDegrees, redMark, (AttackMotion)move.motionIndex, move.id, move);
     }
 
     /// <summary>

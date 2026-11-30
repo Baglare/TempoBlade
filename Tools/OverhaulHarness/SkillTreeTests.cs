@@ -32,6 +32,17 @@ public static partial class Program
         EdgePerkGroups();
         EdgePerk2Groups();
         Wave2SystemsGroups();
+        CombatV3CoreGroups();
+        CombatV3DefenseGroups();
+        CombatV3MotionGroups();
+        CombatV3EnemyDefenseGroups();
+        CombatV3ClashGroups();
+        CombatV3ArchetypeGroups();
+        CombatV3ReviewP456Groups();
+        CombatV3DirectorGroups();
+        CombatV3BossGroups();
+        CombatV3EconomyGroups();
+        CombatV3ReviewP789Groups();
     }
 
     // ───────────────────────── yardimcilar ─────────────────────────
@@ -144,7 +155,8 @@ public static partial class Program
             if (!string.IsNullOrEmpty(p.revision)) { revised++; if (!p.description.EndsWith(p.revision)) empty++; }
             if (string.IsNullOrEmpty(p.name) || string.IsNullOrEmpty(p.description)) empty++;
         }
-        Eq("88 revizyon", 88, revised);
+        // V3 P9: 7 perk'e (P02, P04, P05, H23, I15, I16, I23) V3 uyarlama cumlesi eklendi.
+        Eq("95 revizyon (88 + 7 V3 uyarlamasi)", 95, revised);
         Eq("bos ad/aciklama yok, revizyonlar sonda", 0, empty);
         Eq("tum kimlikler dogru onekli", 174, CountPrefixMatches());
         Check("bilinmeyen kimlik null", PerkCatalog.Get("X99") == null && PerkCatalog.Get(null) == null);

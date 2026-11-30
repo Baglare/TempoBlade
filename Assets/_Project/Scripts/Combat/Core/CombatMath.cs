@@ -3,7 +3,12 @@ using System.Collections.Generic;
 
 public enum ClashBand
 {
-    /// <summary>Oran esigin altinda: oyuncu sendeleyebilir ve hasar alabilir.</summary>
+    /// <summary>
+    /// V3 P5 ezici yenilgi (oran ClashRules.crushedBelowV3 altinda): agir fiziksel tepki, uzun ceza kilidi (Parry/Dash dahil),
+    /// darbe iner. Lost'un altinda: "band &lt;= Lost" yenilgi ailesidir, mevcut "&gt;= Even" karsilastirmalari gecerli kalir.
+    /// </summary>
+    Crushed = -1,
+    /// <summary>Oran esigin altinda: oyuncu sendeler, inisiyatifi kaybeder (karsi darbe riski).</summary>
     Lost = 0,
     /// <summary>Iki tarafin saldirisi kesilir.</summary>
     Even = 1,
@@ -53,14 +58,24 @@ public static class ClashMath
         return boss ? p * 1.4f : p;
     }
 
+    /// <summary>V3 bes bant (plan bolum 3): ezici >= 1.5, zafer > 1.15, dengeli >= 0.85, yenilgi >= 0.58, alti ezici yenilgi.</summary>
     public static ClashBand Resolve(ClashRules rules, float playerPower, float enemyPower)
     {
         float ratio = enemyPower <= 0f ? float.MaxValue : playerPower / enemyPower;
+        return BandOfRatio(rules, ratio);
+    }
+
+    public static ClashBand BandOfRatio(ClashRules rules, float ratio)
+    {
         if (ratio >= rules.overwhelmAt) return ClashBand.Overwhelm;
         if (ratio > rules.winAbove) return ClashBand.Won;
         if (ratio >= rules.evenFrom) return ClashBand.Even;
-        return ClashBand.Lost;
+        if (ratio >= rules.crushedBelowV3) return ClashBand.Lost;
+        return ClashBand.Crushed;
     }
+
+    /// <summary>Yenilgi ailesi (yenilgi ya da ezici yenilgi): oyuncunun saldirisi geri teper, rakibin saldirisi surer.</summary>
+    public static bool IsLoss(ClashBand band) { return band <= ClashBand.Lost; }
 
     public static CombatFactKind FactOf(ClashBand band)
     {
@@ -69,9 +84,87 @@ public static class ClashMath
             case ClashBand.Overwhelm: return CombatFactKind.ClashOverwhelm;
             case ClashBand.Won: return CombatFactKind.ClashWon;
             case ClashBand.Even: return CombatFactKind.ClashEven;
+            case ClashBand.Crushed: return CombatFactKind.ClashCrushed;
             default: return CombatFactKind.ClashLost;
         }
     }
+
+    /// <summary>
+    /// V3 P5 temas acisi ustunlugu (-1..1): her bicagin ucunun bu karedeki hareketinin KARSI bicaga dikligi (sin). Karsi bicaga
+    /// kare vuran taraf ustundur; bicagi boyunca kayan taraf zayiftir. Hareket ya da bicak yonu bilinmiyorsa 0 (notr).
+    /// p*: oyuncu (v = uc hareketi, b = bicak tabandan uca), e*: rakip.
+    /// </summary>
+    public static float AngleAdvantage(float pvx, float pvy, float pbx, float pby, float evx, float evy, float ebx, float eby)
+    {
+        float qp = Perpendicularity(pvx, pvy, ebx, eby);
+        float qe = Perpendicularity(evx, evy, pbx, pby);
+        if (qp < 0f || qe < 0f) return 0f;
+        float a = qp - qe;
+        return a < -1f ? -1f : (a > 1f ? 1f : a);
+    }
+
+    /// <summary>|sin| (0..1) iki yon arasinda; biri sifirsa -1 (bilinmiyor).</summary>
+    private static float Perpendicularity(float vx, float vy, float bx, float by)
+    {
+        double lv = Math.Sqrt(vx * vx + vy * vy), lb = Math.Sqrt(bx * bx + by * by);
+        if (lv < 1e-4 || lb < 1e-4) return -1f;
+        double cross = (vx * by - vy * bx) / (lv * lb);
+        return (float)Math.Min(1.0, Math.Abs(cross));
+    }
+
+    /// <summary>
+    /// V3 P5 tek cozum: ham guc orani aci ustunlugu, rakip dengesi ve rakibe ozgu momentumla kaydirilir; toplam kaydirma
+    /// ClashRules.minBiasV3..maxBiasV3 ile sinirlidir (hicbir girdi tek basina garanti ezici sonuc uretmez). Momentum bu
+    /// carpismadan ONCEKI degerdir (sonuc sonra deftere yazilir; Karsilik Gucu ile ayni sira).
+    /// </summary>
+    public static ClashResolution ResolveV3(ClashRules rules, ClashMomentumRules momentum, ClashInput input)
+    {
+        rules = rules ?? new ClashRules();
+        momentum = momentum ?? new ClashMomentumRules();
+        ClashResolution r = new ClashResolution();
+        float ep = input.enemyPower > 0f ? input.enemyPower : 1f;
+        r.rawRatio = Math.Max(0f, input.playerPower) / ep;
+
+        float angle = input.angleAdvantage < -1f ? -1f : (input.angleAdvantage > 1f ? 1f : input.angleAdvantage);
+        float angleFactor = 1f + rules.angleSwingV3 * angle;
+        float bal = input.hasEnemyBalance ? (input.enemyBalance01 < 0f ? 0f : (input.enemyBalance01 > 1f ? 1f : input.enemyBalance01)) : 1f;
+        float balanceFactor = 1f / Math.Max(0.1f, 1f - rules.balanceSwingV3 * (1f - bal));
+        float cap = Math.Max(0.01f, momentum.cap);
+        float m = input.momentum < -cap ? -cap : (input.momentum > cap ? cap : input.momentum);
+        float momentumFactor = Math.Max(0.1f, 1f + momentum.powerPerPoint * m);
+
+        float bias = angleFactor * balanceFactor * momentumFactor;
+        float lo = Math.Min(rules.minBiasV3, 1f), hi = Math.Max(rules.maxBiasV3, 1f);
+        r.bias = bias < lo ? lo : (bias > hi ? hi : bias);
+        r.ratio = r.rawRatio * r.bias;
+        r.band = BandOfRatio(rules, r.ratio);
+        return r;
+    }
+}
+
+/// <summary>V3 P5 Clash girdisi (ClashMath.ResolveV3).</summary>
+public struct ClashInput
+{
+    public float playerPower;
+    public float enemyPower;
+    /// <summary>-1..1 (ClashMath.AngleAdvantage); 0 = notr.</summary>
+    public float angleAdvantage;
+    /// <summary>Rakibin dengesi 0..1; hasEnemyBalance false ise tam sayilir.</summary>
+    public float enemyBalance01;
+    public bool hasEnemyBalance;
+    /// <summary>Bu rakibe karsi isaretli momentum (oyuncu lehine pozitif), carpismadan once.</summary>
+    public float momentum;
+}
+
+public struct ClashResolution
+{
+    public ClashBand band;
+    /// <summary>Kaydirilmis oran (bandi belirleyen).</summary>
+    public float ratio;
+    /// <summary>Ham oyuncu/rakip guc orani.</summary>
+    public float rawRatio;
+    /// <summary>Aci x denge x momentum carpani (sinirli).</summary>
+    public float bias;
 }
 
 public enum ImpactClass
@@ -104,6 +197,22 @@ public struct ImpactInput
     public bool execution;
     /// <summary>Iska: hicbir isabet efekti verilmez.</summary>
     public bool whiff;
+    /// <summary>V3: isabet yonlu Gard / Kanli Durus ile karsilandi (tok, kisa yerel duraklama; agirsa sarsinti).</summary>
+    public bool guarded;
+    /// <summary>V3: savunma yanlis yondeydi (korumadi): duraklama yok, kisa sarsinti.</summary>
+    public bool defenseMiss;
+    /// <summary>V3: Parry gercek bir tehdit karsisinda bosa kapandi: duraklama yok, cok hafif sarsinti.</summary>
+    public bool defenseWhiff;
+    /// <summary>V3 P4: oyuncunun saldirisini dusman blokladi (tok kisa yerel duraklama, hafif sarsinti).</summary>
+    public bool enemyBlocked;
+    /// <summary>V3 P4: oyuncunun saldirisini dusman Parry'ledi (belirgin duraklama ve sarsinti; yavas cekim/zoom yok).</summary>
+    public bool enemyParried;
+    /// <summary>V3 P4: dusman Perfect Parry'ledi (agir duraklama ve sarsinti; yavas cekim/zoom yok).</summary>
+    public bool enemyPerfectParried;
+    /// <summary>
+    /// V3 P5: carpismayi kazanan tarafin momentumu (0..1, |m|/tavan): momentum darbe hissinde de okunur (kucuk ek siddet).
+    /// </summary>
+    public float clashMomentum01;
 }
 
 public struct ImpactPlan
@@ -134,18 +243,79 @@ public static class ImpactMath
         else if (i.parry) v += 0.28f;
         if (i.isClash)
         {
-            if (i.clash == ClashBand.Overwhelm) v += 0.45f;
-            else if (i.clash == ClashBand.Won) v += 0.3f;
-            else v += 0.18f;
+            // V3 P5 (tasarim 11): Perfect Parry < guclu Clash (zafer) < ezici Clash; yenilgi dengeliden hafif ve ayri (kayip
+            // hissi oyuncuya dogru tek tarafli tepme, ImpactDirector), ezici yenilgi en agir siniflarda.
+            switch (i.clash)
+            {
+                case ClashBand.Overwhelm: v += 0.48f; break;
+                case ClashBand.Won: v += 0.34f; break;
+                case ClashBand.Even: v += 0.2f; break;
+                case ClashBand.Crushed: v += 0.46f; break;
+                default: v += 0.1f; break;
+            }
+            v += 0.08f * Clamp01(i.clashMomentum01);
         }
         if (i.kill) v += 0.1f;
         return Clamp01(v);
+    }
+
+    /// <summary>
+    /// Yalniz V3 savunma geri bildirimi mi (Gard, yanlis yon, bosa Parry) ve baska darbe bayragi yok mu? Ayni karede gercek
+    /// bir darbe (Parry, Clash, kirilma, oldurme) varsa normal plan gecerlidir.
+    /// </summary>
+    public static bool IsDefenseFeedbackOnly(ImpactInput i)
+    {
+        if (!i.guarded && !i.defenseMiss && !i.defenseWhiff && !i.enemyBlocked && !i.enemyParried && !i.enemyPerfectParried) return false;
+        return !i.parry && !i.perfectParry && !i.isClash && !i.kill && !i.execution && !i.guardBreak && !i.balanceBreak
+            && !i.accent && !i.signature;
+    }
+
+    /// <summary>
+    /// V3 savunma geri bildirimlerinin ayri plani (P2): Gard isabeti hafif sinifta kisa yerel duraklama (agir isabette Normal
+    /// sinif ve sarsinti), yanlis yon duraklamasiz belirgin sarsinti, bosa Parry duraklamasiz cok hafif sarsinti. Hicbirinde
+    /// yavas cekim ya da zoom yok: odulsuz/olumsuz anlar odul anlarindan ayirt edilir.
+    /// </summary>
+    public static ImpactPlan DefenseFeedbackPlan(ImpactRules rules, ImpactInput i)
+    {
+        ImpactPlan p = new ImpactPlan();
+        // P4: dusmanin aktif savunmasi (oyuncunun cezasi): Perfect > Parry > blok; hicbirinde yavas cekim ya da zoom yok.
+        if (i.enemyPerfectParried || i.enemyParried || i.enemyBlocked)
+        {
+            if (i.enemyPerfectParried)
+            {
+                p.cls = ImpactClass.Heavy; p.intensity = 0.55f; p.hitstopSeconds = rules.heavyMinMs / 1000f; p.shake01 = 0.55f;
+            }
+            else if (i.enemyParried)
+            {
+                p.cls = ImpactClass.Normal; p.intensity = 0.4f; p.hitstopSeconds = rules.normalMinMs / 1000f; p.shake01 = 0.35f;
+            }
+            else
+            {
+                p.cls = ImpactClass.Light; p.intensity = 0.2f; p.hitstopSeconds = rules.lightMinMs / 1000f; p.shake01 = 0.2f;
+            }
+            return p;
+        }
+        if (i.guarded)
+        {
+            p.cls = i.heavyAttack ? ImpactClass.Normal : ImpactClass.Light;
+            p.intensity = i.heavyAttack ? 0.35f : 0.15f;
+            p.hitstopSeconds = (i.heavyAttack ? rules.normalMinMs : rules.lightMinMs) / 1000f;
+            p.shake01 = i.heavyAttack ? 0.4f : 0.15f;
+            if (i.defenseMiss) p.shake01 = Math.Max(p.shake01, 0.3f);
+            return p;
+        }
+        p.cls = ImpactClass.Light;
+        p.hitstopSeconds = 0f;
+        if (i.defenseMiss) { p.intensity = 0.2f; p.shake01 = 0.3f; }
+        else { p.intensity = 0.05f; p.shake01 = 0.08f; }
+        return p;
     }
 
     public static ImpactPlan Plan(ImpactRules rules, ImpactInput i)
     {
         ImpactPlan p = new ImpactPlan();
         if (i.whiff) return p;
+        if (IsDefenseFeedbackOnly(i)) return DefenseFeedbackPlan(rules, i);
         p.intensity = Intensity(i);
 
         if (i.execution) p.cls = ImpactClass.Execution;
@@ -459,4 +629,25 @@ public enum TempoChangeCause
     Restore = 6,
     /// <summary>Gelistirici ayari.</summary>
     Debug = 7,
+}
+
+/// <summary>
+/// V3 P4 oyuncu darbesinin odul ve iska siniri (saf). Gardin emdigi (kirilmayan) darbe -- aktif blok ya da kalkik gard -- hata
+/// bandidir: isabet odulu olgulari (HitLanded, RhythmHit/Missed, Vurgu, kalip) yayimlanmaz, Tempo ve zincir surdurme yok;
+/// kirilma ve oldurme olgulari yine yayimlanir. Dusmanin Parry'si / Perfect Parry'si ve bloku iska degildir: AttackWhiffed
+/// yayimlanmaz (savunma geri bildirimi iptal edilmez).
+/// </summary>
+public static class StrikeRewardRules
+{
+    /// <summary>Bu isabet odul olgularini ve isabet Tempo'sunu tasir mi?</summary>
+    public static bool PaysHitReward(float appliedHealthDamage, bool guardAbsorbed)
+    {
+        return appliedHealthDamage > 0f && !guardAbsorbed;
+    }
+
+    /// <summary>Saldiri iska mi: savrulmus, isabet yok, carpisma yok ve dusman tarafindan karsilanmamis.</summary>
+    public static bool IsWhiff(bool swung, bool anyHit, bool clashed, bool defendedByEnemy)
+    {
+        return swung && !anyHit && !clashed && !defendedByEnemy;
+    }
 }

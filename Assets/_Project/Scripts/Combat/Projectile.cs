@@ -293,7 +293,9 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
         else if (playerThreatHit)
         {
             EnemyBase sourceEnemy = sourceOwner != null ? sourceOwner.GetComponentInParent<EnemyBase>() : null;
-            if (!ThreatBridge.ApplyHit(other.gameObject, threatId, damage, sourceEnemy))
+            // V3: Gard / Kanli Kabul yonu merminin gercek yaklasmasindan (hizin tersi), atanin anlik konumundan degil.
+            Vector2 approach = rb != null ? -rb.linearVelocity : Vector2.zero;
+            if (!ThreatBridge.ApplyHit(other.gameObject, threatId, damage, sourceEnemy, approach, null, out _))
             {
                 DestroyProjectile(); // tehdit zaten savunuldu: hasar yok
                 return;
@@ -381,9 +383,8 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
             }
         }
 
-        if (sourceOwner != null)
-            return ((Vector2)sourceOwner.transform.position - (Vector2)transform.position).normalized;
-
+        // V3 (tasarim 3.2): yon gercek yaklasmadan (hizin tersi) gelir; saldiranin ANLIK konumuna nisan alan eski yedek
+        // yol kaldirildi.
         if (rb != null && rb.linearVelocity.sqrMagnitude > 0.001f)
             return -rb.linearVelocity.normalized;
 

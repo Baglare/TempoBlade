@@ -400,11 +400,29 @@ public static class GuardSteel
             GuardUtil.Popup(player.transform.position, "ÇELİK DOLU", TempoUITheme.Cyan, 5f);
 
         // P23: biriken enerjiyle (en az esik) ustun/dengeli carpismada alan denge baskisi.
-        if (Has(Role.Ring) && band != ClashBand.Lost && Energy.TrySpendRing(now))
+        if (Has(Role.Ring) && band >= ClashBand.Even && Energy.TrySpendRing(now))
             Ring(player, enemy);
     }
 
     /// <summary>P24: gercek isabetin sendelemesini/hareket kilidini enerjiyle onler (can hasari degil). Saldiri basina bir kez.</summary>
+    // V3 P9: ayni cezanin (kok) direnci icin enerji bir kez harcanir.
+    private static readonly HashSet<long> punishRoots = new HashSet<long>();
+
+    /// <summary>
+    /// V3 P9 P24 Direnen Kilic: kaybedilen / ezici Clash'in zorunlu kilidine enerji harcayarak sinirli direnc (kilit ve can
+    /// hasari silinmez; tavan maxPunishResist01). Ayni ceza icin bir harcama.
+    /// </summary>
+    public static float PunishResist(PunishSource source, long rootId)
+    {
+        if (!Has(Role.Resist)) return 0f;
+        if (source != PunishSource.ClashLost && source != PunishSource.ClashCrushed) return 0f;
+        if (rootId != 0 && punishRoots.Contains(rootId)) return PerkRegistry.P24PunishResist;
+        if (!Energy.TrySpendResist(CombatCore.Now)) return 0f;
+        if (punishRoots.Count > 64) punishRoots.Clear();
+        if (rootId != 0) punishRoots.Add(rootId);
+        return PerkRegistry.P24PunishResist;
+    }
+
     public static void TryResist(PerkContext ctx, ref PerkControlInfo info)
     {
         if (!Has(Role.Resist) || info.prevented || info.threatId == 0) return;
@@ -465,6 +483,11 @@ public sealed class SteelRolePerk : PerkBehaviour
     public override void ModifyControl(ref PerkControlInfo info)
     {
         if (role == GuardSteel.Role.Resist) GuardSteel.TryResist(Ctx, ref info);
+    }
+
+    public override float PunishResist01(PunishSource source, long rootId)
+    {
+        return role == GuardSteel.Role.Resist ? GuardSteel.PunishResist(source, rootId) : 0f;
     }
 }
 
@@ -593,6 +616,24 @@ public static class GuardWill
         }
     }
 
+    private static readonly HashSet<long> punishRoots = new HashSet<long>();
+
+    /// <summary>
+    /// V3 P9 cezalandirma kilidi direnci (Ek A "tanimli kontrol istisnasi var, tum kilit/hasar silinmez"): H23 agir cezada
+    /// Irade harcar (ayni ceza bir kez), H26 kararlilik halinde her cezada. Tavan ApplyPunish'te.
+    /// </summary>
+    public static float PunishResist(Role role, PunishSource source, long rootId)
+    {
+        float now = CombatCore.Now;
+        if (role == Role.Resolve && Will.ResolveActive(now)) return PerkRegistry.H26PunishResist;
+        if (role != Role.Resist || !PunishResistMath.IsHeavy(source)) return 0f;
+        if (rootId != 0 && punishRoots.Contains(rootId)) return PerkRegistry.H23PunishResist;
+        if (Will.ResolveActive(now) || !Will.TrySpendResist(now)) return 0f;
+        if (punishRoots.Count > 64) punishRoots.Clear();
+        if (rootId != 0) punishRoots.Add(rootId);
+        return PerkRegistry.H23PunishResist;
+    }
+
     /// <summary>H26: kararlilik halinde basarili savunmadan sonraki ilk dogrudan isabet yuksek denge hasari verir.</summary>
     public static void ModifyHit(ref PerkHitInfo info)
     {
@@ -615,6 +656,7 @@ public sealed class WillRolePerk : PerkBehaviour
     public override void OnFact(CombatFact fact) { GuardWill.OnFact(Ctx, fact); }
     public override void OnRoomStarted() { GuardWill.RoomStarted(); }
     public override void ModifyControl(ref PerkControlInfo info) { GuardWill.ModifyControl(Ctx, role, ref info); }
+    public override float PunishResist01(PunishSource source, long rootId) { return GuardWill.PunishResist(role, source, rootId); }
 
     public override void ModifyHit(ref PerkHitInfo info)
     {

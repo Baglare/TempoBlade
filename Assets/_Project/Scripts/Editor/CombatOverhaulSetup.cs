@@ -328,7 +328,7 @@ public static class CombatOverhaulSetup
             bossWave.Add(b);
         }
 
-        int cap = rules.maxWaves != null && rules.maxWaves.Length > 0 ? rules.maxWaves[Mathf.Clamp((int)enc, 0, rules.maxWaves.Length - 1)] : 0;
+        int cap = EncounterDensity.WaveCap(rules, enc); // V3 P7: yogunluk turuyle buyuyen dalgalara gore
         List<int> keepWaves = EncounterDensity.SelectWaves(n, cap, bossWave);
         int keptGold = 0;
         for (int pi = 0; pi < keepWaves.Count; pi++)
@@ -352,7 +352,7 @@ public static class CombatOverhaulSetup
             }
 
             bool isLast = pi == keepWaves.Count - 1;
-            bool keepForCrowd = enc == DensityEncounter.Normal && isLast && entries.Count >= rules.crowdMinPlanned && rules.crowdChance > 0f;
+            bool keepForCrowd = enc == DensityEncounter.Normal && isLast && entries.Count >= rules.crowdMinPlannedV3 && rules.crowdChanceV3 > 0f;
             int[] newCounts = new int[src.enemyGroups.Count];
             if (keepForCrowd)
             {
@@ -360,7 +360,7 @@ public static class CombatOverhaulSetup
             }
             else
             {
-                int target = EncounterDensity.TargetCount(rules, enc, difficulty, pi, entries, false);
+                int target = EncounterDensity.TargetCount(rules, enc, difficulty, pi, entries, false, room.densityKind);
                 foreach (int k in EncounterDensity.Select(entries, target)) newCounts[groupOf[k]]++;
             }
 

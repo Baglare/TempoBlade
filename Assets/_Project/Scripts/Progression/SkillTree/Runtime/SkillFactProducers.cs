@@ -22,6 +22,9 @@ public sealed class SkillFactProducers
     // Ikinci dalga: kacis sonrasi ve Kanli Kabul sonrasi karsilik (tehdit basina bir), Dash sonrasi tuzak cezasi.
     private readonly CounterWindowTracker dodgeCounter = new CounterWindowTracker { window = 1.2f };
     private readonly CounterWindowTracker bloodCounter = new CounterWindowTracker { window = 1.2f };
+    // V3 (P2, tasarim 4.4) manuel Riposte: basarili Parry o dusman icin pencere acar; oyuncunun kendi saldirisinin o dusmana
+    // ilk gercek isabeti Riposte olgusudur (tehdit basina bir). Otomatik karsi vurus yoktur.
+    private readonly CounterWindowTracker parryCounter = new CounterWindowTracker { window = 1f };
     private static readonly HazardDashTracker hazard = new HazardDashTracker { window = 1.0f };
     private float lastActive = float.NegativeInfinity;
 
@@ -63,6 +66,7 @@ public sealed class SkillFactProducers
         opening.Reset();
         dodgeCounter.Reset();
         bloodCounter.Reset();
+        parryCounter.Reset();
         hazard.Reset(PerkHooks.Context.DashSerial);
         lastActive = float.NegativeInfinity;
     }
@@ -135,6 +139,17 @@ public sealed class SkillFactProducers
             return;
         }
 
+        // Manuel Riposte penceresi (yalniz yakin dovus Parry'si; mermi saptirmanin karsiligi yansiyan isabettir).
+        if ((k == CombatFactKind.Parry || k == CombatFactKind.PerfectParry) && real && fact.threatId != 0)
+        {
+            ThreatRecord pr = CombatCore.Threats.Get(fact.threatId);
+            if (pr == null || !pr.info.isProjectile)
+            {
+                parryCounter.window = Mathf.Max(0.05f, CombatCore.Rules.action.riposteWindowSeconds);
+                parryCounter.Open(fact.enemyId, fact.threatId, fact.rootId, fact.time);
+            }
+        }
+
         if (OpeningTracker.Opens(k) && real)
         {
             opening.Open(fact.enemyId, fact.rootId, fact.time);
@@ -157,6 +172,14 @@ public sealed class SkillFactProducers
                 int accepted = bloodCounter.TryUse(fact.enemyId, fact.rootId, fact.time);
                 if (accepted != 0 && CombatCore.Facts.TryConsume(fact.rootId, "bloodCounter"))
                     CombatCore.Publish(CombatFactKind.BloodCounterHit, fact.rootId, fact.magnitude, accepted, fact.enemyId, fact.quality, fact.subject);
+                int parried = parryCounter.TryUse(fact.enemyId, fact.rootId, fact.time);
+                if (parried != 0 && CombatCore.Facts.TryConsume(fact.rootId, "riposte"))
+                {
+                    ThreatRecord pr = CombatCore.Threats.Get(parried);
+                    CombatCore.Publish(CombatFactKind.Riposte, fact.rootId, fact.magnitude, parried, fact.enemyId, fact.quality, fact.subject);
+                    if (pc.TryGetComponent<HeroFormController>(out var form))
+                        form.NotifyManualRiposte(pr != null && pr.outcome == ThreatOutcome.PerfectParried);
+                }
             }
         }
     }

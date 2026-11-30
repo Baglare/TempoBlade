@@ -35,17 +35,57 @@ public class PlayerController : MonoBehaviour
     private Vector2 dodgeDir;
     private bool invulnerableFlag;
     private float formInvulnerableUntil = -1f;
-    /// <summary>Perk/sistem bayragi VEYA formun dash dokunulmazligi (HeroFormController) acikken true.</summary>
+    // V3 Dash evreleri (tasarim 5): baslangic (dokunulmazlik yok) -> sinirli dokunulmazlik -> cikis. Pencere Hareket seridinin
+    // saatinden kurulur (AttackMotionMath.DashInvulnerability); form/perk uzatmalari en buyugu alir, cikis sinirini asmaz.
+    private float dashInvulnFrom = float.NegativeInfinity;
+    private float dashInvulnUntil = float.NegativeInfinity;
+    private float dashMoveEnd = float.NegativeInfinity;
+    private int dashSerial;
+    private readonly DisplacementTrack dashTrack = new DisplacementTrack();
+
+    /// <summary>Perk/sistem bayragi, formun dokunulmazligi ya da Dash'in dokunulmazlik penceresi acikken true.</summary>
     public bool IsInvulnerable
     {
-        get => invulnerableFlag || Time.time < formInvulnerableUntil;
+        get => invulnerableFlag || Time.time < formInvulnerableUntil || IsDashInvulnerable;
         set => invulnerableFlag = value;
     }
+
+    /// <summary>Su an son Dash'in sinirli dokunulmazlik penceresinde mi (Perfect Dash temasi buna bakar).</summary>
+    public bool IsDashInvulnerable
+    {
+        get { float now = CombatCore.Now; return now >= dashInvulnFrom && now < dashInvulnUntil; }
+    }
+
+    /// <summary>Son Dash'in dokunulmazlik penceresi (mutlak an, CombatCore.Now); Dash yoksa eksi sonsuz.</summary>
+    public float DashInvulnerableFrom => dashInvulnFrom;
+    public float DashInvulnerableUntil => dashInvulnUntil;
 
     /// <summary>Formun verdigi dokunulmazlik; perk bayragindan bagimsiz sayar, onu kapatmaz.</summary>
     public void GrantFormInvulnerability(float duration)
     {
         formInvulnerableUntil = Mathf.Max(formInvulnerableUntil, Time.time + Mathf.Max(0f, duration));
+    }
+
+    /// <summary>
+    /// Dash'e bagli form/perk dokunulmazligi (Insan formu, D12): Dash suruyorsa Dash'in kendi penceresini uzatir (baslangic
+    /// evresi korunur, sureler toplanmaz, hareket sonu / cikis siniri asilmaz). Dash yoksa genel form dokunulmazligi.
+    /// </summary>
+    public void GrantDashInvulnerability(float duration)
+    {
+        float now = CombatCore.Now;
+        if (currentState == PlayerState.Dodging && now < dashMoveEnd)
+        {
+            dashInvulnUntil = AttackMotionMath.ExtendDashInvulnerability(dashInvulnFrom, dashInvulnUntil, dashMoveEnd,
+                CombatCore.Actions.Rules.dashExitMinSeconds, duration);
+            return;
+        }
+        GrantFormInvulnerability(duration);
+    }
+
+    private void ClearDashInvulnerability()
+    {
+        dashInvulnFrom = float.NegativeInfinity;
+        dashInvulnUntil = float.NegativeInfinity;
     }
     private float lastDodgeStartTime = -999f;
     private float currentDodgeSpeed;
@@ -70,15 +110,15 @@ public class PlayerController : MonoBehaviour
     /// <summary>Dodge başlangıç pozisyonu (Geri Sıçrama perki için).</summary>
     public Vector2 DodgeStartPos { get; private set; }
 
-    // --- EXTERNAL DASH (DashStrike kombosu için PlayerCombat tarafından çağrılır) ---
-    private Vector2 externalDashDir;
-    private float   externalDashSpeed;
-    private float   externalDashTimer;
-
-    // --- SALDIRI ADIMI (erisimin hemen disindaki hedefe kisa adim; dokunulmazlik vermez) ---
+    // --- SALDIRI YURUMESI (V3 tasarim 5): saldirinin kendi yer degistirmesi; El seridinin saatine bagli, dokunulmazlik
+    // vermez, duvar ve govdede durur. Atilma vurusu (DashStrike) ve eski StartAttackStep/StartExternalDash da bu yoldan gecer.
     private Vector2 attackStepDir;
-    private float   attackStepSpeed;
-    private float   attackStepTimer;
+    private readonly DisplacementTrack attackTrack = new DisplacementTrack();
+
+    /// <summary>V3 hareket durumu (serbest / kontrollu / taahhutlu); son fizik adiminda hesaplanan.</summary>
+    public PlayerMoveState CurrentMoveState { get; private set; } = PlayerMoveState.Free;
+    /// <summary>Saldiri yurumesi su an hareket ettiriyor mu.</summary>
+    public bool IsAttackStepping => attackTrack.IsMoving(CombatCore.Now);
     
     // Timed Dodge kontrolu icin kac saniye once dodge atildigini dondurur
     public float GetTimeSinceDodgeStart()
@@ -91,8 +131,12 @@ public class PlayerController : MonoBehaviour
 
     private Rigidbody2D rb;
     private Collider2D dashProbeCollider;
-    private Collider2D[] parryShockwaveHitBuffer = new Collider2D[32];
     private Vector2 moveInput;
+    // V3 sag tik tutma (tasarim 3.1): Parry eylemi basili durumu yoklanir (girdi asset'i degismez). Tutma yalniz bir basisla
+    // silahlanir; tus birakilinca Gard / Kanli Durus biter.
+    private InputAction cachedParryAction;
+    private bool defenseHoldArmed;
+    private PlayerActionDriver actionDriver;
 
     public PlayerState currentState { get; private set; } = PlayerState.Idle;
     public bool IsExternallyStaggered => externalStaggerTimer > 0f;
@@ -138,21 +182,8 @@ public class PlayerController : MonoBehaviour
             rb.constraints = RigidbodyConstraints2D.FreezeRotation; // Donmeyi engelle
         }
 
-        if (parrySystem != null)
-        {
-            parrySystem.OnParryResolved += HandleParryResolved;
-            parrySystem.OnParryFail += HandleParryFail;
-        }
-    }
-
-    private void OnDestroy()
-    {
-
-        if (parrySystem != null)
-        {
-            parrySystem.OnParryResolved -= HandleParryResolved;
-            parrySystem.OnParryFail -= HandleParryFail;
-        }
+        // V3: otomatik Parry sok dalgasi (T2/T3 Perfect) ve bosa Parry'nin dogrudan Tempo kaybi kaldirildi. Karsilik
+        // manueldir (tasarim 4.4); bosa / yanlis yon cezasi ParryWhiffed / ParryWrongDirection olgu abonesindedir (TempoManager).
     }
 
     private void Update()
@@ -161,6 +192,8 @@ public class PlayerController : MonoBehaviour
             movementLockTimer = Mathf.Max(0f, movementLockTimer - Time.deltaTime);
         if (actionLockTimer > 0f)
             actionLockTimer = Mathf.Max(0f, actionLockTimer - Time.deltaTime);
+
+        UpdateDefenseHold();
 
         // Debug amaciyla inspector'dan tempoyu degistirmek icin
         if (applyTempoButton && TempoManager.Instance != null)
@@ -197,22 +230,16 @@ public class PlayerController : MonoBehaviour
 
         if (IsExternallyStaggered)
         {
+            attackTrack.Stop();
             UpdateExternalStagger();
             return;
         }
 
-        // Saldiri adimi hareket kilidinin icinde calisir (saldiri zaten kilit koyar).
-        if (attackStepTimer > 0f && currentState != PlayerState.Dodging && currentState != PlayerState.DashStriking)
-        {
-            attackStepTimer -= Time.fixedDeltaTime;
-            PerformDashStep(attackStepDir * attackStepSpeed, Time.fixedDeltaTime, false);
-            return;
-        }
-
-        // Dash ve atilma vurusu eylemin kendi hareket kilidinden once islenir: birlesik Dash+Parry / Dash+saldiri Dash'i
-        // durdurmaz. (Eskiden Parry'nin kilidi Dash'i EndDodge cagirmadan Idle'a cevirip beklemeyi ve OnDodgeEnded'i atliyordu.)
+        // Dash eylemin kendi hareket kilidinden once islenir: birlesik Dash+Parry Dash'i durdurmaz. (Eskiden Parry'nin kilidi
+        // Dash'i EndDodge cagirmadan Idle'a cevirip beklemeyi ve OnDodgeEnded'i atliyordu.)
         if (currentState == PlayerState.Dodging)
         {
+            CurrentMoveState = PlayerMoveState.Committed;
             if (IsExternallyMovementLocked)
             {
                 EndDodge(true);
@@ -223,11 +250,17 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        if (currentState == PlayerState.DashStriking)
+        if (IsExternallyMovementLocked)
         {
-            UpdateExternalDash();
+            attackTrack.Stop();
+            rb.linearVelocity = Vector2.zero;
+            if (currentState == PlayerState.Moving)
+                currentState = PlayerState.Idle;
             return;
         }
+
+        // V3 saldiri yurumesi (tasarim 5): saldirinin kendi yer degistirmesi, serbest hareketten ayri ve ondan once.
+        UpdateAttackDisplacement();
 
         if (IsMovementLocked)
         {
@@ -251,7 +284,17 @@ public class PlayerController : MonoBehaviour
             lastNonZeroMove = moveInput.normalized;
         float tempoSpeedBonus = TempoManager.Instance != null ? TempoManager.Instance.GetSpeedMultiplier() : 1.0f;
         float externalSpeed = Time.time < slowSuppressedUntil ? Mathf.Max(1f, speedMultiplier) : speedMultiplier;
-        rb.linearVelocity = moveInput * (moveSpeed * tempoSpeedBonus * externalSpeed * PerkStats.Get(PerkStat.MoveSpeedMult));
+        float now = CombatCore.Now;
+        // V3 zorunlu hareket kilidi (cezalandirma profili, ornegin dusman Perfect Parry'si x0.3): yoksa 1.
+        float punishMove = CombatCore.Actions.MoveScaleAt(now);
+        // V3 uc hareket durumu (tasarim 5; plan P3): El seridinin alt evresinden. Saldiri hazirligi azalir (saldiri yonunun
+        // tersine girdi daha da), taahhut/darbe 0 (yer degistirmeyi saldiri yurumesi yapar), takip dusuk, toparlanma rampa;
+        // Gard kontrollu. Saldiri disinda serbest kosu 1: geri kosarak one vurma biter, serbest kosu yavaslamaz.
+        Vector2 attackAim = playerCombat != null ? playerCombat.AttackAimDirection : Vector2.zero;
+        CurrentMoveState = PlayerMotionRules.MoveState(CombatCore.Actions, now, moveInput.x, moveInput.y,
+            attackAim.x, attackAim.y, out float actionScale);
+        rb.linearVelocity = moveInput * (moveSpeed * tempoSpeedBonus * externalSpeed * PerkStats.Get(PerkStat.MoveSpeedMult)
+            * punishMove * actionScale);
 
         if (HasMoveInput)
         {
@@ -314,11 +357,64 @@ public class PlayerController : MonoBehaviour
         if (!value.isPressed) return;
         if (!CanProcessCombatInput()) return;
         if (parrySystem == null) return;
+        // Basis hemen savunma baslatir (geciktirilmez); tus tutulmaya devam ederse pencere kapaninca Gard'a gecilir.
+        defenseHoldArmed = true;
         // Form: Iblis'te parry tusu Kanli Kabul'dur.
         ActionKind kind = HeroFormTuning.Active.parryReplacedByBloodAccept && GetComponent<HeroFormController>() != null
             ? ActionKind.BloodAccept
             : ActionKind.Parry;
         PlayerActionDriver.EnsureFor(gameObject).Request(kind);
+    }
+
+    private PlayerActionDriver Driver
+    {
+        get
+        {
+            if (actionDriver == null) actionDriver = GetComponent<PlayerActionDriver>();
+            return actionDriver;
+        }
+    }
+
+    private bool IsParryHeld()
+    {
+        if (cachedParryAction == null)
+        {
+            var pi = GetComponent<PlayerInput>();
+            cachedParryAction = pi != null && pi.actions != null ? pi.actions.FindAction("Parry") : null;
+        }
+        return cachedParryAction != null && cachedParryAction.IsPressed();
+    }
+
+    /// <summary>
+    /// V3 sag tik tutma (tasarim 3.1): Parry / Kanli Kabul penceresi kapaninca tus hala basiliysa yonlu Gard (Insan) ya da
+    /// Kanli Durus (Iblis) baslar; tus birakilinca biter, yeniden basis yasal zamanda yeniden Parry'dir. Ceza ve bosa
+    /// savunma kilidi suresince Gard baslamaz (ActionResolver Guard kilidi; tamponlanmaz).
+    /// </summary>
+    private void UpdateDefenseHold()
+    {
+        PlayerActionDriver driver = Driver;
+        if (driver == null) return;
+        bool held = CanProcessCombatInput() && IsParryHeld();
+        if (!held)
+        {
+            defenseHoldArmed = false;
+            if (driver.IsGuardRunning) driver.ReleaseGuard();
+            return;
+        }
+        if (!defenseHoldArmed || driver.IsGuardRunning) return;
+
+        // Savunma penceresi hala aciksa (hazirlik ya da etkin) bekle: Gard pencere kapaninca baslar.
+        float now = CombatCore.Now;
+        ActionResolver actions = CombatCore.Actions;
+        ActionPhase parryPhase = actions.PhaseOf(ActionKind.Parry, now);
+        ActionPhase bloodPhase = actions.PhaseOf(ActionKind.BloodAccept, now);
+        if (parryPhase == ActionPhase.Windup || parryPhase == ActionPhase.Active
+            || bloodPhase == ActionPhase.Windup || bloodPhase == ActionPhase.Active)
+            return;
+        // Basilan savunma tamponda bekliyorsa once o baslar.
+        if (actions.IsBuffered(ActionKind.Parry) || actions.IsBuffered(ActionKind.BloodAccept))
+            return;
+        driver.TryBeginGuard();
     }
 
     /// <summary>Fare yonu (Parry yonu): derinlik kamerasinda ekran noktasi zemin duzlemine indirilir (IsoView).</summary>
@@ -337,10 +433,20 @@ public class PlayerController : MonoBehaviour
     public bool BeginDashAction(ActionDecision decision)
     {
         if (rb == null) return false;
-        dodgeDir = HasMoveInput ? moveInput.normalized : lastNonZeroMove;
-        // Eylemin kendi kilidi (saldiri toparlanmasi) Dash'i tutmaz.
+        // V3 (tasarim 3.1): WASD yonu; yon girdisi yoksa komut anindaki fare yonu (eskiden son hareket yonu).
+        Vector2 commandAim = decision.hasAim ? new Vector2(decision.aimX, decision.aimY) : Vector2.zero;
+        if (commandAim.sqrMagnitude < 0.0001f) commandAim = ReadAimDirection();
+        dodgeDir = HasMoveInput ? moveInput.normalized : commandAim.normalized;
+        // Eylemin kendi kilidi (saldiri toparlanmasi) Dash'i tutmaz; suren saldiri yurumesi Dash'e devreder.
         actionLockTimer = 0f;
-        attackStepTimer = 0f;
+        attackTrack.Stop();
+
+        TempoManager.TempoTier formTier = TempoManager.Instance != null ? TempoManager.Instance.CurrentTier : TempoManager.TempoTier.T0;
+        // Perk: D01 bekleme carpani baglam carpanindan ONCE uygulanir; birlesik eylem bedeli (x1.6) yine eklenir.
+        float baseCooldown = baseDodgeCooldown * dashCommitmentDodgeCooldownMultiplier * parryCommitmentDodgeCooldownMultiplier
+            * HeroFormTuning.Active.GetDodgeCooldownMultiplier(formTier) * PerkStats.Get(PerkStat.DashCooldownMult);
+        ActionRules rules = CombatCore.Actions.Rules;
+
         // Perk kancasi: baglamsal yer degistirme (takas). Dash hareketi, dokunulmazligi ve Dash olaylari baslamaz; eylem
         // kisa bir Dash gibi zaman cizgisine yazilir, bekleme normal Dash beklemesidir.
         Vector2 relocateTo;
@@ -350,20 +456,20 @@ public class PlayerController : MonoBehaviour
             rb.position = relocateTo;
             transform.position = new Vector3(relocateTo.x, relocateTo.y, transform.position.z);
             rb.linearVelocity = Vector2.zero;
-            dodgeTimer = 0.05f;
+            ActionSpec relocateSpec = ActionSpec.Make(ActionKind.Dash, 0f, 0.05f, rules.dashRecovery);
+            dashSerial = CombatCore.Actions.Begin(relocateSpec, decision, baseCooldown, CombatCore.Now);
+            return true;
         }
-        else
-            StartDodge(dodgeDir);
 
-        TempoManager.TempoTier formTier = TempoManager.Instance != null ? TempoManager.Instance.CurrentTier : TempoManager.TempoTier.T0;
-        // Perk: D01 bekleme carpani baglam carpanindan ONCE uygulanir; birlesik eylem bedeli (x1.6) yine eklenir.
-        float baseCooldown = baseDodgeCooldown * dashCommitmentDodgeCooldownMultiplier * parryCommitmentDodgeCooldownMultiplier
-            * HeroFormTuning.Active.GetDodgeCooldownMultiplier(formTier) * PerkStats.Get(PerkStat.DashCooldownMult);
-        ActionRules rules = CombatCore.Actions.Rules;
-        ActionSpec spec = ActionSpec.Make(ActionKind.Dash, 0f, Mathf.Max(0.02f, dodgeTimer), rules.dashRecovery);
+        // V3 Dash evreleri (tasarim 5; plan bolum 3): Hareket seridinin hazirligi = baslangic (dokunulmazlik yok), etkin evre
+        // hareketin kalani, toparlanma kisa cikis. Hareket ve dokunulmazlik seridin saatinden olculur (FPS/hitstop bagimsiz).
+        float moveDuration = dodgeDuration * Mathf.Max(0.05f, HeroFormTuning.Active.dodgeDurationMultiplier);
+        float startup = Mathf.Clamp(rules.dashStartupSeconds, 0f, moveDuration * 0.5f);
+        ActionSpec spec = ActionSpec.Make(ActionKind.Dash, startup, Mathf.Max(0.02f, moveDuration - startup), rules.dashRecovery);
         spec.crossKindWindowShift01 = PerkStats.Get(PerkStat.CrossKindWindowShiftAdd);
         spec.recoveryWindowShift01 = PerkStats.Get(PerkStat.RecoveryWindowShiftAdd);
-        CombatCore.Actions.Begin(spec, decision, baseCooldown, CombatCore.Now);
+        dashSerial = CombatCore.Actions.Begin(spec, decision, baseCooldown, CombatCore.Now);
+        StartDodge(dodgeDir, CombatCore.Actions.Move);
         return true;
     }
 
@@ -371,8 +477,23 @@ public class PlayerController : MonoBehaviour
     public void OnActionEvent(ActionEvent e)
     {
         if (e.kind != ActionKind.Dash || !e.finished) return;
+        // Yalniz bu Dash'in seridi: onceki Dash'in gec dagitilan bitis olayi yeni Dash'i kesmesin.
+        if (e.serial != dashSerial) return;
         if (currentState == PlayerState.Dodging)
             EndDodge(false);
+    }
+
+    /// <summary>
+    /// Dash+saldiri (birlesik, tasarim 5 "silaha ozgu hucum"): saldiri taahhut edince Dash'in kalan hareketi silahin hucum
+    /// adimina devreder. Dash hareketi biter (etkin evre kapanir, toparlanma ve birlesik bekleme cozucude); verilmis
+    /// dokunulmazlik penceresi degismez (sinirli kalir). Dash surmuyorsa false.
+    /// </summary>
+    public bool ConvertDashToCharge()
+    {
+        if (currentState != PlayerState.Dodging) return false;
+        dashTrack.Stop();
+        EndDodge(true, true);
+        return true;
     }
 
     private bool CanProcessMovement()
@@ -405,26 +526,35 @@ public class PlayerController : MonoBehaviour
     }
 
     // --- DODGE LOGIC ---
-    private void StartDodge(Vector2 dir)
+    /// <param name="lane">Baslamis Dash'in Hareket seridi: hareket ve dokunulmazlik penceresi onun saatinden kurulur.</param>
+    private void StartDodge(Vector2 dir, ActionTimeline lane)
     {
         HeroFormProfile formProfile = HeroFormTuning.Active;
         currentState = PlayerState.Dodging;
-        dodgeTimer = dodgeDuration * Mathf.Max(0.05f, formProfile.dodgeDurationMultiplier);
         dodgeDir = dir;
 
-        // Temel Dash dokunulmazligi asagida (GrantFormInvulnerability) verilir; perk yatirimi gerektirmez.
         lastDodgeStartTime = Time.time;
         DodgeStartPos = rb.position;
 
         // Perk: D02 mesafe hizla artar; sure, zaman cizgisi ve dokunulmazlik degismez.
         currentDodgeSpeed = dodgeSpeed * Mathf.Max(0.05f, formProfile.dodgeSpeedMultiplier) * PerkStats.Get(PerkStat.DashDistanceMult);
 
+        // Hareket: seridin hazirlik + etkin evresi boyunca sabit hiz (toplam mesafe = hiz x sure, kare hizindan bagimsiz).
+        float start = lane.StartTime;
+        float moveDuration = Mathf.Max(0.02f, lane.Spec.windup + lane.Spec.active);
+        dodgeTimer = moveDuration;
+        dashMoveEnd = start + moveDuration;
+        dashTrack.Begin(dashSerial, start, moveDuration, currentDodgeSpeed * moveDuration, true);
+
         rb.linearVelocity = Vector2.zero;
         AudioManager.Play(AudioEventId.PlayerDash, gameObject);
 
-        // Temel Dash dokunulmazligi: form/perk pencereleri de Dash basinda baslar ve en buyugu gecerlidir (toplanmaz).
-        GrantFormInvulnerability(CombatCore.Actions.Rules.dashInvulnerabilitySeconds);
-        // Son an kacinmasi adaylari: darbesi yakinda inecek gercek tehditler.
+        // V3 Dash dokunulmazligi (tasarim 5): baslangic evresinden sonra baslar, sinirli surer, hareket bitmeden kapanir.
+        // Form/perk pencereleri (GrantDashInvulnerability) ayni baslangictan en buyugu alir (toplanmaz).
+        ActionRules rules = CombatCore.Actions.Rules;
+        AttackMotionMath.DashInvulnerability(start, moveDuration, lane.Spec.windup, rules.dashInvulnerabilitySecondsV3,
+            rules.dashExitMinSeconds, out dashInvulnFrom, out dashInvulnUntil);
+        // Kacinma adaylari: darbesi yakinda inecek gercek tehditler (alandan cikmak normal kacinmadir).
         ThreatBridge.NotifyDashStarted(this);
 
         OnDodgeStarted?.Invoke(dir);
@@ -433,7 +563,13 @@ public class PlayerController : MonoBehaviour
 
     private void UpdateDodge()
     {
-        dodgeTimer -= Time.fixedDeltaTime;
+        // Eylem cozucusu bu Dash'i kestiyse (yeni karsilasma, sendeleme) hareket de biter.
+        ActionTimeline lane = CombatCore.Actions.Move;
+        if (lane.Kind != ActionKind.Dash || lane.Serial != dashSerial)
+        {
+            EndDodge(false);
+            return;
+        }
 
         // Perk: H02 Sarsilmaz Adim, Dash sirasinda yon hareket girdisine sinirli hizla doner.
         float steer = PerkStats.Get(PerkStat.DashSteerDegreesAdd);
@@ -445,23 +581,38 @@ public class PlayerController : MonoBehaviour
             dodgeDir = new Vector2(x, y);
         }
 
-        Vector2 desiredVelocity = dodgeDir * currentDodgeSpeed;
-        PerformDashStep(desiredVelocity, Time.fixedDeltaTime, true);
-
-
-        if (dodgeTimer <= 0f)
+        float now = CombatCore.Now;
+        float distance = dashTrack.Advance(now);
+        dodgeTimer = Mathf.Max(0f, dashMoveEnd - now);
+        rb.linearVelocity = Vector2.zero;
+        if (distance > 0f && MoveStep(dodgeDir, distance, true, out bool hitEnemy))
         {
+            // Perk kancasi: Dash engelle erken kesildi (gecen hareket orani ile).
+            PerkHooks.DashBlocked(hitEnemy, dashTrack.Applied01);
+            dashTrack.Stop();
             EndDodge(true);
+            return;
         }
+
+        if (!dashTrack.Active)
+            EndDodge(true);
     }
 
     /// <param name="closeLane">Hareket kendiliginden bitti (sure, duvar): Dash eyleminin etkin evresi de kapanir,
     /// toparlanma ve bekleme eylem cozucusunde baslar. Eylem cozucusu kestiyse false.</param>
-    private void EndDodge(bool closeLane)
+    /// <param name="keepInvulnerability">Yalniz Dash+saldiri devri (ConvertDashToCharge): verilmis sinirli pencere kalir.
+    /// Diger her erken bitiste (engel, kesilme, dis kilit) dokunulmazlik hareketle biter.</param>
+    private void EndDodge(bool closeLane, bool keepInvulnerability = false)
     {
         if (currentState != PlayerState.Dodging)
             return;
         IsInvulnerable = false;
+        // V3 (tasarim 5): duvara/govdeye carpan ya da kesilen Dash'in dokunulmazligi hareketle biter; yoksa birkac santim
+        // ilerleyen Dash 0.16 sn dokunulmaz kalip Perfect Dash odulu alabiliyordu (inceleme).
+        if (!keepInvulnerability)
+            dashInvulnUntil = AttackMotionMath.TruncateDashInvulnerability(dashInvulnFrom, dashInvulnUntil, CombatCore.Now);
+        dashTrack.Stop();
+        dodgeTimer = 0f;
         if (closeLane)
             CombatCore.Actions.CutActive(ActionKind.Dash, CombatCore.Now);
 
@@ -474,35 +625,52 @@ public class PlayerController : MonoBehaviour
         PerkHooks.DashEnded();
     }
 
-    // --- EXTERNAL DASH (DashStrike kombosu) ---
+    // --- EXTERNAL DASH (eski DashStrike girisi) ---
     /// <summary>
-    /// PlayerCombat tarafından DashStrike adımında çağrılır.
-    /// Dodge cooldown'u olmaksızın kısa süreliğine i-frame + hareketi uygular.
+    /// Eski giris noktasi. V3 (tasarim 5: butun hareket boyunca i-frame yok): ayri bir dokunulmaz atilma yoktur; hareket
+    /// saldiri yurumesi olarak uygulanir (dokunulmazlik vermez, duvar ve govdede durur).
     /// </summary>
     public void StartExternalDash(Vector2 dir, float speed, float duration)
     {
-        if (currentState == PlayerState.Dodging) return; // Aktif dodge'u ezme
-        currentState      = PlayerState.DashStriking;
-        externalDashDir   = dir;
-        externalDashSpeed = speed;
-        externalDashTimer = duration;
-        IsInvulnerable    = true;
-        rb.linearVelocity = Vector2.zero;
+        BeginAttackDisplacement(0, dir, speed * duration, CombatCore.Now, duration);
     }
 
-    private void UpdateExternalDash()
+    /// <summary>
+    /// V3 saldiri yurumesi (tasarim 5): startTime'dan itibaren duration boyunca dir yonunde distance (negatif = geri) kadar
+    /// yer degistirme; ilerleme El seridinin saatinden (CombatCore.Now) olculur, toplam mesafe kare hizindan ve hitstop'tan
+    /// bagimsizdir. serial != 0 ise yalniz o saldiri seridi surerken ilerler (kesilen/biten saldiri yurumeyi durdurur).
+    /// Iskada da tamamlanir. Dash surerken baslamaz (birlesikte once ConvertDashToCharge).
+    /// </summary>
+    public void BeginAttackDisplacement(int serial, Vector2 dir, float distance, float startTime, float duration)
     {
-        externalDashTimer -= Time.fixedDeltaTime;
-        Vector2 desiredVelocity = externalDashDir * externalDashSpeed;
-        PerformDashStep(desiredVelocity, Time.fixedDeltaTime, false);
+        if (rb == null || dir.sqrMagnitude < 0.0001f || Mathf.Abs(distance) < 0.001f || duration <= 0f) return;
+        if (currentState == PlayerState.Dodging) return;
+        if (IsExternallyStaggered) return;
+        attackStepDir = dir.normalized;
+        attackTrack.Begin(serial, startTime, duration, distance, false);
+    }
 
+    /// <summary>Suren saldiri yurumesini durdurur (ornegin kesilen saldiri).</summary>
+    public void StopAttackDisplacement() { attackTrack.Stop(); }
 
-        if (externalDashTimer <= 0f)
+    private void UpdateAttackDisplacement()
+    {
+        if (!attackTrack.Active) return;
+        if (attackTrack.Serial != 0)
         {
-            IsInvulnerable    = false;
-            rb.linearVelocity = Vector2.zero;
-            currentState = HasMoveInput ? PlayerState.Moving : PlayerState.Idle;
+            ActionTimeline hand = CombatCore.Actions.Hand;
+            if (hand.Kind != ActionKind.Attack || hand.Serial != attackTrack.Serial)
+            {
+                attackTrack.Stop();
+                return;
+            }
         }
+        float d = attackTrack.Advance(CombatCore.Now);
+        if (Mathf.Abs(d) <= 0f) return;
+        rb.linearVelocity = Vector2.zero;
+        // Duvar ya da govde: kalan yurume tuketilir (yakalama ya da isinlanma yok).
+        if (MoveStep(d > 0f ? attackStepDir : -attackStepDir, Mathf.Abs(d), false, out _))
+            attackTrack.Stop();
     }
 
     private void UpdateExternalStagger()
@@ -535,6 +703,10 @@ public class PlayerController : MonoBehaviour
         if (duration <= 0f && knockbackVelocity.sqrMagnitude <= 0.0001f)
             return;
 
+        // V3 Kanli Durus: hafif/normal isabetin sendelemesi yok sayilir (sinirli savrulma direnci, tasarim 7).
+        if (Driver != null && Driver.ResistsStagger(CombatCore.Now))
+            return;
+
         // Perk: sendeleme direnci (P02 savunma sonrasi, O03 yuksek Tempo, H03 hizli toparlanma); alt sinirlar PerkStatTable'da.
         duration *= PerkStats.Get(PerkStat.StaggerDurationMult);
         knockbackVelocity *= PerkStats.Get(PerkStat.StaggerKnockbackMult);
@@ -550,10 +722,12 @@ public class PlayerController : MonoBehaviour
             EndDodge(!interruptActions);
         if (interruptActions)
             PlayerActionDriver.InterruptAll(gameObject);
+        attackTrack.Stop();
 
         externalStaggerTimer = Mathf.Max(externalStaggerTimer, duration);
         externalStaggerVelocity = knockbackVelocity;
         IsInvulnerable = false;
+        ClearDashInvulnerability();
         currentState = PlayerState.Idle;
         rb.linearVelocity = knockbackVelocity;
     }
@@ -580,7 +754,9 @@ public class PlayerController : MonoBehaviour
             PlayerActionDriver.EnsureFor(gameObject).Flush();
         }
         IsInvulnerable = false;
-        externalDashTimer = 0f;
+        ClearDashInvulnerability();
+        attackTrack.Stop();
+        dashTrack.Stop();
         dodgeTimer = 0f;
         rb.linearVelocity = Vector2.zero;
         currentState = PlayerState.Idle;
@@ -622,17 +798,13 @@ public class PlayerController : MonoBehaviour
     }
 
     /// <summary>
-    /// Saldiri sirasinda hedefe dogru kisa adim. Kacis degildir: dokunulmazlik vermez, kacis olaylarini tetiklemez.
-    /// Duvarda durur (PerformDashStep).
+    /// Eski giris noktasi: hedefe dogru kisa adim. Kacis degildir: dokunulmazlik vermez, kacis olaylarini tetiklemez.
+    /// V3'te saldiri yurumesi olarak uygulanir (BeginAttackDisplacement; duvarda ve govdede durur).
     /// </summary>
     public void StartAttackStep(Vector2 direction, float distance, float seconds)
     {
-        if (distance <= 0.01f || seconds <= 0f || direction.sqrMagnitude < 0.0001f) return;
-        if (currentState == PlayerState.Dodging || currentState == PlayerState.DashStriking) return;
-        if (IsExternallyStaggered) return;
-        attackStepDir = direction.normalized;
-        attackStepSpeed = distance / seconds;
-        attackStepTimer = seconds;
+        if (distance <= 0.01f) return;
+        BeginAttackDisplacement(0, direction, distance, CombatCore.Now, seconds);
     }
 
     public void StopMovementVelocity()
@@ -646,7 +818,8 @@ public class PlayerController : MonoBehaviour
         canMove = false;
         moveInput = Vector2.zero;
         IsInvulnerable = true;
-        externalDashTimer = 0f;
+        attackTrack.Stop();
+        dashTrack.Stop();
         dodgeTimer = 0f;
         externalStaggerTimer = 0f;
         actionLockTimer = 0f;
@@ -669,21 +842,21 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    private void PerformDashStep(Vector2 desiredVelocity, float deltaTime, bool endNormalDodgeOnBlock)
+    /// <summary>
+    /// Duvar ve govde guvenli yer degistirme (Dash ve saldiri yurumesi): carpisma kutusu yol boyunca taranir, engelde
+    /// durur. dodge true ise Iblis'in Golge Atilmasi dusmanlarin icinden gecer. Donen deger: engele takildi mi.
+    /// </summary>
+    private bool MoveStep(Vector2 direction, float distance, bool dodge, out bool hitEnemy)
     {
-        if (rb == null)
-            return;
+        hitEnemy = false;
+        if (rb == null || distance <= 0.0001f || direction.sqrMagnitude <= 0.000001f)
+            return false;
 
-        rb.linearVelocity = Vector2.zero;
-
-        if (desiredVelocity.sqrMagnitude <= 0.001f || deltaTime <= 0f)
-            return;
-
-        Vector2 direction = desiredVelocity.normalized;
-        float distance = desiredVelocity.magnitude * deltaTime;
+        direction.Normalize();
         float allowedDistance = distance;
+        bool blocked = false;
 
-        if (dashProbeCollider != null && distance > 0.001f)
+        if (dashProbeCollider != null)
         {
             ContactFilter2D filter = new ContactFilter2D
             {
@@ -698,89 +871,29 @@ public class PlayerController : MonoBehaviour
                 if (hitCollider == null || hitCollider.transform.root == transform.root)
                     continue;
 
-                bool hitEnemy = hitCollider.GetComponentInParent<EnemyBase>() != null;
+                bool enemy = hitCollider.GetComponentInParent<EnemyBase>() != null;
                 // Form: Iblis'in Golge Atilmasi dusmanlarin icinden gecer (normal dash'te).
-                if (hitEnemy && endNormalDodgeOnBlock && HeroFormTuning.Active.dashPassesThroughEnemies)
+                if (enemy && dodge && HeroFormTuning.Active.dashPassesThroughEnemies)
                     continue;
                 bool hitSolid = !hitCollider.isTrigger;
-                if (!hitEnemy && !hitSolid)
+                if (!enemy && !hitSolid)
                     continue;
 
                 allowedDistance = Mathf.Max(0f, dashBlockCastBuffer[i].distance - DashBlockSkin);
-                if (endNormalDodgeOnBlock)
-                {
-                    // Perk kancasi: Dash engelle erken kesildi (gecen sure orani ile).
-                    float total = dodgeDuration * Mathf.Max(0.05f, HeroFormTuning.Active.dodgeDurationMultiplier);
-                    PerkHooks.DashBlocked(hitEnemy, total > 0f ? 1f - Mathf.Max(0f, dodgeTimer) / total : 1f);
-                    dodgeTimer = 0f;
-                }
-                else
-                    externalDashTimer = 0f;
+                blocked = true;
+                hitEnemy = enemy;
                 break;
             }
         }
 
-        if (allowedDistance <= 0f)
-            return;
-
-        rb.position += direction * allowedDistance;
+        if (allowedDistance > 0f)
+            rb.position += direction * allowedDistance;
+        return blocked;
     }
 
     // --- PARRY FEEDBACK ---
-    private void HandleParryResolved(ParryEventData data)
-    {
-        // Tempo artik Savunma Butcesinden (Parry olgusu -> TempoManager); vurus duraklamasi ParrySystem'de pencere basina bir kez.
-
-        // --- T2/T3 Şok Dalgası (Shockwave) --- ikincil hasar: olgu yayimlamaz.
-        if (data.isPerfect && TempoManager.Instance != null)
-        {
-            var tier = TempoManager.Instance.CurrentTier;
-            if (tier == TempoManager.TempoTier.T2 || tier == TempoManager.TempoTier.T3)
-            {
-                // Çevredeki düşmanları sersemlet ve küçük hasar ver
-                int hitCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(transform.position, 3f, ref parryShockwaveHitBuffer, 32);
-                for (int i = 0; i < hitCount; i++)
-                {
-                    Collider2D hit = parryShockwaveHitBuffer[i];
-                    if (hit == null)
-                        continue;
-
-                    if (hit.CompareTag("Enemy"))
-                    {
-                        var enemy = hit.GetComponent<EnemyBase>();
-                        if (enemy != null)
-                        {
-                            EnemyDamageUtility.ApplyDamage(
-                                enemy,
-                                5f,
-                                EnemyDamageSource.DashAttack,
-                                gameObject,
-                                EnemyDamageUtility.DirectionFromInstigator(enemy, gameObject),
-                                0.6f,
-                                isDashAttack: true); // Ufak chip damage
-                            enemy.Stun(0.5f);     // Sendeletici şok dalgası
-                            
-                            if (DamagePopupManager.Instance != null)
-                                DamagePopupManager.Instance.CreateHitParticle(hit.transform.position);
-                        }
-                    }
-                }
-                
-                // Oyuncu üstünde görsel
-                if (DamagePopupManager.Instance != null)
-                    DamagePopupManager.Instance.CreateHitParticle(transform.position);
-            }
-        }
-    }
-
-    private void HandleParryFail()
-    {
-
-        // Perk: P04 Sogukkanlilik bos Parry'nin Tempo kaybini azaltir.
-        if (TempoManager.Instance != null)
-            TempoManager.Instance.AddTempo(-6f * PerkStats.Get(PerkStat.ParryFailTempoLossMult));
-    }
-
+    // V3 (P2): otomatik T2/T3 Perfect sok dalgasi (5 hasar + 0.5 sn sersemleme, olgusuz) tasarim 4.4 geregi kaldirildi;
+    // bosa Parry nin dogrudan AddTempo cezasi olgu abonesine (TempoManager: ParryWhiffed / ParryWrongDirection, P04) tasindi.
 
     public void OnSimulateHit(InputValue value)
     {

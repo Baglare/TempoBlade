@@ -13,4 +13,8 @@ public struct ParryEventData
     public int blockedCount;
     /// <summary>Karsilanan tehdidin kimligi (CombatCore.Threats); bilinmiyorsa 0.</summary>
     public int threatId;
+    /// <summary>V3: savunma kademesi (Normal / Perfect).</summary>
+    public DefenseOutcomeClass outcome;
+    /// <summary>V3: temasin oyuncuya gore geldigi yon (oyuncudan kaynaga; birim). Bilinmiyorsa sifir.</summary>
+    public Vector2 contactDirection;
 }

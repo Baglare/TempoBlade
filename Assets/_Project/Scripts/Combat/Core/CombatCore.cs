@@ -31,6 +31,8 @@ public static class CombatCore
     public static ActionResolver Actions { get; private set; }
     public static DefenseBudget Budget { get; private set; }
     public static CounterPower Counter { get; private set; }
+    /// <summary>V3 P5 rakibe ozgu Clash momentumu (karsilasma basina; rakip olunce kaydi silinir).</summary>
+    public static ClashMomentumLedger Momentum { get; private set; }
     public static ImpactLimiter ImpactLimit { get; private set; }
 
     /// <summary>Olcekli oyun zamani: butun oynanis pencereleri bununla olculur (yavas cekim sure kazandirmaz).</summary>
@@ -87,10 +89,13 @@ public static class CombatCore
         CombatCoreRules r = Rules;
         Facts = new CombatFactBus();
         Facts.OnFact += Forward;
+        // Momentum oynanis durumudur (odul degil): Parry onu azaltir, oldurme kaydi siler. Clash sonucu BladeClash'ten yazilir.
+        Facts.OnFact += f => { if (Momentum != null) Momentum.OnFact(f); };
         Threats = new ThreatLedger();
         Actions = new ActionResolver(r.action);
         Budget = new DefenseBudget(r.tempo);
         Counter = new CounterPower(r.tempo);
+        Momentum = new ClashMomentumLedger(r.clashMomentum);
         ImpactLimit = new ImpactLimiter(r.impact);
     }
 
@@ -119,6 +124,7 @@ public static class CombatCore
         Actions = new ActionResolver(r.action);
         Budget.ResetEncounter();
         Counter.Reset();
+        Momentum.Reset();
         ImpactLimit = new ImpactLimiter(r.impact);
         Facts.Reset();
     }

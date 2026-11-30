@@ -299,9 +299,75 @@ public static class WeaponArchetypeDefaults
         return ArcDegrees.TryGetValue(ResolveWeaponType(weapon), out float arc) ? arc : ArcDegrees[WeaponType.Sword];
     }
 
+    // V3 P2 (tasarim 3.2: aci silaha gore degisebilir; asistan varsayimi): yonlu savunma sektorunun yari aci carpani.
+    // Genis/agir silah daha genis karsilar, hancer ve mizrak dar.
+    private static readonly Dictionary<WeaponType, float> ParryArcMultipliers = new()
+    {
+        { WeaponType.Sword, 1f }, { WeaponType.DualBlades, 0.9f }, { WeaponType.Greatsword, 1.15f },
+        { WeaponType.Spear, 0.85f }, { WeaponType.Katana, 1f }, { WeaponType.Scythe, 1.1f }, { WeaponType.DemonHand, 1f },
+        { WeaponType.WarHammer, 1.15f }, { WeaponType.DualSwords, 0.9f }
+    };
+
+    /// <summary>Yonlu savunma (Parry / Kanli Kabul / Gard) sektor yari acisinin silah carpani; silah yoksa 1.</summary>
+    public static float GetParryArcMultiplier(WeaponSO weapon)
+    {
+        if (weapon == null) return 1f;
+        return ParryArcMultipliers.TryGetValue(ResolveWeaponType(weapon), out float m) ? m : 1f;
+    }
+
     public static float GetImpactLead(WeaponSO weapon)
     {
         return ImpactLeads.TryGetValue(ResolveWeaponType(weapon), out float lead) ? lead : ImpactLeads[WeaponType.Sword];
+    }
+
+    // V3 P3 (tasarim 5 ve 9 hareket sutunu): silah turunun hareket ve taahhut profili. Her saldiri adiminin saldiri yurumesi
+    // (mesafe, sure, baslangic orani, yanal aci), Dash+saldiri hucum adimi ve hazirlikta donus hizi carpani. Sayilar saf
+    // WeaponMotionArchetypes'ta (harness denetler); bu tablo turu profile esler. Bilinmeyen tur Kilic profilini alir.
+    private static readonly Dictionary<WeaponType, WeaponMotionProfile> MotionProfiles = new()
+    {
+        { WeaponType.Sword, WeaponMotionArchetypes.Sword() },
+        { WeaponType.DualBlades, WeaponMotionArchetypes.DualDaggers() },
+        { WeaponType.Katana, WeaponMotionArchetypes.Katana() },
+        { WeaponType.Greatsword, WeaponMotionArchetypes.Greatsword() },
+        { WeaponType.Scythe, WeaponMotionArchetypes.Scythe() },
+        { WeaponType.Spear, WeaponMotionArchetypes.Spear() },
+        { WeaponType.WarHammer, WeaponMotionArchetypes.WarHammer() },
+        { WeaponType.DualSwords, WeaponMotionArchetypes.DualSwords() },
+        { WeaponType.DemonHand, WeaponMotionArchetypes.DemonHand() },
+    };
+
+    /// <summary>
+    /// Silahin hareket profili: bireysel silahin acik ezmesi (WeaponSO.motionProfileV3, overrideDefaultProfile ve en az bir
+    /// adim) varsa o, yoksa silah turunun varsayilani (kod varsayilani = tur profili).
+    /// </summary>
+    public static WeaponMotionProfile GetMotionProfile(WeaponSO weapon)
+    {
+        if (weapon != null && weapon.motionProfileV3 != null && weapon.motionProfileV3.overrideDefaultProfile
+            && weapon.motionProfileV3.IsUsable)
+            return weapon.motionProfileV3;
+        return MotionProfiles.TryGetValue(ResolveWeaponType(weapon), out WeaponMotionProfile profile)
+            ? profile
+            : MotionProfiles[WeaponType.Sword];
+    }
+
+    /// <summary>
+    /// Bir saldirinin yurumesi: kombo adiminin kendi ezmesi (ComboStepData.overrideMotionV3) > silah profili (Dash+saldiri
+    /// ise hucum adimi, degilse adim indeksi).
+    /// </summary>
+    public static AttackStepProfile GetAttackStep(WeaponSO weapon, ComboStepData step, int stepIndex, bool dashAttack)
+    {
+        if (step != null && step.overrideMotionV3 && !dashAttack)
+            return step.motionV3;
+        WeaponMotionProfile profile = GetMotionProfile(weapon);
+        return dashAttack ? profile.dashAttack : profile.StepAt(stepIndex);
+    }
+
+    /// <summary>Hazirlikta en buyuk donus hizi (derece/sn): adim ezmesi > silah profili x ActionRules.attackTurnPrepDegreesPerSecond.</summary>
+    public static float GetPrepTurnDegreesPerSecond(WeaponSO weapon, ComboStepData step, ActionRules rules)
+    {
+        if (step != null && step.prepTurnDegreesPerSecondV3 > 0f)
+            return step.prepTurnDegreesPerSecondV3;
+        return GetMotionProfile(weapon).PrepTurnDegreesPerSecond(rules);
     }
 
     private static readonly Dictionary<string, FinisherSO> FallbackFinisherCache = new();

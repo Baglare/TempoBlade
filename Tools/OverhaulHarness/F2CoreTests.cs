@@ -70,9 +70,12 @@ public static partial class Program
         led.RegisterHit(t2, 0.5f);
         Check("hasar vermis tehdit canli (tek hasar korunur)", led.IsLive(t2) && !led.RegisterHit(t2, 0.55f));
         Check("bilinmeyen kimlik canli degil", !led.IsLive(999));
-        Eq("darbe aninda Dash: son an", ThreatOutcome.LastMomentDodged, ThreatLedger.DodgeOutcome(0.3f, 0.5f, 0.25f));
-        Eq("erken Dash: duz kacinma", ThreatOutcome.Dodged, ThreatLedger.DodgeOutcome(0.1f, 0.5f, 0.25f));
-        Eq("darbeden sonra Dash: duz kacinma", ThreatOutcome.Dodged, ThreatLedger.DodgeOutcome(0.7f, 0.5f, 0.25f));
+        // V3 (P3): Perfect Dash yalniz gercek temas Dash dokunulmazlik penceresi icindeyken (eski 0.25 sn on sure kurali yok).
+        Eq("temas dokunulmazlik icinde: son an", ThreatOutcome.LastMomentDodged, ThreatLedger.DashContactOutcome(0.32f, 0.48f, 0.4f));
+        Eq("temas pencere oncesi (Dash baslangici): duz kacinma", ThreatOutcome.Dodged, ThreatLedger.DashContactOutcome(0.32f, 0.48f, 0.31f));
+        Eq("temas pencere sonrasi (cikis): duz kacinma", ThreatOutcome.Dodged, ThreatLedger.DashContactOutcome(0.32f, 0.48f, 0.48f));
+        Eq("Dash penceresi yok (baska dokunulmazlik): duz kacinma", ThreatOutcome.Dodged,
+            ThreatLedger.DashContactOutcome(float.NegativeInfinity, float.NegativeInfinity, 0.4f));
 
         // Birlesik Dash+Parry ayni saldiri: once Parry, sonra dokunulmazlik -> tek odul.
         int t3 = led.Issue(ThreatInfo.Melee(8, ThreatWeight.Light, ThreatQuality.Normal, "slash"), 1f, 1.4f);
@@ -106,7 +109,10 @@ public static partial class Program
         ClashRules cr = new ClashRules();
         float sword = ClashMath.PlayerPower(cr, 1f, false, false, 0, false, 0.5f, 1f);
         Eq("kilic, hafif dusmana dengeli", ClashBand.Even, ClashMath.Resolve(cr, sword, ClashMath.EnemyPower(false, false)));
-        Eq("kilic, boss agir saldirisina kaybeder", ClashBand.Lost, ClashMath.Resolve(cr, sword, ClashMath.EnemyPower(true, true)));
+        // V3 P5: oran ~0.48 (< 0.58): ezici yenilgi bandi (V2'de yenilgi).
+        Eq("kilic, boss agir saldirisina ezilir", ClashBand.Crushed, ClashMath.Resolve(cr, sword, ClashMath.EnemyPower(true, true)));
+        Eq("kilic iyi zamanlamayla boss agir saldirisina yalniz yenilir", ClashBand.Lost,
+            ClashMath.Resolve(cr, ClashMath.PlayerPower(cr, 1f, false, false, 0, false, 1f, 1.05f), ClashMath.EnemyPower(true, true)));
         float strong = ClashMath.PlayerPower(cr, 1.35f, true, false, 3, true, 1f, 1.4f);
         Eq("agir silah + vurgu + guc boss'u ezer", ClashBand.Overwhelm, ClashMath.Resolve(cr, strong, ClashMath.EnemyPower(true, true)));
     }

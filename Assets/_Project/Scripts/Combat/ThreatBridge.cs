@@ -50,12 +50,20 @@ public static class ThreatBridge
     // Takas icin ertelenmis darbeler (ThreatLedger.ShouldDeferHit); Tick pencere kapaninca uygular ya da birakir.
     private static readonly List<DeferredHit> deferred = new List<DeferredHit>();
 
+    /// <summary>
+    /// Oyuncuya en son islenen darbenin tehdit kimligi (ApplyHit basinda yazilir; kimliksiz darbe 0). Ayni temasin
+    /// arkasindan gelen sendeleme cagrisini (dusmanin OnSwingResult'u) tehdide baglamak icin: tehdide ozgu sendeleme direnci
+    /// (Kanli Durus) baska tehdidin sendelemesini yutmaz.
+    /// </summary>
+    public static int LastAppliedThreatId { get; private set; }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
         nearMiss.Clear();
         scratch.Clear();
         deferred.Clear();
+        LastAppliedThreatId = 0;
     }
 
     /// <summary>Yeni karsilasma (CombatCore.ResetEncounter): eski tehditlere bagli adaylar ve ertelenmis darbeler atilir.</summary>
@@ -64,6 +72,7 @@ public static class ThreatBridge
         nearMiss.Clear();
         scratch.Clear();
         deferred.Clear();
+        LastAppliedThreatId = 0;
     }
 
     // ───────────────────────── kimlikler ─────────────────────────
@@ -131,7 +140,11 @@ public static class ThreatBridge
             dodgeable = true,
             clashPower = ClashMath.EnemyPower(heavy, boss),
             attackKey = attackKey ?? string.Empty,
-            isProjectile = false
+            isProjectile = false,
+            // V3 bayraklari: alan disindaki yakin dovus Kanli Kabul'e acik ve gardlanir (P2 varsayilanlari).
+            bloodAcceptable = ThreatInfo.DefaultBloodAcceptable(heavy ? ThreatWeight.Heavy : ThreatWeight.Light, false),
+            guardable = ThreatInfo.DefaultGuardable(heavy ? ThreatWeight.Heavy : ThreatWeight.Light, false),
+            force = ThreatInfo.DefaultForce(heavy ? ThreatWeight.Heavy : ThreatWeight.Light, false)
         };
         int id = CombatCore.Threats.Issue(info, now, now + Mathf.Max(0f, secondsUntilHit));
         ThreatRecord r = CombatCore.Threats.Get(id);
@@ -172,6 +185,9 @@ public static class ThreatBridge
         r.info.parryable = move.parryable;
         r.info.clashable = move.clashable && r.info.clashable;
         r.info.dodgeable = move.dodgeable;
+        r.info.guardable = move.Guardable(r.info.isProjectile);
+        r.info.bloodAcceptable = move.BloodAcceptable(r.info.isProjectile);
+        r.info.force = ThreatInfo.DefaultForce(move.weight, r.info.isProjectile);
         if (move.clashPower > 0f) r.info.clashPower = move.clashPower * (r.info.quality == ThreatQuality.Boss ? 1.4f : 1f);
         if (!string.IsNullOrEmpty(move.id)) r.info.attackKey = move.id;
     }
@@ -191,7 +207,10 @@ public static class ThreatBridge
             dodgeable = true,
             clashPower = 0f,
             attackKey = "projectile",
-            isProjectile = true
+            isProjectile = true,
+            bloodAcceptable = ThreatInfo.DefaultBloodAcceptable(ThreatWeight.Light, true),
+            guardable = ThreatInfo.DefaultGuardable(ThreatWeight.Light, true),
+            force = ThreatInfo.DefaultForce(ThreatWeight.Light, true)
         };
         int id = CombatCore.Threats.Issue(info, now, now + Mathf.Max(0f, etaSeconds));
         ThreatRecord r = CombatCore.Threats.Get(id);
@@ -406,6 +425,8 @@ public static class ThreatBridge
             case ThreatOutcome.Dodged: return CombatFactKind.Dodge;
             case ThreatOutcome.LastMomentDodged: return CombatFactKind.LastMomentDodge;
             case ThreatOutcome.BloodAccepted: return CombatFactKind.BloodAccept;
+            // Gard: savunuldu ama odul bandi disinda (CombatFact.IsNeutralDefense).
+            case ThreatOutcome.Guarded: return CombatFactKind.Guarded;
             default: return CombatFactKind.None;
         }
     }
@@ -414,17 +435,14 @@ public static class ThreatBridge
 
     /// <summary>
     /// Oyuncu dokunulmazsa tehdit kacinilmis sayilir. Donen deger: hasar engellendi mi. Odul (olgu ve Dash perk bildirimi)
-    /// yalniz ilk cozumde.
+    /// yalniz ilk cozumde. V3 (tasarim 5): bu cagri gercek temas anidir; temas Dash'in sinirli dokunulmazlik penceresi
+    /// icindeyse Perfect Dash (LastMomentDodge), baska dokunulmazlikla (perk, form, infaz) duz kacinma.
     /// </summary>
     public static bool TryDodge(PlayerController pc, int threatId, bool ranged, Object source)
     {
         if (pc == null || !pc.IsInvulnerable) return false;
         float now = CombatCore.Now;
-        ThreatRecord r = CombatCore.Threats.Get(threatId);
-        float hitAt = r != null ? r.hitAt : now;
-        ThreatOutcome outcome = pc.IsDashDodgeRecent
-            ? ThreatLedger.DodgeOutcome(pc.LastDodgeStartTime, hitAt, LastMomentWindow)
-            : ThreatOutcome.Dodged;
+        ThreatOutcome outcome = ThreatLedger.DashContactOutcome(pc.DashInvulnerableFrom, pc.DashInvulnerableUntil, now);
         ThreatResolution res = CombatCore.Threats.Defend(threatId, outcome, now);
         if (!res.defended) return false;
         if (res.first)
@@ -471,9 +489,10 @@ public static class ThreatBridge
     }
 
     /// <summary>
-    /// Son an adaylarini cozer: saldiri etkin evresine girdi, darbe inip savurus bitti ve tehdit hala aciksa (oyuncuya hic
-    /// degmedi), gercek bir son an kacinmasidir. Etkin evreye hic girmeyen saldiri (gecikme, iptal) odul vermez.
-    /// Ertelenmis takas darbelerini de pencere kapaninca uygular.
+    /// Kacinma adaylarini cozer: saldiri etkin evresine girdi, darbe inip savurus bitti ve tehdit hala aciksa (oyuncuya hic
+    /// degmedi), Dash gercek saldiri alanindan cikardi: V3 (tasarim 5) bu NORMAL kacinmadir (Dodged). Perfect Dash yalniz
+    /// gercek temasin dokunulmazlik icinde karsilanmasidir (TryDodge). Etkin evreye hic girmeyen saldiri (gecikme, iptal)
+    /// odul vermez. Ertelenmis takas darbelerini de pencere kapaninca uygular.
     /// </summary>
     public static void Tick(float now)
     {
@@ -489,11 +508,9 @@ public static class ThreatBridge
             // Saldiri hic etkin evreye girmediyse bekle: ya sonra girer ya da tehdit kapanir (Sweep/iptal) ve aday duser.
             if (!ThreatLedger.SpatialMissResolvable(r)) continue;
             nearMiss.RemoveAt(i);
-            ThreatResolution res = CombatCore.Threats.Defend(c.threatId, ThreatOutcome.LastMomentDodged, now);
+            ThreatResolution res = CombatCore.Threats.Defend(c.threatId, ThreatOutcome.Dodged, now);
             if (!res.first) continue;
-            Publish(CombatFactKind.LastMomentDodge, c.threatId, 0f, c.owner);
-            GameObject player = GameObject.FindWithTag("Player");
-            if (player != null) Popup(player.transform.position, "SON AN!");
+            Publish(CombatFactKind.Dodge, c.threatId, 0f, c.owner);
         }
     }
 
@@ -549,7 +566,7 @@ public static class ThreatBridge
     /// </summary>
     public static bool ApplyHit(GameObject playerObject, int threatId, float damage, EnemyBase attacker)
     {
-        return ApplyHit(playerObject, threatId, damage, attacker, null, out _);
+        return ApplyHit(playerObject, threatId, damage, attacker, Vector2.zero, null, out _);
     }
 
     /// <summary>
@@ -560,17 +577,38 @@ public static class ThreatBridge
     public static bool ApplyHit(GameObject playerObject, int threatId, float damage, EnemyBase attacker,
         System.Action<bool> onDeferredResolved, out bool deferredHit)
     {
+        return ApplyHit(playerObject, threatId, damage, attacker, Vector2.zero, onDeferredResolved, out deferredHit);
+    }
+
+    /// <summary>
+    /// V3 (P2) ApplyHit: approach temasin oyuncuya gore geldigi yondur (oyuncudan kaynaga; yakin dovuste temas noktasi,
+    /// mermide hizin tersi). Sifirsa saldirganin konumundan. Yonlu savunmalar hasardan ONCE karar verir:
+    ///  - Kanli Kabul penceresi aciksa: sektor icindeki kabul edilebilir tehdit normal/Perfect kademede karsilanir
+    ///    (HeroFormController.TryAcceptThreat); sektor disi korumaz.
+    ///  - Gard / Kanli Durus tutuluyorsa: sektor icindeki gardlanabilir tehdit Guarded olur (odulsuz), gard tuketir;
+    ///    Insan Gard'i hasari tamamen, Kanli Durus kismen engeller (PlayerActionDriver.TryGuardThreat).
+    /// </summary>
+    public static bool ApplyHit(GameObject playerObject, int threatId, float damage, EnemyBase attacker, Vector2 approach,
+        System.Action<bool> onDeferredResolved, out bool deferredHit)
+    {
         deferredHit = false;
         if (playerObject == null) return false;
+        LastAppliedThreatId = threatId;
         float now = CombatCore.Now;
         PlayerCombat combat = playerObject.GetComponent<PlayerCombat>();
         HeroFormController form = playerObject.GetComponent<HeroFormController>();
+        Vector2 dir = ResolveApproach(playerObject, attacker, approach);
 
         bool bloodFirst = false;
         if (form != null && form.IsBloodAcceptActive)
         {
-            ThreatResolution res = CombatCore.Threats.Defend(threatId, ThreatOutcome.BloodAccepted, now);
-            bloodFirst = res.first;
+            bloodFirst = form.TryAcceptThreat(threatId, dir, damage, attacker);
+        }
+        else
+        {
+            PlayerActionDriver driver = playerObject.GetComponent<PlayerActionDriver>();
+            if (driver != null && driver.IsGuarding)
+                driver.TryGuardThreat(threatId, dir, damage, attacker);
         }
 
         if (!CombatCore.Threats.RegisterHit(threatId, now)) return false;
@@ -594,6 +632,21 @@ public static class ThreatBridge
 
         DealThreatDamage(playerObject, combat, threatId, damage, bloodFirst, attacker, false);
         return true;
+    }
+
+    /// <summary>
+    /// Temasin oyuncuya gore geldigi birim yon: verilen yaklasma, yoksa saldirganin konumu (eski yollar). Ikisi de yoksa
+    /// sifir: yonlu savunma yonu bilinmeyen temasi sektor icinde sayar (veri eksikligi oyuncuyu cezalandirmaz).
+    /// </summary>
+    public static Vector2 ResolveApproach(GameObject playerObject, EnemyBase attacker, Vector2 approach)
+    {
+        if (approach.sqrMagnitude > 0.0001f) return approach.normalized;
+        if (attacker != null && playerObject != null)
+        {
+            Vector2 d = (Vector2)attacker.transform.position - (Vector2)playerObject.transform.position;
+            if (d.sqrMagnitude > 0.0001f) return d.normalized;
+        }
+        return Vector2.zero;
     }
 
     /// <summary>Darbenin kendisi: can/Tempo kaybi tehdide yazilir, gercek hasar alindiysa hata olgulari yayimlanir.</summary>

@@ -248,7 +248,12 @@ public class GameFeelDirector : MonoBehaviour
         lastHurtTime = Time.unscaledTime;
         if (form == null && combat != null) form = combat.GetComponent<HeroFormController>();
         if (form != null && form.IsBloodAcceptActive)
-            return; // Kanli Kabul kendi rengiyle gosterilir
+        {
+            // Kanli Kabul kendi rengiyle gosterilir; V3 yonlu Kabul'de yanlis yonden gelen tam hasar normal yara hissini alir.
+            ThreatRecord incoming = combat != null ? CombatCore.Threats.Get(combat.IncomingThreatId) : null;
+            if (incoming == null || incoming.outcome == ThreatOutcome.BloodAccepted)
+                return;
+        }
 
         GameFeelSO feel = GameFeel.Asset;
         float fraction = Mathf.Clamp01((previous - current) / max);

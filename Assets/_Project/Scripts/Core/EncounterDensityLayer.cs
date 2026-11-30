@@ -2,15 +2,17 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Calisma ani oda yogunlugu katmani (F3, belge 7.1). Asset'lere dokunmadan RoomManager'in dalga planini hedef yogunluga
-/// indirir (CombatRulesSO.density acikken):
-///  - Dalga ust siniri: ilk ve son dalga (ve boss dalgasi) kalir, aradakiler esit aralikla.
+/// Calisma ani oda yogunlugu katmani (F3, belge 7.1; V3 P7 tasarim 6.3). Asset'lere dokunmadan RoomManager'in dalga
+/// planini yogunluk turunun hedefine getirir (CombatRulesSO.density acikken):
+///  - Yogunluk turu: normal oda Karma (6-10), elit / mini boss / boss oncesi Teknik (3-5), nadir kalabalik Kalabalik
+///    (10-18, zayif); RoomSO.densityKind Auto disindaysa onu kullanir. V2'nin butun odalari 3-4 dusmana kucultmesi kalkti.
+///  - Dalga ust siniri: ilk ve son dalga (ve boss dalgasi) kalir, aradakiler esit aralikla (maxWavesV3).
 ///  - Dalga ici secim: elit/boss/mini boss her zaman kalir; cesitlilik icin once her turden biri (EncounterDensity.Select).
-///  - Nadir kalabalik: normal odalarin son dalgasi, oda + run sirasindan tohumlu kararla 6-8 dusman.
 ///  - Duello: normal odanin ilk dalgasi, katilan oda ya da tohumlu kucuk olasilikla tek Elit duellocu (CombatRulesSO.duel).
-///  - Sinif carpanlari: tek dusman birkac anlamli alisveris sursun diye olculu can/hasar (CombatRulesSO.classTuning).
+///  - Sinif carpanlari: normal dusman taban (kucultme telafisi yok), kalabaliktaki normal dusman zayif (CombatRulesSO.classTuning).
 ///  - Altin: oda toplam altini (asset'teki butun dalgalar) kalan dusmanlara dagitilir; oda geliri ayni kalir.
-/// Ganimet tablosu ve XP olum basina oldugu icin azalir (rapora bakin).
+///  - Olum odulu (XP): asset'teki planli dusman sayisi kalan dalgalara paylastirilir; kucultulen dalgada dusman basi olum
+///    odulu carpani (EnemyBase.DensityRewardScale, SkillXpLedger.KillXpScale) oda toplamini korur. Ganimet tablosu olum basidir.
 /// </summary>
 public static class EncounterDensityLayer
 {
@@ -28,6 +30,14 @@ public static class EncounterDensityLayer
         /// <summary>Duello dalgasinin tek girdisi (yoksa null) ve dalga sirasi.</summary>
         public EliteSpawnPlanEntry duelEntry;
         public int duelWave = -1;
+        /// <summary>
+        /// V3 P7: kalan dalgalarin oda olum odulu payi (dusman esdegeri; asset'teki butun dalgalarin planli dusman sayisi
+        /// kalan dalgalara dagitilir). Dalga kuculdukce dusman basi XP carpani buyur, oda toplami korunur.
+        /// </summary>
+        public readonly Dictionary<int, int> waveRewardShare = new Dictionary<int, int>();
+        /// <summary>Son uygulanan dalganin yogunluk turu ve dusman basi olum odulu carpani.</summary>
+        public DensityKind waveKind = DensityKind.Mixed;
+        public float waveRewardScale = 1f;
     }
 
     public static bool Enabled
@@ -54,6 +64,16 @@ public static class EncounterDensityLayer
             if (s != null && s.enemyType != null && s.count > 0)
                 g += Mathf.Max(0, s.enemyType.goldDrop) * s.count;
         return g;
+    }
+
+    private static int WaveEnemyCount(RoomWave wave)
+    {
+        int c = 0;
+        if (wave == null || wave.enemyGroups == null) return 0;
+        foreach (EnemySpawn s in wave.enemyGroups)
+            if (s != null && s.enemyType != null && s.enemyType.prefab != null && s.count > 0)
+                c += s.count;
+        return c;
     }
 
     private static bool WaveHasBoss(RoomWave wave)
@@ -102,10 +122,27 @@ public static class EncounterDensityLayer
 
         EncounterDensityRules r = CombatRules.Asset.density;
         DensityEncounter e = (DensityEncounter)(int)room.encounterType;
-        int cap = r.maxWaves != null && r.maxWaves.Length > 0 ? r.maxWaves[Mathf.Clamp((int)e, 0, r.maxWaves.Length - 1)] : 0;
+        // V3 P7: dalga ust siniri yogunluk turuyle buyuyen dalgalara gore (maxWavesV3; eski maxWaves okunmaz).
+        int cap = EncounterDensity.WaveCap(r, e);
         List<bool> mustKeep = new List<bool>(n);
         for (int i = 0; i < n; i++) mustKeep.Add(WaveHasBoss(room.waves[i]) || WaveHasForcedElite(room.waves[i]));
         plan.waves.AddRange(EncounterDensity.SelectWaves(n, cap, mustKeep));
+
+        // V3 P7 olum odulu payi: butun dalgalarin planli dusman sayisi kalan (dogurabilen) dalgalara dagitilir.
+        {
+            int totalPlanned = 0;
+            List<int> planned = new List<int>(n);
+            List<bool> canSpawn = new List<bool>(n);
+            for (int i = 0; i < n; i++)
+            {
+                int c = WaveEnemyCount(room.waves[i]);
+                planned.Add(c);
+                canSpawn.Add(WaveCanSpawn(room.waves[i]));
+                totalPlanned += c;
+            }
+            int[] shares = EncounterDensity.WaveGoldTargets(plan.waves, planned, canSpawn, totalPlanned);
+            for (int k = 0; k < plan.waves.Count; k++) plan.waveRewardShare[plan.waves[k]] = shares[k];
+        }
 
         // Oda altinini koru: butun dalgalarin altini, gercekten dogurabilen kalan dalgalara TEK SEFERDE ve toplam tam
         // tutularak dagitilir (dalga basina ayri yuvarlama toplami bozuyordu).
@@ -172,11 +209,18 @@ public static class EncounterDensityLayer
         bool isLast = planIndex == roomPlan.waves.Count - 1;
         crowd = EncounterDensity.IsCrowd(r, e, roomPlan.seed, isLast, entries.Count);
         List<int> keep = TryDuel(spawnPlan, valid, entries, room, roomPlan, planIndex, crowd);
+        roomPlan.waveKind = keep != null ? DensityKind.Duel : EncounterDensity.KindOf(e, crowd, room.densityKind);
+        // RoomSO'nun Kalabalik tercihi direktore de kalabalik dalga olarak bildirilir (butce, sinif carpani).
+        if (roomPlan.waveKind == DensityKind.Crowd) crowd = true;
         if (keep == null)
         {
-            int target = EncounterDensity.TargetCount(r, e, difficulty, planIndex, entries, crowd);
+            int target = EncounterDensity.TargetCount(r, e, difficulty, planIndex, entries, crowd, room.densityKind);
             keep = EncounterDensity.Select(entries, target);
         }
+        // V3 P7: dalganin oda olum odulu payi kalan dusmanlara bolunur (kucuk dalgada dusman basi XP artar, toplam korunur).
+        int share;
+        roomPlan.waveRewardScale = roomPlan.waveRewardShare.TryGetValue(waveIndex, out share)
+            ? EncounterDensity.KillRewardScale(share, keep.Count, r.maxKillRewardScaleV3) : 1f;
 
         List<EliteSpawnPlanEntry> reduced = new List<EliteSpawnPlanEntry>(keep.Count);
         List<int> weights = new List<int>(keep.Count);
@@ -212,14 +256,16 @@ public static class EncounterDensityLayer
             : (entry != null && IsBossType(entry.enemyType) ? EnemyCombatClass.Boss
             : (entry != null && entry.enemyType != null ? entry.enemyType.combatClass : EnemyCombatClass.Normal));
         EnemyClassTuning t = CombatRules.Asset.classTuning ?? new EnemyClassTuning();
-        float hp = t.Health((int)c), dmg = t.Damage((int)c);
+        // V3 P7: kalabalik dalganin normal dusmani zayif; V2'nin kucultme telafisi (normal x1.3 can) kalkti.
+        DensityKind kind = roomPlan != null ? roomPlan.waveKind : DensityKind.Mixed;
+        float hp = t.Health((int)c, kind), dmg = t.Damage((int)c, kind);
         if (IsDuelEntry(roomPlan, entry))
         {
             DuelEncounterRules d = CombatRules.Asset.duel ?? new DuelEncounterRules();
             hp *= Mathf.Max(0.1f, d.healthMultiplier);
             dmg *= Mathf.Max(0.1f, d.damageMultiplier);
         }
-        enemy.ApplyDensityTuning(hp, dmg, gold);
+        enemy.ApplyDensityTuning(hp, dmg, gold, roomPlan != null ? roomPlan.waveRewardScale : 1f);
     }
 
     // ───────────────────────── duello ─────────────────────────
@@ -261,8 +307,10 @@ public static class EncounterDensityLayer
             bool cap = !entries[k].isBoss && IsDuelCapable(p.enemyType);
             bool elite = p.isElite && p.eliteProfile != null;
             // Elit olmayan aday normal elit seciminin uygunluk kosulundan gecmeli (tur elit olabilir, eski prefab degil).
+            // V3 P6: profil ve kural yedegi yoksa arketip varsayilani (EliteDefaultProfiles) -- yalniz elit olmasi istenen
+            // (ForceElite / ChanceBased) girdide; NormalOnly girdisi profilsiz kalir (TryBuildCandidate ile ayni kural).
             bool canBe = elite || (EliteSpawnLayer.IsEliteEligible(p)
-                && ((p.sourceSpawn != null && p.sourceSpawn.eliteProfile != null) || fallback != null));
+                && ((p.sourceSpawn != null && p.sourceSpawn.eliteProfile != null) || fallback != null || DuelDefaultProfile(p) != null));
             capable.Add(cap);
             canElite.Add(canBe);
             isElite.Add(elite);
@@ -281,10 +329,23 @@ public static class EncounterDensityLayer
 
         EliteSpawnPlanEntry chosen = spawnPlan[valid[pick]];
         if (!isElite[pick])
-            chosen.ApplyElite(chosen.sourceSpawn != null && chosen.sourceSpawn.eliteProfile != null ? chosen.sourceSpawn.eliteProfile : fallback);
+            chosen.ApplyElite(chosen.sourceSpawn != null && chosen.sourceSpawn.eliteProfile != null ? chosen.sourceSpawn.eliteProfile
+                : (fallback != null ? fallback : DuelDefaultProfile(chosen)));
         if (!chosen.isElite) return null;
         roomPlan.duelEntry = chosen;
         roomPlan.duelWave = planIndex;
         return new List<int> { pick };
+    }
+
+    /// <summary>
+    /// Duello terfisinin arketip varsayilani: yalniz elit olmasi istenen (ForceElite / ChanceBased), profilsiz girdiye
+    /// (EliteArchetypeDefaults.WantsDefault; EliteSpawnLayer.TryBuildCandidate ile ayni kural). NormalOnly icin null.
+    /// </summary>
+    private static EliteProfileSO DuelDefaultProfile(EliteSpawnPlanEntry p)
+    {
+        if (p == null || p.sourceSpawn == null || p.enemyType == null) return null;
+        EliteSpawnMode mode = p.sourceSpawn.eliteSpawnMode;
+        bool wantsElite = mode == EliteSpawnMode.ForceElite || mode == EliteSpawnMode.ChanceBased;
+        return EliteArchetypeDefaults.WantsDefault(p.sourceSpawn.eliteProfile != null, wantsElite) ? EliteDefaultProfiles.For(p.enemyType) : null;
     }
 }

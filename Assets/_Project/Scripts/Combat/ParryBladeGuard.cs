@@ -11,7 +11,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public class ParryBladeGuard : MonoBehaviour
 {
-    [Tooltip("Koruma yayinin acisi (derece).")]
+    [Tooltip("ESKI: V3'te cizilen yay gercek sektordur (ParrySystem.CurrentHalfAngle x 2); bu alan okunmaz.")]
     public float guardArc = 120f;
     [Tooltip("Bicagin oyuncuya en yakin noktasi.")]
     public float innerRadius = 0.2f;
@@ -43,8 +43,8 @@ public class ParryBladeGuard : MonoBehaviour
     }
 
     /// <summary>
-    /// Koruma bicagi bir dusman bicagina (BladeSweep) degdi: karar
-    /// ParrySystem.TryBlockMelee ile (saldirgan konumu ve nesnesiyle) verilir; bloklanirsa dusman savurusu kesilir.
+    /// Koruma bicagi bir dusman bicagina (BladeSweep) degdi: karar ParrySystem.TryBlockMelee ile TEMAS NOKTASINDAN verilir
+    /// (V3 tasarim 3.2: saldirganin merkezi degil, bicagin geldigi yon); bloklanirsa dusman savurusu kesilir.
     /// </summary>
     private void HandleBladeContact(BladeSweep other, Vector2 point)
     {
@@ -55,7 +55,8 @@ public class ParryBladeGuard : MonoBehaviour
         if (attacker == null || attacker.GetComponent<EnemyBase>() == null) return;
 
         // Savurusun tasidigi tehdit kimligi: ayni saldiri govde temasinda tekrar odullendirilmez.
-        if (parry.TryBlockMelee(attacker.transform.position, attacker, other.threatId))
+        Vector2 approach = point - (Vector2)transform.position;
+        if (parry.TryBlockMelee(point, approach, attacker, other.threatId))
             other.End();
     }
 
@@ -72,8 +73,11 @@ public class ParryBladeGuard : MonoBehaviour
 
     private void HandleParryStarted(Vector2 direction)
     {
-        float speed = TempoManager.Instance != null ? Mathf.Max(0.01f, TempoManager.Instance.GetSpeedMultiplier()) : 1f;
-        sweep.BeginArc(direction, innerRadius, outerRadius, guardArc, guardDuration / speed, false, HandleGuardHit, null);
+        // V3 P9: Parry penceresi Tempo hiziyla daralmaz; koruma supurmesi de daralmaz.
+        const float speed = 1f;
+        // V3: cizilen ve taranan yay gercek savunma sektorudur (eskiden 120 derece cizilip 28 derece karar veriliyordu).
+        float arc = parry != null ? parry.CurrentHalfAngle * 2f : guardArc;
+        sweep.BeginArc(direction, innerRadius, outerRadius, arc, guardDuration / speed, false, HandleGuardHit, null);
     }
 
     private void HandleGuardHit(Collider2D col, Vector2 point)

@@ -123,7 +123,11 @@ public class PulseRingController : MonoBehaviour
         if (!fact.IsPrimary) return;
         if (CombatFact.IsDefenseSuccess(fact.kind))
         {
-            if (CombatCore.Facts.TryConsume(fact.rootId, "heart"))
+            // V3 P9 yuklem tablosu: Kanli Kabul ve dengeli Clash adim uretmez; eylem basina bir adim (HumanHeartGate).
+            if (!HumanHeartGate.Advances(fact.kind)) return;
+            ActionResolver actions = CombatCore.Actions;
+            if (actions != heartGateResolver) { humanGate.Reset(); heartGateResolver = actions; }
+            if (CombatCore.Facts.TryConsume(fact.rootId, "heart") && humanGate.TryStep(fact.kind, HumanActionKey(fact.kind, actions)))
                 OnDefensiveSuccess(fact);
             return;
         }
@@ -335,11 +339,25 @@ public class PulseRingController : MonoBehaviour
     /// Tek bir savunma basarisi (Parry, kacinma, carpisma, Kanli Kabul; tehdit basina bir kez): uyanis sayacina yazilir,
     /// kalp aktifse halkayi bir adim ilerletir.
     /// </summary>
+    // V3 P9: eylem basina bir Insan Kalbi adimi (eski 0.15 sn kuresel bekleme farkli tehditleri dusurebiliyordu).
+    private readonly HumanHeartGate humanGate = new HumanHeartGate();
+    private ActionResolver heartGateResolver;
+
+    /// <summary>
+    /// Savunma olgusunu ureten oyuncu eyleminin kimligi: kacinma Hareket seridinin (Dash), Parry ve Clash El seridinin
+    /// (Parry penceresi / saldiri) son calismasi. Ayni pencere iki tehdidi karsilasa da tek eylemdir.
+    /// </summary>
+    private static long HumanActionKey(CombatFactKind kind, ActionResolver actions)
+    {
+        if (actions == null) return 0;
+        bool move = kind == CombatFactKind.Dodge || kind == CombatFactKind.LastMomentDodge;
+        ActionTimeline lane = move ? actions.Move : actions.Hand;
+        return (move ? 2L : 1L) * 1000000007L + lane.Serial;
+    }
+
     private void OnDefensiveSuccess(CombatFact origin)
     {
-        float now = Time.time;
-        if (now - lastDefensiveTime < PulseRingRules.MinHumanStepInterval) return;
-        lastDefensiveTime = now;
+        lastDefensiveTime = Time.time;
 
         CountHumanEvent();
         if (PulseRingRules.GetStatus(PulseHeart.Human) != PulseHeartStatus.Active) return;

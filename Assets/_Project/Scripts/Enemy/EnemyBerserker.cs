@@ -5,6 +5,9 @@ using UnityEngine;
 /// sarsilmaz (kisa sendeleme zinciri kesmez; yalniz gard/denge kirilmasi, parry'nin uzun sersemlemesi keser), son darbe
 /// agir ve parry'lenmez (carpisilir), ardindan buyuk aciklik. Uzaklasana atilma. Gardi yoktur; dengesi yuksektir.
 /// Model: Footman (Enemy_Melee prefab varyanti, "Yeni Arketipleri Kur" menusu). Ozel alan gerektirmez.
+/// V3 P6 (tasarim 6.1, 6.3): genis supurme ve sicrayip ezme (inis dairesi uyari aninda kilitlenir; govde havada tasinir,
+/// inis alan darbesi). Elit momentum ofkesi (MomentumRage): oyuncuya inen darbeler, normal Parry'ye dayanan zincir ve
+/// zirhla alinan darbeler ofke biriktirir; kazanilan Clash momentumu da acar; ofke etkinken ofke zinciri secilir.
 /// </summary>
 public class EnemyBerserker : EnemyBrain
 {
@@ -15,23 +18,63 @@ public class EnemyBerserker : EnemyBrain
     public float openingBalanceMultiplier = 1.6f;
 
     private float openingUntil = -1f;
+    // V3 P6 sicrayip ezme: inis noktasi uyari aninda sabitlenir (sonra yeniden nisan yok).
+    private Vector2 leapTarget;
+    // V3 P6 elit momentum ofkesi.
+    private readonly MomentumRage rage = new MomentumRage();
+    private bool rageShown;
 
     protected override EnemyArchetype Archetype => EnemyArchetype.Berserker;
+
+    private static RageRules Rage => CombatCore.Rules.enemy.rage;
 
     private bool InChain
     {
         get
         {
             AttackDefinition m = CurrentMove;
-            if (m != null && (m.id == "chain1" || m.id == "chain2" || m.id == "chain3" || m.id == "charge")) return BrainState == EnemyBrainState.Prepare || BrainState == EnemyBrainState.Commit || (BrainState == EnemyBrainState.Recover && !string.IsNullOrEmpty(m.followUpId));
+            if (m != null && (m.id == "chain1" || m.id == "chain2" || m.id == "chain3" || m.id == "charge"
+                    || m.id.StartsWith("rage_", System.StringComparison.Ordinal)))
+                return BrainState == EnemyBrainState.Prepare || BrainState == EnemyBrainState.Commit || (BrainState == EnemyBrainState.Recover && !string.IsNullOrEmpty(m.followUpId));
             return !string.IsNullOrEmpty(Machine.PendingFollowUpId);
         }
     }
+
+    private float EnemySideMomentum =>
+        CombatCore.Momentum != null ? -CombatCore.Momentum.Value(ThreatBridge.EntityId(this), Time.time) : 0f;
+
+    /// <summary>Ofke etkin mi (yalniz elit; gozlenebilir sonuclardan).</summary>
+    public bool RageActive => IsElite && rage.Active(Time.time, EnemySideMomentum, Rage);
 
     protected override void Start()
     {
         base.Start();
         deathDelay = ResolveDeathAnimationDelay(0.8f);
+    }
+
+    protected override void Update()
+    {
+        base.Update();
+        if (IsDying) return;
+        bool on = RageActive;
+        if (on && !rageShown)
+        {
+            // Gorunur ofke: zirh parlamasi + kisa metin (elit kimligi gorulur; zar degil).
+            EnemyStateFeedback.EnsureFor(gameObject)?.ShowState(EnemyStateFeedbackType.Armor, 1.2f);
+            if (DamagePopupManager.Instance != null)
+                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.8f, "ÖFKE", new Color(1f, 0.35f, 0.2f), 5f);
+        }
+        rageShown = on;
+    }
+
+    protected override void ModifyContext(ref BrainContext context)
+    {
+        context.rageActive = RageActive;
+    }
+
+    protected override void OnMovePrepare(AttackDefinition move, float windup)
+    {
+        if (move != null && move.requiresRage) rage.Spend(); // ofke zinciri basladi: birikim harcanir
     }
 
     protected override float MoveDamage(AttackDefinition move)
@@ -40,9 +83,74 @@ public class EnemyBerserker : EnemyBrain
         return GetEffectiveDamage(baseDamage) * Mathf.Max(0f, move.damageMultiplier);
     }
 
+    // ───────────────────────── sicrayip ezme ─────────────────────────
+
+    protected override void TelegraphAttackMove(AttackDefinition move, float windup)
+    {
+        if (move.id != "leap_slam") { base.TelegraphAttackMove(move, windup); return; }
+        Vector2 self = transform.position;
+        Vector2 target = PlayerTransform != null ? (Vector2)PlayerTransform.position : self + Aim * move.lungeDistance;
+        Vector2 to = target - self;
+        // Sicrama en cok atilma mesafesi kadar: inis dairesi gercek inis noktasinda (isaretle ayni merkez).
+        if (to.magnitude > move.lungeDistance) to = to.normalized * move.lungeDistance;
+        leapTarget = self + to;
+        Vector2 aim = to.sqrMagnitude > 0.0001f ? to.normalized : Aim;
+        TelegraphMove(move, windup, aim, to.magnitude + move.reach, 30f);
+        ThreatBridge.SetAreaCircle(CurrentThreatId, leapTarget, move.reach);
+    }
+
+    protected override float CommitLungeDistance(AttackDefinition move)
+    {
+        if (move.id == "leap_slam") return Vector2.Distance(transform.position, leapTarget);
+        return base.CommitLungeDistance(move);
+    }
+
+    protected override Vector2 CommitLungeDirection(AttackDefinition move)
+    {
+        if (move.id == "leap_slam")
+        {
+            Vector2 to = leapTarget - (Vector2)transform.position;
+            return to.sqrMagnitude > 0.0001f ? to.normalized : Aim;
+        }
+        return base.CommitLungeDirection(move);
+    }
+
+    protected override void OnLeadLungeStarted(AttackDefinition move)
+    {
+        if (move.id == "leap_slam") EmitCombatAction(EnemyCombatActionType.Dash, 1.4f); // sicrama (atilma klibi + iz)
+    }
+
+    // ───────────────────────── ofke ─────────────────────────
+
+    protected override void OnSwingResult(AttackDefinition move, EnemyPlayerHitResult result)
+    {
+        if (result.damaged && IsElite) rage.Gain(Rage.gainHit, Time.time, Rage);
+        base.OnSwingResult(move, result);
+    }
+
+    protected override void OnParryReactionResolved(bool perfect, EnemyParryReactionPlan plan, bool broke)
+    {
+        if (!IsElite) return;
+        // Perfect Parry (zincir chainSurvivesPerfect ile sursa bile) ve kirilma ofkeyi sondurur; yalniz normal Parry'ye dayanan
+        // zincir ofke biriktirir (MomentumRage.OnParried).
+        rage.OnParried(perfect, plan.interrupt, broke, Time.time, Rage);
+    }
+
+    protected override void OnClashChainCut() { rage.Clear(); }
+
+    protected override void OnHitResolved(EnemyDamageResult result)
+    {
+        if (!IsElite || result.isSecondary || result.ignored) return;
+        if (result.didBreak || result.guardBroke) { rage.Clear(); return; }
+        // Zirhla alinan darbe (taahhutlu zincir, zirhli karsilik) ofke biriktirir.
+        AttackDefinition m = CurrentMove;
+        if (m != null && (m.superArmor || m.armorDuringWindup) && IsCommitted) rage.Gain(Rage.gainArmoredHit, Time.time, Rage);
+    }
+
     protected override bool AcceptStun(float duration)
     {
-        // Parry tepkisi zinciri her zaman keser (parry'lenen darbe surdurulemez).
+        // Parry tepkisinin sersemlemesi kabul edilir. V3 P4: normal Parry zinciri kesmez (hamle verisi chainSurvivesParry:
+        // gard baskisi + zayiflama, sersemleme yok); Perfect Parry ve kirilmalar keser.
         if (!IsBreakStunPending && !InParryReaction && InChain && duration < chainArmorThreshold)
             return false;
         return base.AcceptStun(duration);
@@ -50,7 +158,7 @@ public class EnemyBerserker : EnemyBrain
 
     protected override void OnMoveRecover(AttackDefinition move)
     {
-        if (move.id == "chain3")
+        if (move.id == "chain3" || move.id == "rage_finisher" || move.id == "leap_slam")
         {
             openingUntil = Time.time + move.recovery;
             if (DamagePopupManager.Instance != null)

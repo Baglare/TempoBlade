@@ -34,6 +34,14 @@ public class ComboStepData
     [Tooltip("Hazirlikta Dash/Parry ile vazgecilemez (taahhutlu agir adim).")]
     public bool committed = false;
 
+    [Header("V3 hareket (kapali = silah profili)")]
+    [Tooltip("Acik: bu adimin saldiri yurumesi asagidaki profildir (silah/tur profilini ezer). Dash+saldiri hucum adimini ezmez.")]
+    public bool overrideMotionV3 = false;
+    [Tooltip("Mesafe (saldiri yonunde, negatif = geri), sure (sn), baslangic (hazirligin orani), yanal aci (derece).")]
+    public AttackStepProfile motionV3;
+    [Tooltip("Hazirlikta en buyuk donus (derece/sn). 0 = silah profili.")]
+    public float prepTurnDegreesPerSecondV3 = 0f;
+
     [Header("Flags")]
     [Tooltip("Windup sırasında tüm oyuncu inputları bloke edilir")]
     public bool isUninterruptible = false;

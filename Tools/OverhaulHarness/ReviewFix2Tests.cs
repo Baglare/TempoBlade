@@ -94,10 +94,12 @@ public static partial class Program
         int min = int.MaxValue; for (int i = 1; i < 7; i++) min = Math.Min(min, got[i]);
         Check("ucuz hamleler ac kalmaz", min >= 3, "enAz=" + min);
 
-        // Kapasiteyi asan maliyet asla verilemez; payi ayrilip herkesi kalici kilitlemez.
+        // V3 P7: kapasiteyi asan karmasiklik kapasiteyle kirpilir: bos butcede tek basina sigar (sifir saldirgan ve kalici
+        // aclik yok), sonra digerleri sira alir.
         ThreatBudget e2 = new ThreatBudget { Capacity = 3, MaxAttackers = 2, HeavyGapSeconds = 0f, StarvationSeconds = 0.5f };
-        for (float t = 0f; t < 2f; t += 0.1f) e2.TryReserve(1, 5, 1f, t);
-        Check("kapasiteden pahali hamle digerlerini kilitlemez", e2.TryReserve(2, 1, 0.5f, 2f));
+        Check("V3 kapasiteden pahali hamle bos butcede sigar", e2.TryReserve(1, 5, 1f, 0f) && e2.Used(0f) == 3);
+        Check("V3 kirpilmis kira surerken baskasi sigmaz", !e2.TryReserve(2, 1, 0.5f, 0.5f));
+        Check("V3 kira bitince digerleri sira alir", e2.TryReserve(2, 1, 0.5f, 1.1f));
     }
 
     private static void Q8TrackLimit()

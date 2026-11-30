@@ -47,7 +47,8 @@ public sealed class LastMomentDashPerk : PerkBehaviour
         if (used || Ctx == null || Ctx.Controller == null || Ctx.Combat == null) return;
         if (Ctx.Health01 > PerkRegistry.GuardCriticalHealth01) return;
         used = true;
-        Ctx.Controller.GrantFormInvulnerability(CombatCore.Actions.Rules.dashInvulnerabilitySeconds + PerkRegistry.D12ExtraInvulnerability);
+        // V3 (P3): Dash'in kendi penceresini uzatir (baslangic evresi korunur, hareket sonunu asmaz).
+        Ctx.Controller.GrantDashInvulnerability(CombatCore.Actions.Rules.dashInvulnerabilitySecondsV3 + PerkRegistry.D12ExtraInvulnerability);
         GuardUtil.Popup(Ctx.Player.transform.position, "SON ANDA", TempoUITheme.TextBright, 5f);
     }
 

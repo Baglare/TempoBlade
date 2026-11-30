@@ -25,14 +25,23 @@ public partial class EnemyBoss
     private bool guardCounterPending;
     private bool bloodStanceActive;
     private float bloodAbsorbed;
-    private float sidestepUntil = -1f;
-    private bool sidestepRequested;
-    private float sidestepRequestedUntil;
-    private Vector2 sidestepDir;
 
     private PlayerStyleReport mirrorReport;
     private float mirrorReportAt = -99f;
-    private PlayerCombat boundPlayerCombat;
+
+    // ── V3 P8 dallanan zincir (BossChainRules): yalniz bir sonraki adim, onceki adim bitince secilir ──
+    private string chainFamily;          // null = dallanan zincir yok
+    private string chainSfx = "";
+    private bool chainHeavyLast;
+    private int chainSteps;              // oynanan adim (bas hamle dahil)
+    private int chainMax;
+    private bool chainFinisherQueued;
+    private BossChainBranch[] chainTable;
+    private readonly List<string> chainNominal = new List<string>(8);
+    // Son saldiri adiminin tehdidi ve o andaki momentum (adim sonucu defterden okunur).
+    private int stepThreat;
+    private float stepMomentum;
+    private bool stepRanged;
 
     // Hamle dizisi: bas hamleden sonra zorunlu sirayla oynanan adimlar.
     private struct SequenceStep
@@ -67,8 +76,20 @@ public partial class EnemyBoss
     private Collider2D shadowPlayerCollider;
 
     private bool HasProfile => profile != null;
-    private bool KeepDistanceInPhase2 => profile == null || profile.phase2KeepsDistance;
     private bool IsHumanMirror => profile != null && profile.isMirror && profile.mirrorForm == TempoBladeForm.Human;
+
+    /// <summary>
+    /// Gecerli fazda uzak durur mu: V3 faz listesinde fazin verisi; eski iki fazli yolda yalniz 2. fazda (profilsiz boss
+    /// mermi fazi gibi, ya da profilin phase2KeepsDistance'i).
+    /// </summary>
+    private bool CurrentKeepsDistance
+    {
+        get
+        {
+            if (profile != null && profile.HasV3Phases) return CurrentPhase.keepsDistance;
+            return IsLaterPhase && (profile == null || profile.phase2KeepsDistance);
+        }
+    }
 
     // ═══════════ Kurulum ═══════════
 
@@ -78,23 +99,79 @@ public partial class EnemyBoss
         profileResolved = true;
         profile = enemyData != null ? enemyData.bossProfile : null;
         if (profile != null) phase2HealthThreshold = profile.phase2HealthThreshold;
+        BuildPhases();
+        identity = BossIdentityRules.Derive(profile != null ? profile.v3Identity : BossIdentity.Auto,
+            ProfileHas(BossMoveType.GuardStance), ProfileHas(BossMoveType.BloodStance),
+            profile != null && profile.isMirror, profile != null ? (int)profile.mirrorForm : 0);
+    }
+
+    /// <summary>
+    /// V3 P8 faz listesi: profilin v3Phases'i, yoksa eski iki fazli yol (2. faz can esiginde ya da 1. fazda
+    /// BossRules.legacyPhaseGuardBreaks kez gard kirilinca). Profilsiz boss da iki fazlidir.
+    /// </summary>
+    private void BuildPhases()
+    {
+        phases.Clear();
+        if (profile != null && profile.HasV3Phases)
+        {
+            foreach (BossPhaseEntry e in profile.v3Phases)
+                if (e != null) phases.Add(e.ToSpec());
+        }
+        if (phases.Count == 0)
+        {
+            float cd = profile != null ? profile.phase2CooldownMultiplier : 1f;
+            bool keep = profile == null || profile.phase2KeepsDistance;
+            phases.AddRange(BossPhaseRules.Legacy(phase2HealthThreshold, cd, keep, BossR.legacyPhaseGuardBreaks));
+        }
+    }
+
+    private bool ProfileHas(BossMoveType t)
+    {
+        if (profile == null) return false;
+        if (ListHas(profile.phase1Moves, t) || ListHas(profile.phase2Moves, t)) return true;
+        if (profile.v3Phases != null)
+            foreach (BossPhaseEntry p in profile.v3Phases)
+                if (p != null && ListHas(p.moves, t)) return true;
+        return false;
+    }
+
+    private static bool ListHas(List<BossMoveEntry> l, BossMoveType t)
+    {
+        if (l == null) return false;
+        foreach (BossMoveEntry e in l) if (e != null && e.weight > 0f && e.type == t) return true;
+        return false;
+    }
+
+    /// <summary>Gecerli fazin profil girdileri (V3 faz listesi ya da eski phase1/phase2).</summary>
+    private List<BossMoveEntry> CurrentPhaseEntries()
+    {
+        if (profile == null) return null;
+        if (profile.HasV3Phases)
+        {
+            BossPhaseEntry p = phaseIndex >= 0 && phaseIndex < profile.v3Phases.Count ? profile.v3Phases[phaseIndex] : null;
+            if (p != null && p.moves != null && p.moves.Count > 0) return p.moves;
+            return profile.phase1Moves;
+        }
+        return IsLaterPhase && profile.phase2Moves != null && profile.phase2Moves.Count > 0 ? profile.phase2Moves : profile.phase1Moves;
+    }
+
+    private string PhaseLine(int index)
+    {
+        if (profile == null) return null;
+        if (profile.HasV3Phases)
+            return index >= 0 && index < profile.v3Phases.Count && profile.v3Phases[index] != null ? profile.v3Phases[index].line : null;
+        return profile.phase2Line;
     }
 
     private void ProfileStart()
     {
         if (profile == null || !profile.isMirror) return;
         RefreshMirrorReport(true);
-        if (profile.mirrorForm == TempoBladeForm.Human && PlayerCbt != null)
-        {
-            boundPlayerCombat = PlayerCbt;
-            boundPlayerCombat.OnAttackStarted += HandlePlayerAttackForSidestep;
-        }
+        // V3 P8: Insan golgesi oyuncunun saldiri baslangicini dinlemez (girdi okumaz); Adim ritim okumasiyla siyrilmadir.
     }
 
     private void OnDestroy()
     {
-        if (boundPlayerCombat != null) boundPlayerCombat.OnAttackStarted -= HandlePlayerAttackForSidestep;
-        boundPlayerCombat = null;
         DestroyLeapAnchor();
     }
 
@@ -112,7 +189,7 @@ public partial class EnemyBoss
         List<BossMoveEntry> entries = null;
         if (profile != null)
         {
-            entries = isPhase2 && profile.phase2Moves != null && profile.phase2Moves.Count > 0 ? profile.phase2Moves : profile.phase1Moves;
+            entries = CurrentPhaseEntries();
             if (entries != null)
                 foreach (BossMoveEntry e in entries)
                     if (e != null && e.weight > 0f) specs.Add(e.ToSpec());
@@ -120,7 +197,7 @@ public partial class EnemyBoss
         if (specs.Count == 0)
         {
             entries = null;
-            specs = EnemyMoveLibrary.LegacyBossSpecs(isPhase2 ? 2 : 1, Tuning, meleeAttackCooldown, timeBetweenBursts);
+            specs = EnemyMoveLibrary.LegacyBossSpecs(IsLaterPhase ? 2 : 1, Tuning, meleeAttackCooldown, timeBetweenBursts);
         }
 
         // Girdi <-> kimlik eslemesi (ayni turden ikinci girdi "#2"): cagirma, yaricap, dinlenme buradan okunur.
@@ -141,7 +218,8 @@ public partial class EnemyBoss
                 entryIndex++;
             }
         }
-        return EnemyMoveLibrary.BossMoves(specs, Tuning, IsHumanMirror);
+        // V3 P8: ortak karsilik ve geri adim her bossta (EnemyMoveLibrary.AddBossCore).
+        return EnemyMoveLibrary.BossMoves(specs, Tuning, IsHumanMirror, true);
     }
 
     private static string TypeSuffixKey(BossMoveType t, string sfx) => (int)t + sfx;
@@ -150,7 +228,10 @@ public partial class EnemyBoss
     {
         switch (key)
         {
-            case "combo": case "combo_2": case "combo_last": return BossMoveType.MeleeCombo;
+            case "combo": case "combo_2": case "combo_last": case "combo_lunge": case "combo_delay": return BossMoveType.MeleeCombo;
+            case "chain_lunge": case "chain_delay": return BossMoveType.ChainStrike;
+            // V3 P8 ortak hamleler profil girdisi degildir (TrySpec bulmaz: kendi agirligi ve dinlenmesi).
+            case "boss_riposte": case "boss_backstep": case "sidestep": return (BossMoveType)(-1);
             case "dash": return BossMoveType.SprintDash;
             case "bullets": return BossMoveType.BulletRing;
             case "fan": return BossMoveType.ProjectileFan;
@@ -222,7 +303,7 @@ public partial class EnemyBoss
         {
             BossMoveEntry e;
             if (!entryById.TryGetValue(move.id, out e) || e.summon == null || e.summon.prefab == null) return false;
-            return CountLiveSummons() < Mathf.Max(1, e.count) * 2 && HasSummonSpot(move.id, e.summon.prefab);
+            return SummonsAllowed(e) > 0 && HasSummonSpot(move.id, e.summon.prefab);
         }
         if (key == "bullets" || key == "fan") return projectilePrefab != null;
         return true;
@@ -251,11 +332,6 @@ public partial class EnemyBoss
 
     protected override AttackDefinition ForcedNextMove(float now)
     {
-        if (sidestepRequested)
-        {
-            sidestepRequested = false;
-            if (now <= sidestepRequestedUntil && sequence.Count == 0) return FindMove("sidestep");
-        }
         if (sequence.Count == 0) return null;
         if (sequenceClock.Expired(now)) { ClearSequence(); return null; }
         SequenceStep step = sequence.Peek();
@@ -265,11 +341,12 @@ public partial class EnemyBoss
         return m;
     }
 
-    private void Enqueue(string id, float windup = 0f, Vector2 localDir = default)
+    private bool Enqueue(string id, float windup = 0f, Vector2 localDir = default)
     {
-        if (FindMove(id) == null) return;
+        if (FindMove(id) == null) return false;
         sequence.Enqueue(new SequenceStep { id = id, windup = windup, localDir = localDir });
         sequenceClock.Touch(Time.time);
+        return true;
     }
 
     private void ClearSequence()
@@ -277,6 +354,79 @@ public partial class EnemyBoss
         sequence.Clear();
         sequenceClock.Clear();
         sequenceLeadId = null;
+        chainFamily = null;
+        chainNominal.Clear();
+        chainFinisherQueued = false;
+    }
+
+    /// <summary>Bossun bakisindan bu rakiple Clash momentumu (+ = boss ustun).</summary>
+    private float BossMomentum(float now)
+    {
+        return CombatCore.Momentum != null ? -CombatCore.Momentum.Value(ThreatBridge.EntityId(this), now) : 0f;
+    }
+
+    /// <summary>
+    /// V3 P8 dallanan zincir basladi (bas hamlenin hazirliginda): yalniz aile, en cok adim ve tablo kaydedilir; adimlar
+    /// onceki adim bitince secilir (BossChainRules). Cizelgeye olagan yol (BossSequence) yazilir; daha zor dal adimi
+    /// cizelgeye yeniden sorulur.
+    /// </summary>
+    private void BeginBranchingChain(BossMoveType type, EnemyMoveLibrary.BossMoveSpec s, bool heavyLast, string sfx)
+    {
+        string family = EnemyMoveLibrary.BossChainFamily(type);
+        int max = type == BossMoveType.MeleeCombo ? Mathf.Max(1, comboCount) : Mathf.Max(2, s.count);
+        if (family == null || max <= 1) return;
+        chainFamily = family;
+        chainSfx = sfx ?? "";
+        chainHeavyLast = heavyLast;
+        chainMax = max;
+        chainSteps = 1;
+        chainFinisherQueued = false;
+        chainTable = EnemyMoveLibrary.BossBranchTable(s);
+        chainNominal.Clear();
+        chainNominal.AddRange(EnemyMoveLibrary.BossSequence(type, s.count, heavyLast, comboCount, chainSfx));
+    }
+
+    private bool IsChainMove(AttackDefinition move)
+    {
+        if (chainFamily == null || move == null) return false;
+        string key = EnemyMoveLibrary.StripSuffix(move.id);
+        return key == chainFamily || key.StartsWith(chainFamily + "_");
+    }
+
+    /// <summary>Bitirilen adimin gozlenen sonucu (tehdit defteri; momentum degisimi Clash kazananini verir).</summary>
+    private BossStepOutcome StepOutcome(float now)
+    {
+        if (stepRanged) return BossStepOutcome.None;
+        ThreatRecord rec = stepThreat != 0 ? CombatCore.Threats.Get(stepThreat) : null;
+        return BossStepOutcomes.From(rec != null, rec != null ? rec.outcome : ThreatOutcome.Pending, BossMomentum(now) - stepMomentum);
+    }
+
+    /// <summary>Zincirin sonraki adimi (hamle kimligi) ya da null (zincir biter).</summary>
+    private string ResolveChainNext(float now, BossStepOutcome outcome)
+    {
+        if (chainFamily == null) return null;
+        float dist = PlayerTransform != null ? Vector2.Distance(transform.position, PlayerTransform.position) : 0f;
+        BossStepContext c = new BossStepContext
+        {
+            outcome = outcome, distance = dist, momentum = BossMomentum(now), playerLocked = PlayerVisiblyPunished(now),
+            stepsDone = chainSteps, maxSteps = chainMax, finisherPlayed = chainFinisherQueued
+        };
+        string token = BossChainRules.NextToken(chainTable, c, BossR);
+        if (token == BossChainRules.End) return null;
+        string id = BossChainRules.StepId(chainFamily, token, chainHeavyLast, chainSfx);
+        int slot = chainSteps - 1;
+        string nominalId = slot >= 0 && slot < chainNominal.Count ? chainNominal[slot] : null;
+        AttackDefinition m = FindMove(id);
+        if (m == null) { id = nominalId; m = FindMove(id); }
+        if (m == null) return null;
+        chainFinisherQueued = BossChainRules.IsFinisher(token);
+        // Adalet: cizelgedeki olagan adimdan daha zor dal adimi cizelgeye yeniden sorulur (planli adimlar duser; adim kendi
+        // sirasinda StrikesAllow'dan gecer, gecemezse bekler).
+        AttackDefinition nominal = FindMove(nominalId);
+        if (id != nominalId && BossChainRules.WorseThan(m, FairWindupFor(m), nominal, nominal != null ? FairWindupFor(nominal) : 0f))
+            CombatDirector.CancelStrikesFor(this, false); // dal secimi: oyuncunun cevabi Parry sayilmaz
+        if (brainLog) Debug.Log($"[Boss] {name} zincir {chainSteps}/{chainMax} sonuc={outcome} -> {token} ({id})", this);
+        return id;
     }
 
     /// <summary>Bas hamleden sonra oynanacak sabit adimlar (kombo, zincir, yanki) hazirlikta kurulur; sonradan degismez.</summary>
@@ -291,12 +441,13 @@ public partial class EnemyBoss
         switch (key)
         {
             case "combo":
-                foreach (string id in EnemyMoveLibrary.BossSequence(BossMoveType.MeleeCombo, 0, true, comboCount, sfx)) Enqueue(id);
+                // V3 P8: dallanan zincir; adimlar onceki adimin gorunur sonucuna gore (OnMoveFinished).
+                BeginBranchingChain(BossMoveType.MeleeCombo, s, true, sfx);
                 break;
             case "chain":
             {
                 bool mirrorHeavy = profile != null && profile.isMirror && mirrorReport != null && Roll01() < mirrorReport.unclashable;
-                foreach (string id in EnemyMoveLibrary.BossSequence(BossMoveType.ChainStrike, s.count, s.heavy || mirrorHeavy, comboCount, sfx)) Enqueue(id);
+                BeginBranchingChain(BossMoveType.ChainStrike, s, s.heavy || mirrorHeavy, sfx);
                 break;
             }
             case "echo":
@@ -451,10 +602,18 @@ public partial class EnemyBoss
         string key = EnemyMoveLibrary.StripSuffix(move.id);
         bool isStep = sequence.Count > 0 && sequence.Peek().id == move.id;
         SequenceStep step = default(SequenceStep);
+        if (move.IsAttack)
+        {
+            // V3 P8: adimin sonucu (dal karari, acik pencere) bu tehdidin defter kaydindan okunur.
+            stepThreat = CurrentThreatId;
+            stepMomentum = BossMomentum(Time.time);
+            stepRanged = EnemyMoveLibrary.IsRangedMotion(move.motionIndex);
+        }
         if (isStep)
         {
             step = sequence.Dequeue();
             sequenceClock.Touch(Time.time); // adim basladi: sonraki adimin bekleme saati yeniden
+            if (IsChainMove(move)) chainSteps++;
         }
         else if (!move.Has(AttackTag.FollowUp))
         {
@@ -507,6 +666,9 @@ public partial class EnemyBoss
                 break;
             case "sidestep":
                 Say("ADIM", 4f);
+                break;
+            case "boss_riposte":
+                Say("KARŞILIK!", 5f);
                 break;
             case "echo_dash":
             {
@@ -566,9 +728,9 @@ public partial class EnemyBoss
     protected override Vector2 CommitLungeDirection(AttackDefinition move)
     {
         string key = EnemyMoveLibrary.StripSuffix(move.id);
-        if (key == "sidestep") return sidestepDir;
         if (key == "echo_dash") return echoDashDir;
-        return Aim;
+        // V3 P8: siyrilma (Adim) ve geri adim tabanin yolundan (tepkisel yanal yon / nisana gore aci).
+        return base.CommitLungeDirection(move);
     }
 
     protected override float MoveDamage(AttackDefinition move)
@@ -596,7 +758,7 @@ public partial class EnemyBoss
                 DestroyLeapAnchor();
                 return;
             case "summon": SpawnSummons(move.id); return;
-            case "sidestep": sidestepUntil = Time.time + move.active; return;
+            case "sidestep": return; // V3 P8: gorunur siyrilma; dokunulmazlik yok (kacinma yalniz konumla)
             case "shadow_dash": BeginShadowPass(); return;
             case "guard":
             case "blood_stance":
@@ -658,17 +820,36 @@ public partial class EnemyBoss
 
     protected override void OnMoveFinished(AttackDefinition move)
     {
+        float now = Time.time;
         if (sequence.Count > 0)
         {
-            sequenceClock.Touch(Time.time); // adim bitti: siradaki adim bu andan itibaren olculur
+            sequenceClock.Touch(now); // adim bitti: siradaki adim bu andan itibaren olculur
             return;
         }
-        // Dizi bitti: profilin dinlenmesi (2. faz carpani, ayna ritim kirici duzensizligi). Bekleme olcekleri gecerli; uyari degil.
+        BossStepOutcome outcome = move != null && move.IsAttack ? StepOutcome(now) : BossStepOutcome.None;
+        // V3 P8 dallanan zincir: siradaki adim onceki adimin gorunur sonucuna gore (taahhut edilen adim degismez).
+        if (chainFamily != null && IsChainMove(move))
+        {
+            string next = ResolveChainNext(now, outcome);
+            if (next != null && Enqueue(next)) return;
+            // Zincir bitti (kisa bitiris, cekilme): cizelgedeki planli adimlar duser (kimseyi bosuna bekletmesin).
+            CombatDirector.CancelStrikesFor(this, false); // zinciri boss bitirdi: inmis son adim Parry'lenmis sayilmaz
+            chainFamily = null;
+        }
+        // Dizi bitti: profilin dinlenmesi (faz carpani, ayna ritim kirici duzensizligi). Bekleme olcekleri gecerli; uyari degil.
         string lead = sequenceLeadId ?? move.id;
         sequenceLeadId = null;
         float rest = RestAfter(lead);
-        if (lead != "sidestep") restUntil = Time.time + rest;
+        if (lead != "sidestep") restUntil = now + rest;
         DelayNextDecision(rest);
+        // V3 P8 acik durum: saldiri (zincir) bitince kisa pencere aktif savunma yok; iska daha uzun acik birakir.
+        if (move != null && move.IsAttack && !stepRanged)
+        {
+            bool whiffed = outcome == BossStepOutcome.Whiffed;
+            openUntil = now + BossStateRules.OpenWindow(whiffed, CurrentPhase.openWindowScale, BossR);
+            if (whiffed && DamagePopupManager.Instance != null)
+                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 2.2f, "AÇIK", new Color(1f, 0.85f, 0.4f), 4.5f);
+        }
     }
 
     private float restUntil;
@@ -685,7 +866,7 @@ public partial class EnemyBoss
             if (fast) rest *= EnemyMoveLibrary.StripSuffix(leadId) == "bullets" ? 0.6f : 0.8f;
             return Mathf.Max(0.05f, rest);
         }
-        rest *= isPhase2 ? profile.phase2CooldownMultiplier : 1f;
+        rest *= Mathf.Max(0.05f, CurrentPhase.cooldownMultiplier > 0f ? CurrentPhase.cooldownMultiplier : 1f);
         if (profile.isMirror && mirrorReport != null) rest += Roll01() * 0.4f * mirrorReport.antiRhythm;
         return GetEffectiveCooldownDuration(Mathf.Max(0.1f, rest));
     }
@@ -826,7 +1007,10 @@ public partial class EnemyBoss
         if (!entryById.TryGetValue(moveId, out e) || e.summon == null || e.summon.prefab == null) return;
         Vector2 origin = transform.position;
         float clearance = SummonClearance(e.summon.prefab);
-        List<SummonPlacement.Spot> spots = SummonPlacement.Plan(Mathf.Max(1, e.count), clearance, Roll01, s => IsSummonSpotOpen(origin, s, clearance));
+        // V3 P8: boss basina ve oda basina canli siniri asmaz (kapasite).
+        int allowed = SummonsAllowed(e);
+        if (allowed <= 0) return;
+        List<SummonPlacement.Spot> spots = SummonPlacement.Plan(allowed, clearance, Roll01, s => IsSummonSpotOpen(origin, s, clearance));
         for (int i = 0; i < spots.Count; i++)
         {
             GameObject go = Instantiate(e.summon.prefab, origin + new Vector2(spots[i].x, spots[i].y), Quaternion.identity);
@@ -857,8 +1041,25 @@ public partial class EnemyBoss
     private bool IsSummonSpotOpen(Vector2 origin, SummonPlacement.Spot spot, float clearance)
     {
         Vector2 p = origin + new Vector2(spot.x, spot.y);
+        // V3 P8: nokta oda geometrisinin icinde (RoomManager; bilinmiyorsa yalniz engel/gorus kontrolu).
+        if (RoomManager.Instance != null && !RoomManager.Instance.ContainsGameplayPoint(p, clearance)) return false;
         return EnemyLineOfSightUtility.IsClearOfFixedObstacles(p, clearance, transform)
             && EnemyLineOfSightUtility.HasSolidLineOfSight(origin, p, null, transform);
+    }
+
+    /// <summary>
+    /// V3 P8 (tasarim 6.2): simdi kac destekci cagrilabilir. Boss basina canli siniri (girdi x2, eski kural) ve oda
+    /// kapasitesi (canli dusman, BossRules.summonRoomCap; boss dahil).
+    /// </summary>
+    private int SummonsAllowed(BossMoveEntry e)
+    {
+        int requested = Mathf.Max(1, e.count);
+        int live = CountLiveSummons();
+        int room = 0;
+        IReadOnlyList<EnemyBase> all = EnemyBase.ActiveEnemies;
+        for (int i = 0; i < all.Count; i++)
+            if (all[i] != null && !all[i].IsDying) room++;
+        return BossSummonRules.Allowed(requested, live, requested * 2, room, Mathf.Max(1, BossR.summonRoomCap));
     }
 
     /// <summary>Cagrilan govdenin cevreleyen yaricapi (kutunun yari kosegeni).</summary>
@@ -872,7 +1073,10 @@ public partial class EnemyBoss
 
     private int CountLiveSummons()
     {
+        int before = summons.Count;
         summons.RemoveAll(s => s == null || s.IsDying);
+        // V3 P8 faz tetigi: yenilen destekciler (boss olumunde KillSummons sayilmaz; liste orada bosaltilir).
+        if (!dead) phaseSummonsDefeated += before - summons.Count;
         return summons.Count;
     }
 
@@ -922,35 +1126,16 @@ public partial class EnemyBoss
         leapAnchor = null;
     }
 
-    // ═══════════ Ayna: Insan golgesinin Adim'i ═══════════
+    // ═══════════ Profil durumu ═══════════
 
     /// <summary>
-    /// Oyuncu yakinda GORUNUR bicimde saldirmaya basladi (olay, girdi degil): Adim istegi. Yalniz boss karar verebilir
-    /// durumdayken; kendi hamlesinin ortasinda asla. Adim kisa saldiri olmayan atilmadir, etkin evresinde dokunulmaz.
-    /// </summary>
-    private void HandlePlayerAttackForSidestep(PlayerAttackFeedbackData data)
-    {
-        if (profile == null || dead || IsInScriptedPause || !IsHumanMirror) return;
-        if (BrainState != EnemyBrainState.Observe && BrainState != EnemyBrainState.Position) return;
-        if (sequence.Count > 0 || PlayerTransform == null) return;
-        if (Vector2.Distance(transform.position, PlayerTransform.position) > 3f) return;
-        float chance = profile.mirrorSidestepChance * (mirrorReport != null ? 0.6f + mirrorReport.predictability : 1f);
-        if (Roll01() > chance) return;
-        Vector2 toP = ((Vector2)PlayerTransform.position - (Vector2)transform.position).normalized;
-        sidestepDir = Roll01() < 0.5f ? new Vector2(-toP.y, toP.x) : new Vector2(toP.y, -toP.x);
-        sidestepRequested = true;
-        sidestepRequestedUntil = Time.time + 0.25f;
-        RequestImmediateDecision(); // Adim dinlenmeyi bozmaz: kalan dinlenme Adim'dan sonra surer (RestAfter)
-    }
-
-    /// <summary>
-    /// TakeDamage oncesi profil durumlari: Adim dokunulmazligi, Kanli Kabul yarisini emer (gard: gard sayaci).
-    /// true donerse hasar tamamen islenmez.
+    /// TakeDamage oncesi profil durumu: Kanli Kabul durusu (gorunur durus) yarisini emer. V3 P8: Insan golgesinin Adim
+    /// dokunulmazligi kaldirildi (tasarim 6.4 "rastgele dokunulmazlik yok"); Adim ritim okumasiyla gorunur siyrilmadir.
+    /// Donus her zaman false (hasar islenir).
     /// </summary>
     private bool TryProfileIntercept(ref float damageAmount)
     {
         if (profile == null) return false;
-        if (Time.time < sidestepUntil) return true;
         if (bloodStanceActive)
         {
             float absorbed = damageAmount * 0.5f;

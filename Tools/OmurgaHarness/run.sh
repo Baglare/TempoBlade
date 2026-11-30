@@ -74,6 +74,7 @@ RSP="$OUT/build.rsp"
   echo "\"$HERE/Program.cs\""
   echo "\"$HERE/SkillTreeMigrationTests.cs\""
   echo "\"$HERE/EdgeWave2Tests.cs\""
+  echo "\"$HERE/CombatV3OlcuTests.cs\""
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 

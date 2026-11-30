@@ -93,6 +93,27 @@ public static class EnemyMoveLibrary
         };
     }
 
+    /// <summary>
+    /// V3 P4 hamleye ozgu Parry tepkisi (tasarim 4.1; baslangic verisi combat-v3-hamle-taslagi-gemini.md bolum 1): gard
+    /// hasari normal / Perfect, tepki suresi normal / Perfect. Perfect normalden zayif olamaz (Validate).
+    /// </summary>
+    private static AttackDefinition ParryData(AttackDefinition m, float guardN, float guardP, float recN, float recP)
+    {
+        m.parryGuardDamage = guardN;
+        m.perfectParryGuardDamage = Math.Max(guardN, guardP);
+        m.parriedRecovery = recN;
+        m.perfectParriedRecovery = Math.Max(recN, recP);
+        return m;
+    }
+
+    /// <summary>V3 P4 cezalandirma hamlesi: yalniz oyuncu gorunur zorunlu kilitteyken (UtilityBrain.IsValid).</summary>
+    private static AttackDefinition Punish(AttackDefinition m, float baseWeight)
+    {
+        m.tags |= AttackTag.Punish;
+        m.baseWeight = baseWeight;
+        return m;
+    }
+
     public static List<AttackDefinition> For(EnemyArchetype a)
     {
         switch (a)
@@ -115,6 +136,10 @@ public static class EnemyMoveLibrary
     }
 
     // ───────────────────────── Melee (Footman) ─────────────────────────
+    /// <summary>
+    /// V3 P6 (tasarim 6.1): yatay kesik + geri kesik (ikili kombo), dikey kesik, saplama/kisa yaklasma, basit blok durusu,
+    /// geri adim, yavas karsilik (yalniz gorunur kilitte). Kalabaligin temel askeri: kolay kesilir, savunmasi basit.
+    /// </summary>
     public static List<AttackDefinition> Melee()
     {
         AttackDefinition slash = A("slash", MotionSlashRL, ThreatWeight.Light, 0.42f, 0.16f, 0.55f, 0.4f, 0f, 2.2f, 1.6f, 1f, 2.2f, 80f);
@@ -127,10 +152,33 @@ public static class EnemyMoveLibrary
         lunge.lungeDistance = 1.6f;
         lunge.trackDegreesPerSecond = 160f;
         lunge.baseWeight = 0.8f;
-        return new List<AttackDefinition> { slash, back, lunge };
+        ParryData(slash, 25f, 55f, 0.55f, 0.95f);
+        ParryData(back, 25f, 55f, 0.6f, 1.0f);
+        ParryData(lunge, 25f, 55f, 0.65f, 1.05f);
+        // V3 P6 dikey kesik: bas hizasindan tek adimlik inis (normal guc, parry'lenir; kizil degil).
+        AttackDefinition vertical = A("vertical_slash", MotionOverhead, ThreatWeight.Light, 0.46f, 0.16f, 0.65f, 0.45f, 0f, 2.1f, 2.6f, 1.15f, 2.1f, 50f);
+        vertical.trackDegreesPerSecond = 180f;
+        vertical.baseWeight = 0.9f;
+        ParryData(vertical, 22f, 50f, 0.55f, 0.95f);
+        // V3 P4 yavas karsilik (tasarim 4.2): bloktan sonra gorunur kilitteki oyuncuya.
+        AttackDefinition slowPunish = Punish(A("slow_punish", MotionSlashLR, ThreatWeight.Light, 0.48f, 0.16f, 0.7f, 0.4f, 0f, 2.1f, 3f, 1.1f, 2.1f, 90f), 1.6f);
+        slowPunish.lungeDistance = 0.5f;
+        ParryData(slowPunish, 25f, 55f, 0.6f, 1.0f);
+        // V3 P6 basit blok durusu (acikca isaretli gard: on yaydan gelen hafif/normal vurus bloklanir) ve geri adim.
+        AttackDefinition guard = GuardStance("basic_guard", 0.12f, 1.1f, 0.25f, 2.6f, 4.5f, EnemyDefenseKind.Block, 0.45f);
+        AttackDefinition step = Stance("backstep", 0.1f, 0.2f, 0.22f, 0f, 1.4f, 4f);
+        step.tags |= AttackTag.AntiAggression;
+        step.lungeDistance = 1.4f;
+        step.lungeAngleDegrees = 180f;
+        step.baseWeight = 0.4f;
+        return new List<AttackDefinition> { slash, back, lunge, vertical, slowPunish, guard, step };
     }
 
     // ───────────────────────── Duelist ─────────────────────────
+    /// <summary>
+    /// V3 P6: kesik, saplama, uclu zincir (double -> double2 -> double3; ilk iki adim normal Parry'de surer, son adim keser),
+    /// gecikmeli darbe, sahte hamle, karsilik, gard durusu; blok/Parry/Perfect Parry okumayla (profil).
+    /// </summary>
     public static List<AttackDefinition> Duelist()
     {
         AttackDefinition slash = A("h_slash", MotionSlashRL, ThreatWeight.Light, 0.45f, 0.14f, 0.5f, 0.4f, 0f, 2.0f, 1.8f, 1f, 2.0f, 110f);
@@ -157,16 +205,25 @@ public static class EnemyMoveLibrary
         feint.followUpId = "feint_cut";
         feint.minIntelligence = EnemyIntelligence.Master;
         feint.baseWeight = 0.6f;
-        AttackDefinition feintCut = A("feint_cut", MotionSlashRL, ThreatWeight.Light, 0.28f, 0.14f, 0.6f, 0.4f, 0f, 2.3f, 5f, 1f, 2.1f, 110f);
+        // V3 P6: sahte hamle devami adil tabanin ustune (0.28 -> 0.32; taslak bolum 1).
+        AttackDefinition feintCut = A("feint_cut", MotionSlashRL, ThreatWeight.Light, 0.32f, 0.14f, 0.6f, 0.4f, 0f, 2.3f, 5f, 1f, 2.1f, 110f);
         feintCut.tags = AttackTag.FollowUp;
         feintCut.minIntelligence = EnemyIntelligence.Master;
 
         AttackDefinition dbl = A("double", MotionSlashRL, ThreatWeight.Light, 0.4f, 0.14f, 0.2f, 0.4f, 0f, 2.0f, 3.5f, 0.8f, 2.0f, 100f);
         dbl.followUpId = "double2";
         dbl.minIntelligence = EnemyIntelligence.Trained;
-        AttackDefinition dbl2 = A("double2", MotionSlashLR, ThreatWeight.Light, 0.26f, 0.14f, 0.7f, 0.4f, 0f, 2.2f, 3.5f, 0.9f, 2.0f, 100f);
+        dbl.lungeDistance = 0.3f;
+        // V3 P6 uclu zincirin ikinci adimi: hazirlik 0.26 -> 0.32 (okunur), kisa toparlanma ve ucuncu adim.
+        AttackDefinition dbl2 = A("double2", MotionSlashLR, ThreatWeight.Light, 0.32f, 0.14f, 0.22f, 0.4f, 0f, 2.2f, 3.5f, 0.9f, 2.0f, 100f);
         dbl2.tags = AttackTag.FollowUp;
+        dbl2.followUpId = "double3";
         dbl2.minIntelligence = EnemyIntelligence.Trained;
+        dbl2.lungeDistance = 0.3f;
+        AttackDefinition dbl3 = A("double3", MotionSlashRL, ThreatWeight.Light, 0.42f, 0.14f, 0.75f, 0.4f, 0f, 2.4f, 3.5f, 1.05f, 2.1f, 100f);
+        dbl3.tags = AttackTag.FollowUp;
+        dbl3.minIntelligence = EnemyIntelligence.Trained;
+        dbl3.lungeDistance = 0.5f;
 
         AttackDefinition counter = A("counter", MotionThrust, ThreatWeight.Light, 0.3f, 0.12f, 0.6f, 0.3f, 0f, 2.3f, 3.5f, 1.2f, 2.2f, 40f);
         counter.tags = AttackTag.AntiAggression;
@@ -181,13 +238,34 @@ public static class EnemyMoveLibrary
         guard.minIntelligence = EnemyIntelligence.Trained;
         guard.baseWeight = 0.7f;
 
-        return new List<AttackDefinition> { slash, overhead, thrust, delayed, feint, feintCut, dbl, dbl2, counter, guard };
+        ParryData(slash, 20f, 45f, 0.45f, 0.85f);
+        ParryData(thrust, 20f, 45f, 0.5f, 0.9f);
+        ParryData(delayed, 22f, 50f, 0.5f, 0.9f);
+        ParryData(feint, 20f, 45f, 0.45f, 0.85f);
+        ParryData(feintCut, 22f, 50f, 0.5f, 0.9f);
+        // Akiskan zincir: normal Parry yalniz o darbeyi engeller, sonraki adim gelir; Perfect keser. Son adim her Parry'de kesilir.
+        ParryData(dbl, 18f, 45f, 0.35f, 0.85f).chainSurvivesParry = true;
+        ParryData(dbl2, 18f, 45f, 0.35f, 0.85f).chainSurvivesParry = true;
+        ParryData(dbl3, 25f, 55f, 0.6f, 1.0f);
+        ParryData(counter, 20f, 45f, 0.45f, 0.85f);
+        // V3 P4 teknik karsilik: Parry'lenen / bloklanan oyuncunun gorunur kilidine hizli saplama.
+        AttackDefinition riposte = Punish(A("riposte", MotionThrust, ThreatWeight.Light, 0.3f, 0.12f, 0.55f, 0.35f, 0f, 2.3f, 2.2f, 1.15f, 2.2f, 40f), 2f);
+        riposte.lungeDistance = 0.5f;
+        riposte.minIntelligence = EnemyIntelligence.Trained;
+        riposte.trackSeconds = 0.12f; riposte.trackDegreesPerSecond = 260f;
+        ParryData(riposte, 18f, 45f, 0.35f, 0.85f);
+
+        return new List<AttackDefinition> { slash, overhead, thrust, delayed, feint, feintCut, dbl, dbl2, dbl3, counter, guard, riposte };
     }
 
     // ───────────────────────── Warden ─────────────────────────
+    /// <summary>
+    /// V3 P6: kalkan itmesi, agir kesik, supurme, kalkan hucumu (parry'lenmez, gardlanmaz: kacinilir ya da carpisilir),
+    /// kalkan duvari durusu; "punish" ezmesi ve kalkan darbesi yalniz oyuncu gorunur kilitteyken (onden spami cezalandirir).
+    /// </summary>
     public static List<AttackDefinition> Warden()
     {
-        AttackDefinition punish = A("punish", MotionSlam, ThreatWeight.Heavy, 0.6f, 0.16f, 0.9f, 0.5f, 0f, 1.6f, 2.4f, 1f, 1.6f, 120f);
+        AttackDefinition punish = Punish(A("punish", MotionSlam, ThreatWeight.Heavy, 0.6f, 0.16f, 0.9f, 0.5f, 0f, 1.6f, 2.4f, 1f, 1.6f, 120f), 2f);
         punish.parryable = false; punish.clashable = true; punish.clashPower = 1.8f;
         punish.playerStagger = 0.8f;
         punish.trackDegreesPerSecond = 120f;
@@ -197,22 +275,84 @@ public static class EnemyMoveLibrary
         shove.playerStagger = 0.2f;
         shove.minIntelligence = EnemyIntelligence.Trained;
         shove.baseWeight = 0.8f;
-        return new List<AttackDefinition> { punish, shove };
+        shove.guardDuringWindup = true; // kalkanla itis: kalkan hazirlikta kalkik (acikca isaretli)
+        shove.lungeDistance = 0.3f;
+        ParryData(shove, 15f, 35f, 0.45f, 0.85f);
+        // V3 P4 kalkan darbesi (tasarim 4.2 Warden kalkan itmesi): blok geri tepmesindeki oyuncuya.
+        AttackDefinition bash = Punish(A("shield_bash", MotionBash, ThreatWeight.Light, 0.38f, 0.12f, 0.5f, 0.4f, 0f, 1.5f, 1.8f, 0.7f, 1.3f, 80f), 2.2f);
+        bash.clashable = false;
+        bash.guardDuringWindup = true;
+        bash.playerStagger = 0.25f;
+        bash.lungeDistance = 0.4f;
+        ParryData(bash, 15f, 40f, 0.45f, 0.9f);
+        // V3 P6 agir kesik ve supurme (agir ama parry'lenir; belirgin hazirlik).
+        AttackDefinition heavy = A("heavy_slash", MotionSlashRL, ThreatWeight.Heavy, 0.62f, 0.18f, 0.85f, 0.45f, 0f, 2.0f, 3.2f, 1.3f, 2.0f, 110f);
+        heavy.parryable = true; heavy.clashPower = 1.5f;
+        heavy.lungeDistance = 0.3f;
+        heavy.trackDegreesPerSecond = 150f;
+        heavy.baseWeight = 0.9f;
+        ParryData(heavy, 20f, 50f, 0.6f, 1.05f);
+        AttackDefinition sweep = A("sweep", MotionSlashLR, ThreatWeight.Heavy, 0.68f, 0.2f, 0.9f, 0.45f, 0f, 2.2f, 4f, 1.2f, 2.2f, 160f);
+        sweep.parryable = true; sweep.clashPower = 1.5f;
+        sweep.tags = AttackTag.AntiRepeat;
+        sweep.trackDegreesPerSecond = 120f;
+        sweep.baseWeight = 0.7f;
+        ParryData(sweep, 22f, 55f, 0.65f, 1.1f);
+        // V3 P6 kalkan hucumu: uzun erisim yalniz bu uyarili atilmada; govde carpmasi (gardlanmaz, Kanli Kabul edilmez).
+        AttackDefinition charge = A("shield_charge", MotionBash, ThreatWeight.Heavy, 0.65f, 0.24f, 0.95f, 0.5f, 2f, 4.6f, 6f, 1.2f, 1.5f, 70f);
+        charge.parryable = false; charge.clashable = true; charge.clashPower = 1.8f;
+        charge.notGuardable = true; charge.notBloodAcceptable = true;
+        charge.lungeDistance = 3f;
+        charge.playerStagger = 0.4f;
+        charge.tags = AttackTag.AntiRetreat | AttackTag.AntiDash;
+        charge.trackDegreesPerSecond = 120f;
+        charge.minIntelligence = EnemyIntelligence.Trained;
+        charge.baseWeight = 0.6f;
+        AttackDefinition wall = GuardStance("shield_wall", 0.15f, 1.8f, 0.3f, 3f, 6f, EnemyDefenseKind.Block, 0.5f);
+        return new List<AttackDefinition> { punish, shove, bash, heavy, sweep, charge, wall };
     }
 
     // ───────────────────────── Assassin ─────────────────────────
+    /// <summary>
+    /// V3 P6: gizli atilma (once govde atilir, sonra bicak: atilma oncusu), yan/arka acidan saplama, ikili kesik, gorunur
+    /// siyrilma (ritim okumasiyla), hizli cezalandirma (yalniz gorunur kilitte). Uzun atilmalar okunur hazirlik ister.
+    /// </summary>
     public static List<AttackDefinition> Assassin()
     {
         AttackDefinition stab = A("stab", MotionThrust, ThreatWeight.Light, 0.32f, 0.1f, 0.35f, 0.5f, 0.6f, 3.5f, 2.5f, 1f, 1.4f, 140f);
-        stab.lungeDistance = 2.2f;
+        stab.lungeDistance = 2.2f; stab.lungeLeadSeconds = 0.12f; // eski sira: 0.12 sn atil, sonra vur
         stab.trackSeconds = 0.15f; stab.trackDegreesPerSecond = 300f;
         AttackDefinition flank = A("flank_stab", MotionThrust, ThreatWeight.Light, 0.38f, 0.1f, 0.4f, 0.5f, 1.5f, 3.8f, 3.5f, 1.1f, 1.4f, 120f);
         flank.tags = AttackTag.AntiRepeat | AttackTag.AntiDash;
-        flank.lungeDistance = 2.6f;
+        flank.lungeDistance = 2.6f; flank.lungeLeadSeconds = 0.13f;
         flank.trackSeconds = 0.12f; flank.trackDegreesPerSecond = 260f;
         flank.minIntelligence = EnemyIntelligence.Veteran;
         flank.baseWeight = 0.8f;
-        return new List<AttackDefinition> { stab, flank };
+        ParryData(stab, 30f, 65f, 0.6f, 1.1f);
+        ParryData(flank, 30f, 65f, 0.6f, 1.1f);
+        // V3 P6 ikili kesik: yakin mesafede iki hancer; ilk adim normal Parry'de surer, Perfect keser.
+        AttackDefinition twin = A("twin_slash_1", MotionSlashRL, ThreatWeight.Light, 0.32f, 0.1f, 0.18f, 0.45f, 0f, 1.6f, 3.2f, 0.8f, 1.5f, 120f);
+        twin.followUpId = "twin_slash_2";
+        twin.lungeDistance = 0.4f;
+        twin.minIntelligence = EnemyIntelligence.Trained;
+        twin.baseWeight = 0.9f;
+        ParryData(twin, 22f, 55f, 0.45f, 0.95f).chainSurvivesParry = true;
+        AttackDefinition twin2 = A("twin_slash_2", MotionSlashLR, ThreatWeight.Light, 0.3f, 0.1f, 0.55f, 0.45f, 0f, 2.2f, 3.2f, 0.9f, 1.5f, 120f);
+        twin2.tags = AttackTag.FollowUp;
+        twin2.lungeDistance = 0.5f;
+        twin2.minIntelligence = EnemyIntelligence.Trained;
+        ParryData(twin2, 28f, 65f, 0.55f, 1.0f);
+        // V3 P4 hizli cezalandirma (tasarim 4.2): uzun kilidi avlar.
+        AttackDefinition exec = Punish(A("execution_cut", MotionThrust, ThreatWeight.Light, 0.3f, 0.1f, 0.5f, 0.5f, 0f, 3.0f, 3f, 1.2f, 1.4f, 120f), 2.4f);
+        exec.lungeDistance = 1.4f; exec.lungeLeadSeconds = 0.08f;
+        exec.trackSeconds = 0.12f; exec.trackDegreesPerSecond = 300f;
+        ParryData(exec, 25f, 60f, 0.55f, 1.0f);
+        // V3 P4 gorunur siyrilma (ritim okumasiyla, zar yok): saldiri hattindan yana kayar.
+        AttackDefinition slip = Stance("smoke_sidestep", 0.08f, 0.22f, 0.18f, 0f, 4f, 2f);
+        slip.tags |= AttackTag.Reactive;
+        slip.defenseKind = (int)EnemyDefenseKind.Slip;
+        slip.lungeDistance = 2.4f;
+        return new List<AttackDefinition> { stab, flank, twin, twin2, exec, slip };
     }
 
     // ───────────────────────── Caster ─────────────────────────
@@ -250,21 +390,215 @@ public static class EnemyMoveLibrary
     }
 
     // ───────────────────────── Berserker ─────────────────────────
+    /// <summary>
+    /// V3 P6: agir kesik zinciri (ilk iki adim normal Parry'de surer, son adim parry'lenmez), hucum, genis supurme, sicrayip
+    /// ezme (alan: inis dairesi; yalniz kacinilir), zirhli karsilik (okumayla), agir cezalandirma. Butun hamleler zirhli.
+    /// </summary>
     public static List<AttackDefinition> Berserker()
     {
-        AttackDefinition c1 = A("chain1", MotionSlashRL, ThreatWeight.Light, 0.5f, 0.16f, 0.12f, 0.4f, 0f, 2.3f, 5f, 1f, 2.2f, 100f);
+        AttackDefinition c1 = A("chain1", MotionSlashRL, ThreatWeight.Heavy, 0.5f, 0.16f, 0.12f, 0.4f, 0f, 2.3f, 5f, 1f, 2.2f, 100f);
+        c1.parryable = true; c1.clashPower = 1.5f;
         c1.followUpId = "chain2"; c1.superArmor = true; c1.lungeDistance = 0.5f;
-        AttackDefinition c2 = A("chain2", MotionSlashLR, ThreatWeight.Light, 0.3f, 0.16f, 0.12f, 0.4f, 0f, 2.6f, 5f, 1f, 2.2f, 100f);
+        // V3 P6: agir zincirin ikinci ve son adimi okunur hazirlik (0.3 -> 0.5, 0.45 -> 0.58; taslak bolum 1).
+        AttackDefinition c2 = A("chain2", MotionSlashLR, ThreatWeight.Heavy, 0.5f, 0.16f, 0.12f, 0.4f, 0f, 2.6f, 5f, 1f, 2.2f, 100f);
+        c2.parryable = true; c2.clashPower = 1.5f;
         c2.tags = AttackTag.FollowUp; c2.followUpId = "chain3"; c2.superArmor = true; c2.lungeDistance = 0.6f;
-        AttackDefinition c3 = A("chain3", MotionOverhead, ThreatWeight.Heavy, 0.45f, 0.18f, 1.4f, 0.45f, 0f, 2.8f, 5f, 1.6f, 2.3f, 80f);
+        AttackDefinition c3 = A("chain3", MotionOverhead, ThreatWeight.Heavy, 0.58f, 0.18f, 1.4f, 0.45f, 0f, 2.8f, 5f, 1.6f, 2.3f, 80f);
         c3.tags = AttackTag.FollowUp; c3.superArmor = true; c3.lungeDistance = 0.8f;
         c3.parryable = false; c3.clashable = true; c3.clashPower = 1.7f;
-        AttackDefinition charge = A("charge", MotionLunge, ThreatWeight.Light, 0.55f, 0.2f, 0.8f, 0.5f, 2.5f, 6f, 4f, 0.9f, 1.4f, 50f);
+        AttackDefinition charge = A("charge", MotionLunge, ThreatWeight.Heavy, 0.55f, 0.2f, 0.8f, 0.5f, 2.5f, 6f, 4f, 0.9f, 1.4f, 50f);
+        charge.parryable = true; charge.clashPower = 1.6f;
         charge.tags = AttackTag.AntiRetreat | AttackTag.AntiDash;
         charge.lungeDistance = 3f; charge.superArmor = true;
         charge.trackDegreesPerSecond = 140f;
         charge.baseWeight = 0.7f;
-        return new List<AttackDefinition> { c1, c2, c3, charge };
+        // V3 P4: zincir normal Parry'de kesilmez (gard baskisi + zayiflar), Perfect keser (tasarim 6.1).
+        ParryData(c1, 15f, 45f, 0.25f, 0.9f).chainSurvivesParry = true;
+        ParryData(c2, 18f, 50f, 0.25f, 0.95f).chainSurvivesParry = true;
+        ParryData(charge, 25f, 55f, 0.65f, 1.1f);
+        // V3 P6 genis supurme: govdeyi geri bukup 180 derece agir yatay supurme (parry'lenir).
+        AttackDefinition sweep = A("wide_sweep", MotionSlashLR, ThreatWeight.Heavy, 0.62f, 0.2f, 0.85f, 0.45f, 0f, 2.5f, 4f, 1.3f, 2.5f, 180f);
+        sweep.parryable = true; sweep.clashPower = 1.6f; sweep.superArmor = true;
+        sweep.lungeDistance = 0.4f;
+        sweep.tags = AttackTag.AntiRepeat;
+        sweep.trackDegreesPerSecond = 130f;
+        sweep.baseWeight = 0.8f;
+        ParryData(sweep, 20f, 50f, 0.6f, 1.05f);
+        // V3 P6 sicrayip ezme: inis noktasi uyari aninda kilitlenir (EnemyBerserker), govde havada tasinir (atilma oncusu),
+        // inis dairesi alan darbesi: parry/carpisma/gard/Kanli Kabul yok, yalniz kacinilir.
+        AttackDefinition leap = A("leap_slam", MotionSlam, ThreatWeight.Area, 0.75f, 0.16f, 1.05f, 0.45f, 2.5f, 4.5f, 7f, 1.5f, 1.6f, 360f);
+        leap.parryable = false; leap.clashable = false; leap.dodgeable = true; leap.superArmor = true;
+        leap.lungeDistance = 3.5f; leap.lungeLeadSeconds = 0.3f;
+        leap.trackSeconds = 0f; leap.trackDegreesPerSecond = 0f;
+        leap.tags = AttackTag.AntiRetreat;
+        leap.minIntelligence = EnemyIntelligence.Trained;
+        leap.baseWeight = 0.6f;
+        // V3 P4 agir cezalandirma: gorunur kilitteki oyuncuya parry'lenmez agir darbe (carpisilir).
+        AttackDefinition crush = Punish(A("crushing_punish", MotionOverhead, ThreatWeight.Heavy, 0.52f, 0.18f, 0.85f, 0.45f, 0f, 2.4f, 4f, 1.5f, 2.2f, 90f), 1.8f);
+        crush.parryable = false; crush.clashable = true; crush.clashPower = 1.7f; crush.superArmor = true;
+        crush.lungeDistance = 0.8f;
+        // V3 P4 zirhli karsilik (ritim okumasiyla): hazirlik boyunca zirhli, darbeyi alip ters kesik indirir.
+        AttackDefinition armored = A("armored_counter", MotionSlashLR, ThreatWeight.Heavy, 0.52f, 0.18f, 0.8f, 0.45f, 0f, 2.6f, 3.5f, 1.3f, 2.1f, 110f);
+        armored.parryable = true; armored.clashable = true; armored.clashPower = 1.6f;
+        armored.tags = AttackTag.Reactive | AttackTag.AntiAggression;
+        armored.defenseKind = (int)EnemyDefenseKind.ArmoredCounter;
+        armored.armorDuringWindup = true; armored.superArmor = true;
+        armored.lungeDistance = 0.6f;
+        ParryData(armored, 20f, 50f, 0.55f, 1.0f);
+        return new List<AttackDefinition> { c1, c2, c3, charge, sweep, leap, crush, armored };
+    }
+
+    // ───────────────────────── V3 P6: elit repertuvari (tasarim 6.3) ─────────────────────────
+
+    /// <summary>
+    /// Elit kimligi hamle verisi olarak (yalniz can/hasar artisi degil): Melee disiplinli blok + bloktan karsilik + agir
+    /// bitiris; Duelist Parry durusu + Parry zinciri (karsilik ikilisi); Warden kalkan darbesi + agir yarma; Assassin
+    /// aldatmaca + atilma zinciri; Berserker momentum ofkesi zinciri. Profil mekanigi ne olursa olsun elit dogan her
+    /// dusmana arketipine gore eklenir (profili olmayan dogusa arketip varsayilani). Liste yerinde degisir; elit olmayan
+    /// liste etkilenmez (kopyalar uzerinde calisilir).
+    /// </summary>
+    public static void ApplyElite(EnemyArchetype a, List<AttackDefinition> moves)
+    {
+        if (moves == null) return;
+        switch (a)
+        {
+            case EnemyArchetype.Melee:
+            {
+                // Disiplinli blok basit blok durusunun yerine gecer: daha uzun, daha erken, bloktan karsilik.
+                moves.RemoveAll(m => m != null && m.id == "basic_guard");
+                moves.Add(GuardStance("disciplined_guard", 0.1f, 1.5f, 0.2f, 2.8f, 4f, EnemyDefenseKind.Block, 0.8f));
+                AttackDefinition counter = Punish(A("guard_counter", MotionThrust, ThreatWeight.Light, 0.38f, 0.14f, 0.6f, 0.4f, 0f, 2.1f, 2.5f, 1.1f, 2.1f, 50f), 2.4f);
+                counter.lungeDistance = 0.6f;
+                counter.followUpId = "disciplined_overhead";
+                ParryData(counter, 20f, 45f, 0.55f, 0.9f);
+                AttackDefinition finish = A("disciplined_overhead", MotionOverhead, ThreatWeight.Heavy, 0.56f, 0.18f, 0.85f, 0.45f, 0f, 2.4f, 3f, 1.5f, 2.2f, 70f);
+                finish.tags = AttackTag.FollowUp;
+                finish.parryable = true; finish.clashPower = 1.5f;
+                finish.lungeDistance = 0.4f;
+                finish.minIntelligence = EnemyIntelligence.Trained;
+                ParryData(finish, 20f, 50f, 0.6f, 1.05f);
+                AttackDefinition back = Find(moves, "slash_back");
+                if (back != null) back.followUpId = "disciplined_overhead"; // elit ikili kombo agir bitirisle uclu olur
+                moves.Add(counter);
+                moves.Add(finish);
+                break;
+            }
+            case EnemyArchetype.Duelist:
+            {
+                AttackDefinition stance = GuardStance("parry_stance", 0.08f, 0.85f, 0.22f, 2.8f, 4.5f, EnemyDefenseKind.Parry, 0.9f);
+                stance.minIntelligence = EnemyIntelligence.Veteran;
+                AttackDefinition r1 = Punish(A("parry_riposte_1", MotionSlashRL, ThreatWeight.Light, 0.3f, 0.12f, 0.18f, 0.4f, 0f, 2.3f, 3f, 1f, 2.1f, 100f), 2.8f);
+                r1.lungeDistance = 0.6f;
+                r1.followUpId = "parry_riposte_2";
+                r1.minIntelligence = EnemyIntelligence.Trained;
+                ParryData(r1, 18f, 45f, 0.35f, 0.85f).chainSurvivesParry = true;
+                AttackDefinition r2 = A("parry_riposte_2", MotionThrust, ThreatWeight.Light, 0.34f, 0.14f, 0.65f, 0.4f, 0f, 2.6f, 3f, 1.15f, 2.3f, 40f);
+                r2.tags = AttackTag.FollowUp;
+                r2.lungeDistance = 0.8f;
+                r2.minIntelligence = EnemyIntelligence.Trained;
+                ParryData(r2, 24f, 55f, 0.55f, 0.95f);
+                moves.Add(stance);
+                moves.Add(r1);
+                moves.Add(r2);
+                break;
+            }
+            case EnemyArchetype.Warden:
+            {
+                AttackDefinition bash = Punish(A("bulwark_bash", MotionBash, ThreatWeight.Light, 0.42f, 0.14f, 0.22f, 0.4f, 0f, 1.6f, 3.5f, 0.8f, 1.5f, 80f), 2.6f);
+                bash.clashable = false;
+                bash.guardDuringWindup = true;
+                bash.playerStagger = 0.25f;
+                bash.lungeDistance = 0.5f;
+                bash.followUpId = "bulwark_cleave";
+                ParryData(bash, 18f, 45f, 0.45f, 0.9f).chainSurvivesParry = true;
+                AttackDefinition cleave = A("bulwark_cleave", MotionSlashLR, ThreatWeight.Heavy, 0.58f, 0.18f, 0.95f, 0.45f, 0f, 2.4f, 3.5f, 1.5f, 2.2f, 160f);
+                cleave.tags = AttackTag.FollowUp;
+                cleave.parryable = false; cleave.clashable = true; cleave.clashPower = 1.7f;
+                cleave.lungeDistance = 0.4f;
+                moves.Add(bash);
+                moves.Add(cleave);
+                break;
+            }
+            case EnemyArchetype.Assassin:
+            {
+                // Aldatmaca: hazirligin %35'inde iptal edip atilma zincirine doner (taahhutten once; hasarsiz).
+                AttackDefinition feint = A("phantom_feint", MotionThrust, ThreatWeight.Light, 0.45f, 0.1f, 0.2f, 0.5f, 0.6f, 3.2f, 4.5f, 1f, 1.4f, 120f);
+                feint.tags = AttackTag.Feint | AttackTag.AntiParry;
+                feint.feintAt01 = 0.35f;
+                feint.followUpId = "dash_chain_1";
+                feint.lungeDistance = 0.6f;
+                feint.minIntelligence = EnemyIntelligence.Veteran;
+                ParryData(feint, 25f, 60f, 0.5f, 1.0f);
+                AttackDefinition d1 = A("dash_chain_1", MotionThrust, ThreatWeight.Light, 0.36f, 0.12f, 0.18f, 0.5f, 0f, 4.5f, 4.5f, 1f, 1.4f, 120f);
+                d1.tags = AttackTag.FollowUp;
+                d1.followUpId = "dash_chain_2";
+                d1.lungeDistance = 2.5f; d1.lungeLeadSeconds = 0.12f;
+                d1.trackSeconds = 0.15f; d1.trackDegreesPerSecond = 300f;
+                d1.minIntelligence = EnemyIntelligence.Veteran;
+                ParryData(d1, 25f, 60f, 0.45f, 1.0f).chainSurvivesParry = true;
+                AttackDefinition d2 = A("dash_chain_2", MotionThrust, ThreatWeight.Light, 0.34f, 0.12f, 0.65f, 0.5f, 0f, 4.5f, 4.5f, 1.1f, 1.5f, 120f);
+                d2.tags = AttackTag.FollowUp;
+                d2.lungeDistance = 2.2f; d2.lungeLeadSeconds = 0.12f;
+                d2.trackSeconds = 0.15f; d2.trackDegreesPerSecond = 300f;
+                d2.minIntelligence = EnemyIntelligence.Veteran;
+                ParryData(d2, 30f, 65f, 0.6f, 1.1f);
+                moves.Add(feint);
+                moves.Add(d1);
+                moves.Add(d2);
+                break;
+            }
+            case EnemyArchetype.Berserker:
+            {
+                // Momentum ofkesi: yalniz ofke etkinken (MomentumRage). Ilk yarma Perfect Parry'de bile gard hasarini alip
+                // surer (gard/denge kirilirsa kesilir), ikincisi normal Parry'ye dayanir, doruk parry'lenmez.
+                AttackDefinition r1 = A("rage_cleave_1", MotionSlashRL, ThreatWeight.Heavy, 0.54f, 0.18f, 0.15f, 0.45f, 0f, 2.5f, 6f, 1.2f, 2.3f, 110f);
+                r1.parryable = true; r1.clashPower = 1.7f; r1.superArmor = true;
+                r1.requiresRage = true;
+                r1.followUpId = "rage_cleave_2";
+                r1.lungeDistance = 0.7f;
+                r1.minIntelligence = EnemyIntelligence.Trained;
+                r1.baseWeight = 3f;
+                ParryData(r1, 20f, 55f, 0.25f, 0.45f);
+                r1.chainSurvivesParry = true; r1.chainSurvivesPerfect = true;
+                AttackDefinition r2 = A("rage_cleave_2", MotionSlashLR, ThreatWeight.Heavy, 0.52f, 0.18f, 0.18f, 0.45f, 0f, 2.8f, 6f, 1.25f, 2.4f, 110f);
+                r2.tags = AttackTag.FollowUp;
+                r2.parryable = true; r2.clashPower = 1.7f; r2.superArmor = true;
+                r2.followUpId = "rage_finisher";
+                r2.lungeDistance = 0.8f;
+                r2.minIntelligence = EnemyIntelligence.Trained;
+                ParryData(r2, 22f, 60f, 0.3f, 1.0f).chainSurvivesParry = true;
+                AttackDefinition fin = A("rage_finisher", MotionOverhead, ThreatWeight.Heavy, 0.64f, 0.2f, 1.25f, 0.45f, 0f, 3f, 6f, 1.7f, 2.6f, 140f);
+                fin.tags = AttackTag.FollowUp;
+                fin.parryable = false; fin.clashable = true; fin.clashPower = 1.9f; fin.superArmor = true;
+                fin.lungeDistance = 1f;
+                fin.minIntelligence = EnemyIntelligence.Trained;
+                moves.Add(r1);
+                moves.Add(r2);
+                moves.Add(fin);
+                break;
+            }
+        }
+    }
+
+    private static AttackDefinition Find(List<AttackDefinition> moves, string id)
+    {
+        for (int i = 0; i < moves.Count; i++) if (moves[i] != null && moves[i].id == id) return moves[i];
+        return null;
+    }
+
+    /// <summary>
+    /// V3 P6 acikca isaretli savunma durusu: saldiri degil (maliyet 0), hazirlikta gard kalkar, etkin evresinde (durus) on
+    /// yaydan gelen hafif/normal vurus verilen savunmayla karsilanir. Puani baskiyla artar (AntiAggression).
+    /// </summary>
+    private static AttackDefinition GuardStance(string id, float windup, float hold, float recovery, float maxRange, float cooldown,
+        EnemyDefenseKind defense, float baseWeight)
+    {
+        AttackDefinition s = Stance(id, windup, hold, recovery, 0f, maxRange, cooldown);
+        s.tags |= AttackTag.AntiAggression;
+        s.guardDuringWindup = true;
+        s.stanceDefense = (int)defense;
+        s.baseWeight = baseWeight;
+        return s;
     }
 
     // ───────────────────────── Colossus ─────────────────────────
@@ -413,6 +747,25 @@ public static class EnemyMoveLibrary
         public float weight, minRange, maxRange, recovery, moveCooldown, windup, radius, damageMultiplier, duration;
         public int count;
         public bool heavy;
+        /// <summary>V3 P8 dallanan zincir tablosu (kombo / zincir); null ya da bos = BossChainRules kod varsayilani.</summary>
+        public BossChainBranch[] branches;
+    }
+
+    /// <summary>V3 P8: dallanan zincir ailesi (kombo / zincir); dallanmayan tur icin null.</summary>
+    public static string BossChainFamily(BossMoveType t)
+    {
+        switch (t)
+        {
+            case BossMoveType.MeleeCombo: return "combo";
+            case BossMoveType.ChainStrike: return "chain";
+            default: return null;
+        }
+    }
+
+    /// <summary>V3 P8: girdinin dal tablosu (profil verisi, yoksa kod varsayilani).</summary>
+    public static BossChainBranch[] BossBranchTable(BossMoveSpec s)
+    {
+        return s.branches != null && s.branches.Length > 0 ? s.branches : BossChainRules.DefaultTable();
     }
 
     /// <summary>Boss prefab'indaki eski ayarlar (profilsiz boss ve kombo/atilma sayilari).</summary>
@@ -466,6 +819,10 @@ public static class EnemyMoveLibrary
     {
         // Profil degeri adil tabanin altindaysa veri tabana cekilir (calisma ani zaten tabanla uygular).
         windup = Math.Max(windup, w == ThreatWeight.Light ? 0.22f : 0.35f);
+        // V3 P8 (tasarim 5/6.1, AttackDefinition.ValidateRepertoire): uzun atilma yalniz okunur hazirlikla; hizli boss adimi
+        // uzun atilmaz (erisim kisalir, uyari kisalmaz).
+        if (windup + 1e-4f < AttackDefinition.LongLungeMinWindup && lunge >= AttackDefinition.LongLungeDistance)
+            lunge = AttackDefinition.LongLungeDistance - 0.1f;
         AttackDefinition d = A(id, motion, w, windup, active, recovery, 0.4f, 0f, 99f, 0f, 1f, reach, arc);
         d.lungeDistance = lunge;
         d.trackSeconds = Math.Min(trackSec, windup * 0.9f);
@@ -490,6 +847,15 @@ public static class EnemyMoveLibrary
     /// </summary>
     public static List<AttackDefinition> BossMoves(IList<BossMoveSpec> specs, BossTuning t, bool includeSidestep)
     {
+        return BossMoves(specs, t, includeSidestep, false);
+    }
+
+    /// <summary>
+    /// V3 P8: v3Core ile her bossa ortak V3 hamleleri eklenir: gorunur kilitteki oyuncuya karsilik (boss_riposte, yalniz
+    /// Punish gecerliyken) ve konumlanma geri adimi (boss_backstep; baski ve geride kalan momentum puanini artirir).
+    /// </summary>
+    public static List<AttackDefinition> BossMoves(IList<BossMoveSpec> specs, BossTuning t, bool includeSidestep, bool v3Core)
+    {
         List<AttackDefinition> list = new List<AttackDefinition>();
         Dictionary<BossMoveType, int> seen = new Dictionary<BossMoveType, int>();
         if (specs != null)
@@ -505,12 +871,48 @@ public static class EnemyMoveLibrary
             }
         if (includeSidestep)
         {
-            AttackDefinition side = Stance("sidestep", 0.02f, 0.2f, 0.1f, 0f, 3f, 0f);
-            side.tags |= AttackTag.FollowUp;
+            // V3 P8: Insan golgesinin Adim'i gorunur siyrilmadir (ritim okumasiyla, zar ve dokunulmazlik yok; tasarim 6.4
+            // "rastgele dokunulmazlik yok"). Saldiri hattindan yana kayar; hasar kacinmasi yalniz konumla.
+            AttackDefinition side = Stance("sidestep", 0.06f, 0.2f, 0.12f, 0f, 3f, 2.2f);
+            side.tags |= AttackTag.Reactive;
+            side.defenseKind = (int)EnemyDefenseKind.Slip;
             side.lungeDistance = t.moveSpeed * 4f * 0.2f;
             list.Add(side);
         }
+        if (v3Core) AddBossCore(list, t);
         return list;
+    }
+
+    /// <summary>V3 P8 ortak boss hamleleri (karsilik ve konumlanma; tasarim 6.4 repertuvar ornegi).</summary>
+    private static void AddBossCore(List<AttackDefinition> list, BossTuning t)
+    {
+        // Karsilik: yalniz oyuncu gorunur zorunlu kilitteyken (bossun blogu/Parry'si, kirik gard). Tam adil uyari; Perfect
+        // Parry'nin uzun kilidinde savunulamayabilir: bu, gosterilen durusa vurmanin okunur bedelidir (tasarim 4.2).
+        AttackDefinition riposte = Punish(BossAttack("boss_riposte", MotionThrust, ThreatWeight.Light, 0.32f, 0.16f, 0.45f, 1.2f, 110f,
+            t.moveSpeed * 6f * 0.2f * 0.6f, 0.15f, 260f), 2.6f);
+        riposte.minRange = 0f; riposte.maxRange = 2.6f; riposte.cooldown = 2.2f;
+        riposte.damageMultiplier = 1.1f;
+        ParryData(riposte, 20f, 50f, 0.45f, 0.8f);
+        // Geri adim: saldiri degil (maliyet 0), nisana gore 180 derece atilma. Yuksek baski ve geride kalan momentum one cikarir.
+        AttackDefinition back = Stance("boss_backstep", 0.12f, 0.24f, 0.2f, 0f, 2.4f, 5.5f);
+        back.tags |= AttackTag.AntiAggression;
+        back.lungeAngleDegrees = 180f;
+        back.lungeDistance = 2.2f;
+        back.baseWeight = 0.6f;
+        list.Add(riposte); list.Add(back);
+    }
+
+    /// <summary>
+    /// V3 P8 boss adiminin Parry verisi (tasarim 4.1): normal Parry gard baskisi, Perfect yuksek gard hasari. Akiskan boss
+    /// zinciri normal Parry'ye dayanir (yalniz o darbe engellenir); ozel (agir isaretli) zincirin bas hamlesi Perfect'e de
+    /// dayanir (gard/denge kirilmasi ve ezici Clash yine keser). Kesilebilir adimlar Perfect'le durur.
+    /// </summary>
+    private static AttackDefinition BossParry(AttackDefinition m, bool survivesParry, bool survivesPerfect = false)
+    {
+        ParryData(m, 20f, 50f, 0.45f, 0.75f);
+        m.chainSurvivesParry = survivesParry || survivesPerfect;
+        m.chainSurvivesPerfect = survivesPerfect;
+        return m;
     }
 
     private static void AddBossType(List<AttackDefinition> list, BossMoveSpec s, BossTuning t, string sfx)
@@ -522,15 +924,16 @@ public static class EnemyMoveLibrary
         {
             case BossMoveType.MeleeCombo:
             {
-                lead = BossAttack("combo" + sfx, MotionSlashRL, ThreatWeight.Light, t.meleeWindup, 0.2f, 0.3f, 1.2f, 50f, lungeShort, 0.2f, 180f);
-                AttackDefinition c2 = Step(BossAttack("combo_2" + sfx, MotionSlashLR, ThreatWeight.Light, t.meleeWindup, 0.2f, 0.3f, 1.2f, 50f, lungeShort, 0.2f, 180f));
+                lead = BossParry(BossAttack("combo" + sfx, MotionSlashRL, ThreatWeight.Light, t.meleeWindup, 0.2f, 0.3f, 1.2f, 50f, lungeShort, 0.2f, 180f), true);
+                AttackDefinition c2 = BossParry(Step(BossAttack("combo_2" + sfx, MotionSlashLR, ThreatWeight.Light, t.meleeWindup, 0.2f, 0.3f, 1.2f, 50f, lungeShort, 0.2f, 180f)), true);
                 AttackDefinition last = Step(BossAttack("combo_last" + sfx, MotionOverhead, ThreatWeight.Heavy, t.meleeWindup, 0.2f, 0.3f, 1.2f, 50f, lungeShort, 0.2f, 160f));
                 last.parryable = false; last.clashable = true;
                 list.Add(lead); list.Add(c2); list.Add(last);
+                AddBranchSteps(list, "combo", t.meleeWindup, lungeShort, sfx);
                 break;
             }
             case BossMoveType.SprintDash:
-                lead = BossAttack("dash" + sfx, MotionLunge, ThreatWeight.Light, 0.6f, 0.3f, 0.3f, 1.2f, 30f, t.dashSpeed * 0.3f, 0.2f, 120f);
+                lead = BossParry(BossAttack("dash" + sfx, MotionLunge, ThreatWeight.Light, 0.6f, 0.3f, 0.3f, 1.2f, 30f, t.dashSpeed * 0.3f, 0.2f, 120f), true);
                 lead.clashPower = 1.4f;
                 lead.tags = AttackTag.AntiRetreat;
                 list.Add(lead);
@@ -573,19 +976,24 @@ public static class EnemyMoveLibrary
                 lead = Stance("guard" + sfx, 0.1f, Math.Max(0.3f, s.duration), 0.2f, 0f, 99f, 0f);
                 lead.guardDuringWindup = true;
                 lead.tags |= AttackTag.AntiAggression;
-                AttackDefinition counter = Step(BossAttack("guard_counter" + sfx, MotionThrust, ThreatWeight.Light, 0.25f, 0.2f, 0.4f, 1.2f, 45f, lungeShort, 0.12f, 240f));
+                // V3 P8: acikca isaretli blok durusu (P6 durus kurali): durus GORUNDUKTEN sonra taahhut edilen hafif/normal vurus
+                // bloklanir ve oyuncu geri teper; agir darbe deler.
+                lead.stanceDefense = (int)EnemyDefenseKind.Block;
+                AttackDefinition counter = BossParry(Step(BossAttack("guard_counter" + sfx, MotionThrust, ThreatWeight.Light, 0.25f, 0.2f, 0.4f, 1.2f, 45f, lungeShort, 0.12f, 240f)), false);
                 counter.tags |= AttackTag.AntiAggression;
                 list.Add(lead); list.Add(counter);
                 break;
             }
             case BossMoveType.DelayedStrike:
             {
-                lead = BossAttack("delayed" + sfx, MotionOverhead, ThreatWeight.Light, Math.Max(0.22f, s.windup * 0.6f), 0.2f, 0.2f, t.meleeRange + 1.2f, 45f, 0f, 0.3f, 200f);
+                // V3 P8: sahte ilk uyarinin erisimi gercek kilic erisimini asmaz (darbe gercek adimda).
+                lead = BossAttack("delayed" + sfx, MotionOverhead, ThreatWeight.Light, Math.Max(0.22f, s.windup * 0.6f), 0.2f, 0.2f,
+                    Math.Min(t.meleeRange + 1.2f, AttackDefinition.MaxStrikeReachWithoutLunge), 45f, 0f, 0.3f, 200f);
                 lead.tags = AttackTag.Feint | AttackTag.AntiParry;
                 lead.commitAt01 = 0.97f;
                 lead.feintAt01 = 0.92f; // uyari sonuna kadar surer, vurmaz (erken parry/dash bosa gider)
-                AttackDefinition strike = Step(BossAttack("delayed_strike" + sfx, MotionOverhead, s.heavy ? ThreatWeight.Heavy : ThreatWeight.Light,
-                    Math.Max(s.heavy ? 0.35f : 0.22f, s.windup * 0.4f), 0.2f, 0.4f, 1.2f, 45f, lungeShort, 0.1f, 200f));
+                AttackDefinition strike = BossParry(Step(BossAttack("delayed_strike" + sfx, MotionOverhead, s.heavy ? ThreatWeight.Heavy : ThreatWeight.Light,
+                    Math.Max(s.heavy ? 0.35f : 0.22f, s.windup * 0.4f), 0.2f, 0.4f, 1.2f, 45f, lungeShort, 0.1f, 200f)), false);
                 if (s.heavy) { strike.parryable = false; strike.clashable = true; }
                 strike.tags |= AttackTag.AntiParry;
                 list.Add(lead); list.Add(strike);
@@ -596,13 +1004,17 @@ public static class EnemyMoveLibrary
             {
                 string root = s.type == BossMoveType.ChainStrike ? "chain" : "echo";
                 float w = s.type == BossMoveType.EchoCombo ? Math.Max(0.25f, s.windup) : s.windup;
-                lead = BossAttack(root + sfx, MotionSlashRL, ThreatWeight.Light, w, 0.16f, 0.08f, 1.2f, 45f, lungeChain, 0.12f, 220f);
+                // V3 P8: akiskan boss zinciri normal Parry'ye dayanir (Perfect keser). Agir isaretli (ozel) zincirin bas hamlesi
+                // Perfect'e de dayanir; ara adimlari zincirin zayif halkasidir: her Parry keser (tasarim 4.1 "belirli kesilebilir
+                // adimlar"; oyuncu bas hamleyi degil ikinci vurusu Parry'leyerek ozel zinciri durdurmayi ogrenir).
+                lead = BossParry(BossAttack(root + sfx, MotionSlashRL, ThreatWeight.Light, w, 0.16f, 0.08f, 1.2f, 45f, lungeChain, 0.12f, 220f), true, s.heavy);
                 lead.tags = s.type == BossMoveType.ChainStrike ? AttackTag.AntiRepeat : AttackTag.AntiRepeat | AttackTag.AntiParry;
-                AttackDefinition next = Step(BossAttack(root + "_next" + sfx, MotionSlashLR, ThreatWeight.Light, w, 0.16f, 0.08f, 1.2f, 45f, lungeChain, 0.12f, 220f));
-                AttackDefinition last = Step(BossAttack(root + "_last" + sfx, MotionSlashRL, ThreatWeight.Light, w, 0.16f, 0.3f, 1.2f, 45f, lungeChain, 0.12f, 220f));
+                AttackDefinition next = BossParry(Step(BossAttack(root + "_next" + sfx, MotionSlashLR, ThreatWeight.Light, w, 0.16f, 0.08f, 1.2f, 45f, lungeChain, 0.12f, 220f)), !s.heavy);
+                AttackDefinition last = BossParry(Step(BossAttack(root + "_last" + sfx, MotionSlashRL, ThreatWeight.Light, w, 0.16f, 0.3f, 1.2f, 45f, lungeChain, 0.12f, 220f)), false);
                 AttackDefinition lastHeavy = Step(BossAttack(root + "_last_heavy" + sfx, MotionOverhead, ThreatWeight.Heavy, Math.Max(0.35f, w), 0.16f, 0.4f, 1.2f, 50f, lungeChain, 0.12f, 200f));
                 lastHeavy.parryable = false; lastHeavy.clashable = true;
                 list.Add(lead); list.Add(next); list.Add(last); list.Add(lastHeavy);
+                if (s.type == BossMoveType.ChainStrike) AddBranchSteps(list, "chain", w, lungeChain, sfx);
                 if (s.type == BossMoveType.EchoCombo)
                 {
                     AttackDefinition dash = Stance("echo_dash" + sfx, 0.05f, 0.15f, 0.05f, 0f, 99f, 0f);
@@ -622,7 +1034,7 @@ public static class EnemyMoveLibrary
                 break;
             }
             case BossMoveType.ShadowDash:
-                lead = BossAttack("shadow_dash" + sfx, MotionLunge, ThreatWeight.Light, s.windup, 0.28f, 0.4f, 0.9f, 20f, 6f, 0.15f, 200f);
+                lead = BossParry(BossAttack("shadow_dash" + sfx, MotionLunge, ThreatWeight.Light, s.windup, 0.28f, 0.4f, 0.9f, 20f, 6f, 0.15f, 200f), true);
                 lead.damageMultiplier = s.damageMultiplier;
                 lead.clashPower = 1.4f;
                 lead.tags = AttackTag.AntiDash;
@@ -636,6 +1048,22 @@ public static class EnemyMoveLibrary
         lead.maxRange = Math.Max(s.minRange, s.maxRange);
         lead.cooldown = Math.Max(0f, s.moveCooldown);
         lead.minIntelligence = EnemyIntelligence.Instinct;
+    }
+
+    /// <summary>
+    /// V3 P8 dal adimlari (BossChainRules jetonlari "lunge" / "delay"): mesafe kapatan atilma (uzun atilma okunur hazirlikla)
+    /// ve ritmi kiran gecikmeli adim (uyari olagan adimdan uzun; ritmiyle Parry'leyeni bosa dusurur). Ikisi de zincir adimi
+    /// (FollowUp), normal Parry'ye dayanir, kendi uyarisi ve tehdit kimligiyle.
+    /// </summary>
+    private static void AddBranchSteps(List<AttackDefinition> list, string family, float windup, float lunge, string sfx)
+    {
+        AttackDefinition chase = BossParry(Step(BossAttack(family + "_lunge" + sfx, MotionLunge, ThreatWeight.Light,
+            Math.Max(0.36f, windup + 0.08f), 0.18f, 0.2f, 1.2f, 50f, Math.Max(2.4f, lunge * 1.6f), 0.2f, 220f)), true);
+        chase.tags |= AttackTag.AntiDash | AttackTag.AntiRetreat;
+        AttackDefinition delay = BossParry(Step(BossAttack(family + "_delay" + sfx, MotionOverhead, ThreatWeight.Light,
+            windup + 0.3f, 0.16f, 0.15f, 1.2f, 50f, lunge, 0.12f, 200f)), true);
+        delay.tags |= AttackTag.AntiParry;
+        list.Add(chase); list.Add(delay);
     }
 
     /// <summary>

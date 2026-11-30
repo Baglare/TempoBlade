@@ -71,7 +71,9 @@ public class EnemyDeadeye : EnemyBrain
     private Vector2 repositionDir = Vector2.right;
 
     protected override EnemyArchetype Archetype => EnemyArchetype.Deadeye;
+    // V3 P7: menzilli saldirgan butce icindedir (oncelikli kira: sira beklemez ama kapasiteye sigmali).
     protected override bool BudgetExempt => true;
+    protected override float ProjectileSpeedFor(AttackDefinition move) => PrefabProjectileSpeed(projectilePrefab);
     protected override float DetectRange => Mathf.Max(maximumRange, enemyData != null ? enemyData.detectionRange : 8f);
     protected override float PreferredRange => preferredRange;
     protected override float BaseMoveSpeed

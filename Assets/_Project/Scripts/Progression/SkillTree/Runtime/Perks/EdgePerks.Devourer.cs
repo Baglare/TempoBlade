@@ -334,6 +334,14 @@ public sealed class EdgeDevourerPerk : PerkBehaviour
         info.knockback *= v; // alt sinir PerkHooks.ControlFloor01
     }
 
+    /// <summary>V3 P9 I15 Siper ozu (HeavyControlResist): agir cezalandirma kilidine ayni olcude sinirli direnc.</summary>
+    public override float PunishResist01(PunishSource source, long rootId)
+    {
+        float v;
+        if (!Driver || !PunishResistMath.IsHeavy(source) || !HasSpecial(EssenceSpecial.HeavyControlResist, out v)) return 0f;
+        return Mathf.Clamp01(1f - v);
+    }
+
     public override float EnemyTrackingCut(EnemyBase enemy)
     {
         if (!Driver || enemy == null || Ctx == null) return 0f;

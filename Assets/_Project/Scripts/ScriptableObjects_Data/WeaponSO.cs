@@ -38,6 +38,9 @@ public class WeaponSO : ScriptableObject
     public WeaponRecoveryProfile recoveryProfile = new WeaponRecoveryProfile();
     public WeaponTempoGainStyle tempoGainStyle = new WeaponTempoGainStyle();
     public WeaponRiskProfile riskProfile = new WeaponRiskProfile();
+    [Tooltip("V3 hareket ve taahhut: overrideDefaultProfile kapaliyken silah turunun profili (WeaponArchetypeDefaults) gecerli. " +
+             "Acikken bu silahin kombo adimi yurumeleri, Dash+saldiri hucum adimi ve hazirlik donus carpani kullanilir.")]
+    public WeaponMotionProfile motionProfileV3 = new WeaponMotionProfile();
 
     [Header("Economy")]
     [Tooltip("Bu silahin Hub dukkanindaki altin fiyati. 0 ise satilamaz.")]

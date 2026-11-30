@@ -138,7 +138,7 @@ public static class RunReportBuilder
             case CombatFactKind.TierCrash: return "T3'ten T0'a düşüş";
             case CombatFactKind.PeakHeld: return "T3'ü koruma";
             case CombatFactKind.RhythmHit: return "Ritim vuruşu";
-            case CombatFactKind.Riposte: return "Riposte";
+            case CombatFactKind.Riposte: return "Manuel karşılık (Riposte)";
             case CombatFactKind.ChainSustained: return "Zincir komboyu sürdürme";
             case CombatFactKind.ShadowLungeHit: return "Gölge atılmasıyla isabet";
             case CombatFactKind.VariedActionChain: return "Çeşitli eylem zinciri";
@@ -148,6 +148,16 @@ public static class RunReportBuilder
             case CombatFactKind.RhythmMissed: return "Kaçırılan ritim vuruşu";
             case CombatFactKind.TrapCaught: return "Dash sonrası tuzağa yakalanma";
             case CombatFactKind.ComboDropped: return "Iskayla dağılan kombo";
+            case CombatFactKind.DoubleBreak: return "Çifte kırılma";
+            case CombatFactKind.AttackCancelled: return "Vazgeçilen saldırı";
+            case CombatFactKind.ParryWhiffed: return "Boşa Parry";
+            case CombatFactKind.ParryWrongDirection: return "Yanlış yöne Parry";
+            case CombatFactKind.AttackBlocked: return "Bloklanan saldırı";
+            case CombatFactKind.AttackParriedByEnemy: return "Düşmanın savuşturduğu saldırı";
+            case CombatFactKind.AttackPerfectParriedByEnemy: return "Düşmanın kusursuz savuşturduğu saldırı";
+            case CombatFactKind.ClashCrushed: return "Ezici çarpışma yenilgisi";
+            case CombatFactKind.PlayerGuardBroken: return "Kırılan gard";
+            case CombatFactKind.Guarded: return "Gardla karşılama";
             default: return string.Empty;
         }
     }
@@ -190,12 +200,35 @@ public static class RunReportBuilder
             case CombatFactKind.DodgeFailed: return "Dash'i saldırı vuruşa yaklaşırken kullan ve saldırının dışına doğru kaç; erken basarsan düşman yönünü düzeltir.";
             case CombatFactKind.ClashLost: return "Ağır ve kızıl vuruşlara karşı çarpışmaya girme; bunlara Parry ya da Dash ile cevap ver.";
             case CombatFactKind.BloodAcceptFailed: return "Kanlı Kabul'ü darbe değmeden hemen önceki kısa anda ver; erken ya da geç kalırsan ceza alırsın.";
-            case CombatFactKind.PatternBroken: return "Başladığın ölçü kalıbını bitir; yeni bir kalıba geçmeden önce sıralamayı tamamlamaya çalış.";
+            case CombatFactKind.PatternBroken: return "Kalıbı yarıda kesen kusursuz savuşturma, ezici çarpışma ya da ağır darbeydi; kalıbı sürdürürken okunur ritimden ve ağır darbenin önünden çekil.";
             case CombatFactKind.TierDown: return "Hasar Tempo kademeni düşürüyor; yüksek kademedeyken riskli açılardan uzak dur, önce savun sonra vur.";
             case CombatFactKind.TierCrash: return "T3'ten tek seferde sıfıra düşmek en pahalı hata; T3'teyken ağır saldırılara Parry ya da Dash ile önlem al.";
             case CombatFactKind.ChainLost: return "Zincir komboyu düşman müdahalesi kopardı; vurmadan önce düşmanın saldırı sırasını izle ve zinciri güvenli anda sürdür.";
             case CombatFactKind.RhythmMissed: return "İnsan formunda bir sonraki vuruşu acele etme; kombo penceresinin sonuna doğru basınca ritim vuruşu gelir.";
             case CombatFactKind.TrapCaught: return "Dash'in bittiği yeri önceden seç; kırmızı tuzak halkalarının içine atılma, kenarından geç.";
+            case CombatFactKind.ParryWhiffed: return "Parry'yi tehdit yokken basma; boşa Parry uzun bekleme bırakır, emin değilsen Dash'i tut.";
+            case CombatFactKind.ParryWrongDirection: return "Parry fare yönüne açılır; basmadan önce fareyi gelen darbenin yönüne çevir, arkadaki tehdide Dash ile cevap ver.";
+            case CombatFactKind.AttackParriedByEnemy: return "Aynı ritimde arka arkaya vurma; bekle, hamleni ya da açını değiştir, savunmaya hazır düşmana ağır darbe dene.";
+            case CombatFactKind.AttackPerfectParriedByEnemy: return "Okunur saldırı serisi kusursuz savuşturmaya açık; ritmi boz ve savuşturulunca Dash'in açık olup olmadığını bil.";
+            case CombatFactKind.ClashCrushed: return "Senden güçlü saldırıya kılıçla karşı koyma; ağır darbelere Dash ya da doğru yönlü Parry ile cevap ver.";
+            case CombatFactKind.PlayerGuardBroken: return "Gard bedava değil: ağır darbeleri gardla karşılama, gard dolarken Dash ve Parry kullan.";
+            default: return string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// V3 P9: hata sayilmayan ama oyuncunun bilmesi gereken V3 olgularinin kisa aciklamasi (rapor ipucu; hata listesine
+    /// girmez). Notr turlerde (blok, gard, vazgecme, cifte kirilma) ne oldugu ve nasil kullanilacagi.
+    /// </summary>
+    public static string NoteFor(CombatFactKind k)
+    {
+        switch (k)
+        {
+            case CombatFactKind.AttackBlocked: return "Bloklanan saldırı kılıcını geri teper ve kısa süre saldıramazsın; blok tutan düşmana yandan ya da arkadan gir, ağır darbe gardını kırar.";
+            case CombatFactKind.Guarded: return "Gard seni korur ama Tempo, Karşılık Gücü, ölçü notası ya da XP vermez; ödül zamanında yapılan Parry ve Dash'tedir.";
+            case CombatFactKind.AttackCancelled: return "Hazırlıktan vazgeçmek bedelsizdir: notası geri alınır, Karşılık Gücü harcanmaz.";
+            case CombatFactKind.DoubleBreak: return "Gard ve denge birlikte kırıldı: büyük açıklıkta ağır darbe ve kalıp bitirişi en verimli anıdır.";
+            case CombatFactKind.Riposte: return "Savunmadan sonra kendi saldırınla vurduğun manuel karşılık; otomatik karşı vuruş yoktur.";
             default: return string.Empty;
         }
     }
@@ -205,6 +238,9 @@ public static class RunReportBuilder
         CombatFactKind.ParryFailed, CombatFactKind.DodgeFailed, CombatFactKind.ClashLost, CombatFactKind.BloodAcceptFailed,
         CombatFactKind.PatternBroken, CombatFactKind.TierDown, CombatFactKind.TierCrash, CombatFactKind.ChainLost,
         CombatFactKind.RhythmMissed, CombatFactKind.TrapCaught,
+        // V3 hata olgulari (AttackBlocked olagan baski, AttackCancelled ve Guarded notr: listede yok)
+        CombatFactKind.ParryWhiffed, CombatFactKind.ParryWrongDirection, CombatFactKind.AttackParriedByEnemy,
+        CombatFactKind.AttackPerfectParriedByEnemy, CombatFactKind.ClashCrushed, CombatFactKind.PlayerGuardBroken,
     };
 
     /// <summary>Hata listesine girebilen turler (bos Dash/Parry, mekanik kullanmama vb. nötr olanlar burada yoktur).</summary>
@@ -412,7 +448,8 @@ public static class RunReportBuilder
         RunReportSection sec = new RunReportSection { id = "stats", title = "Temel eylemler" };
         int won = CountOf(rep, CombatFactKind.ClashWon) + CountOf(rep, CombatFactKind.ClashOverwhelm);
         int even = CountOf(rep, CombatFactKind.ClashEven);
-        int lost = CountOf(rep, CombatFactKind.ClashLost);
+        // V3 P5: ezici yenilgi de kaybedilen carpismadir.
+        int lost = CountOf(rep, CombatFactKind.ClashLost) + CountOf(rep, CombatFactKind.ClashCrushed);
         int patterns = CountOf(rep, CombatFactKind.PatternCompleted) + CountOf(rep, CombatFactKind.HardPatternCompleted);
 
         AddStat(sec, "Kusursuz Parry", CountOf(rep, CombatFactKind.PerfectParry));
@@ -421,6 +458,9 @@ public static class RunReportBuilder
             won + even + lost > 0 ? RunReportTone.Neutral : RunReportTone.Muted));
         AddStat(sec, "Kaçınma", CountOf(rep, CombatFactKind.Dodge));
         AddStat(sec, "Son anda kaçınma", CountOf(rep, CombatFactKind.LastMomentDodge));
+        // V3 P9: manuel karsilik ve odulsuz Gard ayri sayilir.
+        AddStat(sec, "Manuel karşılık (Riposte)", CountOf(rep, CombatFactKind.Riposte));
+        AddStat(sec, "Gardla karşılama", CountOf(rep, CombatFactKind.Guarded));
         AddStat(sec, "Vurgu (tamamlanan ölçü kalıbı)", patterns);
         AddStat(sec, "Öldürme", CountOf(rep, CombatFactKind.Kill));
         AddStat(sec, "İnfaz", CountOf(rep, CombatFactKind.Execution));

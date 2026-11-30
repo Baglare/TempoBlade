@@ -196,6 +196,12 @@ public abstract class PerkBehaviour
     public virtual void ModifyLethalDamage(ref PerkIncomingDamage info) { }
     /// <summary>Oyuncuya uygulanacak kontrol etkisi (sendeleme, hareket kilidi); onlenebilir ya da kisaltilabilir.</summary>
     public virtual void ModifyControl(ref PerkControlInfo info) { }
+    /// <summary>
+    /// V3 P9: rakibin zorladigi cezalandirma kilidine acik kontrol direnci (0..1). Yalniz Azim, Celik gibi acikca tanimli
+    /// direncler doner; en buyugu alinir ve ActionRules.maxPunishResist01 ile sinirlidir (kilit hicbir zaman silinmez).
+    /// rootId: cezanin kok olayi (ayni ceza icin kaynak bir kez harcanir).
+    /// </summary>
+    public virtual float PunishResist01(PunishSource source, long rootId) { return 0f; }
     /// <summary>Tempo kaybi uygulanmadan once (dogal dusus, hasar cezasi, harcama). amount pozitif kayiptir; azaltilabilir.</summary>
     public virtual void ModifyTempoLoss(ref float amount, TempoChangeCause cause) { }
     /// <summary>Oyuncuya iyilestirme uygulanmadan once. missing: tavana kadar eksik can (fazlasi tasar).</summary>

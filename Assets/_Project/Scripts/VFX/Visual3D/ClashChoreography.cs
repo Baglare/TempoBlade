@@ -35,6 +35,45 @@ public static class ClashChoreography
         return Resolve(weapon, pm, key, em, attackId);
     }
 
+    /// <summary>
+    /// V3 P5: sonuc bandiyla koreografi. Kutuphane kurali yoksa yon mantigi bantla ayrisir: ezici zaferde kahraman darbeyi
+    /// surdurur ve rakip agir sarsilir, zaferde rakip geri savrulur, dengelide iki taraf yon mantigiyla seker, yenilgide
+    /// kahramanin bicagi yukari firlar ve rakip darbeyi surdurur, ezici yenilgide kahraman agir sarsilir. Siddet bantla olceklenir.
+    /// </summary>
+    public static ClashOutcome Resolve(GameObject player, EnemyBase enemy, ClashBand band)
+    {
+        ClashOutcome o = Resolve(player, enemy);
+        return ApplyBand(o, band);
+    }
+
+    /// <summary>Bandin tepki secimi (saf; kural klibi varsa kural tepkisi korunur, yalniz siddet olceklenir).</summary>
+    public static ClashOutcome ApplyBand(ClashOutcome o, ClashBand band)
+    {
+        bool ruled = o.playerClip != null || o.enemyClip != null;
+        float scale = 1f;
+        switch (band)
+        {
+            case ClashBand.Overwhelm:
+                if (!ruled) { o.playerReaction = ClashReaction.FollowThrough; o.enemyReaction = ClashReaction.Stagger; }
+                scale = 1.3f;
+                break;
+            case ClashBand.Won:
+                if (!ruled) o.enemyReaction = ClashReaction.RecoilBack;
+                scale = 1.1f;
+                break;
+            case ClashBand.Lost:
+                if (!ruled) { o.playerReaction = ClashReaction.BladeUp; o.enemyReaction = ClashReaction.FollowThrough; }
+                scale = 1f;
+                break;
+            case ClashBand.Crushed:
+                if (!ruled) { o.playerReaction = ClashReaction.Stagger; o.enemyReaction = ClashReaction.FollowThrough; }
+                scale = 1.35f;
+                break;
+        }
+        o.intensity = Mathf.Clamp01((o.intensity > 0f ? o.intensity : 0.7f) * scale);
+        return o;
+    }
+
     public static ClashOutcome Resolve(WeaponType weapon, AttackMotion playerMotion, string enemyKey, AttackMotion enemyMotion, string enemyAttackId)
     {
         var outcome = Directional(weapon, playerMotion, enemyMotion);

@@ -76,8 +76,13 @@ public class HeroAnimatorDriver : MonoBehaviour
             combat.OnHealthChanged += HandleHealth;
         }
         if (parry != null) parry.OnParryStarted += HandleParry;
+        if (parry != null) parry.OnParryFail += HandleParryWhiff;
         if (controller != null) controller.OnDodgeStarted += HandleDodge;
-        BladeClash.OnClash += HandleClash;
+        BladeClash.OnClashResolved += HandleClash;
+        // Surucu calisma aninda eklenir (PlayerCombat da ayni EnsureFor'u kullanir): yoksa simdi eklenir.
+        if (actionDriver == null && controller != null) actionDriver = PlayerActionDriver.EnsureFor(controller.gameObject);
+        if (actionDriver != null) actionDriver.OnGuardChanged += HandleGuardChanged;
+        CombatCore.AddFactListener(HandleDefenseFact);
     }
 
     private void OnDisable()
@@ -88,8 +93,67 @@ public class HeroAnimatorDriver : MonoBehaviour
             combat.OnHealthChanged -= HandleHealth;
         }
         if (parry != null) parry.OnParryStarted -= HandleParry;
+        if (parry != null) parry.OnParryFail -= HandleParryWhiff;
         if (controller != null) controller.OnDodgeStarted -= HandleDodge;
-        BladeClash.OnClash -= HandleClash;
+        BladeClash.OnClashResolved -= HandleClash;
+        if (actionDriver != null) actionDriver.OnGuardChanged -= HandleGuardChanged;
+        CombatCore.RemoveFactListener(HandleDefenseFact);
+    }
+
+    // ═══════════ V3 savunma geri bildirimi (P2; ayri klip yok, mevcut Parry durumu + prosedurel pozlar) ═══════════
+
+    private PlayerActionDriver actionDriver;
+
+    /// <summary>Gard / Kanli Durus basladi: Controller'in bloklama (Parry) pozu. Tutma klibi yok; poz Parry durumundan gelir.</summary>
+    private void HandleGuardChanged(bool started)
+    {
+        if (!started || animator == null) return;
+        if (clipPlayer != null) clipPlayer.StopClip();
+        animator.SetTrigger(ParryId);
+    }
+
+    /// <summary>Bos kapanan Parry penceresi: bicak asagi duser (bosa savunma okunur).</summary>
+    private void HandleParryWhiff()
+    {
+        if (clipPlayer != null) clipPlayer.PlayReaction(ClashReaction.BladeDown, 0.45f);
+    }
+
+    /// <summary>
+    /// Gard isabeti tok bir geri sekme (agir isabette sarsilma), yanlis yon savunma sarsilma pozu. Yalniz oyuncunun birincil
+    /// olgulari; oynanis buna bagli degil.
+    /// </summary>
+    private void HandleDefenseFact(CombatFact f)
+    {
+        if (clipPlayer == null || !f.IsPrimary) return;
+        switch (f.kind)
+        {
+            case CombatFactKind.Guarded:
+            {
+                ThreatRecord r = CombatCore.Threats.Get(f.threatId);
+                bool heavy = r != null && r.info.force == ThreatForce.Heavy;
+                clipPlayer.PlayReaction(heavy ? ClashReaction.Stagger : ClashReaction.RecoilBack, heavy ? 0.9f : 0.5f);
+                break;
+            }
+            case CombatFactKind.ParryWrongDirection:
+            case CombatFactKind.BloodAcceptFailed:
+                clipPlayer.PlayReaction(ClashReaction.Stagger, 0.55f);
+                break;
+            case CombatFactKind.PlayerGuardBroken:
+                clipPlayer.PlayReaction(ClashReaction.Stagger, 1.1f);
+                break;
+            // V3 P4: dusmanin aktif savunmasi: blokta kilic geri seker, Parry'de bicak yukari firlar, Perfect'te sarsilma.
+            case CombatFactKind.AttackBlocked:
+                clipPlayer.PlayReaction(ClashReaction.RecoilBack, 0.75f);
+                break;
+            case CombatFactKind.AttackParriedByEnemy:
+                clipPlayer.StopClip();
+                clipPlayer.PlayReaction(ClashReaction.BladeUp, 0.9f);
+                break;
+            case CombatFactKind.AttackPerfectParriedByEnemy:
+                clipPlayer.StopClip();
+                clipPlayer.PlayReaction(ClashReaction.Stagger, 1.2f);
+                break;
+        }
     }
 
     private CombatAnimationSetSO CurrentSet(WeaponType weaponType)
@@ -102,12 +166,13 @@ public class HeroAnimatorDriver : MonoBehaviour
     /// Kilic carpismasi: saldiri yarida kesilir; iki tarafin hareketine gore secilen tepki oynar
     /// (soldan gelen bicaga saga sekme, yukaridan inen vurusta bastirma, kilitlenme...).
     /// </summary>
-    private void HandleClash(GameObject player, EnemyBase enemy, Vector2 point)
+    private void HandleClash(GameObject player, EnemyBase enemy, Vector2 point, ClashBand band)
     {
         if (animator == null || player == null || combat == null || player != combat.gameObject) return;
         animator.ResetTrigger(AttackId);
 
-        ClashOutcome outcome = ClashChoreography.Resolve(player, enemy);
+        // V3 P5: bes bant ayri okunur (yenilgiler dahil); kazanan darbeyi surdurur, kaybeden savrulur.
+        ClashOutcome outcome = ClashChoreography.Resolve(player, enemy, band);
         var set = CurrentSet(combat.currentWeapon != null ? combat.currentWeapon.weaponType : WeaponType.Unknown);
         AnimationClip clip = outcome.playerClip;
         float clipSpeed = 1f, procedural = 1f;

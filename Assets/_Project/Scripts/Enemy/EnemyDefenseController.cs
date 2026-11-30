@@ -31,6 +31,14 @@ public class EnemyDefenseController : MonoBehaviour
     private EnemyGuardProfile guardProfile;
     private bool guardWasBroken;
     private BreakLimiter balanceLimiter = new BreakLimiter(0f);
+    // V3 P8 cifte kirilma (gard + denge birlikte): aciklik arasi en az sure (tekrar kontrol siniri).
+    private BreakLimiter doubleLimiter = new BreakLimiter(0f);
+
+    /// <summary>V3 P8: cifte kirilma sayisi (boss faz tetigi okur).</summary>
+    public int DoubleBreakCount { get; private set; }
+    /// <summary>V3 P8: cifte kirilma acikliginin bitisi (Time.time; yoksa negatif sonsuz).</summary>
+    public float DoubleBreakOpenUntil { get; private set; } = float.NegativeInfinity;
+    public bool InDoubleBreakOpening => Time.time < DoubleBreakOpenUntil;
 
     public float CurrentStability => currentStability;
     public float MaxStability => maxStability;
@@ -121,6 +129,51 @@ public class EnemyDefenseController : MonoBehaviour
         RefreshGuard(settings, combatClass, resetStability);
         CombatRulesSO rules = CombatRules.Asset;
         balanceLimiter.MinGapSeconds = Mathf.Max(0f, rules.ByClass(rules.balanceBreakGapByClass, combatClass, 0f));
+        doubleLimiter.MinGapSeconds = Mathf.Max(0f, DoubleBreak.ByClass(DoubleTuning.gapByClass, (int)combatClass, 0f));
+    }
+
+    private static DoubleBreakTuning DoubleTuning => CombatCore.Rules.enemy.doubleBreak ?? new DoubleBreakTuning();
+
+    /// <summary>
+    /// V3 P8 cifte kirilma (tasarim 3.4 "ikisinin birlikte kirilmasi buyuk aciklik"): bu kirilma digerinin suren kirikligiyla
+    /// ya da ayni darbeyle birlesti mi. Birlestiyse denge kirikligi aciklik suresine uzar, sahibi acikligi alir
+    /// (EnemyBase.HandleDoubleBreak) ve DoubleBreak olgusu (ikincil, odulsuz) yayimlanir. Aciklik arasi sinif suresi dolmadan
+    /// gelen ikinci birlesim olagan kirilma olarak kalir (tekrar kontrol siniri).
+    /// </summary>
+    private bool NoteBreaks(bool guardBrokeNow, bool balanceBrokeNow, bool guardBrokenBefore, bool balanceBrokenBefore)
+    {
+        if (!DoubleBreak.Detect(guardBrokeNow, balanceBrokeNow, guardBrokenBefore, balanceBrokenBefore)) return false;
+        float now = Time.time;
+        if (!doubleLimiter.CanBreak(now)) return false;
+        EnemyCombatClass combatClass = owner != null ? owner.CombatClass : EnemyCombatClass.Normal;
+        float opening = Mathf.Max(0.1f, DoubleBreak.ByClass(DoubleTuning.openingByClass, (int)combatClass, 1.6f));
+        doubleLimiter.NoteBreakStarted();
+        doubleLimiter.NoteBreakEnded(now + opening);
+        if (IsBroken) brokenTimer = Mathf.Max(brokenTimer, opening);
+        DoubleBreakOpenUntil = now + opening;
+        DoubleBreakCount++;
+        PublishDoubleBreak(opening);
+        if (owner != null)
+        {
+            EnemyStateFeedback.EnsureFor(owner.gameObject)?.ShowState(EnemyStateFeedbackType.Broken, opening);
+            if (DamagePopupManager.Instance != null)
+                DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 2f, "ÇİFTE KIRILMA!", new Color(1f, 0.25f, 0.2f), 8.5f);
+            owner.HandleDoubleBreak(opening);
+        }
+        return true;
+    }
+
+    private void PublishDoubleBreak(float opening)
+    {
+        if (owner == null) return;
+        CombatFact parent = CombatCore.Facts.Primary(CombatFactKind.BalanceBroken, CombatCore.Facts.NewRoot(), CombatCore.Now);
+        parent.enemyId = ThreatBridge.EntityId(owner);
+        parent.quality = ThreatBridge.QualityOf(owner);
+        parent.subject = owner;
+        parent.defenseOutcome = true;
+        CombatFact f = CombatFactBus.Child(parent, CombatFactKind.DoubleBreak);
+        f.magnitude = opening;
+        CombatCore.Facts.Publish(f);
     }
 
     private void RefreshGuard(EnemyDefenseSettings settings, EnemyCombatClass combatClass, bool reset)
@@ -190,7 +243,13 @@ public class EnemyDefenseController : MonoBehaviour
     }
 
     /// <summary>Gardi zorla kirar (parry'nin gard kiran tepkisi gibi). Kirildiysa true.</summary>
-    public bool ForceGuardBreak()
+    public bool ForceGuardBreak() { return ForceGuardBreak(false); }
+
+    /// <summary>
+    /// Gardi zorla kirar. defenseOutcome: kirilma oyuncunun savunmasinin urunu (Perfect Parry): olgu birincildir (XP) ama
+    /// Savunma Butcesini ilerleme olarak yenilemez.
+    /// </summary>
+    public bool ForceGuardBreak(bool defenseOutcome)
     {
         if (!HasGuard) return false;
         if (!guard.Break(Time.time)) return false;
@@ -203,9 +262,73 @@ public class EnemyDefenseController : MonoBehaviour
         };
         OnGuardBroken?.Invoke(r);
         owner?.HandleGuardBroken(r);
-        PublishBreakFact(CombatFactKind.GuardBroken, 0f);
+        // V3 P9: zorla kirma yalniz Parry tepkisinden gelir: savunma urunu ise Parry baskisi kirilmasidir (pressureBreak).
+        PublishBreakFact(CombatFactKind.GuardBroken, 0f, defenseOutcome, defenseOutcome);
         ShowGuardBrokenFeedback();
+        NoteBreaks(true, false, false, IsBroken);
         return true;
+    }
+
+    /// <summary>
+    /// V3 P4: oyuncunun Parry'sinin gard baskisi (tasarim 4.1 "normal Parry gard baskisi"). Gardi olan hedefte gard sayacina
+    /// islenir (kirilabilir); gardsiz ya da gardi zaten kirik hedefte guardlessBalanceFactor oraninda dengeye gecer (denge de
+    /// kirilabilir). Kirilma olgulari savunma urunu olarak yayimlanir. Gard kirildiysa true; denge kirildiysa balanceBroke.
+    /// </summary>
+    public bool ApplyParryPressure(float guardDamage, float guardlessBalanceFactor, out bool balanceBroke)
+    {
+        balanceBroke = false;
+        if (!initialized && owner != null) Initialize(owner);
+        if (guardDamage <= 0f) return false;
+        float now = Time.time;
+        EnemyDefenseSettings settings = GetSettings();
+        EnemyCombatClass combatClass = owner != null ? owner.CombatClass : EnemyCombatClass.Normal;
+        if (HasGuard && !guard.Broken)
+        {
+            bool broke = guard.Absorb(guardDamage, now);
+            if (!broke)
+            {
+                if (DamagePopupManager.Instance != null && owner != null)
+                    DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.25f, "GARD " + Mathf.RoundToInt(GuardFill01 * 100f) + "%", Color.cyan, 5f);
+                return false;
+            }
+            guardWasBroken = true;
+            EnemyDamageResult gr = new EnemyDamageResult
+            {
+                targetClass = combatClass, guardBroke = true, guardApplied = true, didBreak = true, guardFill01 = 0f,
+                appliedGuardDamage = guardDamage, currentStability = currentStability, maxStability = maxStability
+            };
+            OnGuardBroken?.Invoke(gr);
+            owner?.HandleGuardBroken(gr);
+            // V3 P9: Parry baskisinin kirilmasi savunma urunudur (pressureBreak): Savunma Butcesi azaltilmis, rakip basi
+            // sinirli ilerleme sayar; normal kirilma ilerlemesi vermez.
+            PublishBreakFact(CombatFactKind.GuardBroken, guardDamage, true, true);
+            ShowGuardBrokenFeedback();
+            NoteBreaks(true, false, false, IsBroken);
+            return true;
+        }
+
+        if (IsBroken || maxStability <= 0f) return false;
+        bool guardBrokenBefore = guard != null && guard.Broken;
+        float st = guardDamage * Mathf.Max(0f, guardlessBalanceFactor) * Mathf.Max(0f, settings.stabilityDamageTakenMultiplier)
+                   * ResolveClassStabilityDamageTakenMultiplier(combatClass);
+        if (st <= 0f) return false;
+        float next = currentStability - st;
+        if (next <= 0f && !balanceLimiter.CanBreak(now))
+            next = Mathf.Max(next, Mathf.Min(currentStability, maxStability * 0.05f));
+        currentStability = Mathf.Max(0f, next);
+        lastStabilityDamageTime = now;
+        if (currentStability > 0f) return false;
+        EnemyDamageResult br = new EnemyDamageResult
+        {
+            targetClass = combatClass, specialDefenseType = settings.specialDefenseType, didBreak = true, balanceBroke = true,
+            appliedStabilityDamage = st, currentStability = 0f, maxStability = maxStability
+        };
+        StartBroken(settings, combatClass, ref br);
+        PublishBreakFact(CombatFactKind.BalanceBroken, st, true, true);
+        EmitFeedback(settings, br);
+        balanceBroke = true;
+        NoteBreaks(false, true, guardBrokenBefore, false);
+        return false;
     }
 
     public EnemyDamageResult ResolveDamage(EnemyDamagePayload payload)
@@ -245,12 +368,28 @@ public class EnemyDefenseController : MonoBehaviour
             isFinisher = payload.isFinisher
         };
 
+        // V3 P8 cifte kirilma: darbeden onceki kiriklik durumu.
+        bool guardBrokenBefore = guard != null && guard.Broken;
+        bool balanceBrokenBefore = IsBroken;
+
         // Ikincil hasar (silah kiti, yanki) gard kirmaz, gard sayacina islemez ve blok tepkisi uretmez.
         bool secondary = payload.isSecondary;
         if (secondary)
         {
             breaksGuard = false;
             fraction = 0f;
+        }
+
+        // V3 P4: dusmanin aktif Parry'si: hasar, gard ve denge islenmez; sonuc bayragi oyuncu tarafinin cezasini belirler.
+        EnemyDefenseKind active = secondary ? EnemyDefenseKind.None : payload.enemyDefense;
+        if (active == EnemyDefenseKind.Parry || active == EnemyDefenseKind.PerfectParry)
+        {
+            result.ignored = true;
+            result.parriedByEnemy = active == EnemyDefenseKind.Parry;
+            result.perfectParriedByEnemy = active == EnemyDefenseKind.PerfectParry;
+            result.guardFill01 = GuardFill01;
+            OnDamageResolved?.Invoke(result);
+            return result;
         }
 
         if (healthDamage <= 0f && stabilityDamage <= 0f && !breaksGuard && fraction <= 0f)
@@ -271,7 +410,10 @@ public class EnemyDefenseController : MonoBehaviour
         }
 
         // ── Gard ──
-        bool guardRaised = IsGuarding && IsHitInsideGuardArc(settings, payload.hitDirection);
+        // V3 P4: aktif blok karari gardi bu darbe icin kaldirir (gard varsa, kirik degilse; yon yine on yay).
+        bool activeBlock = active == EnemyDefenseKind.Block && HasGuard && !guard.Broken && !IsBroken;
+        bool guardRaised = (IsGuarding || activeBlock) && IsHitInsideGuardArc(settings, payload.hitDirection);
+        float pressureMult = payload.guardPressureMultiplier > 0f ? payload.guardPressureMultiplier : 1f;
         if (secondary && guardRaised)
         {
             // Kalkik gard ikincil hasarin canini azaltir ve dengeyi korur; ama gard sayaci ve blok sonucu yoktur.
@@ -300,8 +442,9 @@ public class EnemyDefenseController : MonoBehaviour
         }
         else if (guardRaised)
         {
+            // V3 P4: gard baskisi saldiri agirligiyla (hafif spam dusuk baski).
             float gd = Mathf.Max(stabilityDamage, healthDamage) * Mathf.Max(0f, guardProfile.guardDamageMultiplier > 0f ? guardProfile.guardDamageMultiplier : 1.25f)
-                       + guard.Max * fraction;
+                       * pressureMult + guard.Max * fraction;
             healthDamage *= 1f - Mathf.Clamp(guardProfile.healthReduction, 0f, 0.95f);
             bool broke = guard.Absorb(gd, now);
             result.guardApplied = true;
@@ -353,6 +496,8 @@ public class EnemyDefenseController : MonoBehaviour
             result.didBreak = true;
             guardWasBroken = true;
         }
+        // V3 P4: aktif blok gercekten gardla karsilandi ve gard dayandi: oyuncu geri teper (PlayerCombat cezasi).
+        result.blockedByEnemy = active == EnemyDefenseKind.Block && result.guardApplied && !result.guardBroke;
 
         result.appliedHealthDamage = healthDamage;
         result.isBroken = IsBroken;
@@ -366,6 +511,14 @@ public class EnemyDefenseController : MonoBehaviour
         {
             OnGuardBroken?.Invoke(result);
             owner?.HandleGuardBroken(result);
+        }
+
+        // V3 P8: gard ve denge birlikte (ayni darbe ya da biri kirikken digeri): buyuk aciklik.
+        if (!secondary && (result.guardBroke || result.balanceBroke)
+            && NoteBreaks(result.guardBroke, result.balanceBroke, guardBrokenBefore, balanceBrokenBefore))
+        {
+            result.doubleBreak = true;
+            result.interruptDuration = Mathf.Max(result.interruptDuration, brokenTimer);
         }
 
         OnDamageResolved?.Invoke(result);
@@ -394,7 +547,7 @@ public class EnemyDefenseController : MonoBehaviour
         return Mathf.Min(currentStability, Mathf.Max(0.01f, maxStability * 0.05f));
     }
 
-    private void PublishBreakFact(CombatFactKind kind, float magnitude, bool defenseOutcome = false)
+    private void PublishBreakFact(CombatFactKind kind, float magnitude, bool defenseOutcome = false, bool pressureBreak = false)
     {
         if (owner == null) return;
         CombatFact f = CombatCore.Facts.Primary(kind, CombatCore.Facts.NewRoot(), CombatCore.Now);
@@ -403,6 +556,7 @@ public class EnemyDefenseController : MonoBehaviour
         f.quality = ThreatBridge.QualityOf(owner);
         f.subject = owner;
         f.defenseOutcome = defenseOutcome; // Riposte / savunma Dash'i: butce ilerlemesi degil
+        f.pressureBreak = pressureBreak && defenseOutcome;
         CombatCore.Facts.Publish(f);
     }
 

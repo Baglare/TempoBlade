@@ -161,7 +161,10 @@ public static partial class Program
             && EnemyMoveLibrary.IsRangedMotion(B2Find(moves, "fan").motionIndex));
         Check("zincir agir son adimi var", B2Find(moves, "chain_last_heavy") != null && !B2Find(moves, "chain_last_heavy").parryable);
         Check("yanki atilma adimi saldiri degil", B2Find(moves, "echo_dash") != null && !B2Find(moves, "echo_dash").IsAttack);
-        Check("Insan golgesi Adim'i saldiri degil, zincir adimi", B2Find(moves, "sidestep") != null && !B2Find(moves, "sidestep").IsAttack && B2Find(moves, "sidestep").Has(AttackTag.FollowUp));
+        // V3 P8: Adim rastgele dokunulmaz zincir adimi degil, ritim okumasiyla gorunur siyrilma (tepkisel, zar yok).
+        Check("Insan golgesi Adim'i saldiri degil, tepkisel siyrilma", B2Find(moves, "sidestep") != null && !B2Find(moves, "sidestep").IsAttack
+            && B2Find(moves, "sidestep").Has(AttackTag.Reactive) && B2Find(moves, "sidestep").defenseKind == (int)EnemyDefenseKind.Slip
+            && !B2Find(moves, "sidestep").Has(AttackTag.FollowUp));
         Check("Adim yalniz Insan golgesinde", B2Find(EnemyMoveLibrary.BossMoves(specs, EnemyMoveLibrary.BossTuning.Default, false), "sidestep") == null);
 
         // Profil uyari degeri adil tabanin altindaysa tabana cekilir.
@@ -315,7 +318,8 @@ public static partial class Program
 
         Check("boss: senaryolu arada sersemleme yok", !EnemyReactionRules.BossAcceptsStun(true, true, true, 2f, true));
         Check("boss: denge kirilmasi keser", EnemyReactionRules.BossAcceptsStun(false, true, false, 0.3f, false));
-        Check("boss: parry tepkisi keser", EnemyReactionRules.BossAcceptsStun(false, false, true, 0.25f, false));
+        // V3 P8: kesip kesmemek hamle verisinin karari (EnemyParryReactionRules.Plan); kesen tepkinin sersemlemesi kabul edilir.
+        Check("boss: parry tepkisinin kestigi hamlede sersemleme kabul", EnemyReactionRules.BossAcceptsStun(false, false, true, 0.25f, false));
         Check("boss: isabet sendelemesi yok", !EnemyReactionRules.BossAcceptsStun(false, false, false, 0.1f, true));
         Check("boss: uzun dis sersemleme aralikla", EnemyReactionRules.BossAcceptsStun(false, false, false, 1.2f, true)
             && !EnemyReactionRules.BossAcceptsStun(false, false, false, 1.2f, false));

@@ -114,9 +114,27 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         public bool isLastStep;
         public int hitsDone;
         public int hitsPlanned;
-        public bool dashStarted;
-        public float dashStartAt;
         public float counterMult = 1f;
+        /// <summary>V3 P5: tuketilen Karsilik Gucu'nun kaynak bilesimi ve isabete etkisi (taahhutte yazilir).</summary>
+        public CounterSpend counterSpend = CounterSpend.None;
+        public CounterEffect counterEffect = new CounterEffect { stabilityMult = 1f, guardPressureMult = 1f };
+        /// <summary>V3 P5: Dash payinin acikligi bu saldirida kullanildi (ilk isabet alan rakipte bir kez).</summary>
+        public bool openingUsed;
+        /// <summary>
+        /// V3 taahhut (tasarim 5): Hazirlik bitti, yon ve yurume kilitlendi. AttackStarted olgusu ve Karsilik Gucu tuketimi bu
+        /// anda; taahhutten once biten saldiri AttackCancelled yayimlar (ödül, Es ya da tuketim yok).
+        /// </summary>
+        public bool committed;
+        /// <summary>V3 P6: taahhut ani (Time.time; dusmanin savunma durusu bu andan once gorunur olmalidir).</summary>
+        public float committedAt = float.NegativeInfinity;
+        /// <summary>Saldiri yurumesi (taahhutte uygulanir): adim / hucum adimi / atilma vurusu profili.</summary>
+        public AttackStepProfile stepProfile;
+        /// <summary>Miknatis yurume mesafesini sinir icinde duzeltebilir (atilma vurusunda kapali).</summary>
+        public bool assistStep;
+        /// <summary>Dash+saldiri: taahhutte Dash'in kalan hareketi hucum adimina devreder.</summary>
+        public bool dashAttack;
+        /// <summary>Hazirlikta en buyuk donus hizi (derece/sn).</summary>
+        public float prepTurnDegreesPerSecond;
         public bool counterFeedbackShown;
         public long rootId;
         public bool heavy;
@@ -207,6 +225,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         public bool sequenceDone;  // saldirinin tum vuruslari baslatildi
         public bool raised;        // OnSwingFinished yayinlandi
         public bool clashed;       // savurus bir kilic carpismasina girdi (iska sayilmaz)
+        public bool defendedByEnemy; // V3 P4: dusman blokladi / Parry'ledi (iska sayilmaz; AttackWhiffed yok)
         public bool swung;         // en az bir savurus gercekten cikti (hazirlikta kesilen saldiri iska degildir)
         public long rootId;        // saldirinin olgu koku
     }
@@ -327,7 +346,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     private void HandleFact(CombatFact fact)
     {
         if (!fact.IsPrimary || !CombatFact.IsDefenseSuccess(fact.kind)) return;
-        if (CombatCore.Counter.AddDefense(fact.kind, fact.time, PerkHooks.CounterGainMult(fact)) <= 0f) return;
+        // V3 Kanli Kabul: kazanc donusen hasardan (CounterPower.GainOf(fact)); digerleri turun duz kazanci.
+        if (CombatCore.Counter.AddDefense(fact, PerkHooks.CounterGainMult(fact)) <= 0f) return;
         switch (fact.kind)
         {
             case CombatFactKind.Dodge:
@@ -376,9 +396,13 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     private void Update()
     {
         Vector2 aimDir = ReadMouseAimDirection(currentAimDir.sqrMagnitude > 0.001f ? currentAimDir : Vector2.right);
-        // Saldiri suresince yon kilitli kalir (miknatisla duzeltilmis yon fare oynasa da bozulmasin).
+        // Saldiri suresince yon saldirinindir: Hazirlikta fareye sinirli hizla doner, taahhutten sonra kilitli kalir
+        // (miknatisla duzeltilmis yon fare oynasa da bozulmasin).
         if (Time.time < lockedAttackAimUntil)
+        {
+            SteerPrepAim(aimDir, Time.deltaTime);
             aimDir = lockedAttackAim;
+        }
 
         if (attackPoint != null && Camera.main != null && UnityEngine.InputSystem.Mouse.current != null)
         {
@@ -404,6 +428,11 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         bool isParrying = parrySystem != null && parrySystem.IsParryActive;
         if (isParrying)
             aimDir = parrySystem.CurrentParryDirection;
+        // V3 yonlu Gard / Kanli Durus: gorunen savunma yayi tutulan yonu ve gercek sektoru gosterir.
+        PlayerActionDriver guardDriver = PlayerActionDriver.EnsureFor(gameObject);
+        bool isGuarding = !isParrying && guardDriver != null && guardDriver.IsGuarding;
+        if (isGuarding)
+            aimDir = guardDriver.GuardAim;
 
         bool isAttackActive = IsAttackActionActive;
 
@@ -418,13 +447,15 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
             float overrideAngle = -1f;
             if (isParrying)
-                overrideAngle = parrySystem.IsOmniProjectileDeflectActive ? 360f : parrySystem.parryArcHalfAngle * 2f;
+                overrideAngle = parrySystem.IsOmniProjectileDeflectActive ? 360f : parrySystem.CurrentHalfAngle * 2f;
+            else if (isGuarding)
+                overrideAngle = guardDriver.GuardHalfAngle * 2f;
             bool isPerfectWindow = isParrying && parrySystem.IsPerfectWindowActive;
             weaponArcVisual.UpdateVisuals(
                 transform.position,
                 aimDir,
                 isAttackActive,
-                isParrying,
+                isParrying || isGuarding,
                 overrideAngle,
                 -1f,
                 false,
@@ -561,8 +592,17 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         BeginOlcuAccent(rootId);
         _telemetry?.RecordAction(CombatActionType.Attack, gameObject);
 
-        // Karsilik Gucu: saldiri GIRISIMINDE birikimin tamami tuketilir ve butun saldirinin carpani olur (iska da tuketir).
-        float counterMult = CombatCore.Counter.Consume();
+        // V3 (tasarim 8.4): Karsilik Gucu saldiri girisiminde degil TAAHHUTTE tuketilir (CommitAttack; iska da tuketir, erken
+        // iptal edilen hazirlik tuketmez). AttackStarted olgusu da taahhutte kesinlesir.
+
+        // V3 saldiri yurumesi (tasarim 5, 9): atilma vurusu kendi atilmasini, Dash+saldiri silahin hucum adimini, diger adimlar
+        // silah turunun (ya da bireysel silahin / adimin) profilini kullanir. Taahhutte uygulanir, iskada da tamamlanir.
+        AttackStepProfile stepProfile;
+        if (dashStrike)
+            stepProfile = AttackStepProfile.Of(Mathf.Max(0f, step.dashSpeed) * dashPart, dashPart,
+                windup > 0f ? windupPart / windup : 0f);
+        else
+            stepProfile = WeaponArchetypeDefaults.GetAttackStep(currentWeapon, step, firedIndex, combined);
 
         comboIndex++;
         bool isLastStep = comboIndex >= steps.Length;
@@ -578,8 +618,11 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             formStepBonus = formStepBonus,
             isLastStep = isLastStep,
             hitsPlanned = hitsPlanned,
-            dashStartAt = now + windupPart,
-            counterMult = counterMult,
+            counterMult = 1f,
+            stepProfile = stepProfile,
+            assistStep = !dashStrike,
+            dashAttack = combined,
+            prepTurnDegreesPerSecond = WeaponArchetypeDefaults.GetPrepTurnDegreesPerSecond(currentWeapon, step, rules),
             rootId = rootId,
             heavy = heavyStep,
             light = step.type == ComboStepType.MultiHit || step.damageMultiplier < 0.95f,
@@ -596,7 +639,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         feedbackComboStep = firedIndex;
         feedbackComboLength = steps.Length;
         float impactLead = Mathf.Max(0f, lane.ActiveStart - now);
-        BeginActionFacing(CalculateComboStepActionDuration(step, stats), !dashStrike && !combined, step.type, AccentMotionOr(step.motion), impactLead);
+        // Komut anindaki nisan (tampondan cikan saldiri basildigi andaki yone baslar); Hazirlikta fareye sinirli hizla doner.
+        Vector2 commandAim = decision.hasAim ? new Vector2(decision.aimX, decision.aimY) : Vector2.zero;
+        BeginActionFacing(CalculateComboStepActionDuration(step, stats), step.type, AccentMotionOr(step.motion), impactLead, commandAim);
         SwingRecord swing = currentSwing;
         run.swing = swing;
         if (swing != null)
@@ -604,7 +649,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         OnComboChanged?.Invoke(firedIndex + 1, steps.Length);
 
-        CombatCore.Publish(CombatFactKind.AttackStarted, run.rootId, counterMult);
+        // Taahhutlu adim (agir / kesintisiz) bastan taahhuttedir: AttackStarted ve yurume hemen.
+        if (lane.SubPhaseAt(now, rules) != ActionSubPhase.Prep)
+            CommitAttack(run);
         // Kalip tamamlama (PatternCompleted / HardPatternCompleted) vurgu gercek bir hedefe indiginde yayimlanir
         // (PublishHitFacts): bosluga vurgu XP vermez, olgu gercek tehdidin kalitesini tasir.
         // Ritim sonucu saldirida saklanir; RhythmHit yalniz bu saldirinin ILK gercek isabetinde, kokeni isabet alan
@@ -633,8 +680,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                 CloseRun(run);
                 return;
             }
-            if (run.step.type == ComboStepType.DashStrike && !run.dashStarted)
-                StartDashStrikeMovement(run);
+            // Darbe taahhutten once gelemez: kare atlandiysa taahhut burada kesinlesir (olgu sirasi korunur).
+            CommitAttack(run);
             PerformRunHit(run);
             if (run.hitsDone >= run.hitsPlanned)
                 CloseRun(run);
@@ -643,6 +690,17 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         if (e.finished)
         {
+            // V3 (tasarim 5): taahhutten once biten saldiri (Hazirlikta Dash/Parry ile vazgecme, sendeleme, infaz) gercek
+            // basari, Es ya da odul uretmez; AttackStarted hic yayimlanmadi, Karsilik Gucu tuketilmedi. AttackCancelled notr
+            // olgudur: ayni kokte gecici kayitlari (Olcu V) geri almak icindir.
+            if (!run.committed)
+            {
+                run.committed = true; // ikinci kez yayimlanmasin
+                CombatCore.Publish(CombatFactKind.AttackCancelled, run.rootId, e.interrupted ? 0f : 1f);
+                playerController ??= GetComponent<PlayerController>();
+                playerController?.StopAttackDisplacement();
+                lockedAttackAimUntil = 0f;
+            }
             // Hazirlikta yasal vazgecme (Dash/Parry) ya da sendeleme: darbe hic olmaz; savurus sonucu yine yayinlanir.
             if (e.cancelled && run.hitsDone == 0)
                 pendingStrikeAt = -99f;
@@ -669,7 +727,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             bladeSweep.End();
     }
 
-    /// <summary>Atilma vurusunun atilmasi ve coklu vurusun sonraki darbeleri (zaman cizgisine gore).</summary>
+    /// <summary>Taahhut ani ve coklu vurusun sonraki darbeleri (zaman cizgisine gore).</summary>
     private void UpdateAttackRun()
     {
         AttackRun run = currentRun;
@@ -680,8 +738,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             return;
         float now = CombatCore.Now;
 
-        if (run.step.type == ComboStepType.DashStrike && !run.dashStarted && now >= run.dashStartAt && !IsDead)
-            StartDashStrikeMovement(run);
+        // V3 taahhut: Hazirlik alt evresi bitti (yon, yurume ve Karsilik Gucu kilitlenir; AttackStarted kesinlesir).
+        if (!run.committed && !run.cancelled && !IsDead && lane.SubPhaseAt(now, CombatCore.Actions.Rules) != ActionSubPhase.Prep)
+            CommitAttack(run);
 
         if (run.hitsDone > 0 && run.hitsDone < run.hitsPlanned && !IsDead)
         {
@@ -693,11 +752,139 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         }
     }
 
-    private void StartDashStrikeMovement(AttackRun run)
+    /// <summary>
+    /// V3 taahhut ani (tasarim 5; plan P3): saldiri yonu kilitlenir (takip sonuna kadar), Karsilik Gucu'nun tamami tuketilir
+    /// ve butun saldirinin carpani olur (iska da tuketir), AttackStarted olgusu yayimlanir ve saldiri yurumesi baslar (duvar
+    /// / govde guvenli, iskada da tamamlanir, El seridinin saatine bagli). Nisan miknatisi yurume mesafesini yalniz sinir
+    /// icinde duzeltir. Dash+saldiri'de Dash'in kalan hareketi hucum adimina devreder. Bir saldiri icin bir kez.
+    /// </summary>
+    private void CommitAttack(AttackRun run)
     {
-        run.dashStarted = true;
+        if (run == null || run.committed || run.cancelled)
+            return;
+        ActionTimeline lane = CombatCore.Actions.Hand;
+        if (!lane.Running || lane.Serial != run.serial || lane.Kind != ActionKind.Attack)
+            return;
+        run.committed = true;
+        float now = CombatCore.Now;
+        run.committedAt = now;
+        ActionRules rules = CombatCore.Actions.Rules;
+
+        // Yon kilidi: taahhutten takibin sonuna kadar (darbe, coklu vurus ve kilic temasi bu yonu kullanir).
+        Vector2 aim = lockedAttackAim.sqrMagnitude > 0.0001f ? lockedAttackAim.normalized
+            : (currentAimDir.sqrMagnitude > 0.0001f ? currentAimDir.normalized : Vector2.right);
+        lockedAttackAim = aim;
+        currentAimDir = aim;
+        float lockUntil = Mathf.Max(lane.FollowThroughEndTime(rules), lane.RecoveryStart);
+        lockedAttackAimUntil = Mathf.Max(lockedAttackAimUntil, lockUntil);
+        UpdateAttackPointTransform(aim);
+        if (actionFacingDuringAttack)
+        {
+            facingController ??= GetComponent<IsoFacingController>();
+            facingController?.SetActionFacingOverride(aim, Mathf.Max(0.05f, lockUntil - now));
+        }
+
+        // Karsilik Gucu ve saldiri olgusu taahhutte (erken iptal edilen hazirlik tuketmez, olgu uretmez).
+        run.counterSpend = CombatCore.Counter.ConsumeSpend();
+        run.counterMult = run.counterSpend.multiplier;
+        run.counterEffect = CounterComposition.Of(CombatCore.Rules.tempo, run.counterSpend);
+        CombatCore.Publish(CombatFactKind.AttackStarted, run.rootId, run.counterMult);
+        ObserveCommittedAttack(run, aim);
+
         playerController ??= GetComponent<PlayerController>();
-        playerController?.StartExternalDash(currentAimDir, run.step.dashSpeed, run.step.dashDuration);
+        if (playerController == null)
+            return;
+        AttackStepProfile prof = run.stepProfile;
+        if (!prof.HasMotion || IsDead)
+            return;
+        prof.Direction(aim.x, aim.y, out float dx, out float dy);
+        float distance = prof.distance;
+        if (run.assistStep && distance > 0f)
+        {
+            WeaponResolvedStats st = GetResolvedWeaponStats();
+            float reach = currentWeapon != null ? st.attackOffset + st.range : 1.5f;
+            bool hasTarget = TryFindAssistTarget(aim, reach, GetAttackArcDegrees(), distance + rules.attackStepAssistExtend, out Vector2 delta);
+            float gap = hasTarget ? delta.magnitude - reach + rules.attackStepAssistInset : 0f;
+            distance = AttackMotionMath.AssistedDistance(distance, hasTarget, gap, rules);
+        }
+        float start = Mathf.Max(now, lane.StartTime + lane.Spec.windup * Mathf.Clamp01(prof.startAt01));
+        if (run.dashAttack)
+            playerController.ConvertDashToCharge();
+        playerController.BeginAttackDisplacement(run.serial, new Vector2(dx, dy), distance, start, prof.duration);
+    }
+
+    /// <summary>
+    /// V3 P4 ritim okuma: taahhut edilen (gorunur) saldiri, yoneldigi dusmanlara gozlem olarak verilir. Girdi, tampon ve
+    /// bekleme verilmez; yalniz baslamis saldirinin yonu, erisimi, hareket sekli ve agirligi.
+    /// </summary>
+    private void ObserveCommittedAttack(AttackRun run, Vector2 aim)
+    {
+        if (run == null || run.step == null) return;
+        WeaponResolvedStats st = run.stats;
+        float reach = (currentWeapon != null ? st.attackOffset + st.range : 1.5f) + run.step.rangeBonus + run.perkReachAdd;
+        bool accent = run.swing != null && run.swing.isAccent;
+        EnemyBrain.ObservePlayerAttack(new PlayerAttackObservation
+        {
+            rootId = run.rootId,
+            origin = transform.position,
+            aim = aim,
+            reach = reach,
+            arcDegrees = GetAttackArcDegrees(),
+            moveKey = (int)AccentMotionOr(run.step.motion) * 16 + (int)run.step.type,
+            heavy = run.heavy,
+            accent = accent,
+            dashAttack = run.dashAttack || run.step.type == ComboStepType.DashStrike
+        });
+    }
+
+    /// <summary>
+    /// V3 P4: dusman oyuncunun saldirisini blokladi / Parry'ledi / Perfect Parry'ledi. Olgu (hata bandi, odulsuz) ve
+    /// ActionRules ceza profili (komut basina zorunlu kilit; Parry ve Perfect iki seridi keser) uygulanir; blokta kilic geri
+    /// teper ve saldirinin kalan darbeleri iner (savurus biter). Saldiri basina bir kez.
+    /// </summary>
+    private void ApplyEnemyDefensePunish(EnemyDefenseKind kind, long rootId, EnemyBase enemy, EnemyDamageResult result)
+    {
+        if (enemy == null || kind == EnemyDefenseKind.None) return;
+        if (rootId != 0 && !CombatCore.Facts.TryConsume(rootId, "enemyDefense")) return;
+        ActionRules ar = CombatCore.Actions.Rules;
+        EnemyDefenseRules er = CombatCore.Rules.enemy;
+        PunishProfile profile;
+        CombatFactKind fact;
+        PunishSource punishSource;
+        float rebound;
+        bool interrupt;
+        switch (kind)
+        {
+            case EnemyDefenseKind.PerfectParry:
+                profile = ar.punishEnemyPerfectParry; fact = CombatFactKind.AttackPerfectParriedByEnemy; rebound = er.reboundSpeedPerfect; interrupt = true;
+                punishSource = PunishSource.EnemyPerfectParry;
+                break;
+            case EnemyDefenseKind.Parry:
+                profile = ar.punishEnemyParry; fact = CombatFactKind.AttackParriedByEnemy; rebound = er.reboundSpeedParry; interrupt = true;
+                punishSource = PunishSource.EnemyParry;
+                break;
+            default:
+                profile = ar.punishEnemyBlock; fact = CombatFactKind.AttackBlocked; rebound = er.reboundSpeedBlock; interrupt = false;
+                punishSource = PunishSource.EnemyBlock;
+                break;
+        }
+        int enemyId = ThreatBridge.EntityId(enemy);
+        CombatCore.Publish(fact, rootId, result.appliedGuardDamage, 0, enemyId, ThreatBridge.QualityOf(enemy), enemy);
+        // Blok: kilic geri teper, saldirinin kalan darbeleri cikmaz (eylem seridi toparlanmasini surdurur, kilit ayri).
+        if (!interrupt)
+            AbortStrikeFromClash();
+        // Zorunlu kilit: perk/Tempo/iade kisaltamaz; yalniz acik kontrol direnci (Azim, Celik, P02...; PerkHooks.PunishResist01,
+        // tavan maxPunishResist01) sinirli kisaltir.
+        PlayerActionDriver.EnsureFor(gameObject).ApplyPunish(profile, punishSource, rootId, interrupt);
+        // Dusmanin Parry'si zinciri keser (tasarim 3.3): kombo bastan; blokta kombo penceresi kendi suresiyle kalir.
+        if (interrupt)
+            ResetComboState();
+        playerController ??= GetComponent<PlayerController>();
+        Vector2 away = (Vector2)transform.position - (Vector2)enemy.transform.position;
+        if (playerController != null && away.sqrMagnitude > 0.0001f && rebound > 0f)
+            playerController.ApplyExternalStagger(0f, away.normalized * rebound, false);
+        if (enemy is EnemyBrain brain)
+            brain.NotifyStrikeDefended(kind);
     }
 
     private void PerformRunHit(AttackRun run)
@@ -818,11 +1005,73 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     {
         get
         {
-            if (finisherDamageImmune || IsDead || BladeClash.IsPlayerImmune || Time.time < nextDamageTime)
+            if (finisherDamageImmune || IsDead || Time.time < nextDamageTime)
                 return false;
             playerController ??= GetComponent<PlayerController>();
             return playerController == null || !playerController.IsInvulnerable;
         }
+    }
+
+    /// <summary>
+    /// V3 P5: bu bicak gercek, canli ve taahhut edilmis bir saldirinin darbe savurusu mu (Clash yalniz iki gercek etkin
+    /// savurusun temasidir). Kesilmis, yerine baska savurus acilmis ya da olu oyuncunun savurusu carpismaz.
+    /// </summary>
+    public bool HasLiveStrike(BladeSweep sweep)
+    {
+        if (IsDead || !enableBladeClash || sweep == null || sweep != bladeSweep || !sweep.IsActive) return false;
+        AttackRun run = sweepRun;
+        // Kayitsiz eski savurus (perk/kit yolu) yine gercek bir savurustur.
+        if (run == null) return true;
+        return !run.cancelled && run.committed;
+    }
+
+    /// <summary>V3 P5: canli saldirinin olgu koku (Clash zinciri yalniz yeni saldiriyla ilerler); yoksa 0.</summary>
+    public long LiveAttackRoot
+    {
+        get
+        {
+            AttackRun run = LiveRun();
+            return run != null ? run.rootId : 0;
+        }
+    }
+
+    /// <summary>
+    /// V3 P5 dengeli Clash (tasarim 4.3 "iki tarafin silahi geri savrulur, yasal yeni hamle firsati"): savurus ve kalan darbeler
+    /// kesilir, bu saldirinin seridi biter (toparlanma beklenmez), kilic ActionRules.punishClashEvenV3 kadar saldiramaz;
+    /// Parry, Gard ve Dash hemen yasaldir. Kombo kaybi yok.
+    /// </summary>
+    public void RecoilFromEvenClash(long source)
+    {
+        AttackRun run = LiveRun();
+        AbortStrikeFromClash();
+        float now = CombatCore.Now;
+        ActionResolver actions = CombatCore.Actions;
+        ActionTimeline lane = actions.Hand;
+        if (run != null && lane.Running && lane.Kind == ActionKind.Attack && lane.Serial == run.serial)
+            actions.StopKind(ActionKind.Attack, now, true);
+        PlayerActionDriver.EnsureFor(gameObject).ApplyPunish(actions.Rules.punishClashEvenV3, 0f, source, false);
+    }
+
+    /// <summary>
+    /// V3 P5 Clash yenilgisi / ezici yenilgisi: savurus geri teper, iki serit kesilir ve profilin komut basina zorunlu
+    /// kilidi yazilir (perk/Tempo/iade kisaltamaz; acik kontrol direnci P9), kombo bastan (inisiyatif kaybi), geri tepme.
+    /// </summary>
+    public void ApplyClashLossPunish(PunishProfile profile, long source, Vector2 rebound)
+    {
+        ApplyClashLossPunish(profile, source, rebound, false);
+    }
+
+    /// <summary>V3 P9: crushed ezici yenilgi (agir ceza); acik kontrol direnci (Celik P24, Azim...) PerkHooks.PunishResist01'den.</summary>
+    public void ApplyClashLossPunish(PunishProfile profile, long source, Vector2 rebound, bool crushed)
+    {
+        NotifyBladeClash(); // vurus sekti: bos savurma cezasi ayrica verilmez
+        AbortStrikeFromClash();
+        PlayerActionDriver.EnsureFor(gameObject).ApplyPunish(profile, crushed ? PunishSource.ClashCrushed : PunishSource.ClashLost,
+            source, true);
+        ResetComboState();
+        playerController ??= GetComponent<PlayerController>();
+        if (playerController != null && rebound.sqrMagnitude > 0.0001f)
+            playerController.ApplyExternalStagger(0f, rebound, false);
     }
 
     /// <summary>Dengeli/kaybedilen carpisma: oyuncunun suren savurusu ve kalan darbeleri kesilir.</summary>
@@ -858,8 +1107,12 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         // Karsilik Gucu: saldiri basinda tuketilen carpan butun saldiriya uygulanir (CombatCore.Counter).
         float counterBonus = run != null ? Mathf.Max(0f, run.counterMult - 1f) : 0f;
         const float dashCounterBonus = 0f; // eski Dash perk karsiligi emekli: Dash karsiligi Karsilik Gucu'ndedir
+        // V3 P5 kaynak bilesimi (tasarim 8.4): can hasari payi bilesime gore (Kanli Kabul fiziksel hasar), Clash denge, Parry gard
+        // baskisi, Dash aciklik. Parry karsiligi bayragi yalniz Parry payi baskinsa.
+        CounterEffect counterEffect = run != null ? run.counterEffect : new CounterEffect { stabilityMult = 1f, guardPressureMult = 1f };
+        float parryCounterBonus = counterEffect.parryCounter ? counterBonus : 0f;
 
-        float totalCounter = counterBonus * stats.counterBonusMultiplier;
+        float totalCounter = (run != null ? counterEffect.healthBonus : counterBonus) * stats.counterBonusMultiplier;
 
         float baseDamage = stats.damage;
         float tempoDamageMultiplier = TempoManager.Instance != null ? TempoManager.Instance.GetDamageMultiplier() : 1f;
@@ -892,11 +1145,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                     if (enemy != null && enemy == strikeIgnoreTarget && Time.time < strikeIgnoreUntil)
                         return;
 
-                    // Erken carpisma: dusman vurmak uzereyken (uyarinin son ani, tempoya gore daralir) govdesine vurulursa
-                    // hasar yerine kilic carpismasi olur.
-                    if (enemy != null && enableBladeClash && bladeSweep != null && bladeSweep.IsActive &&
-                        BladeClash.TryEarlyClash(bladeSweep, enemy, ResolveHitFeedbackPoint(hit, currentAimDir)))
-                        return;
+                    // V3 P5: govdeye vurus her zaman govdeye vurustur (eski "erken carpisma" kalkti): Clash yalniz iki gercek
+                    // bicagin temasidir (BladeClash.Resolve).
                     float targetDamage = totalDamage;
                     // Perk kancasi (isabet oncesi): hedef basina hasar/denge carpanlari (P05 vb.).
                     PerkHitInfo perkHit = default;
@@ -909,6 +1159,29 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
                     float beforeHealth = enemy != null ? enemy.CurrentHealth : 0f;
                     float appliedHealthDamage = targetDamage;
+                    // V3 P4: dusmanin aktif savunma karari (ritim okumasi + gorunur durus; zar yok), hasardan once.
+                    EnemyDefenseKind enemyDefense = EnemyDefenseKind.None;
+                    EnemyDamageResult damageResult = default;
+                    // V3 P5 Dash payi (aciklik): Karsilik Gucu cogunlukla Dash'ten geldiyse saldirinin ilk isabet alan rakibi bu
+                    // darbeyi aktif savunmayla karsilayamaz (rakip konumunu kaybetmistir). Saldiri basina bir rakip; yalniz Dash
+                    // payini ureten (Dash'le kacinilan) rakibe karsi: baska rakibin konumu kaybolmadi (rakip basina model).
+                    bool openingStrike = run != null && !run.openingUsed && enemy != null
+                        && CounterComposition.OpeningAgainst(counterEffect, run.counterSpend, ThreatBridge.EntityId(enemy));
+                    if (openingStrike) run.openingUsed = true;
+                    if (enemy is EnemyBrain defender && !openingStrike)
+                    {
+                        Vector2 toEnemy = (Vector2)enemy.transform.position - (Vector2)transform.position;
+                        enemyDefense = defender.ResolvePlayerStrike(new PlayerStrikeInfo
+                        {
+                            rootId = rootId,
+                            // Taahhut ani: durus savunmasi yalniz durus GORUNDUKTEN sonra taahhut edilen saldiriyi karsilar.
+                            committedAt = run != null && run.committedAt > float.NegativeInfinity ? run.committedAt : Time.time,
+                            hitDirection = toEnemy.sqrMagnitude > 0.0001f ? toEnemy.normalized : currentAimDir,
+                            heavy = (run != null && run.heavy) || multiplier >= stats.heavyHitThreshold,
+                            finisher = false,
+                            secondary = false
+                        });
+                    }
                     if (enemy != null)
                     {
                         EnemyDamagePayload payload = BuildEnemyDamagePayload(
@@ -916,19 +1189,38 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                             targetDamage,
                             stats,
                             multiplier,
-                            counterBonus,
+                            parryCounterBonus,
                             dashCounterBonus,
                             stepType,
                             stabilityStepMultiplier,
                             swing.isAccent);
                         payload.stabilityDamage *= Mathf.Max(0f, perkHit.stabilityMult);
+                        // V3 P5 Clash payi: denge (fiziksel) hasari.
+                        payload.stabilityDamage *= Mathf.Max(1f, counterEffect.stabilityMult);
                         // Gard kiran Vurgu: acik bayrak (eski 1000 denge hasari isareti emekli).
                         if (activeAccent != null && activeAccent.breaksGuard)
                             payload.breaksGuard = true;
                         // Perk kancasi: bu isabet gardi kirar (acik bayrak; yeniden kirma kilidi savunma tarafinda).
                         if (perkHit.breaksGuard)
                             payload.breaksGuard = true;
-                        EnemyDamageResult damageResult = enemy.TakeDamage(payload);
+                        payload.enemyDefense = enemyDefense;
+                        // V3 P5 Parry payi: gard baskisi (hafif/agir saldiri carpaniyla birlikte).
+                        payload.guardPressureMultiplier = CombatCore.Rules.enemy.BlockGuardMultiplier(run != null && run.light, run != null && run.heavy)
+                            * Mathf.Max(1f, counterEffect.guardPressureMult);
+                        damageResult = enemy.TakeDamage(payload);
+                        // Dusmanin Parry / Perfect Parry'si: hasar yok, isabet yok; oyuncuya ceza ve olgu (saldiri burada biter).
+                        if (damageResult.parriedByEnemy || damageResult.perfectParriedByEnemy)
+                        {
+                            // Iska degil: ceza kesintisi saldiriyi iptal eder (run.cancelled), iska cezasi/kombo kaybi yok.
+                            // Kayitsiz (eski) savurusta iptal bayragi yok: isabet sayilir ki iska cezasi yazilmasin.
+                            if (run == null) hitAny = true;
+                            // Dusmanin karsiladigi saldiri iska olgusu (AttackWhiffed) yayimlamaz: savunma geri bildirimi
+                            // (ImpactDirector) iptal edilmez, "Bosa saldiri" yazilmaz (StrikeRewardRules.IsWhiff).
+                            if (swing != null) swing.defendedByEnemy = true;
+                            ApplyEnemyDefensePunish(damageResult.perfectParriedByEnemy ? EnemyDefenseKind.PerfectParry : EnemyDefenseKind.Parry,
+                                rootId, enemy, damageResult);
+                            return;
+                        }
                         appliedHealthDamage = damageResult.ignored ? 0f : damageResult.appliedHealthDamage;
                         PublishHitFacts(run, swing, rootId, enemy, damageResult, appliedHealthDamage, beforeHealth);
                     }
@@ -937,7 +1229,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                         damageable.TakeDamage(targetDamage);
                     }
 
-                    if (TempoManager.Instance != null)
+                    // V3 P4: gardin emdigi (kirilmayan) darbe isabet Tempo'su vermez: gard spami beslemez (sol tik spami).
+                    if (TempoManager.Instance != null && !damageResult.AbsorbedByGuard)
                     {
                         // Taban isabet Tempo'su birincil; perk payi (carpanin 1 ustu + O01 Hararet vb.) AYRI ve ikincil
                         // kapsamda verilir: TierUp XP'si uretemez, Hazne'ye (O14) tasma yazamaz (inceleme 3, madde 7).
@@ -955,7 +1248,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                         TempoManager.Instance.AddTempoFrom(primaryGain, enemy);
                         PerkHooks.AddSecondaryTempo(perkGain, enemy);
                     }
-                    if (run != null && enemy != null && appliedHealthDamage > 0f)
+                    // V3 P4: gardin emdigi darbe (aktif blok / kalkik gard) odul degildir: isabet olgulari, zincir surdurme,
+                    // Vurgu ve Vurgu darbe hissi yok (StrikeRewardRules.PaysHitReward); kirilma ve oldurme olgulari yine yayimlanir.
+                    bool guardAbsorbed = damageResult.AbsorbedByGuard;
+                    if (run != null && enemy != null && StrikeRewardRules.PaysHitReward(appliedHealthDamage, guardAbsorbed))
                     {
                         run.lastRealTarget = enemy;
                         // Zincir komboyu surdurme (belge 4.2 Iblis): sonsuz kombonun tur son adimi gercek bir dusmana
@@ -967,7 +1263,12 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
                     bool killed = enemy != null && beforeHealth > 0f && enemy.CurrentHealth <= 0f;
                     _telemetry?.RecordHit(enemy, killed, multiplier, totalCounter, appliedHealthDamage);
-                    int hitIndex = swing.hitCount++;
+                    // Aktif blok isabet olayi degildir (can calma, kit, kalp, isabet darbe hissi yok): geri bildirimi
+                    // AttackBlocked olgusu ve savunma plani (DefenseFeedbackPlan) verir.
+                    // Bloktan sizan hasar oldurduyse oldurme geri bildirimi yine gider.
+                    bool feedbackHit = !(damageResult.blockedByEnemy && enemy != null) || killed;
+                    int hitIndex = feedbackHit ? swing.hitCount++ : swing.hitCount;
+                    if (feedbackHit)
                     OnAttackHit?.Invoke(new PlayerAttackHitFeedbackData
                     {
                         attacker = gameObject,
@@ -980,31 +1281,44 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                         totalCounterMultiplier = totalCounter,
                         killed = killed,
                         isHeavyHit = multiplier >= stats.heavyHitThreshold,
-                        isParryCounter = counterBonus > 0f,
+                        isParryCounter = parryCounterBonus > 0f,
                         isDashAttack = stepType == ComboStepType.DashStrike || dashCounterBonus > 0f,
                         targetClass = enemy != null ? enemy.CombatClass : EnemyCombatClass.Normal,
                         attackId = swing.attackId,
                         hitIndex = hitIndex,
-                        isAccent = swing.isAccent,
+                        isAccent = swing.isAccent && !guardAbsorbed,
                         stepType = stepType,
                         weaponType = swing.weaponType,
                         damageMultiplier = stats.damage > 0.0001f ? targetDamage / stats.damage : multiplier
                     });
 
-                    if (enemy != null)
+                    if (enemy != null && !damageResult.blockedByEnemy)
                     {
                         float staggerDuration = stats.extraStaggerOnHit;
-                        if (multiplier >= stats.heavyHitThreshold)
+                        bool heavyHit = multiplier >= stats.heavyHitThreshold;
+                        if (heavyHit)
                             staggerDuration += stats.extraStaggerOnHeavyHit;
 
-                        if (staggerDuration > 0f)
+                        // V3 P4: silahin isabet sendelemesi de kesilme kuralina tabidir (taahhutten sonra hafif vurus irkiltmez).
+                        EnemyBrain flinchTarget = enemy as EnemyBrain;
+                        if (staggerDuration > 0f && (flinchTarget == null || flinchTarget.AcceptHitStagger(heavyHit)))
                             enemy.Stun(staggerDuration);
                     }
 
                     hitAny = true;
+                    // V3 P4: aktif blok: kilic geri teper, olgu ve ceza kilidi (kalan darbeler iner; Vurgu Tempo'su verilmez).
+                    if (damageResult.blockedByEnemy && enemy != null)
+                    {
+                        if (run != null) run.accentTempoPending = false;
+                        accentTempoPending = false;
+                        swing.defendedByEnemy = true;
+                        ApplyEnemyDefensePunish(EnemyDefenseKind.Block, rootId, enemy, damageResult);
+                        return;
+                    }
                     // Vurgu Tempo'su saldiri kaydindan (kaynak saldiriyla tasinir): perk urunu Vurgu (C07/C08) ikincil
-                    // kapsamda verilir: kademe XP'si ve Hazne/Taskin dolumu yok (inceleme 4, madde 5).
-                    bool accentPending = run != null ? run.accentTempoPending : accentTempoPending;
+                    // kapsamda verilir: kademe XP'si ve Hazne/Taskin dolumu yok (inceleme 4, madde 5). Kalkik gardin emdigi
+                    // darbe Vurgu'yu tuketmez: Tempo saldirinin ilk gercek isabetinde (AccentLanded ile ayni an).
+                    bool accentPending = !guardAbsorbed && (run != null ? run.accentTempoPending : accentTempoPending);
                     if (accentPending)
                     {
                         float accentGain = run != null ? run.accentTempo : (activeAccent != null ? activeAccent.tempoGain : 0f);
@@ -1023,9 +1337,21 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                 if (projectile != null && projectile.CanBeDeflected && !projectile.IsDeflected && projectile.ObjectOwner != gameObject)
                 {
                     // Savurusla mermi saptirma da bir savunmadir: tehdit bir kez cozulur, odul (Tempo butcesi) olgudan gelir.
+                    // V3 (P2): yalniz savunma KABUL EDILINCE sektirilir (parry'lenemez mermi savurusla geri gonderilmez) ve
+                    // yon gercek temastan (oyuncudan mermiye normal) hesaplanir; atanin anlik konumuna nisan alinmaz.
                     int projectileThreat = hit.TryGetComponent<IThreatCarrier>(out var carrier) ? carrier.ThreatId : 0;
                     ThreatResolution res = CombatCore.Threats.Defend(projectileThreat, ThreatOutcome.Parried, CombatCore.Now);
-                    projectile.Deflect(DeflectContext.Default(gameObject));
+                    if (res.defended || projectileThreat == 0)
+                    {
+                        DeflectContext context = parrySystem != null ? parrySystem.BuildDeflectContext() : DeflectContext.Default(gameObject);
+                        Vector2 normal = (Vector2)hit.transform.position - (Vector2)transform.position;
+                        if (normal.sqrMagnitude > 0.0001f)
+                        {
+                            context.useSurfaceNormal = true;
+                            context.deflectSurfaceNormal = normal.normalized;
+                        }
+                        projectile.Deflect(context);
+                    }
                     if (res.first && res.defended)
                         ThreatBridge.Publish(CombatFactKind.Parry, projectileThreat, 0f, null);
                 }
@@ -1204,7 +1530,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         ThreatQuality quality = ThreatBridge.QualityOf(enemy);
         HashSet<int> damaged = run != null ? run.damagedEnemies : null;
 
-        if (appliedHealthDamage > 0f && (damaged == null || damaged.Add(enemyId)))
+        // V3 P4: gardin emdigi darbe (aktif blok / kalkik gard) odul bandi disindadir: HitLanded ve ona bagli ritim/Vurgu/kalip
+        // olgulari yok (Savunma Butcesi ilerlemesi, kalp adimi, Riposte/aciklik XP'si, dusmanin isabet serisi beslenmez). Hedef
+        // isabet kumesine de yazilmaz: ayni saldirinin sonraki gercek isabeti ilk isabet sayilir.
+        if (StrikeRewardRules.PaysHitReward(appliedHealthDamage, result.AbsorbedByGuard) && (damaged == null || damaged.Add(enemyId)))
         {
             CombatCore.Publish(CombatFactKind.HitLanded, rootId, appliedHealthDamage, 0, enemyId, quality, enemy);
             if (run != null && run.rhythmHit && CombatCore.Facts.TryConsume(rootId, "rhythm"))
@@ -1287,7 +1616,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         record.raised = true;
         liveSwings.Remove(record);
         // Iska olgusu saldiri basina bir kez (coklu vurusun tek tek savuruslari degil).
-        if (record.swung && !record.anyHit && !record.clashed && record.rootId != 0)
+        if (StrikeRewardRules.IsWhiff(record.swung, record.anyHit, record.clashed, record.defendedByEnemy) && record.rootId != 0)
             CombatCore.Publish(CombatFactKind.AttackWhiffed, record.rootId);
         try
         {
@@ -1370,26 +1699,42 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     public float CurrentImpactTime => currentImpactTime;
 
     /// <summary>
-    /// Nisan miknatisi ve adim. Farenin gosterdigi yonun yakininda (silah yayi + ek koni) canli dusman varsa
-    /// yonu ona dogru en cok aimAssistDegrees kadar cevirir; hedef erisimin hemen disindaysa kisa bir adim atar.
-    /// Fareyle bambaska bir yere nisan alindiysa dokunmaz.
+    /// Nisan miknatisi (yalniz yon). Farenin gosterdigi yonun yakininda (silah yayi + ek koni) canli dusman varsa yonu ona
+    /// dogru en cok aimAssistDegrees kadar cevirir. Fareyle bambaska bir yere nisan alindiysa dokunmaz. V3: adim artik
+    /// buradan atilmaz; saldiri yurumesi taahhutte uygulanir ve miknatis onun mesafesini yalniz sinir icinde duzeltir.
     /// </summary>
-    private Vector2 ApplyAimAssist(Vector2 aim, float reach, float arcDegrees, bool allowStep)
+    private Vector2 ApplyAimAssist(Vector2 aim, float reach, float arcDegrees)
     {
         if (aim.sqrMagnitude < 0.0001f) return aim;
         aim.Normalize();
-        // Oyuncu ayari (Ayarlar > Nisan yardimi) kapaliysa miknatis da adim da yok.
-        if (!TempoSettings.AimAssist) return aim;
-        if (aimAssistDegrees <= 0f && attackStepMaxDistance <= 0f) return aim;
+        if (aimAssistDegrees <= 0f) return aim;
+        if (!TryFindAssistTarget(aim, reach, arcDegrees, Mathf.Max(0f, attackStepMaxDistance), out Vector2 delta))
+            return aim;
 
-        float searchRadius = reach + Mathf.Max(0f, attackStepMaxDistance) + 0.5f;
+        Vector2 toTarget = delta.normalized;
+        float signed = Vector2.SignedAngle(aim, toTarget);
+        float turn = Mathf.Clamp(signed, -aimAssistDegrees, aimAssistDegrees);
+        aim = (Vector2)(Quaternion.Euler(0f, 0f, turn) * aim);
+        return aim.normalized;
+    }
+
+    /// <summary>
+    /// Miknatisin hedefi: yonun yakininda (silah yayi + ek koni), erisim + extraRadius + 0.5 icinde, once aciya sonra
+    /// mesafeye gore en iyi canli dusman. Oyuncu ayari (Ayarlar > Nisan yardimi) kapaliysa hedef yok.
+    /// </summary>
+    private bool TryFindAssistTarget(Vector2 aim, float reach, float arcDegrees, float extraRadius, out Vector2 bestDelta)
+    {
+        bestDelta = Vector2.zero;
+        if (aim.sqrMagnitude < 0.0001f || !TempoSettings.AimAssist) return false;
+        aim.Normalize();
+
+        float searchRadius = reach + Mathf.Max(0f, extraRadius) + 0.5f;
         var filter = new ContactFilter2D { useLayerMask = true, layerMask = enemyLayers, useTriggers = true };
         int count = Physics2D.OverlapCircle(transform.position, searchRadius, filter, aimAssistBuffer);
 
         float cone = arcDegrees * 0.5f + Mathf.Max(0f, aimAssistExtraCone);
-        Transform best = null;
+        bool found = false;
         float bestScore = float.MaxValue;
-        Vector2 bestDelta = Vector2.zero;
         for (int i = 0; i < count; i++)
         {
             Collider2D col = aimAssistBuffer[i];
@@ -1408,33 +1753,44 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             if (score < bestScore)
             {
                 bestScore = score;
-                best = enemy.transform;
                 bestDelta = delta;
+                found = true;
             }
         }
-
-        if (best == null) return aim;
-
-        Vector2 toTarget = bestDelta.normalized;
-        if (aimAssistDegrees > 0f)
-        {
-            float signed = Vector2.SignedAngle(aim, toTarget);
-            float turn = Mathf.Clamp(signed, -aimAssistDegrees, aimAssistDegrees);
-            aim = (Vector2)(Quaternion.Euler(0f, 0f, turn) * aim);
-        }
-
-        if (allowStep && attackStepMaxDistance > 0f)
-        {
-            float gap = bestDelta.magnitude - reach + 0.2f; // 0.2: kenarda degil, yayin icinde bitsin
-            if (gap > 0.05f && gap <= attackStepMaxDistance + 0.2f)
-            {
-                playerController ??= GetComponent<PlayerController>();
-                playerController?.StartAttackStep(toTarget, Mathf.Min(gap, attackStepMaxDistance), Mathf.Max(0.02f, attackStepSeconds));
-            }
-        }
-
-        return aim.normalized;
+        return found;
     }
+
+    /// <summary>
+    /// V3 Hazirlikta yon duzeltme (tasarim 5; plan bolum 3: en cok 540 derece/sn, silah carpaniyla): saldiri yonu fareye
+    /// (miknatisli) sinirli hizla doner. Taahhutten sonra kilitlidir (CommitAttack). Yalniz suren, taahhut edilmemis saldiri.
+    /// </summary>
+    private void SteerPrepAim(Vector2 mouseAim, float dt)
+    {
+        AttackRun run = currentRun;
+        if (run == null || run.committed || run.cancelled || IsDead)
+            return;
+        ActionTimeline lane = CombatCore.Actions.Hand;
+        if (!lane.Running || lane.Serial != run.serial || !PlayerMotionRules.CanSteerAttack(CombatCore.Actions, CombatCore.Now))
+            return;
+        WeaponResolvedStats st = GetResolvedWeaponStats();
+        float reach = currentWeapon != null ? st.attackOffset + st.range : 1.5f;
+        Vector2 target = ApplyAimAssist(mouseAim, reach, GetAttackArcDegrees());
+        float maxDegrees = Mathf.Max(0f, run.prepTurnDegreesPerSecond) * Mathf.Max(0f, dt);
+        DefenseSector.Steer(lockedAttackAim.x, lockedAttackAim.y, target.x, target.y, maxDegrees, out float x, out float y);
+        if (x * x + y * y > 0.0001f)
+            lockedAttackAim = new Vector2(x, y).normalized;
+        if (actionFacingDuringAttack)
+        {
+            facingController ??= GetComponent<IsoFacingController>();
+            facingController?.SetActionFacingOverride(lockedAttackAim, 0.1f);
+        }
+    }
+
+    /// <summary>
+    /// Suren saldirinin yonu (hareket durumunun "saldiri yonunun tersine" olcusu ve gorseller icin): Hazirlikta donen,
+    /// taahhutten sonra kilitli yon; saldiri yoksa nisan yonu.
+    /// </summary>
+    public Vector2 AttackAimDirection => Time.time < lockedAttackAimUntil ? lockedAttackAim : currentAimDir;
 
     private Vector2 ReadMouseAimDirection(Vector2 fallback)
     {
@@ -1454,7 +1810,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     }
 
     /// <param name="impactLead">Basistan etkin evrenin (darbenin) baslangicina kadar sure; animasyon darbe karesini buna hizalar.</param>
-    private void BeginActionFacing(float duration, bool allowMovementLock, ComboStepType stepType, AttackMotion motion, float impactLead)
+    /// <param name="commandAim">Komut anindaki nisan (tampondan cikan saldiri); sifirsa simdiki fare yonu.</param>
+    private void BeginActionFacing(float duration, ComboStepType stepType, AttackMotion motion, float impactLead, Vector2 commandAim)
     {
         float lockDuration = Mathf.Max(0.01f, duration);
         BeginSwingRecord(stepType); // saldiri kimligi: bu cagri saldiri basina bir kez gelir
@@ -1462,15 +1819,15 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         if (motion == AttackMotion.Auto && stepType == ComboStepType.DashStrike) motion = AttackMotion.Thrust;
         CurrentAttackMotion = AttackMotionUtility.Resolve(motion, false, ref attackMotionAlternate);
         lockedAttackAimUntil = 0f;
-        currentAimDir = ReadMouseAimDirection(currentAimDir);
+        currentAimDir = commandAim.sqrMagnitude > 0.0001f ? commandAim.normalized : ReadMouseAimDirection(currentAimDir);
         {
             WeaponResolvedStats aimStats = GetResolvedWeaponStats();
             float reach = currentWeapon != null ? aimStats.attackOffset + aimStats.range : 1.5f;
             float lead = Mathf.Max(0f, impactLead);
             currentImpactTime = lead + Mathf.Max(0.02f, sweepDuration) * 0.5f;
-            // Atilma vurusu kendi hareketini yapar; adim yalniz normal ve coklu vurusta.
-            currentAimDir = ApplyAimAssist(currentAimDir, reach, GetAttackArcDegrees(), stepType != ComboStepType.DashStrike);
+            currentAimDir = ApplyAimAssist(currentAimDir, reach, GetAttackArcDegrees());
             lockedAttackAim = currentAimDir;
+            // Hazirlikta yon fareye sinirli hizla doner (SteerPrepAim); taahhut kilidi takip sonuna uzatir (CommitAttack).
             lockedAttackAimUntil = Time.time + Mathf.Max(lockDuration, lead + sweepDuration);
         }
         UpdateAttackPointTransform(currentAimDir);
@@ -1483,13 +1840,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             facingController?.SetActionFacingOverride(currentAimDir, lockDuration);
         }
 
-        if (allowMovementLock && lockMovementDuringAttack)
-        {
-            playerController ??= GetComponent<PlayerController>();
-            // Eylemin kendi hareket kilidi: Dash'e yasal gecisi engellemez (dis kilitlerden ayri).
-            playerController?.ApplyActionMovementLock(lockDuration);
-            playerController?.StopMovementVelocity();
-        }
+        // V3 (tasarim 5): ikili "N sn yurume kilidi" kalkti (lockMovementDuringAttack / attackActionLockDuration artik
+        // hareketi kilitlemez). Saldirida serbest hareket El seridinin alt evresinden olceklenir (PlayerMotionRules), yer
+        // degistirmeyi saldirinin kendi yurumesi yapar (CommitAttack).
     }
 
     private PlayerAttackFeedbackData BuildAttackFeedbackData(float duration, ComboStepType stepType)
@@ -1591,9 +1944,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             if (finisherDamageImmune)
                 return;
 
-            // Kilic carpismasinin hemen ardi: kimse hasar almaz (dogrudan hasar veren yollar dahil).
-            if (BladeClash.IsPlayerImmune)
-                return;
+            // V3 P5: Clash genel dokunulmazlik vermez (diger dusmanlar sirf Clash yasaniyor diye durmaz); carpisilan rakibin
+            // kendi vurusu BladeClash.IsProtectedFrom ile ayrica korunur.
 
             if (Time.time < nextDamageTime)
                 return;
@@ -1627,6 +1979,20 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                 float r = source != null ? source() : 0f;
                 if (r > 0f) incomingReductionScratch.Add(r);
             }
+        // V3 Kanli Durus (tasarim 7): yonlu kismi hasar azaltma ayni birlesime girer (EffectMath tavani; cift azaltma yok).
+        // Gardi kiran isabet (PlayerGuardRules.ApplyBreak): kapasitenin karsilamadigi kisim korunmadan gecer; oran ham
+        // hasara dogrudan uygulanir (azaltma degil, gardin ortmedigi pay), kalan azaltmalar ustune birlesir.
+        if (amount > 0f && incomingThreatId != 0)
+        {
+            ThreatRecord guardRecord = CombatCore.Threats.Get(incomingThreatId);
+            if (guardRecord != null && guardRecord.outcome == ThreatOutcome.Guarded && guardRecord.partialDamage)
+            {
+                if (guardRecord.guardBroke)
+                    amount *= Mathf.Clamp01(guardRecord.guardBreakDamage01);
+                else
+                    incomingReductionScratch.Add(Mathf.Clamp01(CombatCore.Actions.Rules.bloodStanceDamageReduction));
+            }
+        }
         amount = PerkHooks.ModifyIncomingDamage(amount, incomingThreatId, incomingReductionScratch);
 
         nextDamageTime = Time.time + 0.2f;
@@ -1714,7 +2080,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         HeroFormProfile profile = HeroFormTuning.Active;
         bool realThreat = record != null && record.info.quality != ThreatQuality.None;
         bool live = comboWindowTimer > 0f || (currentRun != null && !currentRun.sequenceClosed);
-        bool blood = incomingBloodFirst || (formController != null && formController.IsBloodAcceptActive);
+        // V3: yonlu Kanli Kabul. Yalniz bu tehdit gercekten kabul edildiyse (yanlis yon zinciri koparir); kimliksiz darbe
+        // kabul edilemez (HeroFormController.ModifyIncomingDamage).
+        bool blood = record != null && record.outcome == ThreatOutcome.BloodAccepted;
         if (!Wave2XpRules.ChainBreaksOnHit(profile.endlessCombo, formComboLoops, comboIndex, live, realThreat, blood, amount))
             return;
         if (currentRun != null) currentRun.chainBroken = true;
