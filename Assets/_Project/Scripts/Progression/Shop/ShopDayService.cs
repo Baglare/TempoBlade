@@ -45,34 +45,24 @@ public static class ShopDayService
         return asset != null ? asset.ToData() : ShopStockDefaults.Create();
     }
 
-    /// <summary>Bugunun stogu. knownWeapons: silah adi/fiyat/tur aramasi icin (dukkandaki silahlar).</summary>
-    public static List<ShopOffer> GetOffers(IEnumerable<WeaponSO> knownWeapons)
+    /// <summary>Bugunun stogu: esyalar ve satilan silahlar (ShopLayer.Weapon).</summary>
+    public static List<ShopOffer> GetOffers()
     {
         SaveData d = Data;
         if (d == null) return new List<ShopOffer>();
 
         ShopStockData stock = GetStockData(out ShopStockSO asset);
-        List<WeaponSO> weapons = CollectWeapons(knownWeapons, asset);
-        return ShopStockResolver.Resolve(stock, d.saveSeed, d.shopStockDay, d.shopPurchasedSlots, d.unlockedWeapons, BuildLookups(weapons));
+        return ShopStockResolver.Resolve(stock, d.saveSeed, d.shopStockDay, d.shopPurchasedSlots, d.unlockedWeapons, BuildLookups(asset));
     }
 
-    private static List<WeaponSO> CollectWeapons(IEnumerable<WeaponSO> knownWeapons, ShopStockSO asset)
+    /// <summary>Dukkanda satilan silah; listede yoksa null.</summary>
+    public static WeaponSO FindWeapon(string weaponName)
     {
-        List<WeaponSO> list = new List<WeaponSO>();
-        if (knownWeapons != null)
-        {
-            foreach (WeaponSO w in knownWeapons)
-            {
-                if (w != null && !list.Contains(w))
-                    list.Add(w);
-            }
-        }
-        if (asset != null)
-            asset.CollectWeapons(list);
-        return list;
+        ShopStockSO asset = ShopStockSO.Load();
+        return asset != null ? asset.FindWeapon(weaponName) : null;
     }
 
-    private static ShopLookups BuildLookups(List<WeaponSO> weapons)
+    private static ShopLookups BuildLookups(ShopStockSO asset)
     {
         return new ShopLookups
         {
@@ -84,40 +74,30 @@ public static class ShopDayService
             },
             WeaponPrice = name =>
             {
-                for (int i = 0; i < weapons.Count; i++)
-                    if (weapons[i].weaponName == name) return weapons[i].price;
-                return 0;
-            },
-            WeaponNameByType = typeName =>
-            {
-                for (int i = 0; i < weapons.Count; i++)
-                    if (weapons[i].weaponType.ToString() == typeName) return weapons[i].weaponName;
-                return null;
+                WeaponSO weapon = asset != null ? asset.FindWeapon(name) : null;
+                return weapon != null ? weapon.price : 0;
             }
         };
     }
 
-    /// <summary>Bir yuvadan 1 adet satin alir. Altin, stok, sahiplik hep-ya-da-hic denetlenir.</summary>
-    public static bool TryBuy(string slotId, IEnumerable<WeaponSO> knownWeapons, out string message)
+    /// <summary>Esya ve silahin TEK satin alma yolu: bir yuvadan 1 adet alir. Altin, stok, sahiplik hep-ya-da-hic denetlenir.</summary>
+    public static bool TryBuy(string slotId, out string message)
     {
         SaveData d = Data;
         if (d == null) { message = "Kayıt yüklenmedi."; return false; }
 
         ShopOffer offer = null;
-        List<ShopOffer> offers = GetOffers(knownWeapons);
+        List<ShopOffer> offers = GetOffers();
         for (int i = 0; i < offers.Count; i++)
         {
             if (offers[i].slotId == slotId) { offer = offers[i]; break; }
         }
 
         if (offer == null) { message = "Bu ürün şu an satışta değil."; return false; }
+        if (offer.kind == ShopOfferKind.Weapon && offer.SoldOut) { message = "Bu silaha zaten sahipsin."; return false; }
         if (offer.SoldOut) { message = "Stok tükendi."; return false; }
 
-        if (offer.kind == ShopOfferKind.Weapon)
-        {
-            if (d.unlockedWeapons.Contains(offer.weaponName)) { message = "Bu silaha zaten sahipsin."; return false; }
-        }
-        else if (InventoryService.Persistent == null)
+        if (offer.kind == ShopOfferKind.Item && InventoryService.Persistent == null)
         {
             message = "Envanter hazır değil.";
             return false;
@@ -133,7 +113,7 @@ public static class ShopDayService
         if (offer.kind == ShopOfferKind.Weapon)
         {
             d.unlockedWeapons.Add(offer.weaponName);
-            label = offer.weaponName;
+            label = FindWeapon(offer.weaponName).DisplayName; // teklif ancak silah bulunursa vardir
         }
         else
         {
@@ -141,7 +121,7 @@ public static class ShopDayService
             label = ItemDatabaseSO.GetInfo(offer.itemId).displayName;
         }
 
-        if (!offer.Unlimited)
+        if (offer.kind == ShopOfferKind.Item && !offer.Unlimited)
             ShopStockResolver.RecordPurchase(d.shopPurchasedSlots, offer.slotId, 1);
 
         SaveManager.Instance.Save();

@@ -17,6 +17,25 @@ public static partial class Program
         Group("V3-M5 Nisan miknatisi sinir icinde", V3AimAssistLimits);
         Group("V3-M6 Dash evreleri ve Perfect Dash", V3DashPhases);
         Group("V3-M7 Taahhut ve Hazirlik yon duzeltmesi", V3CommitAndSteer);
+        Group("V3-M8 Sureli dis yavaslatma", V3TimedSlows);
+    }
+
+    static void V3TimedSlows()
+    {
+        var s = new TimedSlows();
+        Check("yavaslatma yokken 1", s.Factor(0f) == 1f);
+        s.Add(0.5f, 2f, 10f);
+        Check("suresi boyunca 0.5, dolunca tam 1", s.Factor(10f) == 0.5f && s.Factor(11.99f) == 0.5f && s.Factor(12f) == 1f);
+        s.Add(0.5f, 2f, 20f);
+        s.Add(0.7f, 1f, 20.5f);
+        Check("ust uste binenler carpilir", Math.Abs(s.Factor(21f) - 0.35f) < 0.0001f);
+        Check("her biri kendi suresinde kalkar", s.Factor(21.6f) == 0.5f && s.Factor(22f) == 1f);
+        s.Add(1f, 5f, 30f); s.Add(1.5f, 5f, 30f); s.Add(0.5f, 0f, 30f); s.Add(0.5f, -1f, 30f); s.Add(float.NaN, 5f, 30f);
+        Check("gecersiz degerler yok sayilir", s.Factor(30.1f) == 1f);
+        s.Add(-2f, 1f, 40f);
+        Check("eksi carpan 0 sayilir (ters yurutmez)", s.Factor(40.5f) == 0f && s.Factor(41f) == 1f);
+        for (int i = 0; i < 200; i++) s.Add(0.7f, 1.3f, 50f + i * 0.4f);
+        Check("200 temastan sonra kalinti yok (carpip bolme hatasi birikmez)", s.Factor(200f) == 1f);
     }
 
     // Kilic adimlari (PlayerCombat'in kurdugu gibi): hazirlik = adim hazirligi + darbe gecikmesi 0.07, etkin 0.14,

@@ -235,15 +235,6 @@ public class SaveManager : MonoBehaviour
         return data.unlockedWeapons.Contains(weaponName);
     }
 
-    public void UnlockWeapon(string weaponName)
-    {
-        if (!data.unlockedWeapons.Contains(weaponName))
-        {
-            data.unlockedWeapons.Add(weaponName);
-            Save();
-        }
-    }
-
     public int GetResourceAmount(ProgressionResourceType resourceType)
     {
         EnsureDataIntegrity(false);

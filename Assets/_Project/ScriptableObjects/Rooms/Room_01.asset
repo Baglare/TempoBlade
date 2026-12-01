@@ -78,4 +78,3 @@ MonoBehaviour:
   encounterType: 0
   difficulty: 1
   goldReward: 50
-  possibleWeaponDrop: {fileID: 11400000, guid: b3ee56d4fe9b9e3439e42c99ae2954da, type: 2}

@@ -9304,9 +9304,6 @@ MonoBehaviour:
   healthInfoText: {fileID: 290014737}
   damageInfoText: {fileID: 1556504441}
   tempoInfoText: {fileID: 1612623950}
-  weaponsForSale:
-  - {fileID: 11400000, guid: b3ee56d4fe9b9e3439e42c99ae2954da, type: 2}
-  - {fileID: 11400000, guid: 2c89f3dde9e99694aa70e7cd7440ab1c, type: 2}
   weaponListParent: {fileID: 1554014311}
   weaponButtonPrefab: {fileID: 5843601529281279162, guid: 14d0bd9294d783843bec7e70885d2ff2, type: 3}
   weaponDetailPanel: {fileID: 1805979654}

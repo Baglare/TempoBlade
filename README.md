@@ -450,7 +450,6 @@ Assets/_Project/Resources/Audio/DefaultAudioCueCatalog.asset
 - `HitParticle`
 - `GroundShadow`
 - `TempoTransitionFX`
-- `TempoEnemyEffect`
 - `CombatAnimationPlayer`, `ClashChoreography`: dövüş animasyonları ve çarpışma eşleşmesi (`Docs/design/animasyon-altyapisi.md`)
 - `IsoFacingController`
 - `YSortByPosition`
@@ -479,7 +478,7 @@ Mevcut data-driven varlık grupları:
 3. Gerekiyorsa `comboSteps` dizisini doldur.
 4. Upgrade dizilerini veya `upgradeScalingData` değerlerini ayarla.
 5. Silahın kullanılmasını istiyorsan `WeaponDatabase.asset` içine ekle.
-6. Satılmasını istiyorsan `ShopUI.weaponsForSale` listesine ekle.
+6. Satılmasını istiyorsan `Resources/ShopStock` varlığının `weapons` listesine ekle (silahların tek satış listesi).
 7. Demirci yükseltmesi için silahın unlock/save akışını kontrol et.
 
 ### Yeni Düşman

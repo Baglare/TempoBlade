@@ -20,7 +20,6 @@ public class PlayerController : MonoBehaviour
     public float moveSpeed = 6f;
     public float movementInputDeadzone = 0.01f;
     public bool legacyRootFlipByMovement = false;
-    [HideInInspector] public float speedMultiplier = 1.0f; // Tuzak vb. dış etkenler için
 
     [Header("Dodge")]
     public float dodgeSpeed = 16f;
@@ -283,7 +282,7 @@ public class PlayerController : MonoBehaviour
         if (HasMoveInput)
             lastNonZeroMove = moveInput.normalized;
         float tempoSpeedBonus = TempoManager.Instance != null ? TempoManager.Instance.GetSpeedMultiplier() : 1.0f;
-        float externalSpeed = Time.time < slowSuppressedUntil ? Mathf.Max(1f, speedMultiplier) : speedMultiplier;
+        float externalSpeed = Time.time < slowSuppressedUntil ? 1f : externalSlows.Factor(Time.time);
         float now = CombatCore.Now;
         // V3 zorunlu hareket kilidi (cezalandirma profili, ornegin dusman Perfect Parry'si x0.3): yoksa 1.
         float punishMove = CombatCore.Actions.MoveScaleAt(now);
@@ -762,13 +761,19 @@ public class PlayerController : MonoBehaviour
         currentState = PlayerState.Idle;
     }
 
-    // Temizleme: dis yavaslatma (tuzak, bag) bu ana kadar bastirilir.
+    // Dis yavaslatmalar (tuzak, bag) OYUNCUDA tutulur ve sureleri dolunca kalkar: kaynagi yok olsa da takili kalamaz.
+    private readonly TimedSlows externalSlows = new TimedSlows();
+
+    /// <summary>Sureli dis yavaslatma (0.7 = hizin %70'i). Ust uste binenler carpilir, her biri kendi suresinde kalkar.</summary>
+    public void ApplyExternalSlow(float multiplier, float seconds) => externalSlows.Add(multiplier, seconds, Time.time);
+
+    // Temizleme: dis yavaslatma bu ana kadar bastirilir.
     private float slowSuppressedUntil = -1f;
 
     /// <summary>
     /// "Temizlenebilir" olumsuz etkilerin TEK tanimi: dis hareket kilidi ve dis hiz yavaslatmasi (tuzak, Avci bagi).
     /// Sendeleme, hasar ve form etkileri temizlenemez. Kilit hemen kalkar; yavaslatma slowSuppressSeconds boyunca
-    /// bastirilir (kaynagi kendi suresini bitirince kendiliginden kalkar). Donen deger: temizlenen etki sayisi (0-2).
+    /// bastirilir (kendi suresi dolunca kendiliginden kalkar). Donen deger: temizlenen etki sayisi (0-2).
     /// </summary>
     public int CleanseExternalEffects(float slowSuppressSeconds)
     {
@@ -778,7 +783,7 @@ public class PlayerController : MonoBehaviour
             movementLockTimer = 0f;
             n++;
         }
-        if (speedMultiplier < 0.999f && Time.time >= slowSuppressedUntil)
+        if (externalSlows.Factor(Time.time) < 0.999f && Time.time >= slowSuppressedUntil)
         {
             slowSuppressedUntil = Time.time + Mathf.Clamp(slowSuppressSeconds, 0f, 6f);
             n++;
@@ -787,7 +792,7 @@ public class PlayerController : MonoBehaviour
     }
 
     /// <summary>Temizlenebilir olumsuz etki var mi (dis hareket kilidi ya da bastirilmamis dis yavaslatma).</summary>
-    public bool HasCleansableEffect => movementLockTimer > 0f || (speedMultiplier < 0.999f && Time.time >= slowSuppressedUntil);
+    public bool HasCleansableEffect => movementLockTimer > 0f || (externalSlows.Factor(Time.time) < 0.999f && Time.time >= slowSuppressedUntil);
 
     /// <summary>Eylemin kendi hareket kilidi (saldiri/Parry sirasinda yurumeme). Dash'i engellemez, Dash baslayinca kalkar.</summary>
     public void ApplyActionMovementLock(float duration)

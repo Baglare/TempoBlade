@@ -18,12 +18,7 @@ public class ShopUI : MonoBehaviour
     [Header("Gold Display")]
     public TextMeshProUGUI goldText;
 
-    [Header("Upgrade Buttons")]
-
-    [Header("Upgrade Info Texts")]
-
     [Header("Weapon Shop - Liste (Sol)")]
-    public WeaponSO[] weaponsForSale;
     public Transform weaponListParent;
     public GameObject weaponButtonPrefab;
 
@@ -113,16 +108,17 @@ public class ShopUI : MonoBehaviour
 
     private void RefreshWeaponList()
     {
-        if (weaponListParent == null || weaponButtonPrefab == null || weaponsForSale == null)
+        if (weaponListParent == null || weaponButtonPrefab == null)
             return;
 
         foreach (Transform child in weaponListParent)
             Destroy(child.gameObject);
 
-        foreach (WeaponSO weapon in weaponsForSale)
+        foreach (ShopOffer offer in ShopDayService.GetOffers())
         {
-            if (weapon == null)
+            if (offer.layer != ShopLayer.Weapon)
                 continue;
+            WeaponSO weapon = ShopDayService.FindWeapon(offer.weaponName);
 
             GameObject btnObj = Instantiate(weaponButtonPrefab, weaponListParent);
             Button btn = btnObj.GetComponent<Button>();
@@ -143,8 +139,7 @@ public class ShopUI : MonoBehaviour
                 if (image != null)
                     image.color = new Color(0.16f, 0.20f, 0.28f, 0.98f);
 
-                WeaponSO cachedWeapon = weapon;
-                btn.onClick.AddListener(() => ShowWeaponDetail(cachedWeapon));
+                btn.onClick.AddListener(() => ShowWeaponDetail(weapon));
             }
         }
     }
@@ -159,7 +154,10 @@ public class ShopUI : MonoBehaviour
         if (weaponDetailPanel != null)
             weaponDetailPanel.SetActive(true);
 
-        bool isUnlocked = SaveManager.Instance != null && SaveManager.Instance.IsWeaponUnlocked(weapon.weaponName);
+        ShopOffer offer = ShopDayService.GetOffers().Find(o => o.weaponName == weapon.weaponName);
+        if (offer == null)
+            return;
+        bool isUnlocked = offer.SoldOut;
 
         if (weaponDetailName != null)
             weaponDetailName.text = isUnlocked ? weapon.DisplayName + " (AÇILDI)" : weapon.DisplayName;
@@ -173,7 +171,7 @@ public class ShopUI : MonoBehaviour
         }
 
         if (weaponDetailPrice != null)
-            weaponDetailPrice.text = isUnlocked ? "0g" : weapon.price + "g";
+            weaponDetailPrice.text = isUnlocked ? "0g" : offer.unitPrice + "g";
 
         if (weaponBuyButton != null)
         {
@@ -193,22 +191,9 @@ public class ShopUI : MonoBehaviour
 
                 weaponBuyButton.interactable = true;
 
-                string wpnName = weapon.weaponName;
-                int wpnPrice = weapon.price;
-                weaponBuyButton.onClick.AddListener(() => BuyWeapon(wpnName, wpnPrice));
+                string slotId = offer.slotId;
+                weaponBuyButton.onClick.AddListener(() => OnBuyClicked(slotId));
             }
-        }
-    }
-
-    private void BuyWeapon(string weaponName, int price)
-    {
-        if (SaveManager.Instance == null)
-            return;
-
-        if (SaveManager.Instance.SpendGold(price))
-        {
-            SaveManager.Instance.UnlockWeapon(weaponName);
-            RefreshUI();
         }
     }
 
@@ -340,23 +325,6 @@ public class ShopUI : MonoBehaviour
         RefreshUI();
     }
 
-    private IEnumerable<WeaponSO> KnownWeapons()
-    {
-        return weaponsForSale != null ? weaponsForSale : new WeaponSO[0];
-    }
-
-    private WeaponSO FindWeapon(string weaponName)
-    {
-        if (weaponsForSale == null)
-            return null;
-        for (int i = 0; i < weaponsForSale.Length; i++)
-        {
-            if (weaponsForSale[i] != null && weaponsForSale[i].weaponName == weaponName)
-                return weaponsForSale[i];
-        }
-        return null;
-    }
-
     private void RefreshStock(SaveData data)
     {
         if (stockContent == null)
@@ -390,7 +358,7 @@ public class ShopUI : MonoBehaviour
 
     private void BuildBuyRows(SaveData data)
     {
-        List<ShopOffer> offers = ShopDayService.GetOffers(KnownWeapons());
+        List<ShopOffer> offers = ShopDayService.GetOffers();
 
         AddLayerRows(offers, ShopLayer.Base, "Temel Stok", data.totalGold);
         AddLayerRows(offers, ShopLayer.Daily, "Günlük Stok", data.totalGold);
@@ -419,46 +387,25 @@ public class ShopUI : MonoBehaviour
 
     private void AddOfferRow(ShopOffer offer, int gold)
     {
-        string name;
-        Color nameColor;
-        string detail;
-
-        if (offer.kind == ShopOfferKind.Weapon)
-        {
-            WeaponSO weapon = FindWeapon(offer.weaponName);
-            name = weapon != null ? weapon.DisplayName : offer.weaponName;
-            nameColor = GoldColor;
-            detail = "Silah";
-        }
-        else
-        {
-            ItemInfo info = ItemDatabaseSO.GetInfo(offer.itemId);
-            name = info.displayName;
-            nameColor = RarityColor(info.rarity);
-            detail = string.Empty;
-        }
-
+        ItemInfo info = ItemDatabaseSO.GetInfo(offer.itemId);
         string qty = offer.Unlimited ? "Sınırsız" : (offer.SoldOut ? "Tükendi" : "Kalan: " + offer.remainingQuantity);
-        detail = string.IsNullOrEmpty(detail) ? qty : detail + "  ·  " + qty;
-        if (offer.isSpecial)
-            detail = "<color=#FFD700>Özel</color>  ·  " + detail;
+        string detail = offer.isSpecial ? "<color=#FFD700>Özel</color>  ·  " + qty : qty;
 
-        bool owned = offer.kind == ShopOfferKind.Weapon && SaveManager.Instance != null && SaveManager.Instance.IsWeaponUnlocked(offer.weaponName);
-        bool canBuy = !offer.SoldOut && !owned && gold >= offer.unitPrice;
+        bool canBuy = !offer.SoldOut && gold >= offer.unitPrice;
 
         RectTransform row = CreateListRow("Offer_" + offer.slotId);
-        CreateRowName(row, name, nameColor, detail);
+        CreateRowName(row, info.displayName, RarityColor(info.rarity), detail);
         CreateRowPrice(row, offer.unitPrice + "g", gold >= offer.unitPrice ? GoldColor : BadColor);
 
         string slotId = offer.slotId;
-        string label = owned ? "Mevcut" : (offer.SoldOut ? "Tükendi" : "Satın Al");
+        string label = offer.SoldOut ? "Tükendi" : "Satın Al";
         Button buy = CreateButton(row, "BuyButton", label, 130f, () => OnBuyClicked(slotId));
         buy.interactable = canBuy;
     }
 
     private void OnBuyClicked(string slotId)
     {
-        ShopDayService.TryBuy(slotId, KnownWeapons(), out string message);
+        ShopDayService.TryBuy(slotId, out string message);
         lastMessage = message;
         RefreshUI();
     }

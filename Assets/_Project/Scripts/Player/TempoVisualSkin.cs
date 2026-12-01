@@ -2,16 +2,11 @@ using UnityEngine;
 using System.Collections;
 
 /// <summary>
-/// Player objesine eklenir. Tempo kademesi degisince kisa bir olcek vurgusu (scale punch) yapar ve
-/// kademe gorsel ayarlarini (TempoTierVisualSO) dusman efektlerine (TempoEnemyEffect) kaynak olarak tasir.
+/// Player objesine eklenir. Tempo kademesi degisince kisa bir olcek vurgusu (scale punch) yapar.
 /// Renk ve parlamalar 3D modelde TempoEmissionDriver / TempoNeon tarafindan yapilir.
 /// </summary>
 public class TempoVisualSkin : MonoBehaviour
 {
-    [Header("Config")]
-    [Tooltip("TempoTierVisualSO asset'ini sürükle")]
-    public TempoTierVisualSO visualConfig;
-
     [Header("Geçiş Ayarları")]
     [Tooltip("Tier değişiminde scale punch büyüklüğü (0 = kapalı)")]
     public float scalePunchAmount = 0.15f;

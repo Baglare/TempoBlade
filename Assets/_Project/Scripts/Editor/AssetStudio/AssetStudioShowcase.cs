@@ -229,7 +229,7 @@ public static class AssetStudioShowcase
     private static object ChainChecks(WeaponVisualCatalogSO catalog, CombatAnimationLibrarySO library)
     {
         var list = new List<object>();
-        string[] templates = { "Weapon_Starter", "Weapon_Dagger", "Weapon_Test" };
+        string[] templates = { "Weapon_Starter", "Weapon_Dagger" };
         var weapons = new List<WeaponSO>();
         foreach (string t in templates)
         {

@@ -91,4 +91,3 @@ MonoBehaviour:
     enableAdaptiveModifier: 1
     adaptivePressureMagnitude: 0.18
   goldReward: 20
-  possibleWeaponDrop: {fileID: 0}

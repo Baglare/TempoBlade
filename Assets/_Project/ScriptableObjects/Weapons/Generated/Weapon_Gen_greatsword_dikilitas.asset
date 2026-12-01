@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponSO
   weaponName: "Dikilita\u015F"
   displayNameTr: "Dikilita\u015F"
-  description: "Test etmek i\xE7in olu\u015Fturdum ikide bir ayarlar\u0131 de\u011Fi\u015Ftirebilirim."
+  description: "Yere dikilen bir an\u0131t gibi iner. Yava\u015Ft\u0131r; indi\u011Fi yerde kal\u0131r."
   icon: {fileID: 1008709038, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}
   weaponType: 3
   damage: 150

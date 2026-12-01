@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 
-public enum ShopLayer { Base, Daily, Special }
+public enum ShopLayer { Base, Daily, Special, Weapon }
 public enum ShopOfferKind { Item, Weapon }
 
 /// <summary>Cozulmus bir stok satiri.</summary>
 public class ShopOffer
 {
-    /// <summary>"b0" temel, "d0".."dN" gunluk, "s0".. ozel (ozel: stock.specials indeksi). Satin alinan yuva anahtarinda kullanilir.</summary>
+    /// <summary>"b0" temel, "d0".."dN" gunluk, "s0".. ozel (stock.specials indeksi), "w:<kayit adi>" silah. Satin alinan yuva anahtarinda kullanilir.</summary>
     public string slotId;
     public ShopLayer layer;
     public ShopOfferKind kind;
@@ -30,8 +30,6 @@ public class ShopLookups
     public Func<string, int> ItemBuyPrice;
     public Func<string, int> ItemSellPrice;
     public Func<string, int> WeaponPrice;
-    /// <summary>WeaponType adi -> silah kayit adi (bulunamazsa null).</summary>
-    public Func<string, string> WeaponNameByType;
 }
 
 /// <summary>
@@ -125,29 +123,7 @@ public static class ShopStockResolver
                 int qty = Math.Max(1, e.quantity);
                 bought.TryGetValue(slotId, out int boughtCount);
 
-                bool wantsWeapon = !string.IsNullOrEmpty(e.weaponName) || !string.IsNullOrEmpty(e.weaponTypeName);
-                if (wantsWeapon)
-                {
-                    string weaponName = e.weaponName;
-                    if (string.IsNullOrEmpty(weaponName) && lookups.WeaponNameByType != null)
-                        weaponName = lookups.WeaponNameByType(e.weaponTypeName);
-                    if (string.IsNullOrEmpty(weaponName)) continue; // silah veritabaninda yok
-
-                    bool owned = ownedWeaponNames != null && ownedWeaponNames.Contains(weaponName);
-                    if (owned && e.onlyIfNotOwned) continue;
-
-                    int basePrice = e.priceOverride > 0 ? e.priceOverride : (lookups.WeaponPrice != null ? lookups.WeaponPrice(weaponName) : 0);
-                    int price = ShopPricing.GetBuyPrice(basePrice);
-                    if (price <= 0) continue;
-
-                    offers.Add(new ShopOffer
-                    {
-                        slotId = slotId, layer = ShopLayer.Special, kind = ShopOfferKind.Weapon, weaponName = weaponName,
-                        unitPrice = price, totalQuantity = 1,
-                        remainingQuantity = owned ? 0 : Math.Max(0, 1 - boughtCount), isSpecial = true
-                    });
-                }
-                else if (!string.IsNullOrEmpty(e.itemId))
+                if (!string.IsNullOrEmpty(e.itemId))
                 {
                     int price = ItemPrice(lookups, e.itemId, e.priceOverride);
                     if (price <= 0) continue;
@@ -157,6 +133,25 @@ public static class ShopStockResolver
                         unitPrice = price, totalQuantity = qty, remainingQuantity = Math.Max(0, qty - boughtCount), isSpecial = true
                     });
                 }
+            }
+        }
+
+        // Silahlar: sahiplik kayittaki silah listesidir, yuva kaydi tutulmaz. Fiyati bulunamayan (silah yok) atlanir.
+        if (stock.weaponNames != null && lookups.WeaponPrice != null)
+        {
+            HashSet<string> listed = new HashSet<string>();
+            for (int i = 0; i < stock.weaponNames.Count; i++)
+            {
+                string name = stock.weaponNames[i];
+                if (string.IsNullOrEmpty(name) || !listed.Add(name)) continue;
+                int price = ShopPricing.GetBuyPrice(lookups.WeaponPrice(name));
+                if (price <= 0) continue;
+                bool owned = ownedWeaponNames != null && ownedWeaponNames.Contains(name);
+                offers.Add(new ShopOffer
+                {
+                    slotId = "w:" + name, layer = ShopLayer.Weapon, kind = ShopOfferKind.Weapon, weaponName = name,
+                    unitPrice = price, totalQuantity = 1, remainingQuantity = owned ? 0 : 1, isSpecial = false
+                });
             }
         }
 

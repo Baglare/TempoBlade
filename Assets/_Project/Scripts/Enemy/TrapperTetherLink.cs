@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 
 [DisallowMultipleComponent]
@@ -69,18 +68,8 @@ public class TrapperTetherLink : MonoBehaviour
             return;
 
         player.GetComponent<IDamageable>()?.TakeDamage(miniBurstDamage);
-        StartCoroutine(ApplySlow(playerController));
+        if (playerController != null) playerController.ApplyExternalSlow(slowMultiplier, slowDuration); // bag kopsa da suresinde kalkar
         SupportPulseVisualUtility.SpawnPulse(playerPos, 0.15f, miniBurstRadius, 0.18f, tetherColor);
-    }
-
-    private IEnumerator ApplySlow(PlayerController playerController)
-    {
-        if (playerController == null)
-            yield break;
-
-        playerController.speedMultiplier *= slowMultiplier;
-        yield return new WaitForSeconds(slowDuration);
-        playerController.speedMultiplier /= slowMultiplier;
     }
 
     public bool Connects(TrapArea first, TrapArea second)

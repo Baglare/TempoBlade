@@ -51,7 +51,7 @@ public static class AssetStudioBridge
     /// Prototip tur varsayilanlari: manifestte "typeDefault" alani YOKSA bu tablo kullanilir (rapora yazilir).
     /// Bu yalniz girisin typeDefault BAYRAGINI isaretler. Bayrak, katalogdaki applyTypeDefaults anahtari ACIKKEN gecerlidir;
     /// anahtar varsayilan olarak KAPALIDIR ve koprü onu hic degistirmez. Kapaliyken mevcut silahlar (Weapon_Starter = Sword,
-    /// Weapon_Dagger = DualBlades, Weapon_Test = Greatsword) eski kilici gostermeye devam eder; yeni gorseli yalniz adi
+    /// Weapon_Dagger = DualBlades) eski kilici gostermeye devam eder; yeni gorseli yalniz adi
     /// birebir eslesen uretilmis silahlar (Weapon_Gen_*) alir. Anahtari kullanici acar:
     /// "TempoBlade/Asset Studio/Prototip Gorselleri: Mevcut Silahlara Uygula".
     /// </summary>
@@ -67,7 +67,7 @@ public static class AssetStudioBridge
     {
         { WeaponType.Sword, "Weapon_Starter" },
         { WeaponType.DualBlades, "Weapon_Dagger" },
-        { WeaponType.Greatsword, "Weapon_Test" },
+        { WeaponType.Greatsword, "Generated/Weapon_Gen_greatsword_dikilitas" }, // oyundaki buyuk kilic (Test Weapon kaldirildi)
     };
 
     // ------------------------------------------------------------------ gunluk

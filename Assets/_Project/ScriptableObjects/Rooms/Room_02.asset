@@ -140,4 +140,3 @@ MonoBehaviour:
   encounterType: 0
   difficulty: 1
   goldReward: 100
-  possibleWeaponDrop: {fileID: 0}

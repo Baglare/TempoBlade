@@ -1054,7 +1054,6 @@ MonoBehaviour:
   moveSpeed: 6
   movementInputDeadzone: 0.01
   legacyRootFlipByMovement: 0
-  speedMultiplier: 1
   dodgeSpeed: 16
   dodgeDuration: 0.22
   dodgeCooldown: 0.65
@@ -1075,7 +1074,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCombat
   maxHealth: 100
   currentHealth: 0
-  currentWeapon: {fileID: 11400000, guid: b3ee56d4fe9b9e3439e42c99ae2954da, type: 2}
+  currentWeapon: {fileID: 11400000, guid: 479a8698d31386a4e94b349014f92809, type: 2}
   attackPoint: {fileID: 4170426172426080002}
   enemyLayers:
     serializedVersion: 2
@@ -1297,7 +1296,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7b45354110c7d04b9ba41514e775a13, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TempoVisualSkin
-  visualConfig: {fileID: 11400000, guid: 19b0734e61090304db7d03fa74df5c64, type: 2}
   scalePunchAmount: 0.15
 --- !u!114 &710100000000000001
 MonoBehaviour:

@@ -254,7 +254,7 @@ public static class AssetStudioPlaytest
         catalogSwitchAtStart = liveCatalog != null && liveCatalog.applyTypeDefaults;
         report["catalogApplyTypeDefaultsAtStart"] = catalogSwitchAtStart;
         if (catalogSwitchAtStart) notes.Add("katalogda applyTypeDefaults ACIK geldi (KAPALI bekleniyordu)");
-        // Buyuk kilic sablonunun (Weapon_Test) attackRate'i 1.1: sonraki saldirinin en erken yasal ani kombo penceresinden
+        // Buyuk kilicin (Dikilitas) attackRate'i 1.1: sonraki saldirinin en erken yasal ani kombo penceresinden
         // sonra geldigi icin ikinci adima (Overhead) gecilemiyor. Bireysel klibin oyunda oynadigini gormek icin YALNIZ
         // BELLEKTE bir kopya (attackRate 0.6) ile ek tur; varlik degismez.
         var rounds = new List<Round>();

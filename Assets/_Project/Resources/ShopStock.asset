@@ -102,20 +102,12 @@ MonoBehaviour:
     maxQuantity: 1
     priceOverride: 0
   dailySlotCount: 3
+  weapons:
+  - {fileID: 11400000, guid: af54305a1293a9f4182234ad7fb3ab64, type: 2}
+  - {fileID: 11400000, guid: 2c89f3dde9e99694aa70e7cd7440ab1c, type: 2}
   specials:
-  - weapon: {fileID: 11400000, guid: b3ee56d4fe9b9e3439e42c99ae2954da, type: 2}
-    weaponType: 3
-    itemId: 
-    everyNDays: 4
-    dayOffset: 3
-    onlyIfNotOwned: 1
-    quantity: 1
-    priceOverride: 0
-  - weapon: {fileID: 0}
-    weaponType: 0
-    itemId: uyanis_ozu
+  - itemId: uyanis_ozu
     everyNDays: 3
     dayOffset: 2
-    onlyIfNotOwned: 0
     quantity: 2
     priceOverride: 0

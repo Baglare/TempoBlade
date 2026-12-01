@@ -8,7 +8,11 @@ using System.Collections.Generic;
 /// </summary>
 public static class SaveMigrations
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
+
+    /// <summary>v3: kaldirilan deneme silahi ve yerine gelen buyuk kilic (kayit anahtarlari; WeaponSO.weaponName).</summary>
+    public const string RetiredGreatsword = "Test Weapon";
+    public const string ReplacementGreatsword = "Dikilita\u015F";
 
     // Eski stat yukseltmelerinin maliyeti: (taban, seviye basina artis, azami seviye). UpgradeConfigSO varsayilanlariyla ayni.
     private const int HealthBase = 50, HealthPerLevel = 25, HealthMaxLevel = 50;
@@ -44,7 +48,7 @@ public static class SaveMigrations
         return seed != 0 ? seed : 1357911;
     }
 
-    /// <summary>Adim adim surum gecisi (v0 -> v1 -> v2). Surum zaten guncelse bos liste doner ve kayda dokunmaz.</summary>
+    /// <summary>Adim adim surum gecisi (v0 -> v1 -> v2 -> v3). Surum zaten guncelse bos liste doner ve kayda dokunmaz.</summary>
     public static List<string> Apply(SaveData d)
     {
         List<string> notices = new List<string>();
@@ -99,7 +103,84 @@ public static class SaveMigrations
             d.saveVersion = 2;
         }
 
+        if (d.saveVersion < 3)
+        {
+            d.EnsureProgressionState();
+            if (RenameWeapon(d, RetiredGreatsword, ReplacementGreatsword))
+                notices.Add("Test Weapon artık Dikilitaş: seviyesi, nadirliği ve seçimlerin korundu.");
+            ShiftSpecialSlots(d);
+            d.saveVersion = 3;
+        }
+
         return notices;
+    }
+
+    // ───────────────────────── v2 -> v3: Test Weapon -> Dikilitas ─────────────────────────
+
+    /// <summary>
+    /// Silahin kayit adini butun alanlarda degistirir: sahiplik, kusanma, seviye, uzmanlasma, ilerleme (nadirlik, yemin).
+    /// Yeni ad zaten kayitliysa satirlar birlesir ve ilerlemenin yuksek olani kalir. Oyuncu silaha sahip idiyse true.
+    /// </summary>
+    private static bool RenameWeapon(SaveData d, string from, string to)
+    {
+        int at = d.unlockedWeapons.IndexOf(from);
+        bool owned = at >= 0;
+        if (owned)
+        {
+            if (d.unlockedWeapons.Contains(to)) d.unlockedWeapons.RemoveAt(at);
+            else d.unlockedWeapons[at] = to;
+            d.unlockedWeapons.RemoveAll(w => w == from);
+        }
+        if (d.equippedWeaponName == from) d.equippedWeaponName = to;
+
+        WeaponUpgradeEntry level = d.weaponUpgrades.Find(e => e != null && e.weaponName == from);
+        if (level != null)
+        {
+            WeaponUpgradeEntry target = d.weaponUpgrades.Find(e => e != null && e.weaponName == to);
+            if (target == null) level.weaponName = to;
+            else target.upgradeLevel = Math.Max(target.upgradeLevel, level.upgradeLevel);
+            d.weaponUpgrades.RemoveAll(e => e != null && e.weaponName == from);
+        }
+
+        WeaponSpecializationEntry spec = d.weaponSpecializations.Find(e => e != null && e.weaponName == from);
+        if (spec != null)
+        {
+            WeaponSpecializationEntry target = d.weaponSpecializations.Find(e => e != null && e.weaponName == to);
+            if (target == null) spec.weaponName = to;
+            else if (string.IsNullOrEmpty(target.specializationChoiceId)) target.specializationChoiceId = spec.specializationChoiceId;
+            d.weaponSpecializations.RemoveAll(e => e != null && e.weaponName == from);
+        }
+
+        WeaponProgressionEntry old = d.weaponProgressionState.FindEntry(from);
+        if (old != null)
+        {
+            WeaponProgressionEntry target = d.weaponProgressionState.FindEntry(to);
+            if (target == null) old.weaponName = to;
+            else
+            {
+                target.highestUpgradeLevel = Math.Max(target.highestUpgradeLevel, old.highestUpgradeLevel);
+                target.highestMilestoneLevel = Math.Max(target.highestMilestoneLevel, old.highestMilestoneLevel);
+                target.failureCount = Math.Max(target.failureCount, old.failureCount);
+                if (string.IsNullOrEmpty(target.rarity) || WeaponRarityRules.Parse(old.rarity) > WeaponRarityRules.Parse(target.rarity))
+                    target.rarity = old.rarity;
+                if (string.IsNullOrEmpty(target.oathId)) target.oathId = old.oathId;
+                if (string.IsNullOrEmpty(target.legacyOathId)) target.legacyOathId = old.legacyOathId;
+            }
+            d.weaponProgressionState.entries.RemoveAll(e => e != null && e.weaponName == from);
+        }
+        return owned;
+    }
+
+    // Silah ozel stoktan cikti: eski "s0" (silah) dustu, "s1" (Uyanis Ozu) "s0" oldu. Bugun alinan adet yanlis yuvaya sayilmasin.
+    private static void ShiftSpecialSlots(SaveData d)
+    {
+        for (int i = d.shopPurchasedSlots.Count - 1; i >= 0; i--)
+        {
+            string key = d.shopPurchasedSlots[i];
+            if (key == null) continue;
+            if (key.StartsWith("s0:", StringComparison.Ordinal)) d.shopPurchasedSlots.RemoveAt(i);
+            else if (key.StartsWith("s1:", StringComparison.Ordinal)) d.shopPurchasedSlots[i] = "s0:" + key.Substring(3);
+        }
     }
 
     // ───────────────────────── v1 -> v2: skill tree yeniden kurulumu ─────────────────────────

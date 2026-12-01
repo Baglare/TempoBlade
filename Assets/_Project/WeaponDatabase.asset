@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponDatabase
   weapons:
   - {fileID: 11400000, guid: 479a8698d31386a4e94b349014f92809, type: 2}
-  - {fileID: 11400000, guid: b3ee56d4fe9b9e3439e42c99ae2954da, type: 2}
+  - {fileID: 11400000, guid: af54305a1293a9f4182234ad7fb3ab64, type: 2}
   - {fileID: 11400000, guid: 2c89f3dde9e99694aa70e7cd7440ab1c, type: 2}

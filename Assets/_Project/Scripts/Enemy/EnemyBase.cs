@@ -255,10 +255,6 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
             rb.constraints = RigidbodyConstraints2D.FreezeRotation;
         }
 
-        // Tempo görsel efektini otomatik ekle (yoksa)
-        if (GetComponent<TempoEnemyEffect>() == null)
-            gameObject.AddComponent<TempoEnemyEffect>();
-
         if (GetComponent<EnemyStateFeedback>() == null)
             gameObject.AddComponent<EnemyStateFeedback>();
 

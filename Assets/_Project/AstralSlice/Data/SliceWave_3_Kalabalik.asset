@@ -75,4 +75,3 @@ MonoBehaviour:
     adaptivePressureMagnitude: 0.18
   goldReward: 0
   extraKillGold: 0
-  possibleWeaponDrop: {fileID: 0}

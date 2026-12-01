@@ -18,7 +18,10 @@ public class ShopStockSO : ScriptableObject
     public List<ShopDailyEntry> dailyPool = new List<ShopDailyEntry>();
     [Min(0)] public int dailySlotCount = 3;
 
-    [Header("Ozel stok (belirli gunlerde)")]
+    [Header("Silahlar (her gun; satilan silahlarin tek listesi)")]
+    public List<WeaponSO> weapons = new List<WeaponSO>();
+
+    [Header("Ozel stok (belirli gunlerde, yalniz esya)")]
     public List<ShopSpecialAuthoring> specials = new List<ShopSpecialAuthoring>();
 
     /// <summary>Resources'tan yuklenen asset; yoksa null.</summary>
@@ -38,6 +41,10 @@ public class ShopStockSO : ScriptableObject
             specials = new List<ShopSpecialEntry>()
         };
 
+        if (weapons != null)
+            foreach (WeaponSO w in weapons)
+                if (w != null) d.weaponNames.Add(w.weaponName);
+
         if (specials != null)
         {
             for (int i = 0; i < specials.Count; i++)
@@ -50,35 +57,24 @@ public class ShopStockSO : ScriptableObject
         return d;
     }
 
-    /// <summary>Asset'in referans verdigi silahlar (fiyat/ad aramasi icin).</summary>
-    public void CollectWeapons(List<WeaponSO> into)
+    /// <summary>Kayit adi verilen satilik silah; yoksa null.</summary>
+    public WeaponSO FindWeapon(string weaponName)
     {
-        if (into == null || specials == null) return;
-        for (int i = 0; i < specials.Count; i++)
-        {
-            if (specials[i] != null && specials[i].weapon != null && !into.Contains(specials[i].weapon))
-                into.Add(specials[i].weapon);
-        }
+        return weapons != null ? weapons.Find(w => w != null && w.weaponName == weaponName) : null;
     }
 }
 
-/// <summary>Ozel stok girdisi (inspector): silah referansi ya da silah turu ya da esya.</summary>
+/// <summary>Ozel stok girdisi (inspector): belirli gunlerde satilan esya.</summary>
 [Serializable]
 public class ShopSpecialAuthoring
 {
-    [Tooltip("Silah satilacaksa: dogrudan silah. Bos ise Weapon Type'a bakilir.")]
-    public WeaponSO weapon;
-    [Tooltip("Silah referansi bossa: bu turdeki ilk silah (silah veritabanindan) secilir.")]
-    public WeaponType weaponType = WeaponType.Unknown;
-    [Tooltip("Silah degil esya satilacaksa esya kimligi (ItemIds).")]
+    [Tooltip("Esya kimligi (ItemIds).")]
     public string itemId;
     [Min(1)] public int everyNDays = 4;
     [Tooltip("Kural: (stokGunu - dayOffset) % everyNDays == 0. stokGunu oyuncuya gorunen gunden 1 eksiktir.")]
     public int dayOffset;
-    [Tooltip("Silah icin: oyuncu zaten sahipse gosterme.")]
-    public bool onlyIfNotOwned = true;
     [Min(1)] public int quantity = 1;
-    [Tooltip("0 = katalog / silah fiyati")]
+    [Tooltip("0 = katalog fiyati")]
     public int priceOverride;
 
     public ShopSpecialEntry ToEntry()
@@ -86,11 +82,8 @@ public class ShopSpecialAuthoring
         return new ShopSpecialEntry
         {
             itemId = itemId,
-            weaponName = weapon != null ? weapon.weaponName : null,
-            weaponTypeName = weapon == null && weaponType != WeaponType.Unknown ? weaponType.ToString() : null,
             everyNDays = everyNDays,
             dayOffset = dayOffset,
-            onlyIfNotOwned = onlyIfNotOwned,
             quantity = quantity,
             priceOverride = priceOverride
         };

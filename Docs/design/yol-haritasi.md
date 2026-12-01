@@ -1,13 +1,13 @@
 # TempoBlade yol haritası
 
-Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0'da, kullanıcının denemesi bekleniyor.** Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
+Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1 kodlandı ve izole kopyada test edildi; deneme kopyasına eklenmeyi bekliyor.** Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
 
 ## Kısa sıra
 
 | # | Aşama | Sonunda ne olur | Senden gereken |
 |---|---|---|---|
-| 0 | Kural ve deneme kopyası | Koruma kuralı netleşir, biten düzeltmeler oynanır | Yapıldı; `unity_pull`'da deneme |
-| 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | Deneme onayı (kararlar tamam) |
+| 0 | Kural ve deneme kopyası | Koruma kuralı netleşir, biten düzeltmeler oynanır | Bitti (kullanıcı denedi: "Sorunsuz") |
+| 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | Kodlandı; `unity_pull` kapalıyken ekleme ve deneme |
 | 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Deneme onayı (kararlar tamam) |
 | 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kural tablosuna onay |
 | 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Taslak seçimi |
@@ -36,22 +36,26 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0'd
 
 ## Aşama 0 — Kural ve deneme kopyası
 1. **Yapıldı:** koruma kuralı yazılı olduğu dört yerde güncellendi.
-2. **Yapıldı:** `e569afe` deneme kopyasına eklendi (329 dosya: 33 değişen, 4 yeni, 292 silinen). Dört test ya da ölçüm dosyası eklenmedi; üçünde yalnız yorum değişmişti, biri izole kopyanın testidir. Kopya Unity dışında 0 hatayla derlendi; Unity'de henüz açılmadı. Yedek: `D:/TempoBladeStudio/work/main/unity_pull_modern_oncesi/` (iki kayıt klasörü dahil).
+2. **Yapıldı:** `e569afe` deneme kopyasına eklendi (329 dosya: 33 değişen, 4 yeni, 292 silinen). Dört test ya da ölçüm dosyası eklenmedi; üçünde yalnız yorum değişmişti, biri izole kopyanın testidir. Kopya Unity dışında 0 hatayla derlendi; Kullanıcı denedi: "Sorunsuz". Yedek: `D:/TempoBladeStudio/work/main/unity_pull_modern_oncesi/` (iki kayıt klasörü dahil).
 
 **Bitti sayılır:** kullanıcı mağaza, demirci, Esc ve ölüm ekranını `unity_pull`'da dener.
 
-## Aşama 1 — Kesin düzeltmeler
-1. **Tuzak bağı (karar verildi: düzelt).** Yavaşlatma, bağ nesnesine değil oyuncuya bağlı ve süreli olur; bağ yok olsa da süre sonunda kalkar. Not: bu saldırı yalnız elit Tuzakçı'da var, normal odalarda şu an elit çıkmıyor.
-2. **Küçülmeyi kaldır (karar verildi, 2026-12-02).** Yerine şimdilik bir şey gelmez. `TempoEnemyEffect` silinir; kullanılmayan küçülme ayarları da temizlenir. 3D model bu ölçeği geri aldığı için küçülme görünmüyor, yalnız çarpışma kutusu küçülüyor (T2'de ×0,8, T3'te ×0,5; alan olarak %64 ve %25). Dengeye etkisi: yüksek Tempo'da vurmak kolaylaşır.
-3. **Test Weapon'u kaldır (karar verildi).** Kayıtta açık ama kuşanılı değil. Karar (2026-12-02): yerine tür, hasar (150), hız (1,1), menzil (1) ve fiyatı (250) aynı olan büyük kılıç **Dikilitaş** gelir. Diğer ayarlar da karşılaştırılır.
-   - Kayıtta sahiplik, seviye, nadirlik, uzmanlaşma ve yemin taşınır; işlemden önce yedek alınır ve test kopya kayıtla yapılır.
-   - Başlangıç silahı (`Player.prefab`), Dükkân, silah listesi, stok ve test araçlarındaki bağlantılar temizlenir.
-   - Odalardaki `possibleWeaponDrop` alanını hiçbir kod okumuyor; alan da kalkar.
-4. **Tek satış yolu.** Silahlar tek listede toplanır ve tek satın alma kodunu kullanır. Bugün "Özel" stoktaki tek silah Test Weapon'dır.
+## Aşama 1 — Kesin düzeltmeler (kodlandı, 2026-12-02; kullanıcı denemesi bekleniyor)
+1. **Yavaşlatma:** dış yavaşlatmalar artık oyuncuda ve süreli tutulur (`TimedSlows`, `PlayerController.ApplyExternalSlow`). Üst üste binenler yine çarpılır, süreler aynıdır. **Hata yalnız elit bağda değildi:** normal tuzaklar da aynı yolu kullanıyordu. Oda temizlenince tuzaklar silindiği için, son düşman oyuncu yavaşlamışken ölürse yavaşlama sonraki odaya kadar kalabiliyordu.
+2. **Küçülme kaldırıldı:** `TempoEnemyEffect`, ayarları ve kullanılmayan düşman kaplaması silindi. Düşmanın çarpışma kutusu her kademede aynı; dengeye etkisi, yüksek Tempo'da vurmanın kolaylaşmasıdır. `SliceScaleGuard` duruyor: aynalanan modellerde de iş görüyor, gerekli olup olmadığı aşama 2'de ölçülecek.
+3. **Test Weapon yerine Dikilitaş:** eski varlık ve bütün bağlantıları kalktı. İki silahın oynanış değerleri aynı (karşılaştırıldı; Dikilitaş'ta yalnız boş bir V3 hareket bloğu fazladan var). Oyuncu prefab'ının yedek silahı Yetim Çelik oldu. `possibleWeaponDrop` 20 varlıktan ve koddan kalktı. Asset Studio'nun büyük kılıç şablonu da Dikilitaş.
+   - **Kayıt v3:** sahiplik, kuşanma, seviye, uzmanlaşma ve ilerleme satırı (nadirlik, yemin, sayaçlar) taşınır. İki ad birden varsa yüksek ilerleme kalır. Özel stoktan silah çıktığı için o günkü özel alım kaydı da yeni yuvaya taşınır. Oyun geçişten önce `save.v2.bak.json` yedeğini kendisi alır.
+   - **Geri dönüş:** v3 kaydı eski bir sürümde açılırsa Dikilitaş o sürümde bulunmaz. `unity_pull` ile eski deneme build'i aynı kayıt klasörünü kullanır.
+4. **Tek satış yolu:** satılan silahların tek listesi `Resources/ShopStock` içindeki `weapons`; eşya da silah da yalnız `ShopDayService.TryBuy` ile alınır. Özel stok artık yalnız eşya satar, `ShopUI.weaponsForSale` kalktı. Altın yetmeyince silah tezgâhı artık sessiz kalmaz, nedenini yazar.
+
+**Önce saklanan:** kullanıcının commit'siz `Player.prefab`, `Hub.unity` ve `Gameplay.unity` sürümleri değiştirilmeden `66a4cd7`'ye alındı; temiz kopyadaki "eksik script" nedeni de kalktı.
+
+**Test (son kod):** Omurga 489/489, savaş 5133/5133. İzole Unity: aşama 1 senaryosu (`-tbStage1`) 50/50, menüler 120/120, oyun akışı 71/71, odalar 142/142, dilim 26/26; hepsinde hata 0. Üç gerçek kaydın **kopyası** oyunun kendi yükleme koduyla açıldı; iki v2 kayıtta silah adı, sürüm, bildirim ve özel alım yuvası dışında fark 0 satır. Gerçek kayıtlar değişmedi. Yavaşlama gerçek koşu hızıyla ölçüldü: tuzakta 0,5, bağda 0,6, kaynak yok edilip süre dolunca 1. İlk dört koşunun (`s1a`–`s1d`) kırmızıları testteki ölçüm ve kurulum hatalarıydı; kayıtları duruyor.
+**Denenmeyen:** build, gerçek ekran, fareyle tıklama, uzun oynanış, büyük kılıcın denge hissi ve dilimin tam testindeki ölçek koruması ile büyük kılıç bölümleri (ikisi de güncellendi, yalnız derlendi).
 
 ## Aşama 2 — Büyük temizlik
 1. **Sahneler (izin verildi):** pasif `GameOverPanel`, çift can göstergesi, üç eski stat düğmesi ve boş metotları. Önce bağlantı, sonra kod silinir. Can göstergesinin hangisi kalacak: `TempoBladeMeter` (öneri). Ayrıca bulunan `LevelUI`, sabit "[E]" ipuçları ve ana menünün eski yardım metni açık izin kapsamında değildi; yeni koruma kuralıyla bu aşamaya girer.
-2. Kullanıcının commit'lenmemiş `Player.prefab`, `Hub.unity` ve `Gameplay.unity` sürümleri önce **olduğu gibi ayrı bir commit'e** alınır, temizlik onun üstünde yapılır (öneri). Böylece dalın temiz kopyasındaki "eksik script" sorunu da biter.
+2. **Yapıldı (`66a4cd7`, aşama 1):** kullanıcının `Player.prefab`, `Hub.unity` ve `Gameplay.unity` sürümleri olduğu gibi commit'lendi; temizlik onun üstünde yapılır.
 3. **Savaş kodu (tam yetki verildi):** etkisiz geliştirici ayarları, `ParrySystem` kalıntıları, okunmayan düşman ve ayar alanları, eski form ayarları, kullanılmayan geri bildirim, Tempo ve mermi kodları. Önce bunlara bağlı testler taşınır. Önceki "dengeyi elle oynayana kadar değiştirme" kararı geçerlidir; aşama 1 ve 3'teki değişiklikler ayrıca gösterilir. Tempo değerleri ve infaz kodu, etkisiz görünse bile aşama 6'ya kadar silinmez.
 4. **İlerleme kodu:** eski stat yükseltme kalıntısı, kullanılmayan silah yükseltme tipleri, yanlış yorumlar, `Room_Test`. Boş bağlanan loot tabloları ve pact iskeleti için önce "içerik mi olacak, silinecek mi" kararı gerekir. Elit varlıkları aşama 9'da kullanılacağı için silinmez.
 5. **"Kalsın" denenler:** aşağıdaki tabloya göre.

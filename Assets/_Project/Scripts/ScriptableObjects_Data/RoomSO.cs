@@ -34,7 +34,6 @@ public class RoomSO : ScriptableObject
     public int goldReward;
     [Tooltip("F3 yogunluk: azaltilan dalgalardan kalan oldurme altini; kalan dusmanlara dagitilir ('Oda Yogunluklarini Yaz' yazar).")]
     public int extraKillGold;
-    public WeaponSO possibleWeaponDrop;
 }
 
 [System.Serializable]

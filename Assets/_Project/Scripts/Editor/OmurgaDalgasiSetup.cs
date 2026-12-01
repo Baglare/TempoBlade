@@ -604,36 +604,22 @@ public static class OmurgaDalgasiSetup
                 itemId = s.itemId,
                 everyNDays = s.everyNDays,
                 dayOffset = s.dayOffset,
-                onlyIfNotOwned = s.onlyIfNotOwned,
                 quantity = s.quantity,
                 priceOverride = s.priceOverride
             };
 
-            if (!string.IsNullOrEmpty(s.weaponName))
-                a.weapon = FindWeapon(w => w.weaponName == s.weaponName);
-
-            if (a.weapon == null && !string.IsNullOrEmpty(s.weaponTypeName) &&
-                System.Enum.TryParse(s.weaponTypeName, out WeaponType wt))
-            {
-                a.weaponType = wt;
-                a.weapon = FindWeapon(w => WeaponArchetypeDefaults.ResolveWeaponType(w) == wt);
-            }
             stock.specials.Add(a);
         }
+
+        // Satilik silahlar: veritabanindaki fiyatli silahlar.
+        var weaponDatabase = AssetDatabase.LoadAssetAtPath<WeaponDatabase>("Assets/_Project/WeaponDatabase.asset");
+        if (weaponDatabase != null)
+            foreach (WeaponSO w in weaponDatabase.weapons)
+                if (w != null && w.price > 0) stock.weapons.Add(w);
 
         AssetDatabase.CreateAsset(stock, ShopStockPath);
         Undo.RegisterCreatedObjectUndo(stock, "Dükkan stoğu");
         tally.created++;
-    }
-
-    private static WeaponSO FindWeapon(System.Predicate<WeaponSO> match)
-    {
-        foreach (string guid in AssetDatabase.FindAssets("t:WeaponSO", new[] { WeaponFolder }))
-        {
-            WeaponSO w = AssetDatabase.LoadAssetAtPath<WeaponSO>(AssetDatabase.GUIDToAssetPath(guid));
-            if (w != null && match(w)) return w;
-        }
-        return null;
     }
 
     // ------------------------------------------------------------------ 7. ganimet

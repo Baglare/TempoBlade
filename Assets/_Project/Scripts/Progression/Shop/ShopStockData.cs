@@ -25,18 +25,14 @@ public class ShopDailyEntry
 /// <summary>
 /// Ozel stok: yalniz belirli stok gunlerinde gorunur. Kural: (stokGunu - dayOffset) % everyNDays == 0.
 /// Kacirilan ozel, kural yeniden eslestiginde geri gelir.
-/// Silah icin weaponName (kayit anahtari) ya da weaponTypeName (WeaponType adi, ornegin "Greatsword") verilir;
-/// ikisi de bossa itemId esyasi satilir. priceOverride 0 = katalog / silah fiyati.
+/// Yalniz esya: silahlar ozel stokta satilmaz (ShopStockData.weaponNames). priceOverride 0 = katalog fiyati.
 /// </summary>
 [Serializable]
 public class ShopSpecialEntry
 {
     public string itemId;
-    public string weaponName;
-    public string weaponTypeName;
     public int everyNDays = 1;
     public int dayOffset;
-    public bool onlyIfNotOwned = true;
     public int quantity = 1;
     public int priceOverride;
 }
@@ -47,5 +43,7 @@ public class ShopStockData
     public List<ShopBaseEntry> baseEntries = new List<ShopBaseEntry>();
     public List<ShopDailyEntry> dailyPool = new List<ShopDailyEntry>();
     public int dailySlotCount = 3;
+    /// <summary>Satilan silahlarin TEK listesi (kayit adlari): her gun, birer adet.</summary>
+    public List<string> weaponNames = new List<string>();
     public List<ShopSpecialEntry> specials = new List<ShopSpecialEntry>();
 }

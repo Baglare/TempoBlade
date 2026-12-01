@@ -42,6 +42,7 @@ public static partial class Program
         Group("4 LegacyStatRefund", Refund);
         Group("5 RunEndRules", RunEnd);
         Group("6 SaveMigrations", Migrations);
+        Group("6b Test Weapon -> Dikilitas", GreatswordMigration);
         Group("7 SaveFileIO", FileIO);
         Group("8 ComboPatternMatcher", Combo);
         Group("9 LootRoller", Loot);
@@ -362,7 +363,7 @@ public static partial class Program
         SaveData d = OldSave();
         Check("eski kayit gecis ister", SaveMigrations.NeedsMigration(d));
         List<string> notices = SaveMigrations.Apply(d);
-        Eq("surum 2", 2, d.saveVersion);
+        Eq("guncel surum", SaveMigrations.CurrentVersion, d.saveVersion);
         Check("tohum sifir degil", d.saveSeed != 0);
         Eq("altin = 1000 + iade", 1000 + expectedRefund, d.totalGold);
         Eq("cuzdan altini = totalGold", d.totalGold, d.persistentResourceWallet.GetAmount(ProgressionResourceType.Gold));
@@ -425,7 +426,7 @@ public static partial class Program
 
         SaveData fresh = new SaveData();
         SaveMigrations.InitializeNewSave(fresh);
-        Check("yeni kayit: v2, tohum, 3 token", fresh.saveVersion == 2 && fresh.saveSeed != 0 && fresh.pulseRing.unlockedTokens.Count == 3);
+        Check("yeni kayit: guncel surum, tohum, 3 token", fresh.saveVersion == SaveMigrations.CurrentVersion && fresh.saveSeed != 0 && fresh.pulseRing.unlockedTokens.Count == 3);
         string freshSnap = Snapshot(fresh);
         Check("yeni kayit gecis istemez", !SaveMigrations.NeedsMigration(fresh) && SaveMigrations.Apply(fresh).Count == 0 && freshSnap == Snapshot(fresh));
     }
@@ -734,8 +735,7 @@ public static partial class Program
         {
             ItemBuyPrice = id => 100 + id.Length * 7,
             ItemSellPrice = id => id == ItemIds.HamDemir ? 500 : 30,   // ham_demir'in satis fiyati alisin ustunde: ayar gerekmeli
-            WeaponPrice = n => 900,
-            WeaponNameByType = tn => tn == "Greatsword" ? "Test Buyuk Kilic" : null
+            WeaponPrice = n => n == "Buyuk Kilic" ? 900 : n == "Igne" ? 10 : 0
         };
     }
 
@@ -809,28 +809,41 @@ public static partial class Program
         Eq("RecordPurchase tek satirda birlestirir", 1, bought.Count);
         Eq("anahtar bicimi", first.slotId + ":6", bought[0]);
 
-        // Ozel stok: Greatsword her 4 gun, offset 3
-        bool swOk = true, oreOk = true; string swBad = null;
+        // Ozel stok: yalniz esya (Uyanis Ozu her 3 gun, offset 2)
+        bool oreOk = true, itemsOnly = true; string oreBad = null;
         for (int day = -6; day <= 40; day++)
         {
-            List<ShopOffer> o = ShopStockResolver.Resolve(stock, seed, day, null, noOwned, lk);
-            bool hasSword = false, hasOre = false;
-            foreach (ShopOffer x in o) { if (x.slotId == "s0") hasSword = true; if (x.slotId == "s1") hasOre = true; }
-            int mod4 = ((day - 3) % 4 + 4) % 4, mod3 = ((day - 2) % 3 + 3) % 3;
-            if (hasSword != (mod4 == 0)) { swOk = false; swBad = swBad ?? "gun " + day; }
-            if (hasOre != (mod3 == 0)) { oreOk = false; swBad = swBad ?? "gun " + day + " (uyanis ozu)"; }
+            bool hasOre = false;
+            foreach (ShopOffer x in ShopStockResolver.Resolve(stock, seed, day, null, noOwned, lk))
+            {
+                if (x.slotId == "s0") hasOre = x.itemId == ItemIds.UyanisOzu;
+                if (x.layer != ShopLayer.Weapon && x.kind != ShopOfferKind.Item) itemsOnly = false;
+            }
+            if (hasOre != (((day - 2) % 3 + 3) % 3 == 0)) { oreOk = false; oreBad = oreBad ?? "gun " + day; }
         }
-        Check("Buyuk Kilic yalniz (gun-3)%4==0 gunlerinde", swOk, swBad);
-        Check("Uyanis Ozu yalniz (gun-2)%3==0 gunlerinde", oreOk, swBad);
-        ShopOffer sword = null;
-        foreach (ShopOffer x in ShopStockResolver.Resolve(stock, seed, 7, null, noOwned, lk)) if (x.slotId == "s0") sword = x;
-        Check("silah teklifi: tur adi cozulur, fiyat 900, adet 1", sword != null && sword.kind == ShopOfferKind.Weapon && sword.weaponName == "Test Buyuk Kilic" && sword.unitPrice == 900 && sword.remainingQuantity == 1);
-        bool hid = true;
-        foreach (ShopOffer x in ShopStockResolver.Resolve(stock, seed, 7, null, new[] { "Test Buyuk Kilic" }, lk)) hid &= x.slotId != "s0";
-        Check("silaha sahipken Buyuk Kilic teklif edilmez", hid);
-        bool noLookup = true;
-        foreach (ShopOffer x in ShopStockResolver.Resolve(stock, seed, 7, null, noOwned, new ShopLookups())) noLookup &= x.slotId != "s0";
-        Check("silah veritabaninda yoksa atlanir", noLookup);
+        Check("Uyanis Ozu yalniz (gun-2)%3==0 gunlerinde", oreOk, oreBad);
+        Check("silah katmani disinda silah satilmaz", itemsOnly);
+
+        // Silahlar: tek liste, her gun, birer adet
+        ShopStockData ws = ShopStockDefaults.Create();
+        ws.weaponNames.AddRange(new[] { "Buyuk Kilic", "Igne", "Buyuk Kilic", "", null, "Olmayan Silah" });
+        bool everyDay = true, sameDaily = true;
+        for (int day = 0; day < 20; day++)
+        {
+            List<ShopOffer> all = ShopStockResolver.Resolve(ws, seed, day, null, noOwned, lk);
+            List<ShopOffer> w = all.FindAll(x => x.kind == ShopOfferKind.Weapon);
+            everyDay &= w.Count == 2 && w[0].weaponName == "Buyuk Kilic" && w[1].weaponName == "Igne";
+            sameDaily &= DailyKey(all) == DailyKey(ShopStockResolver.Resolve(stock, seed, day, null, noOwned, lk));
+        }
+        Check("silahlar her gun, tekrarsiz; fiyati olmayan atlanir", everyDay);
+        Check("silah listesi gunluk cekimi degistirmez", sameDaily);
+        ShopOffer sword = ShopStockResolver.Resolve(ws, seed, 7, null, noOwned, lk).Find(x => x.weaponName == "Buyuk Kilic");
+        Check("silah teklifi: yuva, katman, fiyat 900, adet 1", sword != null && sword.slotId == "w:Buyuk Kilic"
+            && sword.layer == ShopLayer.Weapon && sword.unitPrice == 900 && sword.remainingQuantity == 1);
+        ShopOffer ownedSword = ShopStockResolver.Resolve(ws, seed, 7, null, new[] { "Buyuk Kilic" }, lk).Find(x => x.weaponName == "Buyuk Kilic");
+        Check("sahip olunan silah listede, alinamaz", ownedSword != null && ownedSword.SoldOut);
+        Check("silah aramasi yoksa silah satilmaz", !ShopStockResolver.Resolve(ws, seed, 7, null, noOwned, new ShopLookups()).Exists(x => x.kind == ShopOfferKind.Weapon));
+        Check("bos silah listesi guvenli", ShopStockResolver.Resolve(new ShopStockData { weaponNames = null }, seed, 7, null, noOwned, lk).Count == 0);
 
         // Alis > satis
         bool buyGtSell = true; string bad = null; bool ironClamp = false;
@@ -851,6 +864,83 @@ public static partial class Program
         Check("normal fiyat katalog alisina esit", plainPrice);
         Check("MixSeed belirlenimci ve negatif olmayan", ShopStockResolver.MixSeed(1, 2) == ShopStockResolver.MixSeed(1, 2) && ShopStockResolver.MixSeed(-5, -9) >= 0 && ShopStockResolver.MixSeed(1, 2) != ShopStockResolver.MixSeed(2, 1));
         Check("null stok bos liste", ShopStockResolver.Resolve(null, 1, 1, null, null).Count == 0);
+    }
+
+    // ───────────────────────── 6b: v2 -> v3 ─────────────────────────
+    private static SaveData V2Greatsword()
+    {
+        SaveData d = new SaveData();
+        SaveMigrations.InitializeNewSave(d);
+        d.saveVersion = 2;
+        d.unlockedWeapons = new List<string> { "Starting Weapon", "Test Weapon", "Combo Dagger" };
+        d.equippedWeaponName = "Test Weapon";
+        d.weaponUpgrades.Add(new WeaponUpgradeEntry { weaponName = "Combo Dagger", upgradeLevel = 2 });
+        d.weaponUpgrades.Add(new WeaponUpgradeEntry { weaponName = "Test Weapon", upgradeLevel = 7 });
+        d.weaponSpecializations.Add(new WeaponSpecializationEntry { weaponName = "Test Weapon", specializationChoiceId = "secim" });
+        WeaponProgressionEntry e = d.weaponProgressionState.GetOrCreateEntry("Test Weapon");
+        e.highestUpgradeLevel = 8; e.highestMilestoneLevel = 6; e.failureCount = 3;
+        e.rarity = "Destansi"; e.oathId = "yemin"; e.legacyOathId = "eski";
+        d.shopPurchasedSlots.AddRange(new[] { "d1:2", "s0:1", "s1:2" });
+        d.totalGold = 321;
+        d.persistentResourceWallet.SetAmount(ProgressionResourceType.Gold, 321);
+        return d;
+    }
+
+    private static string FullSnapshot(SaveData d)
+    {
+        StringBuilder sb = new StringBuilder(Snapshot(d));
+        sb.Append(";own=").Append(string.Join(",", d.unlockedWeapons)).Append(";eq=").Append(d.equippedWeaponName);
+        sb.Append(";slots=").Append(string.Join(",", d.shopPurchasedSlots));
+        foreach (WeaponSpecializationEntry s in d.weaponSpecializations) sb.Append(";s:").Append(s.weaponName).Append('=').Append(s.specializationChoiceId);
+        foreach (WeaponProgressionEntry e in d.weaponProgressionState.entries)
+            sb.Append(";x:").Append(e.weaponName).Append(',').Append(e.highestMilestoneLevel).Append(',').Append(e.failureCount).Append(',').Append(e.oathId);
+        return sb.ToString();
+    }
+
+    private static void GreatswordMigration()
+    {
+        const string N = "Dikilita\u015F";
+        SaveData d = V2Greatsword();
+        string expected = FullSnapshot(d).Replace("Test Weapon", N).Replace("v=2;", "v=3;").Replace("s0:1,s1:2", "s0:2");
+        List<string> notices = SaveMigrations.Apply(d);
+        Eq("v2 -> v3: yalniz silah adi, surum ve ozel yuva degisir", expected, FullSnapshot(d));
+        Check("sahiplik sirasi ve kusanma tasinir", d.unlockedWeapons.Count == 3 && d.unlockedWeapons[1] == N && d.equippedWeaponName == N);
+        Eq("seviye tasinir", 7, d.GetWeaponLevel(N));
+        Eq("uzmanlasma tasinir", "secim", d.GetWeaponSpecializationChoice(N));
+        WeaponProgressionEntry e = d.weaponProgressionState.FindEntry(N);
+        Check("nadirlik, yemin ve sayaclar tasinir", e != null && e.rarity == "Destansi" && e.oathId == "yemin" && e.legacyOathId == "eski"
+            && e.highestUpgradeLevel == 8 && e.highestMilestoneLevel == 6 && e.failureCount == 3);
+        Eq("tek bildirim", 1, notices.Count);
+        string once = FullSnapshot(d);
+        Check("ikinci Apply degistirmez", SaveMigrations.Apply(d).Count == 0 && once == FullSnapshot(d));
+
+        SaveData none = new SaveData(); SaveMigrations.InitializeNewSave(none); none.saveVersion = 2;
+        string before = FullSnapshot(none).Replace("v=2;", "v=3;");
+        Check("silahi olmayan kayit: bildirim yok, yalniz surum", SaveMigrations.Apply(none).Count == 0 && FullSnapshot(none) == before);
+
+        // Sahip degil ama dovulmus (kayit satiri var): ilerleme yine tasinir, sahiplik uydurulmaz.
+        SaveData forged = V2Greatsword(); forged.unlockedWeapons.Remove("Test Weapon"); forged.equippedWeaponName = "Starting Weapon";
+        Check("sahiplik uydurulmaz", SaveMigrations.Apply(forged).Count == 0 && !forged.unlockedWeapons.Contains(N) && forged.GetWeaponLevel(N) == 7);
+
+        // Yeni silah zaten kayitliysa satirlar birlesir, yuksek olan kalir.
+        SaveData both = V2Greatsword();
+        both.unlockedWeapons.Add(N);
+        both.weaponUpgrades.Add(new WeaponUpgradeEntry { weaponName = N, upgradeLevel = 9 });
+        WeaponProgressionEntry t = both.weaponProgressionState.GetOrCreateEntry(N);
+        t.highestUpgradeLevel = 9; t.rarity = "Nadir"; t.oathId = "yeni";
+        SaveMigrations.Apply(both);
+        WeaponProgressionEntry m = both.weaponProgressionState.FindEntry(N);
+        Check("birlesme: tek satir, yuksek ilerleme, var olan yemin", both.unlockedWeapons.FindAll(x => x == N).Count == 1
+            && both.weaponUpgrades.FindAll(x => x.weaponName == N).Count == 1 && both.GetWeaponLevel(N) == 9
+            && both.weaponProgressionState.entries.FindAll(x => x.weaponName == N).Count == 1
+            && m.highestUpgradeLevel == 9 && m.highestMilestoneLevel == 6 && m.rarity == "Destansi" && m.oathId == "yeni");
+        Check("eski ad hicbir yerde kalmaz", !FullSnapshot(both).Contains("Test Weapon"));
+
+        SaveData v0 = OldSave(); v0.unlockedWeapons.Add("Test Weapon");
+        v0.weaponUpgrades.Add(new WeaponUpgradeEntry { weaponName = "Test Weapon", upgradeLevel = 4 });
+        SaveMigrations.Apply(v0);
+        Check("v0 -> v3: seviye ve seviyeden gelen nadirlik tasinir", v0.saveVersion == 3 && v0.unlockedWeapons.Contains(N) && v0.GetWeaponLevel(N) == 4
+            && v0.weaponProgressionState.FindEntry(N).rarity == "Nadir" && !FullSnapshot(v0).Contains("Test Weapon"));
     }
 
     // ───────────────────────── 11 ─────────────────────────

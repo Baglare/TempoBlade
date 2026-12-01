@@ -15,40 +15,24 @@ MonoBehaviour:
   tiers:
   - animatorController: {fileID: 0}
     playerTint: {r: 1, g: 1, b: 1, a: 1}
-    enemyScaleMultiplier: 1
-    enemyTint: {r: 1, g: 1, b: 1, a: 1}
-    enemyOverlayEnabled: 0
-    enemyOverlayPrefab: {fileID: 0}
     uiBarColor: {r: 1, g: 1, b: 1, a: 1}
     transitionFlashColor: {r: 1, g: 1, b: 1, a: 0.3}
     transitionFlashDuration: 0.15
     cameraShakeIntensity: 0
   - animatorController: {fileID: 0}
     playerTint: {r: 0.39215687, g: 0.78431374, b: 1, a: 1}
-    enemyScaleMultiplier: 1
-    enemyTint: {r: 1, g: 1, b: 1, a: 1}
-    enemyOverlayEnabled: 0
-    enemyOverlayPrefab: {fileID: 0}
     uiBarColor: {r: 1, g: 1, b: 1, a: 1}
     transitionFlashColor: {r: 1, g: 1, b: 1, a: 0.3}
     transitionFlashDuration: 0.15
     cameraShakeIntensity: 0
   - animatorController: {fileID: 0}
     playerTint: {r: 1, g: 0.3137255, b: 0.3137255, a: 1}
-    enemyScaleMultiplier: 0.8
-    enemyTint: {r: 1, g: 1, b: 1, a: 1}
-    enemyOverlayEnabled: 0
-    enemyOverlayPrefab: {fileID: 0}
     uiBarColor: {r: 1, g: 1, b: 1, a: 1}
     transitionFlashColor: {r: 1, g: 1, b: 1, a: 0.3}
     transitionFlashDuration: 0.15
     cameraShakeIntensity: 0
   - animatorController: {fileID: 0}
     playerTint: {r: 1, g: 0.3137255, b: 1, a: 1}
-    enemyScaleMultiplier: 0.5
-    enemyTint: {r: 1, g: 1, b: 1, a: 1}
-    enemyOverlayEnabled: 0
-    enemyOverlayPrefab: {fileID: 0}
     uiBarColor: {r: 1, g: 1, b: 1, a: 1}
     transitionFlashColor: {r: 1, g: 1, b: 1, a: 0.3}
     transitionFlashDuration: 0.15

@@ -71,7 +71,7 @@ public static partial class Program
         SaveData d = V1Save();
         Check("v1 kaydi gecis ister", SaveMigrations.NeedsMigration(d));
         List<string> notices = SaveMigrations.Apply(d);
-        Eq("surum 2", 2, d.saveVersion);
+        Eq("guncel surum", SaveMigrations.CurrentVersion, d.saveVersion);
         Eq("dash seviyesi 25", 25, d.skillTrees.BaseEntry(SkillTreeIds.Dash).level);
         Eq("dash XP = seviye 25 esigi", SkillXpCurve.XpForLevel(25), d.skillTrees.BaseEntry(SkillTreeIds.Dash).xp);
         Eq("parry seviyesi 11 (rank 5)", 11, d.skillTrees.BaseEntry(SkillTreeIds.Parry).level);
@@ -103,18 +103,18 @@ public static partial class Program
         // ── ilerleme olmayan v1: bildirim yok, sifir seviye ──
         SaveData empty = new SaveData(); empty.saveVersion = 1;
         List<string> en = SaveMigrations.Apply(empty);
-        Check("ilerlemesiz v1: bildirim yok, v2, seviyeler 0", en.Count == 0 && empty.saveVersion == 2 && empty.skillTrees.BaseEntry(SkillTreeIds.Dash).level == 0);
+        Check("ilerlemesiz v1: bildirim yok, v2, seviyeler 0", en.Count == 0 && empty.saveVersion == SaveMigrations.CurrentVersion && empty.skillTrees.BaseEntry(SkillTreeIds.Dash).level == 0);
 
         // ── v0 -> v2 tek Apply ──
         SaveData v0 = OldSave();
         v0.treeProgressions.Add(new TreeProgressionEntry { axisId = "axis_cadence", xp = 360, rank = 3 });
         SaveMigrations.Apply(v0);
-        Check("v0 -> v2 tek cagrida", v0.saveVersion == 2 && v0.skillTrees.BaseEntry(SkillTreeIds.Cadence).level == SaveMigrations.OldRankToLevel(3));
+        Check("v0 -> v2 tek cagrida", v0.saveVersion == SaveMigrations.CurrentVersion && v0.skillTrees.BaseEntry(SkillTreeIds.Cadence).level == SaveMigrations.OldRankToLevel(3));
 
         // ── yeni kayit ──
         SaveData fresh = new SaveData();
         SaveMigrations.InitializeNewSave(fresh);
-        Check("yeni kayit v2 ve bos skillTrees", fresh.saveVersion == 2 && fresh.skillTrees != null && fresh.skillTrees.trees.Count == 4
+        Check("yeni kayit v2 ve bos skillTrees", fresh.saveVersion == SaveMigrations.CurrentVersion && fresh.skillTrees != null && fresh.skillTrees.trees.Count == 4
             && fresh.skillTrees.BaseEntry(SkillTreeIds.Parry).level == 0 && fresh.skillTrees.formPool.level == 0);
         Eq("yeni kayit: CurrentVersion", SaveMigrations.CurrentVersion, fresh.saveVersion);
 
@@ -135,7 +135,7 @@ public static partial class Program
         rules.Unlock(cp.skillTrees, "D01", SkillFormKind.None, true);
         rules.AddXp(cp.skillTrees, SkillTreeIds.Human, 300);
         SkillTreeSaveState clone = cp.skillTrees.Clone();
-        SaveData holder = new SaveData(); holder.skillTrees = clone; holder.saveVersion = 2; holder.treeProgressions = cp.treeProgressions;
+        SaveData holder = new SaveData(); holder.skillTrees = clone; holder.saveVersion = cp.saveVersion; holder.treeProgressions = cp.treeProgressions;
         Eq("Clone ayni icerik", SkillSnapshot(cp), SkillSnapshot(holder));
         clone.trees[0].unlockedPerkIds.Add("D02");
         Check("Clone bagimsiz", !cp.skillTrees.trees[0].unlockedPerkIds.Contains("D02"));

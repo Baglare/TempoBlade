@@ -11,17 +11,6 @@ public class TempoTierVisualSO : ScriptableObject
     [System.Serializable]
     public class TierVisual
     {
-        [Header("Düşman Efektleri")]
-        [Tooltip("Düşman scale çarpanı (1 = normal, 0.8 = %20 küçült)")]
-        [Range(0.3f, 1.5f)]
-        public float enemyScaleMultiplier = 1f;
-
-        [Tooltip("Düşman üstüne overlay prefab aktif mi? (ör: T3'te neon çarpı)")]
-        public bool enemyOverlayEnabled;
-
-        [Tooltip("Düşmana child olarak eklenen overlay prefab (null = yok)")]
-        public GameObject enemyOverlayPrefab;
-
         [Header("UI")]
         [Tooltip("Tempo bar dolgu rengi")]
         public Color uiBarColor = Color.white;

@@ -23,6 +23,7 @@ SRC=(
   "Combat/Core/PlayerGuard.cs"
   "Combat/Core/PlayerDefense.cs"
   "Combat/Core/PlayerMotion.cs"
+  "Combat/Core/TimedSlows.cs"
   "Combat/Core/CombatFact.cs"
   "Combat/Core/ThreatLedger.cs"
   "Combat/Core/TempoEconomy.cs"

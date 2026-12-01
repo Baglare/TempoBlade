@@ -1688,7 +1688,7 @@ public static class AstralSlicePlaytest
     }
 
     /// <summary>
-    /// Buyuk kilic: ikinci adim hangi basis zamanlamasinda geliyor. Dilim silahi ve eski Weapon_Test, hedef sabit ve canli,
+    /// Buyuk kilic: ikinci adim hangi basis zamanlamasinda geliyor. Dilim silahi (oyundaki Dikilitas), hedef sabit ve canli,
     /// perk yok. Rapor olcumdur; sayilara dokunulmaz ve mevcut kirmizi denetim yumusatilmaz.
     /// </summary>
     private static IEnumerable GreatswordInput(SliceRoot root)
@@ -1696,8 +1696,7 @@ public static class AstralSlicePlaytest
         var rows = new List<object>();
         report["greatswordInput"] = rows;
         int slot = Array.FindIndex(root.weapons, w => w.weaponType == WeaponType.Greatsword);
-        var old = AssetDatabase.LoadAssetAtPath<WeaponSO>("Assets/_Project/ScriptableObjects/Weapons/Weapon_Test.asset");
-        if (slot < 0 || old == null)
+        if (slot < 0)
         {
             Check("buyukKilicGirdiOlculdu", false);
             yield break;
@@ -1705,7 +1704,7 @@ public static class AstralSlicePlaytest
         player.transform.position = new Vector3(HomePoint.x, HomePoint.y, player.transform.position.z);
         EnemyBase keep = dummy;
         dummy = Living().FirstOrDefault();
-        foreach (WeaponSO weapon in new[] { root.weapons[slot], old })
+        foreach (WeaponSO weapon in new[] { root.weapons[slot] })
         {
             player.EquipWeapon(weapon);
             // Ilk vurustan sonraki tek basisin ani (sn); son satir tampona guvenmeden surekli 8 karede bir basar.
@@ -1756,7 +1755,7 @@ public static class AstralSlicePlaytest
         dummy = keep;
         root.SetWeapon(0);
         foreach (object o in Frames(60)) yield return o;
-        Check("buyukKilicGirdiOlculdu", rows.Count == 14 && rows.All(r => ((string)((Dictionary<string, object>)r)["steps"]).Length > 0));
+        Check("buyukKilicGirdiOlculdu", rows.Count == 7 && rows.All(r => ((string)((Dictionary<string, object>)r)["steps"]).Length > 0));
     }
 
     /// <summary>
@@ -2471,8 +2470,8 @@ public static class AstralSlicePlaytest
 
     /// <summary>
     /// Kademe gecisinde egilme: uc kosul (eski gorunum yalniz olcum, dilim koruma KAPALI = hata kasten, dilim koruma acik).
-    /// Sola donuk (x eksi) Warden/Duelist, T2->T3 ve T3->T2. Dusman bileseni kapali tutulur: yalniz TempoEnemyEffect olcegi
-    /// degistirir ve iki dilim kosulunun kok olcegi ile collider serisi kare kare karsilastirilabilir.
+    /// Sola donuk (x eksi) Warden/Duelist. Oyundaki kademe kuculmesi kaldirildi (2026-12-02): kok olcegini TEST oynatir
+    /// (x sifirdan gecer). Dusman bileseni kapali tutulur; iki dilim kosulunun serisi kare kare karsilastirilabilir.
     /// </summary>
     private static IEnumerable ScaleGuardChecks(SliceRoot root)
     {
@@ -2512,9 +2511,10 @@ public static class AstralSlicePlaytest
                 if (mode != "dilim_korumali" && (isWrapped || iso.transform.parent != e.transform)) restored = false;
                 if (iso.gameplayTarget != e.transform || iso.GetComponentInParent<EnemyBase>() != e
                     || e.GetComponentInChildren<EnemyAnimatorDriver>(true) == null || e.GetComponentInChildren<Animator>(true) == null) connected = false;
+                Vector3 rest = e.transform.localScale;
                 foreach (int tier in new[] { 3, 2 })
                 {
-                    Vector3 s = e.transform.localScale;
+                    Vector3 s = rest;
                     e.transform.localScale = new Vector3(-Mathf.Abs(s.x), s.y, s.z); // sola donuk baslangic (test kurulumu)
                     e.transform.position = new Vector3(HomePoint.x + 2.5f, HomePoint.y, e.transform.position.z);
                     foreach (object o in Frames(10)) yield return o;
@@ -2522,9 +2522,11 @@ public static class AstralSlicePlaytest
                     var list = series[key] = new List<Vector4>();
                     float worstStretch = 1f, worstSkew = 0f, worstTurn = 0f;
                     Quaternion before = iso.transform.rotation;
-                    SliceState.lockedTier = tier;
+                    Vector3 from = e.transform.localScale;
+                    Vector3 to = new Vector3(Mathf.Abs(s.x), s.y, s.z) * (tier == 3 ? 0.5f : 0.8f);
                     for (int f = 0; f < 45; f++)
                     {
+                        e.transform.localScale = Vector3.Lerp(from, to, (f + 1) / 18f);
                         foreach (object o in Frames(1)) yield return o;
                         Matrix4x4 m = iso.transform.localToWorldMatrix; // lossyScale egilmede yaklasiktir: gercek sutunlar olculur
                         Vector3 x = m.GetColumn(0), y = m.GetColumn(1), z = m.GetColumn(2);
@@ -2552,6 +2554,7 @@ public static class AstralSlicePlaytest
                         ["rootXMin"] = list.Min(v => v.x), ["rootXMax"] = list.Max(v => v.x)
                     });
                 }
+                e.transform.localScale = rest;
                 e.enabled = true;
                 keepAway = false;
                 deathTarget = null;
@@ -2623,8 +2626,6 @@ public static class AstralSlicePlaytest
         EnemyBase e = Living().FirstOrDefault(x => x.GetComponent<SliceScaleGuard>() is SliceScaleGuard g && g.Wrapped);
         Check("olcekKapatmaHazir", e != null);
         if (e == null) yield break;
-        TempoEnemyEffect effect = e.GetComponent<TempoEnemyEffect>();
-        if (effect != null) effect.enabled = false; // olcegi yalniz test yazsin
         keepAway = true;
         deathTarget = e;
         Iso3DVisual visual = e.GetComponentInChildren<Iso3DVisual>(true);
@@ -3006,8 +3007,6 @@ public static class AstralSlicePlaytest
                 detachedBoth = false;
                 continue;
             }
-            TempoEnemyEffect effect = e.GetComponent<TempoEnemyEffect>();
-            if (effect != null) effect.enabled = false;
             keepAway = true;
             deathTarget = e;
             Iso3DVisual visual = e.GetComponentInChildren<Iso3DVisual>(true);
@@ -3928,7 +3927,7 @@ public static class AstralSlicePlaytest
         {
             SliceRoot old = SliceRoot.Instance;
             int phaseWas = old != null ? old.Phase : -1;
-            SliceState.lockedTier = run % 2 == 0 ? 3 : -1; // T3'te ortak TempoEnemyEffect oyun olcegini kucultur
+            SliceState.lockedTier = run % 2 == 0 ? 3 : -1; // kademe artik olcegi degistirmez (kuculme kaldirildi)
             bool Changed() => SliceRoot.Instance != null && SliceRoot.Instance.Player != null
                               && (SliceRoot.Instance != old || SliceRoot.Instance.Phase != phaseWas);
             double until = EditorApplication.timeSinceStartup + 60.0;

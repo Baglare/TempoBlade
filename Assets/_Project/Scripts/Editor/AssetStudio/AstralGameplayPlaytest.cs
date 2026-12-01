@@ -90,7 +90,7 @@ public static class AstralGameplayPlaytest
         }
         AstralSliceInputRig.Begin();
         string[] args = Environment.GetCommandLineArgs();
-        routine = Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
+        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
         EditorApplication.update += Tick;
     }
 
@@ -694,6 +694,256 @@ public static class AstralGameplayPlaytest
         CheckClosed("hub");
         Check("hubdaIzYok", AstralRoom.Current == null && !IsoStage.SliceGroundClip.HasValue && IsoStage.SliceFocusShift == Vector2.zero
             && Object.FindAnyObjectByType<AstralEnvironment>(FindObjectsInactive.Include) == null && AssetContrast() == 27f);
+        Check("senaryoBitti", true);
+    }
+
+    // ---- Asama 1 (-tbStage1 -tbSaveCopies <klasor>): kayit kopyalari, tek satis yolu, sureli yavaslatma, sabit dusman boyu ----
+
+    private const string Greatsword = SaveMigrations.ReplacementGreatsword;
+    private static float measured;
+
+    /// <summary>Kopya kayit oyunun kendi Load yoluyla acilir. Yalniz TempoBlade_AstralTest'e yazilir; rapora deger yazilmaz.</summary>
+    private static void SaveCopyChecks(string source, string id)
+    {
+        SaveManager saves = SaveManager.Instance;
+        string dir = (string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(saves);
+        if (Path.GetFileName(dir) != SafeName) throw new InvalidOperationException("guvenli olmayan kayit klasoru");
+        foreach (string f in Directory.GetFiles(dir, "save*")) File.Delete(f);
+        byte[] bytes = File.ReadAllBytes(source);
+        string path = Path.Combine(dir, "save.json");
+        File.WriteAllBytes(path, bytes);
+        SaveData before = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
+        before.EnsureProgressionState();
+        int version = before.saveVersion;
+        bool owned = before.unlockedWeapons.Contains(SaveMigrations.RetiredGreatsword);
+        int level = before.GetWeaponLevel(SaveMigrations.RetiredGreatsword), gold = before.totalGold, weapons = before.unlockedWeapons.Count;
+        string spec = before.GetWeaponSpecializationChoice(SaveMigrations.RetiredGreatsword);
+        WeaponProgressionEntry entry = before.weaponProgressionState.FindEntry(SaveMigrations.RetiredGreatsword);
+
+        saves.Load();
+        SaveData after = saves.data;
+        string backup = Path.Combine(dir, "save.v" + version + ".bak.json");
+        Check("kayitSurumu:" + id, version < 3 && after.saveVersion == 3, "v" + version + " -> v" + after.saveVersion);
+        Check("kayitYedegiAyni:" + id, File.Exists(backup) && File.ReadAllBytes(backup).SequenceEqual(bytes));
+        Check("sahiplikTasindi:" + id, after.unlockedWeapons.Contains(Greatsword) == owned && after.unlockedWeapons.Count == weapons, "sahipti " + owned);
+        Check("seviyeVeSecimTasindi:" + id, after.GetWeaponLevel(Greatsword) == level && after.GetWeaponSpecializationChoice(Greatsword) == spec);
+        WeaponProgressionEntry moved = after.weaponProgressionState.FindEntry(Greatsword);
+        Check("nadirlikVeYeminTasindi:" + id, entry == null || moved != null && (version < 1 || moved.rarity == entry.rarity)
+            && moved.oathId == entry.oathId && moved.highestUpgradeLevel >= entry.highestUpgradeLevel && moved.failureCount == entry.failureCount,
+            "ilerleme satiri " + (entry != null));
+        if (version >= 2) Check("altinAyni:" + id, after.totalGold == gold);
+        int told = after.pendingNotices.Count(x => x.Contains("Dikilita"));
+        Check("bildirim:" + id, told == (owned ? 1 : 0), told);
+
+        // Diskteki dosya da tasinmis olmali; bildirim metni disinda eski ad kalmamali; ikinci yukleme degistirmemeli.
+        SaveData disk = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
+        disk.pendingNotices.Clear();
+        Check("disktekiKayit:" + id, disk.saveVersion == 3 && !JsonUtility.ToJson(disk).Contains(SaveMigrations.RetiredGreatsword));
+        string first = JsonUtility.ToJson(saves.data);
+        saves.Load();
+        Check("ikinciYuklemeAyni:" + id, JsonUtility.ToJson(saves.data) == first);
+
+        if (version == 2)
+        {
+            // Silah adi, surum, bildirim ve ozel yuva disinda hicbir alan degismemeli. Ilk yuklemenin butunluk adimlari iki tarafta da kosar.
+            SaveData a = JsonUtility.FromJson<SaveData>(System.Text.Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF'));
+            SaveData b = JsonUtility.FromJson<SaveData>(first);
+            a.EnsureProgressionState();
+            WeaponProgressionService.SyncLegacyWeaponState(a, false);
+            foreach (SaveData x in new[] { a, b }) { x.saveVersion = 0; x.pendingNotices.Clear(); x.shopPurchasedSlots.Clear(); }
+            string[] left = JsonUtility.ToJson(a, true).Replace(SaveMigrations.RetiredGreatsword, Greatsword).Split('\n');
+            string[] right = JsonUtility.ToJson(b, true).Split('\n');
+            int different = left.Length == right.Length ? left.Where((x, i) => x != right[i]).Count() : -1;
+            Check("baskaAlanDegismedi:" + id, different == 0, "farkli satir " + different + ", satir " + left.Length + "/" + right.Length);
+        }
+    }
+
+    /// <summary>
+    /// Hub'da tusla kosup gercek hizi olcer (Rigidbody2D); saga ve sola dener, buyugunu alir (duvar). Batch kosusunda
+    /// saniyede ~700 kare, 50 fizik adimi var: hiz ancak sonraki fizik adiminda degisir. Once oturmasi beklenir, yoksa onceki
+    /// olcumun hizi okunur (s1a ve s1b kosulari).
+    /// </summary>
+    private static IEnumerator MeasureSpeed(PlayerController mover)
+    {
+        Rigidbody2D rb = mover.GetComponent<Rigidbody2D>();
+        measured = 0f;
+        foreach (Key key in new[] { Key.D, Key.A })
+        {
+            AstralSliceInputRig.Hold(key, true);
+            yield return GameSeconds(0.1f);
+            float until = Time.time + 0.1f;
+            while (Time.time < until)
+            {
+                yield return null;
+                measured = Mathf.Max(measured, rb.linearVelocity.magnitude);
+            }
+            AstralSliceInputRig.Hold(key, false);
+            yield return GameSeconds(0.1f);
+        }
+    }
+
+    private static IEnumerator GameSeconds(float s)
+    {
+        float until = Time.time + s;
+        while (Time.time < until) yield return null;
+    }
+
+    private static IEnumerator Stage1Scenario()
+    {
+        report["schema"] = "tb.stage1/1";
+        yield return Until(() => Player() != null && SaveManager.Instance != null && RoomManager.Instance != null, 60);
+        if (Player() == null || RoomManager.Instance == null)
+        {
+            Check("oyunAcildi", false);
+            yield break;
+        }
+        keepAlive = true;
+
+        // 1) Gercek kayitlarin KOPYALARI
+        string[] args = Environment.GetCommandLineArgs();
+        int at = Array.IndexOf(args, "-tbSaveCopies");
+        string copies = at >= 0 && at + 1 < args.Length ? args[at + 1] : "";
+        foreach (string rel in new[] { "TempoBlade/save.json", "TempoBlade/save.v0.bak.json", "TempoBlade_Izole/save.json" })
+        {
+            string source = Path.Combine(copies, rel);
+            Check("kopyaVar:" + rel, File.Exists(source));
+            if (File.Exists(source)) SaveCopyChecks(source, rel);
+        }
+        string saveDir = (string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance);
+        if (Path.GetFileName(saveDir) == SafeName)
+            foreach (string f in Directory.GetFiles(saveDir, "save*")) File.Delete(f);
+        SaveManager.Instance.Load(); // sonrasi bos test kaydiyla surer
+        SaveData data = SaveManager.Instance.data;
+        Check("yeniKayitTemiz", data.saveVersion == 3 && data.totalGold == 0 && data.unlockedWeapons.Count == 1);
+
+        // 2) Dukkan: gercek pencere dugmeleri
+        SceneManager.LoadScene("Hub");
+        yield return Until(() => Find<HubManager>() != null && Object.FindAnyObjectByType<PlayerController>() != null, 15);
+        yield return Seconds(1.5);
+        Find<HubManager>().OpenShop();
+        for (int i = 0; i < 10; i++) yield return null;
+        ShopUI shop = Find<ShopUI>();
+        string Label(UnityEngine.UI.Button b) => b.GetComponentInChildren<TMPro.TMP_Text>(true)?.text ?? "";
+        UnityEngine.UI.Button[] listed = shop.weaponListParent.GetComponentsInChildren<UnityEngine.UI.Button>(false);
+        Check("silahListesi", listed.Length == 2 && Label(listed[0]) == Greatsword && listed.All(b => !Label(b).Contains("Test")),
+            string.Join(" | ", listed.Select(Label)));
+        Check("silahBaskaYerdeSatilmiyor", ShopDayService.GetOffers().Where(o => o.kind == ShopOfferKind.Weapon).All(o => o.layer == ShopLayer.Weapon)
+            && ShopDayService.GetOffers().Count(o => o.weaponName == Greatsword) == 1);
+        if (listed.Length > 0) listed[0].onClick.Invoke();
+        yield return null;
+        shop.weaponBuyButton.onClick.Invoke();
+        yield return null;
+        Check("altinYokkenAlinmaz", !data.unlockedWeapons.Contains(Greatsword) && data.totalGold == 0
+            && Equals(Read(shop, "lastMessage"), "Yeterli altın yok."), Read(shop, "lastMessage"));
+        SaveManager.Instance.AddGold(300);
+        shop.RefreshUI();
+        yield return null;
+        shop.weaponBuyButton.onClick.Invoke();
+        yield return null;
+        Check("birKezAlindi", data.unlockedWeapons.Count(x => x == Greatsword) == 1 && data.totalGold == 50
+            && data.persistentResourceWallet.GetAmount(ProgressionResourceType.Gold) == 50, data.totalGold + " | " + Read(shop, "lastMessage"));
+        Check("alininceDugmeKapali", !shop.weaponBuyButton.interactable && shop.weaponDetailName.text.StartsWith(Greatsword), shop.weaponDetailName.text);
+        bool again = ShopDayService.TryBuy("w:" + Greatsword, out string refused);
+        Check("ikinciKezAlinmaz", !again && data.totalGold == 50, refused);
+        Check("diskeYazildi", File.ReadAllText(Path.Combine(saveDir, "save.json")).Contains(Greatsword));
+        yield return ShotPanel(shop, "asama1_dukkan");
+        shop.CloseShop();
+        for (int i = 0; i < 8; i++) yield return null;
+        Find<HubManager>().OpenBlacksmith();
+        for (int i = 0; i < 10; i++) yield return null;
+        string[] smith = Find<BlacksmithUI>().weaponListParent.GetComponentsInChildren<TMPro.TMP_Text>(false).Select(x => x.text).ToArray();
+        Check("demircideVar", smith.Any(x => x.Contains(Greatsword)), string.Join(" | ", smith));
+        yield return ShotPanel(Find<BlacksmithUI>(), "asama1_demirci");
+        Find<BlacksmithUI>().CloseBlacksmith();
+        for (int i = 0; i < 8; i++) yield return null;
+
+        // 3) Yavaslatma: kaynak yok edilse de suresinde kalkar. Hiz gercek kosuyla olculur.
+        PlayerController mover = Object.FindAnyObjectByType<PlayerController>();
+        AstralSliceInputRig.Pair(mover.gameObject);
+        yield return MeasureSpeed(mover);
+        float normal = measured;
+        Check("hizOlculdu", normal > 1f, normal);
+
+        TrapArea NewTrap(Vector3 position)
+        {
+            var go = new GameObject("TestTrap");
+            go.transform.position = position;
+            TrapArea made = go.AddComponent<TrapArea>();
+            made.enabled = false; // Start calismasin; yalniz etki denenir
+            made.poisonTicks = 0;
+            return made;
+        }
+
+        TrapArea trap = NewTrap(mover.transform.position + Vector3.up * 50f);
+        trap.slowDuration = 1.5f;
+        trap.speedMultiplier = 0.5f;
+        trap.StartCoroutine((IEnumerator)typeof(TrapArea).GetMethod("DebuffRoutine", Hidden).Invoke(trap, new object[] { mover, null }));
+        yield return null;
+        Object.Destroy(trap.gameObject); // oda temizlenince RoomManager'in yaptigi
+        float began = Time.time, realBegan = Time.realtimeSinceStartup;
+        yield return MeasureSpeed(mover);
+        float trapped = measured / normal;
+        report["olcumSuresi"] = "oyun " + (Time.time - began).ToString("F2") + " sn, gercek " + (Time.realtimeSinceStartup - realBegan).ToString("F2") + " sn";
+        yield return GameSeconds(2f);
+        yield return MeasureSpeed(mover);
+        float afterTrap = measured / normal;
+        Check("tuzakYavaslatir", trapped > 0.4f && trapped < 0.65f, trapped);
+        Check("tuzakSilinceHizDoner", Mathf.Abs(afterTrap - 1f) < 0.05f, afterTrap);
+
+        TrapArea left = NewTrap(mover.transform.position + Vector3.left * 2f), right = NewTrap(mover.transform.position + Vector3.right * 2f);
+        TrapperTetherLink link = new GameObject("TestTether").AddComponent<TrapperTetherLink>();
+        link.Configure(left, right, new EliteTrapperTetherSettings { miniBurstDamage = 0f, slowMultiplier = 0.6f, slowDuration = 1.5f, touchCooldown = 0.4f });
+        for (int i = 0; i < 4; i++) yield return null;
+        Object.Destroy(link.gameObject);
+        yield return MeasureSpeed(mover);
+        float tethered = measured / normal;
+        yield return GameSeconds(2f);
+        yield return MeasureSpeed(mover);
+        float afterTether = measured / normal;
+        Check("bagYavaslatir", tethered > 0.5f && tethered < 0.75f, tethered);
+        Check("bagKopuncaHizDoner", Mathf.Abs(afterTether - 1f) < 0.05f && !mover.HasCleansableEffect, afterTether);
+        Object.Destroy(left.gameObject);
+        Object.Destroy(right.gameObject);
+        AstralSliceInputRig.ReleaseAll();
+
+        // 4) Dikilitas kusanilip kosuya girilir; dusman boyu Tempo ile degismez.
+        PlayerCombat hubPlayer = Player();
+        if (hubPlayer != null) hubPlayer.EquipWeapon(ShopDayService.FindWeapon(Greatsword));
+        Check("kusanildi", hubPlayer != null && data.equippedWeaponName == Greatsword);
+        Find<HubManager>().StartRun();
+        yield return Until(() => RoomManager.Instance != null && Player() != null, 20);
+        yield return Until(() => Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None).Length >= 3, 20);
+        yield return Seconds(1.0);
+        Check("kosudaDikilitas", Player().currentWeapon != null && Player().currentWeapon.weaponName == Greatsword && Player().currentWeapon.damage == 150f,
+            Player().currentWeapon != null ? Player().currentWeapon.weaponName : "yok");
+        WeaponVisual model = Player().GetComponentInChildren<WeaponVisual>(true);
+        Check("silahModeliVar", model != null, model != null ? model.name : "yok");
+
+        EnemyBase[] enemies = Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None)
+            .Where(e => !(e is EnemyKamikaze) && e.GetComponent<Collider2D>() != null).ToArray(); // Kamikaze patlarken bilerek buyur
+        var start = enemies.ToDictionary(e => e, e => (Vector2)e.GetComponent<Collider2D>().bounds.size);
+        bool same = enemies.Length > 0, reached = true;
+        float worst = 0f;
+        foreach (float tempo in new[] { 0f, 50f, 80f, 97f, 0f })
+        {
+            double until = EditorApplication.timeSinceStartup + 0.8;
+            while (EditorApplication.timeSinceStartup < until)
+            {
+                TempoManager.Instance.SetTempoImmediate(tempo, true);
+                yield return null;
+            }
+            if (tempo > 90f && TempoManager.Instance.CurrentTier != TempoManager.TempoTier.T3) reached = false;
+            Physics2D.SyncTransforms();
+            foreach (EnemyBase e in enemies)
+            {
+                if (e == null || e.IsDying) continue;
+                Vector2 size = e.GetComponent<Collider2D>().bounds.size;
+                worst = Mathf.Max(worst, Mathf.Abs(size.x - start[e].x), Mathf.Abs(size.y - start[e].y));
+                Vector3 s = e.transform.localScale;
+                if (Mathf.Abs(Mathf.Abs(s.x) - 1f) > 0.001f || Mathf.Abs(s.y - 1f) > 0.001f) same = false;
+            }
+        }
+        Check("dusmanBoyuSabit", same && reached && worst < 0.01f, "dusman " + enemies.Length + ", en buyuk fark " + worst + ", T3 " + reached);
         Check("senaryoBitti", true);
     }
 

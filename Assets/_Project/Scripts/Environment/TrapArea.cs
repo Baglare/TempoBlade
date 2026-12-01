@@ -197,8 +197,9 @@ public class TrapArea : MonoBehaviour
         float appliedSlowDuration = slowDuration * (runtimeSettings != null ? runtimeSettings.slowDurationMultiplier : 1f);
         float appliedPoisonDamage = poisonDamagePerTick * (runtimeSettings != null ? runtimeSettings.poisonDamageMultiplier : 1f);
 
+        // Etki, zehir vuruslari bitene kadar surerdi; oda temizlenince tuzak silinse de suresinde kalkar.
         if (player != null)
-            player.speedMultiplier *= appliedSpeedMultiplier;
+            player.ApplyExternalSlow(appliedSpeedMultiplier, Mathf.Max(appliedSlowDuration, (poisonTicks - 1) * timeBetweenTicks));
 
         float timer = 0f;
         int ticksDone = 0;
@@ -222,9 +223,6 @@ public class TrapArea : MonoBehaviour
             timer += Time.deltaTime;
             yield return null;
         }
-
-        if (player != null)
-            player.speedMultiplier /= appliedSpeedMultiplier;
 
         Destroy(gameObject);
     }
