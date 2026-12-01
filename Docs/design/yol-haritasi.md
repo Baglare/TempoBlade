@@ -1,14 +1,14 @@
 # TempoBlade yol haritası
 
-Güncelleme: 2026-12-02. **Durum: taslak, kullanıcı onayı bekliyor.** Bu belge başlama izni değildir. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
+Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0'da, kullanıcının denemesi bekleniyor.** Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
 
 ## Kısa sıra
 
 | # | Aşama | Sonunda ne olur | Senden gereken |
 |---|---|---|---|
-| 0 | Kural ve deneme kopyası | Koruma kuralı netleşir, biten düzeltmeler oynanır | Kural metnine onay; `unity_pull` kapalı |
-| 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | Dikilitaş kararı |
-| 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Eski kayıt dönüşümü kararı |
+| 0 | Kural ve deneme kopyası | Koruma kuralı netleşir, biten düzeltmeler oynanır | Yapıldı; `unity_pull`'da deneme |
+| 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | Deneme onayı (kararlar tamam) |
+| 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Deneme onayı (kararlar tamam) |
 | 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kural tablosuna onay |
 | 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Taslak seçimi |
 | 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Önce taslak, sonra üretim onayı |
@@ -29,28 +29,28 @@ Güncelleme: 2026-12-02. **Durum: taslak, kullanıcı onayı bekliyor.** Bu belg
 - Aşama 1'deki küçülme, aşama 5'ten önce biter: yeni modellerin vurulabilir alanı sabit olmalı.
 - Aşama 3, aşama 5 ve 9'dan önce: Kamikaze ve Caster'ın elit saldırıları ortak kuralla gelir.
 - Aşama 5, aşama 9'dan önce: elit ve mini boss'lar yeni modeller üstüne kurulur.
-- Aşama 7 kullanıcı kararıyla şimdiki işlerden sonradır. Asistan bunu "ilk Blender paketinden sonra" diye yorumladı; sıra değişebilir.
-- Aşama 6, aşama 7'den önce (öneri): Tempo ödülünün ne vereceği, Tempo'nun ne yaptığına bağlıdır.
+- Aşama 7 kullanıcı kararıyla şimdiki işlerden sonradır. Sıra onaylandı: Blender 1 → Tempo Etkileri → ödüller ve kapılar.
+- Aşama 6, aşama 7'den önce: Tempo ödülünün ne vereceği, Tempo'nun ne yaptığına bağlıdır.
 
 ---
 
 ## Aşama 0 — Kural ve deneme kopyası
-1. Koruma kuralını aşağıdaki öneriyle değiştir (bkz. "Koruma kuralı").
-2. `e569afe`'yi deneme kopyasına ekle: önce yedek ve ön izleme, sonra ekleme ve derleme. `Player.prefab` ve sahneler kopyada zaten temiz.
+1. **Yapıldı:** koruma kuralı yazılı olduğu dört yerde güncellendi.
+2. **Yapıldı:** `e569afe` deneme kopyasına eklendi (329 dosya: 33 değişen, 4 yeni, 292 silinen). Dört test ya da ölçüm dosyası eklenmedi; üçünde yalnız yorum değişmişti, biri izole kopyanın testidir. Kopya Unity dışında 0 hatayla derlendi; Unity'de henüz açılmadı. Yedek: `D:/TempoBladeStudio/work/main/unity_pull_modern_oncesi/` (iki kayıt klasörü dahil).
 
 **Bitti sayılır:** kullanıcı mağaza, demirci, Esc ve ölüm ekranını `unity_pull`'da dener.
 
 ## Aşama 1 — Kesin düzeltmeler
 1. **Tuzak bağı (karar verildi: düzelt).** Yavaşlatma, bağ nesnesine değil oyuncuya bağlı ve süreli olur; bağ yok olsa da süre sonunda kalkar. Not: bu saldırı yalnız elit Tuzakçı'da var, normal odalarda şu an elit çıkmıyor.
 2. **Küçülmeyi kaldır (karar verildi, 2026-12-02).** Yerine şimdilik bir şey gelmez. `TempoEnemyEffect` silinir; kullanılmayan küçülme ayarları da temizlenir. 3D model bu ölçeği geri aldığı için küçülme görünmüyor, yalnız çarpışma kutusu küçülüyor (T2'de ×0,8, T3'te ×0,5; alan olarak %64 ve %25). Dengeye etkisi: yüksek Tempo'da vurmak kolaylaşır.
-3. **Test Weapon'u kaldır (karar verildi).** Kayıtta açık ama kuşanılı değil. Öneri: yerine tür, hasar (150), hız (1,1), menzil (1) ve fiyatı (250) aynı olan büyük kılıç **Dikilitaş** gelir. Diğer ayarlar da karşılaştırılır.
+3. **Test Weapon'u kaldır (karar verildi).** Kayıtta açık ama kuşanılı değil. Karar (2026-12-02): yerine tür, hasar (150), hız (1,1), menzil (1) ve fiyatı (250) aynı olan büyük kılıç **Dikilitaş** gelir. Diğer ayarlar da karşılaştırılır.
    - Kayıtta sahiplik, seviye, nadirlik, uzmanlaşma ve yemin taşınır; işlemden önce yedek alınır ve test kopya kayıtla yapılır.
    - Başlangıç silahı (`Player.prefab`), Dükkân, silah listesi, stok ve test araçlarındaki bağlantılar temizlenir.
    - Odalardaki `possibleWeaponDrop` alanını hiçbir kod okumuyor; alan da kalkar.
 4. **Tek satış yolu.** Silahlar tek listede toplanır ve tek satın alma kodunu kullanır. Bugün "Özel" stoktaki tek silah Test Weapon'dır.
 
 ## Aşama 2 — Büyük temizlik
-1. **Sahneler (izin verildi):** pasif `GameOverPanel`, çift can göstergesi, üç eski stat düğmesi ve boş metotları. Önce bağlantı, sonra kod silinir. Can göstergesinin hangisi kalacak: `TempoBladeMeter` (öneri). Ayrıca bulunan `LevelUI`, sabit "[E]" ipuçları ve ana menünün eski yardım metni açık izin kapsamında değildi; yeni koruma kuralı onaylanırsa bu aşamaya girer.
+1. **Sahneler (izin verildi):** pasif `GameOverPanel`, çift can göstergesi, üç eski stat düğmesi ve boş metotları. Önce bağlantı, sonra kod silinir. Can göstergesinin hangisi kalacak: `TempoBladeMeter` (öneri). Ayrıca bulunan `LevelUI`, sabit "[E]" ipuçları ve ana menünün eski yardım metni açık izin kapsamında değildi; yeni koruma kuralıyla bu aşamaya girer.
 2. Kullanıcının commit'lenmemiş `Player.prefab`, `Hub.unity` ve `Gameplay.unity` sürümleri önce **olduğu gibi ayrı bir commit'e** alınır, temizlik onun üstünde yapılır (öneri). Böylece dalın temiz kopyasındaki "eksik script" sorunu da biter.
 3. **Savaş kodu (tam yetki verildi):** etkisiz geliştirici ayarları, `ParrySystem` kalıntıları, okunmayan düşman ve ayar alanları, eski form ayarları, kullanılmayan geri bildirim, Tempo ve mermi kodları. Önce bunlara bağlı testler taşınır. Önceki "dengeyi elle oynayana kadar değiştirme" kararı geçerlidir; aşama 1 ve 3'teki değişiklikler ayrıca gösterilir. Tempo değerleri ve infaz kodu, etkisiz görünse bile aşama 6'ya kadar silinmez.
 4. **İlerleme kodu:** eski stat yükseltme kalıntısı, kullanılmayan silah yükseltme tipleri, yanlış yorumlar, `Room_Test`. Boş bağlanan loot tabloları ve pact iskeleti için önce "içerik mi olacak, silinecek mi" kararı gerekir. Elit varlıkları aşama 9'da kullanılacağı için silinmez.
@@ -58,7 +58,7 @@ Güncelleme: 2026-12-02. **Durum: taslak, kullanıcı onayı bekliyor.** Bu belg
 
 | Parça | Ne işe yarar | Öneri |
 |---|---|---|
-| Eski kayıt dönüşümü (`SaveMigrations` v0→v1→v2, `LegacyStatRefund`) | Çok eski kayıtları bugünkü biçime çevirir. Güncel kayıtların ikisi de v2; yalnız otomatik yedek (`save.v0.bak.json`) eski. | **v0–v2 adımlarını sil.** Önce yedek ayrı yere kopyalanır. Eski sürümlü dosya yüklenirse üstüne yazılmaz, uyarı verilir. Silinince eski yedek oyunda açılamaz. |
+| Eski kayıt dönüşümü (`SaveMigrations` v0→v1→v2, `LegacyStatRefund`) | Çok eski kayıtları bugünkü biçime çevirir. Güncel kayıtların ikisi de v2; yalnız otomatik yedek (`save.v0.bak.json`) eski. | **v0–v2 adımlarını sil (onaylandı).** Önce yedek ayrı yere kopyalanır. Eski sürümlü dosya yüklenirse üstüne yazılmaz, uyarı verilir. Silinince eski yedek oyunda açılamaz. |
 | Kayıt sürümü sistemi ve güvenli yazma (`SaveFileIO`) | Kaydı bozmadan yazar, gelecekteki değişiklikleri taşır. | **Kalsın.** Test Weapon'un taşınması da bunu kullanır. |
 | Savaş yavaşlatması (`HitStopManager`) | Vuruştaki anlık duraklama ve yavaş çekim. Eski değil, oyunun hissi. | **Kalsın.** |
 | `SkillTreeTesterSaveStore` | Eski beceri ağacı denemesinin kaydı. Oyun kullanmıyor; yalnız test güvenlik denetimi adını okuyor. | **Sil** (test denetimiyle birlikte). `skill_tree_tester.json` kullanıcı dosyası olarak durur. |
@@ -149,20 +149,10 @@ Test dışı 14 oda dosyasındaki 125 düşman satırının hepsi "yalnız norma
 Kullanıcı kararı (2026-12-02): şimdilik gelmiyor, çok daha ileride düşünülecek. Deneme planı ve kodu yok; aşama 6 da bu fikre bağlı değildir. Hatırlatma için fikir (asistan önerisi): düşmanlar arkadaşlarının nasıl öldüğünü hatırlar, düşük Tempo'da bunu oyuncuya karşı kullanır, yüksek Tempo'da o hareketten çekinir. Gölgeler de kimin av olduğunu gösterir.
 
 ## Koruma kuralı
-**Nereden geldi:** kullanıcının 2026-11-30 mesajında "korumalı dosyaları koru" yazıyordu, dosya listesi yoktu. Listeyi asistan çıkardı. Gerekçesi, ana projedeki commit'lenmemiş sahne ve prefab değişikliklerini ezmemekti. Kayıtlı yerler:
-- `Docs/AssetStudio/V2_SOZLESMESI.md`, bölüm 0, "Korunan dosyalar" (geçerli liste; bölüm 4b ayrıca V1 varlıklarını korur).
-- `Docs/AssetStudio/SOZLESMELER.md`, "Korunan dosyalar" (eski liste).
-- `C:/Users/Monster/.claude/CLAUDE.md` ve Avenox `Kurallar.md`: "açıkça korunan dosyalar" ifadesi (asistan yorumu).
+**Nereden geldi:** kullanıcının 2026-11-30 mesajında "korumalı dosyaları koru" yazıyordu, dosya listesi yoktu. Listeyi asistan çıkardı. Gerekçesi, ana projedeki commit'lenmemiş sahne ve prefab değişikliklerini ezmemekti. Yeni kural 2026-12-02'de onaylandı. Geçerli metin tek yerde: `Docs/AssetStudio/V2_SOZLESMESI.md`, bölüm 0. V1 varlıklarını koruyan bölüm 4b, aşama 10'a kadar ayrıca sürer.
 
-**Yeni metin önerisi (onay bekliyor):** "Sahneler, prefab'lar ve ayarlar istenen iş gerektiriyorsa değiştirilebilir. Önce kullanıcının commit'lenmemiş değişiklikleri ayrı commit'e alınır ya da yedeklenir; hiçbiri ezilmez. Kullanıcı kayıtları, `ArtSource` özgün dosyaları ve ana projenin kendisi korunur. Ana projeye yazma, silinen veriyi geri getirilemez kılma, birleştirme ve push ayrı onay ister." TMP, `ProjectSettings` ve `Packages` de bu kurala girer.
-
-## Bekleyen kararlar
-1. Test Weapon yerine Dikilitaş gelsin ve ilerleme ona taşınsın mı? (öneri: evet)
-2. Eski kayıt dönüşümünün v0–v2 adımları silinsin mi? (öneri: evet, yedekten sonra)
-3. Koruma kuralı yukarıdaki metinle değişsin mi? (öneri: evet)
-4. Sıra: Blender 1 → Tempo Etkileri → ödüller ve kapılar olsun mu? (öneri: evet)
-
-**Karara bağlananlar (2026-12-02):** küçülme kalkıyor; "Tanık" çok daha ileriye kaldı; Tempo Etkileri düşünme konusu olarak eklendi (yeri öneridir).
+## Kararlar
+**Karara bağlananlar (2026-12-02):** küçülme kalkıyor; Test Weapon'un yerine Dikilitaş geliyor ve ilerleme ona taşınıyor; eski kayıt dönüşümü yedekten sonra siliniyor; koruma kuralı değişti; sıra Blender 1 → Tempo Etkileri → ödüller ve kapılar; "Tanık" çok daha ileriye kaldı.
 
 Tehlike tablosu, pencere taslakları, loot/pact içeriği ve üretim paketleri kendi aşamalarında sorulur.
 

@@ -225,7 +225,7 @@ Katalogda iki güvenlik alanı vardır. `applyTypeDefaults` (varsayılan kapalı
 
 Çalışma anı (`Scripts/VFX/Visual3D/Weapons/`): `WeaponVisualCatalogSO`, `WeaponVisual`, `HeroWeaponSocket` (soketleri kurar, mevcut silaha göre prefab takar, eski `Hero_Sword` görüntüsünü kapatır; katalogda karşılığı yoksa eski kılıç görünür), `WeaponFractureDriver` (Tempo kademesi ve dövüş olaylarından `_Fracture` sürer). Oynanış koduna dokunmaz; yalnız olaylara abone olur.
 
-Korunan dosyalar (araçlar ve ajanlar değiştirmez): `Assets/_Project/Prefabs/Player.prefab`, `Assets/_Project/Scenes/*.unity`, `Assets/TextMesh Pro/**`, `Assets/_Project/Prefabs/Enemies/Enemy_Berserker.prefab`, `Enemy_Colossus.prefab` ve bunların `ScriptableObjects` karşılıkları, `Packages/manifest.json`, `ProjectSettings/**`.
+Koruma kuralı tek yerdedir: `V2_SOZLESMESI.md`, bölüm 0 (2026-12-02; buradaki eski dosya listesi kaldırıldı).
 
 ## 6. Denetim raporu — `tb.inspect/1`
 
