@@ -1,0 +1,27 @@
+{
+  "schema": "tb.vfx/1",
+  "base": "greatsword",
+  "id": "dikilitas",
+  "weaponId": "greatsword_dikilitas",
+  "intent": "Tas levhalar halinde kopan blok iz; agirlik ve koyuluk.",
+  "trail": {
+    "shape": "slab",
+    "life": 0.44,
+    "innerCut": 0.0,
+    "opacity": 0.8,
+    "breakup": 0.8,
+    "speedWidth": 0.5,
+    "intensity": 1.4
+  },
+  "arc": {
+    "innerRatio": 0.42
+  },
+  "events": {
+    "hit": {
+      "shards": 6,
+      "shardSize": 0.6,
+      "shardSpeed": 6,
+      "wave": 0.45
+    }
+  }
+}

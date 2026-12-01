@@ -1,0 +1,37 @@
+{
+ "schema": "tb.sequence/1",
+ "tag": "gecis_adim_warden",
+ "character": "enemy_warden",
+ "idle": "Enemy_Warden_Idle",
+ "gaits": [
+  "Enemy_Warden_Walk",
+  "Enemy_Warden_WalkFast",
+  "Enemy_Warden_Run"
+ ],
+ "speeds": [
+  [
+   0,
+   1.6
+  ],
+  [
+   0.7,
+   1.6
+  ],
+  [
+   0.85,
+   2.6
+  ],
+  [
+   1.45,
+   2.6
+  ],
+  [
+   1.5999999999999999,
+   4.2
+  ],
+  [
+   2.2,
+   4.2
+  ]
+ ]
+}

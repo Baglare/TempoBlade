@@ -61,7 +61,10 @@ public class DeathSlice : MonoBehaviour
     {
         if (!Enabled || enemy == null) return;
         if (enemy.CombatClass == EnemyCombatClass.Boss) return;
-        Material fx = ModelHitFlash.SharedBodyFxMaterial;
+        // Dilim: muhur kirilmasi govdesi (BodyFX ile ayni MPB adlari). Kapi BURADA da acikca denetlenir; malzeme kurulamazsa
+        // eski malzeme kullanilir. Ortak malzeme yalniz atanir (kopyalanmaz, degistirilmez, yok edilmez).
+        Material fx = AstralSlice.Active ? AstralSealBreak.Material : null;
+        if (fx == null) fx = ModelHitFlash.SharedBodyFxMaterial;
         if (fx == null) return;
 
         var visual = enemy.GetComponentInChildren<Iso3DVisual>();
@@ -77,7 +80,8 @@ public class DeathSlice : MonoBehaviour
             if (!r.enabled) continue;
             if (!(r is SkinnedMeshRenderer) && !(r is MeshRenderer)) continue;
             Material m = r.sharedMaterial;
-            if (m != null && m.shader != null && m.shader.name.StartsWith("TempoBlade/")) continue; // neon kabuk vb.
+            bool overlay = m != null && m.shader != null && m.shader.name.StartsWith("TempoBlade/");
+            if (overlay && !(AstralSlice.Active && IsSliceBody(r))) continue; // neon kabuk vb.
             sources.Add(r);
         }
 
@@ -90,6 +94,25 @@ public class DeathSlice : MonoBehaviour
         // Asil model artik gorunmez: dondurulmus kopya onun yerini aldi.
         foreach (Renderer r in visual.GetComponentsInChildren<Renderer>(true))
             r.enabled = false;
+    }
+
+    // Dilim karakterlerinin govde ve silah shader'lari (adiyla). Kaplama ve efektler (AstralGhost, AstralFX, AstralTrail,
+    // AstralFog, AstralVoid, NeonShell...) listede yoktur. Karma malzemede ilk yuva degil, herhangi bir govde yuvasi yeter;
+    // her renderer yine bir kez eklenir ve butun alt aglari birlikte kesilir.
+    private static bool IsSliceBody(Renderer r)
+    {
+        foreach (Material m in r.sharedMaterials)
+        {
+            if (m == null || m.shader == null) continue;
+            switch (m.shader.name)
+            {
+                case "TempoBlade/AstralSurface":
+                case "TempoBlade/AstralCrystal":
+                case "TempoBlade/AstralWeaponV2":
+                    return true;
+            }
+        }
+        return false;
     }
 
     private void Build(EnemyBase enemy, List<Renderer> sources, Material fx)
@@ -114,6 +137,9 @@ public class DeathSlice : MonoBehaviour
                 if (skinned.sharedMesh == null) continue;
                 mesh = new Mesh { name = "DeathSliceBake" };
                 skinned.BakeMesh(mesh, true);
+                // Dilim dusmanlari 1'den farkli olcektedir (unityScale); eski modellerde davranis aynen kalir.
+                if (AstralSlice.Active && skinned.GetComponentInParent<AstralCharacterVisual>() != null)
+                    scale = skinned.transform.lossyScale;
                 ownedMeshes.Add(mesh);
             }
             else

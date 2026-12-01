@@ -93,3 +93,7 @@ crashlytics-build.properties
 
 # Blender otomatik yedekleri
 *.blend1
+
+# Asset Studio
+__pycache__/
+*.pyc

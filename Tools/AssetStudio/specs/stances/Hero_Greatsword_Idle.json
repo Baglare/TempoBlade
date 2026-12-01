@@ -1,0 +1,65 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_Greatsword_Idle",
+ "kind": "idle",
+ "layer": "weaponType",
+ "weaponType": "Greatsword",
+ "previewWeaponId": "greatsword_dikilitas",
+ "grip": "twoHand",
+ "timing": {
+  "length": 3.0,
+  "fps": 30,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [0, 76],
+  "arms": "",
+  "body": 0.85,
+  "hipsOffset": [0, 0, 0.02]
+ },
+ "feet": [
+  {
+   "at": 0,
+   "L": [-0.16, 0.46, 10],
+   "R": [0.26, -0.38, 58]
+  }
+ ],
+ "layers": [
+  {
+   "at": 0,
+   "chest": [-10, 0, 0],
+   "hips": [0, 0, 0.0],
+   "flow": 0
+  },
+  {
+   "at": 0.5,
+   "chest": [-9, 1, 1.5],
+   "hips": [0.01, 0, -0.008],
+   "flow": 0
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [0.2, 0.2, 1.12],
+   "az": 158,
+   "el": 42,
+   "wp": 0.4,
+   "flow": 0
+  },
+  {
+   "at": 0.5,
+   "grip": [0.2, 0.2, 1.1],
+   "az": 157,
+   "el": 40,
+   "wp": 0.4,
+   "flow": 0
+  }
+ ],
+ "style": {
+  "breath": 1.4,
+  "gaze": 0.6
+ },
+ "identity": "Iki el kabzada, agirlik sag omuzda; nefesle kilic oturup kalkar."
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "tb.vfx/1",
+  "base": "default",
+  "id": "dualblades",
+  "weaponType": "DualBlades",
+  "intent": "Cift bicak: kisa omurlu, ince, sivri.",
+  "trail": {
+    "shape": "splinter",
+    "life": 0.28,
+    "innerCut": 0.3,
+    "speedWidth": 0.25,
+    "intensity": 2.1,
+    "opacity": 0.55
+  },
+  "arc": {
+    "innerRatio": 0.78,
+    "life": 0.2
+  },
+  "events": {
+    "hit": {
+      "shards": 12,
+      "shardSize": 0.16,
+      "shardSpeed": 10,
+      "flare": 0.5,
+      "light": 1.8
+    }
+  }
+}

@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3937618854264793071
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5276723632316139849}
+  - component: {fileID: 3313939787675667170}
+  - component: {fileID: 6329352341205331289}
+  - component: {fileID: 4988448641457828803}
+  m_Layer: 0
+  m_Name: AstralRig
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5276723632316139849
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3937618854264793071}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3313939787675667170
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3937618854264793071}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d33aca1c6eb5d9499e0f5ee27cbf5f1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralRenderScope
+  settings: {fileID: 11400000, guid: 28c52df1b6b5d1a4ba4e2fe2f922966c, type: 2}
+--- !u!114 &6329352341205331289
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3937618854264793071}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1103bb536be67cf4ba6c3c1502d5515b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralTempoDriver
+  tierBlend: 3.2
+  eclipseIn: 0.55
+  eclipseOut: 0.9
+  calm: {r: 0.4, g: 0.33, b: 0.62, a: 1}
+  awake: {r: 0.545, g: 0.361, b: 0.965, a: 1}
+  cracked: {r: 0.62, g: 0.38, b: 1, a: 1}
+  broken: {r: 0.82, g: 0.7, b: 1, a: 1}
+  cyan: {r: 0.133, g: 0.827, b: 0.933, a: 1}
+  energyByTier: {x: 0.15, y: 0.8, z: 1.15, w: 1.6}
+  heroLight: 1
+  channelReach: {x: 0.35819998, y: 0.4935, z: 1.03}
+  channelStrength: 0.85
+  channelRise: 0.75
+  channelFall: 1.9
+  waveSpeed: 22
+  waveRange: 26
+--- !u!114 &4988448641457828803
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3937618854264793071}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff46b74e704347641aeab0841689cf45, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralVfxDirector
+  library: {fileID: 11400000, guid: 8324248b3c48aa54a9c6a0abe02b09f9, type: 2}
+  haloRing: {r: 3.1, g: 2.35, b: 1.15, a: 1}
+  haloGlow: {r: 0.55, g: 0.42, b: 0.21, a: 1}
+  haloRadius: 1.55
+  haloThickness: 0.35
+  gold: {r: 0.72, g: 0.55, b: 0.24, a: 1}

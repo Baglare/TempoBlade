@@ -1,0 +1,40 @@
+{
+  "schema": "tb.weapon/2",
+  "id": "sword_son_muhur",
+  "displayName": "Son Mühür",
+  "previewOnly": true,
+  "weaponType": "Sword",
+  "family": "royal",
+  "rarity": 5,
+  "hands": 1,
+  "animationKey": "sonmuhur",
+  "seed": 71,
+  "identity": {
+    "fikir": "Kırılmamış Mitik. Gücü çatlaktan sızmaz; zincirle bağlanıp şarap renkli mühürle kapatılmıştır. Nadirliği işçilikte, siluette ve bağda durur.",
+    "hareketKimligi": "Törensel ve ölçülü: her yay tam çizilir, silah hiç sallanmaz."
+  },
+  "craft": { "silhouette": "yaprak bıçak, gotik pencereler, açılmış taç", "workmanship": "gerçek halkalı zincir, burgulu kafes, filigran, püskül", "material": "dalgalı çelik, altın kakma, fildişi" },
+  "reference": { "image": "Docs/ArtBible/AstralFracture/referanslar/silah/sl-09-nadirlik-merdiveni.png", "crop": [1200, 10, 1480, 970], "note": "Bilinçli karşıtlık: referans Mitik kırıktır, bu silah mühürlüdür." },
+  "core": { "color": "violet", "strength": 1.5 },
+  "combat": { "attackOffset": 1.0, "range": 0.95, "source": "Sword türü temsilcisi (Weapon_Starter)" },
+  "parts": [
+    {
+      "role": "main",
+      "blade": {
+        "length": 0.95,
+        "width": [[0, 0.034], [0.07, 0.038], [0.30, 0.034], [0.45, 0.048], [0.68, 0.104], [0.80, 0.090], [0.93, 0.036], [1, 0]],
+        "base": { "z": 0.030, "half": 0.026, "neck": 0.030, "shoulder": 0.055 },
+        "featuresAdd": [
+          { "kind": "window", "shape": "gothic", "from": 0.085, "to": 0.345, "n": 3, "gap": 0.016, "width": 0.022 },
+          { "kind": "engrave", "pattern": "scroll", "from": 0.50, "to": 0.86, "span": 0.72, "n": 6, "line": 0.0017 },
+          { "kind": "engrave", "pattern": "border", "from": 0.06, "to": 0.92, "span": 0.74, "line": 0.0013 }
+        ]
+      },
+      "fracture": { "pattern": "none" },
+      "guard": { "motif": "royal_crown", "scale": 1.28 },
+      "grip": { "length": 0.19, "radius": 0.0145 },
+      "pommel": { "motif": "royal_cage" },
+      "ornaments": ["royal_seal", "royal_chain"]
+    }
+  ]
+}

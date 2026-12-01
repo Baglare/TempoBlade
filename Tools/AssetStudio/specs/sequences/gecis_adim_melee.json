@@ -1,0 +1,28 @@
+{
+ "schema": "tb.sequence/1",
+ "tag": "gecis_adim_melee",
+ "character": "enemy_footman",
+ "idle": "Enemy_Melee_Idle",
+ "gaits": [
+  "Enemy_Melee_Walk",
+  "Enemy_Melee_Run"
+ ],
+ "speeds": [
+  [
+   0,
+   2.8
+  ],
+  [
+   0.7,
+   2.8
+  ],
+  [
+   0.85,
+   4.3
+  ],
+  [
+   1.45,
+   4.3
+  ]
+ ]
+}

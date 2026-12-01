@@ -1,0 +1,156 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83a984535db9d144b9837a9faf349c88, type: 3}
+  m_Name: SliceWeaponCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponVisualCatalogSO
+  entries:
+  - weaponId: dualblades_ikiz_kiymik
+    displayName: "\u0130kiz K\u0131ym\u0131k"
+    weaponName: "\u0130kiz K\u0131ym\u0131k"
+    weaponType: 2
+    typeDefault: 1
+    mainPrefab: {fileID: 14093078134303895, guid: ca0bf7f104eb4734aa2aa438aefd687a, type: 3}
+    offPrefab: {fileID: 2190346111711715313, guid: a87df5ecbe6c2cc4581a79ff42d851bb, type: 3}
+    animationKey: ikizkiymik
+    hands: 1
+    rarity: 3
+  - weaponId: greatsword_dikilitas
+    displayName: "Dikilita\u015F"
+    weaponName: "Dikilita\u015F"
+    weaponType: 3
+    typeDefault: 1
+    mainPrefab: {fileID: 9181966148714792706, guid: ca4abc415c8a1a74585dd90683821db6, type: 3}
+    offPrefab: {fileID: 0}
+    animationKey: dikilitas
+    hands: 2
+    rarity: 4
+  - weaponId: sword_fay_hatti
+    displayName: "Fay Hatt\u0131"
+    weaponName: "Fay Hatt\u0131"
+    weaponType: 1
+    typeDefault: 1
+    mainPrefab: {fileID: 35243266613866334, guid: 0d6bdfaeced304d45850440638f84756, type: 3}
+    offPrefab: {fileID: 0}
+    animationKey: fayhatti
+    hands: 1
+    rarity: 3
+  - weaponId: sword_kirik_akor
+    displayName: "K\u0131r\u0131k Akor"
+    weaponName: "K\u0131r\u0131k Akor"
+    weaponType: 1
+    typeDefault: 0
+    mainPrefab: {fileID: 3358345883610594642, guid: 89165301012ec2541b7ad63a3e354396, type: 3}
+    offPrefab: {fileID: 0}
+    animationKey: kirikakor
+    hands: 1
+    rarity: 2
+  applyTypeDefaults: 1
+  studioClips:
+  - {fileID: 3251680840183475108, guid: 72e4b3ecb3478794180cabd18f2344f0, type: 3}
+  - {fileID: -1860287939594985771, guid: 7f0d51cb08586af4387e9a6a330f22d5, type: 3}
+  - {fileID: -2420062881132905239, guid: aafe9dfc4f1d5844fbabef45d4792d49, type: 3}
+  - {fileID: -2607091757870999837, guid: 775c2c164ffd11d48a9d0d0628f6a186, type: 3}
+  - {fileID: -2631169539647389377, guid: 53cd9902901732646b802bdfd5e28c7d, type: 3}
+  - {fileID: -6023623829450246710, guid: f7bcad6f8b6d76e4c85cf0aedca24f00, type: 3}
+  - {fileID: 7653563490212525682, guid: 3e59ce78a9200844a863e6e91ba86205, type: 3}
+  - {fileID: -3971162308838036825, guid: d9d86a49a8c78ff46ba801f2f95cb8df, type: 3}
+  - {fileID: -2504368082233507570, guid: 476bedc006c84b64ca79adb267c09673, type: 3}
+  - {fileID: -6098652906195672882, guid: 8c533d0094d93a844a61a42cc7008907, type: 3}
+  - {fileID: 6456665649924421792, guid: aefeed97f0f76ee4f80277fb426f7986, type: 3}
+  - {fileID: 4247805714062601144, guid: ed118def0f1589742849642779d6b8a9, type: 3}
+  - {fileID: 5174219222023642428, guid: e0b082fdce00ca44da66b005f858e8e2, type: 3}
+  - {fileID: -7057697294413271697, guid: 16258077de2425747a0b465187226cfd, type: 3}
+  - {fileID: -8456701640973250661, guid: 541718c6a58bf1a449d7793390b73b7c, type: 3}
+  - {fileID: -4400436299263917985, guid: 6540186da063bc543b0b922fb3211c62, type: 3}
+  - {fileID: 4822531487841646242, guid: db6b518fd007b6e4f90ca4b344dc0d58, type: 3}
+  - {fileID: -8878253040826838956, guid: f8f8fbc461c151647abfa4d31e47f39f, type: 3}
+  - {fileID: -3413394687100530592, guid: 7cde03bcbfd754549ab835b6f392b5b7, type: 3}
+  - {fileID: 3048999337960193670, guid: 8f6c502bf734d9143a48af968839bbe0, type: 3}
+  - {fileID: -2336411815541649085, guid: 365b82dd0fd6c8442b02dfe870482e5c, type: 3}
+  - {fileID: 8357776678219806900, guid: 2870839dea9c2b1459831301bc5631cc, type: 3}
+  - {fileID: 2587988484565240062, guid: 745b7c19d05ad7d4b92ed319085ed318, type: 3}
+  - {fileID: 2632226942493321751, guid: 378c8bc10cdaba1448fea866e155e614, type: 3}
+  - {fileID: 4060935095471864682, guid: f03709455f412044b91e1af5d8b20770, type: 3}
+  - {fileID: 3336000428944218416, guid: 1857139419efddf418a4918cfa5013ec, type: 3}
+  - {fileID: 3227407466849216054, guid: 40aa6714bfa91db4882144439e3c7ab8, type: 3}
+  - {fileID: 8250089329473333458, guid: 4581bd04f38e22e47a270e287253d781, type: 3}
+  - {fileID: -428819004934711290, guid: 8ecb46328edabbf419510fe60f7f22d3, type: 3}
+  - {fileID: -5547885178908018482, guid: 0bfe0d018f1a7d746aa8580ccc45a2ba, type: 3}
+  - {fileID: 2451570631649150605, guid: 6cb961d1bff90b14fb3ed0adc5a59427, type: 3}
+  - {fileID: -9125481670495098766, guid: b0029d69b04a0c94e8185d417ae53c1e, type: 3}
+  - {fileID: 8072305531734408367, guid: 2e0da57720f0006478e1ca7b4fe9d76f, type: 3}
+  - {fileID: -7856986587663838035, guid: ca9dd60cca5eddb4c85d2672d9681f39, type: 3}
+  - {fileID: -1793974043491212748, guid: 7b9deace340c0ec4490ad457e97e6338, type: 3}
+  - {fileID: -2842740629979813885, guid: d36442f823dc6044082271ad97898380, type: 3}
+  - {fileID: -4178477659414491221, guid: 6692bcd56ba912b4ab54a2189e213f9a, type: 3}
+  - {fileID: -377625145017610074, guid: d68937a366ed37241983e5a697b84efa, type: 3}
+  - {fileID: -3734411795494709493, guid: 38978e1e9633bf94e8dfbc45809fee24, type: 3}
+  - {fileID: -8692614897384921923, guid: aecd89dac5d726343b6c48519bb43350, type: 3}
+  - {fileID: 1999088079972188237, guid: 71126da413285044ab47d266812ebfb7, type: 3}
+  - {fileID: 4778626786950248012, guid: e417042294955e74d92a07cb9e2d0ab8, type: 3}
+  - {fileID: 3404631249635417313, guid: f1106c566ee8e9b4580217955cd4d813, type: 3}
+  - {fileID: 4517542500255535213, guid: bf9d84e084eeef24f9377cc0a767ab0c, type: 3}
+  - {fileID: 8791891577295223855, guid: 3c5ba1b011dbef74290d626c01de0e69, type: 3}
+  - {fileID: 6425267171537500547, guid: 2add608fd5ca93f4b8b018c6945e00c2, type: 3}
+  - {fileID: 4027201426390092479, guid: e382e50596abcc44581237b0d5054b48, type: 3}
+  - {fileID: 6572279302418367458, guid: 55f5c7b0bd8df6b44bdcfa3759646b38, type: 3}
+  - {fileID: 3088646664954035474, guid: a74058c434a695743a99516be9c13426, type: 3}
+  - {fileID: -4684161452109256987, guid: ebbc2ae36cc72f543901a4311c74a205, type: 3}
+  - {fileID: -8175124365338128421, guid: 691adb5f42466e348a15acb12fbc3d49, type: 3}
+  - {fileID: 448522003830539242, guid: b43d948910a6a954f8eddb3282fe27d1, type: 3}
+  - {fileID: -3904870010575192286, guid: 936fe95ea43506d4f8641119c4870125, type: 3}
+  - {fileID: -1415496696691432440, guid: e1bf0b0e1d078934da4dd2079904b3ee, type: 3}
+  - {fileID: 7785678016965988913, guid: 94f0a09de660966488c61aa49e579cf9, type: 3}
+  - {fileID: 3251680840183475108, guid: df57b426ca2c1144781b04aa1e592dd1, type: 3}
+  - {fileID: 1905731037733661254, guid: 1590d33fd49611e478745e72254345b6, type: 3}
+  - {fileID: -410159320468240299, guid: 0ecffbf76b93b0b4494d5f707998bf51, type: 3}
+  - {fileID: -5729753984401703901, guid: eeef89b01c0593b40b4f6f94d9867b75, type: 3}
+  - {fileID: 8017252563236805767, guid: ad0ecc3c964377f40836179c92c4e11d, type: 3}
+  - {fileID: 292816006967126456, guid: 6e91e55c732d85d4c851be5831c28efe, type: 3}
+  - {fileID: 8911856042246697701, guid: 443ec486376e0e847a4d2448dd36931c, type: 3}
+  - {fileID: -820184335329399122, guid: f4a6bba3eb441664b88cfc1c0f3c2615, type: 3}
+  - {fileID: 4256736697276361113, guid: afeaa0d0d0a5dfc4c9d5488d5508b90c, type: 3}
+  - {fileID: -1860287939594985771, guid: 5452bb598f8e5ce4688d21dc4b9a1a02, type: 3}
+  - {fileID: -4377058543738097964, guid: b2828a10aafecf2498c78837b7fe29e8, type: 3}
+  - {fileID: -3658396650844844583, guid: d81619af6cf082b409669e87ef0c240b, type: 3}
+  - {fileID: -8926970201656349550, guid: 9c4670e56d668344c830da5447d85d40, type: 3}
+  - {fileID: -2141105474737511086, guid: de54b74a496b2444596a5e91b3e2f1cb, type: 3}
+  - {fileID: 5648790836023123038, guid: 6222dd8f568eb3742b5ca47f9b9d6dd8, type: 3}
+  - {fileID: 1291212514965888511, guid: 27ccff0531ebb0f46abf0383494a1cfb, type: 3}
+  - {fileID: -6375731802570013069, guid: b6221b76dc236464b9ebb08f0f918aa6, type: 3}
+  - {fileID: -2596842382395931412, guid: 1ba51b91a31055c4fab6290f313f7089, type: 3}
+  - {fileID: 4978537539310133154, guid: c7be32db28f7003429f878f51cbb9c25, type: 3}
+  - {fileID: 7256398058808191296, guid: 71739bd2928df534b90f299c9825fa77, type: 3}
+  - {fileID: -7819869749463113480, guid: 376fc1e5db9591a48a7edabb651ade6e, type: 3}
+  - {fileID: 1155665133976604162, guid: 33ad7c82c2037fa4e90a2a1fa3bfe0ff, type: 3}
+  - {fileID: -6917960159469742839, guid: ad5bb17423295ad468ef083e4693bb02, type: 3}
+  - {fileID: -2420062881132905239, guid: d028b52a04685d9439435f704b171e96, type: 3}
+  - {fileID: 4362866060580594507, guid: 2f7b1d0e3b8509c4fb525c45db2b6675, type: 3}
+  - {fileID: 7076994258551792988, guid: fc37d2dcf8ee61646a5af452ff3ca942, type: 3}
+  - {fileID: -3063466823475434035, guid: a615e64ee63c1fa4699317b44f50a497, type: 3}
+  - {fileID: 8797884550611785609, guid: 60af4229e2dfc074ca0f3a79004ad0a2, type: 3}
+  - {fileID: -7573993576397251851, guid: 485a4469777b4e44eb1cd43e0a2845d8, type: 3}
+  - {fileID: -4730252606428200935, guid: ef8fbe0b01375554d8739bbe97d55615, type: 3}
+  - {fileID: -7260001971660626838, guid: 208270846c8d239479e4b3a194a4cad0, type: 3}
+  - {fileID: -2607091757870999837, guid: 3a35a6a0ad901f14fa7ef1c507b254f7, type: 3}
+  - {fileID: -2631169539647389377, guid: ca988924f391c594e9e1bbe2d4167695, type: 3}
+  - {fileID: 6142279912094426930, guid: f9126ca2e8dc4ba468be85dfe4517302, type: 3}
+  - {fileID: -4911293009639021579, guid: e5c92ca27e44f8d4886f7e97059fad4c, type: 3}
+  - {fileID: 6957784238121004212, guid: 2bebf8a7af469c547bb2ede2dd6efac3, type: 3}
+  - {fileID: 3613849056163159949, guid: 88b092a660b06004282da95684f5fd6c, type: 3}
+  - {fileID: 1405566549350688059, guid: 70c5c456441de8149bd0f50c78dbf5aa, type: 3}
+  rightLocalPosition: {x: 0.010058844, y: 0.085013576, z: 0.016523592}
+  rightLocalRotation: {x: 0.30113795, y: 0.06559432, z: -0.6717711, w: -0.6736002}
+  leftLocalPosition: {x: -0.006636843, y: 0.08397953, z: 0.022470899}
+  leftLocalRotation: {x: 0.1544717, y: 0.35803822, z: 0.6728674, w: 0.6286468}
+  socketsMeasured: 1
+  socketNote: 'Assets/_Project/Art/Models/Hero/Hero.fbx; anatomik cekic tutusu: oran 0,72, avuc 24 mm, capraz 25 derece; |Hand-Middle1| 0,1164 m; kemikler Humanoid ile bulundu; 2026-11-30 16:05'

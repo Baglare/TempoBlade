@@ -1,0 +1,30 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_Sword_Run",
+ "kind": "run",
+ "layer": "weaponType",
+ "weaponType": "Sword",
+ "previewWeaponId": "sword_fay_hatti",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.7,
+  "fps": 60,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Run",
+  "range": [0, 21],
+  "strip": "linear"
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [0, 0, 5]
+  }
+ ],
+ "style": {
+  "gaze": 0.55,
+  "breath": 0
+ },
+ "identity": "Tur: kilic govdeye yakin capraz."
+}

@@ -22,6 +22,10 @@ public class HitSpray : MonoBehaviour
     private static readonly Color NeutralB = new Color(0.13f, 0.83f, 0.93f, 1f);
     private static readonly Color PlayerA = new Color(0.94f, 0.27f, 0.27f, 1f);
     private static readonly Color PlayerB = new Color(1f, 0.55f, 0.45f, 1f);
+    // Dilim (Art Bible 2.1: kizil yalniz kritik tehdittir).
+    private static readonly Color SlicePlayerA = new Color32(0xDC, 0xD6, 0xCC, 0xFF);
+    private static readonly Color SlicePlayerB = new Color32(0x8B, 0x5C, 0xF6, 0xFF);
+    private static readonly Color SliceDemonB = new Color32(0x5C, 0x0D, 0x21, 0xFF);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -38,7 +42,7 @@ public class HitSpray : MonoBehaviour
         if (enemy.enemyData != null)
         {
             if (enemy.enemyData.faction == EnemyFaction.Human) { a = HumanA; b = HumanB; }
-            else if (enemy.enemyData.faction == EnemyFaction.Demon) { a = DemonA; b = DemonB; }
+            else if (enemy.enemyData.faction == EnemyFaction.Demon) { a = DemonA; b = AstralSlice.Active ? SliceDemonB : DemonB; }
         }
 
         int count = killed ? 26 : heavy ? 16 : 9;
@@ -51,7 +55,8 @@ public class HitSpray : MonoBehaviour
     {
         if (!Enabled) return;
         int count = Mathf.RoundToInt(Mathf.Lerp(8f, 22f, Mathf.Clamp01(severity01)));
-        Emit(playerPosition, direction, count, Mathf.Lerp(5.5f, 8.5f, Mathf.Clamp01(severity01)), PlayerA, PlayerB, 1.0f);
+        Emit(playerPosition, direction, count, Mathf.Lerp(5.5f, 8.5f, Mathf.Clamp01(severity01)),
+            AstralSlice.Active ? SlicePlayerA : PlayerA, AstralSlice.Active ? SlicePlayerB : PlayerB, 1.0f);
     }
 
     private static void Emit(Vector3 gameplayPosition, Vector2 direction, int count, float speed, Color a, Color b, float height)

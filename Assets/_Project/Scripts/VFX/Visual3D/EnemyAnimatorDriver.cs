@@ -89,6 +89,7 @@ public class EnemyAnimatorDriver : MonoBehaviour
 
     private void OnEnable()
     {
+        ResetGroundSpeed();
         if (enemy == null || subscribed) return;
         enemy.OnAttackTelegraphedDetailed += HandleAttack;
         enemy.OnDamageTaken += HandleDamage;
@@ -103,6 +104,7 @@ public class EnemyAnimatorDriver : MonoBehaviour
 
     private void OnDisable()
     {
+        ResetGroundSpeed();
         if (enemy == null || !subscribed) return;
         enemy.OnAttackTelegraphedDetailed -= HandleAttack;
         enemy.OnDamageTaken -= HandleDamage;
@@ -114,6 +116,39 @@ public class EnemyAnimatorDriver : MonoBehaviour
         subscribed = false;
     }
 
+    // 3B zemin hizi (yalniz durus katmani kullanir). Fizik adimi saatiyle hesaplanir: linearVelocity yetmez, cunku itme,
+    // Clash kaymasi ve bazi atilmalar konumu dogrudan Transform'a yazar.
+    private float smoothedGroundSpeed;
+    private readonly GroundSpeedEstimator groundSpeed = new GroundSpeedEstimator();
+    private Rigidbody2D groundBody;
+    private float groundFrameSeconds;
+    private static readonly float GroundPerY = HeroAnimatorDriver.GroundSpeed(Vector2.up);
+
+    // Yalniz olcum: goruntu karesine dayanan eski hesap (ham ve yumusatilmis); hicbir klibi surmez.
+    private float legacyRawGroundSpeed, legacyGroundSpeed;
+
+    private void ResetGroundSpeed()
+    {
+        groundSpeed.Reset();
+        smoothedGroundSpeed = legacyRawGroundSpeed = legacyGroundSpeed = groundFrameSeconds = 0f;
+        groundBody = enemy != null ? enemy.GetComponent<Rigidbody2D>() : null;
+    }
+
+    private void FixedUpdate()
+    {
+        if (enemy == null) return;
+        if (!HeroAnimatorDriver.StanceLayerActive)
+        {
+            groundSpeed.Reset();
+            smoothedGroundSpeed = 0f;
+            return;
+        }
+        // Interpolasyon acilirsa Transform gorsel konumdur; fizik konumu Rigidbody'dedir.
+        Vector2 at = groundBody != null && groundBody.simulated ? groundBody.position : (Vector2)enemy.transform.position;
+        groundSpeed.Step(at.x, at.y, Time.fixedDeltaTime, groundFrameSeconds, GroundPerY);
+        smoothedGroundSpeed = groundSpeed.Value;
+    }
+
     private void Update()
     {
         if (animator == null || enemy == null) return;
@@ -121,10 +156,14 @@ public class EnemyAnimatorDriver : MonoBehaviour
         // Fizik adimlari kare kare esit dagilmadigi icin anlik hiz zipliyor; yumusat.
         Vector3 p = enemy.transform.position;
         float raw = Time.deltaTime > 0f ? ((Vector2)(p - lastPos)).magnitude / Time.deltaTime : 0f;
+        legacyRawGroundSpeed = Time.deltaTime > 0f ? HeroAnimatorDriver.GroundSpeed((Vector2)(p - lastPos)) / Time.deltaTime : 0f;
         lastPos = p;
+        groundFrameSeconds = Time.unscaledDeltaTime;
         smoothedSpeed = Mathf.Lerp(smoothedSpeed, raw, 1f - Mathf.Exp(-12f * Time.deltaTime));
+        legacyGroundSpeed = Mathf.Lerp(legacyGroundSpeed, legacyRawGroundSpeed, 1f - Mathf.Exp(-12f * Time.deltaTime));
         animator.SetFloat(SpeedId, Mathf.Clamp01(smoothedSpeed / Mathf.Max(0.01f, runSpeedReference)), 0.08f, Time.deltaTime);
         animator.SetBool(DeadId, enemy.IsDying);
+        UpdateStance();
 
         if (shaded && shadeMaterial != null)
         {
@@ -136,6 +175,45 @@ public class EnemyAnimatorDriver : MonoBehaviour
 
         if (dashTrail != null && dashTrail.emitting && Time.time > dashTrailUntil)
             dashTrail.emitting = false;
+    }
+
+    // ------------------------------------------------------------ durus katmani (yalniz HeroAnimatorDriver.StanceLayerActive)
+
+    private StanceAnimationEntry FindStance(StanceKind kind)
+    {
+        if (!HeroAnimatorDriver.StanceLayerActive) return null;
+        var set = CurrentSet();
+        return set != null ? set.FindStance(kind) : null;
+    }
+
+    private void UpdateStance()
+    {
+        if (clipPlayer == null) return;
+        if (!HeroAnimatorDriver.StanceLayerActive && !clipPlayer.StanceActive) return;
+        bool alive = !enemy.IsDying;
+        var idle = alive ? FindStance(StanceKind.Idle) : null;
+        var run = alive ? FindStance(StanceKind.Run) : null;
+        clipPlayer.SetStance(idle?.clip, run?.clip, run != null ? run.strideSpeed * Mathf.Max(0.1f, run.speed) : 4f);
+        var walk = alive ? FindStance(StanceKind.Walk) : null;
+        var sprint = alive ? FindStance(StanceKind.Sprint) : null;
+        var fast = alive ? FindStance(StanceKind.SprintFast) : null;
+        var walkFast = alive ? FindStance(StanceKind.WalkFast) : null;
+        clipPlayer.SetGaits(run, walk, walkFast, sprint, fast);
+        clipPlayer.DriveStance(HeroAnimatorDriver.StanceLayerActive ? smoothedGroundSpeed : smoothedSpeed);
+        if (!alive && clipPlayer.IsPlayingClip) clipPlayer.StopClip();
+    }
+
+    /// <summary>Tek seferlik durus klibi; yoksa false (Controller durumu kullanilir).</summary>
+    private bool PlayStanceAction(StanceKind kind, float fadeIn, float fadeOut, float exit = 0.9f)
+    {
+        var entry = FindStance(kind);
+        return entry != null && clipPlayer != null &&
+               clipPlayer.PlayInertial(entry.clip, Mathf.Max(0.1f, entry.speed), Mathf.Max(0.08f, fadeIn * 2.5f), fadeOut, exit);
+    }
+
+    private void YieldToController(float seconds)
+    {
+        if (clipPlayer != null) clipPlayer.SuspendStance(seconds);
     }
 
     private void LateUpdate()
@@ -155,7 +233,11 @@ public class EnemyAnimatorDriver : MonoBehaviour
         switch (e.actionType)
         {
             case EnemyCombatActionType.Dash:
-                animator.SetTrigger(DodgeId);
+                if (!PlayStanceAction(StanceKind.Dash, 0.04f, 0.16f))
+                {
+                    YieldToController(0.7f);
+                    animator.SetTrigger(DodgeId);
+                }
                 StartDashTrail();
                 break;
             case EnemyCombatActionType.Attack:
@@ -179,8 +261,10 @@ public class EnemyAnimatorDriver : MonoBehaviour
         {
             // Darbe ani (klipte impactNormalized) uyari bitisine denk gelsin.
             float speed = Mathf.Clamp(entry.clip.length * entry.impactNormalized / until * Mathf.Max(0.1f, entry.speed), 0.35f, 4f);
-            if (clipPlayer.Play(entry.clip, speed, 0.08f, 0.16f, 0.9f))
-                return;
+            bool played = HeroAnimatorDriver.StanceLayerActive
+                ? clipPlayer.PlayInertial(entry.clip, speed, Mathf.Min(0.16f, until * 0.35f), 0.22f, 0.86f)
+                : clipPlayer.Play(entry.clip, speed, 0.08f, 0.16f, 0.9f);
+            if (played) return;
         }
 
         // Kutuphane/klip yok: Controller'daki genel saldiri durumu; hiz darbe ani uyari bitisine gelecek sekilde.
@@ -216,6 +300,7 @@ public class EnemyAnimatorDriver : MonoBehaviour
             default:
                 index = 0; break;
         }
+        YieldToController(attackClipSeconds / Mathf.Clamp(speed, 0.5f, 3f));
         animator.SetFloat(AttackSpeedId, Mathf.Clamp(speed, 0.5f, 3f));
         animator.SetInteger(AttackIndexId, index);
         animator.SetTrigger(AttackId);
@@ -230,7 +315,9 @@ public class EnemyAnimatorDriver : MonoBehaviour
         if (clipPlayer == null || enemy == null || enemy.IsDying) return;
         switch (pose)
         {
-            case EnemyDefensePose.Ready: clipPlayer.PlayReaction(ClashReaction.Bind, 0.5f * intensity); break;
+            case EnemyDefensePose.Ready:
+                if (PlayStanceAction(StanceKind.Guard, 0.08f, 0.2f)) break;
+                clipPlayer.PlayReaction(ClashReaction.Bind, 0.5f * intensity); break;
             case EnemyDefensePose.Blocked: clipPlayer.PlayReaction(ClashReaction.RecoilBack, 0.6f * intensity); break;
             case EnemyDefensePose.ParriedPlayer:
             case EnemyDefensePose.PerfectParriedPlayer:
@@ -238,7 +325,9 @@ public class EnemyAnimatorDriver : MonoBehaviour
                 clipPlayer.PlayReaction(ClashReaction.FollowThrough, intensity);
                 break;
             case EnemyDefensePose.ParryRecoil: clipPlayer.PlayReaction(ClashReaction.RecoilBack, intensity); break;
-            case EnemyDefensePose.ParryStagger: clipPlayer.PlayReaction(ClashReaction.Stagger, intensity); break;
+            case EnemyDefensePose.ParryStagger:
+                if (PlayStanceAction(StanceKind.Stagger, 0.04f, 0.25f)) break;
+                clipPlayer.PlayReaction(ClashReaction.Stagger, intensity); break;
             case EnemyDefensePose.Armored: clipPlayer.PlayReaction(ClashReaction.Bind, 0.8f * intensity); break;
         }
     }
@@ -246,6 +335,13 @@ public class EnemyAnimatorDriver : MonoBehaviour
     private void HandleDamage(float amount)
     {
         if (animator == null || enemy.IsDying) return;
+        // Durus katmani acikken: saldiri klibi oynarken hasar onu kesmez (uyari pozu okunur kalir); bostayken darbe klibi oynar.
+        if (FindStance(StanceKind.Hit) != null)
+        {
+            if (!clipPlayer.IsPlayingClip) PlayStanceAction(StanceKind.Hit, 0.03f, 0.18f);
+            return;
+        }
+        YieldToController(0.5f);
         animator.SetTrigger(HitId);
     }
 
@@ -254,6 +350,8 @@ public class EnemyAnimatorDriver : MonoBehaviour
         if (animator == null || enemy.IsDying) return;
         // Carpisma tepkisi az once secildiyse onun ustune genel sarsilma oynatma.
         if (Time.frameCount == clashFrame) return;
+        if (PlayStanceAction(StanceKind.Stagger, 0.04f, 0.25f)) return;
+        YieldToController(0.6f);
         if (clipPlayer != null) clipPlayer.StopClip();
         animator.SetTrigger(HitId);
     }
@@ -265,7 +363,15 @@ public class EnemyAnimatorDriver : MonoBehaviour
         clashFrame = Time.frameCount;
         ClashOutcome outcome = ClashChoreography.Resolve(player, enemy, band);
         // Rakip carpismayi kazandi (yenilgi/ezici yenilgi): saldirisi surer, yalniz kisa one yuklenme.
-        if (outcome.enemyReaction == ClashReaction.FollowThrough && outcome.enemyClip == null)
+        // Dilim acikken sette FollowThrough tepki klibi varsa o oynar; kapi kapaliyken eski davranis aynen kalir.
+        bool sliceFollowThrough = false;
+        if (HeroAnimatorDriver.StanceLayerActive)
+        {
+            var sliceSet = CurrentSet();
+            var follow = sliceSet != null ? sliceSet.FindReaction(ClashReaction.FollowThrough) : null;
+            sliceFollowThrough = follow != null && follow.clip != null;
+        }
+        if (outcome.enemyReaction == ClashReaction.FollowThrough && outcome.enemyClip == null && !sliceFollowThrough)
         {
             if (clipPlayer != null) clipPlayer.PlayReaction(ClashReaction.FollowThrough, outcome.intensity);
             return;
@@ -286,6 +392,7 @@ public class EnemyAnimatorDriver : MonoBehaviour
         else
         {
             clipPlayer.StopClip();
+            YieldToController(0.6f);
             animator.ResetTrigger(HitId);
             animator.SetTrigger(HitId);
         }

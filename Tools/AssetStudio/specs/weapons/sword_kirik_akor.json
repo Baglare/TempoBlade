@@ -1,159 +1,56 @@
 {
-  "schema": "tb.weapon/1",
+  "schema": "tb.weapon/2",
   "id": "sword_kirik_akor",
   "displayName": "Kırık Akor",
   "weaponType": "Sword",
+  "family": "paradox",
   "rarity": 2,
   "hands": 1,
   "animationKey": "kirikakor",
   "seed": 23,
   "identity": {
-    "fikir": "Geniş, tek ağızlı pala. Kabuk basamak basamak kaymış, dijital bozulma gibi; sırtında dikenler, yıldız balçak, camgöbeği öz.",
+    "fikir": "Pala ile arp arası bir silah: geniş tek ağzın arkasında pencere, pencerede gerili ışık telleri var ve biri kopuk. Balçak, kolları gotik kule olan bir diyapazondur. Uç dilim dilim yana kaymış, yankıları yanında asılı.",
     "hareketKimligi": "Ağır sarkaç: geniş, dolanan yaylar; darbe sonrası taşar ve gövdeyi peşinden sürükler."
   },
-  "core": {
-    "color": "cyan",
-    "strength": 2.0
-  },
+  "craft": { "silhouette": "pencereli geniş pala, gotik kuleli diyapazon", "workmanship": "gerili teller ve mandallar", "material": "dövme koyu çelik, kararmış bakır" },
+  "reference": { "image": "Docs/ArtBible/AstralFracture/referanslar/silah/sl-08-cift-kilic.png", "crop": [826, 4, 1030, 1000], "note": "Birebir referansı yok; yalnız malzeme ve işçilik düzeyi karşılaştırılır." },
+  "core": { "color": "cyan", "strength": 1.6 },
+  "vfxProfile": "kirik_akor",
+  "trail": { "color": "#22D3EE", "color2": "#8B5CF6", "width": 1.4, "shape": "strings" },
+  "combat": { "attackOffset": 1.0, "range": 0.95, "source": "Weapon_Gen_sword_kirik_akor.asset" },
   "parts": [
     {
       "role": "main",
       "blade": {
         "length": 0.86,
-        "section": "single",
-        "stations": 16,
-        "width": [
-          [
-            0.0,
-            0.05
-          ],
-          [
-            0.25,
-            0.062
-          ],
-          [
-            0.7,
-            0.092
-          ],
-          [
-            0.9,
-            0.07
-          ],
-          [
-            1.0,
-            0.0
-          ]
-        ],
-        "backWidth": [
-          [
-            0.0,
-            0.03
-          ],
-          [
-            0.5,
-            0.034
-          ],
-          [
-            0.85,
-            0.03
-          ],
-          [
-            1.0,
-            0.0
-          ]
-        ],
-        "thickness": [
-          [
-            0.0,
-            0.013
-          ],
-          [
-            0.7,
-            0.01
-          ],
-          [
-            1.0,
-            0.004
-          ]
-        ],
-        "spine": [
-          [
-            0.0,
-            0.0
-          ],
-          [
-            0.5,
-            0.004
-          ],
-          [
-            1.0,
-            0.035
-          ]
-        ],
-        "tipBias": -0.6,
-        "notches": [
-          {
-            "t": 0.34,
-            "depth": 0.012,
-            "width": 0.07,
-            "side": "back"
-          },
-          {
-            "t": 0.52,
-            "depth": 0.014,
-            "width": 0.07,
-            "side": "back"
-          },
-          {
-            "t": 0.7,
-            "depth": 0.012,
-            "width": 0.06,
-            "side": "back"
-          }
-        ],
-        "vein": {
-          "from": 0.06,
-          "to": 0.8,
-          "width": 0.0085,
-          "offset": -0.1
-        },
-        "facet": 0.3,
-        "facetSeed": 23
+        "width": [[0, 0.036], [0.08, 0.042], [0.32, 0.066], [0.64, 0.108], [0.70, 0.112], [0.855, 0.094], [1, 0]],
+        "backWidth": [[0, 0.030], [0.10, 0.038], [0.34, 0.066], [0.53, 0.082], [0.532, 0.058], [0.70, 0.052], [0.702, 0.032], [0.90, 0.028], [1, 0]],
+        "spine": [[0, 0], [0.5, 0.004], [1, 0.035]],
+        "base": { "z": 0.030, "half": 0.026, "neck": 0.032, "shoulder": 0.060, "flare": 0.0 },
+        "featuresAdd": [
+          { "kind": "window", "outline": [[-0.50, 0.135], [0.10, 0.135], [0.16, 0.42], [0.05, 0.525], [-0.17, 0.600], [-0.41, 0.505], [-0.52, 0.38]] },
+          { "kind": "window", "shape": "rhombus", "from": 0.625, "to": 0.668, "u": 0.30, "width": 0.024 },
+          { "kind": "strings", "radius": 0.0030, "broken": [2], "lines": [[[-0.40, 0.133], [-0.40, 0.512]], [[-0.26, 0.133], [-0.23, 0.578]], [[-0.12, 0.133], [-0.05, 0.562]], [[0.02, 0.133], [0.10, 0.480]]] },
+          { "kind": "layer", "windows": true, "outline": [[-0.64, 0.112], [0.22, 0.112], [0.28, 0.43], [0.15, 0.56], [-0.17, 0.655], [-0.54, 0.545], [-0.66, 0.38]], "lift": 0.0035, "bevel": 0.0035, "mat": "trim" },
+          { "kind": "layer", "outline": [[-0.97, 0.672], [0.97, 0.672], [0.97, 0.690], [-0.97, 0.690]], "lift": 0.0035, "bevel": 0.003, "mat": "trim" },
+          { "kind": "layer", "outline": [[-0.95, 0.730], [0.95, 0.730], [0.95, 0.744], [-0.95, 0.744]], "lift": 0.003, "bevel": 0.003, "mat": "trim" },
+          { "kind": "groove", "mat": "core", "width": 0.0040, "depth": 0.45, "floor": 0.65, "path": [[0.54, 0.120, 0.3], [0.52, 0.27, 1], [0.60, 0.48, 1], [0.60, 0.655, 0.4]] },
+          { "kind": "groove", "mat": "core", "width": 0.0044, "depth": 0.45, "floor": 0.65, "path": [[0.12, 0.760, 0.4], [0.12, 0.83, 1], [0.12, 0.945, 0.3]] },
+          { "kind": "engrave", "pattern": "scroll", "from": 0.14, "to": 0.60, "u": 0.80, "span": 0.16, "n": 7, "line": 0.0010 }
+        ]
       },
       "fracture": {
-        "pattern": "step",
-        "cuts": [
-          0.4,
-          0.6
-        ],
-        "gap": 0.012,
-        "restStep": 0.014,
-        "drift": 0.06,
-        "spread": 0.12,
-        "split": 0
+        "pattern": "step", "cuts": [0.70, 0.835], "gap": 0.014, "jag": 0.0, "rest": [[0.016, 0.0], [-0.012, 0.003]], "drift": 0.06, "spread": 0.12,
+        "loose": [
+          { "space": "m", "outline": [[-0.078, 0.500], [-0.112, 0.500], [-0.112, 0.526], [-0.078, 0.526]], "thickness": 0.008, "bevel": 0.004, "drift": [-0.07, 0.0, 0.02] },
+          { "space": "m", "outline": [[-0.070, 0.556], [-0.096, 0.556], [-0.096, 0.570], [-0.070, 0.570]], "thickness": 0.007, "bevel": 0.003, "mat": "crystal", "drift": [-0.09, 0.0, 0.05] },
+          { "space": "m", "outline": [[-0.052, 0.640], [-0.090, 0.640], [-0.090, 0.664], [-0.052, 0.664]], "thickness": 0.008, "bevel": 0.004, "drift": [-0.08, 0.0, 0.08] }
+        ]
       },
-      "coreBlade": {
-        "scale": 0.34,
-        "thickness": 0.6
-      },
-      "guard": {
-        "type": "star",
-        "span": 0.105,
-        "up": 0.06,
-        "down": 0.045,
-        "waist": 0.02,
-        "depth": 0.02
-      },
-      "grip": {
-        "length": 0.18,
-        "radius": 0.015,
-        "wrap": 3
-      },
-      "pommel": {
-        "type": "ring",
-        "size": 0.024
-      },
-      "orbiters": 0
+      "coreBlade": { "from": 0.655, "until": 0.91, "scale": 0.72 },
+      "guard": { "motif": "paradox_fork" },
+      "grip": { "length": 0.18, "radius": 0.015, "wrapStyle": "cord" },
+      "pommel": { "motif": "paradox_split" }
     }
   ]
 }

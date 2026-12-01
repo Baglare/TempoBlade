@@ -1,0 +1,37 @@
+{
+ "schema": "tb.sequence/1",
+ "tag": "gecis_adim_duelist",
+ "character": "enemy_duelist",
+ "idle": "Enemy_Duelist_Idle",
+ "gaits": [
+  "Enemy_Duelist_Walk",
+  "Enemy_Duelist_WalkFast",
+  "Enemy_Duelist_Run"
+ ],
+ "speeds": [
+  [
+   0,
+   1.7
+  ],
+  [
+   0.7,
+   1.7
+  ],
+  [
+   0.85,
+   2.8
+  ],
+  [
+   1.45,
+   2.8
+  ],
+  [
+   1.5999999999999999,
+   4.6
+  ],
+  [
+   2.2,
+   4.6
+  ]
+ ]
+}

@@ -1,0 +1,179 @@
+{
+  "ok": true,
+  "id": "enemy_shade",
+  "skeleton": {
+    "bones": 52,
+    "extra": 20,
+    "maxHeadMm": 0.0,
+    "maxTailMm": 322.39544,
+    "maxRestMatrix": 6.5e-06,
+    "worst": "mixamorig:RightFoot",
+    "rootName": "Human.rig",
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "meshes": {
+    "Body": {
+      "tris": 6843,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.603,
+        -0.395,
+        -0.0
+      ],
+      "max": [
+        0.603,
+        0.085,
+        1.66
+      ]
+    },
+    "Elite_Halo": {
+      "tris": 530,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.235,
+        -0.307,
+        1.972
+      ],
+      "max": [
+        0.231,
+        0.184,
+        2.095
+      ]
+    },
+    "Shade_Armor": {
+      "tris": 3072,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.552,
+        -0.199,
+        0.13
+      ],
+      "max": [
+        0.552,
+        0.069,
+        1.613
+      ]
+    },
+    "Shade_ChestRunes": {
+      "tris": 102,
+      "maxInfluence": 3,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.009,
+        -0.144,
+        1.2
+      ],
+      "max": [
+        0.009,
+        -0.11,
+        1.5
+      ]
+    },
+    "Shade_Dagger": {
+      "tris": 126,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.575,
+        -0.688,
+        1.057
+      ],
+      "max": [
+        -0.387,
+        -0.196,
+        1.264
+      ]
+    },
+    "Shade_Horns": {
+      "tris": 112,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.2,
+        -0.007,
+        1.776
+      ],
+      "max": [
+        0.198,
+        0.048,
+        2.094
+      ]
+    },
+    "Shade_Mask": {
+      "tris": 908,
+      "maxInfluence": 3,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.101,
+        -0.19,
+        1.626
+      ],
+      "max": [
+        0.103,
+        0.071,
+        1.969
+      ]
+    },
+    "Shade_Rags": {
+      "tris": 4044,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.322,
+        -0.291,
+        0.36
+      ],
+      "max": [
+        0.471,
+        0.296,
+        1.633
+      ]
+    }
+  },
+  "totalTris": 15737,
+  "materials": [
+    "ES_Astral",
+    "ES_Main"
+  ],
+  "errors": [],
+  "warnings": []
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "tb.vfx/1",
+  "base": "dualblades",
+  "id": "ikiz_kiymik",
+  "weaponId": "dualblades_ikiz_kiymik",
+  "intent": "Testere disli iki ince serit; kiymik gibi kopar.",
+  "trail": {
+    "shape": "splinter",
+    "life": 0.38,
+    "innerCut": 0.12,
+    "breakup": 0.85,
+    "secondary": 0.9,
+    "speedWidth": 0.45,
+    "hotGain": 3.2
+  },
+  "events": {
+    "hit": {
+      "shards": 15,
+      "shardSize": 0.14,
+      "shardSpread": 50
+    }
+  }
+}

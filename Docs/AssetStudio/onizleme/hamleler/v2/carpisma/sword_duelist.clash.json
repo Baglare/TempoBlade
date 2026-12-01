@@ -1,0 +1,125 @@
+{
+  "schema": "tb.clash.manifest/1",
+  "spec": {
+    "schema": "tb.clash/1",
+    "id": "sword_duelist",
+    "distance": 1.9,
+    "heroWeapon": "sword_fay_hatti",
+    "enemyCharacter": "enemy_duelist",
+    "note": "Uc sonuc: Bind (denge), FollowThrough (kahraman iter, dusman sendeler), Stagger (kahraman sendeler).",
+    "pairs": [
+      {
+        "hero": "Hero_Sword_Clash_Bind",
+        "enemy": "Enemy_Duelist_Clash_Bind",
+        "lock": [
+          0.1,
+          0.5
+        ],
+        "tag": "carpisma_bind"
+      },
+      {
+        "hero": "Hero_Sword_Clash_FollowThrough",
+        "enemy": "Enemy_Duelist_Clash_Stagger",
+        "lock": [
+          0.1,
+          0.5
+        ],
+        "tag": "carpisma_followthrough"
+      },
+      {
+        "hero": "Hero_Sword_Clash_Stagger",
+        "enemy": "Enemy_Duelist_Clash_FollowThrough",
+        "lock": [
+          0.1,
+          0.5
+        ],
+        "tag": "carpisma_stagger"
+      }
+    ]
+  },
+  "enemyRestCheck": {
+    "restPosMax": 6.474721724510321e-07,
+    "restRotMaxDeg": 0.0,
+    "hierarchyMatch": true,
+    "missing": []
+  },
+  "enemyScale": 1.05,
+  "results": [
+    {
+      "pair": [
+        "Hero_Sword_Clash_Bind",
+        "Enemy_Duelist_Clash_Bind"
+      ],
+      "lockFrames": [
+        5,
+        27
+      ],
+      "gapMax": 0.0141,
+      "gapMean": 0.0087,
+      "gapBefore": 1.105,
+      "gapAtEnd": 0.844,
+      "contactPush": [
+        0.824,
+        1.074
+      ],
+      "ok": true,
+      "preview": {
+        "yan": "carpisma_bind_yan_yogun.jpg",
+        "yanVideo": "carpisma_bind_yan.mp4",
+        "oyun": "carpisma_bind_oyun_yogun.jpg",
+        "oyunVideo": "carpisma_bind_oyun.mp4"
+      }
+    },
+    {
+      "pair": [
+        "Hero_Sword_Clash_FollowThrough",
+        "Enemy_Duelist_Clash_Stagger"
+      ],
+      "lockFrames": [
+        5,
+        27
+      ],
+      "gapMax": 0.0165,
+      "gapMean": 0.0092,
+      "gapBefore": 1.105,
+      "gapAtEnd": 0.844,
+      "contactPush": [
+        0.891,
+        1.161
+      ],
+      "ok": true,
+      "preview": {
+        "yan": "carpisma_followthrough_yan_yogun.jpg",
+        "yanVideo": "carpisma_followthrough_yan.mp4",
+        "oyun": "carpisma_followthrough_oyun_yogun.jpg",
+        "oyunVideo": "carpisma_followthrough_oyun.mp4"
+      }
+    },
+    {
+      "pair": [
+        "Hero_Sword_Clash_Stagger",
+        "Enemy_Duelist_Clash_FollowThrough"
+      ],
+      "lockFrames": [
+        5,
+        27
+      ],
+      "gapMax": 0.0143,
+      "gapMean": 0.0095,
+      "gapBefore": 1.105,
+      "gapAtEnd": 0.844,
+      "contactPush": [
+        0.752,
+        1.008
+      ],
+      "ok": true,
+      "preview": {
+        "yan": "carpisma_stagger_yan_yogun.jpg",
+        "yanVideo": "carpisma_stagger_yan.mp4",
+        "oyun": "carpisma_stagger_oyun_yogun.jpg",
+        "oyunVideo": "carpisma_stagger_oyun.mp4"
+      }
+    }
+  ],
+  "ok": true
+}

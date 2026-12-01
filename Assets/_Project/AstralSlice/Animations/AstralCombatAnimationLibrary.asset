@@ -1,0 +1,188 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc0e4d34060f6214c9209b66458d425f, type: 3}
+  m_Name: AstralCombatAnimationLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::CombatAnimationLibrarySO
+  defaultHeroSet: {fileID: 11400000, guid: 088a8a630cb06774cb79917760b97232, type: 2}
+  heroSets:
+  - weaponType: 2
+    set: {fileID: 11400000, guid: 0f61b8881dbbc3b419b72a7a5a45771b, type: 2}
+  - weaponType: 3
+    set: {fileID: 11400000, guid: 9ed99876f29c3fd4bb409bfb426da6cb, type: 2}
+  - weaponType: 1
+    set: {fileID: 11400000, guid: 5682e8b514eeb3a459ecca23e0b44e3e, type: 2}
+  defaultEnemySet: {fileID: 11400000, guid: b5f3b3de73a595443ab07b7af0c35299, type: 2}
+  enemySets:
+  - enemyKey: Enemy_Assassin
+    set: {fileID: 11400000, guid: 18ce6464bf69b1b43809de91d2e5d622, type: 2}
+  - enemyKey: Enemy_Duelist
+    set: {fileID: 11400000, guid: 81f4b4a485fc985489a5fc644f3dad72, type: 2}
+  - enemyKey: Enemy_Melee
+    set: {fileID: 11400000, guid: 1d10a8ba4168c5545b7981f0a29d1272, type: 2}
+  - enemyKey: Enemy_Warden
+    set: {fileID: 11400000, guid: e3257f20deee1d346bc7003cc0ff2e74, type: 2}
+  clashRules:
+  - note: 'Duelist yarmasi: kilitlenme'
+    weaponType: 0
+    playerMotion: 0
+    enemyKey: Enemy_Duelist
+    enemyMotion: 0
+    enemyAttackId: cleave
+    playerReaction: 6
+    enemyReaction: 6
+    playerClip: {fileID: 0}
+    enemyClip: {fileID: 0}
+    intensity: 1.2
+  - note: 'Warden gurzu: kahraman sarsilir'
+    weaponType: 0
+    playerMotion: 0
+    enemyKey: Enemy_Warden
+    enemyMotion: 0
+    enemyAttackId: punish
+    playerReaction: 8
+    enemyReaction: 5
+    playerClip: {fileID: 0}
+    enemyClip: {fileID: 0}
+    intensity: 1.3
+  - note: 'Assassin saplamasi: yana savma'
+    weaponType: 0
+    playerMotion: 0
+    enemyKey: Enemy_Assassin
+    enemyMotion: 0
+    enemyAttackId: stab
+    playerReaction: 7
+    enemyReaction: 2
+    playerClip: {fileID: 0}
+    enemyClip: {fileID: 0}
+    intensity: 1.1
+  - note: 'Buyuk kilic yukaridan: ezip bastirir'
+    weaponType: 3
+    playerMotion: 3
+    enemyKey: 
+    enemyMotion: 0
+    enemyAttackId: 
+    playerReaction: 7
+    enemyReaction: 8
+    playerClip: {fileID: 0}
+    enemyClip: {fileID: 0}
+    intensity: 1.5
+  - note: 'Cift bicak: hizli kilit'
+    weaponType: 2
+    playerMotion: 0
+    enemyKey: 
+    enemyMotion: 3
+    enemyAttackId: 
+    playerReaction: 6
+    enemyReaction: 1
+    playerClip: {fileID: 0}
+    enemyClip: {fileID: 0}
+    intensity: 0.9
+  - note: 'dilim: Sword x Duelist'
+    weaponType: 1
+    playerMotion: 0
+    enemyKey: Enemy_Duelist
+    enemyMotion: 0
+    enemyAttackId: 
+    playerReaction: 6
+    enemyReaction: 6
+    playerClip: {fileID: 0}
+    enemyClip: {fileID: 0}
+    intensity: 1
+  reactionPoses:
+  - reaction: 1
+    spine: {x: -14, y: 0, z: 0}
+    chest: {x: -9, y: 0, z: 0}
+    head: {x: 6, y: 0, z: 0}
+    weaponArm: {x: -36, y: 14, z: 0}
+    weaponForearm: {x: -12, y: 0, z: 0}
+    offArm: {x: 0, y: 0, z: 0}
+    rootOffset: {x: 0, y: 0, z: -0.12}
+    attack: 0.05
+    hold: 0.09
+    release: 0.28
+  - reaction: 2
+    spine: {x: -4, y: -20, z: 5}
+    chest: {x: -3, y: -14, z: 0}
+    head: {x: 0, y: 12, z: 0}
+    weaponArm: {x: -10, y: -48, z: 12}
+    weaponForearm: {x: 0, y: -22, z: 0}
+    offArm: {x: 0, y: 0, z: 0}
+    rootOffset: {x: -0.07, y: 0, z: -0.08}
+    attack: 0.05
+    hold: 0.09
+    release: 0.28
+  - reaction: 3
+    spine: {x: -4, y: 20, z: -5}
+    chest: {x: -3, y: 14, z: 0}
+    head: {x: 0, y: -12, z: 0}
+    weaponArm: {x: -10, y: 52, z: -12}
+    weaponForearm: {x: 0, y: 20, z: 0}
+    offArm: {x: 0, y: 0, z: 0}
+    rootOffset: {x: 0.07, y: 0, z: -0.08}
+    attack: 0.05
+    hold: 0.09
+    release: 0.28
+  - reaction: 4
+    spine: {x: 18, y: 0, z: 0}
+    chest: {x: 10, y: 0, z: 0}
+    head: {x: -10, y: 0, z: 0}
+    weaponArm: {x: 48, y: 0, z: 0}
+    weaponForearm: {x: 18, y: 0, z: 0}
+    offArm: {x: 0, y: 0, z: 0}
+    rootOffset: {x: 0, y: -0.09, z: 0.02}
+    attack: 0.05
+    hold: 0.12
+    release: 0.28
+  - reaction: 5
+    spine: {x: -12, y: 0, z: 0}
+    chest: {x: -10, y: 0, z: 0}
+    head: {x: -6, y: 0, z: 0}
+    weaponArm: {x: -78, y: 10, z: 0}
+    weaponForearm: {x: -20, y: 0, z: 0}
+    offArm: {x: -12, y: -10, z: 0}
+    rootOffset: {x: 0, y: 0.03, z: -0.1}
+    attack: 0.05
+    hold: 0.09
+    release: 0.28
+  - reaction: 6
+    spine: {x: 10, y: 0, z: 0}
+    chest: {x: 8, y: 0, z: 0}
+    head: {x: -6, y: 0, z: 0}
+    weaponArm: {x: -22, y: -18, z: 0}
+    weaponForearm: {x: -24, y: 0, z: 0}
+    offArm: {x: -20, y: 14, z: 0}
+    rootOffset: {x: 0, y: -0.03, z: 0.1}
+    attack: 0.06
+    hold: 0.2
+    release: 0.22
+  - reaction: 7
+    spine: {x: 12, y: 0, z: 0}
+    chest: {x: 6, y: 0, z: 0}
+    head: {x: 0, y: 0, z: 0}
+    weaponArm: {x: 14, y: 0, z: 0}
+    weaponForearm: {x: 0, y: 0, z: 0}
+    offArm: {x: 0, y: 0, z: 0}
+    rootOffset: {x: 0, y: -0.02, z: 0.14}
+    attack: 0.04
+    hold: 0.06
+    release: 0.2
+  - reaction: 8
+    spine: {x: -20, y: 8, z: 6}
+    chest: {x: -14, y: 0, z: 0}
+    head: {x: -12, y: 0, z: 0}
+    weaponArm: {x: -40, y: 34, z: 0}
+    weaponForearm: {x: 0, y: 0, z: 0}
+    offArm: {x: -28, y: -30, z: 0}
+    rootOffset: {x: 0, y: -0.05, z: -0.2}
+    attack: 0.05
+    hold: 0.16
+    release: 0.4

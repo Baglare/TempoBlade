@@ -1,0 +1,61 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_Greatsword_SprintFast",
+ "kind": "sprintFast",
+ "layer": "weaponType",
+ "weaponType": "Greatsword",
+ "previewWeaponId": "greatsword_dikilitas",
+ "grip": "twoHand",
+ "timing": {
+  "length": 0.4667,
+  "fps": 120,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Run",
+  "range": [0, 21],
+  "strip": "linear",
+  "hips": [1, 1, 0.7],
+  "arms": "",
+  "body": 0.9
+ },
+ "gait": {
+  "speed": 12.6,
+  "contact": 0.075,
+  "center": -0.01,
+  "lift": 0.08,
+  "ampMax": 1.8
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [-6, 0, 20],
+   "hips": [0, 0, -0.015]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [0.21, 0.26, 1.19],
+   "az": 160,
+   "el": 40,
+   "wp": 0.4,
+   "space": "chest",
+   "flow": 0
+  },
+  {
+   "at": 0.5,
+   "grip": [0.21, 0.26, 1.16],
+   "az": 158,
+   "el": 34,
+   "wp": 0.4,
+   "space": "chest",
+   "flow": 0
+  }
+ ],
+ "style": {
+  "gaze": 0.8,
+  "breath": 0
+ },
+ "identity": "Buyuk kilic omuza yaslanir; agirlik one dusup adimi ceker."
+}

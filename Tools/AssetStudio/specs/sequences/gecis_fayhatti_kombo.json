@@ -1,0 +1,38 @@
+{
+ "schema": "tb.sequence/1",
+ "tag": "gecis_fayhatti_kombo",
+ "weaponId": "sword_fay_hatti",
+ "note": "Kombo anlari: windup + active + 0.6 x recovery (ActionRules.recoveryToAttackFrom01).",
+ "stances": [
+  {
+   "stance": "Hero_Sword_Idle_fayhatti",
+   "for": 2.6
+  }
+ ],
+ "actions": [
+  {
+   "clip": "Hero_Sword_RTL_fayhatti",
+   "at": 0.3,
+   "speed": 1.0,
+   "fadeIn": 0.05,
+   "fadeOut": 0.2,
+   "exit": 0.86
+  },
+  {
+   "clip": "Hero_Sword_LTR_fayhatti",
+   "at": 0.8,
+   "speed": 1.0,
+   "fadeIn": 0.05,
+   "fadeOut": 0.2,
+   "exit": 0.86
+  },
+  {
+   "clip": "Hero_Sword_Overhead_fayhatti",
+   "at": 1.3,
+   "speed": 1.0,
+   "fadeIn": 0.05,
+   "fadeOut": 0.2,
+   "exit": 0.86
+  }
+ ]
+}

@@ -1,0 +1,847 @@
+fileFormatVersion: 2
+guid: f4dd99ce798e3064398cfef3af5c9148
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 822613132937061586
+    second: T_EnvFloorDecal_BaseColor_0
+  - first:
+      213: -2460470143942686635
+    second: T_EnvFloorDecal_BaseColor_1
+  - first:
+      213: -5439817767876117978
+    second: T_EnvFloorDecal_BaseColor_2
+  - first:
+      213: 5141903574491562463
+    second: T_EnvFloorDecal_BaseColor_3
+  - first:
+      213: 5578081757486143327
+    second: T_EnvFloorDecal_BaseColor_4
+  - first:
+      213: 4530106354422619842
+    second: T_EnvFloorDecal_BaseColor_5
+  - first:
+      213: 9206129854473745186
+    second: T_EnvFloorDecal_BaseColor_6
+  - first:
+      213: -5307404855623379112
+    second: T_EnvFloorDecal_BaseColor_7
+  - first:
+      213: 3493592055084512798
+    second: T_EnvFloorDecal_BaseColor_8
+  - first:
+      213: -4123948189426776989
+    second: T_EnvFloorDecal_BaseColor_9
+  - first:
+      213: 3855022195316116601
+    second: T_EnvFloorDecal_BaseColor_10
+  - first:
+      213: -5389570944214576212
+    second: T_EnvFloorDecal_BaseColor_11
+  - first:
+      213: -7704659417461866337
+    second: T_EnvFloorDecal_BaseColor_12
+  - first:
+      213: -2228598520246589672
+    second: T_EnvFloorDecal_BaseColor_13
+  - first:
+      213: -5614538264203788587
+    second: T_EnvFloorDecal_BaseColor_14
+  - first:
+      213: 6697680676793169000
+    second: T_EnvFloorDecal_BaseColor_15
+  - first:
+      213: -6182605947220597571
+    second: T_EnvFloorDecal_BaseColor_16
+  - first:
+      213: 4706987505451002
+    second: T_EnvFloorDecal_BaseColor_17
+  - first:
+      213: 1428957812507356512
+    second: T_EnvFloorDecal_BaseColor_18
+  - first:
+      213: 6726466697586787758
+    second: T_EnvFloorDecal_BaseColor_19
+  - first:
+      213: -7397882883447706436
+    second: T_EnvFloorDecal_BaseColor_20
+  - first:
+      213: -2391148051540551049
+    second: T_EnvFloorDecal_BaseColor_21
+  - first:
+      213: -3806178278937333486
+    second: T_EnvFloorDecal_BaseColor_22
+  - first:
+      213: 5298738461633116845
+    second: T_EnvFloorDecal_BaseColor_23
+  - first:
+      213: 4562534762620584701
+    second: T_EnvFloorDecal_BaseColor_24
+  - first:
+      213: -1632609375868706860
+    second: T_EnvFloorDecal_BaseColor_25
+  - first:
+      213: 8064080018201033409
+    second: T_EnvFloorDecal_BaseColor_26
+  - first:
+      213: -2649134452987487055
+    second: T_EnvFloorDecal_BaseColor_27
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 8
+    mipBias: 0
+    wrapU: 0
+    wrapV: 0
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_0
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 757
+        width: 252
+        height: 238
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d4e84839428a6b00800000000000000
+      internalID: 822613132937061586
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_1
+      rect:
+        serializedVersion: 2
+        x: 284
+        y: 986
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 55887d1b077aaddd0800000000000000
+      internalID: -2460470143942686635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_2
+      rect:
+        serializedVersion: 2
+        x: 294
+        y: 735
+        width: 189
+        height: 253
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62ab2eebf82e184b0800000000000000
+      internalID: -5439817767876117978
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_3
+      rect:
+        serializedVersion: 2
+        x: 296
+        y: 978
+        width: 14
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd181eade06bb5740800000000000000
+      internalID: 5141903574491562463
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_4
+      rect:
+        serializedVersion: 2
+        x: 541
+        y: 547
+        width: 312
+        height: 448
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f575c03fdc3596d40800000000000000
+      internalID: 5578081757486143327
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_5
+      rect:
+        serializedVersion: 2
+        x: 279
+        y: 964
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ce99125abb2ede30800000000000000
+      internalID: 4530106354422619842
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_6
+      rect:
+        serializedVersion: 2
+        x: 850
+        y: 858
+        width: 110
+        height: 114
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 223b604935eb2cf70800000000000000
+      internalID: 9206129854473745186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_7
+      rect:
+        serializedVersion: 2
+        x: 122
+        y: 600
+        width: 302
+        height: 322
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8579265576f4856b0800000000000000
+      internalID: -5307404855623379112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_8
+      rect:
+        serializedVersion: 2
+        x: 600
+        y: 608
+        width: 306
+        height: 328
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e167079d67bbb7030800000000000000
+      internalID: 3493592055084512798
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_9
+      rect:
+        serializedVersion: 2
+        x: 952
+        y: 868
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3640a19a8fac4c6c0800000000000000
+      internalID: -4123948189426776989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_10
+      rect:
+        serializedVersion: 2
+        x: 959
+        y: 876
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97c4019034acf7530800000000000000
+      internalID: 3855022195316116601
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_11
+      rect:
+        serializedVersion: 2
+        x: 944
+        y: 804
+        width: 41
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca3d25a08c56435b0800000000000000
+      internalID: -5389570944214576212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_12
+      rect:
+        serializedVersion: 2
+        x: 959
+        y: 714
+        width: 35
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f9041d2b41d831590800000000000000
+      internalID: -7704659417461866337
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_13
+      rect:
+        serializedVersion: 2
+        x: 909
+        y: 764
+        width: 26
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 817adb5147d6211e0800000000000000
+      internalID: -2228598520246589672
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_14
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 542
+        width: 254
+        height: 216
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5de7b4022372512b0800000000000000
+      internalID: -5614538264203788587
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_15
+      rect:
+        serializedVersion: 2
+        x: 442
+        y: 701
+        width: 21
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8643147f611f2fc50800000000000000
+      internalID: 6697680676793169000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_16
+      rect:
+        serializedVersion: 2
+        x: 460
+        y: 729
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db4e2b9d5a8f23aa0800000000000000
+      internalID: -6182605947220597571
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_17
+      rect:
+        serializedVersion: 2
+        x: 388
+        y: 616
+        width: 85
+        height: 97
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aff793eeaf8b01000800000000000000
+      internalID: 4706987505451002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_18
+      rect:
+        serializedVersion: 2
+        x: 469
+        y: 710
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06d258d3f8da4d310800000000000000
+      internalID: 1428957812507356512
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_19
+      rect:
+        serializedVersion: 2
+        x: 948
+        y: 684
+        width: 11
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea5c727b2d5395d50800000000000000
+      internalID: 6726466697586787758
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_20
+      rect:
+        serializedVersion: 2
+        x: 966
+        y: 681
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cbc282296b0755990800000000000000
+      internalID: -7397882883447706436
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_21
+      rect:
+        serializedVersion: 2
+        x: 962
+        y: 671
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77ade86148fe0ded0800000000000000
+      internalID: -2391148051540551049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_22
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 545
+        width: 145
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 211f124750dbd2bc0800000000000000
+      internalID: -3806178278937333486
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_23
+      rect:
+        serializedVersion: 2
+        x: 720
+        y: 541
+        width: 198
+        height: 87
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: daa77539e86e88940800000000000000
+      internalID: 5298738461633116845
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_24
+      rect:
+        serializedVersion: 2
+        x: 912
+        y: 605
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df20f597131615f30800000000000000
+      internalID: 4562534762620584701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_25
+      rect:
+        serializedVersion: 2
+        x: 250
+        y: 541
+        width: 45
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4df9f5e2c6ec759e0800000000000000
+      internalID: -1632609375868706860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_26
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 33
+        width: 471
+        height: 449
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1cab23d1d0e59ef60800000000000000
+      internalID: 8064080018201033409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFloorDecal_BaseColor_27
+      rect:
+        serializedVersion: 2
+        x: 543
+        y: 91
+        width: 457
+        height: 389
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1bc9e6f20426c3bd0800000000000000
+      internalID: -2649134452987487055
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      T_EnvFloorDecal_BaseColor_0: 822613132937061586
+      T_EnvFloorDecal_BaseColor_1: -2460470143942686635
+      T_EnvFloorDecal_BaseColor_10: 3855022195316116601
+      T_EnvFloorDecal_BaseColor_11: -5389570944214576212
+      T_EnvFloorDecal_BaseColor_12: -7704659417461866337
+      T_EnvFloorDecal_BaseColor_13: -2228598520246589672
+      T_EnvFloorDecal_BaseColor_14: -5614538264203788587
+      T_EnvFloorDecal_BaseColor_15: 6697680676793169000
+      T_EnvFloorDecal_BaseColor_16: -6182605947220597571
+      T_EnvFloorDecal_BaseColor_17: 4706987505451002
+      T_EnvFloorDecal_BaseColor_18: 1428957812507356512
+      T_EnvFloorDecal_BaseColor_19: 6726466697586787758
+      T_EnvFloorDecal_BaseColor_2: -5439817767876117978
+      T_EnvFloorDecal_BaseColor_20: -7397882883447706436
+      T_EnvFloorDecal_BaseColor_21: -2391148051540551049
+      T_EnvFloorDecal_BaseColor_22: -3806178278937333486
+      T_EnvFloorDecal_BaseColor_23: 5298738461633116845
+      T_EnvFloorDecal_BaseColor_24: 4562534762620584701
+      T_EnvFloorDecal_BaseColor_25: -1632609375868706860
+      T_EnvFloorDecal_BaseColor_26: 8064080018201033409
+      T_EnvFloorDecal_BaseColor_27: -2649134452987487055
+      T_EnvFloorDecal_BaseColor_3: 5141903574491562463
+      T_EnvFloorDecal_BaseColor_4: 5578081757486143327
+      T_EnvFloorDecal_BaseColor_5: 4530106354422619842
+      T_EnvFloorDecal_BaseColor_6: 9206129854473745186
+      T_EnvFloorDecal_BaseColor_7: -5307404855623379112
+      T_EnvFloorDecal_BaseColor_8: 3493592055084512798
+      T_EnvFloorDecal_BaseColor_9: -4123948189426776989
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

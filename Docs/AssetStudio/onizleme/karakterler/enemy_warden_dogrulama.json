@@ -1,0 +1,179 @@
+{
+  "ok": true,
+  "id": "enemy_warden",
+  "skeleton": {
+    "bones": 52,
+    "extra": 20,
+    "maxHeadMm": 0.0,
+    "maxTailMm": 446.37239,
+    "maxRestMatrix": 5.1e-06,
+    "worst": "mixamorig:RightFoot",
+    "rootName": "Human.rig",
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "meshes": {
+    "Armor": {
+      "tris": 8142,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.553,
+        -0.236,
+        0.0
+      ],
+      "max": [
+        0.552,
+        0.202,
+        1.694
+      ]
+    },
+    "Body": {
+      "tris": 6437,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.606,
+        -0.398,
+        0.4
+      ],
+      "max": [
+        0.606,
+        0.124,
+        1.66
+      ]
+    },
+    "Cape": {
+      "tris": 2180,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.344,
+        -0.131,
+        0.57
+      ],
+      "max": [
+        0.344,
+        0.286,
+        1.628
+      ]
+    },
+    "Elite_Halo": {
+      "tris": 670,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.27,
+        -0.312,
+        2.079
+      ],
+      "max": [
+        0.273,
+        0.26,
+        2.207
+      ]
+    },
+    "Pal_Helmet": {
+      "tris": 658,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.104,
+        -0.196,
+        1.602
+      ],
+      "max": [
+        0.104,
+        0.069,
+        2.093
+      ]
+    },
+    "Pal_Mace": {
+      "tris": 174,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.609,
+        -0.982,
+        1.022
+      ],
+      "max": [
+        -0.274,
+        -0.095,
+        1.373
+      ]
+    },
+    "Pal_TowerShield": {
+      "tris": 882,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        0.108,
+        -0.733,
+        0.72
+      ],
+      "max": [
+        0.917,
+        0.453,
+        1.426
+      ]
+    },
+    "Tabard": {
+      "tris": 2272,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.336,
+        -0.304,
+        0.466
+      ],
+      "max": [
+        0.328,
+        0.25,
+        1.502
+      ]
+    }
+  },
+  "totalTris": 21415,
+  "materials": [
+    "EW_Astral",
+    "EW_Main"
+  ],
+  "errors": [],
+  "warnings": []
+}

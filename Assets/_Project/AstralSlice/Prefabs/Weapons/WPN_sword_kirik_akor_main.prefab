@@ -1,0 +1,131 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3358345883610594642
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 686141218109036321}
+  - component: {fileID: 299095723162820482}
+  m_Layer: 0
+  m_Name: WPN_sword_kirik_akor_main
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &686141218109036321
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3358345883610594642}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8260002292269902226}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &299095723162820482
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3358345883610594642}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bc772ac0d0582b49bedb4a96d4a7c6c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponVisual
+  weaponId: sword_kirik_akor
+  role: main
+  bladeBase: {fileID: 9171070877227877095}
+  bladeTip: {fileID: 5515299535457234604}
+  gripOff: {fileID: 0}
+  renderers:
+  - {fileID: 7127580342767522557}
+--- !u!1001 &8443076325150133881
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 686141218109036321}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.013298714
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.013298714
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.7069817
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.7069817
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+      propertyPath: m_Name
+      value: sword_kirik_akor_main
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+--- !u!4 &5515299535457234604 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4152761530072146133, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+  m_PrefabInstance: {fileID: 8443076325150133881}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &7127580342767522557 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+  m_PrefabInstance: {fileID: 8443076325150133881}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8260002292269902226 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+  m_PrefabInstance: {fileID: 8443076325150133881}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &9171070877227877095 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 751508983701605534, guid: 4837f8668e23c4d4abad94bdccec1314, type: 3}
+  m_PrefabInstance: {fileID: 8443076325150133881}
+  m_PrefabAsset: {fileID: 0}

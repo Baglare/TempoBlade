@@ -1,0 +1,71 @@
+{
+  "schema": "tb.char/1",
+  "id": "deneme_dev_dortkollu",
+  "experimental": true,
+  "displayName": "Dort kollu dev (deneme)",
+  "kind": "enemy",
+  "faction": "demon",
+  "identity": "Farkli anatomi denemesi: uzatilmis dev ust kollar + kopyalanmis ikinci kol cifti. Obsidyen kabuk, araliklarda acik oz. Yalniz onizleme.",
+  "forms": ["base"],
+  "seed": 9,
+  "meshHeight": 1.87,
+  "previewHeight": 2.35,
+  "unityScale": 1.9,
+  "matPrefix": "XX",
+  "headScale": 0.8,
+  "textures": {
+    "main": 2048,
+    "astral": 512
+  },
+  "looks": {
+    "plate_face": {"base": "#2d2937", "hi": "#8c80a6", "facet": 0.42, "wear": 0.8},
+    "core_dim": {"from": "glow_violet", "kind": "glow", "base": "#6d45d6", "strength": 1.0, "core": 0.0}
+  },
+  "rigOps": [
+    {"op": "duplicate", "root": "Shoulder", "suffix": "_B", "offset": [-0.015, 0.02, -0.215], "scale": 0.92},
+    {"op": "stretch", "bone": "Arm", "length": 1.2, "radial": 1.9},
+    {"op": "stretch", "bone": "ForeArm", "length": 1.28, "radial": 2.3},
+    {"op": "stretch", "bone": "Hand", "length": 1.7, "radial": 1.9}
+  ],
+  "body": {
+    "radial": {"UpLeg": [1.35, 1.35], "Leg": [1.5, 1.7]},
+    "torso": [[0.85, 1.15, 1.2], [1.0, 1.05, 1.15], [1.2, 0.95, 1.1], [1.4, 1.3, 1.45], [1.6, 1.15, 1.2]]
+  },
+  "colliders": [],
+  "clothGroups": [
+    {"name": "Rag", "chart": "robe", "thetas": [-60, 0, 60, 180], "t": [1.08, 0.85, 0.55], "off": [0.05, 0.1, 0.14], "parent": "Hips", "leg": [0.6, 0.5, 0.2]}
+  ],
+  "modules": [
+    {"name": "Body", "tags": ["body"], "smooth": 40, "parts": [
+      {"type": "bodypart", "exclude": ["Head", "*Hand", "*Foot", "*Toe"], "off": 0.002, "smooth": 1, "look": "void", "decimate": 0.5},
+      {"type": "bodypart", "include": ["*Hand"], "off": 0.002, "look": "glove_full", "decimate": 0.35}
+    ]},
+    {"name": "Rock", "tags": ["armor"], "smooth": 8, "parts": [
+      {"type": "tube", "chart": "torso", "t": [1.3, 1.2, 1.08, 0.97], "exact": true, "nth": 9, "off": [0.02, 0.022, 0.03, 0.02], "facet": 0.008, "seed": 1, "look": "plate_face", "inner": true, "thick": 0.015, "weights": "body"},
+      {"type": "panel", "chart": "torso", "rows": [[4, 1.54, 70, 1.5], [4, 1.42, 78, 1.42], [8, 1.31, 60, 1.33]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.02, 0.05, 0.02], "offgrid": [[0, 0.02, 0.05, 0.02, 0], [0, 0.04, 0.08, 0.04, 0]], "look": "plate_face", "thick": 0.02, "bevel": 0.008, "weights": "body", "mirror": true},
+      {"type": "panel", "chart": "torso", "rows": [[112, 1.5, 176, 1.54], [108, 1.4, 176, 1.4], [120, 1.3, 172, 1.31]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.02, 0.05, 0.02], "offgrid": [[0, 0.02, 0.05, 0.02, 0], [0, 0.04, 0.08, 0.04, 0]], "look": "plate_face", "thick": 0.02, "bevel": 0.008, "weights": "body", "mirror": true},
+      {"type": "tube", "chart": "arm*", "t": [0.3, 0.52, 0.8], "exact": true, "nth": 7, "off": [0.015, 0.035, 0.02], "facet": 0.012, "seed": 2, "look": "plate_face", "inner": true, "thick": 0.015, "weights": {"*Arm": 1}},
+      {"type": "tube", "chart": "arm*", "t": [1.14, 1.42, 1.72, 1.96], "exact": true, "nth": 7, "off": [0.02, 0.075, 0.06, 0.015], "facet": 0.016, "seed": 3, "look": "plate_face", "inner": true, "thick": 0.015, "weights": {"*ForeArm": 1}},
+      {"type": "tube", "chart": "armB*", "t": [0.26, 0.52, 0.82], "exact": true, "nth": 6, "off": [0.012, 0.026, 0.014], "facet": 0.006, "seed": 4, "look": "plate_face", "inner": true, "thick": 0.015, "weights": {"*Arm_B": 1}},
+      {"type": "tube", "chart": "armB*", "t": [1.12, 1.45, 1.92], "exact": true, "nth": 6, "off": [0.014, 0.036, 0.012], "facet": 0.007, "seed": 5, "look": "plate_face", "inner": true, "thick": 0.015, "weights": {"*ForeArm_B": 1}},
+      {"type": "tube", "chart": "leg*", "t": [0.86, 0.74, 0.6], "exact": true, "nth": 10, "off": [0.05, 0.07, 0.05], "facet": 0.01, "seed": 6, "look": "plate_face", "inner": true, "thick": 0.015, "weights": {"*UpLeg": 1}},
+      {"type": "tube", "chart": "leg*", "t": [0.5, 0.3, 0.14, 0.04], "exact": true, "nth": 10, "off": [0.05, 0.06, 0.08, 0.12], "facet": 0.012, "seed": 7, "look": "plate_face", "inner": true, "thick": 0.015, "weights": {"*Leg": 0.8, "*Foot": 0.2}},
+      {"type": "boot", "look": "plate_dark", "soleLook": "plate_dark", "length": [1.0, 1.0], "width": 1.6, "nt": 8},
+      {"type": "panel", "chart": "arm*", "rows": [[-90, -0.5, 90, -0.5], [-96, -0.1, 96, -0.1], [-70, 0.34, 70, 0.34]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.04, 0.08, 0.13], "offgrid": [[0, 0.02, 0.05, 0.02, 0], [0, 0.04, 0.08, 0.04, 0]], "look": "plate_face", "thick": 0.02, "bevel": 0.008, "weights": {"*Shoulder": 0.5, "*Arm": 0.5}, "hem": [[0, -0.1], [0.5, 0.15], [1, -0.1]]}
+    ]},
+    {"name": "Head", "tags": ["head"], "smooth": 8, "parts": [
+      {"type": "loft", "rows": [[1.97, 0.01, 0.01, 0.02], [1.9, 0.07, 0.06, 0.08], [1.82, 0.1, 0.09, 0.11], [1.75, 0.12, 0.095, 0.1], [1.68, 0.11, 0.06, 0.08], [1.61, 0.05, 0.02, 0.05]], "nth": 8, "crease": 0.03, "look": "plate_face"},
+      {"type": "eyes", "y": -0.178, "z": 1.755, "size": [0.036, 0.012, 0.012]},
+      {"type": "horn", "pts": [[0.06, -0.06, 1.88], [0.13, -0.05, 1.93], [0.16, -0.03, 2.03], [0.12, -0.02, 2.14]], "r": [0.03, 0.026, 0.016, 0.001], "n": 8, "sides": 5}
+    ]},
+    {"name": "Halo", "tags": ["glow"], "smooth": 8, "parts": [
+      {"type": "halo", "center": [0, 0.22, 1.78], "rot": [84, 0, 0], "r": 0.42, "w": 0.06, "h": 0.04, "look": "plate_face", "glow": "glow_violet", "weights": {"Spine2": 1}, "arcs": [[-165, -95, 0, 0], [-70, -40, 0.05, 0], [95, 150, 0.02, 0]]}
+    ]},
+    {"name": "Cloth", "tags": ["cloth"], "smooth": 8, "parts": [
+      {"type": "panel", "chart": "robe", "rows": [[-70, 1.1, -8, 1.1], [-70, 0.8600000000000001, -8, 0.8600000000000001], [-67, 0.62, -11, 0.62]], "cols": 5, "sub": 2, "hem": [[0, 0.1], [0.3, -0.12], [0.6, 0.05], [0.8, -0.2], [1, 0]], "off": [0.05, 0.09, 0.14], "crumple": 0.01, "seed": 3, "look": "cloth_bone", "thick": 0.006, "weights": "Rag"},
+      {"type": "panel", "chart": "robe", "rows": [[-6, 1.1, 44, 1.1], [-6, 0.8, 44, 0.8], [-3, 0.5, 41, 0.5]], "cols": 5, "sub": 2, "hem": [[0, 0], [0.4, -0.2], [0.7, 0.1], [1, -0.05]], "off": [0.05, 0.09, 0.14], "crumple": 0.01, "seed": 4, "look": "cloth_wine", "thick": 0.006, "weights": "Rag"},
+      {"type": "panel", "chart": "robe", "rows": [[46, 1.1, 100, 1.1], [46, 0.8900000000000001, 100, 0.8900000000000001], [49, 0.68, 97, 0.68]], "cols": 5, "sub": 2, "hem": [[0, 0.05], [0.5, -0.15], [1, 0.1]], "off": [0.05, 0.09, 0.14], "crumple": 0.01, "seed": 5, "look": "cloth_bone", "thick": 0.006, "weights": "Rag"},
+      {"type": "panel", "chart": "robe", "rows": [[150, 1.1, 215, 1.1], [150, 0.8500000000000001, 215, 0.8500000000000001], [153, 0.6, 212, 0.6]], "cols": 5, "sub": 2, "hem": [[0, 0.1], [0.3, -0.1], [0.6, 0.1], [0.8, -0.2], [1, 0.05]], "off": [0.05, 0.09, 0.14], "crumple": 0.01, "seed": 6, "look": "cloth_bone", "thick": 0.006, "weights": "Rag"}
+    ]}
+  ]
+}

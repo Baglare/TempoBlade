@@ -126,6 +126,12 @@ public class CombatAnimationLibrarySO : ScriptableObject
     [Header("Prosedurel tepki pozlari (bos birakilanlar kod varsayilanini kullanir)")]
     public List<ReactionPose> reactionPoses = new List<ReactionPose>();
 
+    /// <summary>
+    /// Dilimin kendi kutuphanesi (SliceRoot verir). Yalniz AstralSlice.Active iken ortak kutuphanenin yerine gecer;
+    /// V2 klipleri yalniz burada kayitlidir, ortak kutuphane ve setler degismez.
+    /// </summary>
+    public static CombatAnimationLibrarySO SliceOverride { get; set; }
+
     private static CombatAnimationLibrarySO cached;
     private static bool searched;
 
@@ -134,6 +140,7 @@ public class CombatAnimationLibrarySO : ScriptableObject
     {
         get
         {
+            if (AstralSlice.Active && SliceOverride != null) return SliceOverride;
             if (cached == null && !searched)
             {
                 cached = Resources.Load<CombatAnimationLibrarySO>(ResourcePath);
@@ -148,6 +155,7 @@ public class CombatAnimationLibrarySO : ScriptableObject
     {
         cached = null;
         searched = false;
+        SliceOverride = null;
     }
 
     public CombatAnimationSetSO HeroSet(WeaponType weaponType)

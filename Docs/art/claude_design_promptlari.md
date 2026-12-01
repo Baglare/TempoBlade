@@ -1,5 +1,7 @@
 # TempoBlade · Claude Design promptları
 
+> **Tarihsel kayıt (2026-11-30).** 3D varlıkların tek güncel sanat kaynağı `Docs/ArtBible/AstralFracture/ART_BIBLE.md` belgesidir. Aşağıdaki TEMEL BLOK eski yönü (dark fantasy × cyber-glitch) anlatır; yeni 3D varlık, konsept ya da VFX üretmek için kullanma. Bu promptlarla üretilmiş ve hâlâ kullanılan arayüz korunur (Claude Design UI/HUD, `08_existing_ui_overview.png`). Yeni arayüz istekleri Art Bible bölüm 11'e uyar.
+
 **Nasıl kullanılır:** Her istekte önce **TEMEL BLOK**'un kod kutusunu, ardından istediğin bölümün kod kutusunu kopyalayıp Claude Design'a yapıştır.
 TEMEL BLOK bütün asset'lerin ortak dilidir; stil, renk veya kural değişecekse yalnız orayı değiştir.
 Kod kutularının içi İngilizcedir (modele giden kısım). Başlık ve açıklamalar senin için Türkçedir.

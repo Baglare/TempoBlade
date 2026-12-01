@@ -1,0 +1,52 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_Sword_Run_kirikakor",
+ "kind": "run",
+ "layer": "weapon",
+ "weaponType": "Sword",
+ "previewWeaponId": "sword_kirik_akor",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.7,
+  "fps": 60,
+  "loop": true
+ },
+ "attackId": "kirikakor",
+ "donor": {
+  "clip": "Run",
+  "range": [0, 21],
+  "strip": "linear",
+  "arms": "L"
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [0, 0, 2]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [0.6, -0.1, 1.12],
+   "az": 125,
+   "el": 2,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [0.62, 0.06, 1.16],
+   "az": 108,
+   "el": 16,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  }
+ ],
+ "style": {
+  "gaze": 0.45,
+  "breath": 0
+ },
+ "identity": "Kirik akor: kilic yana acik, kosuyla daire cizer."
+}

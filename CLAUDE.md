@@ -65,6 +65,8 @@ Yeni saf sınıf eklenince ilgili `run.sh` içindeki `SRC` listesine yazılır.
 
 ## Sanat yönü
 
-**Resmî sanat yönü Astral Fracture'dır (kullanıcı kararı, 2026-11-30).** Art Bible: `Docs/ArtBible/AstralFracture/ART_BIBLE.md` (v0.1 taslak; 17. bölümdeki öneriler onay bekler, kesin sayılmaz). Konseptler aynı klasörde `01`–`07`, üretilen referanslar `referanslar/KATALOG.md`. Model, animasyon ve prefab üretimi `Tools/AssetStudio/` hattıyla yapılır; ajan kullanımı `Tools/AssetStudio/AJAN_REHBERI.md`, veri biçimleri `Docs/AssetStudio/SOZLESMELER.md`. Aşağıdaki eski yön notu, Art Bible ile çeliştiği yerde geçersizdir; palet ve Tempo T0→T3 tırmanışı korunur.
+**Tek güncel sanat kaynağı Astral Fracture Art Bible'dır (v0.3): `Docs/ArtBible/AstralFracture/ART_BIBLE.md`.** Kullanıcı kararları 17.1, açık konular 17.2'dedir. Konseptler aynı klasörde `01`–`08`, üretilen referanslar `referanslar/KATALOG.md`. Rehber yalnız görünüşü yönetir; Combat V3 mekaniğini değiştiremez. Palet `#0A0A0A #292929 #8B5CF6 #22D3EE #EF4444` korunur. Savaş alanında parlak kırmızı yalnız kritik tehdittir. T0→T3 tırmanışı güçlüdür, T4 görünümü yalnız Taşkın'a aittir. Dokusuz malzeme zorunluluğu yoktur.
 
-Eski yön (2026-11-26): görsel kimlik ve hikâye: dark fantasy × cyber-glitch, palet `#0A0A0A #292929 #8B5CF6 #22D3EE #EF4444`, tempo T0 İnsan → T3 İblis. Prompt seti `Docs/art/claude_design_promptlari.md` (TEMEL BLOK + bölümler), konseptler `Docs/art/konseptler/`. Kılıç tempo sayacı sprite'ları `Docs/art/tools/gen_tempo_meter_sprites.py` ile yeniden üretilir.
+Model, animasyon, çevre ve VFX üretimi `Tools/AssetStudio/` hattıyla yapılır: ajan kullanımı `Tools/AssetStudio/AJAN_REHBERI.md`, veri biçimleri `Docs/AssetStudio/SOZLESMELER.md` ve V2 ekleri `Docs/AssetStudio/V2_SOZLESMESI.md`. Vertical Slice (`Assets/_Project/AstralSlice/`) kullanıcı tarafından onaylanmadan oyunun geri kalanı dönüştürülmez ve seri içerik üretilmez.
+
+Eski yön (2026-11-26, dark fantasy × cyber-glitch) tarihsel kayıttır: `Docs/art/claude_design_promptlari.md`, `Docs/art/konseptler/`. Kılıç tempo sayacı sprite'ları hâlâ `Docs/art/tools/gen_tempo_meter_sprites.py` ile üretilir.

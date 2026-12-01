@@ -1,0 +1,15 @@
+{
+ "schema": "tb.silhouette.ref/1",
+ "image": "Docs/ArtBible/AstralFracture/referanslar/silah/sl-02-cift-hancer.png",
+ "crop": [
+  860,
+  210,
+  1090,
+  700
+ ],
+ "axisX": 975,
+ "tipY": 221,
+ "baseY": 606,
+ "maxGap": 80,
+ "simplify": 0.004
+}

@@ -53,6 +53,7 @@ public class HeroWeaponSocket : MonoBehaviour
     private WeaponVisualCatalogSO.Entry activeEntry;
     private WeaponSO shownWeapon;
     private bool shownOnce;
+    private WeaponVisualCatalogSO shownCatalog; // dilim acilip kapaninca katalog degisir
     private Renderer[] legacyRenderers;
     private bool[] legacyEnabled;
     private bool runtimeMeasured;
@@ -132,7 +133,7 @@ public class HeroWeaponSocket : MonoBehaviour
     {
         if (combat == null) return;
         WeaponSO weapon = combat.currentWeapon;
-        if (shownOnce && weapon == shownWeapon) return;
+        if (shownOnce && weapon == shownWeapon && shownCatalog == WeaponVisualCatalogSO.Instance) return;
         Refresh(weapon);
     }
 
@@ -142,6 +143,7 @@ public class HeroWeaponSocket : MonoBehaviour
         shownOnce = true;
         shownWeapon = weapon;
         WeaponVisualCatalogSO catalog = WeaponVisualCatalogSO.Instance;
+        shownCatalog = catalog;
         WeaponVisualCatalogSO.Entry entry = catalog != null ? catalog.Find(weapon) : null;
 
         // Ayni gorsel (or. ayni turun iki silahi ayni tur varsayilanini kullaniyor): yeniden takma.

@@ -1,0 +1,68 @@
+{
+  "extends": "_human_soldier",
+  "id": "enemy_footman",
+  "elite": {
+    "opening": 75,
+    "openingDir": 180
+  },
+  "previewClip": "Enemy_Melee_Guard",
+  "displayName": "Piyade",
+  "enemyType": "Melee",
+  "prefab": "Enemy_Melee",
+  "matPrefix": "EF",
+  "identity": "Temel asker: yuvarlak kalkan diski + balta, kisa pelerin.",
+  "lightSignature": {
+    "kind": "dot",
+    "where": "Foot_Shield gobegi",
+    "color": "#8B5CF6"
+  },
+  "shieldFrames": [
+    {"object": "Foot_Shield", "bone": "mixamorig:LeftForeArm", "space": "blender_rest", "up": [-0.265, -0.57, 0.775], "out": [0.958, -0.223, 0.165], "fitClip": "Enemy_Melee_Guard"}
+  ],
+  "weaponObjects": ["Foot_Axe", "Foot_Shield"],
+  "glowObjects": ["Foot_Helmet"],
+  "modules": [
+    {"name": "Body", "tags": ["body"], "smooth": 60, "parts": [
+      {"use": "undersuit"}
+    ]},
+    {"name": "Armor", "tags": ["armor"], "smooth": 22, "parts": [
+      {"use": "plateLegs"},
+      {"use": "plateArms"},
+      {"use": "cuirass"},
+      {"use": "belt"},
+      {"type": "panel", "chart": "armL", "rows": [[-72, 0.36, 72, 0.36], [-76, 0.54, 76, 0.54], [-66, 0.72, 66, 0.72]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.0273, 0.0357, 0.0483], "offgrid": [[0, 0.004, 0.01, 0.004, 0], [0, 0.008, 0.022, 0.008, 0]], "look": "plate_dark", "thick": 0.007, "bevel": 0.003, "weights": {"LeftArm": 1}, "hem": [[0, -0.1], [0.5, 0.09], [1, -0.1]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.0088, "h": 0.004}]},
+      {"type": "panel", "chart": "armL", "rows": [[-80, 0.06, 80, 0.06], [-84, 0.28, 84, 0.28], [-72, 0.46, 72, 0.46]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.0315, 0.04410000000000001, 0.0609], "offgrid": [[0, 0.004, 0.01, 0.004, 0], [0, 0.008, 0.022, 0.008, 0]], "look": "plate", "thick": 0.007, "bevel": 0.003, "weights": {"LeftArm": 0.8, "LeftShoulder": 0.2}, "hem": [[0, -0.1], [0.5, 0.09], [1, -0.1]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.0088, "h": 0.004}]},
+      {"type": "panel", "chart": "armL", "rows": [[-86, -0.52, 86, -0.52], [-90, -0.18, 90, -0.18], [-80, 0.2, 80, 0.2]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.0315, 0.04410000000000001, 0.0693], "offgrid": [[0, 0.0105, 0.0315, 0.0105, 0], [0, 0.01, 0.03, 0.01, 0], [0, 0.012, 0.034, 0.012, 0]], "look": "plate", "thick": 0.007, "bevel": 0.003, "weights": {"LeftShoulder": 0.55, "LeftArm": 0.45}, "hem": [[0, -0.1], [0.5, 0.09], [1, -0.1]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.011, "h": 0.004}]},
+      {"type": "panel", "chart": "armR", "rows": [[-72, 0.36, 72, 0.36], [-76, 0.54, 76, 0.54], [-66, 0.72, 66, 0.72]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.0273, 0.0357, 0.0483], "offgrid": [[0, 0.004, 0.01, 0.004, 0], [0, 0.008, 0.022, 0.008, 0]], "look": "plate_dark", "thick": 0.007, "bevel": 0.003, "weights": {"RightArm": 1}, "hem": [[0, -0.1], [0.5, 0.09], [1, -0.1]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.0088, "h": 0.004}]},
+      {"type": "panel", "chart": "armR", "rows": [[-80, 0.06, 80, 0.06], [-84, 0.28, 84, 0.28], [-72, 0.46, 72, 0.46]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.0315, 0.04410000000000001, 0.0609], "offgrid": [[0, 0.004, 0.01, 0.004, 0], [0, 0.008, 0.022, 0.008, 0]], "look": "plate", "thick": 0.007, "bevel": 0.003, "weights": {"RightArm": 0.8, "RightShoulder": 0.2}, "hem": [[0, -0.1], [0.5, 0.09], [1, -0.1]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.0088, "h": 0.004}]},
+      {"type": "panel", "chart": "armR", "rows": [[-86, -0.52, 86, -0.52], [-90, -0.18, 90, -0.18], [-80, 0.2, 80, 0.2]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.0315, 0.04410000000000001, 0.0693], "offgrid": [[0, 0.0105, 0.0315, 0.0105, 0], [0, 0.01, 0.03, 0.01, 0], [0, 0.012, 0.034, 0.012, 0]], "look": "plate", "thick": 0.007, "bevel": 0.003, "weights": {"RightShoulder": 0.55, "RightArm": 0.45}, "hem": [[0, -0.1], [0.5, 0.09], [1, -0.1]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.011, "h": 0.004}]},
+      {"type": "panel", "chart": "robe", "rows": [[18, 1.215, 62, 1.215], [20, 1.14, 62, 1.14], [26, 1.06, 58, 1.06]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.036, 0.06, 0.08], "offgrid": [[0, 0.003, 0.01, 0.003, 0]], "look": "plate_dark", "thick": 0.007, "bevel": 0.003, "weights": "Skirt", "hem": [[0, 0.02], [0.5, -0.04], [1, 0.02]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.009, "h": 0.004}], "mirror": true},
+      {"type": "panel", "chart": "robe", "rows": [[66, 1.215, 116, 1.215], [68, 1.14, 114, 1.14], [74, 1.04, 108, 1.04]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.038, 0.064, 0.086], "offgrid": [[0, 0.003, 0.01, 0.003, 0]], "look": "plate", "thick": 0.007, "bevel": 0.003, "weights": "Skirt", "hem": [[0, 0.02], [0.5, -0.04], [1, 0.02]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.009, "h": 0.004}], "mirror": true}
+    ]},
+    {"name": "Sleeves", "tags": ["cloth"], "smooth": 12, "parts": [
+      {"type": "tube", "chart": "arm*", "t": [0.22, 0.5, 0.78, 0.9], "exact": true, "nth": 12, "off": [0.018, 0.032, 0.046, 0.034], "facet": 0.004, "look": "cloth_bone", "source": "arm*", "inner": true}
+    ]},
+    {"name": "Tabard", "tags": ["cloth", "skirt"], "smooth": 10, "parts": [
+      {"type": "panel", "chart": "torso", "rows": [[-15, 1.5, 15, 1.5], [-12, 1.38, 12, 1.38], [-11, 1.246, 11, 1.246]], "cols": 4, "sub": 2, "off": [0.044, 0.056, 0.044], "look": "cloth_wine", "thick": 0.005, "trim": [{"edges": ["left"], "w": 0.008}, {"edges": ["right"], "w": 0.008}]},
+      {"type": "panel", "name": "tabard", "chart": "robe", "rows": [[-11, 1.205, 11, 1.205], [-12, 0.95, 12, 0.95], [-13, 0.72, 13, 0.72]], "cols": 4, "sub": 4, "hem": [[0, 0.0], [0.5, -0.09], [1, 0.0]], "hemPow": 6, "off": [0.036, 0.066, 0.085], "bow": 0.006, "look": "cloth_wine", "thick": 0.005, "weights": "Tab", "trim": [{"edges": ["left", "bottom", "right"], "w": 0.01, "h": 0.004}]},
+      {"type": "emblem", "at": [0, 1.415], "off": 0.064, "r": 0.034},
+      {"type": "panel", "chart": "robe", "rows": [[14, 1.21, 100, 1.21], [14, 0.975, 100, 0.975], [14, 0.74, 100, 0.74]], "cols": 8, "sub": 3, "off": [0.03, 0.066, 0.112], "pleat": [4, 0.016, 0.1, 0.9], "crumple": 0.003, "look": "cloth_bone", "thick": 0.005, "weights": "Skirt", "hem": [[0, 0.02], [0.5, -0.03], [1, 0.03]], "trim": [{"edges": ["bottom"], "w": 0.011, "h": 0.004}]},
+      {"type": "panel", "chart": "robe", "rows": [[-100, 1.21, -14, 1.21], [-100, 0.975, -14, 0.975], [-100, 0.74, -14, 0.74]], "cols": 8, "sub": 3, "off": [0.03, 0.066, 0.112], "pleat": [4, 0.016, 0.1, 0.9], "crumple": 0.003, "look": "cloth_bone", "thick": 0.005, "weights": "Skirt", "hem": [[0, 0.03], [0.5, -0.03], [1, 0.02]], "trim": [{"edges": ["bottom"], "w": 0.011, "h": 0.004}]},
+      {"type": "panel", "chart": "robe", "rows": [[102, 1.21, 258, 1.21], [102, 1.005, 258, 1.005], [102, 0.8, 258, 0.8]], "cols": 8, "sub": 3, "off": [0.03, 0.066, 0.112], "pleat": [4, 0.016, 0.1, 0.9], "crumple": 0.003, "look": "cloth_wine", "thick": 0.005, "weights": "Skirt", "trim": [{"edges": ["bottom"], "w": 0.011, "h": 0.004}]}
+    ]},
+    {"name": "Cape", "tags": ["cloth"], "smooth": 10, "parts": [
+      {"type": "panel", "chart": "robe", "rows": [[122, 1.555, 238, 1.555], [118, 1.4, 242, 1.4], [116, 1.12, 244, 1.12], [114, 0.88, 246, 0.88]], "cols": 9, "sub": 2, "hem": [[0, -0.08], [0.25, 0.0], [0.5, -0.05], [0.75, 0.0], [1, -0.08]], "off": [0.052, 0.068, 0.092, 0.135], "pleat": [5, 0.014, 0, 1.0], "crumple": 0.003, "look": "cloth_wine", "inner": "cloth_wine_dark", "thick": 0.005, "weights": "Cape", "trim": [{"edges": ["bottom"], "w": 0.011}]}
+    ]},
+    {"name": "Foot_Helmet", "tags": ["head", "glow"], "smooth": 18, "parts": [
+      {"type": "free", "mirror": true, "hint": [0.8, -0.6, 0], "look": "plate", "thick": 0.007, "weights": {"Head": 1}, "cols": 2, "sub": 1, "rows": [[0.03, -0.176, 1.742, 0.103, -0.06, 1.79], [0.024, -0.188, 1.7, 0.1, -0.056, 1.72], [0.018, -0.186, 1.655, 0.082, -0.066, 1.66], [0.012, -0.17, 1.618, 0.048, -0.1, 1.612]], "trim": [{"edges": ["left"], "w": 0.007, "h": 0.004}]},
+      {"type": "loft", "name": "helm", "rows": [[1.918, 0.004, 0.004, 0.004], [1.892, 0.056, 0.048, 0.062], [1.85, 0.096, 0.08, 0.102], [1.796, 0.112, 0.094, 0.118], [1.752, 0.112, 0.096, 0.118], [1.704, 0.118, 0.088, 0.1], [1.655, 0.112, 0.064, 0.082], [1.612, 0.092, 0.04, 0.066]], "nth": 12, "phase": 180, "crease": 0.026, "exp": 0.94, "look": "plate_face", "lines": [{"pts": [[0.4, 0.5065], [0.455, 0.5714], [0.5, 0.6012], [0.545, 0.5714], [0.6, 0.5065]], "sub": 3, "w": 0.02, "h": 0.004, "look": "plate_dark", "profile": "bar", "lift": 0.001}, {"pts": [[0.5, 0.5774], [0.5, 0.8426]], "sub": 4, "w": 0.018, "h": 0.004, "look": "plate_dark", "profile": "bar", "lift": 0.001}, {"pts": [[0.415, 0.5195], [0.46, 0.5774], [0.5, 0.6042]], "sub": 3, "w": 0.009, "h": 0.004, "look": "glow_violet", "taper": true, "lift": 0.005}, {"pts": [[0.585, 0.5195], [0.54, 0.5774], [0.5, 0.6042]], "sub": 3, "w": 0.009, "h": 0.004, "look": "glow_violet", "taper": true, "lift": 0.005}, {"pts": [[0.5, 0.5923], [0.506, 0.6815], [0.497, 0.7551], [0.502, 0.828]], "sub": 2, "w": 0.007, "h": 0.004, "look": "glow_violet", "taper": true, "lift": 0.005}, {"pts": [[0.36, 0.418], [0.43, 0.4643], [0.5, 0.5292], [0.57, 0.4643], [0.64, 0.418]], "sub": 3, "w": 0.01, "h": 0.005, "look": "gold", "profile": "bar", "lift": 0.003}]},
+      {"type": "blade_ridge", "profile": [[-0.1, 1.872], [-0.05, 1.925], [0.02, 1.965], [0.03, 1.9], [-0.03, 1.86]], "thick": 0.02, "look": "plate_dark"}
+    ]},
+    {"name": "Foot_Axe", "tags": ["weapon"], "smooth": 25, "parts": [
+      {"type": "weapon", "kind": "axe", "length": 0.62}
+    ]},
+    {"name": "Foot_Shield", "tags": ["weapon", "glow"], "smooth": 20, "parts": [
+      {"type": "shield", "up": [-0.265, -0.57, 0.775], "out": [0.958, -0.223, 0.165], "round": 0.335, "seg": 18, "dome": 0.075, "look": "plate_face", "facet": 0.008, "rimW": 0.03, "boss": [0.125, 0.034, "gold"], "bossCore": "glow_violet", "circles": [[0.07, 0.011, 0.006, "gold"]], "cracks": [[[0.05, 0.3], [0.02, 0.22], [0.07, 0.16], [0.03, 0.09]], [[-0.06, -0.08], [-0.12, -0.14], [-0.1, -0.2], [-0.19, -0.26]]]}
+    ]}
+  ]
+}

@@ -1,0 +1,167 @@
+{
+ "schema": "tb.move/1",
+ "solver": 2,
+ "clip": "Hero_Sword_LTR",
+ "layer": "weaponType",
+ "weaponType": "Sword",
+ "weaponId": "sword_fay_hatti",
+ "motion": "SlashLeftToRight",
+ "comboStep": 1,
+ "grip": "oneHand",
+ "timing": {
+  "windup": 0.18,
+  "active": 0.14,
+  "recovery": 0.64,
+  "fps": 60
+ },
+ "mechanics": {
+  "arcDegrees": 100,
+  "reach": 1.95,
+  "impactLead": 0.07,
+  "windup": 0.11,
+  "active": 0.14,
+  "recovery": 0.4167,
+  "impactTime": 0.18,
+  "cancel": {
+   "windupCancelUntil01": 0.35,
+   "recoveryToDash01": 0.45,
+   "recoveryToDefense01": 0.55,
+   "recoveryToAttack01": 0.6
+  },
+  "attackStep": {
+   "distance": 0.45,
+   "duration": 0.1,
+   "startAt01": 0.35,
+   "lateralDegrees": 0
+  },
+  "committed": false,
+  "source": "WeaponComboDefaults Sword adim 2 + WeaponArchetypeDefaults; impactTime = windup + sweepDuration/2 (PlayerCombat)"
+ },
+ "identity": "Tur: gecis adimli ters el, kol saga acilir.",
+ "donor": {
+  "clip": "Slash2",
+  "hips": [1, 0.5, 1.1],
+  "hipsOffset": [0, 0, -0.06],
+  "warp": [
+   [
+    "start",
+    14
+   ],
+   [
+    "windup:0.45",
+    18.6
+   ],
+   [
+    "impact",
+    25.0
+   ],
+   [
+    "active:0.6",
+    28
+   ],
+   [
+    "active:1",
+    30
+   ],
+   [
+    "recovery:0.14",
+    32.5
+   ],
+   [
+    "recovery:0.6",
+    42
+   ],
+   [
+    "end",
+    50
+   ]
+  ]
+ },
+ "bladeKeys": [
+  {
+   "at": "start",
+   "free": true,
+   "grip": [0, 0.5, 1.2],
+   "az": 0,
+   "el": 0
+  },
+  {
+   "at": "windup:0.45",
+   "free": true,
+   "grip": [0, 0.5, 1.2],
+   "az": 0,
+   "el": 0
+  },
+  {
+   "at": "impact",
+   "grip": [0.2, 1.2, 1.25],
+   "az": 0,
+   "el": -2,
+   "wp": 0.12
+  },
+  {
+   "at": "active:0.7",
+   "free": true,
+   "grip": [0, 0.5, 1.2],
+   "az": 0,
+   "el": 0
+  },
+  {
+   "at": "end",
+   "free": true,
+   "grip": [0, 0.5, 1.2],
+   "az": 0,
+   "el": 0
+  }
+ ],
+ "feet": [
+  {
+   "at": "start",
+   "L": [-0.12, 0.4, -8],
+   "R": [0.22, 0.02, 30, 10]
+  },
+  {
+   "at": "windup:0.90",
+   "L": [-0.12, 0.34, -12, 10],
+   "R": [0.28, 0.54, -8],
+   "liftR": 0.06,
+   "worldL": true
+  },
+  {
+   "at": "active:1",
+   "L": [-0.13, 0.2, -14, 26],
+   "dragL": true,
+   "R": [0.28, 0.54, 4]
+  },
+  {
+   "at": "recovery:0.14",
+   "R": [0.28, 0.54, 6],
+   "L": [-0.14, 0.26, -10, 18],
+   "dragL": true
+  },
+  {
+   "at": "recovery:0.62",
+   "L": [-0.14, 0.26, -10, 8]
+  },
+  {
+   "at": "recovery:0.60",
+   "R": [0.26, -0.36, 62, 0]
+  },
+  {
+   "at": "recovery:0.95",
+   "L": [-0.12, 0.5, 8]
+  }
+ ],
+ "style": {
+  "rootComp": 0.18,
+  "gaze": 0.6
+ },
+ "startFrom": {
+  "clip": "Hero_Sword_RTL",
+  "at": 0.5
+ },
+ "endAt": {
+  "clip": "Hero_Sword_Idle",
+  "at": 0.0
+ }
+}

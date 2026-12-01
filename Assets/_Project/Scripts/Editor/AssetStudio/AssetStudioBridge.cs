@@ -620,6 +620,128 @@ public static class AssetStudioBridge
         return null;
     }
 
+    /// <summary>
+    /// Dilimin V2 silahlari (tb.weapon.manifest/2, yalniz Art/Generated/WeaponsV2). V1 dokunulmazligi (sozlesme 4b):
+    /// FBX ayarlari V2 dosyalarinin kendi .meta'sina, malzeme/prefab/katalog yalniz AstralSlice altina yazilir; ortak
+    /// katalog yalniz OKUNUR (soketler, klip listesi ve ad eslesmesi ondan kopyalanir). V2 silahi yoksa kopya V1
+    /// prefab'larini gosterir ve rapora yazilir.
+    /// </summary>
+    private const string WeaponsV2Root = "Assets/_Project/Art/Generated/WeaponsV2";
+
+    public static WeaponVisualCatalogSO BuildSliceWeapons(string root, List<string> errors, List<object> report)
+    {
+        var shared = AssetDatabase.LoadAssetAtPath<WeaponVisualCatalogSO>(CatalogPath);
+        if (shared == null)
+        {
+            errors.Add("ortak silah katalogu yok: " + CatalogPath);
+            return null;
+        }
+        string catalogPath = root + "/Data/SliceWeaponCatalog.asset";
+        string prefabFolder = root + "/Prefabs/Weapons";
+        VfxTextures.EnsureFolder(prefabFolder);
+        var catalog = AssetDatabase.LoadAssetAtPath<WeaponVisualCatalogSO>(catalogPath);
+        if (catalog == null)
+        {
+            catalog = ScriptableObject.CreateInstance<WeaponVisualCatalogSO>();
+            AssetDatabase.CreateAsset(catalog, catalogPath);
+        }
+        EditorUtility.CopySerialized(shared, catalog);
+        catalog.name = Path.GetFileNameWithoutExtension(catalogPath);
+
+        var log = new BridgeLog();
+        Scene preview = EditorSceneManager.NewPreviewScene();
+        try
+        {
+            List<WeaponManifest> v2 = LoadWeaponManifests(log, WeaponsV2Root);
+            if (v2.Count == 0) report.Add("WeaponsV2 bos: dilim V1 silah gorsellerini gosteriyor");
+            foreach (WeaponManifest w in v2)
+            {
+                var manifest = (Dictionary<string, object>)Json.Parse(File.ReadAllText(w.path));
+                if (Json.Str(manifest, "schema") != "tb.weapon.manifest/2")
+                {
+                    errors.Add(w.path + ": sema tb.weapon.manifest/2 degil");
+                    continue;
+                }
+                var row = new Dictionary<string, object>
+                {
+                    ["id"] = w.id, ["family"] = Json.Str(manifest, "family"), ["vfxProfile"] = Json.Str(manifest, "vfxProfile")
+                };
+                report.Add(row);
+                WeaponVisualCatalogSO.Entry entry = catalog.FindById(w.id);
+                if (entry == null)
+                {
+                    errors.Add(w.id + ": ortak katalogda giris yok (once ortak kopru calismali)");
+                    continue;
+                }
+
+                var materials = new Dictionary<string, Material>();
+                foreach (object item in Json.List(manifest, "materials"))
+                {
+                    if (!(item is Dictionary<string, object> record)) continue;
+                    string slot = Json.Str(record, "slot");
+                    var warnings = new List<string>();
+                    materials[slot] = VfxMaterialBinder.Build(record, w.folder, $"{root}/Materials/Weapons/{w.id}/M_{slot}.mat", warnings);
+                    foreach (string warning in warnings) errors.Add($"{w.id}/{slot}: {warning}");
+                }
+                // Aynali yuzlerin UV'si U+1'dedir: sarma Repeat degilse bozulur.
+                foreach (Texture texture in materials.Values.SelectMany(m => m.GetTexturePropertyNames().Select(m.GetTexture)).Where(t => t != null).Distinct())
+                    if (AssetDatabase.GetAssetPath(texture).StartsWith(w.folder, StringComparison.Ordinal) && texture.wrapMode != TextureWrapMode.Repeat)
+                        errors.Add($"{w.id}: {texture.name} sarma modu Repeat degil ({texture.wrapMode})");
+
+                GameObject main = null, off = null;
+                foreach (PartManifest p in w.parts)
+                {
+                    var importer = AssetImporter.GetAtPath(p.fbxPath) as ModelImporter;
+                    if (importer == null)
+                    {
+                        errors.Add("FBX yok: " + p.fbxPath);
+                        continue;
+                    }
+                    ConfigureWeaponImporter(p, materials, 0f, log); // remap dogrudan dilim malzemelerine (V2 .meta)
+                    if (importer.importTangents != ModelImporterTangents.CalculateMikk)
+                    {
+                        importer.importTangents = ModelImporterTangents.CalculateMikk; // V2 normal haritasi tanjant ister
+                        importer.SaveAndReimport();
+                    }
+                    var model = AssetDatabase.LoadAssetAtPath<GameObject>(p.fbxPath);
+                    float measured = FrameDistance(model.transform, "Grip", "BladeTip");
+                    float expected = p.frames.TryGetValue("Grip", out Vector3 g) && p.frames.TryGetValue("BladeTip", out Vector3 t)
+                        ? Vector3.Distance(g, t) : -1f;
+                    row["reach_" + p.role] = new Dictionary<string, object> { ["unityM"] = measured, ["manifestM"] = expected };
+                    if (expected > 0f && Mathf.Abs(measured / expected - 1f) > ScaleTolerance)
+                        errors.Add($"{w.id}/{p.role}: olcek sapmasi (Unity {measured:F3} m, manifest {expected:F3} m)");
+
+                    GameObject prefab = BuildWeaponPrefab(w, p, model, preview, log, out Vector3 edge, out Vector3 flat, out Vector3 along,
+                        prefabFolder, materials);
+                    if (prefab == null) continue;
+                    if (p.role == "off") off = prefab;
+                    else main = prefab;
+                    foreach (Material m in materials.Values)
+                    {
+                        m.SetVector("_AxisEdge", edge);
+                        m.SetVector("_AxisFlat", flat);
+                        m.SetVector("_AxisAlong", along);
+                        EditorUtility.SetDirty(m);
+                    }
+                }
+                if (main == null) errors.Add(w.id + ": ana prefab uretilemedi");
+                else
+                {
+                    entry.mainPrefab = main;
+                    entry.offPrefab = off;
+                }
+            }
+        }
+        finally
+        {
+            EditorSceneManager.ClosePreviewScene(preview);
+        }
+        errors.AddRange(log.errors);
+        EditorUtility.SetDirty(catalog);
+        AssetDatabase.SaveAssets();
+        return catalog;
+    }
+
     private static float FrameDistance(Transform root, string a, string b)
     {
         Transform ta = FindFrame(root, a, false), tb = FindFrame(root, b, false);
@@ -634,7 +756,7 @@ public static class AssetStudioBridge
     /// birim vektorunun karsiligi).
     /// </summary>
     private static GameObject BuildWeaponPrefab(WeaponManifest w, PartManifest p, GameObject model, Scene preview, BridgeLog log,
-        out Vector3 axEdge, out Vector3 axFlat, out Vector3 axAlong)
+        out Vector3 axEdge, out Vector3 axFlat, out Vector3 axAlong, string folder = null, Dictionary<string, Material> slots = null)
     {
         axEdge = Vector3.right; axFlat = Vector3.up; axAlong = Vector3.forward;
         string tag = $"{w.id}/{p.role}";
@@ -690,6 +812,23 @@ public static class AssetStudioBridge
             axFlat = meshT.InverseTransformVector(instance.transform.TransformVector(fW));
             axAlong = meshT.InverseTransformVector(instance.transform.TransformVector(aW));
 
+            // Dilim: yalniz bu prefab'da yuva malzemeleri degisir; FBX'in ortak eslemesi aynen kalir.
+            if (slots != null)
+            {
+                foreach (Renderer r in renderers)
+                {
+                    Material[] shared = r.sharedMaterials;
+                    for (int k = 0; k < shared.Length; k++)
+                    {
+                        string current = shared[k] != null ? shared[k].name : "";
+                        string slot = slots.Keys.FirstOrDefault(s => current == s || current == "M_" + s || current.EndsWith("_" + s, StringComparison.Ordinal));
+                        if (slot == null) log.Error($"{tag}: yuva malzemesi eslenemedi ({current})");
+                        else shared[k] = slots[slot];
+                    }
+                    r.sharedMaterials = shared;
+                }
+            }
+
             var visual = root.AddComponent<WeaponVisual>();
             visual.weaponId = w.id;
             visual.role = p.role;
@@ -698,7 +837,7 @@ public static class AssetStudioBridge
             visual.gripOff = gripOff;
             visual.renderers = renderers;
 
-            string path = $"{PrefabFolder}/WPN_{w.id}_{p.role}.prefab";
+            string path = $"{folder ?? PrefabFolder}/WPN_{w.id}_{p.role}.prefab";
             bool existed = AssetDatabase.LoadAssetAtPath<GameObject>(path) != null;
             GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path, out bool success);
             if (!success || saved == null) { log.Error($"{tag}: prefab kaydedilemedi: {path}"); return null; }
@@ -1284,11 +1423,12 @@ public static class AssetStudioBridge
 
     // ------------------------------------------------------------------ manifest okuma
 
-    private static List<WeaponManifest> LoadWeaponManifests(BridgeLog log)
+    private static List<WeaponManifest> LoadWeaponManifests(BridgeLog log, string root0 = null)
     {
         var list = new List<WeaponManifest>();
-        if (!Directory.Exists(WeaponsRoot)) return list;
-        foreach (string file in Directory.GetFiles(WeaponsRoot, "*.weapon.json", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
+        string weaponsRoot = root0 ?? WeaponsRoot;
+        if (!Directory.Exists(weaponsRoot)) return list;
+        foreach (string file in Directory.GetFiles(weaponsRoot, "*.weapon.json", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
         {
             string path = file.Replace('\\', '/');
             try

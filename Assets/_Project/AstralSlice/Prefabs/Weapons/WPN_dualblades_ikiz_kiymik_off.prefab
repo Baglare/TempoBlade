@@ -1,0 +1,147 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2190346111711715313
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 240382756809248512}
+  - component: {fileID: 5659125102687129083}
+  m_Layer: 0
+  m_Name: WPN_dualblades_ikiz_kiymik_off
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &240382756809248512
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2190346111711715313}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8813643849802722587}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5659125102687129083
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2190346111711715313}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bc772ac0d0582b49bedb4a96d4a7c6c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponVisual
+  weaponId: dualblades_ikiz_kiymik
+  role: off
+  bladeBase: {fileID: 133928055259699328}
+  bladeTip: {fileID: 3152446742291800973}
+  gripOff: {fileID: 0}
+  renderers:
+  - {fileID: 7645835354302568052}
+--- !u!1001 &9068810521996774128
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 240382756809248512}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.013185409
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.013185409
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.7069838
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.70698386
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6678838885928222898, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_Name
+      value: BladeTip
+      objectReference: {fileID: 0}
+    - target: {fileID: -2985992434893106809, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_Name
+      value: BladeBase
+      objectReference: {fileID: 0}
+    - target: {fileID: -856086097150075486, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_Name
+      value: Grip
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_Name
+      value: dualblades_ikiz_kiymik_off
+      objectReference: {fileID: 0}
+    - target: {fileID: 3825962720317589104, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+      propertyPath: m_Name
+      value: EdgeRef
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+--- !u!4 &133928055259699328 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -287898580033219984, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+  m_PrefabInstance: {fileID: 9068810521996774128}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &3152446742291800973 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6225485977001044349, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+  m_PrefabInstance: {fileID: 9068810521996774128}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &7645835354302568052 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+  m_PrefabInstance: {fileID: 9068810521996774128}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8813643849802722587 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 6d59770fac80d7d46aa79f2f84e97c19, type: 3}
+  m_PrefabInstance: {fileID: 9068810521996774128}
+  m_PrefabAsset: {fileID: 0}

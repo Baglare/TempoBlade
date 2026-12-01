@@ -47,6 +47,30 @@ public class ModelHitFlash : MonoBehaviour
     private bool swapped;
     private bool splitApplied;
 
+    // Dilim: govde boyanmaz, malzeme takasi ve kayma karesi yoktur; yalniz kenar isigi en cok iki kare parlar.
+    private const int SliceFlashFrames = 2;
+    private const float SliceFlashGap = 0.12f;
+    private const float SliceSignalSeconds = 0.2f; // bundan uzun istek vurus degil perk isaretidir: suresi korunur
+    private static readonly int RimColorId = Shader.PropertyToID("_RimColor");
+    private static readonly int RimPowerId = Shader.PropertyToID("_RimPower");
+
+    private sealed class RimSlot
+    {
+        public Renderer renderer;
+        public int slot;
+        public bool hadBlock;
+        public MaterialPropertyBlock before;
+    }
+
+    private readonly List<RimSlot> rimSlots = new List<RimSlot>();
+    private bool rimActive;
+    private int rimEndFrame;
+    private float rimUntil;
+    private float nextRimAt;
+
+    /// <summary>Parlama su an goruntude mi (denetim yakalamalari bu karelerden kacinir).</summary>
+    public bool IsFlashing => flashing || rimActive;
+
     /// <summary>Govde efektlerinin ortak malzemesi (yoksa null). DeathSlice de kullanir.</summary>
     public static Material SharedBodyFxMaterial
     {
@@ -89,6 +113,12 @@ public class ModelHitFlash : MonoBehaviour
     {
         EnsureRenderers();
         if (renderers.Length == 0) return;
+        if (AstralSlice.Active)
+        {
+            PlayRim(color, seconds);
+            return;
+        }
+        if (rimActive) RestoreRim();
 
         if (!flashing)
         {
@@ -148,6 +178,7 @@ public class ModelHitFlash : MonoBehaviour
     public void InvalidateRenderers()
     {
         if (flashing) Restore();
+        if (rimActive) RestoreRim();
         renderers = null;
     }
 
@@ -158,10 +189,11 @@ public class ModelHitFlash : MonoBehaviour
         foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
         {
             if (!(r is SkinnedMeshRenderer) && !(r is MeshRenderer)) continue;
-            // Neon kabuk gibi efekt kopyalari govde degildir (Asset Studio silahi govdedir: TempoBlade/AstralWeapon).
+            // Neon kabuk gibi efekt kopyalari govde degildir (Asset Studio silahi ve karakteri govdedir: AstralWeapon, AstralSurface, AstralCrystal).
             Material m = r.sharedMaterial;
             if (m != null && m.shader != null && m.shader.name.StartsWith("TempoBlade/")
-                && m.shader.name != "TempoBlade/AstralWeapon") continue;
+                && m.shader.name != "TempoBlade/AstralWeapon" && m.shader.name != "TempoBlade/AstralWeaponV2" && m.shader.name != "TempoBlade/AstralSurface"
+                && m.shader.name != "TempoBlade/AstralCrystal") continue;
             list.Add(r);
         }
 
@@ -189,8 +221,53 @@ public class ModelHitFlash : MonoBehaviour
         }
     }
 
+    private void PlayRim(Color color, float seconds)
+    {
+        if (flashing) Restore();
+        float now = Time.unscaledTime;
+        bool signal = seconds > SliceSignalSeconds;
+        if (!signal && now < nextRimAt) return; // art arda vuruslar surekli parlamaya donmesin
+        if (rimActive) RestoreRim();
+
+        float gain = signal ? 1.2f : 2.6f;
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Renderer r = renderers[i];
+            if (r == null || !r.enabled) continue;
+            Material[] materials = r.sharedMaterials;
+            for (int slot = 0; slot < materials.Length; slot++)
+            {
+                Material m = materials[slot];
+                if (m == null || !m.HasProperty(RimColorId)) continue;
+                // Yuva blogu renderer blogunun yerine gecer: once ustune eklenecek deger okunur, sonra aynen geri konur.
+                var entry = new RimSlot { renderer = r, slot = slot, before = new MaterialPropertyBlock() };
+                r.GetPropertyBlock(entry.before, slot);
+                entry.hadBlock = !entry.before.isEmpty;
+                if (entry.hadBlock) r.GetPropertyBlock(work, slot);
+                else r.GetPropertyBlock(work);
+                work.SetColor(RimColorId, new Color(color.r * gain, color.g * gain, color.b * gain, 1f));
+                if (m.HasProperty(RimPowerId)) work.SetFloat(RimPowerId, Mathf.Max(2.2f, m.GetFloat(RimPowerId) * 0.8f));
+                r.SetPropertyBlock(work, slot);
+                rimSlots.Add(entry);
+            }
+        }
+        rimActive = rimSlots.Count > 0;
+        rimEndFrame = Time.frameCount + SliceFlashFrames;
+        rimUntil = signal ? now + seconds : 0f;
+        nextRimAt = now + SliceFlashGap;
+    }
+
+    private void RestoreRim()
+    {
+        foreach (RimSlot s in rimSlots)
+            if (s.renderer != null) s.renderer.SetPropertyBlock(s.hadBlock ? s.before : null, s.slot);
+        rimSlots.Clear();
+        rimActive = false;
+    }
+
     private void Update()
     {
+        if (rimActive && Time.frameCount >= rimEndFrame && Time.unscaledTime >= rimUntil) RestoreRim();
         if (!flashing) return;
         float now = Time.unscaledTime;
         if (now < whiteUntil) return;
@@ -210,6 +287,7 @@ public class ModelHitFlash : MonoBehaviour
 
     private void OnDisable()
     {
+        if (rimActive) RestoreRim();
         if (flashing) Restore();
     }
 

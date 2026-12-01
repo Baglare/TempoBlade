@@ -2,6 +2,8 @@
 
 Tarih: 2026-11-30. Üretim: 34 görsel, 34 başarılı, başarısız çağrı yok. Gerçek harcama **1,6484 USD** (plan tavanı 2,80; kesin tavan 7,50). Yeniden üretim yapılmadı. Tam liste, prompt'lar ve görsel başına maliyet: `KATALOG.md`; kayıt: `ledger.json`.
 
+**Güncelleme (Art Bible v0.3):** aşağıdaki hükümler v0.2 kurallarına göre yazılmıştır. `sl-09` nadirlik merdiveni yalnız kırılma kanalını gösterir; nadirlik artık işçilik, silüet, malzeme, animasyon ve VFX ile birlikte anlatılır. `kr-01` kahramanın hedef tasarımıdır.
+
 Bu görseller sanat hedefidir, model değildir. Ölçü ve oranlar için Art Bible ve üretim tarifleri bağlayıcıdır.
 
 ## Gözle incelenenler (16 / 34)

@@ -38,6 +38,7 @@ public class HeroPresence : MonoBehaviour
     private Transform target;
     private Color glowColor;
     private Color glowTarget;
+    private bool sliceWasActive;
 
     private void Start()
     {
@@ -122,6 +123,16 @@ public class HeroPresence : MonoBehaviour
 
         if (glow != null && target != null)
         {
+            // Dilim paleti kademeden her kare okunur (kapi acilip kapaninca renk bir kademe olayi beklemez).
+            TempoManager tempo = TempoManager.Instance;
+            if (AstralSlice.Active)
+                glowTarget = AstralLegacyLook.Presence(tempo != null ? (int)tempo.CurrentTier : 0, tier0);
+            else if (sliceWasActive)
+                glowTarget = tempo != null ? ColorFor(tempo.CurrentTier) : tier0;
+            sliceWasActive = AstralSlice.Active;
+            bool showGlow = !AstralLegacyLook.Eclipsed;
+            if (glow.enabled != showGlow) glow.enabled = showGlow;
+
             glowColor = Color.Lerp(glowColor, glowTarget, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime));
             float pulse = 0.92f + 0.08f * Mathf.Sin(Time.unscaledTime * 2.4f);
             glow.color = new Color(glowColor.r, glowColor.g, glowColor.b, groundGlowAlpha * pulse);

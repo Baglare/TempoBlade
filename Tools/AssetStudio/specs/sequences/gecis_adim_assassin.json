@@ -1,0 +1,28 @@
+{
+ "schema": "tb.sequence/1",
+ "tag": "gecis_adim_assassin",
+ "character": "enemy_shade",
+ "idle": "Enemy_Assassin_Idle",
+ "gaits": [
+  "Enemy_Assassin_Walk",
+  "Enemy_Assassin_Run"
+ ],
+ "speeds": [
+  [
+   0,
+   2.9
+  ],
+  [
+   0.7,
+   2.9
+  ],
+  [
+   0.85,
+   4.7
+  ],
+  [
+   1.45,
+   4.7
+  ]
+ ]
+}

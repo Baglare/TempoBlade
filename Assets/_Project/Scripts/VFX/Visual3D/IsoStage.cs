@@ -58,6 +58,23 @@ public class IsoStage : MonoBehaviour
     private Mesh groundMesh;
     private Material groundMaterial;
     private readonly Vector3[] groundVertices = new Vector3[4];
+    private readonly Vector2[] groundUvs = new Vector2[4];
+    private bool groundClipped;
+
+    /// <summary>
+    /// Dilim: 2D zemin katmani (uyari, yay, golge) bu oyun dikdortgeninin disinda cizilmez, yoksa ucurumun ustunde de
+    /// gorunur. Yalniz AstralSlice.Active iken okunur; UV ayni oranda kirpildigi icin icerik kaymaz.
+    /// </summary>
+    public static Rect? SliceGroundClip { get; set; }
+
+    /// <summary>
+    /// Dilim: kadrajin oyun duzlemindeki kaymasi. Place() icinde hem sahne kamerasina hem 2D yakalamaya birlikte uygulanir;
+    /// IsoView sahne kamerasindan hesapladigi icin nisan tutarli kalir. Yalniz AstralSlice.Active iken okunur.
+    /// </summary>
+    public static Vector2 SliceFocusShift { get; set; }
+    /// <summary>Dilim kamera deneyi: zemin normali cevresinde donus (derece) ve kadraj carpani. Varsayilan 0 ve 1.</summary>
+    public static float SliceYaw { get; set; }
+    public static float SliceZoom { get; set; } = 1f;
 
     private bool active;
     private bool shaderMissing;
@@ -75,7 +92,7 @@ public class IsoStage : MonoBehaviour
         {
             if (!enabledLoaded)
             {
-                stageEnabled = PlayerPrefs.GetInt(PrefsKey, 1) != 0;
+                stageEnabled = SaveSandbox.Active || PlayerPrefs.GetInt(PrefsKey, 1) != 0;
                 enabledLoaded = true;
             }
             return stageEnabled;
@@ -84,7 +101,7 @@ public class IsoStage : MonoBehaviour
         {
             stageEnabled = value;
             enabledLoaded = true;
-            PlayerPrefs.SetInt(PrefsKey, value ? 1 : 0);
+            if (!SaveSandbox.Active) PlayerPrefs.SetInt(PrefsKey, value ? 1 : 0);
         }
     }
 
@@ -99,6 +116,10 @@ public class IsoStage : MonoBehaviour
     {
         instance = null;
         enabledLoaded = false;
+        SliceGroundClip = null;
+        SliceFocusShift = Vector2.zero;
+        SliceYaw = 0f;
+        SliceZoom = 1f;
     }
 
     /// <summary>Play'de sahne kipi nesnesi yoksa olusturur (sahneyle birlikte yok olur, sonraki sahnede yeniden kurulur).</summary>
@@ -359,6 +380,7 @@ public class IsoStage : MonoBehaviour
         lastPlacedFrame = Time.frameCount;
 
         Vector3 mainPosition = source.transform.position;
+        if (AstralSlice.Active) mainPosition += (Vector3)SliceFocusShift;
         float mainSize = Mathf.Max(0.5f, source.orthographicSize);
         float aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : source.aspect;
 
@@ -371,10 +393,37 @@ public class IsoStage : MonoBehaviour
 
         float halfHeight = mainSize * cover;
         float halfWidth = halfHeight * aspect;
-        groundVertices[0] = OnGround(mainPosition.x - halfWidth, mainPosition.y - halfHeight);
-        groundVertices[1] = OnGround(mainPosition.x + halfWidth, mainPosition.y - halfHeight);
-        groundVertices[2] = OnGround(mainPosition.x + halfWidth, mainPosition.y + halfHeight);
-        groundVertices[3] = OnGround(mainPosition.x - halfWidth, mainPosition.y + halfHeight);
+        float left = mainPosition.x - halfWidth, right = mainPosition.x + halfWidth;
+        float bottom = mainPosition.y - halfHeight, top = mainPosition.y + halfHeight;
+        bool clip = AstralSlice.Active && SliceGroundClip.HasValue;
+        if (clip || groundClipped)
+        {
+            float l = left, r = right, b = bottom, t = top;
+            if (clip)
+            {
+                Rect area = SliceGroundClip.Value;
+                l = Mathf.Clamp(area.xMin, left, right);
+                r = Mathf.Clamp(area.xMax, l, right);
+                b = Mathf.Clamp(area.yMin, bottom, top);
+                t = Mathf.Clamp(area.yMax, b, top);
+            }
+            float u0 = Mathf.InverseLerp(left, right, l), u1 = Mathf.InverseLerp(left, right, r);
+            float v0 = Mathf.InverseLerp(bottom, top, b), v1 = Mathf.InverseLerp(bottom, top, t);
+            groundUvs[0] = new Vector2(u0, v0);
+            groundUvs[1] = new Vector2(u1, v0);
+            groundUvs[2] = new Vector2(u1, v1);
+            groundUvs[3] = new Vector2(u0, v1);
+            groundMesh.uv = groundUvs; // kapi kapaninca bir kez tam (0-1) UV'ye doner
+            groundClipped = clip;
+            left = l;
+            right = r;
+            bottom = b;
+            top = t;
+        }
+        groundVertices[0] = OnGround(left, bottom);
+        groundVertices[1] = OnGround(right, bottom);
+        groundVertices[2] = OnGround(right, top);
+        groundVertices[3] = OnGround(left, top);
         groundMesh.vertices = groundVertices;
         groundMesh.RecalculateBounds();
 
@@ -383,6 +432,11 @@ public class IsoStage : MonoBehaviour
         Quaternion rotation = Quaternion.Euler(-extraPitch, 0f, 0f);
         float fov = Mathf.Clamp(fieldOfView, 5f, 80f);
         float size = mainSize * Mathf.Max(0.2f, zoom) * currentTierZoom;
+        if (AstralSlice.Active && (SliceYaw != 0f || SliceZoom != 1f))
+        {
+            rotation = Quaternion.AngleAxis(SliceYaw, Iso3DSettings.Tilt * Vector3.up) * rotation;
+            size *= SliceZoom;
+        }
         float distance = size / Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
         stageCamera.fieldOfView = fov;
         stageCamera.transform.SetPositionAndRotation(focus - rotation * Vector3.forward * distance, rotation);

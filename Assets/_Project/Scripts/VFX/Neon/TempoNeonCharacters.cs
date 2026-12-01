@@ -57,6 +57,7 @@ public sealed class TempoNeonCharacters : MonoBehaviour
 
     private void Update()
     {
+        if (AstralSlice.Active) return; // dilimde yeni kabuk kurulmaz
         float t = Time.unscaledTime;
         if (t < nextScan) return;
         nextScan = t + ScanInterval;
@@ -323,8 +324,22 @@ public sealed class TempoNeonShell : MonoBehaviour
 
     // ------------------------------------------------------------ guncelleme
 
+    private void HideForSlice()
+    {
+        for (int i = 0; i < shells.Count; i++)
+            if (shells[i] != null && shells[i].enabled) shells[i].enabled = false;
+        lastOn = false;
+        // Yeni hayalet dogmaz, yasayanlar solarak kapanir.
+        if (afterimage != null) afterimage.Tick(0f, 0f, skinnedSources, sharedMaterial, Color.black, Color.black);
+    }
+
     private void Update()
     {
+        if (AstralSlice.Active)
+        {
+            HideForSlice();
+            return;
+        }
         float t = Time.unscaledTime;
         if (!setupDone)
         {

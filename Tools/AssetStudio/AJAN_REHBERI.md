@@ -80,6 +80,44 @@ Unity batchmode **yalnız izole kopyada** (`D:/TempoBladeStudio/unity/TempoBlade
 
 Akış aynıdır (`--kind move`, şema `tb.move/1`). Ek kurallar: tam bir `impact` anahtarı, `start` ilk/`end` son, zamanlar kesin artan, `end` pozu `start` ile aynı. Hamle animasyonu mekanik saate uyar: `timing`'i Combat V3 verisinden al, uydurma. Hamle denetimi (`studio inspect move <klip>`) manifest ölçümlerini kabul eşikleriyle karşılaştırır: darbe azimutu ±12°; yatay hareketlerde süpürme > %70 yay, dikey hareketlerde (Overhead, Slam, Rising) yükseliş değişimi ≥ 70° ve darbede bıçak yataya ±20°, saplamalarda ileri ilerleme ≥ 0,25 m; uç hızı tepesi etkin evrede (±2 kare); ayak kayması < 1 cm; tutuş hatası < 2 cm; gövde kesme yok; bilek 45° uyarı, 60° hata; Unity oynatma hızı sürücünün 0,75–8 bandında. Görsel erişim ve iptal pencereleri bilgi olarak raporlanır. Silah elde anatomik çekiç tutuşuyla durur (SOZLESMELER bölüm 3); tutuş sabitlerini değiştirme.
 
+## Dilim (Astral Fracture Vertical Slice)
+
+```
+studio slice build     # sahneyi, odaları ve oda prefab'ını izole kopyada kurar; worktree'ye `unity pull` ile alınır
+studio slice play      # Play Mode denemesi: dalgalar, saldırı/savunma olguları, ölümde yeniden başlatma
+studio slice render    # play + 4 kamera × T0–T3 × normal/kalabalık görüntüleri ve video kareleri
+studio slice perf      # play ile aynı koşu; kalabalık T3 ölçümünü basar (editör batch ölçümü, oyun ölçümü değil)
+```
+
+Rapor izole kopyada `Docs/AssetStudio/raporlar/slice-playtest.json` dosyasındadır. Deneme isteklerini (`requests`) başarı sayma; sonuç `primaryFacts` içindeki gerçek olgulardır. Görüntüleri aç ve `05_normal_combat.png` / `06_t3_crowd_combat.png` ile karşılaştır. Aynı hata için en çok 3 deneme yap, sonra dur ve raporla.
+
+Unity ve Blender koşuları `slot.py` sırasından kendiliğinden geçer. Komutu zaten `slot.py` ile başlattıysan `TB_STUDIO_NO_SLOT=1` ver, yoksa aynı yuvayı bekleyip kilitlenir.
+
+### V2 üretim komutları
+
+```
+studio weapon build specs/weapons/<id>.json          # tb.weapon/2 -> weapon_run.py -> Art/Generated/WeaponsV2/<id>/
+studio anim build specs/moves/astral/<klip>.json     # solver 2 -> Art/Animations/AstralV2/Hero ya da Enemy
+studio stance build specs/stances/<klip>.json
+studio anim inspect <klip>   |  studio stance inspect <klip>
+studio char build specs/characters/<id>.json --stage draft|full   |  studio char inspect <id>
+studio env build specs/environments/<sahne>.json     |  studio env inspect <niyet.json>
+studio vfx build   |  studio vfx inspect             # izole kopyada Unity
+```
+
+Akış: isteği bir niyet cümlesine indir → tarifi yaz → `build` → `inspect` → önizlemeyi aç ve bak → `slice build` → `slice render`. Hata alırsan tarifi düzelt. Aynı varlık için en çok 3 deneme yap, sonra dur ve raporla.
+
+### V1 dokunulmazlığı (`V2_SOZLESMESI.md` 4b)
+
+Oyunun geri kalanı V1 varlıklarını kullanır. V2 hiçbir V1 dosyasının üstüne yazmaz; `applyTypeDefaults` değiştirilmez.
+
+- `studio.py` V2 çıktısını V1 klasörüne terfi ettirmez. Var olan V1 dosyasını yalnız `TB_ALLOW_V1=1` ile ezer (bilinçli V1 üretimi).
+- `isolated.py pull` V1 yollarına yalnız `--allow-v1` ile yazar; dilim işlerinde verme.
+- `isolated.py restore-v1` yalnız izole kopyadaki V1 dosyalarını kaynakla eşitler. V1 regresyonundan önce çalıştır, çünkü Unity kopyada bazı V1 dosyalarını yeniden yazabilir.
+- Dosya denetimi: `py -3 -B Tools/AssetStudio/unity/v1_check.py`. `hiddenByGit` listesine bak: `skip-worktree` işaretli dosyaların farkını `git diff` göstermez.
+- Çalışma zamanı denetimi (izole kopya, Gameplay): `isolated.py run --method AstralV1Regression.StartBatch --no-quit --expect-result -- -tbV1Regression`. Piksel karşılaştırması değildir.
+- V2 ölçümü (izole kopya): `isolated.py run --method AstralInspector.RunBatch --expect-result`. Raporun `notMeasured` listesini sonuca ekle.
+
 ## Bütçe
 
 - Ücretli tek çağrı türü OpenAI görsel üretimidir ve **yalnız** `Tools/AssetStudio/imagegen/tb-imagegen.mjs` ile yapılır (önce `estimate`, sonra kuru `run`, sonra `--pay`). Araç deftere çağrıdan önce yazar.

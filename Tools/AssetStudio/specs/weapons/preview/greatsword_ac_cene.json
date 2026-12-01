@@ -1,0 +1,41 @@
+{
+  "schema": "tb.weapon/2",
+  "id": "greatsword_ac_cene",
+  "displayName": "Aç Çene",
+  "previewOnly": true,
+  "weaponType": "Greatsword",
+  "family": "demon",
+  "rarity": 4,
+  "hands": 2,
+  "animationKey": "accene",
+  "seed": 83,
+  "identity": {
+    "fikir": "Bir iblisin alt çenesi. Kancalı dişler kökten uca büyür, sırtında omur dikenleri vardır; göbekte yarık göz.",
+    "hareketKimligi": "Isırır gibi: kısa kurulur, öne kapanır, çekerken yırtar."
+  },
+  "craft": { "silhouette": "kancalı dişli çene, asimetrik boynuz balçak", "workmanship": "omur dizisi, pençe topuz", "material": "pullu kabuk, kemik, şarap kumaş" },
+  "core": { "strength": 1.6 },
+  "combat": { "attackOffset": 1.0, "range": 1.0, "source": "Greatsword türü temsilcisi (Weapon_Test)" },
+  "parts": [
+    {
+      "role": "main",
+      "blade": {
+        "length": 1.36,
+        "width": [[0, 0.055], [0.10, 0.066], [0.35, 0.084], [0.68, 0.128], [0.84, 0.118], [0.95, 0.055], [1, 0]],
+        "backWidth": [[0, 0.050], [0.3, 0.056], [0.7, 0.046], [0.9, 0.034], [1, 0]],
+        "spine": [[0, 0], [0.4, -0.016], [0.75, -0.004], [1, 0.062]],
+        "base": { "z": 0.040, "half": 0.045, "neck": 0.050, "shoulder": 0.085 },
+        "featuresAdd": [
+          { "kind": "teeth", "side": "edge", "from": 0.14, "to": 0.80, "n": 7, "out": 0.078, "sweep": 0.95, "fill": 0.82, "hook": true, "grow": [[0, 0.6], [0.8, 1.0], [1, 0.85]] },
+          { "kind": "groove", "mat": "core", "width": 0.008, "depth": 0.45, "path": [[-0.1, 0.10, 0.6], [0.02, 0.28, 1], [-0.06, 0.46, 0.8], [0.06, 0.60, 1.1], [0.0, 0.76, 1], [0.0, 0.93, 0.3]] },
+          { "kind": "engrave", "pattern": "ribs", "from": 0.12, "to": 0.86, "u": 0.15, "span": 0.75, "n": 15, "line": 0.0024 }
+        ]
+      },
+      "fracture": { "pattern": "shatter", "cuts": [0.635], "tilt": 28, "gap": 0.018, "jag": 0.28, "restStep": 0.004, "drift": 0.07, "spread": 0.12 },
+      "guard": { "motif": "demon_horn" },
+      "grip": { "length": 0.40, "radius": 0.0165, "anchor": 0.085, "offHand": 0.245 },
+      "pommel": { "motif": "demon_claw" },
+      "ornaments": [{ "motif": "demon_vertebrae", "at": [-0.004, 0, 0.16] }, { "motif": "demon_rag", "at": [0, 0, -0.395] }]
+    }
+  ]
+}

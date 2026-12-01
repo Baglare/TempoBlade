@@ -625,7 +625,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         }
 
         // Death VFX
-        if (deathVFX != null)
+        if (deathVFX != null && !SliceDeathVfx.Replaces(this))
         {
             GameObject vfx = Instantiate(deathVFX, transform.position, Quaternion.identity);
             Destroy(vfx, 3f);

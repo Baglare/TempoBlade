@@ -1,0 +1,40 @@
+{
+  "schema": "tb.weapon/2",
+  "id": "katana_hiclik",
+  "displayName": "Hiçlik",
+  "previewOnly": true,
+  "weaponType": "Katana",
+  "family": "void",
+  "rarity": 4,
+  "hands": 1,
+  "animationKey": "hiclik",
+  "seed": 97,
+  "identity": {
+    "fikir": "Bıçağı eksilterek çizen katana: eğri gövde boyunca uca doğru büyüyen mercek boşluklar. Dolu yeri değil, boş yeri keser.",
+    "hareketKimligi": "Tek nefes: uzun durgunluk, görünmeyen tek çekiş."
+  },
+  "craft": { "silhouette": "iskelet eğri bıçak, iç içe hilal balçak", "workmanship": "boy boyunca büyüyen pencereler", "material": "gece mavisi cam, soluk gümüş" },
+  "reference": { "image": "Docs/ArtBible/AstralFracture/referanslar/silah/sl-05-katana.png", "crop": [190, 10, 330, 1010] },
+  "core": { "strength": 1.5 },
+  "combat": { "attackOffset": 1.0, "range": 0.95, "source": "temsilî (Katana WeaponSO yok)" },
+  "parts": [
+    {
+      "role": "main",
+      "blade": {
+        "length": 0.88,
+        "widthScale": 1.4,
+        "width": [[0, 0.030], [0.3, 0.033], [0.7, 0.040], [0.88, 0.034], [1, 0]],
+        "backWidth": [[0, 0.024], [0.3, 0.026], [0.7, 0.032], [0.9, 0.020], [1, 0]],
+        "spine": [[0, 0], [0.25, 0.026], [0.55, 0.032], [0.8, 0.006], [1, -0.045]],
+        "base": { "z": 0.006, "half": 0.020, "neck": 0.021, "shoulder": 0.030 },
+        "featuresAdd": [
+          { "kind": "window", "shape": "lens", "from": 0.10, "to": 0.86, "n": 5, "gap": 0.030, "width": 0.030, "u": 0.02, "grow": [[0, 0.75], [1, 1.3]] }
+        ]
+      },
+      "fracture": { "pattern": "none" },
+      "guard": { "motif": "void_crescent" },
+      "grip": { "length": 0.24, "radius": 0.0145 },
+      "pommel": { "motif": "void_ring" }
+    }
+  ]
+}

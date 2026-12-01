@@ -1,5 +1,7 @@
 # Neon Tempo
 
+> Bu belge oyundaki **mevcut** neon sistemini anlatır. Sanat yönü için tek kaynak `Docs/ArtBible/AstralFracture/ART_BIBLE.md` belgesidir: güçlü glitch yalnız olayla tetiklenir, savaş alanındaki T3 kızıl değildir. Vertical Slice bu sistemi kendi katmanıyla değiştirir; oyunun geri kalanına dilim onayından sonra bakılacaktır.
+
 ## Amaç
 
 Oyun düşük tempoda sakin görünür; tempo yükseldikçe giderek daha neon ve glitch'li olur. T3 / maksimum tempoda efektler yoğundur. Sistem yalnızca görseldir: oynanış değerlerine, zaman ölçeğine, çarpışmalara dokunmaz. Tasarım teması: karanlık fantezi × siber-glitch (palet `#0A0A0A #292929 #8B5CF6 #22D3EE #EF4444`).

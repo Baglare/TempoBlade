@@ -1,0 +1,143 @@
+{
+ "schema": "tb.env.intent/1",
+ "scene": "astral_slice",
+ "kit": "astral_gothic",
+ "seed": 7,
+ "publish": true,
+ "maxTris": 342700,
+ "intent": "Gece, yagmurdan sonra islak gotik teras. Solda ve kosede sancakli revak, arkasinda sisli bosluk ve uzak kuleler; sag arkada kirik haleli kristal kule; ortada sakin zemin ve altin cemberler; kenarlarda mor mangal, kristal, sarap rengi yaprak; kameraya bakan kenar alcak.",
+ "arena": { "width": 32, "height": 18 },
+ "apron": 1.75,
+ "fracture": 0.3,
+ "cornerCuts": [ { "corner": "nw", "x": 11.0, "z": 11.0 }, { "corner": "se", "x": 6.0, "z": 6.0 } ],
+ "edges": {
+  "nw": [ { "style": "arcade", "bays": ["ArchBay_A", "ArchBay_B", "ArchBay_A", "ArchBay_B"], "piers": ["Pier_Violet", "Pier_Violet", "Pier_Cyan", "Pier_Violet", "Pier_Violet"], "banners": [1, 3], "bannerScale": 1.28, "lanterns": [0] } ],
+  "left": [
+   { "style": "arcade", "part": 0.36, "bays": ["ArchBay_A", "ArchBay_Broken"], "piers": ["Pier_Violet", "Pier_Cyan", "Pier_Broken"], "banners": [1], "lanterns": [] },
+   { "style": "parapet", "part": 0.64, "posts": ["Post_Block", "Brazier", "Post_Block", "Post_Crystal"], "leaves": 0.9, "crystals": 0.5 }
+  ],
+  "back": [
+   { "style": "balustrade", "part": 0.5, "posts": ["Post_Tall", "Post_Crystal", "Post_Tall"], "crystals": 0.2, "fracture": 0.2 },
+   { "style": "parapet", "part": 0.5, "posts": ["Statue_Winged", "Brazier", "Post_Block", "Brazier"], "leaves": 0.8, "crystals": 0.4 }
+  ],
+  "right": [
+   { "style": "balustrade", "part": 1, "posts": ["Post_Low", "Post_Tall", "Brazier", "Post_Tall", "Post_Crystal", "Post_Tall", "Post_Crystal", "Post_Tall"], "crystals": 0.35, "leaves": 0.7 }
+  ],
+  "se": [ { "style": "low", "fracture": 0.8, "crystals": 1.0, "leaves": 0.6, "rubble": 0.6 } ],
+  "front": [ { "style": "low", "fracture": 0.4, "crystals": 0.45, "leaves": 0.5, "rubble": 0.2 } ]
+ },
+ "landmarks": [
+  { "kind": "spire", "pos": [11.6, 11.2], "yaw": 24 },
+  { "kind": "tree", "pos": [21.0, 2.2], "module": "Tree_A", "yaw": 40, "scale": 1.0 },
+  { "kind": "tree", "pos": [-20.8, -7.6], "module": "Tree_B", "yaw": 200, "scale": 1.1 },
+  { "kind": "crystals", "pos": [16.0, -15.6], "y": -2.2, "module": "Crystal_C", "scale": 0.85, "light": 24, "range": 11 },
+  { "kind": "crystals", "pos": [-18.6, -14.6], "y": -0.8, "module": "Crystal_A", "scale": 1.0 },
+  { "kind": "crystals", "pos": [-6.4, 18.0], "y": -0.4, "module": "Crystal_A", "scale": 0.8 },
+  { "kind": "column", "pos": [18.3, 9.6], "module": "Column_Broken", "yaw": 20 },
+  { "kind": "prop", "module": "Foliage_Bough", "pos": [-20.4, -18.2], "y": -0.7, "yaw": -35, "scale": 1.15, "group": "frame", "tags": ["wind", "frame"] },
+  { "kind": "prop", "module": "Foliage_Bough", "pos": [-18.4, -18.6], "y": -0.4, "yaw": -80, "scale": 1.0, "group": "frame", "tags": ["wind", "frame"] },
+  { "kind": "light", "pos": [-12.0, 11.4], "y": 4.6, "color": "cyan", "intensity": 6, "range": 10, "tag": "arcadeCyan" },
+  { "kind": "light", "pos": [-12.5, 16.0], "y": 1.0, "color": "violet", "intensity": 60, "range": 18, "tag": "voidGlow", "priority": 0 }
+ ],
+ "void": {
+  "floatStones": 16,
+  "far": [
+   { "module": "FarRing", "pos": [-17, -7.5, 28], "yaw": 10 },
+   { "module": "FarTower_A", "pos": [-34, -26, 52], "yaw": 20 },
+   { "module": "FarTower_B", "pos": [-22, -24, 44], "yaw": 70, "scale": 0.95 },
+   { "module": "FarTower_B", "pos": [-5, -25, 47], "yaw": 35, "scale": 0.9 },
+   { "module": "FarTower_A", "pos": [10, -30, 58], "yaw": 48, "scale": 0.95 },
+   { "module": "FarTower_B", "pos": [24, -24, 43], "yaw": 12, "scale": 0.9 },
+   { "module": "FarBridge", "pos": [-12, -11, 43], "yaw": -8 },
+   { "module": "FarBridge", "pos": [-31, -8, 2], "yaw": -78 },
+   { "module": "FarBridge", "pos": [12, -12, 30], "yaw": -24, "scale": 0.9 },
+   { "module": "FarTower_B", "pos": [32, -24, 12], "yaw": 5, "scale": 0.9 },
+   { "module": "FarTower_B", "pos": [-31, -22, 16], "yaw": 33, "scale": 0.8 },
+   { "module": "BackArcade_Broken", "pos": [-9.5, -14.6, 31], "yaw": 7 },
+   { "module": "BackArcade_A", "pos": [17.5, -15.8, 34], "yaw": -12 },
+   { "module": "BackArcade_A", "pos": [-26, -15.0, 23], "yaw": -40 },
+   { "module": "BackArcade_Broken", "pos": [4, -20.5, 41], "yaw": -4, "scale": 1.2 },
+   { "module": "BackArcade_A", "pos": [-22, -22, 46], "yaw": 14, "scale": 1.3 },
+   { "module": "BackCrystal", "pos": [-15.5, -9.5, 27], "yaw": 20, "scale": 0.7 },
+   { "module": "BackCrystal", "pos": [4.4, -9.6, 29], "yaw": 110, "scale": 0.72 },
+   { "module": "BackCrystal", "pos": [-2.6, -13.0, 37], "yaw": 60, "scale": 0.95 },
+   { "module": "BackCrystal", "pos": [-19, -7.5, 14.5], "yaw": 200, "scale": 0.6 },
+   { "module": "BackCrystal", "pos": [21, -8.5, 24], "yaw": 300, "scale": 0.65 },
+   { "module": "BrokenHalo", "pos": [-3, -5, 30], "yaw": -12, "rx": 62, "scale": 0.9 }
+  ],
+  "mist": { "count": 34, "color": "#B3A6D8" },
+  "veils": [
+   { "pos": [-6, -11.5, 35], "size": [34, 11], "alpha": 0.5 },
+   { "pos": [14, -13.0, 38], "size": [34, 11], "alpha": 0.5 },
+   { "pos": [0, -15.5, 47], "size": [56, 13], "alpha": 0.6 }
+  ],
+  "shafts": [
+   { "pos": [-13.5, 5.5, 15.5], "size": [5, 14], "rot": [0, 0, -22], "alpha": 0.10 },
+   { "pos": [-4.0, 4.0, 19.0], "size": [6, 14], "rot": [0, 0, -22], "alpha": 0.07 }
+  ]
+ },
+ "floor": {
+  "slabSize": 2.5,
+  "joint": 0.03,
+  "jointAxes": [12, 68, 131],
+  "channelSource": { "item": 0, "angle": 55.2 },
+  "arenaRing": 3,
+  "calm": { "pos": [0, -3.2], "radius": 6.4, "fade": 3.2 },
+  "chips": 0.6,
+  "detailSpec": { "crests": 6, "cracks": 22, "shardGroups": 30, "leafDrifts": 26, "looseLeaves": 70 },
+  "puddles": [
+   { "pos": [-3.5, 1.5], "size": [3.2, 1.5], "amount": 1.3 },
+   { "pos": [4.5, -4.0], "size": [3.6, 1.7], "amount": 1.5 },
+   { "pos": [-9.0, -5.5], "size": [2.6, 1.6], "amount": 1.5 },
+   { "pos": [9.5, 1.0], "size": [1.4, 0.9], "amount": 0.9 },
+   { "pos": [-10.0, 6.0], "size": [3.0, 1.8], "amount": 1.6 },
+   { "pos": [-13.4, -2.2], "size": [0.9, 0.6], "amount": 1.9 },
+   { "pos": [-11.6, -11.8], "size": [1.1, 0.7], "amount": 1.9 },
+   { "pos": [-3.6, -13.2], "size": [1.0, 0.6], "amount": 1.8 },
+   { "pos": [7.6, -11.6], "size": [1.2, 0.8], "amount": 1.8 },
+   { "pos": [13.6, -5.4], "size": [0.9, 0.7], "amount": 1.9 },
+   { "pos": [-1.8, 9.6], "size": [1.1, 0.6], "amount": 1.7 }
+  ],
+  "inlay": [
+   { "type": "ring", "pos": [11.6, 11.2], "radius": 5.6, "width": 0.16 },
+   { "type": "ring", "pos": [11.6, 11.2], "radius": 7.4, "width": 0.17, "double": 0.2 },
+   { "type": "ring", "pos": [11.6, 11.2], "radius": 10.2, "width": 0.12 },
+   { "type": "ring", "pos": [0, -3.2], "radius": 6.2, "width": 0.11, "double": 0.16 },
+   { "type": "ring", "pos": [0, -3.2], "radius": 2.1, "width": 0.06 },
+   { "type": "star", "pos": [0, -3.2], "size": 2.1, "rot": 12 },
+   { "type": "line", "a": [-17.4, -9.6], "b": [-1.9, -3.6], "width": 0.13 },
+   { "type": "line", "a": [1.95, -2.8], "b": [8.4, 6.6], "width": 0.15 },
+   { "type": "line", "a": [0.8, -5.2], "b": [7.8, -17.2], "width": 0.13 },
+   { "type": "line", "a": [-0.9, -1.3], "b": [-10.4, 11.4], "width": 0.13 },
+   { "type": "line", "a": [6.0, -4.8], "b": [17.4, -8.2], "width": 0.11 },
+   { "type": "line", "a": [-6.1, -4.4], "b": [-10.6, -17.2], "width": 0.10 },
+   { "type": "ring", "pos": [-16, -15.7], "radius": 7.5, "width": 0.11 }
+  ],
+  "cracks": [
+   { "pos": [16.8, -15.8], "dir": 140, "length": 11, "width": 0.05 },
+   { "pos": [17.0, -6.0], "dir": 172, "length": 8, "width": 0.04 },
+   { "pos": [-16.8, -12.0], "dir": 28, "length": 9, "width": 0.045 },
+   { "pos": [-4.0, -17.0], "dir": 75, "length": 8, "width": 0.04 },
+   { "pos": [8.6, 8.6], "dir": 222, "length": 10, "width": 0.05 },
+   { "pos": [11.2, 6.9], "dir": 265, "length": 6, "width": 0.035 },
+   { "pos": [-12.2, 11.4], "dir": 308, "length": 8, "width": 0.04 },
+   { "pos": [-1.0, 17.0], "dir": 262, "length": 8, "width": 0.04 },
+   { "pos": [-17.0, -1.0], "dir": 350, "length": 6, "width": 0.035 }
+  ]
+ },
+ "mood": {
+  "moon": { "color": "#DDDBDF", "intensity": 0.56, "rot": [50, 30, 0] },
+  "fill": { "color": "#A5A1AB", "intensity": 0.38, "rot": [34, -38, 0] },
+  "back": { "color": "#7A62D8", "intensity": 0.16, "rot": [28, 196, 0] },
+  "atmosphere": {
+   "ambientSky": "#4F4B58", "ambientEquator": "#3D3944", "ambientGround": "#211C28", "ambientIntensity": 1.0,
+   "reflection": { "horizon": "#A79FB8", "mid": "#8A82A0", "top": "#15121A", "intensity": 0.6 },
+   "fog": { "mode": "linear", "color": "#5B4C8E", "start": 48, "end": 130, "max": 0.68 },
+   "heightFog": { "top": -3, "bottom": -24, "color": "#7D6CBA", "max": 0.96 },
+   "sky": { "module": "plane", "y": -24, "size": 260, "tileMeters": 90, "color": "#F0E8FF" },
+   "exposure": 1.0,
+   "bloom": { "threshold": 1.0, "intensity": 0.55, "scatter": 0.7 },
+   "vignette": 0.28
+  }
+ }
+}

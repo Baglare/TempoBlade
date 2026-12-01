@@ -1818,7 +1818,49 @@ def parse_args():
     ap.add_argument("--no-export", action="store_true", help="FBX/manifest yazma (yalniz deneme)")
     ap.add_argument("--debug-dir", default=None, help="ek kare ve tani ciktilari")
     ap.add_argument("--extra-frames", default="", help="buyuk ek kareler: 3,7,9")
+    # V2 (tarifte "solver": 2 ya da tb.stance/1)
+    ap.add_argument("--specs", default="", help="V2: tek surecte cok tarif (virgulle ayrilmis yol ya da glob)")
+    ap.add_argument("--preview-root", default=None, help="V2: onizlemeler <kok>/<klip>/ altina yazilir")
+    ap.add_argument("--views", default="on,oyun", help="V2: on, oyun, yan, arka")
+    ap.add_argument("--tile", type=int, default=300, help="V2: karo boyu (piksel)")
+    ap.add_argument("--tiles", type=int, default=40, help="V2: tabakadaki en cok karo")
+    ap.add_argument("--no-video", action="store_true", help="V2: MP4 yazma")
+    ap.add_argument("--model", default=None, help="V2: onizlemede kullanilacak karakter FBX'i (ayni 52 kemik)")
+    ap.add_argument("--sequence", default=None, help="V2: gecis incelemesi tarifi (tb.sequence/1)")
+    ap.add_argument("--clash", default=None, help="V2: iki karakterli carpisma tarifi (tb.clash/1)")
     return ap.parse_args(tb.script_args())
+
+
+def is_v2(spec):
+    return spec.get("schema") == "tb.stance/1" or int(spec.get("solver", 1)) >= 2
+
+
+def build_v2(args):
+    """V2 hatti: anim_v2 (donor govde + anatomik anahtar cozucu + hareketli inceleme)."""
+    import glob
+
+    import anim_v2
+    args.verify = verify_export
+    if args.sequence or args.clash:
+        import anim_scene
+        return anim_scene.run(args)
+    paths = []
+    for item in (args.specs.split(",") if args.specs else [args.spec]):
+        paths += sorted(glob.glob(item)) or [item]
+    stage = anim_v2.Stage(args.weapons_dir, args.model)
+    results = []
+    for p in paths:
+        spec = tb.load_json(p)
+        if not is_v2(spec):
+            continue
+        try:
+            results.append(anim_v2.build_clip(stage, spec, args))
+        except Exception as exc:
+            traceback.print_exc()
+            results.append({"ok": False, "clip": spec.get("clip"), "error": "%s: %s" % (type(exc).__name__, exc)})
+    if len(results) == 1:
+        return results[0]
+    return {"ok": all(r.get("ok") for r in results), "clips": results}
 
 
 def build(args):
@@ -1977,6 +2019,7 @@ def build(args):
 def verify_export(rig, scene, fbx_path, real, tl):
     """Yazilan FBX'i ve Hero.fbx'i iceri alip iskeleti ve animasyonu karsilastirir."""
     out = {}
+    before = set(bpy.data.objects)
     try:
         clip_arm, _ = tr.import_fbx_armature(fbx_path)
         if clip_arm is None:
@@ -2003,6 +2046,8 @@ def verify_export(rig, scene, fbx_path, real, tl):
                         out[sec][k] = round(v, 6)
     except Exception as exc:  # dogrulama uretimi dusurmesin; hata gizlenmez
         out = {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}
+    for o in [o for o in bpy.data.objects if o not in before]:
+        bpy.data.objects.remove(o)               # ayni surecte sonraki klip temiz sahnede calissin
     return out
 
 
@@ -2014,9 +2059,16 @@ def main():
                 raise ValueError("--grip-check icin --weapon-id gerekli")
             result = grip_check(args)
         else:
-            if not args.spec or not args.out_dir:
-                raise ValueError("--spec ve --out-dir gerekli")
-            result = build(args)
+            if args.sequence or args.clash:
+                result = build_v2(args)
+            else:
+                if not (args.spec or args.specs):
+                    raise ValueError("--spec gerekli")
+                v2 = bool(args.specs) or is_v2(tb.load_json(args.spec))
+                if not v2 and not args.out_dir:
+                    raise ValueError("--spec ve --out-dir gerekli")
+                args.out_dir = args.out_dir or ""    # V2'de bos = AstralV2/Hero ya da AstralV2/Enemy
+                result = build_v2(args) if v2 else build(args)
     except Exception as exc:
         traceback.print_exc()
         result = {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}

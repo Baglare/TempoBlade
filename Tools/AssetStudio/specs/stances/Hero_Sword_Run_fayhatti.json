@@ -1,0 +1,52 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_Sword_Run_fayhatti",
+ "kind": "run",
+ "layer": "weapon",
+ "weaponType": "Sword",
+ "previewWeaponId": "sword_fay_hatti",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.7,
+  "fps": 60,
+  "loop": true
+ },
+ "attackId": "fayhatti",
+ "donor": {
+  "clip": "Run",
+  "range": [0, 21],
+  "strip": "linear",
+  "arms": "L"
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [0, 0, 8]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [0.4, -0.06, 0.98],
+   "az": 172,
+   "el": 2,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [0.42, 0.04, 0.99],
+   "az": 174,
+   "el": -6,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  }
+ ],
+ "style": {
+  "gaze": 0.7,
+  "breath": 0
+ },
+ "identity": "Fay hatti: bicak arkaya dumduz, govde tek cizgi."
+}

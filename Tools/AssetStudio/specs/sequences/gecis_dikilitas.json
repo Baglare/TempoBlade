@@ -1,0 +1,26 @@
+{
+ "schema": "tb.sequence/1",
+ "tag": "gecis_dikilitas",
+ "weaponId": "greatsword_dikilitas",
+ "note": "Kombo anlari: windup + active + 0.6 x recovery (ActionRules.recoveryToAttackFrom01).",
+ "stances": [
+  {
+   "stance": "Hero_Greatsword_Run",
+   "for": 0.6
+  },
+  {
+   "stance": "Hero_Greatsword_Idle",
+   "for": 2.8
+  }
+ ],
+ "actions": [
+  {
+   "clip": "Hero_Greatsword_Overhead_dikilitas",
+   "at": 0.5,
+   "speed": 1.0,
+   "fadeIn": 0.05,
+   "fadeOut": 0.2,
+   "exit": 0.86
+  }
+ ]
+}

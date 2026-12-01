@@ -1,0 +1,29 @@
+{
+  "schema": "tb.vfx/1",
+  "base": "default",
+  "id": "fay_hatti",
+  "weaponId": "sword_fay_hatti",
+  "intent": "Tek temiz cizgi. Gec patlayan dar yayin kesin izi; kuyruk neredeyse yok.",
+  "trail": {
+    "shape": "line",
+    "life": 0.28,
+    "innerCut": 0.08,
+    "speedWidth": 0.4,
+    "hotGain": 3.4,
+    "opacity": 0.65,
+    "breakup": 0.2,
+    "secondary": 0.2
+  },
+  "arc": {
+    "innerRatio": 0.86,
+    "brush": 0.7
+  },
+  "events": {
+    "hit": {
+      "shards": 6,
+      "shardSpread": 30,
+      "shardSize": 0.36,
+      "shardSpeed": 11
+    }
+  }
+}

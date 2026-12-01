@@ -1,0 +1,28 @@
+{
+  "schema": "tb.vfx/1",
+  "base": "default",
+  "id": "kirik_akor",
+  "weaponId": "sword_kirik_akor",
+  "intent": "Uc paralel tel; kuyrukta vuruslara bolunur, ikinci ses camgobegi.",
+  "trail": {
+    "shape": "strings",
+    "life": 0.34,
+    "innerCut": 0.05,
+    "secondary": 1.0,
+    "breakup": 0.75,
+    "opacity": 0.5,
+    "speedWidth": 0.5,
+    "intensity": 2.0
+  },
+  "arc": {
+    "innerRatio": 0.7,
+    "brush": 0.8
+  },
+  "events": {
+    "hit": {
+      "shards": 9,
+      "colorB": "#22D3EE",
+      "gainB": 2.0
+    }
+  }
+}

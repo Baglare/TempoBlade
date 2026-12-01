@@ -1,0 +1,37 @@
+{
+ "schema": "tb.sequence/1",
+ "tag": "gecis_adim_kahraman",
+ "weaponId": "sword_fay_hatti",
+ "idle": "Hero_Sword_Idle",
+ "gaits": [
+  "Hero_Sword_Run",
+  "Hero_Sword_Sprint",
+  "Hero_Sword_SprintFast"
+ ],
+ "speeds": [
+  [
+   0,
+   4.4
+  ],
+  [
+   0.3,
+   4.4
+  ],
+  [
+   0.5,
+   7.2
+  ],
+  [
+   1.0,
+   7.2
+  ],
+  [
+   1.2,
+   12.55
+  ],
+  [
+   1.75,
+   12.55
+  ]
+ ]
+}

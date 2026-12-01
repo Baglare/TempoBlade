@@ -1,0 +1,70 @@
+{
+ "schema": "tb.env.intent/1",
+ "scene": "sealed_court",
+ "kit": "astral_gothic",
+ "seed": 23,
+ "publish": false,
+ "intent": "Insan tarafi: kucuk, butun (muhurlu) avlu. Arkada kesintisiz revak ve muhafiz heykelleri, iki yanda sutunlar, kosede agac, ortada tek altin muhur. Kirik parca ve kristal en az duzeyde.",
+ "arena": { "width": 24, "height": 13 },
+ "apron": 1.75,
+ "fracture": 0.0,
+ "cornerCuts": [ { "corner": "ne", "x": 5.8, "z": 5.8 }, { "corner": "nw", "x": 5.8, "z": 5.8 } ],
+ "edges": {
+  "back": [ { "style": "arcade", "bays": ["ArchBay_B"], "piers": ["Pier_Violet", "Pier_Cyan"], "banners": [1, 2], "bannerScale": 1.15, "lanterns": [0, 3] } ],
+  "ne": [ { "style": "arcade", "bays": ["ArchBay_A"], "piers": ["Column_Sealed", "Column_Sealed"], "banners": [], "buttress": false } ],
+  "nw": [ { "style": "arcade", "bays": ["ArchBay_A"], "piers": ["Column_Sealed", "Column_Sealed"], "banners": [], "buttress": false } ],
+  "left": [ { "style": "balustrade", "posts": ["Post_Tall", "Statue_Winged", "Post_Tall", "Brazier"], "crystals": 0.0, "leaves": 0.5, "rubble": 0.0 } ],
+  "right": [ { "style": "balustrade", "posts": ["Post_Tall", "Brazier", "Post_Tall", "Statue_Winged"], "crystals": 0.0, "leaves": 0.5, "rubble": 0.0 } ],
+  "front": [ { "style": "low", "fracture": 0.0, "crystals": 0.1, "leaves": 0.5, "rubble": 0.0 } ]
+ },
+ "landmarks": [
+  { "kind": "tree", "pos": [16.8, -3.0], "module": "Tree_A", "yaw": 120, "scale": 0.95 },
+  { "kind": "tree", "pos": [-16.8, 1.0], "module": "Tree_B", "yaw": 10, "scale": 1.1 }
+ ],
+ "void": {
+  "floatStones": 3,
+  "far": [
+   { "module": "FarTower_A", "pos": [-20, -28, 46], "yaw": 20 },
+   { "module": "FarTower_B", "pos": [2, -24, 38], "yaw": 35 },
+   { "module": "FarTower_A", "pos": [22, -30, 50], "yaw": 48 },
+   { "module": "FarBridge", "pos": [-15, -9, 27], "yaw": -5 }
+  ],
+  "mist": { "count": 26, "color": "#B3A6D8" },
+  "shafts": [ { "pos": [0, 5, 11], "size": [7, 13], "rot": [0, 0, -20], "alpha": 0.09 } ]
+ },
+ "floor": {
+  "slabSize": 1.9,
+  "joint": 0.026,
+  "jointAxes": [0, 90, 45],
+ 
+  "puddles": [ { "pos": [-4, -4], "size": [3, 1.6], "amount": 1.5 }, { "pos": [6, 2], "size": [2.4, 1.6], "amount": 1.5 } ],
+  "inlay": [
+   { "type": "ring", "pos": [0, 0], "radius": 7.2, "width": 0.14, "double": 0.18 },
+   { "type": "ring", "pos": [0, 0], "radius": 3.4, "width": 0.09 },
+   { "type": "star", "pos": [0, 0], "size": 3.2, "rot": 0 },
+   { "type": "line", "a": [0, 7.3], "b": [0, 12.5], "width": 0.12 },
+   { "type": "line", "a": [0, -7.3], "b": [0, -12.6], "width": 0.12 },
+   { "type": "line", "a": [7.3, 0], "b": [13.4, 0], "width": 0.12 },
+   { "type": "line", "a": [-7.3, 0], "b": [-13.4, 0], "width": 0.12 }
+  ],
+  "cracks": [
+   { "pos": [12.8, -10.0], "dir": 145, "length": 7, "width": 0.04 },
+   { "pos": [-12.8, 6.0], "dir": 330, "length": 6, "width": 0.035 }
+  ]
+ },
+ "mood": {
+  "moon": { "color": "#E0DCE4", "intensity": 0.55, "rot": [50, 30, 0] },
+  "fill": { "color": "#A69CB0", "intensity": 0.34, "rot": [34, -38, 0] },
+  "back": { "color": "#7A62D8", "intensity": 0.14, "rot": [28, 196, 0] },
+  "atmosphere": {
+   "ambientSky": "#4B4558", "ambientEquator": "#3A3446", "ambientGround": "#211C28", "ambientIntensity": 1.0,
+   "reflection": { "horizon": "#A79FB8", "mid": "#8A82A0", "top": "#15121A", "intensity": 0.6 },
+   "fog": { "mode": "linear", "color": "#5B4C8E", "start": 48, "end": 130, "max": 0.68 },
+   "heightFog": { "top": -3, "bottom": -24, "color": "#7D6CBA", "max": 0.96 },
+   "sky": { "module": "plane", "y": -24, "size": 260, "tileMeters": 90, "color": "#F0E8FF" },
+   "exposure": 1.0,
+   "bloom": { "threshold": 1.0, "intensity": 0.55, "scatter": 0.7 },
+   "vignette": 0.28
+  }
+ }
+}

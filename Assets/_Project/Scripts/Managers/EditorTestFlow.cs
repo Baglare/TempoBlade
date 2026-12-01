@@ -13,6 +13,7 @@ public static class EditorTestFlow
     public static void Apply(RunManager run)
     {
 #if UNITY_EDITOR
+        if (SaveSandbox.Active) return; // dilim kendi oda sirasini kullanir; kullanicinin test akisi onu ezmesin
         if (run == null || !UnityEditor.EditorPrefs.GetBool(EnabledKey, false)) return;
 
         string joined = UnityEditor.EditorPrefs.GetString(RoomsKey, "");

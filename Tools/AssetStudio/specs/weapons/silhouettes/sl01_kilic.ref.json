@@ -1,0 +1,17 @@
+{
+ "schema": "tb.silhouette.ref/1",
+ "image": "Docs/ArtBible/AstralFracture/referanslar/silah/sl-01-kilic.png",
+ "crop": [
+  160,
+  4,
+  372,
+  700
+ ],
+ "axisX": 265,
+ "tipY": 15,
+ "baseY": 642,
+ "envelope": 0.93,
+ "envelopeWindow": 0.06,
+ "tipZone": 0.2,
+ "simplify": 0.0025
+}

@@ -1,0 +1,223 @@
+{
+ "schema": "tb.move/1",
+ "solver": 2,
+ "clip": "Hero_Sword_RTL_fayhatti",
+ "layer": "weapon",
+ "weaponType": "Sword",
+ "weaponId": "sword_fay_hatti",
+ "motion": "SlashRightToLeft",
+ "comboStep": 0,
+ "grip": "oneHand",
+ "timing": {
+  "windup": 0.18,
+  "active": 0.14,
+  "recovery": 0.56,
+  "fps": 60
+ },
+ "mechanics": {
+  "arcDegrees": 100,
+  "reach": 1.95,
+  "impactLead": 0.07,
+  "windup": 0.11,
+  "active": 0.14,
+  "recovery": 0.4167,
+  "impactTime": 0.18,
+  "cancel": {
+   "windupCancelUntil01": 0.35,
+   "recoveryToDash01": 0.45,
+   "recoveryToDefense01": 0.55,
+   "recoveryToAttack01": 0.6
+  },
+  "attackStep": {
+   "distance": 0.45,
+   "duration": 0.1,
+   "startAt01": 0.35,
+   "lateralDegrees": 0
+  },
+  "committed": false,
+  "source": "WeaponComboDefaults Sword adim 1 + WeaponArchetypeDefaults; impactTime = windup + sweepDuration/2 (PlayerCombat)"
+ },
+ "animationKey": "fayhatti",
+ "identity": "Fay hatti: kisa kurulum, yere yakin duz hat, ani kilit (9 kare), tek parca donus.",
+ "donor": {
+  "clip": "Slash1",
+  "hips": [1, 0.4, 1.05],
+  "hipsOffset": [0, 0, -0.03],
+  "warp": [
+   [
+    "start",
+    6
+   ],
+   [
+    "windup:0.45",
+    14.5
+   ],
+   [
+    "impact",
+    19.3
+   ],
+   [
+    "active:0.45",
+    21.4
+   ],
+   [
+    "active:1",
+    23.4
+   ],
+   [
+    "recovery:0.26",
+    28.5
+   ],
+   [
+    "recovery:0.60",
+    35
+   ],
+   [
+    "end",
+    45
+   ]
+  ]
+ },
+ "layers": [
+  {
+   "at": "start",
+   "chest": [0, 0, 4]
+  },
+  {
+   "at": "impact",
+   "chest": [0, -4, 8],
+   "hips": [0, 0, 0]
+  },
+  {
+   "at": "recovery:0.3",
+   "chest": [-12, -8, 6],
+   "hips": [0, 0.08, 0.03],
+   "flow": 0.6
+  },
+  {
+   "at": "recovery:0.95",
+   "hips": [0, 0, 0]
+  },
+  {
+   "at": "end",
+   "chest": [-8, 0, 5]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": "start",
+   "free": true,
+   "grip": [0, 0.5, 1.2],
+   "az": 0,
+   "el": 0
+  },
+  {
+   "at": "windup:0.45",
+   "free": true,
+   "grip": [0, 0.5, 1.2],
+   "az": 0,
+   "el": 0
+  },
+  {
+   "at": "impact",
+   "grip": [0.05, 1.05, 0.95],
+   "az": 0,
+   "el": 0,
+   "wp": 0.3
+  },
+  {
+   "at": "active:0.45",
+   "grip": [-0.55, 0.5, 0.75],
+   "az": -84,
+   "el": -4,
+   "wp": 0.12,
+   "flow": 0.0
+  },
+  {
+   "at": "active:0.80",
+   "grip": [-0.55, 0.5, 0.75],
+   "az": -84,
+   "el": -4,
+   "wp": 0.12,
+   "flow": 0.15
+  },
+  {
+   "at": "recovery:0.14",
+   "grip": [-0.54, 0.42, 0.92],
+   "az": -116,
+   "el": 4,
+   "wp": 0.1,
+   "flow": 0.9
+  },
+  {
+   "at": "recovery:0.34",
+   "grip": [-0.4, 0.36, 1.18],
+   "az": -138,
+   "el": 36,
+   "wp": 0.1,
+   "flow": 0.8
+  },
+  {
+   "at": "recovery:0.64",
+   "grip": [0.06, 0.4, 1.14],
+   "az": -40,
+   "el": 44,
+   "wp": 0.1,
+   "flow": 0.8
+  },
+  {
+   "at": "end",
+   "grip": [0.4, 0.26, 1.02],
+   "az": -14,
+   "el": 10,
+   "wp": 0.3
+  }
+ ],
+ "feet": [
+  {
+   "at": "start",
+   "L": [-0.12, 0.5, 8],
+   "R": [0.26, -0.36, 62, 0]
+  },
+  {
+   "at": "windup:0.95",
+   "L": [-0.18, 0.6, 2],
+   "R": [0.26, -0.36, 48, 16],
+   "worldR": true
+  },
+  {
+   "at": "active:1",
+   "R": [0.25, -0.3, 34, 32],
+   "dragR": true
+  },
+  {
+   "at": "recovery:0.28",
+   "R": [0.25, -0.22, 40, 26],
+   "dragR": true
+  },
+  {
+   "at": "recovery:0.62",
+   "R": [0.26, -0.36, 62, 0]
+  },
+  {
+   "at": "recovery:0.62",
+   "L": [-0.18, 0.6, 2]
+  },
+  {
+   "at": "recovery:0.98",
+   "L": [-0.12, 0.5, 8]
+  }
+ ],
+ "style": {
+  "rootComp": 0.18,
+  "gaze": 0.75
+ },
+ "startFrom": {
+  "clip": "Hero_Sword_Idle_fayhatti",
+  "at": 0.0
+ },
+ "endAt": {
+  "clip": "Hero_Sword_Idle_fayhatti",
+  "at": 0.0
+ }
+}

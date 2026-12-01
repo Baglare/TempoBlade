@@ -1,0 +1,3182 @@
+{
+  "ok": true,
+  "errors": [],
+  "solver": "AstralClothChains 90 Hz",
+  "legRadius": {
+    "LeftUpLeg": 0.053,
+    "RightUpLeg": 0.0523,
+    "LeftLeg": 0.0274,
+    "RightLeg": 0.0274
+  },
+  "contact": {
+    "groups": [
+      "Cape"
+    ],
+    "clothTris": 304,
+    "legTris": {
+      "thigh": 601,
+      "calf": 1036,
+      "foot": 950
+    },
+    "restPose": {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "dinlenme"
+    },
+    "passed": true,
+    "clips": {
+      "Enemy_Assassin_Run": {
+        "frames": 26,
+        "lowerLegFrames": 0,
+        "thighFrames": 0,
+        "maxTris": 0,
+        "maxVerts": 0,
+        "maxDepthMm": 0.0,
+        "axisFrames": 0,
+        "worst": ""
+      },
+      "Enemy_Assassin_Walk": {
+        "frames": 14,
+        "lowerLegFrames": 0,
+        "thighFrames": 0,
+        "maxTris": 0,
+        "maxVerts": 0,
+        "maxDepthMm": 0.0,
+        "axisFrames": 0,
+        "worst": ""
+      },
+      "Enemy_Assassin_Thrust": {
+        "frames": 25,
+        "lowerLegFrames": 0,
+        "thighFrames": 0,
+        "maxTris": 0,
+        "maxVerts": 0,
+        "maxDepthMm": 0.0,
+        "axisFrames": 0,
+        "worst": ""
+      },
+      "Enemy_Assassin_RTL": {
+        "frames": 25,
+        "lowerLegFrames": 0,
+        "thighFrames": 0,
+        "maxTris": 0,
+        "maxVerts": 0,
+        "maxDepthMm": 0.0,
+        "axisFrames": 0,
+        "worst": ""
+      }
+    },
+    "contactRegion": null,
+    "hitMap": []
+  },
+  "id": "enemy_shade",
+  "state": "base:0",
+  "frames": 90,
+  "maxStretch995": 2.592,
+  "maxLegPenetration": 0.0156,
+  "worstStretch": [
+    {
+      "label": "Enemy_Assassin_Thrust#24",
+      "stretch995": 2.592,
+      "module": "Body",
+      "legPenetration": 0.0037
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#23",
+      "stretch995": 2.588,
+      "module": "Body",
+      "legPenetration": 0.0045
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#27",
+      "stretch995": 2.521,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#15",
+      "stretch995": 2.512,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#12",
+      "stretch995": 2.462,
+      "module": "Body",
+      "legPenetration": 0.0022
+    }
+  ],
+  "worstPenetration": [
+    {
+      "label": "Enemy_Assassin_Run#54",
+      "stretch995": 2.129,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0156
+    },
+    {
+      "label": "Enemy_Assassin_Run#33",
+      "stretch995": 2.137,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0126
+    },
+    {
+      "label": "Enemy_Assassin_Run#15",
+      "stretch995": 2.119,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0089
+    },
+    {
+      "label": "Enemy_Assassin_Run#75",
+      "stretch995": 2.158,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0089
+    },
+    {
+      "label": "Enemy_Assassin_Run#69",
+      "stretch995": 2.126,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0082
+    }
+  ],
+  "perModule": {
+    "Body": {
+      "p995": 2.592,
+      "at": "Enemy_Assassin_Thrust#24",
+      "max": 4.39
+    },
+    "Shade_Armor": {
+      "p995": 1.363,
+      "at": "Enemy_Assassin_Run#18",
+      "max": 1.6
+    },
+    "Shade_ChestRunes": {
+      "p995": 1.141,
+      "at": "Enemy_Assassin_Thrust#15",
+      "max": 1.14
+    },
+    "Shade_Dagger": {
+      "p995": 1.0,
+      "at": "Enemy_Assassin_RTL#58",
+      "max": 1.0
+    },
+    "Shade_Horns": {
+      "p995": 1.0,
+      "at": "Enemy_Assassin_RTL#58",
+      "max": 1.0
+    },
+    "Shade_Mask": {
+      "p995": 1.455,
+      "at": "Enemy_Assassin_RTL#30",
+      "max": 1.48
+    },
+    "Shade_Rags": {
+      "p995": 2.456,
+      "at": "Enemy_Assassin_RTL#27",
+      "max": 6.54
+    }
+  },
+  "clips": {
+    "Enemy_Assassin_Run": "studyo/yerel",
+    "Enemy_Assassin_Walk": "studyo/yerel",
+    "Enemy_Assassin_Thrust": "studyo/yerel",
+    "Enemy_Assassin_RTL": "studyo/yerel"
+  },
+  "sheet": "D:/TempoBladeStudio/work/character/enemy_shade/deform_son2\\deformasyon_serit.png",
+  "video": "D:/TempoBladeStudio/work/character/enemy_shade/deform_son2\\deformasyon.mp4",
+  "all": [
+    {
+      "label": "Enemy_Assassin_Run#0",
+      "stretch995": 2.158,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Run#3",
+      "stretch995": 2.125,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Run#6",
+      "stretch995": 2.142,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Run#9",
+      "stretch995": 2.139,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Run#12",
+      "stretch995": 2.127,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0045
+    },
+    {
+      "label": "Enemy_Assassin_Run#15",
+      "stretch995": 2.119,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0089
+    },
+    {
+      "label": "Enemy_Assassin_Run#18",
+      "stretch995": 2.136,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Run#21",
+      "stretch995": 2.127,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Run#24",
+      "stretch995": 2.133,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Run#27",
+      "stretch995": 2.136,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Run#30",
+      "stretch995": 2.132,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0045
+    },
+    {
+      "label": "Enemy_Assassin_Run#33",
+      "stretch995": 2.137,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0126
+    },
+    {
+      "label": "Enemy_Assassin_Run#36",
+      "stretch995": 2.142,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0067
+    },
+    {
+      "label": "Enemy_Assassin_Run#39",
+      "stretch995": 2.139,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0045
+    },
+    {
+      "label": "Enemy_Assassin_Run#42",
+      "stretch995": 2.134,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Run#45",
+      "stretch995": 2.138,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Run#48",
+      "stretch995": 2.134,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Run#51",
+      "stretch995": 2.123,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0067
+    },
+    {
+      "label": "Enemy_Assassin_Run#54",
+      "stretch995": 2.129,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0156
+    },
+    {
+      "label": "Enemy_Assassin_Run#57",
+      "stretch995": 2.163,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Run#60",
+      "stretch995": 2.136,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Run#63",
+      "stretch995": 2.127,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Run#66",
+      "stretch995": 2.136,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Run#69",
+      "stretch995": 2.126,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0082
+    },
+    {
+      "label": "Enemy_Assassin_Run#72",
+      "stretch995": 2.129,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0074
+    },
+    {
+      "label": "Enemy_Assassin_Run#75",
+      "stretch995": 2.158,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0089
+    },
+    {
+      "label": "Enemy_Assassin_Walk#0",
+      "stretch995": 1.867,
+      "module": "Body",
+      "legPenetration": 0.0037
+    },
+    {
+      "label": "Enemy_Assassin_Walk#3",
+      "stretch995": 1.935,
+      "module": "Body",
+      "legPenetration": 0.0045
+    },
+    {
+      "label": "Enemy_Assassin_Walk#6",
+      "stretch995": 1.96,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Walk#9",
+      "stretch995": 1.864,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Walk#12",
+      "stretch995": 1.677,
+      "module": "Body",
+      "legPenetration": 0.0045
+    },
+    {
+      "label": "Enemy_Assassin_Walk#15",
+      "stretch995": 1.823,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Walk#18",
+      "stretch995": 1.778,
+      "module": "Body",
+      "legPenetration": 0.003
+    },
+    {
+      "label": "Enemy_Assassin_Walk#19",
+      "stretch995": 1.74,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Walk#21",
+      "stretch995": 1.676,
+      "module": "Body",
+      "legPenetration": 0.0045
+    },
+    {
+      "label": "Enemy_Assassin_Walk#24",
+      "stretch995": 1.62,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0074
+    },
+    {
+      "label": "Enemy_Assassin_Walk#25",
+      "stretch995": 1.626,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0067
+    },
+    {
+      "label": "Enemy_Assassin_Walk#27",
+      "stretch995": 1.636,
+      "module": "Body",
+      "legPenetration": 0.0074
+    },
+    {
+      "label": "Enemy_Assassin_Walk#30",
+      "stretch995": 1.779,
+      "module": "Body",
+      "legPenetration": 0.0045
+    },
+    {
+      "label": "Enemy_Assassin_Walk#32",
+      "stretch995": 1.867,
+      "module": "Body",
+      "legPenetration": 0.0052
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#0",
+      "stretch995": 1.955,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#3",
+      "stretch995": 2.014,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#6",
+      "stretch995": 2.093,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#9",
+      "stretch995": 2.334,
+      "module": "Body",
+      "legPenetration": 0.003
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#11",
+      "stretch995": 2.421,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#12",
+      "stretch995": 2.462,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#15",
+      "stretch995": 2.512,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#18",
+      "stretch995": 2.356,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#21",
+      "stretch995": 2.393,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#23",
+      "stretch995": 2.588,
+      "module": "Body",
+      "legPenetration": 0.0045
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#24",
+      "stretch995": 2.592,
+      "module": "Body",
+      "legPenetration": 0.0037
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#27",
+      "stretch995": 2.521,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#30",
+      "stretch995": 2.414,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#33",
+      "stretch995": 2.321,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#35",
+      "stretch995": 2.252,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#36",
+      "stretch995": 2.237,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#39",
+      "stretch995": 2.21,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#42",
+      "stretch995": 2.133,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#45",
+      "stretch995": 2.025,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#47",
+      "stretch995": 2.022,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#48",
+      "stretch995": 2.055,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#51",
+      "stretch995": 2.093,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#54",
+      "stretch995": 2.061,
+      "module": "Body",
+      "legPenetration": 0.0015
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#57",
+      "stretch995": 1.978,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_Thrust#59",
+      "stretch995": 1.955,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_RTL#0",
+      "stretch995": 1.955,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_RTL#3",
+      "stretch995": 1.984,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_RTL#6",
+      "stretch995": 2.124,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_RTL#9",
+      "stretch995": 2.283,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_RTL#11",
+      "stretch995": 2.291,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_RTL#12",
+      "stretch995": 2.268,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_RTL#15",
+      "stretch995": 2.282,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_RTL#18",
+      "stretch995": 2.325,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_RTL#21",
+      "stretch995": 2.286,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_RTL#23",
+      "stretch995": 2.391,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_RTL#24",
+      "stretch995": 2.41,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_RTL#27",
+      "stretch995": 2.456,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0067
+    },
+    {
+      "label": "Enemy_Assassin_RTL#30",
+      "stretch995": 2.338,
+      "module": "Shade_Rags",
+      "legPenetration": 0.0067
+    },
+    {
+      "label": "Enemy_Assassin_RTL#33",
+      "stretch995": 2.184,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_RTL#34",
+      "stretch995": 2.16,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_RTL#36",
+      "stretch995": 2.031,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_RTL#39",
+      "stretch995": 2.035,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_RTL#42",
+      "stretch995": 2.075,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_RTL#45",
+      "stretch995": 2.061,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_RTL#46",
+      "stretch995": 2.054,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_RTL#48",
+      "stretch995": 2.084,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_RTL#51",
+      "stretch995": 2.106,
+      "module": "Body",
+      "legPenetration": 0.0015
+    },
+    {
+      "label": "Enemy_Assassin_RTL#54",
+      "stretch995": 2.038,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Assassin_RTL#57",
+      "stretch995": 1.959,
+      "module": "Body",
+      "legPenetration": 0.0022
+    },
+    {
+      "label": "Enemy_Assassin_RTL#58",
+      "stretch995": 1.955,
+      "module": "Body",
+      "legPenetration": 0.0022
+    }
+  ],
+  "contactFrames": [
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#0"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#3"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#6"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#9"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#12"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#15"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#18"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#21"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#24"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#27"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#30"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#33"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#36"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#39"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#42"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#45"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#48"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#51"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#54"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#57"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#60"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#63"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#66"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#69"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#72"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Run#75"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Walk#0"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Walk#3"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Walk#6"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Walk#9"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Walk#12"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Walk#15"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Walk#18"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Walk#19"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Walk#21"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Walk#24"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Walk#25"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Walk#27"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Walk#30"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Walk#32"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#0"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#3"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#6"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#9"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#11"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#12"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#15"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#18"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#21"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#23"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#24"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#27"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#30"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#33"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#35"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#36"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#39"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#42"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#45"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#47"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#48"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#51"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#54"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#57"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_Thrust#59"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#0"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#3"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#6"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#9"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#11"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#12"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#15"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#18"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#21"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#23"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#24"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#27"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#30"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#33"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#34"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#36"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#39"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#42"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#45"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#46"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#48"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#51"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#54"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#57"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Assassin_RTL#58"
+    }
+  ]
+}

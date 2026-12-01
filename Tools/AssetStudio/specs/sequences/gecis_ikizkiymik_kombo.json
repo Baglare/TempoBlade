@@ -1,0 +1,38 @@
+{
+ "schema": "tb.sequence/1",
+ "tag": "gecis_ikizkiymik_kombo",
+ "weaponId": "dualblades_ikiz_kiymik",
+ "note": "Kombo anlari: windup + active + 0.6 x recovery (ActionRules.recoveryToAttackFrom01).",
+ "stances": [
+  {
+   "stance": "Hero_DualBlades_Idle",
+   "for": 2.3
+  }
+ ],
+ "actions": [
+  {
+   "clip": "Hero_DualBlades_RTL_ikizkiymik",
+   "at": 0.3,
+   "speed": 1.0,
+   "fadeIn": 0.05,
+   "fadeOut": 0.2,
+   "exit": 0.86
+  },
+  {
+   "clip": "Hero_DualBlades_LTR",
+   "at": 0.569,
+   "speed": 1.0,
+   "fadeIn": 0.05,
+   "fadeOut": 0.2,
+   "exit": 0.86
+  },
+  {
+   "clip": "Hero_DualBlades_Thrust",
+   "at": 0.838,
+   "speed": 1.0,
+   "fadeIn": 0.05,
+   "fadeOut": 0.2,
+   "exit": 0.86
+  }
+ ]
+}

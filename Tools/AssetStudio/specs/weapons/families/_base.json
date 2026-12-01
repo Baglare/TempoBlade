@@ -1,0 +1,21 @@
+{
+  "schema": "tb.weapon.family/1",
+  "id": "_base",
+  "displayName": "(ortak taban; tek başına kullanılmaz)",
+  "core": { "color": "violet", "accent": "cyan", "strength": 1.6 },
+  "surfaces": {
+    "obsidian": { "colorA": [0.050, 0.046, 0.070], "colorB": [0.165, 0.150, 0.215], "edgeColor": [0.68, 0.62, 0.86], "metallic": 0.1, "smooth": 0.74, "smoothVar": 0.12, "pattern": "ripples", "patternColor": 0.22, "bump": 0.16, "facetVar": 0.75, "edgeBand": 0.44, "bandSmooth": 0.2, "wear": 0.7, "edgeGlow": 0.40, "bandGlow": 0.04, "spill": 0.30, "glassVein": 0.42 },
+    "metal": { "colorA": [0.17, 0.16, 0.205], "colorB": [0.30, 0.285, 0.36], "edgeColor": [0.66, 0.62, 0.78], "metallic": 0.75, "smooth": 0.62, "pattern": "hammered", "bump": 0.35, "facetVar": 0.45, "edgeBand": 0.25, "wear": 0.8 },
+    "trim": { "colorA": [0.62, 0.49, 0.27], "colorB": [0.80, 0.66, 0.40], "edgeColor": [1.0, 0.89, 0.63], "metallic": 0.9, "smooth": 0.66, "pattern": "satin", "bump": 0.2, "facetVar": 0.25, "edgeBand": 0.2, "wear": 0.8, "cavity": 0.85 },
+    "wrap": { "bevelRadius": 0.0, "colorA": [0.11, 0.095, 0.13], "colorB": [0.20, 0.175, 0.225], "edgeColor": [0.36, 0.32, 0.40], "metallic": 0.0, "smooth": 0.34, "pattern": "leather", "bump": 0.8, "facetVar": 0.0, "wear": 0.6, "cavity": 0.9 },
+    "wrapOver": { "bevelRadius": 0.0, "colorA": [0.34, 0.06, 0.14], "colorB": [0.48, 0.11, 0.21], "edgeColor": [0.62, 0.20, 0.30], "metallic": 0.0, "smooth": 0.25, "pattern": "weave", "bump": 0.7, "facetVar": 0.0, "wear": 0.4, "cavity": 0.85 },
+    "cloth": { "bevelRadius": 0.0, "colorA": [0.36, 0.06, 0.15], "colorB": [0.52, 0.12, 0.23], "edgeColor": [0.70, 0.28, 0.36], "metallic": 0.0, "smooth": 0.2, "pattern": "weave", "bump": 0.6, "facetVar": 0.1, "wear": 0.3 },
+    "core": { "colorA": [0.22, 0.10, 0.48], "colorB": [0.50, 0.30, 0.90], "edgeColor": [0.86, 0.74, 1.0], "metallic": 0.0, "smooth": 0.8, "pattern": "crystal", "bump": 0.2, "facetVar": 0.7, "wear": 0.7, "cavity": 0.1, "emission": "core", "emissionHot": [0.84, 0.66, 1.0], "emissionBase": 0.20, "emissionFacet": 0.34, "emissionVein": 0.26 },
+    "crystal": { "colorA": [0.20, 0.09, 0.42], "colorB": [0.52, 0.32, 0.88], "edgeColor": [0.90, 0.80, 1.0], "metallic": 0.0, "smooth": 0.88, "pattern": "crystal", "bump": 0.15, "facetVar": 0.8, "wear": 0.9, "cavity": 0.1, "emission": "core", "emissionHot": [0.82, 0.64, 1.0], "emissionBase": 0.08, "emissionFacet": 0.28, "emissionVein": 0.14 },
+    "crystalAccent": { "colorA": [0.03, 0.26, 0.34], "colorB": [0.12, 0.62, 0.74], "edgeColor": [0.75, 0.98, 1.0], "metallic": 0.0, "smooth": 0.88, "pattern": "crystal", "bump": 0.15, "facetVar": 0.8, "wear": 0.9, "cavity": 0.1, "emission": "accent", "emissionHot": [0.65, 0.97, 1.0], "emissionBase": 0.14, "emissionFacet": 0.3, "emissionVein": 0.1 }
+  },
+  "grip": { "length": 0.19, "radius": 0.0145, "wrapStyle": "spiral", "rings": [0.125, 0.975], "swell": 0.03, "wrapThickness": 0.0027, "cover": 0.47 },
+  "guards": {},
+  "pommels": {},
+  "ornaments": {}
+}

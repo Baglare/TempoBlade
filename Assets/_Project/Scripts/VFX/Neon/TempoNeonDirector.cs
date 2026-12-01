@@ -195,8 +195,35 @@ public class TempoNeonDirector : MonoBehaviour
 
     // ═══════════ Guncelleme ═══════════
 
+    private bool sliceSuspended;
+
+    /// <summary>
+    /// Astral dilimi: neon katmani, rastgele glitch ve kamera post yazimi kapali (yerine Astral katmani calisir).
+    /// Kapi kapaninca Update kaldigi yerden surer.
+    /// </summary>
+    private bool SuspendForSlice()
+    {
+        if (!AstralSlice.Active)
+        {
+            sliceSuspended = false;
+            return false;
+        }
+        if (!sliceSuspended)
+        {
+            sliceSuspended = true;
+            rawIntensity = 0f;
+            pendingKickGlitch = 0f;
+            RestoreCamera();
+            if (volumeGo != null) volumeGo.SetActive(false);
+            if (screenImage != null) screenImage.enabled = false;
+        }
+        ResetOutputs(); // olaylar (Kick) deger yazmis olabilir
+        return true;
+    }
+
     private void Update()
     {
+        if (SuspendForSlice()) return;
         float dt = Time.unscaledDeltaTime;
         float now = Time.unscaledTime;
 

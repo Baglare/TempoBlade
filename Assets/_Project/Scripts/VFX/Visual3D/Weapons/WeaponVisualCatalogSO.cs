@@ -63,6 +63,9 @@ public class WeaponVisualCatalogSO : ScriptableObject
     [Tooltip("Olcum notu (kaynak, tarih).")]
     public string socketNote;
 
+    /// <summary>Dilimin katalogu (SliceRoot verir). Yalniz AstralSlice.Active iken ortak katalogun yerine gecer.</summary>
+    public static WeaponVisualCatalogSO SliceOverride { get; set; }
+
     private static WeaponVisualCatalogSO cached;
     private static bool searched;
 
@@ -71,6 +74,7 @@ public class WeaponVisualCatalogSO : ScriptableObject
     {
         get
         {
+            if (AstralSlice.Active && SliceOverride != null) return SliceOverride;
             if (cached == null && !searched)
             {
                 cached = Resources.Load<WeaponVisualCatalogSO>(ResourcePath);
@@ -85,6 +89,7 @@ public class WeaponVisualCatalogSO : ScriptableObject
     {
         cached = null;
         searched = false;
+        SliceOverride = null;
     }
 
     /// <summary>Silahin gorsel girisi: once ad eslesmesi, sonra (applyTypeDefaults aciksa) tur varsayilani; yoksa null.</summary>

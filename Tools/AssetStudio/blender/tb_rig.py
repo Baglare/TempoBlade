@@ -439,6 +439,16 @@ def append_weapon(blend_path, weapon_id):
         local = [finv @ v.co for v in o.data.vertices]
         near = sorted(math.hypot(c.x, c.y) for c in local if abs(c.z) < 0.03)
         part["gripRadius"] = clamp(near[len(near) // 2], 0.009, 0.024) if near else GRIP_HANDLE_RADIUS
+        # balcak: kabza cevresindeki genis koseler, 12 yonde en distaki nokta (silah cercevesi; tek tarafli olabilir)
+        sectors = {}
+        for c in local:
+            rad = math.hypot(c.x, c.y)
+            if -0.02 < c.z < 0.28 and rad > 0.035:
+                key = int(math.floor((math.atan2(c.y, c.x) + math.pi) / (2 * math.pi) * 12)) % 12
+                if key not in sectors or rad > math.hypot(sectors[key].x, sectors[key].y):
+                    sectors[key] = c.copy()
+        part["guardPts"] = list(sectors.values())
+        part["guardReach"] = max((math.hypot(c.x, c.y) for c in part["guardPts"]), default=0.0)
         part["pommelZ"] = min((c.z for c in local), default=-0.08)
         parts[role] = part
     if not parts:

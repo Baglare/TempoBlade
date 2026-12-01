@@ -63,6 +63,10 @@ Geçmeyen varlık Assets'e girmez; raporu sahnelemede kalır. `--allow-fail` yal
 
 `studio.py` içindeki `PROVIDERS` listesi. Yeni yöntem: `{"id", "produces", "paid", "check"}` sözlüğü ekle; `check(tools)` → `(kullanılabilir_mi, neden)`. `tools`, `probe_tools()` sonucudur (Blender, GPU, ComfyUI ...). Şu an: `parametric-blender` (silah), `blade-first-solver` (hamle), `openai-image` (referans görsel; yalnız defterle), yer tutucu `image-to-3d-local` ve `text-to-motion-local` (8 GB VRAM, kurulu model yok, lisans; araştırma 06/07).
 
+### V2 ve dilim
+
+V2 üretim komutları, `slice` komutları ve V1 koruması `AJAN_REHBERI.md` içindedir ("Dilim", "V2 üretim komutları", "V1 dokunulmazlığı"). `unity/v1_check.py` V1 dosyalarını checkpoint'le bayt düzeyinde karşılaştırır (metinde yalnız satır sonu farkını yok sayar).
+
 ## Denetim eşikleri
 
 Silah (`blender/inspector.py`, `LIMITS`): parça başına ≤ 1500 üçgen; ≤ 6 malzeme yuvası, adlar `AF_Obsidian, AF_DarkMetal, AF_Core, AF_Trim, AF_Wrap, AF_Crystal`; Grip kökende, BladeTip−Grip = manifest `reach` (±1 cm), iki elde GripOff kabza üstünde ve elle arası ≥ 8 cm; kopuk köşe yok (hata), dejenere yüz ve manifold olmayan kenar (uyarı); `Drift1/Drift2/Col` katmanları; kırık silahta maxDrift 0.02–0.35 m; kabza yarıçapı 0.011–0.02, uzunluk ≥ 0.11 (tek el) / 0.30 (iki el); ağırlık merkezi (bilgi); 256 px yüz silueti, aynı türden silahla IoU < 0.72 (uyarı); 1080p oyun kamerasında 79,4 px/birim boy ve bıçak genişliği ≥ 3 px (uyarı).

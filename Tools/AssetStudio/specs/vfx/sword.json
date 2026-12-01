@@ -1,0 +1,10 @@
+{
+  "schema": "tb.vfx/1",
+  "base": "default",
+  "id": "sword",
+  "weaponType": "Sword",
+  "intent": "Tek elli kilic: dengeli, orta genislikte firca.",
+  "trail": {
+    "life": 0.28
+  }
+}

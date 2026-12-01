@@ -1,0 +1,139 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Enemy_Melee_Walk",
+ "kind": "walk",
+ "layer": "enemy",
+ "enemyType": "Melee",
+ "character": "enemy_footman",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.6,
+  "fps": 60,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [0, 0],
+  "arms": "",
+  "body": 0.5
+ },
+ "walk": {
+  "L": [-0.12, 6, -0.05],
+  "R": [0.15, 14, -0.06],
+  "lift": 0.12,
+  "heel": 34,
+  "sway": 0.03,
+  "bob": 0.022,
+  "hipYaw": 9,
+  "hipRoll": 3,
+  "chestYaw": 11,
+  "chestRoll": 4,
+  "nod": 2,
+  "speed": 2.8
+ },
+ "identity": "Saldirgan: one egik, omuzlar adimla savrulur, sert basar.",
+ "layers": [
+  {
+   "at": 0,
+   "chest": [6, 0, 20],
+   "hips": [0, 0.03, -0.07]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [0.42, 0.14, 1.04],
+   "az": -14,
+   "el": 40,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [0.42, 0.26, 1.06],
+   "az": -18,
+   "el": 34,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  }
+ ],
+ "style": {
+  "gaze": 0.85
+ },
+ "offHand": [
+  {
+   "at": 0,
+   "grip": [0.06, 0.55, 1.08],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [-2, 2],
+   "wf": 1.8
+  },
+  {
+   "at": 0.125,
+   "grip": [0.06, 0.55, 1.08],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [-2, 2],
+   "wf": 1.8
+  },
+  {
+   "at": 0.25,
+   "grip": [0.06, 0.55, 1.08],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [-2, 2],
+   "wf": 1.8
+  },
+  {
+   "at": 0.375,
+   "grip": [0.06, 0.55, 1.08],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [-2, 2],
+   "wf": 1.8
+  },
+  {
+   "at": 0.5,
+   "grip": [0.06, 0.55, 1.08],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [-2, 2],
+   "wf": 1.8
+  },
+  {
+   "at": 0.625,
+   "grip": [0.06, 0.55, 1.08],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [-2, 2],
+   "wf": 1.8
+  },
+  {
+   "at": 0.75,
+   "grip": [0.06, 0.55, 1.08],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [-2, 2],
+   "wf": 1.8
+  },
+  {
+   "at": 0.875,
+   "grip": [0.06, 0.55, 1.08],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [-2, 2],
+   "wf": 1.8
+  }
+ ]
+}

@@ -257,12 +257,20 @@ public class GameFeelDirector : MonoBehaviour
 
         GameFeelSO feel = GameFeel.Asset;
         float fraction = Mathf.Clamp01((previous - current) / max);
-        float alpha = Mathf.Lerp(feel.hurtFlashMin, feel.hurtFlashMax, Mathf.InverseLerp(0.03f, 0.3f, fraction));
+        // Dilim: uyarilar okunsun diye daha zayif (0,16-0,30); siddet ayni egriyle okunur.
+        float severity01 = Mathf.InverseLerp(0.03f, 0.3f, fraction);
+        float alpha = AstralSlice.Active
+            ? Mathf.Lerp(0.16f, 0.30f, severity01)
+            : Mathf.Lerp(feel.hurtFlashMin, feel.hurtFlashMax, severity01);
         Flash(feel.hurtColor, alpha, feel.hurtFlashSeconds);
 
         float strength01 = Mathf.InverseLerp(0.02f, 0.3f, fraction);
         if (combat != null)
-            FeelBurst.Hurt(combat.transform.position + Vector3.up * 0.4f, feel.hurtColor, strength01);
+        {
+            Vector3 hurtAt = combat.transform.position + Vector3.up * 0.4f;
+            if (!AstralSlice.Active || !AstralSealBreak.TryHurt(hurtAt, strength01))
+                FeelBurst.Hurt(hurtAt, feel.hurtColor, strength01);
+        }
         Meter()?.FlashHealth(feel.hurtColor, 0.45f, feel.hurtMeterShake * Mathf.Lerp(0.4f, 1.5f, strength01));
         if (feel.hurtGlitch && fraction >= feel.hurtGlitchMinFraction && GameFeel.FlashMultiplier > 0.01f)
             glitchUntil = Time.unscaledTime + Mathf.Lerp(0.12f, 0.28f, strength01);
@@ -310,10 +318,12 @@ public class GameFeelDirector : MonoBehaviour
         healPendingSince = -1f;
         if (combat == null || amount <= 0f) return;
 
-        FeelBurst.Heal(combat.transform, feel.healColor, Mathf.Clamp01(amount * 4f));
+        // Dilim: camgobegi Dash/Parry dilidir, yesil palet disidir; iyilesme kemiktir (#DCD6CC). Can cubugu degismez.
+        Color worldHeal = AstralSlice.Active ? new Color32(0xDC, 0xD6, 0xCC, 0xFF) : feel.healColor;
+        FeelBurst.Heal(combat.transform, worldHeal, Mathf.Clamp01(amount * 4f));
         Meter()?.FlashHealth(feel.healColor, 0.6f, 0f);
         if (amount >= feel.healEdgeMinFraction)
-            Flash(feel.healColor, feel.healFlash * Mathf.Lerp(0.6f, 1.2f, Mathf.Clamp01(amount * 4f)), 0.45f);
+            Flash(worldHeal, feel.healFlash * Mathf.Lerp(0.6f, 1.2f, Mathf.Clamp01(amount * 4f)), 0.45f);
     }
 
     private void UpdateGlitch()
@@ -363,8 +373,12 @@ public class GameFeelDirector : MonoBehaviour
         float scale = cls == EnemyCombatClass.Boss ? 2.4f : cls == EnemyCombatClass.MiniBoss ? 1.8f : enemy.IsElite ? 1.4f : 1f;
 
         if (feel.deathBursts)
-            FeelBurst.Death(at + Vector2.up * 0.3f, primary, secondary, scale,
-                feel.deathEnergyWisps && combat != null ? combat.transform : null);
+        {
+            Vector2 burstAt = at + Vector2.up * 0.3f;
+            Transform energyTarget = feel.deathEnergyWisps && combat != null ? combat.transform : null;
+            if (!AstralSlice.Active || !AstralSealBreak.TryDeath(burstAt, scale, faction, energyTarget))
+                FeelBurst.Death(burstAt, primary, secondary, scale, energyTarget);
+        }
 
         // Boss: buyuk an
         if (cls == EnemyCombatClass.Boss)
@@ -388,7 +402,9 @@ public class GameFeelDirector : MonoBehaviour
         if (streak >= 3)
         {
             ImpactDirector.Emphasis(feel.multiKillSlowScale, feel.multiKillSlowSeconds);
-            Flash(streak >= 4 ? TempoUITheme.Crimson : TempoUITheme.Violet, 0.3f, 0.35f);
+            // Dilim: kizil yalniz kritik tehdittir (Art Bible 2.1); 4+ seride flas kemik olur.
+            Color streakFlash = streak < 4 ? TempoUITheme.Violet : AstralSlice.Active ? SliceBone : TempoUITheme.Crimson;
+            Flash(streakFlash, 0.3f, 0.35f);
         }
     }
 
@@ -431,6 +447,18 @@ public class GameFeelDirector : MonoBehaviour
         }
     }
 
+    private static readonly Color SliceBone = new Color32(0xDC, 0xD6, 0xCC, 0xFF);
+
+    /// <summary>Dilimin T3 enerji rengi (render-vfx: AstralTempoDriver.broken, yalniz okunur); yoksa ayni #D1B3FF.</summary>
+    private static Color SliceTierThree
+    {
+        get
+        {
+            AstralTempoDriver driver = AstralTempoDriver.Instance;
+            return driver != null ? driver.broken : new Color32(0xD1, 0xB3, 0xFF, 0xFF);
+        }
+    }
+
     private void HandleTierChanged(TempoManager.TempoTier tier)
     {
         GameFeelSO feel = GameFeel.Asset;
@@ -438,11 +466,13 @@ public class GameFeelDirector : MonoBehaviour
         {
             int i = Mathf.Clamp((int)tier - 1, 0, feel.tierUpColors.Length - 1);
             if (feel.tierUpColors.Length > 0)
-                Flash(feel.tierUpColors[i], feel.tierUpFlash, 0.5f);
+                Flash(AstralSlice.Active && tier >= TempoManager.TempoTier.T3 ? SliceTierThree : feel.tierUpColors[i],
+                    feel.tierUpFlash, 0.5f);
         }
         else if (tier < lastTier && Time.unscaledTime - lastHurtTime < 0.3f)
         {
-            Flash(feel.tierDownColor, feel.tierDownFlash, 0.5f);
+            // Dilim: gri flas, yeni baslamis hasar flasini (en az 0,16) ezmesin.
+            Flash(feel.tierDownColor, AstralSlice.Active ? 0.12f : feel.tierDownFlash, 0.5f);
             if (DamagePopupManager.Instance != null && combat != null)
                 DamagePopupManager.Instance.CreateText(combat.transform.position + Vector3.up * 1.6f, "TEMPO ↓", TempoUITheme.TextDim, 5f);
         }

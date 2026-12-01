@@ -76,7 +76,9 @@ public class Iso3DVisual : MonoBehaviour
         if (dir.sqrMagnitude > 0.0001f)
         {
             // Oyun yonu (x sag, y "ileri/yukari") -> modelin dikey ekseni etrafinda aci. +Y oyun yonu = model +Z.
-            float targetYaw = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg + yawOffset;
+            // Yalniz dilimde: y zeminde 1/sin(35) uzar; gercek zemin yonu boyle bulunur (ana yonlerde fark 0, caprazda 15,2 derece).
+            float forward = AstralSlice.Active ? dir.y / Mathf.Sin(Iso3DSettings.ElevationDeg * Mathf.Deg2Rad) : dir.y;
+            float targetYaw = Mathf.Atan2(dir.x, forward) * Mathf.Rad2Deg + yawOffset;
             currentYaw = turnSpeed <= 0f
                 ? targetYaw
                 : Mathf.MoveTowardsAngle(currentYaw, targetYaw, turnSpeed * Time.deltaTime);

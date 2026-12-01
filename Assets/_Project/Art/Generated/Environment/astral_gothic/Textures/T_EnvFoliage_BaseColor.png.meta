@@ -1,0 +1,1003 @@
+fileFormatVersion: 2
+guid: 31625bdfb4b0dbe4c88ca5cdff4e29e9
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5922602178456551793
+    second: T_EnvFoliage_BaseColor_0
+  - first:
+      213: -4556806639648827465
+    second: T_EnvFoliage_BaseColor_1
+  - first:
+      213: 7239396138022760236
+    second: T_EnvFoliage_BaseColor_2
+  - first:
+      213: 5694884995971566491
+    second: T_EnvFoliage_BaseColor_3
+  - first:
+      213: 4177520426973468421
+    second: T_EnvFoliage_BaseColor_4
+  - first:
+      213: 393425683346041102
+    second: T_EnvFoliage_BaseColor_5
+  - first:
+      213: -9217785396813857536
+    second: T_EnvFoliage_BaseColor_6
+  - first:
+      213: -1286723495071514291
+    second: T_EnvFoliage_BaseColor_7
+  - first:
+      213: -2508086683102458577
+    second: T_EnvFoliage_BaseColor_8
+  - first:
+      213: 4334112434296800758
+    second: T_EnvFoliage_BaseColor_9
+  - first:
+      213: 2893486081154789551
+    second: T_EnvFoliage_BaseColor_10
+  - first:
+      213: -4765436736225045807
+    second: T_EnvFoliage_BaseColor_11
+  - first:
+      213: 9189684905140217666
+    second: T_EnvFoliage_BaseColor_12
+  - first:
+      213: 140088191297553458
+    second: T_EnvFoliage_BaseColor_13
+  - first:
+      213: 8014996671009803214
+    second: T_EnvFoliage_BaseColor_14
+  - first:
+      213: 4637011288736928580
+    second: T_EnvFoliage_BaseColor_15
+  - first:
+      213: 4435232453576378502
+    second: T_EnvFoliage_BaseColor_16
+  - first:
+      213: 5850122807275684608
+    second: T_EnvFoliage_BaseColor_17
+  - first:
+      213: -3719738365544519825
+    second: T_EnvFoliage_BaseColor_18
+  - first:
+      213: 1121636958593763704
+    second: T_EnvFoliage_BaseColor_19
+  - first:
+      213: -1401446690215807204
+    second: T_EnvFoliage_BaseColor_20
+  - first:
+      213: 6199852014789364072
+    second: T_EnvFoliage_BaseColor_21
+  - first:
+      213: -5776580846451403683
+    second: T_EnvFoliage_BaseColor_22
+  - first:
+      213: -7550174503030128243
+    second: T_EnvFoliage_BaseColor_23
+  - first:
+      213: 5851192921686694410
+    second: T_EnvFoliage_BaseColor_24
+  - first:
+      213: 9084036682441610097
+    second: T_EnvFoliage_BaseColor_25
+  - first:
+      213: -4054169131621006085
+    second: T_EnvFoliage_BaseColor_26
+  - first:
+      213: -6752183320552714107
+    second: T_EnvFoliage_BaseColor_27
+  - first:
+      213: 7653864015012937728
+    second: T_EnvFoliage_BaseColor_28
+  - first:
+      213: -2359977705501654940
+    second: T_EnvFoliage_BaseColor_29
+  - first:
+      213: -6786054276466773051
+    second: T_EnvFoliage_BaseColor_30
+  - first:
+      213: 388430064056340908
+    second: T_EnvFoliage_BaseColor_31
+  - first:
+      213: -6971000946045731948
+    second: T_EnvFoliage_BaseColor_32
+  - first:
+      213: 3880746324482418256
+    second: T_EnvFoliage_BaseColor_33
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 8
+    mipBias: 0
+    wrapU: 0
+    wrapV: 0
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_0
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 797
+        width: 153
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8e742fa2b0becda0800000000000000
+      internalID: -5922602178456551793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_1
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 760
+        width: 163
+        height: 173
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b717951188f2c0c0800000000000000
+      internalID: -4556806639648827465
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_2
+      rect:
+        serializedVersion: 2
+        x: 221
+        y: 909
+        width: 81
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2f6e2b7e60877460800000000000000
+      internalID: 7239396138022760236
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_3
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 889
+        width: 68
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9b46952bbb480f40800000000000000
+      internalID: 5694884995971566491
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_4
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 567
+        width: 401
+        height: 358
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50711b3e1b889f930800000000000000
+      internalID: 4177520426973468421
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_5
+      rect:
+        serializedVersion: 2
+        x: 673
+        y: 823
+        width: 138
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e092b55139ab57500800000000000000
+      internalID: 393425683346041102
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_6
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 687
+        width: 86
+        height: 70
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00d702ff409d31080800000000000000
+      internalID: -9217785396813857536
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_7
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 562
+        width: 399
+        height: 301
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d410d107cc3a42ee0800000000000000
+      internalID: -1286723495071514291
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_8
+      rect:
+        serializedVersion: 2
+        x: 882
+        y: 701
+        width: 80
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2d4acb337c713dd0800000000000000
+      internalID: -2508086683102458577
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_9
+      rect:
+        serializedVersion: 2
+        x: 883
+        y: 630
+        width: 82
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f54ddebb4cd52c30800000000000000
+      internalID: 4334112434296800758
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_10
+      rect:
+        serializedVersion: 2
+        x: 111
+        y: 358
+        width: 63
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa0b4cda24ab72820800000000000000
+      internalID: 2893486081154789551
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_11
+      rect:
+        serializedVersion: 2
+        x: 278
+        y: 403
+        width: 34
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d295b96984cdddb0800000000000000
+      internalID: -4765436736225045807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_12
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 400
+        width: 42
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 247e6a07bb1588f70800000000000000
+      internalID: 9189684905140217666
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_13
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 389
+        width: 34
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 234848fb771b1f100800000000000000
+      internalID: 140088191297553458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_14
+      rect:
+        serializedVersion: 2
+        x: 568
+        y: 294
+        width: 118
+        height: 139
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ecb4a7bc10dfa3f60800000000000000
+      internalID: 8014996671009803214
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_15
+      rect:
+        serializedVersion: 2
+        x: 846
+        y: 305
+        width: 136
+        height: 125
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44314acf239f95040800000000000000
+      internalID: 4637011288736928580
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_16
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 89
+        width: 242
+        height: 232
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68844bbea6c1d8d30800000000000000
+      internalID: 4435232453576378502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_17
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 284
+        width: 41
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 003041ca2bfcf2150800000000000000
+      internalID: 5850122807275684608
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_18
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 270
+        width: 42
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f67a3502aa5d06cc0800000000000000
+      internalID: -3719738365544519825
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_19
+      rect:
+        serializedVersion: 2
+        x: 187
+        y: 312
+        width: 49
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8794ee30fdad09f00800000000000000
+      internalID: 1121636958593763704
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_20
+      rect:
+        serializedVersion: 2
+        x: 220
+        y: 292
+        width: 131
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c173a0219af0d8ce0800000000000000
+      internalID: -1401446690215807204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_21
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 283
+        width: 59
+        height: 87
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 86982892f8c4a0650800000000000000
+      internalID: 6199852014789364072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_22
+      rect:
+        serializedVersion: 2
+        x: 332
+        y: 179
+        width: 74
+        height: 114
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5450f6635675dfa0800000000000000
+      internalID: -5776580846451403683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_23
+      rect:
+        serializedVersion: 2
+        x: 434
+        y: 266
+        width: 30
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d818da2ca44683790800000000000000
+      internalID: -7550174503030128243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_24
+      rect:
+        serializedVersion: 2
+        x: 31
+        y: 217
+        width: 41
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0a5a6916fc933150800000000000000
+      internalID: 5851192921686694410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_25
+      rect:
+        serializedVersion: 2
+        x: 822
+        y: 83
+        width: 135
+        height: 143
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 173dc8fbb3bf01e70800000000000000
+      internalID: 9084036682441610097
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_26
+      rect:
+        serializedVersion: 2
+        x: 303
+        y: 145
+        width: 38
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf4406a97a2bcb7c0800000000000000
+      internalID: -4054169131621006085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_27
+      rect:
+        serializedVersion: 2
+        x: 357
+        y: 121
+        width: 40
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58053286b0d6b42a0800000000000000
+      internalID: -6752183320552714107
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_28
+      rect:
+        serializedVersion: 2
+        x: 372
+        y: 146
+        width: 82
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 000cdfd05ccf73a60800000000000000
+      internalID: 7653864015012937728
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_29
+      rect:
+        serializedVersion: 2
+        x: 537
+        y: 46
+        width: 145
+        height: 145
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4608bb1d7ccaf3fd0800000000000000
+      internalID: -2359977705501654940
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_30
+      rect:
+        serializedVersion: 2
+        x: 111
+        y: 69
+        width: 45
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c37da0f69713d1a0800000000000000
+      internalID: -6786054276466773051
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_31
+      rect:
+        serializedVersion: 2
+        x: 246
+        y: 61
+        width: 79
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca11924d51bf36500800000000000000
+      internalID: 388430064056340908
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_32
+      rect:
+        serializedVersion: 2
+        x: 332
+        y: 83
+        width: 41
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49b3802d297024f90800000000000000
+      internalID: -6971000946045731948
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: T_EnvFoliage_BaseColor_33
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 47
+        width: 28
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0566d26983e2bd530800000000000000
+      internalID: 3880746324482418256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      T_EnvFoliage_BaseColor_0: -5922602178456551793
+      T_EnvFoliage_BaseColor_1: -4556806639648827465
+      T_EnvFoliage_BaseColor_10: 2893486081154789551
+      T_EnvFoliage_BaseColor_11: -4765436736225045807
+      T_EnvFoliage_BaseColor_12: 9189684905140217666
+      T_EnvFoliage_BaseColor_13: 140088191297553458
+      T_EnvFoliage_BaseColor_14: 8014996671009803214
+      T_EnvFoliage_BaseColor_15: 4637011288736928580
+      T_EnvFoliage_BaseColor_16: 4435232453576378502
+      T_EnvFoliage_BaseColor_17: 5850122807275684608
+      T_EnvFoliage_BaseColor_18: -3719738365544519825
+      T_EnvFoliage_BaseColor_19: 1121636958593763704
+      T_EnvFoliage_BaseColor_2: 7239396138022760236
+      T_EnvFoliage_BaseColor_20: -1401446690215807204
+      T_EnvFoliage_BaseColor_21: 6199852014789364072
+      T_EnvFoliage_BaseColor_22: -5776580846451403683
+      T_EnvFoliage_BaseColor_23: -7550174503030128243
+      T_EnvFoliage_BaseColor_24: 5851192921686694410
+      T_EnvFoliage_BaseColor_25: 9084036682441610097
+      T_EnvFoliage_BaseColor_26: -4054169131621006085
+      T_EnvFoliage_BaseColor_27: -6752183320552714107
+      T_EnvFoliage_BaseColor_28: 7653864015012937728
+      T_EnvFoliage_BaseColor_29: -2359977705501654940
+      T_EnvFoliage_BaseColor_3: 5694884995971566491
+      T_EnvFoliage_BaseColor_30: -6786054276466773051
+      T_EnvFoliage_BaseColor_31: 388430064056340908
+      T_EnvFoliage_BaseColor_32: -6971000946045731948
+      T_EnvFoliage_BaseColor_33: 3880746324482418256
+      T_EnvFoliage_BaseColor_4: 4177520426973468421
+      T_EnvFoliage_BaseColor_5: 393425683346041102
+      T_EnvFoliage_BaseColor_6: -9217785396813857536
+      T_EnvFoliage_BaseColor_7: -1286723495071514291
+      T_EnvFoliage_BaseColor_8: -2508086683102458577
+      T_EnvFoliage_BaseColor_9: 4334112434296800758
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

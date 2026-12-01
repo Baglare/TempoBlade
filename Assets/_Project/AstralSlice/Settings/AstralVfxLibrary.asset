@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20ad70ced67f5ad4baae531961333a37, type: 3}
+  m_Name: AstralVfxLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::AstralVfxLibrarySO
+  fxMaterial: {fileID: 2100000, guid: 119f8b5d679a16b4f936f540cf867c7f, type: 2}
+  trailMaterial: {fileID: 2100000, guid: fb5862857c34f624e90c39c041b40263, type: 2}
+  ghostMaterial: {fileID: 2100000, guid: cea77c9ea362f9b45b6333ce90493c7c, type: 2}
+  sealBreakMaterial: {fileID: 2100000, guid: c1c80b0db7ee4bc4eb624a51b4cfe23a, type: 2}
+  defaultProfile: {fileID: 11400000, guid: c9414007ab1c0d0418a5a85969e4e23d, type: 2}
+  profiles:
+  - {fileID: 11400000, guid: c9414007ab1c0d0418a5a85969e4e23d, type: 2}
+  - {fileID: 11400000, guid: 85ece796646e73a429dea4156bb3571d, type: 2}
+  - {fileID: 11400000, guid: 4179fda9939fef84084913f1b7204cbf, type: 2}
+  - {fileID: 11400000, guid: 1d22d2580a35db145af36c6d7d20d934, type: 2}
+  - {fileID: 11400000, guid: 76d69e749aed83742a3680b29f39a27e, type: 2}
+  - {fileID: 11400000, guid: fa7ede4cbf362b847bc35fc4cd2b8224, type: 2}
+  - {fileID: 11400000, guid: c0762803a398e8349b6c2a6795b6d530, type: 2}
+  - {fileID: 11400000, guid: facb6644f820c254886094e259cc26f0, type: 2}

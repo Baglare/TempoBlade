@@ -1,0 +1,1211 @@
+{
+  "schema": "tb.char.manifest/1",
+  "id": "hero_esik",
+  "displayName": "Esik (kahraman)",
+  "kind": "hero",
+  "enemyType": null,
+  "prefab": null,
+  "faction": "mixed",
+  "height": 1.87,
+  "unityScale": 1.0,
+  "fbx": "hero_esik.fbx",
+  "skeleton": "mixamorig52",
+  "rootObject": "Human.rig",
+  "forms": [
+    "mixed",
+    "human",
+    "demon"
+  ],
+  "modules": [
+    {
+      "name": "Head",
+      "forms": [
+        "mixed",
+        "human",
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 3976,
+      "tags": [
+        "head"
+      ]
+    },
+    {
+      "name": "Hair",
+      "forms": [
+        "mixed",
+        "human",
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 7238,
+      "tags": [
+        "head",
+        "cloth"
+      ]
+    },
+    {
+      "name": "Horns_Base",
+      "forms": [
+        "mixed"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 322,
+      "tags": [
+        "horn"
+      ]
+    },
+    {
+      "name": "Body",
+      "forms": [
+        "mixed",
+        "human",
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 10121,
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "name": "Boots",
+      "forms": [
+        "mixed",
+        "human",
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 5540,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "KneeGuards",
+      "forms": [
+        "mixed",
+        "human",
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 768,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Bracers",
+      "forms": [
+        "mixed",
+        "human",
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1616,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Coat",
+      "forms": [
+        "mixed",
+        "human",
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 2208,
+      "tags": [
+        "cloth"
+      ]
+    },
+    {
+      "name": "Scarf",
+      "forms": [
+        "mixed",
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1864,
+      "tags": [
+        "cloth"
+      ]
+    },
+    {
+      "name": "Straps",
+      "forms": [
+        "mixed",
+        "human",
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 858,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Pauldron_R",
+      "forms": [
+        "mixed",
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 744,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Shoulder_L",
+      "forms": [
+        "mixed",
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1136,
+      "tags": [
+        "cloth"
+      ]
+    },
+    {
+      "name": "Skirt_R",
+      "forms": [
+        "mixed"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1130,
+      "tags": [
+        "cloth",
+        "skirt"
+      ]
+    },
+    {
+      "name": "Flaps",
+      "forms": [
+        "mixed",
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 172,
+      "tags": [
+        "cloth",
+        "skirt"
+      ]
+    },
+    {
+      "name": "Skirt_L",
+      "forms": [
+        "mixed"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1094,
+      "tags": [
+        "cloth",
+        "skirt"
+      ]
+    },
+    {
+      "name": "Tabard",
+      "forms": [
+        "mixed"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 548,
+      "tags": [
+        "cloth"
+      ]
+    },
+    {
+      "name": "Sash_Back",
+      "forms": [
+        "mixed"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 694,
+      "tags": [
+        "cloth"
+      ]
+    },
+    {
+      "name": "Human_Horns",
+      "forms": [
+        "human"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 478,
+      "tags": [
+        "horn"
+      ]
+    },
+    {
+      "name": "Human_Pauldrons",
+      "forms": [
+        "human"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1320,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Human_Mantle",
+      "forms": [
+        "human"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1940,
+      "tags": [
+        "cloth"
+      ]
+    },
+    {
+      "name": "Human_Skirt",
+      "forms": [
+        "human"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 2360,
+      "tags": [
+        "cloth",
+        "skirt"
+      ]
+    },
+    {
+      "name": "Human_Tabards",
+      "forms": [
+        "human"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1124,
+      "tags": [
+        "cloth"
+      ]
+    },
+    {
+      "name": "Demon_Horns",
+      "forms": [
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 478,
+      "tags": [
+        "horn",
+        "glow"
+      ]
+    },
+    {
+      "name": "Demon_Scales",
+      "forms": [
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 704,
+      "tags": [
+        "cloth",
+        "skirt"
+      ]
+    },
+    {
+      "name": "Demon_Shards",
+      "forms": [
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 176,
+      "tags": [
+        "cloth",
+        "shard"
+      ]
+    },
+    {
+      "name": "Demon_Sash",
+      "forms": [
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 548,
+      "tags": [
+        "cloth"
+      ]
+    },
+    {
+      "name": "Demon_Core",
+      "forms": [
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 400,
+      "tags": [
+        "glow"
+      ]
+    },
+    {
+      "name": "Seams_T1",
+      "forms": [
+        "mixed",
+        "human",
+        "demon"
+      ],
+      "tierMin": 1,
+      "tierMax": 3,
+      "tris": 156,
+      "tags": [
+        "glow",
+        "seam"
+      ]
+    },
+    {
+      "name": "Seams_T2",
+      "forms": [
+        "mixed"
+      ],
+      "tierMin": 2,
+      "tierMax": 3,
+      "tris": 178,
+      "tags": [
+        "glow",
+        "seam"
+      ]
+    },
+    {
+      "name": "Shards_T3",
+      "forms": [
+        "mixed",
+        "human",
+        "demon"
+      ],
+      "tierMin": 3,
+      "tierMax": 3,
+      "tris": 128,
+      "tags": [
+        "shard"
+      ]
+    },
+    {
+      "name": "Seams_T3",
+      "forms": [
+        "mixed"
+      ],
+      "tierMin": 3,
+      "tierMax": 3,
+      "tris": 326,
+      "tags": [
+        "glow",
+        "seam"
+      ]
+    },
+    {
+      "name": "T4_Halo",
+      "forms": [
+        "mixed",
+        "human",
+        "demon"
+      ],
+      "tierMin": 4,
+      "tierMax": 4,
+      "tris": 576,
+      "tags": [
+        "t4",
+        "glow"
+      ]
+    },
+    {
+      "name": "T4_Void",
+      "forms": [
+        "mixed",
+        "human",
+        "demon"
+      ],
+      "tierMin": 4,
+      "tierMax": 4,
+      "tris": 396,
+      "tags": [
+        "t4",
+        "void"
+      ]
+    },
+    {
+      "name": "Drape_L",
+      "forms": [
+        "mixed",
+        "demon"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 372,
+      "tags": [
+        "cloth"
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "slot": "HE_Astral",
+      "shader": "crystal",
+      "textures": {
+        "baseColor": "Textures/T_hero_esik_astral_BaseColor.png",
+        "normal": "Textures/T_hero_esik_astral_Normal.png",
+        "mra": "Textures/T_hero_esik_astral_MRA.png",
+        "emission": "Textures/T_hero_esik_astral_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 3.0
+      },
+      "texelsPerMeter": 361.8,
+      "size": 512,
+      "uvFill": 0.209,
+      "bakedFill": 0.671
+    },
+    {
+      "slot": "HE_Hair",
+      "shader": "cloth",
+      "textures": {
+        "baseColor": "Textures/T_hero_esik_hair_BaseColor.png",
+        "normal": "Textures/T_hero_esik_hair_Normal.png",
+        "mra": "Textures/T_hero_esik_hair_MRA.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0
+      },
+      "texelsPerMeter": 998.3,
+      "size": 1024,
+      "uvFill": 0.547,
+      "bakedFill": 0.673
+    },
+    {
+      "slot": "HE_Main",
+      "shader": "cloth",
+      "textures": {
+        "baseColor": "Textures/T_hero_esik_main_BaseColor.png",
+        "normal": "Textures/T_hero_esik_main_Normal.png",
+        "mra": "Textures/T_hero_esik_main_MRA.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0
+      },
+      "texelsPerMeter": 413.8,
+      "size": 2048,
+      "uvFill": 0.594,
+      "bakedFill": 0.75
+    },
+    {
+      "slot": "HE_Skin",
+      "shader": "skin",
+      "textures": {
+        "baseColor": "Textures/T_hero_esik_skin_BaseColor.png",
+        "normal": "Textures/T_hero_esik_skin_Normal.png",
+        "mra": "Textures/T_hero_esik_skin_MRA.png",
+        "emission": "Textures/T_hero_esik_skin_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0,
+        "emissionByTier": [
+          0.0,
+          0.9,
+          1.8,
+          3.2,
+          0.4
+        ]
+      },
+      "texelsPerMeter": 1959.3,
+      "size": 1024,
+      "uvFill": 0.551,
+      "bakedFill": 0.571
+    }
+  ],
+  "lightSignature": {
+    "kind": "seam",
+    "color": "#8B5CF6",
+    "t0": "yok (isik yalniz silahta)",
+    "modules": [
+      "Seams_T1",
+      "Seams_T2",
+      "Seams_T3"
+    ]
+  },
+  "weaponObjects": [],
+  "glowObjects": [],
+  "eyeGlowByTier": [
+    0.0,
+    0.9,
+    1.8,
+    3.2,
+    0.4
+  ],
+  "clothBones": [
+    {
+      "name": "SkirtR_A_1",
+      "parent": "mixamorig:Hips",
+      "chain": "SkirtR_A",
+      "group": "SkirtR",
+      "index": 0,
+      "length": 0.252,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SkirtR_A_2",
+      "parent": "SkirtR_A_1",
+      "chain": "SkirtR_A",
+      "group": "SkirtR",
+      "index": 1,
+      "length": 0.2629,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SkirtR_A_3",
+      "parent": "SkirtR_A_2",
+      "chain": "SkirtR_A",
+      "group": "SkirtR",
+      "index": 2,
+      "length": 0.3233,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SkirtR_B_1",
+      "parent": "mixamorig:Hips",
+      "chain": "SkirtR_B",
+      "group": "SkirtR",
+      "index": 0,
+      "length": 0.2664,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SkirtR_B_2",
+      "parent": "SkirtR_B_1",
+      "chain": "SkirtR_B",
+      "group": "SkirtR",
+      "index": 1,
+      "length": 0.258,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SkirtR_B_3",
+      "parent": "SkirtR_B_2",
+      "chain": "SkirtR_B",
+      "group": "SkirtR",
+      "index": 2,
+      "length": 0.3169,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SkirtR_C_1",
+      "parent": "mixamorig:Hips",
+      "chain": "SkirtR_C",
+      "group": "SkirtR",
+      "index": 0,
+      "length": 0.2592,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SkirtR_C_2",
+      "parent": "SkirtR_C_1",
+      "chain": "SkirtR_C",
+      "group": "SkirtR",
+      "index": 1,
+      "length": 0.258,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SkirtR_C_3",
+      "parent": "SkirtR_C_2",
+      "chain": "SkirtR_C",
+      "group": "SkirtR",
+      "index": 2,
+      "length": 0.3298,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SkirtL_A_1",
+      "parent": "mixamorig:Hips",
+      "chain": "SkirtL_A",
+      "group": "SkirtL",
+      "index": 0,
+      "length": 0.253,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "SkirtL_A_2",
+      "parent": "SkirtL_A_1",
+      "chain": "SkirtL_A",
+      "group": "SkirtL",
+      "index": 1,
+      "length": 0.2607,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "SkirtL_A_3",
+      "parent": "SkirtL_A_2",
+      "chain": "SkirtL_A",
+      "group": "SkirtL",
+      "index": 2,
+      "length": 0.313,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "SkirtL_B_1",
+      "parent": "mixamorig:Hips",
+      "chain": "SkirtL_B",
+      "group": "SkirtL",
+      "index": 0,
+      "length": 0.268,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "SkirtL_B_2",
+      "parent": "SkirtL_B_1",
+      "chain": "SkirtL_B",
+      "group": "SkirtL",
+      "index": 1,
+      "length": 0.2568,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "SkirtL_B_3",
+      "parent": "SkirtL_B_2",
+      "chain": "SkirtL_B",
+      "group": "SkirtL",
+      "index": 2,
+      "length": 0.3086,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "SkirtL_C_1",
+      "parent": "mixamorig:Hips",
+      "chain": "SkirtL_C",
+      "group": "SkirtL",
+      "index": 0,
+      "length": 0.2605,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "SkirtL_C_2",
+      "parent": "SkirtL_C_1",
+      "chain": "SkirtL_C",
+      "group": "SkirtL",
+      "index": 1,
+      "length": 0.2568,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "SkirtL_C_3",
+      "parent": "SkirtL_C_2",
+      "chain": "SkirtL_C",
+      "group": "SkirtL",
+      "index": 2,
+      "length": 0.3185,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "TabardF_1",
+      "parent": "mixamorig:Hips",
+      "chain": "TabardF",
+      "group": "TabardF",
+      "index": 0,
+      "length": 0.2001,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 65
+    },
+    {
+      "name": "TabardF_2",
+      "parent": "TabardF_1",
+      "chain": "TabardF",
+      "group": "TabardF",
+      "index": 1,
+      "length": 0.2028,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 65
+    },
+    {
+      "name": "TabardF_3",
+      "parent": "TabardF_2",
+      "chain": "TabardF",
+      "group": "TabardF",
+      "index": 2,
+      "length": 0.2502,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 65
+    },
+    {
+      "name": "SashB_1",
+      "parent": "mixamorig:Hips",
+      "chain": "SashB",
+      "group": "SashB",
+      "index": 0,
+      "length": 0.2605,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SashB_2",
+      "parent": "SashB_1",
+      "chain": "SashB",
+      "group": "SashB",
+      "index": 1,
+      "length": 0.2625,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SashB_3",
+      "parent": "SashB_2",
+      "chain": "SashB",
+      "group": "SashB",
+      "index": 2,
+      "length": 0.3304,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "HoodB_1",
+      "parent": "mixamorig:Spine2",
+      "chain": "HoodB",
+      "group": "HoodB",
+      "index": 0,
+      "length": 0.0743,
+      "stiffness": 0.55,
+      "damping": 0.25,
+      "gravity": 0.35,
+      "radius": 0.03,
+      "maxAngle": 20
+    },
+    {
+      "name": "HoodB_2",
+      "parent": "HoodB_1",
+      "chain": "HoodB",
+      "group": "HoodB",
+      "index": 1,
+      "length": 0.0825,
+      "stiffness": 0.55,
+      "damping": 0.25,
+      "gravity": 0.35,
+      "radius": 0.03,
+      "maxAngle": 20
+    },
+    {
+      "name": "RagL_1",
+      "parent": "mixamorig:LeftArm",
+      "chain": "RagL",
+      "group": "RagL",
+      "index": 0,
+      "length": 0.1308,
+      "stiffness": 0.01,
+      "damping": 0.18,
+      "gravity": 1.0,
+      "radius": 0.02,
+      "maxAngle": 115
+    },
+    {
+      "name": "RagL_2",
+      "parent": "RagL_1",
+      "chain": "RagL",
+      "group": "RagL",
+      "index": 1,
+      "length": 0.1401,
+      "stiffness": 0.01,
+      "damping": 0.18,
+      "gravity": 1.0,
+      "radius": 0.02,
+      "maxAngle": 115
+    },
+    {
+      "name": "HairF_1",
+      "parent": "mixamorig:Head",
+      "chain": "HairF",
+      "group": "HairF",
+      "index": 0,
+      "length": 0.0454,
+      "stiffness": 0.9,
+      "damping": 0.25,
+      "gravity": 0.1,
+      "radius": 0.01,
+      "maxAngle": 16
+    },
+    {
+      "name": "HairF_2",
+      "parent": "HairF_1",
+      "chain": "HairF",
+      "group": "HairF",
+      "index": 1,
+      "length": 0.0511,
+      "stiffness": 0.9,
+      "damping": 0.25,
+      "gravity": 0.1,
+      "radius": 0.01,
+      "maxAngle": 16
+    },
+    {
+      "name": "HairB_1",
+      "parent": "mixamorig:Head",
+      "chain": "HairB",
+      "group": "HairB",
+      "index": 0,
+      "length": 0.0546,
+      "stiffness": 0.9,
+      "damping": 0.25,
+      "gravity": 0.15,
+      "radius": 0.01,
+      "maxAngle": 16
+    },
+    {
+      "name": "HairB_2",
+      "parent": "HairB_1",
+      "chain": "HairB",
+      "group": "HairB",
+      "index": 1,
+      "length": 0.0673,
+      "stiffness": 0.9,
+      "damping": 0.25,
+      "gravity": 0.15,
+      "radius": 0.01,
+      "maxAngle": 16
+    },
+    {
+      "name": "DrapeL_1",
+      "parent": "mixamorig:Spine",
+      "chain": "DrapeL",
+      "group": "DrapeL",
+      "index": 0,
+      "length": 0.2362,
+      "stiffness": 0.02,
+      "damping": 0.16,
+      "gravity": 1.0,
+      "radius": 0.05,
+      "maxAngle": 75
+    },
+    {
+      "name": "DrapeL_2",
+      "parent": "DrapeL_1",
+      "chain": "DrapeL",
+      "group": "DrapeL",
+      "index": 1,
+      "length": 0.2524,
+      "stiffness": 0.02,
+      "damping": 0.16,
+      "gravity": 1.0,
+      "radius": 0.05,
+      "maxAngle": 75
+    },
+    {
+      "name": "DrapeL_3",
+      "parent": "DrapeL_2",
+      "chain": "DrapeL",
+      "group": "DrapeL",
+      "index": 2,
+      "length": 0.2771,
+      "stiffness": 0.02,
+      "damping": 0.16,
+      "gravity": 1.0,
+      "radius": 0.05,
+      "maxAngle": 75
+    },
+    {
+      "name": "DrapeL_4",
+      "parent": "DrapeL_3",
+      "chain": "DrapeL",
+      "group": "DrapeL",
+      "index": 3,
+      "length": 0.2717,
+      "stiffness": 0.02,
+      "damping": 0.16,
+      "gravity": 1.0,
+      "radius": 0.05,
+      "maxAngle": 75
+    }
+  ],
+  "extraBones": [
+    {
+      "name": "T4_HaloSpin",
+      "parent": "mixamorig:Spine2",
+      "role": "spin",
+      "axis": "y",
+      "degPerSec": 6,
+      "module": "T4_Halo"
+    },
+    {
+      "name": "T4_OrbitSpin",
+      "parent": "mixamorig:Hips",
+      "role": "spin",
+      "axis": "y",
+      "degPerSec": 14,
+      "module": "T4_Void"
+    }
+  ],
+  "elite": null,
+  "t4": {
+    "name": "Sessiz Tutulma",
+    "haloModule": "T4_Halo",
+    "haloBone": "T4_HaloSpin",
+    "orbitModule": "T4_Void",
+    "orbitBone": "T4_OrbitSpin",
+    "lightsOff": [
+      "Seams_T1",
+      "Seams_T2",
+      "Seams_T3"
+    ],
+    "note": "Gövdenin yildiz alanli koyu silueti shader isidir; FBX yalniz hale ve yorungeyi tasir."
+  },
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.095
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.095
+    },
+    {
+      "bone": "mixamorig:LeftLeg",
+      "radius": 0.07
+    },
+    {
+      "bone": "mixamorig:RightLeg",
+      "radius": 0.07
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.18
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.18
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.18
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.2
+    }
+  ],
+  "shieldFrames": [],
+  "totals": {
+    "tris": 51689,
+    "visible": {
+      "mixed_T0": 40401,
+      "mixed_T3": 41189,
+      "mixed_T4": 41373,
+      "human_T0": 39547,
+      "human_T3": 39831,
+      "human_T4": 40519,
+      "demon_T0": 38919,
+      "demon_T3": 39203,
+      "demon_T4": 39891
+    },
+    "bones": 90,
+    "materials": 4
+  },
+  "restDrift": 0.0,
+  "source": {
+    "spec": "Tools/AssetStudio/specs/characters/hero_esik.json",
+    "base": "ArtSource/Hero/hero_base.blend"
+  }
+}

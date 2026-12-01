@@ -1,0 +1,4975 @@
+{
+  "ok": true,
+  "errors": [],
+  "solver": "AstralClothChains 90 Hz",
+  "legRadius": {
+    "LeftUpLeg": 0.0823,
+    "RightUpLeg": 0.0819,
+    "LeftLeg": 0.0697,
+    "RightLeg": 0.0697
+  },
+  "contact": {
+    "groups": [
+      "Cape"
+    ],
+    "clothTris": 1290,
+    "legTris": {
+      "thigh": 1181,
+      "calf": 1475,
+      "foot": 2189
+    },
+    "restPose": {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "dinlenme"
+    },
+    "passed": true,
+    "clips": {
+      "Enemy_Warden_Run": {
+        "frames": 36,
+        "lowerLegFrames": 0,
+        "thighFrames": 0,
+        "maxTris": 0,
+        "maxVerts": 0,
+        "maxDepthMm": 0.0,
+        "axisFrames": 0,
+        "worst": ""
+      },
+      "Enemy_Warden_WalkFast": {
+        "frames": 18,
+        "lowerLegFrames": 0,
+        "thighFrames": 0,
+        "maxTris": 0,
+        "maxVerts": 0,
+        "maxDepthMm": 0.0,
+        "axisFrames": 0,
+        "worst": ""
+      },
+      "Enemy_Warden_Slam": {
+        "frames": 38,
+        "lowerLegFrames": 0,
+        "thighFrames": 0,
+        "maxTris": 0,
+        "maxVerts": 0,
+        "maxDepthMm": 0.0,
+        "axisFrames": 0,
+        "worst": ""
+      },
+      "Enemy_Warden_Bash": {
+        "frames": 26,
+        "lowerLegFrames": 0,
+        "thighFrames": 4,
+        "maxTris": 0,
+        "maxVerts": 0,
+        "maxDepthMm": 0.0,
+        "axisFrames": 0,
+        "worst": ""
+      },
+      "Enemy_Warden_Guard": {
+        "frames": 26,
+        "lowerLegFrames": 0,
+        "thighFrames": 0,
+        "maxTris": 0,
+        "maxVerts": 0,
+        "maxDepthMm": 0.0,
+        "axisFrames": 0,
+        "worst": ""
+      }
+    },
+    "contactRegion": null,
+    "hitMap": []
+  },
+  "id": "enemy_warden",
+  "state": "base:0",
+  "frames": 144,
+  "maxStretch995": 4.742,
+  "maxLegPenetration": 0.0541,
+  "worstStretch": [
+    {
+      "label": "Enemy_Warden_Bash#27",
+      "stretch995": 4.742,
+      "module": "Tabard",
+      "legPenetration": 0.002
+    },
+    {
+      "label": "Enemy_Warden_Bash#30",
+      "stretch995": 4.715,
+      "module": "Tabard",
+      "legPenetration": 0.021
+    },
+    {
+      "label": "Enemy_Warden_Bash#21",
+      "stretch995": 4.659,
+      "module": "Tabard",
+      "legPenetration": 0.019
+    },
+    {
+      "label": "Enemy_Warden_Bash#33",
+      "stretch995": 4.567,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#24",
+      "stretch995": 4.481,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    }
+  ],
+  "worstPenetration": [
+    {
+      "label": "Enemy_Warden_Run#45",
+      "stretch995": 2.316,
+      "module": "Body",
+      "legPenetration": 0.0541
+    },
+    {
+      "label": "Enemy_Warden_Run#72",
+      "stretch995": 2.37,
+      "module": "Body",
+      "legPenetration": 0.0501
+    },
+    {
+      "label": "Enemy_Warden_Run#21",
+      "stretch995": 2.263,
+      "module": "Body",
+      "legPenetration": 0.0451
+    },
+    {
+      "label": "Enemy_Warden_Bash#18",
+      "stretch995": 3.602,
+      "module": "Tabard",
+      "legPenetration": 0.0441
+    },
+    {
+      "label": "Enemy_Warden_Run#51",
+      "stretch995": 2.37,
+      "module": "Body",
+      "legPenetration": 0.0411
+    }
+  ],
+  "perModule": {
+    "Armor": {
+      "p995": 1.921,
+      "at": "Enemy_Warden_Bash#27",
+      "max": 3.14
+    },
+    "Body": {
+      "p995": 3.762,
+      "at": "Enemy_Warden_Slam#30",
+      "max": 17.77
+    },
+    "Cape": {
+      "p995": 2.619,
+      "at": "Enemy_Warden_Slam#51",
+      "max": 7.11
+    },
+    "Pal_Helmet": {
+      "p995": 1.0,
+      "at": "Enemy_Warden_Guard#66",
+      "max": 1.0
+    },
+    "Pal_Mace": {
+      "p995": 1.0,
+      "at": "Enemy_Warden_Guard#66",
+      "max": 1.0
+    },
+    "Pal_TowerShield": {
+      "p995": 1.0,
+      "at": "Enemy_Warden_Guard#66",
+      "max": 1.0
+    },
+    "Tabard": {
+      "p995": 4.742,
+      "at": "Enemy_Warden_Bash#27",
+      "max": 5.28
+    }
+  },
+  "clips": {
+    "Enemy_Warden_Run": "studyo/yerel",
+    "Enemy_Warden_WalkFast": "studyo/yerel",
+    "Enemy_Warden_Slam": "studyo/yerel",
+    "Enemy_Warden_Bash": "studyo/yerel",
+    "Enemy_Warden_Guard": "studyo/yerel"
+  },
+  "sheet": "D:/TempoBladeStudio/work/character/enemy_warden/deform_son2\\deformasyon_serit.png",
+  "video": "D:/TempoBladeStudio/work/character/enemy_warden/deform_son2\\deformasyon.mp4",
+  "all": [
+    {
+      "label": "Enemy_Warden_Run#0",
+      "stretch995": 2.408,
+      "module": "Body",
+      "legPenetration": 0.0391
+    },
+    {
+      "label": "Enemy_Warden_Run#3",
+      "stretch995": 3.275,
+      "module": "Tabard",
+      "legPenetration": 0.0381
+    },
+    {
+      "label": "Enemy_Warden_Run#6",
+      "stretch995": 4.017,
+      "module": "Tabard",
+      "legPenetration": 0.017
+    },
+    {
+      "label": "Enemy_Warden_Run#9",
+      "stretch995": 4.177,
+      "module": "Tabard",
+      "legPenetration": 0.013
+    },
+    {
+      "label": "Enemy_Warden_Run#12",
+      "stretch995": 3.672,
+      "module": "Tabard",
+      "legPenetration": 0.016
+    },
+    {
+      "label": "Enemy_Warden_Run#15",
+      "stretch995": 3.033,
+      "module": "Tabard",
+      "legPenetration": 0.022
+    },
+    {
+      "label": "Enemy_Warden_Run#18",
+      "stretch995": 2.529,
+      "module": "Tabard",
+      "legPenetration": 0.0401
+    },
+    {
+      "label": "Enemy_Warden_Run#21",
+      "stretch995": 2.263,
+      "module": "Body",
+      "legPenetration": 0.0451
+    },
+    {
+      "label": "Enemy_Warden_Run#24",
+      "stretch995": 2.331,
+      "module": "Body",
+      "legPenetration": 0.022
+    },
+    {
+      "label": "Enemy_Warden_Run#27",
+      "stretch995": 2.41,
+      "module": "Body",
+      "legPenetration": 0.0341
+    },
+    {
+      "label": "Enemy_Warden_Run#30",
+      "stretch995": 2.857,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Run#33",
+      "stretch995": 3.108,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Run#36",
+      "stretch995": 3.034,
+      "module": "Tabard",
+      "legPenetration": 0.023
+    },
+    {
+      "label": "Enemy_Warden_Run#39",
+      "stretch995": 2.608,
+      "module": "Tabard",
+      "legPenetration": 0.011
+    },
+    {
+      "label": "Enemy_Warden_Run#42",
+      "stretch995": 2.311,
+      "module": "Body",
+      "legPenetration": 0.0351
+    },
+    {
+      "label": "Enemy_Warden_Run#45",
+      "stretch995": 2.316,
+      "module": "Body",
+      "legPenetration": 0.0541
+    },
+    {
+      "label": "Enemy_Warden_Run#48",
+      "stretch995": 2.282,
+      "module": "Body",
+      "legPenetration": 0.013
+    },
+    {
+      "label": "Enemy_Warden_Run#51",
+      "stretch995": 2.37,
+      "module": "Body",
+      "legPenetration": 0.0411
+    },
+    {
+      "label": "Enemy_Warden_Run#54",
+      "stretch995": 2.523,
+      "module": "Tabard",
+      "legPenetration": 0.0351
+    },
+    {
+      "label": "Enemy_Warden_Run#57",
+      "stretch995": 3.496,
+      "module": "Tabard",
+      "legPenetration": 0.0381
+    },
+    {
+      "label": "Enemy_Warden_Run#60",
+      "stretch995": 4.178,
+      "module": "Tabard",
+      "legPenetration": 0.013
+    },
+    {
+      "label": "Enemy_Warden_Run#63",
+      "stretch995": 4.092,
+      "module": "Tabard",
+      "legPenetration": 0.013
+    },
+    {
+      "label": "Enemy_Warden_Run#66",
+      "stretch995": 3.419,
+      "module": "Tabard",
+      "legPenetration": 0.019
+    },
+    {
+      "label": "Enemy_Warden_Run#69",
+      "stretch995": 2.879,
+      "module": "Tabard",
+      "legPenetration": 0.022
+    },
+    {
+      "label": "Enemy_Warden_Run#72",
+      "stretch995": 2.37,
+      "module": "Body",
+      "legPenetration": 0.0501
+    },
+    {
+      "label": "Enemy_Warden_Run#75",
+      "stretch995": 2.251,
+      "module": "Body",
+      "legPenetration": 0.0281
+    },
+    {
+      "label": "Enemy_Warden_Run#78",
+      "stretch995": 2.379,
+      "module": "Body",
+      "legPenetration": 0.0381
+    },
+    {
+      "label": "Enemy_Warden_Run#81",
+      "stretch995": 2.434,
+      "module": "Tabard",
+      "legPenetration": 0.01
+    },
+    {
+      "label": "Enemy_Warden_Run#84",
+      "stretch995": 2.994,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Run#87",
+      "stretch995": 3.143,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Run#90",
+      "stretch995": 2.956,
+      "module": "Tabard",
+      "legPenetration": 0.02
+    },
+    {
+      "label": "Enemy_Warden_Run#93",
+      "stretch995": 2.511,
+      "module": "Tabard",
+      "legPenetration": 0.015
+    },
+    {
+      "label": "Enemy_Warden_Run#96",
+      "stretch995": 2.311,
+      "module": "Body",
+      "legPenetration": 0.0391
+    },
+    {
+      "label": "Enemy_Warden_Run#99",
+      "stretch995": 2.297,
+      "module": "Body",
+      "legPenetration": 0.0401
+    },
+    {
+      "label": "Enemy_Warden_Run#102",
+      "stretch995": 2.268,
+      "module": "Body",
+      "legPenetration": 0.0261
+    },
+    {
+      "label": "Enemy_Warden_Run#105",
+      "stretch995": 2.408,
+      "module": "Body",
+      "legPenetration": 0.0351
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#0",
+      "stretch995": 2.589,
+      "module": "Tabard",
+      "legPenetration": 0.016
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#3",
+      "stretch995": 3.398,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#6",
+      "stretch995": 3.671,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#8",
+      "stretch995": 3.466,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#9",
+      "stretch995": 3.476,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#12",
+      "stretch995": 3.23,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#15",
+      "stretch995": 2.39,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#16",
+      "stretch995": 2.198,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#18",
+      "stretch995": 2.272,
+      "module": "Tabard",
+      "legPenetration": 0.02
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#21",
+      "stretch995": 2.633,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#24",
+      "stretch995": 2.712,
+      "module": "Tabard",
+      "legPenetration": 0.005
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#25",
+      "stretch995": 2.811,
+      "module": "Tabard",
+      "legPenetration": 0.005
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#27",
+      "stretch995": 2.884,
+      "module": "Tabard",
+      "legPenetration": 0.005
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#30",
+      "stretch995": 2.853,
+      "module": "Tabard",
+      "legPenetration": 0.024
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#33",
+      "stretch995": 2.756,
+      "module": "Tabard",
+      "legPenetration": 0.018
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#36",
+      "stretch995": 2.214,
+      "module": "Tabard",
+      "legPenetration": 0.008
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#39",
+      "stretch995": 2.361,
+      "module": "Tabard",
+      "legPenetration": 0.01
+    },
+    {
+      "label": "Enemy_Warden_WalkFast#42",
+      "stretch995": 2.601,
+      "module": "Tabard",
+      "legPenetration": 0.016
+    },
+    {
+      "label": "Enemy_Warden_Slam#0",
+      "stretch995": 3.183,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#3",
+      "stretch995": 3.155,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#6",
+      "stretch995": 3.132,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#9",
+      "stretch995": 3.336,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#12",
+      "stretch995": 3.501,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#15",
+      "stretch995": 3.497,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#18",
+      "stretch995": 3.536,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#20",
+      "stretch995": 3.573,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#21",
+      "stretch995": 3.607,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#24",
+      "stretch995": 3.703,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#27",
+      "stretch995": 3.742,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#30",
+      "stretch995": 3.762,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#33",
+      "stretch995": 3.742,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#36",
+      "stretch995": 3.428,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#39",
+      "stretch995": 3.675,
+      "module": "Tabard",
+      "legPenetration": 0.005
+    },
+    {
+      "label": "Enemy_Warden_Slam#40",
+      "stretch995": 3.761,
+      "module": "Tabard",
+      "legPenetration": 0.007
+    },
+    {
+      "label": "Enemy_Warden_Slam#42",
+      "stretch995": 3.652,
+      "module": "Tabard",
+      "legPenetration": 0.018
+    },
+    {
+      "label": "Enemy_Warden_Slam#45",
+      "stretch995": 3.595,
+      "module": "Tabard",
+      "legPenetration": 0.02
+    },
+    {
+      "label": "Enemy_Warden_Slam#48",
+      "stretch995": 3.515,
+      "module": "Tabard",
+      "legPenetration": 0.013
+    },
+    {
+      "label": "Enemy_Warden_Slam#51",
+      "stretch995": 3.597,
+      "module": "Tabard",
+      "legPenetration": 0.007
+    },
+    {
+      "label": "Enemy_Warden_Slam#54",
+      "stretch995": 3.581,
+      "module": "Tabard",
+      "legPenetration": 0.007
+    },
+    {
+      "label": "Enemy_Warden_Slam#57",
+      "stretch995": 3.507,
+      "module": "Tabard",
+      "legPenetration": 0.007
+    },
+    {
+      "label": "Enemy_Warden_Slam#60",
+      "stretch995": 3.495,
+      "module": "Tabard",
+      "legPenetration": 0.012
+    },
+    {
+      "label": "Enemy_Warden_Slam#63",
+      "stretch995": 3.519,
+      "module": "Tabard",
+      "legPenetration": 0.008
+    },
+    {
+      "label": "Enemy_Warden_Slam#66",
+      "stretch995": 3.374,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#69",
+      "stretch995": 3.192,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#72",
+      "stretch995": 3.237,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#75",
+      "stretch995": 3.433,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#78",
+      "stretch995": 3.492,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#80",
+      "stretch995": 3.447,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#81",
+      "stretch995": 3.425,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#84",
+      "stretch995": 3.387,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#87",
+      "stretch995": 3.395,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#90",
+      "stretch995": 3.543,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#93",
+      "stretch995": 3.52,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#96",
+      "stretch995": 3.396,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#99",
+      "stretch995": 3.182,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Slam#100",
+      "stretch995": 3.167,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#0",
+      "stretch995": 3.183,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#3",
+      "stretch995": 3.26,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#6",
+      "stretch995": 3.419,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#9",
+      "stretch995": 3.505,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#12",
+      "stretch995": 3.637,
+      "module": "Tabard",
+      "legPenetration": 0.007
+    },
+    {
+      "label": "Enemy_Warden_Bash#13",
+      "stretch995": 3.678,
+      "module": "Tabard",
+      "legPenetration": 0.012
+    },
+    {
+      "label": "Enemy_Warden_Bash#15",
+      "stretch995": 3.692,
+      "module": "Tabard",
+      "legPenetration": 0.0271
+    },
+    {
+      "label": "Enemy_Warden_Bash#18",
+      "stretch995": 3.602,
+      "module": "Tabard",
+      "legPenetration": 0.0441
+    },
+    {
+      "label": "Enemy_Warden_Bash#21",
+      "stretch995": 4.659,
+      "module": "Tabard",
+      "legPenetration": 0.019
+    },
+    {
+      "label": "Enemy_Warden_Bash#24",
+      "stretch995": 4.481,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#27",
+      "stretch995": 4.742,
+      "module": "Tabard",
+      "legPenetration": 0.002
+    },
+    {
+      "label": "Enemy_Warden_Bash#30",
+      "stretch995": 4.715,
+      "module": "Tabard",
+      "legPenetration": 0.021
+    },
+    {
+      "label": "Enemy_Warden_Bash#33",
+      "stretch995": 4.567,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#36",
+      "stretch995": 4.21,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#39",
+      "stretch995": 4.292,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#40",
+      "stretch995": 4.341,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#42",
+      "stretch995": 4.165,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#45",
+      "stretch995": 3.898,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#48",
+      "stretch995": 3.793,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#51",
+      "stretch995": 3.72,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#54",
+      "stretch995": 3.535,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#57",
+      "stretch995": 3.746,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#60",
+      "stretch995": 3.741,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#63",
+      "stretch995": 3.523,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#66",
+      "stretch995": 3.291,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Bash#68",
+      "stretch995": 3.169,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#0",
+      "stretch995": 3.261,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#3",
+      "stretch995": 3.342,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#6",
+      "stretch995": 3.444,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#9",
+      "stretch995": 3.455,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#12",
+      "stretch995": 3.44,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#13",
+      "stretch995": 3.439,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#15",
+      "stretch995": 3.443,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#18",
+      "stretch995": 3.452,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#21",
+      "stretch995": 3.453,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#24",
+      "stretch995": 3.45,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#26",
+      "stretch995": 3.447,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#27",
+      "stretch995": 3.447,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#30",
+      "stretch995": 3.448,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#33",
+      "stretch995": 3.45,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#36",
+      "stretch995": 3.45,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#39",
+      "stretch995": 3.45,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#42",
+      "stretch995": 3.451,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#45",
+      "stretch995": 3.453,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#48",
+      "stretch995": 3.454,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#51",
+      "stretch995": 3.444,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#52",
+      "stretch995": 3.428,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#54",
+      "stretch995": 3.379,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#57",
+      "stretch995": 3.281,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#60",
+      "stretch995": 3.189,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#63",
+      "stretch995": 3.148,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Warden_Guard#66",
+      "stretch995": 3.145,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    }
+  ],
+  "contactFrames": [
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#0"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#3"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#6"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#9"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#12"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#15"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#18"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#21"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#24"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#27"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#30"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#33"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#36"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#39"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#42"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#45"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#48"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#51"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#54"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#57"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#60"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#63"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#66"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#69"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#72"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#75"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#78"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#81"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#84"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#87"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#90"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#93"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#96"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#99"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#102"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Run#105"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#0"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#3"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#6"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#8"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#9"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#12"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#15"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#16"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#18"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#21"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#24"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#25"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#27"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#30"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#33"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#36"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#39"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_WalkFast#42"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#0"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#3"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#6"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#9"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#12"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#15"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#18"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#20"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#21"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#24"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#27"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#30"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#33"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#36"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#39"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#40"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#42"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#45"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#48"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#51"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#54"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#57"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#60"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#63"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#66"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#69"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#72"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#75"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#78"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#80"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#81"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#84"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#87"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#90"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#93"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#96"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#99"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Slam#100"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#0"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#3"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#6"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#9"
+    },
+    {
+      "thigh": {
+        "tris": 9,
+        "verts": 1,
+        "depthMm": 14.9,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#12"
+    },
+    {
+      "thigh": {
+        "tris": 10,
+        "verts": 1,
+        "depthMm": 5.6,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#13"
+    },
+    {
+      "thigh": {
+        "tris": 22,
+        "verts": 3,
+        "depthMm": 4.2,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#15"
+    },
+    {
+      "thigh": {
+        "tris": 27,
+        "verts": 7,
+        "depthMm": 20.2,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#18"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#21"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#24"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#27"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#30"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#33"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#36"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#39"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#40"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#42"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#45"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#48"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#51"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#54"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#57"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#60"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#63"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#66"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Bash#68"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#0"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#3"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#6"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#9"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#12"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#13"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#15"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#18"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#21"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#24"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#26"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#27"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#30"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#33"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#36"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#39"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#42"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#45"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#48"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#51"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#52"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#54"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#57"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#60"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#63"
+    },
+    {
+      "thigh": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "calf": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "foot": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "lowerLeg": {
+        "tris": 0,
+        "verts": 0,
+        "depthMm": 0.0,
+        "axis": 0
+      },
+      "label": "Enemy_Warden_Guard#66"
+    }
+  ]
+}

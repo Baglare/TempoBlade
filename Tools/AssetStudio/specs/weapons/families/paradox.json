@@ -1,0 +1,57 @@
+{
+  "schema": "tb.weapon.family/1",
+  "extends": "_base",
+  "id": "paradox",
+  "displayName": "Paradoks",
+  "grammar": {
+    "form": "Gotik bir katedralin yanlış kurulmuş hâli: basamaklı, kasıtlı asimetrik. Parça aynı anda iki yerdeymiş gibi yana kayar; kopyası yanında asılı durur.",
+    "section": "Dövme koyu çelik basamaklı kesit, sivri kemerli pencere, içinde gerili ışık.",
+    "guard": "Diyapazon: boyları farklı, sivri uçlu iki gotik kule; üstlerinde yaprak çıkıntılar.",
+    "pommel": "Boşlukla ayrılmış iki blok; aradaki taş ikisini tutar.",
+    "ornament": "Kararmış bakır kemer çerçevesi ve bağlar, ışık telleri, yankı levhaları.",
+    "avoid": "Düz çubuk, LED şeridi, devre deseni, boş düz plaka."
+  },
+  "core": { "color": "cyan", "accent": "violet", "strength": 1.6 },
+  "coreBehavior": { "rest": "adımlı yanıp sönme", "tierUp": "dilimler basamak basamak kayar", "accent": "tek karelik çift görüntü", "idleHz": 1.1 },
+  "vfxProfile": "",
+  "trail": { "color": "#22D3EE", "color2": "#8B5CF6", "width": 1.35, "shape": "strings" },
+  "surfaces": {
+    "obsidian": { "colorA": [0.125, 0.138, 0.170], "colorB": [0.265, 0.285, 0.335], "edgeColor": [0.74, 0.82, 0.90], "metallic": 0.45, "smooth": 0.56, "smoothVar": 0.2, "pattern": "hammered", "patternScale": 0.55, "patternColor": 0.6, "bump": 0.75, "facetVar": 0.35, "edgeBand": 0.60, "bandSmooth": 0.2, "wear": 0.8, "edgeGlow": 0.10, "bandGlow": 0.02, "spill": 0.08, "glassVein": 0.0, "engraveGlow": 0.55, "cavity": 0.8 },
+    "metal": { "colorA": [0.120, 0.120, 0.150], "colorB": [0.230, 0.230, 0.275], "edgeColor": [0.66, 0.70, 0.78], "metallic": 0.6, "smooth": 0.54, "pattern": "hammered", "bump": 0.6, "facetVar": 0.35, "edgeBand": 0.35, "wear": 0.9 },
+    "trim": { "colorA": [0.36, 0.235, 0.150], "colorB": [0.64, 0.455, 0.265], "edgeColor": [0.98, 0.80, 0.54], "metallic": 0.85, "smooth": 0.58, "pattern": "hammered", "patternColor": 0.6, "bump": 0.35, "facetVar": 0.3, "wear": 0.9, "cavity": 0.95 },
+    "wrap": { "colorA": [0.12, 0.13, 0.17], "colorB": [0.20, 0.22, 0.28], "edgeColor": [0.40, 0.46, 0.55], "metallic": 0.0, "smooth": 0.3, "pattern": "weave", "bump": 0.7, "facetVar": 0.0, "wear": 0.6, "cavity": 0.9 },
+    "core": { "colorA": [0.03, 0.26, 0.34], "colorB": [0.12, 0.62, 0.74], "edgeColor": [0.75, 0.98, 1.0], "emissionHot": [0.62, 0.96, 1.0], "emissionBase": 0.20, "emissionFacet": 0.30, "emissionVein": 0.24 },
+    "crystal": { "colorA": [0.03, 0.22, 0.30], "colorB": [0.12, 0.56, 0.68], "edgeColor": [0.75, 0.98, 1.0], "emissionHot": [0.62, 0.96, 1.0] },
+    "crystalAccent": { "colorA": [0.20, 0.09, 0.42], "colorB": [0.52, 0.32, 0.88], "edgeColor": [0.90, 0.80, 1.0], "emissionHot": [0.82, 0.64, 1.0] }
+  },
+  "blade": {
+    "section": "stepped", "edgeBevel": 0.010, "smoothProfile": false, "thickness": [[0, 0.015], [0.7, 0.013], [1, 0.007]],
+    "backHeight": 0.5, "creases": [0.25, 0.57], "facet": 0.0,
+    "coreBlade": { "scale": 0.62, "thickness": 0.6, "facets": 8, "pointed": true }
+  },
+  "fracture": { "pattern": "step", "cuts": [0.7, 0.84], "gap": 0.014, "jag": 0.0, "restStep": 0.016, "drift": 0.06, "spread": 0.12 },
+  "defaults": { "guard": { "motif": "paradox_fork" }, "pommel": { "motif": "paradox_split" }, "ornaments": [] },
+  "guards": {
+    "paradox_fork": [
+      { "op": "plate", "outline": [[0.0, 0.100], [0.012, 0.072], [0.030, 0.056], [0.046, 0.040], [0.050, 0.020], [0.026, 0.004], [0.0175, -0.018], [-0.0175, -0.018], [-0.026, 0.004], [-0.050, 0.020], [-0.046, 0.040], [-0.030, 0.056], [-0.012, 0.072]], "h": 0.019, "bevel": 0.006, "rim": 0.45, "mat": "metal", "ridges": [[[0, 0.094, 0.008], [0, 0.058, 0.023], [0, 0.0, 0.022], [0, -0.016, 0.014]]] },
+      { "op": "limb", "path": [[0.034, 0.028], [0.076, 0.014], [0.112, 0.030], [0.126, 0.082], [0.112, 0.168]], "w": [[0, 0.015], [0.4, 0.0145], [0.72, 0.0125], [0.80, 0.0165], [1, 0]], "d": [[0, 0.016], [0.72, 0.0115], [0.80, 0.0140], [1, 0]], "section": "hex", "mat": "metal", "n": 16 },
+      { "op": "limb", "path": [[-0.034, 0.028], [-0.068, 0.014], [-0.098, 0.036], [-0.106, 0.130], [-0.086, 0.262]], "w": [[0, 0.015], [0.4, 0.0145], [0.78, 0.0120], [0.85, 0.0165], [1, 0]], "d": [[0, 0.016], [0.78, 0.0110], [0.85, 0.0140], [1, 0]], "section": "hex", "mat": "metal", "n": 20 },
+      { "op": "limb", "path": [[0.122, 0.060], [0.140, 0.064], [0.150, 0.088]], "w": [[0, 0.009], [0.5, 0.007], [1, 0]], "d": [[0, 0.008], [1, 0]], "section": "diamond", "mat": "trim", "n": 4, "repeat": { "n": 2, "step": [-0.001, 0.038], "scale": 1.0 } },
+      { "op": "limb", "path": [[-0.102, 0.070], [-0.121, 0.074], [-0.131, 0.099]], "w": [[0, 0.009], [0.5, 0.007], [1, 0]], "d": [[0, 0.008], [1, 0]], "section": "diamond", "mat": "trim", "n": 4, "repeat": { "n": 4, "step": [0.002, 0.040], "scale": 1.0 } },
+      { "op": "limb", "mirror": "x", "path": [[0, 0.116], [0.013, 0.078], [0.034, 0.061], [0.053, 0.043]], "w": [[0, 0.001], [0.3, 0.0042], [1, 0.0035]], "d": 0.0195, "section": "bevelbox", "mat": "trim", "n": 8 },
+      { "op": "limb", "mirror": "x", "path": [[0.0165, -0.016], [0.026, 0.000], [0.054, 0.013], [0.090, 0.010]], "w": [[0, 0.0045], [0.6, 0.0042], [1, 0.001]], "d": [[0, 0.018], [1, 0.013]], "section": "bevelbox", "mat": "trim", "n": 8 },
+      { "op": "stack", "outline": { "kind": "octagon", "rx": 0.0185, "rz": 0.006 }, "levels": [[1, 0.0155], [0.8, 0.0180]], "at": [0.1265, 0.104], "rot": -4, "mat": "trim" },
+      { "op": "stack", "outline": { "kind": "octagon", "rx": 0.0185, "rz": 0.006 }, "levels": [[1, 0.0155], [0.8, 0.0180]], "at": [-0.1035, 0.178], "rot": 8, "mat": "trim" },
+      { "op": "crystal", "from": [0.104, 0.184], "to": [0.096, 0.232], "r": 0.0085, "sides": 4, "jitter": 0.0, "waist": [0.42, 0.52], "mat": "crystal", "drift": [0.03, 0.0, 0.06] },
+      { "op": "gem", "outline": { "kind": "kite", "rx": 0.0125, "rz": 0.026, "rzDown": 0.020 }, "h": 0.0265, "at": [0, 0.026], "bezel": { "w": 0.0032, "d": 0.004, "lift": 0.72, "grow": 0.18, "mat": "trim" } }
+    ]
+  },
+  "pommels": {
+    "paradox_split": [
+      { "op": "lathe", "profile": [[0.0130, 0.003], [0.0190, 0.0], [0.0190, -0.010], [0.0140, -0.014]], "sides": 4, "phase": 45, "mat": "metal", "smooth": null },
+      { "op": "crystal", "from": [0, -0.012], "to": [0, -0.042], "r": 0.0085, "sides": 4, "jitter": 0.0, "waist": [0.35, 0.65], "mat": "crystal" },
+      { "op": "lathe", "profile": [[0.0120, -0.032], [0.0185, -0.036], [0.0185, -0.050], [0.0110, -0.056]], "sides": 4, "phase": 12, "mat": "trim", "smooth": null, "at": [0.004, 0, 0] }
+    ]
+  },
+  "ornaments": {}
+}

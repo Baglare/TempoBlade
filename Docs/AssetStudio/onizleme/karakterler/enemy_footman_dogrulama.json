@@ -1,0 +1,198 @@
+{
+  "ok": true,
+  "id": "enemy_footman",
+  "skeleton": {
+    "bones": 52,
+    "extra": 20,
+    "maxHeadMm": 0.0,
+    "maxTailMm": 294.11721,
+    "maxRestMatrix": 8.4e-06,
+    "worst": "mixamorig:LeftToeBase",
+    "rootName": "Human.rig",
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "meshes": {
+    "Armor": {
+      "tris": 8110,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.547,
+        -0.225,
+        -0.0
+      ],
+      "max": [
+        0.547,
+        0.112,
+        1.636
+      ]
+    },
+    "Body": {
+      "tris": 6430,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.606,
+        -0.398,
+        0.4
+      ],
+      "max": [
+        0.606,
+        0.102,
+        1.66
+      ]
+    },
+    "Cape": {
+      "tris": 640,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.258,
+        0.045,
+        0.799
+      ],
+      "max": [
+        0.258,
+        0.215,
+        1.555
+      ]
+    },
+    "Elite_Halo": {
+      "tris": 630,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.234,
+        -0.277,
+        1.934
+      ],
+      "max": [
+        0.238,
+        0.225,
+        2.048
+      ]
+    },
+    "Foot_Axe": {
+      "tris": 176,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.62,
+        -0.969,
+        1.008
+      ],
+      "max": [
+        -0.337,
+        -0.051,
+        1.322
+      ]
+    },
+    "Foot_Helmet": {
+      "tris": 668,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.091,
+        -0.19,
+        1.619
+      ],
+      "max": [
+        0.091,
+        0.047,
+        1.941
+      ]
+    },
+    "Foot_Shield": {
+      "tris": 656,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        0.415,
+        -0.478,
+        0.89
+      ],
+      "max": [
+        0.655,
+        0.187,
+        1.564
+      ]
+    },
+    "Sleeves": {
+      "tris": 384,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.409,
+        -0.124,
+        1.258
+      ],
+      "max": [
+        0.409,
+        0.07,
+        1.503
+      ]
+    },
+    "Tabard": {
+      "tris": 2272,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.333,
+        -0.276,
+        0.626
+      ],
+      "max": [
+        0.326,
+        0.195,
+        1.501
+      ]
+    }
+  },
+  "totalTris": 19966,
+  "materials": [
+    "EF_Astral",
+    "EF_Main"
+  ],
+  "errors": [],
+  "warnings": []
+}

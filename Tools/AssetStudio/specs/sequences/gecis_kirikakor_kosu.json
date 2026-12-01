@@ -1,0 +1,38 @@
+{
+ "schema": "tb.sequence/1",
+ "tag": "gecis_kirikakor_kosu",
+ "weaponId": "sword_kirik_akor",
+ "note": "Kombo anlari: windup + active + 0.6 x recovery (ActionRules.recoveryToAttackFrom01).",
+ "stances": [
+  {
+   "stance": "Hero_Sword_Run_kirikakor",
+   "for": 0.6
+  },
+  {
+   "stance": "Hero_Sword_Idle_kirikakor",
+   "for": 0.6
+  },
+  {
+   "stance": "Hero_Sword_Run_kirikakor",
+   "for": 1.0
+  }
+ ],
+ "actions": [
+  {
+   "clip": "Hero_Sword_RTL_kirikakor",
+   "at": 0.5,
+   "speed": 1.0,
+   "fadeIn": 0.05,
+   "fadeOut": 0.2,
+   "exit": 0.86
+  },
+  {
+   "clip": "Hero_Sword_LTR_kirikakor",
+   "at": 1.0,
+   "speed": 1.0,
+   "fadeIn": 0.05,
+   "fadeOut": 0.2,
+   "exit": 0.86
+  }
+ ]
+}

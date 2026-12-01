@@ -24,6 +24,48 @@ public enum ClashReaction
     Stagger = 8
 }
 
+/// <summary>Durus katmani klibinin isi (tb.stance/1 "kind").</summary>
+public enum StanceKind
+{
+    /// <summary>Bekleme dongusu.</summary>
+    Idle = 0,
+    /// <summary>Kosu dongusu (strideSpeed ile hiza esitlenir).</summary>
+    Run = 1,
+    Parry = 2,
+    Dash = 3,
+    Hit = 4,
+    /// <summary>Gard / savunma durusu.</summary>
+    Guard = 5,
+    /// <summary>Agir sendeleme.</summary>
+    Stagger = 6,
+    /// <summary>Sprint dongusu; kosuyla ayni evrede karisir (tb.stance/1 "sprint", strideSpeed zorunlu).</summary>
+    Sprint = 7,
+    /// <summary>Hizli sprint dongusu; sprintle ayni evrede karisir (tb.stance/1 "sprintFast", strideSpeed zorunlu).</summary>
+    SprintFast = 8,
+    /// <summary>Yuruyus dongusu; kosuyla temas pencerelerinden eslenir (tb.stance/1 "walk", strideSpeed zorunlu).</summary>
+    Walk = 9,
+    /// <summary>Yuruyusle kosu arasi genisse hizli yuruyus (tb.stance/1 "walkFast", strideSpeed zorunlu).</summary>
+    WalkFast = 10
+}
+
+/// <summary>Bir silah turunun ya da dusmanin durus katmani klibi (yalniz dilim setlerinde dolu).</summary>
+[Serializable]
+public class StanceAnimationEntry
+{
+    public StanceKind kind = StanceKind.Idle;
+    [Tooltip("Yalnizca bu bireysel silah icin (animasyon anahtari). Bos = turun hepsi.")]
+    public string weaponKey = "";
+    public AnimationClip clip;
+    [Tooltip("Klibin hizina ek carpan.")]
+    public float speed = 1f;
+    [Tooltip("Kosu: klibin normal hizda kaydigi zemin hizi (m/sn, manifestteki strideSpeed). Ayak kaymasini bu onler.")]
+    public float strideSpeed = 4f;
+    [Tooltip("Adim donguleri: sol ayagin temas penceresi (0-1, basis ve kalkis; manifestteki contacts / frameCount). Bos (0,0) = yok.")]
+    public Vector2 contactLeft;
+    [Tooltip("Adim donguleri: sag ayagin temas penceresi (0-1). Dongu basindan gecen pencerede basis > kalkis.")]
+    public Vector2 contactRight;
+}
+
 /// <summary>Bir saldiri hareketinin klibi.</summary>
 [Serializable]
 public class AttackAnimationEntry
@@ -64,6 +106,23 @@ public class CombatAnimationSetSO : ScriptableObject
     public string label;
     public List<AttackAnimationEntry> attacks = new List<AttackAnimationEntry>();
     public List<ReactionAnimationEntry> reactions = new List<ReactionAnimationEntry>();
+    [Tooltip("Durus katmani klipleri (bekleme, kosu, Parry, atilma, darbe...). Yalniz dilimin kendi setlerinde doldurulur; ortak setlerde bostur.")]
+    public List<StanceAnimationEntry> stances = new List<StanceAnimationEntry>();
+
+    /// <summary>Durus klibi: once bireysel silah anahtari, sonra turun genel klibi. Yoksa null (mevcut davranis).</summary>
+    public StanceAnimationEntry FindStance(StanceKind kind, string weaponKey = null)
+    {
+        StanceAnimationEntry generic = null;
+        if (stances == null) return null;
+        for (int i = 0; i < stances.Count; i++)
+        {
+            var e = stances[i];
+            if (e == null || e.clip == null || e.kind != kind) continue;
+            if (string.IsNullOrEmpty(e.weaponKey)) { if (generic == null) generic = e; }
+            else if (string.Equals(e.weaponKey, weaponKey, StringComparison.OrdinalIgnoreCase)) return e;
+        }
+        return generic;
+    }
 
     /// <summary>
     /// En iyi eslesen saldiri klibi. Oncelik: ayni hareket + kimlik + kombo adimi &gt; ayni hareket &gt; yakin hareket.

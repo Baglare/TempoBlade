@@ -124,8 +124,35 @@ public sealed class TempoNeonLights : MonoBehaviour
 
     // ------------------------------------------------------------ dongu
 
+    private bool sliceSuspended;
+
+    /// <summary>Astral dilimi: neon isiklari kapali; arena ve karakter isiklari ozgun degerlerine doner.</summary>
+    private bool SuspendForSlice()
+    {
+        if (!AstralSlice.Active)
+        {
+            sliceSuspended = false;
+            return false;
+        }
+        if (sliceSuspended) return true;
+        sliceSuspended = true;
+        RestoreAll();
+        if (playerLight != null) playerLight.enabled = false;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            EnemySlot s = slots[i];
+            if (s == null) continue;
+            s.enemy = null;
+            s.follow = null;
+            s.weight = s.target = 0f;
+            if (s.light != null) s.light.enabled = false;
+        }
+        return true;
+    }
+
     private void Update()
     {
+        if (SuspendForSlice()) return;
         float t = Time.unscaledTime;
         float dt = Time.unscaledDeltaTime;
         float I = TempoNeon.Intensity;

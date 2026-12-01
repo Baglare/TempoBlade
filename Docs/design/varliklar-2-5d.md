@@ -1,5 +1,7 @@
 # 2.5D yapılar: portallar, kapılar, demirci, dükkân
 
+> Üretim hattı kaydıdır. Görünüş kuralları için `Docs/ArtBible/AstralFracture/ART_BIBLE.md` geçerlidir.
+
 Güncelleme: 2026-11-27. Kullanıcı isteği: portal, demirci vb. yapıları 2.5D ve temaya uygun varlıklara çevirmek. Kodlandı ve modeller üretildi; Unity'de bağlanmadı ve oynanmadı, commit yok.
 
 ## 1. Üretim hattı

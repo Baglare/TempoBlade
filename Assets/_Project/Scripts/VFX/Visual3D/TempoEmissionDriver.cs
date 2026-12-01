@@ -102,7 +102,12 @@ public class TempoEmissionDriver : MonoBehaviour
     {
         // T4: kademe olayi degismez (T3 kalir); etkin kademe 4 iken hedef renk akkor ve atan bir nabiz.
         TempoManager tm = TempoManager.Instance;
-        if (tm != null && tm.EffectiveTierIndex >= 4)
+        if (AstralSlice.Active)
+        {
+            // Dilim paleti: T3 kizili yok, T4'te nabiz yok. Alanlar degismez.
+            target = AstralLegacyLook.Emission(tm != null ? Mathf.Clamp((int)tm.CurrentTier, 0, 3) : 0);
+        }
+        else if (tm != null && tm.EffectiveTierIndex >= 4)
         {
             float pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 9f);
             target = tier4 * pulse;

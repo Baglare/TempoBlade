@@ -13,6 +13,12 @@ Komutlar (her biri --json ile makine ciktisi verir):
   inspect weapon <id> [--against <id2> ...]
   inspect move <klip | yol.move.json>
   unity import | unity validate | unity pull [--dry-run] | unity status
+  anim|stance build <tarif.json> | anim|stance inspect <klip | yol.move.json>     (V2, AstralV2/)
+  char build <tarif.json> [--stage draft|full] | char inspect <id>
+  env build <niyet.json> | env inspect <niyet.json>
+  vfx build | vfx inspect                                      (izole kopyada Unity)
+  (weapon build: tb.weapon/2 tarifi weapon_run.py'ye gider ve WeaponsV2/ altina yazar)
+  slice build | slice play | slice render | slice perf   (izole kopya, dilim)
   job new "<istek>" [--ref gorsel ...] [--kind weapon|move|set] [--name kisa-ad]
   job add <is> <tarif.json>
   job run <is> [--max-attempts 3] [--no-preview]
@@ -50,6 +56,8 @@ WORK = Path(os.environ.get("TB_STUDIO_WORK", "D:/TempoBladeStudio"))
 BLENDER_DEFAULT = "D:/SteamLibrary/steamapps/common/Blender/blender.exe"
 GEN_WEAPONS = REPO / "Assets/_Project/Art/Generated/Weapons"
 ANIM_OUT = REPO / "Assets/_Project/Art/Animations/Hero"
+ANIM_V2 = REPO / "Assets/_Project/Art/Animations/AstralV2"
+GEN_CHARS = REPO / "Assets/_Project/Art/Generated/Characters"
 SPECS = TOOLS / "specs"
 REPORTS = REPO / "Docs/AssetStudio/raporlar"
 PREVIEWS = REPO / "Docs/AssetStudio/onizleme"
@@ -58,6 +66,8 @@ ART_BIBLE = REPO / "Docs/ArtBible/AstralFracture/ART_BIBLE.md"
 LEDGER = REPO / "Docs/ArtBible/AstralFracture/referanslar/ledger.json"
 CONTRACTS = REPO / "Docs/AssetStudio/SOZLESMELER.md"
 ISOLATED = TOOLS / "unity/isolated.py"
+SLOT = TOOLS / "slot.py"
+SLOT_WAIT = 5400  # slot.py'nin varsayilan bekleme suresi (sn)
 BRIDGE_CS = REPO / "Assets/_Project/Scripts/Editor/AssetStudio/AssetStudioBridge.cs"
 JOBS = WORK / "jobs"
 WORK_WEAPONS = WORK / "work/weapons"
@@ -196,8 +206,19 @@ class ToolError(Exception):
         self.log = log
 
 
+def slotted(kind: str, argv: list) -> tuple[list, int]:
+    """Agir isi slot.py sirasina sokar; (komut, ek bekleme suresi) dondurur.
+
+    Komutu zaten slot.py ile baslattiysan TB_STUDIO_NO_SLOT=1 ver: ayni yuvayi ikinci kez istemek kilitlenir.
+    """
+    if os.environ.get("TB_STUDIO_NO_SLOT") == "1" or not SLOT.is_file():
+        return argv, 0
+    return [sys.executable, "-B", str(SLOT), kind, "--wait", str(SLOT_WAIT), "--"] + argv, SLOT_WAIT
+
+
 def run_blender(script: Path, args: list, blend: Path | None = None, log: Path | None = None, timeout=900, out=None):
     """Blender'i basiz calistirir, TB_RESULT satirini dondurur. Cikti log dosyasina yazilir."""
+    guard_args(args or [])
     exe = blender_path()
     if not Path(exe).is_file():
         raise ToolError(f"Blender bulunamadi: {exe} (TB_BLENDER ile ayarla)", EXIT_DEP)
@@ -209,8 +230,9 @@ def run_blender(script: Path, args: list, blend: Path | None = None, log: Path |
     argv += ["--python", str(script), "--"] + [str(a) for a in args]
     if out:
         out.note(f"Blender: {script.name} {' '.join(str(a) for a in args[:4])} ...")
+    argv, waiting = slotted("blender", argv)
     try:
-        p = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+        p = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout + waiting)
         text, rc = (p.stdout or "") + "\n" + (p.stderr or ""), p.returncode
     except subprocess.TimeoutExpired as exc:
         text, rc = (exc.stdout or "") if isinstance(exc.stdout, str) else "", None
@@ -1070,6 +1092,8 @@ def build_weapon(spec_path: Path, out, stage_root: Path, preview=True, promote=T
         return res, EXIT_FAIL
     wid = spec["id"]
     P = weapon_paths(wid)
+    if promote:
+        guard_v1([P["manifest"]], v2=False)  # uretimden once: bos yere Blender calismasin
     stage = stage_root / wid
     if stage.exists():
         shutil.rmtree(stage)
@@ -1118,8 +1142,58 @@ def build_weapon(spec_path: Path, out, stage_root: Path, preview=True, promote=T
     return res, EXIT_OK if rep["ok"] else EXIT_FAIL
 
 
+def is_v2_spec(spec: dict) -> bool:
+    """anim_factory.is_v2 ve weapon_factory ile ayni kural (solver metin de olabilir)."""
+    try:
+        solver = int(spec.get("solver", 1) or 1)
+    except (TypeError, ValueError):
+        raise ToolError(f"solver sayi degil: {spec.get('solver')!r}", EXIT_USAGE)
+    return spec.get("schema") in ("tb.stance/1", "tb.weapon/2") or solver >= 2
+
+
+def is_v2_manifest(man: dict) -> bool:
+    return man.get("schema") in ("tb.weapon.manifest/2", "tb.stance.manifest/1") or is_v2_spec({"solver": man.get("solver", 1)})
+
+
+def is_v1_path(path) -> bool:
+    """Dondurulmus V1 klasorlerinin ici (V2_SOZLESMESI.md 4b). '..' , baglanti ve buyuk/kucuk harf cozulur."""
+    full = os.path.normcase(os.path.realpath(str(path)))
+
+    def inside(root: Path) -> bool:
+        base = os.path.normcase(os.path.realpath(str(root)))
+        return full == base or full.startswith(base + os.sep)
+
+    return inside(GEN_WEAPONS) or (inside(ANIM_V2.parent) and not inside(ANIM_V2))
+
+
+def guard_v1(targets, v2: bool):
+    """Merkezi V1 korumasi. Yola bakar: dosya henuz YOKSA da V1 klasorune yazilmaz. V2 ciktisi hicbir kosulda, V1 ciktisi
+    yalniz bilincli uretimde (TB_ALLOW_V1=1) V1 klasorune yazar."""
+    frozen = [rel(t) for t in targets if is_v1_path(t)]
+    if not frozen:
+        return
+    if v2:
+        raise ToolError("V2 ciktisi V1 klasorune yazilamaz (sozlesme 4b): " + ", ".join(frozen[:4]), EXIT_FAIL)
+    if os.environ.get("TB_ALLOW_V1") != "1":
+        raise ToolError("V1 klasorune yazilmaz (sozlesme 4b): " + ", ".join(frozen[:4]) +
+                        ". Bilincli V1 uretimi icin TB_ALLOW_V1=1", EXIT_FAIL)
+
+
+OUTPUT_FLAGS = {"--out", "--out-dir", "--blend", "--preview-dir", "--preview-root", "--stage"}
+
+
+def guard_args(args):
+    """Blender/arac cagrisinin cikti yollari: V1 klasorune dogrudan yazan arguman hic calistirilmaz (ayri deger ve --ad=deger)."""
+    items = [str(x) for x in args]
+    paths = [items[i + 1] for i, x in enumerate(items[:-1]) if x in OUTPUT_FLAGS]
+    paths += [x.split("=", 1)[1] for x in items if "=" in x and x.split("=", 1)[0] in OUTPUT_FLAGS]
+    guard_v1(paths, v2=True)
+
+
 def promote_weapon(wid: str, stage: Path, man: dict):
     P = weapon_paths(wid)
+    guard_v1([P["assetDir"] / part["fbx"] for part in man.get("parts", [])] + [P["manifest"]],
+             v2=is_v2_manifest(man))
     P["assetDir"].mkdir(parents=True, exist_ok=True)
     P["workDir"].mkdir(parents=True, exist_ok=True)
     files = []
@@ -1201,6 +1275,10 @@ def move_paths(clip: str):
 
 
 def build_move(spec_path: Path, out, stage_root: Path, promote=True, allow_fail=False):
+    peek = load_json(spec_path) if Path(spec_path).is_file() else {}
+    if is_v2_spec(peek):
+        return {"kind": "move", "spec": posix(spec_path), "ok": False, "stage": "route",
+                "error": "V2 klip tarifi: 'studio.py anim build' ya da 'stance build' kullan (AstralV2/ altina yazar)"}, EXIT_USAGE
     kind, spec, iss = validate_any(spec_path)
     res = {"kind": "move", "spec": posix(spec_path), "validation": iss.items}
     if kind != "move" or iss.errors:
@@ -1208,6 +1286,8 @@ def build_move(spec_path: Path, out, stage_root: Path, promote=True, allow_fail=
         return res, EXIT_FAIL
     clip = spec["clip"]
     res["id"] = clip
+    if promote:
+        guard_v1([move_paths(clip)["fbx"], move_paths(clip)["manifest"]], v2=False)  # uretimden once
     script = BLENDER_DIR / "anim_factory.py"
     missing = [rel(p) for p in (script, HERO_BLEND) if not p.is_file()]
     if missing:
@@ -1241,6 +1321,7 @@ def build_move(spec_path: Path, out, stage_root: Path, promote=True, allow_fail=
         res.update(ok=False, stage="inspect", promoted=False, error="denetim basarisiz; klip Assets'e TASINMADI")
         return res, EXIT_FAIL
     if promote:
+        guard_v1([P["fbx"], P["manifest"]], v2=is_v2_manifest(man))
         ANIM_OUT.mkdir(parents=True, exist_ok=True)
         shutil.copy2(stage / f"{clip}.fbx", P["fbx"])
         shutil.copy2(sman, P["manifest"])
@@ -1546,7 +1627,139 @@ def cmd_validate(a, out: Out):
     return out.done({"command": "validate", "results": results}, worst)
 
 
+def run_script(script: Path, args: list, timeout: int, out) -> tuple[int, dict | None, str]:
+    """Sistem Python'uyla calisan uretici (Blender'i kendi slot.py sirasina sokar). Son TB_RESULT satirini da okur."""
+    guard_args(args or [])
+    if not script.is_file():
+        raise ToolError(f"bagimlilik hazir degil: {rel(script)} yok", EXIT_DEP)
+    argv = [sys.executable, "-B", str(script)] + [str(x) for x in args]
+    out.note(" ".join(argv[2:]))
+    try:
+        # Betik icindeki slot.py beklemesi de sureye girer.
+        r = subprocess.run(argv, cwd=REPO, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=timeout + SLOT_WAIT)
+    except subprocess.TimeoutExpired:
+        raise ToolError(f"zaman asimi: {script.name}", EXIT_TOOL)
+    text = (r.stdout or "") + NL_JOIN + (r.stderr or "")
+    result = None
+    for line in text.splitlines():
+        if line.startswith("TB_RESULT "):
+            try:
+                result = json.loads(line[len("TB_RESULT "):])
+            except json.JSONDecodeError:
+                pass
+    return r.returncode, result, text
+
+
+NL_JOIN = chr(10)
+
+
+def v2_done(out: Out, command: str, rc: int, result: dict | None, text: str) -> int:
+    """Cikis kodu ve varsa TB_RESULT birlikte basarili olmali."""
+    ok = rc == 0 and (result is None or result.get("ok", True) is not False)
+    out.say(f"{command}: {'BASARILI' if ok else 'BASARISIZ'} (cikis {rc})")
+    tail = [line for line in text.splitlines() if line.strip()][-12:]
+    if not ok:
+        for line in tail:
+            out.say("  " + line[:220])
+    return out.done({"command": command, "ok": ok, "returncode": rc, "result": result, "tail": tail},
+                    EXIT_OK if ok else EXIT_FAIL)
+
+
+def cmd_v2_clip(a, out: Out):
+    command = f"{a.cmd} {a.sub}"
+    if a.sub == "inspect":
+        target = Path(a.target)
+        if not target.suffix:
+            found = sorted(ANIM_V2.rglob(a.target + ".move.json"))
+            target = found[0] if found else target
+        if not target.is_file():
+            raise ToolError(f"AstralV2 manifesti yok: {a.target}", EXIT_USAGE)
+        man = load_json(target)
+        failed = [c for c in man.get("acceptance", []) if not c.get("ok") and c.get("level", "error") == "error"]
+        fbx = target.parent / (man.get("clip", "") + ".fbx")
+        ok = man.get("ok") is True and not failed and fbx.is_file()
+        out.say(f"{man.get('clip')}: {'GECTI' if ok else 'KALDI'} ({len(failed)} hata, FBX {'var' if fbx.is_file() else 'YOK'})")
+        for c in failed:
+            out.say(f"  {c.get('name')}: {c.get('value')} (sinir {c.get('limit')})")
+        return out.done({"command": command, "ok": ok, "manifest": rel(target), "failed": failed}, EXIT_OK if ok else EXIT_FAIL)
+
+    spec_path = Path(a.target)
+    if not spec_path.is_file():
+        raise ToolError(f"tarif yok: {spec_path}", EXIT_USAGE)
+    spec = load_json(spec_path)
+    wanted = "tb.stance/1" if a.cmd == "stance" else "tb.move/1"
+    if spec.get("schema") != wanted or not is_v2_spec(spec):
+        raise ToolError(f"{a.cmd} build {wanted} (anim icin solver 2) bekler, gelen: {spec.get('schema')} solver {spec.get('solver')}",
+                        EXIT_USAGE)
+    return build_v2_clip(spec_path, spec, command, out)
+
+
+def build_v2_clip(spec_path: Path, spec: dict, command: str, out: Out):
+    clip = str(spec.get("clip", ""))
+    if not re.fullmatch(r"[A-Za-z0-9_]+", clip):
+        raise ToolError(f"gecersiz klip adi: {clip!r}", EXIT_USAGE)
+    enemy = clip.startswith("Enemy_")  # anim_v2.output_dir ile ayni kural
+    target = ANIM_V2 / ("Enemy" if enemy else "Hero")
+    guard_v1([target / f"{clip}.fbx", target / f"{clip}.move.json"], v2=True)
+    target.mkdir(parents=True, exist_ok=True)
+    log = WORK / "work/slice/studio" / (spec.get("clip", spec_path.stem) + ".log")
+    result, _ = run_blender(BLENDER_DIR / "anim_factory.py",
+                            ["--specs", spec_path.resolve(), "--weapons-dir", WORK_WEAPONS, "--out-dir", target,
+                             "--preview-root", PREVIEWS / "hamleler"],
+                            blend=HERO_BLEND, log=log, timeout=1800, out=out)
+    ok = bool(result.get("ok"))
+    out.say(f"{command}: {'BASARILI' if ok else 'BASARISIZ'}; gunluk {posix(log)}")
+    return out.done({"command": command, "ok": ok, "result": result, "log": posix(log)}, EXIT_OK if ok else EXIT_FAIL)
+
+
+def cmd_char(a, out: Out):
+    if a.sub == "build":
+        spec = Path(a.target)
+        if not spec.is_file():
+            raise ToolError(f"tarif yok: {spec}", EXIT_USAGE)
+        script, args = BLENDER_DIR / "char_factory.py", ["--spec", spec.resolve(), "--stage", a.stage]
+    else:
+        manifest = GEN_CHARS / a.target / f"{a.target}.char.json"
+        if not manifest.is_file():
+            raise ToolError(f"karakter manifesti yok: {rel(manifest)}", EXIT_USAGE)
+        script, args = BLENDER_DIR / "char_verify.py", ["--manifest", manifest]
+    log = WORK / "work/slice/studio" / f"char_{a.sub}_{Path(a.target).stem}.log"
+    result, _ = run_blender(script, args, log=log, timeout=5400, out=out)
+    ok = bool(result.get("ok"))
+    out.say(f"char {a.sub}: {'BASARILI' if ok else 'BASARISIZ'}; gunluk {posix(log)}")
+    return out.done({"command": f"char {a.sub}", "ok": ok, "result": result, "log": posix(log)}, EXIT_OK if ok else EXIT_FAIL)
+
+
+def cmd_env(a, out: Out):
+    intent = Path(a.target)
+    if not intent.is_file():
+        raise ToolError(f"niyet dosyasi yok: {intent}", EXIT_USAGE)
+    rc, result, text = run_script(BLENDER_DIR / "env_factory.py", ["all" if a.sub == "build" else "check", intent], 7200, out)
+    return v2_done(out, f"env {a.sub}", rc, result, text)
+
+
+def cmd_vfx(a, out: Out):
+    """Unity izole kopyada: build tarifleri kurar, inspect gercek render denetimini alir."""
+    rc, sync, err = isolated(["sync"], 1800)
+    if rc != 0:
+        out.say(f"HATA: sync basarisiz (cikis {rc}) {err}")
+        return out.done({"command": f"vfx {a.sub}", "stage": "sync", "result": sync}, EXIT_TOOL)
+    method = "VfxSetup.BuildAllBatch" if a.sub == "build" else "VfxShowcase.RenderAllBatch"
+    rc, run, err = isolated(["run", "--method", method, "--expect-result", "--timeout", "1800"], 2400)
+    out.say(f"vfx {a.sub}: {'BASARILI' if rc == 0 else 'BASARISIZ'} - {(run or {}).get('verdict')}")
+    return out.done({"command": f"vfx {a.sub}", "run": run, "stderr": err if rc else ""},
+                    EXIT_OK if rc == 0 else (EXIT_FAIL if rc == 4 else EXIT_TOOL))
+
+
 def cmd_weapon_build(a, out: Out):
+    spec = load_json(Path(a.spec)) if Path(a.spec).is_file() else {}
+    if spec.get("schema") == "tb.weapon/2":
+        if a.allow_fail:
+            raise ToolError("V2 silahta --allow-fail yok: denetimden gecmeyen silah WeaponsV2'ye yazilmaz", EXIT_USAGE)
+        rc, result, text = run_script(BLENDER_DIR / "weapon_run.py",
+                                      [Path(a.spec).resolve()] + (["--fast"] if a.no_preview else []), 5400, out)
+        return v2_done(out, "weapon build (V2)", rc, result, text)
     res, code = build_weapon(Path(a.spec), out, STAGING / "weapons", preview=not a.no_preview,
                              allow_fail=a.allow_fail)
     print_build(out, res)
@@ -1554,6 +1767,12 @@ def cmd_weapon_build(a, out: Out):
 
 
 def cmd_move_build(a, out: Out):
+    spec = load_json(Path(a.spec)) if Path(a.spec).is_file() else {}
+    if isinstance(spec, dict) and is_v2_spec(spec):
+        if a.allow_fail:
+            raise ToolError("V2 klipte --allow-fail yok", EXIT_USAGE)
+        out.say("V2 tarifi: cikti AstralV2/ altina yonlendirildi (sozlesme 4b)")
+        return build_v2_clip(Path(a.spec), spec, "move build (V2)", out)
     res, code = build_move(Path(a.spec), out, STAGING / "moves", allow_fail=a.allow_fail)
     print_build(out, res)
     return out.done(dict(res, command="move build"), code)
@@ -1598,8 +1817,11 @@ def cmd_inspect(a, out: Out):
 # unity
 # ----------------------------------------------------------------------------
 def isolated(args, timeout=3600):
-    p = subprocess.run([sys.executable, str(ISOLATED)] + args, capture_output=True, text=True, encoding="utf-8",
-                       errors="replace", timeout=timeout)
+    argv, waiting = [sys.executable, str(ISOLATED)] + args, 0
+    if args and args[0] == "run":
+        argv, waiting = slotted("heavy", argv)
+    p = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", timeout=timeout + waiting)
     data = None
     txt = p.stdout or ""
     if "{" in txt:
@@ -1655,6 +1877,51 @@ def cmd_unity(a, out: Out):
         out.say("  Gercek projeye almak icin: studio.py unity pull --dry-run, sonra unity pull")
     code = EXIT_OK if ok else (EXIT_FAIL if rc == 4 else EXIT_TOOL)
     return out.done({"command": f"unity {action}", "sync": sync, "run": run}, code)
+
+
+# ----------------------------------------------------------------------------
+# slice (Astral Fracture dilimi)
+# ----------------------------------------------------------------------------
+SLICE_PLAY = "AstralSlicePlaytest.StartBatch"
+SLICE_REPORT = "Docs/AssetStudio/raporlar/slice-playtest.json"
+# play ve perf ayni kosudur (perf olcumu kalabalik asamasinda T3'te alinir); render goruntu matrisi ve video karelerini ekler.
+SLICE_ARGS = {"play": [], "perf": [], "render": ["-tbSliceShots", "-tbSliceVideo"]}
+
+
+def cmd_slice(a, out: Out):
+    action = a.action
+    if not ISOLATED.is_file() or not (WORK / "unity/TempoBlade/Assets").is_dir():
+        out.say("HATA: isolated.py ya da izole kopya yok")
+        return out.done({"command": f"slice {action}", "error": "izole ortam hazir degil"}, EXIT_DEP)
+    rc, sync, err = isolated(["sync"], 1800)
+    if rc != 0:
+        out.say(f"HATA: sync basarisiz (cikis {rc}) {err}")
+        return out.done({"command": f"slice {action}", "stage": "sync", "result": sync, "stderr": err}, EXIT_TOOL)
+    if action == "build":
+        args = ["run", "--method", "AstralSliceBuilder.BuildBatch", "--expect-result", "--timeout", str(a.timeout)]
+    else:
+        args = ["run", "--method", SLICE_PLAY, "--no-quit", "--expect-result", "--timeout", str(a.timeout),
+                "--", "-tbSlicePlay"] + SLICE_ARGS[action]
+    out.note(f"Unity batchmode (izole kopya): slice {action}")
+    rc, run, err = isolated(args, a.timeout + 120)
+    out.say(f"slice {action}: {'BASARILI' if rc == 0 else 'BASARISIZ'} - {(run or {}).get('verdict')}")
+    for key in ("compile_errors", "shader_errors", "exceptions"):
+        for line in (run or {}).get(key, [])[:10]:
+            out.say(f"  {line}")
+    report = None
+    report_path = WORK / "unity/TempoBlade" / SLICE_REPORT
+    # Onceki kosunun raporu bu kosununki sanilmasin: yalniz bu kosu bir TB_RESULT satiri urettiyse okunur.
+    if action != "build" and (run or {}).get("results") and report_path.is_file():
+        report = load_json(report_path)
+        for note in report.get("notes", []):
+            out.say(f"  {note}")
+        if action == "perf":
+            out.say(json.dumps(report.get("perfCrowdT3"), ensure_ascii=False, indent=2))
+        out.say(f"  Rapor (izole kopyada): {posix(report_path)}")
+    if rc == 0 and action == "build":
+        out.say("  Worktree'ye almak icin: studio.py unity pull --dry-run, sonra unity pull")
+    code = EXIT_OK if rc == 0 else (EXIT_FAIL if rc == 4 else EXIT_TOOL)
+    return out.done({"command": f"slice {action}", "run": run, "report": report, "stderr": err if rc else ""}, code)
 
 
 # ----------------------------------------------------------------------------
@@ -2148,6 +2415,22 @@ def build_parser():
     p.add_argument("action", choices=["import", "validate", "pull", "status"])
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--timeout", type=float, default=1800)
+    for name, text in (("anim", "V2 hamle klibi (solver 2)"), ("stance", "V2 durus klibi (tb.stance/1)")):
+        p = sub.add_parser(name, help=text)
+        p.add_argument("sub", choices=["build", "inspect"])
+        p.add_argument("target", help="build: tarif yolu | inspect: klip adi ya da .move.json")
+    p = sub.add_parser("char", help="V2 karakter (tb.char)")
+    p.add_argument("sub", choices=["build", "inspect"])
+    p.add_argument("target", help="build: tarif yolu | inspect: karakter kimligi")
+    p.add_argument("--stage", choices=["draft", "full"], default="draft")
+    p = sub.add_parser("env", help="V2 cevre (niyet -> doku, kit, oda)")
+    p.add_argument("sub", choices=["build", "inspect"])
+    p.add_argument("target", help="niyet dosyasi (specs/environments/<sahne>.json)")
+    p = sub.add_parser("vfx", help="V2 efekt ve goruntu (izole kopyada Unity)")
+    p.add_argument("sub", choices=["build", "inspect"])
+    p = sub.add_parser("slice", help="Astral Fracture dilimi (izole kopyada)")
+    p.add_argument("action", choices=["build", "play", "render", "perf"])
+    p.add_argument("--timeout", type=int, default=1800)
     p = sub.add_parser("job", help="is (job) akisi")
     js = p.add_subparsers(dest="job_cmd", required=True, parser_class=Parser)
     q = js.add_parser("new")
@@ -2195,6 +2478,16 @@ def main(argv=None):
             return cmd_inspect(a, out)
         if a.cmd == "unity":
             return cmd_unity(a, out)
+        if a.cmd in ("anim", "stance"):
+            return cmd_v2_clip(a, out)
+        if a.cmd == "char":
+            return cmd_char(a, out)
+        if a.cmd == "env":
+            return cmd_env(a, out)
+        if a.cmd == "vfx":
+            return cmd_vfx(a, out)
+        if a.cmd == "slice":
+            return cmd_slice(a, out)
         if a.cmd == "job":
             return cmd_job(a, out)
         if a.cmd == "budget":

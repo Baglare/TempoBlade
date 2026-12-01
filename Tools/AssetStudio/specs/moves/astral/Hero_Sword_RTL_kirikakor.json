@@ -1,0 +1,214 @@
+{
+ "schema": "tb.move/1",
+ "solver": 2,
+ "clip": "Hero_Sword_RTL_kirikakor",
+ "layer": "weapon",
+ "weaponType": "Sword",
+ "weaponId": "sword_kirik_akor",
+ "motion": "SlashRightToLeft",
+ "comboStep": 0,
+ "grip": "oneHand",
+ "timing": {
+  "windup": 0.18,
+  "active": 0.14,
+  "recovery": 0.56,
+  "fps": 60
+ },
+ "mechanics": {
+  "arcDegrees": 100,
+  "reach": 1.95,
+  "impactLead": 0.07,
+  "windup": 0.11,
+  "active": 0.14,
+  "recovery": 0.4167,
+  "impactTime": 0.18,
+  "cancel": {
+   "windupCancelUntil01": 0.35,
+   "recoveryToDash01": 0.45,
+   "recoveryToDefense01": 0.55,
+   "recoveryToAttack01": 0.6
+  },
+  "attackStep": {
+   "distance": 0.45,
+   "duration": 0.1,
+   "startAt01": 0.35,
+   "lateralDegrees": 0
+  },
+  "committed": false,
+  "source": "WeaponComboDefaults Sword adim 1 + WeaponArchetypeDefaults; impactTime = windup + sweepDuration/2 (PlayerCombat)"
+ },
+ "animationKey": "kirikakor",
+ "identity": "Kirik akor: kuyruk gardindan yukselen yay, bas cevresinde moulinet ile doner; hic kilitlenmez.",
+ "donor": {
+  "clip": "Slash1",
+  "hips": [1, 0.42, 0.8],
+  "arms": "L",
+  "warp": [
+   [
+    "start",
+    7
+   ],
+   [
+    "windup:0.5",
+    12.5
+   ],
+   [
+    "impact",
+    19.3
+   ],
+   [
+    "active:1",
+    23.5
+   ],
+   [
+    "recovery:0.45",
+    30
+   ],
+   [
+    "end",
+    45
+   ]
+  ]
+ },
+ "layers": [
+  {
+   "at": "start",
+   "chest": [0, 8, 4],
+   "hips": [0, 0, -0.04]
+  },
+  {
+   "at": "windup:0.5",
+   "chest": [10, 12, 6],
+   "hips": [0, -0.04, -0.08],
+   "flow": 0.4
+  },
+  {
+   "at": "impact",
+   "chest": [10, 0, -4],
+   "hips": [0, 0, 0.03],
+   "flow": 1
+  },
+  {
+   "at": "active:1",
+   "chest": [10, -10, -12],
+   "hips": [0, 0, 0.08],
+   "flow": 0.6
+  },
+  {
+   "at": "recovery:0.4",
+   "chest": [0, -6, -6],
+   "hips": [0, 0, 0.04],
+   "flow": 0.6
+  },
+  {
+   "at": "end",
+   "chest": [0, 0, 0],
+   "hips": [0, 0, 0]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": "start",
+   "grip": [0.62, -0.15, 1.0],
+   "az": 150,
+   "el": -18,
+   "wp": 0.3,
+   "flow": 0.5
+  },
+  {
+   "at": "windup:0.5",
+   "grip": [0.62, -0.28, 1.02],
+   "az": 168,
+   "el": -10,
+   "wp": 0.3,
+   "flow": 0.3
+  },
+  {
+   "at": "impact",
+   "grip": [0.22, 0.95, 1.12],
+   "az": 0,
+   "el": 8,
+   "wp": 0.4,
+   "flow": 1.5
+  },
+  {
+   "at": "active:1",
+   "grip": [-0.42, 0.55, 1.62],
+   "az": -100,
+   "el": 38,
+   "wp": 0.4,
+   "flow": 1.0
+  },
+  {
+   "at": "recovery:0.44",
+   "grip": [-0.44, 0.52, 1.36],
+   "az": -150,
+   "el": 40,
+   "wp": 0.25,
+   "flow": 0.9
+  },
+  {
+   "at": "recovery:0.72",
+   "grip": [0.1, 0.2, 1.8],
+   "az": 170,
+   "el": 44,
+   "wp": 0.2,
+   "flow": 1.0
+  },
+  {
+   "at": "end",
+   "grip": [0.56, -0.1, 1.0],
+   "az": 140,
+   "el": -14,
+   "wp": 0.3
+  }
+ ],
+ "feet": [
+  {
+   "at": "start",
+   "L": [-0.12, 0.5, 8],
+   "R": [0.26, -0.36, 62, 0]
+  },
+  {
+   "at": "windup:0.95",
+   "L": [-0.18, 0.6, 2],
+   "R": [0.26, -0.36, 48, 16],
+   "worldR": true
+  },
+  {
+   "at": "active:1",
+   "R": [0.25, -0.3, 34, 32],
+   "dragR": true
+  },
+  {
+   "at": "recovery:0.28",
+   "R": [0.25, -0.22, 40, 26],
+   "dragR": true
+  },
+  {
+   "at": "recovery:0.62",
+   "R": [0.26, -0.36, 62, 0]
+  },
+  {
+   "at": "recovery:0.62",
+   "L": [-0.18, 0.6, 2]
+  },
+  {
+   "at": "recovery:0.98",
+   "L": [-0.12, 0.5, 8]
+  }
+ ],
+ "style": {
+  "rootComp": 0.18,
+  "gaze": 0.45,
+  "edge": "x"
+ },
+ "startFrom": {
+  "clip": "Hero_Sword_Idle_kirikakor",
+  "at": 0.0
+ },
+ "endAt": {
+  "clip": "Hero_Sword_Idle_kirikakor",
+  "at": 0.0
+ }
+}

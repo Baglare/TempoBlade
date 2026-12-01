@@ -282,6 +282,7 @@ public class SkillTreeManager : MonoBehaviour
     /// <summary>Arayuz icin tek giris noktasi: panel acma istegi olayini yayinlar.</summary>
     public static void RequestOpenPanel(bool editable)
     {
+        if (SaveSandbox.Active) return; // panel plan/gorulen/favori bilgisini PlayerPrefs'e yazar
         OnPanelRequested?.Invoke(editable);
     }
 

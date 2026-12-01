@@ -1,0 +1,64 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_Sword_Idle_kirikakor",
+ "kind": "idle",
+ "layer": "weapon",
+ "weaponType": "Sword",
+ "previewWeaponId": "sword_kirik_akor",
+ "grip": "oneHand",
+ "timing": {
+  "length": 3.0,
+  "fps": 30,
+  "loop": true
+ },
+ "attackId": "kirikakor",
+ "donor": {
+  "clip": "Idle3",
+  "range": [0, 76],
+  "hipsOffset": [0, -0.02, 0.01]
+ },
+ "feet": [
+  {
+   "at": 0,
+   "L": [-0.12, 0.5, 8],
+   "R": [0.26, -0.36, 62]
+  }
+ ],
+ "layers": [
+  {
+   "at": 0,
+   "chest": [8, 5, -4],
+   "hips": [0.015, 0, 0],
+   "flow": 0
+  },
+  {
+   "at": 0.5,
+   "chest": [0, -2, 0],
+   "hips": [-0.015, 0, 0],
+   "flow": 0
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [0.56, -0.1, 1.0],
+   "az": 140,
+   "el": -14,
+   "wp": 0.3,
+   "flow": 0
+  },
+  {
+   "at": 0.5,
+   "grip": [0.55, -0.06, 0.97],
+   "az": 128,
+   "el": -20,
+   "wp": 0.3,
+   "flow": 0
+  }
+ ],
+ "style": {
+  "breath": 1.3,
+  "gaze": 0.5
+ },
+ "identity": "Kirik akor: kuyruk gardi; govde ve bicak sarkac gibi salinir."
+}

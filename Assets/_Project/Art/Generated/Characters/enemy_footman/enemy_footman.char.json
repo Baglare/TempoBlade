@@ -1,0 +1,571 @@
+{
+  "schema": "tb.char.manifest/1",
+  "id": "enemy_footman",
+  "displayName": "Piyade",
+  "kind": "enemy",
+  "enemyType": "Melee",
+  "prefab": "Enemy_Melee",
+  "faction": "human",
+  "height": 1.87,
+  "unityScale": 1.0,
+  "fbx": "enemy_footman.fbx",
+  "skeleton": "mixamorig52",
+  "rootObject": "Human.rig",
+  "forms": [
+    "base"
+  ],
+  "modules": [
+    {
+      "name": "Body",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 6430,
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "name": "Armor",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 8110,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Sleeves",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 384,
+      "tags": [
+        "cloth"
+      ]
+    },
+    {
+      "name": "Tabard",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 2272,
+      "tags": [
+        "cloth",
+        "skirt"
+      ]
+    },
+    {
+      "name": "Cape",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 640,
+      "tags": [
+        "cloth"
+      ]
+    },
+    {
+      "name": "Foot_Helmet",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 668,
+      "tags": [
+        "head",
+        "glow"
+      ]
+    },
+    {
+      "name": "Foot_Axe",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 176,
+      "tags": [
+        "weapon"
+      ]
+    },
+    {
+      "name": "Foot_Shield",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 656,
+      "tags": [
+        "weapon",
+        "glow"
+      ]
+    },
+    {
+      "name": "Elite_Halo",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 99,
+      "tierMax": 99,
+      "tris": 630,
+      "tags": [
+        "elite",
+        "glow"
+      ],
+      "elite": true,
+      "defaultVisible": false
+    }
+  ],
+  "materials": [
+    {
+      "slot": "EF_Astral",
+      "shader": "crystal",
+      "textures": {
+        "baseColor": "Textures/T_enemy_footman_astral_BaseColor.png",
+        "normal": "Textures/T_enemy_footman_astral_Normal.png",
+        "mra": "Textures/T_enemy_footman_astral_MRA.png",
+        "emission": "Textures/T_enemy_footman_astral_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 3.0
+      },
+      "texelsPerMeter": 497.5,
+      "size": 256,
+      "uvFill": 0.103,
+      "bakedFill": 0.234
+    },
+    {
+      "slot": "EF_Main",
+      "shader": "cloth",
+      "textures": {
+        "baseColor": "Textures/T_enemy_footman_main_BaseColor.png",
+        "normal": "Textures/T_enemy_footman_main_Normal.png",
+        "mra": "Textures/T_enemy_footman_main_MRA.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0
+      },
+      "texelsPerMeter": 541.9,
+      "size": 2048,
+      "uvFill": 0.641,
+      "bakedFill": 0.752
+    }
+  ],
+  "lightSignature": {
+    "kind": "dot",
+    "where": "Foot_Shield gobegi",
+    "color": "#8B5CF6"
+  },
+  "weaponObjects": [
+    "Foot_Axe",
+    "Foot_Shield"
+  ],
+  "glowObjects": [
+    "Foot_Helmet"
+  ],
+  "eyeGlowByTier": [
+    0.0,
+    0.9,
+    1.8,
+    3.2,
+    4.0
+  ],
+  "clothBones": [
+    {
+      "name": "Cape_A_1",
+      "parent": "mixamorig:Spine",
+      "chain": "Cape_A",
+      "group": "Cape",
+      "index": 0,
+      "length": 0.1506,
+      "stiffness": 0.02,
+      "damping": 0.16,
+      "gravity": 1.0,
+      "radius": 0.06,
+      "maxAngle": 75
+    },
+    {
+      "name": "Cape_A_2",
+      "parent": "Cape_A_1",
+      "chain": "Cape_A",
+      "group": "Cape",
+      "index": 1,
+      "length": 0.1692,
+      "stiffness": 0.02,
+      "damping": 0.16,
+      "gravity": 1.0,
+      "radius": 0.06,
+      "maxAngle": 75
+    },
+    {
+      "name": "Cape_A_3",
+      "parent": "Cape_A_2",
+      "chain": "Cape_A",
+      "group": "Cape",
+      "index": 2,
+      "length": 0.1602,
+      "stiffness": 0.02,
+      "damping": 0.16,
+      "gravity": 1.0,
+      "radius": 0.06,
+      "maxAngle": 75
+    },
+    {
+      "name": "Cape_A_4",
+      "parent": "Cape_A_3",
+      "chain": "Cape_A",
+      "group": "Cape",
+      "index": 3,
+      "length": 0.1728,
+      "stiffness": 0.02,
+      "damping": 0.16,
+      "gravity": 1.0,
+      "radius": 0.06,
+      "maxAngle": 75
+    },
+    {
+      "name": "Cape_B_1",
+      "parent": "mixamorig:Spine",
+      "chain": "Cape_B",
+      "group": "Cape",
+      "index": 0,
+      "length": 0.1506,
+      "stiffness": 0.02,
+      "damping": 0.16,
+      "gravity": 1.0,
+      "radius": 0.06,
+      "maxAngle": 75
+    },
+    {
+      "name": "Cape_B_2",
+      "parent": "Cape_B_1",
+      "chain": "Cape_B",
+      "group": "Cape",
+      "index": 1,
+      "length": 0.1692,
+      "stiffness": 0.02,
+      "damping": 0.16,
+      "gravity": 1.0,
+      "radius": 0.06,
+      "maxAngle": 75
+    },
+    {
+      "name": "Cape_B_3",
+      "parent": "Cape_B_2",
+      "chain": "Cape_B",
+      "group": "Cape",
+      "index": 2,
+      "length": 0.1602,
+      "stiffness": 0.02,
+      "damping": 0.16,
+      "gravity": 1.0,
+      "radius": 0.06,
+      "maxAngle": 75
+    },
+    {
+      "name": "Cape_B_4",
+      "parent": "Cape_B_3",
+      "chain": "Cape_B",
+      "group": "Cape",
+      "index": 3,
+      "length": 0.1728,
+      "stiffness": 0.02,
+      "damping": 0.16,
+      "gravity": 1.0,
+      "radius": 0.06,
+      "maxAngle": 75
+    },
+    {
+      "name": "Tab_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Tab",
+      "group": "Tab",
+      "index": 0,
+      "length": 0.2101,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 65
+    },
+    {
+      "name": "Tab_2",
+      "parent": "Tab_1",
+      "chain": "Tab",
+      "group": "Tab",
+      "index": 1,
+      "length": 0.2022,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 65
+    },
+    {
+      "name": "Tab_3",
+      "parent": "Tab_2",
+      "chain": "Tab",
+      "group": "Tab",
+      "index": 2,
+      "length": 0.2128,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 65
+    },
+    {
+      "name": "Skirt_A_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Skirt_A",
+      "group": "Skirt",
+      "index": 0,
+      "length": 0.2544,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "Skirt_A_2",
+      "parent": "Skirt_A_1",
+      "chain": "Skirt_A",
+      "group": "Skirt",
+      "index": 1,
+      "length": 0.2533,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "Skirt_B_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Skirt_B",
+      "group": "Skirt",
+      "index": 0,
+      "length": 0.2442,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "Skirt_B_2",
+      "parent": "Skirt_B_1",
+      "chain": "Skirt_B",
+      "group": "Skirt",
+      "index": 1,
+      "length": 0.2575,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "Skirt_C_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Skirt_C",
+      "group": "Skirt",
+      "index": 0,
+      "length": 0.2442,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "Skirt_C_2",
+      "parent": "Skirt_C_1",
+      "chain": "Skirt_C",
+      "group": "Skirt",
+      "index": 1,
+      "length": 0.2575,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "Skirt_D_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Skirt_D",
+      "group": "Skirt",
+      "index": 0,
+      "length": 0.2544,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "Skirt_D_2",
+      "parent": "Skirt_D_1",
+      "chain": "Skirt_D",
+      "group": "Skirt",
+      "index": 1,
+      "length": 0.2533,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    }
+  ],
+  "extraBones": [
+    {
+      "name": "Elite_HaloSpin",
+      "parent": "mixamorig:Head",
+      "role": "spin",
+      "axis": "y",
+      "degPerSec": 28.0,
+      "module": "Elite_Halo"
+    }
+  ],
+  "elite": {
+    "defaultOn": false,
+    "modules": [
+      "Elite_Halo"
+    ],
+    "spinBone": "Elite_HaloSpin",
+    "degPerSec": 28.0,
+    "scaleMultiplier": 1.1,
+    "emissionMultiplier": 2.0,
+    "opening": 75,
+    "openingDir": 180,
+    "centerZ": 1.996
+  },
+  "t4": null,
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:LeftLeg",
+      "radius": 0.08
+    },
+    {
+      "bone": "mixamorig:RightLeg",
+      "radius": 0.08
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.24
+    }
+  ],
+  "shieldFrames": [
+    {
+      "object": "Foot_Shield",
+      "bone": "mixamorig:LeftForeArm",
+      "space": "blender_rest",
+      "up": [
+        -0.265,
+        -0.57,
+        0.775
+      ],
+      "out": [
+        0.958,
+        -0.223,
+        0.165
+      ],
+      "fitClip": "Enemy_Melee_Guard"
+    }
+  ],
+  "totals": {
+    "tris": 19966,
+    "visible": {
+      "base_T0": 19336,
+      "base_T3": 19336,
+      "base_T4": 19336
+    },
+    "bones": 72,
+    "materials": 2
+  },
+  "restDrift": 0.0,
+  "source": {
+    "spec": "Tools/AssetStudio/specs/characters/enemy_footman.json",
+    "base": "ArtSource/Hero/hero_base.blend"
+  }
+}

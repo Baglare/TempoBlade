@@ -1,213 +1,289 @@
 {
-  "schema": "tb.weapon/1",
+  "schema": "tb.weapon/2",
   "id": "dualblades_ikiz_kiymik",
   "displayName": "İkiz Kıymık",
   "weaponType": "DualBlades",
+  "family": "astral",
   "rarity": 3,
   "hands": 1,
   "animationKey": "ikizkiymik",
   "seed": 57,
   "identity": {
-    "fikir": "Aynı kristalden kopmuş iki kıymık. Sağ el uzun ve mor özlü, sol el kısa ve iki fay hatlı; ikisi birbirinin kırık yarısı.",
+    "fikir": "Tek kristalin kırılmış iki yarısı. İki bıçağın sırtı aynı kırık çizginin erkek ve dişi hâlidir: biri çevrilip yanına konunca dişler birbirine geçer. Kopma yüzü boydan boya ışır. Sağdaki uzun ve iğne uçlu, soldaki kısa, geniş ve keski uçlu.",
     "hareketKimligi": "Makas: iki bıçak hep karşıt yönde hareket eder, biri açılırken öbürü kapanır; duruş alçak ve öne yüklü."
+  },
+  "craft": {
+    "silhouette": "birbirine geçen zikzak kopma yüzü; sağ ince iğne ve uzun kol, sol geniş keski ve yakalayıcı kol",
+    "workmanship": "altın köşebent, sargı",
+    "material": "yontma obsidyen, şarap deri"
+  },
+  "reference": {
+    "image": "Docs/ArtBible/AstralFracture/referanslar/silah/sl-02-cift-hancer.png",
+    "crop": [
+      200,
+      10,
+      1090,
+      1000
+    ],
+    "note": "Malzeme ve işçilik referansı. Silüet, referanstan bilinçli olarak ayrılır (iki yarı fikri)."
   },
   "core": {
     "color": "violet",
-    "strength": 2.2
+    "strength": 1.6
+  },
+  "vfxProfile": "ikiz_kiymik",
+  "trail": {
+    "color": "#A78BFA",
+    "color2": "#8B5CF6",
+    "width": 0.6,
+    "shape": "splinter"
+  },
+  "combat": {
+    "attackOffset": 1.0,
+    "range": 0.55,
+    "source": "Weapon_Gen_dualblades_ikiz_kiymik.asset"
+  },
+  "surfaces": {
+    "wrap": {
+      "colorA": [0.3, 0.05, 0.115],
+      "colorB": [0.44, 0.095, 0.175],
+      "edgeColor": [0.6, 0.2, 0.27],
+      "smooth": 0.26,
+      "pattern": "weave",
+      "bump": 0.7
+    }
   },
   "parts": [
     {
       "role": "main",
       "blade": {
         "length": 0.4,
-        "section": "diamond",
-        "stations": 12,
         "width": [
-          [
-            0.0,
-            0.03
-          ],
-          [
-            0.18,
-            0.046
-          ],
-          [
-            0.62,
-            0.036
-          ],
-          [
-            1.0,
-            0.0
-          ]
+          [0, 0.03],
+          [0.07, 0.062],
+          [0.13, 0.053],
+          [0.45, 0.056],
+          [0.75, 0.041],
+          [1, 0]
         ],
         "thickness": [
-          [
-            0.0,
-            0.012
-          ],
-          [
-            0.6,
-            0.008
-          ],
-          [
-            1.0,
-            0.003
-          ]
+          [0, 0.0125],
+          [0.6, 0.0105],
+          [1, 0.004]
+        ],
+        "edgeBevel": 0.01,
+        "maxSeg": 0.07,
+        "base": {
+          "z": 0.012,
+          "half": 0.022,
+          "neck": 0.023,
+          "shoulder": 0.034
+        },
+        "facet": {
+          "mode": "kite",
+          "amount": 0.38,
+          "count": 5,
+          "tilt": -40,
+          "ring": 0.2
+        },
+        "featuresAdd": [
+          {
+            "kind": "groove",
+            "mat": "core",
+            "width": 0.0052,
+            "depth": 0.35,
+            "floor": 0.7,
+            "path": [
+              [-0.74, 0.085, 0.5],
+              [-0.74, 0.195, 1.0],
+              [-0.74, 0.295, 1.0],
+              [-0.74, 0.42, 1.0],
+              [-0.74, 0.555, 1.0],
+              [-0.74, 0.68, 1.0],
+              [-0.74, 0.8, 1.0],
+              [-0.74, 0.9, 0.3]
+            ]
+          }
+        ],
+        "backWidth": [
+          [0, 0.024],
+          [0.085, 0.033],
+          [0.195, 0.013],
+          [0.295, 0.036],
+          [0.42, 0.011],
+          [0.555, 0.034],
+          [0.68, 0.012],
+          [0.8, 0.02],
+          [0.9, 0.01],
+          [1, 0]
         ],
         "spine": [
-          [
-            0.0,
-            0.0
-          ],
-          [
-            0.6,
-            0.01
-          ],
-          [
-            1.0,
-            0.03
-          ]
+          [0, 0.00475],
+          [0.5, 0.0],
+          [1, -0.015]
         ],
-        "tipBias": 0.3,
-        "vein": {
-          "from": 0.08,
-          "to": 0.82,
-          "width": 0.006
-        },
-        "facet": 0.26,
-        "facetSeed": 57
+        "smoothProfile": false,
+        "backHeight": 0.75,
+        "backWallMat": "core"
       },
       "fracture": {
         "pattern": "shear",
-        "cuts": [
-          0.58
+        "paths": [
+          {
+            "path": [
+              [1.35, 0.3, 0.009],
+              [0.45, 0.36, 0.011],
+              [-0.2, 0.43, 0.012],
+              [-1.35, 0.53, 0.012]
+            ]
+          }
         ],
-        "tilt": 42,
-        "tiltJitter": 5,
-        "gap": 0.01,
-        "restStep": 0.007,
+        "rest": [
+          [0.003, 0.0]
+        ],
         "drift": 0.05,
-        "spread": 0.1,
-        "split": 0
+        "spread": 0.1
       },
       "coreBlade": {
-        "scale": 0.42,
-        "thickness": 0.6
+        "from": 0.12,
+        "scale": 0.66,
+        "facets": 12
       },
       "guard": {
-        "type": "bar",
-        "span": 0.058,
-        "radius": 0.01,
-        "droop": 0.25
+        "motif": "astral_half_lance"
       },
       "grip": {
         "length": 0.125,
         "radius": 0.0135,
-        "wrap": 3,
-        "anchor": 0.062
+        "anchor": 0.062,
+        "turns": 6,
+        "rings": [
+          0.97
+        ]
       },
       "pommel": {
-        "type": "shard",
-        "size": 0.018
-      },
-      "orbiters": 0
+        "motif": "astral_shard"
+      }
     },
     {
       "role": "off",
       "blade": {
         "length": 0.34,
-        "section": "diamond",
-        "stations": 12,
         "width": [
-          [
-            0.0,
-            0.03
-          ],
-          [
-            0.18,
-            0.046
-          ],
-          [
-            0.62,
-            0.036
-          ],
-          [
-            1.0,
-            0.0
-          ]
+          [0, 0.034],
+          [0.1, 0.058],
+          [0.5, 0.084],
+          [0.8, 0.094],
+          [0.84, 0.082],
+          [1, 0]
         ],
         "thickness": [
-          [
-            0.0,
-            0.012
-          ],
-          [
-            0.6,
-            0.008
-          ],
-          [
-            1.0,
-            0.003
-          ]
+          [0, 0.0125],
+          [0.6, 0.0105],
+          [1, 0.004]
+        ],
+        "edgeBevel": 0.01,
+        "maxSeg": 0.07,
+        "base": {
+          "z": 0.012,
+          "half": 0.022,
+          "neck": 0.023,
+          "shoulder": 0.03
+        },
+        "facet": {
+          "mode": "kite",
+          "amount": 0.38,
+          "count": 5,
+          "tilt": -40,
+          "ring": 0.2
+        },
+        "backWidth": [
+          [0, 0.022],
+          [0.1, 0.013],
+          [0.2294, 0.033],
+          [0.3471, 0.01],
+          [0.4941, 0.035],
+          [0.6529, 0.012],
+          [0.8, 0.034],
+          [0.9, 0.026],
+          [1, 0]
         ],
         "spine": [
-          [
-            0.0,
-            0.0
-          ],
-          [
-            0.6,
-            -0.01
-          ],
-          [
-            1.0,
-            -0.03
-          ]
+          [0, 0.00525],
+          [0.5, 0.0],
+          [1, -0.015]
         ],
-        "tipBias": -0.3,
-        "vein": {
-          "from": 0.08,
-          "to": 0.82,
-          "width": 0.006
-        },
-        "facet": 0.26,
-        "facetSeed": 58
+        "smoothProfile": false,
+        "backHeight": 0.75,
+        "backWallMat": "core",
+        "featuresAdd": [
+          {
+            "kind": "groove",
+            "mat": "core",
+            "width": 0.0052,
+            "depth": 0.35,
+            "floor": 0.7,
+            "path": [
+              [-0.74, 0.1, 0.5],
+              [-0.74, 0.2294, 1.0],
+              [-0.74, 0.3471, 1.0],
+              [-0.74, 0.4941, 1.0],
+              [-0.74, 0.6529, 1.0],
+              [-0.74, 0.8, 1.0],
+              [-0.74, 0.9, 0.3]
+            ]
+          }
+        ]
       },
       "fracture": {
         "pattern": "shear",
-        "cuts": [
-          0.5,
-          0.74
+        "paths": [
+          {
+            "path": [
+              [1.35, 0.24, 0.009],
+              [0.3, 0.31, 0.011],
+              [-1.35, 0.42, 0.011]
+            ]
+          },
+          {
+            "path": [
+              [1.35, 0.54, 0.009],
+              [0.3, 0.61, 0.011],
+              [-1.35, 0.72, 0.011]
+            ]
+          }
         ],
-        "tilt": -42,
-        "tiltJitter": 5,
-        "gap": 0.01,
-        "restStep": 0.007,
+        "rest": [
+          [0.004, 0.0],
+          [0.0, 0.0]
+        ],
         "drift": 0.05,
-        "spread": 0.1,
-        "split": 0
+        "spread": 0.1
       },
       "coreBlade": {
-        "scale": 0.42,
-        "thickness": 0.6
+        "from": 0.12,
+        "scale": 0.66,
+        "facets": 12
       },
       "guard": {
-        "type": "bar",
-        "span": 0.058,
-        "radius": 0.01,
-        "droop": 0.25
+        "motif": "astral_half_catcher"
       },
       "grip": {
         "length": 0.125,
         "radius": 0.0135,
-        "wrap": 3,
-        "anchor": 0.062
+        "anchor": 0.062,
+        "turns": 6,
+        "rings": [
+          0.97
+        ]
       },
       "pommel": {
-        "type": "shard",
-        "size": 0.018
-      },
-      "orbiters": 0
+        "motif": "astral_shard"
+      }
     }
-  ]
+  ],
+  "mate": {
+    "depth": 0.046,
+    "note": "ana sırt genişliği + yan sırt genişliği = depth (aynı z'de, omurgaya göre)"
+  }
 }

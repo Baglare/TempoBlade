@@ -21,6 +21,9 @@ public class SaveManager : MonoBehaviour
     private string SaveDirectory => Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyDocuments), FOLDER_NAME);
     private string SaveFilePath => Path.Combine(SaveDirectory, SAVE_FILE_NAME);
 
+    /// <summary>Bu nesne sabit deneme profiliyle mi acildi (SaveSandbox).</summary>
+    public bool IsSandboxed { get; private set; }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -32,8 +35,11 @@ public class SaveManager : MonoBehaviour
         transform.SetParent(null);
         DontDestroyOnLoad(gameObject);
 
+        // Yalitim bu nesneye islenir: bellekteki veri deneme profiliyse bu nesne hicbir zaman diske yazmaz.
+        IsSandboxed = SaveSandbox.Active;
+
         // Klasor yoksa olustur
-        if (!Directory.Exists(SaveDirectory))
+        if (!IsSandboxed && !Directory.Exists(SaveDirectory))
         {
             Directory.CreateDirectory(SaveDirectory);
         }
@@ -51,6 +57,7 @@ public class SaveManager : MonoBehaviour
     public bool TrySave()
     {
         EnsureDataIntegrity(false);
+        if (IsSandboxed || SaveSandbox.Active) return true; // yalitim: degisiklik yalniz bellekte kalir
         if (writesBlocked)
         {
             // Okunamayan ve kenara alinamayan (ornegin baska bir surecin kilitledigi) kaydin ustune yazilmaz.
@@ -81,6 +88,12 @@ public class SaveManager : MonoBehaviour
     // ===================== LOAD =====================
     public void Load()
     {
+        if (IsSandboxed || SaveSandbox.Active)
+        {
+            LoadSandboxProfile();
+            return;
+        }
+
         SaveData loaded = null;
         string path = SaveFilePath;
         writesBlocked = false;
@@ -161,9 +174,25 @@ public class SaveManager : MonoBehaviour
         HeroFormState.SyncFromSave();
     }
 
+    /// <summary>Yalitim: diske dokunmadan sabit deneme profili (sabit tohum, form secilmemis).</summary>
+    private void LoadSandboxProfile()
+    {
+        IsSandboxed = true;
+        SaveData trial = new SaveData { saveSeed = SaveSandbox.TrialSeed };
+        SaveMigrations.InitializeNewSave(trial);
+        data = trial;
+        EnsureDataIntegrity(false);
+        HeroFormState.SyncFromSave();
+    }
+
     // ===================== DELETE =====================
     public void DeleteSave()
     {
+        if (IsSandboxed || SaveSandbox.Active)
+        {
+            LoadSandboxProfile();
+            return;
+        }
         if (File.Exists(SaveFilePath))
         {
             File.Delete(SaveFilePath);

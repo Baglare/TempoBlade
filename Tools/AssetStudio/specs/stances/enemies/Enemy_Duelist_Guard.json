@@ -1,0 +1,116 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Enemy_Duelist_Guard",
+ "kind": "guard",
+ "layer": "enemy",
+ "enemyType": "Duelist",
+ "character": "enemy_duelist",
+ "grip": "oneHand",
+ "timing": {
+  "length": 1.1,
+  "fps": 60,
+  "loop": false
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [0, 30],
+  "arms": "",
+  "body": 0.5
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [-26, 0, 2],
+   "hips": [0, 0, 0.05]
+  },
+  {
+   "at": 0.16,
+   "chest": [-13.0, 0, 14],
+   "hips": [0, -0.02, -0.03],
+   "flow": 0
+  },
+  {
+   "at": 0.8,
+   "chest": [-13.0, 1, 16],
+   "hips": [0, -0.02, -0.035],
+   "flow": 0
+  },
+  {
+   "at": 1,
+   "chest": [-26, 0, 2],
+   "hips": [0, 0, 0.05]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [0.34, 0.44, 1.14],
+   "az": -6,
+   "el": 20,
+   "wp": 0.25,
+   "flow": 0.3
+  },
+  {
+   "at": 0.2,
+   "grip": [0.14, 0.6, 1.22],
+   "az": -20,
+   "el": 72,
+   "wp": 0.2,
+   "flow": 0
+  },
+  {
+   "at": 0.8,
+   "grip": [0.14, 0.6, 1.22],
+   "az": -20,
+   "el": 72,
+   "wp": 0.2,
+   "flow": 0
+  },
+  {
+   "at": 1,
+   "grip": [0.34, 0.44, 1.14],
+   "az": -6,
+   "el": 20,
+   "wp": 0.25
+  }
+ ],
+ "feet": [
+  {
+   "at": 0,
+   "L": [-0.04, -0.4, -62],
+   "R": [0.1, 0.46, 6]
+  }
+ ],
+ "style": {
+  "gaze": 0.9
+ },
+ "offHand": [
+  {
+   "at": 0,
+   "grip": [-0.2, -0.2, 1.02],
+   "wp": 0.5,
+   "flow": 0.3,
+   "space": "chest"
+  },
+  {
+   "at": 0.2,
+   "grip": [-0.2, -0.2, 1.02],
+   "wp": 0.4,
+   "flow": 0,
+   "space": "chest"
+  },
+  {
+   "at": 0.8,
+   "grip": [-0.2, -0.2, 1.02],
+   "wp": 0.4,
+   "flow": 0,
+   "space": "chest"
+  },
+  {
+   "at": 1,
+   "grip": [-0.2, -0.2, 1.02],
+   "wp": 0.5,
+   "space": "chest"
+  }
+ ]
+}

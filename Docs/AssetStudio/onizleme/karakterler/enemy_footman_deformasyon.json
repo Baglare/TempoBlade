@@ -1,0 +1,641 @@
+{
+  "ok": true,
+  "errors": [],
+  "solver": "AstralClothChains 90 Hz",
+  "legRadius": {
+    "LeftUpLeg": 0.069,
+    "RightUpLeg": 0.0687,
+    "LeftLeg": 0.0567,
+    "RightLeg": 0.0567
+  },
+  "id": "enemy_footman",
+  "state": "base:0",
+  "frames": 85,
+  "maxStretch995": 3.334,
+  "maxLegPenetration": 0.0222,
+  "worstStretch": [
+    {
+      "label": "Enemy_Melee_RTL#33",
+      "stretch995": 3.334,
+      "module": "Tabard",
+      "legPenetration": 0.0213
+    },
+    {
+      "label": "Enemy_Melee_RTL#30",
+      "stretch995": 3.234,
+      "module": "Tabard",
+      "legPenetration": 0.0185
+    },
+    {
+      "label": "Enemy_Melee_RTL#36",
+      "stretch995": 3.181,
+      "module": "Tabard",
+      "legPenetration": 0.0222
+    },
+    {
+      "label": "Enemy_Melee_Run#27",
+      "stretch995": 3.027,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#72",
+      "stretch995": 3.013,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    }
+  ],
+  "worstPenetration": [
+    {
+      "label": "Enemy_Melee_RTL#36",
+      "stretch995": 3.181,
+      "module": "Tabard",
+      "legPenetration": 0.0222
+    },
+    {
+      "label": "Enemy_Melee_RTL#33",
+      "stretch995": 3.334,
+      "module": "Tabard",
+      "legPenetration": 0.0213
+    },
+    {
+      "label": "Enemy_Melee_RTL#40",
+      "stretch995": 2.947,
+      "module": "Body",
+      "legPenetration": 0.0213
+    },
+    {
+      "label": "Enemy_Melee_RTL#30",
+      "stretch995": 3.234,
+      "module": "Tabard",
+      "legPenetration": 0.0185
+    },
+    {
+      "label": "Enemy_Melee_RTL#39",
+      "stretch995": 2.986,
+      "module": "Tabard",
+      "legPenetration": 0.0185
+    }
+  ],
+  "perModule": {
+    "Armor": {
+      "p995": 1.919,
+      "at": "Enemy_Melee_RTL#27",
+      "max": 2.89
+    },
+    "Body": {
+      "p995": 3.076,
+      "at": "Enemy_Melee_RTL#33",
+      "max": 12.66
+    },
+    "Cape": {
+      "p995": 2.095,
+      "at": "Enemy_Melee_RTL#57",
+      "max": 2.2
+    },
+    "Foot_Axe": {
+      "p995": 1.0,
+      "at": "Enemy_Melee_Guard#66",
+      "max": 1.0
+    },
+    "Foot_Helmet": {
+      "p995": 1.0,
+      "at": "Enemy_Melee_Guard#66",
+      "max": 1.0
+    },
+    "Foot_Shield": {
+      "p995": 1.0,
+      "at": "Enemy_Melee_Guard#66",
+      "max": 1.0
+    },
+    "Sleeves": {
+      "p995": 2.291,
+      "at": "Enemy_Melee_RTL#36",
+      "max": 2.34
+    },
+    "Tabard": {
+      "p995": 3.334,
+      "at": "Enemy_Melee_RTL#33",
+      "max": 4.62
+    }
+  },
+  "clips": {
+    "Enemy_Melee_Run": "studyo/yerel",
+    "Enemy_Melee_RTL": "studyo/yerel",
+    "Enemy_Melee_Guard": "studyo/yerel"
+  },
+  "sheet": "D:/TempoBladeStudio/work/character/enemy_footman/deform_son2\\deformasyon_serit.png",
+  "video": "D:/TempoBladeStudio/work/character/enemy_footman/deform_son2\\deformasyon.mp4",
+  "all": [
+    {
+      "label": "Enemy_Melee_Run#0",
+      "stretch995": 2.18,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#3",
+      "stretch995": 2.536,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#6",
+      "stretch995": 2.837,
+      "module": "Tabard",
+      "legPenetration": 0.0093
+    },
+    {
+      "label": "Enemy_Melee_Run#9",
+      "stretch995": 2.668,
+      "module": "Tabard",
+      "legPenetration": 0.0093
+    },
+    {
+      "label": "Enemy_Melee_Run#12",
+      "stretch995": 2.356,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#15",
+      "stretch995": 2.238,
+      "module": "Body",
+      "legPenetration": 0.0019
+    },
+    {
+      "label": "Enemy_Melee_Run#17",
+      "stretch995": 2.014,
+      "module": "Body",
+      "legPenetration": 0.0074
+    },
+    {
+      "label": "Enemy_Melee_Run#18",
+      "stretch995": 1.961,
+      "module": "Body",
+      "legPenetration": 0.0028
+    },
+    {
+      "label": "Enemy_Melee_Run#21",
+      "stretch995": 2.212,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#24",
+      "stretch995": 2.756,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#27",
+      "stretch995": 3.027,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#30",
+      "stretch995": 2.941,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#33",
+      "stretch995": 2.431,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#34",
+      "stretch995": 2.356,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#36",
+      "stretch995": 2.114,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#39",
+      "stretch995": 1.741,
+      "module": "Body",
+      "legPenetration": 0.0046
+    },
+    {
+      "label": "Enemy_Melee_Run#42",
+      "stretch995": 1.955,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#45",
+      "stretch995": 2.275,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#48",
+      "stretch995": 2.556,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#51",
+      "stretch995": 2.834,
+      "module": "Tabard",
+      "legPenetration": 0.0093
+    },
+    {
+      "label": "Enemy_Melee_Run#52",
+      "stretch995": 2.754,
+      "module": "Tabard",
+      "legPenetration": 0.0093
+    },
+    {
+      "label": "Enemy_Melee_Run#54",
+      "stretch995": 2.522,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#57",
+      "stretch995": 2.317,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#60",
+      "stretch995": 2.154,
+      "module": "Body",
+      "legPenetration": 0.0102
+    },
+    {
+      "label": "Enemy_Melee_Run#63",
+      "stretch995": 1.872,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#66",
+      "stretch995": 2.32,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#69",
+      "stretch995": 2.79,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#72",
+      "stretch995": 3.013,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#75",
+      "stretch995": 2.8,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#78",
+      "stretch995": 2.381,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#81",
+      "stretch995": 1.931,
+      "module": "Tabard",
+      "legPenetration": 0.0028
+    },
+    {
+      "label": "Enemy_Melee_Run#84",
+      "stretch995": 1.793,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Run#87",
+      "stretch995": 2.06,
+      "module": "Body",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#0",
+      "stretch995": 2.669,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#3",
+      "stretch995": 2.671,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#6",
+      "stretch995": 2.655,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#9",
+      "stretch995": 2.646,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#12",
+      "stretch995": 2.737,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#13",
+      "stretch995": 2.795,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#15",
+      "stretch995": 2.847,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#18",
+      "stretch995": 2.794,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#21",
+      "stretch995": 2.801,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#24",
+      "stretch995": 2.825,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#27",
+      "stretch995": 2.875,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#30",
+      "stretch995": 3.234,
+      "module": "Tabard",
+      "legPenetration": 0.0185
+    },
+    {
+      "label": "Enemy_Melee_RTL#33",
+      "stretch995": 3.334,
+      "module": "Tabard",
+      "legPenetration": 0.0213
+    },
+    {
+      "label": "Enemy_Melee_RTL#36",
+      "stretch995": 3.181,
+      "module": "Tabard",
+      "legPenetration": 0.0222
+    },
+    {
+      "label": "Enemy_Melee_RTL#39",
+      "stretch995": 2.986,
+      "module": "Tabard",
+      "legPenetration": 0.0185
+    },
+    {
+      "label": "Enemy_Melee_RTL#40",
+      "stretch995": 2.947,
+      "module": "Body",
+      "legPenetration": 0.0213
+    },
+    {
+      "label": "Enemy_Melee_RTL#42",
+      "stretch995": 2.897,
+      "module": "Tabard",
+      "legPenetration": 0.0139
+    },
+    {
+      "label": "Enemy_Melee_RTL#45",
+      "stretch995": 2.911,
+      "module": "Tabard",
+      "legPenetration": 0.0019
+    },
+    {
+      "label": "Enemy_Melee_RTL#48",
+      "stretch995": 2.879,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#51",
+      "stretch995": 2.615,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#54",
+      "stretch995": 2.649,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#57",
+      "stretch995": 2.825,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#60",
+      "stretch995": 2.826,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#63",
+      "stretch995": 2.731,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#66",
+      "stretch995": 2.676,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_RTL#68",
+      "stretch995": 2.646,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#0",
+      "stretch995": 2.668,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#3",
+      "stretch995": 2.662,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#6",
+      "stretch995": 2.7,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#9",
+      "stretch995": 2.716,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#12",
+      "stretch995": 2.728,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#13",
+      "stretch995": 2.73,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#15",
+      "stretch995": 2.73,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#18",
+      "stretch995": 2.725,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#21",
+      "stretch995": 2.721,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#24",
+      "stretch995": 2.72,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#26",
+      "stretch995": 2.721,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#27",
+      "stretch995": 2.722,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#30",
+      "stretch995": 2.724,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#33",
+      "stretch995": 2.724,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#36",
+      "stretch995": 2.722,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#39",
+      "stretch995": 2.723,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#42",
+      "stretch995": 2.725,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#45",
+      "stretch995": 2.727,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#48",
+      "stretch995": 2.728,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#51",
+      "stretch995": 2.719,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#52",
+      "stretch995": 2.707,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#54",
+      "stretch995": 2.67,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#57",
+      "stretch995": 2.651,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#60",
+      "stretch995": 2.66,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#63",
+      "stretch995": 2.653,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    },
+    {
+      "label": "Enemy_Melee_Guard#66",
+      "stretch995": 2.656,
+      "module": "Tabard",
+      "legPenetration": 0.0
+    }
+  ]
+}

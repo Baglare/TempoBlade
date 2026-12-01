@@ -1,0 +1,56 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_Sword_Idle_fayhatti",
+ "kind": "idle",
+ "layer": "weapon",
+ "weaponType": "Sword",
+ "previewWeaponId": "sword_fay_hatti",
+ "grip": "oneHand",
+ "timing": {
+  "length": 2.5,
+  "fps": 30,
+  "loop": true
+ },
+ "attackId": "fayhatti",
+ "donor": {
+  "clip": "Idle3",
+  "range": [0, 76],
+  "hipsOffset": [0, 0.02, -0.03]
+ },
+ "feet": [
+  {
+   "at": 0,
+   "L": [-0.12, 0.5, 8],
+   "R": [0.26, -0.36, 62]
+  }
+ ],
+ "layers": [
+  {
+   "at": 0,
+   "chest": [-8, 0, 5]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [0.4, 0.26, 1.02],
+   "az": -14,
+   "el": 10,
+   "wp": 0.3,
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [0.4, 0.25, 1.005],
+   "az": -14,
+   "el": 8.5,
+   "wp": 0.3,
+   "flow": 0
+  }
+ ],
+ "style": {
+  "breath": 1.0,
+  "gaze": 0.85
+ },
+ "identity": "Fay hatti: bicak rakibe dogrultulmus tek duz cizgi; neredeyse kipirtisiz."
+}

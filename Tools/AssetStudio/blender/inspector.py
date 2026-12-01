@@ -14,6 +14,9 @@ Kullanim:
 Denetim seviyeleri: "error" (gecmezse rapor ok=false), "warn" (raporda gorunur, isi durdurmaz),
 "info" (yalniz olcum). Rapor ok = tum error seviyeli denetimler gecti.
 
+V2 ekleri: oyun olceginde renksiz siluet ayirt edilebilirligi, iki pozda piksel genisligi, doku varligi / texel
+yogunlugu / yuva-doku tutarliligi, koyu zeminde kontrast tahmini, ters yuz ve ters ada, gorsel-mekanik erisim farki.
+
 Esikler SOZLESMELER.md bolum 2 ve AssetStudio gorev tanimindan gelir; asagidaki LIMITS tablosu tek yerdir.
 """
 import json
@@ -26,11 +29,13 @@ import bpy
 import bmesh
 from mathutils import Vector
 
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tb_common as tb  # noqa: E402
 
 LIMITS = {
-    "trisPerPart": 1500,
+    "trisPerPart": 8000,           # V2 hedefi: silah <= 6-8 bin ucgen (v1: 1500)
+    "trisPerWeapon": 8000,
     "materialSlots": 6,
     "frameTolerance": 0.005,       # m: manifest ile .blend cercevesi farki
     "reachTolerance": 0.01,        # m: BladeTip-Grip uzunlugu ile manifest reach farki
@@ -47,6 +52,17 @@ LIMITS = {
     "silhouetteIoUDistinct": 0.72, # ayni turden iki silah icin IoU bunun ALTINDA olmali
     "pxPerUnit1080p": 79.4,        # arastirma 03 bolum 1.2: IsoStage, ekran merkezinde
     "minReadablePx": 3.0,
+    "gamePitch": 35,               # derece; V2 sozlesmesi bolum 2'nin ana kamera profili
+    "gameIoUDistinct": 0.62,       # oyun olceginde, Grip'e hizali, boya gore normalize edilmemis
+    "mainOffIoU": 0.75,            # cift silahin iki bicagi (ayni kabza ve balcak ortak kutledir)
+    "minBladePxFlat": 4.0,         # yatay savurusta (yuz yukari, egik) bicagin medyan piksel genisligi
+    "normalBackfacingPerMille": 0.5,
+    "texelMin": 450,               # px/m, alan agirlikli medyan
+    "assumedIrradiance": 0.8,
+    "darkFloorAlbedo": 0.012,      # dogrusal; koyu islak tas zemin
+    "contrastWeapon": 3.0,
+    "contrastShell": 1.5,
+    "gripForward": [0.25, 1.0],    # m: darbe aninda Grip'in kalcadan one uzakligi (kol + adim)
 }
 
 REQUIRED_FRAMES = ["Grip", "BladeBase", "BladeTip", "EdgeRef"]
@@ -200,8 +216,7 @@ def inspect_part(rep, obj, part, hands, mask_dir, asset_id):
     metrics["tris"] = tris_n
     rep.check(p + "ucgen", tris_n <= LIMITS["trisPerPart"], tris_n, LIMITS["trisPerPart"],
               f"manifest: {part.get('tris')}",
-              hint="Tarifte blade.stations'i dusur (or. 34->26), orbiters/grip.wrap sayisini azalt ya da fracture.split'i 0 yap; "
-                   "her fay hatti bir kapak ve kesit halkasi ekler.")
+              hint="Zincir/kafes/puskul adedini, grip.turns'u ya da facet.count'u azalt; blade.maxSeg'i buyut.")
     rep.check(p + "ucgen.manifestUyumu", part.get("tris") == tris_n, tris_n, part.get("tris"),
               "manifestteki tris ile .blend ayni olmali", level="warn")
 
@@ -295,6 +310,8 @@ def inspect_part(rep, obj, part, hands, mask_dir, asset_id):
               f"<= %{int(LIMITS['nonManifoldRatioWarn'] * 100)} kenar ({int(n_edges * LIMITS['nonManifoldRatioWarn'])})",
               "acik kenar ya da ikiden cok yuzlu kenar (halka topuz gibi bilerek acik parcalar olabilir)", level="warn")
 
+    metrics["orientation"] = inspect_orientation(rep, obj, p)
+
     # 5) Shader veri katmanlari
     uvs = [u.name for u in me.uv_layers]
     cols = [c.name for c in me.color_attributes]
@@ -373,9 +390,224 @@ def inspect_part(rep, obj, part, hands, mask_dir, asset_id):
     mask, minfo = silhouette_mask(tris, LIMITS["silhouetteRes"])
     fill = float(mask.sum()) / mask.size
     metrics["silhouette"] = dict(minfo, res=LIMITS["silhouetteRes"], fill=r(fill, 4))
+    game = {pose: game_mask(tris, pose) for pose in ("dik", "yatay")}
+    if "BladeBase" in fr and "BladeTip" in fr:
+        y0 = 44 + fr["BladeBase"].z * ppu + (fr["BladeTip"].z - fr["BladeBase"].z) * ppu * 0.15
+        y1 = 44 + fr["BladeBase"].z * ppu + (fr["BladeTip"].z - fr["BladeBase"].z) * ppu * 0.8
+        rows = sorted(int(v) for v in game["yatay"][int(y0):int(y1)].sum(axis=1))
+        flat = rows[len(rows) // 2] if rows else 0
+        metrics["gameCamera"]["bladeWidthPxFlatSwing"] = flat
+        rep.check(p + "kamera.yatayGenislik", flat >= LIMITS["minBladePxFlat"], flat, f">= {LIMITS['minBladePxFlat']} px",
+                  "yatay savurusta 35 derece bakista, maskeden sayilan medyan dolu piksel", level="warn", hint="widthScale'i buyut")
+    metrics["_game"] = game
     if mask_dir:
+        for pose, gm in game.items():
+            save_mask(gm, os.path.join(mask_dir, f"{asset_id}_{role}_oyun_{pose}.png"))
         metrics["silhouette"]["maskPng"] = save_mask(mask, os.path.join(mask_dir, f"{asset_id}_{role}_maske.png")).replace("\\", "/")
     return metrics, mask
+
+
+# ----------------------------------------------------------------------------
+# V2: oyun olcegi siluet, doku, ag yonu, erisim
+# ----------------------------------------------------------------------------
+def game_mask(tris, pose):
+    """80 px/m, 35 derece bakis, Grip'e hizali ve boya gore NORMALIZE EDILMEMIS maske (4x4 ust ornekleme, kapsama >= %40).
+    pose: "dik" (silah ayakta, yuzu kameraya) ya da "yatay" (yatay savurus, yuzu yukari bakar ve egik gorunur)."""
+    import numpy as np
+    a = math.radians(LIMITS["gamePitch"])
+    sx, sz = (1.0, math.cos(a)) if pose == "dik" else (math.sin(a), 1.0)
+    ss = 4
+    s = LIMITS["pxPerUnit1080p"] * ss
+    W, H = 64 * ss, 176 * ss
+    ox, oz = W / 2.0, 44 * ss
+    mask = np.zeros((H, W), dtype=bool)
+    for tri in tris:
+        P = [(ox + p.x * sx * s, oz + p.z * sz * s) for p in tri]
+        x0, x1 = max(0, int(min(q[0] for q in P))), min(W - 1, int(max(q[0] for q in P)) + 1)
+        y0, y1 = max(0, int(min(q[1] for q in P))), min(H - 1, int(max(q[1] for q in P)) + 1)
+        if x1 < x0 or y1 < y0:
+            continue
+        (ax, ay), (bx, by), (cx, cy) = P
+        d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(d) < 1e-12:
+            continue
+        gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        l1 = ((by - cy) * (gx - cx) + (cx - bx) * (gy - cy)) / d
+        l2 = ((cy - ay) * (gx - cx) + (ax - cx) * (gy - cy)) / d
+        mask[y0:y1 + 1, x0:x1 + 1] |= (l1 >= 0) & (l2 >= 0) & (l1 + l2 <= 1)
+    cov = mask.reshape(H // ss, ss, W // ss, ss).mean(axis=(1, 3))
+    return cov >= 0.4
+
+
+def load_image(path):
+    import numpy as np
+    img = bpy.data.images.load(path, check_existing=False)
+    img.colorspace_settings.name = 'Non-Color'
+    img.alpha_mode = 'CHANNEL_PACKED'
+    w, h = img.size
+    buf = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(buf)
+    bpy.data.images.remove(img)
+    return buf.reshape(h, w, 4)
+
+
+def inspect_textures(rep, manifest, folder, objs):
+    """Doku varligi, boyut, texel yogunlugu, yuva-doku tutarliligi ve koyu zeminde kontrast tahmini."""
+    import numpy as np
+    tex = manifest.get("textures")
+    if not tex:
+        rep.check("doku.var", manifest.get("schema") == "tb.weapon.manifest/1", None, "manifest.textures", "v1 silah dokusuzdur")
+        return {}
+    keys = ["baseColor", "normal", "mra", "emission"]
+    missing = [k for k in keys if not tex.get(k) or not os.path.isfile(os.path.join(folder, tex[k]))]
+    if not rep.check("doku.var", not missing, missing or [tex[k] for k in keys], keys, "dosyalar manifestin yaninda olmali"):
+        return {}
+    px = {k: load_image(os.path.join(folder, tex[k])) for k in keys}
+    sizes = {k: list(v.shape[1::-1]) for k, v in px.items()}
+    rep.check("doku.boyut", all(v == [tex["size"], tex["size"]] for v in sizes.values()), sizes, tex["size"])
+    size = tex["size"]
+    back = tex.get("normalBackfacingPerMille")
+    rep.check("doku.normalYonu", back is not None and back <= LIMITS["normalBackfacingPerMille"], back,
+              f"<= {LIMITS['normalBackfacingPerMille']} (binde)",
+              "kirpmadan ONCEKI ham pisirmede Z < 0 texel orani; dosyada bu texeller kirpilidir, PNG'den olculemez", level="warn",
+              hint="ince geometrili yuzeyde (sargi, kumas) bevelRadius'u 0 yap")
+    tangent_bad = 0
+    for obj in objs:
+        me = obj.data
+        if any(q.loop_total > 4 for q in me.polygons):
+            tangent_bad = -1
+            break
+        me.calc_tangents(uvmap="UVMap")
+        uvd = me.uv_layers["UVMap"].data
+        for q in me.polygons:
+            us = [uvd[li].uv for li in q.loop_indices]
+            a2 = sum(a.x * b.y - b.x * a.y for a, b in zip(us, us[1:] + us[:1]))
+            if abs(a2) > 1e-9 and (me.loops[q.loop_indices[0]].bitangent_sign > 0) != (a2 > 0):
+                tangent_bad += 1
+        me.free_tangents()
+    rep.check("doku.tanjantYonu", tangent_bad == 0, tangent_bad, 0,
+              "MikkTSpace bitangent isareti UV yonuyle uyusmayan yuz (aynali adalar dahil); -1 = cokgen yuz, tanjant hesaplanamaz")
+    non_tri = sum(1 for obj in objs for q in obj.data.polygons if q.loop_total != 3)
+    rep.check("ag.ucgenlenmis", non_tri == 0, non_tri, 0,
+              "pisirme ile Unity ayni ucgenlemeyi kullansin diye butun yuzler uretimde ucgen olmali")
+    # yuz basina ornekleme
+    lin = lambda a: np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
+    stats, dens, areas = {}, [], []
+    for obj in objs:
+        me = obj.data
+        uv = me.uv_layers["UVMap"].data
+        for poly in me.polygons:
+            q = [uv[li].uv for li in poly.loop_indices]
+            ua = abs(sum(a.x * b.y - b.x * a.y for a, b in zip(q, q[1:] + q[:1]))) * 0.5 * size * size
+            area = poly.area
+            if area > 1e-7:
+                dens.append(math.sqrt(ua / area))
+                areas.append(area)
+            u = sum(a.x for a in q) / len(q) % 1.0
+            v = sum(a.y for a in q) / len(q) % 1.0
+            xi, yi = min(size - 1, int(u * size)), min(size - 1, int(v * size))
+            m = me.materials[poly.material_index]
+            st = stats.setdefault(base_name(m.name), [0.0, np.zeros(3), np.zeros(3)])
+            st[0] += area
+            st[1] += lin(px["baseColor"][yi, xi, :3]) * area
+            st[2] += lin(px["emission"][yi, xi, :3]) * area
+    dens, areas = np.array(dens), np.array(areas)
+    order = np.argsort(dens)
+    cum = np.cumsum(areas[order])
+    med = float(dens[order][np.searchsorted(cum, cum[-1] * 0.5)])
+    low = float(dens[order][np.searchsorted(cum, cum[-1] * 0.05)])
+    rep.check("doku.texelYogunlugu", med >= LIMITS["texelMin"], r(med, 1), f">= {LIMITS['texelMin']} px/m",
+              f"alan agirlikli medyan; en dusuk %5: {low:.0f} px/m; manifest (en iyi ada): {tex.get('texelDensityPxPerM')}",
+              level="warn", hint="textureSize'i buyut ya da gizli parcalarin texel carpanini dusur")
+    lum = np.array([0.2126, 0.7152, 0.0722])
+    slots = {k: {"areaShare": r(v[0] / areas.sum(), 3), "albedoLum": r((v[1] / v[0]) @ lum, 4),
+                 "emissionMax": r((v[2] / v[0]).max(), 4)} for k, v in stats.items()}
+    # Yuvanin dokusu yuvanin isine uymali: pisirmede malzeme indeksi kayarsa kabza ozun dokusunu alir.
+    dark = [k for k in ("AF_Wrap", "AF_DarkMetal", "AF_Trim") if slots.get(k, {}).get("emissionMax", 0) > 0.12]
+    dim = [k for k in ("AF_Core", "AF_Crystal") if k in slots and slots[k]["emissionMax"] < 0.08]
+    rep.check("doku.yuvaTutarliligi", not dark and not dim, {"isiyanMatYuva": dark, "sonukIsikYuvasi": dim}, "bos",
+              "sargi/metal/trim isimamali, oz/kristal isimali", hint="pisirme yuzey-yuva eslemesini denetle")
+    strength = float(manifest.get("core", {}).get("strength", 1.0))
+    total = sum(v[0] for v in stats.values())
+    key = LIMITS["assumedIrradiance"]
+    L_weapon = sum(float((v[1] * key + np.minimum(v[2] * strength, 1.0 * v[0])) @ lum) for v in stats.values()) / total
+    sh = stats.get("AF_Obsidian")
+    L_shell = float(((sh[1] * key + np.minimum(sh[2] * strength, 1.0 * sh[0])) / sh[0]) @ lum) if sh else 0.0
+    L_floor = LIMITS["darkFloorAlbedo"] * key
+    cw, cs = (L_weapon + 0.01) / (L_floor + 0.01), (L_shell + 0.01) / (L_floor + 0.01)
+    rep.check("kontrast.silahZemin", cw >= LIMITS["contrastWeapon"], r(cw, 2), f">= {LIMITS['contrastWeapon']}",
+              "dokudan tahmin: (silah+0.01)/(koyu zemin+0.01) parlaklik orani; kaplama ve Bloom yok, Unity olcumu degildir", level="warn")
+    rep.check("kontrast.kabukZemin", cs >= LIMITS["contrastShell"], r(cs, 2), f">= {LIMITS['contrastShell']}",
+              "yalniz kabuk (AF_Obsidian): altinda kabuk koyu zeminde kaybolur", level="warn",
+              hint="ailede obsidian colorB/edgeBand/bandGlow degerlerini yukselt")
+    return {"slots": slots, "texelMedian": r(med, 1), "texelLow5": r(low, 1), "contrastWeapon": r(cw, 2), "contrastShell": r(cs, 2)}
+
+
+def inspect_orientation(rep, obj, p):
+    """Kenar basina yuz yonu uyumu ve kapali adalarin isaretli hacmi (ters donmus kabuk yakalar)."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    flipped_edges = sum(1 for e in bm.edges if len(e.link_faces) == 2 and not e.is_contiguous)
+    multi = sum(1 for e in bm.edges if len(e.link_faces) > 2)
+    open_e = sum(1 for e in bm.edges if len(e.link_faces) == 1)
+    seen, inverted, islands = set(), [], 0
+    for f0 in bm.faces:
+        if f0 in seen:
+            continue
+        seen.add(f0)
+        comp, stack = [], [f0]
+        while stack:
+            f = stack.pop()
+            comp.append(f)
+            for e in f.edges:
+                for o in e.link_faces:
+                    if o not in seen:
+                        seen.add(o)
+                        stack.append(o)
+        islands += 1
+        c = sum((f.calc_center_median() for f in comp), Vector()) / len(comp)
+        vol = 0.0
+        for f in comp:
+            vs = [v.co - c for v in f.verts]
+            for a, b in zip(vs[1:], vs[2:]):
+                vol += vs[0].dot(a.cross(b)) / 6.0
+        if vol < -1e-11:
+            inverted.append(len(comp))
+    bm.free()
+    rep.check(p + "ag.yuzYonu", flipped_edges == 0, flipped_edges, 0, "komsu yuzleri ters yone bakan kenar", level="warn")
+    rep.check(p + "ag.acikKenar", open_e == 0, open_e, 0, "tek yuzlu kenar: agda delik (Cull Back ile arkasi gorunur)", level="warn")
+    rep.check(p + "ag.tersAda", not inverted, inverted, "bos", "isaretli hacmi negatif (ici disina donmus) ada; Cull Back ile gorunmez olur")
+    return {"islands": islands, "openEdges": open_e, "multiFaceEdges": multi, "flippedEdges": flipped_edges, "invertedIslands": len(inverted)}
+
+
+def inspect_reach(rep, manifest):
+    """Gorsel erisim (Grip -> BladeTip) ile mekanik erisim (attackOffset + range). Mekanik yetkilidir; burada degismez."""
+    mr = manifest.get("mechanicalReach")
+    if not mr:
+        rep.check("erisim.mekanikVeri", False, None, "specs combat blogu", "combat blogu yok; erisim karsilastirilamadi", level="warn")
+        return {}
+    reach = max(q.get("reach", 0.0) for q in manifest.get("parts", []))
+    need = mr["total"] - reach
+    lo, hi = LIMITS["gripForward"]
+    rep.check("erisim.gorselMekanik", lo <= need <= hi, r(need, 3), [lo, hi],
+              f"mekanik {mr['total']:.2f} m - gorsel {reach:.2f} m = darbe aninda Grip'in kalcadan one olmasi gereken uzaklik. "
+              "Araligin altinda silah menzilini gecer, ustunde uca yetmez (adim ya da iz kapatir)", level="warn")
+    out = {"mechanical": mr["total"], "visualGripToTip": r(reach), "gripForwardNeeded": r(need)}
+    src = str(mr.get("source", "")).split(" ")[0]
+    if src.endswith(".asset"):
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "Assets", "_Project", "ScriptableObjects", "Weapons")
+        hit = next((os.path.join(d, src) for d, _, fs in os.walk(root) if src in fs), None)
+        vals = {}
+        if hit:
+            with open(hit, encoding="utf-8") as fh:
+                for line in fh:
+                    k, _, v = line.strip().partition(": ")
+                    if k in ("range", "attackOffset") and k not in vals:
+                        vals[k] = float(v)
+        same = bool(vals) and all(abs(vals.get(k, 1e9) - mr[k]) < 1e-4 for k in ("range", "attackOffset"))
+        rep.check("erisim.kaynakUyumu", same, vals or None, {k: mr[k] for k in ("attackOffset", "range")},
+                  f"tarifteki combat blogu {src} ile ayni olmali (WeaponSO yetkili)", level="warn")
+    return out
 
 
 # ----------------------------------------------------------------------------
@@ -414,16 +646,30 @@ def main():
     rep.data["manifest"] = arg_one(args, "--manifest").replace("\\", "/")
     rep.data["blend"] = (blend or bpy.data.filepath).replace("\\", "/")
     hands = int(manifest.get("hands", 1))
-    parts_out, masks = {}, {}
+    parts_out, masks, games, objs_in = {}, {}, {}, []
     for part in manifest.get("parts", []):
         obj = mesh_by_name(part.get("object") or f"{manifest['id']}_{part.get('role', 'main')}")
         if obj is None:
             rep.check(part.get("role", "?") + ".nesne", False, None, part.get("object"), ".blend icinde parca nesnesi yok")
             continue
         metrics, mask = inspect_part(rep, obj, part, hands, mask_dir, manifest["id"])
+        games[part.get("role", "main")] = metrics.pop("_game")
+        objs_in.append(obj)
         parts_out[part.get("role", "main")] = metrics
         masks[part.get("role", "main")] = mask
     rep.data["parts"] = parts_out
+    total = sum(m["tris"] for m in parts_out.values())
+    rep.check("silah.ucgen", total <= LIMITS["trisPerWeapon"], total, LIMITS["trisPerWeapon"], "butun roller toplami", level="warn")
+    folder = os.path.dirname(os.path.abspath(arg_one(args, "--manifest")))
+    rep.data["textures"] = inspect_textures(rep, manifest, folder, objs_in)
+    rep.data["reach"] = inspect_reach(rep, manifest)
+
+    if "main" in games and "off" in games:
+        gi = {pose: r(iou(games["main"][pose], games["off"][pose]), 4) for pose in games["main"]}
+        rep.data["mainVsOff"] = dict(gi, normalized=r(iou(masks["main"], masks["off"]), 4))
+        rep.check("siluet.ikiEl", max(gi.values()) < LIMITS["mainOffIoU"], rep.data["mainVsOff"], f"< {LIMITS['mainOffIoU']}",
+                  "ciftte sag ve sol silah oyun olceginde (80 px/m, Grip'e hizali, aynasiz) ayrismali", level="warn",
+                  hint="uzunluk, uc bicimi ya da sirt profilini ayristir")
 
     # Karsilastirma
     compares = arg_list(args, "--compare")
@@ -451,6 +697,13 @@ def main():
             same_type = bool(cman) and cman.get("weaponType") == manifest.get("weaponType")
             entry = {"against": other_id, "role": role, "iou": r(v, 4), "sameType": same_type,
                      "threshold": LIMITS["silhouetteIoUDistinct"], "distinct": v < LIMITS["silhouetteIoUDistinct"]}
+            gi = {pose: best_iou(gm, game_mask(otris, pose)) for pose, gm in games[role].items()}
+            entry["gameScaleIoU"] = {k: r(x, 4) for k, x in gi.items()}
+            entry["gameScaleDistinct"] = max(gi.values()) < LIMITS["gameIoUDistinct"]
+            rep.check(f"{role}.siluet.oyunOlcegi[{other_id}]", entry["gameScaleDistinct"] or not same_type, entry["gameScaleIoU"],
+                      f"< {LIMITS['gameIoUDistinct']}", "80 px/m, 35 derece, renksiz maske; iki pozun en yuksegi esik altinda olmali"
+                      + ("" if same_type else " (farkli tur: yalniz bilgi)"), level="warn" if same_type else "info",
+                      hint="Bicak genislik profili, pencere ya da balcak bicimini degistir; bu olcekte yalniz kaba kutle okunur.")
             rep.data["compare"].append(entry)
             note = (f"{other_id} ile yuz silueti IoU (uzunluga gore normalize, ayna dahil en yuksek); "
                     f"ayni tur icin < {LIMITS['silhouetteIoUDistinct']} = ayirt edilebilir")

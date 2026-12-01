@@ -1,0 +1,57 @@
+{
+  "schema": "tb.weapon.family/1",
+  "extends": "_base",
+  "id": "demon",
+  "displayName": "İblis",
+  "grammar": {
+    "form": "Canlıdan koparılmış: çene, boynuz, kaburga. Kütle öne yığılır, sırt ya da ağız kancalı dişlerle doludur.",
+    "section": "Tek ağızlı kalın sırt (single), boyuna kemik lifi, dişler kökten uca büyür.",
+    "guard": "Öne kıvrılan boynuz çifti, arasında yarık göz taşı.",
+    "pommel": "Taşı kavrayan üç parmaklı pençe.",
+    "ornament": "Kaburga kazıması, omur dizisi, yırtık kumaş.",
+    "avoid": "Altın süs, düz çizgi, ayna simetrisi. Parlak kırmızı yasak: o renk kritik tehdide ayrılmıştır."
+  },
+  "core": { "color": [0.78, 0.26, 0.86], "accent": "violet", "strength": 1.6 },
+  "coreBehavior": { "rest": "düzensiz kalp atışı", "tierUp": "dişler açılır", "accent": "göz taşı açılır", "idleHz": 0.9 },
+  "vfxProfile": "",
+  "trail": { "color": "#C742DB", "color2": "#5B0E2D", "width": 1.5, "shape": "splinter" },
+  "surfaces": {
+    "obsidian": { "colorA": [0.135, 0.075, 0.105], "colorB": [0.28, 0.165, 0.215], "edgeColor": [0.78, 0.70, 0.62], "metallic": 0.1, "smooth": 0.48, "smoothVar": 0.3, "glassVein": 0.0, "pattern": "scales", "patternScale": 0.45, "patternColor": 0.5, "bump": 0.5, "facetVar": 0.45, "edgeBand": 0.42, "wear": 0.6, "edgeGlow": 0.12, "spill": 0.6, "cavity": 0.85 },
+    "metal": { "colorA": [0.50, 0.44, 0.36], "colorB": [0.74, 0.68, 0.57], "edgeColor": [0.93, 0.88, 0.77], "metallic": 0.0, "smooth": 0.42, "pattern": "bone", "bump": 0.8, "patternColor": 0.75, "facetVar": 0.1, "edgeBand": 0.2, "wear": 0.5, "cavity": 0.95, "gradient": 0.0 },
+    "trim": { "colorA": [0.16, 0.13, 0.145], "colorB": [0.27, 0.22, 0.24], "edgeColor": [0.60, 0.53, 0.52], "metallic": 0.7, "smooth": 0.5, "pattern": "hammered", "bump": 0.6, "facetVar": 0.4, "wear": 0.9 },
+    "wrap": { "colorA": [0.22, 0.09, 0.10], "colorB": [0.36, 0.17, 0.16], "edgeColor": [0.55, 0.36, 0.30], "metallic": 0.0, "smooth": 0.35, "pattern": "leather", "patternScale": 0.6, "bump": 1.0, "facetVar": 0.0, "wear": 0.6, "cavity": 0.95 },
+    "core": { "colorA": [0.36, 0.06, 0.40], "colorB": [0.72, 0.24, 0.80], "edgeColor": [1.0, 0.75, 1.0], "emissionHot": [1.0, 0.66, 0.98], "emissionBase": 0.22, "emissionFacet": 0.34, "emissionVein": 0.3 },
+    "crystal": { "colorA": [0.32, 0.05, 0.36], "colorB": [0.70, 0.24, 0.78], "edgeColor": [1.0, 0.78, 1.0], "emissionHot": [1.0, 0.66, 0.98] }
+  },
+  "blade": {
+    "section": "single", "edgeBevel": 0.018, "backHeight": 0.45, "thickness": [[0, 0.024], [0.6, 0.020], [1, 0.007]],
+    "facet": { "amount": 0.22, "count": 16, "stretch": 2.0, "ring": 0.3 },
+    "coreBlade": { "scale": 0.5, "thickness": 0.62, "facets": 14 }
+  },
+  "fracture": { "pattern": "shatter", "cuts": [0.62], "tilt": 30, "gap": 0.016, "jag": 0.3, "restStep": 0.006, "drift": 0.08, "spread": 0.12 },
+  "grip": { "wrapStyle": "cord", "rings": [], "wrapThickness": 0.0024 },
+  "defaults": { "guard": { "motif": "demon_horn" }, "pommel": { "motif": "demon_claw" }, "ornaments": [] },
+  "guards": {
+    "demon_horn": [
+      { "op": "plate", "symmetric": true, "outline": [[0, 0.092], [0.022, 0.078], [0.056, 0.080], [0.072, 0.050], [0.056, 0.020], [0.030, 0.006], [0.023, -0.019], [0, -0.020]], "h": 0.031, "bevel": 0.012, "rim": 0.3, "mat": "trim", "ridges": [[[0, 0.088, 0.012], [0, 0.060, 0.036], [0, 0.010, 0.036], [0, -0.019, 0.022]]] },
+      { "op": "limb", "path": [[0.050, 0.050], [0.108, 0.040], [0.160, 0.066], [0.180, 0.126], [0.160, 0.188]], "w": [[0, 0.026], [0.4, 0.021], [0.8, 0.010], [1, 0]], "d": [[0, 0.024], [0.5, 0.018], [1, 0]], "section": "round8", "mat": "metal", "n": 14, "smooth": 50 },
+      { "op": "limb", "path": [[-0.050, 0.050], [-0.104, 0.052], [-0.146, 0.024], [-0.158, -0.020], [-0.138, -0.052]], "w": [[0, 0.025], [0.4, 0.019], [0.8, 0.009], [1, 0]], "d": [[0, 0.023], [0.5, 0.017], [1, 0]], "section": "round8", "mat": "metal", "n": 13, "smooth": 50 },
+      { "op": "gem", "outline": { "kind": "kite", "rx": 0.013, "rz": 0.036, "rzDown": 0.034 }, "h": 0.043, "at": [0, 0.044], "bezel": { "w": 0.007, "d": 0.008, "lift": 0.62, "grow": 0.35, "mat": "metal" } }
+    ]
+  },
+  "pommels": {
+    "demon_claw": [
+      { "op": "lathe", "profile": [[0.0150, 0.004], [0.0230, -0.002], [0.0215, -0.014], [0.0130, -0.022]], "sides": 7, "mat": "trim", "smooth": null },
+      { "op": "limb", "repeat": { "n": 3, "rotZ": 120 }, "path": [[0.012, -0.012], [0.034, -0.030], [0.034, -0.058], [0.012, -0.082]], "w": [[0, 0.009], [0.5, 0.0075], [1, 0]], "d": [[0, 0.009], [0.5, 0.007], [1, 0]], "section": "round6", "mat": "metal", "n": 9, "smooth": 50 },
+      { "op": "crystal", "from": [0, -0.020], "to": [0, -0.074], "r": 0.0185, "sides": 5, "jitter": 0.14, "waist": [0.3, 0.6], "mat": "crystal" }
+    ]
+  },
+  "ornaments": {
+    "demon_vertebrae": [
+      { "op": "limb", "repeat": { "n": 6, "step": [-0.002, 0.105], "scale": 0.94 }, "path": [[-0.036, 0.0], [-0.078, 0.010], [-0.118, 0.052]], "w": [[0, 0.017], [0.5, 0.012], [1, 0]], "d": [[0, 0.027], [0.5, 0.017], [1, 0]], "section": "diamond", "mat": "metal", "n": 5 }
+    ],
+    "demon_rag": [
+      { "op": "ribbon", "path": [[0.012, 0.018, -0.012], [0.030, 0.030, -0.085], [0.018, 0.026, -0.165], [0.034, 0.034, -0.235]], "w": [[0, 0.014], [0.7, 0.016], [1, 0.0]], "wave": 0.010, "mat": "trim", "surface": "cloth", "twist": 45, "n": 14 }
+    ]
+  }
+}

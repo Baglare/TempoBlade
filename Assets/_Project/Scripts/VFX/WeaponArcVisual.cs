@@ -204,10 +204,28 @@ public class WeaponArcVisual : MonoBehaviour
             c.a = previewEnabled ? previewAlpha : previewOpacity;
         }
 
+        float width = lineWidth;
+        if (AstralSlice.Active && (isAttacking || isParrying))
+        {
+            // Dilimde yalniz renk, saydamlik ve kalinlik; aci ve erisim mekanikle aynidir. Perfect parry rengi korunur.
+            if (isAttacking) c = AstralLegacyLook.ArcAttack;
+            else if (!isPerfectWindow) c = AstralLegacyLook.ArcParry;
+            c.a = AstralLegacyLook.ArcAlpha;
+            width = AstralLegacyLook.ArcWidth;
+        }
+        else if (AstralSlice.Active)
+        {
+            // Nisan onizlemesi (saldirmazken): turuncu yerine palet; saydamligi ayni kalir.
+            float alpha = c.a;
+            c = AstralLegacyLook.ArcAttack;
+            c.a = alpha;
+            width = AstralLegacyLook.ArcWidth;
+        }
+
         lr.startColor = c;
         lr.endColor = c;
-        lr.startWidth = lineWidth;
-        lr.endWidth = lineWidth;
+        lr.startWidth = width;
+        lr.endWidth = width;
 
         float halfAngle = arcAngle * 0.5f;
         float baseAngleDeg = Mathf.Atan2(lastDirection.y, lastDirection.x) * Mathf.Rad2Deg;

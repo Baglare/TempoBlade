@@ -1,135 +1,207 @@
-# Animasyon Fabrikası ("önce bıçak")
+# Animasyon Fabrikası V2 ("önce bıçak, gövde gerçek hareketten")
 
-Durum: 2026-11-30, anatomik tutuş sürümü. Kaynak: `Tools/AssetStudio/blender/anim_factory.py` ve `tb_rig.py`. Sözleşme: `SOZLESMELER.md` bölüm 3 ve 4.
+Durum: 2026-12-01. Sözleşmeler: `V2_SOZLESMESI.md` (özellikle 4b), `SOZLESMELER.md` bölüm 3 ve 4. Kliplerin güncel ölçümleri bu belgede tutulmaz; her klibin yanındaki `<klip>.move.json` dosyasındadır (`metrics`, `acceptance`).
 
-Hamle tarifi (`tb.move/1`) silahın uzaydaki yolunu ve mekanik zamanlamayı verir. Fabrika bu yoldan gövdeyi çözer, bütün kemiklere kare başına anahtar yazar ve yalnız armatürü tek animasyonla FBX olarak çıkarır. Blender kısıtı (IK constraint) kullanılmaz; çözücü kendi FK/IK matematiğini çalıştırır, bu yüzden "kısıtları kaldır" adımı yoktur.
+Bıçak hâlâ tarifin merkezidir: darbe karesinde nereye baktığı ve ne zaman vurduğu oyun verisinden gelir. V1 bütün gövdeyi bıçaktan türetiyordu ve kukla gibi duruyordu. V2'de kalça, omurga, baş ve (varsa) kollar gerçek bir insan hareketinden gelir; tarif onu zamanda büker, karakter katmanı ekler ve bıçağı ölçülü bir sapmayla yerine oturtur.
+
+## V1 ve V2 ayrıdır
+
+| Ne | V1 (checkpoint `1b6e93c`, değişmez) | V2 (yalnız dilim) |
+|---|---|---|
+| klip ve manifest | `Art/Animations/Hero/` | `Art/Animations/AstralV2/Hero/`, `AstralV2/Enemy/` |
+| kahraman tarifleri | `specs/moves/*.json` | `specs/moves/astral/` |
+| öteki tarifler | yok | `specs/moves/enemies/`, `specs/stances/`, `specs/stances/enemies/` |
+| silah `.blend` | `D:/TempoBladeStudio/work/weapons_v1` | `D:/TempoBladeStudio/work/weapons` |
+| kütüphane | `Resources/CombatAnimationLibrary.asset` | dilimin kendi kütüphanesi (`AstralSlice/` altında) |
+
+`--out-dir` verilmezse V2 klibi adına göre `AstralV2/Hero` ya da `AstralV2/Enemy` altına yazılır. V2 klibini bir V1 animasyon klasörüne yazmak reddedilir (denendi). `studio.py move build` klibi önce geçici klasöre üretip sonra kendisi kopyaladığı için bu korumanın dışındadır; V2 tarifleriyle kullanılmaz.
+
+## Dosyalar
+
+| Dosya | İş |
+|---|---|
+| `blender/anim_factory.py` | komut satırı. `"solver": 2` ve `tb.stance/1` V2'ye, öteki tarifler V1 çözücüsüne gider |
+| `blender/anim_donor.py` | donörü okur ve kahraman iskeletine aktarır |
+| `blender/anim_body.py` | çözücü: gövde, ayak, anatomik kol, köprü |
+| `blender/anim_v2.py` | ölçüm, kabul, manifest, dışa aktarım |
+| `blender/anim_character.py` | V2 düşmanın kendi silahı ve kalkanı: tutuş parçası, gerçek ağ kesişimi, kalkan yönü, eski iskelet zinciri |
+| `blender/anim_blend.py`, `blender/gait_sync.py` | adım karışımında ayak kaymasını ölçer; `GaitSync.cs`'in Python portu |
+| `blender/anim_view.py` | MP4 ve yoğun kare tabakası |
+| `blender/anim_scene.py` | geçiş dizileri ve iki karakterli çarpışma |
+| `specs/moves/donors/donors.json` | donör kaydı ve lisansları |
+| `specs/sequences/*.json`, `specs/clash/*.json` | geçiş dizileri ve çarpışma çiftleri |
 
 ## Çalıştırma
 
+Depo kökünden. Blender sıradan ve `--factory-startup` ile açılır; `hero_esik.blend` kaydedilmez.
+
 ```
-"D:/SteamLibrary/steamapps/common/Blender/blender.exe" -b --factory-startup ArtSource/Hero/hero_esik.blend ^
-  --python Tools/AssetStudio/blender/anim_factory.py -- ^
-  --spec Tools/AssetStudio/specs/moves/<klip>.json ^
+py -3 Tools/AssetStudio/slot.py blender -- D:/SteamLibrary/steamapps/common/Blender/blender.exe -b --factory-startup ^
+  ArtSource/Hero/hero_esik.blend --python Tools/AssetStudio/blender/anim_factory.py -- ^
+  --specs "Tools/AssetStudio/specs/moves/astral/*.json,Tools/AssetStudio/specs/stances/*.json" ^
   --weapons-dir D:/TempoBladeStudio/work/weapons ^
-  --out-dir Assets/_Project/Art/Animations/Hero ^
-  --preview-dir Docs/AssetStudio/onizleme/hamleler/<klip> [--no-preview]
+  --preview-root Docs/AssetStudio/onizleme/hamleler --tile 200 --tiles 32 ^
+  --model Assets/_Project/Art/Generated/Characters/hero_esik/hero_esik.fbx
 ```
-
-Son satır `TB_RESULT {json}` olur. `hero_esik.blend` hiçbir koşulda kaydedilmez (betiklerde kaydetme çağrısı yoktur).
-
-Ek bayraklar:
 
 | Bayrak | İş |
 |---|---|
+| `--specs` | tek süreçte birden çok tarif (virgülle ayrılmış yol ya da kalıp). Tek tarif için `--spec` |
 | `--no-export` | FBX ve manifest yazmaz (deneme) |
-| `--no-preview` | karo render'ı yapmaz; yörünge görüntüsü yine çizilir. Bu koşu 2–4 saniye sürer |
-| `--no-verify` | yeniden içe alma denetimini atlar |
-| `--debug-dir <klasör>` | kare başına tanı dosyası `<klip>.tani.json` ve karolar buraya yazılır |
-| `--extra-frames 3,7,9` | büyük ek kareler (karo klasörüne) |
-| `--grip-preview` | darbe karesinde el yakın çekimi: `<klip>_tutus_R.png` (çift silahta ve iki elli tutuşta `_L` de) |
-| `--preview-weapon <silahId>` | aynı klibi başka bir silahla gösterir ve ölçer (tür katmanı denemesi); hiçbir şey dışa yazılmaz, çıktı adı `<klip>__<silahId>_*` |
-| `--grip-check --weapon-id <silahId>` | klip üretmez: dinlenme pozunda, kollar önde, yalnız tutuşu çeker (`tutus_<silahId>_R.png`) ve parmak açılarını, kabzanın bileğe/ön kola uzaklığını verir |
+| `--no-preview`, `--no-video` | çizim yapmaz / yalnız tabaka üretir |
+| `--views on,oyun,yan,arka`, `--tile`, `--tiles` | kameralar, karo boyu, tabakadaki en çok karo |
+| `--preview-root` | önizleme `<kök>/<klip>/` altına gider |
+| `--model` | önizlemede başka bir karakter. Model kendi iskeletiyle oynar; modül ve dokular `<id>.char.json`'dan seçilir. Klip verisini etkilemez |
+| `--preview-weapon` | klibi başka bir silahla çözer ve ölçer; dışa yazmaz |
+| `--sequence <tb.sequence/1>`, `--clash <tb.clash/1>` | geçiş filmi / çarpışma ölçümü ve filmi |
 
-Önizleme karoları repoya değil `--debug-dir` (verilmezse `D:/TempoBladeStudio/tmp/anim/kareler/<klip>/`) altına yazılır; repoya yalnız tabakalar girer.
-
-Çıktılar:
-
-- `Assets/_Project/Art/Animations/Hero/<klip>.fbx` ve `<klip>.move.json`
-- `Docs/AssetStudio/onizleme/hamleler/<klip>/<klip>_oyun.png` (oyun kamerasına yakın açı, 8 kare), `_yan.png` (yandan, aynı kareler), `_yorunge.png` (solda üstten, sağda yandan bıçak ucu izi), `_tutus_R.png` (el yakın çekimi, 4 açı)
-- `Docs/AssetStudio/onizleme/hamleler/tutus/tutus_<silahId>_<R|L>.png`: dinlenme pozundaki tutuş (4 açı: avuç içi, el sırtı, topuz ucundan, bıçak tarafından)
-
-Karo şeridindeki 8 kare: başlangıç, kurulum ortası, darbe−2, darbe−1, darbe, etkin sonu, toparlanma ortası, son. Üst bant evreyi gösterir (gri kurulum, kırmızı etkin, camgöbeği toparlanma); sarı bant darbe karesidir. Yörünge görüntüsünde sarı yay mekanik vuruş alanıdır (`arcDegrees`, iç yarıçap 0,25, dış yarıçap `reach`), büyük sarı nokta darbe karesi, yeşil nokta başlangıç, ince beyaz çizgi kareler arası planlanan yoldur.
-
-## Tutuş (sözleşme bölüm 3)
-
-Soket yalnız iskeletin fiziksel noktalarından kurulur (`tb_rig.calibrate_sockets`, Unity'de `HeroWeaponSocket.MeasureSockets`): kabza avucu çapraz geçer, bıçak işaret parmağı tarafından çıkar, keskin kenar parmak köklerine (yumruğun vuruş yönüne) bakar. Eski `Hero_Sword` nesnesi tanıma girmez; önizlemede yalnız gizlenir. Üç sabit iki tarafta aynıdır: `GRIP_ALONG_PALM = 0,72`, `GRIP_PALM_OFFSET = 0,024 m`, `GRIP_DIAGONAL_DEG = 25°`.
-
-Bu tutuşun hareket için anlamı:
-
-- **Bıçak ön kolun uzantısı değildir.** Nötr bilekte bıçak ile ön kol arasında 69,5° vardır. Bilek serçe tarafına açıldıkça (en çok 45°) bu açı 25°'ye kadar iner. Savuruşun son kısmı bilekten gelir.
-- **Kenar yönü kolu belirler.** Keskin kenar parmak köklerine baktığı için ön kol, bıçağın kestiği yönün karşısından gelir. Sağdan sola kesişte (forehand) darbe karesinde avuç yukarı bakar; soldan sağa kesişte (backhand) avuç aşağı bakar. İkisi de gerçek kenarla yapılır; eski tutuştaki "ters kenarla kes" çözümüne gerek kalmadı.
-- **İki elli tutuşta** iki avuç birbirine bakar, sol el `GripOff` noktasındadır (Dikilitaş'ta kabzada 16 cm geride).
-
-Yumruk (`tb_rig.fist_pose`) her klipte sabittir: dört parmak kabza ekseni etrafında, her boğum kabza silindirine değene kadar kıvrılır (yarıçap silah ağından ölçülür); başparmak karşı yönden dolanıp parmakların üstüne kapanır. Parmak açıları manifestte `fist` altındadır.
+Son satır `TB_RESULT {json}` olur. Varsayılan görünümlerle her klip için `<klip>_on_yogun.jpg`, `<klip>_oyun_yogun.jpg` ve iki MP4 yazılır. Karonun üst bandı evreyi, sarı bant darbe karesini, alttaki mor çubuk bıçak ucu hızını, turuncu çubuk ön kol burulmasını gösterir. `oyun` görünümü yere 37,5° bakar.
 
 ## Çözücü nasıl çalışır
 
-1. **Kalibrasyon.** İki el soketi yukarıdaki tanımla hesaplanır ve el kemiğine göre sabit matris olarak tutulur. Sol soket sağın `x = 0` düzlemine göre aynasıdır. İkisi de manifestte `socket` altında yazılır.
-2. **Silah çerçevesi.** Silah `.blend` dosyasından eklenir; çerçeve eksen adından değil `Grip`, `BladeBase`, `BladeTip`, `EdgeRef` noktalarından kurulur.
-3. **Zaman çizelgesi.** Evre sınırları kareye yuvarlanır; darbe anı her zaman tam bir karedir.
-4. **Bıçak yolu.** Tutuş noktası Catmull-Rom eğrisiyle, yön aynı eğrinin küresel karşılığıyla geçirilir. Anahtarlar arası hız `style` ile biçimlenir: `anticipation` darbeden önceki anahtarda bıçağı bekletir, `snap` darbeye girişi hızlandırır, `settle` dönüşü yumuşatır. `stop: "hard"` ise bıçak darbeden sonra `lockFrames` karede sabit hızla yerine gelir ve aniden durur. `stop: "soft"` ve `overshoot > 0` ise bıçak hedefini aşar ve sönerek geri gelir.
-5. **Kenar yönü.** Kesiş penceresinde (varsayılan: darbeden önceki anahtardan etkin evre sonuna; `style.edgeFrom` / `edgeUntil` ile değişir) keskin kenar bıçağın açısal hız yönüne çevrilir. Pencere dışında kenar, kolların en rahat tuttuğu yöne döner.
-6. **Bilek programı.** Kurulum anahtarında bilek başparmak tarafına kurulur (`wristCock`), darbede serçe tarafına açılır (`wristSnap`), duruşta `wristRest`'e döner. Çözücü ön kolu bu programa göre yerleştirir; ölçülen bükülme anatomik nötre göredir.
-7. **Gövde.** Bıçak azimutu ve tutuş konumundan burulma, yatış ve kalça kayması türetilir; sinyaller zamanda yumuşatılır. Ağırlık aktarımı (`style.weight`): kurulumda kalça arka ayağa oturur, darbede öne ve aşağı yüklenir, toparlanmada geri gelir. Kollar hedefe rahat ulaşamıyorsa kalça kayar, gövde yatar, gerekiyorsa çömelir; yine yetmiyorsa tutuş noktası `gripSlack` yarıçapı içinde kaydırılır (bıçağın yönü değişmez).
-8. **Ayaklar.** İki ayak yere kilitlidir. `mechanics.attackStep` varsa öndeki ayak kurulumda adım atar ve toparlanmanın sonunda geri döner.
-9. **Kollar.** El soketi silaha göre sabittir; serbest tek derece dirseğin omuz–bilek ekseni etrafındaki açısıdır. Boş el (`style.offhand`) göğse göre bir denge pozundadır ve silah elinin yer değiştirmesine karşı gider (`style.balance`).
-10. **Bütün klip üzerinde seçim.** Rahat kenar yönü (roll) ve dirsek açısı kare kare açgözlü seçilmez; ikisi de klibin tamamında dinamik programlamayla (Viterbi) seçilir. Açgözlü seçim iki rahat dal arasında tek karede sıçrayabiliyordu (dirsek 30–40 cm, burulma 100°+).
-11. **Toparlanma poz-pozdur.** Etkin evre bittikten (ve varsa bekleme anahtarından) sonra silah tutan kolların eklem dönüşleri o karenin pozundan **ilk karenin pozuna** küresel ara değerle gider (`style.recovery: "fk"`, varsayılan). Bıçak yolu bunun sonucudur; toparlanmadaki `bladeKeys` yalnız gövde sinyallerini besler. Klip başladığı kol pozunda biter. İki elli tutuşta sağ kol poz-poz döner, sol el her karede yeniden `GripOff`'a çözülür. `"ik"` verilirse eski davranış (bıçak yolu sonuna kadar izlenir) geri gelir.
-12. **Bake ve dışa aktarım.** 52 kemiğe kare başına dönüş, kalçaya konum anahtarı yazılır (30 fps). Armatür nesnesi sabittir, kök hareketi yoktur. FBX yazılırken sahne dinlenme pozu anahtarı taşıyan −1 karesinde durur; dosyadaki varsayılan poz `Hero.fbx` ile aynıdır.
-13. **Denetim.** Yazılan FBX ve `Hero.fbx` aynı oturumda içe alınır: kemik sayısı, hiyerarşi, dinlenme pozu ve kare başına kemik dünya matrisleri karşılaştırılır. Sonuç manifestte `exportCheck` altındadır.
-
-Ölçümler çözücünün niyetinden değil, bake sonrası Blender'ın değerlendirdiği gerçek kemik pozlarından hesaplanır. Silah önizlemede ve ölçümde oyundaki gibi sokete takılıdır. Toparlanmanın poz-poz karelerinde "plan" gerçek çerçeveyle güncellendiği için `gripErrorMax` orada bake sadakatini ölçer, bıçak yoluna uyumu değil.
+1. **Donör ve aktarma.** Kemik dönüşleri dinlenme pozuna göre dünya dönüşü olarak aktarılır. Kol ve bacakta kemik yönü ile eklem ekseni, elde avuç çerçevesi hizalanır. Donör 30 fps okunur ve bacak oranıyla ölçeklenir. `mirror` hareketi sağ-sol çevirir.
+2. **Zaman bükme.** `donor.warp` klip anlarını donör karelerine bağlar (monoton eğri); donörün darbesi oyunun darbe karesine oturur.
+3. **Katmanlar.** `layers` kalça kayması, kalça ve göğüs dönüşü ile baş için anahtar verir. `style.chain` kalçayı göğüsten, göğsü kollardan önce açar. Baş `style.gaze` kadar ileri bakar.
+4. **Momentum (`style.carry`).** Darbedeki kalça ve göğüs hızının, klibin zaten sürdürmediği kısmı sönerek devam eder: kalça süzülür, omuzlar geç yerleşir. Sert duruşta yalnız bıçak kilitlenir, gövde durmaz.
+5. **Ayaklar.** Konum, ayağın top noktasıdır. Ayak yerde kilitli, `world` (oyun gövdeyi ilerletirken dünyada sabit), `drag` (parmak ucu yerde sürüklenir) ya da adımdadır. Havadaki adım 0,15–0,22 sn sürer; ayak önce yerde bekler. Klip `leap` değilse adımlar sıraya konur, biri basmadan öteki kalkmaz. Bacak yetişmezse önce topuk kalkar, sonra kalça iner. Koşuda temas kareleri donörden bulunur ve top noktası tam adım hızıyla geri gider (`strideSpeed`).
+   - **Sprint (`gait`).** Koşu donörü istenen zemin hızına göre yeniden kurulur: her bacağın zamanı ayrı bükülür, basma kısalır, uçuş uzar. Basmanın ortası yerinde kalır; bu yüzden koşu, sprint ve hızlı sprint aynı evrededir ve çalışma anında karıştırılır.
+   - **Yürüyüş (`walk`).** Ayak yolu doğrudan hesaplanır. Basma payı tam %50'dir: bir ayağın kalktığı kare ötekinin bastığı karedir. Böylece olay sırası koşuyla aynı olur. Sol basmanın ortası koşuyla aynı evrededir. Kalkış ve basışta ayak önce zeminle eşit hızda kalıp yükselir, sonra hızlanır. Koşu ve sprintte aynı kural pencerenin bir kare dışında uygulanır; sprintler 120 fps'tir.
+6. **Kollar.** 9 serbestlik vardır: köprü 2, omuz 3, dirsek 1, burulma 1, bilek 2. Yalnız bıçak anahtarlarında çözülür (Levenberg–Marquardt, çok başlangıç). Çözüm dalı bütün anahtarlar birlikte dinamik programlamayla seçilir.
+7. **Anahtarlar arası.** Geçiş eklem uzayındadır, kare kare IK yoktur. Donör kolu kullanılıyorsa çözüm donörden sapma olarak saklanır ve yumuşak yayılır; yay ve ivme gerçek hareketten kalır.
+   - **Kalkan (`face`).** Kalkan sol ön kola sabittir. Nesne döndürülmez: omuz, dirsek ve ön kol, anatomik sınırlar içinde, manifestteki `shieldFrames` yönlerini istenen yöne ve dike getirecek biçimde çözülür. Yalnız anahtarlarda çözülür, denetim her karededir.
+8. **Köprü (`startFrom`, `endAt`).** Klip, bağlandığı durumun pozundan ve hızından başlar; bu fark vuruştan önce söner. Klip duruş pozunda biter. Saldırı zinciri gerçek kombodur: sonraki adım, önceki klibin `windup + active + 0,6 × recovery` anına bağlanır. O an sürücünün klibi bıraktığı 0,86'dan sonraysa adım duruştan başlar. Ayaklar da önceki adımın konumundan devam eder.
+9. **İki elli tutuş.** Sol el her karede `GripOff` noktasına, önceki kareden sürekli çözülür ve köprü pozlarına çekilir.
+10. **Zemin koruması.** Bıçak ucu 3 cm'nin altına inecekse üst kol, zamanda yumuşatılmış bir açıyla kalkar.
+11. **Dışa aktarım.** Klip 52 kemiğe yazılır, aynı oturumda yeniden içe alınıp `Hero.fbx` iskeletiyle karşılaştırılır (`exportCheck`).
 
 ## Kabul ölçütleri
 
-Sayılar `SOZLESMELER.md` bölüm 4'tedir; `anim_factory.py` (`LIMIT_*`) ve `studio.py` (`MOVE_LIMITS`) aynı sayıları kullanır. Manifestte her ölçüt `acceptance[]` içinde `level` ile yazılır: `error` başarısızlıktır, `warn` uyarıdır, `info` bilgidir. `ok` yalnız `error` düzeyine bakar.
+Sayılar `anim_v2.py` içindeki `LIMITS` ve `anim_body.py` başındaki sabitlerdir. `error` düzeyi klibi başarısız yapar.
 
-| Hareket sınıfı | Hareketler | Ölçüt |
+| Ölçüt | Sınır | Düzey |
 |---|---|---|
-| yatay | RTL, LTR, Spin | etkin evrede süpürme > `arcDegrees` × 0,70 |
-| dikey | Overhead, Slam, Rising | kurulum sonu → etkin sonu yükseliş değişimi ≥ 70° ve darbe karesinde bıçak yataya ±20° (`arcDegrees` uygulanmaz) |
-| saplama | Thrust, Lunge | etkin evrede tutuş noktası ≥ 0,25 m ileri (süpürme uygulanmaz) |
+| ön kol burulması | 85° | error |
+| dirseğin omuz–bilek ekseni çevresinde kare başına (60 fps) dönmesi | 30° / 20° | error / warn |
+| bilek bükülmesi (iki eksen birlikte) | 60° / 46° | error / warn |
+| **donma:** saldırıda darbeden, çarpışmada `contactAt` anından klibin %86'sına kadar kalça 0,12 ve omuzlar 0,18 m/sn'nin birlikte altında kalamaz | 3 kare | error |
+| **yavaş tutma:** toparlanmada poz yerinde kalır | hafif 0,22, orta ve ağır 0,28 (toparlanmaya oranı) | warn |
+| düşmanın silahı ile gövdesi ya da kalkanı kesişir (gerçek ağ) | 3 cm / 1,2 cm | error / warn |
+| kalkan ile gövde kesişir (gerçek ağ) | 1,2 cm | warn |
+| **kalkan, her karede:** üstünün dikeyden / yüzünün önden yatay sapması (`hit` ve `stagger` yalnız uyarı) | 30° / 60° | error |
+| kalkan, `face` istenen anda istenen yönden sapma | 40° | error |
+| eski iskelet zinciri benzetiminden sonra ek kalkan sapması / ayak yüksekliği farkı | 3° / 2 cm | error |
+| **köprü:** klip başı ve sonu, bağlı olduğu pozla aynı | 5°, kalça 1 cm | error |
+| **temas bulundu** | koşuda ayak başına 6 kare, sprintte 4, ötekilerde 2 | error |
+| temas eden ayak hedefine ulaşıyor / top noktası yerde | 1,2 cm / 1,5 cm | error |
+| ayak kayması (kilitli ayak) | 1 cm, koşuda 2 cm | error |
+| iki ayak birden havada (`leap` değilse; koşuya uygulanmaz) | 0 kare | error |
+| temas eden bacağın dikeyle açısı (koşuya uygulanmaz) | 62° / 56° | error / warn |
+| gövde merkezi destek çokgeninde: klip sonunda / hareket sırasında | 2 cm / 14 cm | error / warn |
+| tutuş hatası (iki el) | 2 cm | error |
+| bıçak gövdeyi ya da bacağı, balçak gövdeyi, başı ya da önkolu kesmez; uç yere girmez | 0 kare, 0 m | error |
+| çift silahta iki silah arası (bıçak ve balçak) | 1,2 cm | error |
+| Unity hız çarpanı (klip darbe anı / `impactTime`) | 0,90–1,15 | error |
+| darbe azimutu; yatayda süpürme; dikeyde iniş ve darbe hizası; saplamada ilerleme; uç hızının tepesi | `SOZLESMELER.md` bölüm 4 | error |
+| kalkan darbesi (Bash): sol elin ilerlemesi ve hız tepesi | 0,25 m; darbe çevresi | error |
+| döngü dikişi | 1° | error |
+| çarpışma kilidinde bıçaklar arası boşluk | 6 cm | error |
+| el, üst kol ve göğüs açısal hızı; dikişte hız sıçraması | `LIMITS` | warn |
 
-Hepsinde: darbe azimutu ±12°, uç hızı tepesi etkin evrede ya da hemen öncesinde, ayak kayması < 1 cm, tutuş hatası < 2 cm, gövdeyi kesen kare yok, bilek bükülmesi > 60° başarısız, > 45° uyarı, gerçek kenarın kesiş yönünde olmaması uyarı. Görsel erişim (kalça izdüşümünden bıçak ucuna yatay uzaklık) `mechanics.reach` ile yan yana raporlanır; bilgidir, zorlanmaz.
+- **Boş ölçüm geçmez.** Temas bulunamazsa `footSlideMax` 0 değil `null` olur; `contactFound` ve `footSlide` "TEMAS BULUNAMADI" hatası verir. Temas listesi boşaltılarak sınandı.
+- **Donma eşiği kameradan gelir.** Oyun ölçeğinde 0,15 m/sn karede 0,2 pikseldir ve gözle durmuş görünür. İlk sürümdeki Fay Hattı RTL klibi bu ölçütle 15. kareden başlayan 11 kare donma verir ve başarısız olur. Gövde kısa aralıkta ileri geri titriyorsa bu ölçüt onu yakalamaz. İlk Clash_Bind kilidi böyleydi: ölçütü geçti, gözle donmuş görünüyordu.
+- **Yavaş tutma iki ölçüttür.** Gövde (0,35 m/sn) ve bıçak ucu (0,9 m/sn) birlikte yavaştır ya da kalça, omuzlar, baş ve uç küçük bir hacmin dışına çıkmaz (`holdDiameter`). Yalnız hıza bakan ilk sürüm her klipte 0,0 verdi, yani boştu: Dikilitaş'ta uç 0,4–1,0 m/sn ile ileri geri oynuyor ama poz yer değiştirmiyordu. Clash_Bind de aynı nedenle kaçmıştı. **Eşikler az sayıda örneğe göre ayarlandı:** yavaş bulunan Dikilitaş 0,317, Overhead_kirikakor 0,319 ve Fay RTL 0,382; beğenilen Kırık Akor RTL 0,235 ve Greatsword_RTL 0,255. Ağır sınıfın sınırı bu yüzden 0,36'dan 0,28'e indirildi. Bağımsız bir doğrulama değildir.
+- **Gerçek ağ kesişimi** iki karede bir, deri bağlanmış ağlarla ölçülür. Pelerin, etek ve öteki yumuşak parçalar hariçtir; derinlik köşe temelli bir yaklaşıktır.
+- **Eski iskelet zinciri bir benzetimdir.** Oyunda klip önce Humanoid ile eski modele, oradan `FollowLive` ile V2 iskeletine geçer. İkinci adım C# formülüyle aynıdır. Birinci adım için iki varsayım denenir (uzuv yönü korunur / dinlenmeye göre dönüş aynen kopyalanır), kötüsü raporlanır. Birinci varsayımda zincir cebirsel olarak birimdir ve fark sıfır çıkar; tek başına kanıt değildir. `hipsRatio` ve dinlenme açıları Unity ölçümüyle aynı çıktı. Kas uzayı ve `humanScale` modellenmez; kalkan yönü Unity'de ayrıca ölçülmelidir.
+- **Destek çokgeni**, yerdeki ayakların topuk, top ve parmak noktalarından kurulur. Adımdaki ayağın 0,24 sn içinde basacağı nokta da destektir. Ayaklardan ikisi de havadaysa ölçülmez.
+- **Balçak**, silah ağında kabza çevresindeki 12 yönün en dıştaki köşeleriyle temsil edilir; tek taraflı balçak da görülür.
+- **V1 ile doğrudan karşılaştırılmayan iki ölçüm:** `elevationSwing` baş üstünden geçişi sürekli sayar, `gripAdvanceInActive` etkin evredeki en büyük ilerlemeyi alır. Eski tanımlar sırasıyla iki açının farkı ve son karedeki değerdi.
+- Gövde merkezi birkaç kemiğin ağırlıklı ortalamasıdır, gövde kapsülleri kabadır. Kumaşla kesişme ölçülmez.
 
-`studio.py inspect move <klip>` aynı ölçütleri `.move.json` üstünde uygular ve Unity hız çarpanını da denetler: `klip darbe anı / clamp(mechanics.impactTime, 0,04, 0,40)` değeri 0,75–8 içinde olmalıdır (`HeroAnimatorDriver` ile aynı formül).
+## Ajan akışı: istekten klibe
 
-## Tarif nasıl yazılır
+1. **Mekaniği oku.** Süre ve hareketler `WeaponComboDefaults`, `WeaponArchetypeDefaults` ve `WeaponSO`'dan, düşmanda `EnemyMoveLibrary`'den gelir. Kahramanda `impactTime = windupTime × windupMultiplier + impactLead + sweepDuration / 2`, düşmanda uyarı süresidir. `timing.windup` buna eşittir. Oyun verisi değişmez. Klibin toparlanması mekanikten uzun olabilir; sürücü, oyuncu hareket edince klibi bırakır.
+2. **Donör seç.** Donörü kahramanda kare kare çizip bıçağın azimut ve yükselişini çıkar. Kurulum, darbe ve takip karelerini `warp`'a yaz.
+3. **Karakteri kur:** zamanlama (`warp`), gövde (`layers`), bıçağın darbe dışındaki yolu (`bladeKeys`). Darbe anahtarı zorunludur; `"free": true` anahtarı donöre bırakır.
+4. **Zinciri bağla:** `startFrom` (önceki adım ya da duruş) ve `endAt` (duruş).
+5. **Dene:** `--no-export --no-preview`. `keySolve` içinde `cost` ya da `gripMiss` yüksekse hedef poz anatomik değildir. `wp` değerini düşür ya da tutuş noktasını değiştir; sınırları gevşetme.
+6. **Yoğun tabakayı aç**, pozları sırayla incele, referanslarla (`an-01`–`an-04`) karşılaştır. Ölçümleri geçen ama kötü görünen klip kabul edilmez. Gözle görülen kusuru denetim yakalamıyorsa önce denetimi düzelt ve eski kusurlu klipte sına.
+7. **Geçiş dizisine bak** (`--sequence`), sonra videosuyla üret. Manifestte `ok` ve `exportCheck.ok` doğru olmalıdır.
 
-Biçim ve isteğe bağlı alanların tablosu `SOZLESMELER.md` bölüm 4'tedir. Uygulamada dikkat edilecekler:
+Referans hareket de `mixamorig:` kemik adları ve T-poz dinlenmeyle donör olarak eklenir. BVH okuma yolu yazıldı ama gerçek dosyayla denenmedi.
 
-- **`grip` avuç ortasıdır** (kapalı yumruğun içi). Ön kol bıçağın devamı değil; bıçaktan kenar yönüne doğru 25–70° açıyla gelir. Bıçak ileri bakıyor ve sola kesiyorsa dirsek elin sağ gerisindedir; kolu uzatmak istiyorsan eli hedefe doğru değil, kesiş yönünün tersine doğru açık bırak.
-- **Tutuş noktaları karakter uzayındadır, kalça ise hareket eder.** Adım ve ağırlık aktarımı kalçayı darbede 0,2–0,4 m ileri taşır. Darbe anahtarının `grip` ileri değeri kalçanın o andaki yerine göre düşünülmeli (kılıçta 0,5–0,7; büyük kılıçta 0,8 civarı), yoksa eller göğse yapışır.
-- **Önce `--no-export --no-preview --debug-dir` ile dene.** `<klip>.tani.json` her kare için `wristR/L` (bilek bükülmesi) ve `foreTwistR/L` (ön kol burulması) verir. Bilek 45° altında kalmalı. Burulma tek karede 60°'den fazla değişiyorsa kol dal değiştiriyor demektir: o karenin tutuş noktasını değiştir.
-- **Bir pozun rahat olup olmadığını tahmin etme, sor.** Verilen bıçak yönü ve kesiş yönü için kolun en rahat ettiği tutuş konumları taranabilir (bu çalışmada kullanılan tarama betiği `D:/TempoBladeStudio/tmp/grip/explore.py`; repoda değildir).
-- **`timing` klibin kendi süresidir, `mechanics` oyunun saatidir.** `HeroAnimatorDriver` klibi `mechanics.impactTime` anına hizalar ve hızı 0,75–8 aralığına kıstırır; klibin tamamı aynı hızla oynar. Klip kurulumu `impactTime`'ın 1,3 katıysa klip oyunda 1,3 kat hızlanır. Daha sık örnekleme istiyorsan üç evreyi birlikte büyüt (Kırık Akor 1,667 kat: 9 / 5 / 17 kare).
-- **Darbe anahtarı zorunludur** (`"at": "impact"`). Darbeden sonraki ilk anahtar kesişin bittiği yerdir.
-- **Art arda iki anahtarın yönü 150°'den fazla ayrılmasın;** araya anahtar koy.
-- **Tek ağızlı silahın oynayacağı her klipte `style.edge: "x"` ver.** `auto` kolun rahat ettiği kenarı seçer; tür katmanı klibini `--preview-weapon` ile tek ağızlı silahla da dene.
+## Donör kaydı ve lisans
 
-## Beş klibin son ölçümleri (2026-11-30)
+`donors.json` her donörün dosyasını, kaynağını, lisansını ve `allowed` alanını tutar. `license` boşsa ya da `allowed` doğru değilse yükleme hata verir. Bütün donörler projedeki Mixamo klipleridir: oyun içinde kullanım serbest, ham dosyanın yeniden dağıtılması ve yapay zekâ eğitiminde kullanılması yasaktır. Metinden hareket üretimi (Kimodo) kullanılmadı. Üretici raporuna göre bilek 6–15 cm, dirsek 10–26 cm sapıyor ve koşuda eller göğüste birleşiyor. Yalnız kalça ve bacaklar da denendi: `kosu35` koşunun, `kosu50` sprintin altına kondu. Ayak kayması ve dikiş iki tarafta da sınırın içindeydi, ama yan tabakada Kimodo bacaklarının dizi daha alçak, adımı daha kısa, salınan ayağı yere daha yakındı. Daha iyi olmadığı için bırakıldı; verisi depoya ve donör kaydına girmedi.
 
-| Klip | Kare / darbe | Sınıf ölçütü | Uç hızı tepesi | Bilek en çok | Burulma en çok | Görsel / mekanik erişim | FK toparlanma |
-|---|---|---|---|---|---|---|---|
-| `Hero_Sword_RTL_fayhatti` | 24 / 7 | süpürme 76° (> 70°) | kare 7 | 40,1° | 134° | 1,31 / 1,95 | kare 11'den |
-| `Hero_Sword_RTL_kirikakor` | 31 / 9 | süpürme 107° (> 70°) | kare 8 | 43,9° | 136° | 1,38 / 1,95 | kare 16'dan |
-| `Hero_Sword_LTR` | 24 / 7 | süpürme 78° (> 70°) | kare 7 | 43,2° | 138° | 1,24 / 1,95 | kare 13'ten |
-| `Hero_Greatsword_Overhead_dikilitas` | 44 / 16 | yükseliş değişimi 114° (≥ 70°), darbede 8° (±20°), uç yüksekliği 1,24 m | kare 15 | 44,7° | 136° | 1,94 / 2,26 | kare 29'dan |
-| `Hero_DualBlades_RTL_ikizkiymik` | 18 / 5 | süpürme 61° (> 49°) | kare 4 | 44,3° | 153° | 0,85 / 1,48 | kare 11'den |
+## Tarif alanları (V2 ekleri)
 
-Beş klipte de: başarısız ölçüt yok, uyarı yok; darbe azimutu sapması 0°, ayak kayması 0, tutuş hatası 0, gövdeyi kesen kare 0, gerçek kenar (+x) önde; yeniden içe alma denetimi geçti (52 kemik, hiyerarşi aynı, dinlenme ve animasyon sapması 0,01 mm altında). `Hero_Sword_LTR` tek ağızlı Kırık Akor'la da ölçüldü (`--preview-weapon sword_kirik_akor`): gerçek kenar önde, kenar hizası sapması 0°.
+| Alan | Anlam |
+|---|---|
+| `solver`, `leap` | `2`; `leap: true` iki ayağın havada olmasına izin verir (sıçrayış, atılma) |
+| `startFrom`, `endAt` | `{"clip", "at"}`; `at` saniyedir |
+| `donor` | `clip`, `warp` ya da `range`, `hips` (üç eksende çarpan), `hipsOffset`, `body` (0–1), `arms` (`RL`, `R`, `L`, boş), `mirror`, `strip` (`linear` koşu, `start` başlangıç konumu) |
+| `layers[]` | `hips` [sağ, ileri, yukarı] m; `hipRot`, `chest` [dönüş, yana, öne]°; `head` [dönüş, eğim]° |
+| `feet[]` | `L`, `R`: top noktası [sağ, ileri, açı°, topuk°]; `liftL/R`, `worldL/R`, `dragL/R`. Hiç verilmezse ayak donörden gelir |
+| `bladeKeys[]`, `offKeys[]` | V1 alanlarına ek: `free`, ağırlıklar (`wp`, `wz`, `edge`), `flow` (0 dur, 1 geç, >1 hızlanarak geç), `space: "chest"`, `follow` |
+| `offHand[]` | boş elin ya da kalkan elinin tutuş noktaları; `face: [azimut, yükseliş]` kalkan yüzünün yönü, `wf` ağırlığı |
+| `walk` | `{speed, L/R: [sağ, açı, merkez], lift, heel, hover}` ve gövde: `sway`, `bob`, `surge`, `hipYaw`, `hipRoll`, `chestYaw`, `chestRoll`, `nod`. Döngü ve çift kare sayısı gerekir |
+| `character` | V2 düşmanın kimliği (`enemy_*`). `weaponId` yerine geçer; silah, kalkan ve ölçek karakterden gelir. `enemy_shade` yalnız sağ elinde tek hançer taşır |
+| `weightClass` | `light`, `medium`, `heavy`; verilmezse silah ve düşman türünden çıkar |
+| `gait` | `{speed, contact, center, lift, ampMax}`: zemin hızı (m/sn), basma süresi (sn), basma merkezi (m), salınım kaldırması (m), adım büyütme sınırı |
+| `lead` | `off`: vuran bıçak sol eldekidir, ölçüm ondan yapılır |
+| `style` | `chain`, `carry`, `gaze`, `gazePitch`, `armLag`, `rootComp`, `breath`, `refWeight`, `edge` |
+| `tb.stance/1` | `kind` (`idle`, `run`, `walk`, `walkFast`, `sprint`, `sprintFast`, `parry`, `dash`, `hit`, `guard`, `stagger`, `clash`), `timing {length, fps, loop}`, `contactAt`, `reaction`; anahtarlarda `at` 0–1 oranıdır. Manifestte `contacts {L, R: [[ilk, son]]}` tam temas pencereleridir (döngü başına saran pencerede ilk > son); `bothFeetAirFrames` yalnız ilk 12 kareyi yazar, temas hesabında kullanılmaz |
 
-Kliplerin kimliği:
+## Unity tarafı
 
-- **Fay Hattı**: 4 karelik sıkı kurulum, darbe çevresinde iki düz kiriş (tek çizgi; uç hızı tepesi 55 m/sn), darbeden iki kare sonra ani duruş; bıçak iki kare hiç kıpırdamaz, sonra toparlanır.
-- **Kırık Akor**: kılıç sağ omuzda yüksek gardda başlar; kurulumda bıçak başın arkasından dolanır (kare 3'te uç gövde ekseninin 85 cm arkasında, ense hizasında), sağdan öne yuvarlak bir yayla iner, darbeden sonra sola-geriye taşar. Boş el geride dengeler.
-- **Kılıç LTR (tür katmanı)**: ters el; bıçak gövdenin solunda kurulur, avuç aşağı bakarak sağa açılır, kol sağa uzanır.
-- **Dikilitaş**: bıçak başın üstünden arkaya devrilir, eller öne çıkarken bıçak geç kalır, darbe karesinde hedef hizasındadır (uç 1,24 m), üç kare sonra yere 9 cm kala saplanır ve 10 kare bekler. İki el kabzada.
-- **İkiz Kıymık**: iki bıçak yanlara açılır, bilekten kapanır, darbede önde X yapar (sağ bıçak −15°, sol bıçak +15°; sol bıçak 14 cm altta), birbirinin içinden geçip açılır.
+**Kapı:** `HeroAnimatorDriver.StanceLayerActive = StanceLayerEnabled && AstralSlice.Active`. Anahtar varsayılan olarak kapalıdır ve her Play'de sıfırlanır. `CombatAnimationLibrarySO.SliceOverride` yalnız `AstralSlice.Active` iken ortak kütüphanenin yerine geçer.
+
+**Kapalı kapıda V1 davranışı** kod karşılaştırmasıyla incelendi, oyunda denenmedi:
+
+- Set ve kütüphanenin V1 seçim kodundan satır silinmedi; yalnız `stances` listesi, `FindStance` ve `SliceOverride` eklendi. Ortak setlerde liste boştur. Unity bu asset'leri yeniden kaydederse dosyaya boş `stances` alanı yazılabilir.
+- Sürücülerde değişen her satır, kapı kapalıyken eski çağrıya ve eski sayılara düşer. `SuspendStance` katman hiç kurulmadıysa hiçbir şey yapmaz. Harman kapı kapanınca kemiklere dokunmaz.
+- `HeroAnimationImporter` yalnız `AstralV2/` yolunu ekler. V1 yol koşulları ve sürüm numarası aynıdır.
+
+**Kapı açıkken:**
+
+- **Duruşlar:** `CombatAnimationSetSO.stances[]` → `kind`, `weaponKey` (boşsa türün geneli), `clip`, `speed`, `strideSpeed`. Kayıtta manifestteki **`strideSpeedScaled`** kullanılır (`strideSpeed × unityScale`), yoksa ayak kayar. Kahraman duruşları yalnız Asset Studio silahı takılıyken oynar.
+- **Zemin hızı:** Kapı açıkken duruş katmanına oyun düzlemindeki hız değil 3B zemin hızı verilir: `sqrt(vx² + (vy / sin 35°)²)`. Mekanik ve Animator'ın `Speed` parametresi değişmez.
+- **Adımlar (`SetGaits`, `GaitSync`):** Sette `Walk`, `WalkFast`, `Sprint` ya da `SprintFast` varsa çalışır; yalnız `Run` varsa eski formül (0,55–1,9) kalır. V1 setlerinde duruş listesi boştur.
+  - **Evre:** Sol basış, sol kalkış, sağ basış ve sağ kalkış bütün kliplerde aynı ana getirilir. Basma bölümünün süresi, ayak zeminle eşit hızda kalacak biçimde hızdan bulunur. Pencereler kayıttaki `contactLeft` ve `contactRight` alanlarından gelir: manifestteki `contacts / frameCount`. **Birinin penceresi boşsa ya da sıraya uymazsa bütün takım tek doğrusal evreye düşer** (`GaitSync.Synced = false`) ve ara ağırlıklarda ayak daha çok kayar.
+  - **Hız:** Her hızda tek klip oynar, farkı oynatma hızı karşılar. Klip, iki hızın geometrik ortasında (±%4 histerezisle) 0,35 sn'de değişir. Eklem karışımı doğrusal olmadığı için iki klip arasında sürekli durulmaz.
+  - **Yavaşlarken:** En yavaş klip yürüyüşse oynatma 0,3'e, koşuysa 0,55'e kadar iner. Daha yavaşta beklemeyle karışıp adım küçülür (en az 0,45 ağırlık) ve ayak sürter. 0,10–0,25 m/sn arasında beklemeye geçilir. Üst sınır en hızlı klipte 1,25'tir; üstünde ayak kayar.
+- **Adımların Blender ölçümü** (`anim_blend.py`; üretilen FBX'ler, yerel eklem karışımı; **Unity'nin kas uzayı değildir**). Ölçülen nokta `ToeBase` kemiğinin **başıdır** (ayak topu eklemi; kemiğin ucu ya da taban köşesi değil). Ayak, bu nokta **kemiğin dinlenme yüksekliğinin** en çok 1,5 cm üstündeyken basıyor sayılır. Eşik zeminden ölçülmez: dinlenme yüksekliği 2,85 cm × ölçektir, üst sınır Warden 4,92, Duelist 4,49, Melee 4,35, Assassin 4,21 cm olur. Sınırlar medyan 0,10 ve p95 0,35 m/sn; basan ayak bulunamazsa değer `null` olur ve ölçüm başarısız sayılır (negatif eşikle sınandı). Port C# çıktısıyla karşılaştırıldı: 3000 karede fark en çok 3·10⁻⁵.
+  - Sabit ağırlıkta (0, 0,125, 0,25, 0,375, 0,5, 0,75, 1) aynı FBX'lerle eski doğrusal evrede 43/84, yeni eşitleyicide 64/84 ölçüm geçti. Kahraman 21/42'den **42/42**'ye çıktı. Kılıç Run–Sprint 0,25'te p95 0,818'den 0,105'e, Sprint–SprintFast 0,25'te 1,426'dan 0,129'a indi. Walk–WalkFast her ağırlıkta geçiyor.
+  - **Geçmeyen 20 ölçüm** Walk ya da WalkFast ile Run arasındaki ara ağırlıklardır: medyan 0,05–0,30, p95 0,45–1,50. Assassin'de 0,25 ve üstünde medyan eski yöntemden kötüdür. Sürücü bu ağırlıklarda durmaz, yalnız geçerken uğrar.
+  - **Geçişin kendisi (0,35 sn, 12 evre, iki yön) de çoğunlukla sınırı aşar.** Medyan / p95: Warden Walk–WalkFast 0,04 / 0,06 (geçer); kahraman Run–Sprint 0,10–0,12 / 0,18–0,21, Sprint–SprintFast 0,27–0,34 / 0,46–0,59; Duelist Walk–WalkFast 0,16 / 0,20; koşuya geçişte Melee 0,12–0,15 / 0,70–0,71, Warden 0,15–0,26 / 0,83–0,94, Assassin 0,21–0,27 / 0,87–1,10, Duelist 0,45–0,49 / 1,09–1,25.
+  - **Kararlı hızda sınırın içinde:** ölçülen hızlarda Warden 0,47–4,73, Duelist 0,50–5,12, Melee 0,69–4,88, Assassin 0,84–5,37, kahraman 2,47–13,99 m/sn. Bunların altında bekleme karışımı, üstünde 1,25 sınırı ayağı kaydırır. Yürüyüşün 0,8–1,25 oynatma hedefi daha dardır: Warden 1,28–2,0, Duelist 1,36–2,13, Melee 2,24–3,5, Assassin 2,32–3,63 m/sn; daha yavaşta ayak kaymaz ama ritim ağırlaşır. WalkFast Warden'da 2,6, Duelist'te 2,8 m/sn'dir.
+- **Hızlar (slice, t3i; 24 karelik pencere, duran kareler dahil):** Kahraman T0 6,00 / 8,53 / 10,46, sabit T3 9,00 / 12,79 / 15,69 m/sn (yatay / çapraz / dikey). Klip hedefleri olan 7,2 ve 12,6 eski kare medyanlarından gelmişti; bunlar 1,2 kat şişkindi. 18,8 m/sn gerçek hız değildir.
+  - Klipler yeniden üretilmedi. `gait_sync` hesabına göre T0–T3'teki 12 hızın 11'inde oynatma 0,83–1,25'tir. T0 ve T3 hızları ölçüldü; T1 ve T2 kademe çarpanıyla hesaplandı. T3 dikey tam sınırdadır (1,25). **İstisna T1 çapraz, 9,38 m/sn:** gelinen yöne göre Sprint 1,30 ya da SprintFast 0,74. Perk çarpanı katılmadı; üst uç 15,75 m/sn'dir.
+  - Düşmanların klip başına **ortalaması** dur-kalkları da içerir, sürekli yürüme hızı değildir: Walk Warden 1,23, Duelist 1,28, Melee 2,02, Assassin 1,96; WalkFast Warden 2,44, Duelist 2,65 m/sn. Walk ortalamaları 0,8 oynatmanın biraz altına düşer (0,68–0,77). 5/6 oranı düşmanlarda kanıtlanmadı, sürekli yürüme hızı açık konudur.
+- **Unity'de ayak kayması kabulü geçmedi (slice, t3i, kararlı adım, bilek kemiği; medyan / p95 m/sn).** Altı karelik net: Warden 0,33 / 3,65, Duelist 0,45 / 3,90, Melee 0,72 / 3,82, Assassin 1,03 / 3,85. Kare başı sonuçlardan düşüktür ama fizik sıçraması tek etken değildir, kalan kayma açıklanmadı. Bilek, topuk kalkarken ayak topu sabitken de yer değiştirir. İlk `ToeBase` denemesi bu belgedeki eşik zeminden sanıldığı için neredeyse hiç pencere bulmadı; doğru eşikle t3k'de yeniden ölçüldü ve kabul yine geçmedi. Dönmeyen kararlı adımda yükseklik tanımıyla kare başı medyan / p95: Warden 0,59 / 2,48 (n=57), Duelist 0,83 / 3,24, Melee 0,94 / 3,38, Assassin 0,98 / 5,16 m/sn. 6 karelik net: Duelist 0,42 / 1,34, Melee 0,58 / 1,56, Assassin 0,48 / 2,96; Warden'ın 4 penceresi hükme yetmez.
+  - Slice'ın varsayılan kapalı görsel kök yumuşatması kontrollü koşuda bilek kaymasını azalttı (60 fps: D 1,52'den 0,20'ye, W 3,09'dan 1,04 m/sn'ye, satır başına n=8–9). Klip kabulü değildir, gerçek dövüşte denenmedi; görsel en çok 0,11–0,12 m geride kalır. Varsayılanı kullanıcı seçer. Prefab'ların `m_Interpolate` ayarına dokunulmadı.
+- **Düşmanın zemin hızı (`GroundSpeedEstimator`):** Yalnız kapı açıkken duruş katmanını sürer. Hız her `FixedUpdate`'te, gövde konumunun değişimi fizik adımının süresine bölünerek bulunur. Eski hesap görüntü karesinin `deltaTime`'ını kullanıyordu. `linearVelocity` kullanılmaz: knockback, Clash itmesi ve seçkin Assassin'in iki atılması konumu doğrudan `Transform`'a yazar. `smoothedSpeed` ve `SpeedId` hesabı değişmedi.
+  - Karede sıfır, bir ya da çok fizik adımı ve zaman ölçeği sonucu bozmaz; oyun zamanı durunca son değer kalır. Bileşen açılıp kapanınca ve kapı kapalıyken hız sıfırlanır, ilk adım yalnız konumu kaydeder. Yumuşatma 12/sn'dir ve değer bir fizik adımı (20 ms) geriden gelir.
+  - **Işınlanma:** Bir adımdaki yol `38 m/sn × max(fizik adımı, son görüntü karesi; en çok 0,05 sn)` değerini aşarsa kesinti sayılır (60 fps'te 0,76 m, en çok 1,9 m). Son değer korunur; kesintiler kesilmeden 0,1 sn'yi aşarsa hız sıfıra iner. 38 m/sn, koddaki üst sınırı belli en hızlı hareketten gelir: İblis formunda ezici Clash itmesi (37,7). Kayıtlı atılmalar en çok 20,8, seçkin Warden hücumu yaklaşık 22 m/sn'dir. **Sınırlar:** 60 fps'te 0,76 m'den kısa ışınlanma yakalanmaz. Seçkin Assassin'in mesafesi sınırsız `LungeTo` hamlesi eşiği aşarsa kesinti sayılır. Hitstop sırasında gerçek zamanla ilerleyen Clash itmesi de tek adıma yığılıp kesinti sayılabilir.
+  - **Birim benzetimi** (gerçek C# sınıfları, Unity'nin kare döngüsünün taklidi, 30/60/120/144 fps, Warden klipleri; Unity ölçümü değildir): sabit 2,0 m/sn'de 4 saniyede eski hesap 80–288, yeni hesap 0 klip değişimi yapar. 3 m ışınlanmada (1,3 m/sn) eski hesabın en yüksek hızı 31–36 m/sn, klip değişimi 3; yenide 1,30 m/sn ve 0. 40 farklı evrede dört fps'te de kaçan ışınlanma yoktur. Durma, knockback ve motor atılmasında yeni hesabın anlık hatası, 20 ms'lik gecikme yüzünden eskisinden biraz büyüktür.
+  - Atılma gerçek harekettir, gizlenmez. 20,8 m/sn'lik atılma bitince değer 60 fps'te yaklaşık 0,18 sn Run, 0,27 sn WalkFast eşiğinin üstünde kalır. Bu sürede tam ağırlıktaki eylem klibi görüntüyü kapatır; klip biterken alttaki adım görünebilir, bu Unity'de ölçülmedi.
+  - `legacyRawGroundSpeed` ve `legacyGroundSpeed` eski hesabı aynı koşuda tutar, hiçbir klibi sürmez. Bu hatanın Unity'deki ayak kaymasına payı ölçülmedi.
+  - **Unity (slice, t3k, yeni hız, yumuşatma kapalı; aynı karelerde gerçek sürücü ve eski hızla ilerleyen gölge `GaitSync`):** istenen adım değişimi Melee'de 684'ten 202'ye (277 sn), Assassin'de 116'dan 64'e (55 sn), Duelist'te 81'den 35'e (21 sn) indi. Warden'ın 3,9 saniyesi hüküm için yetmez. Yeni hızın standart sapması listelenen beş satırda da eskisinden küçük, 24 karelik gerçek hızınkinden büyüktür. Bu, klip seçimini gösterir, ayak kaymasını göstermez.
+- **Sürekli yürüme (slice, t3k; 24 karelik hız ve oynatma medyanı):** Melee Walk 2,55 m/sn / 0,91 (122 bölüm), Assassin Walk 2,49 / 0,87 (15), Duelist Walk 1,91 / 1,11 (yalnız 4). Üçü de 0,8–1,25 içindedir, klip hedefleri değişmedi. Warden ve WalkFast ölçülemedi. Ölçüm 8 m/sn'yi aşan karelerden sonraki 0,5 sn'yi attığı için veri eksiktir.
+- **Kalan kaymada sınanmamış aday, yön izdüşümü:** `Iso3DVisual` modeli oyun düzlemindeki açıya döndürür (`atan2(x, y)`), ama y hareketi zeminde 1/sin 35° = 1,743 kat uzar. İlerleme yönü `atan2(x, 1,743·y)` olur. Fark ana yönlerde 0°, D+W'de 15,2°, en çok 15,7°'dir. Dönüşü oturmuş ve hızı doğru bir ileri yürüyüşte beklenen kayma `2·hız·sin(fark/2)`'dir. D+W'de hızın %26'sı, bütün yönler eşit olasılıklıysa medyanda %19'u eder. **Bu koddan hesaplandı, Unity'de ölçülmedi.** Kare başı kaymanın tamamını açıklamaz. `Iso3DVisual` V1 ile ortaktır, değiştirilmedi. Düşman hareket ederken yönünü `linearVelocity`'den alır, yani kod normal yürüyüşte oyuncuya bakarak geri gitmesini beklemez.
+- **Çarpışmada FollowThrough:** Kapı açıkken düşmanın setinde bu tepkinin klibi varsa o oynar; kapı kapalıysa ya da klip yoksa eski prosedürel yol çalışır.
+- **Giriş (`PlayInertial`):** Klip tam ağırlıkla başlar. Eski pozla fark ve hız farkı kemiklerde tutulup darbeden önce sönümlenir. Yeni klibin hızı bir kare sonra bilindiği için hız farkı o karede tamamlanır. Çıkış hâlâ çapraz geçiştir (0,22 sn).
+- **Klibi bırakma:** Mekanik saldırı bittikten sonra oyuncu 1 m/sn'den hızlı hareket ederse klip bırakılır.
+- **Darbe hizası:** Üst sınır 0,40 yerine 0,70 sn'dir; Büyük Kılıç'ın ikinci adımı (0,439 sn) böyle hizalanır.
+- **Karışım:** Controller, duruş ve eylem sırayla üst üste biner. Klibi olmayan atılma, darbe ve parry'de duruş katmanı kısa süre iner.
 
 ## Bilinen sınırlar
 
-1. **Ön kol burulması anatomik sınırın üstünde.** Çekiç tutuşunda forehand kesiş avuç yukarı (yaklaşık 90° dışa dönüş) biter; kesişin devamında çözücü 130–150° burulmaya çıkıyor. İnsan bileği burada tutuşu gevşetir ya da bileği devirir; çözücüde tutuş katıdır. Burulmanın yarısı ön kol kemiğine dağıtılır. Oyun kamerası mesafesinde görünmesi beklenmez, yakın çekimde ön kol ağı burulmuş görünür. Sözleşmede burulma ölçütü yoktur; manifestte `forearmTwistMax` olarak raporlanır.
-2. **Bilek sınıra yakın çalışıyor.** Beş klipte en yüksek bükülme 40–45° arasındadır (uyarı eşiği 45°). Çözücünün maliyeti 37°'den sonra artar; daha fazla pay için tutuş noktası ya da kesiş derinliği değişmelidir.
-3. **Görsel erişim mekanik erişimden kısa** ve zorlanmadı: kılıçta 1,24–1,38 / 1,95, çift bıçakta 0,85 / 1,48, büyük kılıçta 1,94 / 2,26. Çekiç tutuşunda kol tam uzanıp bıçak ileri bakamaz (bıçak–ön kol açısı en az 25°). Yay görseli ile bıçak ucu üst üste gelmez; hasar yetkisi prosedürel yaydadır.
-4. **Kurulum kısa olduğu için vuruş 1–2 karede geçer.** Kılıçta bıçak darbe çevresinde kare başına 40–60° döner; yörünge görüntüsündeki düz kirişler bundandır. Oyun kareler arasını eklem dönüşlerini aradeğerleyerek doldurur.
-5. **Toparlanmada bıçak yolu tarif edilmez.** Poz-poz dönüşte bıçak, tarifteki toparlanma anahtarlarından geçmez; gövdeyi kesip kesmediği ölçülür ama yol elle biçimlendirilemez (`style.recovery: "ik"` ile eski davranışa dönülür, o zaman dal sıçraması riski geri gelir).
-6. **Kurulumda tek karelik dirsek geçişi kalabiliyor.** Kırık Akor'da bıçak başın arkasından yana gelirken (kare 5 → 6) dirsek yukarıdan aşağı iner ve burulma bir karede 54° değişir; Dikilitaş'ta kenar kesiş yönüne dönerken 46° (sağ kol, kare 10 → 11) ve 55° (sol kol, kare 13 → 14). Öteki üç klipte en büyük tek karelik değişim 37–53°. Hareketin doğası bu (atış benzeri), ama tek kareye sıkışıyor.
-7. **İki elli tutuşta dirsekler içeride.** İki avuç tam paralel tutulduğu için başın üstünde dirsekler yana açılmaz, öne toplanır.
-8. **`attackStep` kök hareketi değildir.** Kök sabittir; öndeki ayak `distance × stepVisual` kadar ileri adım atar ve toparlanmada geri döner. Oyun gövdeyi ayrıca ileri taşıdığı için ayak dünya uzayında bir miktar kayar. Kilitli ayak ölçümü kök uzayındadır.
-9. **Ayaklar düz basar.** Topuk kalkması, parmak ucu dönüşü ve ağırlık aktarımında ayak yuvarlanması yok.
-10. **Parmaklar klip boyunca sabittir.** Yumruk kabzayı sarar ama tutuş sıkılıp gevşemez; boş el yarı kapalı yumruktur.
-11. **Başlangıç ve bitiş pozu:** silah kolları ilk karenin pozuna döner; en büyük kemik farkı 3–6° (gövde sinyallerinden ve iki elli tutuşta sol elin yeniden çözülmesinden).
-12. **Penetrasyon denetimi kabadır.** Gövde, baş ve bacaklar için kapsül kullanılır; kollar, boynuzlar ve palto etekleri denetlenmez. İki bıçağın birbirine değmesi de denetlenmez (İkiz Kıymık'ta bıçaklar 14 cm yükseklik farkıyla geçirilir).
-13. **Tek ağız görsel olarak doğrulanmadı.** `Hero_Sword_LTR` Kırık Akor'la ölçümde gerçek kenarla kesiyor; oyun açısı tabakasında bıçak profili hangi kenarın önde olduğunu seçtirecek kadar büyük değil.
-14. **Unity tarafı doğrulanmadı.** Klipler Blender içinde yeniden içe alınarak denetlendi. `HeroWeaponSocket.MeasureSockets` yeni tanımla derleniyor ve aynı tanım Blender'da `Hero.fbx` üstünde aynı soketi veriyor (fark 0), ama Unity'de çalıştırılmadı: Humanoid eşlemesi, katalogdaki soketlerin yeniden ölçülmesi, silahın eldeki görünümü ve oyun içi oynatma ayrıca denenmelidir. Katalogda eski soket ölçüsü duruyorsa köprü yeniden çalıştırılana kadar silah eski yerinde görünür.
+1. **Bu çalışmada Unity açılmadı.** Kod derleniyor; humanoid aktarım, Playables karışımı, hız koruyan harman ve oyun içi görünüm denenmedi. Geçiş filmleri çapraz geçişin Blender'daki taklididir; harmanı ve Unity'nin kas uzayını göstermez.
+2. **Çalışma anında ayak IK'sı yok.** Harman sırasında ayak kısa süre kayabilir. Çarpışma, iki kök arasında 1,90 m ve 1,05 ölçekli V2 Duelist varsayar; dilim görsel kökleri buna kaydırır.
+3. **Adım telafisi kısmidir** (`rootComp`). Oyun gövdeyi daha çok ilerletir, nişan mıknatısı da mesafeyi değiştirir. `footSlideMax` bu yüzden oyundaki toplam kaymayı ölçmez.
+4. **Parmaklar sabittir;** yüz yok, kumaşı çalışma anı sürer.
+5. **Donör çeşidi az.** Saldırı gövdelerinin çoğu iki Mixamo savuruşuna dayanır. Saplamalar, makas, kalkan darbesi, Duelist saldırıları, savunma ve tepkiler katmanlı modelden gelir ve donörlü savuruşlardan serttir.
+6. **Kurulum kısadır.** Darbe hançerde 0,11, kılıçta 0,18 sn'de gelir. Köprüyle birlikte kurulum pozu birkaç kare görünür.
+7. **Düşman klipleri kendi V2 silah ve kalkanıyla çözülür**, ama oyunda eski modelin Humanoid iskeletinden geçer. Bu zincir yalnız benzetildi. `reachAtImpactScaled` görsel erişimdir; mekanik menzille birebir eşit değildir, hamlenin kalanını oyunun hareketi kapatır.
+8. **Köprü yalnız tanımlı zinciri kapsar.** Beklenmeyen kesintiler çalışma anındaki harmana kalır.

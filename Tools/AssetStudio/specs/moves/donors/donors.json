@@ -1,0 +1,16 @@
+{
+  "schema": "tb.donors/1",
+  "note": "Govde donorlari. Yalniz lisansi dogrulanmis hareket 'allowed': true olur. Ham donor verisi yeniden dagitilmaz ve AI egitiminde kullanilmaz. Kullanicinin kendi hareket kaydi (BVH/FBX, mixamorig kemik adlari, T-poz dinlenme) ayni bicimde eklenir.",
+  "donors": {
+    "Idle1":  {"file": "Assets/_Project/Art/Animations/Hero/Hero_Idle1.fbx",  "source": "Adobe Mixamo", "license": "Mixamo: oyun icinde kullanim serbest; ham yeniden dagitim ve AI egitimi yasak", "allowed": true},
+    "Idle2":  {"file": "Assets/_Project/Art/Animations/Hero/Hero_Idle2.fbx",  "source": "Adobe Mixamo", "license": "Mixamo: oyun icinde kullanim serbest; ham yeniden dagitim ve AI egitimi yasak", "allowed": true},
+    "Idle3":  {"file": "Assets/_Project/Art/Animations/Hero/Hero_Idle3.fbx",  "source": "Adobe Mixamo", "license": "Mixamo: oyun icinde kullanim serbest; ham yeniden dagitim ve AI egitimi yasak", "allowed": true},
+    "Run":    {"file": "Assets/_Project/Art/Animations/Hero/Hero_Run.fbx",    "source": "Adobe Mixamo", "license": "Mixamo: oyun icinde kullanim serbest; ham yeniden dagitim ve AI egitimi yasak", "allowed": true},
+    "Slash1": {"file": "Assets/_Project/Art/Animations/Hero/Hero_Slash1.fbx", "source": "Adobe Mixamo", "license": "Mixamo: oyun icinde kullanim serbest; ham yeniden dagitim ve AI egitimi yasak", "allowed": true},
+    "Slash2": {"file": "Assets/_Project/Art/Animations/Hero/Hero_Slash2.fbx", "source": "Adobe Mixamo", "license": "Mixamo: oyun icinde kullanim serbest; ham yeniden dagitim ve AI egitimi yasak", "allowed": true},
+    "Slash3": {"file": "Assets/_Project/Art/Animations/Hero/Hero_Slash3.fbx", "source": "Adobe Mixamo", "license": "Mixamo: oyun icinde kullanim serbest; ham yeniden dagitim ve AI egitimi yasak", "allowed": true},
+    "Parry":  {"file": "Assets/_Project/Art/Animations/Hero/Hero_Parry.fbx",  "source": "Adobe Mixamo", "license": "Mixamo: oyun icinde kullanim serbest; ham yeniden dagitim ve AI egitimi yasak", "allowed": true},
+    "Hit":    {"file": "Assets/_Project/Art/Animations/Hero/Hero_Hit.fbx",    "source": "Adobe Mixamo", "license": "Mixamo: oyun icinde kullanim serbest; ham yeniden dagitim ve AI egitimi yasak", "allowed": true},
+    "Dodge":  {"file": "Assets/_Project/Art/Animations/Hero/Hero_Dodge.fbx",  "source": "Adobe Mixamo", "license": "Mixamo: oyun icinde kullanim serbest; ham yeniden dagitim ve AI egitimi yasak", "allowed": true}
+  }
+}

@@ -14,6 +14,20 @@ using UnityEngine;
 /// </summary>
 public class HeroAnimatorDriver : MonoBehaviour
 {
+    /// <summary>
+    /// Durus katmani anahtari (varsayilan KAPALI; dilim acar). Tek basina yetmez: etkin kapi <see cref="StanceLayerActive"/>.
+    /// </summary>
+    public static bool StanceLayerEnabled = false;
+
+    /// <summary>
+    /// Etkin kapi: anahtar acik VE dilim etkin. Kapaliyken durus klipleri, hiz koruyan harman ve genis darbe siniri hic
+    /// calismaz; davranis eskisiyle aynidir (dilimde eski gorunume gecildiginde de kapanir).
+    /// </summary>
+    public static bool StanceLayerActive => StanceLayerEnabled && AstralSlice.Active;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStanceGate() => StanceLayerEnabled = false;
+
     public Animator animator;
     public PlayerController controller;
     public PlayerCombat combat;
@@ -111,6 +125,8 @@ public class HeroAnimatorDriver : MonoBehaviour
     private void HandleGuardChanged(bool started)
     {
         if (!started || animator == null) return;
+        if (PlayStanceAction(StanceKind.Guard, 0.06f, 0.2f)) return;
+        YieldToController(0.8f);
         if (clipPlayer != null) clipPlayer.StopClip();
         animator.SetTrigger(ParryId);
     }
@@ -193,8 +209,12 @@ public class HeroAnimatorDriver : MonoBehaviour
         else if (outcome.playerReaction != ClashReaction.FollowThrough)
         {
             // Ozel klip yok: saldiri klibini kes, Controller'in bloklama pozu + prosedurel tepki.
-            clipPlayer.StopClip();
-            animator.SetTrigger(ParryId);
+            if (!PlayStanceAction(StanceKind.Parry, 0.04f, 0.18f))
+            {
+                clipPlayer.StopClip();
+                YieldToController(0.6f);
+                animator.SetTrigger(ParryId);
+            }
         }
         // FollowThrough'da saldiri klibi surer (kahraman ustun geldi), yalnizca kisa one hamle eklenir.
 
@@ -212,6 +232,7 @@ public class HeroAnimatorDriver : MonoBehaviour
         animator.SetBool(DeadId, dead);
         if (dead && clipPlayer != null && clipPlayer.IsPlayingClip) clipPlayer.StopClip();
         UpdateDashTrail(speed, dead);
+        UpdateStance(speed, dead);
 
         if (speed < 0.05f && Time.time >= nextIdleVariant)
         {
@@ -223,6 +244,68 @@ public class HeroAnimatorDriver : MonoBehaviour
         {
             ScheduleIdleVariant();
         }
+    }
+
+    // ═══════════ durus katmani (yalniz StanceLayerActive) ═══════════
+
+    /// <summary>
+    /// Durus klibi; yalniz kapi acikken ve Asset Studio silah gorseli takiliyken (klipler soket tutusuna gore cozulmustur).
+    /// </summary>
+    private StanceAnimationEntry FindStance(StanceKind kind)
+    {
+        if (!StanceLayerActive || weaponSocket == null || weaponSocket.ActiveEntry == null) return null;
+        var set = CurrentSet(combat != null && combat.currentWeapon != null ? combat.currentWeapon.weaponType : WeaponType.Unknown);
+        return set != null ? set.FindStance(kind, weaponSocket.CurrentAnimationKey) : null;
+    }
+
+    /// <summary>Oyun duzlemindeki hizin 3B zemindeki buyuklugu: y, kamera yukselisi yuzunden 1/sin kadar uzar.</summary>
+    public static float GroundSpeed(Vector2 gameplayVelocity)
+    {
+        float y = gameplayVelocity.y / Mathf.Sin(Iso3DSettings.ElevationDeg * Mathf.Deg2Rad);
+        return Mathf.Sqrt(gameplayVelocity.x * gameplayVelocity.x + y * y);
+    }
+
+    private float attackReleaseAt = -1f;
+
+    private void UpdateStance(float speed, bool dead)
+    {
+        if (clipPlayer == null) return;
+        // Klibin toparlanmasi mekanik saldiridan uzun olabilir: saldiri bittikten sonra hareket baslarsa klip birakilir.
+        if (attackReleaseAt > 0f && Time.time >= attackReleaseAt)
+        {
+            if (!clipPlayer.IsPlayingClip || !StanceLayerActive) attackReleaseAt = -1f;
+            else if (speed > 1f)
+            {
+                clipPlayer.StopClip();
+                attackReleaseAt = -1f;
+            }
+        }
+        if (!StanceLayerActive && !clipPlayer.StanceActive) return;
+        var idle = dead ? null : FindStance(StanceKind.Idle);
+        var run = dead ? null : FindStance(StanceKind.Run);
+        clipPlayer.SetStance(idle?.clip, run?.clip, run != null ? run.strideSpeed * Mathf.Max(0.1f, run.speed) : 4f);
+        var walk = dead ? null : FindStance(StanceKind.Walk);
+        var sprint = dead ? null : FindStance(StanceKind.Sprint);
+        var fast = dead ? null : FindStance(StanceKind.SprintFast);
+        var walkFast = dead ? null : FindStance(StanceKind.WalkFast);
+        clipPlayer.SetGaits(run, walk, walkFast, sprint, fast);
+        // Ayaklar 3B zemine basar: kapi acikken oyun duzlemi degil gorunen zemin hizi kullanilir (mekanik hiz degismez).
+        clipPlayer.DriveStance(StanceLayerActive && body != null ? GroundSpeed(body.linearVelocity) : speed);
+    }
+
+    /// <summary>Tek seferlik durus klibi (Parry, atilma, darbe). Klip yoksa false: Controller durumu kullanilir.</summary>
+    private bool PlayStanceAction(StanceKind kind, float fadeIn, float fadeOut, float exit = 0.9f)
+    {
+        var entry = FindStance(kind);
+        if (entry != null) attackReleaseAt = -1f;
+        return entry != null && clipPlayer != null &&
+               clipPlayer.PlayInertial(entry.clip, Mathf.Max(0.1f, entry.speed), Mathf.Max(0.08f, fadeIn * 2.5f), fadeOut, exit);
+    }
+
+    /// <summary>Controller tetigi gorunsun diye durus katmanini kisa sure indirir (katman kurulmadiysa etkisiz).</summary>
+    private void YieldToController(float seconds)
+    {
+        if (clipPlayer != null) clipPlayer.SuspendStance(seconds);
     }
 
     /// <summary>Kacis/atilma hizinda modelin arkasinda kisa bir isik izi (eski 2D hayalet kopyalarinin yerine).</summary>
@@ -295,11 +378,19 @@ public class HeroAnimatorDriver : MonoBehaviour
             float impactAtNormalSpeed = entry.clip.length * entry.impactNormalized;
             // Oynanis darbe anini bildiriyorsa (silah turune gore) ona hizalan; yoksa eski tahmin.
             float targetImpact = data.impactTime > 0.01f
-                ? Mathf.Clamp(data.impactTime, 0.04f, 0.4f)
+                ? Mathf.Clamp(data.impactTime, 0.04f, StanceLayerActive ? 0.7f : 0.4f)
                 : Mathf.Clamp(wanted * 0.4f, 0.07f, Mathf.Max(0.07f, maxImpactDelay));
             float speed = Mathf.Clamp(impactAtNormalSpeed / targetImpact * Mathf.Max(0.1f, entry.speed), 0.75f, 8f);
-            if (clipPlayer.Play(entry.clip, speed, 0.04f, 0.14f, 0.82f))
+            // Durus katmani acikken klip durus pozunda biter: daha gec ve daha yumusak birakilir.
+            // Giris, hizi koruyan harmanla yapilir ve vurustan once (darbenin ilk yuzde 60'inda) biter.
+            bool played = StanceLayerActive
+                ? clipPlayer.PlayInertial(entry.clip, speed, Mathf.Min(0.16f, targetImpact * 0.6f), 0.22f, 0.86f)
+                : clipPlayer.Play(entry.clip, speed, 0.04f, 0.14f, 0.82f);
+            if (played)
+            {
+                attackReleaseAt = StanceLayerActive ? Time.time + Mathf.Max(wanted, targetImpact + 0.2f) : -1f;
                 return;
+            }
         }
 
         // Kutuphane/klip yok: Controller'daki genel saldiri durumlari (1 sagdan sola, 2 soldan saga, 3 yukaridan).
@@ -307,6 +398,7 @@ public class HeroAnimatorDriver : MonoBehaviour
         float fallbackSpeed = data.impactTime > 0.01f
             ? attackClipSeconds * 0.45f / data.impactTime
             : attackClipSeconds / wanted;
+        YieldToController(wanted);
         animator.SetFloat(AttackSpeedId, Mathf.Clamp(fallbackSpeed, 0.75f, 4f));
         animator.SetInteger(AttackIndexId, ControllerAttackIndex(data.motion));
         animator.SetTrigger(AttackId);
@@ -331,14 +423,18 @@ public class HeroAnimatorDriver : MonoBehaviour
     private void HandleParry(Vector2 direction)
     {
         if (animator == null) return;
+        if (PlayStanceAction(StanceKind.Parry, 0.03f, 0.18f)) return;
         if (clipPlayer != null) clipPlayer.StopClip();
+        YieldToController(0.6f);
         animator.SetTrigger(ParryId);
     }
 
     private void HandleDodge(Vector2 direction)
     {
         if (animator == null) return;
+        if (PlayStanceAction(StanceKind.Dash, 0.03f, 0.16f)) return;
         if (clipPlayer != null) clipPlayer.StopClip();
+        YieldToController(0.7f);
         animator.SetTrigger(DodgeId);
     }
 
@@ -346,8 +442,12 @@ public class HeroAnimatorDriver : MonoBehaviour
     {
         if (animator != null && lastHealth >= 0f && current < lastHealth && current > 0f)
         {
-            if (clipPlayer != null) clipPlayer.StopClip();
-            animator.SetTrigger(HitId);
+            if (!PlayStanceAction(StanceKind.Hit, 0.03f, 0.2f))
+            {
+                if (clipPlayer != null) clipPlayer.StopClip();
+                YieldToController(0.5f);
+                animator.SetTrigger(HitId);
+            }
         }
         lastHealth = current;
     }

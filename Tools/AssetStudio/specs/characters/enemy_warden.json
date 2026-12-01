@@ -1,0 +1,97 @@
+{
+  "extends": "_human_soldier",
+  "id": "enemy_warden",
+  "elite": {
+    "opening": 60,
+    "openingDir": 180,
+    "radius": 0.25
+  },
+  "previewClip": "Enemy_Warden_Idle",
+  "displayName": "Muhafiz",
+  "enemyType": "Warden",
+  "prefab": "Enemy_Warden",
+  "matPrefix": "EW",
+  "unityScale": 1.2,
+  "previewHeight": 2.16,
+  "colliders": [
+    {"bone": "mixamorig:Hips", "radius": 0.26},
+    {"bone": "mixamorig:Spine", "radius": 0.27},
+    {"bone": "mixamorig:Spine1", "radius": 0.28},
+    {"bone": "mixamorig:Spine2", "radius": 0.3},
+    {"bone": "mixamorig:LeftUpLeg", "radius": 0.11},
+    {"bone": "mixamorig:LeftLeg", "radius": 0.15},
+    {"bone": "mixamorig:LeftFoot", "radius": 0.13},
+    {"bone": "mixamorig:RightUpLeg", "radius": 0.11},
+    {"bone": "mixamorig:RightLeg", "radius": 0.15},
+    {"bone": "mixamorig:RightFoot", "radius": 0.13}
+  ],
+  "headScale": 0.9,
+  "offScale": {
+    "leg": 1.0
+  },
+  "identity": "Kule kalkani dikdortgeni + kalkanda TAM halka muhur. Agir, dik, simetrik; uzun cift katli pelerin.",
+  "lightSignature": {
+    "kind": "ring",
+    "where": "Pal_TowerShield tam halka",
+    "color": "#8B5CF6"
+  },
+  "shieldFrames": [
+    {"object": "Pal_TowerShield", "bone": "mixamorig:LeftForeArm", "space": "blender_rest", "up": [0.26, 0.843, 0.468], "out": [0.415, 0.343, -0.843], "fitClip": "Enemy_Warden_Idle"}
+  ],
+  "weaponObjects": ["Pal_Mace", "Pal_TowerShield"],
+  "glowObjects": ["Pal_Helmet", "Pal_TowerShield"],
+  "body": {
+    "radial": {"UpLeg": [1.2, 1.22], "Leg": [1.26, 1.25], "Arm": [1.22, 1.26], "ForeArm": 1.3},
+    "torso": [[0.85, 1.12, 1.12], [1.0, 1.12, 1.14], [1.2, 1.12, 1.16], [1.4, 1.14, 1.18], [1.55, 1.06, 1.08], [1.62, 1.0, 1.0]]
+  },
+  "clothGroups": [
+    {"name": "Tab", "chart": "robe", "thetas": [0], "t": [1.19, 0.98, 0.78, 0.5], "off": [0.04, 0.06, 0.07, 0.09], "parent": "Hips", "leg": [0.2, 0.2, 0.1], "gravity": 0.9, "stiffness": 0.05, "damping": 0.18, "maxAngle": 65, "radius": 0.05},
+    {"name": "Skirt", "chart": "robe", "thetas": [-110, -45, 45, 110], "t": [1.19, 0.95, 0.7], "off": [0.03, 0.06, 0.1], "parent": "Hips", "leg": [0.95, 0.84, 0.72], "wrap": true, "legRamp": [0.95, 1.13], "gravity": 0.8, "stiffness": 0.09, "damping": 0.22, "maxAngle": 60, "radius": 0.06},
+    {"name": "Cape", "chart": "robe", "thetas": [140, 220], "t": [1.24, 1.07, 0.9, 0.73, 0.56], "off": [0.098, 0.116, 0.134, 0.152, 0.17], "parent": "Spine", "drapeBody": true, "gravity": 1.0, "stiffness": 0.05, "damping": 0.3, "maxAngle": 45, "radius": 0.07}
+  ],
+  "modules": [
+    {"name": "Body", "tags": ["body"], "smooth": 60, "parts": [
+      {"use": "undersuit"}
+    ]},
+    {"name": "Armor", "tags": ["armor"], "smooth": 22, "parts": [
+      {"use": "plateLegs"},
+      {"use": "plateArms"},
+      {"use": "cuirass"},
+      {"use": "belt"},
+      {"type": "panel", "chart": "armL", "rows": [[-72, 0.36, 72, 0.36], [-76, 0.54, 76, 0.54], [-66, 0.72, 66, 0.72]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.058499999999999996, 0.07650000000000001, 0.1035], "offgrid": [[0, 0.004, 0.01, 0.004, 0], [0, 0.008, 0.022, 0.008, 0]], "look": "plate_dark", "thick": 0.007, "bevel": 0.003, "weights": {"LeftArm": 1}, "hem": [[0, -0.1], [0.5, 0.09], [1, -0.1]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.0144, "h": 0.004}]},
+      {"type": "panel", "chart": "armL", "rows": [[-80, 0.06, 80, 0.06], [-84, 0.28, 84, 0.28], [-72, 0.46, 72, 0.46]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.0675, 0.0945, 0.1305], "offgrid": [[0, 0.004, 0.01, 0.004, 0], [0, 0.008, 0.022, 0.008, 0]], "look": "plate", "thick": 0.007, "bevel": 0.003, "weights": {"LeftArm": 0.8, "LeftShoulder": 0.2}, "hem": [[0, -0.1], [0.5, 0.09], [1, -0.1]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.0144, "h": 0.004}]},
+      {"type": "panel", "chart": "armL", "rows": [[-86, -0.52, 86, -0.52], [-90, -0.18, 90, -0.18], [-80, 0.2, 80, 0.2]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.0675, 0.0945, 0.14850000000000002], "offgrid": [[0, 0.0225, 0.0675, 0.0225, 0], [0, 0.01, 0.03, 0.01, 0], [0, 0.012, 0.034, 0.012, 0]], "look": "plate", "thick": 0.007, "bevel": 0.003, "weights": {"LeftShoulder": 0.55, "LeftArm": 0.45}, "hem": [[0, -0.1], [0.5, 0.09], [1, -0.1]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.018, "h": 0.004}]},
+      {"type": "panel", "chart": "armR", "rows": [[-72, 0.36, 72, 0.36], [-76, 0.54, 76, 0.54], [-66, 0.72, 66, 0.72]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.058499999999999996, 0.07650000000000001, 0.1035], "offgrid": [[0, 0.004, 0.01, 0.004, 0], [0, 0.008, 0.022, 0.008, 0]], "look": "plate_dark", "thick": 0.007, "bevel": 0.003, "weights": {"RightArm": 1}, "hem": [[0, -0.1], [0.5, 0.09], [1, -0.1]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.0144, "h": 0.004}]},
+      {"type": "panel", "chart": "armR", "rows": [[-80, 0.06, 80, 0.06], [-84, 0.28, 84, 0.28], [-72, 0.46, 72, 0.46]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.0675, 0.0945, 0.1305], "offgrid": [[0, 0.004, 0.01, 0.004, 0], [0, 0.008, 0.022, 0.008, 0]], "look": "plate", "thick": 0.007, "bevel": 0.003, "weights": {"RightArm": 0.8, "RightShoulder": 0.2}, "hem": [[0, -0.1], [0.5, 0.09], [1, -0.1]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.0144, "h": 0.004}]},
+      {"type": "panel", "chart": "armR", "rows": [[-86, -0.52, 86, -0.52], [-90, -0.18, 90, -0.18], [-80, 0.2, 80, 0.2]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.0675, 0.0945, 0.14850000000000002], "offgrid": [[0, 0.0225, 0.0675, 0.0225, 0], [0, 0.01, 0.03, 0.01, 0], [0, 0.012, 0.034, 0.012, 0]], "look": "plate", "thick": 0.007, "bevel": 0.003, "weights": {"RightShoulder": 0.55, "RightArm": 0.45}, "hem": [[0, -0.1], [0.5, 0.09], [1, -0.1]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.018, "h": 0.004}]},
+      {"type": "panel", "chart": "robe", "rows": [[18, 1.215, 62, 1.215], [20, 1.14, 62, 1.14], [26, 1.06, 58, 1.06]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.04139999999999999, 0.06899999999999999, 0.092], "offgrid": [[0, 0.003, 0.01, 0.003, 0]], "look": "plate_dark", "thick": 0.007, "bevel": 0.003, "weights": "Skirt", "hem": [[0, 0.02], [0.5, -0.04], [1, 0.02]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.009, "h": 0.004}], "mirror": true},
+      {"type": "panel", "chart": "robe", "rows": [[66, 1.215, 116, 1.215], [68, 1.14, 114, 1.14], [74, 1.04, 108, 1.04]], "cols": [0, 0.25, 0.5, 0.75, 1], "off": [0.043699999999999996, 0.0736, 0.09889999999999999], "offgrid": [[0, 0.003, 0.01, 0.003, 0]], "look": "plate", "thick": 0.007, "bevel": 0.003, "weights": "Skirt", "hem": [[0, 0.02], [0.5, -0.04], [1, 0.02]], "hemPow": 1.2, "trim": [{"edges": ["bottom"], "w": 0.009, "h": 0.004}], "mirror": true},
+      {"type": "star", "chart": "armL", "at": [52, -0.16], "off": 0.085, "r": [0.036, 0.034, 0.03], "n": 8, "h": 0.012, "weights": {"LeftShoulder": 0.55, "LeftArm": 0.45}},
+      {"type": "star", "chart": "armR", "at": [52, -0.16], "off": 0.085, "r": [0.036, 0.034, 0.03], "n": 8, "h": 0.012, "weights": {"RightShoulder": 0.55, "RightArm": 0.45}}
+    ]},
+    {"name": "Tabard", "tags": ["cloth", "skirt"], "smooth": 10, "parts": [
+      {"type": "panel", "chart": "torso", "rows": [[-17, 1.5, 17, 1.5], [-14, 1.38, 14, 1.38], [-13, 1.246, 13, 1.246]], "cols": 4, "sub": 2, "off": [0.044, 0.056, 0.044], "look": "cloth_wine", "thick": 0.005, "trim": [{"edges": ["left"], "w": 0.008}, {"edges": ["right"], "w": 0.008}]},
+      {"type": "panel", "name": "tabard", "chart": "robe", "rows": [[-13, 1.205, 13, 1.205], [-14, 0.95, 14, 0.95], [-15, 0.56, 15, 0.56]], "cols": 4, "sub": 4, "hem": [[0, 0.0], [0.5, -0.09], [1, 0.0]], "hemPow": 6, "off": [0.036, 0.066, 0.085], "bow": 0.006, "look": "cloth_wine", "thick": 0.005, "weights": "Tab", "trim": [{"edges": ["left", "bottom", "right"], "w": 0.01, "h": 0.004}]},
+      {"type": "emblem", "at": [0, 1.415], "off": 0.072, "r": 0.042},
+      {"type": "panel", "chart": "robe", "rows": [[14, 1.21, 120, 1.21], [14, 0.915, 120, 0.915], [14, 0.62, 120, 0.62]], "cols": 8, "sub": 3, "off": [0.03, 0.066, 0.112], "pleat": [4, 0.016, 0.1, 0.9], "crumple": 0.003, "look": "cloth_bone", "thick": 0.005, "weights": "Skirt", "trim": [{"edges": ["bottom"], "w": 0.011, "h": 0.004}]},
+      {"type": "panel", "chart": "robe", "rows": [[-120, 1.21, -14, 1.21], [-120, 0.915, -14, 0.915], [-120, 0.62, -14, 0.62]], "cols": 8, "sub": 3, "off": [0.03, 0.066, 0.112], "pleat": [4, 0.016, 0.1, 0.9], "crumple": 0.003, "look": "cloth_bone", "thick": 0.005, "weights": "Skirt", "trim": [{"edges": ["bottom"], "w": 0.011, "h": 0.004}]},
+      {"type": "panel", "chart": "robe", "rows": [[122, 1.21, 238, 1.21], [122, 0.905, 238, 0.905], [122, 0.6, 238, 0.6]], "cols": 8, "sub": 3, "off": [0.03, 0.066, 0.112], "pleat": [4, 0.016, 0.1, 0.9], "crumple": 0.003, "look": "cloth_wine", "thick": 0.005, "weights": "Skirt", "trim": [{"edges": ["bottom"], "w": 0.011, "h": 0.004}]}
+    ]},
+    {"name": "Cape", "tags": ["cloth"], "smooth": 10, "parts": [
+      {"type": "panel", "chart": "robe", "rows": [[100, 1.56, 180, 1.56], [94, 1.36, 180, 1.36], [97, 1.0, 180, 1.0], [114, 0.82, 164, 0.84], [136, 0.62, 145, 0.645]], "cols": 8, "sub": 3, "off": [0.074, 0.112, 0.15, 0.185, 0.215], "pleat": [4, 0.012, 0, 1.0], "crumple": 0.0, "look": "cloth_bone", "inner": "cloth_wine", "thick": 0.005, "weights": "Cape", "hem": [[0, 0.0], [0.5, -0.06], [1, 0.0]], "trim": [{"edges": ["bottom", "left", "right"], "w": 0.014}], "hemPow": 3},
+      {"type": "panel", "chart": "robe", "rows": [[180, 1.56, 260, 1.56], [180, 1.36, 266, 1.36], [180, 1.0, 263, 1.0], [196, 0.84, 246, 0.82], [215, 0.645, 224, 0.62]], "cols": 8, "sub": 3, "off": [0.074, 0.112, 0.15, 0.185, 0.215], "pleat": [4, 0.012, 0, 1.0], "crumple": 0.0, "look": "cloth_bone", "inner": "cloth_wine", "thick": 0.005, "weights": "Cape", "hem": [[0, 0.0], [0.5, -0.06], [1, 0.0]], "trim": [{"edges": ["bottom", "left", "right"], "w": 0.014}], "hemPow": 3},
+      {"type": "scarf", "from": 60, "to": 300, "look": "cloth_wine", "step": 14, "keys": [[0, 0.1, 1.56, 0.06, 0.07], [75, 0.1, 1.6, 0.11, 0.06], [180, 0.11, 1.612, 0.11, 0.1]]}
+    ]},
+    {"name": "Pal_Helmet", "tags": ["head", "glow"], "smooth": 18, "parts": [
+      {"type": "free", "mirror": true, "hint": [0.8, -0.6, 0], "look": "plate", "thick": 0.007, "weights": {"Head": 1}, "cols": 2, "sub": 1, "rows": [[0.03, -0.176, 1.742, 0.103, -0.06, 1.79], [0.024, -0.188, 1.7, 0.1, -0.056, 1.72], [0.018, -0.186, 1.655, 0.082, -0.066, 1.66], [0.012, -0.17, 1.618, 0.048, -0.1, 1.612]], "trim": [{"edges": ["left"], "w": 0.007, "h": 0.004}]},
+      {"type": "loft", "name": "helm", "rows": [[1.935, 0.004, 0.004, 0.004], [1.91, 0.06, 0.056, 0.066], [1.865, 0.108, 0.094, 0.114], [1.8, 0.128, 0.114, 0.138], [1.75, 0.132, 0.116, 0.14], [1.69, 0.13, 0.112, 0.13], [1.64, 0.118, 0.098, 0.112], [1.6, 0.1, 0.088, 0.1]], "nth": 12, "phase": 180, "crease": 0.016, "exp": 0.78, "look": "plate_face", "lines": [{"pts": [[0.4, 0.5086], [0.455, 0.5657], [0.5, 0.5905], [0.545, 0.5657], [0.6, 0.5086]], "sub": 3, "w": 0.02, "h": 0.004, "look": "plate_dark", "profile": "bar", "lift": 0.001}, {"pts": [[0.5, 0.5714], [0.5, 0.8]], "sub": 4, "w": 0.018, "h": 0.004, "look": "plate_dark", "profile": "bar", "lift": 0.001}, {"pts": [[0.415, 0.52], [0.46, 0.5714], [0.5, 0.5929]], "sub": 3, "w": 0.009, "h": 0.004, "look": "glow_violet", "taper": true, "lift": 0.005}, {"pts": [[0.585, 0.52], [0.54, 0.5714], [0.5, 0.5929]], "sub": 3, "w": 0.009, "h": 0.004, "look": "glow_violet", "taper": true, "lift": 0.005}, {"pts": [[0.5, 0.5833], [0.506, 0.6548], [0.497, 0.7143], [0.502, 0.7857]], "sub": 2, "w": 0.007, "h": 0.004, "look": "glow_violet", "taper": true, "lift": 0.005}, {"pts": [[0.36, 0.4286], [0.43, 0.4714], [0.5, 0.5286], [0.57, 0.4714], [0.64, 0.4286]], "sub": 3, "w": 0.01, "h": 0.005, "look": "gold", "profile": "bar", "lift": 0.003}]},
+      {"type": "blade_ridge", "profile": [[-0.17, 1.83], [-0.13, 1.9], [-0.075, 1.94], [-0.058, 2.13], [-0.04, 1.94], [0.02, 1.92], [-0.06, 1.88]], "thick": 0.026, "look": "gold"}
+    ]},
+    {"name": "Pal_Mace", "tags": ["weapon"], "smooth": 25, "parts": [
+      {"type": "weapon", "kind": "mace", "length": 0.66}
+    ]},
+    {"name": "Pal_TowerShield", "tags": ["weapon", "glow"], "smooth": 20, "parts": [
+      {"type": "shield", "up": [0.26, 0.843, 0.468], "out": [0.415, 0.343, -0.843], "outline": [[0, 0.6], [0.1, 0.6], [0.15, 0.54], [0.3, 0.54], [0.3, 0.16], [0.265, 0.12], [0.265, -0.18], [0.3, -0.22], [0.3, -0.46], [0.2, -0.6], [0, -0.64]], "dome": 0.06, "stand": 0.14, "shift": [0, -0.06], "look": "plate_face", "facet": 0.008, "rimW": 0.036, "lift": 0.014, "rings": [1.0, 0.75, 0.45, 0.2], "bars": [[[0, 0.58], [0, -0.6], 0.03, 0.012, "gold"], [[-0.28, 0.1], [0.28, 0.1], 0.026, 0.012, "gold"]], "circles": [[0.125, 0.022, 0.014, "gold", 0, 0.1], [0.096, 0.013, 0.01, "glow_violet", 0, 0.1]], "boss": [0.085, 0.03, "gold"], "cracks": [[[0.1, -0.1], [0.06, -0.2], [0.12, -0.28], [0.04, -0.4]]]}
+    ]}
+  ]
+}

@@ -31,6 +31,34 @@ public class EnemyAttackTelegraph : MonoBehaviour
     private bool heavy;
     private Color CurrentColor => heavy ? heavyColor : warnColor;
 
+    /// <summary>Bu karede cizilen yer yayinin durumu (salt okunur; yay neyse odur).</summary>
+    public struct WedgeState
+    {
+        public Vector2 direction;
+        public float inner, reach, arcDegrees, fill, alpha;
+        public bool striking, heavy;
+        public Color color;
+    }
+
+    private WedgeState wedgeState;
+    private int wedgeFrame = -1;
+
+    /// <summary>Yay bu karede gorunuyorsa durumu. Baska karenin durumu verilmez.</summary>
+    public bool TryGetWedge(out WedgeState state)
+    {
+        state = wedgeState;
+        return active && hasWedge && wedgeFrame == Time.frameCount;
+    }
+
+    /// <summary>
+    /// Dilim cizicisi bu yayi BU KAREDE cizdi: eski ag yalniz bu kare gizlenir. Eski ag her LateUpdate'te yeniden acildigi
+    /// icin onay gelmezse (shader yok, cizici kapali, hata) gorunur kalir. Kalici ya da statik bir anahtar yoktur.
+    /// </summary>
+    public void ConfirmWedgeDrawn()
+    {
+        if (AstralSlice.Active && wedgeFrame == Time.frameCount && wedgeRenderer != null) wedgeRenderer.enabled = false;
+    }
+
     private Transform marker;
     private SpriteRenderer markerRenderer;
     private GameObject wedgeObject;
@@ -151,6 +179,12 @@ public class EnemyAttackTelegraph : MonoBehaviour
             BuildWedge(fill, alpha, striking);
             wedgeObject.transform.position = transform.position;
             wedgeRenderer.enabled = true;
+            wedgeState = new WedgeState
+            {
+                direction = wedgeDir, inner = wedgeInner, reach = wedgeReach, arcDegrees = wedgeArc,
+                fill = fill, alpha = alpha, striking = striking, heavy = heavy, color = CurrentColor
+            };
+            wedgeFrame = Time.frameCount;
         }
         else if (wedgeRenderer != null)
         {

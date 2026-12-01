@@ -1,0 +1,56 @@
+{
+  "schema": "tb.weapon.family/1",
+  "extends": "_base",
+  "id": "ancient",
+  "displayName": "Kadim",
+  "grammar": {
+    "form": "Yapıdan kopmuş kütle: levha, sütun, dikilitaş. Kenar basamak basamak dökülmüştür, uç çoğu zaman yoktur.",
+    "section": "Kalın levha (slab), üst üste binen taş katmanları, çatlak boyunca yürüyen tek ışık yolu.",
+    "guard": "Hilal pençe, altın damar, üç taşlı göbek.",
+    "pommel": "Ağır altın yuva içinde mızrak kristal.",
+    "ornament": "Dikey glif sütunu, altın bilezik, havada asılı taşlar.",
+    "avoid": "İnce zarif çizgi, ayna parlaklığı, simetrik kusursuz kenar."
+  },
+  "core": { "color": "violet", "accent": "cyan", "strength": 1.7 },
+  "coreBehavior": { "rest": "yavaş aşağıdan yukarı akış", "tierUp": "üst bloklar yükselir", "accent": "glifler sırayla yanar", "idleHz": 0.35 },
+  "vfxProfile": "",
+  "trail": { "color": "#8B5CF6", "color2": "#4C1D95", "width": 1.8, "shape": "slab" },
+  "surfaces": {
+    "obsidian": { "colorA": [0.062, 0.058, 0.080], "colorB": [0.190, 0.176, 0.232], "edgeColor": [0.58, 0.54, 0.68], "metallic": 0.0, "smooth": 0.66, "smoothVar": 0.15, "pattern": "ripples", "patternColor": 0.25, "bump": 0.2, "facetVar": 0.75, "edgeBand": 0.36, "bandSmooth": 0.2, "glassVein": 0.45, "glassVeinScale": 0.6, "wear": 0.55, "edgeGlow": 0.28, "bandGlow": 0.015, "spill": 0.5, "engraveGlow": 0.5, "cavity": 0.75 },
+    "wrap": { "colorA": [0.30, 0.05, 0.115], "colorB": [0.44, 0.095, 0.175], "edgeColor": [0.60, 0.20, 0.27], "metallic": 0.0, "smooth": 0.26, "pattern": "weave", "bump": 0.7, "facetVar": 0.0, "wear": 0.5, "cavity": 0.9 }
+  },
+  "blade": {
+    "section": "slab", "edgeBevel": 0.026, "edgeHeight": 0.10, "thickness": [[0, 0.026], [0.6, 0.022], [1, 0.014]],
+    "facet": { "mode": "kite", "amount": 0.46, "count": 10, "tilt": 24, "inner": 0.30, "outer": 0.68, "ring": 0.45 },
+    "coreBlade": { "scale": 0.5, "thickness": 0.6, "facets": 20 }
+  },
+  "fracture": { "pattern": "shatter", "cuts": [0.6], "tilt": 24, "gap": 0.014, "restStep": 0.008, "drift": 0.1, "spread": 0.2, "wallMat": "obsidian" },
+  "grip": { "length": 0.40, "radius": 0.0165, "wrapStyle": "spiral", "rings": [0.065, 0.5, 0.985], "wrapThickness": 0.0030 },
+  "defaults": { "guard": { "motif": "ancient_claw" }, "pommel": { "motif": "ancient_spire" }, "ornaments": [] },
+  "guards": {
+    "ancient_claw": [
+      { "op": "plate", "symmetric": true, "outline": [[0, 0.150], [0.011, 0.100], [0.030, 0.076], [0.074, 0.074], [0.120, 0.066], [0.128, 0.040], [0.084, 0.026], [0.044, 0.006], [0.026, -0.020], [0, -0.021]], "h": 0.029, "bevel": 0.010, "rim": 0.4, "mat": "metal", "ridges": [[[0, 0.142, 0.010], [0, 0.085, 0.034], [0, 0.0, 0.034], [0, -0.019, 0.022]], [[0.02, 0.050, 0.033], [0.070, 0.053, 0.028], [0.122, 0.052, 0.018]]] },
+      { "op": "limb", "mirror": "x", "path": [[0.100, 0.046], [0.150, 0.040], [0.192, 0.062], [0.206, 0.112], [0.186, 0.172]], "w": [[0, 0.018], [0.3, 0.030], [0.6, 0.021], [0.85, 0.010], [1, 0]], "d": [[0, 0.018], [0.4, 0.019], [0.9, 0.008], [1, 0]], "section": "edge", "mat": "obsidian", "n": 11 },
+      { "op": "limb", "mirror": "x", "path": [[0.170, 0.040], [0.196, 0.014], [0.200, -0.018]], "w": [[0, 0.020], [0.5, 0.013], [1, 0]], "d": [[0, 0.013], [1, 0]], "section": "diamond", "mat": "obsidian", "n": 4 },
+      { "op": "limb", "mirror": "x", "path": [[0.136, 0.036], [0.150, 0.010], [0.146, -0.014]], "w": [[0, 0.016], [0.5, 0.010], [1, 0]], "d": [[0, 0.012], [1, 0]], "section": "diamond", "mat": "obsidian", "n": 4 },
+      { "op": "limb", "mirror": "x", "path": [[0, 0.205], [0.004, 0.140], [0.014, 0.096], [0.046, 0.080], [0.104, 0.074]], "w": [[0, 0], [0.25, 0.0050], [0.8, 0.0080], [1, 0.0015]], "d": [[0, 0.028], [0.5, 0.032], [1, 0.02]], "section": "bevelbox", "mat": "trim", "n": 12 },
+      { "op": "limb", "mirror": "x", "path": [[0.021, -0.019], [0.030, 0.002], [0.062, 0.022], [0.112, 0.036]], "w": [[0, 0.0070], [0.6, 0.0080], [1, 0.0015]], "d": [[0, 0.024], [1, 0.019]], "section": "bevelbox", "mat": "trim", "n": 8 },
+      { "op": "gem", "outline": { "kind": "kite", "rx": 0.0185, "rz": 0.040, "rzDown": 0.036 }, "h": 0.041, "at": [0, 0.046], "bezel": { "w": 0.004, "d": 0.005, "lift": 0.75, "grow": 0.2, "mat": "trim" } },
+      { "op": "gem", "mirror": "x", "surface": "crystalAccent", "mat": "crystal", "outline": { "kind": "kite", "rx": 0.024, "rz": 0.0100, "rzDown": 0.0100 }, "h": 0.033, "at": [0.076, 0.050], "rot": 10, "bezel": { "w": 0.0025, "d": 0.003, "lift": 0.7, "grow": 0.25, "mat": "trim" } }
+    ]
+  },
+  "pommels": {
+    "ancient_spire": [
+      { "op": "lathe", "profile": [[0.0150, 0.004], [0.0225, 0.000], [0.0225, -0.008], [0.0165, -0.014], [0.0235, -0.034], [0.0165, -0.044]], "sides": 8, "mat": "metal", "smooth": null },
+      { "op": "limb", "repeat": { "n": 4, "rotZ": 90 }, "path": [[0.0165, -0.012], [0.0285, -0.034], [0.0235, -0.050], [0.0135, -0.066]], "w": [[0, 0.0075], [0.45, 0.0115], [1, 0.0]], "d": [[0, 0.004], [0.5, 0.0045], [1, 0.0]], "up": [1, 0, 0], "section": "diamond", "mat": "trim", "n": 7 },
+      { "op": "crystal", "from": [0, -0.030], "to": [0, -0.122], "r": 0.0215, "sides": 6, "jitter": 0.1, "waist": [0.14, 0.45], "mat": "crystal" }
+    ]
+  },
+  "ornaments": {
+    "ancient_satellites": [
+      { "op": "crystal", "from": [0.142, 0.912], "to": [0.142, 1.058], "r": 0.026, "sides": 4, "jitter": 0.03, "waist": [0.42, 0.52], "squash": 0.55, "mat": "crystal", "drift": [0.06, 0.03, 0.05] },
+      { "op": "crystal", "from": [0.158, 0.778], "to": [0.158, 0.876], "r": 0.019, "sides": 4, "jitter": 0.03, "waist": [0.42, 0.52], "squash": 0.55, "mat": "crystal", "drift": [0.07, -0.03, 0.03] },
+      { "op": "crystal", "from": [0.143, 0.676], "to": [0.143, 0.744], "r": 0.014, "sides": 4, "jitter": 0.03, "waist": [0.42, 0.52], "squash": 0.55, "mat": "crystal", "drift": [0.08, 0.02, -0.02] }
+    ]
+  }
+}

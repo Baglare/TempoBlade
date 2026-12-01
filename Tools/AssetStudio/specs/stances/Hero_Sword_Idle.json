@@ -1,0 +1,30 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_Sword_Idle",
+ "kind": "idle",
+ "layer": "weaponType",
+ "weaponType": "Sword",
+ "previewWeaponId": "sword_fay_hatti",
+ "grip": "oneHand",
+ "timing": {
+  "length": 2.5,
+  "fps": 30,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [0, 76]
+ },
+ "feet": [
+  {
+   "at": 0,
+   "L": [-0.12, 0.5, 8],
+   "R": [0.26, -0.36, 62]
+  }
+ ],
+ "style": {
+  "breath": 1.0,
+  "gaze": 0.7
+ },
+ "identity": "Tur: yan durus, bicak sagda dik; nefes omuzdan bilege akar."
+}

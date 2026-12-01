@@ -1,0 +1,48 @@
+{
+  "schema": "tb.weapon.family/1",
+  "extends": "_base",
+  "id": "void",
+  "displayName": "Boşluk",
+  "grammar": {
+    "form": "Bıçağın ortası yoktur. Biçimi madde değil eksiklik çizer: eğri bir iskelet ve içinden görünen zemin.",
+    "section": "Mercek kesit (lens), boy boyunca büyüyen mercek pencereler, ince soluk kenar.",
+    "guard": "İç içe iki hilal; göbekte taş yerine delik.",
+    "pommel": "Açık halka; ortasında hiçbir şeye değmeyen kristal.",
+    "ornament": "Dalga kazıması, asılı kıymıklar.",
+    "avoid": "Dolu kütle, sarı altın, göbek taşı."
+  },
+  "core": { "color": [0.36, 0.42, 1.0], "accent": "violet", "strength": 1.5 },
+  "coreBehavior": { "rest": "yalnız pencere kenarı", "tierUp": "pencereler içeri doğru kararır", "accent": "kenar ışığı bir an söner", "idleHz": 0.4 },
+  "vfxProfile": "",
+  "trail": { "color": "#5C6BFF", "color2": "#0A0A0A", "width": 1.0, "shape": "line" },
+  "surfaces": {
+    "obsidian": { "colorA": [0.075, 0.080, 0.125], "colorB": [0.17, 0.18, 0.26], "edgeColor": [0.82, 0.86, 1.0], "metallic": 0.2, "smooth": 0.80, "smoothVar": 0.1, "pattern": "satin", "patternColor": 0.3, "bump": 0.08, "facetVar": 0.15, "edgeBand": 0.8, "wear": 0.8, "edgeGlow": 0.7, "bandGlow": 0.18, "spill": 0.3, "engraveGlow": 0.7, "glassVein": 0.0, "cavity": 0.6 },
+    "metal": { "colorA": [0.36, 0.38, 0.47], "colorB": [0.56, 0.59, 0.69], "edgeColor": [0.90, 0.93, 1.0], "metallic": 0.85, "smooth": 0.70, "pattern": "satin", "bump": 0.1, "facetVar": 0.2, "wear": 0.7 },
+    "trim": { "colorA": [0.48, 0.50, 0.60], "colorB": [0.70, 0.73, 0.82], "edgeColor": [1.0, 1.0, 1.0], "metallic": 0.9, "smooth": 0.78, "pattern": "satin", "bump": 0.08, "facetVar": 0.2, "wear": 0.7 },
+    "wrapOver": { "colorA": [0.24, 0.26, 0.38], "colorB": [0.38, 0.41, 0.56], "edgeColor": [0.62, 0.66, 0.82] },
+    "core": { "colorA": [0.08, 0.10, 0.40], "colorB": [0.30, 0.36, 0.92], "edgeColor": [0.80, 0.86, 1.0], "emissionHot": [0.72, 0.78, 1.0], "emissionBase": 0.25, "emissionFacet": 0.3, "emissionVein": 0.2 },
+    "crystal": { "colorA": [0.07, 0.09, 0.34], "colorB": [0.30, 0.36, 0.86], "edgeColor": [0.82, 0.88, 1.0], "emissionHot": [0.72, 0.78, 1.0] }
+  },
+  "blade": {
+    "section": "lens", "edgeBevel": 0.007, "backHeight": 0.35, "thickness": [[0, 0.011], [0.7, 0.009], [1, 0.004]], "maxSeg": 0.045,
+    "coreBlade": { "enabled": false }
+  },
+  "fracture": { "pattern": "none" },
+  "grip": { "wrapStyle": "cross", "rings": [0.125, 0.975], "wrapThickness": 0.0020, "ribbon": 0.0038 },
+  "defaults": { "guard": { "motif": "void_crescent" }, "pommel": { "motif": "void_ring" }, "ornaments": [] },
+  "guards": {
+    "void_crescent": [
+      { "op": "lathe", "profile": [[0.0150, -0.018], [0.0210, -0.012], [0.0230, 0.004], [0.0180, 0.014]], "sides": 10, "squash": 0.75, "mat": "metal", "smooth": 30 },
+      { "op": "arc", "center": [0.0, 0.048], "radius": 0.070, "from": -150, "to": 62, "w": [[0, 0.0], [0.4, 0.0115], [0.6, 0.0115], [1, 0.0]], "d": [[0, 0.002], [0.5, 0.010], [1, 0.002]], "section": "edge", "mat": "metal", "step": 9 },
+      { "op": "arc", "center": [0.0, 0.040], "radius": 0.044, "from": 118, "to": 330, "w": [[0, 0.0], [0.5, 0.0075], [1, 0.0]], "d": [[0, 0.002], [0.5, 0.0085], [1, 0.002]], "section": "diamond", "mat": "trim", "step": 11 }
+    ]
+  },
+  "pommels": {
+    "void_ring": [
+      { "op": "lathe", "profile": [[0.0130, 0.003], [0.0185, 0.0], [0.0170, -0.009], [0.0080, -0.013]], "sides": 10, "mat": "metal", "smooth": 30 },
+      { "op": "arc", "center": [0, -0.036], "radius": 0.025, "from": 130, "to": 428, "w": [[0, 0.001], [0.5, 0.0052], [1, 0.001]], "d": [[0, 0.002], [0.5, 0.005], [1, 0.002]], "section": "diamond", "mat": "trim", "step": 15 },
+      { "op": "crystal", "from": [0, -0.022], "to": [0, -0.052], "r": 0.0075, "sides": 4, "jitter": 0.0, "waist": [0.42, 0.55], "mat": "crystal" }
+    ]
+  },
+  "ornaments": {}
+}

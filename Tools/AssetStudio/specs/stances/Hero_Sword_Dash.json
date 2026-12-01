@@ -1,0 +1,113 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_Sword_Dash",
+ "kind": "dash",
+ "layer": "weaponType",
+ "weaponType": "Sword",
+ "previewWeaponId": "sword_fay_hatti",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.4,
+  "fps": 60,
+  "loop": false
+ },
+ "leap": true,
+ "donor": {
+  "clip": "Idle3",
+  "range": [0, 8],
+  "arms": "L",
+  "body": 0.5
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [0, 0, 0],
+   "hips": [0, 0, 0]
+  },
+  {
+   "at": 0.22,
+   "chest": [14, 0, 36],
+   "hipRot": [8, 0, 16],
+   "hips": [0, 0.26, -0.14],
+   "flow": 0.3
+  },
+  {
+   "at": 0.55,
+   "chest": [10, 0, 34],
+   "hipRot": [4, 0, 14],
+   "hips": [0, 0.24, -0.16],
+   "flow": 0.2
+  },
+  {
+   "at": 1,
+   "chest": [0, 0, 0],
+   "hips": [0, 0, 0],
+   "hipRot": [0, 0, 0]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [0.5, -0.02, 1.05],
+   "az": 20,
+   "el": 30,
+   "wp": 0.2,
+   "flow": 0.3
+  },
+  {
+   "at": 0.25,
+   "grip": [0.46, -0.24, 1.02],
+   "az": 168,
+   "el": -8,
+   "wp": 0.2,
+   "follow": 0.6,
+   "flow": 0.2
+  },
+  {
+   "at": 0.6,
+   "grip": [0.46, -0.22, 1.0],
+   "az": 166,
+   "el": -10,
+   "wp": 0.2,
+   "follow": 0.6,
+   "flow": 0.2
+  },
+  {
+   "at": 1,
+   "grip": [0.5, -0.02, 0.98],
+   "az": 14,
+   "el": 40,
+   "wp": 0.2
+  }
+ ],
+ "feet": [
+  {
+   "at": 0,
+   "L": [-0.12, 0.5, 8],
+   "R": [0.26, -0.36, 62]
+  },
+  {
+   "at": 0.25,
+   "L": [-0.07999999999999999, 0.76, 0, 10],
+   "liftL": 0.16,
+   "R": [0.2, -0.58, 14, 44],
+   "liftR": 0.03
+  },
+  {
+   "at": 0.58,
+   "L": [-0.07999999999999999, 0.76, 0],
+   "R": [0.2, -0.58, 14, 44]
+  },
+  {
+   "at": 0.97,
+   "L": [-0.12, 0.5, 8],
+   "R": [0.26, -0.36, 62],
+   "liftR": 0.06
+  }
+ ],
+ "style": {
+  "gaze": 0.8,
+  "refWeight": 0.1
+ },
+ "identity": "Alcak hamle; silah geride akar, arka bacak uzar (an-04)."
+}

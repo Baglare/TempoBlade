@@ -1,0 +1,305 @@
+{
+  "schema": "tb.weapon.manifest/2",
+  "id": "sword_kirik_akor",
+  "displayName": "Kırık Akor",
+  "weaponType": "Sword",
+  "rarity": 2,
+  "hands": 1,
+  "animationKey": "kirikakor",
+  "family": "paradox",
+  "sealed": false,
+  "core": {
+    "color": "cyan",
+    "strength": 1.6,
+    "accent": "violet"
+  },
+  "coreBehavior": {
+    "rest": "adımlı yanıp sönme",
+    "tierUp": "dilimler basamak basamak kayar",
+    "accent": "tek karelik çift görüntü",
+    "idleHz": 1.1
+  },
+  "vfxProfile": "kirik_akor",
+  "trail": {
+    "color": "#22D3EE",
+    "color2": "#8B5CF6",
+    "width": 1.4,
+    "shape": "strings"
+  },
+  "craft": {
+    "silhouette": "pencereli geniş pala, gotik kuleli diyapazon",
+    "workmanship": "gerili teller ve mandallar",
+    "material": "dövme koyu çelik, kararmış bakır"
+  },
+  "identity": {
+    "fikir": "Pala ile arp arası bir silah: geniş tek ağzın arkasında pencere, pencerede gerili ışık telleri var ve biri kopuk. Balçak, kolları gotik kule olan bir diyapazondur. Uç dilim dilim yana kaymış, yankıları yanında asılı.",
+    "hareketKimligi": "Ağır sarkaç: geniş, dolanan yaylar; darbe sonrası taşar ve gövdeyi peşinden sürükler."
+  },
+  "parts": [
+    {
+      "role": "main",
+      "object": "sword_kirik_akor_main",
+      "tris": 5652,
+      "verts": 2914,
+      "bladeLength": 0.86,
+      "reach": 0.9307,
+      "gripLength": 0.18,
+      "gripRadius": 0.015,
+      "shardCount": 6,
+      "faultLines": [
+        0.7,
+        0.835
+      ],
+      "materials": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "frames": {
+        "Grip": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "BladeBase": [
+          0.0,
+          0.0,
+          0.082
+        ],
+        "BladeTip": [
+          0.035,
+          0.0,
+          0.93
+        ],
+        "EdgeRef": [
+          0.1,
+          0.0,
+          0.082
+        ]
+      },
+      "maxDrift": 0.116,
+      "fbx": "sword_kirik_akor_main.fbx"
+    }
+  ],
+  "frameConvention": "Blender: +Z bicak boyu, +X keskin kenar, +Y yuz normali; koken = ana tutus (Grip)",
+  "shaderData": {
+    "uv0": "atlas; aynali yuzler U+1 birimde (sarma modu Repeat olmali)",
+    "uv1": "Drift1 (kenar, yuz) m",
+    "uv2": "Drift2 (boy, faz)",
+    "color": "R isima, G boy t, B parca"
+  },
+  "mechanicalReach": {
+    "attackOffset": 1.0,
+    "range": 0.95,
+    "total": 1.95,
+    "source": "Weapon_Gen_sword_kirik_akor.asset"
+  },
+  "totalTris": 5652,
+  "textures": {
+    "baseColor": "T_sword_kirik_akor_BaseColor.png",
+    "normal": "T_sword_kirik_akor_Normal.png",
+    "mra": "T_sword_kirik_akor_MRA.png",
+    "emission": "T_sword_kirik_akor_Emission.png",
+    "size": 1024,
+    "texelDensityPxPerM": 1227.8,
+    "charts": 141,
+    "boxFill": 0.655,
+    "normalBackfacingPerMille": 0.103
+  },
+  "materials": [
+    {
+      "slot": "AF_Obsidian",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_sword_kirik_akor_BaseColor.png",
+        "normal": "T_sword_kirik_akor_Normal.png",
+        "mra": "T_sword_kirik_akor_MRA.png",
+        "emission": "T_sword_kirik_akor_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_DarkMetal",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_sword_kirik_akor_BaseColor.png",
+        "normal": "T_sword_kirik_akor_Normal.png",
+        "mra": "T_sword_kirik_akor_MRA.png",
+        "emission": "T_sword_kirik_akor_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Core",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_sword_kirik_akor_BaseColor.png",
+        "normal": "T_sword_kirik_akor_Normal.png",
+        "mra": "T_sword_kirik_akor_MRA.png",
+        "emission": "T_sword_kirik_akor_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Trim",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_sword_kirik_akor_BaseColor.png",
+        "normal": "T_sword_kirik_akor_Normal.png",
+        "mra": "T_sword_kirik_akor_MRA.png",
+        "emission": "T_sword_kirik_akor_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Wrap",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_sword_kirik_akor_BaseColor.png",
+        "normal": "T_sword_kirik_akor_Normal.png",
+        "mra": "T_sword_kirik_akor_MRA.png",
+        "emission": "T_sword_kirik_akor_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Crystal",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_sword_kirik_akor_BaseColor.png",
+        "normal": "T_sword_kirik_akor_Normal.png",
+        "mra": "T_sword_kirik_akor_MRA.png",
+        "emission": "T_sword_kirik_akor_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    }
+  ],
+  "blend": "D:/TempoBladeStudio/work/weapons/sword_kirik_akor/sword_kirik_akor.blend",
+  "preview": {
+    "engine": "BLENDER_EEVEE",
+    "note": "Blender onizlemesi; Unity goruntusu degil, Bloom yok",
+    "sheet": "sword_kirik_akor_tabaka.png",
+    "silhouette": "sword_kirik_akor_siluet.png",
+    "detail": "sword_kirik_akor_detay.png",
+    "gameScale": "sword_kirik_akor_oyun_gercek.png",
+    "gameScaleZoom": "sword_kirik_akor_oyun.png",
+    "images": [
+      "sword_kirik_akor_yuz.png",
+      "sword_kirik_akor_kenar.png",
+      "sword_kirik_akor_uc_ceyrek.png",
+      "sword_kirik_akor_arka_ceyrek.png",
+      "sword_kirik_akor_kirilma_000.png",
+      "sword_kirik_akor_kirilma_050.png",
+      "sword_kirik_akor_kirilma_100.png",
+      "sword_kirik_akor_detay.png",
+      "sword_kirik_akor_siluet.png"
+    ],
+    "reference": "sword_kirik_akor_kiyas.png"
+  },
+  "assetFolder": "Assets/_Project/Art/Generated/WeaponsV2/sword_kirik_akor"
+}

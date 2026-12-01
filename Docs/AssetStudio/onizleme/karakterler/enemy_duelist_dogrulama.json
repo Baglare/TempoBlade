@@ -1,0 +1,179 @@
+{
+  "ok": true,
+  "id": "enemy_duelist",
+  "skeleton": {
+    "bones": 52,
+    "extra": 25,
+    "maxHeadMm": 0.0,
+    "maxTailMm": 306.09047,
+    "maxRestMatrix": 3.4e-06,
+    "worst": "mixamorig:LeftToeBase",
+    "rootName": "Human.rig",
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "meshes": {
+    "Armor": {
+      "tris": 7230,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.534,
+        -0.217,
+        -0.0
+      ],
+      "max": [
+        0.534,
+        0.099,
+        1.637
+      ]
+    },
+    "Body": {
+      "tris": 6431,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.606,
+        -0.398,
+        0.4
+      ],
+      "max": [
+        0.606,
+        0.083,
+        1.66
+      ]
+    },
+    "Duel_Buckler": {
+      "tris": 148,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        0.453,
+        -0.224,
+        1.098
+      ],
+      "max": [
+        0.546,
+        -0.004,
+        1.348
+      ]
+    },
+    "Duel_Helmet": {
+      "tris": 690,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.154,
+        -0.176,
+        1.623
+      ],
+      "max": [
+        0.154,
+        0.033,
+        1.953
+      ]
+    },
+    "Duel_Sword": {
+      "tris": 252,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.586,
+        -1.336,
+        1.044
+      ],
+      "max": [
+        -0.21,
+        -0.155,
+        1.459
+      ]
+    },
+    "Elite_Halo": {
+      "tris": 590,
+      "maxInfluence": 1,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.234,
+        -0.28,
+        1.956
+      ],
+      "max": [
+        0.271,
+        0.187,
+        2.065
+      ]
+    },
+    "Mantle": {
+      "tris": 2524,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.46,
+        -0.167,
+        0.519
+      ],
+      "max": [
+        0.161,
+        0.289,
+        1.623
+      ]
+    },
+    "Tabard": {
+      "tris": 2726,
+      "maxInfluence": 4,
+      "unweighted": 0,
+      "weightSumError": 0.0,
+      "degenerate": 0,
+      "uvLayers": 1,
+      "uvOut": 0,
+      "min": [
+        -0.305,
+        -0.291,
+        0.506
+      ],
+      "max": [
+        0.305,
+        0.257,
+        1.501
+      ]
+    }
+  },
+  "totalTris": 20591,
+  "materials": [
+    "ED_Astral",
+    "ED_Main"
+  ],
+  "errors": [],
+  "warnings": []
+}

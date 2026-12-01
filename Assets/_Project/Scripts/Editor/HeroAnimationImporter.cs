@@ -22,7 +22,14 @@ public class HeroAnimationImporter : AssetPostprocessor
     /// <summary>Dusmanlara ozel Humanoid klipler (istege bagli; ad kurali CombatAnimationSetup'ta).</summary>
     public const string EnemyFolder = "Assets/_Project/Art/Animations/Enemies/";
 
-    private bool IsHeroAnimation => (assetPath.Replace('\\', '/').StartsWith(Folder) || assetPath.Replace('\\', '/').StartsWith(EnemyFolder)) &&
+    /// <summary>
+    /// Asset Studio V2 klipleri (dilim): Hero/ ve Enemy/ alt klasorleri. Ayni ayarlar yalniz bu klasore de uygulanir; V1
+    /// klasorlerinin kosulu ve surum numarasi degismedi (V1 klipleri yeniden ice aktarilmaz, sonuclari aynidir).
+    /// </summary>
+    public const string V2Folder = "Assets/_Project/Art/Animations/AstralV2/";
+
+    private bool IsHeroAnimation => (assetPath.Replace('\\', '/').StartsWith(Folder) || assetPath.Replace('\\', '/').StartsWith(EnemyFolder) ||
+                                     assetPath.Replace('\\', '/').StartsWith(V2Folder)) &&
                                     assetPath.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase);
 
     private void OnPreprocessModel()
@@ -64,7 +71,7 @@ public class HeroAnimationImporter : AssetPostprocessor
     public static bool HasMoveSidecar(string fbxPath)
     {
         string p = fbxPath.Replace('\\', '/');
-        return p.StartsWith(Folder) && System.IO.File.Exists(System.IO.Path.ChangeExtension(p, null) + ".move.json");
+        return (p.StartsWith(Folder) || p.StartsWith(V2Folder)) && System.IO.File.Exists(System.IO.Path.ChangeExtension(p, null) + ".move.json");
     }
 
     public static Avatar LoadHeroAvatar() =>

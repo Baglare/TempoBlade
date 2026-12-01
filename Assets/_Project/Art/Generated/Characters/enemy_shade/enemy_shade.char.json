@@ -1,0 +1,548 @@
+{
+  "schema": "tb.char.manifest/1",
+  "id": "enemy_shade",
+  "displayName": "Golge",
+  "kind": "enemy",
+  "enemyType": "Assassin",
+  "prefab": "Enemy_Assassin",
+  "faction": "demon",
+  "height": 1.776,
+  "unityScale": 0.95,
+  "fbx": "enemy_shade.fbx",
+  "skeleton": "mixamorig52",
+  "rootObject": "Human.rig",
+  "forms": [
+    "base"
+  ],
+  "modules": [
+    {
+      "name": "Body",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 6843,
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "name": "Shade_Armor",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 3072,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Shade_Rags",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 4044,
+      "tags": [
+        "cloth",
+        "skirt"
+      ]
+    },
+    {
+      "name": "Shade_Mask",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 908,
+      "tags": [
+        "head",
+        "glow"
+      ]
+    },
+    {
+      "name": "Shade_Horns",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 112,
+      "tags": [
+        "horn"
+      ]
+    },
+    {
+      "name": "Shade_ChestRunes",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 102,
+      "tags": [
+        "rune"
+      ]
+    },
+    {
+      "name": "Shade_Dagger",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 126,
+      "tags": [
+        "weapon"
+      ]
+    },
+    {
+      "name": "Elite_Halo",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 99,
+      "tierMax": 99,
+      "tris": 530,
+      "tags": [
+        "elite",
+        "glow"
+      ],
+      "elite": true,
+      "defaultVisible": false
+    }
+  ],
+  "materials": [
+    {
+      "slot": "ES_Astral",
+      "shader": "crystal",
+      "textures": {
+        "baseColor": "Textures/T_enemy_shade_astral_BaseColor.png",
+        "normal": "Textures/T_enemy_shade_astral_Normal.png",
+        "mra": "Textures/T_enemy_shade_astral_MRA.png",
+        "emission": "Textures/T_enemy_shade_astral_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 3.0
+      },
+      "texelsPerMeter": 715.7,
+      "size": 1024,
+      "uvFill": 0.612,
+      "bakedFill": 0.666
+    },
+    {
+      "slot": "ES_Main",
+      "shader": "cloth",
+      "textures": {
+        "baseColor": "Textures/T_enemy_shade_main_BaseColor.png",
+        "normal": "Textures/T_enemy_shade_main_Normal.png",
+        "mra": "Textures/T_enemy_shade_main_MRA.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0
+      },
+      "texelsPerMeter": 798.5,
+      "size": 2048,
+      "uvFill": 0.708,
+      "bakedFill": 0.779
+    }
+  ],
+  "lightSignature": {
+    "kind": "eyes",
+    "where": "Shade_Mask",
+    "color": "#8B5CF6"
+  },
+  "weaponObjects": [
+    "Shade_Dagger"
+  ],
+  "glowObjects": [
+    "Shade_Mask"
+  ],
+  "eyeGlowByTier": [
+    0.0,
+    0.9,
+    1.8,
+    3.2,
+    4.0
+  ],
+  "clothBones": [
+    {
+      "name": "RagF_1",
+      "parent": "mixamorig:Hips",
+      "chain": "RagF",
+      "group": "RagF",
+      "index": 0,
+      "length": 0.2201,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 65
+    },
+    {
+      "name": "RagF_2",
+      "parent": "RagF_1",
+      "chain": "RagF",
+      "group": "RagF",
+      "index": 1,
+      "length": 0.2289,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 65
+    },
+    {
+      "name": "RagF_3",
+      "parent": "RagF_2",
+      "chain": "RagF",
+      "group": "RagF",
+      "index": 2,
+      "length": 0.2699,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_A_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Rag_A",
+      "group": "Rag",
+      "index": 0,
+      "length": 0.2681,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_A_2",
+      "parent": "Rag_A_1",
+      "chain": "Rag_A",
+      "group": "Rag",
+      "index": 1,
+      "length": 0.2528,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_A_3",
+      "parent": "Rag_A_2",
+      "chain": "Rag_A",
+      "group": "Rag",
+      "index": 2,
+      "length": 0.2889,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_B_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Rag_B",
+      "group": "Rag",
+      "index": 0,
+      "length": 0.2524,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_B_2",
+      "parent": "Rag_B_1",
+      "chain": "Rag_B",
+      "group": "Rag",
+      "index": 1,
+      "length": 0.261,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_B_3",
+      "parent": "Rag_B_2",
+      "chain": "Rag_B",
+      "group": "Rag",
+      "index": 2,
+      "length": 0.2921,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_C_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Rag_C",
+      "group": "Rag",
+      "index": 0,
+      "length": 0.2524,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_C_2",
+      "parent": "Rag_C_1",
+      "chain": "Rag_C",
+      "group": "Rag",
+      "index": 1,
+      "length": 0.261,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_C_3",
+      "parent": "Rag_C_2",
+      "chain": "Rag_C",
+      "group": "Rag",
+      "index": 2,
+      "length": 0.2921,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_D_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Rag_D",
+      "group": "Rag",
+      "index": 0,
+      "length": 0.2681,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_D_2",
+      "parent": "Rag_D_1",
+      "chain": "Rag_D",
+      "group": "Rag",
+      "index": 1,
+      "length": 0.2528,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_D_3",
+      "parent": "Rag_D_2",
+      "chain": "Rag_D",
+      "group": "Rag",
+      "index": 2,
+      "length": 0.2889,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Cape_1",
+      "parent": "mixamorig:Spine",
+      "chain": "Cape",
+      "group": "Cape",
+      "index": 0,
+      "length": 0.1714,
+      "stiffness": 0.05,
+      "damping": 0.3,
+      "gravity": 1.0,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Cape_2",
+      "parent": "Cape_1",
+      "chain": "Cape",
+      "group": "Cape",
+      "index": 1,
+      "length": 0.1832,
+      "stiffness": 0.05,
+      "damping": 0.3,
+      "gravity": 1.0,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Cape_3",
+      "parent": "Cape_2",
+      "chain": "Cape",
+      "group": "Cape",
+      "index": 2,
+      "length": 0.1806,
+      "stiffness": 0.05,
+      "damping": 0.3,
+      "gravity": 1.0,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Cape_4",
+      "parent": "Cape_3",
+      "chain": "Cape",
+      "group": "Cape",
+      "index": 3,
+      "length": 0.1815,
+      "stiffness": 0.05,
+      "damping": 0.3,
+      "gravity": 1.0,
+      "radius": 0.05,
+      "maxAngle": 45
+    }
+  ],
+  "extraBones": [
+    {
+      "name": "Elite_HaloSpin",
+      "parent": "mixamorig:Head",
+      "role": "spin",
+      "axis": "y",
+      "degPerSec": 28.0,
+      "module": "Elite_Halo"
+    }
+  ],
+  "elite": {
+    "defaultOn": false,
+    "modules": [
+      "Elite_Halo"
+    ],
+    "spinBone": "Elite_HaloSpin",
+    "degPerSec": 28.0,
+    "scaleMultiplier": 1.1,
+    "emissionMultiplier": 2.0,
+    "opening": 130,
+    "openingDir": 0,
+    "centerZ": 2.024
+  },
+  "t4": null,
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:LeftLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:RightLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:LeftFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:RightFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.24
+    }
+  ],
+  "shieldFrames": [],
+  "totals": {
+    "tris": 15737,
+    "visible": {
+      "base_T0": 15207,
+      "base_T3": 15207,
+      "base_T4": 15207
+    },
+    "bones": 72,
+    "materials": 2
+  },
+  "restDrift": 0.0,
+  "source": {
+    "spec": "Tools/AssetStudio/specs/characters/enemy_shade.json",
+    "base": "ArtSource/Hero/hero_base.blend"
+  }
+}

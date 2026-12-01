@@ -1,0 +1,136 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &9181966148714792706
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4838646383110535009}
+  - component: {fileID: 6039340248511242266}
+  m_Layer: 0
+  m_Name: WPN_greatsword_dikilitas_main
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4838646383110535009
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9181966148714792706}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1929036040909918840}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6039340248511242266
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9181966148714792706}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bc772ac0d0582b49bedb4a96d4a7c6c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponVisual
+  weaponId: greatsword_dikilitas
+  role: main
+  bladeBase: {fileID: 1666908015161080077}
+  bladeTip: {fileID: 2661200672815994182}
+  gripOff: {fileID: 1808213280382228210}
+  renderers:
+  - {fileID: 760682635524794647}
+--- !u!1001 &2112163428106892691
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 4838646383110535009}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+      propertyPath: m_Name
+      value: greatsword_dikilitas_main
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+--- !u!23 &760682635524794647 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+  m_PrefabInstance: {fileID: 2112163428106892691}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1666908015161080077 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 751508983701605534, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+  m_PrefabInstance: {fileID: 2112163428106892691}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1808213280382228210 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 312992578866930529, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+  m_PrefabInstance: {fileID: 2112163428106892691}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1929036040909918840 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+  m_PrefabInstance: {fileID: 2112163428106892691}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2661200672815994182 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4152761530072146133, guid: c25e2a13331e46b4ba4df0a84838611e, type: 3}
+  m_PrefabInstance: {fileID: 2112163428106892691}
+  m_PrefabAsset: {fileID: 0}

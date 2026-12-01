@@ -25,6 +25,7 @@ SRC=(
   "Managers/Save/SaveFileIO.cs"
   "Managers/Save/SaveMigrations.cs"
   "Managers/SaveManager.cs"
+  "Managers/Save/SaveSandbox.cs"
   "Progression/ProgressionResourceModels.cs"
   "Progression/ProgressionResourceWalletService.cs"
   "Progression/CoreProgressionService.cs"

@@ -60,8 +60,13 @@ DEFAULT_CONFIG: dict = {
         {"pattern": "Assets/_Project/Art/Generated/**/*.meta", "mode": "any"},
         {"pattern": "Assets/_Project/Art/Generated.meta", "mode": "new_meta_for_new_file"},
         {"pattern": "Assets/_Project/Art/Animations/Hero/*.meta", "mode": "new_meta_with_move"},
+        # V2 klipleri: yalniz agacta asil dosyasi olan ve agacta hic .meta'si olmayanlar (ustune yazma yok).
+        {"pattern": "Assets/_Project/Art/Animations/AstralV2/**/*.meta", "mode": "new_meta_for_new_file"},
         {"pattern": "Assets/_Project/Scripts/**/*.meta", "mode": "new_meta_for_new_file"},
         {"pattern": "Assets/_Project/Resources/Shaders/*.meta", "mode": "new_meta_for_new_file"},
+        # Astral Fracture dilimi (Settings ve Textures klasorlerini render-vfx uretir; .meta'lari da gelir).
+        {"pattern": "Assets/_Project/AstralSlice/**", "mode": "any"},
+        {"pattern": "Assets/_Project/AstralSlice.meta", "mode": "new_meta_for_new_file"},
         {"pattern": "Docs/AssetStudio/**", "mode": "any"},
     ],
     # Asla geri yazilmayan dosyalar (izin listesinden once uygulanir).
@@ -75,6 +80,18 @@ DEFAULT_CONFIG: dict = {
         "**/Enemy_Berserker*",
         "**/Enemy_Colossus*",
         "ArtSource/**",
+    ],
+    # V1 dokunulmazligi (V2_SOZLESMESI.md 4b): pull bu yollara yalniz --allow-v1 ile yazar.
+    "v1_frozen": [
+        "Assets/_Project/Art/Generated/Weapons/**",
+        "Assets/_Project/Art/Animations/Hero/**",
+        "Assets/_Project/Prefabs/Weapons/**",
+        "Assets/_Project/Materials/Weapons/**",
+        "Assets/_Project/Resources/AssetStudio/**",
+        "Assets/_Project/Resources/CombatAnimationLibrary.asset",
+        "Assets/_Project/Resources/CombatAnimationLibrary.asset.meta",
+        "Assets/_Project/ScriptableObjects/Weapons/Generated/**",
+        "Assets/_Project/ScriptableObjects/Animations/Combat/**",
     ],
     # Kopyada uygulanan yalitim yamalari: kayit klasoru ve urun adi (PlayerPrefs, persistentDataPath).
     # Play Mode kosulari kullanicinin Documents/TempoBlade kayitlarina dokunmasin diye.
@@ -213,6 +230,42 @@ def sha1_of(path: Path) -> str:
     return h.hexdigest()
 
 
+def same_content(a: Path, b: Path) -> bool:
+    """Iki dosya ayni mi; metin dosyasinda yalniz satir sonu (CRLF/LF) farki fark sayilmaz.
+
+    Git worktree'si (autocrlf) CRLF, Unity ve eski kopya LF yazar. Bu fark degisiklik sayilirsa
+    ilk sync iki binden cok dosyayi yeniden yazar ve Unity hepsini yeniden ice aktarir.
+    """
+    da, db = a.read_bytes(), b.read_bytes()
+    if da == db:
+        return True
+    nul, crlf, lf = bytes([0]), bytes([13, 10]), bytes([10])
+    if nul in da or nul in db:
+        return False  # ikili dosya: bayt bayt ayni olmali
+    return da.replace(crlf, lf) == db.replace(crlf, lf)
+
+
+def png_complete(path: Path) -> bool:
+    """PNG bitis blogu (IEND) var mi: baska surecin hala yazdigi yarim doku kopyaya gitmesin (zemin metal cizilmisti)."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            if f.tell() < 20:
+                return False
+            f.seek(-12, 2)
+            return f.read(12)[4:8] == b"IEND"
+    except OSError:
+        return False
+
+
+def same_dir(a: Path, b: Path) -> bool:
+    """Iki klasor (junction dahil) ayni yeri mi gosteriyor."""
+    try:
+        return a.exists() and b.exists() and os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
 def scan(project: Path, roots) -> dict[str, tuple[int, int]]:
     """rel yol -> (boyut, mtime_ns). rel '/' ayracli, proje kokune gore."""
     out: dict[str, tuple[int, int]] = {}
@@ -296,7 +349,8 @@ def baseline_entry(copy_file: Path, real_file: Path, patched: bool = False) -> d
     if r is not None:
         e["src_size"], e["src_mtime"] = r
         # Yamasiz dosyada kopya gercegin aynisidir (cagri aninda); yamalida gercegin ozeti ayrica alinir.
-        e["src_sha1"] = sha1_of(real_file) if patched else e["sha1"]
+        # Satir sonu farkli olabildigi icin kaynagin ozeti her zaman kaynaktan alinir.
+        e["src_sha1"] = sha1_of(real_file)
     if patched:
         e["patched"] = True
     return e
@@ -449,6 +503,9 @@ def cmd_prepare(ctx: Ctx, a) -> int:
         report["library"] = "istenmedi (--no-library)"
     elif not lib_src.is_dir():
         report["library"] = "gercek projede yok"
+    elif same_dir(lib_src, lib_dst):
+        # Worktree'nin Library'si kopyaninkine junction: kendi ustune kopyalamak (ve hatada silmek) yikicidir.
+        report["library"] = "kaynak Library bu kopyaya bagli (junction); dokunulmadi"
     elif lib_dst.is_dir() and not a.force:
         report["library"] = "kopyada zaten var"
     else:
@@ -508,6 +565,12 @@ def cmd_sync(ctx: Ctx, a) -> int:
     roots = baseline.get("roots", ctx.config["roots"])
     files = baseline["files"]
     pp = patched_paths(ctx)
+    rebased_from = None
+    if not same_dir(Path(baseline.get("real", "")), ctx.real):
+        if only:
+            return fail("kopya baska bir kaynaktan kurulmus; once --only olmadan sync calistir", 5,
+                        baseline_real=baseline.get("real"), real=str(ctx.real))
+        rebased_from = baseline.get("real")
 
     def in_scope(rel: str) -> bool:
         if matches(rel, excludes):
@@ -528,13 +591,16 @@ def cmd_sync(ctx: Ctx, a) -> int:
         if entry and entry.get("src_sha1") == rsha and cstat:
             entry["src_size"], entry["src_mtime"] = rstat
             continue
-        if cstat and rel not in pp and sha1_of(cfile) == rsha:
+        if cstat and rel not in pp and same_content(cfile, rfile):
             files[rel] = baseline_entry(cfile, rfile)
             same += 1
             continue
         # Kopyada Unity (ya da kosu) bu dosyayi degistirdi mi?
         if cstat and rel not in pp and copy_changed(cfile, entry) and not a.force:
             conflicts.append({"path": rel, "note": "kopyada da degismis (Unity uretimi?); --force ile gercek surum yazilir"})
+            continue
+        if rel.lower().endswith(".png") and not png_complete(rfile):
+            conflicts.append({"path": rel, "note": "kaynak PNG yarim (IEND yok); yazimi bitince sync'i yinele"})
             continue
         if a.dry_run:
             copied.append(rel)
@@ -561,14 +627,51 @@ def cmd_sync(ctx: Ctx, a) -> int:
     if not a.dry_run:
         baseline["updated"] = now_iso()
         baseline["excludes"] = excludes
+        if rebased_from and not conflicts:
+            # Cakisma kaldikca eski kaynak kayitli kalir: pull hazir olmayan tabanla calismaz.
+            baseline["real"] = state["real"] = str(ctx.real)
         save_json(ctx.baseline_path, baseline)
         state["excludes"] = excludes
         state["synced"] = now_iso()
         save_json(ctx.state_path, state)
     emit({"ok": not conflicts, "command": "sync", "dry_run": bool(a.dry_run), "only": only,
-          "excludes": excludes, "copied": copied, "deleted": deleted,
+          "rebased_from": rebased_from, "excludes": excludes, "copied": copied, "deleted": deleted,
           "already_same": same, "conflicts": conflicts})
     return 0 if not conflicts else 6
+
+
+# ---------------------------------------------------------------------------
+# restore-v1
+# ---------------------------------------------------------------------------
+
+def cmd_restore_v1(ctx: Ctx, a) -> int:
+    """Kopyadaki V1 dosyalarini kaynaktakiyle ayni yapar (yalniz KOPYAYA yazar).
+
+    sync, kaynagi degismemis dosyaya bakmaz; Unity'nin kopyada yeniden yazdigi V1 .meta ve prefab'i eski hâlde kalir ve
+    "V1 degismedi" regresyonu karisik bir durumu olcer. Yamali ve diger dosyalara dokunulmaz.
+    """
+    if copy_locked(ctx.copy):
+        return fail("kopya Unity'de acik", 5)
+    baseline = load_baseline(ctx)
+    if not same_dir(Path(baseline.get("real", "")), ctx.real):
+        return fail("taban baska bir kaynaga ait (once sync)", 5)
+    patterns = list(ctx.config.get("v1_frozen", [])) + ["Assets/_Project/Prefabs/**"]
+    pp, files, restored = patched_paths(ctx), baseline["files"], []
+    for rel in sorted(scan(ctx.real, ["Assets"])):
+        if rel in pp or not matches(rel, patterns):
+            continue
+        rfile, cfile = ctx.real / rel, ctx.copy / rel
+        if cfile.is_file() and same_content(cfile, rfile):
+            continue
+        if not a.dry_run:
+            cfile.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(rfile, cfile)
+            files[rel] = baseline_entry(cfile, rfile)
+        restored.append(rel)
+    if not a.dry_run:
+        save_json(ctx.baseline_path, baseline)
+    emit({"ok": True, "command": "restore-v1", "dry_run": bool(a.dry_run), "restored": restored})
+    return 0
 
 
 # ---------------------------------------------------------------------------
@@ -755,9 +858,14 @@ def cmd_pull(ctx: Ctx, a) -> int:
     if not (ctx.copy / "Assets").is_dir():
         return fail("kopya yok: once 'prepare'", 5)
     baseline = load_baseline(ctx)
+    if not same_dir(Path(baseline.get("real", "")), ctx.real):
+        return fail("taban baska bir kaynaga ait; pull yapilmadi (once sync)", 5,
+                    baseline_real=baseline.get("real"), real=str(ctx.real))
     files = baseline["files"]
     roots = baseline.get("roots", ctx.config["roots"])
-    protected = ctx.config["protected"]
+    protected = list(ctx.config["protected"])
+    if not a.allow_v1:
+        protected += ctx.config.get("v1_frozen", [])
     only = list(a.only or [])
 
     changed = []
@@ -797,11 +905,11 @@ def cmd_pull(ctx: Ctx, a) -> int:
         csha = sha1_of(cfile)
         if rfile.exists():
             rsha = sha1_of(rfile)
-            if rsha == csha:
+            if rsha == csha or same_content(rfile, cfile):
                 same.append(rel)
                 continue
             e = files.get(rel)
-            if not e or rsha != e.get("sha1"):
+            if not e or rsha not in (e.get("sha1"), e.get("src_sha1")):
                 conflicts.append({"path": rel, "note": "gercek projede daha yeni/farkli surum var; yazilmadi"})
                 continue
         plan.append(rel)
@@ -892,12 +1000,17 @@ def main(argv=None) -> int:
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--only", action="append", metavar="DESEN")
     p.add_argument("--verbose", action="store_true", help="izin disi listesinin tamamini yaz")
+    p.add_argument("--allow-v1", action="store_true",
+                   help="V1 varliklarina da yaz (yalniz bilincli V1 uretimi; dilim kosularinda verilmez)")
+
+    p = sub.add_parser("restore-v1", help="kopyadaki V1 dosyalarini kaynaktan geri yukle (yalniz kopyaya yazar)")
+    p.add_argument("--dry-run", action="store_true")
 
     sub.add_parser("status", help="durum")
 
     a = ap.parse_args(argv)
     ctx = Ctx(a)
-    return {"prepare": cmd_prepare, "sync": cmd_sync, "run": cmd_run,
+    return {"prepare": cmd_prepare, "sync": cmd_sync, "run": cmd_run, "restore-v1": cmd_restore_v1,
             "pull": cmd_pull, "status": cmd_status}[a.cmd](ctx, a)
 
 

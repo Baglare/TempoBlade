@@ -1,0 +1,28 @@
+{
+ "schema": "tb.clash/1",
+ "id": "sword_duelist",
+ "distance": 1.9,
+ "heroWeapon": "sword_fay_hatti",
+ "enemyCharacter": "enemy_duelist",
+ "note": "Uc sonuc: Bind (denge), FollowThrough (kahraman iter, dusman sendeler), Stagger (kahraman sendeler).",
+ "pairs": [
+  {
+   "hero": "Hero_Sword_Clash_Bind",
+   "enemy": "Enemy_Duelist_Clash_Bind",
+   "lock": [0.1, 0.5],
+   "tag": "carpisma_bind"
+  },
+  {
+   "hero": "Hero_Sword_Clash_FollowThrough",
+   "enemy": "Enemy_Duelist_Clash_Stagger",
+   "lock": [0.1, 0.5],
+   "tag": "carpisma_followthrough"
+  },
+  {
+   "hero": "Hero_Sword_Clash_Stagger",
+   "enemy": "Enemy_Duelist_Clash_FollowThrough",
+   "lock": [0.1, 0.5],
+   "tag": "carpisma_stagger"
+  }
+ ]
+}

@@ -1,10 +1,12 @@
 # TempoBlade — Astral Fracture (Astral Kırılma) Art Bible
 
-Sürüm 0.2 · 2026-11-30 · Durum: taslak, kullanıcı onayı bekleyen kararlar içerir. 0.2: prototipin gerçek Unity sonuçları işlendi (4.4, 12.3, 15).
+Sürüm 0.3 · 2026-11-30 · Durum: **TempoBlade'in tek güncel sanat kaynağı.** 0.3: kullanıcının 0.2 değerlendirmesindeki kararları işlendi (karar kaydı bölüm 17). 0.2: prototipin gerçek Unity sonuçları işlendi (4.4, 12.3, 15).
 
 Bu belge TempoBlade'in resmî sanat yönünü tanımlar. Kaynağı kullanıcının onayladığı yedi konsept görseli (`01`–`07`), mevcut Claude Design UI/HUD panosu (`08`), Combat V3 tasarımı ve projenin bugünkü teknik gerçeğidir. Görseller hedeftir, motor çıktısı değildir; her bölüm hedefin Unity URP'de neye indiğini de söyler.
 
-Okuma kuralı: **[KARAR]** kullanıcının verdiği karar, **[ÖNERİ]** bu belgenin getirdiği ve onay bekleyen karar, **[OLGU]** kodda ya da dosyada doğrulanmış durumdur. Öneriler kesinleşmiş sayılmaz; hepsi bölüm 17'de toplanmıştır.
+Okuma kuralı: **[KARAR]** kullanıcının verdiği karar, **[ÖNERİ]** bu belgenin getirdiği ve kesinleşmemiş öneri, **[HEDEF]** ölçüme göre revize edilebilen sayı, **[OLGU]** kodda ya da dosyada doğrulanmış durumdur. Açık kalan her şey bölüm 17.2'dedir.
+
+**Yetki sınırı [KARAR].** Bu belge görünüşü yönetir. Combat V3 mekaniğini, sayılarını, zamanlamasını, perk ve dönüşüm kurallarını bu belge değiştiremez. Görünüş ile mekanik çelişirse mekanik belge (`Docs/design/combat-v3-tasarim.md`) ve kod geçerlidir, görünüş ona uyar.
 
 ---
 
@@ -14,32 +16,31 @@ Okuma kuralı: **[KARAR]** kullanıcının verdiği karar, **[ÖNERİ]** bu belg
 
 [KARAR] Sanat yönü Astral Fracture'dır: stilize yarı gerçekçi, anime esintili 3D; anıtsal astral gotik mimari; obsidyen, koyu metal, kristal ve zarif kumaş; yerinde ve kontrollü mor/camgöbeği ışık; olay temelli, okunur glitch; kalabalıkta güçlü silüet. Ucuz low-poly görünüm, rastgele neon ve genel geçer fantastik RPG estetiği yoktur.
 
-Bu belgenin bütün kuralları iki doktrinden türer. İkisi de bu proje için kurulmuştur.
+İki doktrin bu dünyanın ortak dilini kurar. **[KARAR] İkisi de onaylıdır ama hiçbir varlık için zorunlu tasarım biçimi değildir.** Doktrin yol göstericidir, kalıp değildir: kırılmasız, özsüz ya da eksenle ilgisiz bir silah, yapı ya da düşman da Astral Fracture'a ait olabilir. Ölçüt dünyayla uyumdur. Bir varlık doktrinden ayrılıyorsa tarifinde kendi tasarım fikri yazılı olmalıdır.
 
-### 1.1 Bütünlük Ekseni: Mühürlü ↔ Kırık [ÖNERİ]
+### 1.1 Bütünlük Ekseni: Mühürlü ↔ Kırık [KARAR: onaylı, zorunlu değil]
 
-Oyundaki her şey tek bir eksende bir yere oturur: bir uçta **mühürlü** (bütün, simetrik, ışığı içinde tutan), öbür uçta **kırık** (parçalanmış, asimetrik, ışığı dışarı sızdıran).
+Varlıklar çoğunlukla tek bir eksende bir yere oturur: bir uçta **mühürlü** (bütün, simetrik, ışığı içinde tutan), öbür uçta **kırık** (parçalanmış, asimetrik, ışığı dışarı sızdıran).
 
 | Ne | Mühürlü uç | Kırık uç |
 |---|---|---|
 | Fraksiyon | İnsan Krallığı: tam halkalar, simetri, altın mühürler, fenerin içindeki ışık | İblis Diyarı: yarım halkalar, havada asılı parçalar, açıkta duran ışık |
 | Kahraman formu | İnsan "Kırık Boynuz": sargılı boynuz kökü, kapalı palto, ışık yalnız bıçakta | İblis "Kana Teslim": tam boynuz, şeritlere ayrılmış etek, gövdede ışık dikişleri |
 | Tempo | T0: bütün, sessiz | T3: silah ve arena çatlamış, parçalar havada |
-| Nadirlik | Normal: fay hattı yok | Mitik: kabuk neredeyse yok, öz açıkta |
 | Savunma | Parry: mühürleme anı, parçalar yerine oturur | Kanlı Kabul: gönüllü kırılma |
 
-Aynı eksenin dört anlam taşıması bilinçli bir risktir (bkz. 17.1). Karışmaması için her anlam ayrı bir kanaldan konuşur: Tempo **zamanla değişen hareketle**, nadirlik **yalnız silahın üstündeki sabit fay hattı sayısıyla**, fraksiyon **mimari ve kostüm silüetiyle**, form **bedenle**.
+Nadirlik bu eksenin parçası **değildir** (bkz. 4.3). Aynı eksenin birden çok anlam taşıması bilinçli bir risktir. Karışmaması için her anlam ayrı bir kanaldan konuşur: Tempo **zamanla değişen hareketle**, fraksiyon **mimari ve kostüm silüetiyle**, form **bedenle**.
 
 Hub bu eksenin tam ortasıdır: ne mühürlü ne kırık, bir fay hattının üstünde. Dünyanın amblemi **kırık hale**dir (tamamlanmamış halka); konseptlerdeki dev astral halkalar, zemindeki altın çemberler ve kahramanın kılıç balçağı aynı şeklin ölçekleridir.
 
-### 1.2 Kabuk ve Öz [ÖNERİ]
+### 1.2 Kabuk ve Öz [KARAR: onaylı, zorunlu değil]
 
-Her önemli nesnenin iki katmanı vardır: dışta koyu, sert, ışığı yutan bir **kabuk** (obsidyen, koyu metal), içte **öz** (ışık). Kırılma, kabuğun ayrılıp özü göstermesidir. Silah için bu tam anlamıyla geçerlidir: silahın asıl gövdesi ışıktan bir bıçaktır; obsidyen onun kınıdır ve Tempo yükseldikçe üstünden kayar.
+Kabuk ve Öz dilini kullanan nesnelerin iki katmanı vardır: dışta koyu, sert, ışığı yutan bir **kabuk** (obsidyen, koyu metal), içte **öz** (ışık). Kırılma, kabuğun ayrılıp özü göstermesidir. Astral aileden bir silahta bu tam anlamıyla geçerlidir: silahın asıl gövdesi ışıktan bir bıçaktır; obsidyen onun kınıdır ve Tempo yükseldikçe üstünden kayar. Öbür aileler (4.2) kendi gramerini kullanır.
 
 Sonuçlar:
 - Işık hiçbir zaman yüzeye "boyanmaz"; ya bir yarıktan görünür ya da bir kaptan (fener, kristal, hale) taşar. Rastgele neon şerit yoktur.
 - Bir nesnede ışık ne kadar çok görünüyorsa o nesne eksenin kırık ucuna o kadar yakındır. Işık miktarı bilgi taşır.
-- Teknik karşılığı tek bir shader parametresidir (`_Fracture`, 0–1): kabuk parçaları köşe verisindeki öteleme vektörleriyle ayrılır. Doku gerekmez.
+- Teknik karşılığı tek bir shader parametresidir (`_Fracture`, 0–1): kabuk parçaları köşe verisindeki öteleme vektörleriyle ayrılır. Parçalanmayan silahta bu parametre biçimi değiştirmez; Tempo, damar ışıması ve izle anlatılır.
 
 ---
 
@@ -55,13 +56,13 @@ Sonuçlar:
 | Grafit | `#292929` | taş, zemin, ikincil kabuk | hayır |
 | Mor | `#8B5CF6` | oyuncunun enerjisi, saldırı, Tempo | evet |
 | Camgöbeği | `#22D3EE` | savunma ve zaman: Dash, Parry çizgisi, kare atlama | evet |
-| Kızıl | `#EF4444` | yalnız kritik tehdit: savunulamaz saldırı, ölüm tehlikesi | evet |
+| Kızıl | `#EF4444` | savaş alanında yalnız kritik tehdit; dışında kontrollü (aşağıda) | evet |
 | Soluk altın | `#B8963E` | mühür, düzen, insan işçiliği; zemin kakması, filigran | **hayır** (metal) |
 | Şarap | `#5C0D21` | cansız dekor: sancak, yaprak, kumaş astarı | **hayır** |
 | Kemik | `#DCD6CC` | okunurluk bayrağı: kahramanın açık kumaşı, insan tarafı | hayır |
 
 Kurallar:
-1. **Kızıl dekor değildir.** Sancaklar ve ağaçlar kızıl değil şaraptır: koyu, doygunluğu düşük, ışımaz. Ekranda ışıyan kızıl görülüyorsa oyuncu bir şeyden kaçmalıdır. [OLGU] Bugün kod bu kuralı deliyor: T3 emisyonu kızıl (`TempoEmissionDriver.cs:25`), İblis ağacı `#DC2646`, iki mağaza ekranı nadirlik için kızıl kullanıyor (bkz. 17.3).
+1. **[KARAR] Savaş alanında parlak kırmızı kritik tehdide ayrılmıştır.** Sancak, ağaç ve yaprak şaraptır: koyu ve ışımaz. İblis formunda, arayüzde, nadirlikte ve özel efektlerde kırmızı **kontrollü** kullanılabilir: küçük alan, düşük parlaklık ya da tehdit işaretlerinden açıkça farklı bir biçim. Sınama sorusu: bu kırmızı dövüş sırasında bir düşman uyarısıyla karışabilir mi? Karışabiliyorsa kullanılmaz. [OLGU] Bugünkü kodda T3 emisyonu kızıldır (`TempoEmissionDriver.cs:25`); dilimde bu değer değişir, oyunun geri kalanına dilim onayından sonra bakılır.
 2. **Mor ve camgöbeği aynı anda aynı işi yapmaz.** Mor "ben vuruyorum", camgöbeği "ben zamanı büküyorum". Kromatik ayrışmada ikisi birlikte görünür; bu yalnız glitch anıdır.
 3. **Altın ışımaz.** Altın mühürdür; ışıyan sarı/turuncu yoktur. [OLGU] Elitlerin ortak işaret rengi turuncu (`eliteCueColor`) palet dışıdır (bkz. 6.3).
 4. **Ortam moru doygun değildir.** Konseptlerdeki mor sis ve ay ışığı oyunda lavanta-griye iner (doygunluk %25 altı). Doygun mor oynanışa aittir. Aksi hâlde mor yer işaretleri mor zeminde kaybolur.
@@ -100,9 +101,9 @@ Bir düşmanın T0'daki ışıyan alanı silüetinin %3'ünü geçmez. Ekrandaki
 
 ### 3.2 Kahraman
 
-Kahraman yarı insan yarı iblistir [KARAR]; tasarımı da ikiye bölünmüştür [ÖNERİ]: bir yanı mühürlü (omuzluk, altın tokalı kayış, kapalı yaka), öbür yanı kırık (yırtık etek, açık ışık dikişi). Kılıcını tuttuğu taraf kırık taraftır.
+Kahraman yarı insan yarı iblistir [KARAR]; boynuzları ve yarı mühürlü/yarı kırık tasarımı da onaylıdır [KARAR]. Hedef tasarım `referanslar/karakter/kr-01-kahraman-model-sheet.png` sayfasıdır; **nihai model kullanıcı onayına tabidir.** Yeni model dilimde prototiplenir, mevcut `Hero.fbx` silinmez ve oyunun geri kalanında kullanılmaya devam eder. Bir yanı mühürlü (omuzluk, altın tokalı kayış, kapalı yaka), öbür yanı kırık (yırtık etek, açık ışık dikişi). Kılıcını tuttuğu taraf kırık taraftır.
 
-Sabitler: koyu obsidyen-mor palto, kemik rengi iç etek/atkı (okunurluk bayrağı), soluk altın tokalar, küçük boynuzlar. [OLGU] Konsept 03 ve 05'te boynuz görünmüyor; boynuz hikâyenin çekirdeği olduğu için oyunda korunur (bkz. 17.4).
+Sabitler: koyu obsidyen-mor palto, kemik rengi iç etek/atkı (okunurluk bayrağı), soluk altın tokalar, küçük boynuzlar. Konsept 03 ve 05'teki boynuzsuz figür atmosfer referansıdır, karakter tasarımı değildir.
 
 | Durum | Görünüş |
 |---|---|
@@ -110,19 +111,21 @@ Sabitler: koyu obsidyen-mor palto, kemik rengi iç etek/atkı (okunurluk bayrağ
 | İnsan "Kırık Boynuz" | boynuz kökleri kırık ve sargılı; krallık zırh parçası ve mühür tokası; kumaş kemik ağırlıklı; ışık **yalnız bıçakta**, renk camgöbeğine yakın |
 | İblis "Kana Teslim" | boynuzlar tam; etek şeritlere ayrılmış ve aralarında boşluk; göğüs ve kolda ışık dikişleri; kumaş koyu, kemik bayrağı yırtık |
 
-Tempo, formun üstüne binen **hareketli** katmandır:
+Tempo, formun üstüne binen **hareketli** katmandır. [KARAR] T0–T3 farkı güçlüdür: ekran görüntüsünde arayüz kapalıyken bile hangi kademede olunduğu anlaşılmalıdır. Her kademe yalnız daha parlak olmakla kalmaz, yeni bir **davranış** ekler:
 
-| Kademe | Kahraman | Silah (`_Fracture`) | Arena |
-|---|---|---|---|
-| T0 | sakin, ışık en az | 0,00 | bütün |
-| T1 (40) | boynuz ucu ve göz hafif ışır | 0,10 | zemin kakmaları soluk parlar |
-| T2 (70) | etek parçaları aralanır | 0,28 | kenar taşları yerinden oynar |
-| T3 (90) | ışık dikişleri açık, etek havada | 0,55 | arena kenarı kopar, gökte yırtık |
-| Olay anı | — | kısa süre 1,0'a kadar | yerel glitch |
+| Kademe | Kahraman | Silah | Arena | Işık ve kare |
+|---|---|---|---|---|
+| T0 · Sessizlik | kapalı, ışık en az | kabuk bütün | bütün; yalnız hafif toz ve sis | soğuk ve sakin, en düşük doygunluk |
+| T1 · Uyanış (40) | göz ve boynuz ucu ışır | damar akmaya başlar, iz görünür | altın kakmalar ışığı içeriden taşır | mor kenar ışığı belirir |
+| T2 · Çatlama (70) | etek parçaları aralanır, ışık dikişi açılır | parçalar kıpırdar, iz genişler ve ikinci renk alır | kenar taşları yerinden oynar, yapraklar akıntıya kapılır | gölgeler derinleşir, kontrast artar |
+| T3 · Kırılma (90) | dikişler açık, kumaş havada, kısa kare izi | öz açıkta, iz kareler hâlinde kopar | zemin çatlakları ışır, kenar parçaları yükselir, gökte yırtık | beyaza yaklaşan mor ve camgöbeği ayrışması |
+| **T4 · yalnız Taşkın** | aşağıya bakın | | | |
 
-T3'ün rengi kızıl değil, **beyaza yaklaşan mor ve camgöbeği kromatik ayrışmasıdır** [ÖNERİ; koddaki kızılla çelişir].
+**T4 · Sessiz Tutulma [KARAR: yalnız Taşkın'a ait, özgün kimlikli; biçimi ÖNERİ].** T3 ışığın taşmasıdır. T4 onun daha parlağı değil, **tersidir**: ışık kesilir. Gök ve arena kenarı neredeyse renksizleşir; kahraman, içinde yıldız alanı olan koyu bir tutulma silüetine döner, çevresini ince ve soluk altın bir **kırık hale** sarar. Hareket kesik karelerle değil, izsiz ve pürüzsüz akar. Ekranda tek parlak şey halenin halkasıdır. Halka T4 süresi bittikçe kapanır, yani süreyi de o anlatır. Altın normalde ışımaz; ışıdığı tek yer burasıdır, böylece T4 başka hiçbir şeyle karışmaz. Düşman uyarıları bu durumda da tam renktedir. [OLGU] T4 durumunu Taşkın perk katmanı yazar (`TempoManager`), görsel yalnız okur. Risk: koyu kahraman kalabalıkta kaybolabilir. Dilimde okunmazsa silüetin dolgusu değil, hale kalınlığı artırılır.
 
-### 3.3 Başkalaşım [KARAR: fiziksel beden değişimi; görsel dili ÖNERİ]
+T3'ün savaş alanındaki rengi kızıl değildir; kızıl kritik tehdide ayrılmıştır (2.1).
+
+### 3.3 Başkalaşım [KARAR: fiziksel beden değişimi ve görsel aileler]
 
 Başkalaşım, kırılmanın **neyi açığa çıkardığıdır**. Üç aile, üç farklı cevap:
 
@@ -133,7 +136,7 @@ Başkalaşım, kırılmanın **neyi açığa çıkardığıdır**. Üç aile, ü
 | Gölge Damarları | bedenin bir kısmı yoktur | silüetin parçaları **astral boşluk** olarak çizilir (içinde yıldız alanı) | negatif alan; incelir |
 | İlkel İblis (ustalık) | üçü birden, kısa süre | tam boynuz tacı, boşluk gövde, ışık uzuvlar | en büyük silüet |
 
-Teknik yol: aynı iskelet, takılabilir parça ağları ve malzeme değişimi; "astral boşluk" ekran uzayı yıldız dokusuyla çizilen ışıksız bir malzemedir (ucuz). Eşikler ve üç eksenin üst üste binme kuralı henüz tasarım kararıdır (17.5).
+Teknik yol: aynı iskelet, takılabilir parça ağları ve malzeme değişimi; "astral boşluk" ekran uzayı yıldız dokusuyla çizilen ışıksız bir malzemedir (ucuz). **[KARAR] Mekanik korunur:** baskın aile bedenin dönüşümünü belirler, ikincil dönüşüm **sınırlıdır**. Görsel buna uyar: silüeti baskın aile taşır; ikincil aile en çok bir bölgede ve baskın aileden daha küçük görünür. Histerezis, enerji ve tutuş/IK/hitbox eşleşmesi `Docs/design/combat-v3-tasarim.md` (I26 ve Başkalaşım bölümü) içindedir. Başkalaşım T4'ten bağımsızdır.
 
 ---
 
@@ -158,12 +161,24 @@ Teknik yol: aynı iskelet, takılabilir parça ağları ve malzeme değişimi; "
 
 Tutuş standardı: silahın kökeni ana elin avuç merkezidir (`Grip`); iki elli silahlar ikinci tutuş noktası (`GripOff`) taşır. Kabza yarıçapı 13–17 mm, tek el kabzası en az 11 cm, iki el en az 30 cm.
 
-### 4.2 Bireysel silah kimliği
+### 4.2 Tasarım aileleri ve bireysel silah kimliği
 
-Aynı türden iki silah üç şeyle ayrılır; üçü de üretim tarifinde alan olarak vardır:
-1. **Silüet:** bıçak profili, balçak tipi (kırık hale, yıldız, pençe, çubuk), topuz.
-2. **Kırılma karakteri:** desen, hat sayısı, parçaların dinlenme kayması, öz rengi.
+**[KARAR] Silahlar farklı tasarım ailelerinden gelir.** Aşağıdaki altı aile **genişletilebilir örneklerdir**, kapalı bir liste değildir. Aile bir renk teması değil bir **tasarım grameridir**: biçim kuralı, kesit, balçak ve kabza dili, işçilik, malzeme, öz davranışı ve iz karakteri. Yeni aile üretim hattına veri olarak eklenir. Ayrıntılı gramerler [ÖNERİ] `Tools/AssetStudio/specs/weapons/families/` dosyalarındadır.
+
+| Aile | Fikir |
+|---|---|
+| Astral | Kabuk ve Öz dili: obsidyen, fay hattı, kırık hale |
+| Kraliyet | mühürlü, simetrik, ustaca: altın filigran, yıldız arması, bütün ve dövülmüş çelik |
+| İblis | asimetrik ve organik: boynuz, kemik, yarık, pençe |
+| Boşluk | eksiltilmiş biçim: pencereli ve delikli silüet, içinde yıldız alanı |
+| Kadim | yontulmuş taş ve koyu bronz, ağır kütle, aşınmış oyma |
+| Paradoks | kendisiyle çelişen biçim: kaymış kopyalar, aynı anda iki durum |
+
+[KARAR] Silahlar renk ve duruşun yanında **silüetleriyle de ayrılabilmelidir**. Aynı türden iki silah dört şeyle ayrılır:
+1. **Silüet:** renksiz ve tek ton çizildiğinde bile ayırt edilmelidir.
+2. **Malzeme ve işçilik:** aileye özgü yüzey, süs ve yapı.
 3. **Hareket kimliği:** aynı mekanik hamlenin farklı "el yazısı" (bkz. 9.3).
+4. **İz ve VFX profili [KARAR]:** silah türüne, gerekiyorsa tek bir silaha özgü. Çözüm sırası: silah → tür → varsayılan.
 
 Prototip dört silah:
 
@@ -174,40 +189,44 @@ Prototip dört silah:
 | Dikilitaş | Büyük Kılıç | Efsanevi | kırık sütundan levha, ucu paramparça, havada kristaller, pençe balçak | kütle önce gelir: bıçak geç kalır ve düşer |
 | İkiz Kıymık | Çift Hançer | Destansı | aynı kristalden kopmuş iki kıymık | makas: iki bıçak hep karşıt yönde |
 
-Adlar önerilerdir (17.6).
+[KARAR] Bu prototip adları geçici olarak korunur.
 
-### 4.3 Beş nadirlik [ÖNERİ]
+### 4.3 Beş nadirlik
 
-[OLGU] Adlar ve katmanlar: Normal (Çelik), Nadir (Akort), Destansı (Ses), Efsanevi (Yemin), Mitik (Açlık). Onaylı bir renk dili yoktur ve iki arayüz birbiriyle çelişir.
+[OLGU] Adlar ve katmanlar: Normal (Çelik), Nadir (Akort), Destansı (Ses), Efsanevi (Yemin), Mitik (Açlık).
 
-Öneri: **nadirlik bir renk değildir; kabuğun ne kadar kırıldığıdır.** Renk kanalı oynanışa aittir (mor, camgöbeği, kızıl); nadirlik onu işgal etmez.
+**[KARAR] Nadirlik yalnızca kırılma miktarıyla anlatılmaz.** Altı kanalın bileşimidir: **işçilik, özgün silüet, malzeme, animasyon, VFX** ve aileye uyuyorsa kırılma. Bir silah bütün kanalları aynı anda yükseltmek zorunda değildir. Kanalların hangisini kullanacağını ailesi ve kendi fikri belirler.
 
-| Nadirlik | Fay hattı | Kabuk | Öz | Süs | Arayüz çerçevesi |
-|---|---|---|---|---|---|
-| Normal | 0 | bütün, mat | yalnız kıl gibi bir damar | koyu metal | düz çerçeve |
-| Nadir | 1 | hafif kayık | damar belirgin | bir altın halka | 1 çentik |
-| Destansı | 2–3 | parçalar ayrık durur | yarıklardan öz görünür | kırık hale ya da yıldız motifi | 2 çentik, ince altın |
-| Efsanevi | 3–4 + boyuna yarık | uç bölgesi havada, 1–3 serbest kristal | öz uçta açıkta | altın filigran | 3 çentik, altın köşe |
-| Mitik | kabuk kalmamış | parçalar özün çevresinde döner | öz bıçağın kendisi, iki renkli (mor + camgöbeği) | altın yok; boşluk | kırık çerçeve |
+| Nadirlik | Beklenen fark [ÖNERİ] |
+|---|---|
+| Normal | türünün temiz ve sade hâli; ortak hamleler, ortak iz |
+| Nadir | bir belirgin işçilik ya da malzeme öğesi; türünden ayrılan bir silüet ayrıntısı |
+| Destansı | kendi silüeti ve ikincil malzemesi; en az bir bireysel hamle ya da iz |
+| Efsanevi | uzaktan tanınan silüet, karmaşık yapı; bireysel hamle seti ve iz profili |
+| Mitik | türün tanımını zorlayan tek bir fikir; silüet, hareket ve VFX bu fikre bağlıdır |
 
-Mitik silah bilerek silüet kuralını çiğner: bıçak ışıktır, kabuk enkazdır.
+**[KARAR] Mühürlü ve hiç parçalanmamış Mitik silahlar mümkündür.** Örneğin gücünü kusursuz bütünlüğünden ve işçiliğinden alan bir kraliyet kılıcı.
+
+Arayüzde nadirlik çerçeve biçimiyle birlikte kontrollü renkle de anlatılabilir. Kırmızı 2.1'deki sınamadan geçmelidir.
 
 ### 4.4 Oyun kamerasında silah: prototipin öğrettiği [OLGU + ÖNERİ]
 
 [OLGU, 2026-11-30, izole Unity kopyasında Play Mode] Oyun kamerasında kahraman 104–148 piksel boyundadır; bir kılıç yaklaşık 90 piksel uzun ama yalnız **4–8 piksel geniştir**, çift hançer birkaç pikseldir. Yatay kesişte bıçağın yüzü yukarı bakar ve kamera onu eğik görür. Bu ölçekte fay hattı, balçak ve faset okunmaz; okunan üç şey kalır: **öz rengi** (mor ya da camgöbeği çizgi), **silahın boyu** ve **duruş**.
 
 Bundan çıkan kurallar:
-1. Her silah bıçak boyunca kesintisiz bir **ışık damarı** taşır (uzunluğun en az %80'i). Silahın uzaktan imzası budur; kabuk yakın çekim ve arayüz içindir.
-2. Aynı türden iki silah oyun ölçeğinde **renk + duruş + iz** ile ayrılır, biçimle değil. Prototipte Fay Hattı mor ve alçak gard, Kırık Akor camgöbeği ve yüksek gard.
-3. Savuruşu taşıyan şey modelin kendisi değil **izidir**. Her silahın iz profili (renk, genişlik, kırılma deseni) silah tarifinin parçası olmalıdır. Bu henüz yapılmadı (bkz. 17.13).
-4. Koyu kabuk koyu zeminde kaybolur. Obsidyen yuvasında kenar ışığı güçlü tutulur; yine de kabuğun okunması Bloom'a ve zemin değerine bağlıdır (17.10).
+1. Her silahın uzaktan okunan bir **imzası** vardır. Astral ailede bu, bıçak boyunca uzanan ışık damarıdır. Öbür ailelerde parlak bir kenar, belirgin bir boşluk ya da büyük bir biçim olabilir.
+2. [KARAR, 0.2'deki kuralın yerine] Aynı türden iki silah bu ölçekte **silüet + renk + duruş + iz** ile ayrılır. Silüetin okunabilmesi için bıçak ve balçak genişliği %125–150 abartılır.
+3. Savuruşu taşıyan şey modelin kendisi değil **izidir**. Her silahın iz profili (renk, genişlik, kırılma deseni) silah tarifinin parçası olmalıdır. Profiller `tb.vfx/1` tarifleridir.
+4. Koyu kabuk koyu zeminde kaybolur. Obsidyen yuvasında kenar ışığı güçlü tutulur; yine de kabuğun okunması Bloom'a ve zemin değerine bağlıdır.
 5. Öz parlaklığı, post-processing çizilmediği sürece en parlak kanal 1 dolayında tutulur; aksi hâlde renk beyaza kırpılır ve mor ile camgöbeği ayrımı kaybolur.
 
 ---
 
 ## 5. Malzeme ve yüzey standartları
 
-Dünya altı yüzeyden kurulur. Hepsi **dokusuz** tanımlıdır: düz değer + köşe rengi + shader. Bu, oyun kamerasındaki piksel yoğunluğunda [OLGU: karakter ~130 px] doğru ayrıntı düzeyidir ve otomatik üretimde tutarlılığı garanti eder.
+**[KARAR] Dokusuz malzeme zorunluluğu kaldırıldı.** Gerektiğinde PBR dokular, normal map, yüzey ayrıntısı ve nitelikli malzeme kullanılır. Kanal düzeni ve dosya adları `Docs/AssetStudio/V2_SOZLESMESI.md` bölüm 3'tedir. Ölçüt, ayrıntının oyun kamerasında işe yaramasıdır: zemin, duvar ve kumaşta doku belirleyicidir; 3 pikselin altında kalan ayrıntı performans harcar.
+
+Silahların temel yüzeyleri aşağıdadır. Yeni aileler yeni yüzeyler ekleyebilir.
 
 | Yuva | Görünüm | Taban renk | Metalik | Pürüzsüzlük | Not |
 |---|---|---|---|---|---|
@@ -222,14 +241,14 @@ Kumaş (karakter): `AF_Cloth_Dark` (obsidyen mor), `AF_Cloth_Bone` (kemik), `AF_
 
 Yüzey kuralları:
 - **Obsidyen yontulur, yuvarlanmaz.** Sert kenar, düz yüzey, büyük faset. Faset rastgele değil, kırılma yönünü izler. "Ucuz low-poly" ile fark şudur: fasetler az ama kasıtlıdır, her kenarda kenar ışığı ve yarıkta öz vardır.
-- Aşınma, kir, gürültü dokusu yoktur. Yüzey temiz ve asildir; zenginlik kırılmadan ve ışıktan gelir.
-- Islak zemin: gerçek yansıma değil (bkz. 12.3).
+- Yüzey asildir ama steril değildir: kenar aşınması, taş damarı, kumaş dokuması ve su izi kullanılabilir. Amaçsız gürültü ve kir kullanılmaz.
+- Islak zemin: ıslaklık maskesi ve bütçeli bir yansıma yöntemi (bkz. 12.3).
 
 ---
 
 ## 6. Düşmanlar
 
-### 6.1 Fraksiyon dili [ÖNERİ]
+### 6.1 Fraksiyon dili [KARAR]
 
 [KARAR, 2026-11-26] İki fraksiyon bir bakışta ayrılmalıdır. Eski kural "insan = neon yok" idi; Astral Fracture tek bir dünyadır. Ayrım Bütünlük Ekseni'yle kurulur:
 
@@ -263,11 +282,11 @@ Yüzey kuralları:
 
 [OLGU] Berserker ve Colossus kendi modeline sahip değildir (varyanttır); Demon Soldier hiç yapılmamıştır.
 
-### 6.3 Elitler [ÖNERİ]
+### 6.3 Elitler [KARAR: kırık hale]
 
 Elit, başının üstünde **kırık bir hale** taşır: dönen, tamamlanmamış bir halka. Renk değil biçim olduğu için renk körlüğünde ve kalabalıkta okunur; turuncu işaret rengi kaldırılır. Halenin açıklık yönü elitin mekaniğine göre değişebilir. Ek olarak silüet %10 büyür ve ışık imzası iki katına çıkar.
 
-### 6.4 Bosslar [ÖNERİ]
+### 6.4 Bosslar [KARAR: her bossun özgün geometrik motifi; tablo ayrıntısı ÖNERİ]
 
 Kural: **her boss bir mimari parçadır.** Boss arenanın bir öğesi gibi durur ve tek bir geometrik motifin sahibidir. [OLGU] Bugün altı boss da aynı modeli kullanıyor.
 
@@ -290,7 +309,7 @@ Konsept 07 belirli bir bossun tasarımı değildir [KARAR]; ondan alınan şey �
 - **Anıtsal ve dikey.** Sivri kemer, payanda, kule; her şey oyuncudan büyüktür.
 - **Parçalanmış ama asil.** Kırık parçalar yere düşmez, havada asılı kalır; yıkıntı değil, durmuş bir an.
 - **Halkalar.** Gökyüzünde dev kırık halkalar, zeminde altın çemberler.
-- **Tek organik öğe:** şarap rengi yapraklı ağaçlar. Güvenli alanı (Hub, dinlenme odası) ve kadraj kenarını işaretler; savaş alanının içinde bulunmaz.
+- **[KARAR] Organik öğeler ve geleneksel fantastik motifler serbesttir** (ağaç, sarmaşık, heykel, rün, zincir, alev vb.); ölçüt Astral Fracture ile uyumdur. Şarap yapraklı ağaçlar ve dökülmüş yapraklar kadrajın kenarını zenginleştirir. Oynanış alanında engel sanılacak hacimli öğe bulunmaz.
 
 ### 7.2 Oynanış alanı kuralları
 
@@ -328,7 +347,7 @@ Hub, konsept 04'teki gibi dairesel bir avludur: merkezde dev kristal ve çevresi
 
 - **Ana ışık:** soğuk ay ışığı, üst-sol, düşük doygunluk. **Kenar ışığı:** arkadan mor. **Karşı kenar:** çok zayıf camgöbeği. Oyuncunun kendi nokta ışığı Tempo ile güçlenir.
 - Konseptlerdeki hacimsel sis ve ışık huzmeleri oyunda **katmanlı düz kartlarla** verilir; gerçek hacimsel ışık yoktur.
-- [OLGU] Kamera: perspektif, FOV 24, zemine etkin bakış ~30°, karakter merkezde ~124–148 px. Konseptler 45–55° gösterir. Öneri: açı korunur (dövüş okunurluğu ve mevcut `IsoStage` ayarı buna göre kurulu); konseptlerdeki "yukarıdan avlu" hissi Hub için ayrı bir kamera ön ayarıyla verilir (17.7).
+- [OLGU] Kamera bugün perspektif, FOV 24, zemine etkin bakış ~30° (`IsoStage.extraPitch = 5`). **[KARAR] Kamera açısı kesinleşmedi.** 30°, 35°, 40° ve 45° (`extraPitch` 5, 0, −5, −10) aynı sahnede ve aynı dövüşte karşılaştırılır. Değerlendirilecek şeyler: uyarı okunurluğu, karakter silüeti, arkadaki düşmanların görünürlüğü, mimarinin görünen payı ve nişan alma. Varlıklar dört açıda da çalışmalıdır.
 - Kompozisyon: oyuncu ekranın en parlak mor noktasıdır; kadrajın alt kenarı koyu ve boş bırakılır (HUD ve okunurluk); boss karşılaşmasında boss üst üçte bire, oyuncu alt üçte bire düşer.
 
 ---
@@ -381,7 +400,7 @@ Bireysel kimlik beş değişkenle yazılır: kurulumun genişliği, patlamanın 
 
 ## 10. VFX: mekanik başına görsel sözleşme
 
-Glitch kuralı: **glitch bir olaydır, hava durumu değildir.** Rastgele ya da sürekli glitch yoktur; her bozulmanın bir nedeni ve üç boyuttan biri vardır.
+Glitch kuralı [KARAR]: **güçlü glitch bir olaydır.** Her güçlü bozulmanın bir nedeni ve aşağıdaki üç boydan biri vardır. **Sürekli çalışan hafif astral çevre efektleri serbesttir** (toz, sis, yavaş dönen halkalar, kristalde nefes alan ışık, uzakta hafif kırılma). Bunlar kareyi bozmaz, oynanış işaretlerinin önüne geçmez ve düşman uyarısı sanılmaz.
 
 | Boy | Ne zaman | Kapsam | Süre |
 |---|---|---|---|
@@ -389,7 +408,7 @@ Glitch kuralı: **glitch bir olaydır, hava durumu değildir.** Rastgele ya da s
 | Orta | Parry, Clash, Dash, elit ölümü | yerel ekran bölgesi (~%15) | 4–6 kare |
 | Büyük | Tempo kademesi, boss fazı, Başkalaşım, Perfect Parry | tam kare | 6–10 kare |
 
-[OLGU] Bugün `TempoNeonDirector` belirli yoğunluğun üstünde rastgele glitch sıçraması üretiyor; bu kural onu olay temelli yapmayı gerektirir (17.8).
+[OLGU] `TempoNeonDirector` belirli yoğunluğun üstünde rastgele glitch sıçraması üretiyor. Olay temelli davranış önce dilimde uygulanır; oyunun geri kalanına dilim onayından sonra bakılır.
 
 | Mekanik | Biçim | Renk | Glitch | Not |
 |---|---|---|---|---|
@@ -402,7 +421,7 @@ Glitch kuralı: **glitch bir olaydır, hava durumu değildir.** Rastgele ya da s
 | Kanlı Kabul | içe çöken koyu halka, ardından dışa patlayan öz | şarap → mor | orta | altın yok |
 | Nabız | zemindeki altın çemberlerden yayılan halka | altın → mor | yok | arenanın kendisi konuşur |
 | Tempo kademesi | silah kabuğu bir basamak açılır; arena kenarı tepki verir | mor | büyük | yukarı ve aşağı farklı |
-| Savulamaz tehdit | yer işareti + silahta ışıma | **kızıl** | yok | kızılın tek kullanım yeri |
+| Savulamaz tehdit | yer işareti + silahta ışıma | **kızıl** | yok | savaş alanında parlak kızılın yeri |
 | Gerçeklik yırtığı | kadrajda ışıksız, içinde yıldız alanı olan kırık biçim | boşluk | — | boss fazı, T3 arena kenarı |
 
 Ekran kaplama sınırı: normal dövüşte efektler ekranın %25'ini, kalabalık odada %15'ini geçmez; düşman yer işaretlerinin üstüne efekt çizilmez.
@@ -416,24 +435,26 @@ Ekran kaplama sınırı: normal dövüşte efektler ekranın %25'ini, kalabalık
 3D sanatın arayüze borcu:
 - HUD düşman uyarılarını örtmez; 3D sahne HUD'un arkasında sol üst bölgeyi sakin bırakır.
 - Sayacın biçimi (kılıç, boynuz, kanat) dünyadaki kahramanla aynı okunmalıdır; sayaç kahramanın özetidir.
-- Arayüzdeki glitch başlık ve çizgisel ikon dili, dünyadaki olay temelli glitch ile aynı ailedendir; eski yöndeki "karalama/grafiti" dili Astral Fracture'da yoktur. Arayüzün yeniden tasarımı önerilmez; yalnız üç nokta uyum ister: nadirlik renkleri (4.3), İblis ağacının kızılı ve elit turuncusu (17.3).
+- Arayüzdeki glitch başlık ve çizgisel ikon dili, dünyadaki olay temelli glitch ile aynı ailedendir; eski yöndeki "karalama/grafiti" dili Astral Fracture'da yoktur. Arayüzün yeniden tasarımı önerilmez; yalnız üç nokta uyum ister: nadirlik renkleri (4.3), İblis ağacının kızılı (kontrollü kırmızı olarak kalabilir) ve elit turuncusu (yerini kırık hale alır).
 
 ---
 
 ## 12. Teknik standartlar
 
-### 12.1 Model
+### 12.1 Model [HEDEF]
+
+**[KARAR] Bu sayılar kesin sınır değildir**, performans ölçümüyle revize edilir. Bir varlık hedefi aşıyorsa rapora gerçek sahnedeki kare süresi etkisi yazılır.
 
 | Varlık | Üçgen | Malzeme | Kemik | Doku |
 |---|---|---|---|---|
-| Kahraman | 12–18 bin | ≤ 3 | 52 (ortak) | 1024² atlas ya da dokusuz |
-| Sıradan düşman | 6–10 bin (LOD1 3–5 bin) | ≤ 2 | ≤ 52 | 512² ya da dokusuz |
+| Kahraman | ≤ 45 bin | ≤ 4 | 52 ortak + kumaş kemikleri | 2048² atlas |
+| Sıradan düşman | ≤ 25 bin (LOD1 gerekirse) | ≤ 4 | 52 ortak + kumaş kemikleri | 1024²–2048² |
 | Elit | 10–14 bin | ≤ 3 | ≤ 52 | — |
 | Boss | 25–40 bin | ≤ 4 | serbest | 1024² |
-| Silah parçası | ≤ 1.500 | ≤ 6 yuva, tek shader | 0 | dokusuz |
-| Çevre modülü | 300–3.000 | ortak | 0 | ortak şerit ya da dokusuz |
+| Silah parçası | ≤ 8 bin | ≤ 6 yuva | 0 | 1024² atlas |
+| Çevre modülü | 300–6.000 | ortak | 0 | ortak trim sheet ve döşenebilir yüzeyler |
 
-[OLGU] Bugünkü durum bütçenin çok üstündedir: kahraman 44,3 bin üçgen, 23 ağ, 18 malzeme; düşmanlar 36,8–83,5 bin. 18 düşmanlı odada yaklaşık 900 bin skinned üçgen. Performans ölçülmemiştir; bütçe hedeftir, mevcut modellerin yeniden üretilmesi ayrı bir karardır (17.9).
+[OLGU] Bugünkü durum bütçenin çok üstündedir: kahraman 44,3 bin üçgen, 23 ağ, 18 malzeme; düşmanlar 36,8–83,5 bin. 18 düşmanlı odada yaklaşık 900 bin skinned üçgen. Mevcut modellerin yeniden üretilmesi dilim onayından sonra ele alınır. Dilimin yeni modelleri: kahraman 51.689 üçgen (aynı anda yaklaşık 39–41 bin), düşmanlar 15–21 bin. Dilimde 14 düşmanlı sabit sahne yaklaşık 49 ms sürüyor (RTX 4060 Laptop, 1080p development build; kesin hedef ölçümü değil).
 
 Standartlar: 1 birim = 1 m; karakter kökeni ayak tabanı ortası; silah kökeni `Grip`; adlandırılmış çerçeveler zorunlu; çerçeveler eksen adıyla değil fiziksel noktalarla tanımlanır (`Docs/AssetStudio/SOZLESMELER.md`).
 
@@ -451,16 +472,18 @@ Standartlar: 1 birim = 1 m; karakter kökeni ayak tabanı ortası; silah kökeni
 | İhtiyaç | Yol | Durum |
 |---|---|---|
 | Silah kırılması | `TempoBlade/AstralWeapon`: köşe ötelemesi + öz ışıması + kenar ışığı + olay anı glitch | yazıldı; Unity 6000.6.5f1 / URP 17.6'da derlendi ve Play Mode'da Tempo kademesiyle sürüldü (izole kopya) |
-| Karakter yüzeyi | `AstralLit` [ÖNERİ]: basamaklı ışık + kenar ışığı + ışıma maskesi | yazılmadı |
-| Işıma parlaması | Bloom | [OLGU] varsayılan görüntü kipinde post-processing **çizilmiyor**: `UniversalRenderer3D.asset` içinde `postProcessData` boş (17.10) |
-| Islak zemin | gerçek yansıma yok; zeminde ışık izi şeritleri + isteğe bağlı yalnız karakter katmanı düzlemsel yansıma | öneri |
-| Kristal | HDR ışıma + Bloom | Bloom'a bağlı |
-| Ekran glitch'i | Render Graph renderer feature, olay anında | yazılmadı |
-| Gerçeklik yırtığı / astral boşluk | stencil ile ışıksız yıldız alanı | yazılmadı |
+| Karakter yüzeyi | `TempoBlade/AstralSurface` | dilimde yazıldı |
+| Işıma parlaması | Bloom | [OLGU] varsayılan görüntü kipinde post-processing **çizilmiyor**: `UniversalRenderer3D.asset` içinde `postProcessData` boş (izole düzeltme aşağıda) |
+| Islak zemin | gerçek yansıma yok; zeminde ışık izi şeritleri + isteğe bağlı yalnız karakter katmanı düzlemsel yansıma | dilimde yarı çözünürlüklü düzlemsel yansıma ve ışık izleri var |
+| Kristal | `TempoBlade/AstralCrystal` + Bloom | dilimde yazıldı |
+| Ekran glitch'i | Render Graph renderer feature, olay anında | dilimde yazıldı; uyarı alanları maskeli |
+| Gerçeklik yırtığı / astral boşluk | `AstralRift`, `AstralVoid` | dilimde yazıldı |
 
-Yeni shader eklerken: `Resources/Shaders` altına, SRP Batcher uyumlu, `TempoBuild.ShaderKeeps` listesine kayıt.
+**[KARAR] Post-processing, Bloom, tonemapping ve ışıklandırma iyileştirmeleri onaylıdır; önce izole ortamda denenir.** Dilim kendi pipeline ve renderer asset'ini kullanır. Ortak URP asset'leri ve ProjectSettings değişmez, dilim onaylanırsa oyuna geçiş ayrı bir iş olur.
 
-### 12.4 Sahne bütçesi
+Yeni dilim shader'ı: `Resources/Shaders` altına, SRP Batcher uyumlu. Dilim onaylanana kadar `TempoBuild.ShaderKeeps` değişmez; varyant koruması dilimin kendi build adımındadır.
+
+### 12.4 Sahne bütçesi [HEDEF]
 
 Sahne ≤ 600 bin üçgen, ≤ 25 skinned renderer, ≤ ~400 batch, ≤ 8 nokta ışık, gerçek zamanlı gölge yalnız oyuncu ve bossta.
 
@@ -471,11 +494,11 @@ Sahne ≤ 600 bin üçgen, ≤ 25 skinned renderer, ≤ ~400 batch, ≤ 8 nokta 
 | Konseptte | Oyunda | Neden |
 |---|---|---|
 | hacimsel sis, ışık huzmeleri | katmanlı kartlar | maliyet |
-| her yüzeyde ıslak yansıma | ışık izi şeritleri, sınırlı düzlemsel yansıma | SSR yok, Forward |
-| yoğun yüzey ayrıntısı, oyma | büyük biçim + kakma çizgisi | karakter 130 px |
+| her yüzeyde ıslak yansıma | zeminde bütçeli yansıma ve ıslaklık maskesi | SSR deneysel, Forward |
+| yoğun yüzey ayrıntısı, oyma | normal map ve trim sheet; büyük biçim önce | karakter 130 px |
 | neredeyse siyah sahne | zemin %12–18 | okunurluk |
 | doygun mor ortam | lavanta-gri ortam, doygun mor oynanışa | yer işaretleri |
-| sinematik alçak kamera | 30° oyun kamerası; sinematik açı yalnız Hub ve boss girişinde | dövüş okunurluğu |
+| yukarıdan sinematik kamera | 30–45° arası adaylar, karar açık | dövüş okunurluğu oynanarak ölçülmeli |
 | kalabalık T3 sahnesindeki ışık yoğunluğu | efekt kaplama sınırı %15 | kalabalıkta okunurluk |
 
 ---
@@ -489,7 +512,7 @@ Bu belgedeki standartların çoğu üretim araçlarında alan ya da denetim olar
 - Bireysel silah kimliği → `identity`, `animationKey`, hamle tarifindeki `style`.
 - Bütçeler ve oranlar → Quality Inspector denetimleri.
 
-Yerel donanım (8 GB VRAM) ve lisans durumu nedeniyle görselden 3D model ve metinden hareket üreten AI modelleri bugün bu hatta **kullanılmıyor**; gerekçe `Docs/AssetStudio/research/07-dis-teknoloji-arastirmasi.md` içindedir. Üretim omurgası parametrik ve deterministiktir; AI ajanı tarifi yazar ve sonucu denetler.
+Üretim yöntemleri (parametrik, AI destekli, hibrit, harici) ve lisans/maliyet kararları `Docs/AssetStudio/research/08-uretim-teknolojileri-v2.md` içindedir. Yöntem değişse de ölçüt bu belgedir.
 
 ---
 
@@ -506,30 +529,64 @@ Prototipin gerçek Unity görüntüleri: `Docs/AssetStudio/onizleme/unity/`; do�
 ## 16. Kaçınılacaklar
 
 - Rastgele neon şerit; yüzeye boyanmış ışık.
-- Sürekli ya da rastgele ekran glitch'i.
-- Dekor olarak ışıyan kızıl.
-- Yuvarlatılmış, şişkin, "oyuncak" biçimler; gürültü dokusu ve kir.
-- Genel fantastik RPG öğeleri: ejderha başlı kabza, kafatası yığını, alev efekti, rün yazılı parşömen.
+- Nedensiz güçlü ekran glitch'i (hafif çevre efektleri serbesttir).
+- Savaş alanında düşman uyarısıyla karışabilecek parlak kırmızı.
+- Yuvarlatılmış, şişkin, "oyuncak" biçimler; amaçsız gürültü.
+- Astral Fracture'a uyarlanmadan olduğu gibi alınmış hazır fantastik motifler. Motifin kendisi yasak değildir.
+- Mekanik görünen, ağırlıksız ya da anatomik olarak bozuk hareket.
 - Değeri zemine eşit, kenar ışıksız karakter.
 - Mekanik yayla uyuşmayan savuruş efekti.
 
 ---
 
-## 17. Onay bekleyen kararlar
+## 17. Karar kaydı ve açık konular
 
-Bu belgenin önerdiği ve kullanıcının onaylamadığı her şey buradadır. Onaylanmadan hiçbiri kesin sayılmaz.
+### 17.1 Kullanıcı kararları (2026-11-30, Art Bible 0.2 değerlendirmesi)
 
-1. **Bütünlük Ekseni ve Kabuk ve Öz doktrinleri.** Aynı eksenin Tempo, nadirlik, fraksiyon ve formu birden taşıması karışıklık riski doğurur. Tutmazsa en olası kusur: yüksek nadirlikli silahın T0'da bile "yüksek Tempo" gibi okunması.
-2. **Fraksiyon ayrımı (Mühürlü Düzen / Açık Yara).** Eski "insan = neon yok" kuralının yerini alır.
-3. **Kızılın yalnız kritik tehdide ayrılması.** Koddaki T3 kızıl emisyonu, İblis ağacı rengi, mağaza nadirlik renkleri ve elit turuncusu bununla çelişir; değiştirilmedi.
-4. **Kahramanda boynuzların korunması ve yarı mühürlü yarı kırık kostüm.** Konsept 03/05 boynuzsuz, beyaz saçlı bir figür gösteriyor.
-5. **Başkalaşımın görsel dili** ve Tempo/Form/Başkalaşım üst üste binme kuralı.
-6. **Nadirliğin renk yerine kırılma düzeyiyle anlatılması**; silah adları (Fay Hattı, Kırık Akor, Dikilitaş, İkiz Kıymık).
-7. **Kamera açısının 30° korunması**, konsept açısının yalnız Hub ve boss girişinde kullanılması.
-8. **Glitch'in tamamen olay temelli yapılması** (`TempoNeonDirector` davranış değişikliği).
-9. **Model bütçeleri** ve mevcut 13 modelin bu bütçeye yeniden üretilmesi.
-10. **Post-processing düzeltmesi:** `UniversalRenderer3D.asset` içine `PostProcessData` atanması ve Tonemapping açılması görünümü topluca değiştirir; proje ayarıdır, yapılmadı.
-11. **Elit işareti olarak kırık hale**; boss motif tablosu.
-12. **Eski sanat yönü belgelerinin güncellenmesi.** `CLAUDE.md` "Sanat yönü" bölümüne Art Bible işaretçisi eklendi; `Docs/art/claude_design_promptlari.md` TEMEL BLOK hâlâ eski yönü anlatıyor.
-13. **Silah iz profili ve oyun ölçeği okunurluğu (4.4).** Silahı oyun kamerasında taşıyacak iz/VFX katmanı yapılmadı; silahların %125–150 genişlik abartısı da prototipte uygulanmadı (ölçüler gerçeğe yakın bırakıldı).
-14. **Kahramanın yeni modeli.** Üretilen karakter sayfaları (`referanslar/karakter/`) mevcut `Hero.fbx`'ten farklı bir tasarım gösteriyor; mevcut model korunacak mı, yeniden mi üretilecek?
+| # | Karar | Bölüm |
+|---|---|---|
+| 1 | Bütünlük Ekseni ve Kabuk/Öz onaylı, bütün varlıklar için zorunlu değil | 1 |
+| 2 | Mühürlü Düzen (İnsan Krallığı) ve Açık Yara (İblis Diyarı) onaylı | 6.1 |
+| 3 | Savaş alanında parlak kırmızı kritik tehdide ayrılır; İblis formu, arayüz, nadirlik ve özel efektlerde kontrollü kullanılabilir | 2.1 |
+| 4 | Boynuzlar ve yarı mühürlü/yarı kırık kahraman onaylı; hedef kr-01, nihai model kullanıcı onayına tabi | 3.2 |
+| 5 | Başkalaşım görsel aileleri onaylı; baskın ve sınırlı ikincil dönüşüm mekaniği korunur | 3.3 |
+| 6 | Nadirlik yalnız kırılma değildir; mühürlü ve parçalanmamış Mitik mümkün | 4.3 |
+| 7 | Prototip silah adları geçici olarak korunur | 4.2 |
+| 8 | Kamera açısı kesinleşmedi; 30/35/40/45° karşılaştırılır | 8 |
+| 9 | Güçlü glitch olay temelli; sürekli hafif astral çevre efektleri serbest | 10 |
+| 10 | Model ve üçgen bütçeleri revize edilebilir hedeftir | 12 |
+| 11 | Post-processing, Bloom, tonemapping ve ışık iyileştirmeleri onaylı; önce izole ortamda | 12.3 |
+| 12 | Elitlerde kırık hale, bosslarda özgün geometrik motif | 6.3, 6.4 |
+| 13 | Eski sanat belgeleri güncellenir; Astral Fracture tek güncel sanat kaynağıdır | 15 |
+| 14 | Silah türüne ve tek bir silaha özgü iz/VFX profilleri desteklenir | 4.2, 10 |
+| 15 | Kahramanın yeni modele geçişi prototiplenir; mevcut model silinmez | 3.2 |
+| 16 | Dokusuz malzeme zorunluluğu kaldırıldı | 5 |
+| 17 | Organik öğe ve geleneksel fantastik motif yasakları kaldırıldı | 7.1, 16 |
+| 18 | Silahlar silüetleriyle de ayrılabilmeli; genişletilebilir tasarım aileleri | 4.2 |
+| 19 | T0–T3 dönüşümü güçlenir; T4 yalnız Taşkın'a ait, özgün kimlikli | 3.2 |
+| 20 | Sanat rehberi Combat V3 mekaniklerini değiştiremez | giriş |
+
+**Dilim kararları (2026-12-01, kullanıcı: "Hepsine evet").** Altı öneriyi kabul etti. Bu, bütün dilimin onayı, commit, ana projeye ekleme, GPU skinning ya da dönüşüm izni değildir.
+
+| # | Karar |
+|---|---|
+| 21 | Yeni kahraman modeli dilimin temelidir (oyunun geri kalanına geçiş onayı değildir) |
+| 22 | Muhafız'ın kısa pelerini kalır; yakın planda görünen köşeli yüzeyler seri üretimden önce giderilecek ayrı bir kalite sorunudur |
+| 23 | Yeni başlangıç noktası (8,5; 2) kalır; düşman zamanlaması değişmez |
+| 24 | Dört fikrin ilk denemesi yapılır: sakinken 30° ve dövüşte 40° kamera, çözülen boynuz sargısı, T4 ışık gölgesi, uyarının kanal ışığını emmesi. Her biri ayrı anahtarlıdır; görülmeden kalıcı sayılmaz |
+| 25 | Boynuz sargısı denemesi Unity kareleri görüldükten sonra çıkarıldı. Kamera, T4 ışık gölgesi ve kanal ışığının yumuşak dönüşü kullanıcının deneme kopyasına kapalı olarak eklendi |
+| 26 | Kamera (sakinken 30°, dövüşte 40°), T4 ışık gölgesi ve kanal ışığının yumuşak dönüşü dilimde kalır (kullanıcı: "Üçü de kalsın"). Dilim kodunda varsayılan AÇIK. Bütün dilimin onayı ya da oyunun geri kalanına geçiş değildir |
+| 27 | **Vertical Slice onaylandı.** Kullanıcı üç dalgayı deneme kopyasında oynadı: "okey gibiydi şu anlık kalabilir. içime çok fazlasıyla sindi". Görünüş ve oynanış kapısı geçildi; bilinen kusurlar ve test kırmızıları sürüyor. Kullanıcı, ana oyun geliştirilmeden önce entegrasyon gerektiğini belirtti ve doğrudan eklemeyi sordu. Yöntem ve kapsam ayrıca onaylanır; onay seri üretim izni değildir |
+
+### 17.2 Açık konular
+
+1. **Kamera açısı:** dilimde sakinken 30°, dövüşte 40° (karar 26); sabit profiller F5'te kalır. Oyunun geri kalanı için karar açıktır.
+2. **Boynuz sargısı:** deneme kötü göründüğü için çıkarıldı (Dash sonunda yüzün önüne geliyordu). İnsan formunun sarılı boynuzunun yakından yaya benzemesi sorunu açıktır.
+3. **T4 "Sessiz Tutulma"** [ÖNERİ]: görünüşün bütünü ve kalabalıkta okunurluk kullanıcı onayı bekler. Işık gölge dilimde kalır (karar 26) ama kahramanı az öne çıkarır; okunurluk sorununu tek başına çözmez.
+4. **Silah aileleri gramerleri** [ÖNERİ]: ailelerin varlığı karardır, ayrıntılı biçim kuralları öneridir.
+5. **Boss motif tablosu** (6.4) ve **düşman ışık imzaları** (6.2): ilke onaylı, tek tek tasarımlar öneri.
+6. **Arayüzde nadirlik renkleri:** biçim ve kontrollü renk birlikte kullanılacak; kesin palet yok.
+7. **Tempo Kanalları:** kullanıcı çizgilerin kalmasını kabul etti. [OLGU] Uyarının altındaki kanal ışığı zaten hemen söner (`AstralWarningShade`). Uyarı bitince ışık yavaşça geri gelir (karar 26). Uyarı alanının dışında her karede uyarıdan sönük değil.
+8. **Muhafız'ın köşeli yüzeyleri:** seri üretimden önce ele alınacak.
+9. **Performans:** GPU skinning ayarı normal oyunu da etkiler; kapalıdır, kullanıcı kararı bekler.
+10. **Ana oyuna entegrasyon:** dilim onaylandı (karar 27). Entegrasyon yöntemi, kapsamı ve sırası kullanıcı onayı bekler; seri içerik üretimi ayrı karardır.

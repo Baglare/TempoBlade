@@ -1,0 +1,484 @@
+{
+  "schema": "tb.slice-playtest/1",
+  "generatedAt": "2026-11-30T18:09:54",
+  "unity": "6000.6.5f1",
+  "graphics": "Direct3D12 / NVIDIA GeForce RTX 4060 Laptop GPU",
+  "inputPath": "PlayerActionDriver.Request (tus/fare olayi uretilmedi)",
+  "rig": "can her kare dolu (olum denemesi haric), captureFramerate 60",
+  "startScene": "Assets/_Project/AstralSlice/Scenes/AstralSlice.unity",
+  "blockers": 3,
+  "weapons": [
+    {
+      "weapon": "Fay Hattı",
+      "equipped": true,
+      "visual": "sword_fay_hatti"
+    },
+    {
+      "weapon": "Kırık Akor",
+      "equipped": true,
+      "visual": "sword_kirik_akor"
+    },
+    {
+      "weapon": "Dikilitaş",
+      "equipped": true,
+      "visual": "greatsword_dikilitas"
+    },
+    {
+      "weapon": "İkiz Kıymık",
+      "equipped": true,
+      "visual": "dualblades_ikiz_kiymik"
+    }
+  ],
+  "phases": [
+    {
+      "phase": "SliceWave_1_Egitim",
+      "planned": 1,
+      "spawned": 1,
+      "types": "EnemyMelee x1",
+      "livingAfter": 1
+    },
+    {
+      "phase": "SliceWave_2_Karisik",
+      "planned": 6,
+      "spawned": 6,
+      "types": "EnemyAssassin x1, EnemyDuelist x1, EnemyMelee x3, EnemyWarden x1",
+      "livingAfter": 3
+    },
+    {
+      "phase": "SliceWave_3_Kalabalik",
+      "planned": 14,
+      "spawned": 14,
+      "types": "EnemyAssassin x3, EnemyDuelist x2, EnemyMelee x7, EnemyWarden x2",
+      "livingAfter": 6
+    }
+  ],
+  "perfCrowdT3": {
+    "condition": "Unity EDITOR batchmode, pencere yok; oyun kamerasi bu kosulda her kare cizilmiyor. Batch/SetPass/ucgen sayilari GECERSIZDIR, mainThread yalniz oyun mantigi ve editor yukudur; GPU olculmedi.",
+    "livingEnemies": 14,
+    "tier": "T3",
+    "mainThreadNs_median": 5444200,
+    "mainThreadNs_p95": 7497900,
+    "batches_median": 0,
+    "batches_p95": 0,
+    "setPass_median": 22,
+    "setPass_p95": 23,
+    "triangles_median": 608,
+    "triangles_p95": 792,
+    "usedMemoryBytes_median": 998996595,
+    "usedMemoryBytes_p95": 999722169
+  },
+  "video": "Docs/AssetStudio/onizleme/unity/dilim/kareler_kalabalik (180 kare, 30 fps)",
+  "ok": true,
+  "completed": true,
+  "checks": [
+    {
+      "name": "dilimdenBasladi",
+      "ok": true
+    },
+    {
+      "name": "oyuncuDogdu",
+      "ok": true
+    },
+    {
+      "name": "kayitYalitimi",
+      "ok": true
+    },
+    {
+      "name": "denemeTohumu",
+      "ok": true
+    },
+    {
+      "name": "anaAkisKapali",
+      "ok": true
+    },
+    {
+      "name": "derinlikKamerasi",
+      "ok": true
+    },
+    {
+      "name": "dortDuvar",
+      "ok": true
+    },
+    {
+      "name": "yerlesimEngelleri",
+      "ok": true
+    },
+    {
+      "name": "silah:Weapon_Gen_sword_fay_hatti",
+      "ok": true
+    },
+    {
+      "name": "silah:Weapon_Gen_sword_kirik_akor",
+      "ok": true
+    },
+    {
+      "name": "silah:Weapon_Gen_greatsword_dikilitas",
+      "ok": true
+    },
+    {
+      "name": "silah:Weapon_Gen_dualblades_ikiz_kiymik",
+      "ok": true
+    },
+    {
+      "name": "dalga1Dogum",
+      "ok": true
+    },
+    {
+      "name": "dalga1DilimOdasi",
+      "ok": true
+    },
+    {
+      "name": "dalga1EngelIcindeKimseYok",
+      "ok": true
+    },
+    {
+      "name": "dalga2Dogum",
+      "ok": true
+    },
+    {
+      "name": "dalga2DilimOdasi",
+      "ok": true
+    },
+    {
+      "name": "dalga2EngelIcindeKimseYok",
+      "ok": true
+    },
+    {
+      "name": "dalga3Dogum",
+      "ok": true
+    },
+    {
+      "name": "dalga3DilimOdasi",
+      "ok": true
+    },
+    {
+      "name": "dalga3EngelIcindeKimseYok",
+      "ok": true
+    },
+    {
+      "name": "oyuncuOldu",
+      "ok": true
+    },
+    {
+      "name": "olumdenSonraDilimYenilendi",
+      "ok": true
+    },
+    {
+      "name": "yenidenYuklemedeYalitim",
+      "ok": true
+    },
+    {
+      "name": "yenidenBaslayanCanli",
+      "ok": true
+    }
+  ],
+  "requests": {
+    "Attack:Buffered": 8,
+    "Attack:kabul": 27,
+    "BloodAccept:kabul": 6,
+    "Dash:Buffered": 1,
+    "Dash:kabul": 12,
+    "Dash:Rejected": 1,
+    "Parry:Buffered": 2,
+    "Parry:kabul": 6,
+    "Parry:Rejected": 1
+  },
+  "primaryFacts": {
+    "AccentLanded": 2,
+    "AttackBlocked": 1,
+    "AttackCancelled": 2,
+    "AttackStarted": 25,
+    "AttackWhiffed": 1,
+    "BalanceBroken": 7,
+    "BloodAccept": 6,
+    "BloodCounterHit": 1,
+    "ChainLost": 1,
+    "ClashEven": 1,
+    "ClashOverwhelm": 3,
+    "ClashWon": 2,
+    "DamageTaken": 17,
+    "Dodge": 3,
+    "DodgeCounterHit": 3,
+    "DodgeFailed": 4,
+    "GuardBroken": 10,
+    "HeartTriggered": 22,
+    "HeavyDamageTaken": 21,
+    "HitLanded": 38,
+    "Kill": 10,
+    "LastMomentDodge": 4,
+    "OpeningUsed": 6,
+    "Parry": 1,
+    "ParryFailed": 1,
+    "ParryWhiffed": 1,
+    "PatternBroken": 6,
+    "PatternCompleted": 2,
+    "PeakHeld": 1,
+    "PerfectParry": 7,
+    "PulseFullTurn": 8,
+    "PulseOverlap": 3,
+    "Riposte": 3,
+    "ShadowLungeHit": 9,
+    "TierDown": 16,
+    "TierUp": 8,
+    "VariedActionChain": 5
+  },
+  "errors": 0,
+  "errorSamples": [],
+  "warnings": 0,
+  "warningKinds": {},
+  "shots": [
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/silah_0.png",
+      "ok": true,
+      "meanLuma": 0.1642,
+      "pitchDeg": 0,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/silah_1.png",
+      "ok": true,
+      "meanLuma": 0.16416,
+      "pitchDeg": 0,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/silah_2.png",
+      "ok": true,
+      "meanLuma": 0.16416,
+      "pitchDeg": 0,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/silah_3.png",
+      "ok": true,
+      "meanLuma": 0.16415,
+      "pitchDeg": 0,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_30_T0.png",
+      "ok": true,
+      "meanLuma": 0.16744,
+      "pitchDeg": 355,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_30_T1.png",
+      "ok": true,
+      "meanLuma": 0.16583,
+      "pitchDeg": 355,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_30_T2.png",
+      "ok": true,
+      "meanLuma": 0.15911,
+      "pitchDeg": 355,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_30_T3.png",
+      "ok": true,
+      "meanLuma": 0.14974,
+      "pitchDeg": 355,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_35_T0.png",
+      "ok": true,
+      "meanLuma": 0.16498,
+      "pitchDeg": 0,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_35_T1.png",
+      "ok": true,
+      "meanLuma": 0.16327,
+      "pitchDeg": 0,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_35_T2.png",
+      "ok": true,
+      "meanLuma": 0.15564,
+      "pitchDeg": 0,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_35_T3.png",
+      "ok": true,
+      "meanLuma": 0.14597,
+      "pitchDeg": 0,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_40_T0.png",
+      "ok": true,
+      "meanLuma": 0.16416,
+      "pitchDeg": 5,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_40_T1.png",
+      "ok": true,
+      "meanLuma": 0.16226,
+      "pitchDeg": 5,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_40_T2.png",
+      "ok": true,
+      "meanLuma": 0.15481,
+      "pitchDeg": 5,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_40_T3.png",
+      "ok": true,
+      "meanLuma": 0.14343,
+      "pitchDeg": 5,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_45_T0.png",
+      "ok": true,
+      "meanLuma": 0.1638,
+      "pitchDeg": 10,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_45_T1.png",
+      "ok": true,
+      "meanLuma": 0.16199,
+      "pitchDeg": 10,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_45_T2.png",
+      "ok": true,
+      "meanLuma": 0.15396,
+      "pitchDeg": 10,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/normal_45_T3.png",
+      "ok": true,
+      "meanLuma": 0.14287,
+      "pitchDeg": 10,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_30_T0.png",
+      "ok": true,
+      "meanLuma": 0.20313,
+      "pitchDeg": 355,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_30_T1.png",
+      "ok": true,
+      "meanLuma": 0.19158,
+      "pitchDeg": 355,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_30_T2.png",
+      "ok": true,
+      "meanLuma": 0.17743,
+      "pitchDeg": 355,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_30_T3.png",
+      "ok": true,
+      "meanLuma": 0.18399,
+      "pitchDeg": 355,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_35_T0.png",
+      "ok": true,
+      "meanLuma": 0.16734,
+      "pitchDeg": 0,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_35_T1.png",
+      "ok": true,
+      "meanLuma": 0.1705,
+      "pitchDeg": 0,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_35_T2.png",
+      "ok": true,
+      "meanLuma": 0.16398,
+      "pitchDeg": 0,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_35_T3.png",
+      "ok": true,
+      "meanLuma": 0.13938,
+      "pitchDeg": 0,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_40_T0.png",
+      "ok": true,
+      "meanLuma": 0.16309,
+      "pitchDeg": 5,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_40_T1.png",
+      "ok": true,
+      "meanLuma": 0.14254,
+      "pitchDeg": 5,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_40_T2.png",
+      "ok": true,
+      "meanLuma": 0.13967,
+      "pitchDeg": 5,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_40_T3.png",
+      "ok": true,
+      "meanLuma": 0.18955,
+      "pitchDeg": 5,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_45_T0.png",
+      "ok": true,
+      "meanLuma": 0.14534,
+      "pitchDeg": 10,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_45_T1.png",
+      "ok": true,
+      "meanLuma": 0.14814,
+      "pitchDeg": 10,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_45_T2.png",
+      "ok": true,
+      "meanLuma": 0.1404,
+      "pitchDeg": 10,
+      "error": null
+    },
+    {
+      "file": "Docs/AssetStudio/onizleme/unity/dilim/kalabalik_45_T3.png",
+      "ok": true,
+      "meanLuma": 0.15107,
+      "pitchDeg": 10,
+      "error": null
+    }
+  ],
+  "notes": []
+}

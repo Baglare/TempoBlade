@@ -1,0 +1,116 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Enemy_Assassin_Guard",
+ "kind": "guard",
+ "layer": "enemy",
+ "enemyType": "Assassin",
+ "character": "enemy_shade",
+ "grip": "oneHand",
+ "timing": {
+  "length": 1.1,
+  "fps": 60,
+  "loop": false
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [0, 30],
+  "arms": "",
+  "body": 0.5
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [12, 0, 26],
+   "hips": [0, 0, -0.12]
+  },
+  {
+   "at": 0.16,
+   "chest": [6.0, 0, 14],
+   "hips": [0, -0.02, -0.2],
+   "flow": 0
+  },
+  {
+   "at": 0.8,
+   "chest": [6.0, 1, 16],
+   "hips": [0, -0.02, -0.20500000000000002],
+   "flow": 0
+  },
+  {
+   "at": 1,
+   "chest": [12, 0, 26],
+   "hips": [0, 0, -0.12]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [0.4, 0.26, 0.9],
+   "az": -20,
+   "el": -6,
+   "wp": 0.25,
+   "flow": 0.3
+  },
+  {
+   "at": 0.2,
+   "grip": [0.12, 0.54, 1.2],
+   "az": -34,
+   "el": 50,
+   "wp": 0.2,
+   "flow": 0
+  },
+  {
+   "at": 0.8,
+   "grip": [0.12, 0.54, 1.2],
+   "az": -34,
+   "el": 50,
+   "wp": 0.2,
+   "flow": 0
+  },
+  {
+   "at": 1,
+   "grip": [0.4, 0.26, 0.9],
+   "az": -20,
+   "el": -6,
+   "wp": 0.25
+  }
+ ],
+ "feet": [
+  {
+   "at": 0,
+   "L": [-0.22, 0.44, 10],
+   "R": [0.3, -0.36, 60, 14]
+  }
+ ],
+ "style": {
+  "gaze": 0.9
+ },
+ "offHand": [
+  {
+   "at": 0,
+   "grip": [-0.36, 0.34, 1.06],
+   "wp": 0.5,
+   "flow": 0.3,
+   "space": "chest"
+  },
+  {
+   "at": 0.2,
+   "grip": [-0.36, 0.34, 1.06],
+   "wp": 0.4,
+   "flow": 0,
+   "space": "chest"
+  },
+  {
+   "at": 0.8,
+   "grip": [-0.36, 0.34, 1.06],
+   "wp": 0.4,
+   "flow": 0,
+   "space": "chest"
+  },
+  {
+   "at": 1,
+   "grip": [-0.36, 0.34, 1.06],
+   "wp": 0.5,
+   "space": "chest"
+  }
+ ]
+}
