@@ -7,17 +7,18 @@ Güncelleme: 2026-12-02. **Durum: taslak, kullanıcı onayı bekliyor.** Bu belg
 | # | Aşama | Sonunda ne olur | Senden gereken |
 |---|---|---|---|
 | 0 | Kural ve deneme kopyası | Koruma kuralı netleşir, biten düzeltmeler oynanır | Kural metnine onay; `unity_pull` kapalı |
-| 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | Küçülme ve Dikilitaş kararı |
+| 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | Dikilitaş kararı |
 | 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Eski kayıt dönüşümü kararı |
 | 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kural tablosuna onay |
 | 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Taslak seçimi |
-| 5 | Av ve avcı hissi | Küçülmenin yerine gelen fikrin denemesi | Deneyip karar verme |
-| 6 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Önce taslak, sonra üretim onayı |
+| 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Önce taslak, sonra üretim onayı |
+| 6 | Tempo Etkileri | Tempo'nun ne verdiği birlikte düşünülür; kod yok | Yön kararı; uygulama ayrı onay |
 | 7 | Ödüller ve kapılar | Geçici ödüllerin yerine gerçek sistem | Tasarım onayı |
 | 8 | Blender 2: kalan üretim | Kalan düşmanlar, boss'lar, silahlar, Hub, odalar | Her paket için taslak ve üretim onayı |
 | 9 | Elitler ve mini boss'lar | Gerçek odalarda elit ve mini boss | Tasarım onayı |
 | 10 | Yayın hazırlığı | Yeni görünüm build'de, hız ve ana projeye geçiş | Ana proje ve birleştirme onayı |
 | Sonra | NPC'ler ve Hub yaşamı | Hub'da saldırı tuşu kuralı da burada | Zamanı gelince |
+| Çok daha sonra | "Tanık" (av ve avcı fikri) | Şimdilik yok; ileride yeniden konuşulur | Zamanı gelince |
 
 **Her aşamanın çıkış kapısı:** derleme 0 hata, hızlı testler, izole kopyada ilgili Unity testleri, görüntü kontrolü ve yerel commit. Testler arka planda koşar, programlarını kapattırmaz. Deneme kopyasına ekleme, kopya kapalıyken ve senin onayınla yapılır; `unity_pull`'da oynaman her aşamanın son onayıdır. Aşamalar sırayla biter; biri onaylanmadan sonrakinin oynanışı değişmez. Ana projeye ekleme, birleştirme ve push ayrı onay ister.
 
@@ -25,10 +26,11 @@ Güncelleme: 2026-12-02. **Durum: taslak, kullanıcı onayı bekliyor.** Bu belg
 
 - Aşama 1, aşama 2'den önce: Test Weapon taşınırken yeni bir kayıt adımı (v2 → v3) gerekir.
 - Aşama 1, aşama 4'ten önce: yeni Dükkân tek satış yolunun üstüne kurulur.
-- Aşama 1'deki küçülme, aşama 5 ve 6'dan önce biter: yeni modellerin vurulabilir alanı sabit olmalı.
-- Aşama 3, aşama 6 ve 9'dan önce: Kamikaze ve Caster'ın elit saldırıları ortak kuralla gelir.
-- Aşama 6, aşama 9'dan önce: elit ve mini boss'lar yeni modeller üstüne kurulur.
+- Aşama 1'deki küçülme, aşama 5'ten önce biter: yeni modellerin vurulabilir alanı sabit olmalı.
+- Aşama 3, aşama 5 ve 9'dan önce: Kamikaze ve Caster'ın elit saldırıları ortak kuralla gelir.
+- Aşama 5, aşama 9'dan önce: elit ve mini boss'lar yeni modeller üstüne kurulur.
 - Aşama 7 kullanıcı kararıyla şimdiki işlerden sonradır. Asistan bunu "ilk Blender paketinden sonra" diye yorumladı; sıra değişebilir.
+- Aşama 6, aşama 7'den önce (öneri): Tempo ödülünün ne vereceği, Tempo'nun ne yaptığına bağlıdır.
 
 ---
 
@@ -40,7 +42,7 @@ Güncelleme: 2026-12-02. **Durum: taslak, kullanıcı onayı bekliyor.** Bu belg
 
 ## Aşama 1 — Kesin düzeltmeler
 1. **Tuzak bağı (karar verildi: düzelt).** Yavaşlatma, bağ nesnesine değil oyuncuya bağlı ve süreli olur; bağ yok olsa da süre sonunda kalkar. Not: bu saldırı yalnız elit Tuzakçı'da var, normal odalarda şu an elit çıkmıyor.
-2. **Küçülmeyi kaldır (öneri).** `TempoEnemyEffect` silinir; kullanılmayan küçülme ayarları da temizlenir. 3D model bu ölçeği geri aldığı için küçülme görünmüyor, yalnız çarpışma kutusu küçülüyor (T2'de ×0,8, T3'te ×0,5; alan olarak %64 ve %25). Dengeye etkisi: yüksek Tempo'da vurmak kolaylaşır.
+2. **Küçülmeyi kaldır (karar verildi, 2026-12-02).** Yerine şimdilik bir şey gelmez. `TempoEnemyEffect` silinir; kullanılmayan küçülme ayarları da temizlenir. 3D model bu ölçeği geri aldığı için küçülme görünmüyor, yalnız çarpışma kutusu küçülüyor (T2'de ×0,8, T3'te ×0,5; alan olarak %64 ve %25). Dengeye etkisi: yüksek Tempo'da vurmak kolaylaşır.
 3. **Test Weapon'u kaldır (karar verildi).** Kayıtta açık ama kuşanılı değil. Öneri: yerine tür, hasar (150), hız (1,1), menzil (1) ve fiyatı (250) aynı olan büyük kılıç **Dikilitaş** gelir. Diğer ayarlar da karşılaştırılır.
    - Kayıtta sahiplik, seviye, nadirlik, uzmanlaşma ve yemin taşınır; işlemden önce yedek alınır ve test kopya kayıtla yapılır.
    - Başlangıç silahı (`Player.prefab`), Dükkân, silah listesi, stok ve test araçlarındaki bağlantılar temizlenir.
@@ -50,7 +52,7 @@ Güncelleme: 2026-12-02. **Durum: taslak, kullanıcı onayı bekliyor.** Bu belg
 ## Aşama 2 — Büyük temizlik
 1. **Sahneler (izin verildi):** pasif `GameOverPanel`, çift can göstergesi, üç eski stat düğmesi ve boş metotları. Önce bağlantı, sonra kod silinir. Can göstergesinin hangisi kalacak: `TempoBladeMeter` (öneri). Ayrıca bulunan `LevelUI`, sabit "[E]" ipuçları ve ana menünün eski yardım metni açık izin kapsamında değildi; yeni koruma kuralı onaylanırsa bu aşamaya girer.
 2. Kullanıcının commit'lenmemiş `Player.prefab`, `Hub.unity` ve `Gameplay.unity` sürümleri önce **olduğu gibi ayrı bir commit'e** alınır, temizlik onun üstünde yapılır (öneri). Böylece dalın temiz kopyasındaki "eksik script" sorunu da biter.
-3. **Savaş kodu (tam yetki verildi):** etkisiz geliştirici ayarları, `ParrySystem` kalıntıları, okunmayan düşman ve ayar alanları, eski form ayarları, kullanılmayan geri bildirim, Tempo ve mermi kodları. Önce bunlara bağlı testler taşınır. Önceki "dengeyi elle oynayana kadar değiştirme" kararı geçerlidir; aşama 1 ve 3'teki değişiklikler ayrıca gösterilir.
+3. **Savaş kodu (tam yetki verildi):** etkisiz geliştirici ayarları, `ParrySystem` kalıntıları, okunmayan düşman ve ayar alanları, eski form ayarları, kullanılmayan geri bildirim, Tempo ve mermi kodları. Önce bunlara bağlı testler taşınır. Önceki "dengeyi elle oynayana kadar değiştirme" kararı geçerlidir; aşama 1 ve 3'teki değişiklikler ayrıca gösterilir. Tempo değerleri ve infaz kodu, etkisiz görünse bile aşama 6'ya kadar silinmez.
 4. **İlerleme kodu:** eski stat yükseltme kalıntısı, kullanılmayan silah yükseltme tipleri, yanlış yorumlar, `Room_Test`. Boş bağlanan loot tabloları ve pact iskeleti için önce "içerik mi olacak, silinecek mi" kararı gerekir. Elit varlıkları aşama 9'da kullanılacağı için silinmez.
 5. **"Kalsın" denenler:** aşağıdaki tabloya göre.
 
@@ -83,25 +85,44 @@ Güncelleme: 2026-12-02. **Durum: taslak, kullanıcı onayı bekliyor.** Bu belg
 
 Klavye, fare, uzun Türkçe metin, 16:9 ve 16:10 denenir. İki eski pencere düzeni kalmaz.
 
-## Aşama 5 — Av ve avcı hissi (öneri: "Tanık")
-Amaç (kullanıcının ilk fikri): oyuncu önce av hisseder, Tempo arttıkça canavarlar av olduğunu hisseder. Bugün küçülme bunu göstermiyor; üstelik düşman baskısı Tempo ile **artıyor** (T3'te +0,60). Yani his ters yöne gidiyor.
-
-- **Tanıklık:** düşmanlar bir arkadaşlarının nasıl öldüğünü görür (Parry, Dash, ağır vuruş, infaz...).
-- **Düşük Tempo, sen avsın:** tanıklar gördüklerini sana karşı kullanır. Parry ile öldürdüysen Parry'ni boşa harcatmaya çalışırlar.
-- **Yüksek Tempo, avcısın:** aynı hareketten çekinirler. Başladığında geri çekilip **başka** bir saldırına açık verirler. Tek hareketi tekrarlamak değil, korkuyu yönlendirmek kazandırır.
-- **Göstergesi gölge:** avken düşman gölgeleri sana uzanır, avcıyken senden kaçar. Beden ve vurulabilir alan değişmez.
-- **Adalet:** başlamış saldırı, uyarı süresi ve nişan değişmez. Kaçıp oyunu uzatan düşman olmaz; boss'lar ilk denemenin dışındadır.
-- **Riskler:** oyuncu bağı anlamayabilir, yüksek Tempo fazla kolaylaşabilir, gölgeler kalabalıkta okunmayabilir, baskı artışıyla çelişebilir. Baskı sayıları deneme sırasında birlikte karara bağlanır.
-
-İlk deneme: yalnız Melee ve Duelist, yalnız Parry ve Dash, tek oda. Beğenilmezse silinir. Beğenilirse aşama 6'daki düşmanlar baştan bu davranışla gelir.
-
-## Aşama 6 — Blender 1: dört düşman
+## Aşama 5 — Blender 1: dört düşman
 Odalardaki 399 düşmanın %37'si yeni gövdeli. Bu paketle oran %84 olur (Dasher 64, Caster 46, Kamikaze 43, Deadeye 36).
 1. Mevcut referanslarla (`ds-01`, `ds-02`) dört taslak; yeni ücretli çağrı yok.
 2. **Onay kapısı:** taslaklar oyun kamerasından ve hareketli gösterilir.
 3. Onaydan sonra üretim: gövde, iskelet, silah, animasyonlar, Unity bağlantısı, vuruş zamanı ve performans kontrolü.
 
 Zorluklar: Kamikaze'nin şişkin gövdesi, Dasher'ın öne eğik duruşu, Deadeye'ın arbaleti, Caster'ın uzun cüppesi. Üretim öncesi kalite işi: Muhafız'daki köşeli yüzey sorunu yeni gövdelerde tekrarlanmamalı.
+
+## Aşama 6 — Tempo Etkileri (düşünme konusu)
+Kullanıcı (2026-12-02): "şu anki Tempo Etkileri de garip. Ne verdiğini ben bile hatırlamıyorum." Bu aşamada önce birlikte düşünülür. Kod, ancak seçilen yön ayrıca onaylanınca değişir; o zamana kadar değerler aynı kalır.
+
+**Bugünkü durum** (2026-12-02, kod ve kayıtlı ayarlar okundu; Unity'de ölçülmedi; perk ve silah etkileri hariç):
+
+| | T0 | T1 | T2 | T3 |
+|---|---|---|---|---|
+| Gereken Tempo | 0 | 34 | 67 | 90 |
+| Hasar, form seçilmeden | ×1 | ×1,2 | ×1,5 | ×2 |
+| Hasar, İnsan | ×1 | ×1,2 | ×1,45 | ×1,7 |
+| Hasar, İblis | ×0,8 | ×1,25 | ×1,65 | ×2,4 |
+| Yürüme hızı | ×1 | ×1,1 | ×1,25 | ×1,5 |
+| Saniyede can, formsuz ve İnsan | 0 | 2 | 8 | 40 |
+| Saniyede can, İblis | 0 | 1 | 4 | 20 |
+| Son kazançtan sonra düşüşün başlaması | 4 sn | 2,8 sn | 1,9 sn | 1,1 sn |
+| Çarpışma gücü (normal) | ×1 | ×1,05 | ×1,12 | ×1,2 |
+| Düşman baskısına katkı | 0 | +0,15 | +0,35 | +0,60 |
+
+- **Başka etkiler:** İblis'te Dash beklemesi kademeyle ×1 / ×0,85 / ×0,7 / ×0,55 olur ve T2'den sonra %8 can çalma açılır. Bazı silah, perk ve ganimet kuralları da Tempo'ya bakar. Hasar alınca Tempo düşer; T3'te formsuz oyuncu T2'ye iner (perk ve form azaltabilir).
+- **T4:** normal bir Tempo eşiği değildir. Taşkın uzmanlığıyla T3 üstünde açılan geçici bir durumdur.
+- **Düşmanlar:** toplam baskı (oda ve elitlik dahil) arttıkça daha sık saldırır ve hızlanırlar. Türlerin ayrıca kendi kademe tepkileri var: bazıları güçlenir, bazıları T3'te açık verir. Ortak bir fikir yok.
+
+**Garip görünenler:**
+1. **Can yenilenmesi:** can 100 iken T3'te saniyede 40 can yaklaşık 2,5 saniyede doldurur (iyileşmeyi değiştiren perkler hariç). Tempo'nun en güçlü etkisi hasar değil, bu olabilir.
+2. **Eşikler:** sahnelerdeki değer 34/67/90, kod varsayılanı ve belgeler 40/70/90. Oyun sahnedekini kullanır.
+3. **Çarpışma zamanı:** kademeyle daralan süreler (0,16–0,07 sn) etkisiz, çünkü hesap en az 0,25 sn kullanıyor.
+4. **İnfaz:** hiçbir silaha infaz verisi bağlı değil; T3 infazı kodun silah türüne göre kurduğu varsayılanla çalışıyor (koddan okundu, oyunda denenmedi). Sıfırlayan infazdan sonra formsuz oyuncu ve İblis T0'a, İnsan T2'nin başına iner.
+5. **Amaç:** Tempo aynı anda hasar, hız, can ve zorluk veriyor; hepsini bağlayan tek bir fikir görünmüyor.
+
+**Konuşulacaklar:** Tempo'nun tek cümlelik görevi; her kademenin açtığı şey (yalnız sayı mı, yeni bir davranış mı); can yenilenmesinin yeri; form farkları; riskin ve düşman tepkisinin ne olacağı; T4 ve infaz; oyuncunun bunları nasıl göreceği. Önce birkaç özgün yön riskleriyle sunulur, seçilen yön küçük bir denemeyle sınanır.
 
 ## Aşama 7 — Ödüller ve kapılar
 Bugünkü ödüller geçicidir ve bu aşamaya kadar **değişmez**. Bu yüzden sıfırlanan Tempo ödülü de ayrıca düzeltilmez. Burada birlikte tasarlanır: ödül türleri, koşu boyunca kalıcılık, nadirlik ve ağırlık, kapının seçimi nasıl anlattığı, kırılan mühürle ilişkisi ve ekonomi. Önce özgün tasarım, onaydan sonra kod.
@@ -116,13 +137,16 @@ Her paket ayrı taslak ve üretim onayı ister. Öneri sırası:
 6. **Berserker ve Colossus:** bugünkü odalarda yok; önce oyunda olup olmayacakları kararlaştırılır.
 
 ## Aşama 9 — Elitler ve mini boss'lar
-Test dışı 14 oda dosyasındaki 125 düşman satırının hepsi "yalnız normal" (60'ında ayar yazılı değil, varsayılan da budur) ve hiçbirinde elit profili yok. Elit yalnız test akışındaki 2 satırda var. Önce elitler gerçek odalara dengeli eklenir, sonra mini boss'lar tasarlanır (kimlik, hamle, ödül, oda). Modeller aşama 6 ve 8 hattıyla yapılır.
+Test dışı 14 oda dosyasındaki 125 düşman satırının hepsi "yalnız normal" (60'ında ayar yazılı değil, varsayılan da budur) ve hiçbirinde elit profili yok. Elit yalnız test akışındaki 2 satırda var. Önce elitler gerçek odalara dengeli eklenir, sonra mini boss'lar tasarlanır (kimlik, hamle, ödül, oda). Modeller aşama 5 ve 8 hattıyla yapılır.
 
 ## Aşama 10 — Yayın hazırlığı
 1. **Yeni görünümü asıl görünüm yap:** bugün yalnız Unity editöründe ve F8 ile açılıyor. Build desteği eklenir, sonra F8 geçişi ve eski görünüm kaldırılır. Bu, V1 varlıklarını koruma kuralının da sonudur.
 2. **Performans:** oda açılışı, uzun oynanış ve build ölçülür. GPU skinning bugün yalnız `unity_pull`'da açık; ana oyun için ayrı karar gerekir. Kapalı hızlı kod (`opt2`) ayrıca doğrulanmadan açılmaz.
 3. **Bilinen kusurlar:** çaprazda 15° model sapması, büyük kılıçta kapanan kombo penceresi, nişanı dönmeden saldıran düşman, fizik ve kare farkından sıçrama, köşede sıkışma, ayak kayması, T4 okunurluğu, eski düşmanların koyuluğu, sahne kapanırken kalan ses nesnesi. Oynanışı bozan erkene alınır. Kalan inceleme bulguları (ilk Hub ziyareti ve ortak yönetici nesnesi) burada doğrulanır; Hub'daki saldırı tuşu kuralı NPC işine bırakılır.
 4. **Ana projeye geçiş:** önce `.gitignore` dahil commit'lenmemiş kullanıcı değişiklikleri commit'lenir, dal durumu yeniden kontrol edilir ve birleştirme önce ayrı bir kopyada denenir. Sonra kayıt yedeği, ana proje testi ve build gelir.
+
+## Çok daha sonra — "Tanık"
+Kullanıcı kararı (2026-12-02): şimdilik gelmiyor, çok daha ileride düşünülecek. Deneme planı ve kodu yok; aşama 6 da bu fikre bağlı değildir. Hatırlatma için fikir (asistan önerisi): düşmanlar arkadaşlarının nasıl öldüğünü hatırlar, düşük Tempo'da bunu oyuncuya karşı kullanır, yüksek Tempo'da o hareketten çekinir. Gölgeler de kimin av olduğunu gösterir.
 
 ## Koruma kuralı
 **Nereden geldi:** kullanıcının 2026-11-30 mesajında "korumalı dosyaları koru" yazıyordu, dosya listesi yoktu. Listeyi asistan çıkardı. Gerekçesi, ana projedeki commit'lenmemiş sahne ve prefab değişikliklerini ezmemekti. Kayıtlı yerler:
@@ -133,12 +157,12 @@ Test dışı 14 oda dosyasındaki 125 düşman satırının hepsi "yalnız norma
 **Yeni metin önerisi (onay bekliyor):** "Sahneler, prefab'lar ve ayarlar istenen iş gerektiriyorsa değiştirilebilir. Önce kullanıcının commit'lenmemiş değişiklikleri ayrı commit'e alınır ya da yedeklenir; hiçbiri ezilmez. Kullanıcı kayıtları, `ArtSource` özgün dosyaları ve ana projenin kendisi korunur. Ana projeye yazma, silinen veriyi geri getirilemez kılma, birleştirme ve push ayrı onay ister." TMP, `ProjectSettings` ve `Packages` de bu kurala girer.
 
 ## Bekleyen kararlar
-1. Küçülme hemen kalksın mı? (öneri: evet)
-2. Test Weapon yerine Dikilitaş gelsin ve ilerleme ona taşınsın mı? (öneri: evet)
-3. Eski kayıt dönüşümünün v0–v2 adımları silinsin mi? (öneri: evet, yedekten sonra)
-4. Koruma kuralı yukarıdaki metinle değişsin mi? (öneri: evet)
-5. "Tanık" aşama 5'te denensin mi? (öneri: evet, küçük deneme)
-6. Ödüller, ilk Blender paketinden sonra mı gelsin? (öneri: evet)
+1. Test Weapon yerine Dikilitaş gelsin ve ilerleme ona taşınsın mı? (öneri: evet)
+2. Eski kayıt dönüşümünün v0–v2 adımları silinsin mi? (öneri: evet, yedekten sonra)
+3. Koruma kuralı yukarıdaki metinle değişsin mi? (öneri: evet)
+4. Sıra: Blender 1 → Tempo Etkileri → ödüller ve kapılar olsun mu? (öneri: evet)
+
+**Karara bağlananlar (2026-12-02):** küçülme kalkıyor; "Tanık" çok daha ileriye kaldı; Tempo Etkileri düşünme konusu olarak eklendi (yeri öneridir).
 
 Tehlike tablosu, pencere taslakları, loot/pact içeriği ve üretim paketleri kendi aşamalarında sorulur.
 
