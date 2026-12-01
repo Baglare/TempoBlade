@@ -59,7 +59,7 @@ Normal düşman 0.45 sn sendeler, boss 0.25 sn kesilir. Eskiden Melee'de ve parr
 | Düşmanın tempoya tepkisi | Her türün kendi `*TempoConfig`'i (hız, uyarı, bekleme çarpanları) | `Enemy/Enemy*.cs` |
 
 ## 3. Gözden geçirmede bulunan tutarsızlıklar (sonraki işler)
-1. **Parry tepkileri dağınık:** 4 düşman (`Boss`, `Caster`, `Duelist`, `Warden`) kendi `IParryReactive` tepkisini yazıyor. Diğerleri ya `ParryPerkController` üzerinden ya da kendi özel saldırılarında (Assassin ağır, Dasher atılma, Duelist kalkan vuruşu) sabit süreyle sersemliyor. Hedef: tek bir "parry sonucu" tablosu (normal / mükemmel / mermi × düşman sınıfı).
+1. **Parry tepkileri dağınık:** 4 düşman (`Boss`, `Caster`, `Duelist`, `Warden`) kendi `IParryReactive` tepkisini yazıyor. Diğerleri kendi özel saldırılarında (Assassin ağır, Dasher atılma, Duelist kalkan vuruşu) sabit süreyle sersemliyor. Hedef: tek bir "parry sonucu" tablosu (normal / mükemmel / mermi × düşman sınıfı).
 2. **Parry penceresi tempoyla daralıyor:** T3'te 0.18 / 1.5 = 0.12 sn. **Karar (kullanıcı, 2026-11-27): bilinçli zorluk olarak kalıyor.** İnsan'ın penceresi ×1.2 ile kısmen dengeliyor.
 3. ~~Zaman ölçeği çakışması~~ **düzeltildi** (hissiyat aşaması, [hissiyat.md](hissiyat.md)).
 4. **Düşman tempo ayarları her türde ayrı sınıf:** Bu bilinçli (türün kimliği), ama ortak alanlar (hız, uyarı, bekleme) baskı sistemine taşınırsa tek yerden dengelenebilir. Şimdilik dokunulmadı.

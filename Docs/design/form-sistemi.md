@@ -85,6 +85,8 @@ Her bölgeye 3-5 düğüm. Seçilmeyen formun bölgesi görünür ama kilitli ka
 
 Bu liste kod okumasıyla çıkarıldı; uygulamada doğrulanmalı.
 
+> **2026-12-02:** Bu bölümde ve 10. bölümde geçen eksen sistemi (`AxisProgressionManager`, `FormOverlaySO`, `*PerkController`, `HeroFormT3Setup`, `HeroFormEffectKeys`, `SkillTreePanelUI`, form T3 düğümleri) koddan silindi. Yerini v1.1 beceri ağacı aldı. Anlatım tarihçe olarak duruyor.
+
 | Parça | Mevcut kod | Yapılacak |
 |---|---|---|
 | Form durumu | `TempoBladeForm {None, Human, Demon}` yalnız `TempoBladeMeterUI` içinde | Oyun genelinde tek kaynak (örneğin `FormManager`); kalıcı kayda yazılır, değişince olay yayınlar. |

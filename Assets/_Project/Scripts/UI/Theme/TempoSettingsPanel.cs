@@ -24,6 +24,7 @@ public class TempoSettingsPanel : MonoBehaviour
 
     // Tus atama durumu
     private InputActionRebindingExtensions.RebindingOperation rebindOp;
+    private int rebindEndedFrame = -1;
     private TempoKeybinds.ExtraKey? waitingExtra;
     private TMP_Text waitingLabel;
 
@@ -64,17 +65,11 @@ public class TempoSettingsPanel : MonoBehaviour
         return true;
     }
 
-    private static int closedFrame = -1;
-
-    /// <summary>Panel bu karede kapandi mi (Esc'nin duraklatmayi da tetiklemesini onlemek icin).</summary>
-    public static bool ClosedThisFrame => closedFrame == Time.frameCount;
-
     /// <summary>Paneli Kontroller sekmesinde gosterir.</summary>
     public void ShowControlsTab() => ShowTab(Tab.Kontroller);
 
     public void Close()
     {
-        closedFrame = Time.frameCount;
         CancelRebind();
         TempoSettings.Save();
         gameObject.SetActive(false);
@@ -85,7 +80,24 @@ public class TempoSettingsPanel : MonoBehaviour
         cb?.Invoke();
     }
 
-    private void OnDisable() => CancelRebind();
+    private void OnEnable() => EscapeRouter.Push(this, HandleEscape);
+
+    private void OnDisable()
+    {
+        EscapeRouter.Pop(this);
+        CancelRebind();
+    }
+
+    // Tus atama surerken (ya da Input System atamayi bu karede iptal ettiyse) Esc yalniz atamayi iptal eder.
+    private void HandleEscape()
+    {
+        if (waitingExtra.HasValue)
+        {
+            CancelRebind();
+            ShowTab(currentTab);
+        }
+        else if (rebindOp == null && rebindEndedFrame != Time.frameCount) Close();
+    }
 
     private void Update()
     {
@@ -94,20 +106,15 @@ public class TempoSettingsPanel : MonoBehaviour
 
         if (waitingExtra.HasValue)
         {
-            if (kb.escapeKey.wasPressedThisFrame) { CancelRebind(); ShowTab(currentTab); return; }
             foreach (var key in kb.allKeys)
             {
-                if (key == null || !key.wasPressedThisFrame) continue;
+                if (key == null || key.keyCode == Key.Escape || !key.wasPressedThisFrame) continue;
                 TempoKeybinds.SetExtra(waitingExtra.Value, key.keyCode);
                 waitingExtra = null;
                 ShowTab(currentTab);
                 return;
             }
-            return;
         }
-
-        if (rebindOp != null) return; // Esc yeniden atamayi iptal eder (Input System)
-        if (kb.escapeKey.wasPressedThisFrame) Close();
     }
 
     private void FocusFirst()
@@ -270,7 +277,6 @@ public class TempoSettingsPanel : MonoBehaviour
         SliderRow(content, "Efekt sesleri", TempoSettings.SfxVolume, v => TempoSettings.SfxVolume = v);
         SliderRow(content, "Müzik", TempoSettings.MusicVolume, v => TempoSettings.MusicVolume = v);
         ToggleRow(content, "Arka planda sessiz", TempoSettings.MuteInBackground, v => TempoSettings.MuteInBackground = v);
-        Note("Müzik sistemi henüz yok; bu ayar müzik geldiğinde kullanılacak.");
     }
 
     private void BuildGameplay()
@@ -364,6 +370,7 @@ public class TempoSettingsPanel : MonoBehaviour
     {
         rebindOp?.Dispose();
         rebindOp = null;
+        rebindEndedFrame = Time.frameCount;
         if (reEnable) action.Enable();
         if (save) TempoKeybinds.SaveOverrides(asset);
         if (this != null && isActiveAndEnabled) ShowTab(currentTab);

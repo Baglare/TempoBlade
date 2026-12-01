@@ -203,50 +203,7 @@ public class HeroFormTuningSO : ScriptableObject
     }
 }
 
-/// <summary>
-/// Forma bagli T3 skill dugumlerinin etki anahtarlari. Her biri yuzde (Percent) StatModifier'dir
-/// ve aktif formun profilindeki ilgili alani (1 + yuzde) ile carpar. Ornek: +0.5 = %50 artis, -0.3 = %30 azalis.
-/// </summary>
-public static class HeroFormEffectKeys
-{
-    // Parry ekseni
-    public const string RiposteDamage = "formRiposteDamage";
-    public const string ParryWindow = "formParryWindow";
-    public const string RiposteStun = "formRiposteStun";
-    public const string BloodTaken = "formBloodTaken";
-    public const string BloodCounter = "formBloodCounter";
-    public const string BloodWindow = "formBloodWindow";
-    // Dash ekseni
-    public const string NearMissSlow = "formNearMissSlow";
-    public const string DashInvulnerability = "formDashInvulnerability";
-    public const string NearMissCounter = "formNearMissCounter";
-    public const string DashContactDamage = "formDashContactDamage";
-    public const string DashCooldown = "formDashCooldown";
-    public const string DashContactRadius = "formDashContactRadius";
-    // Overdrive ekseni
-    public const string TempoDecay = "formTempoDecay";
-    public const string TempoPenalty = "formTempoPenalty";
-    public const string T3Damage = "formT3Damage";
-    public const string LifeSteal = "formLifeSteal";
-    public const string FinisherRadius = "formFinisherRadius";
-    // Cadence ekseni
-    public const string RhythmDamage = "formRhythmDamage";
-    public const string RhythmWindow = "formRhythmWindow";
-    public const string HealthRegen = "formHealthRegen";
-    public const string LoopSpeed = "formLoopSpeed";
-    public const string LoopMax = "formLoopMax";
-    public const string ClashDamage = "formClashDamage";
-
-    public static readonly string[] All =
-    {
-        RiposteDamage, ParryWindow, RiposteStun, BloodTaken, BloodCounter, BloodWindow,
-        NearMissSlow, DashInvulnerability, NearMissCounter, DashContactDamage, DashCooldown, DashContactRadius,
-        TempoDecay, TempoPenalty, T3Damage, LifeSteal, FinisherRadius,
-        RhythmDamage, RhythmWindow, HealthRegen, LoopSpeed, LoopMax, ClashDamage
-    };
-}
-
-/// <summary>Aktif formun ayarlarina tek erisim noktasi (temel profil + forma bagli T3 skill bonuslari).</summary>
+/// <summary>Aktif formun ayarlarina tek erisim noktasi (form profili).</summary>
 public static class HeroFormTuning
 {
     private static HeroFormTuningSO cached;
@@ -298,47 +255,5 @@ public static class HeroFormTuning
     private static HeroFormProfile BuildEffective(HeroFormProfile source)
     {
         return JsonUtility.FromJson<HeroFormProfile>(JsonUtility.ToJson(source));
-    }
-
-    /// <summary>Emekli: eski T3 form dugumlerinin yuzde bonuslarini profile uygular. Oynanista kullanilmaz.</summary>
-    public static HeroFormProfile ApplyLegacyT3(HeroFormProfile source, PlayerBuild build)
-    {
-        HeroFormProfile p = JsonUtility.FromJson<HeroFormProfile>(JsonUtility.ToJson(source));
-        if (build == null)
-            return p;
-
-        float M(string key) => Mathf.Max(0f, 1f + build.GetPercentBonus(key));
-
-        p.riposteDamageMultiplier *= M(HeroFormEffectKeys.RiposteDamage);
-        p.parryWindowMultiplier *= M(HeroFormEffectKeys.ParryWindow);
-        p.riposteStunSeconds *= M(HeroFormEffectKeys.RiposteStun);
-        p.bloodAcceptDamageTaken = Mathf.Clamp01(p.bloodAcceptDamageTaken * M(HeroFormEffectKeys.BloodTaken));
-        p.bloodAcceptCounterBonus *= M(HeroFormEffectKeys.BloodCounter);
-        p.bloodAcceptMaxCounterBonus *= M(HeroFormEffectKeys.BloodCounter);
-        p.bloodAcceptWindow *= M(HeroFormEffectKeys.BloodWindow);
-
-        p.nearMissSlowSeconds *= M(HeroFormEffectKeys.NearMissSlow);
-        p.formDodgeInvulnerability *= M(HeroFormEffectKeys.DashInvulnerability);
-        p.nearMissCounterBonus *= M(HeroFormEffectKeys.NearMissCounter);
-        p.dashContactDamageMultiplier *= M(HeroFormEffectKeys.DashContactDamage);
-        p.dashContactRadius *= M(HeroFormEffectKeys.DashContactRadius);
-        if (p.dodgeCooldownByTier != null)
-            for (int i = 0; i < p.dodgeCooldownByTier.Length; i++)
-                p.dodgeCooldownByTier[i] *= M(HeroFormEffectKeys.DashCooldown);
-
-        p.tempoDecayMultiplier *= M(HeroFormEffectKeys.TempoDecay);
-        p.tempoDamagePenaltyMultiplier *= M(HeroFormEffectKeys.TempoPenalty);
-        if (p.tierDamageMultipliers != null && p.tierDamageMultipliers.Length > 3)
-            p.tierDamageMultipliers[3] *= M(HeroFormEffectKeys.T3Damage);
-        p.lifeStealFraction *= M(HeroFormEffectKeys.LifeSteal);
-        p.finisherAreaRadius *= M(HeroFormEffectKeys.FinisherRadius);
-
-        p.rhythmDamageBonus *= M(HeroFormEffectKeys.RhythmDamage);
-        p.rhythmWindowFraction = Mathf.Clamp01(p.rhythmWindowFraction * M(HeroFormEffectKeys.RhythmWindow));
-        p.healthRegenMultiplier *= M(HeroFormEffectKeys.HealthRegen);
-        p.comboLoopSpeedBonus *= M(HeroFormEffectKeys.LoopSpeed);
-        p.comboLoopMaxSpeedBonus *= M(HeroFormEffectKeys.LoopMax);
-        p.clashHealthDamageMultiplier *= M(HeroFormEffectKeys.ClashDamage);
-        return p;
     }
 }

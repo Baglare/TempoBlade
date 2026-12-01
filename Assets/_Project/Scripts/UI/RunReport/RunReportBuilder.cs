@@ -50,6 +50,16 @@ public sealed class RunReportDoc
     /// <summary>Hic XP uretilmediyse nedenini soyleyen tek satir; aksi halde bos.</summary>
     public string noXpLine = string.Empty;
     public bool hasAnyXp;
+    /// <summary>Rapor hazirlanamadi: yalniz baslik, aciklama ve dugmeler gosterilir.</summary>
+    public bool unavailable;
+
+    /// <summary>Rapor hazirlanamadiginda gosterilen ozetsiz ekran.</summary>
+    public static RunReportDoc Unavailable(bool completed) => new RunReportDoc
+    {
+        outcomeTitle = completed ? "Koşu tamamlandı" : "Düştün",
+        noXpLine = "Bu koşunun ayrıntılı özeti hazırlanamadı. Kazandıkların etkilenmez.",
+        unavailable = true
+    };
 
     public RunReportSection Section(string id)
     {

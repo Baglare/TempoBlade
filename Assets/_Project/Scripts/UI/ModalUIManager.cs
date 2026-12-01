@@ -1,8 +1,9 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Tracks large modal UIs so gameplay pause/input gating can use one source of truth.
-/// This is intentionally small: it only owns modal state and previous game state restore.
+/// Ayni anda tek buyuk pencere (modal). Yalniz hangi pencerenin acik oldugunu bilir; oyunu GamePause uzerinden durdurur,
+/// eski durumu ya da hizi saklamaz. Sahne degisir ya da pencere yok olursa kilit kendiliginden birakilir.
 /// </summary>
 public class ModalUIManager : MonoBehaviour
 {
@@ -17,16 +18,20 @@ public class ModalUIManager : MonoBehaviour
         }
     }
 
-    public static bool HasOpenModal => _instance != null && _instance.hasOpenModal;
-    public static string CurrentModalId => _instance != null ? _instance.currentModalId : string.Empty;
+    public static bool HasOpenModal => _instance != null && _instance.IsHeld();
+    public static string CurrentModalId => HasOpenModal ? _instance.currentModalId : string.Empty;
+
+    /// <summary>Pencere bu kimlikle aciksa kapatir. Ornek yoksa kurmaz (OnDisable ve cikista guvenli).</summary>
+    public static void Release(string modalId)
+    {
+        if (_instance != null) _instance.CloseModal(modalId);
+    }
 
     private static ModalUIManager _instance;
 
     private bool hasOpenModal;
     private string currentModalId = string.Empty;
     private GameObject currentPanelRoot;
-    private GameManager.GameState previousGameState = GameManager.GameState.Gameplay;
-    private float previousTimeScale = 1f;
 
     private static void EnsureInstance()
     {
@@ -52,6 +57,33 @@ public class ModalUIManager : MonoBehaviour
 
         _instance = this;
         DontDestroyOnLoad(gameObject);
+        SceneManager.sceneLoaded += HandleSceneLoaded;
+    }
+
+    private void OnDestroy()
+    {
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+        if (_instance == this) _instance = null;
+    }
+
+    private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode == LoadSceneMode.Single) Clear();
+    }
+
+    // Pencerenin nesnesi yok olduysa kilit tasinmaz.
+    private bool IsHeld()
+    {
+        if (hasOpenModal && currentPanelRoot == null) Clear();
+        return hasOpenModal;
+    }
+
+    private void Clear()
+    {
+        hasOpenModal = false;
+        currentModalId = string.Empty;
+        currentPanelRoot = null;
+        GamePause.Release(this);
     }
 
     public bool TryOpenModal(string modalId, GameObject panelRoot)
@@ -59,7 +91,11 @@ public class ModalUIManager : MonoBehaviour
         if (string.IsNullOrWhiteSpace(modalId) || panelRoot == null)
             return false;
 
-        if (hasOpenModal)
+        // Olum ekraninda arkada pencere acilmaz.
+        if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameManager.GameState.GameOver)
+            return false;
+
+        if (IsHeld())
         {
             return currentModalId == modalId && currentPanelRoot == panelRoot;
         }
@@ -67,37 +103,13 @@ public class ModalUIManager : MonoBehaviour
         hasOpenModal = true;
         currentModalId = modalId;
         currentPanelRoot = panelRoot;
-        previousTimeScale = Time.timeScale;
-
-        if (GameManager.Instance != null)
-        {
-            previousGameState = GameManager.Instance.CurrentState;
-            GameManager.Instance.SetState(GameManager.GameState.Paused);
-        }
-        else
-        {
-            Time.timeScale = 0f;
-        }
-
+        GamePause.Hold(this);
         return true;
     }
 
     public void CloseModal(string modalId)
     {
-        if (!hasOpenModal || currentModalId != modalId)
-            return;
-
-        hasOpenModal = false;
-        currentModalId = string.Empty;
-        currentPanelRoot = null;
-
-        if (GameManager.Instance != null)
-        {
-            GameManager.Instance.SetState(previousGameState);
-        }
-        else
-        {
-            Time.timeScale = previousTimeScale;
-        }
+        if (hasOpenModal && currentModalId == modalId)
+            Clear();
     }
 }

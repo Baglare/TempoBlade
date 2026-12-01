@@ -449,7 +449,7 @@ public static class ThreatBridge
         {
             EnemyBase enemy = source as EnemyBase;
             if (enemy == null && source is Component c) enemy = c.GetComponentInParent<EnemyBase>();
-            // Kacinma odulu olgu yolundan (Dash perk'leri olgu abonesi; emekli DashPerkController bildirimi kaldirildi).
+            // Kacinma odulu olgu yolundan (Dash perk'leri olgu abonesi).
             Publish(FactOf(res.outcome), threatId, 0f, enemy);
             if (res.outcome == ThreatOutcome.LastMomentDodged) Popup(pc.transform.position, "SON AN!");
         }

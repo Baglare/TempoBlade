@@ -293,7 +293,7 @@ public partial class SlicePerfProbe
                     Protect();
                     yield return null;
                 }
-                // Tam sifir degil: GameStateGuard sifiri 3 karede geri alir.
+                // Tam sifir degil: hiz 0 duraklatma demektir (kareler arasi kumas/efekt saati durur).
                 Time.timeScale = 0.0001f;
                 RememberCamera();
                 string[] names = { "yeni1", "yeni2", "eski", "yeni3" };

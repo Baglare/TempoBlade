@@ -121,6 +121,8 @@ public class HubInteractable : MonoBehaviour
 
         // E tusuna bas
         // Muhur paneli acikken E dunya etkilesimine gitmesin (panel kendi tuslarini kullanir).
+        // Duraklatma menusu acikken de dunya etkilesimi yoktur; acik pencereyi (magaza, demirci) ayni tus kapatabilir.
+        if (PauseManager.Instance != null && PauseManager.Instance.IsMenuOpen) return;
         if (playerInRange && !SkillTreeManager.PanelOpen && !SkillTreePanel.ClosedThisFrame && TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Interact))
         {
             Interact();

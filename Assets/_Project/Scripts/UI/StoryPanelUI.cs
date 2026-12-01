@@ -97,13 +97,8 @@ public class StoryPanelUI : MonoBehaviour
         if (!isShowing)
         {
             isShowing = true;
-            if (ModalUIManager.Instance == null || !ModalUIManager.Instance.TryOpenModal(ModalId, root))
-            {
-                if (GameManager.Instance != null)
-                    GameManager.Instance.SetState(GameManager.GameState.Paused);
-                else
-                    Time.timeScale = 0f;
-            }
+            GamePause.Hold(this);
+            ModalUIManager.Instance.TryOpenModal(ModalId, root);
         }
     }
 
@@ -137,12 +132,8 @@ public class StoryPanelUI : MonoBehaviour
         choiceCallback = null;
         messageCallback = null;
 
-        if (ModalUIManager.CurrentModalId == ModalId)
-            ModalUIManager.Instance.CloseModal(ModalId);
-        else if (GameManager.Instance != null)
-            GameManager.Instance.SetState(GameManager.GameState.Gameplay);
-        else
-            Time.timeScale = 1f;
+        ModalUIManager.Release(ModalId);
+        GamePause.Release(this);
     }
 
     private void RefreshLabels()

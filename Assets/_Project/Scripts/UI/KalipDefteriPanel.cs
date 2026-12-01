@@ -35,7 +35,6 @@ public class KalipDefteriPanel : MonoBehaviour
 
     private bool isOpen;
     private bool openedAsModal;
-    private bool modalClosePending;
     private float nextPoll;
     private string shownSignature = string.Empty;
 
@@ -81,12 +80,6 @@ public class KalipDefteriPanel : MonoBehaviour
         }
         if (Keyboard.current == null) return;
 
-        if (isOpen && Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
-            Close();
-            return;
-        }
-
         if (TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.PatternBook))
         {
             if (isOpen) Close();
@@ -101,28 +94,20 @@ public class KalipDefteriPanel : MonoBehaviour
         }
     }
 
-    // Modal kapanisi Esc ile ayni karede PauseManager'in duraklatma menusunu acmasin diye tum Update'lerden sonra yapilir.
-    private void LateUpdate()
-    {
-        if (modalClosePending) ReleaseModal();
-    }
-
     private void TryOpen()
     {
         if (isOpen) return;
         bool hub = IsInHub();
-        if (PauseManager.Instance != null && PauseManager.Instance.IsMenuOpen) return;
+        if (GamePause.IsPaused) return;
         if (!hub)
         {
-            if (ModalUIManager.HasOpenModal) return;
-            if (Time.timeScale == 0f) return;
             if (!ModalUIManager.Instance.TryOpenModal(ModalId, root)) return;
             openedAsModal = true;
             SetPlayerMovement(false);
         }
 
-        modalClosePending = false;
         isOpen = true;
+        EscapeRouter.Push(this, Close);
         root.SetActive(true);
         UpdateHint();
         Refresh();
@@ -133,16 +118,15 @@ public class KalipDefteriPanel : MonoBehaviour
         if (!isOpen) return;
         isOpen = false;
         if (root != null) root.SetActive(false);
-        if (openedAsModal) modalClosePending = true;
+        EscapeRouter.Pop(this);
+        ReleaseModal();
     }
 
     private void ReleaseModal()
     {
-        modalClosePending = false;
         if (!openedAsModal) return;
         openedAsModal = false;
-        if (ModalUIManager.CurrentModalId == ModalId)
-            ModalUIManager.Instance.CloseModal(ModalId);
+        ModalUIManager.Release(ModalId);
         SetPlayerMovement(true);
     }
 

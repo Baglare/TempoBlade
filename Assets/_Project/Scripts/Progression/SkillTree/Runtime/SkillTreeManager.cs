@@ -286,7 +286,7 @@ public class SkillTreeManager : MonoBehaviour
         OnPanelRequested?.Invoke(editable);
     }
 
-    /// <summary>Arayuz fazi paneli acip kapatinca yazar (GameStateGuard / PauseManager okur).</summary>
+    /// <summary>Arayuz fazi paneli acip kapatinca yazar (PauseManager okur).</summary>
     public static void SetPanelOpen(bool open) { PanelOpen = open; }
 
     private void CommitEdit()

@@ -2,12 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum SkillTreeInteractionMode
-{
-    NormalProgression,
-    Tester
-}
-
 public enum CombatActionType
 {
     None,

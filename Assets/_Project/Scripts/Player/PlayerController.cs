@@ -103,7 +103,7 @@ public class PlayerController : MonoBehaviour
     private const float ExternalStaggerDecayPerSecond = 18f;
 
     // --- PERK SİSTEMİ EVENT'LERİ ---
-    /// <summary>Dodge başladığında yön bilgisiyle tetiklenir. DashPerkController dinler.</summary>
+    /// <summary>Dodge başladığında yön bilgisiyle tetiklenir.</summary>
     public event Action<Vector2> OnDodgeStarted;
     /// <summary>Dodge bittiğinde tetiklenir.</summary>
     public event Action OnDodgeEnded;

@@ -3423,7 +3423,7 @@ public static class AstralSlicePlaytest
             EnemyAttackTelegraph warn = near != null ? TelegraphOf(near) : null;
             if (near != null) warn.Warn(30f, (Vector2)(player.transform.position - near.transform.position), 5f, 70f, 0.25f, true);
             foreach (object o in Frames(10)) yield return o;
-            Time.timeScale = 0.0001f; // tam sifiri GameStateGuard geri acar
+            Time.timeScale = 0.0001f; // 0 duraklatma demektir
             foreach (object o in Frames(4)) yield return o;
             Check("fikirGolgeUyariVar", warn != null && warn.TryGetWedge(out _));
             foreach (bool on in new[] { false, true })

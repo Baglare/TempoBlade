@@ -63,12 +63,6 @@ public class StatsPanel : MonoBehaviour
     {
         if (Keyboard.current == null) return;
 
-        if (isOpen && Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
-            ClosePanel();
-            return;
-        }
-
         if (TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Stats))
         {
             if (isOpen)
@@ -82,7 +76,8 @@ public class StatsPanel : MonoBehaviour
 
     private void OpenPanel()
     {
-        if (statsPanel == null) return;
+        if (statsPanel == null || GamePause.IsPaused) return;
+        if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameManager.GameState.GameOver) return;
 
         EnsureRuntimeLayout();
 
@@ -97,6 +92,7 @@ public class StatsPanel : MonoBehaviour
 
         statsPanel.SetActive(true);
         isOpen = true;
+        EscapeRouter.Push(this, ClosePanel);
 
         if (hubOnlyElements != null)
         {
@@ -123,11 +119,19 @@ public class StatsPanel : MonoBehaviour
         if (statsPanel == null) return;
 
         statsPanel.SetActive(false);
-        isOpen = false;
-        if (openedAsModal)
-            ModalUIManager.Instance.CloseModal(ModalId);
-        openedAsModal = false;
+        ReleaseLocks();
         SetPlayerMovement(true);
+    }
+
+    private void OnDisable() => ReleaseLocks();
+
+    private void ReleaseLocks()
+    {
+        isOpen = false;
+        EscapeRouter.Pop(this);
+        if (openedAsModal)
+            ModalUIManager.Release(ModalId);
+        openedAsModal = false;
     }
 
     private void RefreshAllStats()
@@ -137,7 +141,7 @@ public class StatsPanel : MonoBehaviour
         PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
         if (combat == null)
         {
-            allStatsText.text = "Oyuncu bulunamadi!" + BuildInventoryText();
+            allStatsText.text = "Oyuncu bulunamadı!" + BuildInventoryText();
             return;
         }
 
@@ -149,17 +153,19 @@ public class StatsPanel : MonoBehaviour
             stats += "\n\n<b>--- Silah ---</b>";
             stats += "\nSilah: " + combat.currentWeapon.GetDisplayName(level);
             stats += "\nHasar: " + combat.GetEffectiveDamage().ToString("F1");
-            stats += "\nSaldiri Hizi: " + combat.GetEffectiveAttackRate().ToString("F2") + "s";
+            stats += "\nSaldırı Hızı: " + combat.GetEffectiveAttackRate().ToString("F2") + "s";
             stats += "\nMenzil: " + combat.GetEffectiveRange().ToString("F1");
         }
 
         stats += "\n\n<b>--- Genel ---</b>";
-        stats += "\nHasar Carpani: x" + combat.damageMultiplier.ToString("F2");
+        stats += "\nAltın: " + ProgressionResourceWalletService.GetPersistentAmount(ProgressionResourceType.Gold);
+        int runGold = RunResourceBankService.GetAmount(ProgressionResourceType.Gold);
+        if (runGold > 0) stats += " (bu koşuda +" + runGold + ")";
+        stats += "\nHasar Çarpanı: x" + combat.damageMultiplier.ToString("F2");
 
         if (TempoManager.Instance != null)
             stats += "\nTempo: " + TempoManager.Instance.tempo.ToString("F0") + " / " + TempoManager.Instance.maxTempo.ToString("F0");
 
-        stats += combat.GetWeaponDebugSummary();
         stats += BuildInventoryText();
 
         allStatsText.text = stats;
@@ -175,7 +181,7 @@ public class StatsPanel : MonoBehaviour
 
         string text = "\n\n<b>--- Envanter ---</b>";
         if (order.Count == 0)
-            return text + "\n<color=#A3A3A3>Bos</color>";
+            return text + "\n<color=#A3A3A3>Boş</color>";
 
         for (int i = 0; i < order.Count; i++)
             text += "\n" + ItemDatabaseSO.GetInfo(order[i]).displayName + " x" + counts[order[i]];
@@ -271,7 +277,7 @@ public class StatsPanel : MonoBehaviour
         {
             detailWeaponStats.text =
                 "Hasar: " + weapon.GetUpgradedDamage(level).ToString("F1") +
-                "\nSaldiri Hizi: " + weapon.GetUpgradedAttackRate(level).ToString("F2") +
+                "\nSaldırı Hızı: " + weapon.GetUpgradedAttackRate(level).ToString("F2") +
                 "\nMenzil: " + weapon.GetUpgradedRange(level).ToString("F1");
         }
 
@@ -287,13 +293,13 @@ public class StatsPanel : MonoBehaviour
             if (isEquipped)
             {
                 if (equipButtonText != null)
-                    equipButtonText.text = "Zaten Kusanildi";
+                    equipButtonText.text = "Zaten Kuşanıldı";
                 equipButton.interactable = false;
             }
             else
             {
                 if (equipButtonText != null)
-                    equipButtonText.text = "Kusan";
+                    equipButtonText.text = "Kuşan";
                 equipButton.interactable = true;
 
                 WeaponSO cachedWeapon = weapon;
@@ -353,7 +359,7 @@ public class StatsPanel : MonoBehaviour
         header.offsetMin = Vector2.zero;
         header.offsetMax = Vector2.zero;
 
-        CreateSectionLabel(header, "ISTATISTIK PANELI", 30f);
+        ModalUIRuntimeUtility.CreateTitle(header, "İSTATİSTİKLER");
         ModalUIRuntimeUtility.CreateCloseButton(header, ClosePanel);
 
         RectTransform body = new GameObject("Body", typeof(RectTransform), typeof(ResponsiveSplitLayout)).GetComponent<RectTransform>();
@@ -403,6 +409,7 @@ public class StatsPanel : MonoBehaviour
         ModalUIRuntimeUtility.NormalizeText(equipButtonText, false);
         ModalUIRuntimeUtility.NormalizeButton(equipButton, 50f);
 
+        ModalUIRuntimeUtility.HideSceneLeftovers(overlay);
         layoutBuilt = true;
     }
 

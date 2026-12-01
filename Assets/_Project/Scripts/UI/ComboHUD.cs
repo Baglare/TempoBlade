@@ -43,7 +43,6 @@ public class ComboHUD : MonoBehaviour
 
     private void HandleComboChanged(int current, int total)
     {
-        Debug.Log($"[ComboHUD] HandleComboChanged çağrıldı: {current}/{total}, comboText null? {comboText == null}");
         if (comboText == null) return;
 
         if (total == 0)

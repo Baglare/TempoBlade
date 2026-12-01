@@ -313,8 +313,8 @@ public partial class SlicePerfProbe : MonoBehaviour
             yield break;
         }
         // Goruntu karsilastirmasindan ONCE sahne sabitlenir (sureler bitti): beyinler fin4'te dogrulanan yolla durur, kamera
-        // gercekten durana kadar beklenir. timeScale TAM sifir olamaz: GameStateGuard sifiri 3 karede 1'e dondurur ve oyun
-        // karsilastirilan kareler arasinda akardi.
+        // gercekten durana kadar beklenir. timeScale TAM sifir olamaz: 0 duraklatma demektir; kare-arasi
+        // saatler (kumas, efekt) durur ve olcum sahnesi oyundakiyle ayni olmaz.
         float timeScale = Time.timeScale;
         List<EnemyBrain> held = HoldEnemies();
         bool settled = false;
@@ -1419,7 +1419,7 @@ public partial class SlicePerfProbe : MonoBehaviour
 
     /// <summary>
     /// Yapay uyari, sahne GERCEKTEN dururken. Validate ile ayni yol: butun beyinler ve govde hizlari durur, kamera beklenir,
-    /// zaman FrozenScale olur (tam sifiri GameStateGuard 1 yapar). Eski olcum yalniz bir beyni durduruyordu; govde son
+    /// zaman FrozenScale olur (0 duraklatma demektir). Eski olcum yalniz bir beyni durduruyordu; govde son
     /// hiziyla kayinca yay, sabit olcum noktasindan cikabiliyordu. Dusman, kahraman, kamera ya da olcum noktasi uc goruntu
     /// arasinda oynarsa olcum GECERSIZDIR (YONTEM). Dosyalar uc goruntu alindiktan sonra yazilir.
     /// counter 1: Cancel yok. 2: yay ters yone cizilir. 3: Cancel yok ve dusman kasten kaydirilir (hareket yakalanmali).

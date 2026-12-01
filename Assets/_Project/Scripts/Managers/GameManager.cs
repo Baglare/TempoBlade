@@ -12,7 +12,13 @@ public class GameManager : MonoBehaviour
         GameOver
     }
 
-    public GameState CurrentState { get; private set; } = GameState.Gameplay;
+    private GameState baseState = GameState.Gameplay;
+
+    /// <summary>
+    /// Oyunun durumu. Paused YAZILMAZ: bir ekran GamePause'u tuttugu surece okunur, birakinca asil durum (Menu, Gameplay)
+    /// kendiliginden geri gelir. GameOver duraklatmayla ortulmez.
+    /// </summary>
+    public GameState CurrentState => baseState != GameState.GameOver && GamePause.IsPaused ? GameState.Paused : baseState;
 
     private void Awake()
     {
@@ -29,20 +35,12 @@ public class GameManager : MonoBehaviour
 
     public void SetState(GameState newState)
     {
-        CurrentState = newState;
-        
-        switch (CurrentState)
+        if (newState == GameState.Paused)
         {
-            case GameState.Gameplay:
-                Time.timeScale = 1f;
-                // Cursor.lockState = CursorLockMode.Locked;
-                break;
-            case GameState.Paused:
-                Time.timeScale = 0f;
-                break;
-            case GameState.GameOver:
-                Time.timeScale = 1f;
-                break;
+            Debug.LogError("GameManager: Paused dogrudan yazilamaz; GamePause.Hold kullan.");
+            return;
         }
+        baseState = newState;
+        if (!GamePause.IsPaused) Time.timeScale = 1f;
     }
 }

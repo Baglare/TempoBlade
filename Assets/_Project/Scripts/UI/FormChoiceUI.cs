@@ -6,7 +6,7 @@ using UnityEngine.UI;
 /// <summary>
 /// Form secim ekrani (Docs/design/form-sistemi.md): buyuk seytan bossu yenilince, form henuz secilmemisse acilir.
 /// Insan "Boynuzu kir" / Iblis "Kanina teslim ol". Secim geri alinamaz: her kart iki tiklamayla onaylanir.
-/// Hiyerarsiyi calisma aninda kurar (EncounterBreakdownUI kalibi), DontDestroyOnLoad.
+/// Hiyerarsiyi calisma aninda kurar, DontDestroyOnLoad.
 /// </summary>
 public class FormChoiceUI : MonoBehaviour
 {
@@ -67,13 +67,8 @@ public class FormChoiceUI : MonoBehaviour
         RefreshLabels();
         isShowing = true;
         root.SetActive(true);
-        if (ModalUIManager.Instance == null || !ModalUIManager.Instance.TryOpenModal(ModalId, root))
-        {
-            if (GameManager.Instance != null)
-                GameManager.Instance.SetState(GameManager.GameState.Paused);
-            else
-                Time.timeScale = 0f;
-        }
+        GamePause.Hold(this);
+        ModalUIManager.Instance.TryOpenModal(ModalId, root);
     }
 
     private void Choose(TempoBladeForm form)
@@ -93,12 +88,8 @@ public class FormChoiceUI : MonoBehaviour
         isShowing = false;
         root.SetActive(false);
 
-        if (ModalUIManager.CurrentModalId == ModalId)
-            ModalUIManager.Instance.CloseModal(ModalId);
-        else if (GameManager.Instance != null)
-            GameManager.Instance.SetState(GameManager.GameState.Gameplay);
-        else
-            Time.timeScale = 1f;
+        ModalUIManager.Release(ModalId);
+        GamePause.Release(this);
 
         Action callback = closeCallback;
         closeCallback = null;

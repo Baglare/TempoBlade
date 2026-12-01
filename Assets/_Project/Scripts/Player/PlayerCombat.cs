@@ -2346,11 +2346,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         }
     }
 
-    public string GetWeaponDebugSummary()
-    {
-        return weaponRuntime != null ? weaponRuntime.BuildDebugSummary(finisherController) : string.Empty;
-    }
-
     private WeaponResolvedStats GetResolvedWeaponStats()
     {
         if (weaponRuntime != null)

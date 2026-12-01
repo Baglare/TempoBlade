@@ -12,7 +12,7 @@ using UnityEngine.UI;
 /// Yeni skill tree arayuzu (F5c): "Kirik Muhur + Yasayan Damarlar". Calisma aninda kurulur (prefab/sahne yok), sahneler arasi yasar.
 /// SkillTreeManager.OnPanelRequested'e abone olur (Tab, Hub'daki Muhur Sunagi). Her yerde inceleme, yalniz Hub'da duzenleme:
 /// Hub disinda salt okunur acilir ve bunu acikca yazar. Acikken ModalUIManager ile oyunu durdurur, oyuncu hareketini keser;
-/// kapanista (LateUpdate'te, Esc ayni karede duraklatma menusunu acmasin diye) geri verir. SkillTreeManager.SetPanelOpen yazar.
+/// kapanista (LateUpdate'te) geri verir. SkillTreeManager.SetPanelOpen yazar.
 /// Ekranlar: alti muhur madalyonlu secici, tek agacin tam ekran muhru (yakinlastirma/kaydirma, arama, filtre, on kosul yolu,
 /// bilgi karti, plan kipi, favoriler), dal karsilastirma ve iki adimli respec onizlemesi.
 /// Plan, favoriler ve "goruldu" kumeleri izleyiciye ozel kolayliklardir: PlayerPrefs'te tutulur, kayda (save.json) girmez.
@@ -186,8 +186,7 @@ public class SkillTreePanel : MonoBehaviour
     private void Open(bool wantEditable)
     {
         if (root == null || IsMainMenu()) return;
-        if (PauseManager.Instance != null && PauseManager.Instance.IsMenuOpen) return;
-        if (ModalUIManager.HasOpenModal) return;
+        if (GamePause.IsPaused) return;
         bool hub = InHub();
         if (!hub && Time.timeScale == 0f) return; // baska bir sey oyunu durdurmus (hitstop/duraklatma)
         if (PlayerSequenceRunning())
@@ -207,6 +206,7 @@ public class SkillTreePanel : MonoBehaviour
         SkillTreeManager m = SkillTreeManager.Instance;
         editable = wantEditable && hub && m != null && m.CanEdit;
         isOpen = true;
+        EscapeRouter.Push(this, HandleEscape);
         openedFrame = Time.frameCount;
         SkillTreeManager.SetPanelOpen(true);
         root.SetActive(true);
@@ -228,6 +228,7 @@ public class SkillTreePanel : MonoBehaviour
         if (!isOpen) return;
         MarkSeen(TreeId);
         isOpen = false;
+        EscapeRouter.Pop(this);
         closedFrame = Time.frameCount;
         if (search != null) search.DeactivateInputField();
         if (root != null) root.SetActive(false);
@@ -235,7 +236,7 @@ public class SkillTreePanel : MonoBehaviour
         HubInteractable.ShowAllPrompts();
     }
 
-    // Esc ayni karede PauseManager'in menusunu acmasin: modal ve PanelOpen tum Update'lerden sonra birakilir.
+    // Kapatan tus (Tab, E) ayni karede baska bir istegi de tetiklemesin: modal ve PanelOpen tum Update'lerden sonra birakilir.
     private void LateUpdate()
     {
         if (releasePending) ReleaseModal();
@@ -317,20 +318,25 @@ public class SkillTreePanel : MonoBehaviour
         if (statusUntil > 0f && t > statusUntil) { statusUntil = 0f; status = string.Empty; if (statusText != null) statusText.text = string.Empty; }
     }
 
+    // Esc once acik olan ara katmani kapatir (arama, sifirlama penceresi, karsilastirma), sonra paneli.
+    private void HandleEscape()
+    {
+        if (search != null && search.isFocused)
+        {
+            search.DeactivateInputField();
+            EventSystem.current?.SetSelectedGameObject(null);
+        }
+        else if (respecStep > 0) CloseDialog();
+        else if (compareOpen) SetCompare(false);
+        else Close();
+    }
+
     private void HandleKeys(float dt)
     {
         Keyboard kb = Keyboard.current;
         if (kb == null) return;
         bool typing = search != null && search.isFocused;
 
-        if (kb.escapeKey.wasPressedThisFrame)
-        {
-            if (typing) { search.DeactivateInputField(); EventSystem.current?.SetSelectedGameObject(null); return; }
-            if (respecStep > 0) { CloseDialog(); return; }
-            if (compareOpen) { SetCompare(false); return; }
-            Close();
-            return;
-        }
         if (typing)
         {
             if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) search.DeactivateInputField();

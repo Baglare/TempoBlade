@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Hub (Guvenli Alan) sahnesinin yonetici scripti.
 /// Oyuncu buradan fiziksel objelere yaklasip (HubInteractable) etkilesime girer.
-/// Dukkan acikken oyuncunun hareketi kilitlenir.
+/// Dukkan ve demirci acikken oyun durur, oyuncunun hareketi kilitlenir.
 /// </summary>
 public class HubManager : MonoBehaviour
 {
@@ -35,8 +35,6 @@ public class HubManager : MonoBehaviour
 
     private void Start()
     {
-        Time.timeScale = 1f;
-        ProgressionWalletUI.EnsureInstance();
         HubRuntimeWallBuilder.EnsureWalls(transform);
 
         // Hub'a girince oyun durumunu guncelle
@@ -94,136 +92,58 @@ public class HubManager : MonoBehaviour
 
     // ===================== DÜKKAN =====================
 
+    private ShopUI Shop => shopPanel != null ? shopPanel.GetComponentInChildren<ShopUI>(true) : null;
+
     public void OpenShop()
     {
-        if (lastUiToggleFrame == Time.frameCount)
-            return;
-
-        if (shopPanel != null)
-        {
-            ShopUI shopUI = shopPanel.GetComponent<ShopUI>();
-            if (shopUI != null)
-            {
-                if (!shopPanel.activeSelf)
-                    shopPanel.SetActive(true);
-                shopUI.OpenPanel();
-            }
-            else
-                shopPanel.SetActive(true);
-        }
-
+        ShopUI shop = Shop;
+        if (shop == null || lastUiToggleFrame == Time.frameCount) return;
         lastUiToggleFrame = Time.frameCount;
+        shopPanel.SetActive(true);
+        shop.OpenPanel();
+        if (!shop.IsOpen) shopPanel.SetActive(false); // baska pencere acik: kilitsiz gorunur kalmasin
     }
 
     public void CloseShop()
     {
-        if (lastUiToggleFrame == Time.frameCount)
-            return;
-
-        if (shopPanel != null)
-        {
-            ShopUI shopUI = shopPanel.GetComponent<ShopUI>();
-            if (shopUI != null)
-                shopUI.CloseShop();
-            else
-                shopPanel.SetActive(false);
-        }
-
+        ShopUI shop = Shop;
+        if (shop == null || !shop.IsOpen || lastUiToggleFrame == Time.frameCount) return;
         lastUiToggleFrame = Time.frameCount;
+        shop.CloseShop();
     }
 
     public void ToggleShop()
     {
-        if (shopPanel == null) return;
-
-        ShopUI shopUI = shopPanel.GetComponent<ShopUI>();
-        if (shopUI != null)
-        {
-            if (shopUI.IsOpen)
-                CloseShop();
-            else
-                OpenShop();
-
-            return;
-        }
-
-        if (shopPanel.activeSelf)
-            CloseShop();
-        else
-            OpenShop();
+        if (Shop != null && Shop.IsOpen) CloseShop();
+        else OpenShop();
     }
 
     // ===================== DEMİRCİ =====================
 
+    // Alan tuvali gosterir; asil panel (BlacksmithUI) onun altindadir.
+    private BlacksmithUI Blacksmith => blacksmithPanel != null ? blacksmithPanel.GetComponentInChildren<BlacksmithUI>(true) : null;
+
     public void OpenBlacksmith()
     {
-        if (lastUiToggleFrame == Time.frameCount)
-            return;
-
-        if (blacksmithPanel != null)
-        {
-            BlacksmithUI blacksmithUI = blacksmithPanel.GetComponent<BlacksmithUI>();
-            if (blacksmithUI != null)
-            {
-                if (!blacksmithPanel.activeSelf)
-                    blacksmithPanel.SetActive(true);
-                blacksmithUI.OpenPanel();
-            }
-            else
-                blacksmithPanel.SetActive(true);
-        }
-
+        BlacksmithUI blacksmith = Blacksmith;
+        if (blacksmith == null || lastUiToggleFrame == Time.frameCount) return;
         lastUiToggleFrame = Time.frameCount;
+        blacksmithPanel.SetActive(true);
+        blacksmith.OpenPanel();
+        if (!blacksmith.IsOpen) blacksmithPanel.SetActive(false);
     }
 
     public void CloseBlacksmith()
     {
-        if (lastUiToggleFrame == Time.frameCount)
-            return;
-
-        if (blacksmithPanel != null)
-        {
-            BlacksmithUI blacksmithUI = blacksmithPanel.GetComponent<BlacksmithUI>();
-            if (blacksmithUI != null)
-                blacksmithUI.CloseBlacksmith();
-            else
-                blacksmithPanel.SetActive(false);
-        }
-
+        BlacksmithUI blacksmith = Blacksmith;
+        if (blacksmith == null || !blacksmith.IsOpen || lastUiToggleFrame == Time.frameCount) return;
         lastUiToggleFrame = Time.frameCount;
+        blacksmith.CloseBlacksmith();
     }
 
     public void ToggleBlacksmith()
     {
-        if (blacksmithPanel == null) return;
-
-        BlacksmithUI blacksmithUI = blacksmithPanel.GetComponent<BlacksmithUI>();
-        if (blacksmithUI != null)
-        {
-            if (blacksmithUI.IsOpen)
-                CloseBlacksmith();
-            else
-                OpenBlacksmith();
-
-            return;
-        }
-
-        if (blacksmithPanel.activeSelf)
-            CloseBlacksmith();
-        else
-            OpenBlacksmith();
-    }
-
-    /// <summary>
-    /// Oyuncunun hareketini ac/kapat.
-    /// </summary>
-    private void SetPlayerMovement(bool enabled)
-    {
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player != null)
-        {
-            PlayerController pc = player.GetComponent<PlayerController>();
-            if (pc != null) pc.canMove = enabled;
-        }
+        if (Blacksmith != null && Blacksmith.IsOpen) CloseBlacksmith();
+        else OpenBlacksmith();
     }
 }

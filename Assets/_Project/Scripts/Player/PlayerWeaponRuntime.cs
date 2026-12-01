@@ -102,27 +102,4 @@ public sealed class PlayerWeaponRuntime
 
         owner.ResetComboState();
     }
-
-    public string BuildDebugSummary(PlayerFinisherController finisherController)
-    {
-        WeaponResolvedStats stats = GetResolvedStats();
-        FinisherSO finisher = GetActiveFinisher();
-        string reason = string.Empty;
-        bool finisherReady = finisherController != null && finisherController.IsFinisherAvailable(out reason);
-
-        string debug = "\n\n<b>--- Weapon Debug ---</b>";
-        debug += "\nType: " + stats.weaponTypeLabel;
-        debug += "\nUpgrade: +" + CurrentWeaponLevel;
-        debug += "\nStability: x" + stats.stabilityDamageMultiplier.ToString("F2");
-        debug += "\nNadirlik: " + stats.milestoneLabel;
-        debug += "\nYemin: " + (string.IsNullOrEmpty(CurrentOathId) ? "Yok" : CurrentOathId);
-        debug += "\nSpecialization: " + (string.IsNullOrWhiteSpace(stats.specializationName) ? "Yok" : stats.specializationName);
-        debug += "\nFinisher: " + (finisher != null ? finisher.displayName : "Eksik");
-        debug += "\nFinisher Ready: " + (finisherReady ? "Evet" : "Hayir");
-
-        if (!finisherReady && !string.IsNullOrWhiteSpace(reason))
-            debug += "\nFinisher Block: " + reason;
-
-        return debug;
-    }
 }

@@ -19,10 +19,6 @@ public class NabizOdasiPanel : MonoBehaviour
     private const string ModalId = "nabiz_odasi";
 
     private static NabizOdasiPanel instance;
-    private static int closedFrame = -1;
-
-    /// <summary>Panel bu karede kapandi mi (Esc'nin duraklatmayi da tetiklemesini onlemek icin).</summary>
-    public static bool ClosedThisFrame => closedFrame == Time.frameCount;
 
     public static bool IsPanelOpen => instance != null && instance.isOpen;
 
@@ -83,8 +79,7 @@ public class NabizOdasiPanel : MonoBehaviour
     {
         if (isOpen) return;
         if (SaveManager.Instance == null || SaveManager.Instance.data == null) return;
-        if (PauseManager.Instance != null && PauseManager.Instance.IsMenuOpen) return;
-        if (ModalUIManager.HasOpenModal) return;
+        if (GamePause.IsPaused) return;
         if (!ModalUIManager.Instance.TryOpenModal(ModalId, root)) return;
 
         SetPlayerMovement(false);
@@ -99,6 +94,7 @@ public class NabizOdasiPanel : MonoBehaviour
         infoToken = work[0].Count > 0 ? work[0][0] : PulseTokenId.Es;
 
         isOpen = true;
+        EscapeRouter.Push(this, Close);
         root.SetActive(true);
         Refresh();
     }
@@ -106,20 +102,12 @@ public class NabizOdasiPanel : MonoBehaviour
     private void Close()
     {
         if (!isOpen) return;
-        closedFrame = Time.frameCount;
         isOpen = false;
+        EscapeRouter.Pop(this);
         if (root != null) root.SetActive(false);
-        if (ModalUIManager.CurrentModalId == ModalId)
-            ModalUIManager.Instance.CloseModal(ModalId);
+        ModalUIManager.Release(ModalId);
         SetPlayerMovement(true);
         HubInteractable.ShowAllPrompts();
-    }
-
-    private void Update()
-    {
-        if (!isOpen) return;
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            Close();
     }
 
     private static void SetPlayerMovement(bool enabled)

@@ -19,14 +19,8 @@ public class ShopUI : MonoBehaviour
     public TextMeshProUGUI goldText;
 
     [Header("Upgrade Buttons")]
-    public Button upgradeHealthButton;
-    public Button upgradeDamageButton;
-    public Button upgradeTempoButton;
 
     [Header("Upgrade Info Texts")]
-    public TextMeshProUGUI healthInfoText;
-    public TextMeshProUGUI damageInfoText;
-    public TextMeshProUGUI tempoInfoText;
 
     [Header("Weapon Shop - Liste (Sol)")]
     public WeaponSO[] weaponsForSale;
@@ -63,18 +57,12 @@ public class ShopUI : MonoBehaviour
         RefreshUI();
     }
 
+    // Sahne degisirse ya da nesne baska yoldan kapanirsa da kilit ve Esc kaydi kalmaz.
     private void OnDisable()
     {
         isOpen = false;
-    }
-
-    private void Update()
-    {
-        if (!isOpen)
-            return;
-
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            CloseShop();
+        EscapeRouter.Pop(this);
+        ModalUIManager.Release(ModalId);
     }
 
     public void OpenPanel()
@@ -87,6 +75,7 @@ public class ShopUI : MonoBehaviour
         SetPlayerMovement(false);
         gameObject.SetActive(true);
         isOpen = true;
+        EscapeRouter.Push(this, CloseShop);
         HubInteractable.HideAllPrompts();
         RefreshUI();
     }
@@ -141,7 +130,7 @@ public class ShopUI : MonoBehaviour
 
             if (btnText != null)
             {
-                btnText.text = weapon.weaponName;
+                btnText.text = weapon.DisplayName;
                 ModalUIRuntimeUtility.NormalizeText(btnText, false);
                 btnText.color = new Color(0.95f, 0.97f, 1f, 1f);
                 btnText.fontSize = 18f;
@@ -173,15 +162,14 @@ public class ShopUI : MonoBehaviour
         bool isUnlocked = SaveManager.Instance != null && SaveManager.Instance.IsWeaponUnlocked(weapon.weaponName);
 
         if (weaponDetailName != null)
-            weaponDetailName.text = isUnlocked ? weapon.weaponName + " (ACILDI)" : weapon.weaponName;
+            weaponDetailName.text = isUnlocked ? weapon.DisplayName + " (AÇILDI)" : weapon.DisplayName;
 
         if (weaponDetailStats != null)
         {
             weaponDetailStats.text =
                 "Hasar: " + weapon.damage +
-                "\nSaldiri Hizi: " + weapon.attackRate.ToString("F2") +
-                "\nMenzil: " + weapon.range.ToString("F1") +
-                "\nOffset: " + weapon.attackOffset.ToString("F1");
+                "\nSaldırı Hızı: " + weapon.attackRate.ToString("F2") +
+                "\nMenzil: " + weapon.range.ToString("F1");
         }
 
         if (weaponDetailPrice != null)
@@ -201,7 +189,7 @@ public class ShopUI : MonoBehaviour
             else
             {
                 if (weaponBuyButtonText != null)
-                    weaponBuyButtonText.text = "Satin Al";
+                    weaponBuyButtonText.text = "Satın Al";
 
                 weaponBuyButton.interactable = true;
 
@@ -226,10 +214,8 @@ public class ShopUI : MonoBehaviour
 
     public void CloseShop()
     {
-        isOpen = false;
-        ModalUIManager.Instance.CloseModal(ModalId);
+        gameObject.SetActive(false); // OnDisable kilidi ve Esc kaydini birakir
         SetPlayerMovement(true);
-        gameObject.SetActive(false);
         HubInteractable.ShowAllPrompts();
     }
 
@@ -263,7 +249,7 @@ public class ShopUI : MonoBehaviour
         header.offsetMin = Vector2.zero;
         header.offsetMax = Vector2.zero;
 
-        ModalUIRuntimeUtility.CreateTitle(header, "DUKKAN");
+        ModalUIRuntimeUtility.CreateTitle(header, "DÜKKÂN");
         ModalUIRuntimeUtility.CreateCloseButton(header, CloseShop);
 
         RectTransform body = new GameObject("Body", typeof(RectTransform), typeof(ResponsiveSplitLayout)).GetComponent<RectTransform>();
@@ -281,8 +267,6 @@ public class ShopUI : MonoBehaviour
         RectTransform left = ModalUIRuntimeUtility.CreateSection(body, "UpgradeSection", ModalUIRuntimeUtility.SectionColor);
         RectTransform right = ModalUIRuntimeUtility.CreateSection(body, "WeaponSection", ModalUIRuntimeUtility.SectionAltColor);
 
-        HideLegacyStatCards();
-
         CreateSectionLabel(left, "Tüccar");
         ModalUIRuntimeUtility.NormalizeText(goldText, false, 28f);
         ModalUIRuntimeUtility.Wrap(goldText.rectTransform, left, "GoldRow", 32f);
@@ -290,7 +274,7 @@ public class ShopUI : MonoBehaviour
         BuildStockSection(left);
         BuildCrackedMirrorCard(left);
 
-        CreateSectionLabel(right, "Silah Tezgahi");
+        CreateSectionLabel(right, "Silah Tezgâhı");
         RectTransform listContent = weaponListParent as RectTransform;
         if (listContent != null)
             ModalUIRuntimeUtility.CreateScrollableList(right, "WeaponListViewport", listContent);
@@ -314,6 +298,7 @@ public class ShopUI : MonoBehaviour
         ModalUIRuntimeUtility.NormalizeText(weaponBuyButtonText, false);
         ModalUIRuntimeUtility.NormalizeButton(weaponBuyButton, 50f);
 
+        ModalUIRuntimeUtility.HideSceneLeftovers(overlay); // eski stat kartlari ve "[ESC]" yazisi
         layoutBuilt = true;
     }
 
@@ -331,38 +316,6 @@ public class ShopUI : MonoBehaviour
     private static readonly Color RowColor = new Color(1f, 1f, 1f, 0.05f);
     private static readonly Color GoldColor = new Color(1f, 0.84f, 0f, 1f);
     private static readonly Color BadColor = new Color(1f, 0.4f, 0.4f, 1f);
-
-    /// <summary>Eski stat kartlarini (can/hasar/tempo) gizler: nesneler silinmez, pasif bir tutucuya tasinir.</summary>
-    private void HideLegacyStatCards()
-    {
-        GameObject holder = new GameObject("LegacyStatCards", typeof(RectTransform));
-        holder.transform.SetParent(transform, false);
-
-        MoveToHolder(healthInfoText != null ? healthInfoText.gameObject : null, holder.transform);
-        MoveToHolder(damageInfoText != null ? damageInfoText.gameObject : null, holder.transform);
-        MoveToHolder(tempoInfoText != null ? tempoInfoText.gameObject : null, holder.transform);
-        MoveToHolder(upgradeHealthButton != null ? upgradeHealthButton.gameObject : null, holder.transform);
-        MoveToHolder(upgradeDamageButton != null ? upgradeDamageButton.gameObject : null, holder.transform);
-        MoveToHolder(upgradeTempoButton != null ? upgradeTempoButton.gameObject : null, holder.transform);
-
-        holder.SetActive(false);
-    }
-
-    private void MoveToHolder(GameObject target, Transform holder)
-    {
-        if (target == null)
-            return;
-
-        // Panelin kendisi ya da atasi ise tasima: yalniz kapat.
-        if (transform.IsChildOf(target.transform))
-        {
-            target.SetActive(false);
-            return;
-        }
-
-        target.transform.SetParent(holder, false);
-        target.SetActive(false);
-    }
 
     private void BuildStockSection(RectTransform left)
     {
@@ -659,7 +612,7 @@ public class ShopUI : MonoBehaviour
         mirrorButtonText.color = TempoUITheme.TextBright;
         ModalUIRuntimeUtility.Stretch(labelGo.GetComponent<RectTransform>());
 
-        BuildUpgradeCard(parent, "Catlak Ayna", mirrorInfoText, mirrorButton);
+        BuildUpgradeCard(parent, "Çatlak Ayna", mirrorInfoText, mirrorButton);
         RefreshCrackedMirror();
     }
 

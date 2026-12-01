@@ -176,19 +176,6 @@ public class RoomManager : MonoBehaviour
         CombatDirector roomDirector = CombatDirector.EnsureInstance();
         if (roomDirector != null) roomDirector.ResetEncounter();
 
-        EncounterAffinityManager affinityManager = EncounterAffinityManager.EnsureInstance();
-        EncounterBreakdownUI breakdownUi = EncounterBreakdownUI.EnsureInstance();
-        if (affinityManager.HasPendingBreakdown())
-        {
-            bool waitingForBreakdown = true;
-            breakdownUi.Show(affinityManager.ConsumePendingBreakdown(), () => waitingForBreakdown = false);
-            while (waitingForBreakdown)
-                yield return null;
-        }
-
-        GameObject telemetryPlayer = GameObject.FindGameObjectWithTag("Player");
-        affinityManager.StartEncounter(currentRoomData, telemetryPlayer);
-
         MiniBossEncounterSO miniBossEncounter = ResolveMiniBossEncounter();
         if (miniBossEncounter != null)
         {
@@ -406,8 +393,6 @@ public class RoomManager : MonoBehaviour
 
     private void FinishRoomCleared()
     {
-        EncounterAffinityManager.EnsureInstance().EndEncounter(currentRoomData);
-
         // Oda temizlendiğinde haritadaki tüm tuzakları yok et
         TrapArea[] remainingTraps = FindObjectsByType<TrapArea>(FindObjectsSortMode.None);
         foreach (var trap in remainingTraps)
@@ -472,8 +457,6 @@ public class RoomManager : MonoBehaviour
     public void HandleMiniBossEncounterCompleted(MiniBossEncounterSO encounter, MiniBossRewardResolution rewardResolution)
     {
         isRoomActive = false;
-        EncounterAffinityManager.EnsureInstance().EndEncounter(currentRoomData);
-
         TrapArea[] remainingTraps = FindObjectsByType<TrapArea>(FindObjectsSortMode.None);
         foreach (var trap in remainingTraps)
         {
@@ -508,8 +491,6 @@ public class RoomManager : MonoBehaviour
     public void HandleMiniBossEncounterSetupFailed()
     {
         isRoomActive = false;
-        EncounterAffinityManager.EnsureInstance().EndEncounter(currentRoomData);
-
         if (RunManager.Instance != null)
             RunManager.Instance.GrantPendingReward();
 

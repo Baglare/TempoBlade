@@ -1,215 +1,85 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using TMPro; // Eger TextMeshPro kullaniyorsan, metinler icin
-using UnityEngine.UI;
-using System.Collections;
 
+/// <summary>
+/// Run sonunun tek sahibi (olum ve zafer). Kisa bir bekleyisten sonra run'i bitirir, oyunu durdurur ve tek run sonu
+/// ekranini (SavasinYankilariPanel) acar; ekranin dugmeleri RetryRun ve GoToMainMenu'yu cagirir. Kendi arayuzu yoktur.
+/// Kalici yonetici nesnesindedir: sonraki odalarin kopyalari kendini siler, sahne degisirse bekleyen ekran iptal olur.
+/// </summary>
 public class GameOverManager : MonoBehaviour
 {
-    [Header("UI Panels")]
-    public GameObject gameOverPanel; // Kararan arka plan ve icindeki yazilarin oldugu ana obje
+    public static GameOverManager Instance { get; private set; }
 
-    [Header("UI Text References")]
-    public TextMeshProUGUI statsText; // "Ulasilan Oda: 5" yazacak yer
-
-    [Header("Settings")]
     public string mainMenuSceneName = "MainMenu";
     public string hubSceneName = "Hub";
+    [Tooltip("Olum ani ile run sonu ekrani arasindaki gercek sure (sn).")]
     public float gameOverScreenDelay = 2f;
 
-    private bool isGameOverTriggered = false;
-    private Coroutine gameOverDelayRoutine;
+    private bool handled;
 
-    private void Start()
+    private void Awake()
     {
-        // Baslangicta bu paneli gizle ve tetiklenmeyi sifirla
-        isGameOverTriggered = false;
-        if (gameOverPanel != null)
+        if (Instance != null && Instance != this)
         {
-            gameOverPanel.SetActive(false);
+            Destroy(this); // yalniz bilesen: nesnede baska yoneticiler de var
+            return;
         }
+        Instance = this;
+        SceneManager.sceneLoaded += HandleSceneLoaded;
+    }
 
-        // Bug Fix A: Yeni bir sahne yüklendiğinde (veya retry yapıldığında) GameManager 
-        // DontDestroyOnLoad olduğu için eski "GameOver" state'inde kalıyordu. 
-        // Bu script sahne yüklendiğinde her zaman baştan oluştuğu için state'i kosulsuz Gameplay'e zorluyoruz.
-        if (GameManager.Instance != null)
-        {
-            GameManager.Instance.SetState(GameManager.GameState.Gameplay);
-        }
+    private void OnDestroy()
+    {
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+        if (Instance == this) Instance = null;
+    }
+
+    private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode != LoadSceneMode.Single) return;
+        StopAllCoroutines();
+        handled = false;
     }
 
     private void Update()
     {
-        // GameManager'in durumu GameOver'a gecerse ve panel henuz acilmamissa ac
-        if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameManager.GameState.GameOver)
-        {
-            if (!isGameOverTriggered)
-            {
-                isGameOverTriggered = true;
-                if (gameOverDelayRoutine != null)
-                    StopCoroutine(gameOverDelayRoutine);
-                gameOverDelayRoutine = StartCoroutine(ShowGameOverScreenAfterDelay());
-            }
-        }
+        if (handled || GameManager.Instance == null || GameManager.Instance.CurrentState != GameManager.GameState.GameOver) return;
+        handled = true;
+        StartCoroutine(EndRunAfterDelay());
     }
 
-    private IEnumerator ShowGameOverScreenAfterDelay()
+    private IEnumerator EndRunAfterDelay()
     {
-        float delay = Mathf.Max(0f, gameOverScreenDelay);
-        if (delay > 0f)
-            yield return new WaitForSecondsRealtime(delay);
+        if (gameOverScreenDelay > 0f)
+            yield return new WaitForSecondsRealtime(gameOverScreenDelay);
 
-        gameOverDelayRoutine = null;
-        ShowGameOverScreen();
-    }
-
-    private void ShowGameOverScreen()
-    {
-        // Zaman yavas yavas dursun (dramatik etki)
-        Time.timeScale = 0f; 
-
-        // --- EKONOMI: Run altinini kalici altina cevir ---
+        bool completed = RunManager.Instance != null && RunManager.Instance.IsRunComplete();
         if (EconomyManager.Instance != null)
-        {
-            EconomyManager.Instance.EndRun(RunManager.Instance != null && RunManager.Instance.IsRunComplete(), false);
-        }
-        
-        if (gameOverPanel == null)
-        {
-            Debug.LogWarning("[GameOverManager] Canvas is missing/destroyed. Searching for a new one in the scene...");
-            Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
-            foreach (var canvas in canvases)
-            {
-                Transform panelTransform = canvas.transform.Find("GameOverPanel");
-                if (panelTransform != null)
-                {
-                    gameOverPanel = panelTransform.gameObject;
-                    break;
-                }
-            }
-        }
+            EconomyManager.Instance.EndRun(completed, false);
 
-        if (gameOverPanel != null)
-        {
-            gameOverPanel.SetActive(true);
-
-            // BUTTON FIX: Sahneler arası geçişte butonların eski referansları yok olan GameManager'lara işaret eder.
-            Button[] buttons = gameOverPanel.GetComponentsInChildren<Button>(true);
-            foreach (Button btn in buttons)
-            {
-                string btnName = btn.gameObject.name.ToLower();
-                btn.onClick.RemoveAllListeners();
-
-                if (btnName.Contains("retry") || btnName.Contains("restart") || btnName.Contains("tekrar") || btnName.Contains("play"))
-                {
-                    btn.onClick.AddListener(RetryRun);
-                }
-                else if (btnName.Contains("menu") || btnName.Contains("home") || btnName.Contains("quit") || btnName.Contains("ana"))
-                {
-                    btn.onClick.AddListener(GoToMainMenu);
-                }
-            }
-        }
-        else
-        {
-            Debug.LogError("[GameOverManager] GameOverPanel bulunamadi! Sahnede Siyah Panel eksik.");
-        }
-
-        if (statsText == null && gameOverPanel != null)
-        {
-            Transform textTransform = gameOverPanel.transform.Find("StatsText");
-            if (textTransform != null) statsText = textTransform.GetComponent<TMPro.TextMeshProUGUI>();
-        }
-
-        // Istatistikleri goster (oda + kazanilan altin)
-        if (statsText != null && RunManager.Instance != null)
-        {
-            int rooms = RunManager.Instance.roomsCleared;
-            int goldEarned = EconomyManager.Instance != null ? EconomyManager.Instance.runGold : 0;
-            int totalGold = SaveManager.Instance != null ? SaveManager.Instance.data.totalGold : 0;
-            statsText.text = $"Ulaşılan Oda: {rooms + 1}\nKazanılan Altın: {goldEarned}\nToplam Altın: {totalGold}";
-        }
+        GamePause.Hold(this);
+        // Ekran hicbir bicimde kurulamazsa oyuncu donmus oyunda kalmasin.
+        if (!SavasinYankilariPanel.ShowRunEnd(this, completed))
+            RetryRun();
     }
 
-    /// <summary>
-    /// Yeniden Dene Butonu. RunManager verilerini sifirlayip ilk odayi tekrar yukler.
-    /// </summary>
-    public void RetryRun()
+    /// <summary>"Hub'a dön": run verilerini sifirlar ve Hub'a gider.</summary>
+    public void RetryRun() => Leave(hubSceneName, GameManager.GameState.Gameplay);
+
+    /// <summary>"Ana menü".</summary>
+    public void GoToMainMenu() => Leave(mainMenuSceneName, GameManager.GameState.Menu);
+
+    private void Leave(string sceneName, GameManager.GameState state)
     {
-        Time.timeScale = 1f;
-
-        isGameOverTriggered = false;
-        if (gameOverDelayRoutine != null)
-        {
-            StopCoroutine(gameOverDelayRoutine);
-            gameOverDelayRoutine = null;
-        }
-        gameOverPanel = null;
-        statsText = null;
-
+        StopAllCoroutines();
+        GamePause.Release(this);
         if (RunManager.Instance != null)
             RunManager.Instance.ResetRunData();
-
         if (EconomyManager.Instance != null)
             EconomyManager.Instance.ResetRunGold();
-
         if (GameManager.Instance != null)
-            GameManager.Instance.SetState(GameManager.GameState.Gameplay);
-
-        // Hub sahnesi Build Settings'te varsa oraya git, yoksa mevcut sahneyi yeniden yukle
-        if (IsSceneInBuildSettings(hubSceneName))
-        {
-            SceneManager.LoadScene(hubSceneName);
-        }
-        else
-        {
-            Debug.LogWarning("[GameOverManager] Hub sahnesi Build Settings'te bulunamadi! Mevcut sahne yeniden yukleniyor.");
-            if (LevelManager.Instance != null)
-                LevelManager.Instance.RestartGame();
-            else
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-        }
-    }
-
-    /// <summary>
-    /// Bir sahnenin Build Settings'e eklenip eklenmedigini kontrol eder.
-    /// </summary>
-    private bool IsSceneInBuildSettings(string sceneName)
-    {
-        for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
-        {
-            string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
-            string name = System.IO.Path.GetFileNameWithoutExtension(path);
-            if (name == sceneName) return true;
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// Ana Menuye Don Butonu
-    /// </summary>
-    public void GoToMainMenu()
-    {
-        Time.timeScale = 1f;
-
-        isGameOverTriggered = false;
-        if (gameOverDelayRoutine != null)
-        {
-            StopCoroutine(gameOverDelayRoutine);
-            gameOverDelayRoutine = null;
-        }
-        gameOverPanel = null;
-        statsText = null;
-
-        if (RunManager.Instance != null)
-            RunManager.Instance.ResetRunData();
-
-        if (EconomyManager.Instance != null)
-            EconomyManager.Instance.ResetRunGold();
-
-        if (GameManager.Instance != null)
-            GameManager.Instance.SetState(GameManager.GameState.Menu);
-
-        SceneManager.LoadScene(mainMenuSceneName);
+            GameManager.Instance.SetState(state);
+        SceneManager.LoadScene(sceneName);
     }
 }

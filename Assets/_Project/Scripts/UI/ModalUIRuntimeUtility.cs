@@ -80,6 +80,17 @@ public static class ModalUIRuntimeUtility
         return rect;
     }
 
+    /// <summary>Yeni duzen kurulduktan SONRA: sahnedeki eski panelin arka plani ve tasinmayan parcalari (renkli zemin, eski
+    /// yazilar) yari saydam ortunun arkasindan gorunmesin. Kullanilan ogeler bundan once ortunun altina tasinmis olmali.</summary>
+    public static void HideSceneLeftovers(RectTransform overlay)
+    {
+        Transform host = overlay.parent;
+        Image background = host.GetComponent<Image>();
+        if (background != null) background.enabled = false;
+        foreach (Transform child in host)
+            if (child != overlay) child.gameObject.SetActive(false);
+    }
+
     public static RectTransform CreateCard(RectTransform parent, string name, Color color, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
     {
         GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));

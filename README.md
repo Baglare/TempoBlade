@@ -135,7 +135,7 @@ Input asset içindeki temel oynanış kontrolleri:
 - `Paused`
 - `GameOver`
 
-`PauseManager`, `GameManager` ve UI panelleri birlikte kullanılarak zaman ölçeği ve menü durumu yönetilir.
+`Paused` yazılmaz: bir ekran `GamePause`'u tuttuğu sürece okunur, bırakınca asıl durum geri gelir. Esc'yi yalnız `EscapeRouter` okur; en son açılan paneli kapatır, açık panel yoksa `PauseManager`'ın duraklatma menüsünü açar. Ölüm ve zaferin tek ekranı `SavasinYankilariPanel`'dir.
 
 ### Scene Transition
 
@@ -315,7 +315,6 @@ Ana dosyalar:
 - `HubInteractable`
 - `ShopUI`
 - `BlacksmithUI`
-- `ProgressionWalletUI`
 - `ModalUIManager`
 
 Hub içinde oyuncu objelere yaklaşınca prompt gösterilir. `E` ile etkileşim tetiklenir. Mevcut interaction tipleri:
@@ -387,35 +386,14 @@ Projede birden fazla progression katmanı vardır:
 - `WeaponProgressionService`: silah upgrade, milestone ve specialization akışı
 - `ProgressionResourceWalletService`: kalıcı ve run içi kaynak cüzdanı
 - `PactContractService`: run modifier context iskeleti
-- `AxisProgressionManager`: skill-tree eksenleri, node unlock, commitment ve build derleme
 
 ### Skill Tree
 
-Ana veri tipleri:
+- Kurallar ve 174 perk kataloğu: `Progression/SkillTree/` (saf C#)
+- Çalışma katmanı: `Progression/SkillTree/Runtime/` (`SkillTreeManager`, `PerkStats`, `PerkTriggers`, `PerkBehaviour` sınıfları, `PerkRegistry*.cs`)
+- Arayüz: `UI/SkillTree/SkillTreePanel` (çalışma anında kurulur; düzenleme yalnız Hub'da)
 
-- `AxisDatabaseSO`
-- `ProgressionAxisSO`
-- `SkillNodeSO`
-- `OpposingPairSO`
-- `FormOverlaySO`
-- `TreeProgressionConfigSO`
-
-Ana runtime yöneticisi:
-
-- `AxisProgressionManager`
-
-Skill node'lar benzersiz `nodeId` ile kaydedilir. Node'lar tier, prerequisite, visibility, effect, commitment ve başlangıçta açık olma bilgilerini taşır.
-
-### Perk Controller'ları
-
-Oyuncu üstündeki perk davranışları ayrı controller'larda toplanmıştır:
-
-- `DashPerkController`
-- `ParryPerkController`
-- `OverdrivePerkController`
-- `CadencePerkController`
-
-Bu controller'lar `AxisProgressionManager.CurrentBuild` ve combat eventleri üzerinden aktif etkileri uygular.
+Eski eksen sistemi (`AxisDatabaseSO`, `SkillNodeSO`, perk controller'ları) 2026-12-02'de kaldırıldı. Eski kayıtların göçü durur.
 
 ### Finisher
 
@@ -437,9 +415,9 @@ Silahlar `WeaponSO.finisher` üzerinden finisher verisi taşıyabilir. Specializ
 - `ComboHUD`
 - `DamagePopup`
 - `StatsPanel`
-- `SkillTreePanelUI`
-- `EncounterBreakdownUI`
-- `ProgressionWalletUI`
+- `SkillTreePanel`
+- `SavasinYankilariPanel`
+- `TempoPausePanel`
 - `ShopUI`
 - `BlacksmithUI`
 - `ModalUIManager`
@@ -490,7 +468,7 @@ Mevcut data-driven varlık grupları:
 - Rooms: `Assets/_Project/ScriptableObjects/Rooms`
 - Dövüş animasyon setleri: `Assets/_Project/ScriptableObjects/Animations/Combat` (kütüphane: `Resources/CombatAnimationLibrary`)
 - Tempo visuals: `Assets/_Project/ScriptableObjects/TempoVisuals`
-- Skill tree data: `Assets/_Project/Data/SkillTree_*`
+- Skill tree verisi: koddadır (`Scripts/Progression/SkillTree/PerkCatalogData.cs`)
 
 ## Yeni İçerik Eklerken
 
@@ -531,14 +509,12 @@ Mevcut data-driven varlık grupları:
 3. `GrantReward` davranışının oyuncuya beklenen etkiyi verdiğini kontrol et.
 4. Reward assetini `RoomManager.possibleRewards` listesine ekle.
 
-### Yeni Skill Tree Node
+### Yeni Perk
 
-1. İlgili axis klasöründe `SkillNodeSO` oluştur.
-2. `nodeId` değerinin benzersiz olduğundan emin ol.
-3. Display name, açıklama, tier, prerequisites ve effects alanlarını doldur.
-4. Node'u ilgili `ProgressionAxisSO.nodes` dizisine ekle.
-5. Effect key için `EffectKeyRegistry` uyarılarını kontrol et.
-6. UI'da görünüm ve unlock davranışını `SkillTreePanelUI` üzerinden test et.
+1. Perk'i `PerkCatalogData` içine ekle (benzersiz kimlik, ağaç, kademe, ön koşul).
+2. İlgili `PerkRegistry*.cs` dosyasına kaydını ekle; gerekirse bir `PerkBehaviour` sınıfı yaz.
+3. `Tools/OverhaulHarness/run.sh` ve `Tools/OmurgaHarness/run.sh` çalıştır.
+4. Beceri ağacında görünümünü ve açılmasını Hub'da dene.
 
 ## Geliştirme Notları
 

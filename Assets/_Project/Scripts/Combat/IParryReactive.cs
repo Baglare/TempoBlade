@@ -41,7 +41,7 @@ public struct ParryReactionContext
 }
 
 /// <summary>
-/// Dusmana Parry tepkisinin tek giris noktasi (eski ParryPerkController'in dagitimi; o bilesen artik etkisizdir).
+/// Dusmana Parry tepkisinin tek giris noktasi.
 /// IParryReactive uygulayan dusman kendi tepkisini verir; karar motorundaki diger dusmanlar V3 hamleye ozgu tepkiyi
 /// (EnemyBrain.ApplyParryReaction) alir; karar motoru disindakilerde temel tepki: gard kiran tepki
 /// Defense.ForceGuardBreak() cagirir, ardindan sersemletir. Mermi kaynagi mermiyi atan dusmana cozulur. Donus: bir

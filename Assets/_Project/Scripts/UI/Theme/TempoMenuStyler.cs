@@ -10,7 +10,7 @@ using UnityEngine.UI;
 /// - Paneller (sprite'siz ya da varsayilan UI sprite'li buyuk Image'lar): koyu panel + mor cerceve.
 /// - Metinler: Inter; buyuk punto basliklar Chakra Petch.
 /// Sonradan acilan panelleri yakalamak icin aralikla yeniden tarar; islenmis nesnelere bir daha dokunmaz.
-/// Ozel cizimi olan paneller (SkillTreePanelUI kendini temalar) ve TempoThemeIgnore altindakiler atlanir.
+/// TempoThemeIgnore altindakiler (kendi cizimi olan paneller) atlanir.
 ///
 /// MainMenu kipinde ayrica stil panosu ana menu duzeni kurulur: hareketli arka plan, sol sutunda glitch baslik,
 /// alt baslik ve dugme listesi; Ayarlar dugmesi temali Ayarlar panelini acar.
@@ -115,7 +115,6 @@ public class TempoMenuStyler : MonoBehaviour
     private bool Skip(Transform t)
     {
         if (t.GetComponentInParent<TempoThemeIgnore>(true) != null) return true;
-        if (t.GetComponentInParent<SkillTreePanelUI>(true) != null) return true;
         if (t.GetComponentInParent<TempoSettingsPanel>(true) != null) return true;
         if (t.GetComponentInParent<TempoMenuBackdrop>(true) != null) return true;
         if (t.GetComponentInParent<TempoBladeMeterUI>(true) != null) return true;

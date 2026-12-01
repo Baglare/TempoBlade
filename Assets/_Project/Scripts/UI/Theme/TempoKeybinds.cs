@@ -15,16 +15,15 @@ public static class TempoKeybinds
     private const string KeyOverrides = "TempoBlade.Bindings";
     private const string KeyExtraPrefix = "TempoBlade.Key.";
 
-    public enum ExtraKey { Interact, Stats, Snapback, PauseAlt, Ability, PatternBook, PerkTempo, PerkForm }
+    public enum ExtraKey { Interact, Stats, PauseAlt, Ability, PatternBook, PerkTempo, PerkForm }
 
     // Yeni degerler HEP sona eklenir: kayitli PlayerPrefs degerleri kaymasin.
-    private static readonly Key[] ExtraDefaults = { Key.E, Key.I, Key.LeftCtrl, Key.P, Key.Q, Key.K, Key.R, Key.F };
+    private static readonly Key[] ExtraDefaults = { Key.E, Key.I, Key.P, Key.Q, Key.K, Key.R, Key.F };
 
     public static string ExtraLabel(ExtraKey k) => k switch
     {
         ExtraKey.Interact => "Etkileşim",
         ExtraKey.Stats => "İstatistikler",
-        ExtraKey.Snapback => "Geri sıçrama",
         ExtraKey.PauseAlt => "Duraklat (ek tuş)",
         ExtraKey.Ability => "Silah Yeteneği",
         ExtraKey.PatternBook => "Kalıp Defteri",

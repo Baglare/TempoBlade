@@ -70,18 +70,12 @@ public class BlacksmithUI : MonoBehaviour
         RefreshAll();
     }
 
+    // Sahne degisirse ya da nesne baska yoldan kapanirsa da kilit ve Esc kaydi kalmaz.
     private void OnDisable()
     {
         isOpen = false;
-    }
-
-    private void Update()
-    {
-        if (!isOpen)
-            return;
-
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            CloseBlacksmith();
+        EscapeRouter.Pop(this);
+        ModalUIManager.Release(ModalId);
     }
 
     public void OpenPanel()
@@ -94,6 +88,7 @@ public class BlacksmithUI : MonoBehaviour
         SetPlayerMovement(false);
         gameObject.SetActive(true);
         isOpen = true;
+        EscapeRouter.Push(this, CloseBlacksmith);
         HubInteractable.HideAllPrompts();
         RefreshAll();
     }
@@ -542,10 +537,8 @@ public class BlacksmithUI : MonoBehaviour
 
     public void CloseBlacksmith()
     {
-        isOpen = false;
-        ModalUIManager.Instance.CloseModal(ModalId);
+        gameObject.SetActive(false); // OnDisable kilidi ve Esc kaydini birakir
         SetPlayerMovement(true);
-        gameObject.SetActive(false);
         HubInteractable.ShowAllPrompts();
     }
 
@@ -579,7 +572,7 @@ public class BlacksmithUI : MonoBehaviour
         header.offsetMin = Vector2.zero;
         header.offsetMax = Vector2.zero;
 
-        CreateSectionLabel(header, "DEMİRCİ", 30f);
+        ModalUIRuntimeUtility.CreateTitle(header, "DEMİRCİ");
         ModalUIRuntimeUtility.CreateCloseButton(header, CloseBlacksmith);
 
         RectTransform body = new GameObject("Body", typeof(RectTransform), typeof(ResponsiveSplitLayout)).GetComponent<RectTransform>();
@@ -663,6 +656,7 @@ public class BlacksmithUI : MonoBehaviour
         ModalUIRuntimeUtility.Wrap(resultText.rectTransform, right, "ResultRow", 48f);
         ModalUIRuntimeUtility.Wrap(upgradeButton.GetComponent<RectTransform>(), right, "UpgradeButtonRow", 52f);
 
+        ModalUIRuntimeUtility.HideSceneLeftovers(overlay);
         layoutBuilt = true;
     }
 

@@ -12,9 +12,6 @@ public class MainMenuManager : MonoBehaviour
 
     private void Start()
     {
-        // Menudeyken oyun zamaninin normal aktigindan emin ol
-        Time.timeScale = 1f;
-        
         if (howToPlayPanel != null) howToPlayPanel.SetActive(false);
 
         // Eger GameManager varsa durumunu Menu olarak guncelle

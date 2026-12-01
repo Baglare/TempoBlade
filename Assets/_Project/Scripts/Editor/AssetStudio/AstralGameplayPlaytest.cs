@@ -89,7 +89,8 @@ public static class AstralGameplayPlaytest
             return;
         }
         AstralSliceInputRig.Begin();
-        routine = Array.IndexOf(Environment.GetCommandLineArgs(), "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
+        string[] args = Environment.GetCommandLineArgs();
+        routine = Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
         EditorApplication.update += Tick;
     }
 
@@ -693,6 +694,276 @@ public static class AstralGameplayPlaytest
         CheckClosed("hub");
         Check("hubdaIzYok", AstralRoom.Current == null && !IsoStage.SliceGroundClip.HasValue && IsoStage.SliceFocusShift == Vector2.zero
             && Object.FindAnyObjectByType<AstralEnvironment>(FindObjectsInactive.Include) == null && AssetContrast() == 27f);
+        Check("senaryoBitti", true);
+    }
+
+    // ---- Menuler (-tbMenus): her panelde art arda uc Esc, olum ekraninda eski menu, olumden sonra Esc ----
+
+    private static object Read(object target, string field) =>
+        target.GetType().GetField(field, Hidden | BindingFlags.Public)?.GetValue(target);
+
+    private static void Call(object target, string method) =>
+        target.GetType().GetMethod(method, Hidden | BindingFlags.Public, null, Type.EmptyTypes, null).Invoke(target, null);
+
+    private static bool PauseOpen => PauseManager.Instance != null && PauseManager.Instance.IsMenuOpen;
+
+    private static string MenuState(Object panel) =>
+        "panel " + (panel != null && Equals(Read(panel, "isOpen"), true)) + ", duraklatma " + PauseOpen + ", modal " + ModalUIManager.HasOpenModal
+        + ", durum " + (GameManager.Instance != null ? GameManager.Instance.CurrentState.ToString() : "-") + ", hiz " + Time.timeScale;
+
+    private static IEnumerator Esc()
+    {
+        AstralSliceInputRig.Tap(Key.Escape);
+        for (int i = 0; i < 12; i++) yield return null;
+    }
+
+    private static T Find<T>() where T : Object => Object.FindAnyObjectByType<T>(FindObjectsInactive.Include);
+
+    /// <summary>Ekran ustu tuvali gecici bir kameraya baglayip cizer (batchmode'da ekran goruntusu alinamaz). Yalniz arayuz
+    /// gorunur; arkasi duz koyudur, oyun goruntusu yoktur.</summary>
+    private static IEnumerator ShotPanel(Component inside, string name)
+    {
+        Canvas canvas = inside != null ? inside.GetComponentInParent<Canvas>(true) : null;
+        if (canvas == null) yield break;
+        canvas = canvas.rootCanvas;
+        RenderMode mode = canvas.renderMode;
+        var camera = new GameObject("MenuShotCamera").AddComponent<Camera>();
+        camera.transform.position = new Vector3(0f, 5000f, 0f);
+        camera.orthographic = true;
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = new Color(0.10f, 0.09f, 0.13f);
+        camera.targetTexture = new RenderTexture(1600, 900, 24);
+        canvas.renderMode = RenderMode.ScreenSpaceCamera;
+        canvas.worldCamera = camera;
+        canvas.planeDistance = 5f;
+        for (int i = 0; i < 3; i++) yield return null;
+        Canvas.ForceUpdateCanvases();
+        AssetStudioCapture.CaptureCamera(camera, 1600, 900, Shots + "/" + name + ".png", 0);
+        canvas.renderMode = mode;
+        canvas.worldCamera = null;
+        RenderTexture target = camera.targetTexture;
+        camera.targetTexture = null;
+        Object.Destroy(camera.gameObject);
+        Object.Destroy(target);
+        for (int i = 0; i < 3; i++) yield return null;
+    }
+
+    /// <summary>Panel acilir; 1. Esc yalniz paneli kapatmali, 2. Esc duraklatmayi acmali, 3. Esc onu kapatmali.</summary>
+    private static IEnumerator EscCycle(string name, Func<Object> find, Action open, List<object> rows)
+    {
+        for (int round = 1; round <= 2; round++)
+        {
+            string id = name + "#" + round;
+            Object panel = find();
+            if (panel == null)
+            {
+                rows.Add(id + " | sahnede yok");
+                yield break;
+            }
+            open();
+            for (int i = 0; i < 8; i++) yield return null;
+            string s0 = MenuState(panel);
+            bool opened = Equals(Read(panel, "isOpen"), true);
+            if (round == 1 && id.StartsWith("hub1/") && panel is Component view)
+            {
+                // Tuval panelin ustunde de altinda da (calisma aninda kurulan paneller) olabilir.
+                Component inside = view.GetComponentInParent<Canvas>(true) != null ? view : view.GetComponentInChildren<Canvas>(true);
+                yield return ShotPanel(inside, "menu_" + id.Substring(5, id.Length - 7));
+            }
+            yield return Esc();
+            string s1 = MenuState(panel);
+            bool first = !Equals(Read(panel, "isOpen"), true) && !PauseOpen && !ModalUIManager.HasOpenModal && Time.timeScale == 1f;
+            yield return Esc();
+            string s2 = MenuState(panel);
+            bool second = PauseOpen && Time.timeScale == 0f;
+            yield return Esc();
+            string s3 = MenuState(panel);
+            bool third = !PauseOpen && Time.timeScale == 1f
+                && (GameManager.Instance == null || GameManager.Instance.CurrentState == GameManager.GameState.Menu); // Hub savas durumuna gecmez
+            rows.Add(id + " | acik: " + s0 + " | 1.Esc: " + s1 + " | 2.Esc: " + s2 + " | 3.Esc: " + s3);
+            Check("panelAcildi:" + id, opened, s0);
+            Check("escYalnizPaneliKapatir:" + id, first, s1);
+            Check("ikinciEscDuraklatir:" + id, second, s2);
+            Check("ucuncuEscDevamEder:" + id, third, s3);
+            // Sonraki deneme temiz baslasin (hatali durum bir sonrakini bozmasin); denetimler yukarida yazildi.
+            if (PauseOpen) PauseManager.Instance.ResumeGame();
+            yield return Seconds(0.3);
+        }
+    }
+
+    private static IEnumerator HubPanels(string when, List<object> rows)
+    {
+        HubManager hub = Find<HubManager>();
+        yield return EscCycle(when + "/magaza", () => Find<ShopUI>(), () => hub.OpenShop(), rows);
+        yield return EscCycle(when + "/demirci", () => Find<BlacksmithUI>(), () => hub.OpenBlacksmith(), rows);
+        yield return EscCycle(when + "/nabiz", () =>
+        {
+            if (Find<NabizOdasiPanel>() == null) // ilk Open kurar; kurulunca kapatilip denemeye temiz girilir
+            {
+                NabizOdasiPanel.Open();
+                Call(Find<NabizOdasiPanel>(), "Close");
+            }
+            return Find<NabizOdasiPanel>();
+        }, () => NabizOdasiPanel.Open(), rows);
+        yield return EscCycle(when + "/kalip", () => Find<KalipDefteriPanel>(), () => Call(Find<KalipDefteriPanel>(), "TryOpen"), rows);
+        yield return EscCycle(when + "/karakter", () => Find<StatsPanel>(), () => Call(Find<StatsPanel>(), "OpenPanel"), rows);
+        yield return EscCycle(when + "/beceriAgaci", () => Find<SkillTreePanel>(), () => SkillTreePanel.OpenPanel(false), rows);
+    }
+
+    private static bool OldDeathMenuVisible() =>
+        Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Any(r => r.name == "GameOverPanel");
+
+    private static IEnumerator Die()
+    {
+        keepAlive = false;
+        double limit = EditorApplication.timeSinceStartup + 15.0;
+        while (Player() != null && !Player().IsDead && EditorApplication.timeSinceStartup < limit)
+        {
+            Player().TakeDamage(100000f);
+            yield return null;
+        }
+    }
+
+    private static IEnumerator MenusScenario()
+    {
+        report["schema"] = "tb.menus/1";
+        var rows = new List<object>();
+        report["escDenemeleri"] = rows;
+        yield return Until(() => Player() != null && SaveManager.Instance != null && RoomManager.Instance != null, 60);
+        if (Player() == null || RoomManager.Instance == null)
+        {
+            Check("oyunAcildi", false);
+            yield break;
+        }
+        Check("kayitKlasoruAyri", Path.GetFileName((string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance)) == SafeName);
+
+        // 1) Savas sahnesinden Hub'a (PauseManager'in hangi sahneden geldigi guncelleme sirasini degistirebilir).
+        SceneManager.LoadScene("Hub");
+        yield return Until(() => Find<HubManager>() != null, 15);
+        yield return Seconds(1.5);
+        yield return HubPanels("hub1", rows);
+
+        // 2) Ayarlar: Esc ayarlari kapatir, duraklatma acik kalir; sonraki Esc oyunu surdurur.
+        PauseManager.Instance.PauseGame();
+        yield return null;
+        TempoPausePanel pause = TempoPausePanel.Instance;
+        TempoSettingsPanel.Toggle(pause.GetComponentInChildren<Canvas>(true));
+        for (int i = 0; i < 8; i++) yield return null;
+        bool settingsOpen = pause.IsSettingsOpen;
+        yield return Esc();
+        Check("ayarlarEscDuraklatmaKalir", settingsOpen && !pause.IsSettingsOpen && PauseOpen, "acildi " + settingsOpen + ", duraklatma " + PauseOpen);
+        yield return Esc();
+        Check("ayarlarSonrasiEscSurdurur", !PauseOpen && Time.timeScale == 1f);
+        if (PauseOpen) PauseManager.Instance.ResumeGame();
+
+        // 2b) Magaza dugmeyle kapaninca da oyun surer; pencere acikken sahne degisirse kilit ve donma kalmaz.
+        Find<HubManager>().OpenShop();
+        for (int i = 0; i < 8; i++) yield return null;
+        bool shopPaused = Time.timeScale == 0f && ModalUIManager.HasOpenModal;
+        Find<ShopUI>().CloseShop();
+        for (int i = 0; i < 8; i++) yield return null;
+        Check("magazaDugmeyleKapaninca", shopPaused && Time.timeScale == 1f && !ModalUIManager.HasOpenModal, MenuState(Find<ShopUI>()));
+        Find<HubManager>().OpenShop();
+        for (int i = 0; i < 8; i++) yield return null;
+        Find<HubManager>().OpenBlacksmith();
+        for (int i = 0; i < 8; i++) yield return null;
+        Check("ikinciPencereGorunurKalmaz", !Find<BlacksmithUI>().IsOpen && !Find<BlacksmithUI>().gameObject.activeInHierarchy && Find<ShopUI>().IsOpen);
+        SceneManager.LoadScene("Hub");
+        yield return Seconds(1.5);
+        Check("pencereAcikkenSahneDegisti", !ModalUIManager.HasOpenModal && !GamePause.IsPaused && !EscapeRouter.HasOpenPanel && Time.timeScale == 1f,
+            "modal " + ModalUIManager.HasOpenModal + ", hiz " + Time.timeScale);
+
+        // 2c) Duraklatmada baska ekran acilmaz; duraklatma acikken sahne degisirse menu ustte kalmaz; ana menude acilmaz.
+        yield return Esc();
+        bool paused = PauseOpen;
+        Call(Find<StatsPanel>(), "OpenPanel");
+        yield return null;
+        Check("duraklatmadaIstatistikAcilmaz", paused && Equals(Read(Find<StatsPanel>(), "isOpen"), false));
+        SceneManager.LoadScene("MainMenu");
+        yield return Until(() => SceneManager.GetActiveScene().name == "MainMenu", 15);
+        yield return Seconds(1.0);
+        Check("sahneDegisinceDuraklatmaKapanir", !PauseOpen && Time.timeScale == 1f);
+        yield return Esc();
+        Check("anaMenudeDuraklatmaAcilmaz", !PauseOpen && Time.timeScale == 1f, MenuState(null));
+        SceneManager.LoadScene("Hub");
+        yield return Until(() => Find<HubManager>() != null, 15);
+        yield return Seconds(1.5);
+
+        // 3) Gercek kosu, olum: eski menu kac karede gorunuyor, olumden sonra Esc ne yapiyor?
+        Find<HubManager>().StartRun();
+        yield return Until(() => RoomManager.Instance != null && Player() != null, 20);
+        yield return Seconds(1.5);
+        LevelManager.Instance.LoadNextLevel(); // ikinci oda: yoneticilerin kopyalari kendini silmeli
+        yield return Seconds(2.5);
+        yield return Until(() => RoomManager.Instance != null && Player() != null, 20);
+        int owners = Object.FindObjectsByType<GameOverManager>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+        Check("olumunTekSahibi", owners == 1 && GameOverManager.Instance != null, owners);
+        int runsBefore = SaveManager.Instance.data.totalRunsPlayed;
+        yield return Die();
+        Check("oyuncuOldu", Player() == null || Player().IsDead);
+        yield return Esc();
+        Check("olumdenSonraEscDuraklatmaz", !PauseOpen && GameManager.Instance.CurrentState == GameManager.GameState.GameOver,
+            "duraklatma " + PauseOpen + ", durum " + GameManager.Instance.CurrentState);
+        if (PauseOpen) PauseManager.Instance.ResumeGame();
+        if (GameManager.Instance.CurrentState != GameManager.GameState.GameOver) GameManager.Instance.SetState(GameManager.GameState.GameOver);
+
+        int oldFrames = 0, frames = 0;
+        double until = EditorApplication.timeSinceStartup + 6.0;
+        while (EditorApplication.timeSinceStartup < until)
+        {
+            frames++;
+            if (OldDeathMenuVisible()) oldFrames++;
+            yield return null;
+        }
+        report["olumEkraniKare"] = frames;
+        report["eskiMenuGorunenKare"] = oldFrames;
+        Check("eskiOlumMenusuHicGorunmedi", oldFrames == 0, oldFrames + "/" + frames);
+        Check("olumKosuSayildi", SaveManager.Instance.data.totalRunsPlayed == runsBefore + 1, runsBefore + " -> " + SaveManager.Instance.data.totalRunsPlayed);
+        Check("raporAcikkenOyunDurur", Time.timeScale == 0f && GameManager.Instance.CurrentState == GameManager.GameState.GameOver, MenuState(null));
+        Call(Find<StatsPanel>(), "OpenPanel");
+        yield return null;
+        Check("raporArkasindaIstatistikAcilmaz", Equals(Read(Find<StatsPanel>(), "isOpen"), false) && !ModalUIManager.HasOpenModal);
+        yield return Esc();
+        Check("rapordaEscDuraklatmaz", !PauseOpen && Time.timeScale == 0f, MenuState(null));
+        GameObject canvas = GameObject.Find("SavasinYankilariCanvas");
+        UnityEngine.UI.Button[] buttons = canvas != null ? canvas.GetComponentsInChildren<UnityEngine.UI.Button>(false) : new UnityEngine.UI.Button[0];
+        string[] labels = buttons.Select(b => b.GetComponentInChildren<TMPro.TMP_Text>(true)).Where(x => x != null).Select(x => x.text).ToArray();
+        report["raporDugmeleri"] = labels.Select(x => (object)x).ToList();
+        yield return ShotPanel(canvas != null ? canvas.transform : null, "menu_olum_raporu");
+        Check("yeniRaporGeldi", canvas != null && labels.Length >= 2, string.Join(" | ", labels));
+        Check("eskiOzetDugmesiYok", !labels.Any(x => x.ToLowerInvariant().Contains("eski")), string.Join(" | ", labels));
+        // 4) Rapordan Hub'a donus ve panellerin ikinci turu (sahne gecisinden sonra).
+        UnityEngine.UI.Button hubButton = buttons.FirstOrDefault(b => b.GetComponentInChildren<TMPro.TMP_Text>(true)?.text.StartsWith("Hub") == true);
+        if (hubButton != null) hubButton.onClick.Invoke();
+        else
+        {
+            GameOverManager over = Find<GameOverManager>();
+            if (over != null) over.RetryRun();
+        }
+        yield return Until(() => SceneManager.GetActiveScene().name == "Hub" && Find<HubManager>() != null, 15);
+        yield return Seconds(1.5);
+        Check("raporDugmesiyleHubaDonuldu", hubButton != null && SceneManager.GetActiveScene().name == "Hub" && Time.timeScale == 1f, Time.timeScale);
+        PlayerController mover = Object.FindAnyObjectByType<PlayerController>();
+        Check("hubdaKilitKalmadi", !ModalUIManager.HasOpenModal && !GamePause.IsPaused && (mover == null || mover.canMove), MenuState(null));
+        yield return HubPanels("hub2", rows);
+
+        // 5) Rapor yoksa ayni ekran ozetsiz acilir ve dugmesi calisir (eski menuye donulmez).
+        Find<HubManager>().StartRun();
+        yield return Until(() => RoomManager.Instance != null && Player() != null, 20);
+        yield return Seconds(1.5);
+        GamePause.Hold(GameOverManager.Instance);
+        bool shown = SavasinYankilariPanel.ShowRunEnd(GameOverManager.Instance, false);
+        yield return Seconds(0.8);
+        GameObject plain = GameObject.Find("SavasinYankilariCanvas");
+        string[] texts = plain != null ? plain.GetComponentsInChildren<TMPro.TMP_Text>(false).Select(x => x.text).ToArray() : new string[0];
+        yield return ShotPanel(plain != null ? plain.transform : null, "menu_olum_ozetsiz");
+        Check("ozetsizEkranAcildi", shown && texts.Any(x => x.Contains("hazırlanamadı")) && !texts.Any(x => x.StartsWith("Ganimet")), string.Join(" | ", texts));
+        UnityEngine.UI.Button menuButton = plain != null ? plain.GetComponentsInChildren<UnityEngine.UI.Button>(false)
+            .FirstOrDefault(b => b.GetComponentInChildren<TMPro.TMP_Text>(true)?.text == "Ana menü") : null;
+        if (menuButton != null) menuButton.onClick.Invoke();
+        yield return Until(() => SceneManager.GetActiveScene().name == "MainMenu", 15);
+        yield return Seconds(1.0);
+        Check("ozetsizEkranDugmesiCalisti", menuButton != null && SceneManager.GetActiveScene().name == "MainMenu" && Time.timeScale == 1f && !GamePause.IsPaused);
         Check("senaryoBitti", true);
     }
 

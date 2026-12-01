@@ -114,16 +114,6 @@ public class EconomyManager : MonoBehaviour
         SaveManager.Instance.Save();
     }
 
-    /// <summary>
-    /// Oyuncu oldu veya boss'u yendi. Gecici run altinini kalici altina cevir.
-    /// Eski giris noktasi: artik EndRun'a gider (run tamamlandiysa completed = true).
-    /// </summary>
-    public void DepositRunGold()
-    {
-        bool completed = RunManager.Instance != null && RunManager.Instance.IsRunComplete();
-        EndRun(completed, false);
-    }
-
     /// <summary>Yeni run baslarken bitis korumasini sifirlar (ResetRunGold ve RunManager.ResetRunData cagirir).</summary>
     public void ResetRunEndGuard()
     {

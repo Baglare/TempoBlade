@@ -8,17 +8,13 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Savasin Yankilari: run sonu performans raporu paneli (belge 4.4). Calisma aninda kurulur, sahneye dokunmaz.
-/// Akis: EconomyManager.OnRunEnded -> rapor kurulur ve saklanir; olum/zafer icin GameOverManager paneli acilinca
-/// ayri bir tuvalle UZERINE cizilir (eski istatistik metni altta kalir; her sey ters giderse eski ekran aynen gorunur).
-/// Terk edilen run'da ekran gosterilmez (ana menuye aninda donulur), yalniz rapor saklanir.
-/// Eski panelin dugmeleri GameOverManager.RetryRun / GoToMainMenu uzerinden alt cubukta tekrar sunulur.
+/// Olum ve zaferin TEK ekrani. Akis: GameOverManager run'i bitirir (EconomyManager.OnRunEnded -> rapor kurulur), sonra
+/// ShowRunEnd cagirir. Rapor kurulamazsa ayni ekran ozetsiz acilir; dugmeler her durumda calisir (eski menuye donulmez).
+/// Terk edilen run'da ekran gosterilmez (ana menuye aninda donulur).
 /// Tum animasyon unscaled zamanla calisir (oyun bu noktada duraklatilmis olabilir).
 /// </summary>
 public class SavasinYankilariPanel : MonoBehaviour
 {
-    /// <summary>Son kurulan rapor (Hub'da yeniden acmak icin); yoksa null.</summary>
-    public static RunReportDoc LastReport { get; private set; }
-
     private static SavasinYankilariPanel instance;
     private static List<string> lootCache = new List<string>();
 
@@ -28,11 +24,10 @@ public class SavasinYankilariPanel : MonoBehaviour
     private RectTransform content;
     private GameObject root;
     private readonly List<BarAnim> bars = new List<BarAnim>();
-    private bool pendingShow;
+    private RunReportDoc ready; // biten run'in raporu; gosterilince ya da sahne degisince birakilir
     private float showTime;
     private float nextPoll;
-    private float nextFind;
-    private GameOverManager boundGameOver;
+    private GameOverManager owner;
 
     private struct BarAnim { public RectTransform fill; public float target; }
 
@@ -42,7 +37,6 @@ public class SavasinYankilariPanel : MonoBehaviour
     private static void ResetStatics()
     {
         instance = null;
-        LastReport = null;
         lootCache = new List<string>();
         EconomyManager.OnRunEnded -= HandleRunEnded;
     }
@@ -79,9 +73,9 @@ public class SavasinYankilariPanel : MonoBehaviour
 
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        // Sahne degisti: rapor ekrani kapanir, bekleyen gosterim iptal olur.
-        pendingShow = false;
-        boundGameOver = null;
+        // Sahne degisti: rapor ekrani kapanir, gosterilmemis rapor birakilir.
+        ready = null;
+        owner = null;
         Hide();
     }
 
@@ -90,26 +84,23 @@ public class SavasinYankilariPanel : MonoBehaviour
         try
         {
             RunReportDoc doc = RunReportCollector.Collect(info, new List<string>(lootCache));
-            if (doc == null) return;
-            LastReport = doc;
-            SavasinYankilariPanel p = EnsureInstance();
             // Terk edilen run ana menuye aninda doner; ekran yalniz olum ve zafer icin.
-            p.pendingShow = !info.abandoned;
+            EnsureInstance().ready = info.abandoned ? null : doc;
         }
         catch (Exception e)
         {
-            Debug.LogWarning("[SavasinYankilari] Rapor kurulamadi, eski ekran kullanilacak: " + e.Message);
+            Debug.LogWarning("[SavasinYankilari] Rapor kurulamadi, ekran ozetsiz acilacak: " + e.Message);
         }
     }
 
-    /// <summary>Hub gibi sonraki bir ekran son raporu buradan yeniden acabilir (yalniz "Kapat" dugmesiyle).</summary>
-    public static bool ShowLast()
+    /// <summary>Run sonu ekranini acar. Rapor yoksa ya da kurulamazsa ozetsiz acilir. Hicbiri kurulamazsa false.</summary>
+    public static bool ShowRunEnd(GameOverManager owner, bool completed)
     {
-        if (LastReport == null) return false;
         SavasinYankilariPanel p = EnsureInstance();
-        p.pendingShow = false;
-        p.boundGameOver = null;
-        return p.Show(LastReport, false);
+        RunReportDoc doc = p.ready;
+        p.ready = null;
+        p.owner = owner;
+        return doc != null && p.Show(doc) || p.Show(RunReportDoc.Unavailable(completed));
     }
 
     private void Update()
@@ -122,19 +113,6 @@ public class SavasinYankilariPanel : MonoBehaviour
             try { lootCache = RunLootSummary.GetLines(); } catch (Exception) { }
         }
 
-        if (pendingShow && Time.unscaledTime >= nextFind)
-        {
-            // GameOverManager'in paneli gorununce rapor uzerine binsin.
-            nextFind = Time.unscaledTime + 0.2f;
-            GameOverManager gom = FindAnyObjectByType<GameOverManager>();
-            if (gom != null && gom.gameOverPanel != null && gom.gameOverPanel.activeInHierarchy && LastReport != null)
-            {
-                pendingShow = false;
-                boundGameOver = gom;
-                if (!Show(LastReport, true)) boundGameOver = null; // kurulamadi: eski ekran kalir
-            }
-        }
-
         if (root != null && root.activeSelf) Animate();
     }
 
@@ -145,12 +123,12 @@ public class SavasinYankilariPanel : MonoBehaviour
         if (root != null) root.SetActive(false);
     }
 
-    private bool Show(RunReportDoc doc, bool runEnd)
+    private bool Show(RunReportDoc doc)
     {
         try
         {
             Teardown();
-            Build(doc, runEnd);
+            Build(doc);
             showTime = Time.unscaledTime;
             group.alpha = 0f;
             scroll.verticalNormalizedPosition = 1f;
@@ -159,7 +137,7 @@ public class SavasinYankilariPanel : MonoBehaviour
         }
         catch (Exception e)
         {
-            Debug.LogWarning("[SavasinYankilari] Panel kurulamadi, eski ekran kullanilacak: " + e.Message);
+            Debug.LogWarning("[SavasinYankilari] Panel kurulamadi: " + e.Message);
             Teardown();
             return false;
         }
@@ -231,20 +209,14 @@ public class SavasinYankilariPanel : MonoBehaviour
 
     // ───────────────────────── kurulum ─────────────────────────
 
-    private void Build(RunReportDoc doc, bool runEnd)
+    private void Build(RunReportDoc doc)
     {
         GameObject canvasGo = new GameObject("SavasinYankilariCanvas");
         canvasGo.transform.SetParent(transform, false);
         canvasGo.AddComponent<TempoThemeIgnore>();
         canvas = canvasGo.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        int order = 180;
-        if (boundGameOver != null && boundGameOver.gameOverPanel != null)
-        {
-            Canvas host = boundGameOver.gameOverPanel.GetComponentInParent<Canvas>();
-            if (host != null) order = Mathf.Max(order, host.rootCanvas.sortingOrder + 1);
-        }
-        canvas.sortingOrder = order;
+        canvas.sortingOrder = 230; // duraklatma (200), form (220) ve hikaye (225) ekranlarinin ustunde
         CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
@@ -304,7 +276,7 @@ public class SavasinYankilariPanel : MonoBehaviour
         scroll.viewport = viewport;
         scroll.content = content;
 
-        BuildHeaderCard(doc);
+        if (!doc.unavailable) BuildHeaderCard(doc);
         if (!doc.hasAnyXp) BuildNoteCard(doc.noXpLine);
         for (int i = 0; i < doc.trees.Count; i++) BuildTreeCard(doc.trees[i]);
         for (int i = 0; i < doc.sections.Count; i++) BuildSection(doc.sections[i]);
@@ -322,21 +294,11 @@ public class SavasinYankilariPanel : MonoBehaviour
         h.childForceExpandWidth = false; h.childForceExpandHeight = false;
         Height(bar.gameObject, 62f);
 
-        GameOverManager gom = boundGameOver;
-        if (runEnd && gom != null)
-        {
-            Button first = MakeButton(bar, "Hub'a dön", TempoButtonFX.Variant.Accent, delegate { gom.RetryRun(); });
-            MakeButton(bar, "Ana menü", TempoButtonFX.Variant.Solid, delegate { gom.GoToMainMenu(); });
-            MakeButton(bar, "Eski özeti göster", TempoButtonFX.Variant.Solid, Hide);
-            if (UnityEngine.EventSystems.EventSystem.current != null)
-                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(first.gameObject);
-        }
-        else
-        {
-            Button close = MakeButton(bar, "Kapat", TempoButtonFX.Variant.Accent, Hide);
-            if (UnityEngine.EventSystems.EventSystem.current != null)
-                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(close.gameObject);
-        }
+        GameOverManager run = owner;
+        Button first = MakeButton(bar, "Hub'a dön", TempoButtonFX.Variant.Accent, delegate { run.RetryRun(); });
+        MakeButton(bar, "Ana menü", TempoButtonFX.Variant.Solid, delegate { run.GoToMainMenu(); });
+        if (UnityEngine.EventSystems.EventSystem.current != null)
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(first.gameObject);
     }
 
     private RectTransform NewCard(string name, Color accent)

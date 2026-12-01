@@ -59,7 +59,7 @@ Menü: **`TempoBlade/Developer Ayarlari`** (`Editor/DevSettingsWindow.cs`). Önc
 - **Hata düzeltmesi (kullanıcı bildirdi):** Karakter paneli ya da skill ağacı kapandıktan sonra karakter yürümüyordu; pause'u aç-kapa yapınca düzeliyordu.
   - Neden: Paneller oyun durumunu kendileri kaydedip geri yüklüyor ve üst üste açılıp kapanınca "duraklatılmış" durumu geri yazabiliyordu. Ayrıca kilitliyken gelen hareket girdisi sıfırda takılıyordu.
   - Düzeltme:
-    - `Managers/GameStateGuard.cs`: Duraklatan hiçbir şey açık değilken oyun "duraklatılmış" kalırsa durumu düzeltir.
+    - `Managers/GameStateGuard.cs`: Duraklatan hiçbir şey açık değilken oyun "duraklatılmış" kalırsa durumu düzeltir. **2026-12-02'de kaldırıldı:** hatayı sonradan onarıyordu ve Hub'ın `Menu` durumunda hız 0'ı görmüyordu. Artık hiçbir panel durumu saklamaz (`GamePause`, bkz. `Docs/AssetStudio/V2_SOZLESMESI.md` 1c).
     - Hareket kilidi kalkınca basılı tuş yeniden okunur (`PlayerController`).
     - Skill ağacı başka bir panelin duraklatmasını kapanırken geri yazmaz.
 - **Kullanıcı kararı:** Savaşta karakter paneli ve skill ağacı açıkken yürünemez; hub'da ikisi de oyunu durdurmaz ve açıkken yürünebilir.
