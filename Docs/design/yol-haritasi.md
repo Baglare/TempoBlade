@@ -1,13 +1,13 @@
 # TempoBlade yol haritası
 
-Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1 kodlandı ve izole kopyada test edildi; deneme kopyasına eklenmeyi bekliyor.** Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
+Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1 `unity_pull`'da, kullanıcının denemesi bekleniyor.** Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
 
 ## Kısa sıra
 
 | # | Aşama | Sonunda ne olur | Senden gereken |
 |---|---|---|---|
 | 0 | Kural ve deneme kopyası | Koruma kuralı netleşir, biten düzeltmeler oynanır | Bitti (kullanıcı denedi: "Sorunsuz") |
-| 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | Kodlandı; `unity_pull` kapalıyken ekleme ve deneme |
+| 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | `unity_pull`'da deneme |
 | 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Deneme onayı (kararlar tamam) |
 | 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kural tablosuna onay |
 | 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Taslak seçimi |
@@ -51,6 +51,7 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 **Önce saklanan:** kullanıcının commit'siz `Player.prefab`, `Hub.unity` ve `Gameplay.unity` sürümleri değiştirilmeden `66a4cd7`'ye alındı; temiz kopyadaki "eksik script" nedeni de kalktı.
 
 **Test (son kod):** Omurga 489/489, savaş 5133/5133. İzole Unity: aşama 1 senaryosu (`-tbStage1`) 50/50, menüler 120/120, oyun akışı 71/71, odalar 142/142, dilim 26/26; hepsinde hata 0. Üç gerçek kaydın **kopyası** oyunun kendi yükleme koduyla açıldı; iki v2 kayıtta silah adı, sürüm, bildirim ve özel alım yuvası dışında fark 0 satır. Gerçek kayıtlar değişmedi. Yavaşlama gerçek koşu hızıyla ölçüldü: tuzakta 0,5, bağda 0,6, kaynak yok edilip süre dolunca 1. İlk dört koşunun (`s1a`–`s1d`) kırmızıları testteki ölçüm ve kurulum hatalarıydı; kayıtları duruyor.
+**Deneme kopyası:** `1619106` `unity_pull`'a eklendi (52 dosya: 46 değişen, 2 yeni, 4 silinen; Unity dışı derleme 0 hata, Unity'de henüz açılmadı). Kopyanın `FOLDER_NAME = "TempoBlade_Izole"` satırı korundu: `SaveManager.cs` düz kopyalanırsa kopya asıl kaydı açar. Kopyadaki eski dilim testinden yalnız silinen sınıfı kullanan satırlar çıktı. Yedek: `D:/TempoBladeStudio/work/main/unity_pull_asama1_oncesi/` (iki kayıt klasörü dahil).
 **Denenmeyen:** build, gerçek ekran, fareyle tıklama, uzun oynanış, büyük kılıcın denge hissi ve dilimin tam testindeki ölçek koruması ile büyük kılıç bölümleri (ikisi de güncellendi, yalnız derlendi).
 
 ## Aşama 2 — Büyük temizlik
