@@ -1,6 +1,152 @@
-# TempoBlade geliştirme yol haritası
+# TempoBlade yol haritası
 
-Güncelleme: 2026-11-27. Sıra kullanıcının kararıdır. Testler en sona bırakıldı (kullanıcı kararı); her aşama yalnız derleme denetimiyle ilerler.
+Güncelleme: 2026-12-02. **Durum: taslak, kullanıcı onayı bekliyor.** Bu belge başlama izni değildir. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
+
+## Kısa sıra
+
+| # | Aşama | Sonunda ne olur | Senden gereken |
+|---|---|---|---|
+| 0 | Kural ve deneme kopyası | Koruma kuralı netleşir, biten düzeltmeler oynanır | Kural metnine onay; `unity_pull` kapalı |
+| 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | Küçülme ve Dikilitaş kararı |
+| 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Eski kayıt dönüşümü kararı |
+| 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kural tablosuna onay |
+| 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Taslak seçimi |
+| 5 | Av ve avcı hissi | Küçülmenin yerine gelen fikrin denemesi | Deneyip karar verme |
+| 6 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Önce taslak, sonra üretim onayı |
+| 7 | Ödüller ve kapılar | Geçici ödüllerin yerine gerçek sistem | Tasarım onayı |
+| 8 | Blender 2: kalan üretim | Kalan düşmanlar, boss'lar, silahlar, Hub, odalar | Her paket için taslak ve üretim onayı |
+| 9 | Elitler ve mini boss'lar | Gerçek odalarda elit ve mini boss | Tasarım onayı |
+| 10 | Yayın hazırlığı | Yeni görünüm build'de, hız ve ana projeye geçiş | Ana proje ve birleştirme onayı |
+| Sonra | NPC'ler ve Hub yaşamı | Hub'da saldırı tuşu kuralı da burada | Zamanı gelince |
+
+**Her aşamanın çıkış kapısı:** derleme 0 hata, hızlı testler, izole kopyada ilgili Unity testleri, görüntü kontrolü ve yerel commit. Testler arka planda koşar, programlarını kapattırmaz. Deneme kopyasına ekleme, kopya kapalıyken ve senin onayınla yapılır; `unity_pull`'da oynaman her aşamanın son onayıdır. Aşamalar sırayla biter; biri onaylanmadan sonrakinin oynanışı değişmez. Ana projeye ekleme, birleştirme ve push ayrı onay ister.
+
+## Bağımlılıklar
+
+- Aşama 1, aşama 2'den önce: Test Weapon taşınırken yeni bir kayıt adımı (v2 → v3) gerekir.
+- Aşama 1, aşama 4'ten önce: yeni Dükkân tek satış yolunun üstüne kurulur.
+- Aşama 1'deki küçülme, aşama 5 ve 6'dan önce biter: yeni modellerin vurulabilir alanı sabit olmalı.
+- Aşama 3, aşama 6 ve 9'dan önce: Kamikaze ve Caster'ın elit saldırıları ortak kuralla gelir.
+- Aşama 6, aşama 9'dan önce: elit ve mini boss'lar yeni modeller üstüne kurulur.
+- Aşama 7 kullanıcı kararıyla şimdiki işlerden sonradır. Asistan bunu "ilk Blender paketinden sonra" diye yorumladı; sıra değişebilir.
+
+---
+
+## Aşama 0 — Kural ve deneme kopyası
+1. Koruma kuralını aşağıdaki öneriyle değiştir (bkz. "Koruma kuralı").
+2. `e569afe`'yi deneme kopyasına ekle: önce yedek ve ön izleme, sonra ekleme ve derleme. `Player.prefab` ve sahneler kopyada zaten temiz.
+
+**Bitti sayılır:** kullanıcı mağaza, demirci, Esc ve ölüm ekranını `unity_pull`'da dener.
+
+## Aşama 1 — Kesin düzeltmeler
+1. **Tuzak bağı (karar verildi: düzelt).** Yavaşlatma, bağ nesnesine değil oyuncuya bağlı ve süreli olur; bağ yok olsa da süre sonunda kalkar. Not: bu saldırı yalnız elit Tuzakçı'da var, normal odalarda şu an elit çıkmıyor.
+2. **Küçülmeyi kaldır (öneri).** `TempoEnemyEffect` silinir; kullanılmayan küçülme ayarları da temizlenir. 3D model bu ölçeği geri aldığı için küçülme görünmüyor, yalnız çarpışma kutusu küçülüyor (T2'de ×0,8, T3'te ×0,5; alan olarak %64 ve %25). Dengeye etkisi: yüksek Tempo'da vurmak kolaylaşır.
+3. **Test Weapon'u kaldır (karar verildi).** Kayıtta açık ama kuşanılı değil. Öneri: yerine tür, hasar (150), hız (1,1), menzil (1) ve fiyatı (250) aynı olan büyük kılıç **Dikilitaş** gelir. Diğer ayarlar da karşılaştırılır.
+   - Kayıtta sahiplik, seviye, nadirlik, uzmanlaşma ve yemin taşınır; işlemden önce yedek alınır ve test kopya kayıtla yapılır.
+   - Başlangıç silahı (`Player.prefab`), Dükkân, silah listesi, stok ve test araçlarındaki bağlantılar temizlenir.
+   - Odalardaki `possibleWeaponDrop` alanını hiçbir kod okumuyor; alan da kalkar.
+4. **Tek satış yolu.** Silahlar tek listede toplanır ve tek satın alma kodunu kullanır. Bugün "Özel" stoktaki tek silah Test Weapon'dır.
+
+## Aşama 2 — Büyük temizlik
+1. **Sahneler (izin verildi):** pasif `GameOverPanel`, çift can göstergesi, üç eski stat düğmesi ve boş metotları. Önce bağlantı, sonra kod silinir. Can göstergesinin hangisi kalacak: `TempoBladeMeter` (öneri). Ayrıca bulunan `LevelUI`, sabit "[E]" ipuçları ve ana menünün eski yardım metni açık izin kapsamında değildi; yeni koruma kuralı onaylanırsa bu aşamaya girer.
+2. Kullanıcının commit'lenmemiş `Player.prefab`, `Hub.unity` ve `Gameplay.unity` sürümleri önce **olduğu gibi ayrı bir commit'e** alınır, temizlik onun üstünde yapılır (öneri). Böylece dalın temiz kopyasındaki "eksik script" sorunu da biter.
+3. **Savaş kodu (tam yetki verildi):** etkisiz geliştirici ayarları, `ParrySystem` kalıntıları, okunmayan düşman ve ayar alanları, eski form ayarları, kullanılmayan geri bildirim, Tempo ve mermi kodları. Önce bunlara bağlı testler taşınır. Önceki "dengeyi elle oynayana kadar değiştirme" kararı geçerlidir; aşama 1 ve 3'teki değişiklikler ayrıca gösterilir.
+4. **İlerleme kodu:** eski stat yükseltme kalıntısı, kullanılmayan silah yükseltme tipleri, yanlış yorumlar, `Room_Test`. Boş bağlanan loot tabloları ve pact iskeleti için önce "içerik mi olacak, silinecek mi" kararı gerekir. Elit varlıkları aşama 9'da kullanılacağı için silinmez.
+5. **"Kalsın" denenler:** aşağıdaki tabloya göre.
+
+| Parça | Ne işe yarar | Öneri |
+|---|---|---|
+| Eski kayıt dönüşümü (`SaveMigrations` v0→v1→v2, `LegacyStatRefund`) | Çok eski kayıtları bugünkü biçime çevirir. Güncel kayıtların ikisi de v2; yalnız otomatik yedek (`save.v0.bak.json`) eski. | **v0–v2 adımlarını sil.** Önce yedek ayrı yere kopyalanır. Eski sürümlü dosya yüklenirse üstüne yazılmaz, uyarı verilir. Silinince eski yedek oyunda açılamaz. |
+| Kayıt sürümü sistemi ve güvenli yazma (`SaveFileIO`) | Kaydı bozmadan yazar, gelecekteki değişiklikleri taşır. | **Kalsın.** Test Weapon'un taşınması da bunu kullanır. |
+| Savaş yavaşlatması (`HitStopManager`) | Vuruştaki anlık duraklama ve yavaş çekim. Eski değil, oyunun hissi. | **Kalsın.** |
+| `SkillTreeTesterSaveStore` | Eski beceri ağacı denemesinin kaydı. Oyun kullanmıyor; yalnız test güvenlik denetimi adını okuyor. | **Sil** (test denetimiyle birlikte). `skill_tree_tester.json` kullanıcı dosyası olarak durur. |
+| `SaveSandbox` | Dilim denemesinin gerçek kayda yazmasını engeller. | Dilim sahnesi durdukça **kalsın**, sonra birlikte değerlendir. |
+
+## Aşama 3 — Tehlikeler savunma sistemine
+**Neden dışarıda kaldılar:** elit saldırılar Nisan'da yazıldı, yeni sistem 29 Kasım'da geldi. O geçişte yakın dövüş ve mermiler taşındı; tuzak ve patlamalar kapsamı küçük tutmak için bilerek bırakıldı (`combat-v3-dalgasi.md`, madde #10). Bugün bunlardan yalnız Dash dokunulmazlığıyla kaçılır; Parry ve Kanlı Kabul işlemez. Normal odalarda yalnız Tuzakçı'nın zehri görülür. Üç elit saldırısı (tuzak bağı, kararsız çekirdek, patlayan mermi) gerçek odalarda çıkmıyor.
+
+Öneri: hepsini kılıç saldırısı gibi parry'lenebilir yapmak yerine "tehlike" adlı ayrı bir tür.
+
+| Tehlike | Dash | Parry | Kanlı Kabul |
+|---|---|---|---|
+| Patlama (çekirdek, mermi) | kaçar, ödül verir | yalnız patlama anında tam zamanlı | çalışır |
+| Tuzak bağı | içinden geçilebilir | yok | yalnız hasarı emer |
+| Zehir | yalnız ilk temas | yok | yok |
+
+Ödüller tek olaydan bir kez verilir. Boss hasarının ayrı yol kullandığı iddiası önce doğrulanır. Hazır testlere ve izole Unity testine her tehlike eklenir.
+
+## Aşama 4 — Dükkân, Demirci, İstatistikler
+Önce çalışan ve boyutu küçük taslaklar kullanıcıya gösterilir; seçimden sonra üçü birlikte tamamlanır. Asistanın ilk fikirleri:
+- **Dükkân, terazi:** ürün listesi yerine büyük bir terazi. Altın bir kefede, eşya diğerinde; fiyatı kefenin eğimi gösterir. Silahlar tek rafta durur. Risk: fiyat okumak yavaşlayabilir; yanında sayı da yazılır.
+- **Demirci, kırık hattı:** silah yatay bir kırık boyunca parçalara ayrılır. Her parça bir geliştirmedir ve başarı ihtimalini parçaların birbirine yaklaşması anlatır. Risk: ihtimal yanlış okunabilir; yüzde de yazılır.
+- **İstatistikler, beden haritası:** sayılar listesi yerine kahraman ve üstüne dağılmış bilgiler. Değişen değer, etkilediği yerde parlar. Risk: az bilgiyle boş durabilir.
+
+Klavye, fare, uzun Türkçe metin, 16:9 ve 16:10 denenir. İki eski pencere düzeni kalmaz.
+
+## Aşama 5 — Av ve avcı hissi (öneri: "Tanık")
+Amaç (kullanıcının ilk fikri): oyuncu önce av hisseder, Tempo arttıkça canavarlar av olduğunu hisseder. Bugün küçülme bunu göstermiyor; üstelik düşman baskısı Tempo ile **artıyor** (T3'te +0,60). Yani his ters yöne gidiyor.
+
+- **Tanıklık:** düşmanlar bir arkadaşlarının nasıl öldüğünü görür (Parry, Dash, ağır vuruş, infaz...).
+- **Düşük Tempo, sen avsın:** tanıklar gördüklerini sana karşı kullanır. Parry ile öldürdüysen Parry'ni boşa harcatmaya çalışırlar.
+- **Yüksek Tempo, avcısın:** aynı hareketten çekinirler. Başladığında geri çekilip **başka** bir saldırına açık verirler. Tek hareketi tekrarlamak değil, korkuyu yönlendirmek kazandırır.
+- **Göstergesi gölge:** avken düşman gölgeleri sana uzanır, avcıyken senden kaçar. Beden ve vurulabilir alan değişmez.
+- **Adalet:** başlamış saldırı, uyarı süresi ve nişan değişmez. Kaçıp oyunu uzatan düşman olmaz; boss'lar ilk denemenin dışındadır.
+- **Riskler:** oyuncu bağı anlamayabilir, yüksek Tempo fazla kolaylaşabilir, gölgeler kalabalıkta okunmayabilir, baskı artışıyla çelişebilir. Baskı sayıları deneme sırasında birlikte karara bağlanır.
+
+İlk deneme: yalnız Melee ve Duelist, yalnız Parry ve Dash, tek oda. Beğenilmezse silinir. Beğenilirse aşama 6'daki düşmanlar baştan bu davranışla gelir.
+
+## Aşama 6 — Blender 1: dört düşman
+Odalardaki 399 düşmanın %37'si yeni gövdeli. Bu paketle oran %84 olur (Dasher 64, Caster 46, Kamikaze 43, Deadeye 36).
+1. Mevcut referanslarla (`ds-01`, `ds-02`) dört taslak; yeni ücretli çağrı yok.
+2. **Onay kapısı:** taslaklar oyun kamerasından ve hareketli gösterilir.
+3. Onaydan sonra üretim: gövde, iskelet, silah, animasyonlar, Unity bağlantısı, vuruş zamanı ve performans kontrolü.
+
+Zorluklar: Kamikaze'nin şişkin gövdesi, Dasher'ın öne eğik duruşu, Deadeye'ın arbaleti, Caster'ın uzun cüppesi. Üretim öncesi kalite işi: Muhafız'daki köşeli yüzey sorunu yeni gövdelerde tekrarlanmamalı.
+
+## Aşama 7 — Ödüller ve kapılar
+Bugünkü ödüller geçicidir ve bu aşamaya kadar **değişmez**. Bu yüzden sıfırlanan Tempo ödülü de ayrıca düzeltilmez. Burada birlikte tasarlanır: ödül türleri, koşu boyunca kalıcılık, nadirlik ve ağırlık, kapının seçimi nasıl anlattığı, kırılan mühürle ilişkisi ve ekonomi. Önce özgün tasarım, onaydan sonra kod.
+
+## Aşama 8 — Blender 2: kalan üretim
+Her paket ayrı taslak ve üretim onayı ister. Öneri sırası:
+1. **Kalan üç düşman:** Trapper, Resonator, WardenLinker (odalardaki 11 tür tamamlanır).
+2. **Altı boss:** bugün aynı eski modeli paylaşıyorlar; her birine ayrı gövde ve hamle görünümü.
+3. **Silahlar:** bugün 3 türde 4 silah var. Kalanlar: mızrak, katana, tırpan, savaş çekici, çift kılıç; ayrıca İblis Eli form silahı.
+4. **Hub'ın yeni çevresi.**
+5. **Oda çeşitliliği:** 17 oda verisi yeni görünümde aynı yeri kullanıyor. Farklı arenalar ve kapı yerleşimleri gerekir.
+6. **Berserker ve Colossus:** bugünkü odalarda yok; önce oyunda olup olmayacakları kararlaştırılır.
+
+## Aşama 9 — Elitler ve mini boss'lar
+Ana odalardaki 75 düşman satırının hepsi "yalnız normal"; elit yalnız test akışındaki 2 satırda var. Önce elitler gerçek odalara dengeli eklenir, sonra mini boss'lar tasarlanır (kimlik, hamle, ödül, oda). Modeller aşama 6 ve 8 hattıyla yapılır.
+
+## Aşama 10 — Yayın hazırlığı
+1. **Yeni görünümü asıl görünüm yap:** bugün yalnız Unity editöründe ve F8 ile açılıyor. Build desteği eklenir, sonra F8 geçişi ve eski görünüm kaldırılır. Bu, V1 varlıklarını koruma kuralının da sonudur.
+2. **Performans:** oda açılışı, uzun oynanış ve build ölçülür. GPU skinning bugün yalnız `unity_pull`'da açık; ana oyun için ayrı karar gerekir. Kapalı hızlı kod (`opt2`) ayrıca doğrulanmadan açılmaz.
+3. **Bilinen kusurlar:** çaprazda 15° model sapması, büyük kılıçta kapanan kombo penceresi, nişanı dönmeden saldıran düşman, fizik ve kare farkından sıçrama, köşede sıkışma, ayak kayması, T4 okunurluğu, eski düşmanların koyuluğu, sahne kapanırken kalan ses nesnesi. Oynanışı bozan erkene alınır. Kalan inceleme bulguları (ilk Hub ziyareti ve ortak yönetici nesnesi) burada doğrulanır; Hub'daki saldırı tuşu kuralı NPC işine bırakılır.
+4. **Ana projeye geçiş:** önce `.gitignore` dahil commit'lenmemiş kullanıcı değişiklikleri commit'lenir, dal durumu yeniden kontrol edilir ve birleştirme önce ayrı bir kopyada denenir. Sonra kayıt yedeği, ana proje testi ve build gelir.
+
+## Koruma kuralı
+**Nereden geldi:** kullanıcının 2026-11-30 mesajında "korumalı dosyaları koru" yazıyordu, dosya listesi yoktu. Listeyi asistan çıkardı. Gerekçesi, ana projedeki commit'lenmemiş sahne ve prefab değişikliklerini ezmemekti. Kayıtlı yerler:
+- `Docs/AssetStudio/V2_SOZLESMESI.md`, bölüm 0, "Korunan dosyalar" (geçerli liste; bölüm 4b ayrıca V1 varlıklarını korur).
+- `Docs/AssetStudio/SOZLESMELER.md`, "Korunan dosyalar" (eski liste).
+- `C:/Users/Monster/.claude/CLAUDE.md` ve Avenox `Kurallar.md`: "açıkça korunan dosyalar" ifadesi (asistan yorumu).
+
+**Yeni metin önerisi (onay bekliyor):** "Sahneler, prefab'lar ve ayarlar istenen iş gerektiriyorsa değiştirilebilir. Önce kullanıcının commit'lenmemiş değişiklikleri ayrı commit'e alınır ya da yedeklenir; hiçbiri ezilmez. Kullanıcı kayıtları, `ArtSource` özgün dosyaları ve ana projenin kendisi korunur. Ana projeye yazma, silinen veriyi geri getirilemez kılma, birleştirme ve push ayrı onay ister." TMP, `ProjectSettings` ve `Packages` de bu kurala girer.
+
+## Bekleyen kararlar
+1. Küçülme hemen kalksın mı? (öneri: evet)
+2. Test Weapon yerine Dikilitaş gelsin ve ilerleme ona taşınsın mı? (öneri: evet)
+3. Eski kayıt dönüşümünün v0–v2 adımları silinsin mi? (öneri: evet, yedekten sonra)
+4. Koruma kuralı yukarıdaki metinle değişsin mi? (öneri: evet)
+5. "Tanık" aşama 5'te denensin mi? (öneri: evet, küçük deneme)
+6. Ödüller, ilk Blender paketinden sonra mı gelsin? (öneri: evet)
+
+Tehlike tablosu, pencere taslakları, loot/pact içeriği ve üretim paketleri kendi aşamalarında sorulur.
+
+---
+
+# Geçmiş aşamalar (2026-11-27 ve 28 kayıtları; güncel plan değildir)
+
+Aşağıdaki durumlar yazıldıkları güne aittir, sonraki dalgalar bir kısmını değiştirdi.
 
 | Sıra | Aşama | Durum |
 |---|---|---|
