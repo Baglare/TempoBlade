@@ -60,9 +60,6 @@ public class SliceRoot : MonoBehaviour
     private static RunManager ownedRun;
     private bool runWasThere;
 
-    private const int CrowdSize = 6;
-    private const float MaxFocusShift = 3.5f;
-    private Vector2 focusVelocity;
     private AstralLook look; // yalniz gorunum; ana oyunla ortak
 
     private void Awake()
@@ -170,18 +167,7 @@ public class SliceRoot : MonoBehaviour
     }
 
     // Kamera sinirinda oyuncu kadrajin altina sikismasin: odak en cok oyuncunun biraz altinda durur (oyuncu ust yarida).
-    private void LateUpdate()
-    {
-        Camera main = Camera.main;
-        float wanted = 0f;
-        if (Player != null && main != null && AstralSlice.Active)
-        {
-            float below = EnemyBase.ActiveEnemies.Count >= CrowdSize ? 0.9f : 0.25f;
-            wanted = Mathf.Clamp(Player.transform.position.y - below - main.transform.position.y, -MaxFocusShift, 0f);
-        }
-        IsoStage.SliceFocusShift = Vector2.SmoothDamp(IsoStage.SliceFocusShift, new Vector2(0f, wanted),
-            ref focusVelocity, 0.35f, Mathf.Infinity, Mathf.Max(0.0001f, Time.unscaledDeltaTime));
-    }
+    private void LateUpdate() => look?.ShiftFocus(Player);
 
     private void ResolvePlayer()
     {

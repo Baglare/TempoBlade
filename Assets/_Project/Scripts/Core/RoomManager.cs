@@ -13,6 +13,12 @@ public class RoomManager : MonoBehaviour
     // Artik Layout uzerinden okuyacagiz
     private RoomLayout currentRoomLayout;
 
+    /// <summary>
+    /// Odayi baska bir prefabla kurabilen baglanti (editorde AstralRoom). Bos ya da null donerse oda verisindeki prefab
+    /// kurulur. Oda verisi, dalgalar ve oda akisi degismez.
+    /// </summary>
+    public static System.Func<RoomSO, GameObject> RoomBuilder;
+
     [Header("Rewards Setup")]
     [Tooltip("Kapılara rastgele dağıtılacak tüm olası ödül SO'ları (Inspector'dan sürükle)")]
     public RewardDefinitionSO[] possibleRewards;
@@ -136,7 +142,8 @@ public class RoomManager : MonoBehaviour
         // Yeni Odayi Olustur
         if (currentRoomData.roomPrefab != null)
         {
-            GameObject roomObj = Instantiate(currentRoomData.roomPrefab, Vector3.zero, Quaternion.identity);
+            GameObject roomObj = RoomBuilder != null ? RoomBuilder(currentRoomData) : null;
+            if (roomObj == null) roomObj = Instantiate(currentRoomData.roomPrefab, Vector3.zero, Quaternion.identity);
             currentRoomLayout = roomObj.GetComponent<RoomLayout>();
             
             if (currentRoomLayout == null)

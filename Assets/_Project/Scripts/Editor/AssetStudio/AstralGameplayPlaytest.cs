@@ -89,7 +89,7 @@ public static class AstralGameplayPlaytest
             return;
         }
         AstralSliceInputRig.Begin();
-        routine = Scenario();
+        routine = Array.IndexOf(Environment.GetCommandLineArgs(), "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
         EditorApplication.update += Tick;
     }
 
@@ -102,7 +102,7 @@ public static class AstralGameplayPlaytest
             AstralSliceInputRig.Flush();
             PlayerCombat p = Player();
             if (keepAlive && p != null && !p.IsDead) p.currentHealth = p.maxHealth;
-            if (EditorApplication.timeSinceStartup - startedAt > 300.0)
+            if (EditorApplication.timeSinceStartup - startedAt > 780.0)
             {
                 Check("zamanAsimi", false);
                 Finish(false);
@@ -472,6 +472,227 @@ public static class AstralGameplayPlaytest
         yield return Seconds(0.6);
         CheckClosed("son");
         Check("kontrastVarligiAyniKaldi", AssetContrast() == 27f, AssetContrast());
+        Check("senaryoBitti", true);
+    }
+
+    // ---- Asama 2 (-tbRooms): butun odalar, kapilar, Hub secimi, dovuste F8, boss sonrasi rota ----
+
+    /// <summary>Oyun noktasinin yurunebilir alanin disinda kalan uzakligi (sahne metresi; iceride 0).</summary>
+    private static float Outside(Vector2 gameplay)
+    {
+        Vector3 s = AstralRoom.ToScene(gameplay);
+        var q = new Vector2(s.x, s.z);
+        float worst = 0f;
+        Vector2[] o = AstralRoom.Outline;
+        for (int i = 0; i < o.Length; i++)
+        {
+            Vector2 a = o[i], edge = (o[(i + 1) % o.Length] - a).normalized;
+            worst = Mathf.Max(worst, Vector2.Dot(q - a, new Vector2(edge.y, -edge.x))); // saat yonunun tersi: dis normal
+        }
+        return worst;
+    }
+
+    private static float ActiveContrast()
+    {
+        AstralRenderScope scope = AstralRenderScope.Current;
+        return scope != null && scope.settings != null && scope.settings.volumeProfile != null
+            && scope.settings.volumeProfile.TryGet(out ColorAdjustments c) ? c.contrast.value : float.NaN;
+    }
+
+    private static void PlacePlayer(Vector2 at)
+    {
+        Rigidbody2D body = Player().GetComponent<Rigidbody2D>();
+        if (body != null) body.position = at;
+        Player().transform.position = at;
+    }
+
+    private static IEnumerator RoomsScenario()
+    {
+        report["schema"] = "tb.gameplay-rooms/1";
+        yield return Until(() => Player() != null && SaveManager.Instance != null && RoomManager.Instance != null, 60);
+        if (Player() == null || RoomManager.Instance == null)
+        {
+            Check("oyunAcildi", false);
+            yield break;
+        }
+        Check("kayitKlasoruAyri", Path.GetFileName((string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance)) == SafeName);
+        Check("outlineDisiKarsiOrnek", Outside(new Vector2(0f, 0f)) == 0f && Outside(new Vector2(-15f, 8f)) > 3f && Outside(new Vector2(30f, 0f)) > 10f,
+            Outside(new Vector2(-15f, 8f)));
+
+        // 1) Kapaliyken baglanti hicbir sey degistirmez.
+        Check("kapaliykenEskiOda", AstralRoom.Current == null && RoomManager.RoomBuilder != null);
+
+        // 2) Secim Hub'da; ilk oda Astral gelir.
+        SceneManager.LoadScene("Hub");
+        yield return Until(() => Object.FindAnyObjectByType<HubManager>() != null, 15);
+        yield return Seconds(1.0);
+        yield return F8();
+        Check("hubdaSecildi", AstralGameplayLook.Wanted && !AstralSlice.Active);
+        Object.FindAnyObjectByType<HubManager>().StartRun();
+        yield return Until(() => Look() != null && Look().Open && Player() != null && AstralRoom.Current != null, 20);
+        keepAlive = true;
+        yield return Seconds(2.0);
+        Check("hubdanIlkOdaAstral", AstralRoom.Current != null && RoomManager.Instance.currentRoomData != null,
+            AstralRoom.Current != null ? AstralRoom.Current.name : "yok");
+        CheckOpen("hubdanSonra");
+        Check("astralOdadaDilimAyari", Mathf.Abs(ActiveContrast() - 27f) < 0.01f && AstralRenderScope.Current != null
+            && EditorUtility.IsPersistent(AstralRenderScope.Current.settings) && AstralRenderScope.Current.settings.planarReflection, ActiveContrast());
+        Check("eskiArenaYok", Object.FindObjectsByType<Iso3DArena>(FindObjectsSortMode.None).Length == 0);
+        Shot("a_ilk_oda");
+
+        // 3) Dovuste F8: oda AYNI kalir, yalniz gorunum degisir.
+        yield return StartRoom("Room_01.asset", null);
+        AstralRoom kept = AstralRoom.Current;
+        yield return F8();
+        yield return Seconds(1.0);
+        Check("dovusteKapandiOdaAyni", kept != null && AstralRoom.Current == kept && !AstralSlice.Active
+            && Object.FindObjectsByType<Iso3DArena>(FindObjectsSortMode.None).Length == 1 && !IsoStage.SliceGroundClip.HasValue);
+        Shot("b_dovuste_kapali");
+        yield return F8();
+        yield return Seconds(1.0);
+        Check("dovusteAcildiOdaAyni", AstralRoom.Current == kept && AstralSlice.Active && IsoStage.SliceGroundClip.HasValue);
+
+        // 4) Kapaliyken kurulan oda eski prefab; acilinca eski odaya dusuk kontrast, sonraki oda yine Astral.
+        yield return F8();
+        yield return StartRoom("Room_01.asset", null);
+        Check("secimKapaliEskiOda", AstralRoom.Current == null && IsoStage.SliceFocusShift == Vector2.zero);
+        yield return F8();
+        yield return Seconds(0.8);
+        Check("eskiOdadaDusukKontrast", Mathf.Abs(ActiveContrast() - AstralGameplayLook.OldArenaContrast) < 0.01f && AstralRoom.Current == null, ActiveContrast());
+        yield return StartRoom("Room_01.asset", null);
+        Check("sonrakiOdaAstral", AstralRoom.Current != null && Mathf.Abs(ActiveContrast() - 27f) < 0.01f, ActiveContrast());
+
+        // 5) Butun oda verileri.
+        string[] paths = AssetDatabase.FindAssets("t:RoomSO", new[] { Rooms.TrimEnd('/') }).Select(AssetDatabase.GUIDToAssetPath)
+            .Distinct().OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        var rows = new List<object>();
+        report["odalar"] = rows;
+        foreach (string path in paths)
+        {
+            string name = Path.GetFileNameWithoutExtension(path);
+            RoomSO data = AssetDatabase.LoadAssetAtPath<RoomSO>(path);
+            GameObject prefab = data.roomPrefab;
+            yield return StartRoom(path.Substring(Rooms.Length), null);
+            AstralRoom room = AstralRoom.Current;
+            RoomLayout layout = room != null ? room.GetComponent<RoomLayout>() : null;
+            RoomLayout old = prefab != null ? prefab.GetComponent<RoomLayout>() : null;
+            bool built = room != null && layout != null && RoomManager.Instance.currentRoomData == data && data.roomPrefab == prefab && room.Doors.Length == 3;
+            Check("kuruldu:" + name, built);
+            if (!built) continue;
+            bool directions = old.rewardDoors.Length == 0 || room.Doors.Select((d, i) => d.direction == old.rewardDoors[i % old.rewardDoors.Length].direction).All(x => x);
+            bool locked = room.Doors.All(d => d.State == RewardDoor.DoorState.Locked);
+            float spawnToPlayer = layout.enemySpawnPoints.Min(s => Vector2.Distance(s.position, layout.playerStartPoint.position));
+            float spawnToDoor = layout.enemySpawnPoints.Min(s => room.Doors.Min(d => Vector2.Distance(s.position, d.transform.position)));
+            Check("yerlesim:" + name, directions && locked && spawnToPlayer >= AstralRoom.SpawnClearance && spawnToDoor >= AstralRoom.DoorClearance && layout.enemySpawnPoints.Length >= (old.enemySpawnPoints.Length == 1 ? 1 : 3),
+                layout.enemySpawnPoints.Length + " nokta, oyuncuya " + spawnToPlayer.ToString("F2") + ", kapiya " + spawnToDoor.ToString("F2") + ", yon " + directions + ", kilitli " + locked);
+            float worst = 0f, worstPlayer = 0f;
+            string who = "-";
+            var types = new SortedSet<string>(StringComparer.Ordinal);
+            // Boss odasi: once boss sahneye gelene kadar dalgalar temizlenir, sonra bossun kendisi izlenir.
+            bool wantsBoss = data.waves.Any(w => w.enemyGroups.Any(g => g.enemyType != null && g.enemyType.prefab != null && g.enemyType.prefab.GetComponent<EnemyBoss>() != null));
+            if (wantsBoss)
+            {
+                double limit = EditorApplication.timeSinceStartup + 25.0;
+                while (!Living().Any(e => e is EnemyBoss) && EditorApplication.timeSinceStartup < limit)
+                {
+                    foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+                    yield return Seconds(0.2);
+                }
+                Check("bossGeldi:" + name, Living().Any(e => e is EnemyBoss));
+                yield return Seconds(1.0);
+            }
+            for (double until = EditorApplication.timeSinceStartup + (wantsBoss ? 16.0 : 5.0); EditorApplication.timeSinceStartup < until;)
+            {
+                foreach (EnemyBase e in Living())
+                {
+                    types.Add(e.GetType().Name);
+                    float d = Outside(e.transform.position);
+                    if (d > worst) { worst = d; who = e.GetType().Name; }
+                }
+                worstPlayer = Mathf.Max(worstPlayer, Outside(Player().transform.position));
+                yield return null;
+            }
+            rows.Add(name + " | " + string.Join(",", types) + " | disari en cok " + worst.ToString("F2") + " (" + who + "), oyuncu " + worstPlayer.ToString("F2"));
+            Check("icerideKaldi:" + name, types.Count > 0 && worst < 0.6f && worstPlayer < 0.6f, worst.ToString("F2") + " " + who + " / oyuncu " + worstPlayer.ToString("F2"));
+            if (name == "Room_02" || name.StartsWith("Room_Boss") || name.StartsWith("Room_Final")) Shot("c_" + name);
+        }
+        Check("butunOdalarDenendi", paths.Length >= 17 && rows.Count == paths.Length, rows.Count + "/" + paths.Length);
+
+        // 6) Uc kapi da gercek klavye hareketiyle yurunerek gecilir; muhur ve simge acilir.
+        for (int i = 0; i < 3; i++)
+        {
+            RunManager.Instance.roomsCleared = 0; // uc odalik test akisinda son oda olmasin (kosu biterse kapilar acilmaz)
+            yield return StartRoom("Room_01.asset", null);
+            AstralRoom room = AstralRoom.Current;
+            if (i == 0)
+            {
+                PlacePlayer(AstralRoom.DoorPoint(1) + new Vector2(3.2f, -3.2f));
+                yield return Seconds(1.2);
+                Shot("d_muhur_kapali_genel");
+            }
+            yield return ClearRoom("kapi" + (i + 1));
+            RewardDoor door = room.Doors[i];
+            Check("kapiHemenAcildi:" + (i + 1), door.State == RewardDoor.DoorState.Unlocked);
+            if (i == 0)
+            {
+                PlacePlayer(AstralRoom.DoorPoint(1) + new Vector2(4.5f, -3.5f));
+                for (int k = 0; k < 4; k++)
+                {
+                    yield return Seconds(0.3);
+                    Shot("e_muhur_" + k);
+                }
+            }
+            yield return Seconds(2.2);
+            AstralSeal seal = room.Seals[i];
+            Check("muhurAcildi:" + (i + 1), seal.Opening >= 0.999f && seal.IconShown && door.doorReward != null,
+                seal.Opening.ToString("F2") + ", simge " + seal.IconShown + ", odul " + (door.doorReward != null ? door.doorReward.rewardName : "yok"));
+            Check("odullerFarkli:" + (i + 1), room.Doors.Select(d => d.doorReward).Distinct().Count() == 3);
+            PlacePlayer(AstralRoom.DoorPoint(i) + new Vector2(2.2f, -2.2f));
+            yield return Seconds(1.2);
+            Shot("f_kapi_" + (i + 1) + "_yakindan");
+            AstralSliceInputRig.Pair(Player().gameObject);
+            AstralSliceInputRig.Hold(Key.W, true);
+            AstralSliceInputRig.Hold(Key.A, true);
+            yield return Until(() => door == null || door.State == RewardDoor.DoorState.Used, 6);
+            Check("yuruyerekGecildi:" + (i + 1), door == null || door.State == RewardDoor.DoorState.Used,
+                Player() != null ? ((Vector2)Player().transform.position).ToString() : "-");
+            AstralSliceInputRig.ReleaseAll();
+            yield return Until(() => room == null && Look() != null && Look().Open && AstralRoom.Current != null && Player() != null, 15);
+            yield return Seconds(1.5);
+            Check("sonrakiOdadaAstral:" + (i + 1), room == null && AstralRoom.Current != null);
+            Check("oyuncuBaslangicta:" + (i + 1), Player() != null && Outside(Player().transform.position) < 0.1f);
+        }
+
+        // 7) Boss sonrasi rota: eski boss odasinda kapi yok; yenisinde kapi acilir ve rota odasina gecilir.
+        RoomSO echo = AssetDatabase.LoadAssetAtPath<RoomSO>(Rooms + "Route/Room_BossEcho.asset");
+        Check("eskiBossOdasindaKapiYok", echo != null && echo.roomPrefab.GetComponent<RoomLayout>().rewardDoors.Length == 0);
+        HeroFormState.SetForm(TempoBladeForm.Demon, false);
+        RunManager run = RunManager.Instance;
+        run.roomsCleared = run.roomSequence.Count - 1;
+        yield return StartRoom("Route/Room_BossEcho.asset", null);
+        yield return ClearRoom("boss");
+        yield return Seconds(2.5);
+        AstralRoom bossRoom = AstralRoom.Current;
+        bool unlocked = bossRoom != null && bossRoom.Doors.All(d => d.State == RewardDoor.DoorState.Unlocked);
+        Check("bossSonrasiKapiVeRota", unlocked && run.routeStarted, "kapi " + unlocked + ", rota " + run.routeStarted + ", timeScale " + Time.timeScale);
+        Shot("g_boss_sonrasi");
+        if (unlocked)
+        {
+            RoomSO expected = RouteFlow.CurrentRoute != null && RouteFlow.CurrentRoute.rooms.Count > 0 ? RouteFlow.CurrentRoute.rooms[0] : null;
+            bossRoom.Doors[1].InteractDoor(Player().gameObject);
+            yield return Until(() => bossRoom == null && AstralRoom.Current != null && Player() != null, 15);
+            yield return Seconds(1.0);
+            Check("rotaOdasinaGecildi", expected != null && RoomManager.Instance.currentRoomData == expected,
+                RoomManager.Instance.currentRoomData != null ? RoomManager.Instance.currentRoomData.name : "yok");
+        }
+
+        // 8) Kapaninca ve Hub'a donunce iz kalmaz.
+        SceneManager.LoadScene("Hub");
+        yield return Until(() => Object.FindAnyObjectByType<HubManager>() != null && AstralRoom.Current == null, 15);
+        yield return Seconds(1.0);
+        CheckClosed("hub");
+        Check("hubdaIzYok", AstralRoom.Current == null && !IsoStage.SliceGroundClip.HasValue && IsoStage.SliceFocusShift == Vector2.zero
+            && Object.FindAnyObjectByType<AstralEnvironment>(FindObjectsInactive.Include) == null && AssetContrast() == 27f);
         Check("senaryoBitti", true);
     }
 

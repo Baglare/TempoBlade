@@ -50,6 +50,9 @@ public class RewardDoor : MonoBehaviour
     [Tooltip("true = üstüne basınca geç, false = interact tuşu gerekir (gelecek)")]
     public bool triggerOnTouch = true;
 
+    /// <summary>Yalniz okuma (gorsel katman icin).</summary>
+    public DoorState State => currentState;
+
     private bool hasTriggered = false;
     private Collider2D doorCollider;
 

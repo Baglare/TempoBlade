@@ -1,21 +1,21 @@
 #if UNITY_EDITOR
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Entegrasyonun ilk asamasi: Astral gorunumu (kahraman, dort dusman turu, silahlar, efektler, kamera) ana oyunun Gameplay
-/// sahnesinde acip kapatir. Her Play'de KAPALI baslar; Gameplay'de F8 degistirir. Secim yalniz o Play boyunca surer.
+/// sahnesinde acip kapatir. Her Play'de KAPALI baslar; dilim disinda her sahnede F8 degistirir (AstralLookKey). Secim
+/// yalniz o Play boyunca surer. Asama 2: secim acikken kurulan odalar dilim odasidir (AstralRoom); kurulmus oda degismez.
 ///
 /// YALNIZ Unity editorunde vardir. Normal oyuncu build'i Astral pipeline'a gore hazirlanmadigi icin (shader varyantlari
 /// ayiklanir) build'e girmez; varliklar da bu yuzden Resources'ta degil, editorde yoluyla yuklenir.
 ///
 /// Yalniz gorunumdur: kayit, oda akisi, form, sahne dosyasi ve savas mekanigi OKUNUR ya da hic kullanilmaz, yazilmaz.
-/// Dilimin koku (SliceRoot) burada kullanilmaz: o, kaydi kapatir ve dalgalari kendi yonetir. Odalarin eski arenasi kalir;
-/// Astral cevre sonraki asamadir (o zamana kadar sis ve zemin yansimasi kapalidir).
+/// Dilimin koku (SliceRoot) burada kullanilmaz: o, kaydi kapatir ve dalgalari kendi yonetir. Eski bir oda surerken acilirsa
+/// sis ve zemin yansimasi kapali, kontrast dusuktur; Astral odada dilimin ayarlari aynen kullanilir.
 /// </summary>
 [DefaultExecutionOrder(-3100)]
 [DisallowMultipleComponent]
@@ -47,6 +47,7 @@ public class AstralGameplayLook : MonoBehaviour
     private IsoStage stage;
     private float stagePitch;
     private bool roomSeen;
+    private bool astralRoom; // acilisin ayarlari Astral odaya gore mi
     private float calm; // 0 dovus acisi, 1 sakin aci
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -76,8 +77,7 @@ public class AstralGameplayLook : MonoBehaviour
 
     private void Update()
     {
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.f8Key.wasPressedThisFrame) SetWanted(!Wanted);
+        if (Open && astralRoom != (AstralRoom.Current != null)) Leave(); // ayarlar oda turune gore: hemen asagida yeniden acilir
         if (Wanted != Open && SliceRoot.Instance == null)
         {
             if (Wanted) Enter();
@@ -98,7 +98,9 @@ public class AstralGameplayLook : MonoBehaviour
     // Oda bu karenin Update'inde baslamis olabilir: aci, IsoStage kamerayi yerlestirmeden (LateUpdate, sira 10000) yazilir.
     private void LateUpdate()
     {
-        if (Open) ApplyCamera();
+        if (!Open) return;
+        ApplyCamera();
+        if (astralRoom) look.ShiftFocus(player);
     }
 
     /// <summary>F8 ile ayni; test ve menu de kullanabilir.</summary>
@@ -107,6 +109,7 @@ public class AstralGameplayLook : MonoBehaviour
         if (Wanted == on) return;
         Wanted = on;
         Debug.Log("[Astral] Ana oyunda yeni gorunum " + (on ? "ACIK" : "KAPALI") + " (F8).");
+        AstralLookKey.Show(on);
     }
 
     private void Enter()
@@ -126,17 +129,24 @@ public class AstralGameplayLook : MonoBehaviour
             return;
         }
 
-        // Ayarlarin bellekteki kopyasi: varlik degismez. Astral zemin yokken yansima kamerasi bosa calisir; sis de dilimden
+        astralRoom = AstralRoom.Current != null;
+        // Ayarlarin bellekteki kopyasi: varlik degismez. Astral odada kopya yoktur, dilimin kendi ayarlari kullanilir. Astral zemin yokken yansima kamerasi bosa calisir; sis de dilimden
         // buyuk odalarda kenardaki karakterleri orterdi.
-        settings = Instantiate(source.settings);
-        settings.name = source.settings.name + " (Gameplay)";
-        settings.hideFlags = HideFlags.DontSave;
-        settings.planarReflection = false;
-        settings.fogMax = 0f;
+        if (!astralRoom)
+        {
+            settings = Instantiate(source.settings);
+            settings.name = source.settings.name + " (Gameplay)";
+            settings.hideFlags = HideFlags.DontSave;
+            settings.planarReflection = false;
+            settings.fogMax = 0f;
+        }
         // Dilimin +27 kontrasti kendi aydinlik zeminine gore ayarli; eski odalarin koyu zemini (39) ve eski modelli
         // dusmanlar yari yariya karariyordu (18). Astral cevre gelene kadar yalniz kontrast dusuk.
-        profile = CopyProfile(source.settings.volumeProfile);
-        settings.volumeProfile = profile;
+        if (!astralRoom)
+        {
+            profile = CopyProfile(source.settings.volumeProfile);
+            settings.volumeProfile = profile;
+        }
 
         look = new AstralLook(characters, weapons, animations);
         look.Open(gameObject);
@@ -147,7 +157,7 @@ public class AstralGameplayLook : MonoBehaviour
         parts.SetActive(false);
         parts.transform.SetParent(transform, false);
         GameObject copy = Instantiate(rig, parts.transform);
-        copy.GetComponentInChildren<AstralRenderScope>(true).settings = settings;
+        if (!astralRoom) copy.GetComponentInChildren<AstralRenderScope>(true).settings = settings;
         parts.AddComponent<SliceTelegraphs>().shader = telegraph;
         parts.AddComponent<SliceClashSpacing>();
         parts.SetActive(true);
@@ -166,6 +176,7 @@ public class AstralGameplayLook : MonoBehaviour
         look.HideTransitionVeil(false);
         if (stage != null) stage.extraPitch = stagePitch;
         stage = null;
+        if (astralRoom && SliceRoot.Instance == null) IsoStage.SliceFocusShift = Vector2.zero;
         player = null;
         if (parts != null)
         {
