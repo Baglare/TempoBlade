@@ -36,6 +36,18 @@ Durum: 2026-11-30. `SOZLESMELER.md` (v1) geçerlidir; bu belge V2 eklerini ve di
 
 Yollar `Assets/_Project/` ya da `Tools/AssetStudio/` altındadır. Başkasının dosyasında değişiklik gerekiyorsa sahibine ya da ana oturuma yaz; kendin değiştirme.
 
+### 1a. Ana oyuna entegrasyon, aşama 1 (2026-12-01, kullanıcı onaylı; yalnız worktree)
+
+- `AstralLook.cs`: dilim ve ana oyunun ortak görünüm parçası. Kayda, oda akışına, forma, sahneye ve mekaniğe dokunmaz; `AstralSlice` kapısını açmaz. `SliceRoot` görünüm işlerini artık buradan yapar; kayıt yalıtımı, dalgalar, kendi kamerası ve yeniden yükleme `SliceRoot`'ta kalır.
+- `AstralGameplayLook.cs`: **yalnız Unity editöründe**, yalnız `Gameplay` sahnesinde. Her Play'de KAPALI başlar, F8 ile değişir. Varlıklar `Resources`'a konmaz. Oyuncu build'i Astral pipeline'a göre hazırlanmadığından build'de yoktur; build desteği ayrı iştir.
+- **`SliceRoot` Gameplay'e konmaz:** `SaveSandbox` açar, gerçek ilerleme kaydedilmez.
+- Yeni gövdesi olmayan düşman türlerine ölçek koruması ve bakış bileşeni eklenmez. Odaların eski arenası kalır; sis ve düzlemsel yansıma çalışma anındaki ayar kopyasında kapalıdır (varlık değişmez).
+- Kamera: oda temizken 30°, oda etkinken ya da düşman varken 40°. Açı `LateUpdate`'te, kamera yerleşmeden önce yazılır; oda aynı sahnede başlasa da ilk çizilen kare 40°'dir.
+- Kontrast: dilimdeki +27, eski odaların koyu zeminini yarı yarıya karartıyordu (kırmızı medyan 39 → 18). Bellekteki profil kopyasında 6'dır (32); `AstralVolume.asset` değişmez. Profil kopyalanırken her bileşen ayrı kopyalanır. Eski modelli düşmanlar yine koyu kalabilir.
+- Test: `AstralGameplayPlaytest` (`-tbGameplayLook`), yalnız izole kopyada. Derlenmiş kayıt klasörleri ve ürün adı `TempoBlade_AstralTest` değilse Play'e girmez. `TempoBlade_Izole` yeterli yalıtım DEĞİLDİR: kullanıcının deneme kopyası ve build'i de onu kullanır.
+- Sonuç (2026-12-01): son koşu 71/71, hata 0; dilimin kısa denemesi (`-tbFikir`) kontrast ve test düzeltmelerinden önceki kodla 26/26. Performans, uzun oynanış, oyuncu savuruşunun renk geri dönüşü ve T3 karesi (çekimde T2) doğrulanmadı.
+- Açık hata: Muhafız'ın pelerini bazı karelerde başının üstüne kalkıyor (iki ayrı koşuda görüldü).
+
 ## 2. Uzay ve ölçü
 
 - 1 birim = 1 m. Karakter kökeni ayak tabanının ortası, boy 1,87 m (kahraman), **ortak 52 kemikli `mixamorig:` iskelet ve `Hero.fbx` ile aynı dinlenme pozu**. Stüdyo klipleri (`AstralV2`) bu iskelete doğrudan uyar. Ölçülen eski Mixamo klipleri (Idle1/3, Run, Slash1/2, Dodge, Death) 65 kemikli ve farklı dinlenme pozludur; Unity Humanoid retarget ister. Eski düşman prefab'larının iskelet konumları da `Hero.fbx`'ten farklıdır; V2 gövde bunlara hareket aktarımıyla bağlanır, ada göre doğrudan bağlanmaz. `unityScale` FBX'e işlenmemiştir, model köküne bir kez uygulanır.

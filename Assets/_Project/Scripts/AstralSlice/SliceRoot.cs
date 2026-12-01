@@ -63,12 +63,13 @@ public class SliceRoot : MonoBehaviour
     private const int CrowdSize = 6;
     private const float MaxFocusShift = 3.5f;
     private Vector2 focusVelocity;
-    private readonly System.Collections.Generic.HashSet<EnemyBase> dressed = new System.Collections.Generic.HashSet<EnemyBase>();
+    private AstralLook look; // yalniz gorunum; ana oyunla ortak
 
     private void Awake()
     {
         SaveSandbox.Enter();
         Instance = this;
+        look = new AstralLook(characters, weaponVisuals, animations);
         Time.timeScale = 1f;
 
         if (SaveManager.Instance != null && !SaveManager.Instance.IsSandboxed)
@@ -79,11 +80,8 @@ public class SliceRoot : MonoBehaviour
             enabled = false;
             return;
         }
-        WeaponVisualCatalogSO.SliceOverride = weaponVisuals;
-        CombatAnimationLibrarySO.SliceOverride = animations;
         IsoStage.SliceGroundClip = groundArea.width > 0f && groundArea.height > 0f ? groundArea : (Rect?)null;
-        HeroAnimatorDriver.StanceLayerEnabled = animations != null;
-        if (GetComponent<SliceVisualSmoothing>() == null) gameObject.AddComponent<SliceVisualSmoothing>(); // secenek kapaliyken is yapmaz
+        look.Open(gameObject);
         AstralSlice.SetActive(true); // yeni gorsellerin kapisi; yalitim dogrulandiktan sonra acilir
         runWasThere = RunManager.Instance != null; // bu kok en once uyanir: sahnenin kendi RunManager'i daha dogmadi
         if (runWasThere) RunManager.Instance.ResetRunData();
@@ -129,66 +127,25 @@ public class SliceRoot : MonoBehaviour
         if (telegraphs != null) telegraphs.enabled = modern;
         if (groundMask != null) groundMask.enabled = modern;
         if (clashSpacing != null) clashSpacing.enabled = modern && animations != null;
-        HideTransitionVeil(modern);
+        look.HideTransitionVeil(modern);
         if (AstralTempoDriver.Instance != null) AstralTempoDriver.Instance.SetTaskinVisual(modern && SliceState.previewT4);
     }
 
-    private UnityEngine.UI.Image transitionVeil;
-    private bool transitionVeilWas;
+    private void OnEnable() => EnemyBase.OnAnyEnemyKilled += AstralLook.HideDeadRing;
 
-    /// <summary>
-    /// Kademe yukselisindeki beyaz ve dususundeki kirmizi tam ekran ortu (TempoTransitionFX.flashOverlay) uyarilari kapatir.
-    /// Dilimde yalniz bu Image cizilmez; bilesen, olaylar ve zamanlama calismaya devam eder. Kapi kapaninca eski deger doner.
-    /// </summary>
-    private void HideTransitionVeil(bool hide)
-    {
-        if (hide)
-        {
-            if (transitionVeil != null) return;
-            TempoTransitionFX fx = FindAnyObjectByType<TempoTransitionFX>(FindObjectsInactive.Include);
-            if (fx == null || fx.flashOverlay == null) return;
-            transitionVeil = fx.flashOverlay;
-            transitionVeilWas = transitionVeil.enabled;
-            transitionVeil.enabled = false;
-            return;
-        }
-        if (transitionVeil != null) transitionVeil.enabled = transitionVeilWas;
-        transitionVeil = null;
-    }
-
-    private void OnEnable() => EnemyBase.OnAnyEnemyKilled += HideDeadRing;
-
-    private void OnDisable() => EnemyBase.OnAnyEnemyKilled -= HideDeadRing;
-
-    /// <summary>
-    /// Olumde butun cizgiler kapatilir ama EnemyStateFeedback.Update halkayi yeniden acar. Bilesen yalniz gorseldir (durumu
-    /// okuyan yok). Olumden sonra gelen bir ShowState cizgiyi "enabled" ile acabilir: bu yuzden forceRenderingOff de yazilir.
-    /// Yalniz OLEN dusman; yasayanlarin halkasi ve kapi kapali davranis degismez.
-    /// </summary>
-    private static void HideDeadRing(EnemyBase dead)
-    {
-        if (!AstralSlice.Active || dead == null) return;
-        EnemyStateFeedback feedback = dead.GetComponent<EnemyStateFeedback>();
-        if (feedback == null) return;
-        feedback.enabled = false;
-        foreach (LineRenderer line in dead.GetComponentsInChildren<LineRenderer>(true))
-            if (line.name == "EnemyStateRing" && line.transform.parent == dead.transform) line.forceRenderingOff = true;
-    }
+    private void OnDisable() => EnemyBase.OnAnyEnemyKilled -= AstralLook.HideDeadRing;
 
     private void OnDestroy()
     {
-        HideTransitionVeil(false);
+        look?.HideTransitionVeil(false);
         // Yeniden yuklemede yeni kok coktan acmissa kapiyi kapatma.
         if (Instance != this) return;
         Instance = null;
-        RestoreSweeps();
-        WeaponVisualCatalogSO.SliceOverride = null;
-        CombatAnimationLibrarySO.SliceOverride = null;
+        look?.Close();
         IsoStage.SliceGroundClip = null;
         IsoStage.SliceFocusShift = Vector2.zero;
         IsoStage.SliceYaw = 0f;
         IsoStage.SliceZoom = 1f;
-        HeroAnimatorDriver.StanceLayerEnabled = false;
         AstralSlice.SetActive(false);
         RemoveOwnedRun();
     }
@@ -199,8 +156,8 @@ public class SliceRoot : MonoBehaviour
         ResolvePlayer();
         ApplyCamera();
         HoldTier();
-        DressEnemies();
-        SoftenSweeps();
+        look.DressEnemies(false);
+        look.SoftenSweeps();
 
         GameManager gm = GameManager.Instance;
         if (gm != null && gm.CurrentState == GameManager.GameState.GameOver)
@@ -226,42 +183,6 @@ public class SliceRoot : MonoBehaviour
             ref focusVelocity, 0.35f, Mathf.Infinity, Mathf.Max(0.0001f, Time.unscaledDeltaTime));
     }
 
-    private readonly System.Collections.Generic.Dictionary<BladeSweep, (Color inner, Color outer)> softened =
-        new System.Collections.Generic.Dictionary<BladeSweep, (Color inner, Color outer)>();
-
-    // Geometri, sure, tarama ve hasar degismez; kapi kapaninca ilk renkler geri konur.
-    private void SoftenSweeps()
-    {
-        if (!AstralSlice.Active)
-        {
-            RestoreSweeps();
-            return;
-        }
-        System.Collections.Generic.IReadOnlyList<BladeSweep> sweeps = BladeSweep.ActiveSweeps;
-        for (int i = 0; i < sweeps.Count; i++)
-        {
-            BladeSweep s = sweeps[i];
-            if (s == null || softened.ContainsKey(s)) continue;
-            softened[s] = (s.trailInnerColor, s.trailOuterColor);
-            bool enemy = s.GetComponentInParent<EnemyBase>() != null;
-            Color c = enemy ? new Color(0.94f, 0.27f, 0.27f) : new Color(0.133f, 0.827f, 0.933f); // Art Bible 2.1: tehdit / savunma
-            s.trailInnerColor = new Color(c.r, c.g, c.b, 0.05f);
-            s.trailOuterColor = new Color(c.r, c.g, c.b, 0.28f);
-        }
-    }
-
-    private void RestoreSweeps()
-    {
-        if (softened.Count == 0) return;
-        foreach (System.Collections.Generic.KeyValuePair<BladeSweep, (Color inner, Color outer)> pair in softened)
-        {
-            if (pair.Key == null) continue;
-            pair.Key.trailInnerColor = pair.Value.inner;
-            pair.Key.trailOuterColor = pair.Value.outer;
-        }
-        softened.Clear();
-    }
-
     private void ResolvePlayer()
     {
         if (Player != null) return;
@@ -269,25 +190,7 @@ public class SliceRoot : MonoBehaviour
         Player = go != null ? go.GetComponent<PlayerCombat>() : null;
         if (Player == null) return;
         SetWeapon(SliceState.weapon);
-        if (characters != null)
-            AstralCharacterVisual.Attach(Player.GetComponentInChildren<Iso3DVisual>(true), characters.Hero);
-    }
-
-    // Yeni govdesi olan dusman turleri onu giyer; digerleri eski modelle kalir (yalniz gorunum).
-    private void DressEnemies()
-    {
-        if (characters == null) return;
-        System.Collections.Generic.IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
-        for (int i = 0; i < enemies.Count; i++)
-        {
-            EnemyBase e = enemies[i];
-            if (e == null || !dressed.Add(e)) continue;
-            SliceScaleGuard.Attach(e);
-            SliceEnemyFacing.Attach(e);
-            string type = e.GetType().Name;
-            if (type.StartsWith("Enemy", StringComparison.Ordinal)) type = type.Substring(5);
-            AstralCharacterVisual.Attach(e.GetComponentInChildren<Iso3DVisual>(true), characters.Enemy(type));
-        }
+        look.DressHero(Player);
     }
 
     private void UpdatePhases()
