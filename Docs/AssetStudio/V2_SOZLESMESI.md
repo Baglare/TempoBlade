@@ -46,7 +46,7 @@ Yollar `Assets/_Project/` ya da `Tools/AssetStudio/` altındadır. Başkasının
 - Kontrast: dilimdeki +27, eski odaların koyu zeminini yarı yarıya karartıyordu (kırmızı medyan 39 → 18). Bellekteki profil kopyasında 6'dır (32); `AstralVolume.asset` değişmez. Profil kopyalanırken her bileşen ayrı kopyalanır. Eski modelli düşmanlar yine koyu kalabilir.
 - Test: `AstralGameplayPlaytest` (`-tbGameplayLook`), yalnız izole kopyada. Derlenmiş kayıt klasörleri ve ürün adı `TempoBlade_AstralTest` değilse Play'e girmez. `TempoBlade_Izole` yeterli yalıtım DEĞİLDİR: kullanıcının deneme kopyası ve build'i de onu kullanır.
 - Sonuç (2026-12-01): son koşu 71/71, hata 0; dilimin kısa denemesi (`-tbFikir`) kontrast ve test düzeltmelerinden önceki kodla 26/26. Performans, uzun oynanış, oyuncu savuruşunun renk geri dönüşü ve T3 karesi (çekimde T2) doğrulanmadı.
-- Açık hata: Muhafız'ın pelerini bazı karelerde başının üstüne kalkıyor (iki ayrı koşuda görüldü).
+- Düzeltme: "Muhafız'ın pelerini başının üstüne kalkıyor" kaydı yanlıştı. Görülen parça, sırtı kameraya dönükken önünde tuttuğu kule kalkanının arka yüzüdür. Yaklaşık 24.000 karede pelerin baş kemiğinin en çok 0,13 m üstüne çıktı. Kalkanın ölçüldüğü koşuda (11.889 kare) kalkan hep gövdenin önündeydi ve üst kenarı 0,65 m'ye çıktı. Dört donmuş anda kalkan gizlenince parça kayboldu, pelerin gizlenince kaldı. Pelerin kodu değişmedi.
 
 ## 2. Uzay ve ölçü
 
