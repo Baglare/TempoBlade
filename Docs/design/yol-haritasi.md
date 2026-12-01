@@ -116,7 +116,7 @@ Her paket ayrı taslak ve üretim onayı ister. Öneri sırası:
 6. **Berserker ve Colossus:** bugünkü odalarda yok; önce oyunda olup olmayacakları kararlaştırılır.
 
 ## Aşama 9 — Elitler ve mini boss'lar
-Ana odalardaki 75 düşman satırının hepsi "yalnız normal"; elit yalnız test akışındaki 2 satırda var. Önce elitler gerçek odalara dengeli eklenir, sonra mini boss'lar tasarlanır (kimlik, hamle, ödül, oda). Modeller aşama 6 ve 8 hattıyla yapılır.
+Test dışı 14 oda dosyasındaki 125 düşman satırının hepsi "yalnız normal" (60'ında ayar yazılı değil, varsayılan da budur) ve hiçbirinde elit profili yok. Elit yalnız test akışındaki 2 satırda var. Önce elitler gerçek odalara dengeli eklenir, sonra mini boss'lar tasarlanır (kimlik, hamle, ödül, oda). Modeller aşama 6 ve 8 hattıyla yapılır.
 
 ## Aşama 10 — Yayın hazırlığı
 1. **Yeni görünümü asıl görünüm yap:** bugün yalnız Unity editöründe ve F8 ile açılıyor. Build desteği eklenir, sonra F8 geçişi ve eski görünüm kaldırılır. Bu, V1 varlıklarını koruma kuralının da sonudur.
