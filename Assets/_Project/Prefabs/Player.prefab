@@ -792,6 +792,7 @@ MonoBehaviour:
   tier1: {r: 0.26, g: 1.66, b: 1.86, a: 2}
   tier2: {r: 1.6500001, g: 1.08, b: 2.8799999, a: 3}
   tier3: {r: 3.76, g: 1.08, b: 1.08, a: 4}
+  tier4: {r: 6, g: 3.3000002, b: 2.1, a: 6}
   blendTime: 0.25
 --- !u!114 &5647425733812593193
 MonoBehaviour:
@@ -944,10 +945,6 @@ GameObject:
   - component: {fileID: 8247960365471509671}
   - component: {fileID: 2833685781671096526}
   - component: {fileID: -2761618015594950017}
-  - component: {fileID: -5123481897325554022}
-  - component: {fileID: 6353034195548989723}
-  - component: {fileID: 2260471172865495931}
-  - component: {fileID: -9068812226207232767}
   - component: {fileID: 710100000000000001}
   - component: {fileID: 710100000000000003}
   - component: {fileID: 710100000000000004}
@@ -1092,6 +1089,13 @@ MonoBehaviour:
   sweepArcOverride: 0
   useTrackedBlade: 1
   trackedWindowSeconds: 0.22
+  trackedBladeIsAuthority: 0
+  aimAssistDegrees: 20
+  aimAssistExtraCone: 20
+  attackStepMaxDistance: 0.9
+  attackStepSeconds: 0.06
+  forgiveFirstWhiff: 1
+  whiffPenaltyScaleAtT0: 0.4
   damageMultiplier: 1
   lockMovementDuringAttack: 1
   attackActionLockDuration: 0.18
@@ -1121,6 +1125,7 @@ MonoBehaviour:
   allowProjectileDeflect: 0
   enablePerfectParry: 0
   enableCounterWindow: 0
+  baseDeflectSpeedMultiplier: 1.5
   normalWindowMultiplier: 1
   perfectWindowDuration: 0.06
   deflectEdgeThickness: 0.35
@@ -1137,6 +1142,7 @@ MonoBehaviour:
   lockMovementDuringParry: 1
   parryMovementLockDuration: 0.12
   actionFacingDuringParry: 1
+  NextWindowMultiplier: 1
 --- !u!114 &2833685781671096526
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1293,275 +1299,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TempoVisualSkin
   visualConfig: {fileID: 11400000, guid: 19b0734e61090304db7d03fa74df5c64, type: 2}
   scalePunchAmount: 0.15
---- !u!114 &-5123481897325554022
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7397368891858854368}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 93513c95238a66249a7e6d2cdad6955b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DashPerkController
-  projectileDodgeWindow: 0.14
-  projectileDodgeDetectionRange: 0.18
-  projectileSafeExitMargin: 0.05
-  projectileThreatDistance: 2.5
-  meleeDodgeWindow: 0.12
-  meleeDodgeDetectionRange: 0.16
-  meleeSafeExitMargin: 0.04
-  meleeThreatDistance: 1.8
-  counterWindowDuration: 1
-  counterDamageBonus: 0.35
-  counterStaggerBonus: 0.2
-  maxCounterCharges: 1
-  tempoPerAggressiveDash: 8
-  aggressiveDashDetectRange: 2.4
-  tempoGainInternalCooldown: 1.25
-  tempoGainMax: 8
-  postDashAttackWindow: 0.75
-  attackSpeedBonus: 0.2
-  recoveryResetRatio: 0.99
-  attackSpeedInternalCooldown: 4
-  commitDashTempoEfficiency: 0.25
-  commitDashCooldownReduction: 0.2
-  commitDodgeWindowBonus: 0.15
-  commitParryTempoReduction: 0.3
-  commitParryCooldownPenalty: 0.2
-  commitParryWindowReduction: 0.2
-  huntMarkCooldown: 5
-  activeCombatDetectionTime: 1.25
-  randomTargetRange: 8
-  markIdleTimeout: 1.5
-  newHuntTransitionDelay: 0.25
-  newHuntSearchRange: 10
-  frontConeAngle: 110
-  blindSpotDashRange: 2.2
-  targetRotationSlow: 0.35
-  rotationSlowDuration: 1.25
-  blindSpotStunDuration: 0.5
-  blindSpotCounterBonus: 0.4
-  huntProximityRange: 3.2
-  huntCooldownRegenBonus: 0.3
-  huntAttackSpeedCDBonus: 0.35
-  huntFlowCheckInterval: 0.2
-  executeHealthThreshold: 1
-  executeRearConeAngle: 70
-  executeDashEntryRange: 2
-  executeInvulnDuration: 0.35
-  executeEntryWindow: 0.2
-  executeVulnerabilityDuration: 1
-  huntKillDamageBonus: 0.01
-  huntKillMaxBonus: 0.15
-  flowMarkWindow: 1.4
-  flowMarkDuration: 6
-  flowMarkDamagePerUnique: 0.04
-  flowMarkMaxUnique: 5
-  snapbackWindow: 0.9
-  snapbackCooldown: 5
-  snapbackDuration: 0.1
-  chainBounceMax: 2
-  chainFirstBounceRatio: 0.6
-  chainFalloffPerBounce: 0.15
-  chainBounceRange: 5
-  blackHoleMarkThreshold: 4
-  blackHoleRadius: 4.5
-  blackHolePullDuration: 1
-  blackHoleCooldown: 10
-  burstWindow: 1.2
-  burstMainMultiplier: 2.2
-  burstPerMarkBonus: 0.2
-  burstSplashRatio: 0.8
---- !u!114 &6353034195548989723
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7397368891858854368}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0e4052e6a94d07c47b8ee71698fcdc6e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ParryPerkController
-  baseReflectSpeedMultiplier: 1.5
-  baseReflectDamageMultiplier: 1
-  reflectEdgeThickness: 1
-  perfectWindowDuration: 0.08
-  counterWindowDuration: 0.5
-  counterBonusPerMelee: 0.15
-  counterBonusPerRanged: 0.1
-  perfectMeleeStunDuration: 1.5
-  perfectBossInterruptDuration: 0.35
-  successRecoveryRefund: 0.03
-  perfectRecoveryRefund: 0.07
-  perfectTempoGain: 8
-  commitmentParryTempoMultiplier: 1.3
-  commitmentParryRecoveryMultiplier: 0.8
-  commitmentParryWindowMultiplier: 1.2
-  commitmentPerfectWindowMultiplier: 1.3
-  commitmentCounterMultiplier: 1.25
-  commitmentDashCooldownMultiplier: 1.2
-  commitmentDashWindowMultiplier: 0.85
-  commitmentDashTempoMultiplier: 0.75
-  reverseFrontHalfAngle: 55
-  reverseRearHalfAngle: 55
-  overdeflectSpeedMultiplier: 1.5
-  overdeflectDamageMultiplier: 1.5
-  overdeflectPierceCount: 2
-  suppressDuration: 0.75
-  suppressBossInterruptDuration: 0.25
-  fracturedSplitCount: 2
-  fracturedSplitDamageMultiplier: 0.45
-  fracturedSplitAngleSpread: 24
-  fracturedSplitSpeedMultiplier: 1
-  feedbackMaxStacks: 5
-  feedbackStackDuration: 5
-  feedbackRecoveryRefund: 0.02
-  feedbackSpeedBonusPerStack: 0.08
-  feedbackDamageBonusPerStack: 0.08
-  closeExecuteRange: 2.2
-  fineEdgePerfectWindowMultiplier: 1.5
-  fineEdgeNormalWindowMultiplier: 0.35
-  heavyRiposteStunDuration: 2.25
-  heavyRiposteBossInterruptDuration: 0.5
-  guardBreakDuration: 2
-  rotatingConeDegreesPerSecond: 1080
-  rotatingConeDuration: 0.18
-  rotatingConeProjectileWindowExtensionMultiplier: 2
-  rotatingConeProjectileMaxWindowBonus: 0.26
-  perfectCycleRecoveryRefund: 0.08
-  perfectCycleCounterRefreshDuration: 0.35
-  perfectCycleTempoGain: 6
---- !u!114 &2260471172865495931
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7397368891858854368}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f8870f06227642644853882392eae0f1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::OverdrivePerkController
-  heatChainWindow: 1.1
-  heatMaxStacks: 5
-  heatTempoPerStack: 0.45
-  thresholdChargeDuration: 4
-  thresholdDamageBonus: 0.25
-  thresholdStunDuration: 0.35
-  redPressureMinTier: 2
-  redPressureDamageBonus: 0.12
-  redPressureStunBonus: 0.2
-  redPressureIncomingDamageMultiplier: 1.1
-  overflowTempoThreshold: 85
-  overflowWhiffPenaltyMultiplier: 0.45
-  overflowDamagePenaltyMultiplier: 0.65
-  finalPushDuration: 3
-  finalPushDamageBonus: 0.2
-  focusHighTempoEffectMultiplier: 1.35
-  focusLowTempoTempoGainMultiplier: 0.8
-  focusLowTempoIncomingDamageMultiplier: 1.08
-  burstWindowDuration: 3
-  burstWindowMaxDuration: 5
-  burstDamageBonus: 0.25
-  burstAttackCooldownMultiplier: 0.82
-  burstTempoDecayMultiplier: 1.45
-  burstEchoExtension: 0.6
-  burstPressureBreakStun: 0.45
-  finalFlareWindow: 0.55
-  finalFlareDamageBonus: 0.55
-  bloodScentHitsToMark: 3
-  bloodScentMemory: 3
-  preyMarkerRange: 6
-  preyMarkerColor: {r: 1, g: 0.18, b: 0.05, a: 1}
-  preyProximityRange: 2.8
-  preyTempoDecayMultiplier: 0.75
-  preyDamageBonus: 0.12
-  predatorAngleDamageBonus: 0.18
-  predatorAngleStun: 0.3
-  executeHealthThreshold: 0.25
-  executeDamageBonus: 0.85
-  bossExecuteDamageBonus: 0.3
-  executePressureStun: 0.75
---- !u!114 &-9068812226207232767
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7397368891858854368}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b4fad0b5da9d58a4295eba2956dacb3e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CadencePerkController
-  steadyPulseDecayMultiplier: 0.78
-  transitionWindow: 1.25
-  transitionTempoBonus: 2
-  transitionFocusMultiplier: 1.25
-  softFallDuration: 2
-  softFallDamageCarryBonus: 0.08
-  softFallDecayMultiplier: 0.85
-  measuredPowerHoldTime: 2.5
-  measuredPowerDamageBonus: 0.08
-  measuredPowerAttackCooldownMultiplier: 0.96
-  measuredPowerStunDuration: 0.18
-  rhythmShieldWhiffPenaltyMultiplier: 0.55
-  rhythmShieldDamagePenaltyMultiplier: 0.7
-  focusCadenceEffectMultiplier: 1.3
-  focusDecayMultiplier: 0.7
-  focusDamagePenaltyMultiplier: 0.65
-  focusOverdriveThresholdMultiplier: 0.75
-  stableZoneCenter: 0.55
-  stableZoneWidth: 0.28
-  stableZoneDecayMultiplier: 0.82
-  stableZoneDamageBonus: 0.05
-  balanceStackGainPerSecond: 0.65
-  balanceStackDecayPerSecond: 1
-  balanceMaxStacks: 5
-  balanceDamageBonusPerStack: 0.025
-  balanceCounterBonusPerStack: 0.025
-  balanceStunPerStack: 0.04
-  rhythmMinInterval: 0.45
-  rhythmMaxInterval: 1.25
-  timedAccentActionsRequired: 3
-  timedAccentDamageBonus: 0.22
-  timedAccentTempoBonus: 1.5
-  timedAccentStunDuration: 0.25
-  recoveryReturnWhiffMultiplier: 0.45
-  recoveryReturnGraceDuration: 1.2
-  perfectMeasureRequiredTime: 5
-  perfectMeasureDamageBonus: 0.35
-  perfectMeasureTempoBonus: 3
-  perfectMeasureStunDuration: 0.45
-  perfectMeasureDodgeRefund: 0.08
-  perfectMeasureParryRefund: 0.06
-  perfectMeasureCounterRefresh: 0.35
-  flowMaxStacks: 6
-  flowStackGrace: 1.6
-  flowStackDecayPerSecond: 1
-  flowDamageBonusPerStack: 0.018
-  flowTempoBonusPerStack: 0.2
-  slidingContinuationDecayMultiplier: 0.45
-  movementVelocityThreshold: 0.15
-  targetSwitchGrace: 1
-  waveBounceMinStacks: 4
-  waveBounceRange: 3.5
-  waveBounceDamageRatio: 0.25
-  waveBounceCooldown: 0.7
-  thresholdSurfDuration: 2.2
-  thresholdSurfFlowCarryRatio: 0.5
-  thresholdSurfDamageCarryBonus: 0.06
-  thresholdSurfDecayMultiplier: 0.85
-  overflowHarmonyMinStacks: 5
-  overflowHarmonyInterval: 3
-  overflowHarmonyTempoBonus: 2.5
-  overflowHarmonyDodgeRefund: 0.1
-  overflowHarmonyParryRefund: 0.08
 --- !u!114 &710100000000000001
 MonoBehaviour:
   m_ObjectHideFlags: 0

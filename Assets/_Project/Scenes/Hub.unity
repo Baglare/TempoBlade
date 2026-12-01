@@ -119,53 +119,6 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &16692835
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 16692836}
-  - component: {fileID: 16692837}
-  m_Layer: 0
-  m_Name: AxisProgressionManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &16692836
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 16692835}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -90.52826, y: -92.85026, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1763565046}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &16692837
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 16692835}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd8a6ada9cd35fc459da97977f7b60bf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AxisProgressionManager
-  database: {fileID: 11400000, guid: e181b6bd1782eb042a3bb7ac8ec4063d, type: 2}
-  progressionConfig: {fileID: 11400000, guid: 959ef33ef985b884bbb25c196595790e, type: 2}
-  enableDebugLogs: 0
 --- !u!1 &20746385
 GameObject:
   m_ObjectHideFlags: 0
@@ -1044,6 +997,25 @@ MonoBehaviour:
     humanHeartEvents: 0
     humanHeartAwakened: 0
     pendingNotices: []
+    skillTrees:
+      version: 1
+      trees: []
+      formPool:
+        xp: 0
+        level: 0
+      human:
+        treeId: 
+        unlockedPerkIds: []
+        activeSpecId: 
+      demon:
+        treeId: 
+        unlockedPerkIds: []
+        activeSpecId: 
+    composer:
+      alternates: []
+      suites: []
+    synergies:
+      discovered: []
 --- !u!1 &150770096
 GameObject:
   m_ObjectHideFlags: 0
@@ -1670,6 +1642,53 @@ RectTransform:
   m_AnchoredPosition: {x: 185.8, y: 0.000012398}
   m_SizeDelta: {x: 200.4482, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &295061087
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 295061089}
+  - component: {fileID: 295061088}
+  m_Layer: 0
+  m_Name: MuhurSunagi
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &295061088
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 295061087}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c515c710ea0bf74a918cffdc9ea3a52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HubInteractable
+  interactionType: 5
+  promptText: "[E] - M\xFCh\xFCr Suna\u011F\u0131"
+  interactionRadius: 1.2
+--- !u!4 &295061089
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 295061087}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -10.0665, y: 3.6548727, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &345884181
 GameObject:
   m_ObjectHideFlags: 0
@@ -7832,7 +7851,6 @@ Transform:
   m_Children:
   - {fileID: 1260547871}
   - {fileID: 144675235}
-  - {fileID: 16692836}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1805979654
@@ -9198,72 +9216,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0.00002193451, y: 31.188877}
   m_SizeDelta: {x: 0, y: 300}
   m_Pivot: {x: 0, y: 1}
---- !u!1 &2079469384
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2079469386}
-  - component: {fileID: 2079469385}
-  m_Layer: 0
-  m_Name: SkillTreePanel
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &2079469385
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2079469384}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d25ed8d48d2b2da438bfed41994a873d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SkillTreePanelUI
-  toggleKey: 3
-  dashAxis: {fileID: 11400000, guid: 86094b1508013ec46b6cdbefbfb8526d, type: 2}
-  parryAxis: {fileID: 11400000, guid: 45dd7e8d8a27a664fb0078d3b30bf859, type: 2}
-  overdriveAxis: {fileID: 11400000, guid: 46ec3a734bde5e646b8485b74b694097, type: 2}
-  cadenceAxis: {fileID: 11400000, guid: ca465996726c97345b308a07759ef7bd, type: 2}
-  overlayColor: {r: 0.03, g: 0.04, b: 0.07, a: 0.92}
-  panelColor: {r: 0.08, g: 0.1, b: 0.15, a: 0.98}
-  cardColor: {r: 0.11, g: 0.14, b: 0.2, a: 0.98}
-  cardAltColor: {r: 0.09, g: 0.12, b: 0.17, a: 0.98}
-  lockedColor: {r: 0.3, g: 0.3, b: 0.35, a: 1}
-  unlockableColor: {r: 0.92, g: 0.74, b: 0.26, a: 1}
-  unlockedColor: {r: 0.15, g: 0.85, b: 0.55, a: 1}
-  selectedColor: {r: 0.35, g: 0.72, b: 1, a: 1}
-  lineLockedColor: {r: 0.35, g: 0.39, b: 0.48, a: 0.55}
-  lineUnlockedColor: {r: 0.15, g: 0.85, b: 0.55, a: 0.8}
-  textPrimary: {r: 0.96, g: 0.97, b: 1, a: 1}
-  textSecondary: {r: 0.74, g: 0.8, b: 0.9, a: 1}
-  useTempoTheme: 1
-  nodeSize: {x: 82, y: 70}
-  horizontalSpacing: 50
-  verticalSpacing: 90
-  lineWidth: 2.5
---- !u!4 &2079469386
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2079469384}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2086568482
 GameObject:
   m_ObjectHideFlags: 0
@@ -9568,6 +9520,6 @@ SceneRoots:
   - {fileID: 543221207}
   - {fileID: 399744501}
   - {fileID: 150770099}
-  - {fileID: 2079469386}
   - {fileID: 1904225248}
   - {fileID: 686786601}
+  - {fileID: 295061089}
