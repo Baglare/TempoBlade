@@ -59,7 +59,7 @@ public partial class OnseziSystem
         public Vector2 center;
         public float radius, hitAt;
         public EnemyBrain owner;
-        public bool centerChecked, tried, cut;
+        public bool centerChecked, tried, cut, converged;
         public Vector2 cutDir;
     }
 
@@ -132,6 +132,7 @@ public partial class OnseziSystem
                     areas[r.id] = info;
                     Craters++;
                     Glimpse();
+                    OnseziSound.Play(OnseziSound.Kind.EchoArea, 0.35f);
                 }
                 info.center = new Vector2(r.areaCenterX, r.areaCenterY);
                 info.radius = r.areaRadius;
@@ -150,6 +151,11 @@ public partial class OnseziSystem
             bool playerIn = Vector2.Distance(p, a.center) <= a.radius;
             if (playerIn && left > 0f && !a.cut) inside = true;
             if (a.owner != null && left > 0f) areaOwners[a.owner] = a.center;
+            if (!a.converged && left <= 0f)
+            {
+                a.converged = true;
+                if (!a.cut) { Converges++; OnseziSound.Play(OnseziSound.Kind.Converge, 0.35f); }
+            }
             if (!a.centerChecked && left <= CenterLead)
             {
                 a.centerChecked = true;
@@ -206,6 +212,7 @@ public partial class OnseziSystem
         waveUntil = Time.time + WaveSeconds;
         RewardArea(id);
         PopupAt(p, "MERKEZ");
+        OnseziSound.Play(OnseziSound.Kind.Center);
     }
 
     /// <summary>Savurus: merkez dalgasi (hazirsa) ve gedik denemesi.</summary>
@@ -242,6 +249,7 @@ public partial class OnseziSystem
             Cuts++;
             RewardArea(pair.Key);
             PopupAt(p, "GEDİK");
+            OnseziSound.Play(OnseziSound.Kind.Cut);
         }
     }
 
@@ -256,6 +264,7 @@ public partial class OnseziSystem
         Absorbs++;
         RewardArea(threatId);
         PopupAt(playerObject.transform.position, "YUTMA");
+        OnseziSound.Play(OnseziSound.Kind.Guard);
         return damage - take;
     }
 
@@ -290,6 +299,7 @@ public partial class OnseziSystem
                     gapGhosts[boss] = g;
                     GapGhosts++;
                     Glimpse();
+                    OnseziSound.Play(OnseziSound.Kind.EchoShot, 0.3f);
                 }
                 g.Show(origin, volleyDirs, Mathf.Clamp01(left / Mathf.Max(0.01f, window)));
             }

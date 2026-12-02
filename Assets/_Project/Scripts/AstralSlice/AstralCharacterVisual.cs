@@ -263,6 +263,12 @@ public class AstralCharacterVisual : MonoBehaviour
         return visible;
     }
 
+    /// <summary>Onsezi darbe pozu: canli iskelet orneklendikten hemen sonra yeni iskelet ayni kareye esitlenir.</summary>
+    public void FollowLiveNow()
+    {
+        if (!hero && shown) FollowLive();
+    }
+
     private void FollowLive()
     {
         if (follow == null || liveHips == null) return;

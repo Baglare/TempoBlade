@@ -249,6 +249,11 @@ public class EnemyAnimatorDriver : MonoBehaviour
         }
     }
 
+    /// <summary>Onsezi darbe pozu: son uyarili saldirinin klibi, klipteki darbe ani (sn) ve uyarinin zamani.</summary>
+    public AnimationClip ForeseenClip { get; private set; }
+    public float ForeseenImpactSeconds { get; private set; }
+    public float ForeseenAt { get; private set; } = -10f;
+
     private void HandleAttack(EnemyAttackInfo info)
     {
         if (animator == null) return;
@@ -257,6 +262,9 @@ public class EnemyAnimatorDriver : MonoBehaviour
 
         var set = CurrentSet();
         var entry = set != null ? set.FindAttack(info.motion, info.attackId, -1, attackVariant++) : null;
+        ForeseenClip = entry != null ? entry.clip : null;
+        ForeseenImpactSeconds = entry != null ? entry.clip.length * entry.impactNormalized : 0f;
+        ForeseenAt = Time.time;
         if (entry != null)
         {
             // Darbe ani (klipte impactNormalized) uyari bitisine denk gelsin.

@@ -77,6 +77,7 @@ public partial class OnseziSystem
                     shotGhosts[b] = g;
                     ShotGhosts++;
                     Glimpse();
+                    OnseziSound.Play(OnseziSound.Kind.EchoShot, 0.28f);
                 }
                 g.Show(origin, dir.normalized, speed, window, left);
             }
@@ -133,12 +134,13 @@ public partial class OnseziSystem
                 if (!b.IsDying) b.Stun(ReadHitStun);
                 if (!b.IsDying && f.magnitude > 0f) b.TakeDamage(f.magnitude * ReadHitBonus);
                 Popup(b, "ÖNSEZİ");
+                OnseziSound.Play(OnseziSound.Kind.Strike);
                 break;
             case CombatFactKind.Parry:
             case CombatFactKind.PerfectParry:
             case CombatFactKind.BloodAccept:
                 if (!ShotSeenRecently(b, ShotReadSeconds)) return false;
-                if (RewardShot(b)) { DefenseReads++; Popup(b, "ÖNSEZİ"); }
+                if (RewardShot(b)) { DefenseReads++; Popup(b, "ÖNSEZİ"); OnseziSound.Play(OnseziSound.Kind.Guard); }
                 break;
             default:
                 return false;
@@ -176,12 +178,15 @@ public partial class OnseziSystem
         Rides++;
         if (shotGhosts.TryGetValue(best, out ShotGhost g)) g.MarkRead();
         if (RewardShot(best)) Popup(best, "ÖNSEZİ");
+        OnseziSound.Play(OnseziSound.Kind.Dash);
     }
 
     /// <summary>Oyuncu savurdu: hayalet mermi kilicin icindeyse o atis onceden saptirilir.</summary>
     private void OnPlayerSwing(PlayerAttackFeedbackData data)
     {
-        if (!Enabled || Tier == 0 || foreseen.Count == 0) return;
+        if (!Enabled || Tier == 0) return;
+        AreaSwing(data);
+        if (foreseen.Count == 0) return;
         Vector2 from = data.origin;
         Vector2 aim = data.direction.sqrMagnitude > 0.0001f ? data.direction.normalized : Vector2.right;
         foreach (EnemyBrain b in foreseen)
@@ -194,6 +199,7 @@ public partial class OnseziSystem
             PreDeflectMarks++;
             g.MarkRead();
             if (RewardShot(b)) Popup(b, "ÖNSEZİ");
+            OnseziSound.Play(OnseziSound.Kind.Reverse);
         }
     }
 

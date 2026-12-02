@@ -107,6 +107,10 @@ public partial class OnseziSystem : MonoBehaviour
         lastGlimpse = -10f;
         ResetRanged();
         ResetArea();
+        Converges = 0;
+        ImpactPoses = 0;
+        LastPoseShift = 0f;
+        fading.Clear();
         seenAt.Clear();
         revealed.Clear();
         ghosts.Clear();
@@ -149,8 +153,10 @@ public partial class OnseziSystem : MonoBehaviour
                     ghosts[t] = Ghost.Make(e, t, chain);
                     if (chain) ChainGhosts++;
                     Glimpse();
+                    OnseziSound.Play(OnseziSound.Kind.EchoMelee, 0.3f);
                 }
                 ghosts[t].Show(left / Mathf.Max(0.01f, window));
+                ghosts[t].LastLeft = left;
             }
         }
         UpdateRanged(Enabled ? tier : 0);
@@ -164,10 +170,33 @@ public partial class OnseziSystem : MonoBehaviour
             if (pair.Key == null || !revealed.Contains(pair.Key)) drop.Add(pair.Key);
         foreach (EnemyAttackTelegraph t in drop)
         {
-            ghosts[t].Destroy();
+            Ghost g = ghosts[t];
             ghosts.Remove(t);
+            // Cakisma: gercek darbe hayaletin ustune indi (kesilmeden vurus anina geldi): kisa parlama ve cam tiki.
+            EnemyBase owner = t != null ? t.GetComponent<EnemyBase>() : null;
+            if (owner != null && !owner.IsDying && g.LastLeft <= 0.08f)
+            {
+                Converges++;
+                OnseziSound.Play(OnseziSound.Kind.Converge, 0.35f);
+                fading.Add((g, Time.time));
+            }
+            else g.Destroy();
+        }
+        for (int i = fading.Count - 1; i >= 0; i--)
+        {
+            float k = (Time.time - fading[i].at) / ConvergeSeconds;
+            if (k >= 1f) { fading[i].ghost.Destroy(); fading.RemoveAt(i); continue; }
+            fading[i].ghost.Flash(1f - k);
         }
     }
+
+    /// <summary>Cakisma parlamasinin suresi (sn).</summary>
+    public const float ConvergeSeconds = 0.15f;
+    public static int Converges { get; private set; }
+    /// <summary>Darbe pozu: kac hayalet saldirinin darbe anindaki pozla kuruldu; son pozun ortalama kayma miktari (m).</summary>
+    public static int ImpactPoses { get; private set; }
+    public static float LastPoseShift { get; private set; }
+    private static readonly List<(Ghost ghost, float at)> fading = new List<(Ghost ghost, float at)>();
 
     private bool factsHooked;
 
@@ -211,6 +240,7 @@ public partial class OnseziSystem : MonoBehaviour
         if (brain.TryGetComponent(out EnemyAttackTelegraph t) && ghosts.TryGetValue(t, out Ghost g)) g.MarkSealed();
         if (shotGhosts.TryGetValue(brain, out ShotGhost sg)) sg.MarkSealed();
         Popup(brain, "MÜHÜR");
+        OnseziSound.Play(OnseziSound.Kind.Seal);
     }
 
     /// <summary>Hayalet ilk belirdi: cok kisa, hafif yavaslama (sik tekrar etmez; vurus duraklamasi ayari olcekler).</summary>
@@ -286,11 +316,12 @@ public partial class OnseziSystem : MonoBehaviour
                 if (!enemy.IsDying) enemy.Stun(ReadHitStun); // zirhli/super zirhli hamle kurallari Stun icinde
                 if (!enemy.IsDying && f.magnitude > 0f) enemy.TakeDamage(f.magnitude * ReadHitBonus);
                 Popup(enemy, "ÖNSEZİ");
+                OnseziSound.Play(OnseziSound.Kind.Strike);
                 break;
             case CombatFactKind.Parry:
             case CombatFactKind.PerfectParry:
             case CombatFactKind.BloodAccept:
-                if (Reward(t)) { DefenseReads++; Popup(enemy, "ÖNSEZİ"); }
+                if (Reward(t)) { DefenseReads++; Popup(enemy, "ÖNSEZİ"); OnseziSound.Play(OnseziSound.Kind.Guard); }
                 break;
         }
         if (ghosts.TryGetValue(t, out Ghost g)) g.MarkRead();
@@ -328,6 +359,7 @@ public partial class OnseziSystem : MonoBehaviour
         PhaseDashes++;
         if (ghosts.TryGetValue(best, out Ghost g)) g.MarkRead();
         Reward(best);
+        OnseziSound.Play(OnseziSound.Kind.Dash);
     }
 
     /// <summary>Saldiri basina bir kez can; ilk okuma true doner.</summary>
@@ -369,6 +401,7 @@ public partial class OnseziSystem : MonoBehaviour
         private readonly List<Mesh> meshes = new List<Mesh>();
         private MaterialPropertyBlock block;
         private bool read;
+        public float LastLeft = 99f;
 
         public static Ghost Make(EnemyBase enemy, EnemyAttackTelegraph t, bool chain)
         {
@@ -377,6 +410,7 @@ public partial class OnseziSystem : MonoBehaviour
             Vector2 from = enemy.transform.position;
             Vector2 to = from + t.WedgeDirection.normalized * Mathf.Min(1.0f, t.WedgeReach * 0.4f);
             Vector3 shift = World(to) - World(from);
+            PoseAtImpact(enemy); // darbe pozu: canli iskelet bu kare saldirinin vurus anina orneklenir
             g.Copy(enemy, shift, 1f);
             if (chain)
             {
@@ -385,6 +419,57 @@ public partial class OnseziSystem : MonoBehaviour
                 g.Copy(enemy, World(next) - World(from), 0.45f);
             }
             return g;
+        }
+
+        /// <summary>
+        /// Darbe pozu: dusmanin uyarili saldirisinin klibi darbe anina orneklenir ve yeni govde ayni kareye esitlenir.
+        /// Animator ayni karenin sonunda kendi pozunu yeniden yazar (gorunen dusman degismez). Kok konumu korunur.
+        /// </summary>
+        private static void PoseAtImpact(EnemyBase enemy)
+        {
+            EnemyAnimatorDriver drv = enemy.GetComponentInChildren<EnemyAnimatorDriver>(true);
+            if (drv == null || drv.animator == null || drv.ForeseenClip == null || Time.time - drv.ForeseenAt > 1.5f) return;
+            SkinnedMeshRenderer probe = null;
+            foreach (SkinnedMeshRenderer smr in enemy.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+                if (smr.enabled && smr.sharedMesh != null) { probe = smr; break; }
+            Mesh before = null;
+            if (probe != null) { before = new Mesh(); probe.BakeMesh(before, true); }
+            Transform a = drv.animator.transform;
+            Vector3 lp = a.localPosition;
+            Quaternion lr = a.localRotation;
+            drv.ForeseenClip.SampleAnimation(a.gameObject, drv.ForeseenImpactSeconds);
+            a.localPosition = lp;
+            a.localRotation = lr;
+            AstralCharacterVisual vis = enemy.GetComponentInChildren<AstralCharacterVisual>(true);
+            if (vis != null) vis.FollowLiveNow();
+            ImpactPoses++;
+            if (before != null)
+            {
+                var after = new Mesh();
+                probe.BakeMesh(after, true);
+                Vector3[] v0 = before.vertices, v1 = after.vertices;
+                double sum = 0;
+                int n = Mathf.Min(v0.Length, v1.Length);
+                for (int i = 0; i < n; i++) sum += probe.transform.TransformVector(v1[i] - v0[i]).magnitude;
+                LastPoseShift = n > 0 ? (float)(sum / n) : 0f;
+                Object.Destroy(before);
+                Object.Destroy(after);
+            }
+        }
+
+        /// <summary>Cakisma parlamasi: k 1'den 0'a; acik mor-beyaz, hizla soner.</summary>
+        public void Flash(float k)
+        {
+            Color c = new Color(0.88f, 0.82f, 1f, Mathf.Clamp01(k) * 0.85f);
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (parts[i] == null) continue;
+                Color ci = c;
+                ci.a *= strengths[i];
+                block.SetColor("_Color", ci);
+                parts[i].SetPropertyBlock(block);
+            }
+            if (root != null) root.transform.localScale = Vector3.one * (1f + (1f - k) * 0.06f);
         }
 
         /// <summary>Kendi hayaletin: oyuncunun o anki pozu, kameraya gore yana yigilmis (alan darbesinin icindeyken).</summary>

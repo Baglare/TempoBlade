@@ -1572,16 +1572,20 @@ public static class AstralGameplayPlaytest
 
         // 2) T3: vurustan once hayalet ve mor iz.
         EnemyAttackTelegraph seen = null;
+        int ghostsAtSeen = 0;
         until = EditorApplication.timeSinceStartup + 15.0;
         while (seen == null && EditorApplication.timeSinceStartup < until)
         {
             TempoManager.Instance.SetTempoImmediate(97f, true);
             foreach (EnemyBase e in Living())
-                if (e.TryGetComponent(out EnemyAttackTelegraph t) && OnseziSystem.Reveals(t)) { seen = t; break; }
-            yield return null;
+                if (e.TryGetComponent(out EnemyAttackTelegraph t) && OnseziSystem.Reveals(t)) { seen = t; ghostsAtSeen = OnseziSystem.GhostCount; break; }
+            yield return null; // mor iz bir sonraki karede cizilir
         }
-        Check("t3Hayalet", seen != null && OnseziSystem.GhostCount > 0, OnseziSystem.GhostCount);
+        // Sayim bulundugu karede: bir kare sonra darbe inip hayalet kapanmis olabilir (olcum yarisi).
+        Check("t3Hayalet", seen != null && ghostsAtSeen > 0, ghostsAtSeen);
         Check("hayaletBelirinceYavaslar", GameFeel.HitStopMultiplier <= 0f || OnseziSystem.Glimpses > 0, OnseziSystem.Glimpses);
+        Check("darbePozu", OnseziSystem.ImpactPoses > 0 && OnseziSystem.LastPoseShift > 0.02f,
+            "poz " + OnseziSystem.ImpactPoses + ", kayma " + OnseziSystem.LastPoseShift.ToString("F3") + " m");
         if (seen != null)
         {
             var wedge = (MeshRenderer)typeof(EnemyAttackTelegraph).GetField("wedgeRenderer", Hidden).GetValue(seen);
@@ -1944,6 +1948,18 @@ public static class AstralGameplayPlaytest
         AttackRangeDisplay.Override = null;
         foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
         yield return Seconds(0.5);
+        // 6) Yanki: uretilen seslerin hepsi duyulur genlikte; hayalet, cakisma ve okuma sesleri calindi.
+        string quiet = string.Join(",", System.Enum.GetValues(typeof(OnseziSound.Kind)).Cast<OnseziSound.Kind>().Where(k => OnseziSound.Peak(k) < 0.5f));
+        Check("yankiSesleriUretildi", quiet.Length == 0, quiet.Length == 0 ? "hepsi" : "sessiz: " + quiet);
+        Check("yankiCalindi", OnseziSound.Plays(OnseziSound.Kind.EchoMelee) > 0 && OnseziSound.Plays(OnseziSound.Kind.EchoShot) > 0
+            && OnseziSound.Plays(OnseziSound.Kind.EchoArea) > 0,
+            "yakin " + OnseziSound.Plays(OnseziSound.Kind.EchoMelee) + ", menzilli " + OnseziSound.Plays(OnseziSound.Kind.EchoShot) + ", alan " + OnseziSound.Plays(OnseziSound.Kind.EchoArea));
+        Check("cakismaVar", OnseziSystem.Converges > 0 && OnseziSound.Plays(OnseziSound.Kind.Converge) > 0, OnseziSystem.Converges);
+        Check("okumaSesleri", OnseziSound.Plays(OnseziSound.Kind.Dash) > 0 && OnseziSound.Plays(OnseziSound.Kind.Cut) > 0
+            && OnseziSound.Plays(OnseziSound.Kind.Center) > 0 && OnseziSound.Plays(OnseziSound.Kind.Reverse) > 0,
+            "dash " + OnseziSound.Plays(OnseziSound.Kind.Dash) + ", kesme " + OnseziSound.Plays(OnseziSound.Kind.Strike) + ", savunma " + OnseziSound.Plays(OnseziSound.Kind.Guard)
+            + ", saptirma " + OnseziSound.Plays(OnseziSound.Kind.Reverse) + ", gedik " + OnseziSound.Plays(OnseziSound.Kind.Cut) + ", merkez " + OnseziSound.Plays(OnseziSound.Kind.Center)
+            + ", muhur " + OnseziSound.Plays(OnseziSound.Kind.Seal));
         Check("senaryoBitti", true);
     }
 
