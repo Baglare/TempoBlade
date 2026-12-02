@@ -429,6 +429,9 @@ public sealed class EnemyStateMachine
     private float windup;
     // Sahte hamlenin iptal ani (mutlak sure; yoksa negatif). Begin'de hamle verisinden bir kez hesaplanir.
     private float feintAt = -1f;
+
+    /// <summary>Onsezi Kehanet (muhur): bu hamlenin sahte hamle iptali kalkar; hamle taahhude kadar surer.</summary>
+    public void DropFeint() => feintAt = -1f;
     private readonly Dictionary<string, float> readyAt = new Dictionary<string, float>();
 
     /// <summary>

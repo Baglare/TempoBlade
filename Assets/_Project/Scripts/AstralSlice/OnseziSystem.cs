@@ -11,6 +11,8 @@ using UnityEngine;
 ///  - Parry / Kanli Kabul: hayaleti gorunen saldiriyi karsilamak okuma sayilir.
 ///  - Can: hayaleti dogru okumak (her yolla) az can verir; ayni saldiri en cok bir kez (asama 3'teki tek odul kurali).
 ///    Onsezi acikken Tempo'nun kendiliginden can doldurmasi yoktur (TempoManager).
+///  - T3 Kehanet: zincirin sonraki hamlesi soluk ikinci hayalet olarak gorunur. Etkilesim tusu fareye en yakin gorunen
+///    hayaleti muhurler: dusman o hamleyi yapmak zorunda kalir (hedef izlemez, sahte hamle yapmaz); hayalet altina doner.
 /// Yalniz gorunus ve Dash yonu: saldirinin zamani, alani ve hasari degismez. Ayarlar > Oynanis > "Onsezi (deneme)".
 /// Kademe sureleri ve can deneme degerleridir; denge sonra (kullanici karari).
 /// </summary>
@@ -30,6 +32,9 @@ public class OnseziSystem : MonoBehaviour
     public const float ReadHitStun = 0.5f;
     /// <summary>Vurus aninda hayalet kapanmis olabilir: bu kadar once gorunen saldiri da okunmus sayilir.</summary>
     public const float RecentSeconds = 0.25f;
+    /// <summary>Muhurler arasi bekleme (deneme degeri).</summary>
+    public const float SealCooldown = 3f;
+    public static readonly Color SealColor = new Color(0.92f, 0.76f, 0.42f, 1f);
 
     /// <summary>Yalniz test: kalici ayara dokunmadan acar/kapatir. null = ayar.</summary>
     public static bool? Override;
@@ -41,6 +46,10 @@ public class OnseziSystem : MonoBehaviour
     public static int Reads { get; private set; }
     public static int Interrupts { get; private set; }
     public static int DefenseReads { get; private set; }
+    public static int Seals { get; private set; }
+    public static int ChainGhosts { get; private set; }
+    public static EnemyBrain LastSealed { get; private set; }
+    private static float sealReadyAt;
 
     private static readonly HashSet<EnemyAttackTelegraph> revealed = new HashSet<EnemyAttackTelegraph>();
     private static readonly Dictionary<EnemyAttackTelegraph, Ghost> ghosts = new Dictionary<EnemyAttackTelegraph, Ghost>();
@@ -67,6 +76,10 @@ public class OnseziSystem : MonoBehaviour
         Reads = 0;
         Interrupts = 0;
         DefenseReads = 0;
+        Seals = 0;
+        ChainGhosts = 0;
+        LastSealed = null;
+        sealReadyAt = 0f;
         seenAt.Clear();
         revealed.Clear();
         ghosts.Clear();
@@ -100,10 +113,17 @@ public class OnseziSystem : MonoBehaviour
                 if (left <= 0f || left > window) continue;
                 revealed.Add(t);
                 seenAt[t] = Time.time;
-                if (!ghosts.ContainsKey(t)) ghosts[t] = Ghost.Make(e, t);
+                if (!ghosts.ContainsKey(t))
+                {
+                    bool chain = tier >= 3 && e is EnemyBrain b && !string.IsNullOrEmpty(b.NextMoveId);
+                    ghosts[t] = Ghost.Make(e, t, chain);
+                    if (chain) ChainGhosts++;
+                }
                 ghosts[t].Show(left / Mathf.Max(0.01f, window));
             }
         }
+        if (Enabled && tier >= 3 && revealed.Count > 0 && Time.time >= sealReadyAt && TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Interact))
+            TrySeal();
         drop.Clear();
         foreach (KeyValuePair<EnemyAttackTelegraph, Ghost> pair in ghosts)
             if (pair.Key == null || !revealed.Contains(pair.Key)) drop.Add(pair.Key);
@@ -115,6 +135,26 @@ public class OnseziSystem : MonoBehaviour
     }
 
     private bool factsHooked;
+
+    /// <summary>Kehanet: fareye en yakin gorunen hayaletin hamlesini muhurler.</summary>
+    private static void TrySeal()
+    {
+        Vector2 aim = UnityEngine.InputSystem.Mouse.current != null ? IsoView.ScreenToGameplay(UnityEngine.InputSystem.Mouse.current.position.ReadValue()) : Vector2.zero;
+        EnemyAttackTelegraph best = null;
+        float bestDist = float.MaxValue;
+        foreach (EnemyAttackTelegraph t in revealed)
+        {
+            if (t == null || !(t.GetComponent<EnemyBase>() is EnemyBrain b) || b.IsSealed) continue;
+            float d = Vector2.Distance(aim, t.transform.position);
+            if (d < bestDist) { bestDist = d; best = t; }
+        }
+        if (best == null || !(best.GetComponent<EnemyBase>() is EnemyBrain brain) || !brain.SealCurrentMove()) return;
+        Seals++;
+        LastSealed = brain;
+        sealReadyAt = Time.time + SealCooldown;
+        if (ghosts.TryGetValue(best, out Ghost g)) g.MarkSealed();
+        Popup(brain, "MÜHÜR");
+    }
 
     private void HookPlayer()
     {
@@ -221,35 +261,49 @@ public class OnseziSystem : MonoBehaviour
     {
         private GameObject root;
         private readonly List<Renderer> parts = new List<Renderer>();
+        private readonly List<float> strengths = new List<float>();
+        private bool sealedLook;
         private readonly List<Mesh> meshes = new List<Mesh>();
         private MaterialPropertyBlock block;
         private bool read;
 
-        public static Ghost Make(EnemyBase enemy, EnemyAttackTelegraph t)
+        public static Ghost Make(EnemyBase enemy, EnemyAttackTelegraph t, bool chain)
         {
             var g = new Ghost { block = new MaterialPropertyBlock() };
             g.root = new GameObject("OnseziGhost_" + enemy.name);
             Vector2 from = enemy.transform.position;
             Vector2 to = from + t.WedgeDirection.normalized * Mathf.Min(1.0f, t.WedgeReach * 0.4f);
             Vector3 shift = World(to) - World(from);
+            g.Copy(enemy, shift, 1f);
+            if (chain)
+            {
+                // Kehanet: zincirin sonraki hamlesi, biraz daha ileride ve soluk.
+                Vector2 next = to + t.WedgeDirection.normalized * Mathf.Min(1.0f, t.WedgeReach * 0.4f);
+                g.Copy(enemy, World(next) - World(from), 0.45f);
+            }
+            return g;
+        }
+
+        private void Copy(EnemyBase enemy, Vector3 shift, float strength)
+        {
+            Ghost g = this;
             foreach (SkinnedMeshRenderer smr in enemy.GetComponentsInChildren<SkinnedMeshRenderer>(false))
             {
                 if (!smr.enabled || smr.sharedMesh == null) continue;
                 var mesh = new Mesh { name = "OnseziGhostMesh" };
                 smr.BakeMesh(mesh, true);
-                g.Add(mesh, smr.transform.position + shift, smr.transform.rotation, Vector3.one, true);
+                g.Add(mesh, smr.transform.position + shift, smr.transform.rotation, Vector3.one, true, strength);
             }
             foreach (MeshRenderer mr in enemy.GetComponentsInChildren<MeshRenderer>(false))
             {
                 MeshFilter mf = mr.GetComponent<MeshFilter>();
                 if (!mr.enabled || mf == null || mf.sharedMesh == null || mr.gameObject.name.StartsWith("Wedge")) continue;
                 if (!(mr.GetComponentInParent<Iso3DVisual>() != null)) continue; // yalniz 3B model (yer yayi ve isaret degil)
-                g.Add(mf.sharedMesh, mr.transform.position + shift, mr.transform.rotation, mr.transform.lossyScale, false);
+                g.Add(mf.sharedMesh, mr.transform.position + shift, mr.transform.rotation, mr.transform.lossyScale, false, strength);
             }
-            return g;
         }
 
-        private void Add(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale, bool owned)
+        private void Add(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale, bool owned, float strength)
         {
             var go = new GameObject("Part");
             go.transform.SetParent(root.transform, false);
@@ -261,6 +315,7 @@ public class OnseziSystem : MonoBehaviour
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
             parts.Add(r);
+            strengths.Add(strength);
             if (owned) meshes.Add(mesh);
         }
 
@@ -270,12 +325,18 @@ public class OnseziSystem : MonoBehaviour
         /// <summary>left01: vurusa kalan oran (1 = yeni belirdi, 0 = vurus ani). Hayalet vurusa yaklastikca belirginlesir.</summary>
         public void Show(float left01)
         {
-            Color c = read ? new Color(0.55f, 0.95f, 1f, 1f) : GhostColor;
-            c.a = Mathf.Lerp(0.55f, 0.18f, Mathf.Clamp01(left01));
-            block.SetColor("_Color", c);
-            for (int i = 0; i < parts.Count; i++) if (parts[i] != null) parts[i].SetPropertyBlock(block);
+            Color c = sealedLook ? SealColor : read ? new Color(0.55f, 0.95f, 1f, 1f) : GhostColor;
+            float a = Mathf.Lerp(0.55f, 0.18f, Mathf.Clamp01(left01));
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (parts[i] == null) continue;
+                c.a = a * strengths[i];
+                block.SetColor("_Color", c);
+                parts[i].SetPropertyBlock(block);
+            }
         }
 
+        public void MarkSealed() => sealedLook = true;
         public void MarkRead() => read = true;
 
         public void Destroy()

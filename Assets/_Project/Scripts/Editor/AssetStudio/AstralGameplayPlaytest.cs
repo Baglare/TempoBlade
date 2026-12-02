@@ -1669,6 +1669,37 @@ public static class AstralGameplayPlaytest
         Check("parryOkumasi", OnseziSystem.DefenseReads > def0, OnseziSystem.DefenseReads - def0);
         report["okumalar"] = "toplam " + OnseziSystem.Reads + ", kesme " + OnseziSystem.Interrupts + ", savunma " + OnseziSystem.DefenseReads + ", Dash " + OnseziSystem.PhaseDashes + ", can " + OnseziSystem.Healed.ToString("F0");
 
+        // 3c2) T3 Kehanet: zincir hayaleti ve muhur (nisan donar).
+        Check("kehanetZincirHayaleti", OnseziSystem.ChainGhosts > 0, OnseziSystem.ChainGhosts);
+        int seals0 = OnseziSystem.Seals;
+        float turned = -1f;
+        until = EditorApplication.timeSinceStartup + 40.0;
+        while (turned < 0f && EditorApplication.timeSinceStartup < until)
+        {
+            TempoManager.Instance.SetTempoImmediate(97f, true);
+            pc.currentHealth = pc.maxHealth;
+            EnemyAttackTelegraph cand = null;
+            foreach (EnemyBase e in Living())
+                if (e is EnemyBrain && e.TryGetComponent(out EnemyAttackTelegraph t) && OnseziSystem.Reveals(t) && t.SecondsUntilHit > 0.3f) { cand = t; break; }
+            if (cand == null) { yield return null; continue; }
+            Vector2 enemyAt = cand.transform.position;
+            AstralSliceInputRig.PointAtGameplay(enemyAt);
+            yield return null;
+            AstralSliceInputRig.Tap(Key.E);
+            for (int k = 0; k < 4 && OnseziSystem.Seals == seals0; k++) yield return null;
+            if (OnseziSystem.Seals == seals0 || OnseziSystem.LastSealed == null || !OnseziSystem.LastSealed.IsSealed) { yield return Seconds(0.5); continue; }
+            Vector2 before = cand.WedgeDirection;
+            // Oyuncu dusmanin cevresinde 90 derece yer degistirir: muhurlu hamle izlemez.
+            Vector2 rel = (Vector2)pc.transform.position - enemyAt;
+            Vector2 side = new Vector2(-rel.y, rel.x);
+            pc.GetComponent<Rigidbody2D>().position = enemyAt + side;
+            pc.transform.position = enemyAt + side;
+            for (int k = 0; k < 8; k++) yield return null;
+            turned = cand.HasWedge ? Vector2.Angle(before, cand.WedgeDirection) : 0f;
+            Shot("onsezi_muhur");
+        }
+        Check("muhurNisaniDondurur", OnseziSystem.Seals > seals0 && turned >= 0f && turned < 3f, "muhur " + (OnseziSystem.Seals - seals0) + ", donus " + turned.ToString("F1"));
+
         // 3d) Onsezi acikken Tempo kendiliginden can doldurmaz; kapaliyken doldurur.
         foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
         yield return Seconds(0.3);

@@ -178,6 +178,12 @@ Zorluklar: Kamikaze'nin şişkin gövdesi, Dasher'ın öne eğik duruşu, Deadey
 - Henüz yok: Parry penceresinin kolaylaşması (bugün yalnız ödül), T3 Kehanet ve mühürleme, menzilli/alan saldırıları, his efektleri, darbe pozu.
 - **Test (son kod):** `-tbOnsezi` 13/13 (saldırı kesme, Parry okuması, pasif can açık +0 / kapalı +31 dahil); gerileme oyun 71, dilim 26, odalar 138, menüler 120, aşama 1/3/4/5/6 36/9/17/16/11; Omurga 421, savaş 5160; kayıtlar aynı.
 
+**Prototip 3: T3 Kehanet (kodlandı, 2026-12-02):**
+- **Zincir:** T3'te hamlesinin devamı olan (`followUpId`) düşmanda ikinci, daha soluk ve daha ileride bir hayalet görünür.
+- **Mühür:** Etkileşim tuşu (varsayılan E; savaşta başka işi yok) fareye en yakın görünen hayaleti mühürler: düşman hedefini izlemeyi bırakır (nişan donar) ve sahte hamleyle iptal edemez; hayalet altına döner, "MÜHÜR" yazısı çıkar. Mühürler arası 3 sn bekleme. `EnemyBrain.SealCurrentMove`, `EnemyBrainCore.DropFeint`.
+- Henüz yok: mühürün bir bedeli (bugün yalnız bekleme), tuşun ekranda gösterilmesi, zincirin ikiden uzun hamleleri, menzilli saldırılar.
+- **Test (son kod):** `-tbOnsezi` 15/15 (zincir hayaleti, mühürde oyuncu 90° yer değiştirince nişan dönüşü 0,0°); gerileme oyun 71, dilim 26, odalar 138, menüler 120, aşama 3/5/6 temiz; Omurga 421, savaş 5160; kayıtlar aynı. Bir koşu boş bellek 8 GB'ın altında kaldığı için beklendi.
+
 ### Önceki not (düşünme aşaması)
 Kullanıcı (2026-12-02): "şu anki Tempo Etkileri de garip. Ne verdiğini ben bile hatırlamıyorum." Bu aşamada önce birlikte düşünülür. Kod, ancak seçilen yön ayrıca onaylanınca değişir; o zamana kadar değerler aynı kalır.
 

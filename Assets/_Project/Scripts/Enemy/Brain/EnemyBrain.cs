@@ -61,6 +61,22 @@ public abstract class EnemyBrain : EnemyBase
     private int turnFrame = -1;
     private float turnedThisFrame;
     private float trackCutUntil = float.PositiveInfinity;
+
+    // Onsezi Kehanet (asama 6 prototipi): muhurlenen hamle hedefini izlemez (nisan donar) ve sahte hamleyle iptal edilmez.
+    private AttackDefinition sealedMove;
+    public bool IsSealed => sealedMove != null && Machine.Move == sealedMove;
+    /// <summary>Suren hamlenin zincirdeki devami (yoksa bos): Kehanet hayaleti icin.</summary>
+    public string NextMoveId => Machine.Move != null ? Machine.Move.followUpId : null;
+
+    public bool SealCurrentMove()
+    {
+        AttackDefinition m = Machine.Move;
+        if (!brainReady || IsDying || m == null || !m.IsAttack || Machine.State != EnemyBrainState.Prepare || IsSealed) return false;
+        sealedMove = m;
+        trackCutUntil = float.NegativeInfinity;
+        Machine.DropFeint();
+        return true;
+    }
     private float nextDecisionTime;
     private float engagedUntil = -1f;
     private float lungeSpeed;
