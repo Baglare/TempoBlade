@@ -252,6 +252,7 @@ MonoBehaviour:
   facingTurnDelay: 0.18
   facingHorizontalDeadzone: 0.28
   deathVFX: {fileID: 2576387379676683452, guid: 03b4e89c0facd9246b257ac3a92c2e15, type: 3}
+  brainLog: 0
   moveSpeed: 2
   attackRange: 1.5
   blockRangeBonus: 1.15
@@ -260,10 +261,7 @@ MonoBehaviour:
   blockAngle: 125
   isGuarding: 0
   blocksToBreakGuard: 3
-  blockCounterResetTime: 2.5
-  guardBreakDuration: 1.3
   damage: 16
-  attackWindup: 0.6
   attackPoint: {fileID: 6021523436090824746}
   attackRadius: 1
   bladeSwingSeconds: 0.14
@@ -280,24 +278,11 @@ MonoBehaviour:
       t1: 0.92
       t2: 0.82
       t3: 0.76
-    attackWindupMultiplier:
-      t0: 1
-      t1: 0.95
-      t2: 0.82
-      t3: 0.7
     blockAngleBonus:
       t0: 0
       t1: 8
       t2: 12
       t3: 16
-    t2ReadWindowDuration: 1
-    t2ReadAttackWindow: 1.2
-    t2ReadAttackCount: 2
-    t2ReadAttackCooldownMultiplier: 0.82
-    t2ReadAttackWindupMultiplier: 0.75
-    t3DuelStanceDuration: 2.1
-    t3DuelStanceCooldown: 5.5
-    t3DuelStanceMoveMultiplier: 1.12
     t3PerfectParryVulnerabilityMultiplier: 1.5
   deathAnimDuration: 0.5
   autoAlignAttackPoint: 1
@@ -446,6 +431,7 @@ MonoBehaviour:
   untelegraphedAttackSpeed: 1.3
   hideBelowAlpha: 0.5
   shadeColor: {r: 0.55, g: 0.36, b: 0.96, a: 0.16}
+  partialShadeAlpha: 0.55
   dashTrailColor: {r: 0.13, g: 0.83, b: 0.93, a: 0.7}
   dashTrailSeconds: 0.35
 --- !u!114 &2330793465230162349
@@ -468,6 +454,7 @@ MonoBehaviour:
   tier1: {r: 0.26, g: 1.66, b: 1.86, a: 2}
   tier2: {r: 1.6500001, g: 1.08, b: 2.8799999, a: 3}
   tier3: {r: 3.76, g: 1.08, b: 1.08, a: 4}
+  tier4: {r: 6, g: 3.3000002, b: 2.1, a: 6}
   blendTime: 0.25
 --- !u!1001 &2299022673026506827
 PrefabInstance:

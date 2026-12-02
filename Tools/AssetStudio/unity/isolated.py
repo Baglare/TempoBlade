@@ -99,8 +99,6 @@ DEFAULT_CONFIG: dict = {
     "patches": [
         {"path": "Assets/_Project/Scripts/Managers/SaveManager.cs",
          "find": 'FOLDER_NAME = "TempoBlade"', "replace": 'FOLDER_NAME = "TempoBlade_Izole"'},
-        {"path": "Assets/_Project/Scripts/Managers/SkillTreeTesterSaveStore.cs",
-         "find": 'FolderName = "TempoBlade"', "replace": 'FolderName = "TempoBlade_Izole"'},
         {"path": "ProjectSettings/ProjectSettings.asset",
          "find": "productName: TempoBlade\n", "replace": "productName: TempoBlade_Izole\n"},
     ],

@@ -129,13 +129,6 @@ public static class CombatCore
         Facts.Reset();
     }
 
-    /// <summary>Developer Ayarlari asset'i degistirdiginde cagrilir.</summary>
-    public static void ReloadRules()
-    {
-        rules = null;
-        Rebuild();
-    }
-
     /// <summary>Kisa yol: birincil olgu yayimla.</summary>
     public static void Publish(CombatFactKind kind, long rootId, float magnitude = 0f, int threatId = 0, int enemyId = 0,
         ThreatQuality quality = ThreatQuality.None, object subject = null)

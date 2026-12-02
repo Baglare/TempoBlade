@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -70,9 +71,16 @@ public class MainMenuManager : MonoBehaviour
             return;
         }
         
-        // Eger panel zaten aciksa kapat, kapaliysa ac
-        bool isActive = howToPlayPanel.activeSelf;
-        howToPlayPanel.SetActive(!isActive);
+        if (howToPlayPanel.activeSelf)
+        {
+            CloseHowToPlay();
+            return;
+        }
+        // Metin sahneye sabit yazilmaz: atanmis tuslardan kurulur (Ayarlar > Kontroller'de degisince dogru kalir).
+        TMPro.TMP_Text text = howToPlayPanel.GetComponentsInChildren<TMPro.TMP_Text>(true).FirstOrDefault(x => x.name == "HowToPlayText");
+        if (text != null) text.text = TempoKeybinds.ControlsSummary(true);
+        howToPlayPanel.SetActive(true);
+        EscapeRouter.Push(this, CloseHowToPlay);
     }
     
     /// <summary>
@@ -80,6 +88,7 @@ public class MainMenuManager : MonoBehaviour
     /// </summary>
     public void CloseHowToPlay()
     {
+        EscapeRouter.Pop(this);
         if (howToPlayPanel != null)
         {
             howToPlayPanel.SetActive(false);

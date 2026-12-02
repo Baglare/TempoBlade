@@ -99,21 +99,6 @@ public static class WeaponUpgradeResolver
     }
 
     /// <summary>
-    /// Eski +3/+6 guclendirme ve +10 uzmanlasma basamaklari kalkti; yalniz eski uzmanlasma secimi kalir.
-    /// Durum: uzmanlasma uygulaniyorsa Specialized, degilse Base.
-    /// </summary>
-    public static WeaponMilestoneState GetMilestoneState(int level, string specializationId)
-    {
-        return string.IsNullOrWhiteSpace(specializationId) ? WeaponMilestoneState.Base : WeaponMilestoneState.Specialized;
-    }
-
-    /// <summary>Hata ayiklama ve eski arayuz etiketi: uygulanan eski uzmanlasmanin adi, yoksa "Base".</summary>
-    public static string GetMilestoneLabel(WeaponSO weapon, int level, string specializationId)
-    {
-        return GetSelectedSpecialization(weapon, specializationId)?.displayName ?? "Base";
-    }
-
-    /// <summary>
     /// Eski uzmanlasma secimi, kayitli legacyOathId doluysa uygulanir (seviyeye bagli degil: +10 kaydi olan eski save'ler korunur).
     /// Cagiran bos id verirse legacyOathId kullanilir.
     /// </summary>
@@ -131,8 +116,6 @@ public static class WeaponUpgradeResolver
             ApplySpecialization(selected, ref stats);
 
         WeaponRarity rarity = WeaponProgressionService.GetWeaponRarity(weapon.weaponName);
-        stats.milestoneState = selected != null ? WeaponMilestoneState.Specialized : WeaponMilestoneState.Base;
-        stats.milestoneLabel = WeaponRarityRules.GetDisplayName(rarity) + " / " + WeaponRarityRules.GetLayerName(rarity);
         stats.specializationId = selected != null ? selected.choiceId : string.Empty;
         stats.specializationName = selected != null ? selected.displayName : string.Empty;
     }

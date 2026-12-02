@@ -22,27 +22,3 @@ public interface IRuntimePoolable
     void OnReturnedToPool();
 }
 
-public interface ICombatFeedbackEmitter
-{
-    void EmitCombatFeedback(CombatFeedbackEventData data);
-}
-
-public struct CombatFeedbackEventData
-{
-    public GameObject source;
-    public GameObject target;
-    public Vector3 worldPosition;
-    public Vector2 direction;
-    public float magnitude;
-    public CombatFeedbackEventType type;
-}
-
-public enum CombatFeedbackEventType
-{
-    None,
-    AttackStarted,
-    AttackHit,
-    Parry,
-    Dodge,
-    Death
-}

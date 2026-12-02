@@ -30,16 +30,9 @@ public class CombatTelemetryHub : MonoBehaviour
 
     public float CurrentTempo => TempoManager.Instance != null ? TempoManager.Instance.tempo : 0f;
     public TempoManager.TempoTier CurrentTempoTier => TempoManager.Instance != null ? TempoManager.Instance.CurrentTier : TempoManager.TempoTier.T0;
-    public float TimeInCurrentTier => Time.time - lastTierChangeTime;
     public float TimeAboveHighTempo { get; private set; }
-    public float LastThresholdCrossTime => lastThresholdCrossTime;
-    public int ThresholdCrossCountRecent => thresholdCrossCountRecent;
-    public float TempoGainRateRecent => tempoGainRecent;
-    public float TempoDecayRateRecent => tempoDecayRecent;
-    public bool IsInCombat => RoomManager.Instance != null && RoomManager.Instance.isRoomActive;
     public bool IsUnderThreat { get; private set; }
     public int NearbyEnemyCount { get; private set; }
-    public int CurrentTargetId => currentTarget != null ? currentTarget.GetEntityId().GetHashCode() : 0;
     public float TimeNearCurrentTarget { get; private set; }
     public float FlankOrRearTime { get; private set; }
     public float LastDashTime { get; private set; } = -999f;
@@ -135,11 +128,6 @@ public class CombatTelemetryHub : MonoBehaviour
             FlankOrRearTime += dt;
     }
 
-    public IReadOnlyList<CombatActionType> GetRecentActions()
-    {
-        return recentActions;
-    }
-
     public IReadOnlyList<CombatTelemetryEvent> GetRecentEvents()
     {
         return recentEvents;
@@ -195,21 +183,6 @@ public class CombatTelemetryHub : MonoBehaviour
         RecordAction(CombatActionType.DamageTaken, gameObject, null, amount);
     }
 
-    public void RecordDodgeThreat(bool isRanged, UnityEngine.Object threatSource)
-    {
-        GameObject sourceObject = threatSource as GameObject;
-        if (sourceObject == null && threatSource is Component sourceComponent)
-            sourceObject = sourceComponent.gameObject;
-
-        Emit(new CombatTelemetryEvent
-        {
-            actionType = CombatActionType.DodgeThreat,
-            time = Time.time,
-            source = sourceObject,
-            isRanged = isRanged
-        });
-    }
-
     public void RecordDeflectHit(EnemyBase target, float damage)
     {
         Emit(new CombatTelemetryEvent
@@ -220,19 +193,6 @@ public class CombatTelemetryHub : MonoBehaviour
             target = target,
             isRanged = true,
             value = damage
-        });
-    }
-
-    public void RecordEnemyStun(EnemyBase target, float duration)
-    {
-        LastStunTime = Time.time;
-        Emit(new CombatTelemetryEvent
-        {
-            actionType = CombatActionType.Stun,
-            time = Time.time,
-            source = gameObject,
-            target = target,
-            value = duration
         });
     }
 

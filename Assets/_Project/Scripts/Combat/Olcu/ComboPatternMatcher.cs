@@ -82,8 +82,6 @@ public class ComboPatternMatcher
         MaxGap = Math.Max(0.1f, maxGap);
     }
 
-    public void SetDefaultTiming() => SetTiming(DefaultMaxGap, DefaultRestOpen, DefaultRestWindow);
-
     public void Clear()
     {
         count = 0;

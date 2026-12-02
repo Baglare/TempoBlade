@@ -367,60 +367,6 @@ public class CombatFeedbackDirector : MonoBehaviour
             WorldSortingUtility.ApplySorting(renderers[i], vfxSortingLayer, sortingOrder);
     }
 
-    private void HandleEnemyControlFeedback(EnemyControlFeedbackData data)
-    {
-        if (data.target == null)
-            return;
-
-        EnemyStateFeedbackType stateType = EnemyStateFeedbackType.None;
-        string text = null;
-        Color popupColor = Color.white;
-        float popupSize = enemyStatePopupSize;
-
-        switch (data.type)
-        {
-            case EnemyControlFeedbackType.Stun:
-                stateType = EnemyStateFeedbackType.Stun;
-                text = "SERSEM!";
-                popupColor = new Color(1f, 0.55f, 0.15f);
-                break;
-            case EnemyControlFeedbackType.Stagger:
-                stateType = EnemyStateFeedbackType.Stagger;
-                text = "SENDELEDİ!";
-                popupColor = new Color(1f, 0.72f, 0.18f);
-                break;
-            case EnemyControlFeedbackType.GuardBreak:
-                stateType = EnemyStateFeedbackType.GuardBreak;
-                text = "GARD KIRILDI!";
-                popupColor = new Color(1f, 0.32f, 0.18f);
-                break;
-            case EnemyControlFeedbackType.ExecuteTriggered:
-                if (currentExecuteReadyTarget == data.target)
-                    ClearExecuteReadyTarget();
-
-                stateType = EnemyStateFeedbackType.Executed;
-                text = "İNFAZ!";
-                popupColor = new Color(1f, 0.15f, 0.15f);
-                popupSize = executePopupSize;
-                break;
-        }
-
-        EnemyStateFeedback feedback = EnemyStateFeedback.EnsureFor(data.target);
-        if (feedback != null && stateType != EnemyStateFeedbackType.None)
-            feedback.ShowState(stateType, data.duration);
-
-        if (DamagePopupManager.Instance == null || string.IsNullOrEmpty(text))
-            return;
-
-        if (Time.unscaledTime - lastEnemyStatePopupTime < enemyStatePopupCooldown && data.type != EnemyControlFeedbackType.ExecuteTriggered)
-            return;
-
-        lastEnemyStatePopupTime = Time.unscaledTime;
-        Vector3 popupPosition = data.worldPosition + Vector3.up * enemyPopupHeight;
-        DamagePopupManager.Instance.CreateText(popupPosition, text, popupColor, popupSize);
-        DamagePopupManager.Instance.CreateHitParticle(data.worldPosition);
-    }
-
     private void RefreshExecuteReadyTarget()
     {
         // Eski Parry perk'i "Yakin Infaz" emekli: hazir hedef kaynagi yok; gosterge kapanisi asagida isler.

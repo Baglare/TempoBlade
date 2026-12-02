@@ -1,14 +1,14 @@
 # TempoBlade yol haritası
 
-Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1 `unity_pull`'da, kullanıcının denemesi bekleniyor.** Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
+Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1'i kullanıcı denedi ("Sorunsuz"). Aşama 2 kodlandı ve izole kopyada test edildi; deneme kopyasına eklenmeyi bekliyor.** Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
 
 ## Kısa sıra
 
 | # | Aşama | Sonunda ne olur | Senden gereken |
 |---|---|---|---|
 | 0 | Kural ve deneme kopyası | Koruma kuralı netleşir, biten düzeltmeler oynanır | Bitti (kullanıcı denedi: "Sorunsuz") |
-| 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | `unity_pull`'da deneme |
-| 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Deneme onayı (kararlar tamam) |
+| 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | Bitti (kullanıcı denedi: "Sorunsuz") |
+| 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Kodlandı; `unity_pull` kapalıyken ekleme ve deneme |
 | 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kural tablosuna onay |
 | 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Taslak seçimi |
 | 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Önce taslak, sonra üretim onayı |
@@ -54,20 +54,23 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 **Deneme kopyası:** `1619106` `unity_pull`'a eklendi (52 dosya: 46 değişen, 2 yeni, 4 silinen; Unity dışı derleme 0 hata, Unity'de henüz açılmadı). Kopyanın `FOLDER_NAME = "TempoBlade_Izole"` satırı korundu: `SaveManager.cs` düz kopyalanırsa kopya asıl kaydı açar. Kopyadaki eski dilim testinden yalnız silinen sınıfı kullanan satırlar çıktı. Yedek: `D:/TempoBladeStudio/work/main/unity_pull_asama1_oncesi/` (iki kayıt klasörü dahil).
 **Denenmeyen:** build, gerçek ekran, fareyle tıklama, uzun oynanış, büyük kılıcın denge hissi ve dilimin tam testindeki ölçek koruması ile büyük kılıç bölümleri (ikisi de güncellendi, yalnız derlendi).
 
-## Aşama 2 — Büyük temizlik
-1. **Sahneler (izin verildi):** pasif `GameOverPanel`, çift can göstergesi, üç eski stat düğmesi ve boş metotları. Önce bağlantı, sonra kod silinir. Can göstergesinin hangisi kalacak: `TempoBladeMeter` (öneri). Ayrıca bulunan `LevelUI`, sabit "[E]" ipuçları ve ana menünün eski yardım metni açık izin kapsamında değildi; yeni koruma kuralıyla bu aşamaya girer.
-2. **Yapıldı (`66a4cd7`, aşama 1):** kullanıcının `Player.prefab`, `Hub.unity` ve `Gameplay.unity` sürümleri olduğu gibi commit'lendi; temizlik onun üstünde yapılır.
-3. **Savaş kodu (tam yetki verildi):** etkisiz geliştirici ayarları, `ParrySystem` kalıntıları, okunmayan düşman ve ayar alanları, eski form ayarları, kullanılmayan geri bildirim, Tempo ve mermi kodları. Önce bunlara bağlı testler taşınır. Önceki "dengeyi elle oynayana kadar değiştirme" kararı geçerlidir; aşama 1 ve 3'teki değişiklikler ayrıca gösterilir. Tempo değerleri ve infaz kodu, etkisiz görünse bile aşama 6'ya kadar silinmez.
-4. **İlerleme kodu:** eski stat yükseltme kalıntısı, kullanılmayan silah yükseltme tipleri, yanlış yorumlar, `Room_Test`. Boş bağlanan loot tabloları ve pact iskeleti için önce "içerik mi olacak, silinecek mi" kararı gerekir. Elit varlıkları aşama 9'da kullanılacağı için silinmez.
-5. **"Kalsın" denenler:** aşağıdaki tabloya göre.
+## Aşama 2 — Büyük temizlik (kodlandı, 2026-12-02; kullanıcı denemesi bekleniyor)
+**Yapılan:**
+1. **Sahneler:** Gameplay ve dilim sahnesinden pasif `GameOverPanel`, eski can çubuğu (`HealthBar`, `PlayerHealthUI`; can zaten Tempo sayacında) ve hiçbir şey göstermeyen oda sayacı (`LevelCounter`, `LevelUI`); Hub'dan üç eski stat düğmesi ve `ShopUI`'ın boş metotları kalktı. Silme, sınırlı bir sahne aracıyla yapıldı: silinen nesnelere kalan bağlantı 0.
+2. **Tuş yazıları:** Hub'daki "[E]" ipuçları sahnede sabitti; artık atanmış Etkileşim tuşundan yazılır. Ana menünün "Nasıl oynanır" metni ("CTRL - Geri Dash Perk", "Mause" gibi eski bilgiler) kaldırıldı; atanmış tuşlardan kurulur, Esc ile kapanır. Duraklatma ekranı aynı özeti kullanır.
+3. **Eski kayıt dönüşümü (v0→v1→v2) ve `LegacyStatRefund` silindi.** v2'den eski kayıt artık taşınmaz: dosya `save.eski-v<N>-<tarih>.json` adıyla yanına alınır, yeni kayıt başlar, Hub'da bildirim çıkar. Bu, eski stat bonuslarını oyuncuya uygulayan `UpgradeConfigSO` koduyla **birlikte** silindi: yalnız dönüşüm silinseydi çok eski bir kayıtta eski bonuslar geri gelirdi. Yükseltme ayarının taban değerleri prefab ile aynıydı (100 can, ×1 hasar, ×1 Tempo); bugünkü kayıtlarda değişiklik yok.
+4. **Eski ilerleme kayıt alanları ve türleri** (`bonus*`, `treeProgressions`, `unlockedSkillNodeIds`, `formAffinities`, `axisCommitments`, `coreProgressionState`, `CoreProgressionService`), `SkillTreeTesterSaveStore`, `Room_Test` ve arenası, kullanılmayan cüzdan/milestone yardımcıları silindi. Kaldırılan kayıt alanları yalnız sonraki kayıtlardan düşer.
+5. **Ölü savaş kodu:** ajan taramasındaki adaylar bir araçla silindi. Araç her adı yorum ve metinler dışında bütün kodda (oyun, editör, test) aradı; ad yalnız kendi bildiriminde geçiyorsa sildi, yoksa atladı. 194 üye silindi, 15 aday atlandı. İlk yazımda ayrıştırıcı iki dosyada (varsayılan parametreli imzalar) sonraki kullanılan üyeleri de sildi; derleme yakaladı, iki dosya geri alınıp elle düzeltildi, silinen her bildirim hedef listeyle karşılaştırıldı.
 
-| Parça | Ne işe yarar | Öneri |
-|---|---|---|
-| Eski kayıt dönüşümü (`SaveMigrations` v0→v1→v2, `LegacyStatRefund`) | Çok eski kayıtları bugünkü biçime çevirir. Güncel kayıtların ikisi de v2; yalnız otomatik yedek (`save.v0.bak.json`) eski. | **v0–v2 adımlarını sil (onaylandı).** Önce yedek ayrı yere kopyalanır. Eski sürümlü dosya yüklenirse üstüne yazılmaz, uyarı verilir. Silinince eski yedek oyunda açılamaz. |
-| Kayıt sürümü sistemi ve güvenli yazma (`SaveFileIO`) | Kaydı bozmadan yazar, gelecekteki değişiklikleri taşır. | **Kalsın.** Test Weapon'un taşınması da bunu kullanır. |
-| Savaş yavaşlatması (`HitStopManager`) | Vuruştaki anlık duraklama ve yavaş çekim. Eski değil, oyunun hissi. | **Kalsın.** |
-| `SkillTreeTesterSaveStore` | Eski beceri ağacı denemesinin kaydı. Oyun kullanmıyor; yalnız test güvenlik denetimi adını okuyor. | **Sil** (test denetimiyle birlikte). `skill_tree_tester.json` kullanıcı dosyası olarak durur. |
-| `SaveSandbox` | Dilim denemesinin gerçek kayda yazmasını engeller. | Dilim sahnesi durdukça **kalsın**, sonra birlikte değerlendir. |
+**Bu turda yapılmayanlar (bilerek):**
+- **Oynanışı değiştirebilecek "orta güvenli" adaylar:** veriyle hep nötr çalışan parry dalları, mermi delme/bölünme yolları, kullanılmayan geliştirici ayarları (`DevCodeParams` ile bağlı), `ParryIdentity`. Silinirlerse davranış ancak bugünkü veriyle aynı kalır; ayrı bir turda, testleriyle.
+- Ajanın bir iddiası yanlıştı (oyuncu hasar değiştirici listesinin hiç okunmadığı); o aday dokunulmadı.
+- `WeaponSO.upgradeProgression` ve milestone +3/+6 verisi: V1 dondurma listesindeki silah varlıklarında da yazılı; aşama 10'da.
+- `SliceScaleGuard`: gerekip gerekmediği ölçülmedi.
+- **Karar bekleyen:** 12 referanssız ganimet tablosu (oyun bunlar yerine kod varsayılanını kullanıyor) ve pact iskeleti (kayda ve ödül ağırlığı formülüne bağlı, davranışı yok).
+- `Assets` altındaki eski YAML alanları: Unity prefab'ları açınca kendisi temizler; izole kopyada yeniden yazılan 8 prefab dala alındı.
+
+**Test (son kod):** Omurga 421/421 (eski dönüşüm testleri kalktı), savaş 5133/5133. İzole Unity: aşama 1 senaryosu 34/34 (çok eski kayıt kenara alındı; zaten v3 olan kayda dokunulmadı), menüler 120/120, oyun akışı 71/71, odalar 138/138 (bir test odası eksik), dilim 26/26; hata 0, kullanıcı kayıtları aynı. İlk koşudaki üç kırmızı test varsayımıydı (deneme kaydını kullanıcı `unity_pull`'da v3'e geçirmişti). Build, gerçek ekran ve fare denenmedi.
 
 ## Aşama 3 — Tehlikeler savunma sistemine
 **Neden dışarıda kaldılar:** elit saldırılar Nisan'da yazıldı, yeni sistem 29 Kasım'da geldi. O geçişte yakın dövüş ve mermiler taşındı; tuzak ve patlamalar kapsamı küçük tutmak için bilerek bırakıldı (`combat-v3-dalgasi.md`, madde #10). Bugün bunlardan yalnız Dash dokunulmazlığıyla kaçılır; Parry ve Kanlı Kabul işlemez. Normal odalarda yalnız Tuzakçı'nın zehri görülür. Üç elit saldırısı (tuzak bağı, kararsız çekirdek, patlayan mermi) gerçek odalarda çıkmıyor.

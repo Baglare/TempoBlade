@@ -481,15 +481,6 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
         lastTrackedPosition = transform.position;
     }
 
-    public void IgnoreColliderForSeconds(Collider2D other, float duration)
-    {
-        if (projectileCollider == null || other == null || duration <= 0f)
-            return;
-
-        Physics2D.IgnoreCollision(projectileCollider, other, true);
-        StartCoroutine(RestoreIgnoredCollision(other, duration));
-    }
-
     private IEnumerator RestoreIgnoredCollision(Collider2D other, float duration)
     {
         yield return new WaitForSeconds(duration);

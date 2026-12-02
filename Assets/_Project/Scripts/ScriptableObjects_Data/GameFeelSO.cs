@@ -43,9 +43,6 @@ public class GameFeelSO : ScriptableObject
     [Header("Parry")]
     public Color perfectParryColor = new Color32(0x22, 0xD3, 0xEE, 0xFF);
     public float perfectParryFlash = 0.55f;
-    [Tooltip("Mukemmel parry'de kisa yavas cekim (vurus duraklamasinin ustune).")]
-    public float perfectParrySlowSeconds = 0.14f;
-    [Range(0.01f, 1f)] public float perfectParrySlowScale = 0.3f;
     public Color parryColor = new Color32(0xF5, 0xF5, 0xF5, 0xFF);
     public float parryFlash = 0.22f;
     public Color deflectColor = new Color32(0x22, 0xD3, 0xEE, 0xFF);
@@ -67,13 +64,6 @@ public class GameFeelSO : ScriptableObject
     public float tierDownFlash = 0.45f;
 
     [Header("Vurus vurgulari (CombatFeedbackDirector'in ustune)")]
-    [Tooltip("Dusmani olduren vurusta ek kisa duraklama.")]
-    public float killStopSeconds = 0.05f;
-    [Range(0.01f, 1f)] public float killStopScale = 0.1f;
-    public float killShake = 1.6f;
-    [Tooltip("Karsi saldiri (parry/carpisma/dash sonrasi) bonuslu vurusta ek duraklama.")]
-    public float counterHitStopSeconds = 0.04f;
-    [Range(0.01f, 1f)] public float counterHitStopScale = 0.08f;
     public Color counterHitColor = new Color32(0x8B, 0x5C, 0xF6, 0xFF);
     public float counterHitFlash = 0.18f;
     [Tooltip("Odadaki son dusman olunce yavas cekim.")]

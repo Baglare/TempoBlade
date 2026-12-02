@@ -75,6 +75,7 @@ MonoBehaviour:
   untelegraphedAttackSpeed: 1.3
   hideBelowAlpha: 0.5
   shadeColor: {r: 0.55, g: 0.36, b: 0.96, a: 0.16}
+  partialShadeAlpha: 0.55
   dashTrailColor: {r: 0.13, g: 0.83, b: 0.93, a: 0.7}
   dashTrailSeconds: 0.35
 --- !u!114 &7185611249661697259
@@ -97,6 +98,7 @@ MonoBehaviour:
   tier1: {r: 0.26, g: 1.66, b: 1.86, a: 2}
   tier2: {r: 1.6500001, g: 1.08, b: 2.8799999, a: 3}
   tier3: {r: 3.76, g: 1.08, b: 1.08, a: 4}
+  tier4: {r: 6, g: 3.3000002, b: 2.1, a: 6}
   blendTime: 0.25
 --- !u!1 &720200000000000100
 GameObject:
@@ -462,6 +464,7 @@ MonoBehaviour:
   facingTurnDelay: 0.18
   facingHorizontalDeadzone: 0.28
   deathVFX: {fileID: 2576387379676683452, guid: 03b4e89c0facd9246b257ac3a92c2e15, type: 3}
+  brainLog: 0
   projectilePrefab: {fileID: 1047795383070638735, guid: 0ea61595a55f4164bb27be1d3b6b5eb5, type: 3}
   firePoint: {fileID: 8468957897817977799}
   attackRange: 10
@@ -472,22 +475,15 @@ MonoBehaviour:
   tacticalSearchRadius: 3
   tacticalSampleCount: 10
   tempoConfig:
-    castWindupMultiplier:
-      t0: 1
-      t1: 0.88
-      t2: 0.88
-      t3: 0.88
     fireCooldownMultiplier:
       t0: 1
       t1: 0.95
       t2: 0.95
       t3: 0.95
     predictiveLeadTime: 0.25
-    overchargeChance: 0.22
     overchargeProjectileScale: 1.35
     overchargeDamageMultiplier: 1.2
     overchargeInterruptStunMultiplier: 1.5
-    overchargeInterruptLockDuration: 1.2
   deathAnimDuration: 0.417
 --- !u!114 &720200000000000001
 MonoBehaviour:

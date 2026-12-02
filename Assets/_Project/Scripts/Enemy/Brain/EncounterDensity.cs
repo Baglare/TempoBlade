@@ -59,24 +59,11 @@ public class EncounterDensityRules
     // eliteSupporters, bossPreludeWave, crowd*, maxWaves) V3 kuralini surmez ──
     /// <summary>Calisma aninda dalga planini hedef yogunluga indir (asset'lere dokunmaz).</summary>
     public bool enabled = true;
-    /// <summary>Normal oda, zorluga gore (Kolay, Normal, Zor) ilk dalganin hedefi.</summary>
-    public int[] normalFirstWave = { 2, 3, 3 };
-    /// <summary>Normal oda, sonraki dalgalarin hedefi.</summary>
-    public int[] normalLaterWave = { 3, 4, 5 };
-    /// <summary>Elit dalgada elitin yanindaki destekci sayisi (Kolay, Normal, Zor).</summary>
-    public int[] eliteSupporters = { 0, 1, 2 };
     /// <summary>Boss dalgasinda bossun yanindaki destekci ust siniri.</summary>
     public int bossSupporters = 1;
-    /// <summary>Boss odasinda bosssuz (on) dalgalarin hedefi.</summary>
-    public int bossPreludeWave = 3;
-    /// <summary>Nadir kalabalik dalga: normal odalarda son dalganin bu olasilikla (oda + run sirasindan tohumlu) kalabalik olmasi.</summary>
-    public float crowdChance = 0.15f;
     public int crowdMin = 6;
-    public int crowdMax = 8;
     /// <summary>Kalabalik dalga icin planda en az bu kadar dusman olmali (kucuk odalar kalabaliklasmaz).</summary>
     public int crowdMinPlanned = 12;
-    /// <summary>Dalga ust siniri (0 = sinir yok): Normal, Elit, MiniBoss, Boss.</summary>
-    public int[] maxWaves = { 3, 2, 0, 0 };
 
     public int Pick(int[] table, int index, int fallback)
     {
@@ -177,10 +164,6 @@ public class DirectorBudgetRules
     /// <summary>V2 (okunmaz): Normal, Elit, MiniBoss, Boss.</summary>
     public int[] capacity = { 3, 4, 4, 4 };
     public int[] maxAttackers = { 2, 3, 3, 3 };
-    public int hardCapacityBonus = 1;
-    /// <summary>V2 (okunmaz): kalabalik dalgada kapasite / saldiran.</summary>
-    public int crowdCapacity = 4;
-    public int crowdMaxAttackers = 3;
 
     // ═════════════ V3 P7 (yeni alanlar; asistan varsayimi) ═════════════
     /// <summary>Karmasiklik kapasitesi: Normal, Elit, MiniBoss, Boss. Zor odada +hardCapacityBonusV3.</summary>

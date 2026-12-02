@@ -16,24 +16,8 @@ public class EnemyMelee : EnemyBrain
         public TempoTierFloatValue attackCooldownMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.92f, t2 = 0.92f, t3 = 0.98f };
         public TempoTierFloatValue recoveryMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 1f, t2 = 1f, t3 = 1.35f };
         public TempoTierFloatValue stunDurationMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 1f, t2 = 1f, t3 = 1.35f };
-        public TempoTierFloatValue swingArcMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 1f, t2 = 1f, t3 = 1.28f };
-        public int t2ComboHits = 2;
-        public int t3MinComboHits = 2;
-        public int t3MaxComboHits = 3;
         public float windupTime = 0.35f;
         public float activeFrames = 0.18f;
-        public float comboStepGap = 0.12f;
-    }
-
-    [System.Serializable]
-    public class MeleeAttackTimingProfile
-    {
-        [Range(0.05f, 0.95f)] public float hitOpenNormalizedTime = 0.42f;
-        [Range(0.1f, 1f)] public float hitCloseNormalizedTime = 0.66f;
-        public float minimumHitOpenDelay = 0.04f;
-        public float minimumActiveDuration = 0.05f;
-        // Kullanilmiyor: eski yonlu sprite animasyonunun durum suresi payiydi (serilestirilmis veri icin duruyor).
-        public float attackStatePadding = 0.02f;
     }
 
     [Header("Kilic supurmesi")]
@@ -48,7 +32,6 @@ public class EnemyMelee : EnemyBrain
     public MeleeTempoConfig tempoConfig = new MeleeTempoConfig();
 
     [Header("Attack Timing")]
-    public MeleeAttackTimingProfile attackTiming = new MeleeAttackTimingProfile();
 
     protected override EnemyArchetype Archetype => EnemyArchetype.Melee;
 

@@ -87,35 +87,6 @@ public static class EnemyLineOfSightUtility
         return col.GetComponentInParent<EnemyBase>() == null;
     }
 
-    public static bool HasProjectileCorridor(Vector2 origin, Vector2 targetPoint, float radius, Transform ignoreRoot = null, Transform targetRoot = null)
-    {
-        Vector2 direction = targetPoint - origin;
-        float distance = direction.magnitude;
-        if (distance <= 0.001f)
-            return true;
-
-        Vector2 start = origin + direction.normalized * 0.05f;
-        RaycastHit2D[] hits = Physics2D.CircleCastAll(start, radius, direction.normalized, distance);
-        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-
-        for (int i = 0; i < hits.Length; i++)
-        {
-            Collider2D col = hits[i].collider;
-            if (!IsRelevantSolid(col))
-                continue;
-
-            Transform hitTransform = col.transform;
-            if (ignoreRoot != null && hitTransform.root == ignoreRoot.root)
-                continue;
-            if (targetRoot != null && hitTransform.root == targetRoot.root)
-                return true;
-
-            return false;
-        }
-
-        return true;
-    }
-
     public static bool IsPointNavigable(Vector2 point, float radius, Transform ignoreRoot = null)
     {
         int overlapCount = CombatPhysicsQueryUtility.OverlapCircleAllLayers(point, radius, ref overlapBuffer, 32);

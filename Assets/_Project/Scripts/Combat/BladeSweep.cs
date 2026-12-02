@@ -68,11 +68,6 @@ public class BladeSweep : MonoBehaviour
 
     public bool IsActive => active;
     public GameObject Owner => owner != null ? owner : transform.root.gameObject;
-    /// <summary>Bicagin su anki konumu (taban, uc).</summary>
-    public Vector2 CurrentBase => prevA;
-    public Vector2 CurrentTip => prevB;
-    /// <summary>V3 P5: ucun son karedeki hareketi (temas acisi; savurus yeni basladiysa sifir olabilir).</summary>
-    public Vector2 TipMotion => prevB - lastB;
     /// <summary>V3 P5: bicak dogrultusu (tabandan uca).</summary>
     public Vector2 BladeDirection => prevB - prevA;
     /// <summary>

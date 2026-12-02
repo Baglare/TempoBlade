@@ -35,9 +35,6 @@ public class StatsPanel : MonoBehaviour
     [Header("Hub-Only UI Gruplari")]
     public GameObject[] hubOnlyElements;
 
-    [Header("Config")]
-    public UpgradeConfigSO upgradeConfig;
-
     private const string ModalId = "stats";
 
     private WeaponSO selectedWeapon;

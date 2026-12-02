@@ -33,7 +33,6 @@ public sealed class RhythmTracker
     public int Chain => chain;
     public bool HasReference => referenceInterval > 0f;
     public float ReferenceInterval => referenceInterval;
-    public float LastLandTime => lastLandTime;
 
     /// <summary>Verilen aralik referansin +-tolerans (oran) icinde mi.</summary>
     public static bool IsInTune(float interval, float reference, float tolerance)

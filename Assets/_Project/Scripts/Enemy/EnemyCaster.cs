@@ -13,16 +13,11 @@ public class EnemyCaster : EnemyBrain, IParryReactive
     [System.Serializable]
     public class CasterTempoConfig
     {
-        [Tooltip("Kullanilmiyor (F3): buyu hazirligi tempoyla kisalmaz.")]
-        public TempoTierFloatValue castWindupMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.88f, t2 = 0.88f, t3 = 0.88f };
         public TempoTierFloatValue fireCooldownMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.95f, t2 = 0.95f, t3 = 0.95f };
         public float predictiveLeadTime = 0.25f;
-        [Tooltip("Kullanilmiyor (F3): asiri yukleme artik karar motorunun hamlesi.")]
-        public float overchargeChance = 0.35f;
         public float overchargeProjectileScale = 1.35f;
         public float overchargeDamageMultiplier = 1.35f;
         public float overchargeInterruptStunMultiplier = 1.5f;
-        public float overchargeInterruptLockDuration = 1.2f;
     }
 
     [Header("Caster Settings")]

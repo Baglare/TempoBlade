@@ -48,7 +48,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     public float aimAssistExtraCone = 20f;
     [Tooltip("Hedef erisimin en cok bu kadar disindaysa saldiri kisa bir adimla baslar (oyun birimi). 0 = kapali.")]
     public float attackStepMaxDistance = 0.9f;
-    public float attackStepSeconds = 0.06f;
     [Tooltip("Ilk iska komboyu sifirlamaz; art arda ikinci iska sifirlar.")]
     public bool forgiveFirstWhiff = true;
     [Tooltip("T0 kademesinde iska cezasinin carpani (dusuk tempoda iska oyuncuyu ezmesin).")]
@@ -68,13 +67,11 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     public float damageMultiplier = 1.0f;
 
     [Header("Action Facing / Movement Lock")]
-    public bool lockMovementDuringAttack = true;
     public float attackActionLockDuration = 0.18f;
     public bool actionFacingDuringAttack = true;
 
     [Header("Upgrade Config")]
     [Tooltip("Hub yukseltme config'i - bonus can/hasar hesaplamak icin gerekli")]
-    public UpgradeConfigSO upgradeConfig;
 
     [Header("Death")]
     public float deathTargetLossDelay = 0.7f;
@@ -252,14 +249,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     public bool CurrentAttackIsChainFinisher => currentRun != null && currentRun.isLastStep;
     /// <summary>Gelen hasarin tehdit kimligi (TakeThreatDamage sirasinda; yoksa 0).</summary>
     public int IncomingThreatId => incomingThreatId;
-    /// <summary>Gelen hasar Kanli Kabul ile tehdidi ILK kez karsiladi mi (odul bir kez).</summary>
-    public bool IncomingBloodFirst => incomingBloodFirst;
     /// <summary>Kusanilan silah (yoksa null).</summary>
     public WeaponSO EquippedWeapon => currentWeapon;
     /// <summary>Kusanilan silahin nadirligi (kayitli deger, yoksa seviyeden turetilir).</summary>
     public WeaponRarity CurrentWeaponRarity => currentWeapon != null ? WeaponProgressionService.GetWeaponRarity(currentWeapon.weaponName) : WeaponRarity.Normal;
-    /// <summary>Su an suren saldiri bir kalip vurgusuysa kalibi; degilse (ya da savurus bittiyse) null.</summary>
-    public ComboPattern ActiveAccentPattern => currentSwing != null && currentSwing.isAccent && !currentSwing.raised ? currentSwing.accentPattern : null;
     private int feedbackComboStep = -1;
     private int feedbackComboLength;
     public bool IsAttackActionActive => isSwinging || Time.time < attackActionEndTime;
@@ -309,7 +302,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         EnsureBladeSweep();
 
         LoadEquippedWeapon();
-        ApplySavedUpgrades();
 
         currentHealth = maxHealth;
 
@@ -364,23 +356,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     {
         float tempo = TempoManager.Instance != null ? TempoManager.Instance.GetDamageMultiplier() : 1f;
         return GetEffectiveDamage() * damageMultiplier * tempo;
-    }
-
-    private void ApplySavedUpgrades()
-    {
-        if (SaveManager.Instance == null || upgradeConfig == null)
-            return;
-
-        SaveData data = SaveManager.Instance.data;
-        maxHealth = upgradeConfig.GetMaxHealth(data.bonusMaxHealth);
-        damageMultiplier = upgradeConfig.GetDamageMultiplier(data.bonusDamageMultiplier);
-    }
-
-    public void RefreshFromSave()
-    {
-        ApplySavedUpgrades();
-        currentHealth = Mathf.Min(currentHealth, maxHealth);
-        OnHealthChanged?.Invoke(currentHealth, maxHealth);
     }
 
     public void LoadEquippedWeapon()
@@ -467,12 +442,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         wasAttackActionActive = isAttackActive;
         comboWindowTimer -= Time.deltaTime;
-    }
-
-    /// <summary>Saldiri girdisi: tek eylem kapisindan (PlayerActionDriver -> CombatCore.Actions) gecer.</summary>
-    public void TryAttack()
-    {
-        PlayerActionDriver.EnsureFor(gameObject).Request(ActionKind.Attack);
     }
 
     /// <summary>Silahin kombo adimlari: varliktakiler, bos ise silah turunun kod varsayilani (tek vurus yolu yoktur).</summary>
@@ -1694,9 +1663,6 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             return sweepArcOverride;
         return currentWeapon != null ? Mathf.Max(10f, GetResolvedWeaponStats().arcDegrees) : 90f;
     }
-
-    /// <summary>Tusa basistan darbenin ortasina kadar gecen sure (sn); animasyon surucusu darbe karesini buna hizalar.</summary>
-    public float CurrentImpactTime => currentImpactTime;
 
     /// <summary>
     /// Nisan miknatisi (yalniz yon). Farenin gosterdigi yonun yakininda (silah yayi + ek koni) canli dusman varsa yonu ona

@@ -50,9 +50,8 @@ public static class AstralGameplayPlaytest
     private static string Unsafe()
     {
         string a = typeof(SaveManager).GetField("FOLDER_NAME", Hidden)?.GetRawConstantValue() as string;
-        string b = typeof(SkillTreeTesterSaveStore).GetField("FolderName", Hidden)?.GetRawConstantValue() as string;
-        return a == SafeName && b == SafeName && PlayerSettings.productName == SafeName && Application.productName == SafeName
-            ? null : a + " | " + b + " | " + PlayerSettings.productName + " | " + Application.productName;
+        return a == SafeName && PlayerSettings.productName == SafeName && Application.productName == SafeName
+            ? null : a + " | " + PlayerSettings.productName + " | " + Application.productName;
     }
 
     public static void StartBatch()
@@ -617,7 +616,7 @@ public static class AstralGameplayPlaytest
             Check("icerideKaldi:" + name, types.Count > 0 && worst < 0.6f && worstPlayer < 0.6f, worst.ToString("F2") + " " + who + " / oyuncu " + worstPlayer.ToString("F2"));
             if (name == "Room_02" || name.StartsWith("Room_Boss") || name.StartsWith("Room_Final")) Shot("c_" + name);
         }
-        Check("butunOdalarDenendi", paths.Length >= 17 && rows.Count == paths.Length, rows.Count + "/" + paths.Length);
+        Check("butunOdalarDenendi", paths.Length >= 16 && rows.Count == paths.Length, rows.Count + "/" + paths.Length);
 
         // 6) Uc kapi da gercek klavye hareketiyle yurunerek gecilir; muhur ve simge acilir.
         for (int i = 0; i < 3; i++)
@@ -723,6 +722,23 @@ public static class AstralGameplayPlaytest
         saves.Load();
         SaveData after = saves.data;
         string backup = Path.Combine(dir, "save.v" + version + ".bak.json");
+        if (version < SaveMigrations.OldestSupportedVersion)
+        {
+            string[] aside = Directory.GetFiles(dir, "save.eski-v" + version + "-*.json");
+            Check("cokEskiKenaraAlindi:" + id, aside.Length == 1 && File.ReadAllBytes(aside[0]).SequenceEqual(bytes)
+                && after.saveVersion == SaveMigrations.CurrentVersion && after.totalGold == 0 && after.unlockedWeapons.Count == 1
+                && after.pendingNotices.Any(x => x.Contains("açılamıyor")), aside.Length);
+            return;
+        }
+        if (version == SaveMigrations.CurrentVersion)
+        {
+            // Zaten guncel (ornegin kullanici deneme kopyasinda acti): tasinmaz, yedek alinmaz, icerik ayni kalir.
+            Check("guncelKayitDokunulmadi:" + id, after.saveVersion == version && !File.Exists(Path.Combine(dir, "save.v" + version + ".bak.json"))
+                && after.unlockedWeapons.Count == weapons && after.totalGold == gold && after.pendingNotices.Count == before.pendingNotices.Count,
+                "surum " + after.saveVersion + ", yedek " + File.Exists(Path.Combine(dir, "save.v" + version + ".bak.json")) + ", silah " + (after.unlockedWeapons.Count - weapons)
+                + ", altin farki " + (after.totalGold - gold) + ", bildirim " + after.pendingNotices.Count + "/" + before.pendingNotices.Count);
+            return;
+        }
         Check("kayitSurumu:" + id, version < 3 && after.saveVersion == 3, "v" + version + " -> v" + after.saveVersion);
         Check("kayitYedegiAyni:" + id, File.Exists(backup) && File.ReadAllBytes(backup).SequenceEqual(bytes));
         Check("sahiplikTasindi:" + id, after.unlockedWeapons.Contains(Greatsword) == owned && after.unlockedWeapons.Count == weapons, "sahipti " + owned);

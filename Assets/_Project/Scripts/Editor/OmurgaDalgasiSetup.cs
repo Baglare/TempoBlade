@@ -735,7 +735,7 @@ public static class OmurgaDalgasiSetup
             while (it.NextVisible(enter))
             {
                 enter = false;
-                if (it.name == "m_Script" || it.name == "interactionType" || it.name == "promptText") continue;
+                if (it.name == "m_Script" || it.name == "interactionType") continue;
                 dst.CopyFromSerializedProperty(it);
             }
             dst.ApplyModifiedPropertiesWithoutUndo();
@@ -752,7 +752,6 @@ public static class OmurgaDalgasiSetup
         }
 
         comp.interactionType = HubInteractable.InteractionType.OpenPulseRoom;
-        comp.promptText = "[E] - Nabız Odasını Aç";
 
         // Cakisan istemci prompt'lari: ayni kisa mesafede iki nesne E'ye birlikte cevap verirdi; asagi (oyuncuya dogru) kaydir.
         bool nudged = false;

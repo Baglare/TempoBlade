@@ -116,8 +116,6 @@ public class PlayerController : MonoBehaviour
 
     /// <summary>V3 hareket durumu (serbest / kontrollu / taahhutlu); son fizik adiminda hesaplanan.</summary>
     public PlayerMoveState CurrentMoveState { get; private set; } = PlayerMoveState.Free;
-    /// <summary>Saldiri yurumesi su an hareket ettiriyor mu.</summary>
-    public bool IsAttackStepping => attackTrack.IsMoving(CombatCore.Now);
     
     // Timed Dodge kontrolu icin kac saniye once dodge atildigini dondurur
     public float GetTimeSinceDodgeStart()
@@ -142,10 +140,6 @@ public class PlayerController : MonoBehaviour
     public bool IsMovementLocked => movementLockTimer > 0f || actionLockTimer > 0f;
     /// <summary>Dis kaynakli hareket kilidi (Dash'i de engeller); eylemin kendi kilidi dahil degil.</summary>
     public bool IsExternallyMovementLocked => movementLockTimer > 0f;
-    /// <summary>Son Dash'in basladigi an (Time.time).</summary>
-    public float LastDodgeStartTime => lastDodgeStartTime;
-    /// <summary>Dokunulmazlik gercek bir Dash'ten mi geliyor (Dash suruyor ya da az once bitti): son an kacinmasi icin.</summary>
-    public bool IsDashDodgeRecent => currentState == PlayerState.Dodging || Time.time - lastDodgeStartTime <= dodgeDuration + 0.2f;
     public Vector2 CurrentMoveInput => moveInput;
     public Vector2 LastMovementFacing => lastNonZeroMove;
     public bool HasMoveInput => moveInput.sqrMagnitude > movementInputDeadzone * movementInputDeadzone;
@@ -625,14 +619,6 @@ public class PlayerController : MonoBehaviour
     }
 
     // --- EXTERNAL DASH (eski DashStrike girisi) ---
-    /// <summary>
-    /// Eski giris noktasi. V3 (tasarim 5: butun hareket boyunca i-frame yok): ayri bir dokunulmaz atilma yoktur; hareket
-    /// saldiri yurumesi olarak uygulanir (dokunulmazlik vermez, duvar ve govdede durur).
-    /// </summary>
-    public void StartExternalDash(Vector2 dir, float speed, float duration)
-    {
-        BeginAttackDisplacement(0, dir, speed * duration, CombatCore.Now, duration);
-    }
 
     /// <summary>
     /// V3 saldiri yurumesi (tasarim 5): startTime'dan itibaren duration boyunca dir yonunde distance (negatif = geri) kadar
@@ -802,16 +788,6 @@ public class PlayerController : MonoBehaviour
         actionLockTimer = Mathf.Max(actionLockTimer, duration);
     }
 
-    /// <summary>
-    /// Eski giris noktasi: hedefe dogru kisa adim. Kacis degildir: dokunulmazlik vermez, kacis olaylarini tetiklemez.
-    /// V3'te saldiri yurumesi olarak uygulanir (BeginAttackDisplacement; duvarda ve govdede durur).
-    /// </summary>
-    public void StartAttackStep(Vector2 direction, float distance, float seconds)
-    {
-        if (distance <= 0.01f) return;
-        BeginAttackDisplacement(0, direction, distance, CombatCore.Now, seconds);
-    }
-
     public void StopMovementVelocity()
     {
         if (rb != null)
@@ -917,29 +893,9 @@ public class PlayerController : MonoBehaviour
         CombatCore.Actions.Cooldowns.Refresh(DashKey, CombatCore.Now);
     }
 
-    /// <summary>Kalan Dash beklemesi (sn); arayuz icin.</summary>
-    public float DodgeCooldownRemaining => CombatCore.Actions.Cooldowns.Remaining(DashKey, CombatCore.Now);
-
     public void SetDashCommitmentDodgeCooldownMultiplier(float multiplier)
     {
         dashCommitmentDodgeCooldownMultiplier = Mathf.Max(0.05f, multiplier);
-    }
-
-    public void SetParryCommitmentDodgeCooldownMultiplier(float multiplier)
-    {
-        parryCommitmentDodgeCooldownMultiplier = Mathf.Max(0.05f, multiplier);
-    }
-
-    public void SetExternalDodgeCooldownMultiplier(float multiplier)
-    {
-        SetDashCommitmentDodgeCooldownMultiplier(multiplier);
-    }
-
-    /// <summary>Dash beklemesini kisaltir (alt sinir ve iade siniri bekleme defterinde).</summary>
-    public void ReduceDodgeCooldown(float amount)
-    {
-        if (amount <= 0f) return;
-        CombatCore.Actions.Cooldowns.Reduce(DashKey, amount, CombatCore.Now);
     }
 
 }

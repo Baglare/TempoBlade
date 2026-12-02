@@ -62,16 +62,10 @@ public class HeroFormController : MonoBehaviour
     private float restoreCollisionsAt = -1f;
 
     public bool IsBloodAcceptActive => bloodWindowOpen && Time.time < bloodAcceptUntil;
-    /// <summary>Kanli Kabul komut anindaki yonu (birim).</summary>
-    public Vector2 BloodAcceptAim => bloodAim;
-    /// <summary>Son kapanan Kanli Kabul penceresinin sonuc sinifi.</summary>
-    public DefenseOutcomeClass LastBloodAcceptOutcome => lastBloodOutcome;
     /// <summary>V3 Kanli Kabul / Kanli Durus sektor yari acisi: ActionRules.bloodAcceptHalfAngle x silah x perk.</summary>
     public float BloodHalfAngle => DefenseSector.HalfAngle(CombatCore.Actions.Rules, true,
         WeaponArchetypeDefaults.GetParryArcMultiplier(combat != null ? combat.currentWeapon : null),
         PerkStats.Get(PerkStat.DefenseArcMult));
-    public bool IsBloodAcceptReady => CombatCore.Actions.Cooldowns.IsReady(BloodKey, CombatCore.Now)
-        && CombatCore.Actions.PhaseOf(ActionKind.BloodAccept, CombatCore.Now) == ActionPhase.None;
 
     public static HeroFormController EnsureFor(GameObject player)
     {
@@ -117,17 +111,6 @@ public class HeroFormController : MonoBehaviour
     }
 
     // ═══════════ Kanli Kabul (Iblis) ═══════════
-
-    /// <summary>
-    /// Eski giris noktasi. Parry tusu formda Kanli Kabul'e donusmusse istegi eylem kapisina verir ve true doner.
-    /// </summary>
-    public bool TryHandleParryInput(Vector2 aimDirection)
-    {
-        if (!HeroFormTuning.Active.parryReplacedByBloodAccept)
-            return false;
-        PlayerActionDriver.EnsureFor(gameObject).Request(ActionKind.BloodAccept);
-        return true;
-    }
 
     /// <summary>Eski giris: yon tampondaki karardan, yoksa fareden.</summary>
     public bool BeginBloodAcceptAction(ActionDecision decision)

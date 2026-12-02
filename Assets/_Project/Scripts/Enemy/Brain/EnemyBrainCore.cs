@@ -431,9 +431,6 @@ public sealed class EnemyStateMachine
     private float feintAt = -1f;
     private readonly Dictionary<string, float> readyAt = new Dictionary<string, float>();
 
-    /// <summary>Sahte hamlenin zamanli iptal ani (hazirlikta degilse ya da sahte degilse negatif).</summary>
-    public float FeintTime { get { return State == EnemyBrainState.Prepare ? feintAt : -1f; } }
-
     /// <summary>
     /// Sahte hamlenin iptal ani: hazirligin feintAt01 orani, en gec taahhut noktasinin %95'i (taahhutten once biter).
     /// Feint etiketi ya da feintAt01 yoksa negatif.

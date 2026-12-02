@@ -17,17 +17,7 @@ public class EnemyDuelist : EnemyBrain, IParryReactive
     {
         public TempoTierFloatValue moveSpeedMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 1.06f, t2 = 1.08f, t3 = 1.12f };
         public TempoTierFloatValue attackCooldownMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.92f, t2 = 0.82f, t3 = 0.76f };
-        [Tooltip("Kullanilmiyor (F3): tempo uyariyi kisaltmaz. Serilestirilmis veri icin duruyor.")]
-        public TempoTierFloatValue attackWindupMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.95f, t2 = 0.82f, t3 = 0.7f };
         public TempoTierFloatValue blockAngleBonus = new TempoTierFloatValue { t0 = 0f, t1 = 8f, t2 = 12f, t3 = 16f };
-        public float t2ReadWindowDuration = 1f;
-        public float t2ReadAttackWindow = 1.2f;
-        public int t2ReadAttackCount = 3;
-        public float t2ReadAttackCooldownMultiplier = 0.82f;
-        public float t2ReadAttackWindupMultiplier = 0.75f;
-        public float t3DuelStanceDuration = 2.6f;
-        public float t3DuelStanceCooldown = 5.5f;
-        public float t3DuelStanceMoveMultiplier = 1.12f;
         public float t3PerfectParryVulnerabilityMultiplier = 1.5f;
     }
 
@@ -44,15 +34,9 @@ public class EnemyDuelist : EnemyBrain, IParryReactive
     [SerializeField] private bool isGuarding = false;
     [Tooltip("Gard sayaci kac ortalama vurusla erir (gard kapasitesi bundan hesaplanir).")]
     public int blocksToBreakGuard = 3;
-    [Tooltip("Kullanilmiyor (F3): gard sayaci kendi yenilenme gecikmesini kullanir.")]
-    public float blockCounterResetTime = 2.5f;
-    [Tooltip("Kullanilmiyor (F3): gard kirilma suresi CombatRulesSO.guardBrokenSecondsByClass.")]
-    public float guardBreakDuration = 1.3f;
 
     [Header("Combat")]
     public float damage = 15f;
-    [Tooltip("Kullanilmiyor (F3): hazirlik hamle verisinden.")]
-    public float attackWindup = 0.6f;
     public Transform attackPoint;
     public float attackRadius = 1f;
 

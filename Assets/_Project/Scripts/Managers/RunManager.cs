@@ -155,42 +155,18 @@ public class RunManager : MonoBehaviour
     // Yeni sahne yuklendiginde baslangic degerlerini set etmek icin cagrilir
     public void LoadPlayerState(PlayerCombat player, TempoManager tempoMgr)
     {
-        UpgradeConfigSO upgradeConfig = player != null ? player.upgradeConfig : null;
-
-        // Yeni run baslangicinda kalici meta bonuslar tek kaynak olan UpgradeConfigSO'dan okunur.
+        // Yeni run: oyuncunun prefab degerleriyle baslar (kalici stat yukseltmesi yoktur).
         if (isNewRun)
         {
             if (player != null)
             {
-                if (SaveManager.Instance != null)
-                {
-                    SaveData saveData = SaveManager.Instance.data;
-                    savedMaxHealth = upgradeConfig != null
-                        ? upgradeConfig.GetMaxHealth(saveData.bonusMaxHealth)
-                        : player.maxHealth;
-                    savedDamageMultiplier = upgradeConfig != null
-                        ? upgradeConfig.GetDamageMultiplier(saveData.bonusDamageMultiplier)
-                        : player.damageMultiplier;
-                }
-                else
-                {
-                    savedMaxHealth = player.maxHealth;
-                    savedDamageMultiplier = player.damageMultiplier;
-                }
-
+                savedMaxHealth = player.maxHealth;
+                savedDamageMultiplier = player.damageMultiplier;
                 savedCurrentHealth = savedMaxHealth;
             }
 
             if (tempoMgr != null)
-            {
                 savedTempo = 0f;
-
-                if (SaveManager.Instance != null && upgradeConfig != null)
-                {
-                    SaveData saveData = SaveManager.Instance.data;
-                    tempoMgr.tempoGainMultiplier = upgradeConfig.GetTempoGainMultiplier(saveData.bonusTempoGain);
-                }
-            }
 
             isNewRun = false;
         }

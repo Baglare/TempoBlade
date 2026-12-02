@@ -46,11 +46,8 @@ public sealed class PlayerGuard
     public bool Holding { get { return holding; } }
     /// <summary>Bu karsilasmadaki kirilma sayisi (rapor/AI).</summary>
     public int BreakCount { get { return breaks; } }
-    public float LastBrokenAt { get { return brokenAt; } }
 
     public float Value(float now) { Advance(now); return value; }
-
-    public float Value01(float now) { return Value(now) / Max; }
 
     /// <summary>Tutma basladi (Gard eylemi etkin): dolum durur, tutmak bir sey tuketmez.</summary>
     public void BeginHold(float now)

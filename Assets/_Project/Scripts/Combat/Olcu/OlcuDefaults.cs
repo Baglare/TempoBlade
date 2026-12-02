@@ -228,19 +228,6 @@ public static class OlcuDefaults
         }
     }
 
-    /// <summary>Kalip notalari bosluklu glif dizisi: "V V – V".</summary>
-    public static string GlyphSequence(ComboPattern pattern)
-    {
-        if (pattern == null || pattern.notes == null) return string.Empty;
-        var sb = new StringBuilder(pattern.notes.Length * 2);
-        for (int i = 0; i < pattern.notes.Length; i++)
-        {
-            if (i > 0) sb.Append(' ');
-            sb.Append(NoteGlyph(pattern.notes[i]));
-        }
-        return sb.ToString();
-    }
-
     public static string MotionName(AttackMotion motion)
     {
         switch (motion)

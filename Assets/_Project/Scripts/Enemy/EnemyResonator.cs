@@ -27,7 +27,6 @@ public class EnemyResonator : EnemyBrain
         public float t3TempoStaticGainMultiplier = 0.88f;
         public float t3TempoStaticDecayMultiplier = 1.12f;
         public float t3IncomingStunMultiplier = 1.35f;
-        public float t3InterruptCooldownPenalty = 0.8f;
     }
 
     [Header("Positioning")]

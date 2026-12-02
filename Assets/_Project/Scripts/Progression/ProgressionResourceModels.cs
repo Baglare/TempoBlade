@@ -147,12 +147,6 @@ public class RunResourceBankState
         wasDepositedThisRun = false;
     }
 
-    public void EnsureEntryExists(ProgressionResourceType type)
-    {
-        EnsureEntries();
-        GetOrCreateEntry(type);
-    }
-
     private ProgressionResourceEntry GetOrCreateEntry(ProgressionResourceType type)
     {
         EnsureEntries();

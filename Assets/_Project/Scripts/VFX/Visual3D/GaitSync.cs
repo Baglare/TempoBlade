@@ -137,14 +137,6 @@ public sealed class GaitSync
 
     private float Middle(int i) => (float)Math.Sqrt(gaits[i].stride * gaits[i + 1].stride);
 
-    /// <summary>Karisim konumunu ve adim agirligini dogrudan kurar (olcum icin).</summary>
-    public void Force(float gaitPosition, float loco, float speed, float dt)
-    {
-        position = Clamp(gaitPosition, 0f, count - 1);
-        Loco = loco;
-        Advance(speed / Math.Max(loco, 0.05f), dt);
-    }
-
     private void Advance(float speed, float dt)
     {
         for (int i = 0; i < Max; i++)

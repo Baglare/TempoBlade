@@ -88,6 +88,23 @@ public static class TempoKeybinds
         catch (ArgumentOutOfRangeException) { return key.ToString(); }
     }
 
+    /// <summary>Atanmis tuslarin ozeti (duraklatma ve ana menu yardimi). Satir ayirici: '\n'.</summary>
+    public static string ControlsSummary(bool full)
+    {
+        string B(string action)
+        {
+            InputAction a = Actions != null ? Actions.FindAction(action) : null;
+            return "<b>" + (a != null ? a.GetBindingDisplayString() : "?") + "</b>";
+        }
+        string X(ExtraKey k) => "<b>" + KeyName(GetExtra(k)) + "</b>";
+        string combat = "Saldırı " + B("Attack") + "   ·   Parry " + B("Parry") + "   ·   Dash " + B("Dodge") + "   ·   İnfaz " + B("Finisher");
+        string world = "Etkileşim " + X(ExtraKey.Interact) + "   ·   İstatistikler " + X(ExtraKey.Stats);
+        if (!full) return combat + "\n" + world;
+        return "Hareket " + B("Move") + "\n" + combat + "\n" + world + "   ·   Kalıp Defteri " + X(ExtraKey.PatternBook)
+               + "\nBeceri ağacı <b>TAB</b>   ·   Duraklat <b>ESC</b> / " + X(ExtraKey.PauseAlt)
+               + "\n\n<size=80%><color=#A3A3A3>Tuşları Ayarlar > Kontroller'den değiştirebilirsin.</color></size>";
+    }
+
     // ═══════════ Input System eylemleri ═══════════
 
     /// <summary>Oyuncu eylem dosyasi: sahnedeki PlayerInput, yoksa Resources'taki tutucu.</summary>

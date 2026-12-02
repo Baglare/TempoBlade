@@ -33,12 +33,8 @@ public class WeaponKitController : MonoBehaviour
     /// <summary>Yetenek tusu girisi yerine UI bu olayi dinler: durum satiri degisti.</summary>
     public event Action OnStatusChanged;
 
-    /// <summary>Etkin kitin kimligi (kit yoksa bos).</summary>
-    public string ActiveKitId => kit != null ? kit.KitId : string.Empty;
     /// <summary>Kitin aktif yetenek adi (kit yoksa bos).</summary>
     public string AbilityName => kit != null ? kit.AbilityName : string.Empty;
-    public float AbilityCooldownTotal => abilityTotal;
-    public float AbilityCooldownRemaining => Mathf.Max(0f, abilityReadyTime - Time.time);
     /// <summary>Yetenek acik mi (Efsanevi+ ve kitin yetenegi var).</summary>
     public bool AbilityUnlocked { get; private set; }
     /// <summary>Kisa durum yazisi (ornek "Akort x3", "Dikiş 2 düğüm"); yoksa bos.</summary>
@@ -57,7 +53,6 @@ public class WeaponKitController : MonoBehaviour
         OnStatusChanged?.Invoke();
     }
 
-    internal Transform FxRoot => fxRoot;
     internal AudioSource KitAudio => audioSource;
 
     private void Awake()

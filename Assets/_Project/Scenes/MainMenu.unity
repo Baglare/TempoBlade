@@ -3793,7 +3793,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "WASD - Hareket Etme\nShift - Dash\nMause Sol T\u0131k - Vuru\u015F\nMause Sa\u011F T\u0131k - Parry(savu\u015Fturma)\nI - Statlar/Envanter\nSpace - Finisher (3. Tempo seviyesinde)\nTAB - Skill A\u011Fac\u0131\nCTRL - Geri Dash Perk"
+  m_text: "(tuşlar açılınca yazılır)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 628670382}
   m_sharedMaterial: {fileID: 257737115}

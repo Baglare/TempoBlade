@@ -20,7 +20,6 @@ public class ParryIdentity : MonoBehaviour
     public ParryIdentityMode mode = ParryIdentityMode.Default;
     public bool allowMeleeParry = true;
     public bool allowProjectileParry = true;
-    public string debugLabel;
 
     public bool Allows(ParryInteractionType interactionType, bool defaultValue = true)
     {

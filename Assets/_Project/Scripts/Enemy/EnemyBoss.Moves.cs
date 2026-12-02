@@ -75,7 +75,6 @@ public partial class EnemyBoss
     private Collider2D[] shadowOwnColliders;
     private Collider2D shadowPlayerCollider;
 
-    private bool HasProfile => profile != null;
     private bool IsHumanMirror => profile != null && profile.isMirror && profile.mirrorForm == TempoBladeForm.Human;
 
     /// <summary>

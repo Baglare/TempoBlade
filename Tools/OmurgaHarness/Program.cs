@@ -39,7 +39,6 @@ public static partial class Program
         Group("1 WeaponRarity", Rarity);
         Group("2 WeaponUpgradeRules", UpgradeRules);
         Group("3 InventoryState", Inventory);
-        Group("4 LegacyStatRefund", Refund);
         Group("5 RunEndRules", RunEnd);
         Group("6 SaveMigrations", Migrations);
         Group("6b Test Weapon -> Dikilitas", GreatswordMigration);
@@ -50,7 +49,7 @@ public static partial class Program
         Group("11 PulseRing", Pulse);
         Group("12 RhythmTracker", Rhythm);
         Group("13 SeamGeometry", Seam);
-        Group("14 SkillTree v2 gecisi", SkillTreeMigration);
+        Group("14 SkillTree kayit yapisi", SkillTreeMigration);
         Group("15 Edge ikinci dalga: halka yonu ve Bestekar kaydi", EdgeWave2);
         Group("16 Inceleme 4: Senkop tur kapanisi ve oda gecisi maskesi", ReviewFix4Pulse);
         Group("17 Combat V3 P9: Olcu gecici V, zorunlu bekleme, kalip bozan olgular", CombatV3Olcu);
@@ -261,27 +260,6 @@ public static partial class Program
         Eq("Sanitize bozuk satirlari temizler", 1, dirty.entries.Count);
     }
 
-    // ───────────────────────── 4 ─────────────────────────
-    private static void Refund()
-    {
-        // Saglik: taban 50, +25/seviye, azami 50
-        Eq("saglik L0", 0, LegacyStatRefund.Compute(0, 50, 25, 50));
-        Eq("saglik L1", 50, LegacyStatRefund.Compute(1, 50, 25, 50));
-        Eq("saglik L3 = 50+75+100", 225, LegacyStatRefund.Compute(3, 50, 25, 50));
-        int sum50 = 0;
-        for (int i = 0; i < 50; i++) sum50 += 50 + 25 * i;
-        Eq("saglik L50 el hesabi", sum50, LegacyStatRefund.Compute(50, 50, 25, 50));
-        Eq("saglik L999 azamiye kirpilir", sum50, LegacyStatRefund.Compute(999, 50, 25, 50));
-        Eq("hasar L2 = 75+110", 185, LegacyStatRefund.Compute(2, 75, 35, 10));
-        Eq("hasar L10 azami", 750 + 35 * 45, LegacyStatRefund.Compute(10, 75, 35, 10));
-        Eq("tempo L1", 100, LegacyStatRefund.Compute(1, 100, 50, 15));
-        Eq("tempo L15 azami", 1500 + 50 * 105, LegacyStatRefund.Compute(40, 100, 50, 15));
-        Eq("kucuk ornek Compute(5,10,2,3)=10+12+14", 36, LegacyStatRefund.Compute(5, 10, 2, 3));
-        Eq("negatif seviye 0", 0, LegacyStatRefund.Compute(-4, 50, 25, 50));
-        Eq("negatif maliyet 0", 0, LegacyStatRefund.Compute(3, -1, 25, 50));
-        Eq("int tasmasi kirpilir", int.MaxValue, LegacyStatRefund.Compute(100000, 1000000, 1000000, 1000000));
-    }
-
     // ───────────────────────── 5 ─────────────────────────
     private static SaveData RunEndSave()
     {
@@ -329,7 +307,6 @@ public static partial class Program
     {
         StringBuilder sb = new StringBuilder();
         sb.Append("v=").Append(d.saveVersion).Append(";seed=").Append(d.saveSeed).Append(";gold=").Append(d.totalGold);
-        sb.Append(";bonus=").Append(d.bonusMaxHealth).Append(',').Append(d.bonusDamageMultiplier).Append(',').Append(d.bonusTempoGain);
         sb.Append(";day=").Append(d.dayIndex).Append(',').Append(d.shopStockDay);
         foreach (ProgressionResourceEntry e in d.persistentResourceWallet.entries) sb.Append(";w:").Append(e.resourceType).Append('=').Append(e.amount);
         foreach (InventoryEntry e in d.inventory.entries) sb.Append(";i:").Append(e.itemId).Append('=').Append(e.count);
@@ -337,98 +314,26 @@ public static partial class Program
         foreach (WeaponUpgradeEntry e in d.weaponUpgrades) sb.Append(";u:").Append(e.weaponName).Append('=').Append(e.upgradeLevel);
         foreach (WeaponProgressionEntry e in d.weaponProgressionState.entries)
             sb.Append(";p:").Append(e.weaponName).Append(',').Append(e.rarity).Append(',').Append(e.legacyOathId).Append(',').Append(e.highestUpgradeLevel);
-        foreach (CoreUpgradeEntry e in d.coreProgressionState.entries) sb.Append(";c:").Append(e.upgradeId).Append('=').Append(e.level);
         return sb.ToString();
-    }
-
-    private static SaveData OldSave()
-    {
-        SaveData d = new SaveData();
-        d.saveVersion = 0;
-        d.saveSeed = 0;
-        d.totalGold = 1000;
-        d.bonusMaxHealth = 3; d.bonusDamageMultiplier = 2; d.bonusTempoGain = 1;
-        d.heroForm = "Human";
-        d.weaponUpgrades.Add(new WeaponUpgradeEntry { weaponName = "Kilic", upgradeLevel = 7 });
-        d.weaponUpgrades.Add(new WeaponUpgradeEntry { weaponName = "Hancer", upgradeLevel = 0 });
-        d.weaponSpecializations.Add(new WeaponSpecializationEntry { weaponName = "Kilic", specializationChoiceId = "oath_kor" });
-        d.persistentResourceWallet.SetAmount(ProgressionResourceType.WeaponMaterial, 4);
-        return d;
     }
 
     private static void Migrations()
     {
-        // Beklenen iade, SaveMigrations'tan bagimsiz el hesabi: saglik 3 sv (50+75+100), hasar 2 sv (75+110), tempo 1 sv (100)
-        const int expectedRefund = 225 + 185 + 100;
-        SaveData d = OldSave();
-        Check("eski kayit gecis ister", SaveMigrations.NeedsMigration(d));
-        List<string> notices = SaveMigrations.Apply(d);
-        Eq("guncel surum", SaveMigrations.CurrentVersion, d.saveVersion);
-        Check("tohum sifir degil", d.saveSeed != 0);
-        Eq("altin = 1000 + iade", 1000 + expectedRefund, d.totalGold);
-        Eq("cuzdan altini = totalGold", d.totalGold, d.persistentResourceWallet.GetAmount(ProgressionResourceType.Gold));
-        Check("bonus alanlari sifir", d.bonusMaxHealth == 0 && d.bonusDamageMultiplier == 0 && d.bonusTempoGain == 0);
-        Check("core stat seviyeleri sifir",
-            d.coreProgressionState.GetLevel(CoreProgressionService.VitalityLegacyUpgradeId) == 0
-            && d.coreProgressionState.GetLevel(CoreProgressionService.DamageLegacyUpgradeId) == 0
-            && d.coreProgressionState.GetLevel(CoreProgressionService.TempoLegacyUpgradeId) == 0);
-        WeaponProgressionEntry k = d.weaponProgressionState.FindEntry("Kilic");
-        Check("+7 silah nadirligi Destansi", k != null && k.rarity == "Destansi", k == null ? "kayit yok" : k.rarity);
-        Eq("+7 silah seviyesi ayni", 7, d.GetWeaponLevel("Kilic"));
-        Check("specialization -> legacyOathId", k != null && k.legacyOathId == "oath_kor");
-        WeaponProgressionEntry h = d.weaponProgressionState.FindEntry("Hancer");
-        Check("+0 silah nadirligi Normal", h != null && h.rarity == "Normal", h == null ? "kayit yok" : h.rarity);
-        Check("+0 silah legacyOathId bos", h != null && string.IsNullOrEmpty(h.legacyOathId));
-        Eq("alti nabiz tokeni", 6, d.pulseRing.unlockedTokens.Count);
-        string[] want = { "Kivilcim", "Yarik", "Patlama", "Kanatma", "Yanki", "Aclik" };
-        bool tok = true;
-        foreach (string t in want) tok &= d.pulseRing.unlockedTokens.Contains(t);
-        Check("token adlari", tok);
-        Eq("ham_demir = 4", 4, d.inventory.GetCount(ItemIds.HamDemir));
-        Eq("cuzdan WeaponMaterial sifirlandi", 0, d.persistentResourceWallet.GetAmount(ProgressionResourceType.WeaponMaterial));
-        Eq("ors parcasi (max seviye 7 >= 3)", 1, d.inventory.GetCount(ItemIds.OrsParcasi));
-        Eq("buyuk seytan boynuzu (form secilmis)", 1, d.inventory.GetCount(ItemIds.SeytanBoynuzu));
-        Eq("bildirim sayisi (iade, tasima, anahtar)", 3, notices.Count);
-
-        string before = Snapshot(d);
-        List<string> again = SaveMigrations.Apply(d);
-        Eq("ikinci Apply bos liste", 0, again.Count);
-        Eq("ikinci Apply hicbir sey degistirmez", before, Snapshot(d));
-        Check("ikinci gecis gerekmez", !SaveMigrations.NeedsMigration(d));
-
-        // Cuzdan malzemelerinin tamami + esitleme
-        SaveData e = OldSave();
-        e.persistentResourceWallet.SetAmount(ProgressionResourceType.SuccessBooster, 2);
-        e.persistentResourceWallet.SetAmount(ProgressionResourceType.CoreMaterial, 1);
-        e.persistentResourceWallet.SetAmount(ProgressionResourceType.SpecialTrophy, 3);
-        SaveMigrations.Apply(e);
-        Eq("tavlama_tasi = 2", 2, e.inventory.GetCount(ItemIds.TavlamaTasi));
-        Eq("uyanis_ozu = CoreMaterial + SpecialTrophy", 4, e.inventory.GetCount(ItemIds.UyanisOzu));
-
-        // Tohum belirlenimci; dusuk ilerleme anahtar esya vermez; mevcut anahtar cogalmaz
-        SaveData s1 = new SaveData(), s2 = new SaveData();
-        foreach (SaveData s in new[] { s1, s2 })
+        foreach (int v in new[] { 0, 1 })
         {
-            s.totalGold = 77; s.totalRunsPlayed = 3; s.bestRoomReached = 5;
-            s.weaponUpgrades.Add(new WeaponUpgradeEntry { weaponName = "Kilic", upgradeLevel = 2 });
-            SaveMigrations.Apply(s);
+            SaveData old = new SaveData { saveVersion = v, totalGold = 77 };
+            string before = Snapshot(old);
+            Check("v" + v + " cok eski: tasinmaz, dokunulmaz", SaveMigrations.IsTooOld(old) && !SaveMigrations.NeedsMigration(old)
+                && SaveMigrations.Apply(old).Count == 0 && Snapshot(old) == before);
         }
-        Check("ayni icerik -> ayni tohum", s1.saveSeed == s2.saveSeed && s1.saveSeed != 0);
-        Check("dusuk seviye + form yok -> anahtar esya yok", s1.inventory.GetCount(ItemIds.OrsParcasi) == 0 && s1.inventory.GetCount(ItemIds.SeytanBoynuzu) == 0);
-        Eq("altin degismez (iade yok)", 77, s1.totalGold);
-        SaveData own = OldSave();
-        own.inventory.Add(ItemIds.OrsParcasi, 1);
-        SaveMigrations.Apply(own);
-        Eq("var olan ors parcasi cogalmaz", 1, own.inventory.GetCount(ItemIds.OrsParcasi));
-        SaveData seeded = OldSave(); seeded.saveSeed = 4242;
-        SaveMigrations.Apply(seeded);
-        Eq("var olan tohum degismez", 4242, seeded.saveSeed);
+        SaveData v2 = new SaveData { saveVersion = 2 };
+        Check("v2 tasinir, eski sayilmaz", !SaveMigrations.IsTooOld(v2) && SaveMigrations.NeedsMigration(v2));
 
         SaveData fresh = new SaveData();
         SaveMigrations.InitializeNewSave(fresh);
         Check("yeni kayit: guncel surum, tohum, 3 token", fresh.saveVersion == SaveMigrations.CurrentVersion && fresh.saveSeed != 0 && fresh.pulseRing.unlockedTokens.Count == 3);
         string freshSnap = Snapshot(fresh);
-        Check("yeni kayit gecis istemez", !SaveMigrations.NeedsMigration(fresh) && SaveMigrations.Apply(fresh).Count == 0 && freshSnap == Snapshot(fresh));
+        Check("yeni kayit gecis istemez", !SaveMigrations.NeedsMigration(fresh) && !SaveMigrations.IsTooOld(fresh) && SaveMigrations.Apply(fresh).Count == 0 && freshSnap == Snapshot(fresh));
     }
 
     // ───────────────────────── 7 ─────────────────────────
@@ -936,11 +841,6 @@ public static partial class Program
             && m.highestUpgradeLevel == 9 && m.highestMilestoneLevel == 6 && m.rarity == "Destansi" && m.oathId == "yeni");
         Check("eski ad hicbir yerde kalmaz", !FullSnapshot(both).Contains("Test Weapon"));
 
-        SaveData v0 = OldSave(); v0.unlockedWeapons.Add("Test Weapon");
-        v0.weaponUpgrades.Add(new WeaponUpgradeEntry { weaponName = "Test Weapon", upgradeLevel = 4 });
-        SaveMigrations.Apply(v0);
-        Check("v0 -> v3: seviye ve seviyeden gelen nadirlik tasinir", v0.saveVersion == 3 && v0.unlockedWeapons.Contains(N) && v0.GetWeaponLevel(N) == 4
-            && v0.weaponProgressionState.FindEntry(N).rarity == "Nadir" && !FullSnapshot(v0).Contains("Test Weapon"));
     }
 
     // ───────────────────────── 11 ─────────────────────────

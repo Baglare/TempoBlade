@@ -162,17 +162,6 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         return replacementThreatId;
     }
 
-    /// <summary>
-    /// Uyarisiz bir saldiri (gozu donmus hucum gibi) BASLARKEN kimlik verir; saldirinin butun temaslari bunu tasir.
-    /// </summary>
-    protected int IssueAttackThreat(bool unparryable, string attackKey)
-    {
-        CurrentThreatId = ThreatBridge.IssueMelee(this, 0f, unparryable, CurrentAttackMotion, attackKey ?? CurrentAttackId);
-        threatClaimedBySwing = true;
-        ThreatBridge.MarkActive(CurrentThreatId);
-        return CurrentThreatId;
-    }
-
     // Surekli govde temasi (belge 12.1): saldiri kimliginden ayri, kendi temas kimligi. Cagiranin hasar araligiyla gelen her
     // temas darbesi tek bir tehdittir: acik kaldigi surece ayni kimlik, cozulunce (hasar, kacinma) sonraki darbe yeni kimlik.
     // Boylece temas, hamlenin cozulmus sonucunu devralmaz ve bir kacinma sonraki darbeleri sonsuza dek bastirmaz.
@@ -302,16 +291,6 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
 
     /// <summary>Su an islenen hasar ikincil mi (TakeSecondaryDamage). Alt siniflar tepki mantigini (blok, kacis, kesinti) bununla atlar.</summary>
     protected bool IsSecondaryDamageActive => hasPendingDamagePayload && pendingDamagePayload.isSecondary;
-
-    /// <summary>Islenen hasarin yuku (yoksa duz saglik hasari yuku). Boss gibi kendi yolunu izleyen siniflar kullanir.</summary>
-    protected EnemyDamagePayload CurrentDamagePayload(float damageAmount)
-    {
-        EnemyDamagePayload payload = hasPendingDamagePayload
-            ? pendingDamagePayload
-            : EnemyDamagePayload.FromHealthDamage(damageAmount);
-        payload.healthDamage = damageAmount;
-        return payload;
-    }
 
     public virtual void TakeDamage(float damageAmount)
     {
@@ -739,11 +718,6 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         EnsureDefenseController().SetGuarding(active);
     }
 
-    public void SetDefenseArmorActive(bool active)
-    {
-        EnsureDefenseController().SetArmorActive(active);
-    }
-
     public virtual Vector2 GetDefenseForward()
     {
         return transform.localScale.x >= 0f ? Vector2.right : Vector2.left;
@@ -882,12 +856,6 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         externalSlowMultiplier = Mathf.Clamp(multiplier, 0.4f, 1f);
         externalSlowUntil = Time.time + Mathf.Min(seconds, 3f);
         return true;
-    }
-
-    protected float GetEffectiveMoveSpeedFromData(float fallbackMoveSpeed)
-    {
-        float baseMoveSpeed = enemyData != null ? enemyData.moveSpeed : fallbackMoveSpeed;
-        return GetEffectiveMoveSpeed(baseMoveSpeed);
     }
 
     protected float GetEffectiveCooldownDuration(float baseDuration)
@@ -1084,12 +1052,6 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
             motion = CurrentAttackMotion,
             attackId = CurrentAttackId
         });
-    }
-
-    /// <summary>Guncel tehdidin savunma uyumlulugunu hamle verisiyle gunceller (uyumsuz eski yollar: boss hamleleri).</summary>
-    protected void ApplyMoveCompatibility(AttackDefinition move)
-    {
-        ThreatBridge.ApplyDefinition(CurrentThreatId, move);
     }
 
     protected void CancelTelegraph()

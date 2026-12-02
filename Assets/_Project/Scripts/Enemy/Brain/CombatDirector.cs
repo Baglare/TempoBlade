@@ -108,12 +108,6 @@ public class CombatDirector : MonoBehaviour
         Configure();
     }
 
-    /// <summary>Eski giris: kalabalik dalga mi (V3: SetDensity).</summary>
-    public void SetCrowdWave(bool crowd)
-    {
-        SetDensity(crowd ? DensityKind.Crowd : DensityKind.Mixed);
-    }
-
     /// <summary>V3 P7: dalganin yogunluk turu (Kalabalik kendi kapasitesini ve iki baskiciyi alir).</summary>
     public void SetDensity(DensityKind kind)
     {

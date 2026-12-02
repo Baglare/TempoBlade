@@ -80,16 +80,7 @@ public class TempoPausePanel : MonoBehaviour
             $"<color=#A3A3A3>TEMPO</color>   {tier}\n" +
             $"<color=#A3A3A3>CAN</color>   {health}";
 
-        var actions = TempoKeybinds.Actions;
-        string B(string action)
-        {
-            var a = actions != null ? actions.FindAction(action) : null;
-            return a != null ? a.GetBindingDisplayString() : "?";
-        }
-        keysText.text =
-            $"Saldırı <b>{B("Attack")}</b>   ·   Parry <b>{B("Parry")}</b>   ·   Dash <b>{B("Dodge")}</b>   ·   İnfaz <b>{B("Finisher")}</b>\n" +
-            $"Etkileşim <b>{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}</b>   ·   " +
-            $"İstatistikler <b>{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Stats))}</b>";
+        keysText.text = TempoKeybinds.ControlsSummary(false);
     }
 
     // ------------------------------------------------------------ eylemler

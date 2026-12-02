@@ -5,7 +5,7 @@ using TMPro;
 
 /// <summary>
 /// Hub sahnesinde etkilesime girilebilir objelere eklenen trigger script.
-/// Oyuncu yaklasinca "[E] ..." yazisi cikar, E'ye basinca belirtilen aksiyonu tetikler.
+/// Oyuncu yaklasinca "[tus] ..." yazisi cikar (atanan Etkilesim tusu), basinca belirtilen aksiyonu tetikler.
 /// 
 /// Prompt, Screen Space Canvas uzerinde gosterilir — her zaman render edilir.
 /// </summary>
@@ -23,10 +23,6 @@ public class HubInteractable : MonoBehaviour
 
     [Header("Settings")]
     public InteractionType interactionType = InteractionType.OpenShop;
-
-    [Header("Prompt")]
-    [Tooltip("Prompt yazisi. Bos birakirsan otomatik yazilir.")]
-    public string promptText = "";
 
     [Header("Detection")]
     [Tooltip("Oyuncunun etkilesim mesafesi")]
@@ -263,12 +259,10 @@ public class HubInteractable : MonoBehaviour
 
     private string GetDefaultPromptText()
     {
-        if (!string.IsNullOrEmpty(promptText)) return promptText;
-
         switch (interactionType)
         {
             case InteractionType.OpenShop:
-                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Dükkânı Aç";
+                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Dükkân";
             case InteractionType.StartRun:
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Savaşa Başla";
             case InteractionType.GoToMainMenu:

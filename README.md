@@ -328,15 +328,7 @@ Modal UI açıkken oyuncu hareketi ve prompt gösterimi kilitlenebilir.
 
 ### Shop
 
-`ShopUI`, kalıcı core yükseltmeler ve silah satın alma akışını yönetir.
-
-Core yükseltmeler:
-
-- maksimum can
-- hasar çarpanı
-- tempo kazanımı
-
-Maliyet ve seviye ayarları `UpgradeConfigSO` içinde tutulur.
+`ShopUI`, gün tabanlı eşya stokunu ve silah satışını gösterir (`ShopDayService`; satılık silahlar `Resources/ShopStock`). Kalıcı stat satışı yoktur.
 
 ### Blacksmith
 
@@ -382,7 +374,6 @@ Kaydedilen ana bilgiler:
 
 Projede birden fazla progression katmanı vardır:
 
-- `CoreProgressionService`: kalıcı core upgrade verisi
 - `WeaponProgressionService`: silah upgrade, milestone ve specialization akışı
 - `ProgressionResourceWalletService`: kalıcı ve run içi kaynak cüzdanı
 - `PactContractService`: run modifier context iskeleti
@@ -410,7 +401,6 @@ Silahlar `WeaponSO.finisher` üzerinden finisher verisi taşıyabilir. Specializ
 
 Öne çıkan UI scriptleri:
 
-- `PlayerHealthUI`
 - `ParryIndicatorUI`
 - `ComboHUD`
 - `DamagePopup`

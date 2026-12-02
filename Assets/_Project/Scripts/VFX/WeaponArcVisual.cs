@@ -45,21 +45,10 @@ public class WeaponArcVisual : MonoBehaviour
     [Tooltip("V1 hook. Su an alpha dogrudan uygulanir, fade ayari ileride presentation tarafinda kullanilabilir.")]
     public float fadeSpeed = 20f;
 
-    [Tooltip("Aktif saldırı anında yay rengi.")]
-    public Color arcColorActive = new Color(1f, 0.2f, 0f, 0.9f);
-
-    [Tooltip("Parry anında yay rengi.")]
-    public Color arcColorParry = new Color(0f, 0.8f, 1f, 0.6f);
     [Tooltip("Perfect parry penceresinde yay rengi.")]
     public Color arcColorPerfectParry = new Color(1f, 0.9f, 0.25f, 0.95f);
-    [Tooltip("Deflect edge bandi icin ic sinir rengi.")]
-    public Color deflectEdgeColor = new Color(0.2f, 0.95f, 1f, 0.85f);
-    [Tooltip("Perfect pencerede deflect edge rengi.")]
-    public Color perfectDeflectEdgeColor = Color.white;
     [Tooltip("Yay çizgisinin genişliği (world unit).")]
     public float lineWidth = 0.07f;
-    [Tooltip("Ic edge pass cizgisi icin genislik carpani.")]
-    public float deflectEdgeWidthMultiplier = 0.7f;
 
     [Tooltip("LineRenderer için materyal. Atanmazsa Sprites/Default kullanılır. URP'de çalışmıyorsa Inspector'dan URP uyumlu bir materyal ata.")]
     public Material arcMaterial;

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// TempoBlade/UI/Menu Temasini Bu Sahneye Uygula:
 /// acik sahnedeki ekran tuvallerine TempoMenuStyler ekler (Undo destekli, sahne KAYDEDILMEZ, tekrar calistirmada cogaltmaz).
 /// MainMenuManager olan sahnede en cok dugmeli tuval "MainMenu" kipine alinir (stil panosu ana menu duzeni).
-/// Oyun ici HUD tuvalleri (TempoBladeMeterUI / PlayerHealthUI iceren) atlanir.
+/// Oyun ici HUD tuvalleri (TempoBladeMeterUI iceren) atlanir.
 /// Tema calisma aninda uygulanir; sahnedeki nesnelerin kendisi degismez. Geri almak: bileseni silmek.
 /// </summary>
 public static class TempoMenuThemeSetup
@@ -20,8 +20,7 @@ public static class TempoMenuThemeSetup
         foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (!c.isRootCanvas || c.renderMode == RenderMode.WorldSpace) continue;
-            if (c.GetComponentInChildren<TempoBladeMeterUI>(true) != null ||
-                c.GetComponentInChildren<PlayerHealthUI>(true) != null) continue;
+            if (c.GetComponentInChildren<TempoBladeMeterUI>(true) != null) continue;
             canvases.Add(c);
         }
 

@@ -20,8 +20,6 @@ public class EnemyWarden : EnemyBrain, IParryReactive
     [System.Serializable]
     public class WardenTempoConfig
     {
-        [Tooltip("Kullanilmiyor (F3): on darbe gard sayacina gider.")]
-        public TempoTierFloatValue frontDamageMultiplier = new TempoTierFloatValue { t0 = 0f, t1 = 0.05f, t2 = 0.1f, t3 = 0.2f };
         public TempoTierFloatValue sideDamageMultiplier = new TempoTierFloatValue { t0 = 0.5f, t1 = 0.55f, t2 = 0.65f, t3 = 0.78f };
         public TempoTierFloatValue shieldTurnSpeedMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.88f, t2 = 0.72f, t3 = 0.58f };
         public TempoTierFloatValue repositionCooldownMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 1f, t2 = 1.15f, t3 = 1.2f };
@@ -39,7 +37,6 @@ public class EnemyWarden : EnemyBrain, IParryReactive
         Dead
     }
 
-    private const float ShieldPunishCooldown = 0.2f;
     private const float BerserkChargeDuration = 0.35f;
     private const float ProtectTargetRefreshInterval = 0.4f;
 
@@ -54,10 +51,6 @@ public class EnemyWarden : EnemyBrain, IParryReactive
     public float shieldFrontHalfAngle = 60f;
     [Tooltip("Kullanilmiyor (V3 P4): kalkan donusu CombatCoreRules.enemy.warden profilinden (110 der/sn, arkaya 0.35 sn gecikme).")]
     public float shieldTurnSpeed = 14f;
-    [Tooltip("Kullanilmiyor (V3 P4): on blok artik her darbede sendeletmez; okunan spam blok-geri tepmesi (punishEnemyBlock) alir.")]
-    public float shieldHitPlayerStaggerDuration = 0.2f;
-    [Tooltip("Kullanilmiyor (V3 P4): dogrudan Tempo kaybi kaldirildi (olgu yolu kurali).")]
-    public float shieldHitTempoSteal = 8f;
     public float shieldHitKnockback = 7f;
 
     [Header("Reposition Dash")]
@@ -103,7 +96,6 @@ public class EnemyWarden : EnemyBrain, IParryReactive
     private Vector2 cachedGuardPoint;
     private float lastRepositionDashTime = -999f;
     private float repositionDashUntil = -1f;
-    private float lastShieldPunishTime = -999f;
     private float lastCollisionDamageTime = -999f;
     private float lastProtectTargetRefreshTime = -999f;
     // Yer degistirme atilmasinin hizi baslangicta sabitlenir (perk yavaslatmasi baslamis hamleyi etkilemez). Gozu donmus

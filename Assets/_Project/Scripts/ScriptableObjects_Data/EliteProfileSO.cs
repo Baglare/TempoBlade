@@ -79,14 +79,12 @@ public class EliteAssassinShadowEchoSettings
     public float strikeDamageMultiplier = 1.2f;
     public float heavyParryStun = 1.6f;
     public Color echoColor = new Color(0.75f, 0.4f, 1f, 0.65f);
-    public Color realBodyCueColor = new Color(1f, 0.95f, 0.5f, 0.9f);
 }
 
 [Serializable]
 public class EliteTrapperTetherSettings
 {
     public float tetherSearchRadius = 6f;
-    public float tetherLifetime = 6f;
     public float linkWindup = 0.45f;
     public float tetherCooldown = 2.6f;
     public float miniBurstDamage = 9f;
@@ -106,7 +104,6 @@ public class EliteDuelistGuardDebtSettings
     public float bashRange = 1.55f;
     public float bashDamageMultiplier = 0.55f;
     public float bashMovementLockDuration = 0.45f;
-    public float bashBaseParryOnlyDuration = 0.55f;
     public float bashParryStunDuration = 1.25f;
     public float interPhaseDelay = 0.22f;
     public float cleaveWindup = 0.24f;
@@ -143,15 +140,10 @@ public class EliteWardenLivingWallSettings
 {
     public float wallDuration = 4.5f;
     public float wallCooldown = 10f;
-    public float maxProtectTargetDistance = 3.8f;
-    public float wallWidth = 4.8f;
     public float arcRadius = 2.2f;
     public float arcDegrees = 120f;
     public float segmentThickness = 0.65f;
-    public float segmentHeight = 1.9f;
     public float lineWidth = 0.2f;
-    public float projectileGapWidth = 0.42f;
-    public int gapCount = 2;
     public Color wallColor = new Color(0.35f, 0.95f, 1f, 0.85f);
 }
 
@@ -178,15 +170,12 @@ public class EliteResonatorCrescendoSettings
 public class EliteWardenLinkerMultipleLinkSettings
 {
     public float clusterRadius = 5.5f;
-    public float heavyHitWindow = 4f;
-    public float heavyHitHealthFraction = 0.16f;
     public float chainDamageFraction = 0.28f;
     public float deathStaggerDuration = 0.45f;
     public float extraLinkWindupMultiplierPerLink = 0.2f;
     public float extraLinkCooldownMultiplierPerLink = 0.3f;
     public float extraLinkDurationPenaltyPerLink = 0.1f;
     public float summonCooldownMultiplier = 1.9f;
-    public Color multiLinkColor = new Color(0.35f, 1f, 0.8f, 0.95f);
 }
 
 [CreateAssetMenu(fileName = "EliteProfile", menuName = "TempoBlade/Enemy/Elite Profile")]

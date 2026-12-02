@@ -19,16 +19,11 @@ public class EnemyAssassin : EnemyBrain
     [System.Serializable]
     public class AssassinTempoConfig
     {
-        [Tooltip("Kullanilmiyor (F3): gorunur olma (uyari) suresi tempoyla kisalmaz.")]
-        public TempoTierFloatValue preAttackVisibleMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.9f, t2 = 0.78f, t3 = 0.78f };
         public TempoTierFloatValue attackCooldownMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 1f, t2 = 0.9f, t3 = 0.9f };
         public TempoTierFloatValue orbitDistance = new TempoTierFloatValue { t0 = 0f, t1 = 0.8f, t2 = 1.25f, t3 = 1.45f };
         public TempoTierFloatValue orbitRefreshInterval = new TempoTierFloatValue { t0 = 99f, t1 = 0.7f, t2 = 0.4f, t3 = 0.3f };
-        public float t3DoubleRepositionChance = 0.35f;
         public float t3PunishWindowDuration = 1.1f;
         public float t3PunishSpeedMultiplier = 0.55f;
-        public float shortRepositionDistance = 1f;
-        public float shortRepositionDuration = 0.08f;
     }
 
     [Header("Assassin Settings")]
@@ -40,9 +35,6 @@ public class EnemyAssassin : EnemyBrain
 
     [Header("Visibility")]
     public float invisibleAlpha = 0f;
-    public float semiVisibleAlpha = 0.3f;
-    [Tooltip("Kullanilmiyor (F3): uyari hamle verisinden (en az adil taban).")]
-    public float preAttackVisibleTime = 0.15f;
 
     [Header("Kilic supurmesi")]
     public float bladeSwingArc = 140f;
@@ -56,7 +48,6 @@ public class EnemyAssassin : EnemyBrain
 
     private float retreatUntil = -1f;
     private float punishWindowEndTime;
-    private float nextEliteShadowEchoTime;
     private bool lastStrikeLanded;
     private Coroutine echoRoutine;
     private float currentAlpha = -1f;

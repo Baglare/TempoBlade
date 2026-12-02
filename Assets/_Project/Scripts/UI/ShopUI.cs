@@ -6,15 +6,10 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Hub dukkan arayuzu. Gun tabanli stok (temel/gunluk/ozel), esya satisi ve silah satisi yapar.
-/// Altin karsiligi kalici stat satisi kaldirildi; eski stat kartlari/dugmeleri gizlenir.
 /// Responsive modal shell runtime'da kurulur.
 /// </summary>
 public class ShopUI : MonoBehaviour
 {
-    [Header("Config")]
-    [Tooltip("Yukseltme maliyetlerini ve artis miktarlarini tanimlayan SO asset")]
-    public UpgradeConfigSO upgradeConfig;
-
     [Header("Gold Display")]
     public TextMeshProUGUI goldText;
 
@@ -97,14 +92,6 @@ public class ShopUI : MonoBehaviour
         else if (weaponDetailPanel != null)
             weaponDetailPanel.SetActive(false);
     }
-
-    // Altin karsiligi kalici stat satisi kaldirildi (save gocu altini iade etti, seviyeleri sifirladi).
-    // Asagidaki uc metot Hub.unity'deki kalici dinleyicilerde (m_MethodName) adlandirildigi icin bos olarak kalir.
-    public void UpgradeHealth() { }
-
-    public void UpgradeDamage() { }
-
-    public void UpgradeTempo() { }
 
     private void RefreshWeaponList()
     {

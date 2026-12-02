@@ -523,13 +523,8 @@ MonoBehaviour:
   arcColor: {r: 1, g: 0.2, b: 0, a: 1}
   parryArcColor: {r: 0, g: 0.8, b: 1, a: 1}
   fadeSpeed: 20
-  arcColorActive: {r: 1, g: 0.2, b: 0, a: 0.9}
-  arcColorParry: {r: 0, g: 0.8, b: 1, a: 0.6}
   arcColorPerfectParry: {r: 1, g: 0.9, b: 0.25, a: 0.95}
-  deflectEdgeColor: {r: 0.2, g: 0.95, b: 1, a: 0.85}
-  perfectDeflectEdgeColor: {r: 1, g: 1, b: 1, a: 1}
   lineWidth: 0.05
-  deflectEdgeWidthMultiplier: 0.7
   arcMaterial: {fileID: 0}
   presentationMode: 2
   attackVfxPresenter: {fileID: 710100000000000005}
@@ -1092,14 +1087,11 @@ MonoBehaviour:
   aimAssistDegrees: 20
   aimAssistExtraCone: 20
   attackStepMaxDistance: 0.9
-  attackStepSeconds: 0.06
   forgiveFirstWhiff: 1
   whiffPenaltyScaleAtT0: 0.4
   damageMultiplier: 1
-  lockMovementDuringAttack: 1
   attackActionLockDuration: 0.18
   actionFacingDuringAttack: 1
-  upgradeConfig: {fileID: 11400000, guid: dc5f1d2cf8b276c48a318959b5b2f878, type: 2}
   deathTargetLossDelay: 0.7
 --- !u!114 &8247960365471509671
 MonoBehaviour:
@@ -1113,14 +1105,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5d33aaf49b72f6b4a9698dfa95de4445, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ParrySystem
-  parryWindow: 0.15
   parryRecovery: 0.5
   windowExtensionPerBlock: 0.05
   maxParryWindow: 0.5
-  parryArcHalfAngle: 14
   counterWindowDuration: 1
-  counterBonusPerMelee: 0.15
-  counterBonusPerRanged: 0.1
   allowProjectileDeflect: 0
   enablePerfectParry: 0
   enableCounterWindow: 0
@@ -1137,7 +1125,6 @@ MonoBehaviour:
   projectileWindowExtensionMultiplier: 1
   projectileMaxWindowBonus: 0
   omniProjectileDeflectWhileActive: 0
-  projectileParryMode: 1
   lockMovementDuringParry: 1
   parryMovementLockDuration: 0.12
   actionFacingDuringParry: 1

@@ -45,8 +45,6 @@ public class EnemyDefenseController : MonoBehaviour
     public bool IsBroken { get; private set; }
     /// <summary>Gard su an kalkik ve calisiyor (kirik degil).</summary>
     public bool IsGuarding => (isGuarding || (owner != null && owner.IsDefenseGuardActive)) && HasGuard && !guard.Broken && !IsBroken;
-    public bool ArmorActive => armorActive;
-    public float LastStabilityDamageTime => lastStabilityDamageTime;
     public bool HasGuard => guard != null && guard.HasGuard;
     public bool IsGuardBroken => guard != null && guard.Broken;
     public float GuardFill01 => guard != null ? guard.Fill01 : 0f;

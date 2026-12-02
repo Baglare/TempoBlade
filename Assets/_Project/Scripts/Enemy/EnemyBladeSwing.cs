@@ -82,18 +82,6 @@ public class EnemyBladeSwing : MonoBehaviour
         s.unparryable = unparryable;
     }
 
-    /// <summary>
-    /// Eski anlik daire vurusunun (merkez, yaricap) yerine gecen savurus: dusmandan daire merkezine dogru,
-    /// daireyi menzil olarak kapsayan bir yay. Merkez dusmanin ustundeyse nisan yonu fallbackAim olur.
-    /// </summary>
-    public void SwingAtCircle(Vector2 center, float radius, Vector2 fallbackAim, float arcDegrees, float seconds,
-        float damage, Action<EnemyPlayerHitResult> onPlayerResult = null, bool unparryable = false)
-    {
-        Vector2 toCenter = center - (Vector2)transform.position;
-        Vector2 aim = toCenter.sqrMagnitude > 0.01f ? toCenter : fallbackAim;
-        Swing(aim, toCenter.magnitude + Mathf.Max(0.05f, radius), arcDegrees, seconds, damage, onPlayerResult, unparryable);
-    }
-
     /// <summary>Coroutine icinde savurus bitene kadar bekler.</summary>
     public System.Collections.IEnumerator WaitUntilDone()
     {

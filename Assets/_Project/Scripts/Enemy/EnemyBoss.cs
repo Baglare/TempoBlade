@@ -82,8 +82,6 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
 
     private static BossRules BossR => CombatCore.Rules.boss ?? new BossRules();
 
-    /// <summary>Gecerli faz (0 = ilk). Eski iki fazli profilde 1 = 2. faz.</summary>
-    public int PhaseIndex => phaseIndex;
     private bool IsLaterPhase => phaseIndex > 0;
     private BossPhaseSpec CurrentPhase => phaseIndex >= 0 && phaseIndex < phases.Count ? phases[phaseIndex] : default;
     private bool HasNextPhase => phaseIndex + 1 < phases.Count;

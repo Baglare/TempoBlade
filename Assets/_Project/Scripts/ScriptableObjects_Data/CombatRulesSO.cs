@@ -77,8 +77,6 @@ public class CombatRulesSO : ScriptableObject
     [Range(0f, 1f)] public float guardlessBreakFraction = 0.6f;
     [Tooltip("Kazanilan carpisma: gard ya da dengeye azami degerin bu orani.")]
     [Range(0f, 1f)] public float clashWonFraction = 0.35f;
-    [Tooltip("Celik Yankisi sok dalgasi: azami dengenin bu orani.")]
-    [Range(0f, 1f)] public float clashEchoFraction = 0.3f;
     [Tooltip("Gard kirilinca acik kalma suresi carpani (Normal, Elit, MiniBoss, Boss); taban 1.3 sn.")]
     public float[] guardBrokenSecondsByClass = { 1.3f, 1.1f, 0.8f, 0.6f };
     [Tooltip("Gard toparlandiktan sonra yeniden kirilamama suresi (gard kilidi yok).")]

@@ -31,12 +31,6 @@ public class WeaponVisual : MonoBehaviour
     public float Fracture => Mathf.Max(0f, appliedFracture);
     public float Glitch => Mathf.Max(0f, appliedGlitch);
 
-    /// <summary>Kabugun ayrilma miktari (0-1).</summary>
-    public void SetFracture(float value) => SetParams(value, appliedGlitch < 0f ? 0f : appliedGlitch);
-
-    /// <summary>Glitch (0-1); yalniz olay aninda sifirdan buyuk tutulmali.</summary>
-    public void SetGlitch(float value) => SetParams(appliedFracture < 0f ? 0f : appliedFracture, value);
-
     public void SetParams(float fracture, float glitch)
     {
         fracture = Mathf.Clamp01(fracture);

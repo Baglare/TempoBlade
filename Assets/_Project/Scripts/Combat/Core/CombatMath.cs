@@ -433,11 +433,6 @@ public static class EffectMath
         return s > cap ? cap : s;
     }
 
-    /// <summary>Kontrol etkisi (sersemletme, cekim) boss/agir hedefte denge baskisina cevrilir.</summary>
-    public static float ControlToBalance(float controlSeconds, float balancePerSecond)
-    {
-        return Math.Max(0f, controlSeconds) * Math.Max(0f, balancePerSecond);
-    }
 }
 
 /// <summary>Tavanli havuz: toplam iyilestirme butcesi, enerji, Irade, rezerv gibi "sinirli birikim" isteyen her sey.</summary>

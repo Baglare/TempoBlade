@@ -28,28 +28,13 @@ public class HeroFormProfile
     public float parryWindowMultiplierV3 = 1f;
     [Tooltip("Yakin dovus parry'si otomatik karsi vurus (riposte) yapar.")]
     public bool riposteOnMeleeParry = false;
-    [Tooltip("Riposte hasari: tempo carpanli temel vurus hasarinin kati.")]
-    public float riposteDamageMultiplier = 0.8f;
-    [Tooltip("Mukemmel parry'de riposte hasarina ek carpan.")]
-    public float ripostePerfectMultiplier = 1.5f;
-    public float riposteStunSeconds = 0.6f;
     [Tooltip("Parry mermileri perk olmadan da geri yollar.")]
     public bool parryDeflectsProjectiles = false;
     [Tooltip("Parry tusu parry yerine Kanli Kabul baslatir.")]
     public bool parryReplacedByBloodAccept = false;
 
     [Header("Kanli Kabul")]
-    public float bloodAcceptWindow = 0.35f;
     public float bloodAcceptCooldown = 0.55f;
-    [Tooltip("Kabul penceresinde alinan hasar orani (0.5 = yarisi).")]
-    [Range(0f, 1f)] public float bloodAcceptDamageTaken = 0.5f;
-    [Tooltip("Emilen her hasar puani icin tempo.")]
-    public float bloodAcceptTempoPerDamage = 1f;
-    [Tooltip("Kabulden sonra sonraki vurusa eklenen karsi saldiri bonusu (0.75 = +%75).")]
-    public float bloodAcceptCounterBonus = 0.75f;
-    [Tooltip("Emilen hasara gore ek karsi saldiri bonusu (hasar puani basina).")]
-    public float bloodAcceptCounterBonusPerDamage = 0.02f;
-    public float bloodAcceptMaxCounterBonus = 1.5f;
 
     [Header("Can calma")]
     [Tooltip("Vurulan hasarin can olarak geri donen orani.")]
@@ -71,7 +56,6 @@ public class HeroFormProfile
     public float nearMissRadius = 3f;
     public float nearMissSlowSeconds = 0.4f;
     [Range(0.05f, 1f)] public float nearMissTimeScale = 0.35f;
-    public float nearMissCounterBonus = 0.6f;
     [Tooltip("Dash dusmanlarin icinden gecer.")]
     public bool dashPassesThroughEnemies = false;
     [Tooltip("Dash'te temas edilen dusmana verilen hasar (tempo carpanli temel vurus hasarinin kati). 0 = yok.")]

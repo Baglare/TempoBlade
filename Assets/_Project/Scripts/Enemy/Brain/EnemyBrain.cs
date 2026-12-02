@@ -233,10 +233,6 @@ public abstract class EnemyBrain : EnemyBase
 
     /// <summary>Bu dusmanin oyuncuya dair su anki ritim okumasi (0..1; gorunur bar degil, karar girdisi; savunmanin kalitesi).</summary>
     public float AttackReadability => pressure != null ? pressure.Readability(Time.time) : 0f;
-    /// <summary>V3 P10: bu dusmanin su anki yuku (0..1; "ne kadar dovuluyorum", ritimden bagimsiz).</summary>
-    public float AttackLoad => pressure != null ? pressure.Load(Time.time) : 0f;
-    /// <summary>V3 P10: Saldiri Baskisi = max(okuma, yuk) (AntiAggression puani, pasif gard, blok/siyrilma/zirhli karsilik).</summary>
-    public float AttackPressureLevel => pressure != null ? pressure.Pressure(Time.time) : 0f;
 
     /// <summary>
     /// Profilin pasif gardi su an kalkik mi (kalkan her zaman). V3 P10 inceleme (#2/#7): baskiyla kalkan gard (Duelist) okuma
@@ -869,9 +865,6 @@ public abstract class EnemyBrain : EnemyBase
 
     /// <summary>V3 P6: atilma oncusu basladi (govde tasiniyor, bicak henuz savrulmadi). Sicrama/atilma gorunumu icin.</summary>
     protected virtual void OnLeadLungeStarted(AttackDefinition move) { }
-
-    /// <summary>Atilma oncusu suruyor mu (bicak henuz savrulmadi).</summary>
-    protected bool LeadLungePending => leadStrikeMove != null;
 
     /// <summary>Etkin evre: surete sabitlenmis yakin dovus saldirisi suretin konumuna ulasti mi (erisim + yay, donuk nisan).</summary>
     private void CheckAltStrike(AttackDefinition m)

@@ -40,12 +40,4 @@ public static class EnemyDamageUtility
         return enemy.TakeDamage(payload);
     }
 
-    public static Vector2 DirectionFromInstigator(EnemyBase enemy, GameObject instigator)
-    {
-        if (enemy == null || instigator == null)
-            return Vector2.zero;
-
-        Vector2 direction = (Vector2)enemy.transform.position - (Vector2)instigator.transform.position;
-        return direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.zero;
-    }
 }

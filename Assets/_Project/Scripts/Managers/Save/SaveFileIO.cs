@@ -97,7 +97,7 @@ public static class SaveFileIO
     }
 
     /// <summary>Bozuk dosyayi yanina "save.corrupt-yyyyMMdd-HHmmss.json" olarak tasir; yeni yolu dondurur (tasinamadiysa null).</summary>
-    public static string Quarantine(string path)
+    public static string Quarantine(string path, string prefix = "save.corrupt")
     {
         try
         {
@@ -106,11 +106,11 @@ public static class SaveFileIO
 
             string dir = Path.GetDirectoryName(path);
             string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
-            string target = Path.Combine(dir ?? string.Empty, "save.corrupt-" + stamp + ".json");
+            string target = Path.Combine(dir ?? string.Empty, prefix + "-" + stamp + ".json");
             int n = 1;
             while (File.Exists(target))
             {
-                target = Path.Combine(dir ?? string.Empty, "save.corrupt-" + stamp + "-" + n + ".json");
+                target = Path.Combine(dir ?? string.Empty, prefix + "-" + stamp + "-" + n + ".json");
                 n++;
             }
 

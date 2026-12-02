@@ -220,6 +220,7 @@ MonoBehaviour:
   facingTurnDelay: 0.18
   facingHorizontalDeadzone: 0.28
   deathVFX: {fileID: 2576387379676683452, guid: 03b4e89c0facd9246b257ac3a92c2e15, type: 3}
+  brainLog: 0
   supportSearchRadius: 10
   desiredSupportDistance: 2.5
   retreatDistance: 3
@@ -266,7 +267,6 @@ MonoBehaviour:
     t3TempoStaticGainMultiplier: 0.88
     t3TempoStaticDecayMultiplier: 1.12
     t3IncomingStunMultiplier: 1.2
-    t3InterruptCooldownPenalty: 0.8
   deathAnimDuration: 0.6
 --- !u!114 &730000000000000001
 MonoBehaviour:
@@ -413,6 +413,7 @@ MonoBehaviour:
   untelegraphedAttackSpeed: 1.3
   hideBelowAlpha: 0.5
   shadeColor: {r: 0.55, g: 0.36, b: 0.96, a: 0.16}
+  partialShadeAlpha: 0.55
   dashTrailColor: {r: 0.13, g: 0.83, b: 0.93, a: 0.7}
   dashTrailSeconds: 0.35
 --- !u!114 &1317286213958886371
@@ -435,6 +436,7 @@ MonoBehaviour:
   tier1: {r: 0.26, g: 1.66, b: 1.86, a: 2}
   tier2: {r: 1.6500001, g: 1.08, b: 2.8799999, a: 3}
   tier3: {r: 3.76, g: 1.08, b: 1.08, a: 4}
+  tier4: {r: 6, g: 3.3000002, b: 2.1, a: 6}
   blendTime: 0.25
 --- !u!1001 &504010518077336486
 PrefabInstance:

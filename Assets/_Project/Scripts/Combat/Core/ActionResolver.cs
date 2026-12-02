@@ -192,12 +192,6 @@ public sealed class ActionResolver
         return Hand.PhaseAt(now) != ActionPhase.None || Move.PhaseAt(now) != ActionPhase.None;
     }
 
-    /// <summary>Savunma odagi: baglayici eylem yok ve son baglayici eylemin uzerinden yeterli sure gecti.</summary>
-    public bool IsFocused(float now)
-    {
-        return !IsBusy(now) && now - lastBindingEnd >= rules.focusSettleSeconds;
-    }
-
     public ActionPhase PhaseOf(ActionKind kind, float now)
     {
         ActionTimeline lane = LaneOf(kind);
@@ -631,8 +625,6 @@ public sealed class ActionResolver
         return i >= 0 && locks[i].IsActive(now) ? locks[i].until : now;
     }
 
-    public float LockRemaining(ActionKind kind, float now) { return LockedUntil(kind, now) - now; }
-
     /// <summary>Kilit kaydi (sinif, kaynak); kilit yoksa lockClass None.</summary>
     public ForcedLock LockOf(ActionKind kind, float now)
     {
@@ -756,9 +748,6 @@ public sealed class ActionResolver
     }
 
     public bool CanScriptedTakeover(float now) { return ScriptedTakeoverLegalAt(now) <= now; }
-
-    /// <summary>Etkin pencereyi erken kapatip toparlanmaya gecirmek isteyen yurutuculer icin (ornegin Dash duvara carpti).</summary>
-    public void EndNow(ActionKind kind, float now) { StopKind(kind, now, false); }
 
     /// <summary>Sendeleme / olum: iki serit de kesilir, tampon silinir, odak sifirlanir.</summary>
     public void Interrupt(float now)

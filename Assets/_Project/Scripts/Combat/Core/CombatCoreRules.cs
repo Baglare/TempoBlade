@@ -113,7 +113,6 @@ public class ActionRules
     public float parryStartup = 0.10f;
     public float parryCooldown = 1.2f;
     public float dashCooldown = 0.45f;
-    public float bloodAcceptStartup = 0.08f;
     public float bloodAcceptCooldown = 0.55f;
     /// <summary>
     /// V2 Dash dokunulmazligi (sn). Artik okunmaz: V3 oyuncu Dash'i ve StrikeFairness savunma modeli (P7)
@@ -369,10 +368,6 @@ public class ActionRules
 public class TempoEconomyRules
 {
     // --- Savunma Butcesi (belge 8.2) ---
-    /// <summary>V2 tek havuz. V3 okumaz (defensePoolBaseV3 + canli dusman + boss); asset uyumlulugu icin durur.</summary>
-    public float defenseBudget = 24f;
-    /// <summary>V2 kuresel ardisik basamak (+12/+8/+4/+0). V3 okumaz (defenseRepeatFactorsV3, rakip/hamle/aile basina).</summary>
-    public float[] defenseStepFactors = { 1f, 0.6667f, 0.3333f, 0f };
 
     // --- V3 P9 uc katmanli Savunma Butcesi (tasarim 8.1; plan bolum 3). Hepsi yeni alan (asset'te yok, kod varsayilani) ---
     // Katman 1: tehdit kimligi tek odul. Katman 2: (rakip, hamle, savunma ailesi) tekrar carpani. Katman 3: karsilasma havuzu.
@@ -402,8 +397,6 @@ public class TempoEconomyRules
     public float refillPerProgress = 24f;
     /// <summary>Tek bir ilerleme olayinin yenileyebilecegi en buyuk butce.</summary>
     public float maxRefillPerEvent = 10f;
-    /// <summary>V2: bu kadar butce yenilenince kuresel basamak geri gelirdi. V3 okumaz (tekrar basamagi zamanla geri gelir).</summary>
-    public float refillPerStepBack = 8f;
 
     // Ilerleme agirliklari
     public float progressGuardBreak = 0.35f;

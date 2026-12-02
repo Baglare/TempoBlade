@@ -13,9 +13,6 @@ public class EnemyTrapper : EnemyBrain
     public class TrapperTempoConfig
     {
         public TempoTierFloatValue trapSpawnIntervalMultiplier = new TempoTierFloatValue { t0 = 1f, t1 = 0.9f, t2 = 0.9f, t3 = 0.8f };
-        public float t1CentralBiasDistance = 1.75f;
-        public int t2PlacementSamples = 10;
-        public float t2ForwardBias = 4f;
         public float t3SelfRootDuration = 0.3f;
         public TrapRuntimeSettings t3TrapOverrides = new TrapRuntimeSettings
         {
@@ -324,13 +321,6 @@ public class EnemyTrapper : EnemyBrain
             if (trap != null && Vector2.Distance(spawnPosition, trap.transform.position) < minTrapDistance)
                 return true;
         return false;
-    }
-
-    public void DestroyAllTraps()
-    {
-        foreach (TrapArea trap in activeTraps)
-            if (trap != null) Destroy(trap.gameObject);
-        activeTraps.Clear();
     }
 
     protected override void OnDeathAnimationStart()

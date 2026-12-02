@@ -151,11 +151,9 @@ public sealed class DefenseWindow
 
     public bool IsOpen { get { return open; } }
     public int Blocks { get { return blocks; } }
-    public int Perfects { get { return perfects; } }
     public bool HadWrongDirection { get { return wrongDirection; } }
     /// <summary>Acilis sayaci (her Open bir artar).</summary>
     public int Serial { get { return serial; } }
-    public float OpenedAt { get { return openedAt; } }
     public float PerfectSeconds { get { return perfectSeconds; } }
 
     public void Open(float now, float perfectWindowSeconds)

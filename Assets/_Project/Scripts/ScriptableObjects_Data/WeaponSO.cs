@@ -5,8 +5,6 @@ public class WeaponSO : ScriptableObject
 {
     /// <summary>Azami yukseltme seviyesi (+15). Seviye dizileri (damagePerLevel...) 10 elemanli kalabilir: son eleman devam eder.</summary>
     public const int MaxUpgradeLevel = 15;
-    /// <summary>Eski specialization secimi bu seviyede acilir (nadirlik sisteminden once azami seviyeydi).</summary>
-    public const int SpecializationLevel = 10;
 
     [Header("Identity")]
     [Tooltip("Kayit anahtari; degistirme. Oyuncuya gorunen ad icin displayNameTr kullan.")]
@@ -26,9 +24,6 @@ public class WeaponSO : ScriptableObject
     [Header("Combo Sequence")]
     [Tooltip("Kombo adimlari. Bos birakilirsa tek vurus olarak calisir.")]
     public ComboStepData[] comboSteps;
-
-    [Header("Tempo Identity")]
-    public TempoIdentity tempoIdentity;
 
     [Header("Weapon Profiles")]
     public WeaponAttackRhythmProfile attackRhythmProfile = new WeaponAttackRhythmProfile();
@@ -195,9 +190,3 @@ public class WeaponSO : ScriptableObject
     }
 }
 
-public enum TempoIdentity
-{
-    Balanced,
-    Rusher,
-    Heavy
-}

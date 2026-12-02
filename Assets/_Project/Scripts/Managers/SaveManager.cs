@@ -96,6 +96,8 @@ public class SaveManager : MonoBehaviour
 
         SaveData loaded = null;
         string path = SaveFilePath;
+        int tooOldVersion = -1;
+        string tooOldMovedTo = null;
         writesBlocked = false;
         SaveFileIO.RecoverInterruptedWrite(path);
 
@@ -132,6 +134,17 @@ public class SaveManager : MonoBehaviour
                 if (moved == null && File.Exists(path))
                     writesBlocked = true; // dosya yerinde duruyor: bu oturumda ustune yazma
             }
+            else if (SaveMigrations.IsTooOld(loaded))
+            {
+                // v2'den eski kayit artik tasinmaz (eski beceri agaci donemi): ezilmez, yanina tasinir, yeni kayit baslar.
+                tooOldVersion = loaded.saveVersion;
+                tooOldMovedTo = SaveFileIO.Quarantine(path, "save.eski-v" + loaded.saveVersion);
+                Debug.LogWarning("[SaveManager] Kayit cok eski (v" + loaded.saveVersion + "). " + (tooOldMovedTo != null
+                    ? "Dosya sunun yanina tasindi: " + tooOldMovedTo : "Dosya tasinamadi; bu oturumda ustune yazilmayacak.") + " Yeni kayitla devam ediliyor.");
+                loaded = null;
+                if (tooOldMovedTo == null && File.Exists(path))
+                    writesBlocked = true;
+            }
         }
 
         bool needsMigration = false;
@@ -161,6 +174,10 @@ public class SaveManager : MonoBehaviour
         }
 
         EnsureDataIntegrity(true);
+
+        if (tooOldVersion >= 0)
+            data.pendingNotices.Add("Eski kaydın (v" + tooOldVersion + ") bu sürümde açılamıyor; yeni bir kayıt başladı. "
+                + (tooOldMovedTo != null ? "Eski dosya silinmedi: " + Path.GetFileName(tooOldMovedTo) : "Eski dosyaya dokunulmadı."));
 
         if (needsMigration)
         {
@@ -235,17 +252,6 @@ public class SaveManager : MonoBehaviour
         return data.unlockedWeapons.Contains(weaponName);
     }
 
-    public int GetResourceAmount(ProgressionResourceType resourceType)
-    {
-        EnsureDataIntegrity(false);
-        return data.persistentResourceWallet.GetAmount(resourceType);
-    }
-
-    public bool SpendResources(IReadOnlyList<ProgressionResourceCost> costs)
-    {
-        return ProgressionResourceWalletService.SpendCosts(costs);
-    }
-
     private void EnsureDataIntegrity(bool logFallbacks)
     {
         if (data == null)
@@ -253,7 +259,6 @@ public class SaveManager : MonoBehaviour
 
         data.EnsureProgressionState();
         ProgressionResourceWalletService.SyncLegacyGoldState(data, logFallbacks);
-        CoreProgressionService.SyncLegacyCoreState(data, logFallbacks);
         WeaponProgressionService.SyncLegacyWeaponState(data, logFallbacks);
         PactContractService.SyncState(data);
 
@@ -272,7 +277,7 @@ public class SaveManager : MonoBehaviour
 public class WeaponUpgradeEntry
 {
     public string weaponName;
-    public int upgradeLevel; // 0 = +0, 1 = +1, ..., 10 = +10
+    public int upgradeLevel; // 0 = +0 ... WeaponRarityRules.MaxLevel
 }
 
 [System.Serializable]
@@ -297,11 +302,6 @@ public class SaveData
     public int totalRunsPlayed = 0;
     public int bestRoomReached = 0;
 
-    // Kalici yukseltme seviyeleri
-    public int bonusMaxHealth = 0;
-    public int bonusDamageMultiplier = 0;
-    public int bonusTempoGain = 0;
-
     // Acilmis silahlar
     public List<string> unlockedWeapons = new List<string> { "Starting Weapon" };
 
@@ -314,15 +314,8 @@ public class SaveData
 
     // Yeni progression state bloklari
     public PersistentResourceWalletState persistentResourceWallet = new PersistentResourceWalletState();
-    public CoreProgressionState coreProgressionState = new CoreProgressionState();
     public WeaponProgressionState weaponProgressionState = new WeaponProgressionState();
     public PactContractState pactContractState = new PactContractState();
-
-    // ── Eksen Bazlı Progression (Skill Tree) State ──
-    public List<string> unlockedSkillNodeIds = new List<string>();
-    public List<FormAffinityEntry> formAffinities = new List<FormAffinityEntry>();
-    public List<AxisCommitmentEntry> axisCommitments = new List<AxisCommitmentEntry>();
-    public List<TreeProgressionEntry> treeProgressions = new List<TreeProgressionEntry>();
 
     // ── Kahraman formu (Docs/design/form-sistemi.md) ──
     // Kayit basina bir kez secilir: "None" (secilmedi), "Human", "Demon". Metin olarak tutulur ki enum sirasi degisse de kayit bozulmasin.
@@ -331,7 +324,7 @@ public class SaveData
     // ── Savas Okuyucu kalici profili (Docs/design/savas-okuyucu.md). Eski kayitta yoksa bos profil. ──
     public PlayerStyleProfile playerStyle = new PlayerStyleProfile();
 
-    // ── Nabiz halkasi (prototip). Eski kayitta yoksa bos blok: bos steps = varsayilan halka, bos unlockedTokens = tum tokenlar acik. ──
+    // ── Nabiz halkasi. Eski kayitta yoksa bos blok: bos steps = varsayilan halka; acik tokenlar acikca yazilir (PulseRingRules). ──
     public PulseRingState pulseRing = new PulseRingState();
 
     // ── Omurga dalgasi (surum 1) ──
@@ -345,7 +338,7 @@ public class SaveData
     public bool humanHeartAwakened;
     public List<string> pendingNotices = new List<string>();   // oyuncuya gosterilecek bekleyen bildirimler
 
-    // ── Skill tree v2 (surum 2): 4 temel agac + ortak form havuzu. Eski treeProgressions/unlockedSkillNodeIds yalniz geri donus icin tutulur. ──
+    // ── Skill tree v2 (surum 2): 4 temel agac + ortak form havuzu. ──
     public SkillTreeSaveState skillTrees = new SkillTreeSaveState();
 
     // ── Bestekar (C07 Cift Yorum, C10 Buyuk Beste): Hub'da Kalip Defteri'nden secilir. Eski kayitta yoksa bos blok. ──
@@ -355,7 +348,7 @@ public class SaveData
     public HiddenSynergySaveState synergies = new HiddenSynergySaveState();
 
     /// <summary>
-    /// Belirtilen silahın yükseltme seviyesini döndürür (0-9).
+    /// Belirtilen silahın yükseltme seviyesini döndürür (0 .. WeaponRarityRules.MaxLevel).
     /// </summary>
     public int GetWeaponLevel(string weaponName)
     {
@@ -395,24 +388,6 @@ public class SaveData
         return string.Empty;
     }
 
-    public void SetWeaponSpecializationChoice(string weaponName, string specializationChoiceId)
-    {
-        foreach (var entry in weaponSpecializations)
-        {
-            if (entry.weaponName == weaponName)
-            {
-                entry.specializationChoiceId = specializationChoiceId;
-                return;
-            }
-        }
-
-        weaponSpecializations.Add(new WeaponSpecializationEntry
-        {
-            weaponName = weaponName,
-            specializationChoiceId = specializationChoiceId
-        });
-    }
-
     public void EnsureProgressionState()
     {
         if (unlockedWeapons == null)
@@ -424,23 +399,8 @@ public class SaveData
         if (weaponSpecializations == null)
             weaponSpecializations = new List<WeaponSpecializationEntry>();
 
-        if (unlockedSkillNodeIds == null)
-            unlockedSkillNodeIds = new List<string>();
-
-        if (formAffinities == null)
-            formAffinities = new List<FormAffinityEntry>();
-
-        if (axisCommitments == null)
-            axisCommitments = new List<AxisCommitmentEntry>();
-
-        if (treeProgressions == null)
-            treeProgressions = new List<TreeProgressionEntry>();
-
         if (persistentResourceWallet == null)
             persistentResourceWallet = new PersistentResourceWalletState();
-
-        if (coreProgressionState == null)
-            coreProgressionState = new CoreProgressionState();
 
         if (weaponProgressionState == null)
             weaponProgressionState = new WeaponProgressionState();
@@ -621,21 +581,4 @@ public class PulseRingState
     public List<string> unlockedTokens = new List<string>();
 }
 
-// ── Skill Tree Save Yapıları ──
 
-[System.Serializable]
-public class FormAffinityEntry
-{
-    public string formId;
-    public int affinity;
-}
-
-[System.Serializable]
-public class AxisCommitmentEntry
-{
-    public string axisId;
-    public bool isCommitted;
-    public string commitmentNodeId = "";
-    public string chosenRoute = "";
-    public int highestUnlockedTier;
-}

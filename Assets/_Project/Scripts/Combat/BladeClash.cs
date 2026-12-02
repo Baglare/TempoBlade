@@ -23,15 +23,6 @@ using UnityEngine;
 /// </summary>
 public static class BladeClash
 {
-    public enum ClashCheck
-    {
-        /// <summary>Carpisma kosulu yok; normal savunma/hasar akisi devam eder.</summary>
-        None = 0,
-        /// <summary>Carpisma oldu ve dusman saldirisi durdu (Ezici/Kazanma/Dengeli).</summary>
-        Clashed = 1,
-        /// <summary>Carpisma oldu ama oyuncu kaybetti (yenilgi ya da ezici yenilgi).</summary>
-        Lost = 2,
-    }
 
     public static float EnemyStagger = 0.5f;
     /// <summary>Eski sabit Tempo kazanci; artik kullanilmaz (Tempo Savunma Butcesinden gelir). Gelistirici ayari icin korunur.</summary>

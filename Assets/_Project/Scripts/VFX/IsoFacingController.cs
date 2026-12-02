@@ -36,16 +36,11 @@ public class IsoFacingController : MonoBehaviour
 
     private Vector3 lastWorldPosition;
 
-    public Vector2 CurrentDirection => currentDirection;
-    public Vector2 MovementFacingDirection => movementFacingDirection;
-    public Vector2 AimDirection => aimDirection;
     public Vector2 ActionFacingDirection => actionFacingDirection;
     public Vector2 CurrentVisualFacingDirection => currentVisualFacingDirection;
     public bool ActionFacingOverrideActive => actionFacingOverrideActive;
     public IsoFacingSource ChosenFacingSource => chosenFacingSource;
-    public Vector2 RawMoveInput => rawMoveInput;
     public bool HasMoveInput => hasMoveInput;
-    public int FacingIndex => facingIndex;
     public bool IsMoving => isMoving;
 
     private float actionFacingOverrideUntil;

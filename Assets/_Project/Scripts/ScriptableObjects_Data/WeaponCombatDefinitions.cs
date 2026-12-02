@@ -17,15 +17,6 @@ public enum WeaponType
     DualSwords
 }
 
-public enum WeaponMilestoneState
-{
-    Base,
-    ReinforcementI,
-    ReinforcementII,
-    SpecializationPending,
-    Specialized
-}
-
 [Serializable]
 public class WeaponAttackRhythmProfile
 {
@@ -178,8 +169,6 @@ public struct WeaponResolvedStats
     public float arcDegrees;
     /// <summary>Tusa basis ile darbenin baslamasi arasindaki sure (sn); animasyon darbe karesini buna denk getirir.</summary>
     public float impactLead;
-    public WeaponMilestoneState milestoneState;
-    public string milestoneLabel;
     public string specializationId;
     public string specializationName;
 }

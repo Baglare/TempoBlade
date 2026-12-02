@@ -94,51 +94,6 @@ public static class ProgressionResourceWalletService
         return true;
     }
 
-    public static bool CanAfford(IReadOnlyList<ProgressionResourceCost> costs)
-    {
-        if (costs == null)
-            return true;
-
-        for (int i = 0; i < costs.Count; i++)
-        {
-            ProgressionResourceCost cost = costs[i];
-            if (cost == null || cost.amount <= 0)
-                continue;
-
-            if (!HasPersistentAmount(cost.resourceType, cost.amount))
-                return false;
-        }
-
-        return true;
-    }
-
-    public static bool SpendCosts(IReadOnlyList<ProgressionResourceCost> costs, bool saveImmediately = true)
-    {
-        if (!CanAfford(costs))
-            return false;
-
-        if (costs != null)
-        {
-            for (int i = 0; i < costs.Count; i++)
-            {
-                ProgressionResourceCost cost = costs[i];
-                if (cost == null || cost.amount <= 0)
-                    continue;
-
-                SpendPersistentResource(cost.resourceType, cost.amount, false);
-            }
-        }
-
-        SaveData data = GetSaveData();
-        if (data != null)
-            SyncLegacyGoldMirror(data);
-
-        if (saveImmediately && SaveManager.Instance != null)
-            SaveManager.Instance.Save();
-
-        return true;
-    }
-
     private static SaveData GetSaveData()
     {
         return SaveManager.Instance != null ? SaveManager.Instance.data : null;
@@ -173,12 +128,6 @@ public static class RunResourceBankService
     public static int GetAmount(ProgressionResourceType type)
     {
         return GetRunBank().GetAmount(type);
-    }
-
-    public static List<ProgressionResourceEntry> GetEntriesSnapshot()
-    {
-        RunResourceBankState bank = GetRunBank();
-        return bank.entries != null ? new List<ProgressionResourceEntry>(bank.entries) : new List<ProgressionResourceEntry>();
     }
 
     public static void DepositAllToPersistent()

@@ -125,7 +125,6 @@ public sealed class KanonSession
     private int recorded;
 
     public bool IsArmed => armed;
-    public int PendingCount => entries.Count;
 
     public KanonSession(PlayerCombat combat, Transform fxRoot, AudioSource audio, float delay, float damageShare, int maxAttacks, float window)
     {

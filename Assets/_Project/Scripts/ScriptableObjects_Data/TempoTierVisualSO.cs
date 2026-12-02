@@ -11,10 +11,6 @@ public class TempoTierVisualSO : ScriptableObject
     [System.Serializable]
     public class TierVisual
     {
-        [Header("UI")]
-        [Tooltip("Tempo bar dolgu rengi")]
-        public Color uiBarColor = Color.white;
-
         [Header("Ekran Geçiş Efekti")]
         [Tooltip("Tier'a geçişte ekran flash rengi")]
         public Color transitionFlashColor = new Color(1f, 1f, 1f, 0.3f);

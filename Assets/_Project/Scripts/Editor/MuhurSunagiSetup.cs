@@ -83,7 +83,7 @@ public static class MuhurSunagiSetup
             while (it.NextVisible(enter))
             {
                 enter = false;
-                if (it.name == "m_Script" || it.name == "interactionType" || it.name == "promptText") continue;
+                if (it.name == "m_Script" || it.name == "interactionType") continue;
                 dst.CopyFromSerializedProperty(it);
             }
             dst.ApplyModifiedPropertiesWithoutUndo();
@@ -96,7 +96,6 @@ public static class MuhurSunagiSetup
         }
 
         comp.interactionType = HubInteractable.InteractionType.OpenSealAltar;
-        comp.promptText = "[E] - Mühür Sunağı";
 
         bool nudged = false;
         pos = ResolveOverlap(scene, pos, comp.interactionRadius, existing, ref nudged);

@@ -167,6 +167,7 @@ MonoBehaviour:
   untelegraphedAttackSpeed: 1.3
   hideBelowAlpha: 0.5
   shadeColor: {r: 0.55, g: 0.36, b: 0.96, a: 0.16}
+  partialShadeAlpha: 0.55
   dashTrailColor: {r: 0.13, g: 0.83, b: 0.93, a: 0.7}
   dashTrailSeconds: 0.35
 --- !u!114 &879758412167762973
@@ -189,6 +190,7 @@ MonoBehaviour:
   tier1: {r: 0.26, g: 1.66, b: 1.86, a: 2}
   tier2: {r: 1.6500001, g: 1.08, b: 2.8799999, a: 3}
   tier3: {r: 3.76, g: 1.08, b: 1.08, a: 4}
+  tier4: {r: 6, g: 3.3000002, b: 2.1, a: 6}
   blendTime: 0.25
 --- !u!1 &8648069523064809760
 GameObject:
@@ -318,6 +320,7 @@ MonoBehaviour:
   facingTurnDelay: 0.18
   facingHorizontalDeadzone: 0.28
   deathVFX: {fileID: 2576387379676683452, guid: 03b4e89c0facd9246b257ac3a92c2e15, type: 3}
+  brainLog: 0
   bladeReachBonus: 0.1
   weaponArcVisual: {fileID: 0}
   tempoConfig:
@@ -341,23 +344,8 @@ MonoBehaviour:
       t1: 1
       t2: 1
       t3: 1.35
-    swingArcMultiplier:
-      t0: 1
-      t1: 1
-      t2: 1
-      t3: 1.28
-    t2ComboHits: 2
-    t3MinComboHits: 2
-    t3MaxComboHits: 3
     windupTime: 0.35
     activeFrames: 0.18
-    comboStepGap: 0.12
-  attackTiming:
-    hitOpenNormalizedTime: 0.42
-    hitCloseNormalizedTime: 0.66
-    minimumHitOpenDelay: 0.04
-    minimumActiveDuration: 0.05
-    attackStatePadding: 0.02
 --- !u!114 &720100000000000001
 MonoBehaviour:
   m_ObjectHideFlags: 0

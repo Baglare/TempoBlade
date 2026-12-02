@@ -166,8 +166,6 @@ public sealed class AstralBladeTrail
         sectorHalf = arcDegrees * 0.5f;
     }
 
-    public void ClearSector() => hasSector = false;
-
     private float SectorWeight(Vector3 tip, Vector3 up)
     {
         if (!hasSector) return 1f;
