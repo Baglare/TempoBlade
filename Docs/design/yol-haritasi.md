@@ -1,6 +1,6 @@
 # TempoBlade yol haritası
 
-Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1'i kullanıcı denedi ("Sorunsuz"). Aşama 2 kodlandı ve izole kopyada test edildi; deneme kopyasına eklenmeyi bekliyor.** Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
+Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1'i kullanıcı denedi ("Sorunsuz"). Aşama 2 `unity_pull`'da, kullanıcının denemesi bekleniyor.** Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
 
 ## Kısa sıra
 
@@ -8,7 +8,7 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 |---|---|---|---|
 | 0 | Kural ve deneme kopyası | Koruma kuralı netleşir, biten düzeltmeler oynanır | Bitti (kullanıcı denedi: "Sorunsuz") |
 | 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | Bitti (kullanıcı denedi: "Sorunsuz") |
-| 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Kodlandı; `unity_pull` kapalıyken ekleme ve deneme |
+| 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | `unity_pull`'da deneme |
 | 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kural tablosuna onay |
 | 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Taslak seçimi |
 | 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Önce taslak, sonra üretim onayı |
@@ -71,6 +71,7 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 - `Assets` altındaki eski YAML alanları: Unity prefab'ları açınca kendisi temizler; izole kopyada yeniden yazılan 8 prefab dala alındı.
 
 **Test (son kod):** Omurga 421/421 (eski dönüşüm testleri kalktı), savaş 5133/5133. İzole Unity: aşama 1 senaryosu 34/34 (çok eski kayıt kenara alındı; zaten v3 olan kayda dokunulmadı), menüler 120/120, oyun akışı 71/71, odalar 138/138 (bir test odası eksik), dilim 26/26; hata 0, kullanıcı kayıtları aynı. İlk koşudaki üç kırmızı test varsayımıydı (deneme kaydını kullanıcı `unity_pull`'da v3'e geçirmişti). Build, gerçek ekran ve fare denenmedi.
+**Deneme kopyası:** `d7b9235` `unity_pull`'a eklendi (100 dosya: 82 değişen, 18 silinen; yeni hâl önce geçici klasörde derlendi, sonra Unity dışı derleme 0 hata). Kopyada Unity'nin kendi eklediği üç varsayılan alan dışında fark yoktu; kayıt adı satırı korundu. Yedek: `D:/TempoBladeStudio/work/main/unity_pull_asama2_oncesi/` (iki kayıt klasörü dahil).
 
 ## Aşama 3 — Tehlikeler savunma sistemine
 **Neden dışarıda kaldılar:** elit saldırılar Nisan'da yazıldı, yeni sistem 29 Kasım'da geldi. O geçişte yakın dövüş ve mermiler taşındı; tuzak ve patlamalar kapsamı küçük tutmak için bilerek bırakıldı (`combat-v3-dalgasi.md`, madde #10). Bugün bunlardan yalnız Dash dokunulmazlığıyla kaçılır; Parry ve Kanlı Kabul işlemez. Normal odalarda yalnız Tuzakçı'nın zehri görülür. Üç elit saldırısı (tuzak bağı, kararsız çekirdek, patlayan mermi) gerçek odalarda çıkmıyor.
