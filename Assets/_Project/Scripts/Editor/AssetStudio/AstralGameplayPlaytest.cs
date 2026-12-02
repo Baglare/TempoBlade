@@ -90,7 +90,7 @@ public static class AstralGameplayPlaytest
         }
         AstralSliceInputRig.Begin();
         string[] args = Environment.GetCommandLineArgs();
-        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbStage6") >= 0 ? Stage6Scenario() : Array.IndexOf(args, "-tbOnsezi") >= 0 ? OnseziScenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
+        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbStage6") >= 0 ? Stage6Scenario() : Array.IndexOf(args, "-tbOnsezi") >= 0 ? OnseziScenario() : Array.IndexOf(args, "-tbMuhur") >= 0 ? MuhurScenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
         EditorApplication.update += Tick;
     }
 
@@ -1962,6 +1962,314 @@ public static class AstralGameplayPlaytest
             + ", muhur " + OnseziSound.Plays(OnseziSound.Kind.Seal));
         Check("senaryoBitti", true);
     }
+
+    // ---- Asama 7 Muhurdarlar (-tbMuhur): kapilar, Tempo gorusu, olgunluk, akis ve 18 armaganin davranisi ----
+
+    private static EnemyBase SpawnDummy(Vector2 at, string prefab = "Enemy_Dummy")
+    {
+        var pf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/" + prefab + ".prefab");
+        if (pf == null) return null;
+        return Object.Instantiate(pf, new Vector3(at.x, at.y, 0f), Quaternion.identity).GetComponent<EnemyBase>();
+    }
+
+    private static void Grant(BoonId id) => SealBoonRun.Grant(id, BoonRarity.Efsane);
+
+    private static IEnumerator MuhurScenario()
+    {
+        report["schema"] = "tb.muhur/1";
+        yield return Until(() => Player() != null && SaveManager.Instance != null && RoomManager.Instance != null, 60);
+        if (Player() == null || RoomManager.Instance == null) { Check("oyunAcildi", false); yield break; }
+        keepAlive = true;
+        AttackRangeDisplay.Override = false;
+        OnseziSystem.Override = true;
+        SealBoonRun.ResetRun();
+        SealBoonRun.SeedForTest(7);
+        yield return StartRoom("Room_01.asset", null);
+        yield return F8();
+        yield return Seconds(0.5);
+        PlayerCombat pc = Player();
+        PlayerController mover = pc.GetComponent<PlayerController>();
+        AstralSliceInputRig.Pair(pc.gameObject);
+
+        // 1) Katalog: 16 armagan x (cekirdek + 3 damar) + 2 ikiz muhur, her Muhurdar'da dort.
+        int singles = SealBoonCatalog.All.Count(d => !d.IsTwin && d.veins.Length == 3 && d.core.Length > 10);
+        int twins = SealBoonCatalog.All.Count(d => d.IsTwin);
+        bool four = Enumerable.Range(0, 4).All(k => SealBoonCatalog.All.Count(d => !d.IsTwin && (int)d.keeper == k) == 4);
+        Check("katalog", singles == 16 && twins == 2 && four, singles + " armagan, " + twins + " ikiz");
+        // Damar satirlari "\n+ " ile baslar (metnin icindeki "+6" sayilmaz).
+        int Lines(BoonRarity r) => SealBoonCatalog.Describe(SealBoonCatalog.Get(BoonId.AsiliAn), r).Split(new[] { "\n+ " }, System.StringSplitOptions.None).Length - 1;
+        Check("nadirlikDamar", Lines(BoonRarity.Siradan) == 0 && Lines(BoonRarity.Nadir) == 1 && Lines(BoonRarity.Destansi) == 2 && Lines(BoonRarity.Efsane) == 3,
+            Lines(BoonRarity.Siradan) + "/" + Lines(BoonRarity.Nadir) + "/" + Lines(BoonRarity.Destansi) + "/" + Lines(BoonRarity.Efsane));
+
+        // 2) Kapilar: oda temizlenince teklif, ilk kapi Muhur; T0 gorusu yalniz tur, T3 nadirlik.
+        RewardDoor[] doors = Object.FindObjectsByType<RewardDoor>(FindObjectsSortMode.None);
+        TempoManager.Instance.SetTempoImmediate(0f, true);
+        yield return ClearRoom("muhur");
+        yield return Seconds(1.0);
+        var infos = SealBoonRun.Doors.ToList();
+        Check("kapilarTeklifAldi", infos.Count > 0 && infos.Count == doors.Count(d => d != null && d.State == RewardDoor.DoorState.Unlocked),
+            string.Join(" | ", infos.Select(i => i.Value.offer + ":" + SealBoonView.FarText(i.Value))));
+        var seal = infos.FirstOrDefault(i => i.Value.offer == SealBoonRun.Offer.Seal);
+        Check("enAzBirMuhur", seal.Key != null);
+        if (seal.Key != null)
+        {
+            Check("t0YalnizTur", SealBoonRun.VisionTier == 0 && SealBoonView.FarText(seal.Value) == "Mühür", SealBoonView.FarText(seal.Value));
+            Check("t0GenelIsaret", seal.Value.reward.icon == SealSigils.Seal());
+            Check("yakindaTamKart", SealBoonView.NearText(seal.Value).Contains(SealBoonCatalog.Get(seal.Value.boon).name), SealBoonView.NearText(seal.Value).Replace("\n", " / "));
+        }
+        Shot("muhur_kapilar_t0");
+        TempoManager.Instance.SetTempoImmediate(97f, true);
+        SealBoonRun.AssignDoors(RoomManagerDoors(), PossibleRewards(), true);
+        var t3 = SealBoonRun.Doors.FirstOrDefault(i => i.Value.offer == SealBoonRun.Offer.Seal);
+        Check("t3NadirlikVeElit", t3.Key != null && SealBoonRun.VisionTier == 3 && SealBoonView.FarText(t3.Value).Contains(SealBoonCatalog.RarityNames[(int)t3.Value.rarity])
+            && SealBoonView.FarText(t3.Value).Contains("elit"), t3.Key != null ? SealBoonView.FarText(t3.Value) : "yok");
+        if (t3.Key != null) Check("t1MuhurdarIsareti", t3.Value.reward.icon == SealSigils.Keeper(SealBoonCatalog.Get(t3.Value.boon).keeper));
+        yield return null;
+        Shot("muhur_kapilar_t3");
+
+        // 3) Olgunluk: Muhur kapisi gorulup baska kapi secilince o Muhurdar'in sonraki teklifi nadirlesir.
+        string maturity = "denenmedi";
+        bool matured = false;
+        for (int tries = 0; tries < 30 && !matured; tries++)
+        {
+            SealBoonRun.AssignDoors(RoomManagerDoors(), PossibleRewards(), false);
+            var s0 = SealBoonRun.Doors.FirstOrDefault(i => i.Value.offer == SealBoonRun.Offer.Seal);
+            var other = SealBoonRun.Doors.FirstOrDefault(i => i.Value.offer != SealBoonRun.Offer.Seal);
+            if (s0.Key == null || other.Key == null) continue;
+            Sealkeeper k = SealBoonCatalog.Get(s0.Value.boon).keeper;
+            int before = SealBoonRun.Maturity(k);
+            SealBoonRun.OnDoorChosen(other.Key);
+            int after = SealBoonRun.Maturity(k);
+            int minRarity = Enumerable.Range(0, 20).Select(_ => (int)SealBoonRun.RollRarity(k)).Min();
+            matured = after == before + 1 && minRarity >= after;
+            maturity = k + " olgunluk " + before + "->" + after + ", en dusuk nadirlik " + minRarity;
+        }
+        Check("olgunlukNadirlestirir", matured, maturity);
+        RoomManager.Instance.currentRoomData = AssetDatabase.LoadAssetAtPath<RoomSO>(Rooms + "Room_01.asset");
+
+        // 4) Akis: kapinin odulu bir sonraki oda temizlenince verilir (RunManager); Derinlestirme; On-Tempo; ikiz muhur.
+        SealBoonRun.ResetRun();
+        var so = ScriptableObject.CreateInstance<SealBoonRewardSO>();
+        so.Setup(BoonId.GecikmisSes, BoonRarity.Nadir, 2);
+        RunManager.Instance.SetNextRewardContext(so);
+        RunManager.Instance.GrantPendingReward();
+        Check("odulAkisiArmaganVerir", SealBoonRun.Has(BoonId.GecikmisSes) && SealBoonRun.Veins(BoonId.GecikmisSes) == 1, SealBoonRun.Veins(BoonId.GecikmisSes));
+        SealBoonRun.Deepen(BoonId.GecikmisSes);
+        Check("derinlestirmeDamarEkler", SealBoonRun.Veins(BoonId.GecikmisSes) == 2);
+        SealBoonRun.Grant(BoonId.AsiliAn, BoonRarity.Siradan);
+        bool twinSeen = false, preSeen = false;
+        for (int tries = 0; tries < 60 && !(twinSeen && preSeen); tries++)
+        {
+            SealBoonRun.AssignDoors(RoomManagerDoors(), PossibleRewards(), false);
+            foreach (var d in SealBoonRun.Doors)
+            {
+                if (d.Value.offer == SealBoonRun.Offer.Seal && SealBoonCatalog.Get(d.Value.boon).IsTwin) twinSeen = true;
+                if (d.Value.offer == SealBoonRun.Offer.PreTempo && !preSeen)
+                {
+                    preSeen = true;
+                    SealBoonRun.OnDoorChosen(d.Key);
+                    break;
+                }
+            }
+        }
+        Check("ikizMuhurCikar", twinSeen);
+        TempoManager.Instance.SetTempoImmediate(0f, true);
+        int pre0 = SealBoonRun.PreTempoApplied;
+        SealBoonRun.OnRoomStarting(RoomManager.Instance);
+        yield return Seconds(1.0);
+        Check("onTempoT2", preSeen && SealBoonRun.PreTempoApplied > pre0 && (int)TempoManager.Instance.CurrentTier >= 2
+            && OnseziSystem.WindowFor(2) > OnseziSystem.Window[2] + 0.1f, "kademe T" + (int)TempoManager.Instance.CurrentTier + ", pencere " + OnseziSystem.WindowFor(2).ToString("F2"));
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(0.3);
+
+        // 5) Davranislar (hepsi Efsane: cekirdek + 3 damar). Sayac Fired: armaganin is gordugu an.
+        SealBoonRun.ResetRun();
+        foreach (BoonDef d in SealBoonCatalog.All) Grant(d.id);
+        Check("hepsiKuruldu", SealBoonRun.Owned.Count == 18, SealBoonRun.Owned.Count);
+        Vector2 P() => pc.transform.position;
+        var rows = new List<string>();
+        report["armaganlar"] = rows;
+        System.Func<BoonId, int> F = SealBoonBehaviour.Fired;
+
+        // Asili An: kademe esiginin hemen ustunde Tempo duserken askida kalir.
+        keepAlive = true;
+        int f0 = F(BoonId.AsiliAn);
+        TempoManager.Instance.SetTempoImmediate(TempoManager.Instance.tier2Start + 0.3f, true);
+        bool held = false;
+        double until = EditorApplication.timeSinceStartup + 6.0;
+        while (EditorApplication.timeSinceStartup < until && !held)
+        {
+            if (SealBoonBehaviour.HangingNow && (int)TempoManager.Instance.CurrentTier == 2) held = true;
+            yield return null;
+        }
+        Check("asiliAn", F(BoonId.AsiliAn) > f0 && held);
+
+        // Erken Can: pencere ve muhur kurallari.
+        Check("erkenCan", OnseziSystem.WindowFor(3) >= OnseziSystem.Window[3] + 0.149f && SealBoonRun.SealMinTier == 1 && SealBoonRun.SealFree,
+            OnseziSystem.WindowFor(3).ToString("F2"));
+
+        // Geri Sarma: darbe + 0,6 sn icinde isabet = can geri; olumcul darbe bir kez geri sarilir.
+        keepAlive = false;
+        pc.currentHealth = pc.maxHealth * 0.5f;
+        PerkHooks.ModifyIncomingDamage(20f, 0);
+        float hp0 = pc.currentHealth;
+        EnemyBase dm = SpawnDummy(P() + new Vector2(1.2f, 0f));
+        yield return Seconds(0.1);
+        CombatCore.Publish(CombatFactKind.HitLanded, CombatCore.Facts.NewRoot(), 10f, 0, 0, ThreatQuality.None, dm);
+        yield return null;
+        bool healed = pc.currentHealth > hp0 + 5f;
+        float lethal = PerkHooks.ModifyIncomingDamage(pc.currentHealth + 50f, 0);
+        float lethal2 = PerkHooks.ModifyIncomingDamage(pc.currentHealth + 50f, 0);
+        Check("geriSarma", healed && lethal <= 0.01f && lethal2 > 1f, "can " + hp0.ToString("F0") + "->" + pc.currentHealth.ToString("F0") + ", olumcul " + lethal.ToString("F0") + " / ikinci " + lethal2.ToString("F0"));
+        keepAlive = true;
+
+        // Kum Tasmasi: tasan Tempo birikir; bitirici kumu harcar.
+        PerkHooks.TempoOverflow(30f);
+        float sand = BoonKumTasmasi.Sand;
+        float dHp = dm != null ? dm.CurrentHealth : 0f;
+        CombatCore.Publish(CombatFactKind.Execution, CombatCore.Facts.NewRoot(), 10f, 0, 0, ThreatQuality.None, dm);
+        yield return null;
+        Check("kumTasmasi", sand >= 29.9f && dm != null && dm.CurrentHealth < dHp - 20f && BoonKumTasmasi.Sand <= sand * 0.5f + 0.1f,
+            "kum " + sand.ToString("F0") + ", hasar " + (dHp - (dm != null ? dm.CurrentHealth : 0f)).ToString("F0"));
+        if (dm != null) dm.TakeDamage(100000f);
+        yield return Seconds(0.3);
+
+        // Ors Donusu: Perfect Parry saldirani geri iter.
+        EnemyBase pushT = SpawnDummy(P() + new Vector2(1.3f, 0f), "Enemy_Melee");
+        yield return Seconds(0.3);
+        Vector2 pushFrom = pushT != null ? (Vector2)pushT.transform.position : Vector2.zero;
+        CombatCore.Publish(CombatFactKind.PerfectParry, CombatCore.Facts.NewRoot(), 0f, 0, 0, ThreatQuality.None, pushT);
+        yield return Seconds(0.45);
+        float pushed = pushT != null ? Vector2.Distance(pushFrom, pushT.transform.position) : 0f;
+        Check("orsDonusu", F(BoonId.OrsDonusu) > 0 && pushed > 0.8f, "itildi " + pushed.ToString("F2") + " m");
+
+        // Kivilcim: kazanilan carpisma yakindakilere vurur.
+        EnemyBase sparkT = pushT != null ? SpawnDummy((Vector2)pushT.transform.position + new Vector2(0.9f, 0.3f)) : null;
+        yield return Seconds(0.2);
+        float sHp = sparkT != null ? sparkT.CurrentHealth : 0f;
+        if (pushT != null) PerkHooks.ClashResolved(pc.gameObject, pushT, ClashBand.Won);
+        yield return null;
+        Check("kivilcim", F(BoonId.Kivilcim) > 0 && sparkT != null && sparkT.CurrentHealth < sHp, sparkT != null ? (sHp - sparkT.CurrentHealth).ToString("F0") + " hasar" : "yok");
+
+        // Koro Kalkani: Parry halka birakir, sonraki darbe yariya iner.
+        CombatCore.Publish(CombatFactKind.Parry, CombatCore.Facts.NewRoot(), 0f, 0, 0, ThreatQuality.None, pushT);
+        yield return null;
+        int rings = BoonKoroKalkani.Rings;
+        float halved = PerkHooks.ModifyIncomingDamage(40f, 0);
+        Check("koroKalkani", rings >= 1 && halved <= 21f && BoonKoroKalkani.Rings == rings - 1, "halka " + rings + ", 40 -> " + halved.ToString("F0"));
+
+        // Son Soz: olen dusman patlar.
+        EnemyBase victim = SpawnDummy(P() + new Vector2(0f, 2.2f));
+        EnemyBase nearV = SpawnDummy(P() + new Vector2(0.8f, 2.6f));
+        yield return Seconds(0.3);
+        float nHp = nearV != null ? nearV.CurrentHealth : 0f;
+        CombatCore.Publish(CombatFactKind.Kill, CombatCore.Facts.NewRoot(), 10f, 0, 0, ThreatQuality.None, victim);
+        yield return Seconds(0.5);
+        Check("sonSoz", F(BoonId.SonSoz) > 0 && nearV != null && nearV.CurrentHealth < nHp, "komsu " + nHp.ToString("F0") + "->" + (nearV != null ? nearV.CurrentHealth : 0f).ToString("F0"));
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(0.4);
+
+        // Agirlasma: sersemlemis dusman yakindakini ceker.
+        EnemyBase center = SpawnDummy(P() + new Vector2(3f, 0f), "Enemy_Melee");
+        EnemyBase drawn = SpawnDummy(P() + new Vector2(5.2f, 0f));
+        yield return Seconds(0.3);
+        if (center != null) center.Stun(3f);
+        float gap0 = center != null && drawn != null ? Vector2.Distance(center.transform.position, drawn.transform.position) : 0f;
+        yield return Seconds(1.0);
+        float gap1 = center != null && drawn != null ? Vector2.Distance(center.transform.position, drawn.transform.position) : 0f;
+        Check("agirlasma", F(BoonId.Agirlasma) > 0 && gap1 < gap0 - 0.5f, gap0.ToString("F2") + " -> " + gap1.ToString("F2") + " m");
+
+        // Agir Kuyu (ikiz): gardi kirilan dusman cekim merkezi olur.
+        if (center != null) CombatCore.Publish(CombatFactKind.GuardBroken, CombatCore.Facts.NewRoot(), 0f, 0, 0, ThreatQuality.None, center);
+        yield return Seconds(0.3);
+        Check("agirKuyu", F(BoonId.AgirKuyu) > 0);
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(0.4);
+
+        // Kuyu Agzi: Kanli Kabul kuyu acar ve ceker.
+        EnemyBase wellT = SpawnDummy(P() + new Vector2(2.6f, 0f));
+        yield return Seconds(0.3);
+        float w0 = wellT != null ? Vector2.Distance(P(), wellT.transform.position) : 0f;
+        CombatCore.Publish(CombatFactKind.BloodAccept, CombatCore.Facts.NewRoot(), 0f, 0, 0, ThreatQuality.None, wellT);
+        yield return Seconds(0.8);
+        float w1 = wellT != null ? Vector2.Distance(P(), wellT.transform.position) : 0f;
+        Check("kuyuAgzi", F(BoonId.KuyuAgzi) > 0 && w1 < w0 - 0.4f, w0.ToString("F2") + " -> " + w1.ToString("F2") + " m");
+        yield return Seconds(2.0);
+
+        // Ufuk: bitiriciyle olen dusmanin yerinde cekim noktasi.
+        EnemyBase exec = SpawnDummy(P() + new Vector2(-3f, 0f));
+        EnemyBase pulledU = SpawnDummy(P() + new Vector2(-5.3f, 0.2f));
+        yield return Seconds(0.3);
+        long root = CombatCore.Facts.NewRoot();
+        CombatCore.Publish(CombatFactKind.Execution, root, 10f, 0, 0, ThreatQuality.None, exec);
+        CombatCore.Publish(CombatFactKind.Kill, root, 10f, 0, 0, ThreatQuality.None, exec);
+        float u0 = exec != null && pulledU != null ? Vector2.Distance(exec.transform.position, pulledU.transform.position) : 0f;
+        yield return Seconds(0.8);
+        float u1 = exec != null && pulledU != null ? Vector2.Distance(exec.transform.position, pulledU.transform.position) : 0f;
+        Check("ufuk", F(BoonId.Ufuk) > 0 && u1 < u0 - 0.4f, u0.ToString("F2") + " -> " + u1.ToString("F2") + " m");
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(2.0);
+
+        // Kutle: canin yarinin ustundeyken sana gelen mermi kivrilir (ilki geri doner).
+        keepAlive = true;
+        EnemyBase shooter = SpawnDummy(P() + new Vector2(6f, 0f), "Enemy_Deadeye");
+        yield return Seconds(0.3);
+        var shotPf = shooter != null ? (GameObject)typeof(EnemyDeadeye).GetField("projectilePrefab").GetValue(shooter) : null;
+        int k0 = F(BoonId.Kutle);
+        for (int i = 0; i < 2 && shotPf != null; i++)
+        {
+            GameObject shot = Object.Instantiate(shotPf, (Vector3)(P() + new Vector2(3f, 0.1f)), Quaternion.identity);
+            Projectile pr = shot.GetComponent<Projectile>();
+            pr.owner = shooter.gameObject;
+            pr.Launch(Vector2.left);
+            yield return Seconds(0.6);
+        }
+        Check("kutle", F(BoonId.Kutle) > k0, F(BoonId.Kutle) - k0);
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(0.4);
+
+        // Gercek girdi: Dash + uclu kombo stunlu kuklalara. Sert Adim, Ikinci Golge, Gecikmis Ses, Agir Agiz, Dun.
+        var dummies = new List<EnemyBase>();
+        for (int i = 0; i < 3; i++) dummies.Add(SpawnDummy(P() + new Vector2(2.2f + i * 0.4f, -0.3f + i * 0.3f), "Enemy_Melee"));
+        yield return Seconds(0.4);
+        foreach (EnemyBase e in dummies) if (e != null) e.Stun(20f);
+        AstralSliceInputRig.PointAtGameplay(P() + Vector2.right * 3f);
+        yield return null;
+        AstralSliceInputRig.Tap(Key.LeftShift);
+        yield return Seconds(0.7);
+        for (int i = 0; i < 6; i++)
+        {
+            EnemyBase t = dummies.FirstOrDefault(e => e != null && !e.IsDying);
+            if (t == null) break;
+            AstralSliceInputRig.PointAtGameplay(t.transform.position);
+            yield return null;
+            AstralSliceInputRig.ClickLeft();
+            yield return Seconds(0.35);
+        }
+        yield return Seconds(0.8);
+        Shot("muhur_kombo");
+        Check("sertAdim", F(BoonId.SertAdim) > 0);
+        Check("ikinciGolge", F(BoonId.IkinciGolge) > 0);
+        Check("gecikmisSes", F(BoonId.GecikmisSes) > 0);
+        Check("agirAgiz", F(BoonId.AgirAgiz) > 0);
+        Check("dun", F(BoonId.Dun) > 0);
+        foreach (BoonDef d in SealBoonCatalog.All) rows.Add(d.name + ": " + F(d.id));
+        Check("hataYok", true);
+
+        // 6) Yeni kosu armaganlari siler.
+        RunManager.Instance.ResetRunData();
+        Check("yeniKosuSifirlar", SealBoonRun.Owned.Count == 0);
+        OnseziSystem.Override = null;
+        AttackRangeDisplay.Override = null;
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(0.5);
+        Check("senaryoBitti", true);
+    }
+
+    private static RewardDoor[] RoomManagerDoors() =>
+        Object.FindObjectsByType<RewardDoor>(FindObjectsSortMode.None).Where(d => d != null && d.gameObject.activeInHierarchy).ToArray();
+
+    private static RewardDefinitionSO[] PossibleRewards() => RoomManager.Instance != null ? RoomManager.Instance.possibleRewards : null;
 
     // ---- Menuler (-tbMenus): her panelde art arda uc Esc, olum ekraninda eski menu, olumden sonra Esc ----
 

@@ -218,6 +218,9 @@ public class RewardDoor : MonoBehaviour
             }
         }
 
+        // Muhurdar olgunlugu ve On-Tempo (kapi teklifleri temizlenmeden once)
+        SealBoonRun.OnDoorChosen(this);
+
         // RunManager'a seçimi ve kapı yönünü bildir
         if (RunManager.Instance != null)
         {

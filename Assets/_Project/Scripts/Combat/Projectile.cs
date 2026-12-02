@@ -23,8 +23,28 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
 
     private void OnDestroy()
     {
+        Active.Remove(this);
         if (threatId != 0) CombatCore.Threats.Expire(threatId, CombatCore.Now);
     }
+
+    /// <summary>Sahnedeki mermiler (Muhurdar armaganlari: kivilcim, sarsinti, kutle, cekim).</summary>
+    public static readonly System.Collections.Generic.List<Projectile> Active = new System.Collections.Generic.List<Projectile>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetActive() => Active.Clear();
+
+    /// <summary>Dusman mermisi mi (oyuncunun ya da yansitilmis degil).</summary>
+    public bool IsHostile => !closed && !hasBeenDeflected && (owner == null || owner.GetComponentInParent<PlayerCombat>() == null);
+
+    /// <summary>Yonu degistirir, hizi korur (Muhurdar cekimi/kutle).</summary>
+    public void Bend(Vector2 direction)
+    {
+        if (closed || direction.sqrMagnitude < 0.0001f) return;
+        ApplyVelocity(direction.normalized * speed);
+    }
+
+    /// <summary>Mermiyi temassiz kapatir (Kivilcim).</summary>
+    public void Fizzle() => DestroyProjectile();
 
     public float speed = 10f;
     public float damage = 10f;
@@ -69,6 +89,7 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
 
     private void Awake()
     {
+        Active.Add(this);
         rb = GetComponent<Rigidbody2D>();
         projectileCollider = GetComponent<Collider2D>();
         spriteRenderer = GetComponent<SpriteRenderer>();

@@ -210,6 +210,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
 
     /// <summary>Die() calisti (olum animasyonu suruyor olabilir).</summary>
     public bool IsDying => hasDied;
+    /// <summary>Sersemleme suruyor (Muhurdar armaganlari okur).</summary>
+    public bool IsStunned => isStunned;
     public event Action<EnemyBase, float> OnDamageTakenDetailed;
     public event Action<EnemyBase, float> OnStunnedDetailed;
     public event Action<EnemyDamageResult> OnDamageResolved;

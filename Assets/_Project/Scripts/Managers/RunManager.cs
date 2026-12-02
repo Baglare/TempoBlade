@@ -121,6 +121,7 @@ public class RunManager : MonoBehaviour
     // Oyuncu olup oyunu bastan baslattiginda (Retry) verileri sifirlamak icin
     public void ResetRunData()
     {
+        SealBoonRun.ResetRun(); // Muhurdar armaganlari yalniz kosu ici
         isNewRun = true;
         savedTempo = 0f;
         roomsCleared = 0;

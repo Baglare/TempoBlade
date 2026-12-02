@@ -86,6 +86,17 @@ public partial class OnseziSystem : MonoBehaviour
     public static int RevealedCount => revealed.Count;
     public static int GhostCount => ghosts.Count;
 
+    /// <summary>Kademe penceresi + Muhurdar ekleri (Erken Can, Asili An, On-Tempo).</summary>
+    public static float WindowFor(int tier) => tier <= 0 ? 0f : Window[Mathf.Clamp(tier, 0, 3)] + SealBoonRun.OnseziWindowBonus();
+
+    /// <summary>Dusmanin saldirisi su an (ya da az once) Onsezi ile gorunuyor mu (yakin dovus hayaleti ya da atis).</summary>
+    public static bool IsForeseen(EnemyBase e)
+    {
+        if (e == null) return false;
+        if (e.TryGetComponent(out EnemyAttackTelegraph t) && RecentlySeen(t)) return true;
+        return e is EnemyBrain b && ShotSeenRecently(b, RecentSeconds);
+    }
+
     public static int Tier => TempoManager.Instance != null ? Mathf.Clamp((int)TempoManager.Instance.CurrentTier, 0, 3) : 0;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -136,7 +147,7 @@ public partial class OnseziSystem : MonoBehaviour
         int tier = Tier;
         if (Enabled && tier > 0)
         {
-            float window = Window[tier];
+            float window = WindowFor(tier);
             IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
             for (int i = 0; i < enemies.Count; i++)
             {
@@ -161,7 +172,7 @@ public partial class OnseziSystem : MonoBehaviour
         }
         UpdateRanged(Enabled ? tier : 0);
         UpdateArea(Enabled ? tier : 0);
-        HintTarget = Enabled && tier >= 3 && (revealed.Count > 0 || foreseen.Count > 0 || areaOwners.Count > 0) && SealReady ? SealCandidate() : null;
+        HintTarget = Enabled && tier >= SealBoonRun.SealMinTier && (revealed.Count > 0 || foreseen.Count > 0 || areaOwners.Count > 0) && SealReady ? SealCandidate() : null;
         if (HintTarget != null && TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Interact))
             TrySeal();
         if (hint != null) hint.enabled = HintTarget != null; // kapaliyken OnGUI cagrilmaz
@@ -236,7 +247,7 @@ public partial class OnseziSystem : MonoBehaviour
         LastSealed = brain;
         sealReadyAt = Time.time + SealCooldown;
         TempoManager tm = TempoManager.Instance;
-        if (tm != null) tm.SetTempoImmediate(Mathf.Max(0f, tm.tempo - SealTempoCost), true, TempoChangeCause.Spend);
+        if (tm != null && !SealBoonRun.SealFree) tm.SetTempoImmediate(Mathf.Max(0f, tm.tempo - SealTempoCost), true, TempoChangeCause.Spend);
         if (brain.TryGetComponent(out EnemyAttackTelegraph t) && ghosts.TryGetValue(t, out Ghost g)) g.MarkSealed();
         if (shotGhosts.TryGetValue(brain, out ShotGhost sg)) sg.MarkSealed();
         Popup(brain, "MÜHÜR");

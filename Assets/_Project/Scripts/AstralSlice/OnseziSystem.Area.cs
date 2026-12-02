@@ -118,7 +118,7 @@ public partial class OnseziSystem
         float now = Time.time;
         if (tier > 0)
         {
-            float window = Window[tier];
+            float window = WindowFor(tier);
             openThreats.Clear();
             CombatCore.Threats.CollectOpen(openThreats);
             foreach (ThreatRecord r in openThreats)
@@ -286,7 +286,7 @@ public partial class OnseziSystem
         gapSeen.Clear();
         if (tier > 0)
         {
-            float window = Window[tier];
+            float window = WindowFor(tier);
             IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
             for (int i = 0; i < enemies.Count; i++)
             {

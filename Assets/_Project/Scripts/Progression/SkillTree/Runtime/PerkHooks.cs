@@ -54,6 +54,22 @@ public static class PerkHooks
     private static readonly List<string> activeIds = new List<string>();
     private static readonly List<TriggerSlot> triggers = new List<TriggerSlot>();
     private static readonly List<PerkBehaviour> behaviours = new List<PerkBehaviour>();
+    // Perk agacindan bagimsiz ek davranislar (Muhurdar armaganlari, kosu ici): her yeniden kurulumda listeye eklenir.
+    private static readonly List<PerkBehaviour> extras = new List<PerkBehaviour>();
+
+    /// <summary>
+    /// Ek davranislari degistirir (SealBoonRun). Perk ornekleri yeniden kurulmaz: yalniz eski ekler cikar, yeniler girer.
+    /// </summary>
+    public static void SetExtraBehaviours(IList<PerkBehaviour> list)
+    {
+        EnsureListening();
+        DetachBehaviours();
+        for (int i = 0; i < extras.Count; i++) behaviours.Remove(extras[i]);
+        extras.Clear();
+        if (list != null) extras.AddRange(list);
+        behaviours.AddRange(extras);
+        AttachBehaviours();
+    }
     private static readonly Dictionary<ActionKind, float> pendingRefund = new Dictionary<ActionKind, float>();
     private static readonly Dictionary<ActionKind, float> pendingRefundUntil = new Dictionary<ActionKind, float>();
     private static bool listening;
@@ -68,6 +84,7 @@ public static class PerkHooks
     {
         DetachBehaviours();
         behaviours.Clear();
+        extras.Clear();
         triggers.Clear();
         activeIds.Clear();
         pendingRefund.Clear();
@@ -146,6 +163,7 @@ public static class PerkHooks
         // Gizli sinerjiler: iki uzmanlasmasi da etkin en az bir sinerji varsa tek ortak davranis (perk degil).
         if (HiddenSynergyCatalog.AnyActive(activeIds))
             behaviours.Add(new HiddenSynergyBehaviour { PerkId = HiddenSynergyBehaviour.BehaviourId });
+        behaviours.AddRange(extras); // Muhurdar armaganlari: kosu durumu SealBoonRun'da, ornekler korunur
         if (runStart)
             for (int i = 0; i < behaviours.Count; i++)
             {

@@ -61,7 +61,7 @@ public partial class OnseziSystem
         foreseen.Clear();
         if (tier > 0)
         {
-            float window = Window[tier];
+            float window = WindowFor(tier);
             IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
             for (int i = 0; i < enemies.Count; i++)
             {

@@ -13,7 +13,7 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 | 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Kodlandı; toplu denemede eklenecek |
 | 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Üretildi; toplu denemede eklenecek |
 | 6 | Tempo Etkileri | Önsezi: Tempo geleceği gösterir | Yön seçildi; prototip adım adım |
-| 7 | Ödüller ve kapılar | Geçici ödüllerin yerine gerçek sistem | Tasarım onayı |
+| 7 | Ödüller ve kapılar | Mühürdarlar: koşu içi armağanlar, olgunluk, Tempo kadar görünen kapı | Kodlandı; deneme bekliyor |
 | 8 | Blender 2: kalan üretim | Kalan düşmanlar, boss'lar, silahlar, Hub, odalar | Her paket için taslak ve üretim onayı |
 | 9 | Elitler ve mini boss'lar | Gerçek odalarda elit ve mini boss | Tasarım onayı |
 | 10 | Yayın hazırlığı | Yeni görünüm build'de, hız ve ana projeye geçiş | Ana proje ve birleştirme onayı |
@@ -250,8 +250,18 @@ Kullanıcı (2026-12-02): "şu anki Tempo Etkileri de garip. Ne verdiğini ben b
 
 **Konuşulacaklar:** Tempo'nun tek cümlelik görevi; her kademenin açtığı şey (yalnız sayı mı, yeni bir davranış mı); can yenilenmesinin yeri; form farkları; riskin ve düşman tepkisinin ne olacağı; T4 ve infaz; oyuncunun bunları nasıl göreceği. Önce birkaç özgün yön riskleriyle sunulur, seçilen yön küçük bir denemeyle sınanır.
 
-## Aşama 7 — Ödüller ve kapılar
-Bugünkü ödüller geçicidir ve bu aşamaya kadar **değişmez**. Bu yüzden sıfırlanan Tempo ödülü de ayrıca düzeltilmez. Burada birlikte tasarlanır: ödül türleri, koşu boyunca kalıcılık, nadirlik ve ağırlık, kapının seçimi nasıl anlattığı, kırılan mühürle ilişkisi ve ekonomi. Önce özgün tasarım, onaydan sonra kod.
+## Aşama 7 — Ödüller ve kapılar: Mühürdarlar (kodlandı, 2026-12-03)
+**Kullanıcı kararları (2026-12-03):** asistanın ilk önerisi (kılıç hattına çatlak yerleştirme, okuma rengi, dövüşle artan nadirlik) değişti: ödüller "Hades mantığı mini bir God Bounty sistemi gibi", yalnız koşu içi; "doğrudan 6'lı" değil, "nadirlikle beraber artacak"; "runda ne kadar iyiysen o kadar iyi ödül gelsin mantığı olmasın"; "Tempo ne kadar görürse o kadar" kapı fikri kalır; "Doğrudan full kodla ya bu turda hepsini". 174 perklik yetenek ağacı kalıcıdır; Mühürdar armağanları ondan ayrıdır.
+
+- **Mühürdarlar:** kapı mühürlerini vuran dört varlık; her birinin şekli ve adı var (renk yardımcı): **Çatlak Saat** (kum saati; zaman ve Tempo), **Kızıl Örs** (örs; ağırlık, gard kırma, sarsıntı), **Yankı Korosu** (üç halka; tekrar), **Dipsiz Kuyu** (iç içe daire; çekim ve alan). Her birinin dört armağanı, ayrıca iki ikiz mühür (**Dün**: Saat + Koro, **Ağır Kuyu**: Örs + Kuyu). Metinler `SealBoonCatalog`.
+- **Damarlar:** armağanın çekirdeği var; nadirlik arttıkça yeni davranış eklenir: Sıradan çekirdek, Nadir +1, Destansı +2, Efsane +3 damar. Aynı armağan tekrar gelirse bir kademe güçlenir.
+- **Nadirlik — olgunluk:** bir Mühürdar'ın kapısını görüp başka kapıyı seçersen onun sonraki teklifi bir kademe nadir gelir (en çok 3); ondan armağan alınca sıfırlanır. Küçük taban zar: %17 Nadir, %3 Destansı. Dövüş başarısına bağlı değil.
+- **Kapı türleri:** Mühür (armağan), Derinleştirme (sahip olunan armağana damar), Altın, Nefes (can ya da maks can), Ön-Tempo (sonraki odaya T2'de girersin, ilk 15 sn Önsezi +0,2 sn). Her odada en az bir Mühür; Mühürdar aynı odada tekrar etmez. Eski "+hasar" ve sıfırlanan Tempo kazanımı ödülleri kaldırıldı (sınıf, varlık ve sahne listesi).
+- **Tempo ne kadar görürse:** oda bittiğindeki kademe kapının uzaktan görünüşünü belirler: T0 yalnız tür ve genel mühür işareti, T1 Mühürdar ve işareti, T2 armağan, T3 nadirlik ve "elit olası" (sonraki odada elit dönüşümü açıksa). Kapıya 2,6 m yaklaşınca tam kart (ad, Mühürdar, nadirlik, damarlar) her kademede.
+- **Akış:** ödül, kapının açtığı oda temizlenince verilir (mevcut kural); armağan kartı 4 sn görünür; oyun durunca sağda armağanlar ve olgunluk listelenir. Armağanlar perk kancalarına "ek davranış" olarak bağlanır (`PerkHooks.SetExtraBehaviours`); yeni koşuda silinir. Önsezi kapalıyken Erken Çan çıkmaz.
+- Kodlanırken değişen ayrıntılar (tasarım metnine göre): Asılı An'ın 3. damarı düşman yavaşlatma yerine Önsezi +0,3 sn; Örs Dönüşü'nün 3. damarı "itiş sırasında gelen saldırılar da Parry" yerine "sonraki ilk darbe yarıya iner"; Koro Kalkanı'nın 3. damarı "Kanlı Kabul bedelsiz" yerine "halka varken Tempo düşmez"; Kuyu Ağzı'nın 3. damarı "alan darbesini geri fırlatır" yerine "kuyudaki düşmanlar %30 fazla hasar"; Ufuk'un 3. damarı "hayaletsiz saldıramaz" yerine "çekilenler 0,6 sn sersemler"; Erken Çan'ın 3. damarı "mühür Tempo harcamaz". Dükkân/Demirci odası kapısı yok (oda türü eksik).
+- Riskler: 18 armağan birlikte çok güçlü olabilir (denge yok); çekim ve sarsıntılar kalabalık odada karmaşık görünebilir; olgunluk beklemeyi fazla ödüllendirebilir; kapı yazıları arayüz çizimi olduğu için test görüntüsüne düşmüyor.
+- **Test:** `-tbMuhur`: katalog ve damar sayısı, kapı teklifleri, T0/T3 görüş metni ve işareti, yakın kart, olgunluk, ödül akışı, Derinleştirme, ikiz mühür, Ön-Tempo, 18 armağanın her biri (Dash ve üçlü kombo gerçek girdiyle; Parry, bitirici, öldürme, gard kırma ve Kanlı Kabul oyunun olay yoluyla), yeni koşuda sıfırlama. Ölçülmedi: kapı yazılarının ekranda görünüşü, denge ve elde his. Sonuç: `-tbMuhur` 41/41; gerileme Önsezi 41, oyun 71, dilim 26, odalar 138, menüler 120, aşama 1/3/4/5/6 36/9/17/16/11; Omurga 421, savaş 5160; kayıtlar aynı.
 
 ## Aşama 8 — Blender 2: kalan üretim
 Her paket ayrı taslak ve üretim onayı ister. Öneri sırası:

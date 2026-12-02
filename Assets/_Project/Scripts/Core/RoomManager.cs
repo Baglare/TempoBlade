@@ -124,6 +124,7 @@ public class RoomManager : MonoBehaviour
         }
 
         // --- RESET STATE FOR NEW ROOM ---
+        SealBoonRun.OnRoomStarting(this); // Muhurdar: bekleyen On-Tempo, eski kapi teklifleri
         activeEnemies.Clear();
         if (RunManager.Instance != null && RunManager.Instance.roomsCleared <= 0)
             eliteSpawnHistory.Clear();
@@ -418,40 +419,20 @@ public class RoomManager : MonoBehaviour
             return;
         }
 
-        // --- ÖDÜL HAVUZU ---
-        if (possibleRewards == null || possibleRewards.Length == 0)
-        {
-            Debug.LogError("RoomManager: possibleRewards dizisi boş! Lütfen Inspector'dan ödül SO'larını ekleyin.");
-            return;
-        }
-
-        // Listeye kopyala ve karıştır (Shuffle)
-        List<RewardDefinitionSO> availableRewards = new List<RewardDefinitionSO>(possibleRewards);
-        for (int i = 0; i < availableRewards.Count; i++)
-        {
-            RewardDefinitionSO temp = availableRewards[i];
-            int randomIndex = Random.Range(i, availableRewards.Count);
-            availableRewards[i] = availableRewards[randomIndex];
-            availableRewards[randomIndex] = temp;
-        }
-
-        // --- Fiziksel Kapılar (RewardDoor) ---
+        // --- Kapılar (asama 7): Muhurdar armaganlari, Derinlestirme, Altin, Nefes, On-Tempo. Altin ve Nefes varliklari
+        // sahnedeki eski odul listesinden alinir; eski gecici hasar/Tempo odulleri kapiya cikmaz.
         RewardDoor[] doors = (currentRoomLayout != null) ? currentRoomLayout.rewardDoors : null;
         if (doors != null && doors.Length > 0)
-        {
-            for (int i = 0; i < doors.Length; i++)
-            {
-                if (doors[i] == null) continue;
-                // Kapı sayısına göre dağıt (Eğer kapı sayısı ödül çeşidinden fazlaysa mod alıp başa döner)
-                RewardDefinitionSO reward = availableRewards[i % availableRewards.Count];
-                doors[i].Initialize(reward, i);
-                doors[i].Unlock();
-            }
-        }
+            SealBoonRun.AssignDoors(doors, possibleRewards, NextRoomHasElite());
         else
-        {
             Debug.LogWarning("RoomManager: RoomLayout'ta RewardDoor atanmamış! Kapı açılamıyor.");
-        }
+    }
+
+    /// <summary>Kapi T3 gorusu: sonraki odada elit donusumu acik mi (elit secimi dalga basinda zarla yapilir; bu "olasi" demektir).</summary>
+    private static bool NextRoomHasElite()
+    {
+        RoomSO next = RunManager.Instance != null ? RunManager.Instance.GetNextRoom() : null;
+        return next != null && next.eliteSpawnConfig != null && next.eliteSpawnConfig.enableEliteConversion;
     }
 
     public void HandleMiniBossEncounterCompleted(MiniBossEncounterSO encounter, MiniBossRewardResolution rewardResolution)
