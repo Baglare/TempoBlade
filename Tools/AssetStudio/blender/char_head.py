@@ -577,7 +577,7 @@ def arm_frame(ctx, side="Left"):
 
 @part("weapon")
 def make_weapon(ctx, mod, p):
-    """Govdeye gomulu dusman silahi. kind: axe | sword | mace | dagger. Koken el soketi, z bicak."""
+    """Govdeye gomulu dusman silahi. kind: axe | sword | mace | dagger | crossbow. Koken el soketi, z bicak."""
     side = p.get("side", "Right")
     o, x, y, z = hand_frame(ctx, side)
     W = ctx.body.wrow({side + "Hand": 1})
@@ -642,6 +642,22 @@ def make_weapon(ctx, mod, p):
             c0 = o + z * (s - 0.08)
             hull_solid(mod, [c0 - z * .11 + d * .02, c0 + z * .10 + d * .02, c0 + d * .105, c0 + z * .05 + d * .085, c0 - z * .05 + d * .075] + [c0 + e * b + d * .03 for b in (-.012, .012)], W, "plate")
         hull_solid(mod, [o + z * (s + .02) + (x * math.cos(a) + y * math.sin(a)) * .03 for a in np.linspace(0, 5.2, 6)] + [o + z * (s + 0.11)], W, "gold")
+    elif k == "crossbow":
+        # Agir arbalet (Yatay Goz): kundak bicak yonunde (z), yay kollari el duzlemine dik (y) yatay acilir.
+        # Isik yalniz rayda ve kiris ortasinda; uclar altin (Insan tarafi: isik kabin icinde).
+        span = p.get("span", 0.42)
+        rod(-0.16, s, 0.024, 0.02, p.get("look", "plate_dark"), 6)
+        rod(-0.20, -0.16, 0.018, 0.026, "gold", 6)
+        rail = np.array([L(0.024, 0, zz) for zz in np.linspace(0.02, s - 0.06, 6)])
+        strip(mod, rail, np.repeat(x[None], 6, 0), np.repeat(W[None], 6, 0), 0.008, 0.002, "glow_violet")
+        zc = s - 0.05
+        for q in (1, -1):
+            pts = [(0.0, 0.03, zc + 0.03), (0.0, 0.03, zc - 0.04), (0.0, span * 0.55, zc - 0.02), (0.0, span, zc - 0.12)]
+            hull_solid(mod, [L(a + 0.014, q * b, c) for a, b, c in pts] + [L(a - 0.014, q * b, c) for a, b, c in pts], W, "plate_dark")
+            hull_solid(mod, [L(e, q * (span + d), zc - 0.12 + f) for e in (-0.016, 0.016) for d, f in ((-0.03, 0.02), (0.02, -0.03), (0.0, 0.03))], W, "gold")
+            cord = np.array([L(0.0, q * span * t, zc - 0.12 - (1 - t) * 0.16) for t in np.linspace(1, 0, 5)])
+            strip(mod, cord, np.repeat(x[None], 5, 0), np.repeat(W[None], 5, 0), 0.004, 0.002, "bone_hard")
+        hull_solid(mod, [L(a, b, zc + c) for a in (-0.03, 0.03) for b in (-0.03, 0.03) for c in (-0.02, 0.04)] + [L(0, 0, zc + 0.08)], W, "gold")
     elif k == "axe":
         rod(-0.22, s, 0.0145, 0.0145, "leather")
         rod(-0.25, -0.22, 0.012, 0.022, "gold", 6)

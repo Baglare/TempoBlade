@@ -24,8 +24,16 @@ MonoBehaviour:
   enemySets:
   - enemyKey: Enemy_Assassin
     set: {fileID: 11400000, guid: 18ce6464bf69b1b43809de91d2e5d622, type: 2}
+  - enemyKey: Enemy_Caster
+    set: {fileID: 11400000, guid: f222eda67a8df6d48afa07826b2b9a4c, type: 2}
+  - enemyKey: Enemy_Dasher
+    set: {fileID: 11400000, guid: 2ee63dc5dde16784f90e5fcccc203606, type: 2}
+  - enemyKey: Enemy_Deadeye
+    set: {fileID: 11400000, guid: e1ff3296b9c191d4cbf91ab1a06266b6, type: 2}
   - enemyKey: Enemy_Duelist
     set: {fileID: 11400000, guid: 81f4b4a485fc985489a5fc644f3dad72, type: 2}
+  - enemyKey: Enemy_Kamikaze
+    set: {fileID: 11400000, guid: bd1febb12a8a0c94cbff462bbd2d26bc, type: 2}
   - enemyKey: Enemy_Melee
     set: {fileID: 11400000, guid: 1d10a8ba4168c5545b7981f0a29d1272, type: 2}
   - enemyKey: Enemy_Warden

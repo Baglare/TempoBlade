@@ -1,0 +1,375 @@
+{
+  "schema": "tb.char.manifest/1",
+  "id": "enemy_skirmisher",
+  "displayName": "Kiymik Sirtli",
+  "kind": "enemy",
+  "enemyType": "Dasher",
+  "prefab": "Enemy_Dasher",
+  "faction": "demon",
+  "height": 1.87,
+  "unityScale": 1.0,
+  "fbx": "enemy_skirmisher.fbx",
+  "skeleton": "mixamorig52",
+  "rootObject": "Human.rig",
+  "forms": [
+    "base"
+  ],
+  "modules": [
+    {
+      "name": "Body",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 6843,
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "name": "Skirm_Rags",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1596,
+      "tags": [
+        "cloth",
+        "skirt"
+      ]
+    },
+    {
+      "name": "Skirm_Head",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 308,
+      "tags": [
+        "head",
+        "glow"
+      ]
+    },
+    {
+      "name": "Skirm_Quiver",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 112,
+      "tags": [
+        "horn",
+        "glow"
+      ]
+    },
+    {
+      "name": "Skirm_Shard",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 126,
+      "tags": [
+        "weapon"
+      ]
+    },
+    {
+      "name": "Elite_Halo",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 99,
+      "tierMax": 99,
+      "tris": 630,
+      "tags": [
+        "elite",
+        "glow"
+      ],
+      "elite": true,
+      "defaultVisible": false
+    }
+  ],
+  "materials": [
+    {
+      "slot": "EK_Astral",
+      "shader": "crystal",
+      "textures": {
+        "baseColor": "Textures/T_enemy_skirmisher_astral_BaseColor.png",
+        "normal": "Textures/T_enemy_skirmisher_astral_Normal.png",
+        "mra": "Textures/T_enemy_skirmisher_astral_MRA.png",
+        "emission": "Textures/T_enemy_skirmisher_astral_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 3.0
+      },
+      "texelsPerMeter": 1906.3,
+      "size": 1024,
+      "uvFill": 0.145,
+      "bakedFill": 0.222
+    },
+    {
+      "slot": "EK_Main",
+      "shader": "cloth",
+      "textures": {
+        "baseColor": "Textures/T_enemy_skirmisher_main_BaseColor.png",
+        "normal": "Textures/T_enemy_skirmisher_main_Normal.png",
+        "mra": "Textures/T_enemy_skirmisher_main_MRA.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0
+      },
+      "texelsPerMeter": 908.9,
+      "size": 2048,
+      "uvFill": 0.671,
+      "bakedFill": 0.749
+    }
+  ],
+  "lightSignature": {
+    "kind": "shards",
+    "where": "Skirm_Quiver diplerinde",
+    "color": "#8B5CF6"
+  },
+  "weaponObjects": [
+    "Skirm_Shard"
+  ],
+  "glowObjects": [
+    "Skirm_Quiver",
+    "Skirm_Head"
+  ],
+  "eyeGlowByTier": [
+    0.0,
+    0.9,
+    1.8,
+    3.2,
+    4.0
+  ],
+  "clothBones": [
+    {
+      "name": "Rag_A_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Rag_A",
+      "group": "Rag",
+      "index": 0,
+      "length": 0.2366,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_A_2",
+      "parent": "Rag_A_1",
+      "chain": "Rag_A",
+      "group": "Rag",
+      "index": 1,
+      "length": 0.202,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_B_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Rag_B",
+      "group": "Rag",
+      "index": 0,
+      "length": 0.2249,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_B_2",
+      "parent": "Rag_B_1",
+      "chain": "Rag_B",
+      "group": "Rag",
+      "index": 1,
+      "length": 0.2072,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_C_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Rag_C",
+      "group": "Rag",
+      "index": 0,
+      "length": 0.2249,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_C_2",
+      "parent": "Rag_C_1",
+      "chain": "Rag_C",
+      "group": "Rag",
+      "index": 1,
+      "length": 0.2071,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_D_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Rag_D",
+      "group": "Rag",
+      "index": 0,
+      "length": 0.2366,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    },
+    {
+      "name": "Rag_D_2",
+      "parent": "Rag_D_1",
+      "chain": "Rag_D",
+      "group": "Rag",
+      "index": 1,
+      "length": 0.202,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.04,
+      "maxAngle": 65
+    }
+  ],
+  "extraBones": [
+    {
+      "name": "Elite_HaloSpin",
+      "parent": "mixamorig:Head",
+      "role": "spin",
+      "axis": "y",
+      "degPerSec": 28.0,
+      "module": "Elite_Halo"
+    }
+  ],
+  "elite": {
+    "defaultOn": false,
+    "modules": [
+      "Elite_Halo"
+    ],
+    "spinBone": "Elite_HaloSpin",
+    "degPerSec": 28.0,
+    "scaleMultiplier": 1.1,
+    "emissionMultiplier": 2.0,
+    "opening": 80,
+    "openingDir": 90,
+    "centerZ": 2.023
+  },
+  "t4": null,
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:LeftLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:RightLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.24
+    }
+  ],
+  "shieldFrames": [],
+  "totals": {
+    "tris": 9615,
+    "visible": {
+      "base_T0": 8985,
+      "base_T3": 8985,
+      "base_T4": 8985
+    },
+    "bones": 61,
+    "materials": 2
+  },
+  "restDrift": 0.0,
+  "source": {
+    "spec": "Tools/AssetStudio/specs/characters/enemy_skirmisher.json",
+    "base": "ArtSource/Hero/hero_base.blend"
+  }
+}

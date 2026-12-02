@@ -1,0 +1,188 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Enemy_Deadeye_Run",
+ "kind": "run",
+ "layer": "enemy",
+ "enemyType": "Deadeye",
+ "character": "enemy_marksman",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.72,
+  "fps": 60,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Run",
+  "range": [
+   0,
+   21
+  ],
+  "strip": "linear",
+  "arms": "",
+  "body": 1.0
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    0,
+    0,
+    4
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [
+    0.4,
+    0.14,
+    1.08
+   ],
+   "az": -20,
+   "el": 46,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.4,
+    0.24,
+    1.08
+   ],
+   "az": -24,
+   "el": 40,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  }
+ ],
+ "style": {
+  "gaze": 0.7
+ },
+ "offHand": [
+  {
+   "at": 0,
+   "grip": [
+    0.02,
+    0.61,
+    1.05
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -6,
+    4
+   ]
+  },
+  {
+   "at": 0.125,
+   "grip": [
+    0.02,
+    0.61,
+    1.05
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -6,
+    4
+   ]
+  },
+  {
+   "at": 0.25,
+   "grip": [
+    0.02,
+    0.61,
+    1.05
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -6,
+    4
+   ]
+  },
+  {
+   "at": 0.375,
+   "grip": [
+    0.02,
+    0.61,
+    1.05
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -6,
+    4
+   ]
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.02,
+    0.61,
+    1.05
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -6,
+    4
+   ]
+  },
+  {
+   "at": 0.625,
+   "grip": [
+    0.02,
+    0.61,
+    1.05
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -6,
+    4
+   ]
+  },
+  {
+   "at": 0.75,
+   "grip": [
+    0.02,
+    0.61,
+    1.05
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -6,
+    4
+   ]
+  },
+  {
+   "at": 0.875,
+   "grip": [
+    0.02,
+    0.61,
+    1.05
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -6,
+    4
+   ]
+  }
+ ],
+ "identity": "Kaynak: Enemy_Melee_Run (asama 5 ilk gecis; dusmana ozgu ayar sonra)."
+}

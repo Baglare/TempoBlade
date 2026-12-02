@@ -1,0 +1,90 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Enemy_Dasher_Run",
+ "kind": "run",
+ "layer": "enemy",
+ "enemyType": "Dasher",
+ "character": "enemy_skirmisher",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.62,
+  "fps": 60,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Run",
+  "range": [
+   0,
+   21
+  ],
+  "strip": "linear",
+  "arms": "",
+  "body": 1.0
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    0,
+    0,
+    24
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [
+    0.42,
+    -0.02,
+    1.0
+   ],
+   "az": 145,
+   "el": -22,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.44,
+    -0.12,
+    1.02
+   ],
+   "az": 155,
+   "el": -16,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  }
+ ],
+ "style": {
+  "gaze": 0.7
+ },
+ "offHand": [
+  {
+   "at": 0,
+   "grip": [
+    -0.34,
+    0.06,
+    1.06
+   ],
+   "wp": 0.4,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    -0.34,
+    -0.16,
+    1.08
+   ],
+   "wp": 0.4,
+   "space": "chest",
+   "flow": 1
+  }
+ ],
+ "identity": "Kaynak: Enemy_Assassin_Run (asama 5 ilk gecis; dusmana ozgu ayar sonra)."
+}

@@ -28,7 +28,8 @@ public static class AstralGameplayPlaytest
     public const string ReportPath = "Docs/AssetStudio/raporlar/gameplay-look.json";
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic;
 
-    private static readonly string[] Covered = { "EnemyAssassin", "EnemyDuelist", "EnemyMelee", "EnemyWarden" };
+    private static readonly string[] RoomFour = { "EnemyAssassin", "EnemyDuelist", "EnemyMelee", "EnemyWarden" };
+    private static readonly string[] Covered = { "EnemyAssassin", "EnemyDuelist", "EnemyMelee", "EnemyWarden", "EnemyKamikaze", "EnemyCaster", "EnemyDasher", "EnemyDeadeye" };
 
     private static IEnumerator routine;
     private static double startedAt;
@@ -89,7 +90,7 @@ public static class AstralGameplayPlaytest
         }
         AstralSliceInputRig.Begin();
         string[] args = Environment.GetCommandLineArgs();
-        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
+        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
         EditorApplication.update += Tick;
     }
 
@@ -379,7 +380,7 @@ public static class AstralGameplayPlaytest
         }
         yield return Seconds(1.5);
         CheckEnemies("oda2");
-        Check("dortTurGoruldu", Covered.All(c => Living().Any(e => e.GetType().Name == c)),
+        Check("dortTurGoruldu", RoomFour.All(c => Living().Any(e => e.GetType().Name == c)),
             string.Join(",", Living().Select(e => e.GetType().Name).Distinct()));
         Shot("05_oda2_acik");
         for (int i = 0; i < 6; i++) // kumas: art arda kareler
@@ -1340,6 +1341,98 @@ public static class AstralGameplayPlaytest
         yield return ShotPanel(stats, "asama4_istatistik");
         Call(stats, "ClosePanel");
         for (int i = 0; i < 4; i++) yield return null;
+        Check("senaryoBitti", true);
+    }
+
+    // ---- Asama 5 (-tbStage5): dort yeni dusman govdesi (Kamikaze, Caster, Dasher, Deadeye) ana oyunda ----
+
+    private static Bounds S5Bounds(AstralCharacterVisual v)
+    {
+        var b = new Bounds(v.transform.position, Vector3.zero);
+        bool any = false;
+        foreach (SkinnedMeshRenderer r in v.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+        {
+            if (!r.enabled) continue;
+            if (!any) { b = r.bounds; any = true; }
+            else b.Encapsulate(r.bounds);
+        }
+        return b;
+    }
+
+    private static IEnumerator Stage5Scenario()
+    {
+        report["schema"] = "tb.stage5/1";
+        yield return Until(() => Player() != null && SaveManager.Instance != null && RoomManager.Instance != null, 60);
+        if (Player() == null || RoomManager.Instance == null)
+        {
+            Check("oyunAcildi", false);
+            yield break;
+        }
+        keepAlive = true;
+        yield return StartRoom("Room_01.asset", null);
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(0.5);
+        yield return F8();
+        yield return Seconds(1.0);
+        Check("yeniGorunumAcik", Look() != null && Look().Open);
+
+        var rows = new List<object>();
+        report["dusmanlar"] = rows;
+        string[] prefabs = { "Enemy_Kamikaze", "Enemy_Caster", "Enemy_Dasher", "Enemy_Deadeye" };
+        string[] ids = { "enemy_imp", "enemy_warlock", "enemy_skirmisher", "enemy_marksman" };
+        var made = new List<EnemyBase>();
+        Vector3 p = Player().transform.position;
+        for (int i = 0; i < prefabs.Length; i++)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/" + prefabs[i] + ".prefab");
+            Check("prefab:" + prefabs[i], prefab != null);
+            if (prefab == null) continue;
+            GameObject go = Object.Instantiate(prefab, p + new Vector3(-4.5f + i * 3f, 3.2f, 0f), Quaternion.identity);
+            made.Add(go.GetComponent<EnemyBase>());
+        }
+        yield return Seconds(2.0);
+        for (int i = 0; i < made.Count; i++)
+        {
+            EnemyBase e = made[i];
+            if (e != null) e.Stun(30f); // yerinde dursun, saldirmasin
+            AstralCharacterVisual v = e != null ? e.GetComponentInChildren<AstralCharacterVisual>(true) : null;
+            bool ok = v != null && v.Shown && v.Id == ids[i];
+            Bounds b = v != null ? S5Bounds(v) : default;
+            rows.Add(prefabs[i] + ": " + (v != null ? v.Id + " gorunur " + v.Shown : "govde yok") + ", boy " + b.size.y.ToString("F2"));
+            Check("yeniGovde:" + prefabs[i], ok && b.size.y > 0.5f, v != null ? v.Id : "yok");
+        }
+        yield return Seconds(1.0);
+        Shot("asama5_dortlu");
+
+        // Kamikaze: esit buyume govdeye gecer (fitil uyarisi), aynalama boyu degistirmez.
+        EnemyBase imp = made.Count > 0 ? made[0] : null;
+        AstralCharacterVisual iv = imp != null ? imp.GetComponentInChildren<AstralCharacterVisual>(true) : null;
+        if (iv != null)
+        {
+            Vector3 baseScale = imp.transform.localScale;
+            float h0 = S5Bounds(iv).size.y;
+            imp.transform.localScale = new Vector3(-baseScale.x, baseScale.y, baseScale.z);
+            for (int k = 0; k < 4; k++) yield return null;
+            float hMirror = S5Bounds(iv).size.y;
+            imp.transform.localScale = baseScale * 1.5f;
+            for (int k = 0; k < 4; k++) yield return null;
+            float hGrow = S5Bounds(iv).size.y;
+            imp.transform.localScale = baseScale;
+            rows.Add("Kamikaze boy: normal " + h0.ToString("F2") + ", aynali " + hMirror.ToString("F2") + ", x1.5 " + hGrow.ToString("F2"));
+            Check("aynalamaBoyuDegistirmez", Mathf.Abs(hMirror - h0) < 0.05f * h0, hMirror / h0);
+            // Bilgi (denetim degil): Iso3DVisual kok olcegini iptal eder; fitil buyumesi 3B gorunumde hicbir modelde gorunmez.
+            report["fitilBuyumesi3B"] = (hGrow / h0).ToString("F2");
+        }
+
+        // Saldiri pozlari: sersem kalkar, dusmanlar oyuncuya saldirir; birkac kare alinir.
+        foreach (EnemyBase e in made) if (e != null) e.Stun(0f);
+        for (int k = 0; k < 3; k++)
+        {
+            yield return Seconds(1.2);
+            Shot("asama5_hareket_" + k);
+        }
+        foreach (EnemyBase e in made) if (e != null && !e.IsDying) e.TakeDamage(100000f);
+        yield return Seconds(1.0);
         Check("senaryoBitti", true);
     }
 

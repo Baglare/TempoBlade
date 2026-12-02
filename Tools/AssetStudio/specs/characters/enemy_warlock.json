@@ -1,7 +1,6 @@
 {
   "schema": "tb.char/1",
   "id": "enemy_warlock",
-  "draft": true,
   "displayName": "Bassiz Kahin",
   "kind": "enemy",
   "faction": "demon",
@@ -36,7 +35,9 @@
     "where": "Warlock_Orb",
     "color": "#8B5CF6"
   },
-  "weaponObjects": [],
+  "weaponObjects": [
+    "Warlock_Orb"
+  ],
   "glowObjects": [
     "Warlock_Orb"
   ],

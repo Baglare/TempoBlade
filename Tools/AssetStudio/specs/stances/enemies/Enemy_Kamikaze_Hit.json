@@ -1,0 +1,186 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Enemy_Kamikaze_Hit",
+ "kind": "hit",
+ "layer": "enemy",
+ "enemyType": "Kamikaze",
+ "character": "enemy_imp",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.45,
+  "fps": 60,
+  "loop": false
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [
+   0,
+   8
+  ],
+  "arms": "",
+  "body": 0.5
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    12,
+    0,
+    26
+   ],
+   "hips": [
+    0,
+    0,
+    -0.12
+   ],
+   "head": [
+    0,
+    0
+   ]
+  },
+  {
+   "at": 0.18,
+   "chest": [
+    28,
+    8,
+    -18
+   ],
+   "hips": [
+    0,
+    -0.12,
+    -0.16
+   ],
+   "head": [
+    10,
+    -12
+   ],
+   "flow": 0.1
+  },
+  {
+   "at": 0.45,
+   "chest": [
+    18,
+    4,
+    10
+   ],
+   "hips": [
+    0,
+    -0.11,
+    -0.2
+   ],
+   "head": [
+    0,
+    8
+   ],
+   "flow": 0.3
+  },
+  {
+   "at": 1,
+   "chest": [
+    12,
+    0,
+    26
+   ],
+   "hips": [
+    0,
+    0,
+    -0.12
+   ],
+   "head": [
+    0,
+    0
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [
+    0.4,
+    0.26,
+    0.9
+   ],
+   "az": -20,
+   "el": -6,
+   "wp": 0.25,
+   "flow": 0.3
+  },
+  {
+   "at": 0.25,
+   "grip": [
+    0.6,
+    0.08,
+    1.1
+   ],
+   "az": 50,
+   "el": 36,
+   "wp": 0.15,
+   "flow": 0.1
+  },
+  {
+   "at": 1,
+   "grip": [
+    0.4,
+    0.26,
+    0.9
+   ],
+   "az": -20,
+   "el": -6,
+   "wp": 0.25
+  }
+ ],
+ "feet": [
+  {
+   "at": 0,
+   "L": [
+    -0.22,
+    0.44,
+    10
+   ],
+   "R": [
+    0.3,
+    -0.36,
+    60,
+    14
+   ]
+  }
+ ],
+ "style": {
+  "gaze": 0.25
+ },
+ "offHand": [
+  {
+   "at": 0,
+   "grip": [
+    -0.36,
+    0.34,
+    1.06
+   ],
+   "wp": 0.4,
+   "flow": 0.3,
+   "space": "chest"
+  },
+  {
+   "at": 0.25,
+   "grip": [
+    -0.42,
+    0.16,
+    1.2
+   ],
+   "wp": 0.3,
+   "flow": 0.1,
+   "space": "chest"
+  },
+  {
+   "at": 1,
+   "grip": [
+    -0.36,
+    0.34,
+    1.06
+   ],
+   "wp": 0.4,
+   "space": "chest"
+  }
+ ],
+ "identity": "Kaynak: Enemy_Assassin_Hit (asama 5 ilk gecis; dusmana ozgu ayar sonra)."
+}

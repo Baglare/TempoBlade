@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d6b7fc5fd644154aaa3f7f04fe998c3, type: 3}
+  m_Name: AstralEnemySet_Caster
+  m_EditorClassIdentifier: Assembly-CSharp::CombatAnimationSetSO
+  label: 'Astral dilimi: Caster'
+  attacks:
+  - motion: 10
+    attackId: bolt
+    comboStep: -1
+    clip: {fileID: -1729900409324489323, guid: 364f78cc5e7146240b2df503b6ffb689, type: 3}
+    speed: 1
+    impactNormalized: 0.588235
+  - motion: 10
+    attackId: overcharge
+    comboStep: -1
+    clip: {fileID: 987609636251153080, guid: dc78c8e361cf71844aff5285f248f409, type: 3}
+    speed: 1
+    impactNormalized: 0.615385
+  reactions: []
+  stances:
+  - kind: 4
+    weaponKey: 
+    clip: {fileID: -1124194559004154571, guid: 159eee916b6f0cd42b5bec87c2a85a33, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 0
+    weaponKey: 
+    clip: {fileID: 7678067294904956206, guid: e1bc2dc17f5a176479f5e4643882d51b, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 1
+    weaponKey: 
+    clip: {fileID: 4312605196618581552, guid: 69a5afab2c4b5e246a3d3c99c216bd28, type: 3}
+    speed: 1
+    strideSpeed: 4.5932
+    contactLeft: {x: 0.33333334, y: 0.5714286}
+    contactRight: {x: 0.8095238, y: 0.11904762}
+  - kind: 6
+    weaponKey: 
+    clip: {fileID: -997351339062619253, guid: 6eb236ad23c47444890a345d52918be2, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 9
+    weaponKey: 
+    clip: {fileID: -1705646511703962651, guid: b7f3a7745da70f048aeaf4452be1e77b, type: 3}
+    speed: 1
+    strideSpeed: 1.7
+    contactLeft: {x: 0.1904762, y: 0.6904762}
+    contactRight: {x: 0.6904762, y: 0.1904762}

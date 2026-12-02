@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d6b7fc5fd644154aaa3f7f04fe998c3, type: 3}
+  m_Name: AstralEnemySet_Dasher
+  m_EditorClassIdentifier: Assembly-CSharp::CombatAnimationSetSO
+  label: 'Astral dilimi: Dasher'
+  attacks:
+  - motion: 11
+    attackId: shot
+    comboStep: -1
+    clip: {fileID: -4158892733324396341, guid: 387bc050806850e44a990b3a208fbd44, type: 3}
+    speed: 1
+    impactNormalized: 0.5
+  reactions: []
+  stances:
+  - kind: 4
+    weaponKey: 
+    clip: {fileID: -7737687415519918857, guid: f0441d41c79d8d7458ec285d4adc5915, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 0
+    weaponKey: 
+    clip: {fileID: -4442942378188302542, guid: 97473c886b26ed144b0ce983f705c87a, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 1
+    weaponKey: 
+    clip: {fileID: 8804641736431040010, guid: 8e4b201175d05b545ba4b8346a473b53, type: 3}
+    speed: 1
+    strideSpeed: 4.9656
+    contactLeft: {x: 0.3243243, y: 0.5675676}
+    contactRight: {x: 0.8108108, y: 0.10810811}
+  - kind: 6
+    weaponKey: 
+    clip: {fileID: 23541722965010275, guid: 136f1e2e02e21bd4fabddd1c65c86d4a, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 9
+    weaponKey: 
+    clip: {fileID: -7377845500751312839, guid: 4e75481761b8eba42817ae68cfc39364, type: 3}
+    speed: 1
+    strideSpeed: 3.0526
+    contactLeft: {x: 0.1875, y: 0.6875}
+    contactRight: {x: 0.6875, y: 0.1875}

@@ -1,7 +1,6 @@
 {
   "schema": "tb.char/1",
   "id": "enemy_imp",
-  "draft": true,
   "displayName": "Kapanan Halka",
   "kind": "enemy",
   "faction": "demon",
@@ -36,7 +35,10 @@
     "where": "Imp_Ring + karin yariklari",
     "color": "#8B5CF6"
   },
-  "weaponObjects": [],
+  "weaponObjects": [
+    "Imp_Claw",
+    "Imp_Ring"
+  ],
   "glowObjects": [
     "Imp_Ring",
     "Imp_Head"
@@ -593,6 +595,20 @@
               0
             ]
           ]
+        }
+      ]
+    },
+    {
+      "name": "Imp_Claw",
+      "tags": [
+        "weapon"
+      ],
+      "smooth": 25,
+      "parts": [
+        {
+          "type": "weapon",
+          "kind": "dagger",
+          "length": 0.2
         }
       ]
     }

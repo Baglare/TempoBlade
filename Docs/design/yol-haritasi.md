@@ -1,6 +1,6 @@
 # TempoBlade yol haritası
 
-Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1'i kullanıcı denedi ("Sorunsuz"). Aşama 2'yi kullanıcı denedi ("Sorunsuz"). Aşama 3 ve 4 kodlandı ve izole kopyada test edildi; toplu denemeyi bekliyor.** Kullanıcı kararı (2026-12-02): aşamalar `unity_pull`'a tek tek eklenmez; kullanıcı denemeye hazır olduğunda birikenlerin hepsi birlikte eklenir. Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
+Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1'i kullanıcı denedi ("Sorunsuz"). Aşama 2'yi kullanıcı denedi ("Sorunsuz"). Aşama 3, 4 ve 5 kodlandı ve izole kopyada test edildi; toplu denemeyi bekliyor.** Kullanıcı kararı (2026-12-02): aşamalar `unity_pull`'a tek tek eklenmez; kullanıcı denemeye hazır olduğunda birikenlerin hepsi birlikte eklenir. Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
 
 ## Kısa sıra
 
@@ -11,7 +11,7 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 | 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Bitti (kullanıcı denedi: "Sorunsuz") |
 | 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kodlandı; toplu denemede eklenecek |
 | 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Kodlandı; toplu denemede eklenecek |
-| 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Taslaklar hazır; üretim onayı |
+| 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Üretildi; toplu denemede eklenecek |
 | 6 | Tempo Etkileri | Tempo'nun ne verdiği birlikte düşünülür; kod yok | Yön kararı; uygulama ayrı onay |
 | 7 | Ödüller ve kapılar | Geçici ödüllerin yerine gerçek sistem | Tasarım onayı |
 | 8 | Blender 2: kalan üretim | Kalan düşmanlar, boss'lar, silahlar, Hub, odalar | Her paket için taslak ve üretim onayı |
@@ -120,8 +120,22 @@ Dash'siz halkanın dışında kalmak hasar almaz ama ödül de vermez. Bağ yaln
 - **İstatistikler, beden haritası:** sayılar listesi yerine kahraman ve üstüne dağılmış bilgiler. Değişen değer, etkilediği yerde parlar. Risk: az bilgiyle boş durabilir.
 
 
-## Aşama 5 — Blender 1: dört düşman (taslaklar hazır, 2026-12-02; onay kapısı)
-**Taslaklar** (tarifler `Tools/AssetStudio/specs/characters/enemy_imp|warlock|skirmisher|marksman.json`, `draft: true`; görüntüler `D:/TempoBladeStudio/work/asama5/`, Assets'e bir şey yazılmadı): her birinde mekanik gövdeye bağlı.
+## Aşama 5 — Blender 1: dört düşman (üretildi, 2026-12-02; toplu denemede eklenecek)
+**Kullanıcı kararı:** taslakların dördü de kabul ("Dördü de olur").
+
+**Üretilen:**
+1. Dört gövde tam üretimde (`Art/Generated/Characters/enemy_imp|warlock|skirmisher|marksman`): FBX, dokular, manifest; dördü de karakter denetiminden geçti. Görünen üçgen: 8,7 bin, 8,2 bin, 9,0 bin, 17,7 bin (mevcut gövdeler 15–21 bin). Yatay Göz'ün arbaleti fabrikaya eklenen `crossbow` silah türüyle el soketinde; Kapanan Halka'ya küçük bir pençe eklendi (klip çözücüsü sağ elde silah ister).
+2. Katalog ve malzemeler: dilim kurucusu dört türü `CharacterVisualCatalog`'a ekledi; gövde giydirme veriyle çalıştığı için yeni görünüm açıkken bu dört tür oyunda yeni gövdeyi giyer.
+3. Klipler (25, hepsi kabul eşiğinde): her türe bekleme, yürüme, koşu, darbe, sendeleme; Kâhin'e büyü (`bolt`) ve ağır büyü (`overcharge`), Yatay Göz'e nişanlı ve kontrol atışı, Kıymık Sırtlı'ya atış. Zamanlama `EnemyMoveLibrary`'den; duruşlar en yakın mevcut düşmanın tarifinden kopyalandı (ilk geçiş).
+
+**Olmayan / ölçülmeyen:**
+- **Kapanan Halka'nın fitil klibi** üç denemede kabul eşiğini geçmedi (dirsek sıçraması, dikey savuruş); kural gereği bırakıldı, fitilde ortak set oynar. Başarısız çıktı `work/asama5/basarisiz/`.
+- **Fitil büyümesi yeni görünümde hiçbir modelde görünmez:** `Iso3DVisual` kök ölçeğini zaten iptal ediyor (ölçüm: ×1,5 kökte boy ×0,97). Uyarı yerdeki kırmızı çemberle sürüyor. Tasarımdaki kapanan halka bu uyarının yerine geçecek; ayrı iş.
+- Kıymık Sırtlı'nın yana atılma ve kaçınma klibi yok (duruş olarak tanımlı hamleler; ortak setle). Performans koşusu yapılmadı; yalnız üçgen sayısı karşılaştırıldı. Pelerin-bacak teması ve köşeli yüzey ayrıca ölçülmedi.
+
+**Test (son kod):** derleme 0 hata. İzole Unity yeni aşama 5 senaryosu (`-tbStage5`) 16/16: dört tür yeni gövdeyi giyer, aynalama boyu değiştirmez. Gerileme: oyun 71/71, odalar 138/138, dilim 26/26, menüler 120/120, aşama 1 36/36, aşama 3 9/9, aşama 4 17/17; hata 0, kullanıcı kayıtları aynı. İlk koşudaki iki kırmızı testin kendisiydi (genişletilen tür listesi ve büyüme beklentisi).
+
+**Taslak notları (tarih sırası):** **Taslaklar** (tarifler `Tools/AssetStudio/specs/characters/enemy_imp|warlock|skirmisher|marksman.json`, `draft: true`; görüntüler `D:/TempoBladeStudio/work/asama5/`, Assets'e bir şey yazılmadı): her birinde mekanik gövdeye bağlı.
 - **Kamikaze → Kapanan Halka:** küçük, şiş karınlı imp; obsidyen plakalar arasından öz sızar. Sırtında üstü açık bir halka: fitil yandıkça kapanır, tamamlandığı an patlar.
 - **Caster → Başsız Kâhin:** başı yok; kıymık taçlı yakanın içinde havada bir öz küresi. Büyüde küre (başı) fırlar; küre yerinde değilse açıktadır.
 - **Dasher → Kıymık Sırtlı:** kodda yana sıçrayan kaçak atıcı. Sırtında yelpaze gibi açılan kıymık boynuzlar mermilerdir; sayısı kalan cephaneyi gösterir. Başta tek kıvrık boynuz, öbür yan kırık kütük.

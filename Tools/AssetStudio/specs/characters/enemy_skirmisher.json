@@ -1,7 +1,6 @@
 {
   "schema": "tb.char/1",
   "id": "enemy_skirmisher",
-  "draft": true,
   "displayName": "Kiymik Sirtli",
   "kind": "enemy",
   "faction": "demon",
@@ -564,7 +563,7 @@
       "parts": [
         {
           "type": "crystal",
-          "look": "horn",
+          "look": "plate",
           "weights": {
             "Spine2": 1
           },

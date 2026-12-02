@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d6b7fc5fd644154aaa3f7f04fe998c3, type: 3}
+  m_Name: AstralEnemySet_Deadeye
+  m_EditorClassIdentifier: Assembly-CSharp::CombatAnimationSetSO
+  label: 'Astral dilimi: Deadeye'
+  attacks:
+  - motion: 11
+    attackId: aim_shot
+    comboStep: -1
+    clip: {fileID: 3827362517379835567, guid: 61002c895c19b40459c9bd41162d38a1, type: 3}
+    speed: 1
+    impactNormalized: 0.791667
+  - motion: 11
+    attackId: control_shot
+    comboStep: -1
+    clip: {fileID: 7732482696438849817, guid: 7b8f1ff36177c9e49a5425a9f61e591d, type: 3}
+    speed: 1
+    impactNormalized: 0.5
+  reactions: []
+  stances:
+  - kind: 4
+    weaponKey: 
+    clip: {fileID: -6986535246976404942, guid: 157ab501ba89a714bbcd2a1a69a46121, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 0
+    weaponKey: 
+    clip: {fileID: 4857075767685773739, guid: 62dbc5aba030e2f4796122fa4494f836, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 1
+    weaponKey: 
+    clip: {fileID: 4579020690971660328, guid: 43ce36fcd9f18d447bcef46eee2f2c6d, type: 3}
+    speed: 1
+    strideSpeed: 4.2727
+    contactLeft: {x: 0.3255814, y: 0.5813953}
+    contactRight: {x: 0.81395346, y: 0.11627907}
+  - kind: 6
+    weaponKey: 
+    clip: {fileID: -2958930862595915456, guid: d6c2d271e19ef8640b3e7279b3770052, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 9
+    weaponKey: 
+    clip: {fileID: -7587081350890928933, guid: 930f655c0569d8642904b074943e6e26, type: 3}
+    speed: 1
+    strideSpeed: 2.8
+    contactLeft: {x: 0.19444445, y: 0.6944444}
+    contactRight: {x: 0.6944444, y: 0.19444445}

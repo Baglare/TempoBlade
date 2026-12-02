@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d6b7fc5fd644154aaa3f7f04fe998c3, type: 3}
+  m_Name: AstralEnemySet_Kamikaze
+  m_EditorClassIdentifier: Assembly-CSharp::CombatAnimationSetSO
+  label: 'Astral dilimi: Kamikaze'
+  attacks: []
+  reactions: []
+  stances:
+  - kind: 4
+    weaponKey: 
+    clip: {fileID: -3986290813585788063, guid: a9ebb13251a5ac34da4071d183430c05, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 0
+    weaponKey: 
+    clip: {fileID: 3730887029018181901, guid: 1f00ec19637fee9428a9e81419e7f80d, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 1
+    weaponKey: 
+    clip: {fileID: 461502473321637067, guid: 446f5f5b19764de4a9114a058dcfa1c7, type: 3}
+    speed: 1
+    strideSpeed: 3.4759
+    contactLeft: {x: 0.3243243, y: 0.5675676}
+    contactRight: {x: 0.8108108, y: 0.10810811}
+  - kind: 6
+    weaponKey: 
+    clip: {fileID: -2990735641695157326, guid: 2d5c8988ec0685b4a8c2ae10c6dd8557, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 9
+    weaponKey: 
+    clip: {fileID: -3632661859029401330, guid: 37e008110c3151f4a8fc8affcf8145fb, type: 3}
+    speed: 1
+    strideSpeed: 2.1368
+    contactLeft: {x: 0.1875, y: 0.6875}
+    contactRight: {x: 0.6875, y: 0.1875}
