@@ -50,6 +50,7 @@ public class EnemyCaster : EnemyBrain, IParryReactive
     // V3 P7: menzilli saldirgan butce icindedir (oncelikli kira: sira beklemez ama kapasiteye sigmali).
     protected override bool BudgetExempt => true;
     protected override float ProjectileSpeedFor(AttackDefinition move) => PrefabProjectileSpeed(projectilePrefab);
+    protected override Vector2 ShotOrigin => firePoint != null ? (Vector2)firePoint.position : (Vector2)transform.position;
     protected override float DetectRange => Mathf.Max(firePermissionRange, enemyData != null ? enemyData.detectionRange : 8f);
     protected override float BaseMoveSpeed => enemyData != null ? enemyData.moveSpeed : 3f;
     protected override float ExtraCooldownScale => tempoConfig.fireCooldownMultiplier.Evaluate(CurrentTempoTier) * Mathf.Max(0.3f, fireRate / 2f);

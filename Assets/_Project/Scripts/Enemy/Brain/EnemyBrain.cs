@@ -77,6 +77,24 @@ public abstract class EnemyBrain : EnemyBase
         Machine.DropFeint();
         return true;
     }
+
+    /// <summary>
+    /// Onsezi menzilli hayaleti: tek mermili hazirlik suruyorsa atisin cikis yeri, yonu (o anki nisan), mermi hizi ve
+    /// atisa kalan sure. Yelpaze/halka (TelegraphsRangedMove) ve yakin dovus hamlesi false.
+    /// </summary>
+    public bool TryForeseeShot(out Vector2 origin, out Vector2 direction, out float speed, out float secondsUntilShot)
+    {
+        AttackDefinition m = Machine.Move;
+        origin = ShotOrigin; direction = Aim; speed = 0f; secondsUntilShot = -1f;
+        if (!brainReady || IsDying || m == null || !m.IsAttack || Machine.State != EnemyBrainState.Prepare) return false;
+        if (!EnemyMoveLibrary.IsRangedMotion(m.motionIndex) || TelegraphsRangedMove(m)) return false;
+        speed = Mathf.Max(0.5f, ProjectileSpeedFor(m));
+        secondsUntilShot = Machine.StateEnd - Time.time;
+        return true;
+    }
+
+    /// <summary>Merminin ciktigi nokta (Onsezi menzilli hayaleti); atici siniflar namluyu verir.</summary>
+    protected virtual Vector2 ShotOrigin => transform.position;
     private float nextDecisionTime;
     private float engagedUntil = -1f;
     private float lungeSpeed;

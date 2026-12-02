@@ -190,6 +190,14 @@ Zorluklar: Kamikaze'nin şişkin gövdesi, Dasher'ın öne eğik duruşu, Deadey
 - **İpucu:** mühür hazırken fareye en yakın mühürlenebilir hayaletin düşmanının üstünde "[E] Mühürle" yazar (tuş ayardan okunur). `OnseziHintView`, kapalıyken çizim yapmaz.
 - **His:** bir saldırının hayaleti ilk belirdiğinde oyun 0,07 sn %55 hıza iner; en sık 0,6 sn'de bir; "Vuruş duraklaması" ayarıyla ölçeklenir, ayar 0 ise hiç olmaz.
 - Henüz yok: menzilli/alan saldırılarının hayaleti, hayaletin darbe pozu, yankı/ses.
+
+**Prototip 5: menzilli hayalet (kodlandı, 2026-12-02):** `OnseziSystem.Ranged.cs`, `EnemyBrain.TryForeseeShot`.
+- **Hayalet mermi:** tek mermili atışta (Kâhin, Yatay Göz) hayalet düşman değil mermidir: atıştan önce namludan çıkar, nişan yolunda gerçek hızıyla uçar ve gerçek merminin kademe penceresi kadar önünden gider; arkasında soluk iz. Yelpaze/halka atışları ve alan saldırıları henüz yok.
+- **Dash — atış yolu:** yolun üstündeyken atıcıya doğru Dash, aynı sürede atıcının dibine kadar uzar (en çok normal Dash'in 3 katı; gövdelerden geçer). Test: normal 3,5 m, giden 5,1 m, atıcıya 1,2 m.
+- **Saldırı — önceden saptırma:** hayalet mermiye kılıç savurursan gerçek mermi namludan çıkar çıkmaz atıcıya geri döner. Atıcının kendisine vurmak yakın dövüşteki gibi keser.
+- **Parry / Kanlı Kabul:** görülen atışın mermisinde (2 sn içinde) kusursuz pencere eki ve okuma. **Mühür:** atıcının nişanını dondurur.
+- Riskler: atış yolu Dash'i uzak atıcıları çok kolaylaştırabilir; hayalet mermi küçük ve soluk (ekran görüntüsünde zor seçiliyor); önceden saptırılan merminin tehdit kaydı açık kalıp süresi dolunca kapanıyor (ödül etkisi ölçülmedi).
+- **Test (son kod):** `-tbOnsezi` 26/26 (hayalet mermi, önceden saptırma, atış yolu Dash dahil). Gerileme: oyun 71, dilim 26, odalar 138, menüler 120, aşama 1/3/4/5/6 36/9/17/16/11; Omurga 421, savaş 5160; kayıtlar aynı.
 - **Test (son kod):** `-tbOnsezi` 20/20 (yavaşlama, Parry penceresi eki, mühür ipucu hedefi, mühür bedeli dahil). Ölçülmedi: ipucu yazısının ekranda çizimi (test kopyasında OnGUI çizimi yakalanmadı; yalnız hedef seçimi doğrulandı), yavaşlamanın elde hissi. Gerileme: oyun 71, dilim 26, odalar 138, menüler 120, aşama 1/3/4/5/6 36/9/17/16/11; Omurga 421, savaş 5160; kayıtlar aynı.
 
 ### Önceki not (düşünme aşaması)

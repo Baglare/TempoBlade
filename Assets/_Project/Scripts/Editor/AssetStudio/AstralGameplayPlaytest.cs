@@ -1713,6 +1713,80 @@ public static class AstralGameplayPlaytest
             "Tempo " + sealTempo.ToString("F1") + ", kademe T" + sealTier);
         Check("muhurNisaniDondurur", OnseziSystem.Seals > seals0 && turned >= 0f && turned < 3f, "muhur " + (OnseziSystem.Seals - seals0) + ", donus " + turned.ToString("F1"));
 
+        // 3e) Menzilli hayalet: atisin mermisi once ucar; savurusla onceden saptirma; atis yolunda Dash aticiya uzar.
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(0.4);
+        var shooters = new List<EnemyBrain>();
+        foreach (string pf in new[] { "Enemy_Deadeye", "Enemy_Caster" })
+        {
+            var sp = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/" + pf + ".prefab");
+            if (sp == null) continue;
+            Vector3 at = pc.transform.position + (pf == "Enemy_Deadeye" ? new Vector3(6f, 0.5f, 0f) : new Vector3(-6f, 0.5f, 0f));
+            shooters.Add(Object.Instantiate(sp, at, Quaternion.identity).GetComponent<EnemyBrain>());
+        }
+        Check("aticilarGeldi", shooters.Count == 2 && shooters.All(x => x != null), shooters.Count);
+        float ahead = 0f;
+        int shotGhosts0 = OnseziSystem.ShotGhosts;
+        until = EditorApplication.timeSinceStartup + 25.0;
+        while (ahead < 0.8f && EditorApplication.timeSinceStartup < until)
+        {
+            TempoManager.Instance.SetTempoImmediate(97f, true);
+            pc.currentHealth = pc.maxHealth;
+            foreach (EnemyBrain b in shooters)
+                if (b != null && OnseziSystem.TryGetShotGhost(b, out Vector2 gp))
+                    ahead = Mathf.Max(ahead, Vector2.Distance(gp, b.transform.position));
+            yield return null;
+        }
+        Check("menzilliHayalet", OnseziSystem.ShotGhosts > shotGhosts0 && ahead >= 0.8f, "hayalet " + (OnseziSystem.ShotGhosts - shotGhosts0) + ", namludan " + ahead.ToString("F1") + " m");
+        if (ahead >= 0.8f) Shot("onsezi_mermi");
+
+        // Onceden saptirma: hayalet mermi oyuncuya yaklasinca ona savrulur; gercek mermi aticiya geri doner.
+        int marks0 = OnseziSystem.PreDeflectMarks, defl0 = OnseziSystem.PreDeflects;
+        until = EditorApplication.timeSinceStartup + 40.0;
+        while (OnseziSystem.PreDeflects == defl0 && EditorApplication.timeSinceStartup < until)
+        {
+            TempoManager.Instance.SetTempoImmediate(97f, true);
+            pc.currentHealth = pc.maxHealth;
+            Vector2 target = default;
+            bool near = false;
+            foreach (EnemyBrain b in shooters)
+                if (b != null && OnseziSystem.TryGetShotGhost(b, out Vector2 gp) && Vector2.Distance(gp, pc.transform.position) < 2.0f) { target = gp; near = true; break; }
+            if (!near) { yield return null; continue; }
+            AstralSliceInputRig.PointAtGameplay(target);
+            yield return null;
+            AstralSliceInputRig.ClickLeft();
+            yield return Seconds(1.0);
+        }
+        Check("oncedenSaptirma", OnseziSystem.PreDeflectMarks > marks0 && OnseziSystem.PreDeflects > defl0,
+            "isaret " + (OnseziSystem.PreDeflectMarks - marks0) + ", geri donen " + (OnseziSystem.PreDeflects - defl0));
+
+        // Atis yolu: yolun uzerindeyken aticiya Dash, normal Dash'ten uzun gider ve aticinin dibinde biter.
+        int rides0 = OnseziSystem.Rides;
+        string rideDetail = "denenmedi";
+        bool rode = false;
+        until = EditorApplication.timeSinceStartup + 40.0;
+        while (!rode && EditorApplication.timeSinceStartup < until)
+        {
+            TempoManager.Instance.SetTempoImmediate(97f, true);
+            pc.currentHealth = pc.maxHealth;
+            EnemyBrain b = shooters.FirstOrDefault(x => x != null && OnseziSystem.Foresees(x)
+                && Vector2.Distance(x.transform.position, pc.transform.position) > 3.5f);
+            if (b == null) { yield return null; continue; }
+            Vector2 start = pc.transform.position;
+            AstralSliceInputRig.PointAtGameplay(b.transform.position);
+            yield return null;
+            AstralSliceInputRig.Tap(Key.LeftShift);
+            yield return Seconds(0.6);
+            float moved = Vector2.Distance(start, pc.transform.position);
+            float gap = Vector2.Distance(pc.transform.position, b.transform.position);
+            rode = OnseziSystem.Rides > rides0 && moved > mover.DashLength + 0.5f && gap < 2.2f;
+            rideDetail = "yol " + (OnseziSystem.Rides - rides0) + ", gidilen " + moved.ToString("F1") + " m (normal " + mover.DashLength.ToString("F1") + "), aticiya " + gap.ToString("F1") + " m";
+            if (rode) Shot("onsezi_yol");
+            yield return Seconds(1.0);
+        }
+        Check("atisYoluDash", rode, rideDetail);
+        report["menzilli"] = "okuma " + OnseziSystem.ShotReads + ", yol " + OnseziSystem.Rides + ", saptirma " + OnseziSystem.PreDeflects;
+
         // 3d) Onsezi acikken Tempo kendiliginden can doldurmaz; kapaliyken doldurur.
         foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
         yield return Seconds(0.3);

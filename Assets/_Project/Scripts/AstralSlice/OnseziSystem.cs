@@ -21,7 +21,7 @@ using UnityEngine;
 /// Kademe sureleri ve can deneme degerleridir; denge sonra (kullanici karari).
 /// </summary>
 [DefaultExecutionOrder(-60)] // uyarilarin LateUpdate'inden once: ayni karede yay gorunur
-public class OnseziSystem : MonoBehaviour
+public partial class OnseziSystem : MonoBehaviour
 {
     public static readonly Color GhostColor = new Color(0.66f, 0.55f, 0.98f, 1f);
 
@@ -78,6 +78,7 @@ public class OnseziSystem : MonoBehaviour
     private static Material ghostMaterial;
 
     private PlayerController hooked;
+    private PlayerCombat hookedCombat;
     private OnseziHintView hint;
     private readonly List<EnemyAttackTelegraph> drop = new List<EnemyAttackTelegraph>();
 
@@ -104,6 +105,7 @@ public class OnseziSystem : MonoBehaviour
         HintTarget = null;
         sealReadyAt = 0f;
         lastGlimpse = -10f;
+        ResetRanged();
         seenAt.Clear();
         revealed.Clear();
         ghosts.Clear();
@@ -149,7 +151,8 @@ public class OnseziSystem : MonoBehaviour
                 ghosts[t].Show(left / Mathf.Max(0.01f, window));
             }
         }
-        HintTarget = Enabled && tier >= 3 && revealed.Count > 0 && SealReady ? SealCandidate() : null;
+        UpdateRanged(Enabled ? tier : 0);
+        HintTarget = Enabled && tier >= 3 && (revealed.Count > 0 || foreseen.Count > 0) && SealReady ? SealCandidate() : null;
         if (HintTarget != null && TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Interact))
             TrySeal();
         if (hint != null) hint.enabled = HintTarget != null; // kapaliyken OnGUI cagrilmaz
@@ -177,6 +180,12 @@ public class OnseziSystem : MonoBehaviour
             float d = Vector2.Distance(aim, t.transform.position);
             if (d < bestDist) { bestDist = d; best = b; }
         }
+        foreach (EnemyBrain b in foreseen)
+        {
+            if (b == null || b.IsSealed) continue;
+            float d = Vector2.Distance(aim, b.transform.position);
+            if (d < bestDist) { bestDist = d; best = b; }
+        }
         return best;
     }
 
@@ -191,6 +200,7 @@ public class OnseziSystem : MonoBehaviour
         TempoManager tm = TempoManager.Instance;
         if (tm != null) tm.SetTempoImmediate(Mathf.Max(0f, tm.tempo - SealTempoCost), true, TempoChangeCause.Spend);
         if (brain.TryGetComponent(out EnemyAttackTelegraph t) && ghosts.TryGetValue(t, out Ghost g)) g.MarkSealed();
+        if (shotGhosts.TryGetValue(brain, out ShotGhost sg)) sg.MarkSealed();
         Popup(brain, "MÜHÜR");
     }
 
@@ -211,9 +221,10 @@ public class OnseziSystem : MonoBehaviour
     /// </summary>
     public static float PerfectBonus(int threatId)
     {
-        if (threatId == 0 || !Enabled || Tier == 0 || seenAt.Count == 0) return 0f;
+        if (threatId == 0 || !Enabled || Tier == 0 || seenAt.Count == 0 && shotSeenAt.Count == 0) return 0f;
         ThreatRecord rec = CombatCore.Threats.Get(threatId);
         if (rec == null || rec.info.ownerId == 0) return 0f;
+        if (rec.info.isProjectile && ShotForeseenBy(rec.info.ownerId)) { ParryAssists++; return ReadPerfectBonus; }
         foreach (KeyValuePair<EnemyAttackTelegraph, float> pair in seenAt)
         {
             EnemyAttackTelegraph t = pair.Key;
@@ -235,11 +246,17 @@ public class OnseziSystem : MonoBehaviour
         if (hooked != null) return;
         hooked = FindAnyObjectByType<PlayerController>();
         if (hooked != null) hooked.OnDodgeStarted += OnDash;
+        if (hookedCombat == null)
+        {
+            hookedCombat = FindAnyObjectByType<PlayerCombat>();
+            if (hookedCombat != null) hookedCombat.OnAttackStarted += OnPlayerSwing;
+        }
     }
 
     private void OnDestroy()
     {
         if (hooked != null) hooked.OnDodgeStarted -= OnDash;
+        if (hookedCombat != null) hookedCombat.OnAttackStarted -= OnPlayerSwing;
         if (factsHooked) CombatCore.RemoveFactListener(OnFact);
     }
 
@@ -250,6 +267,7 @@ public class OnseziSystem : MonoBehaviour
     private static void OnFact(CombatFact f)
     {
         if (!f.IsPrimary || !Enabled || Tier == 0) return;
+        if (OnShotFact(f)) return;
         if (!(f.subject is EnemyBase enemy) || enemy == null || !enemy.TryGetComponent(out EnemyAttackTelegraph t) || !RecentlySeen(t)) return;
         switch (f.kind)
         {
@@ -278,7 +296,8 @@ public class OnseziSystem : MonoBehaviour
     /// <summary>Dash basladi: hayaletin vurus izinin icinden dusmana dogru ise dusmanin arkasina yonlenir.</summary>
     private void OnDash(Vector2 dir)
     {
-        if (hooked == null || revealed.Count == 0) return;
+        if (hooked == null) return;
+        if (revealed.Count == 0) { TryRide(dir); return; }
         Vector2 p = hooked.transform.position;
         EnemyAttackTelegraph best = null;
         float bestDist = float.MaxValue;
@@ -293,7 +312,7 @@ public class OnseziSystem : MonoBehaviour
             if (dist > 0.05f && Vector2.Dot(dir.normalized, -toPlayer / dist) < 0.3f) continue; // dusmana dogru degil
             if (dist < bestDist) { bestDist = dist; best = t; }
         }
-        if (best == null) return;
+        if (best == null) { TryRide(dir); return; }
         Vector2 at = best.transform.position;
         Vector2 behind = at - best.WedgeDirection.normalized * 1.2f;
         if (!hooked.PhaseDashTo(behind)) return;
@@ -308,16 +327,22 @@ public class OnseziSystem : MonoBehaviour
         float hitAt = t.SecondsUntilHit > -0.5f ? Time.time + t.SecondsUntilHit : (seenAt.TryGetValue(t, out float s) ? s : Time.time);
         if (rewarded.TryGetValue(t, out float last) && Mathf.Abs(last - hitAt) < 0.05f) return false; // ayni saldiri: bir kez
         rewarded[t] = hitAt;
-        Reads++;
-        PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
-        if (combat == null || combat.IsDead) return true;
-        float before = combat.currentHealth;
-        combat.Heal(HealPerRead);
-        Healed += Mathf.Max(0f, combat.currentHealth - before);
+        GrantRead();
         return true;
     }
 
-    private static Material GhostMaterial()
+    /// <summary>Okuma sayaci ve can (her okuma yolu ortak).</summary>
+    private static void GrantRead()
+    {
+        Reads++;
+        PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
+        if (combat == null || combat.IsDead) return;
+        float before = combat.currentHealth;
+        combat.Heal(HealPerRead);
+        Healed += Mathf.Max(0f, combat.currentHealth - before);
+    }
+
+    internal static Material GhostMaterial()
     {
         if (ghostMaterial != null) return ghostMaterial;
         Shader shader = Shader.Find("Sprites/Default");
@@ -388,7 +413,7 @@ public class OnseziSystem : MonoBehaviour
             if (owned) meshes.Add(mesh);
         }
 
-        private static Vector3 World(Vector2 p) =>
+        internal static Vector3 World(Vector2 p) =>
             IsoStage.ActiveCamera != null ? new Vector3(p.x, p.y, Iso3DSettings.DepthForY(p.y)) : new Vector3(p.x, p.y, 0f);
 
         /// <summary>left01: vurusa kalan oran (1 = yeni belirdi, 0 = vurus ani). Hayalet vurusa yaklastikca belirginlesir.</summary>

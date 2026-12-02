@@ -163,6 +163,7 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
         ResetTravelTracking();
         AudioManager.Play(AudioEventId.ProjectileLaunch, gameObject);
         EnsureThreat();
+        OnseziSystem.OnShotLaunched(this); // Onsezi: onceden saptirilan atis namludan cikarken geri doner
     }
 
     public void Deflect(DeflectContext context)

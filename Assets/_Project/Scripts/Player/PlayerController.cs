@@ -526,7 +526,10 @@ public class PlayerController : MonoBehaviour
     private Vector2 dashGoal;
     public bool IsPhaseDash => dashPhase;
 
-    public bool PhaseDashTo(Vector2 goal)
+    public bool PhaseDashTo(Vector2 goal) => PhaseDashTo(goal, false);
+
+    /// <param name="reachGoal">Onsezi atis yolu: Dash ayni surede hedefe kadar uzar (en cok PhaseStretchMax kat).</param>
+    public bool PhaseDashTo(Vector2 goal, bool reachGoal)
     {
         if (currentState != PlayerState.Dodging || rb == null) return false;
         Vector2 d = goal - rb.position;
@@ -534,12 +537,19 @@ public class PlayerController : MonoBehaviour
         dodgeDir = d.normalized;
         dashGoal = goal;
         dashPhase = true;
+        phaseStretch = reachGoal && DashLength > 0.01f ? Mathf.Clamp(d.magnitude / DashLength, 1f, PhaseStretchMax) : 1f;
         return true;
     }
+
+    /// <summary>Bu Dash'in olagan toplam mesafesi (hiz x hareket suresi).</summary>
+    public float DashLength { get; private set; }
+    public const float PhaseStretchMax = 3f;
+    private float phaseStretch = 1f;
 
     private void StartDodge(Vector2 dir, ActionTimeline lane)
     {
         dashPhase = false;
+        phaseStretch = 1f;
         HeroFormProfile formProfile = HeroFormTuning.Active;
         currentState = PlayerState.Dodging;
         dodgeDir = dir;
@@ -555,6 +565,7 @@ public class PlayerController : MonoBehaviour
         float moveDuration = Mathf.Max(0.02f, lane.Spec.windup + lane.Spec.active);
         dodgeTimer = moveDuration;
         dashMoveEnd = start + moveDuration;
+        DashLength = currentDodgeSpeed * moveDuration;
         dashTrack.Begin(dashSerial, start, moveDuration, currentDodgeSpeed * moveDuration, true);
 
         rb.linearVelocity = Vector2.zero;
@@ -598,7 +609,7 @@ public class PlayerController : MonoBehaviour
         if (dashPhase)
         {
             float left = Vector2.Dot(dashGoal - rb.position, dodgeDir);
-            distance = Mathf.Min(distance, Mathf.Max(0f, left));
+            distance = Mathf.Min(distance * phaseStretch, Mathf.Max(0f, left));
             if (left <= 0.02f)
             {
                 dashTrack.Stop();
