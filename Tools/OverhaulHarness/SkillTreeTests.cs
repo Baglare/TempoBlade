@@ -38,6 +38,7 @@ public static partial class Program
         CombatV3EnemyDefenseGroups();
         CombatV3ClashGroups();
         CombatV3ArchetypeGroups();
+        HazardGroups();
         CombatV3ReviewP456Groups();
         CombatV3DirectorGroups();
         CombatV3BossGroups();

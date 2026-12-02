@@ -74,6 +74,22 @@ public struct ThreatInfo
     }
 
     /// <summary>
+    /// Sahipsiz cevre tehlikesi (elit patlamalar, tuzak bagi; 2026-12-02 kullanici karari "ortak kural"): Kamikaze patlamasiyla
+    /// ayni kural. Alan saldirisidir: Dash ile kacinilir; Kanli Kabul ve Gard calismaz; carpisilmaz. Parry ancak cagiran
+    /// izin verirse (patlama aninda halkanin icinde; tuzak bagi Parry'lenmez).
+    /// </summary>
+    public static ThreatInfo Hazard(int ownerId, ThreatQuality quality, string attackKey, bool parryable)
+    {
+        return new ThreatInfo
+        {
+            ownerId = ownerId, weight = ThreatWeight.Area, quality = quality, attackKey = attackKey,
+            parryable = parryable, clashable = false, dodgeable = true, clashPower = 0f, isProjectile = false,
+            bloodAcceptable = DefaultBloodAcceptable(ThreatWeight.Area, false), guardable = DefaultGuardable(ThreatWeight.Area, false),
+            force = ThreatForce.Heavy
+        };
+    }
+
+    /// <summary>
     /// V3 P2 varsayilan Kanli Kabul uygunlugu (tasarim 7 "hangi saldirinin kabul edilebildigi"): alan saldirisi (yer
     /// vurusu, patlama, govde carpmasi) kabul edilemez, yalniz kacinilir; yakin dovus ve mermi kabul edilir.
     /// </summary>

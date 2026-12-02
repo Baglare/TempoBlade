@@ -13,9 +13,14 @@ public class TrapperTetherLink : MonoBehaviour
     private float touchCooldown;
     private float lastTouchTime;
     private Color tetherColor = Color.white;
+    private EnemyBase owner;
 
-    public void Configure(TrapArea first, TrapArea second, EliteTrapperTetherSettings settings)
+    /// <summary>Kilic savurusu bagi kesti (yalniz bilgi; odul yok).</summary>
+    public bool Cut { get; private set; }
+
+    public void Configure(TrapArea first, TrapArea second, EliteTrapperTetherSettings settings, EnemyBase source = null)
     {
+        owner = source;
         trapA = first;
         trapB = second;
         miniBurstDamage = settings.miniBurstDamage;
@@ -53,6 +58,15 @@ public class TrapperTetherLink : MonoBehaviour
         lineRenderer.SetPosition(0, a);
         lineRenderer.SetPosition(1, b);
 
+        // Kullanici karari (2026-12-02): oyuncunun kilici bagi keser; odulu yoktur.
+        if (CutByPlayerBlade(a, b))
+        {
+            Cut = true;
+            SupportPulseVisualUtility.SpawnPulse(Vector2.Lerp(a, b, 0.5f), 0.12f, 0.5f, 0.16f, tetherColor);
+            Destroy(gameObject);
+            return;
+        }
+
         GameObject player = GameObject.FindGameObjectWithTag("Player");
         if (player == null || Time.time < lastTouchTime + touchCooldown)
             return;
@@ -64,12 +78,35 @@ public class TrapperTetherLink : MonoBehaviour
 
         lastTouchTime = Time.time;
         PlayerController playerController = player.GetComponent<PlayerController>();
-        if (playerController != null && playerController.IsInvulnerable)
+        // Ortak kural: temas bir tehlike tehdididir. Dash ile icinden gecis kacinmadir (odul temas basina bir kez);
+        // Parry, Kanli Kabul ve Gard yoktur. Yavaslatma yalniz gercek temasta.
+        Vector2 contact = ClosestPoint(playerPos, a, b);
+        int id = ThreatBridge.IssueHazard(this, owner, contact, 0.24f, 0f, "tether", false);
+        if (ThreatBridge.ResolveHazard(id, gameObject, player.GetComponent<Collider2D>(), contact, miniBurstDamage) != ThreatBridge.HazardOutcome.Hit)
             return;
-
-        player.GetComponent<IDamageable>()?.TakeDamage(miniBurstDamage);
         if (playerController != null) playerController.ApplyExternalSlow(slowMultiplier, slowDuration); // bag kopsa da suresinde kalkar
         SupportPulseVisualUtility.SpawnPulse(playerPos, 0.15f, miniBurstRadius, 0.18f, tetherColor);
+    }
+
+    private static bool CutByPlayerBlade(Vector2 a, Vector2 b)
+    {
+        var sweeps = BladeSweep.ActiveSweeps;
+        for (int i = 0; i < sweeps.Count; i++)
+        {
+            BladeSweep s = sweeps[i];
+            if (s == null || !s.IsActive || !s.Owner.CompareTag("Player")) continue;
+            s.GetSweptBlade(out Vector2 a0, out Vector2 b0, out Vector2 a1, out Vector2 b1);
+            if (SweepGeometry.SweptBladeCrossesSegment(a0.x, a0.y, b0.x, b0.y, a1.x, a1.y, b1.x, b1.y, a.x, a.y, b.x, b.y))
+                return true;
+        }
+        return false;
+    }
+
+    private static Vector2 ClosestPoint(Vector2 p, Vector2 a, Vector2 b)
+    {
+        Vector2 ab = b - a;
+        float len = ab.sqrMagnitude;
+        return len <= 0.0001f ? a : a + ab * Mathf.Clamp01(Vector2.Dot(p - a, ab) / len);
     }
 
     public bool Connects(TrapArea first, TrapArea second)

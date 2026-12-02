@@ -241,6 +241,60 @@ public static class ThreatBridge
         return id;
     }
 
+    // ───────────────────────── cevre tehlikeleri (ortak kural) ─────────────────────────
+
+    /// <summary>Tehlike sonucu: oyuncu hasar aldi mi, nasil karsiladi.</summary>
+    public enum HazardOutcome { Missed, Dodged, Parried, Hit }
+
+    /// <summary>
+    /// Sahipsiz tehlike icin alan tehdidi acar (ThreatInfo.Hazard). center/radius halkasi Dash baslangic isaretini ve
+    /// "halkadan cikti" kacinmasini besler (Kamikaze fitiliyle ayni yol). secondsUntilHit: patlamaya kalan sure.
+    /// </summary>
+    public static int IssueHazard(Object source, EnemyBase quality, Vector2 center, float radius, float secondsUntilHit, string key, bool parryable)
+    {
+        float now = CombatCore.Now;
+        ThreatInfo info = ThreatInfo.Hazard(EntityId(source), quality != null ? QualityOf(quality) : ThreatQuality.Elite, key, parryable);
+        int id = CombatCore.Threats.Issue(info, now, now + Mathf.Max(0f, secondsUntilHit));
+        ThreatRecord r = CombatCore.Threats.Get(id);
+        if (r != null) r.rootId = CombatCore.Facts.NewRoot();
+        SetAreaCircle(id, center, radius);
+        return id;
+    }
+
+    /// <summary>
+    /// Tehlikenin tek karari (patlama ani ya da bag temasi). playerHit: oyuncu alanin icindeyse onun collider'i, degilse null.
+    /// Disarida: Dash'e iceride baslayip ciktiysa kacinma (odul bir kez), yoksa tehdit kimseye degmeden kapanir.
+    /// Iceride: (izin varsa) etkin Parry patlamayi sondurur; Dash dokunulmazligi kacinmadir; yoksa hasar tehdit yoluyla gelir
+    /// (Kanli Kabul ve Gard alan tehdidinde calismaz, hata olgulari yayimlanir).
+    /// </summary>
+    public static HazardOutcome ResolveHazard(int threatId, GameObject source, Collider2D playerHit, Vector2 center, float damage)
+    {
+        ThreatRecord r = CombatCore.Threats.Get(threatId);
+        float now = CombatCore.Now;
+        if (r == null || !r.IsOpen) return HazardOutcome.Missed;
+        MarkActive(threatId);
+        if (playerHit == null)
+        {
+            if (ThreatLedger.AreaLeaveDodge(r, false))
+            {
+                ThreatResolution res = CombatCore.Threats.Defend(threatId, ThreatOutcome.Dodged, now);
+                if (res.first) Publish(CombatFactKind.Dodge, threatId);
+                return HazardOutcome.Dodged;
+            }
+            CombatCore.Threats.Expire(threatId, now);
+            return HazardOutcome.Missed;
+        }
+
+        ParrySystem parry = playerHit.GetComponent<ParrySystem>();
+        if (r.info.parryable && parry != null && parry.IsParryActive && parry.TryBlockMelee(center, source, threatId))
+            return HazardOutcome.Parried;
+        PlayerController pc = playerHit.GetComponent<PlayerController>();
+        if (TryDodge(pc, threatId, false, source))
+            return HazardOutcome.Dodged;
+        Vector2 approach = center - (Vector2)playerHit.transform.position;
+        return ApplyHit(playerHit.gameObject, threatId, damage, null, approach, null, out _) ? HazardOutcome.Hit : HazardOutcome.Missed;
+    }
+
     /// <summary>Tehdidin parry'lenebilirligi (mermi kapisi; kayit yoksa true: eski yol prefab'a bakar).</summary>
     public static bool AllowsParry(int threatId)
     {

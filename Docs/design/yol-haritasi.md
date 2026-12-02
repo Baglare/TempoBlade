@@ -1,6 +1,6 @@
 # TempoBlade yol haritası
 
-Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1'i kullanıcı denedi ("Sorunsuz"). Aşama 2 `unity_pull`'da, kullanıcının denemesi bekleniyor.** Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
+Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1'i kullanıcı denedi ("Sorunsuz"). Aşama 2'yi kullanıcı denedi ("Sorunsuz"). Aşama 3 kodlandı ve izole kopyada test edildi; deneme kopyasına eklenmeyi bekliyor.** Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
 
 ## Kısa sıra
 
@@ -8,8 +8,8 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 |---|---|---|---|
 | 0 | Kural ve deneme kopyası | Koruma kuralı netleşir, biten düzeltmeler oynanır | Bitti (kullanıcı denedi: "Sorunsuz") |
 | 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | Bitti (kullanıcı denedi: "Sorunsuz") |
-| 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | `unity_pull`'da deneme |
-| 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kural tablosuna onay |
+| 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Bitti (kullanıcı denedi: "Sorunsuz") |
+| 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kodlandı; `unity_pull` kapalıyken ekleme ve deneme |
 | 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Taslak seçimi |
 | 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Önce taslak, sonra üretim onayı |
 | 6 | Tempo Etkileri | Tempo'nun ne verdiği birlikte düşünülür; kod yok | Yön kararı; uygulama ayrı onay |
@@ -54,7 +54,7 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 **Deneme kopyası:** `1619106` `unity_pull`'a eklendi (52 dosya: 46 değişen, 2 yeni, 4 silinen; Unity dışı derleme 0 hata, Unity'de henüz açılmadı). Kopyanın `FOLDER_NAME = "TempoBlade_Izole"` satırı korundu: `SaveManager.cs` düz kopyalanırsa kopya asıl kaydı açar. Kopyadaki eski dilim testinden yalnız silinen sınıfı kullanan satırlar çıktı. Yedek: `D:/TempoBladeStudio/work/main/unity_pull_asama1_oncesi/` (iki kayıt klasörü dahil).
 **Denenmeyen:** build, gerçek ekran, fareyle tıklama, uzun oynanış, büyük kılıcın denge hissi ve dilimin tam testindeki ölçek koruması ile büyük kılıç bölümleri (ikisi de güncellendi, yalnız derlendi).
 
-## Aşama 2 — Büyük temizlik (kodlandı, 2026-12-02; kullanıcı denemesi bekleniyor)
+## Aşama 2 — Büyük temizlik (bitti, 2026-12-02; kullanıcı denedi: "Sorunsuz")
 **Yapılan:**
 1. **Sahneler:** Gameplay ve dilim sahnesinden pasif `GameOverPanel`, eski can çubuğu (`HealthBar`, `PlayerHealthUI`; can zaten Tempo sayacında) ve hiçbir şey göstermeyen oda sayacı (`LevelCounter`, `LevelUI`); Hub'dan üç eski stat düğmesi ve `ShopUI`'ın boş metotları kalktı. Silme, sınırlı bir sahne aracıyla yapıldı: silinen nesnelere kalan bağlantı 0.
 2. **Tuş yazıları:** Hub'daki "[E]" ipuçları sahnede sabitti; artık atanmış Etkileşim tuşundan yazılır. Ana menünün "Nasıl oynanır" metni ("CTRL - Geri Dash Perk", "Mause" gibi eski bilgiler) kaldırıldı; atanmış tuşlardan kurulur, Esc ile kapanır. Duraklatma ekranı aynı özeti kullanır.
@@ -73,18 +73,32 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 **Test (son kod):** Omurga 421/421 (eski dönüşüm testleri kalktı), savaş 5133/5133. İzole Unity: aşama 1 senaryosu 34/34 (çok eski kayıt kenara alındı; zaten v3 olan kayda dokunulmadı), menüler 120/120, oyun akışı 71/71, odalar 138/138 (bir test odası eksik), dilim 26/26; hata 0, kullanıcı kayıtları aynı. İlk koşudaki üç kırmızı test varsayımıydı (deneme kaydını kullanıcı `unity_pull`'da v3'e geçirmişti). Build, gerçek ekran ve fare denenmedi.
 **Deneme kopyası:** `d7b9235` `unity_pull`'a eklendi (100 dosya: 82 değişen, 18 silinen; yeni hâl önce geçici klasörde derlendi, sonra Unity dışı derleme 0 hata). Kopyada Unity'nin kendi eklediği üç varsayılan alan dışında fark yoktu; kayıt adı satırı korundu. Yedek: `D:/TempoBladeStudio/work/main/unity_pull_asama2_oncesi/` (iki kayıt klasörü dahil).
 
-## Aşama 3 — Tehlikeler savunma sistemine
-**Neden dışarıda kaldılar:** elit saldırılar Nisan'da yazıldı, yeni sistem 29 Kasım'da geldi. O geçişte yakın dövüş ve mermiler taşındı; tuzak ve patlamalar kapsamı küçük tutmak için bilerek bırakıldı (`combat-v3-dalgasi.md`, madde #10). Bugün bunlardan yalnız Dash dokunulmazlığıyla kaçılır; Parry ve Kanlı Kabul işlemez. Normal odalarda yalnız Tuzakçı'nın zehri görülür. Üç elit saldırısı (tuzak bağı, kararsız çekirdek, patlayan mermi) gerçek odalarda çıkmıyor.
+## Aşama 3 — Tehlikeler savunma sistemine (kodlandı, 2026-12-02; deneme kopyasına eklenmeyi bekliyor)
+**Neden dışarıda kalmışlardı:** elit saldırılar Nisan'da yazıldı, yeni sistem 29 Kasım'da geldi. O geçişte yakın dövüş ve mermiler taşındı; tuzak ve patlamalar kapsamı küçük tutmak için bilerek bırakıldı (`combat-v3-dalgasi.md`, madde #10). Normal Kamikaze'nin patlaması zaten bağlıydı; dışarıda kalanlar üç elit saldırısıydı (kararsız çekirdek, patlayan mermi, tuzak bağı). "Boss hasarı ayrı yol kullanıyor" iddiası yanlış çıktı: boss aynı yolu kullanıyor.
 
-Öneri: hepsini kılıç saldırısı gibi parry'lenebilir yapmak yerine "tehlike" adlı ayrı bir tür.
+**Kullanıcı kararı (2026-12-02):** ortak kural kabul; ek olarak bağı kılıçla kesmek (ödülsüz) kabul; "ters fitil" reddedildi.
 
-| Tehlike | Dash | Parry | Kanlı Kabul |
+| Tehlike | Dash | Parry | Kanlı Kabul / Gard |
 |---|---|---|---|
-| Patlama (çekirdek, mermi) | kaçar, ödül verir | yalnız patlama anında tam zamanlı | çalışır |
-| Tuzak bağı | içinden geçilebilir | yok | yalnız hasarı emer |
-| Zehir | yalnız ilk temas | yok | yok |
+| Patlama (kararsız çekirdek, patlayan mermi) | Halkada Dash'e başlayıp dışarı çıkmak kaçınmadır, ödül bir kez | Patlama anında halkadaysan söndürür | Çalışmaz |
+| Tuzak bağı | İçinden Dash ile geçilir (kaçınma) | Yok | Yok |
+| Tuzak bağı + kılıç | Kılıç savuruşu bağı keser; ödül yok | | |
+| Zehir | Değişmedi | Değişmedi | Değişmedi |
 
-Ödüller tek olaydan bir kez verilir. Boss hasarının ayrı yol kullandığı iddiası önce doğrulanır. Hazır testlere ve izole Unity testine her tehlike eklenir.
+Dash'siz halkanın dışında kalmak hasar almaz ama ödül de vermez. Bağ yalnız gerçek temasta yavaşlatır.
+
+**Yapılan:**
+1. `ThreatInfo.Hazard`: alan ağırlığında, Kamikaze patlamasıyla aynı bayraklar (Kanlı Kabul, Gard ve takas yok); Parry tehlikeye göre açılır.
+2. `ThreatBridge.IssueHazard` / `ResolveHazard`: tehlike tehdidi halkasıyla açılır (Dash başlangıcı Kamikaze fitiliyle aynı yoldan işaretlenir), tek kararla çözülür: dışarıda kaçınma ya da sessiz kapanış; içeride Parry, Dash dokunulmazlığı, yoksa hasar.
+3. Kararsız çekirdek patlamadan 0,8 sn önce tehdidi açar; kırılınca küçük halkayla yeniden açar; patlamadan yok olursa tehdit kapanır. Patlayan mermi aynı kuralla.
+4. Tuzak bağı: temas bir tehlike tehdididir; oyuncunun kılıç savuruşu bir karede bağı tararsa bağ kesilir (`SweepGeometry`, `BladeSweep.GetSweptBlade`).
+
+**Test (son kod):** derleme 0 hata. Omurga 421/421, savaş 5160/5160 (27 yeni: tehlike bayrakları, tek ödül, kılıç–bağ kesişimi). İzole Unity aşama 3 senaryosu (`-tbStage3`) 9/9, hata 0: patlama hasar verir; patlama anında Parry söndürür (Perfect, ödül bir kez); halkadan Dash ile çıkış kaçınma (ödül bir kez); Dash'siz dışarıda ödül yok; bağda Parry korumaz (hasar + yavaşlama); bağın içinden Dash ile geçiş hasarsız (son an kaçınması); kılıç bağı keser, ödül ve Tempo yok. Gerileme: aşama 1 34/34, menüler 120/120, oyun akışı 71/71, odalar 138/138, dilim 26/26; hata 0, kullanıcı kayıtları aynı.
+- İlk koşulardaki kırmızılar testin kurulumuydu: odada sonradan doğan gerçek düşman denemelere karışıyordu; testim son an kaçınmasını saymıyordu.
+- **Yan bulgu (düzeltilmedi):** çekirdek oyuncunun gövdesine değecek yerde doğunca Dash izinli olduğu hâlde başlamadı (oyuncu itildi). Oyunda çekirdek ölen elit Kamikaze'nin yerinde doğar; oyuncunun dibinde olabilir. Elitler gerçek odalara gelince (aşama 9) bakılmalı.
+
+**Oyunda ne zaman görülür:** bu üç elit saldırısı bugün gerçek odalarda çıkmıyor; değişiklik oyunda aşama 9'da görünür. Şimdilik yalnız normal Tuzakçı'nın zehri var ve o değişmedi.
+**Denenmeyen:** build, gerçek ekran, fare, Kanlı Kabul formunda patlama (hızlı testte kural doğrulandı), patlayan mermi Unity'de (aynı yolu kullanıyor, yalnız derlendi).
 
 ## Aşama 4 — Dükkân, Demirci, İstatistikler
 Önce çalışan ve boyutu küçük taslaklar kullanıcıya gösterilir; seçimden sonra üçü birlikte tamamlanır. Asistanın ilk fikirleri:
@@ -163,7 +177,7 @@ Kullanıcı kararı (2026-12-02): şimdilik gelmiyor, çok daha ileride düşün
 ## Kararlar
 **Karara bağlananlar (2026-12-02):** küçülme kalkıyor; Test Weapon'un yerine Dikilitaş geliyor ve ilerleme ona taşınıyor; eski kayıt dönüşümü yedekten sonra siliniyor; koruma kuralı değişti; sıra Blender 1 → Tempo Etkileri → ödüller ve kapılar; "Tanık" çok daha ileriye kaldı.
 
-Tehlike tablosu, pencere taslakları, loot/pact içeriği ve üretim paketleri kendi aşamalarında sorulur.
+Tehlike kuralı 2026-12-02'de karara bağlandı (aşama 3). Pencere taslakları, loot/pact içeriği ve üretim paketleri kendi aşamalarında sorulur.
 
 ---
 

@@ -278,7 +278,7 @@ Düzeltme sırasındaki varsayımlar:
 - #9: Kanlı Kabul'de dönüşen her hasar puanı 1 Tempo veriyor (tavan 16) ve 0,0125 Karşılık Gücü veriyor (tavan 0,4; 20 dönüşen hasar eski düz 0,25'e eşit). Bunlar TempoEconomyRules'ta yeni alanlar, kod varsayılanı, asistan varsayımı. Savunma Bütçesi ayrıca sınırlıyor. Düz BaseGain(kind) / AddDefense(kind) eski çağıranlar ve testler için korundu.
 - #4: Sendeleme direnci tehdit kimliğine ve aynı kareye bağlandı. Düşmanın sonuç geri çağrısı aynı çağrı zincirinde ve aynı karede geldiği için bu çalışıyor. Kimliği olmayan sendeleme kaynakları (çarpışma itmesi gibi) direnç almıyor.
 - #8: Tutma Gard'ı yeni bir komut sayılmadı, aynı basışın devamı sayıldı. Kabul edilince yalnız kendi tampon girdisini siliyor. Basıştan önce basılmış alt öncelikli girdiler zaten Parry kabulünde düşmüştü.
-- #10: Tehdit kimliği olmayan darbede yön ve tür bilinmediği için Kanlı Kabul hiç uygulanmıyor. Tuzak ve patlama gibi tehlikelere tehdit kimliği verilmedi (en küçük tutarlı çözüm).
+- #10: Tehdit kimliği olmayan darbede yön ve tür bilinmediği için Kanlı Kabul hiç uygulanmıyor. Tuzak ve patlama gibi tehlikelere tehdit kimliği verilmedi (en küçük tutarlı çözüm). **Sonra (2026-12-02, yol haritası aşama 3):** kararsız çekirdek, patlayan mermi ve tuzak bağı artık `ThreatInfo.Hazard` tehdidi açıyor; kural `yol-haritasi.md` aşama 3'te.
 
 ### B grubu incelemesi (12 bulgu)
 

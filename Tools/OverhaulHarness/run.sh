@@ -26,6 +26,7 @@ SRC=(
   "Combat/Core/TimedSlows.cs"
   "Combat/Core/CombatFact.cs"
   "Combat/Core/ThreatLedger.cs"
+  "Combat/Core/SweepGeometry.cs"
   "Combat/Core/TempoEconomy.cs"
   "Combat/Core/CombatMath.cs"
   "Combat/Core/ClashMomentum.cs"

@@ -132,7 +132,7 @@ public class EnemyTrapper : EnemyBrain
             if (s == null || tetherTrapA == null || tetherTrapB == null) return;
             GameObject tetherObject = new GameObject("TrapperTetherLink");
             TrapperTetherLink tether = tetherObject.AddComponent<TrapperTetherLink>();
-            tether.Configure(tetherTrapA, tetherTrapB, s);
+            tether.Configure(tetherTrapA, tetherTrapB, s, this);
             activeTethers.Add(tether);
         }
     }

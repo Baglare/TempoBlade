@@ -158,9 +158,11 @@ public class ProjectileBurstOnImpact : MonoBehaviour
 
             if (hit.CompareTag("Player"))
             {
-                PlayerController playerController = hit.GetComponent<PlayerController>();
-                if (playerController != null && playerController.IsInvulnerable)
-                    continue;
+                // Ortak kural: carpma aninda halka acilir ve hemen karar verilir (Dash dokunulmazligi kacinma, Parry sondurur).
+                EnemyBase source = projectile.ObjectOwner != null ? projectile.ObjectOwner.GetComponentInParent<EnemyBase>() : null;
+                int id = ThreatBridge.IssueHazard(this, source, transform.position, explosionRadius, 0f, "burstOrb", true);
+                ThreatBridge.ResolveHazard(id, gameObject, hit, transform.position, explosionDamage);
+                continue;
             }
 
             EnemyBase enemy = hit.GetComponent<EnemyBase>();

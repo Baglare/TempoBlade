@@ -89,6 +89,12 @@ public class BladeSweep : MonoBehaviour
     /// <summary>Su an savurusta olan tum bicaklar.</summary>
     public static IReadOnlyList<BladeSweep> ActiveSweeps => activeSweeps;
 
+    /// <summary>Bicagin bu karede taradigi dortgen: onceki kare (a0-b0) ve bu kare (a1-b1). Tuzak bagini kesmek icin.</summary>
+    public void GetSweptBlade(out Vector2 a0, out Vector2 b0, out Vector2 a1, out Vector2 b1)
+    {
+        a0 = lastA; b0 = lastB; a1 = prevA; b1 = prevB;
+    }
+
     private enum Mode { Arc, Tracked }
 
     private bool active;

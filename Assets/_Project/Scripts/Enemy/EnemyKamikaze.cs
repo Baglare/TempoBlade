@@ -259,7 +259,7 @@ public class EnemyKamikaze : EnemyBrain
         GameObject coreObject = new GameObject("UnstableCore");
         coreObject.transform.position = transform.position;
         UnstableCoreObject core = coreObject.AddComponent<UnstableCoreObject>();
-        core.Configure(ActiveEliteProfile.kamikazeUnstableCore, GetEffectiveDamage(explosionDamage));
+        core.Configure(ActiveEliteProfile.kamikazeUnstableCore, GetEffectiveDamage(explosionDamage), this);
     }
 
     private void OnDrawGizmosSelected()

@@ -89,7 +89,7 @@ public static class AstralGameplayPlaytest
         }
         AstralSliceInputRig.Begin();
         string[] args = Environment.GetCommandLineArgs();
-        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
+        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
         EditorApplication.update += Tick;
     }
 
@@ -960,6 +960,247 @@ public static class AstralGameplayPlaytest
             }
         }
         Check("dusmanBoyuSabit", same && reached && worst < 0.01f, "dusman " + enemies.Length + ", en buyuk fark " + worst + ", T3 " + reached);
+        Check("senaryoBitti", true);
+    }
+
+    // ---- Asama 3 (-tbStage3): tehlikeler savunma sisteminde. Patlama Kamikaze kuraliyla; bag Dash ile gecilir, Parry yok, kilicla kesilir ----
+
+    private static readonly Dictionary<string, int> s3Facts = new Dictionary<string, int>();
+
+    private static readonly List<string> s3Log = new List<string>();
+
+    private static void S3OnFact(CombatFact f)
+    {
+        s3Log.Add(f.kind + (f.IsPrimary ? "" : "*") + "#" + f.threatId + "@" + f.time.ToString("F2") + (f.magnitude != 0f ? "=" + f.magnitude.ToString("F1") : ""));
+        if (!f.IsPrimary) return;
+        s3Facts.TryGetValue(f.kind.ToString(), out int n);
+        s3Facts[f.kind.ToString()] = n + 1;
+    }
+
+    private static int S3(string kind) => s3Facts.TryGetValue(kind, out int n) ? n : 0;
+    private static int S3Rewards() => S3("Dodge") + S3("Parry") + S3("PerfectParry") + S3("LastMomentDodge") + S3("Clash");
+
+    private static UnstableCoreObject S3Core(Vector2 at, float radius)
+    {
+        var go = new GameObject("TestCore");
+        go.transform.position = at;
+        UnstableCoreObject core = go.AddComponent<UnstableCoreObject>();
+        core.Configure(new EliteKamikazeUnstableCoreSettings { coreLifetime = 30f, fullExplosionRadius = radius, fullExplosionDamageMultiplier = 1f,
+            brokenExplosionRadius = radius * 0.5f }, 10f);
+        return core;
+    }
+
+    private static void S3Fuse(UnstableCoreObject core, float seconds) =>
+        typeof(UnstableCoreObject).GetField("expireTime", Hidden).SetValue(core, Time.time + seconds);
+
+    private static int S3Threat(Component c) => (int)c.GetType().GetField("threatId", Hidden).GetValue(c);
+
+    private static string S3Outcome(int id) => CombatCore.Threats.Get(id) != null ? CombatCore.Threats.Get(id).outcome.ToString() : "kayit yok";
+
+    private static TrapArea S3Trap(Vector2 at)
+    {
+        var go = new GameObject("TestTrap");
+        go.transform.position = at;
+        TrapArea made = go.AddComponent<TrapArea>();
+        made.enabled = false;
+        made.poisonTicks = 0;
+        return made;
+    }
+
+    private static TrapperTetherLink S3Tether(Vector2 a, Vector2 b, float damage, out TrapArea ta, out TrapArea tb)
+    {
+        ta = S3Trap(a);
+        tb = S3Trap(b);
+        TrapperTetherLink link = new GameObject("TestTether").AddComponent<TrapperTetherLink>();
+        link.Configure(ta, tb, new EliteTrapperTetherSettings { miniBurstDamage = damage, slowMultiplier = 0.6f, slowDuration = 1.5f, touchCooldown = 0.4f });
+        return link;
+    }
+
+    private static IEnumerator Stage3Scenario()
+    {
+        report["schema"] = "tb.stage3/1";
+        yield return Until(() => Player() != null && SaveManager.Instance != null && RoomManager.Instance != null, 60);
+        if (Player() == null || RoomManager.Instance == null)
+        {
+            Check("oyunAcildi", false);
+            yield break;
+        }
+        Check("kayitKlasoruAyri", Path.GetFileName((string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance)) == SafeName);
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(1.0);
+        CombatCore.AddFactListener(S3OnFact);
+        PlayerCombat p = Player();
+        PlayerController mover = p.GetComponent<PlayerController>();
+        ParrySystem parry = p.GetComponent<ParrySystem>();
+        Rigidbody2D rb = p.GetComponent<Rigidbody2D>();
+        AstralSliceInputRig.Pair(p.gameObject);
+        Vector2 aim = Vector2.right;
+        var rows = new List<object>();
+        report["denemeler"] = rows;
+
+        var trace = new List<string>();
+        IEnumerator Watch(float seconds)
+        {
+            float until = Time.time + seconds;
+            while (Time.time < until)
+            {
+                trace.Add(CombatCore.Now.ToString("F2") + ":" + rb.position.x.ToString("F2") + "," + rb.position.y.ToString("F2")
+                    + (mover.IsDashInvulnerable ? "D" : "") + (Living().Count > 0 ? "E" + Living().Count : "") + (parry != null && parry.IsParryActive ? "P" : "") + "h" + p.currentHealth.ToString("F0"));
+                yield return GameSeconds(0.04f);
+            }
+        }
+
+        int strays = 0;
+        IEnumerator Rest()
+        {
+            AstralSliceInputRig.ReleaseAll();
+            float quiet = Time.time + 1.6f; // isabet dokunulmazligi, Dash/Parry beklemesi; sonradan doğan düşman denemeye karışmasın
+            while (Time.time < quiet)
+            {
+                foreach (EnemyBase e in Living()) { strays++; e.TakeDamage(100000f); }
+                yield return null;
+            }
+            p.currentHealth = p.maxHealth;
+            rb.linearVelocity = Vector2.zero;
+            s3Log.Clear();
+            trace.Clear();
+        }
+
+        void Row(string name, bool ok, int id, float hpBefore, int rewardsBefore, string extra = "")
+        {
+            string detail = "sonuc " + S3Outcome(id) + ", can " + hpBefore.ToString("F1") + "->" + p.currentHealth.ToString("F1")
+                + ", odul olgusu +" + (S3Rewards() - rewardsBefore) + (extra.Length > 0 ? ", " + extra : "") + " | olgular " + string.Join(" ", s3Log)
+                + " | iz " + string.Join(" ", trace);
+            rows.Add(name + ": " + detail);
+            Check(name, ok, detail);
+        }
+
+        // 1) Patlama, savunma yok: hasar.
+        yield return Rest();
+        Vector2 me = rb.position;
+        float hp = p.currentHealth;
+        int rw = S3Rewards();
+        UnstableCoreObject core = S3Core(me + aim * 0.9f, 1.6f);
+        S3Fuse(core, 0.3f);
+        yield return null;
+        int id = S3Threat(core);
+        yield return Until(() => core == null, 3);
+        Row("patlamaHasarVerir", id != 0 && S3Outcome(id) == "Hit" && p.currentHealth < hp && S3Rewards() == rw, id, hp, rw);
+
+        // 2) Patlama aninda halkada Parry: sondurur (odul bir kez), hasar yok.
+        yield return Rest();
+        me = rb.position;
+        hp = p.currentHealth;
+        rw = S3Rewards();
+        core = S3Core(me + aim * 0.9f, 1.6f);
+        S3Fuse(core, 0.6f);
+        yield return null;
+        id = S3Threat(core);
+        AstralSliceInputRig.PointAtGameplay(me + aim * 0.9f);
+        AstralSliceInputRig.ClickRight();
+        yield return Until(() => parry != null && parry.IsParryActive, 1);
+        bool parryOpen = parry != null && parry.IsParryActive;
+        S3Fuse(core, 0f);
+        yield return Until(() => core == null, 2);
+        string po = S3Outcome(id);
+        Row("patlamaParrySondurur", parryOpen && (po == "Parried" || po == "PerfectParried") && p.currentHealth >= hp
+            && S3("Parry") + S3("PerfectParry") > 0 && S3Rewards() == rw + 1, id, hp, rw, "parry acik " + parryOpen);
+
+        // 3) Halkada Dash'e baslayip disari cikma: kacinma (odul bir kez), hasar yok.
+        yield return Rest();
+        me = rb.position;
+        hp = p.currentHealth;
+        rw = S3Rewards();
+        core = S3Core(me - aim * 0.9f, 1.4f); // govdesi (0,4) oyuncuya degmesin
+        S3Fuse(core, 0.7f);
+        yield return null;
+        id = S3Threat(core);
+        AstralSliceInputRig.PointAtGameplay(me + aim * 3f);
+        {
+            ActionResolver ar = CombatCore.Actions;
+            float n = CombatCore.Now;
+            trace.Add("[dash " + ar.Evaluate(ActionKind.Dash, n).verdict + ", bekleme " + ar.Cooldowns.Remaining(CooldownLedger.KeyOf(ActionKind.Dash), n).ToString("F2")
+                + ", serit " + ar.PhaseOf(ActionKind.Dash, n) + "/" + ar.PhaseOf(ActionKind.Parry, n) + "]");
+        }
+        AstralSliceInputRig.Tap(Key.LeftShift);
+        Vector2 center = me - aim * 0.9f;
+        yield return Watch(1.0f);
+        float away = Vector2.Distance(rb.position, center);
+        Row("patlamaDashIleCikis", S3Outcome(id) == "Dodged" && p.currentHealth >= hp && S3Rewards() == rw + 1 && away > 1.4f, id, hp, rw,
+            "merkeze uzaklik " + away.ToString("F2"));
+
+        // 4) Dash'siz disarida olmak: hasar yok ama odul de yok.
+        yield return Rest();
+        me = rb.position;
+        hp = p.currentHealth;
+        rw = S3Rewards();
+        core = S3Core(me + aim * 0.9f, 1.4f);
+        S3Fuse(core, 0.5f);
+        yield return null;
+        id = S3Threat(core);
+        rb.position = me - aim * 3f;
+        p.transform.position = rb.position;
+        yield return Until(() => core == null, 3);
+        Row("patlamaDisaridaOdulsuz", S3Outcome(id) == "Expired" && p.currentHealth >= hp && S3Rewards() == rw, id, hp, rw);
+
+        // 5) Bag temasi: Parry acik olsa da hasar ve yavaslatma.
+        yield return Rest();
+        me = rb.position;
+        hp = p.currentHealth;
+        rw = S3Rewards();
+        AstralSliceInputRig.PointAtGameplay(me + aim);
+        AstralSliceInputRig.ClickRight();
+        yield return Until(() => parry != null && parry.IsParryActive, 1);
+        parryOpen = parry != null && parry.IsParryActive;
+        TrapperTetherLink link = S3Tether(me + Vector2.up * 2f, me + Vector2.down * 2f, 5f, out TrapArea ta, out TrapArea tb);
+        int parriesBefore = S3("Parry") + S3("PerfectParry");
+        yield return Watch(0.3f);
+        Row("bagParryIleKorunmaz", parryOpen && p.currentHealth < hp && mover.HasCleansableEffect && S3("Parry") + S3("PerfectParry") == parriesBefore,
+            0, hp, rw, "parry acik " + parryOpen + ", yavas " + mover.HasCleansableEffect);
+        Object.Destroy(link.gameObject);
+        Object.Destroy(ta.gameObject);
+        Object.Destroy(tb.gameObject);
+        yield return GameSeconds(1.6f);
+
+        // 6) Bagin icinden Dash ile gecis: kacinma, hasar ve yavaslatma yok.
+        yield return Rest();
+        me = rb.position;
+        hp = p.currentHealth;
+        rw = S3Rewards();
+        link = S3Tether(me + aim * 1.2f + Vector2.up * 2f, me + aim * 1.2f + Vector2.down * 2f, 5f, out ta, out tb);
+        yield return null;
+        AstralSliceInputRig.PointAtGameplay(me + aim * 4f);
+        AstralSliceInputRig.Tap(Key.LeftShift);
+        yield return Watch(0.6f);
+        float passed = rb.position.x - (me.x + 1.2f);
+        Row("bagDashIleGecilir", passed > 0f && p.currentHealth >= hp && !mover.HasCleansableEffect && S3("Dodge") + S3("LastMomentDodge") > 0 && S3Rewards() == rw + 1,
+            0, hp, rw, "bagin otesine " + passed.ToString("F2") + ", yavas " + mover.HasCleansableEffect);
+        Object.Destroy(link.gameObject);
+        Object.Destroy(ta.gameObject);
+        Object.Destroy(tb.gameObject);
+
+        // 7) Kilic savurusu bagi keser; odul yok.
+        yield return Rest();
+        me = rb.position;
+        hp = p.currentHealth;
+        rw = S3Rewards();
+        float tempo = TempoManager.Instance != null ? TempoManager.Instance.tempo : 0f;
+        link = S3Tether(me + aim * 1.0f + Vector2.up * 1.5f, me + aim * 1.0f + Vector2.down * 1.5f, 5f, out ta, out tb);
+        TrapperTetherLink watched = link;
+        yield return null;
+        AstralSliceInputRig.PointAtGameplay(me + aim * 3f);
+        AstralSliceInputRig.ClickLeft();
+        yield return Until(() => watched == null, 1.5);
+        bool cut = watched == null && watched.Cut; // yok edilen bilesenin C# nesnesi okunabilir
+        float tempoAfter = TempoManager.Instance != null ? TempoManager.Instance.tempo : 0f;
+        Row("bagKilicIleKesilir", cut && p.currentHealth >= hp && S3Rewards() == rw && tempoAfter <= tempo + 0.01f, 0, hp, rw,
+            "kesildi " + cut + ", tempo " + tempo.ToString("F1") + "->" + tempoAfter.ToString("F1"));
+        if (ta != null) Object.Destroy(ta.gameObject);
+        if (tb != null) Object.Destroy(tb.gameObject);
+
+        report["temizlenenDusman"] = strays;
+        CombatCore.RemoveFactListener(S3OnFact);
+        AstralSliceInputRig.ReleaseAll();
         Check("senaryoBitti", true);
     }
 
