@@ -1,0 +1,465 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
+
+/// <summary>
+/// Atolye pencerelerinin (Dukkan terazisi, Demirci kirik hatti, Istatistik beden haritasi) ortak cizim ve kutu yardimcilari.
+/// Sahne cizimleri boyutsuz bir dugume gore, y asagi dogru birimle yerlesir (AtelierStage.Origin). Yan sutun kutulari
+/// dikey yerlesim gruplariyla kurulur. Renkler TempoUITheme'den; altin ve celik buraya ozgudur.
+/// </summary>
+public static class AtelierKit
+{
+    public static readonly Color Ink = TempoUITheme.Hex(0x0A0A0D);
+    public static readonly Color Panel = TempoUITheme.Hex(0x121117);
+    public static readonly Color Raised = TempoUITheme.Hex(0x1A1822);
+    public static readonly Color Edge = TempoUITheme.Hex(0x2A2733);
+    public static readonly Color Fore = TempoUITheme.Hex(0xECEBF2);
+    public static readonly Color Dim = TempoUITheme.Hex(0xA3A0B0);
+    public static readonly Color Violet = TempoUITheme.Violet;
+    public static readonly Color VioletSoft = TempoUITheme.VioletSoft;
+    public static readonly Color Cyan = TempoUITheme.Cyan;
+    public static readonly Color Crimson = TempoUITheme.Crimson;
+    public static readonly Color Gold = TempoUITheme.Hex(0xE8B64C);
+    public static readonly Color GoldDark = TempoUITheme.Hex(0x8A6A24);
+    public static readonly Color Good = TempoUITheme.Hex(0x4ADE80);
+    public static readonly Color Steel = TempoUITheme.Hex(0xB9B6C6);
+    public static readonly Color Shadow = TempoUITheme.Hex(0x2B2735);
+    public static readonly Color Figure = TempoUITheme.Hex(0x2A2638);
+
+    public static string Hex(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
+
+    // ---------------------------------------------------------------- yordamsal sekiller
+
+    private static Sprite circle, ring;
+
+    /// <summary>Kenari yumusak dolu daire (64 px).</summary>
+    public static Sprite Circle => circle != null ? circle : (circle = MakeDisc(64, 0f));
+
+    /// <summary>Halka (64 px, kalinlik yaricapin ~%22'si); Filled/Radial360 ile ilerleme cizer.</summary>
+    public static Sprite Ring => ring != null ? ring : (ring = MakeDisc(64, 0.78f));
+
+    private static Sprite MakeDisc(int size, float inner01)
+    {
+        Texture2D t = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "AtelierDisc", wrapMode = TextureWrapMode.Clamp };
+        float r = size * 0.5f;
+        Color32[] px = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float d = Mathf.Sqrt((x + 0.5f - r) * (x + 0.5f - r) + (y + 0.5f - r) * (y + 0.5f - r));
+                float a = Mathf.Clamp01(r - d);                                  // dis kenar
+                if (inner01 > 0f) a = Mathf.Min(a, Mathf.Clamp01(d - r * inner01)); // ic kenar
+                px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+            }
+        t.SetPixels32(px);
+        t.Apply(false, true);
+        return Sprite.Create(t, new UnityEngine.Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    // ---------------------------------------------------------------- sahne dugumleri (y asagi)
+
+    /// <summary>Boyutsuz dugum; cocuklari bu noktaya gore yerlesir. Donme/kaydirma icin.</summary>
+    public static RectTransform Node(RectTransform parent, string name, float x, float y)
+    {
+        RectTransform rt = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+        rt.SetParent(parent, false);
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = Vector2.zero;
+        rt.anchoredPosition = new Vector2(x, -y);
+        return rt;
+    }
+
+    private static Image Shape(RectTransform parent, string name, Sprite sprite, Color color)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        go.transform.SetParent(parent, false);
+        Image img = go.GetComponent<Image>();
+        img.sprite = sprite;
+        img.color = color;
+        img.raycastTarget = false;
+        RectTransform rt = img.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        return img;
+    }
+
+    /// <summary>Sol ust kosesi (x, y) olan dikdortgen.</summary>
+    public static Image Rect(RectTransform parent, float x, float y, float w, float h, Color color, string name = "Rect")
+    {
+        Image img = Shape(parent, name, null, color);
+        img.rectTransform.pivot = new Vector2(0f, 1f);
+        img.rectTransform.sizeDelta = new Vector2(Mathf.Max(0f, w), Mathf.Max(0f, h));
+        img.rectTransform.anchoredPosition = new Vector2(x, -y);
+        return img;
+    }
+
+    /// <summary>Merkezi (cx, cy) olan elips (rx = ry ise daire).</summary>
+    public static Image Ellipse(RectTransform parent, float cx, float cy, float rx, float ry, Color color, string name = "Ellipse")
+    {
+        Image img = Shape(parent, name, Circle, color);
+        img.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        img.rectTransform.sizeDelta = new Vector2(rx * 2f, ry * 2f);
+        img.rectTransform.anchoredPosition = new Vector2(cx, -cy);
+        return img;
+    }
+
+    /// <summary>Merkezi (cx, cy) olan, kenarlari kosegen duran kare (elmas): uc, kesik ve esya isareti.</summary>
+    public static Image Diamond(RectTransform parent, float cx, float cy, float size, Color color, string name = "Diamond")
+    {
+        Image img = Shape(parent, name, null, color);
+        img.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        img.rectTransform.sizeDelta = new Vector2(size, size);
+        img.rectTransform.anchoredPosition = new Vector2(cx, -cy);
+        img.rectTransform.localEulerAngles = new Vector3(0f, 0f, 45f);
+        return img;
+    }
+
+    /// <summary>(x1, y1)'den (x2, y2)'ye cizgi.</summary>
+    public static Image Line(RectTransform parent, float x1, float y1, float x2, float y2, float width, Color color, string name = "Line")
+    {
+        Image img = Shape(parent, name, null, color);
+        RectTransform rt = img.rectTransform;
+        rt.pivot = new Vector2(0f, 0.5f);
+        float dx = x2 - x1, dy = y2 - y1;
+        rt.sizeDelta = new Vector2(Mathf.Sqrt(dx * dx + dy * dy), width);
+        rt.anchoredPosition = new Vector2(x1, -y1);
+        rt.localEulerAngles = new Vector3(0f, 0f, -Mathf.Atan2(dy, dx) * Mathf.Rad2Deg);
+        return img;
+    }
+
+    /// <summary>Kesik cizgi (hayalet silah): parca ve bosluk uzunluklari birim cinsinden.</summary>
+    public static void Dashed(RectTransform parent, float x1, float y1, float x2, float y2, float width, Color color, float dash = 7f, float gap = 5f)
+    {
+        float len = Mathf.Sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+        if (len <= 0.01f) return;
+        float ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+        for (float t = 0f; t < len; t += dash + gap)
+        {
+            float e = Mathf.Min(len, t + dash);
+            Line(parent, x1 + ux * t, y1 + uy * t, x1 + ux * e, y1 + uy * e, width, color, "Dash");
+        }
+    }
+
+    /// <summary>Halka; fill 0..1 ilerleme (saat yonunde, tepeden).</summary>
+    public static Image RingShape(RectTransform parent, float cx, float cy, float r, Color color, float fill = 1f)
+    {
+        Image img = Shape(parent, "Ring", Ring, color);
+        img.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        img.rectTransform.sizeDelta = new Vector2(r * 2f, r * 2f);
+        img.rectTransform.anchoredPosition = new Vector2(cx, -cy);
+        img.type = Image.Type.Filled;
+        img.fillMethod = Image.FillMethod.Radial360;
+        img.fillOrigin = (int)Image.Origin360.Top;
+        img.fillClockwise = true;
+        img.fillAmount = Mathf.Clamp01(fill);
+        return img;
+    }
+
+    /// <summary>
+    /// Yazi; (x, y) satirin ortasi. align: -1 sola dayali (x sol kenar), 0 ortali, 1 saga dayali (x sag kenar).
+    /// </summary>
+    public static TextMeshProUGUI Label(RectTransform parent, float x, float y, string text, float size, Color color, int align = 0,
+        bool bold = false, TempoUITheme.FontRole role = TempoUITheme.FontRole.Body, float width = 360f)
+    {
+        GameObject go = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+        TextMeshProUGUI t = go.GetComponent<TextMeshProUGUI>();
+        TMP_FontAsset font = TempoUITheme.GetFont(role);
+        if (font != null) t.font = font;
+        t.richText = true;
+        t.text = text;
+        t.fontSize = size;
+        t.color = color;
+        t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.overflowMode = TextOverflowModes.Overflow;
+        t.raycastTarget = false;
+        t.alignment = align < 0 ? TextAlignmentOptions.MidlineLeft : align > 0 ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.Midline;
+        RectTransform rt = t.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(align < 0 ? 0f : align > 0 ? 1f : 0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(width, size * 1.6f);
+        rt.anchoredPosition = new Vector2(x, -y);
+        return t;
+    }
+
+    public static void Clear(Transform node)
+    {
+        for (int i = node.childCount - 1; i >= 0; i--)
+        {
+            GameObject c = node.GetChild(i).gameObject;
+            c.SetActive(false);
+            Object.Destroy(c);
+        }
+    }
+
+    // ---------------------------------------------------------------- pencere iskeleti
+
+    /// <summary>
+    /// Tam ekran kabuk: baslik ve kapatma, solda cizim sahnesi (en-boy korunur), sagda kaydirilabilir kutu sutunu.
+    /// Donen sahnenin Origin'ine cizilir; aside'a kutular eklenir.
+    /// </summary>
+    public static AtelierStage BuildShell(Transform host, Canvas canvas, string title, UnityAction onClose, Vector2 stageSize,
+        out RectTransform aside, out RectTransform overlay)
+    {
+        ModalUIRuntimeUtility.EnsureFullscreenCanvas(canvas);
+        overlay = ModalUIRuntimeUtility.CreateOrGetOverlayRoot(host, "ModalOverlay");
+        RectTransform shell = ModalUIRuntimeUtility.CreateCard(overlay, "AtelierShell", Panel,
+            new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.96f), Vector2.zero, Vector2.zero);
+
+        RectTransform header = new GameObject("Header", typeof(RectTransform)).GetComponent<RectTransform>();
+        header.SetParent(shell, false);
+        header.anchorMin = new Vector2(0.025f, 0.90f);
+        header.anchorMax = new Vector2(0.975f, 0.97f);
+        header.offsetMin = header.offsetMax = Vector2.zero;
+        ModalUIRuntimeUtility.CreateTitle(header, title);
+        ModalUIRuntimeUtility.CreateCloseButton(header, onClose);
+
+        RectTransform scene = new GameObject("Scene", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)).GetComponent<RectTransform>();
+        scene.SetParent(shell, false);
+        scene.anchorMin = new Vector2(0.025f, 0.05f);
+        scene.anchorMax = new Vector2(0.64f, 0.87f);
+        scene.offsetMin = scene.offsetMax = Vector2.zero;
+        Image sceneBg = scene.GetComponent<Image>();
+        sceneBg.color = TempoUITheme.Hex(0x15121F);
+        sceneBg.raycastTarget = false;
+
+        RectTransform pad = new GameObject("StagePad", typeof(RectTransform)).GetComponent<RectTransform>();
+        pad.SetParent(scene, false);
+        pad.anchorMin = Vector2.zero;
+        pad.anchorMax = Vector2.one;
+        pad.offsetMin = new Vector2(16f, 16f);
+        pad.offsetMax = new Vector2(-16f, -16f);
+        AtelierStage stage = AtelierStage.Create(pad, "Stage", stageSize);
+
+        RectTransform side = new GameObject("Aside", typeof(RectTransform)).GetComponent<RectTransform>();
+        side.SetParent(shell, false);
+        side.anchorMin = new Vector2(0.66f, 0.05f);
+        side.anchorMax = new Vector2(0.975f, 0.87f);
+        side.offsetMin = side.offsetMax = Vector2.zero;
+
+        RectTransform content = new GameObject("AsideContent", typeof(RectTransform)).GetComponent<RectTransform>();
+        RectTransform viewport = ModalUIRuntimeUtility.CreateScrollableList(side, "AsideViewport", content);
+        ModalUIRuntimeUtility.Stretch(viewport);
+        viewport.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.02f); // tam saydam maske icerigi cizdirmez
+        VerticalLayoutGroup v = content.GetComponent<VerticalLayoutGroup>();
+        v.spacing = 12f;
+        v.padding = new RectOffset(0, 6, 0, 8);
+        aside = content;
+        return stage;
+    }
+
+    // ---------------------------------------------------------------- yan sutun kutulari
+
+    /// <summary>Basligi kucuk, aralikli harflerle yazilan kutu; icerik dikey dizilir.</summary>
+    public static RectTransform Box(RectTransform parent, string title, out TextMeshProUGUI titleText)
+    {
+        GameObject go = new GameObject("Box", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(VerticalLayoutGroup), typeof(LayoutElement));
+        go.transform.SetParent(parent, false);
+        go.GetComponent<Image>().color = Panel;
+        Outline line = go.AddComponent<Outline>();
+        line.effectColor = Edge;
+        line.effectDistance = new Vector2(1f, -1f);
+        VerticalLayoutGroup v = go.GetComponent<VerticalLayoutGroup>();
+        v.padding = new RectOffset(14, 14, 12, 14);
+        v.spacing = 6f;
+        v.childControlWidth = v.childControlHeight = true;
+        v.childForceExpandWidth = true;
+        v.childForceExpandHeight = false;
+        RectTransform rt = go.GetComponent<RectTransform>();
+        titleText = title == null ? null : Text(rt, title.ToUpperInvariant(), 13f, Dim, true);
+        if (titleText != null) titleText.characterSpacing = 8f;
+        return rt;
+    }
+
+    public static TextMeshProUGUI Text(RectTransform parent, string text, float size, Color color, bool bold = false, bool wrap = true)
+    {
+        GameObject go = new GameObject("Text", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI), typeof(LayoutElement));
+        go.transform.SetParent(parent, false);
+        TextMeshProUGUI t = go.GetComponent<TextMeshProUGUI>();
+        TMP_FontAsset font = TempoUITheme.GetFont(TempoUITheme.FontRole.Body);
+        if (font != null) t.font = font;
+        t.richText = true;
+        t.text = text;
+        t.fontSize = size;
+        t.color = color;
+        t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+        t.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+        t.overflowMode = TextOverflowModes.Overflow;
+        t.raycastTarget = false;
+        t.alignment = TextAlignmentOptions.TopLeft;
+        go.GetComponent<LayoutElement>().minHeight = size * 1.35f;
+        return t;
+    }
+
+    /// <summary>Iki ucu yasli satir (ad ... deger).</summary>
+    public static void Pair(RectTransform parent, string left, string right, out TextMeshProUGUI leftText, out TextMeshProUGUI rightText)
+    {
+        RectTransform row = ModalUIRuntimeUtility.CreateRow(parent, "Pair", 24f);
+        row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+        leftText = Text(row, left, 16f, Fore, false, false);
+        leftText.GetComponent<LayoutElement>().flexibleWidth = 1f;
+        rightText = Text(row, right, 16f, Fore, true, false);
+        rightText.alignment = TextAlignmentOptions.TopRight;
+        rightText.GetComponent<LayoutElement>().flexibleWidth = 0f;
+    }
+
+    /// <summary>
+    /// Secilebilir satir: solda nadirlik serit rengi, adi ve altinda soluk aciklama. Secili ise mor zemin.
+    /// </summary>
+    public static Button Chip(RectTransform parent, string title, string sub, Color accent, bool selected, bool enabled, UnityAction onClick)
+    {
+        GameObject go = new GameObject("Chip", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+        go.transform.SetParent(parent, false);
+        Image bg = go.GetComponent<Image>();
+        bg.color = selected ? Color.Lerp(Raised, Violet, 0.22f) : Raised;
+        HorizontalLayoutGroup h = go.GetComponent<HorizontalLayoutGroup>();
+        h.padding = new RectOffset(0, 10, 0, 0);
+        h.spacing = 10f;
+        h.childControlWidth = h.childControlHeight = true;
+        h.childForceExpandWidth = false;
+        h.childForceExpandHeight = true;
+        go.GetComponent<LayoutElement>().minHeight = string.IsNullOrEmpty(sub) ? 36f : 50f;
+
+        Image bar = new GameObject("Accent", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement)).GetComponent<Image>();
+        bar.transform.SetParent(go.transform, false);
+        bar.color = accent;
+        bar.raycastTarget = false;
+        LayoutElement barLe = bar.GetComponent<LayoutElement>();
+        barLe.minWidth = barLe.preferredWidth = 4f;
+
+        RectTransform col = new GameObject("Col", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement)).GetComponent<RectTransform>();
+        col.SetParent(go.transform, false);
+        col.GetComponent<LayoutElement>().flexibleWidth = 1f;
+        VerticalLayoutGroup v = col.GetComponent<VerticalLayoutGroup>();
+        v.childControlWidth = v.childControlHeight = true;
+        v.childForceExpandWidth = true;
+        v.childForceExpandHeight = false;
+        v.childAlignment = TextAnchor.MiddleLeft;
+        v.padding = new RectOffset(0, 0, 6, 6);
+        Text(col, title, 16f, enabled ? Fore : Dim, true, false);
+        if (!string.IsNullOrEmpty(sub)) Text(col, sub, 13f, Dim, false, false);
+
+        Button b = go.GetComponent<Button>();
+        b.targetGraphic = bg;
+        b.interactable = enabled;
+        ColorBlock cb = b.colors;
+        cb.highlightedColor = new Color(1.25f, 1.25f, 1.3f, 1f);
+        cb.disabledColor = new Color(1f, 1f, 1f, 0.45f);
+        b.colors = cb;
+        if (onClick != null) b.onClick.AddListener(onClick);
+        return b;
+    }
+
+    /// <summary>Kutunun ana eylem dugmesi.</summary>
+    public static Button Act(RectTransform parent, string label, UnityAction onClick, out TextMeshProUGUI text)
+    {
+        GameObject go = new GameObject("Act", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(LayoutElement));
+        go.transform.SetParent(parent, false);
+        Image bg = go.GetComponent<Image>();
+        bg.color = VioletSoft;
+        go.GetComponent<LayoutElement>().minHeight = 46f;
+        text = Text(go.GetComponent<RectTransform>(), label, 17f, Ink, true, false);
+        text.alignment = TextAlignmentOptions.Center;
+        ModalUIRuntimeUtility.Stretch(text.rectTransform);
+        Object.Destroy(text.GetComponent<LayoutElement>());
+        Button b = go.GetComponent<Button>();
+        b.targetGraphic = bg;
+        ColorBlock cb = b.colors;
+        cb.disabledColor = new Color(0.35f, 0.34f, 0.40f, 1f);
+        b.colors = cb;
+        b.onClick.AddListener(onClick);
+        return b;
+    }
+
+    /// <summary>[-] deger [+] adimlayici; solunda ad.</summary>
+    public static void Stepper(RectTransform parent, string label, UnityAction minus, UnityAction plus,
+        out TextMeshProUGUI value, out Button minusButton, out Button plusButton, out GameObject row)
+    {
+        RectTransform r = ModalUIRuntimeUtility.CreateRow(parent, "Stepper", 34f);
+        r.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+        r.GetComponent<HorizontalLayoutGroup>().spacing = 8f;
+        row = r.gameObject;
+        TextMeshProUGUI l = Text(r, label, 16f, Fore, false, false);
+        l.GetComponent<LayoutElement>().flexibleWidth = 1f;
+        minusButton = Small(r, "−", minus);
+        value = Text(r, "0", 16f, Fore, true, false);
+        value.alignment = TextAlignmentOptions.Center;
+        value.GetComponent<LayoutElement>().minWidth = 56f;
+        plusButton = Small(r, "+", plus);
+    }
+
+    private static Button Small(RectTransform parent, string label, UnityAction onClick)
+    {
+        GameObject go = new GameObject("Step", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(LayoutElement));
+        go.transform.SetParent(parent, false);
+        Image bg = go.GetComponent<Image>();
+        bg.color = Raised;
+        LayoutElement le = go.GetComponent<LayoutElement>();
+        le.minWidth = le.preferredWidth = 38f;
+        le.minHeight = 32f;
+        TextMeshProUGUI t = Text(go.GetComponent<RectTransform>(), label, 18f, Fore, true, false);
+        t.alignment = TextAlignmentOptions.Center;
+        ModalUIRuntimeUtility.Stretch(t.rectTransform);
+        Object.Destroy(t.GetComponent<LayoutElement>());
+        Button b = go.GetComponent<Button>();
+        b.targetGraphic = bg;
+        b.onClick.AddListener(onClick);
+        return b;
+    }
+
+    public static Color ItemColor(ItemRarity rarity)
+    {
+        switch (rarity)
+        {
+            case ItemRarity.Nadir: return Cyan;
+            case ItemRarity.Destansi: return VioletSoft;
+            case ItemRarity.Efsanevi: return Gold;
+            case ItemRarity.Mitik: return Crimson;
+            default: return TempoUITheme.Hex(0xC9C6D4);
+        }
+    }
+
+    public static Color WeaponColor(WeaponRarity rarity)
+    {
+        switch (rarity)
+        {
+            case WeaponRarity.Nadir: return Cyan;
+            case WeaponRarity.Destansi: return VioletSoft;
+            case WeaponRarity.Efsanevi: return Gold;
+            case WeaponRarity.Mitik: return Crimson;
+            default: return TempoUITheme.Hex(0xC9C6D4);
+        }
+    }
+
+    /// <summary>Kalici ve kosu envanterinin birlesik sayimi (siralama ilk gorulus).</summary>
+    public static List<KeyValuePair<string, int>> InventoryCounts()
+    {
+        Dictionary<string, int> counts = new Dictionary<string, int>();
+        List<string> order = new List<string>();
+        foreach (InventoryState inv in new[] { InventoryService.Persistent, InventoryService.Run })
+        {
+            if (inv == null || inv.entries == null) continue;
+            foreach (InventoryEntry e in inv.entries)
+            {
+                if (e == null || e.count <= 0 || string.IsNullOrEmpty(e.itemId)) continue;
+                if (!counts.ContainsKey(e.itemId)) { counts[e.itemId] = 0; order.Add(e.itemId); }
+                counts[e.itemId] += e.count;
+            }
+        }
+        List<KeyValuePair<string, int>> list = new List<KeyValuePair<string, int>>();
+        foreach (string id in order) list.Add(new KeyValuePair<string, int>(id, counts[id]));
+        return list;
+    }
+
+    public static void SetPlayerMovement(bool enabled)
+    {
+        PlayerController pc = Object.FindAnyObjectByType<PlayerController>();
+        if (pc == null) return;
+        pc.canMove = enabled;
+        Rigidbody2D rb = pc.GetComponent<Rigidbody2D>();
+        if (rb != null && !enabled) rb.linearVelocity = Vector2.zero;
+    }
+}

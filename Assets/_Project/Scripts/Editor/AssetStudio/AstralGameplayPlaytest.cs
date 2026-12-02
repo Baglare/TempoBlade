@@ -89,7 +89,7 @@ public static class AstralGameplayPlaytest
         }
         AstralSliceInputRig.Begin();
         string[] args = Environment.GetCommandLineArgs();
-        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
+        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
         EditorApplication.update += Tick;
     }
 
@@ -839,26 +839,31 @@ public static class AstralGameplayPlaytest
         Find<HubManager>().OpenShop();
         for (int i = 0; i < 10; i++) yield return null;
         ShopUI shop = Find<ShopUI>();
-        string Label(UnityEngine.UI.Button b) => b.GetComponentInChildren<TMPro.TMP_Text>(true)?.text ?? "";
-        UnityEngine.UI.Button[] listed = shop.weaponListParent.GetComponentsInChildren<UnityEngine.UI.Button>(false);
-        Check("silahListesi", listed.Length == 2 && Label(listed[0]) == Greatsword && listed.All(b => !Label(b).Contains("Test")),
-            string.Join(" | ", listed.Select(Label)));
-        Check("silahBaskaYerdeSatilmiyor", ShopDayService.GetOffers().Where(o => o.kind == ShopOfferKind.Weapon).All(o => o.layer == ShopLayer.Weapon)
+        string[] Texts(Component root) => root.GetComponentsInChildren<TMPro.TMP_Text>(false).Select(x => x.text).ToArray();
+        string[] onScreen = Texts(shop);
+        List<ShopOffer> weaponOffers = ShopDayService.GetOffers().Where(o => o.kind == ShopOfferKind.Weapon).ToList();
+        Check("silahListesi", weaponOffers.Count == 2 && weaponOffers[0].weaponName == Greatsword && onScreen.Contains(Greatsword)
+            && onScreen.Contains("Silah rafı") && !onScreen.Any(x => x.Contains("Test")), string.Join(" | ", weaponOffers.Select(o => o.weaponName)));
+        Check("silahBaskaYerdeSatilmiyor", weaponOffers.All(o => o.layer == ShopLayer.Weapon)
             && ShopDayService.GetOffers().Count(o => o.weaponName == Greatsword) == 1);
-        if (listed.Length > 0) listed[0].onClick.Invoke();
+        shop.PickOffer("w:" + Greatsword);
         yield return null;
-        shop.weaponBuyButton.onClick.Invoke();
+        Check("altinYokkenTeraziEgik", !shop.DealButton.interactable && shop.TiltTarget > 3f, shop.TiltTarget);
+        shop.DealButton.onClick.Invoke(); // kapali dugme yine de cagrilirsa servis reddeder
         yield return null;
         Check("altinYokkenAlinmaz", !data.unlockedWeapons.Contains(Greatsword) && data.totalGold == 0
-            && Equals(Read(shop, "lastMessage"), "Yeterli altın yok."), Read(shop, "lastMessage"));
+            && shop.LastMessage == "Yeterli altın yok.", shop.LastMessage);
         SaveManager.Instance.AddGold(300);
         shop.RefreshUI();
         yield return null;
-        shop.weaponBuyButton.onClick.Invoke();
+        Check("altinVarkenTeraziDenk", shop.DealButton.interactable && shop.TiltTarget == 0f, shop.TiltTarget);
+        shop.DealButton.onClick.Invoke();
         yield return null;
         Check("birKezAlindi", data.unlockedWeapons.Count(x => x == Greatsword) == 1 && data.totalGold == 50
-            && data.persistentResourceWallet.GetAmount(ProgressionResourceType.Gold) == 50, data.totalGold + " | " + Read(shop, "lastMessage"));
-        Check("alininceDugmeKapali", !shop.weaponBuyButton.interactable && shop.weaponDetailName.text.StartsWith(Greatsword), shop.weaponDetailName.text);
+            && data.persistentResourceWallet.GetAmount(ProgressionResourceType.Gold) == 50, data.totalGold + " | " + shop.LastMessage);
+        shop.PickOffer("w:" + Greatsword);
+        yield return null;
+        Check("alininceDugmeKapali", !shop.DealButton.interactable && Texts(shop).Contains("Sende var"), shop.LastMessage);
         bool again = ShopDayService.TryBuy("w:" + Greatsword, out string refused);
         Check("ikinciKezAlinmaz", !again && data.totalGold == 50, refused);
         Check("diskeYazildi", File.ReadAllText(Path.Combine(saveDir, "save.json")).Contains(Greatsword));
@@ -867,8 +872,8 @@ public static class AstralGameplayPlaytest
         for (int i = 0; i < 8; i++) yield return null;
         Find<HubManager>().OpenBlacksmith();
         for (int i = 0; i < 10; i++) yield return null;
-        string[] smith = Find<BlacksmithUI>().weaponListParent.GetComponentsInChildren<TMPro.TMP_Text>(false).Select(x => x.text).ToArray();
-        Check("demircideVar", smith.Any(x => x.Contains(Greatsword)), string.Join(" | ", smith));
+        string[] smith = Texts(Find<BlacksmithUI>());
+        Check("demircideVar", smith.Any(x => x.Contains(Greatsword)), string.Join(" | ", smith.Take(12)));
         yield return ShotPanel(Find<BlacksmithUI>(), "asama1_demirci");
         Find<BlacksmithUI>().CloseBlacksmith();
         for (int i = 0; i < 8; i++) yield return null;
@@ -1204,6 +1209,140 @@ public static class AstralGameplayPlaytest
         Check("senaryoBitti", true);
     }
 
+    // ---- Asama 4 (-tbStage4): atolye pencereleri (terazi, kirik hat, beden haritasi) gercek dugme yollariyla ----
+
+    private static IEnumerator Stage4Scenario()
+    {
+        report["schema"] = "tb.stage4/1";
+        yield return Until(() => Player() != null && SaveManager.Instance != null && RoomManager.Instance != null, 60);
+        if (Player() == null || SaveManager.Instance == null)
+        {
+            Check("oyunAcildi", false);
+            yield break;
+        }
+        keepAlive = true;
+        string saveDir = (string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance);
+        Check("kayitKlasoruAyri", Path.GetFileName(saveDir) == SafeName, Path.GetFileName(saveDir));
+        if (Path.GetFileName(saveDir) != SafeName) yield break;
+        foreach (string f in Directory.GetFiles(saveDir, "save*")) File.Delete(f);
+        SaveManager.Instance.Load();
+        SaveData data = SaveManager.Instance.data;
+
+        SceneManager.LoadScene("Hub");
+        yield return Until(() => Find<HubManager>() != null && Object.FindAnyObjectByType<PlayerController>() != null, 15);
+        yield return Seconds(1.5);
+        SaveManager.Instance.AddGold(2000);
+        foreach (string id in new[] { "ham_demir", "kivilcim_celigi", "kizil_cevher", "golge_lifi", "ikiz_oz", "yogun_demir", "yanki_cami", "delici_kristal", "ruh_ipligi" })
+            InventoryService.AddPersistent(id, 12, false);
+        InventoryService.AddPersistent("tavlama_tasi", 3, false);
+        if (!data.unlockedWeapons.Contains("Combo Dagger")) data.unlockedWeapons.Add("Combo Dagger");
+        SaveManager.Instance.Save();
+        string[] Texts(Component root) => root.GetComponentsInChildren<TMPro.TMP_Text>(false).Select(x => x.text).ToArray();
+
+        Debug.Log("[S4] 1) Dukkan"); report["adim"] = "1) Dukkan";
+        // 1) Dukkan: sekme yok; tezgahtan alim, heybeden satis ayni terazide.
+        Find<HubManager>().OpenShop();
+        for (int i = 0; i < 10; i++) yield return null;
+        ShopUI shop = Find<ShopUI>();
+        string[] shopTexts = Texts(shop);
+        Check("dukkanSekmeYok", !shopTexts.Contains("Satın Al") && !shopTexts.Contains("Sat") && shopTexts.Contains("Kesen") && shopTexts.Contains("Tezgâh"),
+            string.Join(" | ", shopTexts.Take(14)));
+        ShopOffer basic = ShopDayService.GetOffers().FirstOrDefault(o => o.layer == ShopLayer.Base && o.kind == ShopOfferKind.Item && !o.SoldOut);
+        Check("temelStokVar", basic != null);
+        if (basic != null)
+        {
+            int gold0 = data.totalGold, have0 = InventoryService.GetCount(basic.itemId);
+            shop.PickOffer(basic.slotId);
+            shop.ChangeQuantity(1);
+            shop.ChangeQuantity(1);
+            yield return Seconds(0.6);
+            Check("alimTeraziDenk", shop.DealButton.interactable && shop.TiltTarget == 0f && Texts(shop).Any(x => x.StartsWith("Al  (−" + basic.unitPrice * 3)),
+                shop.TiltTarget);
+            yield return ShotPanel(shop, "asama4_dukkan_alim");
+            shop.DealButton.onClick.Invoke();
+            yield return null;
+            Check("ucAdetAlindi", InventoryService.GetCount(basic.itemId) == have0 + 3 && data.totalGold == gold0 - basic.unitPrice * 3, shop.LastMessage);
+        }
+        SellableEntry sellable = ShopDayService.GetSellableItems().FirstOrDefault(e => e.info.itemId == "ham_demir");
+        Check("satilacakVar", sellable != null);
+        if (sellable != null)
+        {
+            int gold1 = data.totalGold, have1 = InventoryService.GetCount("ham_demir");
+            shop.PickSellable("ham_demir");
+            shop.ChangeQuantity(1);
+            yield return Seconds(0.6);
+            Check("satisDugmesi", shop.DealButton.interactable && Texts(shop).Any(x => x.StartsWith("Sat  (+" + sellable.unitPrice * 2)), shop.LastMessage);
+            yield return ShotPanel(shop, "asama4_dukkan_satis");
+            yield return ShotPanel(shop, "asama4_dukkan_satis_1610", 1600, 1000);
+            shop.DealButton.onClick.Invoke();
+            yield return null;
+            Check("ikiAdetSatildi", InventoryService.GetCount("ham_demir") == have1 - 2 && data.totalGold == gold1 + sellable.unitPrice * 2, shop.LastMessage);
+        }
+        ShopOffer dear = ShopDayService.GetOffers().Where(o => !o.SoldOut).OrderByDescending(o => o.unitPrice).FirstOrDefault();
+        if (dear != null)
+        {
+            int keep = data.totalGold;
+            data.totalGold = Mathf.Max(0, dear.unitPrice / 3); // eksik altin gorunumu icin gecici
+            shop.PickOffer(dear.slotId);
+            yield return Seconds(0.8);
+            Check("eksikteEgikVeKapali", !shop.DealButton.interactable && shop.TiltTarget > 3f, shop.TiltTarget);
+            yield return ShotPanel(shop, "asama4_dukkan_eksik");
+            data.totalGold = keep;
+        }
+        shop.CloseShop();
+        for (int i = 0; i < 8; i++) yield return null;
+
+        Debug.Log("[S4] 2) Demirci"); report["adim"] = "2) Demirci";
+        // 2) Demirci: tas araligi daraltir; Dov sonucu servis belirler, cizim oynatir.
+        Find<HubManager>().OpenBlacksmith();
+        for (int i = 0; i < 10; i++) yield return null;
+        BlacksmithUI smith = Find<BlacksmithUI>();
+        WeaponSO starter = smith.weaponDatabase.weapons.FirstOrDefault(w => w != null && w.weaponName == "Starting Weapon");
+        smith.SelectWeapon(starter);
+        yield return null;
+        float gap0 = smith.GapWidth;
+        int stones0 = InventoryService.GetCount("tavlama_tasi");
+        smith.ChangeStones(1);
+        yield return null;
+        Check("tasAraligiDaraltir", gap0 <= 0.5f || smith.GapWidth < gap0 - 1f, gap0 + " -> " + smith.GapWidth);
+        yield return ShotPanel(smith, "asama4_demirci");
+        int lvl0 = data.GetWeaponLevel("Starting Weapon");
+        int committed = smith.CommittedStones;
+        smith.Strike();
+        yield return Seconds(1.6);
+        bool welded = smith.ResultMessage.Contains("Kaynadı"), broke = smith.ResultMessage.Contains("Tutmadı");
+        int lvl1 = data.GetWeaponLevel("Starting Weapon");
+        Check("dovuldu", (welded && lvl1 == lvl0 + 1) || (broke && lvl1 <= lvl0), smith.ResultMessage + " | +" + lvl0 + " -> +" + lvl1);
+        Check("taslarHarcandi", InventoryService.GetCount("tavlama_tasi") == stones0 - committed, stones0 + " -> " + InventoryService.GetCount("tavlama_tasi"));
+        yield return ShotPanel(smith, "asama4_demirci_sonra");
+        smith.CloseBlacksmith();
+        for (int i = 0; i < 8; i++) yield return null;
+
+        Debug.Log("[S4] 3) Istatistik"); report["adim"] = "3) Istatistik";
+        // 3) Istatistik: kilic boyu menzil; rafin hayaleti; kusaninca silah degisir, boy menzil oraninda degisir.
+        StatsPanel stats = Find<StatsPanel>();
+        Call(stats, "OpenPanel");
+        for (int i = 0; i < 6; i++) yield return null;
+        PlayerCombat pc = Player();
+        float range0 = pc.GetEffectiveRange(), blade0 = stats.BladeLength;
+        Check("istatistikAcildi", stats.IsOpen && blade0 > 10f && Texts(stats).Contains("Can"), blade0);
+        WeaponSO dagger = stats.weaponDatabase.weapons.FirstOrDefault(w => w != null && w.weaponName == "Combo Dagger");
+        stats.ShowGhost(dagger);
+        yield return null;
+        Check("hayaletVar", stats.Ghost == dagger && Texts(stats).Any(x => x.EndsWith(" kuşan")));
+        yield return ShotPanel(stats, "asama4_istatistik_hayalet");
+        stats.EquipGhost();
+        yield return null;
+        float range1 = Player().GetEffectiveRange(), blade1 = stats.BladeLength;
+        Check("kusanildi", Player().currentWeapon != null && Player().currentWeapon.weaponName == "Combo Dagger" && stats.Ghost == null,
+            Player().currentWeapon != null ? Player().currentWeapon.weaponName : "yok");
+        Check("kilicBoyuMenzilOraninda", range0 > 0f && Mathf.Abs(blade1 / blade0 - range1 / range0) < 0.02f, blade0 + "/" + range0 + " -> " + blade1 + "/" + range1);
+        yield return ShotPanel(stats, "asama4_istatistik");
+        Call(stats, "ClosePanel");
+        for (int i = 0; i < 4; i++) yield return null;
+        Check("senaryoBitti", true);
+    }
+
     // ---- Menuler (-tbMenus): her panelde art arda uc Esc, olum ekraninda eski menu, olumden sonra Esc ----
 
     private static object Read(object target, string field) =>
@@ -1228,7 +1367,7 @@ public static class AstralGameplayPlaytest
 
     /// <summary>Ekran ustu tuvali gecici bir kameraya baglayip cizer (batchmode'da ekran goruntusu alinamaz). Yalniz arayuz
     /// gorunur; arkasi duz koyudur, oyun goruntusu yoktur.</summary>
-    private static IEnumerator ShotPanel(Component inside, string name)
+    private static IEnumerator ShotPanel(Component inside, string name, int width = 1600, int height = 900)
     {
         Canvas canvas = inside != null ? inside.GetComponentInParent<Canvas>(true) : null;
         if (canvas == null) yield break;
@@ -1239,13 +1378,13 @@ public static class AstralGameplayPlaytest
         camera.orthographic = true;
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = new Color(0.10f, 0.09f, 0.13f);
-        camera.targetTexture = new RenderTexture(1600, 900, 24);
+        camera.targetTexture = new RenderTexture(width, height, 24);
         canvas.renderMode = RenderMode.ScreenSpaceCamera;
         canvas.worldCamera = camera;
         canvas.planeDistance = 5f;
         for (int i = 0; i < 3; i++) yield return null;
         Canvas.ForceUpdateCanvases();
-        AssetStudioCapture.CaptureCamera(camera, 1600, 900, Shots + "/" + name + ".png", 0);
+        AssetStudioCapture.CaptureCamera(camera, width, height, Shots + "/" + name + ".png", 0);
         canvas.renderMode = mode;
         canvas.worldCamera = null;
         RenderTexture target = camera.targetTexture;

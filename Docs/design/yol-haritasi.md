@@ -1,6 +1,6 @@
 # TempoBlade yol haritası
 
-Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1'i kullanıcı denedi ("Sorunsuz"). Aşama 2'yi kullanıcı denedi ("Sorunsuz"). Aşama 3 kodlandı ve izole kopyada test edildi. Aşama 4'te taslaklar kullanıcının seçimini bekliyor.** Kullanıcı kararı (2026-12-02): aşamalar `unity_pull`'a tek tek eklenmez; kullanıcı denemeye hazır olduğunda birikenlerin hepsi birlikte eklenir. Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
+Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1'i kullanıcı denedi ("Sorunsuz"). Aşama 2'yi kullanıcı denedi ("Sorunsuz"). Aşama 3 ve 4 kodlandı ve izole kopyada test edildi; toplu denemeyi bekliyor.** Kullanıcı kararı (2026-12-02): aşamalar `unity_pull`'a tek tek eklenmez; kullanıcı denemeye hazır olduğunda birikenlerin hepsi birlikte eklenir. Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
 
 ## Kısa sıra
 
@@ -10,7 +10,7 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 | 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | Bitti (kullanıcı denedi: "Sorunsuz") |
 | 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Bitti (kullanıcı denedi: "Sorunsuz") |
 | 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kodlandı; toplu denemede eklenecek |
-| 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Taslak seçimi (taslaklar hazır) |
+| 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Kodlandı; toplu denemede eklenecek |
 | 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Önce taslak, sonra üretim onayı |
 | 6 | Tempo Etkileri | Tempo'nun ne verdiği birlikte düşünülür; kod yok | Yön kararı; uygulama ayrı onay |
 | 7 | Ödüller ve kapılar | Geçici ödüllerin yerine gerçek sistem | Tasarım onayı |
@@ -100,14 +100,25 @@ Dash'siz halkanın dışında kalmak hasar almaz ama ödül de vermez. Bağ yaln
 **Oyunda ne zaman görülür:** bu üç elit saldırısı bugün gerçek odalarda çıkmıyor; değişiklik oyunda aşama 9'da görünür. Şimdilik yalnız normal Tuzakçı'nın zehri var ve o değişmedi.
 **Denenmeyen:** build, gerçek ekran, fare, Kanlı Kabul formunda patlama (hızlı testte kural doğrulandı), patlayan mermi Unity'de (aynı yolu kullanıyor, yalnız derlendi).
 
-## Aşama 4 — Dükkân, Demirci, İstatistikler (taslaklar hazır, 2026-12-02; seçim bekleniyor)
-**Taslaklar:** `Docs/design/asama4-taslaklar.html` (tarayıcıda çalışan taslak, Unity çıktısı değil; değerler örnek, eşya adları ve fiyatları oyundan). Üçü aşağıdaki fikirlerin tıklanabilir hâli: terazi alımı ve satışı tek mekanizmayla yapar (Al/Sat sekmesi kalkar); kırık hattında her Tavlama Taşı aralığı kapatır, yemin kılıcın yüzüne kazınır; beden haritasında menzil kılıcın boyu, saldırı hızı savuruş yayındaki çentiklerdir, raftaki silahın hayaleti elde görünür.
-Önce çalışan ve boyutu küçük taslaklar kullanıcıya gösterilir; seçimden sonra üçü birlikte tamamlanır. Asistanın ilk fikirleri:
+## Aşama 4 — Dükkân, Demirci, İstatistikler (kodlandı, 2026-12-02; toplu denemede eklenecek)
+**Kullanıcı kararı (2026-12-02):** taslakların üçü de kabul ("Üçü de olur"). Taslak sayfası: `Docs/design/asama4-taslaklar.html` (tarayıcı taslağı).
+
+**Yapılan:**
+1. **Ortak çizim katmanı** (`UI/Atelier/AtelierKit.cs`, `AtelierStage.cs`): pencerenin solunda en-boy oranı korunan bir çizim sahnesi (çizgi, daire, halka, elmas, yazı), sağında kaydırılabilir kutu sütunu. Renkler oyunun temasından.
+2. **Dükkân · Terazi** (`ShopUI.cs`): Al/Sat sekmesi kalktı. Tezgâhtan seçilen mal sağ kefeye gelir, kesedeki altın sol kefeye akar; heybeden seçilen eşya sol kefeye, tüccarın altını sağa. Denkse işlem olur; denk değilse terazi item tarafına eğilir, ibre kızarır, eksik altın yazar. Adet seçilir; silah tek adet. Stok katmanları: Her gün, Bugün, Özel, Silah rafı. İşlem kutusu sütunun en üstünde. Çatlak Ayna aynen bu pencerede.
+3. **Demirci · Kırık hat** (`BlacksmithUI.cs`): silah iki parça; boşluk tutmama ihtimali (yüzdesi ve taban + taş dökümü yazar). Her Tavlama Taşı boşluğa oturur, parçalar yaklaşır; birleşince başarı kesin. "Döv" sonucu servis bir kez belirler, çizim onu oynatır (kaynama ya da geri sekme). Uyandırma kırığı altın rengi; yemin seçimi kutuda, seçili yemin kılıcın yüzüne kazınır. Tutmazsa ne gittiği kırığın altında yazar.
+4. **İstatistik · Beden haritası** (`StatsPanel.cs`): can, Tempo (kalpte halka), altın (bu koşudaki dahil), hasar çarpanı, hasar, menzil ve saldırı aralığı kahramanın üstüne iğnelenir. Kılıcın boyu menzil, savuruş yayındaki çentikler saldırı hızı. Hub'da silah rafı: rafta seçilen silahın hayaleti (mor kesik çizgi) elde görünür, farklar yazar; kuşanınca değişen değerler parlar. Oyun içinde raf yok. Heybe listesi altta.
+5. **Eski düzenler kalktı:** üç sahnede (Hub, Gameplay, dilim) eski pencerelerin 14 nesne kökü (262 sahne belgesi) ve bileşenlerdeki artık var olmayan alanlar silindi; silinenlere kalan bağlantı 0, sahnelere yeni belge eklenmedi.
+
+**Test (son kod):** derleme 0 hata, editör dışı derleme 0 hata. Omurga 421/421, savaş 5160/5160. İzole Unity yeni aşama 4 senaryosu (`-tbStage4`) 17/17: sekmesiz dükkânda 3 adet alım, 2 adet satış, eksik altında eğik ve kapalı terazi; demircide taş, dövme ve taş harcanması; istatistikte hayalet, kuşanma ve kılıç boyunun menzil oranında değişmesi. Gerileme: aşama 1 36/36 (dükkân testi teraziye göre yeniden yazıldı), menüler 120/120 (üç pencerede Esc), oyun 71/71, odalar 138/138, dilim 26/26; hata 0, kullanıcı kayıtları aynı. Ekran görüntüleri 16:9 ve 16:10.
+- İlk koşulardaki iki sorun: yeni dosyaların ilk içe aktarımı 400 sn'yi aştı (zaman aşımı, hata yok); kaydırma maskesi tam saydam olduğu için sağ sütun görünmüyordu (düzeltildi).
+**Denenmeyen:** build, gerçek ekran, fareyle tıklama ve tekerlek, Kanlı/Karma form ve yemin seçimi (Efsanevi silah testte yoktu), uyandırma (tavanda silah testte yoktu), çok uzun eşya adları.
+
+**Asistanın ilk fikirleri (taslaktan önce):**
 - **Dükkân, terazi:** ürün listesi yerine büyük bir terazi. Altın bir kefede, eşya diğerinde; fiyatı kefenin eğimi gösterir. Silahlar tek rafta durur. Risk: fiyat okumak yavaşlayabilir; yanında sayı da yazılır.
 - **Demirci, kırık hattı:** silah yatay bir kırık boyunca parçalara ayrılır. Her parça bir geliştirmedir ve başarı ihtimalini parçaların birbirine yaklaşması anlatır. Risk: ihtimal yanlış okunabilir; yüzde de yazılır.
 - **İstatistikler, beden haritası:** sayılar listesi yerine kahraman ve üstüne dağılmış bilgiler. Değişen değer, etkilediği yerde parlar. Risk: az bilgiyle boş durabilir.
 
-Klavye, fare, uzun Türkçe metin, 16:9 ve 16:10 denenir. İki eski pencere düzeni kalmaz.
 
 ## Aşama 5 — Blender 1: dört düşman
 Odalardaki 399 düşmanın %37'si yeni gövdeli. Bu paketle oran %84 olur (Dasher 64, Caster 46, Kamikaze 43, Deadeye 36).

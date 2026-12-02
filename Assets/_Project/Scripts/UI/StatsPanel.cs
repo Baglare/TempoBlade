@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -6,70 +7,65 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Istatistik paneli. Hub ve gameplay kullanimi korunur, modal shell runtime'da kurulur.
+/// Istatistik: beden haritasi (yol haritasi asama 4, kullanici secimi 2026-12-02). Sayilar kahramanin uzerine iğnelenir:
+/// can gogste, Tempo kalbin ustunde, altin belde; menzil kilicin boyu, saldiri araligi savurus yayindaki centiklerdir.
+/// Hub'da silah rafi vardir: rafta bir silaha dokununca hayaleti elde belirir ve farklar yazar; kusaninca degisen deger parlar.
+/// Hub ve oyun icinde acilir (oyunda modal, raf yok).
 /// </summary>
 public class StatsPanel : MonoBehaviour
 {
     [Header("Panel")]
     public GameObject statsPanel;
 
-    [Header("Istatistikler (Sol Taraf)")]
-    public TextMeshProUGUI allStatsText;
-
-    [Header("Silah Kusanma (Sag Taraf)")]
-    public Image equippedWeaponIcon;
-    public TextMeshProUGUI equippedWeaponName;
-
-    [Header("Silah Listesi (Sadece Hub)")]
+    [Header("Silah rafi (yalniz Hub)")]
     public WeaponDatabase weaponDatabase;
-    public Transform weaponListParent;
-    public GameObject weaponButtonPrefab;
-
-    [Header("Silah Detay (Sadece Hub)")]
-    public GameObject weaponDetailPanel;
-    public TextMeshProUGUI detailWeaponName;
-    public TextMeshProUGUI detailWeaponStats;
-    public Button equipButton;
-    public TextMeshProUGUI equipButtonText;
-
-    [Header("Hub-Only UI Gruplari")]
-    public GameObject[] hubOnlyElements;
 
     private const string ModalId = "stats";
+    private static readonly Vector2 StageSize = new Vector2(640f, 420f);
+    private static readonly Vector2 Hand = new Vector2(342f, 196f);
+    private const float BladeAngle = -0.5f; // radyan; yukari saga
 
-    private WeaponSO selectedWeapon;
     private bool isOpen;
     private bool layoutBuilt;
+    private bool openedAsModal;
+    private bool isHub;
     private Canvas cachedCanvas;
+    private WeaponSO ghost;
+    private readonly HashSet<string> glow = new HashSet<string>();
+    private Coroutine glowRoutine;
+
+    private RectTransform drawing, rackBox, invBox;
+    private TextMeshProUGUI diffText, equipText;
+    private Button equipButton;
+    private readonly Dictionary<string, TextMeshProUGUI> pinValues = new Dictionary<string, TextMeshProUGUI>();
+
+    public bool IsOpen => isOpen;
+    public WeaponSO Ghost => ghost;
+    /// <summary>Cizilen kilic boyu (birim) ve centik sayisi: test icin.</summary>
+    public float BladeLength { get; private set; }
+    public int SwingTicks { get; private set; }
 
     private void Awake()
     {
         cachedCanvas = GetComponent<Canvas>();
-        if (cachedCanvas == null)
-            cachedCanvas = GetComponentInParent<Canvas>();
+        if (cachedCanvas == null) cachedCanvas = GetComponentInParent<Canvas>();
     }
 
     private void Start()
     {
         EnsureRuntimeLayout();
-        if (statsPanel != null)
-            statsPanel.SetActive(false);
+        if (statsPanel != null) statsPanel.SetActive(false);
     }
 
     private void Update()
     {
         if (Keyboard.current == null) return;
-
         if (TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Stats))
         {
-            if (isOpen)
-                ClosePanel();
-            else
-                OpenPanel();
+            if (isOpen) ClosePanel();
+            else OpenPanel();
         }
     }
-
-    private bool openedAsModal;
 
     private void OpenPanel()
     {
@@ -77,47 +73,29 @@ public class StatsPanel : MonoBehaviour
         if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameManager.GameState.GameOver) return;
 
         EnsureRuntimeLayout();
-
-        bool isHub = IsInHub();
+        isHub = IsInHub();
         openedAsModal = !isHub;
         if (openedAsModal)
         {
             if (!ModalUIManager.Instance.TryOpenModal(ModalId, statsPanel))
                 return;
-            SetPlayerMovement(false);
+            AtelierKit.SetPlayerMovement(false);
         }
 
         statsPanel.SetActive(true);
         isOpen = true;
         EscapeRouter.Push(this, ClosePanel);
-
-        if (hubOnlyElements != null)
-        {
-            foreach (GameObject go in hubOnlyElements)
-            {
-                if (go != null)
-                    go.SetActive(isHub);
-            }
-        }
-
-        RefreshAllStats();
-        RefreshEquippedDisplay();
-
-        if (isHub)
-        {
-            RefreshWeaponList();
-            if (weaponDetailPanel != null)
-                weaponDetailPanel.SetActive(false);
-        }
+        ghost = null;
+        glow.Clear();
+        Refresh();
     }
 
     public void ClosePanel()
     {
         if (statsPanel == null) return;
-
         statsPanel.SetActive(false);
         ReleaseLocks();
-        SetPlayerMovement(true);
+        AtelierKit.SetPlayerMovement(true);
     }
 
     private void OnDisable() => ReleaseLocks();
@@ -131,334 +109,255 @@ public class StatsPanel : MonoBehaviour
         openedAsModal = false;
     }
 
-    private void RefreshAllStats()
-    {
-        if (allStatsText == null) return;
-
-        PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
-        if (combat == null)
-        {
-            allStatsText.text = "Oyuncu bulunamadı!" + BuildInventoryText();
-            return;
-        }
-
-        string stats = "<b>Can:</b> " + combat.currentHealth.ToString("F0") + " / " + combat.maxHealth.ToString("F0");
-
-        if (combat.currentWeapon != null)
-        {
-            int level = combat.CurrentWeaponLevel;
-            stats += "\n\n<b>--- Silah ---</b>";
-            stats += "\nSilah: " + combat.currentWeapon.GetDisplayName(level);
-            stats += "\nHasar: " + combat.GetEffectiveDamage().ToString("F1");
-            stats += "\nSaldırı Hızı: " + combat.GetEffectiveAttackRate().ToString("F2") + "s";
-            stats += "\nMenzil: " + combat.GetEffectiveRange().ToString("F1");
-        }
-
-        stats += "\n\n<b>--- Genel ---</b>";
-        stats += "\nAltın: " + ProgressionResourceWalletService.GetPersistentAmount(ProgressionResourceType.Gold);
-        int runGold = RunResourceBankService.GetAmount(ProgressionResourceType.Gold);
-        if (runGold > 0) stats += " (bu koşuda +" + runGold + ")";
-        stats += "\nHasar Çarpanı: x" + combat.damageMultiplier.ToString("F2");
-
-        if (TempoManager.Instance != null)
-            stats += "\nTempo: " + TempoManager.Instance.tempo.ToString("F0") + " / " + TempoManager.Instance.maxTempo.ToString("F0");
-
-        stats += BuildInventoryText();
-
-        allStatsText.text = stats;
-    }
-
-    /// <summary>Kalici (+ varsa run) envanteri: "Ham Demir x3" satirlari.</summary>
-    private static string BuildInventoryText()
-    {
-        Dictionary<string, int> counts = new Dictionary<string, int>();
-        List<string> order = new List<string>();
-        AddInventory(InventoryService.Persistent, counts, order);
-        AddInventory(InventoryService.Run, counts, order);
-
-        string text = "\n\n<b>--- Envanter ---</b>";
-        if (order.Count == 0)
-            return text + "\n<color=#A3A3A3>Boş</color>";
-
-        for (int i = 0; i < order.Count; i++)
-            text += "\n" + ItemDatabaseSO.GetInfo(order[i]).displayName + " x" + counts[order[i]];
-        return text;
-    }
-
-    private static void AddInventory(InventoryState inv, Dictionary<string, int> counts, List<string> order)
-    {
-        if (inv == null || inv.entries == null) return;
-        for (int i = 0; i < inv.entries.Count; i++)
-        {
-            InventoryEntry e = inv.entries[i];
-            if (e == null || e.count <= 0 || string.IsNullOrEmpty(e.itemId)) continue;
-            if (!counts.ContainsKey(e.itemId))
-            {
-                counts[e.itemId] = 0;
-                order.Add(e.itemId);
-            }
-            counts[e.itemId] += e.count;
-        }
-    }
-
-    private void RefreshEquippedDisplay()
-    {
-        PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
-        if (combat == null || combat.currentWeapon == null) return;
-
-        WeaponSO weapon = combat.currentWeapon;
-        int level = combat.CurrentWeaponLevel;
-
-        if (equippedWeaponName != null)
-            equippedWeaponName.text = weapon.GetDisplayName(level);
-
-        if (equippedWeaponIcon != null && weapon.icon != null)
-            equippedWeaponIcon.sprite = weapon.icon;
-    }
-
-    private void RefreshWeaponList()
-    {
-        if (weaponListParent == null || weaponButtonPrefab == null || weaponDatabase == null) return;
-        if (SaveManager.Instance == null) return;
-
-        foreach (Transform child in weaponListParent)
-            Destroy(child.gameObject);
-
-        foreach (WeaponSO weapon in weaponDatabase.weapons)
-        {
-            if (weapon == null) continue;
-            if (!SaveManager.Instance.IsWeaponUnlocked(weapon.weaponName)) continue;
-
-            GameObject btnObj = Instantiate(weaponButtonPrefab, weaponListParent);
-            Button btn = btnObj.GetComponent<Button>();
-            TextMeshProUGUI btnText = btnObj.GetComponentInChildren<TextMeshProUGUI>();
-
-            int level = SaveManager.Instance.data.GetWeaponLevel(weapon.weaponName);
-            if (btnText != null)
-            {
-                btnText.text = weapon.GetDisplayName(level);
-                ModalUIRuntimeUtility.NormalizeText(btnText, false);
-                btnText.color = new Color(0.95f, 0.97f, 1f, 1f);
-                btnText.fontSize = 18f;
-            }
-
-            if (btn != null)
-            {
-                ModalUIRuntimeUtility.NormalizeButton(btn, 50f);
-                Image image = btn.GetComponent<Image>();
-                if (image != null)
-                    image.color = new Color(0.16f, 0.20f, 0.28f, 0.98f);
-
-                WeaponSO cachedWeapon = weapon;
-                btn.onClick.AddListener(() => ShowWeaponDetail(cachedWeapon));
-            }
-        }
-    }
-
-    private void ShowWeaponDetail(WeaponSO weapon)
-    {
-        if (weapon == null) return;
-        selectedWeapon = weapon;
-
-        if (weaponDetailPanel != null)
-            weaponDetailPanel.SetActive(true);
-
-        int level = SaveManager.Instance != null
-            ? SaveManager.Instance.data.GetWeaponLevel(weapon.weaponName)
-            : 0;
-
-        if (detailWeaponName != null)
-            detailWeaponName.text = weapon.GetDisplayName(level);
-
-        if (detailWeaponStats != null)
-        {
-            detailWeaponStats.text =
-                "Hasar: " + weapon.GetUpgradedDamage(level).ToString("F1") +
-                "\nSaldırı Hızı: " + weapon.GetUpgradedAttackRate(level).ToString("F2") +
-                "\nMenzil: " + weapon.GetUpgradedRange(level).ToString("F1");
-        }
-
-        PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
-        bool isEquipped = combat != null &&
-                          combat.currentWeapon != null &&
-                          combat.currentWeapon.weaponName == weapon.weaponName;
-
-        if (equipButton != null)
-        {
-            equipButton.onClick.RemoveAllListeners();
-
-            if (isEquipped)
-            {
-                if (equipButtonText != null)
-                    equipButtonText.text = "Zaten Kuşanıldı";
-                equipButton.interactable = false;
-            }
-            else
-            {
-                if (equipButtonText != null)
-                    equipButtonText.text = "Kuşan";
-                equipButton.interactable = true;
-
-                WeaponSO cachedWeapon = weapon;
-                equipButton.onClick.AddListener(() => EquipWeapon(cachedWeapon));
-            }
-        }
-    }
-
-    private void EquipWeapon(WeaponSO weapon)
-    {
-        PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
-        if (combat == null) return;
-
-        combat.EquipWeapon(weapon);
-
-        RefreshAllStats();
-        RefreshEquippedDisplay();
-        RefreshWeaponList();
-        ShowWeaponDetail(weapon);
-    }
-
-    private bool IsInHub()
+    private static bool IsInHub()
     {
         string sceneName = SceneManager.GetActiveScene().name;
         return sceneName.Contains("Hub") || sceneName.Contains("hub");
     }
 
-    private void EnsureRuntimeLayout()
+    // ═══════════ raf (test ve dugmeler ayni yolu kullanir) ═══════════
+
+    /// <summary>Raftaki silahin hayaletini ele koyar; ayni silah ikinci kez secilirse kaldirir.</summary>
+    public void ShowGhost(WeaponSO weapon)
     {
-        if (layoutBuilt || statsPanel == null)
-            return;
+        ghost = ghost == weapon ? null : weapon;
+        glow.Clear();
+        Refresh();
+    }
 
-        if (cachedCanvas == null)
-            cachedCanvas = GetComponent<Canvas>();
-        if (cachedCanvas == null)
-            cachedCanvas = GetComponentInParent<Canvas>();
+    /// <summary>Hayaleti kusanir; degisen degerler bir sure parlar.</summary>
+    public void EquipGhost()
+    {
+        PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
+        if (combat == null || ghost == null) return;
+        int lvlA = combat.CurrentWeaponLevel;
+        WeaponSO before = combat.currentWeapon;
+        float dA = before != null ? before.GetUpgradedDamage(lvlA) : 0f, rA = before != null ? before.GetUpgradedRange(lvlA) : 0f, aA = before != null ? before.GetUpgradedAttackRate(lvlA) : 0f;
+        int lvlB = SaveManager.Instance != null ? SaveManager.Instance.data.GetWeaponLevel(ghost.weaponName) : 0;
+        glow.Clear();
+        if (!Mathf.Approximately(dA, ghost.GetUpgradedDamage(lvlB))) glow.Add("dmg");
+        if (!Mathf.Approximately(rA, ghost.GetUpgradedRange(lvlB))) glow.Add("range");
+        if (!Mathf.Approximately(aA, ghost.GetUpgradedAttackRate(lvlB))) glow.Add("rate");
+        combat.EquipWeapon(ghost);
+        ghost = null;
+        Refresh();
+        if (glowRoutine != null) StopCoroutine(glowRoutine);
+        if (isActiveAndEnabled) glowRoutine = StartCoroutine(Glow());
+    }
 
-        ModalUIRuntimeUtility.EnsureFullscreenCanvas(cachedCanvas);
-
-        RectTransform modalRoot = statsPanel.GetComponent<RectTransform>();
-        ModalUIRuntimeUtility.Stretch(modalRoot);
-
-        RectTransform overlay = ModalUIRuntimeUtility.CreateOrGetOverlayRoot(statsPanel.transform, "ModalOverlay");
-        RectTransform shell = ModalUIRuntimeUtility.CreateCard(
-            overlay,
-            "StatsShell",
-            new Color(0.06f, 0.09f, 0.13f, 0.98f),
-            new Vector2(0.03f, 0.04f),
-            new Vector2(0.97f, 0.96f),
-            Vector2.zero,
-            Vector2.zero);
-
-        RectTransform header = new GameObject("Header", typeof(RectTransform)).GetComponent<RectTransform>();
-        header.SetParent(shell, false);
-        header.anchorMin = new Vector2(0.03f, 0.90f);
-        header.anchorMax = new Vector2(0.97f, 0.97f);
-        header.offsetMin = Vector2.zero;
-        header.offsetMax = Vector2.zero;
-
-        ModalUIRuntimeUtility.CreateTitle(header, "İSTATİSTİKLER");
-        ModalUIRuntimeUtility.CreateCloseButton(header, ClosePanel);
-
-        RectTransform body = new GameObject("Body", typeof(RectTransform), typeof(ResponsiveSplitLayout)).GetComponent<RectTransform>();
-        body.SetParent(shell, false);
-        body.anchorMin = new Vector2(0.03f, 0.05f);
-        body.anchorMax = new Vector2(0.97f, 0.87f);
-        body.offsetMin = Vector2.zero;
-        body.offsetMax = Vector2.zero;
-
-        ResponsiveSplitLayout split = body.GetComponent<ResponsiveSplitLayout>();
-        split.keepFirstSectionWiderOnDesktop = true;
-        split.firstSectionFlexibleWidth = 1.2f;
-        split.secondSectionFlexibleWidth = 1f;
-
-        RectTransform left = ModalUIRuntimeUtility.CreateSection(body, "StatsSection", ModalUIRuntimeUtility.SectionColor);
-        RectTransform right = ModalUIRuntimeUtility.CreateSection(body, "WeaponSection", ModalUIRuntimeUtility.SectionAltColor);
-
-        CreateSectionLabel(left, "Mevcut Durum");
-        ModalUIRuntimeUtility.NormalizeText(allStatsText, true, 320f);
-        ModalUIRuntimeUtility.Wrap(allStatsText.rectTransform, left, "StatsTextWrap", 320f);
-
-        CreateSectionLabel(right, "Silah");
-        RectTransform equippedRow = ModalUIRuntimeUtility.CreateRow(right, "EquippedRow", 92f);
-        NormalizeIcon(equippedWeaponIcon);
-        ModalUIRuntimeUtility.Wrap(equippedWeaponIcon.rectTransform, equippedRow, "EquippedIconWrap", 84f);
-        ModalUIRuntimeUtility.NormalizeText(equippedWeaponName, false, 40f);
-        ModalUIRuntimeUtility.Wrap(equippedWeaponName.rectTransform, equippedRow, "EquippedNameWrap", 40f);
-
-        RectTransform listContent = weaponListParent as RectTransform;
-        if (listContent != null)
-            ModalUIRuntimeUtility.CreateScrollableList(right, "OwnedWeaponsViewport", listContent);
-
-        if (weaponDetailPanel != null)
+    private IEnumerator Glow()
+    {
+        float t0 = Time.unscaledTime;
+        while (Time.unscaledTime - t0 < 1.4f)
         {
-            LayoutElement detailLayout = weaponDetailPanel.GetComponent<LayoutElement>();
-            if (detailLayout == null)
-                detailLayout = weaponDetailPanel.AddComponent<LayoutElement>();
+            float k = (Time.unscaledTime - t0) / 1.4f;
+            Color c = Color.Lerp(AtelierKit.Cyan, AtelierKit.Fore, k * k);
+            foreach (string key in glow)
+                if (pinValues.TryGetValue(key, out TextMeshProUGUI t) && t != null) t.color = c;
+            yield return null;
+        }
+        glow.Clear();
+        glowRoutine = null;
+    }
 
-            detailLayout.flexibleHeight = 1f;
-            detailLayout.minHeight = 220f;
-            weaponDetailPanel.transform.SetParent(right, false);
-            ModalUIRuntimeUtility.StretchHorizontally(weaponDetailPanel.GetComponent<RectTransform>());
+    // ═══════════ cizim ═══════════
+
+    public void Refresh()
+    {
+        if (!layoutBuilt) return;
+        AtelierKit.Clear(drawing);
+        pinValues.Clear();
+        PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
+        DrawFigure();
+        if (combat == null)
+        {
+            AtelierKit.Label(drawing, 320f, 400f, "Oyuncu bulunamadı.", 15f, AtelierKit.Dim);
+        }
+        else
+        {
+            DrawStats(combat);
+        }
+        RebuildRack(combat);
+        RebuildInventory();
+    }
+
+    private void DrawFigure()
+    {
+        Color f = AtelierKit.Figure;
+        AtelierKit.Ellipse(drawing, 250f, 80f, 30f, 30f, f, "Head");
+        AtelierKit.Rect(drawing, 212f, 114f, 76f, 128f, f, "Torso");
+        AtelierKit.Line(drawing, 280f, 128f, Hand.x, Hand.y, 16f, f, "SwordArm");
+        AtelierKit.Line(drawing, 220f, 128f, 182f, 206f, 14f, f, "Arm");
+        AtelierKit.Line(drawing, 232f, 240f, 214f, 388f, 18f, f, "Leg");
+        AtelierKit.Line(drawing, 268f, 240f, 286f, 388f, 18f, f, "Leg");
+    }
+
+    private void DrawStats(PlayerCombat combat)
+    {
+        WeaponSO weapon = combat.currentWeapon;
+        int level = combat.CurrentWeaponLevel;
+        float damage = combat.GetEffectiveDamage(), rate = combat.GetEffectiveAttackRate(), range = combat.GetEffectiveRange();
+        int ghostLevel = ghost != null && SaveManager.Instance != null ? SaveManager.Instance.data.GetWeaponLevel(ghost.weaponName) : 0;
+
+        // Olcek: rafin en uzun silahi da sahneye sigsin (en cok 150 birim / menzil birimi).
+        float longest = range;
+        foreach (WeaponSO w in RackWeapons()) longest = Mathf.Max(longest, w.GetUpgradedRange(SaveManager.Instance != null ? SaveManager.Instance.data.GetWeaponLevel(w.weaponName) : 0));
+        float scale = Mathf.Min(150f, 215f / Mathf.Max(0.1f, longest));
+
+        float len = range * scale;
+        BladeLength = len;
+        Vector2 dir = new Vector2(Mathf.Cos(BladeAngle), Mathf.Sin(BladeAngle));
+        Vector2 tip = Hand + dir * len;
+
+        // Savurus yayi: centik sayisi saniyedeki vurusun iki kati (yarim saniyede vurus).
+        float arc = len + 18f;
+        Color dimLine = TempoUITheme.Hex(0x3A3646);
+        const float a0 = -1.25f, a1 = 0.35f;
+        for (int i = 0; i < 16; i++)
+        {
+            float u = Mathf.Lerp(a0, a1, i / 16f), v = Mathf.Lerp(a0, a1, (i + 1) / 16f);
+            AtelierKit.Line(drawing, Hand.x + Mathf.Cos(u) * arc, Hand.y + Mathf.Sin(u) * arc, Hand.x + Mathf.Cos(v) * arc, Hand.y + Mathf.Sin(v) * arc, 2f, dimLine, "Arc");
+        }
+        int ticks = Mathf.Clamp(Mathf.RoundToInt(2f / Mathf.Max(0.05f, rate)), 1, 10);
+        SwingTicks = ticks;
+        for (int i = 0; i <= ticks; i++)
+        {
+            float a = Mathf.Lerp(a0, a1, (float)i / ticks);
+            AtelierKit.Line(drawing, Hand.x + Mathf.Cos(a) * (arc - 6f), Hand.y + Mathf.Sin(a) * (arc - 6f),
+                Hand.x + Mathf.Cos(a) * (arc + 6f), Hand.y + Mathf.Sin(a) * (arc + 6f), 2f, AtelierKit.Cyan, "Tick");
         }
 
-        ModalUIRuntimeUtility.NormalizeText(detailWeaponName, false, 34f);
-        ModalUIRuntimeUtility.NormalizeText(detailWeaponStats, true, 90f);
-        ModalUIRuntimeUtility.NormalizeText(equipButtonText, false);
-        ModalUIRuntimeUtility.NormalizeButton(equipButton, 50f);
+        // Kilic (elinde) ve hayalet (rafta secilen)
+        AtelierKit.Line(drawing, Hand.x, Hand.y, tip.x, tip.y, 6f, AtelierKit.Steel, "Blade");
+        if (ghost != null)
+        {
+            float gl = ghost.GetUpgradedRange(ghostLevel) * scale;
+            Vector2 gt = Hand + dir * gl;
+            AtelierKit.Dashed(drawing, Hand.x, Hand.y, gt.x, gt.y, 3f, AtelierKit.VioletSoft);
+        }
+
+        // Tempo kalbi
+        TempoManager tm = TempoManager.Instance;
+        float tempo01 = tm != null ? tm.tempo / Mathf.Max(1f, tm.maxTempo) : 0f;
+        AtelierKit.RingShape(drawing, 262f, 172f, 17f, TempoUITheme.Hex(0x2F2A3D));
+        AtelierKit.RingShape(drawing, 262f, 172f, 17f, AtelierKit.VioletSoft, tempo01);
+
+        int gold = ProgressionResourceWalletService.GetPersistentAmount(ProgressionResourceType.Gold);
+        int runGold = RunResourceBankService.GetAmount(ProgressionResourceType.Gold);
+
+        Pin("hp", 250f, 150f, 110f, 140f, "Can", combat.currentHealth.ToString("F0") + " / " + combat.maxHealth.ToString("F0"), AtelierKit.Crimson, null);
+        Pin("tempo", 262f, 172f, 110f, 205f, "Tempo", tm != null ? tm.tempo.ToString("F0") + " / " + tm.maxTempo.ToString("F0") : "—", AtelierKit.VioletSoft, null);
+        Pin("gold", 250f, 240f, 110f, 272f, "Altın", gold.ToString(), AtelierKit.Gold,
+            runGold > 0 ? Extra("bu koşuda +" + runGold, AtelierKit.Dim) : null);
+        Pin("mult", 300f, 160f, 430f, 340f, "Hasar çarpanı", "×" + combat.damageMultiplier.ToString("F2"), AtelierKit.Cyan, null);
+
+        string weaponName = weapon != null ? weapon.GetDisplayName(level) : "silah yok";
+        float baseDmg = weapon != null ? weapon.GetUpgradedDamage(level) : 0f;
+        float baseRange = weapon != null ? weapon.GetUpgradedRange(level) : 0f;
+        float baseRate = weapon != null ? weapon.GetUpgradedAttackRate(level) : 0f;
+        Pin("dmg", tip.x, tip.y, 470f, 40f, "Hasar · " + weaponName, damage.ToString("F0"), TempoUITheme.Hex(0xC9C6D4),
+            ghost != null ? Diff(baseDmg, ghost.GetUpgradedDamage(ghostLevel), true, "F0", " silah hasarı") : null);
+        Vector2 midBlade = Hand + dir * (len * 0.5f);
+        Pin("range", midBlade.x, midBlade.y, 500f, 150f, "Menzil (kılıç boyu)", range.ToString("F2"), TempoUITheme.Hex(0xC9C6D4),
+            ghost != null ? Diff(baseRange, ghost.GetUpgradedRange(ghostLevel), true, "F2", string.Empty) : null);
+        Vector2 arcEnd = Hand + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * arc;
+        Pin("rate", arcEnd.x, arcEnd.y, 500f, 250f, "Saldırı aralığı", rate.ToString("F2") + " sn", AtelierKit.Cyan,
+            ghost != null ? Diff(baseRate, ghost.GetUpgradedAttackRate(ghostLevel), false, "F2", " sn") : null);
+    }
+
+    private static KeyValuePair<string, Color>? Extra(string text, Color color) => new KeyValuePair<string, Color>(text, color);
+
+    /// <summary>Fark: up true ise artis iyidir (hasar, menzil); false ise azalis iyidir (saldiri araligi).</summary>
+    private static KeyValuePair<string, Color>? Diff(float a, float b, bool up, string format, string unit)
+    {
+        float d = b - a;
+        if (Mathf.Abs(d) < 0.0005f) return new KeyValuePair<string, Color>("aynı", AtelierKit.Dim);
+        bool better = up ? d > 0f : d < 0f;
+        return new KeyValuePair<string, Color>((d > 0f ? "+" : "") + d.ToString(format) + unit, better ? AtelierKit.Good : AtelierKit.Crimson);
+    }
+
+    private void Pin(string key, float x, float y, float lx, float ly, string label, string value, Color color, KeyValuePair<string, Color>? extra)
+    {
+        AtelierKit.Ellipse(drawing, x, y, 4f, 4f, color, "PinDot");
+        AtelierKit.Line(drawing, x, y, lx, ly, 1f, new Color(color.r, color.g, color.b, 0.55f), "PinLine");
+        int align = lx < x ? 1 : -1;
+        float tx = lx + (align > 0 ? -6f : 6f);
+        AtelierKit.Label(drawing, tx, ly - 9f, label, 12f, AtelierKit.Dim, align, false, TempoUITheme.FontRole.Body, 240f);
+        TextMeshProUGUI v = AtelierKit.Label(drawing, tx, ly + 9f, value, 18f, glow.Contains(key) ? AtelierKit.Cyan : AtelierKit.Fore, align, true, TempoUITheme.FontRole.Body, 240f);
+        pinValues[key] = v;
+        if (extra.HasValue)
+            AtelierKit.Label(drawing, tx, ly + 27f, extra.Value.Key, 13f, extra.Value.Value, align, false, TempoUITheme.FontRole.Body, 240f);
+    }
+
+    private List<WeaponSO> RackWeapons()
+    {
+        List<WeaponSO> list = new List<WeaponSO>();
+        if (!isHub || weaponDatabase == null || SaveManager.Instance == null) return list;
+        foreach (WeaponSO w in weaponDatabase.weapons)
+            if (w != null && SaveManager.Instance.IsWeaponUnlocked(w.weaponName)) list.Add(w);
+        return list;
+    }
+
+    private void RebuildRack(PlayerCombat combat)
+    {
+        rackBox.gameObject.SetActive(isHub);
+        if (!isHub) return;
+        equipButton.transform.SetParent(transform, false);
+        diffText.transform.SetParent(transform, false);
+        AtelierKit.Clear(rackBox);
+        AtelierKit.Text(rackBox, "SİLAH RAFI", 13f, AtelierKit.Dim, true).characterSpacing = 8f;
+        foreach (WeaponSO w in RackWeapons())
+        {
+            bool inHand = combat != null && combat.currentWeapon != null && combat.currentWeapon.weaponName == w.weaponName;
+            int lvl = SaveManager.Instance.data.GetWeaponLevel(w.weaponName);
+            WeaponSO cached = w;
+            AtelierKit.Chip(rackBox, w.GetDisplayName(lvl), inHand ? "elinde" : WeaponRarityRules.GetDisplayName(WeaponProgressionService.GetWeaponRarity(w.weaponName)),
+                AtelierKit.WeaponColor(WeaponProgressionService.GetWeaponRarity(w.weaponName)), w == ghost, !inHand, () => ShowGhost(cached));
+        }
+        diffText.transform.SetParent(rackBox, false);
+        equipButton.transform.SetParent(rackBox, false);
+        diffText.text = ghost != null ? "Farklar kılıcın yanında yazıyor; mor kesik çizgi yeni silahın boyu." : string.Empty;
+        equipButton.interactable = ghost != null;
+        equipText.text = ghost != null ? ghost.DisplayName + " kuşan" : "Raftan bir silaha dokun";
+    }
+
+    private void RebuildInventory()
+    {
+        AtelierKit.Clear(invBox);
+        AtelierKit.Text(invBox, "HEYBE", 13f, AtelierKit.Dim, true).characterSpacing = 8f;
+        List<KeyValuePair<string, int>> items = AtelierKit.InventoryCounts();
+        if (items.Count == 0)
+        {
+            AtelierKit.Text(invBox, "Boş", 14f, AtelierKit.Dim);
+            return;
+        }
+        foreach (KeyValuePair<string, int> e in items)
+        {
+            ItemInfo info = ItemDatabaseSO.GetInfo(e.Key);
+            AtelierKit.Pair(invBox, info.displayName, "×" + e.Value, out TextMeshProUGUI l, out _);
+            l.color = AtelierKit.ItemColor(info.rarity);
+        }
+    }
+
+    // ═══════════ kurulum ═══════════
+
+    private void EnsureRuntimeLayout()
+    {
+        if (layoutBuilt || statsPanel == null) return;
+        if (cachedCanvas == null) cachedCanvas = GetComponentInParent<Canvas>();
+        ModalUIRuntimeUtility.Stretch(statsPanel.GetComponent<RectTransform>());
+
+        AtelierStage stage = AtelierKit.BuildShell(statsPanel.transform, cachedCanvas, "İSTATİSTİKLER", ClosePanel, StageSize, out RectTransform aside, out RectTransform overlay);
+        drawing = AtelierKit.Node(stage.Origin, "Drawing", 0f, 0f);
+        rackBox = AtelierKit.Box(aside, null, out _);
+        diffText = AtelierKit.Text(rackBox, string.Empty, 14f, AtelierKit.Dim);
+        equipButton = AtelierKit.Act(rackBox, "Raftan bir silaha dokun", EquipGhost, out equipText);
+        invBox = AtelierKit.Box(aside, null, out _);
 
         ModalUIRuntimeUtility.HideSceneLeftovers(overlay);
+        // Gizlenen sahne kalintilari arasina dusmesinler diye ikisi kutuya geri takilir (RebuildRack her seferinde dizer).
+        diffText.gameObject.SetActive(true);
+        equipButton.gameObject.SetActive(true);
         layoutBuilt = true;
-    }
-
-    private static void NormalizeIcon(Image image)
-    {
-        if (image == null)
-            return;
-
-        RectTransform rect = image.rectTransform;
-        rect.localScale = Vector3.one;
-
-        LayoutElement layout = image.GetComponent<LayoutElement>();
-        if (layout == null)
-            layout = image.gameObject.AddComponent<LayoutElement>();
-
-        layout.minWidth = 84f;
-        layout.minHeight = 84f;
-        layout.preferredWidth = 84f;
-        layout.preferredHeight = 84f;
-        image.preserveAspect = true;
-    }
-
-    private static void CreateSectionLabel(RectTransform parent, string title, float fontSize = 22f)
-    {
-        GameObject go = new GameObject(title.Replace(" ", string.Empty) + "Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI), typeof(LayoutElement));
-        go.transform.SetParent(parent, false);
-
-        TextMeshProUGUI text = go.GetComponent<TextMeshProUGUI>();
-        text.text = title;
-        text.fontSize = fontSize;
-        text.fontStyle = FontStyles.Bold;
-        text.color = ModalUIRuntimeUtility.HeaderTextColor;
-        text.alignment = TextAlignmentOptions.MidlineLeft;
-
-        LayoutElement layout = go.GetComponent<LayoutElement>();
-        layout.minHeight = fontSize + 8f;
-        layout.flexibleWidth = 1f;
-
-        RectTransform rect = go.GetComponent<RectTransform>();
-        ModalUIRuntimeUtility.StretchHorizontally(rect);
-    }
-
-    private static void SetPlayerMovement(bool enabled)
-    {
-        PlayerController pc = FindAnyObjectByType<PlayerController>();
-        if (pc == null)
-            return;
-
-        pc.canMove = enabled;
-
-        Rigidbody2D rb = pc.GetComponent<Rigidbody2D>();
-        if (rb != null && !enabled)
-            rb.linearVelocity = Vector2.zero;
     }
 }

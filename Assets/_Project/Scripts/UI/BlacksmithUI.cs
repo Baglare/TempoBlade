@@ -1,67 +1,54 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Demirci paneli. Responsive modal shell runtime'da kurulur. Iki hat: Seviye (nadirlik tavanina kadar) ve Uyandirma (nadirlik yukseltir).
-/// Basari sansi tavlama tasiyla %100'e cikarilabilir; Efsanevi ve ustunde yemin secilir/degistirilir.
+/// Demirci: kirik hat (yol haritasi asama 4, kullanici secimi 2026-12-02). Silah ikiye ayrilmis durur; parcalar arasindaki
+/// bosluk tutmama ihtimalidir (yuzdesi altinda yazar). Her Tavlama Tasi boslugu daraltir; parcalar degince basari kesindir.
+/// "Dov" cekici indirir: tutarsa iki parca kaynar, tutmazsa ne gittigi kirigin altinda yazar. Iki hat: Seviye (nadirlik
+/// tavanina kadar) ve Uyandirma (nadirlik yukseltir; kirik daha derin, altin rengi). Efsanevi ve ustunde yemin secilir; secili
+/// yemin kilicin yuzune kazinir. Kurallar WeaponProgressionService'tedir.
 /// </summary>
 public class BlacksmithUI : MonoBehaviour
 {
-    [Header("Silah Listesi (Sol Panel)")]
+    [Header("Silahlar")]
     public WeaponDatabase weaponDatabase;
-    public Transform weaponListParent;
-    public GameObject weaponButtonPrefab;
-
-    [Header("Yukseltme Detay (Sag Panel)")]
-    public TextMeshProUGUI weaponNameText;
-    public TextMeshProUGUI currentStatsText;
-    public TextMeshProUGUI nextStatsText;
-    public TextMeshProUGUI costText;
-    public TextMeshProUGUI successRateText;
-    public TextMeshProUGUI resultText;
-    public Button upgradeButton;
-    public TextMeshProUGUI upgradeButtonText;
-
-    [Header("Gold Display")]
-    public TextMeshProUGUI goldText;
 
     private const string ModalId = "blacksmith";
-    private const string MissingColor = "#EF4444";
-    private const string GoodColor = "#4ADE80";
+    private static readonly Vector2 StageSize = new Vector2(640f, 360f);
+    private const float BladeY = 170f, Mid = 360f, MaxGap = 150f;
 
     private WeaponSO selectedWeapon;
     private Canvas cachedCanvas;
     private bool layoutBuilt;
     private bool isOpen;
+    private bool striking;
 
     // Secili silah icin taahhut edilen tavlama tasi; silah degisince ya da islemden sonra sifirlanir.
     private int committedStones;
     private string committedStonesWeapon = string.Empty;
+    private string resultMessage = string.Empty;
 
-    private TextMeshProUGUI rarityText;
+    private RectTransform origin, drawing, leftPart, rightPart;
+    private RectTransform listBox, costBox, oathBox;
+    private TextMeshProUGUI goldText, messageText, strikeText, stoneValue;
+    private Button strikeButton, stoneMinus, stonePlus;
     private GameObject stoneRow;
-    private TextMeshProUGUI stoneLabel;
-    private Button stoneMinusButton;
-    private Button stonePlusButton;
-
-    private GameObject oathSection;
-    private TextMeshProUGUI legacyInfoText;
-    private TextMeshProUGUI oathStatusText;
-    private RectTransform oathButtonsRow;
-    private readonly List<Button> oathButtons = new List<Button>();
-    private readonly List<TextMeshProUGUI> oathButtonLabels = new List<TextMeshProUGUI>();
 
     public bool IsOpen => isOpen;
+    public WeaponSO SelectedWeapon => selectedWeapon;
+    public int CommittedStones => committedStones;
+    public string ResultMessage => resultMessage;
+    /// <summary>Cizilen kirik genisligi (birim; 0 = parcalar degiyor).</summary>
+    public float GapWidth { get; private set; }
 
     private void Awake()
     {
         cachedCanvas = GetComponent<Canvas>();
-        if (cachedCanvas == null)
-            cachedCanvas = GetComponentInParent<Canvas>();
+        if (cachedCanvas == null) cachedCanvas = GetComponentInParent<Canvas>();
     }
 
     private void OnEnable()
@@ -74,6 +61,7 @@ public class BlacksmithUI : MonoBehaviour
     private void OnDisable()
     {
         isOpen = false;
+        striking = false;
         EscapeRouter.Pop(this);
         ModalUIManager.Release(ModalId);
     }
@@ -81,679 +69,380 @@ public class BlacksmithUI : MonoBehaviour
     public void OpenPanel()
     {
         EnsureRuntimeLayout();
-
         if (!ModalUIManager.Instance.TryOpenModal(ModalId, gameObject))
             return;
 
-        SetPlayerMovement(false);
+        AtelierKit.SetPlayerMovement(false);
         gameObject.SetActive(true);
         isOpen = true;
         EscapeRouter.Push(this, CloseBlacksmith);
         HubInteractable.HideAllPrompts();
+        resultMessage = string.Empty;
+        if (selectedWeapon == null || !IsOwned(selectedWeapon)) selectedWeapon = FirstOwned();
         RefreshAll();
-    }
-
-    public void RefreshAll()
-    {
-        RefreshGold();
-        RefreshWeaponList();
-
-        if (selectedWeapon != null)
-            ShowUpgradeDetail(selectedWeapon);
-        else
-            ClearDetail();
-    }
-
-    private void RefreshGold()
-    {
-        if (goldText != null && SaveManager.Instance != null)
-            goldText.text = "Altın: " + SaveManager.Instance.data.totalGold;
-    }
-
-    private void RefreshWeaponList()
-    {
-        if (weaponListParent == null || weaponButtonPrefab == null || weaponDatabase == null) return;
-        if (SaveManager.Instance == null) return;
-
-        foreach (Transform child in weaponListParent)
-            Destroy(child.gameObject);
-
-        foreach (WeaponSO weapon in weaponDatabase.weapons)
-        {
-            if (weapon == null) continue;
-            if (!SaveManager.Instance.IsWeaponUnlocked(weapon.weaponName)) continue;
-
-            int level = SaveManager.Instance.data.GetWeaponLevel(weapon.weaponName);
-            WeaponRarity rarity = WeaponProgressionService.GetWeaponRarity(weapon.weaponName);
-
-            GameObject btnObj = Instantiate(weaponButtonPrefab, weaponListParent);
-            Button btn = btnObj.GetComponent<Button>();
-            TextMeshProUGUI btnText = btnObj.GetComponentInChildren<TextMeshProUGUI>();
-
-            if (btnText != null)
-            {
-                btnText.text = weapon.GetDisplayName(level) + "  <size=70%>" + WeaponRarityRules.GetDisplayName(rarity) + "</size>";
-                ModalUIRuntimeUtility.NormalizeText(btnText, false);
-                btnText.richText = true;
-                btnText.color = new Color(0.95f, 0.97f, 1f, 1f);
-                btnText.fontSize = 18f;
-            }
-
-            if (btn != null)
-            {
-                ModalUIRuntimeUtility.NormalizeButton(btn, 50f);
-                Image image = btn.GetComponent<Image>();
-                if (image != null)
-                    image.color = new Color(0.22f, 0.17f, 0.13f, 0.98f);
-
-                WeaponSO cachedWeapon = weapon;
-                btn.onClick.AddListener(() => ShowUpgradeDetail(cachedWeapon));
-            }
-        }
-    }
-
-    private void ShowUpgradeDetail(WeaponSO weapon)
-    {
-        if (weapon == null || SaveManager.Instance == null) return;
-
-        if (selectedWeapon != weapon || committedStonesWeapon != weapon.weaponName)
-        {
-            committedStones = 0;
-            committedStonesWeapon = weapon.weaponName;
-        }
-        selectedWeapon = weapon;
-
-        int level = SaveManager.Instance.data.GetWeaponLevel(weapon.weaponName);
-        WeaponRarity rarity = WeaponProgressionService.GetWeaponRarity(weapon.weaponName);
-        string specializationId = SaveManager.Instance.data.GetWeaponSpecializationChoice(weapon.weaponName);
-
-        WeaponUpgradeAttempt attempt = WeaponProgressionService.BuildAttempt(weapon, committedStones);
-        if (attempt.stonesCommitted > attempt.stonesOwned)
-            attempt = WeaponProgressionService.BuildAttempt(weapon, attempt.stonesOwned);
-        committedStones = attempt.stonesCommitted;
-
-        WeaponResolvedStats currentStats = WeaponUpgradeResolver.Resolve(weapon, level, specializationId);
-
-        if (weaponNameText != null)
-            weaponNameText.text = weapon.GetDisplayName(level);
-
-        if (rarityText != null)
-        {
-            rarityText.text = WeaponRarityRules.GetDisplayName(rarity) + " · Katman: " + WeaponRarityRules.GetLayerName(rarity) +
-                              " · Seviye +" + level + " / +" + attempt.levelCap;
-        }
-
-        if (currentStatsText != null)
-        {
-            currentStatsText.text =
-                "Hasar: " + currentStats.damage.ToString("F1") +
-                "\nSaldırı Hızı: " + currentStats.attackRate.ToString("F2") +
-                "\nMenzil: " + currentStats.range.ToString("F1");
-        }
-
-        if (nextStatsText != null)
-            nextStatsText.text = BuildNextText(weapon, attempt, specializationId);
-
-        if (costText != null)
-            costText.text = attempt.action == WeaponNextAction.Maxed ? string.Empty : BuildCostText(attempt);
-
-        if (successRateText != null)
-            successRateText.text = attempt.action == WeaponNextAction.Maxed ? string.Empty : BuildSuccessText(attempt);
-
-        if (resultText != null)
-            resultText.text = string.Empty;
-
-        RefreshStoneRow(attempt);
-
-        if (upgradeButton != null)
-        {
-            upgradeButton.onClick.RemoveAllListeners();
-
-            if (upgradeButtonText != null)
-            {
-                switch (attempt.action)
-                {
-                    case WeaponNextAction.LevelUp:
-                        upgradeButtonText.text = "Seviye Yükselt (+" + attempt.targetLevel + ")";
-                        break;
-                    case WeaponNextAction.Awaken:
-                        upgradeButtonText.text = "Uyandır (" + WeaponRarityRules.GetDisplayName(attempt.targetRarity) + ")";
-                        break;
-                    default:
-                        upgradeButtonText.text = "Tam Gelişim";
-                        break;
-                }
-            }
-
-            upgradeButton.interactable = attempt.action != WeaponNextAction.Maxed && attempt.CanAttempt;
-            if (attempt.action != WeaponNextAction.Maxed)
-            {
-                WeaponSO cachedWeapon = weapon;
-                upgradeButton.onClick.AddListener(() => AttemptAction(cachedWeapon));
-            }
-        }
-
-        RefreshOathSection(weapon, rarity, specializationId, currentStats);
-    }
-
-    private void AttemptAction(WeaponSO weapon)
-    {
-        if (weapon == null || SaveManager.Instance == null) return;
-
-        WeaponUpgradeAttempt attempt = WeaponProgressionService.BuildAttempt(weapon, committedStones);
-        WeaponUpgradeResult result = attempt.action == WeaponNextAction.Awaken
-            ? WeaponProgressionService.TryAwaken(weapon, committedStones)
-            : WeaponProgressionService.TryUpgrade(weapon, committedStones);
-
-        if (result.executed)
-            committedStones = 0;
-
-        RefreshAll();
-
-        if (resultText != null)
-        {
-            resultText.text = result.succeeded
-                ? "<color=" + GoodColor + ">" + result.message + "</color>"
-                : "<color=" + MissingColor + ">" + result.message + "</color>";
-        }
-    }
-
-    // ===================== METIN KURUCULARI =====================
-
-    private static string BuildNextText(WeaponSO weapon, WeaponUpgradeAttempt attempt, string specializationId)
-    {
-        switch (attempt.action)
-        {
-            case WeaponNextAction.LevelUp:
-            {
-                WeaponResolvedStats next = WeaponUpgradeResolver.Resolve(weapon, attempt.targetLevel, specializationId);
-                return "+" + attempt.targetLevel + " Sonrası:" +
-                       "\nHasar: " + next.damage.ToString("F1") +
-                       "\nSaldırı Hızı: " + next.attackRate.ToString("F2") +
-                       "\nMenzil: " + next.range.ToString("F1");
-            }
-            case WeaponNextAction.Awaken:
-                return "Uyandırınca: " + WeaponRarityRules.GetDisplayName(attempt.targetRarity) +
-                       " (" + WeaponRarityRules.GetLayerName(attempt.targetRarity) + ")" +
-                       "\n" + BuildLayerInfo(weapon, attempt.targetRarity) +
-                       "\nSeviye tavanı +" + WeaponRarityRules.GetLevelCap(attempt.targetRarity);
-            default:
-                return "Silah en yüksek gelişimde!";
-        }
-    }
-
-    private static string BuildLayerInfo(WeaponSO weapon, WeaponRarity rarity)
-    {
-        WeaponKitSO kit = weapon != null ? weapon.kit : null;
-        string name = string.Empty;
-        string description = string.Empty;
-
-        if (kit != null)
-        {
-            switch (rarity)
-            {
-                case WeaponRarity.Nadir: name = kit.akortName; description = kit.akortDescription; break;
-                case WeaponRarity.Destansi: name = kit.sesName; description = kit.sesDescription; break;
-                case WeaponRarity.Efsanevi: name = kit.abilityName; description = kit.abilityDescription; break;
-                case WeaponRarity.Mitik: name = kit.mythicName; description = kit.mythicDescription; break;
-            }
-        }
-
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return rarity == WeaponRarity.Efsanevi
-                ? "Yemin seçimi açılır."
-                : WeaponRarityRules.GetLayerName(rarity) + " katmanı açılır.";
-        }
-
-        return string.IsNullOrWhiteSpace(description) ? name : name + ": " + description;
-    }
-
-    private static string BuildCostText(WeaponUpgradeAttempt attempt)
-    {
-        if (attempt == null)
-            return string.Empty;
-
-        StringBuilder sb = new StringBuilder("Maliyet:");
-        int ownedGold = ProgressionResourceWalletService.GetPersistentAmount(ProgressionResourceType.Gold);
-        AppendCostLine(sb, "Altın", attempt.totalCost.gold, ownedGold);
-
-        for (int i = 0; i < attempt.totalCost.items.Count; i++)
-        {
-            ItemCostLine line = attempt.totalCost.items[i];
-            AppendCostLine(sb, ItemDatabaseSO.GetInfo(line.itemId).displayName, line.count, InventoryService.GetCount(line.itemId));
-        }
-
-        if (attempt.action == WeaponNextAction.Awaken)
-        {
-            string keyName = ItemDatabaseSO.GetInfo(ItemIds.OrsParcasi).displayName;
-            sb.Append("\n").Append(keyName).Append(": ").Append(attempt.hasAnvilKey
-                ? "<color=" + GoodColor + ">var (harcanmaz)</color>"
-                : "<color=" + MissingColor + ">yok</color>");
-        }
-
-        return sb.ToString();
-    }
-
-    private static void AppendCostLine(StringBuilder sb, string label, int needed, int owned)
-    {
-        if (needed <= 0)
-            return;
-
-        bool enough = owned >= needed;
-        sb.Append("\n").Append(label).Append(": ");
-        sb.Append(enough ? needed.ToString() : "<color=" + MissingColor + ">" + needed + "</color>");
-        sb.Append(" <size=80%>(sende ").Append(owned).Append(")</size>");
-    }
-
-    private static string BuildSuccessText(WeaponUpgradeAttempt attempt)
-    {
-        if (attempt == null)
-            return string.Empty;
-
-        int basePercent = Mathf.RoundToInt(attempt.baseChance * 100f);
-        int stonePercent = attempt.stonesCommitted * WeaponUpgradeRules.StoneBonusPercent;
-        int totalPercent = Mathf.RoundToInt(attempt.successRate * 100f);
-
-        StringBuilder sb = new StringBuilder();
-        sb.Append("Başarı: Taban %").Append(basePercent)
-          .Append(" + Taş %").Append(stonePercent)
-          .Append(" = %").Append(totalPercent);
-
-        sb.Append("\nBaşarısız olursa: ");
-        switch (attempt.failure)
-        {
-            case WeaponFailureConsequence.MaterialsAndLevel:
-                if (attempt.currentLevel - 1 < WeaponRarityRules.GetLevelFloor(attempt.rarity))
-                    sb.Append("malzeme kaybı (seviye nadirlik tabanında korunur)");
-                else
-                    sb.Append("malzeme ve bir seviye kaybı");
-                break;
-            case WeaponFailureConsequence.MaterialsKeepRarity:
-                sb.Append("malzeme kaybı, nadirlik düşmez");
-                break;
-            default:
-                sb.Append("yalnız malzeme kaybı");
-                break;
-        }
-
-        if (!string.IsNullOrEmpty(attempt.blockedReason))
-            sb.Append("\n<color=" + MissingColor + ">").Append(attempt.blockedReason).Append("</color>");
-        else if (!attempt.canAfford)
-            sb.Append("\n<color=" + MissingColor + ">Yeterli malzeme veya altın yok</color>");
-
-        return sb.ToString();
-    }
-
-    // ===================== TAS ADIMLAYICI =====================
-
-    private void RefreshStoneRow(WeaponUpgradeAttempt attempt)
-    {
-        if (stoneRow == null)
-            return;
-
-        bool visible = attempt.action != WeaponNextAction.Maxed && attempt.stonesNeeded > 0;
-        stoneRow.SetActive(visible);
-        if (!visible)
-            return;
-
-        string stoneName = ItemDatabaseSO.GetInfo(ItemIds.TavlamaTasi).displayName;
-        if (stoneLabel != null)
-        {
-            stoneLabel.text = stoneName + ": " + attempt.stonesCommitted + " / " + attempt.stonesNeeded +
-                              " <size=80%>(sende " + attempt.stonesOwned + ", her biri +%" + WeaponUpgradeRules.StoneBonusPercent + ")</size>";
-        }
-
-        int maxStones = Mathf.Min(attempt.stonesNeeded, attempt.stonesOwned);
-        if (stoneMinusButton != null)
-            stoneMinusButton.interactable = attempt.stonesCommitted > 0;
-        if (stonePlusButton != null)
-            stonePlusButton.interactable = attempt.stonesCommitted < maxStones;
-    }
-
-    private void ChangeStones(int delta)
-    {
-        if (selectedWeapon == null)
-            return;
-
-        committedStones = Mathf.Max(0, committedStones + delta);
-        ShowUpgradeDetail(selectedWeapon);
-    }
-
-    // ===================== YEMIN =====================
-
-    private void RefreshOathSection(WeaponSO weapon, WeaponRarity rarity, string specializationId, WeaponResolvedStats currentStats)
-    {
-        if (oathSection == null)
-            return;
-
-        bool oathAvailable = WeaponProgressionService.IsOathSelectionAvailable(weapon);
-        bool hasLegacy = !string.IsNullOrWhiteSpace(currentStats.specializationName);
-        oathSection.SetActive(oathAvailable || hasLegacy);
-
-        if (legacyInfoText != null)
-        {
-            legacyInfoText.gameObject.SetActive(hasLegacy);
-            legacyInfoText.text = hasLegacy ? "Eski uzmanlaşma (korunuyor): " + currentStats.specializationName : string.Empty;
-        }
-
-        string currentOath = WeaponProgressionService.GetOathId(weapon.weaponName);
-        List<OathOption> options = WeaponProgressionService.GetOathOptions(weapon);
-
-        if (oathStatusText != null)
-        {
-            oathStatusText.gameObject.SetActive(oathAvailable);
-            if (oathAvailable)
-            {
-                if (string.IsNullOrEmpty(currentOath))
-                {
-                    oathStatusText.text = "Bir Yemin seç (ilk seçim ücretsiz).";
-                }
-                else
-                {
-                    oathStatusText.text = "Seçili Yemin: " + GetOathName(options, currentOath) +
-                                          "\nDeğiştirme bedeli: " + WeaponUpgradeRules.OathChangeGold + " altın";
-                }
-            }
-        }
-
-        int used = 0;
-        if (oathAvailable)
-        {
-            for (int i = 0; i < options.Count; i++)
-            {
-                OathOption option = options[i];
-                if (option == null || string.IsNullOrWhiteSpace(option.id))
-                    continue;
-
-                EnsureOathButton(used);
-                Button button = oathButtons[used];
-                TextMeshProUGUI label = oathButtonLabels[used];
-                used++;
-
-                bool selected = option.id == currentOath;
-                string title = string.IsNullOrWhiteSpace(option.displayName) ? option.id : option.displayName;
-                label.text = (selected ? "[Seçili] " : string.Empty) + title +
-                             (string.IsNullOrWhiteSpace(option.description) ? string.Empty : "\n<size=70%>" + option.description + "</size>");
-
-                button.gameObject.SetActive(true);
-                button.interactable = !selected;
-                button.onClick.RemoveAllListeners();
-                string cachedId = option.id;
-                WeaponSO cachedWeapon = weapon;
-                button.onClick.AddListener(() => SelectOath(cachedWeapon, cachedId));
-            }
-        }
-
-        for (int i = used; i < oathButtons.Count; i++)
-            oathButtons[i].gameObject.SetActive(false);
-    }
-
-    private static string GetOathName(List<OathOption> options, string id)
-    {
-        for (int i = 0; i < options.Count; i++)
-        {
-            if (options[i] != null && options[i].id == id)
-                return string.IsNullOrWhiteSpace(options[i].displayName) ? id : options[i].displayName;
-        }
-        return id;
-    }
-
-    private void EnsureOathButton(int index)
-    {
-        while (oathButtons.Count <= index)
-        {
-            Button button = CreateRuntimeButton(oathButtonsRow, "OathChoice" + oathButtons.Count, out TextMeshProUGUI label);
-            oathButtons.Add(button);
-            oathButtonLabels.Add(label);
-        }
-    }
-
-    private void SelectOath(WeaponSO weapon, string oathId)
-    {
-        if (weapon == null)
-            return;
-
-        bool ok = WeaponProgressionService.TrySelectOath(weapon, oathId, out string message);
-        RefreshAll();
-
-        if (resultText != null)
-            resultText.text = "<color=" + (ok ? GoodColor : MissingColor) + ">" + message + "</color>";
-    }
-
-    private void ClearDetail()
-    {
-        if (weaponNameText != null) weaponNameText.text = "Bir silah seçin";
-        if (rarityText != null) rarityText.text = string.Empty;
-        if (currentStatsText != null) currentStatsText.text = string.Empty;
-        if (nextStatsText != null) nextStatsText.text = string.Empty;
-        if (costText != null) costText.text = string.Empty;
-        if (successRateText != null) successRateText.text = string.Empty;
-        if (resultText != null) resultText.text = string.Empty;
-        if (upgradeButton != null) upgradeButton.interactable = false;
-        if (stoneRow != null) stoneRow.SetActive(false);
-        if (oathSection != null) oathSection.SetActive(false);
     }
 
     public void CloseBlacksmith()
     {
         gameObject.SetActive(false); // OnDisable kilidi ve Esc kaydini birakir
-        SetPlayerMovement(true);
+        AtelierKit.SetPlayerMovement(true);
         HubInteractable.ShowAllPrompts();
     }
 
-    private void EnsureRuntimeLayout()
+    private List<WeaponSO> OwnedWeapons()
     {
-        if (layoutBuilt)
-            return;
+        List<WeaponSO> list = new List<WeaponSO>();
+        if (weaponDatabase == null || SaveManager.Instance == null) return list;
+        foreach (WeaponSO w in weaponDatabase.weapons)
+            if (w != null && SaveManager.Instance.IsWeaponUnlocked(w.weaponName)) list.Add(w);
+        return list;
+    }
 
-        if (cachedCanvas == null)
-            cachedCanvas = GetComponent<Canvas>();
-        if (cachedCanvas == null)
-            cachedCanvas = GetComponentInParent<Canvas>();
+    private bool IsOwned(WeaponSO w) => OwnedWeapons().Contains(w);
+    private WeaponSO FirstOwned() { List<WeaponSO> l = OwnedWeapons(); return l.Count > 0 ? l[0] : null; }
 
-        ModalUIRuntimeUtility.EnsureFullscreenCanvas(cachedCanvas);
-        ModalUIRuntimeUtility.Stretch(GetComponent<RectTransform>());
+    // ═══════════ eylemler (test ve dugmeler ayni yolu kullanir) ═══════════
 
-        RectTransform overlay = ModalUIRuntimeUtility.CreateOrGetOverlayRoot(transform, "ModalOverlay");
-        RectTransform shell = ModalUIRuntimeUtility.CreateCard(
-            overlay,
-            "BlacksmithShell",
-            new Color(0.11f, 0.08f, 0.07f, 0.98f),
-            new Vector2(0.03f, 0.04f),
-            new Vector2(0.97f, 0.96f),
-            Vector2.zero,
-            Vector2.zero);
+    public void SelectWeapon(WeaponSO weapon)
+    {
+        if (striking || weapon == null) return;
+        selectedWeapon = weapon;
+        resultMessage = string.Empty;
+        RefreshAll();
+    }
 
-        RectTransform header = new GameObject("Header", typeof(RectTransform)).GetComponent<RectTransform>();
-        header.SetParent(shell, false);
-        header.anchorMin = new Vector2(0.03f, 0.90f);
-        header.anchorMax = new Vector2(0.97f, 0.97f);
-        header.offsetMin = Vector2.zero;
-        header.offsetMax = Vector2.zero;
+    public void ChangeStones(int delta)
+    {
+        if (striking || selectedWeapon == null) return;
+        committedStones = Mathf.Max(0, committedStones + delta);
+        resultMessage = string.Empty;
+        RefreshAll();
+    }
 
-        ModalUIRuntimeUtility.CreateTitle(header, "DEMİRCİ");
-        ModalUIRuntimeUtility.CreateCloseButton(header, CloseBlacksmith);
+    /// <summary>Cekici indirir: sonuc servis tarafinda bir kez belirlenir, sonra cizim onu oynatir.</summary>
+    public void Strike()
+    {
+        if (striking || selectedWeapon == null || SaveManager.Instance == null) return;
+        WeaponUpgradeAttempt attempt = WeaponProgressionService.BuildAttempt(selectedWeapon, committedStones);
+        if (attempt.action == WeaponNextAction.Maxed || !attempt.CanAttempt) return;
 
-        RectTransform body = new GameObject("Body", typeof(RectTransform), typeof(ResponsiveSplitLayout)).GetComponent<RectTransform>();
-        body.SetParent(shell, false);
-        body.anchorMin = new Vector2(0.03f, 0.05f);
-        body.anchorMax = new Vector2(0.97f, 0.87f);
-        body.offsetMin = Vector2.zero;
-        body.offsetMax = Vector2.zero;
+        float gap = GapWidth;
+        WeaponUpgradeResult result = attempt.action == WeaponNextAction.Awaken
+            ? WeaponProgressionService.TryAwaken(selectedWeapon, committedStones)
+            : WeaponProgressionService.TryUpgrade(selectedWeapon, committedStones);
+        if (result.executed) committedStones = 0;
+        resultMessage = "<color=" + AtelierKit.Hex(result.succeeded ? AtelierKit.Good : AtelierKit.Crimson) + ">"
+            + (result.succeeded ? "Kaynadı. " : "Tutmadı. ") + result.message + "</color>";
+        if (!result.executed || !isActiveAndEnabled) { RefreshAll(); return; }
+        StartCoroutine(StrikeRoutine(gap, result.succeeded));
+    }
 
-        ResponsiveSplitLayout split = body.GetComponent<ResponsiveSplitLayout>();
-        split.keepFirstSectionWiderOnDesktop = false;
-        split.secondSectionFlexibleWidth = 1.2f;
+    private IEnumerator StrikeRoutine(float gap, bool ok)
+    {
+        striking = true;
+        strikeButton.interactable = false;
+        yield return Slide(0f, gap / 2f, 0.22f);                 // cekic: parcalar birbirine
+        if (!ok) yield return Slide(gap / 2f, -32f, 0.2f, 4f);   // tutmadi: geri seker
+        float until = Time.unscaledTime + (ok ? 0.25f : 0.45f);
+        while (Time.unscaledTime < until) yield return null;
+        striking = false;
+        RefreshAll();
+    }
 
-        RectTransform left = ModalUIRuntimeUtility.CreateSection(body, "OwnedWeaponsSection", ModalUIRuntimeUtility.SectionColor);
-        RectTransform right = ModalUIRuntimeUtility.CreateSection(body, "UpgradeSection", ModalUIRuntimeUtility.SectionAltColor);
-
-        CreateSectionLabel(left, "Silahlar");
-        ModalUIRuntimeUtility.NormalizeText(goldText, false, 28f);
-        ModalUIRuntimeUtility.Wrap(goldText.rectTransform, left, "GoldRow", 32f);
-
-        RectTransform listContent = weaponListParent as RectTransform;
-        if (listContent != null)
-            ModalUIRuntimeUtility.CreateScrollableList(left, "WeaponListViewport", listContent);
-
-        CreateSectionLabel(right, "Silah Geliştirme");
-        ModalUIRuntimeUtility.NormalizeText(weaponNameText, false, 34f);
-        ModalUIRuntimeUtility.NormalizeText(currentStatsText, true, 84f);
-        ModalUIRuntimeUtility.NormalizeText(nextStatsText, true, 84f);
-        ModalUIRuntimeUtility.NormalizeText(costText, true, 110f);
-        ModalUIRuntimeUtility.NormalizeText(successRateText, true, 110f);
-        ModalUIRuntimeUtility.NormalizeText(resultText, true, 44f);
-        ModalUIRuntimeUtility.NormalizeText(upgradeButtonText, false);
-        ModalUIRuntimeUtility.NormalizeButton(upgradeButton, 52f);
-        costText.richText = true;
-        successRateText.richText = true;
-        nextStatsText.richText = true;
-        resultText.richText = true;
-
-        ModalUIRuntimeUtility.Wrap(weaponNameText.rectTransform, right, "WeaponNameRow", 38f);
-        rarityText = CreateRuntimeText(right, "RarityInfo", 20f, true);
-        rarityText.color = new Color(0.78f, 0.70f, 0.95f, 1f);
-
-        RectTransform statsRow = ModalUIRuntimeUtility.CreateRow(right, "StatsRow", 90f);
-        ModalUIRuntimeUtility.Wrap(currentStatsText.rectTransform, statsRow, "CurrentStatsRow", 88f);
-        ModalUIRuntimeUtility.Wrap(nextStatsText.rectTransform, statsRow, "NextStatsRow", 88f);
-
-        RectTransform metaRow = ModalUIRuntimeUtility.CreateRow(right, "MetaRow", 120f);
-        ModalUIRuntimeUtility.Wrap(costText.rectTransform, metaRow, "CostWrap", 118f);
-        ModalUIRuntimeUtility.Wrap(successRateText.rectTransform, metaRow, "SuccessWrap", 118f);
-
-        // Tavlama tasi adimlayicisi: [-]  Tavlama Tasi: n / gereken  [+]
-        RectTransform stoneRect = ModalUIRuntimeUtility.CreateRow(right, "StoneRow", 48f);
-        stoneRow = stoneRect.gameObject;
-        stoneMinusButton = CreateRuntimeButton(stoneRect, "StoneMinus", out TextMeshProUGUI minusLabel);
-        minusLabel.text = "-";
-        MakeStepperButton(stoneMinusButton);
-        stoneLabel = CreateRuntimeText(stoneRect, "StoneLabel", 20f, true);
-        stoneLabel.alignment = TextAlignmentOptions.Center;
-        stonePlusButton = CreateRuntimeButton(stoneRect, "StonePlus", out TextMeshProUGUI plusLabel);
-        plusLabel.text = "+";
-        MakeStepperButton(stonePlusButton);
-        stoneMinusButton.onClick.AddListener(() => ChangeStones(-1));
-        stonePlusButton.onClick.AddListener(() => ChangeStones(1));
-        stoneRow.SetActive(false);
-
-        // Yemin bolumu (Efsanevi ve ustu) + eski uzmanlasmanin salt okunur bilgisi.
-        RectTransform oathRect = ModalUIRuntimeUtility.CreateSection(right, "OathSection", new Color(0.15f, 0.10f, 0.09f, 0.96f));
-        oathSection = oathRect.gameObject;
-        LayoutElement oathLayout = oathSection.GetComponent<LayoutElement>();
-        if (oathLayout != null)
+    private IEnumerator Slide(float from, float to, float seconds, float tiltDeg = 0f)
+    {
+        float t0 = Time.unscaledTime;
+        while (true)
         {
-            oathLayout.minHeight = 120f;
-            oathLayout.flexibleHeight = 0f;
+            float k = Mathf.Clamp01((Time.unscaledTime - t0) / seconds);
+            float e = 1f - (1f - k) * (1f - k);
+            float x = Mathf.Lerp(from, to, e);
+            leftPart.anchoredPosition = new Vector2(x, 0f);
+            rightPart.anchoredPosition = new Vector2(-x, 0f);
+            leftPart.localEulerAngles = new Vector3(0f, 0f, tiltDeg * e);
+            rightPart.localEulerAngles = new Vector3(0f, 0f, -tiltDeg * e);
+            if (k >= 1f) yield break;
+            yield return null;
+        }
+    }
+
+    public void SelectOath(string oathId)
+    {
+        if (striking || selectedWeapon == null) return;
+        bool ok = WeaponProgressionService.TrySelectOath(selectedWeapon, oathId, out string message);
+        resultMessage = "<color=" + AtelierKit.Hex(ok ? AtelierKit.Good : AtelierKit.Crimson) + ">" + message + "</color>";
+        RefreshAll();
+    }
+
+    // ═══════════ yenileme ═══════════
+
+    public void RefreshAll()
+    {
+        if (!layoutBuilt || SaveManager.Instance == null || striking) return;
+        goldText.text = SaveManager.Instance.data.totalGold + " altın";
+        RebuildList();
+
+        AtelierKit.Clear(drawing);
+        AtelierKit.Clear(leftPart);
+        AtelierKit.Clear(rightPart);
+        leftPart.anchoredPosition = rightPart.anchoredPosition = Vector2.zero;
+        leftPart.localEulerAngles = rightPart.localEulerAngles = Vector3.zero;
+        stoneRow.transform.SetParent(transform, false); // bedel kutusu temizlenirken adimlayici silinmesin
+        AtelierKit.Clear(costBox);
+        AtelierKit.Clear(oathBox);
+
+        if (selectedWeapon == null)
+        {
+            AtelierKit.Label(drawing, 320f, 170f, "Kuşanabileceğin bir silah yok.", 18f, AtelierKit.Dim);
+            stoneRow.SetActive(false);
+            oathBox.gameObject.SetActive(false);
+            costBox.gameObject.SetActive(false);
+            strikeText.text = "Döv";
+            strikeButton.interactable = false;
+            messageText.text = resultMessage;
+            return;
         }
 
-        legacyInfoText = CreateRuntimeText(oathRect, "LegacyInfo", 18f, true);
-        oathStatusText = CreateRuntimeText(oathRect, "OathStatus", 20f, true);
-        oathButtonsRow = ModalUIRuntimeUtility.CreateRow(oathRect, "OathButtons", 64f);
-        oathSection.SetActive(false);
+        WeaponSO weapon = selectedWeapon;
+        if (committedStonesWeapon != weapon.weaponName) { committedStones = 0; committedStonesWeapon = weapon.weaponName; }
+        WeaponUpgradeAttempt attempt = WeaponProgressionService.BuildAttempt(weapon, committedStones);
+        if (attempt.stonesCommitted > attempt.stonesOwned)
+            attempt = WeaponProgressionService.BuildAttempt(weapon, attempt.stonesOwned);
+        committedStones = attempt.stonesCommitted;
 
-        ModalUIRuntimeUtility.Wrap(resultText.rectTransform, right, "ResultRow", 48f);
-        ModalUIRuntimeUtility.Wrap(upgradeButton.GetComponent<RectTransform>(), right, "UpgradeButtonRow", 52f);
+        int level = SaveManager.Instance.data.GetWeaponLevel(weapon.weaponName);
+        WeaponRarity rarity = WeaponProgressionService.GetWeaponRarity(weapon.weaponName);
+        string spec = SaveManager.Instance.data.GetWeaponSpecializationChoice(weapon.weaponName);
+        WeaponResolvedStats current = WeaponUpgradeResolver.Resolve(weapon, level, spec);
+        bool maxed = attempt.action == WeaponNextAction.Maxed;
+        bool awaken = attempt.action == WeaponNextAction.Awaken;
+
+        DrawForge(weapon, attempt, rarity, level, current, spec, maxed, awaken);
+
+        // Bedel ve tas
+        costBox.gameObject.SetActive(!maxed);
+        if (!maxed)
+        {
+            AtelierKit.Text(costBox, "BEDEL", 13f, AtelierKit.Dim, true).characterSpacing = 8f;
+            int ownedGold = ProgressionResourceWalletService.GetPersistentAmount(ProgressionResourceType.Gold);
+            CostLine("Altın", attempt.totalCost.gold, ownedGold);
+            foreach (ItemCostLine line in attempt.totalCost.items)
+                CostLine(ItemDatabaseSO.GetInfo(line.itemId).displayName, line.count, InventoryService.GetCount(line.itemId));
+            if (awaken)
+                AtelierKit.Pair(costBox, ItemDatabaseSO.GetInfo(ItemIds.OrsParcasi).displayName,
+                    attempt.hasAnvilKey ? "var (harcanmaz)" : "<color=" + AtelierKit.Hex(AtelierKit.Crimson) + ">yok</color>", out _, out _);
+        }
+        int maxStones = Mathf.Min(attempt.stonesNeeded, attempt.stonesOwned);
+        stoneRow.SetActive(!maxed && attempt.stonesNeeded > 0);
+        stoneRow.transform.SetParent(costBox, false);
+        stoneValue.text = attempt.stonesCommitted + " / " + attempt.stonesOwned;
+        stoneMinus.interactable = attempt.stonesCommitted > 0;
+        stonePlus.interactable = attempt.stonesCommitted < maxStones;
+
+        RebuildOath(weapon, current);
+
+        strikeText.text = maxed ? "Tam gelişim" : awaken
+            ? "Döv · Uyandır (" + WeaponRarityRules.GetDisplayName(attempt.targetRarity) + ")"
+            : "Döv · +" + attempt.targetLevel;
+        strikeButton.interactable = !maxed && attempt.CanAttempt;
+        string block = !maxed && !string.IsNullOrEmpty(attempt.blockedReason) ? attempt.blockedReason
+            : !maxed && !attempt.canAfford ? "Yeterli malzeme veya altın yok." : string.Empty;
+        messageText.text = !string.IsNullOrEmpty(resultMessage) ? resultMessage
+            : block.Length > 0 ? "<color=" + AtelierKit.Hex(AtelierKit.Crimson) + ">" + block + "</color>" : string.Empty;
+    }
+
+    private void CostLine(string label, int needed, int owned)
+    {
+        if (needed <= 0) return;
+        string value = (owned >= needed ? needed.ToString() : "<color=" + AtelierKit.Hex(AtelierKit.Crimson) + ">" + needed + "</color>")
+            + " <color=" + AtelierKit.Hex(AtelierKit.Dim) + ">/ " + owned + "</color>";
+        AtelierKit.Pair(costBox, label, value, out _, out _);
+    }
+
+    private void RebuildList()
+    {
+        AtelierKit.Clear(listBox);
+        AtelierKit.Text(listBox, "SİLAHIN", 13f, AtelierKit.Dim, true).characterSpacing = 8f;
+        List<WeaponSO> owned = OwnedWeapons();
+        if (owned.Count == 0) AtelierKit.Text(listBox, "Henüz silahın yok.", 14f, AtelierKit.Dim);
+        foreach (WeaponSO w in owned)
+        {
+            int lvl = SaveManager.Instance.data.GetWeaponLevel(w.weaponName);
+            WeaponRarity r = WeaponProgressionService.GetWeaponRarity(w.weaponName);
+            int cap = WeaponProgressionService.GetWeaponLevelCap(w.weaponName);
+            WeaponSO cached = w;
+            AtelierKit.Chip(listBox, w.DisplayName, WeaponRarityRules.GetDisplayName(r) + " · +" + lvl + " / +" + cap + (lvl >= cap ? " · tavanda" : string.Empty),
+                AtelierKit.WeaponColor(r), w == selectedWeapon, true, () => SelectWeapon(cached));
+        }
+    }
+
+    private void RebuildOath(WeaponSO weapon, WeaponResolvedStats current)
+    {
+        bool available = WeaponProgressionService.IsOathSelectionAvailable(weapon);
+        bool legacy = !string.IsNullOrWhiteSpace(current.specializationName);
+        oathBox.gameObject.SetActive(available || legacy);
+        if (!available && !legacy) return;
+        AtelierKit.Text(oathBox, "YEMİN · KILICIN YÜZÜNE KAZINIR", 13f, AtelierKit.Dim, true).characterSpacing = 8f;
+        if (legacy) AtelierKit.Text(oathBox, "Eski uzmanlaşma (korunuyor): " + current.specializationName, 14f, AtelierKit.Dim);
+        if (!available) return;
+        string currentOath = WeaponProgressionService.GetOathId(weapon.weaponName);
+        AtelierKit.Text(oathBox, string.IsNullOrEmpty(currentOath) ? "Bir yemin seç (ilk seçim ücretsiz)."
+            : "Değiştirme bedeli: " + WeaponUpgradeRules.OathChangeGold + " altın", 14f, AtelierKit.Fore);
+        foreach (OathOption o in WeaponProgressionService.GetOathOptions(weapon))
+        {
+            if (o == null || string.IsNullOrWhiteSpace(o.id)) continue;
+            string id = o.id;
+            bool sel = id == currentOath;
+            AtelierKit.Chip(oathBox, (string.IsNullOrWhiteSpace(o.displayName) ? o.id : o.displayName) + (sel ? "  · seçili" : string.Empty),
+                o.description, AtelierKit.Gold, sel, !sel, () => SelectOath(id));
+        }
+    }
+
+    // ═══════════ kirik hat cizimi ═══════════
+
+    private void DrawForge(WeaponSO weapon, WeaponUpgradeAttempt attempt, WeaponRarity rarity, int level,
+        WeaponResolvedStats current, string spec, bool maxed, bool awaken)
+    {
+        float chance = maxed ? 1f : Mathf.Clamp01(attempt.successRate);
+        float gap = maxed ? 0f : (1f - chance) * MaxGap;
+        GapWidth = gap;
+        float leftX = Mid - gap / 2f, rightX = Mid + gap / 2f;
+        Color crack = awaken ? AtelierKit.Gold : AtelierKit.VioletSoft;
+        float cy = BladeY;
+
+        AtelierKit.Label(drawing, 320f, 30f, weapon.GetDisplayName(level), 26f, AtelierKit.Fore, 0, true, TempoUITheme.FontRole.Display, 520f);
+        AtelierKit.Label(drawing, 320f, 58f, WeaponRarityRules.GetDisplayName(rarity) + " · " + WeaponRarityRules.GetLayerName(rarity)
+            + " · Seviye +" + level + " / +" + attempt.levelCap + (awaken ? " · uyandırma kırığı daha derin" : string.Empty), 14f, AtelierKit.Dim, 0, false, TempoUITheme.FontRole.Body, 600f);
+        AtelierKit.Label(drawing, 96f, 106f, NextLine(weapon, attempt, spec, current, maxed, awaken), 14f, AtelierKit.Dim, -1, false, TempoUITheme.FontRole.Body, 520f);
+
+        // Sol parca: sap, siper, govde, kesik ucu
+        AtelierKit.Rect(leftPart, 70f, cy - 7f, 70f, 14f, TempoUITheme.Hex(0x5B4A3A), "Grip");
+        AtelierKit.Rect(leftPart, 136f, cy - 26f, 10f, 52f, TempoUITheme.Hex(0x8A7F9A), "Guard");
+        AtelierKit.Rect(leftPart, 146f, cy - 13f, leftX - 150f, 26f, AtelierKit.Steel, "Blade");
+        AtelierKit.Diamond(leftPart, leftX - 6f, cy - 3f, 12f, AtelierKit.Steel, "Shard");
+        AtelierKit.Rect(leftPart, 160f, cy - 1f, Mathf.Max(0f, leftX - 176f), 2f, TempoUITheme.Hex(0x8F8BA0), "Fuller");
+        // Sag parca: govde ve uc
+        AtelierKit.Rect(rightPart, rightX + 4f, cy - 13f, 585f - rightX - 4f, 26f, AtelierKit.Steel, "Blade");
+        AtelierKit.Diamond(rightPart, rightX + 6f, cy + 4f, 12f, AtelierKit.Steel, "Shard");
+        AtelierKit.Diamond(rightPart, 585f, cy, 18.4f, AtelierKit.Steel, "Tip");
+        AtelierKit.Rect(rightPart, rightX + 16f, cy - 1f, Mathf.Max(0f, 575f - rightX - 16f), 2f, TempoUITheme.Hex(0x8F8BA0), "Fuller");
+        string oathId = WeaponProgressionService.GetOathId(weapon.weaponName);
+        if (!string.IsNullOrEmpty(oathId))
+        {
+            OathOption o = WeaponProgressionService.GetOathOptions(weapon).Find(x => x != null && x.id == oathId);
+            string name = o != null && !string.IsNullOrWhiteSpace(o.displayName) ? o.displayName : oathId;
+            TextMeshProUGUI engraving = AtelierKit.Label(rightPart, 470f, cy, name.ToUpperInvariant(), 11f, TempoUITheme.Hex(0x6E5A20), 0, true);
+            engraving.characterSpacing = 18f;
+        }
+
+        if (gap > 1f)
+        {
+            AtelierKit.Rect(drawing, leftX, cy - 40f, gap, 80f, new Color(crack.r, crack.g, crack.b, 0.08f), "CrackGlow");
+            for (int i = 0; i < attempt.stonesCommitted; i++)
+                AtelierKit.Rect(drawing, leftX + 6f + i * 14f, cy - 8f, 10f, 16f, new Color(AtelierKit.Cyan.r, AtelierKit.Cyan.g, AtelierKit.Cyan.b, 0.85f), "Stone");
+        }
+        else
+        {
+            AtelierKit.Rect(drawing, Mid - 1.5f, cy - 18f, 3f, 36f, maxed ? AtelierKit.Good : crack, "Seam");
+        }
+
+        if (maxed)
+        {
+            AtelierKit.Label(drawing, Mid, cy + 80f, "Tam gelişim", 22f, AtelierKit.Good, 0, true);
+            AtelierKit.Label(drawing, Mid, cy + 104f, "Silah en yüksek gelişimde.", 14f, AtelierKit.Dim);
+            return;
+        }
+
+        // Olcu: aralik = sans
+        AtelierKit.Rect(drawing, Mid - 75f, cy + 52f, 150f, 1f, TempoUITheme.Hex(0x3A3646), "Gauge");
+        AtelierKit.Rect(drawing, leftX - 1f, cy + 46f, 2f, 12f, crack, "GaugeL");
+        AtelierKit.Rect(drawing, rightX - 1f, cy + 46f, 2f, 12f, crack, "GaugeR");
+        int pct = Mathf.RoundToInt(chance * 100f);
+        AtelierKit.Label(drawing, Mid, cy + 80f, "%" + pct, 28f, chance >= 1f ? AtelierKit.Good : AtelierKit.Fore, 0, true);
+        int basePct = Mathf.RoundToInt(attempt.baseChance * 100f);
+        string sub = chance >= 1f ? "parçalar değiyor: başarı kesin"
+            : "taban %" + basePct + " + taş %" + attempt.stonesCommitted * WeaponUpgradeRules.StoneBonusPercent
+              + (attempt.stonesNeeded > attempt.stonesCommitted ? " · tam kapanması için " + attempt.stonesNeeded + " taş" : string.Empty);
+        AtelierKit.Label(drawing, Mid, cy + 104f, sub, 14f, AtelierKit.Dim, 0, false, TempoUITheme.FontRole.Body, 560f);
+        TextMeshProUGUI fail = AtelierKit.Label(drawing, Mid, cy + 140f, "Tutmazsa: " + FailureText(attempt), 14f, AtelierKit.Crimson, 0, false, TempoUITheme.FontRole.Body, 560f);
+        if (chance >= 1f) fail.color = new Color(AtelierKit.Crimson.r, AtelierKit.Crimson.g, AtelierKit.Crimson.b, 0.35f);
+    }
+
+    private static string NextLine(WeaponSO weapon, WeaponUpgradeAttempt attempt, string spec, WeaponResolvedStats current, bool maxed, bool awaken)
+    {
+        string dim = AtelierKit.Hex(AtelierKit.Dim), fore = AtelierKit.Hex(AtelierKit.Fore), good = AtelierKit.Hex(AtelierKit.Good);
+        if (maxed)
+            return "Hasar <color=" + fore + ">" + current.damage.ToString("F1") + "</color>  ·  Aralık <color=" + fore + ">" + current.attackRate.ToString("F2")
+                + " sn</color>  ·  Menzil <color=" + fore + ">" + current.range.ToString("F1") + "</color>";
+        if (awaken)
+            return "Uyanınca: <color=" + AtelierKit.Hex(AtelierKit.Gold) + ">" + WeaponRarityRules.GetDisplayName(attempt.targetRarity) + "</color> · seviye tavanı +"
+                + WeaponRarityRules.GetLevelCap(attempt.targetRarity) + " · " + LayerInfo(weapon, attempt.targetRarity);
+        WeaponResolvedStats next = WeaponUpgradeResolver.Resolve(weapon, attempt.targetLevel, spec);
+        return "Hasar <color=" + fore + ">" + current.damage.ToString("F1") + "</color> → <color=" + good + ">" + next.damage.ToString("F1") + "</color>"
+            + "   Aralık <color=" + fore + ">" + current.attackRate.ToString("F2") + "</color> → <color=" + good + ">" + next.attackRate.ToString("F2") + "</color>"
+            + "   Menzil <color=" + fore + ">" + current.range.ToString("F1") + "</color> → <color=" + good + ">" + next.range.ToString("F1") + "</color>";
+    }
+
+    private static string FailureText(WeaponUpgradeAttempt attempt)
+    {
+        switch (attempt.failure)
+        {
+            case WeaponFailureConsequence.MaterialsAndLevel:
+                return attempt.currentLevel - 1 < WeaponRarityRules.GetLevelFloor(attempt.rarity)
+                    ? "malzemeler gider, seviye nadirlik tabanında korunur."
+                    : "malzemeler ve bir seviye gider.";
+            case WeaponFailureConsequence.MaterialsKeepRarity:
+                return "malzemeler gider, nadirlik düşmez.";
+            default:
+                return "yalnız malzemeler gider.";
+        }
+    }
+
+    private static string LayerInfo(WeaponSO weapon, WeaponRarity rarity)
+    {
+        WeaponKitSO kit = weapon != null ? weapon.kit : null;
+        string name = string.Empty;
+        if (kit != null)
+        {
+            switch (rarity)
+            {
+                case WeaponRarity.Nadir: name = kit.akortName; break;
+                case WeaponRarity.Destansi: name = kit.sesName; break;
+                case WeaponRarity.Efsanevi: name = kit.abilityName; break;
+                case WeaponRarity.Mitik: name = kit.mythicName; break;
+            }
+        }
+        if (!string.IsNullOrWhiteSpace(name)) return name + " açılır";
+        return rarity == WeaponRarity.Efsanevi ? "yemin seçimi açılır" : WeaponRarityRules.GetLayerName(rarity) + " katmanı açılır";
+    }
+
+    // ═══════════ kurulum ═══════════
+
+    private void EnsureRuntimeLayout()
+    {
+        if (layoutBuilt) return;
+        if (cachedCanvas == null) cachedCanvas = GetComponentInParent<Canvas>();
+        ModalUIRuntimeUtility.Stretch(GetComponent<RectTransform>());
+
+        AtelierStage stage = AtelierKit.BuildShell(transform, cachedCanvas, "DEMİRCİ", CloseBlacksmith, StageSize, out RectTransform aside, out RectTransform overlay);
+        origin = stage.Origin;
+        leftPart = AtelierKit.Node(origin, "LeftPart", 0f, 0f);
+        rightPart = AtelierKit.Node(origin, "RightPart", 0f, 0f);
+        drawing = AtelierKit.Node(origin, "Drawing", 0f, 0f);
+
+        listBox = AtelierKit.Box(aside, null, out _);
+        costBox = AtelierKit.Box(aside, null, out _);
+        AtelierKit.Stepper(costBox, ItemDatabaseSO.GetInfo(ItemIds.TavlamaTasi).displayName + " (+%" + WeaponUpgradeRules.StoneBonusPercent + ")",
+            () => ChangeStones(-1), () => ChangeStones(1), out stoneValue, out stoneMinus, out stonePlus, out stoneRow);
+        stoneRow.transform.SetParent(transform, false); // her yenilemede bedel kutusunun sonuna takilir
+        oathBox = AtelierKit.Box(aside, null, out _);
+        RectTransform act = AtelierKit.Box(aside, null, out _);
+        AtelierKit.Pair(act, "Kesen", string.Empty, out _, out goldText);
+        goldText.color = AtelierKit.Gold;
+        messageText = AtelierKit.Text(act, string.Empty, 15f, AtelierKit.Fore);
+        strikeButton = AtelierKit.Act(act, "Döv", Strike, out strikeText);
 
         ModalUIRuntimeUtility.HideSceneLeftovers(overlay);
         layoutBuilt = true;
-    }
-
-    private static void MakeStepperButton(Button button)
-    {
-        LayoutElement layout = button.GetComponent<LayoutElement>();
-        if (layout == null)
-            return;
-
-        layout.flexibleWidth = 0f;
-        layout.minWidth = 64f;
-        layout.preferredWidth = 64f;
-        layout.minHeight = 44f;
-    }
-
-    private static TextMeshProUGUI CreateRuntimeText(RectTransform parent, string name, float fontSize, bool richText)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI), typeof(LayoutElement));
-        RectTransform rect = go.GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        ModalUIRuntimeUtility.StretchHorizontally(rect);
-
-        TextMeshProUGUI text = go.GetComponent<TextMeshProUGUI>();
-        text.fontSize = fontSize;
-        text.textWrappingMode = TextWrappingModes.Normal;
-        text.richText = richText;
-        text.color = new Color(0.92f, 0.93f, 0.98f, 1f);
-
-        LayoutElement layout = go.GetComponent<LayoutElement>();
-        layout.minHeight = fontSize + 10f;
-        layout.flexibleWidth = 1f;
-        return text;
-    }
-
-    private static Button CreateRuntimeButton(RectTransform parent, string name, out TextMeshProUGUI label)
-    {
-        GameObject buttonObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(LayoutElement));
-        RectTransform rect = buttonObject.GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-
-        Image image = buttonObject.GetComponent<Image>();
-        image.color = new Color(0.30f, 0.18f, 0.12f, 0.98f);
-
-        LayoutElement layout = buttonObject.GetComponent<LayoutElement>();
-        layout.minHeight = 64f;
-        layout.flexibleWidth = 1f;
-
-        GameObject textObject = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-        RectTransform textRect = textObject.GetComponent<RectTransform>();
-        textRect.SetParent(rect, false);
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(10f, 6f);
-        textRect.offsetMax = new Vector2(-10f, -6f);
-
-        label = textObject.GetComponent<TextMeshProUGUI>();
-        label.alignment = TextAlignmentOptions.Center;
-        label.textWrappingMode = TextWrappingModes.Normal;
-        label.fontSize = 17f;
-        label.color = new Color(0.95f, 0.97f, 1f, 1f);
-        label.richText = true;
-
-        Button button = buttonObject.GetComponent<Button>();
-        ModalUIRuntimeUtility.NormalizeButton(button, 64f);
-        return button;
-    }
-
-    private static void CreateSectionLabel(RectTransform parent, string title, float fontSize = 22f)
-    {
-        GameObject go = new GameObject(title.Replace(" ", string.Empty) + "Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI), typeof(LayoutElement));
-        go.transform.SetParent(parent, false);
-
-        TextMeshProUGUI text = go.GetComponent<TextMeshProUGUI>();
-        text.text = title;
-        text.fontSize = fontSize;
-        text.fontStyle = FontStyles.Bold;
-        text.color = ModalUIRuntimeUtility.HeaderTextColor;
-        text.alignment = TextAlignmentOptions.MidlineLeft;
-
-        LayoutElement layout = go.GetComponent<LayoutElement>();
-        layout.minHeight = fontSize + 8f;
-        layout.flexibleWidth = 1f;
-
-        RectTransform rect = go.GetComponent<RectTransform>();
-        ModalUIRuntimeUtility.StretchHorizontally(rect);
-    }
-
-    private static void SetPlayerMovement(bool enabled)
-    {
-        PlayerController pc = FindAnyObjectByType<PlayerController>();
-        if (pc == null)
-            return;
-
-        pc.canMove = enabled;
-
-        Rigidbody2D rb = pc.GetComponent<Rigidbody2D>();
-        if (rb != null && !enabled)
-            rb.linearVelocity = Vector2.zero;
     }
 }
