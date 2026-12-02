@@ -1,0 +1,600 @@
+{
+  "schema": "tb.char/1",
+  "id": "enemy_imp",
+  "draft": true,
+  "displayName": "Kapanan Halka",
+  "kind": "enemy",
+  "faction": "demon",
+  "enemyType": "Kamikaze",
+  "prefab": "Enemy_Kamikaze",
+  "matPrefix": "EI",
+  "unityScale": 0.7,
+  "headScale": 1.05,
+  "offScale": {
+    "leg": 0.55
+  },
+  "previewRim": 0.3,
+  "forms": [
+    "base"
+  ],
+  "seed": 11,
+  "meshHeight": 1.87,
+  "previewHeight": 2.2,
+  "textures": {
+    "main": 2048,
+    "astral": 1024
+  },
+  "previewClip": "Enemy_Assassin_Idle",
+  "elite": {
+    "opening": 60,
+    "openingDir": 180,
+    "width": 0.03
+  },
+  "identity": "Kucuk, sis karinli imp. Karin obsidyen kabuk, plakalar arasindan acik oz gorunur. Sirtinda acik bir yarim halka: fitil yandikca kapanir, tamamlandigi an patlar (Iblis'in yarim halka motifi tek bu dusmanda tamamlanir).",
+  "lightSignature": {
+    "kind": "ring",
+    "where": "Imp_Ring + karin yariklari",
+    "color": "#8B5CF6"
+  },
+  "weaponObjects": [],
+  "glowObjects": [
+    "Imp_Ring",
+    "Imp_Head"
+  ],
+  "looks": {
+    "void": {
+      "neb": 7.0
+    },
+    "face_dark": {
+      "from": "horn",
+      "kind": "metal",
+      "base": "#050308",
+      "hi": "#1a1226",
+      "metal": 0.0,
+      "rough": 0.9,
+      "facet": 0.0,
+      "wear": 0.0
+    },
+    "glove_full": {
+      "base": "#2a2338"
+    }
+  },
+  "body": {
+    "radial": {
+      "UpLeg": [
+        0.72,
+        0.62
+      ],
+      "Leg": [
+        0.6,
+        0.62
+      ],
+      "Arm": [
+        0.62,
+        0.58
+      ],
+      "ForeArm": 0.6
+    },
+    "torso": [
+      [
+        0.85,
+        1.05,
+        1.1
+      ],
+      [
+        1.0,
+        1.42,
+        1.55
+      ],
+      [
+        1.15,
+        1.6,
+        1.78
+      ],
+      [
+        1.3,
+        1.45,
+        1.55
+      ],
+      [
+        1.45,
+        1.05,
+        1.05
+      ],
+      [
+        1.6,
+        0.86,
+        0.86
+      ]
+    ]
+  },
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.1
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.1
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.28
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.32
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.32
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.26
+    }
+  ],
+  "clothGroups": [],
+  "modules": [
+    {
+      "name": "Body",
+      "tags": [
+        "body"
+      ],
+      "smooth": 40,
+      "parts": [
+        {
+          "type": "bodypart",
+          "include": [
+            "Hips",
+            "Spine",
+            "Spine1",
+            "Spine2",
+            "Neck",
+            "LeftShoulder",
+            "RightShoulder",
+            "LeftArm",
+            "RightArm"
+          ],
+          "cuts": [
+            [
+              [
+                0,
+                0,
+                1.62
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ],
+            [
+              [
+                0,
+                0,
+                1.13
+              ],
+              [
+                0,
+                0,
+                -1
+              ]
+            ]
+          ],
+          "dropArm": 0.72,
+          "off": 0.004,
+          "smooth": 2,
+          "look": "void",
+          "decimate": 0.6
+        },
+        {
+          "type": "bodypart",
+          "include": [
+            "Hips",
+            "Spine",
+            "LeftUpLeg",
+            "RightUpLeg"
+          ],
+          "cuts": [
+            [
+              [
+                0,
+                0,
+                1.17
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ],
+            [
+              [
+                0,
+                0,
+                0.72
+              ],
+              [
+                0,
+                0,
+                -1
+              ]
+            ]
+          ],
+          "off": 0.004,
+          "smooth": 1,
+          "look": "cloth_black",
+          "decimate": 0.6
+        },
+        {
+          "type": "bodypart",
+          "include": [
+            "*Hand"
+          ],
+          "wrist": 0.84,
+          "off": 0.0005,
+          "decimate": 0.3,
+          "look": "glove_full"
+        },
+        {
+          "type": "tube",
+          "chart": "arm*",
+          "t": [
+            0.3,
+            1.96
+          ],
+          "nt": 10,
+          "nth": 8,
+          "off": 0.006,
+          "look": "plate_dark",
+          "source": "arm*"
+        },
+        {
+          "type": "tube",
+          "chart": "leg*",
+          "t": [
+            0.78,
+            0.06
+          ],
+          "nt": 12,
+          "nth": 8,
+          "off": 0.004,
+          "facet": 0.002,
+          "look": "plate_dark",
+          "source": "leg*"
+        },
+        {
+          "type": "boot",
+          "look": "plate_dark",
+          "soleLook": "plate_dark",
+          "sole": 0.008,
+          "nt": 9,
+          "slim": 0.8
+        },
+        {
+          "type": "tube",
+          "chart": "neck",
+          "t": [
+            1.66,
+            1.555
+          ],
+          "nt": 3,
+          "nth": 10,
+          "off": -0.004,
+          "look": "plate_dark",
+          "source": "neck"
+        }
+      ]
+    },
+    {
+      "name": "Imp_Shell",
+      "tags": [
+        "armor"
+      ],
+      "smooth": 22,
+      "parts": [
+        {
+          "type": "panel",
+          "chart": "torso",
+          "rows": [
+            [
+              -86,
+              1.56,
+              -4,
+              1.56
+            ],
+            [
+              -92,
+              1.4,
+              -5,
+              1.41
+            ],
+            [
+              -90,
+              1.26,
+              -6,
+              1.26
+            ]
+          ],
+          "cols": [
+            0,
+            0.33,
+            0.66,
+            1
+          ],
+          "off": [
+            0.012,
+            0.03,
+            0.03
+          ],
+          "offgrid": [
+            [
+              0,
+              0.004,
+              0.012,
+              0
+            ]
+          ],
+          "look": "plate_dark",
+          "thick": 0.008,
+          "bevel": 0.003,
+          "weights": "body",
+          "mirror": true
+        },
+        {
+          "type": "panel",
+          "chart": "torso",
+          "rows": [
+            [
+              -88,
+              1.2,
+              -5,
+              1.2
+            ],
+            [
+              -92,
+              1.06,
+              -5,
+              1.05
+            ],
+            [
+              -80,
+              0.92,
+              -8,
+              0.91
+            ]
+          ],
+          "cols": [
+            0,
+            0.35,
+            0.7,
+            1
+          ],
+          "off": [
+            0.03,
+            0.036,
+            0.026
+          ],
+          "offgrid": [
+            [
+              0,
+              0.006,
+              0.014,
+              0
+            ]
+          ],
+          "look": "plate",
+          "thick": 0.008,
+          "bevel": 0.003,
+          "weights": "body",
+          "mirror": true
+        },
+        {
+          "type": "panel",
+          "chart": "torso",
+          "rows": [
+            [
+              96,
+              1.58,
+              176,
+              1.58
+            ],
+            [
+              96,
+              1.32,
+              176,
+              1.32
+            ],
+            [
+              100,
+              1.06,
+              176,
+              1.06
+            ]
+          ],
+          "cols": [
+            0,
+            0.33,
+            0.66,
+            1
+          ],
+          "off": [
+            0.014,
+            0.03,
+            0.03
+          ],
+          "look": "plate_dark",
+          "thick": 0.008,
+          "bevel": 0.003,
+          "weights": "body",
+          "mirror": true
+        },
+        {
+          "type": "chartline",
+          "pts": [
+            [
+              0,
+              1.42
+            ],
+            [
+              4,
+              1.32
+            ],
+            [
+              -3,
+              1.2
+            ],
+            [
+              3,
+              1.08
+            ],
+            [
+              0,
+              0.96
+            ]
+          ],
+          "off": 0.035,
+          "w": 0.012,
+          "h": 0.004,
+          "look": "glow_violet",
+          "taper": true,
+          "profile": "ridge"
+        }
+      ]
+    },
+    {
+      "name": "Imp_Head",
+      "tags": [
+        "head",
+        "glow"
+      ],
+      "smooth": 18,
+      "parts": [
+        {
+          "type": "loft",
+          "rows": [
+            [
+              1.84,
+              0.01,
+              0.01,
+              0.01
+            ],
+            [
+              1.81,
+              0.085,
+              0.08,
+              0.09
+            ],
+            [
+              1.75,
+              0.1,
+              0.09,
+              0.1
+            ],
+            [
+              1.69,
+              0.092,
+              0.08,
+              0.084
+            ],
+            [
+              1.64,
+              0.07,
+              0.05,
+              0.06
+            ],
+            [
+              1.615,
+              0.04,
+              0.02,
+              0.03
+            ]
+          ],
+          "nth": 10,
+          "look": "face_dark"
+        },
+        {
+          "type": "eyes",
+          "y": -0.148,
+          "z": 1.735,
+          "size": [
+            0.03,
+            0.014,
+            0.008
+          ]
+        },
+        {
+          "type": "horn",
+          "pts": [
+            [
+              0.06,
+              -0.03,
+              1.8
+            ],
+            [
+              0.1,
+              -0.01,
+              1.84
+            ],
+            [
+              0.14,
+              0.03,
+              1.86
+            ]
+          ],
+          "r": [
+            0.03,
+            0.022,
+            0.008
+          ],
+          "n": 6,
+          "sides": 6,
+          "look": "horn",
+          "weights": {
+            "Head": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Imp_Ring",
+      "tags": [
+        "horn",
+        "glow"
+      ],
+      "smooth": 16,
+      "parts": [
+        {
+          "type": "halo",
+          "center": [
+            0,
+            0.24,
+            1.58
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "r": 0.4,
+          "w": 0.05,
+          "h": 0.03,
+          "look": "plate",
+          "glow": "glow_violet",
+          "weights": {
+            "Spine1": 1
+          },
+          "arcs": [
+            [
+              -140,
+              140,
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

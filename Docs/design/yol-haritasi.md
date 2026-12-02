@@ -11,7 +11,7 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 | 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Bitti (kullanıcı denedi: "Sorunsuz") |
 | 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kodlandı; toplu denemede eklenecek |
 | 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Kodlandı; toplu denemede eklenecek |
-| 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Önce taslak, sonra üretim onayı |
+| 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Taslaklar hazır; üretim onayı |
 | 6 | Tempo Etkileri | Tempo'nun ne verdiği birlikte düşünülür; kod yok | Yön kararı; uygulama ayrı onay |
 | 7 | Ödüller ve kapılar | Geçici ödüllerin yerine gerçek sistem | Tasarım onayı |
 | 8 | Blender 2: kalan üretim | Kalan düşmanlar, boss'lar, silahlar, Hub, odalar | Her paket için taslak ve üretim onayı |
@@ -120,7 +120,14 @@ Dash'siz halkanın dışında kalmak hasar almaz ama ödül de vermez. Bağ yaln
 - **İstatistikler, beden haritası:** sayılar listesi yerine kahraman ve üstüne dağılmış bilgiler. Değişen değer, etkilediği yerde parlar. Risk: az bilgiyle boş durabilir.
 
 
-## Aşama 5 — Blender 1: dört düşman
+## Aşama 5 — Blender 1: dört düşman (taslaklar hazır, 2026-12-02; onay kapısı)
+**Taslaklar** (tarifler `Tools/AssetStudio/specs/characters/enemy_imp|warlock|skirmisher|marksman.json`, `draft: true`; görüntüler `D:/TempoBladeStudio/work/asama5/`, Assets'e bir şey yazılmadı): her birinde mekanik gövdeye bağlı.
+- **Kamikaze → Kapanan Halka:** küçük, şiş karınlı imp; obsidyen plakalar arasından öz sızar. Sırtında üstü açık bir halka: fitil yandıkça kapanır, tamamlandığı an patlar.
+- **Caster → Başsız Kâhin:** başı yok; kıymık taçlı yakanın içinde havada bir öz küresi. Büyüde küre (başı) fırlar; küre yerinde değilse açıktadır.
+- **Dasher → Kıymık Sırtlı:** kodda yana sıçrayan kaçak atıcı. Sırtında yelpaze gibi açılan kıymık boynuzlar mermilerdir; sayısı kalan cephaneyi gösterir. Başta tek kıvrık boynuz, öbür yan kırık kütük.
+- **Deadeye → Yatay Göz:** kapalı miğferde tek yatay ışık yarığı; nişan alırken yarık, arbalet kolları ve nişan çizgisi tek çizgide birleşir. Kalça sadağı.
+Gösterilen: ön/yan/arka, 4 oyun kamerası açısı, mevcut kliplerle hareket videosu (bu düşmanların kendi klipleri yok; Assassin, Melee ve Warden klipleri kullanıldı). Ölçülmeyen: pelerin-bacak teması, köşeli yüzey sorunu, performans.
+
 Odalardaki 399 düşmanın %37'si yeni gövdeli. Bu paketle oran %84 olur (Dasher 64, Caster 46, Kamikaze 43, Deadeye 36).
 1. Mevcut referanslarla (`ds-01`, `ds-02`) dört taslak; yeni ücretli çağrı yok.
 2. **Onay kapısı:** taslaklar oyun kamerasından ve hareketli gösterilir.
