@@ -171,6 +171,13 @@ Zorluklar: Kamikaze'nin şişkin gövdesi, Dasher'ın öne eğik duruşu, Deadey
 - **Test (son kod):** izole Unity `-tbOnsezi` 10/10 (iki koşu): T0'da hayalet yok, T3'te vuruştan ~0,4–0,5 sn önce hayalet ve mor iz, Dash düşmanın 1,0–1,2 m arkasına geçer ve can verir, kapalıyken hiçbir şey çıkmaz. Gerileme (Önsezi açık): oyun 71/71 (üç koşu), dilim 26/26, odalar 138/138, menüler 120/120, aşama 3 9/9, aşama 5 16/16, aşama 6 11/11; Omurga 421, savaş 5160; kayıtlar aynı.
 - Yolda bulunan, Önsezi'den bağımsız hata (düzeltildi): yeni görünüm tam bir düşmanın ölümü sırasında kapatılırsa gövdesi 'gösteriliyor' durumunda kalıyordu (aşama 5'ten beri Kamikaze patlamasıyla sık); parçalar zaten gizliydi, yalnız durum iner.
 
+**Prototip 2: her tarzın okuması (kodlandı, 2026-12-02):**
+- **Saldırı (pusu / erken çarpışma):** hayaleti görünen düşmana vurmak saldırısını keser (0,5 sn sendeleme; zırhlı ve süper zırhlı hamleler kendi kuralıyla direnir), vuruşa %35 ek hasar ve "ÖNSEZİ" yazısı.
+- **Parry, Perfect Parry, Kanlı Kabul:** hayaleti görünen (ya da son 0,25 sn içinde görünmüş) saldırıyı karşılamak okuma sayılır.
+- **Can:** her okuma 3 can, saldırı başına bir kez (Dash, saldırı ve savunma aynı ödül). **Önsezi açıkken Tempo kendiliğinden can doldurmaz** (bugünkü T3'te 40/sn kalktı); kapatınca eski hâline döner.
+- Henüz yok: Parry penceresinin kolaylaşması (bugün yalnız ödül), T3 Kehanet ve mühürleme, menzilli/alan saldırıları, his efektleri, darbe pozu.
+- **Test (son kod):** `-tbOnsezi` 13/13 (saldırı kesme, Parry okuması, pasif can açık +0 / kapalı +31 dahil); gerileme oyun 71, dilim 26, odalar 138, menüler 120, aşama 1/3/4/5/6 36/9/17/16/11; Omurga 421, savaş 5160; kayıtlar aynı.
+
 ### Önceki not (düşünme aşaması)
 Kullanıcı (2026-12-02): "şu anki Tempo Etkileri de garip. Ne verdiğini ben bile hatırlamıyorum." Bu aşamada önce birlikte düşünülür. Kod, ancak seçilen yön ayrıca onaylanınca değişir; o zamana kadar değerler aynı kalır.
 

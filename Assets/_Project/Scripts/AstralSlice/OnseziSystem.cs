@@ -7,7 +7,10 @@ using UnityEngine;
 ///    gorunur: dusmanin yari saydam mor kopyasi saldiri yonune konur ve vurus izi (yer yayi) mor cizilir. Menzil ayari
 ///    kapaliyken (varsayilan) saldiri alanini gormenin tek yolu budur.
 ///  - Dash: hayaletin vurus izinin icindeyken dusmana DOGRU atilan Dash dusmanin arkasina yonlenir (govdelerden gecer).
-///  - Can: hayaleti dogru okumak az can verir; ayni saldiri en cok bir kez (asama 3'teki tek odul kurali).
+///  - Saldiri: hayaleti gorunen dusmana vurmak saldirisini keser (zirh kurallariyla), ek hasar verir (pusu / erken carpisma).
+///  - Parry / Kanli Kabul: hayaleti gorunen saldiriyi karsilamak okuma sayilir.
+///  - Can: hayaleti dogru okumak (her yolla) az can verir; ayni saldiri en cok bir kez (asama 3'teki tek odul kurali).
+///    Onsezi acikken Tempo'nun kendiliginden can doldurmasi yoktur (TempoManager).
 /// Yalniz gorunus ve Dash yonu: saldirinin zamani, alani ve hasari degismez. Ayarlar > Oynanis > "Onsezi (deneme)".
 /// Kademe sureleri ve can deneme degerleridir; denge sonra (kullanici karari).
 /// </summary>
@@ -22,6 +25,12 @@ public class OnseziSystem : MonoBehaviour
     /// <summary>Hayaleti dogru okuyan her eylemin verdigi can (deneme degeri).</summary>
     public const float HealPerRead = 3f;
 
+    /// <summary>Hayaleti gorunen dusmana vurusta ek hasar orani ve kesme (sersem) suresi (deneme degerleri).</summary>
+    public const float ReadHitBonus = 0.35f;
+    public const float ReadHitStun = 0.5f;
+    /// <summary>Vurus aninda hayalet kapanmis olabilir: bu kadar once gorunen saldiri da okunmus sayilir.</summary>
+    public const float RecentSeconds = 0.25f;
+
     /// <summary>Yalniz test: kalici ayara dokunmadan acar/kapatir. null = ayar.</summary>
     public static bool? Override;
     public static bool Enabled => Override ?? TempoSettings.Onsezi;
@@ -29,10 +38,14 @@ public class OnseziSystem : MonoBehaviour
     /// <summary>Test ve olcum: bu oturumda arkaya gecen Dash sayisi ve verilen toplam can.</summary>
     public static int PhaseDashes { get; private set; }
     public static float Healed { get; private set; }
+    public static int Reads { get; private set; }
+    public static int Interrupts { get; private set; }
+    public static int DefenseReads { get; private set; }
 
     private static readonly HashSet<EnemyAttackTelegraph> revealed = new HashSet<EnemyAttackTelegraph>();
     private static readonly Dictionary<EnemyAttackTelegraph, Ghost> ghosts = new Dictionary<EnemyAttackTelegraph, Ghost>();
     private static readonly Dictionary<EnemyAttackTelegraph, float> rewarded = new Dictionary<EnemyAttackTelegraph, float>();
+    private static readonly Dictionary<EnemyAttackTelegraph, float> seenAt = new Dictionary<EnemyAttackTelegraph, float>();
     private static OnseziSystem instance;
     private static Material ghostMaterial;
 
@@ -51,6 +64,10 @@ public class OnseziSystem : MonoBehaviour
         Override = null;
         PhaseDashes = 0;
         Healed = 0f;
+        Reads = 0;
+        Interrupts = 0;
+        DefenseReads = 0;
+        seenAt.Clear();
         revealed.Clear();
         ghosts.Clear();
         rewarded.Clear();
@@ -82,6 +99,7 @@ public class OnseziSystem : MonoBehaviour
                 float left = t.SecondsUntilHit;
                 if (left <= 0f || left > window) continue;
                 revealed.Add(t);
+                seenAt[t] = Time.time;
                 if (!ghosts.ContainsKey(t)) ghosts[t] = Ghost.Make(e, t);
                 ghosts[t].Show(left / Mathf.Max(0.01f, window));
             }
@@ -96,8 +114,15 @@ public class OnseziSystem : MonoBehaviour
         }
     }
 
+    private bool factsHooked;
+
     private void HookPlayer()
     {
+        if (!factsHooked)
+        {
+            CombatCore.AddFactListener(OnFact);
+            factsHooked = true;
+        }
         if (hooked != null) return;
         hooked = FindAnyObjectByType<PlayerController>();
         if (hooked != null) hooked.OnDodgeStarted += OnDash;
@@ -106,6 +131,39 @@ public class OnseziSystem : MonoBehaviour
     private void OnDestroy()
     {
         if (hooked != null) hooked.OnDodgeStarted -= OnDash;
+        if (factsHooked) CombatCore.RemoveFactListener(OnFact);
+    }
+
+    private static bool RecentlySeen(EnemyAttackTelegraph t) =>
+        t != null && (revealed.Contains(t) || seenAt.TryGetValue(t, out float at) && Time.time - at <= RecentSeconds);
+
+    /// <summary>Saldiri ve savunma okumalari: olgulardan (oyuncunun isabeti, Parry, Kanli Kabul).</summary>
+    private static void OnFact(CombatFact f)
+    {
+        if (!f.IsPrimary || !Enabled || Tier == 0) return;
+        if (!(f.subject is EnemyBase enemy) || enemy == null || !enemy.TryGetComponent(out EnemyAttackTelegraph t) || !RecentlySeen(t)) return;
+        switch (f.kind)
+        {
+            case CombatFactKind.HitLanded:
+                if (!Reward(t)) return; // ayni saldiriya ikinci vurus kesmez, ek hasar vermez
+                Interrupts++;
+                if (!enemy.IsDying) enemy.Stun(ReadHitStun); // zirhli/super zirhli hamle kurallari Stun icinde
+                if (!enemy.IsDying && f.magnitude > 0f) enemy.TakeDamage(f.magnitude * ReadHitBonus);
+                Popup(enemy, "ÖNSEZİ");
+                break;
+            case CombatFactKind.Parry:
+            case CombatFactKind.PerfectParry:
+            case CombatFactKind.BloodAccept:
+                if (Reward(t)) { DefenseReads++; Popup(enemy, "ÖNSEZİ"); }
+                break;
+        }
+        if (ghosts.TryGetValue(t, out Ghost g)) g.MarkRead();
+    }
+
+    private static void Popup(EnemyBase enemy, string text)
+    {
+        if (DamagePopupManager.Instance != null)
+            DamagePopupManager.Instance.CreateText(enemy.transform.position + Vector3.up * 1.6f, text, new Color(0.66f, 0.55f, 0.98f), 4.5f);
     }
 
     /// <summary>Dash basladi: hayaletin vurus izinin icinden dusmana dogru ise dusmanin arkasina yonlenir.</summary>
@@ -135,16 +193,19 @@ public class OnseziSystem : MonoBehaviour
         Reward(best);
     }
 
-    private static void Reward(EnemyAttackTelegraph t)
+    /// <summary>Saldiri basina bir kez can; ilk okuma true doner.</summary>
+    private static bool Reward(EnemyAttackTelegraph t)
     {
-        float hitAt = Time.time + t.SecondsUntilHit;
-        if (rewarded.TryGetValue(t, out float last) && Mathf.Abs(last - hitAt) < 0.05f) return; // ayni saldiri: bir kez
+        float hitAt = t.SecondsUntilHit > -0.5f ? Time.time + t.SecondsUntilHit : (seenAt.TryGetValue(t, out float s) ? s : Time.time);
+        if (rewarded.TryGetValue(t, out float last) && Mathf.Abs(last - hitAt) < 0.05f) return false; // ayni saldiri: bir kez
         rewarded[t] = hitAt;
+        Reads++;
         PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
-        if (combat == null || combat.IsDead) return;
+        if (combat == null || combat.IsDead) return true;
         float before = combat.currentHealth;
         combat.Heal(HealPerRead);
         Healed += Mathf.Max(0f, combat.currentHealth - before);
+        return true;
     }
 
     private static Material GhostMaterial()

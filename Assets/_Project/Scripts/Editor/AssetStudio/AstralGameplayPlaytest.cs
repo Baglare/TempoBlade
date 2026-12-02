@@ -1631,6 +1631,58 @@ public static class AstralGameplayPlaytest
         }
         Check("dashArkayaGecer", behind, detail);
         Check("okumakCanVerir", OnseziSystem.Healed > 0f, OnseziSystem.Healed);
+
+        // 3b) Saldiri okumasi: hayaleti gorunen dusmana vurmak saldirisini keser (zirh kurallariyla) ve okuma sayilir.
+        int reads0 = OnseziSystem.Reads, cuts0 = OnseziSystem.Interrupts;
+        until = EditorApplication.timeSinceStartup + 40.0;
+        while (OnseziSystem.Interrupts == cuts0 && EditorApplication.timeSinceStartup < until)
+        {
+            TempoManager.Instance.SetTempoImmediate(97f, true);
+            pc.currentHealth = pc.maxHealth;
+            EnemyBase prey = Living().FirstOrDefault(e => e.TryGetComponent(out EnemyAttackTelegraph t) && OnseziSystem.Reveals(t)
+                && Vector2.Distance(e.transform.position, pc.transform.position) < 2.2f);
+            if (prey == null) { yield return null; continue; }
+            AstralSliceInputRig.PointAtGameplay(prey.transform.position);
+            yield return null;
+            AstralSliceInputRig.ClickLeft();
+            yield return Seconds(0.5);
+        }
+        Check("saldiriOkumasiKeser", OnseziSystem.Interrupts > cuts0 && OnseziSystem.Reads > reads0,
+            "kesme " + (OnseziSystem.Interrupts - cuts0) + ", okuma " + (OnseziSystem.Reads - reads0));
+
+        // 3c) Parry okumasi: hayaleti gorunen saldiriyi Parry'lemek okuma sayilir.
+        int def0 = OnseziSystem.DefenseReads;
+        until = EditorApplication.timeSinceStartup + 50.0;
+        while (OnseziSystem.DefenseReads == def0 && EditorApplication.timeSinceStartup < until)
+        {
+            TempoManager.Instance.SetTempoImmediate(97f, true);
+            pc.currentHealth = pc.maxHealth;
+            EnemyAttackTelegraph soon = null;
+            foreach (EnemyBase e in Living())
+                if (e.TryGetComponent(out EnemyAttackTelegraph t) && OnseziSystem.Reveals(t) && t.SecondsUntilHit < 0.12f
+                    && Vector2.Distance(e.transform.position, pc.transform.position) <= t.WedgeReach + 0.3f) { soon = t; break; }
+            if (soon == null) { yield return null; continue; }
+            AstralSliceInputRig.PointAtGameplay(soon.transform.position);
+            AstralSliceInputRig.ClickRight();
+            yield return Seconds(0.6);
+        }
+        Check("parryOkumasi", OnseziSystem.DefenseReads > def0, OnseziSystem.DefenseReads - def0);
+        report["okumalar"] = "toplam " + OnseziSystem.Reads + ", kesme " + OnseziSystem.Interrupts + ", savunma " + OnseziSystem.DefenseReads + ", Dash " + OnseziSystem.PhaseDashes + ", can " + OnseziSystem.Healed.ToString("F0");
+
+        // 3d) Onsezi acikken Tempo kendiliginden can doldurmaz; kapaliyken doldurur.
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(0.3);
+        pc.currentHealth = pc.maxHealth * 0.5f;
+        float hpOn = pc.currentHealth;
+        yield return HoldTempo(97f, 1.6);
+        float gainOn = pc.currentHealth - hpOn;
+        OnseziSystem.Override = false;
+        pc.currentHealth = pc.maxHealth * 0.5f;
+        float hpOff = pc.currentHealth;
+        yield return HoldTempo(97f, 1.6);
+        float gainOff = pc.currentHealth - hpOff;
+        OnseziSystem.Override = true;
+        Check("pasifCanYok", gainOn <= 0.01f && gainOff > 5f, "acik +" + gainOn.ToString("F1") + ", kapali +" + gainOff.ToString("F1"));
         keepAlive = true;
 
         // 4) Kapali: T3'te de hayalet yok.

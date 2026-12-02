@@ -560,7 +560,8 @@ public class TempoManager : MonoBehaviour
         if (regenConfigs != null && regenConfigs.Length > (int)CurrentTier)
         {
             TempoRegenConfig currentConfig = regenConfigs[(int)CurrentTier];
-            if (currentConfig.healInterval > 0f && currentConfig.healAmount > 0f)
+            // Onsezi (asama 6, kullanici karari): Tempo kendiliginden can doldurmaz; can hayaleti okumaktan gelir.
+            if (currentConfig.healInterval > 0f && currentConfig.healAmount > 0f && !OnseziSystem.Enabled)
             {
                 regenTimer -= Time.deltaTime;
                 if (regenTimer <= 0f)
