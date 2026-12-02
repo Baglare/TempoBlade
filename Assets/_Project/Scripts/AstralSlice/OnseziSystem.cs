@@ -13,6 +13,10 @@ using UnityEngine;
 ///    Onsezi acikken Tempo'nun kendiliginden can doldurmasi yoktur (TempoManager).
 ///  - T3 Kehanet: zincirin sonraki hamlesi soluk ikinci hayalet olarak gorunur. Etkilesim tusu fareye en yakin gorunen
 ///    hayaleti muhurler: dusman o hamleyi yapmak zorunda kalir (hedef izlemez, sahte hamle yapmaz); hayalet altina doner.
+///    Muhur Tempo harcar (SealTempoCost): T3'un sinirindaysan seni T2'ye dusurur. Muhur hazirken hedef hayaletin
+///    yaninda tus ipucu yazar (OnseziHintView).
+///  - Parry kolayligi: hayaleti gorunen saldirida kusursuz Parry / Kanli Kabul penceresi ReadPerfectBonus kadar uzar.
+///  - His: bir saldirinin hayaleti ilk belirdiginde oyun cok kisa ve hafif yavaslar (vurus duraklamasi ayarina bagli).
 /// Yalniz gorunus ve Dash yonu: saldirinin zamani, alani ve hasari degismez. Ayarlar > Oynanis > "Onsezi (deneme)".
 /// Kademe sureleri ve can deneme degerleridir; denge sonra (kullanici karari).
 /// </summary>
@@ -35,6 +39,15 @@ public class OnseziSystem : MonoBehaviour
     /// <summary>Muhurler arasi bekleme (deneme degeri).</summary>
     public const float SealCooldown = 3f;
     public static readonly Color SealColor = new Color(0.92f, 0.76f, 0.42f, 1f);
+    /// <summary>Muhurun Tempo bedeli (deneme degeri; T3 esigi 90, en cok 100).</summary>
+    public const float SealTempoCost = 6f;
+    /// <summary>Hayaleti gorunen saldirida kusursuz savunma penceresinin eki (sn; temel pencere 0,06).</summary>
+    public const float ReadPerfectBonus = 0.06f;
+    /// <summary>Hayalet ilk belirdiginde yavaslama: hiz ve gercek zamanli sure; iki yavaslama arasi en az bekleme.</summary>
+    public const float GlimpseScale = 0.55f;
+    public const float GlimpseSeconds = 0.07f;
+    public const float GlimpseGap = 0.6f;
+    private const int GlimpseTag = 0x0A5E21;
 
     /// <summary>Yalniz test: kalici ayara dokunmadan acar/kapatir. null = ayar.</summary>
     public static bool? Override;
@@ -49,7 +62,13 @@ public class OnseziSystem : MonoBehaviour
     public static int Seals { get; private set; }
     public static int ChainGhosts { get; private set; }
     public static EnemyBrain LastSealed { get; private set; }
+    public static int Glimpses { get; private set; }
+    public static int ParryAssists { get; private set; }
+    /// <summary>Muhur hazirken ipucunun gosterildigi dusman (yoksa null).</summary>
+    public static EnemyBrain HintTarget { get; private set; }
+    public static bool SealReady => Time.time >= sealReadyAt;
     private static float sealReadyAt;
+    private static float lastGlimpse = -10f;
 
     private static readonly HashSet<EnemyAttackTelegraph> revealed = new HashSet<EnemyAttackTelegraph>();
     private static readonly Dictionary<EnemyAttackTelegraph, Ghost> ghosts = new Dictionary<EnemyAttackTelegraph, Ghost>();
@@ -59,6 +78,7 @@ public class OnseziSystem : MonoBehaviour
     private static Material ghostMaterial;
 
     private PlayerController hooked;
+    private OnseziHintView hint;
     private readonly List<EnemyAttackTelegraph> drop = new List<EnemyAttackTelegraph>();
 
     public static bool Reveals(EnemyAttackTelegraph telegraph) => telegraph != null && revealed.Contains(telegraph);
@@ -79,7 +99,11 @@ public class OnseziSystem : MonoBehaviour
         Seals = 0;
         ChainGhosts = 0;
         LastSealed = null;
+        Glimpses = 0;
+        ParryAssists = 0;
+        HintTarget = null;
         sealReadyAt = 0f;
+        lastGlimpse = -10f;
         seenAt.Clear();
         revealed.Clear();
         ghosts.Clear();
@@ -94,6 +118,8 @@ public class OnseziSystem : MonoBehaviour
         var go = new GameObject("OnseziSystem");
         DontDestroyOnLoad(go);
         instance = go.AddComponent<OnseziSystem>();
+        instance.hint = go.AddComponent<OnseziHintView>();
+        instance.hint.enabled = false;
     }
 
     private void Update()
@@ -118,12 +144,15 @@ public class OnseziSystem : MonoBehaviour
                     bool chain = tier >= 3 && e is EnemyBrain b && !string.IsNullOrEmpty(b.NextMoveId);
                     ghosts[t] = Ghost.Make(e, t, chain);
                     if (chain) ChainGhosts++;
+                    Glimpse();
                 }
                 ghosts[t].Show(left / Mathf.Max(0.01f, window));
             }
         }
-        if (Enabled && tier >= 3 && revealed.Count > 0 && Time.time >= sealReadyAt && TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Interact))
+        HintTarget = Enabled && tier >= 3 && revealed.Count > 0 && SealReady ? SealCandidate() : null;
+        if (HintTarget != null && TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Interact))
             TrySeal();
+        if (hint != null) hint.enabled = HintTarget != null; // kapaliyken OnGUI cagrilmaz
         drop.Clear();
         foreach (KeyValuePair<EnemyAttackTelegraph, Ghost> pair in ghosts)
             if (pair.Key == null || !revealed.Contains(pair.Key)) drop.Add(pair.Key);
@@ -136,24 +165,64 @@ public class OnseziSystem : MonoBehaviour
 
     private bool factsHooked;
 
-    /// <summary>Kehanet: fareye en yakin gorunen hayaletin hamlesini muhurler.</summary>
-    private static void TrySeal()
+    /// <summary>Muhurlenebilecek, fareye en yakin gorunen hayaletin dusmani.</summary>
+    private static EnemyBrain SealCandidate()
     {
         Vector2 aim = UnityEngine.InputSystem.Mouse.current != null ? IsoView.ScreenToGameplay(UnityEngine.InputSystem.Mouse.current.position.ReadValue()) : Vector2.zero;
-        EnemyAttackTelegraph best = null;
+        EnemyBrain best = null;
         float bestDist = float.MaxValue;
         foreach (EnemyAttackTelegraph t in revealed)
         {
             if (t == null || !(t.GetComponent<EnemyBase>() is EnemyBrain b) || b.IsSealed) continue;
             float d = Vector2.Distance(aim, t.transform.position);
-            if (d < bestDist) { bestDist = d; best = t; }
+            if (d < bestDist) { bestDist = d; best = b; }
         }
-        if (best == null || !(best.GetComponent<EnemyBase>() is EnemyBrain brain) || !brain.SealCurrentMove()) return;
+        return best;
+    }
+
+    /// <summary>Kehanet: fareye en yakin gorunen hayaletin hamlesini muhurler; Tempo harcar.</summary>
+    private static void TrySeal()
+    {
+        EnemyBrain brain = SealCandidate();
+        if (brain == null || !brain.SealCurrentMove()) return;
         Seals++;
         LastSealed = brain;
         sealReadyAt = Time.time + SealCooldown;
-        if (ghosts.TryGetValue(best, out Ghost g)) g.MarkSealed();
+        TempoManager tm = TempoManager.Instance;
+        if (tm != null) tm.SetTempoImmediate(Mathf.Max(0f, tm.tempo - SealTempoCost), true, TempoChangeCause.Spend);
+        if (brain.TryGetComponent(out EnemyAttackTelegraph t) && ghosts.TryGetValue(t, out Ghost g)) g.MarkSealed();
         Popup(brain, "MÜHÜR");
+    }
+
+    /// <summary>Hayalet ilk belirdi: cok kisa, hafif yavaslama (sik tekrar etmez; vurus duraklamasi ayari olcekler).</summary>
+    private static void Glimpse()
+    {
+        if (Time.unscaledTime - lastGlimpse < GlimpseGap) return;
+        float seconds = GlimpseSeconds * GameFeel.HitStopMultiplier;
+        if (seconds <= 0f) return;
+        lastGlimpse = Time.unscaledTime;
+        Glimpses++;
+        HitStopManager.EnsureInstance().RequestSlowMotion(GlimpseScale, seconds, GlimpseTag);
+    }
+
+    /// <summary>
+    /// Parry kolayligi: tehdidin sahibi hayaleti gorunen (ya da az once gorunmus) dusmansa kusursuz pencere eki.
+    /// ParrySystem ve Kanli Kabul cagirir; perk ekinden ayri, onun tavanina sayilmaz.
+    /// </summary>
+    public static float PerfectBonus(int threatId)
+    {
+        if (threatId == 0 || !Enabled || Tier == 0 || seenAt.Count == 0) return 0f;
+        ThreatRecord rec = CombatCore.Threats.Get(threatId);
+        if (rec == null || rec.info.ownerId == 0) return 0f;
+        foreach (KeyValuePair<EnemyAttackTelegraph, float> pair in seenAt)
+        {
+            EnemyAttackTelegraph t = pair.Key;
+            if (t == null || !RecentlySeen(t)) continue;
+            if (ThreatBridge.EntityId(t.GetComponent<EnemyBase>()) != rec.info.ownerId) continue;
+            ParryAssists++;
+            return ReadPerfectBonus;
+        }
+        return 0f;
     }
 
     private void HookPlayer()

@@ -1578,6 +1578,7 @@ public static class AstralGameplayPlaytest
             yield return null;
         }
         Check("t3Hayalet", seen != null && OnseziSystem.GhostCount > 0, OnseziSystem.GhostCount);
+        Check("hayaletBelirinceYavaslar", GameFeel.HitStopMultiplier <= 0f || OnseziSystem.Glimpses > 0, OnseziSystem.Glimpses);
         if (seen != null)
         {
             var wedge = (MeshRenderer)typeof(EnemyAttackTelegraph).GetField("wedgeRenderer", Hidden).GetValue(seen);
@@ -1652,6 +1653,7 @@ public static class AstralGameplayPlaytest
 
         // 3c) Parry okumasi: hayaleti gorunen saldiriyi Parry'lemek okuma sayilir.
         int def0 = OnseziSystem.DefenseReads;
+        int assist0 = OnseziSystem.ParryAssists;
         until = EditorApplication.timeSinceStartup + 50.0;
         while (OnseziSystem.DefenseReads == def0 && EditorApplication.timeSinceStartup < until)
         {
@@ -1667,12 +1669,16 @@ public static class AstralGameplayPlaytest
             yield return Seconds(0.6);
         }
         Check("parryOkumasi", OnseziSystem.DefenseReads > def0, OnseziSystem.DefenseReads - def0);
+        Check("parryPenceresiGenisler", OnseziSystem.ParryAssists > assist0, OnseziSystem.ParryAssists - assist0);
         report["okumalar"] = "toplam " + OnseziSystem.Reads + ", kesme " + OnseziSystem.Interrupts + ", savunma " + OnseziSystem.DefenseReads + ", Dash " + OnseziSystem.PhaseDashes + ", can " + OnseziSystem.Healed.ToString("F0");
 
         // 3c2) T3 Kehanet: zincir hayaleti ve muhur (nisan donar).
         Check("kehanetZincirHayaleti", OnseziSystem.ChainGhosts > 0, OnseziSystem.ChainGhosts);
         int seals0 = OnseziSystem.Seals;
         float turned = -1f;
+        bool hintSeen = false;
+        float sealTempo = -1f;
+        int sealTier = -1;
         until = EditorApplication.timeSinceStartup + 40.0;
         while (turned < 0f && EditorApplication.timeSinceStartup < until)
         {
@@ -1684,10 +1690,14 @@ public static class AstralGameplayPlaytest
             if (cand == null) { yield return null; continue; }
             Vector2 enemyAt = cand.transform.position;
             AstralSliceInputRig.PointAtGameplay(enemyAt);
+            TempoManager.Instance.SetTempoImmediate(93f, true); // T3 sinirinda: muhur bedeli T2'ye dusurur
             yield return null;
+            hintSeen |= OnseziSystem.HintTarget != null;
             AstralSliceInputRig.Tap(Key.E);
             for (int k = 0; k < 4 && OnseziSystem.Seals == seals0; k++) yield return null;
             if (OnseziSystem.Seals == seals0 || OnseziSystem.LastSealed == null || !OnseziSystem.LastSealed.IsSealed) { yield return Seconds(0.5); continue; }
+            sealTempo = TempoManager.Instance.tempo;
+            sealTier = (int)TempoManager.Instance.CurrentTier;
             Vector2 before = cand.WedgeDirection;
             // Oyuncu dusmanin cevresinde 90 derece yer degistirir: muhurlu hamle izlemez.
             Vector2 rel = (Vector2)pc.transform.position - enemyAt;
@@ -1698,6 +1708,9 @@ public static class AstralGameplayPlaytest
             turned = cand.HasWedge ? Vector2.Angle(before, cand.WedgeDirection) : 0f;
             Shot("onsezi_muhur");
         }
+        Check("muhurIpucu", hintSeen, OnseziHintView.LastText ?? "(cizim yok)");
+        Check("muhurTempoHarcar", sealTempo >= 0f && sealTempo <= 93f - OnseziSystem.SealTempoCost + 0.5f && sealTier == 2,
+            "Tempo " + sealTempo.ToString("F1") + ", kademe T" + sealTier);
         Check("muhurNisaniDondurur", OnseziSystem.Seals > seals0 && turned >= 0f && turned < 3f, "muhur " + (OnseziSystem.Seals - seals0) + ", donus " + turned.ToString("F1"));
 
         // 3d) Onsezi acikken Tempo kendiliginden can doldurmaz; kapaliyken doldurur.

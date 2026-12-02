@@ -591,7 +591,8 @@ public class ParrySystem : MonoBehaviour
     private bool RegisterBlock(bool isRanged, GameObject sourceObject, int threatId, Vector2 contactDirection)
     {
         // Perk kancasi: ogrenilmis saldiriya karsi kusursuz pencere tehdit basina sinirli genisler (pencere yine acik olmali).
-        DefenseOutcomeClass tier = defenseWindow.Classify(true, CombatCore.Now, PerkHooks.PerfectParryWindowBonus(threatId));
+        DefenseOutcomeClass tier = defenseWindow.Classify(true, CombatCore.Now,
+            PerkHooks.PerfectParryWindowBonus(threatId) + OnseziSystem.PerfectBonus(threatId)); // Onsezi: okunan saldiri
         bool isPerfect = enablePerfectParry && tier == DefenseOutcomeClass.Perfect;
         if (!isPerfect) tier = DefenseOutcomeClass.Normal;
         ThreatResolution res = CombatCore.Threats.Defend(threatId,

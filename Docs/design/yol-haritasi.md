@@ -184,6 +184,14 @@ Zorluklar: Kamikaze'nin şişkin gövdesi, Dasher'ın öne eğik duruşu, Deadey
 - Henüz yok: mühürün bir bedeli (bugün yalnız bekleme), tuşun ekranda gösterilmesi, zincirin ikiden uzun hamleleri, menzilli saldırılar.
 - **Test (son kod):** `-tbOnsezi` 15/15 (zincir hayaleti, mühürde oyuncu 90° yer değiştirince nişan dönüşü 0,0°); gerileme oyun 71, dilim 26, odalar 138, menüler 120, aşama 3/5/6 temiz; Omurga 421, savaş 5160; kayıtlar aynı. Bir koşu boş bellek 8 GB'ın altında kaldığı için beklendi.
 
+**Prototip 4: Parry kolaylığı, mühür bedeli, ipucu, his (kodlandı, 2026-12-02):**
+- **Parry kolaylığı:** hayaleti görünen (ya da 0,25 sn önce görünmüş) saldırıda kusursuz Parry ve kusursuz Kanlı Kabul penceresi 0,06 sn uzar (temel 0,06 → 0,12). Perk ekinden ayrıdır, onun 0,03 tavanına sayılmaz. `OnseziSystem.PerfectBonus`.
+- **Mühür bedeli:** mühür 6 Tempo harcar. T3 eşiği 90 olduğu için 96'nın altındaysan seni T2'ye düşürür (test: 93 → 87, T2). Risk: neredeyse her mühür T3'ü bitirebilir; değer denemedir.
+- **İpucu:** mühür hazırken fareye en yakın mühürlenebilir hayaletin düşmanının üstünde "[E] Mühürle" yazar (tuş ayardan okunur). `OnseziHintView`, kapalıyken çizim yapmaz.
+- **His:** bir saldırının hayaleti ilk belirdiğinde oyun 0,07 sn %55 hıza iner; en sık 0,6 sn'de bir; "Vuruş duraklaması" ayarıyla ölçeklenir, ayar 0 ise hiç olmaz.
+- Henüz yok: menzilli/alan saldırılarının hayaleti, hayaletin darbe pozu, yankı/ses.
+- **Test (son kod):** `-tbOnsezi` 20/20 (yavaşlama, Parry penceresi eki, mühür ipucu hedefi, mühür bedeli dahil). Ölçülmedi: ipucu yazısının ekranda çizimi (test kopyasında OnGUI çizimi yakalanmadı; yalnız hedef seçimi doğrulandı), yavaşlamanın elde hissi. Gerileme: oyun 71, dilim 26, odalar 138, menüler 120, aşama 1/3/4/5/6 36/9/17/16/11; Omurga 421, savaş 5160; kayıtlar aynı.
+
 ### Önceki not (düşünme aşaması)
 Kullanıcı (2026-12-02): "şu anki Tempo Etkileri de garip. Ne verdiğini ben bile hatırlamıyorum." Bu aşamada önce birlikte düşünülür. Kod, ancak seçilen yön ayrıca onaylanınca değişir; o zamana kadar değerler aynı kalır.
 

@@ -276,7 +276,8 @@ public class HeroFormController : MonoBehaviour
         float now = CombatCore.Now;
         bool inSector = approach.sqrMagnitude < 0.0001f
             || DefenseSector.Contains(bloodAim.x, bloodAim.y, approach.x, approach.y, BloodHalfAngle);
-        DefenseOutcomeClass tier = bloodWindow.Classify(inSector, now, PerkHooks.PerfectParryWindowBonus(threatId));
+        DefenseOutcomeClass tier = bloodWindow.Classify(inSector, now,
+            PerkHooks.PerfectParryWindowBonus(threatId) + OnseziSystem.PerfectBonus(threatId)); // Onsezi: okunan saldiri
         if (tier == DefenseOutcomeClass.WrongDirection)
         {
             if (bloodWindow.ConsumeWrongDirectionReport())
