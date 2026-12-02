@@ -199,6 +199,18 @@ Zorluklar: Kamikaze'nin şişkin gövdesi, Dasher'ın öne eğik duruşu, Deadey
 - Kullanıcı kararı (2026-12-02): atış yolu Dash kalır ("Atış yolu yokken gerçekten zorluyor"); denge ileride mermileri hızlandırarak yapılacak.
 - Riskler: hayalet mermi küçük ve soluk (ekran görüntüsünde zor seçiliyor); önceden saptırılan merminin tehdit kaydı açık kalıp süresi dolunca kapanıyor (ödül etkisi ölçülmedi).
 - **Test (son kod):** `-tbOnsezi` 26/26 (hayalet mermi, önceden saptırma, atış yolu Dash dahil). Gerileme: oyun 71, dilim 26, odalar 138, menüler 120, aşama 1/3/4/5/6 36/9/17/16/11; Omurga 421, savaş 5160; kayıtlar aynı.
+
+**Prototip 6: alan hayaleti (kodlandı, 2026-12-02; kullanıcı: "Hepsini yap bakalım madem"):** `OnseziSystem.Area.cs`.
+- **Krater:** dairesi olan alan tehdidinde (Kapanan Halka fitili, Kararsız Çekirdek, boss sıçraması ve yer vuruşu, Berserker inişi) hayalet darbenin sonrasıdır: ineceği yerde zemin önceden kırık, mor, çatlaklı görünür; gerçek şekil ve büyüklükte. Bu saldırılarda düşmanın yakın dövüş hayaleti çıkmaz.
+- **Kendi hayaletin:** krater bulunduğun yeri kapsıyorsa olduğun yerde yere yığılmış mor bir sen belirir; çıkınca kaybolur.
+- **Gedik (saldırı, T2+):** darbe inerken (savuruşun darbe anı ±0,15 sn) kraterin içinden savurursan darbe sana işlemez, kraterde kılıç yönünde 70°'lik boşluk açılır. Krater başına tek deneme.
+- **Merkez (Dash):** darbe anında Dash'le kraterin ortasındaysan (yarıçapın %35'i, en az 0,6 m; Dash sürüyor ya da 0,3 sn önce bitti) hasar yok; sıradaki savuruşun 2,4 m'lik alan dalgası olur (4 sn içinde).
+- **Yutma (Kanlı Kabul):** görülen alan darbesi Kanlı Kabul penceresine gelirse hasarın yarısı Tempo'ya döner.
+- **Mühür (T3):** boss sıçramasının iniş noktası olduğu yere çivilenir.
+- **Boşluk izleri:** boss mermi halkası ve yelpazesinde mermiler değil aralarındaki güvenli boşluklar mor çizgi olur.
+- Can: gedik, merkez, yutma alan saldırısı başına bir kez okuma. Düz kaçmak can vermez.
+- Riskler: gedik iyi oyuncuda alan saldırılarını önemsizleştirebilir; kendi hayaletin görüntüde küçük bir mor leke kalıyor (figür seçilmiyor); boşluk izleri mermi yolu sanılabilir; krater + fitil çemberi kalabalık.
+- **Test (son kod):** `-tbOnsezi` krater, kendi hayaletin, gedik (can 100→100), merkez, dalga, boss halkasında boşluk izi geçti. Ölçülmedi: yutma (Kanlı Kabul formu testte açılmadı), sıçrama mührü ve boss krateri (test boss'u sıçramadı), elde his. `-tbOnsezi` 36/36 (iki koşu). Gerileme: oyun 71, dilim 26, odalar 138, menüler 120, aşama 1/3/4/5/6 36/9/17/16/11; Omurga 421, savaş 5160; kayıtlar aynı. Aşama 5 testinde bir kez Kamikaze bekleme süresinde patladı (ölçüm rastlantısı); test düşmanları çağırır çağırmaz durduracak şekilde düzeltildi, 16/16.
 - **Test (son kod):** `-tbOnsezi` 20/20 (yavaşlama, Parry penceresi eki, mühür ipucu hedefi, mühür bedeli dahil). Ölçülmedi: ipucu yazısının ekranda çizimi (test kopyasında OnGUI çizimi yakalanmadı; yalnız hedef seçimi doğrulandı), yavaşlamanın elde hissi. Gerileme: oyun 71, dilim 26, odalar 138, menüler 120, aşama 1/3/4/5/6 36/9/17/16/11; Omurga 421, savaş 5160; kayıtlar aynı.
 
 ### Önceki not (düşünme aşaması)

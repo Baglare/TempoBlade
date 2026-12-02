@@ -647,6 +647,7 @@ public static class ThreatBridge
     {
         deferredHit = false;
         if (playerObject == null) return false;
+        damage = OnseziSystem.AbsorbArea(playerObject, threatId, damage); // Onsezi: gorulen alan darbesini Kanli Kabul yutar
         LastAppliedThreatId = threatId;
         float now = CombatCore.Now;
         PlayerCombat combat = playerObject.GetComponent<PlayerCombat>();

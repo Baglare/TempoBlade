@@ -1409,6 +1409,9 @@ public static class AstralGameplayPlaytest
             if (prefab == null) continue;
             GameObject go = Object.Instantiate(prefab, p + new Vector3(-4.5f + i * 3f, 3.2f, 0f), Quaternion.identity);
             made.Add(go.GetComponent<EnemyBase>());
+            // Hemen durdurulur: Kamikaze bekleme suresinde oyuncuya ulasip patlayabiliyordu (olcum rastlantisi).
+            yield return null;
+            go.GetComponent<EnemyBase>()?.Stun(30f);
         }
         yield return Seconds(2.0);
         for (int i = 0; i < made.Count; i++)
@@ -1787,6 +1790,93 @@ public static class AstralGameplayPlaytest
         Check("atisYoluDash", rode, rideDetail);
         report["menzilli"] = "okuma " + OnseziSystem.ShotReads + ", yol " + OnseziSystem.Rides + ", saptirma " + OnseziSystem.PreDeflects;
 
+        // 3f) Alan hayaleti: krater, kendi hayaletin, gedik (savurus), merkez (Dash) ve dalga. Kamikaze fitili.
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(0.4);
+        var kamiPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/Enemy_Kamikaze.prefab");
+        System.Func<EnemyBase> spawnKami = () => kamiPrefab == null ? null
+            : Object.Instantiate(kamiPrefab, pc.transform.position + new Vector3(3f, 1f, 0f), Quaternion.identity).GetComponent<EnemyBase>();
+        bool craterSeen = false, selfSeen = false;
+        int craters0 = OnseziSystem.Craters;
+        EnemyBase kami = spawnKami();
+        until = EditorApplication.timeSinceStartup + 25.0;
+        while (!(craterSeen && selfSeen) && EditorApplication.timeSinceStartup < until)
+        {
+            TempoManager.Instance.SetTempoImmediate(97f, true);
+            pc.currentHealth = pc.maxHealth;
+            if (kami == null || kami.IsDying) { yield return Seconds(0.3); kami = spawnKami(); }
+            craterSeen |= OnseziSystem.CraterCount > 0;
+            if (OnseziSystem.SelfGhostShown && !selfSeen) { selfSeen = true; Shot("onsezi_krater"); }
+            yield return null;
+        }
+        Check("kraterGorunur", craterSeen && OnseziSystem.Craters > craters0, OnseziSystem.Craters - craters0);
+        Check("kendiHayaletin", selfSeen, OnseziSystem.SelfGhosts);
+
+        // Gedik: darbe inmeden ~0,15 sn once kraterin icinden savur; darbe islemez.
+        int gedik0 = OnseziSystem.Cuts;
+        string cutDetail = "denenmedi";
+        int cutTries = 0;
+        until = EditorApplication.timeSinceStartup + 60.0;
+        while (OnseziSystem.Cuts == gedik0 && EditorApplication.timeSinceStartup < until && cutTries < 6)
+        {
+            TempoManager.Instance.SetTempoImmediate(97f, true);
+            pc.currentHealth = pc.maxHealth;
+            if (kami == null || kami.IsDying) { yield return Seconds(0.3); kami = spawnKami(); continue; }
+            ThreatRecord rec = kami.CurrentThreatId != 0 ? CombatCore.Threats.Get(kami.CurrentThreatId) : null;
+            if (rec == null || !rec.IsOpen || !rec.areaCircle || OnseziSystem.CraterCount == 0
+                || Vector2.Distance(pc.transform.position, new Vector2(rec.areaCenterX, rec.areaCenterY)) > rec.areaRadius * 0.8f
+                || rec.hitAt - Time.time > 0.16f) { yield return null; continue; }
+            cutTries++;
+            float hp = pc.currentHealth;
+            AstralSliceInputRig.PointAtGameplay(new Vector2(rec.areaCenterX, rec.areaCenterY));
+            AstralSliceInputRig.ClickLeft();
+            yield return Seconds(0.6);
+            cutDetail = "deneme " + cutTries + ", gedik " + (OnseziSystem.Cuts - gedik0) + ", can " + hp.ToString("F0") + "->" + pc.currentHealth.ToString("F0");
+            if (OnseziSystem.Cuts > gedik0) Shot("onsezi_gedik");
+        }
+        Check("gedikDarbeyiKeser", OnseziSystem.Cuts > gedik0 && pc.currentHealth >= pc.maxHealth - 0.5f, cutDetail);
+
+        // Merkez: darbeye az kala merkeze 0,4 m ve merkeze dogru Dash (govde durdurur); hasar yok, sonraki savurus dalga.
+        int center0 = OnseziSystem.CenterRides, waves0 = OnseziSystem.Waves;
+        string centerDetail = "denenmedi";
+        int centerTries = 0;
+        until = EditorApplication.timeSinceStartup + 60.0;
+        while (OnseziSystem.CenterRides == center0 && EditorApplication.timeSinceStartup < until && centerTries < 6)
+        {
+            TempoManager.Instance.SetTempoImmediate(97f, true);
+            pc.currentHealth = pc.maxHealth;
+            if (kami == null || kami.IsDying) { yield return Seconds(0.3); kami = spawnKami(); continue; }
+            ThreatRecord rec = kami.CurrentThreatId != 0 ? CombatCore.Threats.Get(kami.CurrentThreatId) : null;
+            if (rec == null || !rec.IsOpen || !rec.areaCircle || OnseziSystem.CraterCount == 0 || rec.hitAt - Time.time > 0.3f) { yield return null; continue; }
+            centerTries++;
+            Vector2 c = new Vector2(rec.areaCenterX, rec.areaCenterY);
+            Vector2 at = c + new Vector2(-0.4f, 0f);
+            pc.GetComponent<Rigidbody2D>().position = at;
+            pc.transform.position = at;
+            AstralSliceInputRig.PointAtGameplay(c);
+            yield return null;
+            AstralSliceInputRig.Tap(Key.LeftShift);
+            float hp = pc.currentHealth;
+            yield return Seconds(0.6);
+            centerDetail = "deneme " + centerTries + ", merkez " + (OnseziSystem.CenterRides - center0) + ", can " + hp.ToString("F0") + "->" + pc.currentHealth.ToString("F0");
+        }
+        Check("merkezDarbeyeBinilir", OnseziSystem.CenterRides > center0, centerDetail);
+        if (OnseziSystem.WaveReady)
+        {
+            kami = spawnKami();
+            yield return Seconds(0.2);
+            if (kami != null) { kami.Stun(5f); kami.transform.position = pc.transform.position + new Vector3(1.2f, 0f, 0f); }
+            AstralSliceInputRig.PointAtGameplay(kami != null ? (Vector2)kami.transform.position : (Vector2)pc.transform.position + Vector2.right);
+            yield return null;
+            AstralSliceInputRig.ClickLeft();
+            yield return Seconds(0.6);
+        }
+        Check("merkezDalgasi", OnseziSystem.Waves > waves0, OnseziSystem.Waves - waves0);
+        report["alan"] = "krater " + OnseziSystem.Craters + ", kendi " + OnseziSystem.SelfGhosts + ", gedik " + OnseziSystem.Cuts + "/" + OnseziSystem.CutTries
+            + ", merkez " + OnseziSystem.CenterRides + ", dalga " + OnseziSystem.Waves + ", okuma " + OnseziSystem.AreaReads;
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(0.4);
+
         // 3d) Onsezi acikken Tempo kendiliginden can doldurmaz; kapaliyken doldurur.
         foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
         yield return Seconds(0.3);
@@ -1817,6 +1907,39 @@ public static class AstralGameplayPlaytest
             yield return null;
         }
         Check("kapaliykenYok", offRevealed == 0, offWarn + " uyari karesi, " + offRevealed + " hayalet");
+
+        // 5) Boss: mermi halkasi/yelpazesinde bosluk izleri; sicramada krater.
+        OnseziSystem.Override = true;
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(0.4);
+        // Boss odasi once normal dalgalarla baslar: boss dogrudan cagrilir, digerleri temizlenir.
+        var bossPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/Enemy_Boss.prefab");
+        Check("bossPrefab", bossPrefab != null);
+        EnemyBoss bossInst = bossPrefab != null
+            ? Object.Instantiate(bossPrefab, Player().transform.position + new Vector3(4f, 2f, 0f), Quaternion.identity).GetComponent<EnemyBoss>() : null;
+        yield return Seconds(1.0);
+        // Halka ve yelpaze ikinci fazda (%50 can): can %45'e indirilir (yalniz test).
+        if (bossInst != null)
+        {
+            float max = bossInst.MaxHealth;
+            typeof(EnemyBase).GetField("currentHealth", Hidden).SetValue(bossInst, max * 0.45f);
+        }
+        int gaps0 = OnseziSystem.GapGhosts, bossCraters0 = OnseziSystem.Craters;
+        bool gapShot = false;
+        var bossMoves = new HashSet<string>();
+        until = EditorApplication.timeSinceStartup + 90.0;
+        while (OnseziSystem.GapGhosts == gaps0 && EditorApplication.timeSinceStartup < until)
+        {
+            TempoManager.Instance.SetTempoImmediate(97f, true);
+            if (Player() != null) Player().currentHealth = Player().maxHealth;
+            foreach (EnemyBase e in Living()) if (!(e is EnemyBoss)) e.TakeDamage(100000f);
+            foreach (EnemyBase e in Living()) if (e is EnemyBrain eb && eb.CurrentMoveId != null) bossMoves.Add(e.GetType().Name + ":" + eb.CurrentMoveId);
+            yield return null;
+        }
+        report["bossHamleleri"] = string.Join(", ", bossMoves) + " | canli: " + string.Join(", ", Living().Select(e => e.GetType().Name));
+        if (OnseziSystem.GapGhosts > gaps0) { yield return null; Shot("onsezi_bosluk"); gapShot = true; }
+        Check("bosHalkaBosluklari", gapShot, OnseziSystem.GapGhosts - gaps0);
+        report["boss"] = "bosluk " + (OnseziSystem.GapGhosts - gaps0) + ", krater " + (OnseziSystem.Craters - bossCraters0);
         OnseziSystem.Override = null;
         AttackRangeDisplay.Override = null;
         foreach (EnemyBase e in Living()) e.TakeDamage(100000f);

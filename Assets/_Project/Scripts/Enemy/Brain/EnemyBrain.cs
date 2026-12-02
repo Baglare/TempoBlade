@@ -67,6 +67,8 @@ public abstract class EnemyBrain : EnemyBase
     public bool IsSealed => sealedMove != null && Machine.Move == sealedMove;
     /// <summary>Suren hamlenin zincirdeki devami (yoksa bos): Kehanet hayaleti icin.</summary>
     public string NextMoveId => Machine.Move != null ? Machine.Move.followUpId : null;
+    /// <summary>Suren hamlenin kimligi (yoksa null); test ve olcum.</summary>
+    public string CurrentMoveId => Machine.Move != null ? Machine.Move.id : null;
 
     public bool SealCurrentMove()
     {

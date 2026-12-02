@@ -691,7 +691,8 @@ public partial class EnemyBoss
         }
         if (key != "leap") return;
         // Hedef yalniz izleme penceresinde (taahhut noktasina kadar) ve sinirli hizla oyuncuya gider; sonra donuk.
-        if (Machine.CanTrack(now))
+        // Onsezi muhuru inis noktasini oldugu yere civiler.
+        if (Machine.CanTrack(now) && !IsSealed)
         {
             Vector2 aim = LeapAimPoint();
             leapTarget = Vector2.MoveTowards(leapTarget, aim, LeapTrackSpeed * Time.deltaTime);
@@ -929,6 +930,42 @@ public partial class EnemyBoss
 
     // Halka ve yelpaze: hazirlikta acilan TEK hamle kaydi (TelegraphProjectileMove). Her mermi kimligini ondan turetir (ortak
     // kok, hamlenin savunma kurallari); atesten sonra hamle kaydi kapanir, temaslari mermiler tasir (inceleme 5, madde 4).
+    /// <summary>
+    /// Onsezi bosluk izleri: halka/yelpaze hazirligi suruyorsa merminin cikacagi yon listesi (halkada sabit acilar,
+    /// yelpazede o anki nisan), cikis noktasi ve atisa kalan sure.
+    /// </summary>
+    public bool TryForeseeVolley(System.Collections.Generic.List<Vector2> directions, out Vector2 origin, out float secondsUntilShot)
+    {
+        origin = firePoint != null ? (Vector2)firePoint.position : (Vector2)transform.position;
+        secondsUntilShot = -1f;
+        directions.Clear();
+        AttackDefinition m = Machine.Move;
+        if (IsDying || m == null || Machine.State != EnemyBrainState.Prepare || projectilePrefab == null) return false;
+        string key = EnemyMoveLibrary.StripSuffix(m.id);
+        if (key == "bullets")
+        {
+            int n = Mathf.Max(1, bulletBurstCount);
+            for (int i = 0; i < n; i++)
+            {
+                float a = 360f / n * i * Mathf.Deg2Rad;
+                directions.Add(new Vector2(Mathf.Cos(a), Mathf.Sin(a)));
+            }
+        }
+        else if (key == "fan")
+        {
+            int count = TrySpec(m.id, out EnemyMoveLibrary.BossMoveSpec s) ? Mathf.Max(1, s.count) : 3;
+            float baseAngle = Mathf.Atan2(Aim.y, Aim.x) * Mathf.Rad2Deg;
+            for (int i = 0; i < count; i++)
+            {
+                float a = (count == 1 ? baseAngle : baseAngle - m.arcDegrees * 0.5f + m.arcDegrees * i / (count - 1)) * Mathf.Deg2Rad;
+                directions.Add(new Vector2(Mathf.Cos(a), Mathf.Sin(a)));
+            }
+        }
+        else return false;
+        secondsUntilShot = Machine.StateEnd - Time.time;
+        return true;
+    }
+
     private void FireRing()
     {
         if (projectilePrefab == null || firePoint == null) { Debug.LogWarning("Boss Projectile Prefab eksik!"); return; }

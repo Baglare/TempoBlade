@@ -106,6 +106,7 @@ public partial class OnseziSystem : MonoBehaviour
         sealReadyAt = 0f;
         lastGlimpse = -10f;
         ResetRanged();
+        ResetArea();
         seenAt.Clear();
         revealed.Clear();
         ghosts.Clear();
@@ -137,6 +138,7 @@ public partial class OnseziSystem : MonoBehaviour
             {
                 EnemyBase e = enemies[i];
                 if (e == null || e.IsDying || !e.TryGetComponent(out EnemyAttackTelegraph t) || !t.HasWedge) continue;
+                if (IsAreaOrVolley(e)) continue; // alan darbesi ve mermi halkasi kendi hayaletini alir (krater, bosluk)
                 float left = t.SecondsUntilHit;
                 if (left <= 0f || left > window) continue;
                 revealed.Add(t);
@@ -152,7 +154,8 @@ public partial class OnseziSystem : MonoBehaviour
             }
         }
         UpdateRanged(Enabled ? tier : 0);
-        HintTarget = Enabled && tier >= 3 && (revealed.Count > 0 || foreseen.Count > 0) && SealReady ? SealCandidate() : null;
+        UpdateArea(Enabled ? tier : 0);
+        HintTarget = Enabled && tier >= 3 && (revealed.Count > 0 || foreseen.Count > 0 || areaOwners.Count > 0) && SealReady ? SealCandidate() : null;
         if (HintTarget != null && TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Interact))
             TrySeal();
         if (hint != null) hint.enabled = HintTarget != null; // kapaliyken OnGUI cagrilmaz
@@ -185,6 +188,12 @@ public partial class OnseziSystem : MonoBehaviour
             if (b == null || b.IsSealed) continue;
             float d = Vector2.Distance(aim, b.transform.position);
             if (d < bestDist) { bestDist = d; best = b; }
+        }
+        foreach (KeyValuePair<EnemyBrain, Vector2> pair in areaOwners)
+        {
+            if (pair.Key == null || pair.Key.IsSealed) continue;
+            float d = Mathf.Min(Vector2.Distance(aim, pair.Key.transform.position), Vector2.Distance(aim, pair.Value));
+            if (d < bestDist) { bestDist = d; best = pair.Key; }
         }
         return best;
     }
@@ -378,7 +387,21 @@ public partial class OnseziSystem : MonoBehaviour
             return g;
         }
 
-        private void Copy(EnemyBase enemy, Vector3 shift, float strength)
+        /// <summary>Kendi hayaletin: oyuncunun o anki pozu, kameraya gore yana yigilmis (alan darbesinin icindeyken).</summary>
+        public static Ghost MakeSelf(Component player)
+        {
+            var g = new Ghost { block = new MaterialPropertyBlock() };
+            Vector3 pivot = World(player.transform.position);
+            g.root = new GameObject("OnseziSelfGhost");
+            g.root.transform.position = pivot;
+            g.Copy(player, Vector3.zero, 1f);
+            Camera cam = IsoStage.ActiveCamera != null ? IsoStage.ActiveCamera : Camera.main;
+            Vector3 axis = cam != null ? cam.transform.forward : Vector3.forward;
+            g.root.transform.RotateAround(pivot, axis, 78f);
+            return g;
+        }
+
+        private void Copy(Component enemy, Vector3 shift, float strength)
         {
             Ghost g = this;
             foreach (SkinnedMeshRenderer smr in enemy.GetComponentsInChildren<SkinnedMeshRenderer>(false))
@@ -417,9 +440,10 @@ public partial class OnseziSystem : MonoBehaviour
             IsoStage.ActiveCamera != null ? new Vector3(p.x, p.y, Iso3DSettings.DepthForY(p.y)) : new Vector3(p.x, p.y, 0f);
 
         /// <summary>left01: vurusa kalan oran (1 = yeni belirdi, 0 = vurus ani). Hayalet vurusa yaklastikca belirginlesir.</summary>
-        public void Show(float left01)
+        public void Show(float left01) => Show(left01, sealedLook ? SealColor : read ? new Color(0.55f, 0.95f, 1f, 1f) : GhostColor);
+
+        public void Show(float left01, Color c)
         {
-            Color c = sealedLook ? SealColor : read ? new Color(0.55f, 0.95f, 1f, 1f) : GhostColor;
             float a = Mathf.Lerp(0.55f, 0.18f, Mathf.Clamp01(left01));
             for (int i = 0; i < parts.Count; i++)
             {
