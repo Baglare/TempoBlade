@@ -113,7 +113,7 @@ public class SliceTelegraphs : MonoBehaviour
                     if (telegraph == null) continue; // ilk uyarida eklenir; sonraki kare yeniden aranir
                     telegraphs[enemy] = telegraph;
                 }
-                if (!telegraph.TryGetWedge(out EnemyAttackTelegraph.WedgeState w)) continue;
+                if (!AttackRangeDisplay.Visible || !telegraph.TryGetWedge(out EnemyAttackTelegraph.WedgeState w)) continue;
 
                 MeshRenderer r = Renderer(used++);
                 Vector3 p = enemy.transform.position;

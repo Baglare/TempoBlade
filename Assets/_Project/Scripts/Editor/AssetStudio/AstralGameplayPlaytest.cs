@@ -90,7 +90,7 @@ public static class AstralGameplayPlaytest
         }
         AstralSliceInputRig.Begin();
         string[] args = Environment.GetCommandLineArgs();
-        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
+        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbStage6") >= 0 ? Stage6Scenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
         EditorApplication.update += Tick;
     }
 
@@ -1126,10 +1126,29 @@ public static class AstralGameplayPlaytest
             ActionResolver ar = CombatCore.Actions;
             float n = CombatCore.Now;
             trace.Add("[dash " + ar.Evaluate(ActionKind.Dash, n).verdict + ", bekleme " + ar.Cooldowns.Remaining(CooldownLedger.KeyOf(ActionKind.Dash), n).ToString("F2")
-                + ", serit " + ar.PhaseOf(ActionKind.Dash, n) + "/" + ar.PhaseOf(ActionKind.Parry, n) + "]");
+                + ", serit " + ar.PhaseOf(ActionKind.Dash, n) + "/" + ar.PhaseOf(ActionKind.Parry, n)
+                + ", zaman " + Time.timeScale.ToString("F2") + ", hareket " + mover.canMove + ", kilit " + mover.IsMovementLocked
+                + ", girdi " + AstralSliceInputRig.Ready + ", tempo " + (TempoManager.Instance != null ? TempoManager.Instance.tempo.ToString("F0") : "-") + "]");
         }
+        // Dash govdeye carpinca durur: sahnenin yeni dogurdugu bir dusman yola dusmesin (yakinda canli dusman kalmayana dek).
+        double clearUntil = EditorApplication.timeSinceStartup + 3.0;
+        while (EditorApplication.timeSinceStartup < clearUntil && Living().Any(e => Vector2.Distance(e.transform.position, me) < 6f))
+        {
+            foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+            yield return null;
+        }
+        System.Action<Vector2> onDash = d => trace.Add("[Dash yonu " + d.x.ToString("F2") + "," + d.y.ToString("F2") + "]");
+        mover.OnDodgeStarted += onDash;
         AstralSliceInputRig.Tap(Key.LeftShift);
         Vector2 center = me - aim * 0.9f;
+        for (int k = 0; k < 6 && !mover.IsDashInvulnerable; k++) yield return null;
+        if (!mover.IsDashInvulnerable)
+        {
+            // Teshis: tus Dash baslatmadiysa ayni istegi oyunun kendi yolundan dogrudan ver ve sonucunu yaz.
+            ActionDecision d = PlayerActionDriver.EnsureFor(mover.gameObject).Request(ActionKind.Dash, aim);
+            trace.Add("[tus Dash baslatmadi; dogrudan istek " + d.verdict + "]");
+        }
+        mover.OnDodgeStarted -= onDash;
         yield return Watch(1.0f);
         float away = Vector2.Distance(rb.position, center);
         Row("patlamaDashIleCikis", S3Outcome(id) == "Dodged" && p.currentHealth >= hp && S3Rewards() == rw + 1 && away > 1.4f, id, hp, rw,
@@ -1433,6 +1452,76 @@ public static class AstralGameplayPlaytest
         }
         foreach (EnemyBase e in made) if (e != null && !e.IsDying) e.TakeDamage(100000f);
         yield return Seconds(1.0);
+        Check("senaryoBitti", true);
+    }
+
+    // ---- Asama 6 ilk adim (-tbStage6): menzil uyarilari varsayilan kapali, ayarla acilir; nisan cizgisi temaya uygun ----
+
+    private static IEnumerator Stage6Scenario()
+    {
+        report["schema"] = "tb.stage6/1";
+        yield return Until(() => Player() != null && SaveManager.Instance != null && RoomManager.Instance != null, 60);
+        if (Player() == null || RoomManager.Instance == null)
+        {
+            Check("oyunAcildi", false);
+            yield break;
+        }
+        keepAlive = true;
+        report["kayitliAyar"] = TempoSettings.ShowAttackRanges; // bilgi: kullanicinin kendi ayari; test yazmaz
+        AttackRangeDisplay.Override = false; // varsayilan davranis (kalici ayar okunmaz, yazilmaz)
+        yield return StartRoom("Room_01.asset", null);
+        yield return F8();
+        yield return Seconds(1.0);
+
+        EnemyAttackTelegraph warned = null;
+        double until = EditorApplication.timeSinceStartup + 25.0;
+        while (warned == null && EditorApplication.timeSinceStartup < until)
+        {
+            foreach (EnemyBase e in Living())
+                if (e.TryGetComponent(out EnemyAttackTelegraph t) && t.TryGetWedge(out _)) { warned = t; break; }
+            yield return null;
+        }
+        Check("uyariYakalandi", warned != null);
+        if (warned != null)
+        {
+            var wedge = (MeshRenderer)typeof(EnemyAttackTelegraph).GetField("wedgeRenderer", Hidden).GetValue(warned);
+            var marker = (SpriteRenderer)typeof(EnemyAttackTelegraph).GetField("markerRenderer", Hidden).GetValue(warned);
+            Check("menzilVarsayilanGizli", wedge != null && !wedge.enabled && warned.TryGetWedge(out _), wedge != null ? wedge.enabled.ToString() : "yok");
+            Check("basUstuUyariKalir", marker != null && marker.enabled);
+            Shot("asama6_menzil_kapali");
+            AttackRangeDisplay.Override = true;
+            yield return null;
+            yield return null;
+            bool shown = warned != null && warned.TryGetWedge(out _) ? wedge.enabled : true;
+            Check("ayarlaAcilir", shown);
+            Shot("asama6_menzil_acik");
+            AttackRangeDisplay.Override = false;
+        }
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(0.5);
+
+        // Nisan cizgisi: Yatay Goz'un cizgisi kalir, rengi temaya uygun (kizil degil).
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/Enemy_Deadeye.prefab");
+        GameObject dead = Object.Instantiate(prefab, Player().transform.position + new Vector3(5f, 2f, 0f), Quaternion.identity);
+        LineRenderer line = null;
+        until = EditorApplication.timeSinceStartup + 25.0;
+        while (line == null && EditorApplication.timeSinceStartup < until)
+        {
+            EnemyAimTelegraph aim = dead != null ? dead.GetComponent<EnemyAimTelegraph>() : null;
+            LineRenderer l = aim != null ? aim.GetComponentInChildren<LineRenderer>(true) : null;
+            if (l != null && l.enabled) line = l;
+            yield return null;
+        }
+        Check("nisanCizgisiVar", line != null);
+        if (line != null)
+        {
+            Color c = line.startColor;
+            Check("nisanCizgisiTemaRengi", c.b > 0.9f && c.r < 0.9f && c.g > 0.5f, c.ToString());
+            Shot("asama6_nisan_cizgisi");
+        }
+        if (dead != null) dead.GetComponent<EnemyBase>().TakeDamage(100000f);
+        AttackRangeDisplay.Override = null;
+        yield return Seconds(0.5);
         Check("senaryoBitti", true);
     }
 

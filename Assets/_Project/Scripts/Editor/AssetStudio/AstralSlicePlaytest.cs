@@ -175,6 +175,8 @@ public static class AstralSlicePlaytest
     {
         if (routine != null) return;
         startedAt = EditorApplication.timeSinceStartup;
+        // Bu test menzil ciziminin mekanikle ayni oldugunu olcer: menzil gorunur zorlanir (kalici ayara dokunulmaz).
+        AttackRangeDisplay.Override = true;
         CombatCore.AddFactListener(OnFact);
         routine = Scenario();
         EditorApplication.update += Tick;
@@ -6715,6 +6717,7 @@ public static class AstralSlicePlaytest
 
     private static void Finish(bool completed)
     {
+        AttackRangeDisplay.Override = null;
         if (finished) return;
         finished = true;
         EditorApplication.update -= Tick;

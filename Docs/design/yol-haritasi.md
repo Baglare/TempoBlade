@@ -12,7 +12,7 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 | 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kodlandı; toplu denemede eklenecek |
 | 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Kodlandı; toplu denemede eklenecek |
 | 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Üretildi; toplu denemede eklenecek |
-| 6 | Tempo Etkileri | Tempo'nun ne verdiği birlikte düşünülür; kod yok | Yön kararı; uygulama ayrı onay |
+| 6 | Tempo Etkileri | Önsezi: Tempo geleceği gösterir | Yön seçildi; prototip adım adım |
 | 7 | Ödüller ve kapılar | Geçici ödüllerin yerine gerçek sistem | Tasarım onayı |
 | 8 | Blender 2: kalan üretim | Kalan düşmanlar, boss'lar, silahlar, Hub, odalar | Her paket için taslak ve üretim onayı |
 | 9 | Elitler ve mini boss'lar | Gerçek odalarda elit ve mini boss | Tasarım onayı |
@@ -149,7 +149,22 @@ Odalardaki 399 düşmanın %37'si yeni gövdeli. Bu paketle oran %84 olur (Dashe
 
 Zorluklar: Kamikaze'nin şişkin gövdesi, Dasher'ın öne eğik duruşu, Deadeye'ın arbaleti, Caster'ın uzun cüppesi. Üretim öncesi kalite işi: Muhafız'daki köşeli yüzey sorunu yeni gövdelerde tekrarlanmamalı.
 
-## Aşama 6 — Tempo Etkileri (düşünme konusu)
+## Aşama 6 — Tempo Etkileri: Önsezi (yön seçildi, 2026-12-02; ilk adım kodlandı)
+**Seçilen yön: Önsezi.** Tempo geleceği gösterir: kademe arttıkça düşmanın az sonraki saldırısı, ineceği yerde yarı saydam bir **hayalet** (darbe anındaki poz ve silah izi) olarak önceden görünür. Kullanıcı "Av Çevrilir"i (kaçan düşman kovalamak sıkıcı olabilir) ve salt Parry'e bağlı görüşü reddetti; her oyun tarzına somut kullanım istedi.
+- Hayaletin önden gelişi: T0 yok, T1 0,15 sn, T2 0,3 sn, T3 0,5 sn + hamle zinciri. Hasar ×1 / 1,08 / 1,15 / 1,25 (denge sonra). Kendiliğinden can dolması kalkar.
+- Her tarz: **Dash** hayaletin vuruş izinden geçerse düşmanın arkasında çıkar; **çarpışma** hayaletin silahına erken vurursa düşman sendeler; **saldırı** hayaletin yerine pusu vuruşu; **Parry / Kanlı Kabul** zamanlama kolaylığı.
+- **Can:** hayaleti doğru okumak (hangi yolla olursa) eşit, az can verir; bir düşman saldırısı en çok bir kez (aşama 3'teki tek ödül kuralı).
+- **T3 Kehanet:** bütün zincir görünür; bir hayalet mühürlenirse düşman o hamleyi yapmak zorunda kalır.
+- **Yalan söyleyen hayalet yok** (kullanıcı kararı). Düellocu'nun sahte hamlesinde hayalet çıkmaz.
+- Kalabalık riski prototipte denenir (eski uyarıyı soldurma ya da yalnız sana yönelenler). Zayıflama hissi şimdilik sorun değil (oyunu yalnız kullanıcı oynuyor); denge ileride.
+
+**Menzil uyarıları (kullanıcı kararı):** saldırı menzili ve dolumu varsayılan olarak **görünmez**. Kalır: baş üstü uyarı barı, boss özel alan şekilleri (hangileri sonra seçilecek), tehlike nesneleri, Yatay Göz'ün nişan çizgisi (kızıl yerine temaya uygun renk), Kamikaze fitil çemberi (kapanan halka gelene kadar). Yeniden açma: Ayarlar > Oynanış > "Saldırı menzillerini göster" (varsayılan kapalı); ileride Önsezi ve perk.
+
+**İlk adım (kodlandı):** `AttackRangeDisplay` (ayar + yalnız testte kalıcı olmayan geçersiz kılma); yer dilimi, dilimdeki zemin konisi ve kanal ışığının uyarı altında sönmesi bu anahtara bağlı; saldırı durumu (bakış, ekran koruması, analiz) aynen yazılır. Nişan çizgisi mor-beyaz, T3'te daha parlak. Sıradaki: hayalet ve Dash'le arkaya geçiş prototipi.
+- **Test (son kod):** Omurga 421/421, savaş 5160/5160; izole Unity `-tbStage6` 11/11 (menzil varsayılan gizli, baş üstü uyarı kalır, ayarla açılır, nişan çizgisi tema renginde), dilim 26/26 (dilim testi çizimi ölçtüğü için menzili geçici zorlar), oyun 71/71, odalar 138/138, aşama 3 9/9 (üç koşu); kayıtlar aynı. Testler ayarı yazmaz (editörde PlayerPrefs kullanıcının kendi kaydıdır).
+- **Dash hatası düzeltildi (aşama 3 yan bulgusu):** Dash, zaten değilen bir gövdeden uzaklaşırken de engel sayıyordu; düşmana ya da çekirdeğe yaslanmışken kaçılamıyordu. Artık değilen gövdeden uzaklaşan Dash engellenmez; gövdeye doğru Dash eskisi gibi durur (`PlayerController` gövde denetimi). Aşama 3 testindeki aralıklı kırmızı bundandı.
+
+### Önceki not (düşünme aşaması)
 Kullanıcı (2026-12-02): "şu anki Tempo Etkileri de garip. Ne verdiğini ben bile hatırlamıyorum." Bu aşamada önce birlikte düşünülür. Kod, ancak seçilen yön ayrıca onaylanınca değişir; o zamana kadar değerler aynı kalır.
 
 **Bugünkü durum** (2026-12-02, kod ve kayıtlı ayarlar okundu; Unity'de ölçülmedi; perk ve silah etkileri hariç):

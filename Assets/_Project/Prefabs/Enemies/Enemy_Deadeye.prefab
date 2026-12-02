@@ -358,7 +358,7 @@ MonoBehaviour:
   firePermissionRange: 12.5
   shotCooldown: 3.2
   lockAimDuration: 1
-  lockAimColor: {r: 1, g: 0.18, b: 0.18, a: 0.95}
+  lockAimColor: {r: 0.78, g: 0.68, b: 1, a: 0.95}
   telegraphStartWidth: 0.04
   telegraphEndWidth: 0.12
   repositionTriggerRange: 3.2
@@ -393,7 +393,7 @@ MonoBehaviour:
     t3ShotDamageMultiplier: 1.15
     t3ProjectileSpeedMultiplier: 1.2
     t3RecoveryDuration: 0.55
-    t3TelegraphColor: {r: 1, g: 0.3, b: 0.12, a: 1}
+    t3TelegraphColor: {r: 0.95, g: 0.88, b: 1, a: 1}
     t3TelegraphWidthMultiplier: 1.4
   deathAnimDuration: 0.7
 --- !u!114 &730000000000000001

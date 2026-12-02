@@ -62,7 +62,8 @@ public static class AstralScreenGuard
     public static void PublishWarnings()
     {
         int count = 0;
-        if (!ChannelShadeDisabled)
+        // Kanal isiginin uyari altinda sonmesi menzili zeminde gosterir: menzil gorunmuyorsa yayimlanmaz.
+        if (!ChannelShadeDisabled && AttackRangeDisplay.Visible)
         {
             IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
             for (int i = 0; i < enemies.Count && count < MaxWedges; i++)

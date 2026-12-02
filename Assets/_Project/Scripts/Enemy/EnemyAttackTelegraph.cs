@@ -178,7 +178,8 @@ public class EnemyAttackTelegraph : MonoBehaviour
             float alpha = striking ? 1f - after : 1f;
             BuildWedge(fill, alpha, striking);
             wedgeObject.transform.position = transform.position;
-            wedgeRenderer.enabled = true;
+            // Durum (wedgeState) her zaman yazilir: bakis, ekran korumasi ve analiz onu okur. Yalniz cizim ayara bagli.
+            wedgeRenderer.enabled = AttackRangeDisplay.Visible;
             wedgeState = new WedgeState
             {
                 direction = wedgeDir, inner = wedgeInner, reach = wedgeReach, arcDegrees = wedgeArc,

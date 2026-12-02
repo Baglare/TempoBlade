@@ -21,7 +21,7 @@ public class EnemyDeadeye : EnemyBrain
         public float t3ShotDamageMultiplier = 1.25f;
         public float t3ProjectileSpeedMultiplier = 1.2f;
         public float t3RecoveryDuration = 0.55f;
-        public Color t3TelegraphColor = new Color(1f, 0.3f, 0.12f, 1f);
+        public Color t3TelegraphColor = new Color(0.95f, 0.88f, 1f, 1f);
         public float t3TelegraphWidthMultiplier = 1.4f;
     }
 
@@ -36,7 +36,7 @@ public class EnemyDeadeye : EnemyBrain
     public float lockAimDuration = 0.95f;
     [Tooltip("Kilit oncesi nisanin en yuksek donus hizi (derece/sn); karar motorundaki takip siniri.")]
     public float aimTrackDegreesPerSecond = 220f;
-    public Color lockAimColor = new Color(1f, 0.18f, 0.18f, 0.95f);
+    public Color lockAimColor = new Color(0.78f, 0.68f, 1f, 0.95f); // temaya uygun (kullanici karari 2026-12-02)
     public float telegraphStartWidth = 0.04f;
     public float telegraphEndWidth = 0.12f;
 

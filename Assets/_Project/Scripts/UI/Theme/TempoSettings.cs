@@ -33,6 +33,7 @@ public static class TempoSettings
     private const string KeyCombatText = "TempoBlade.CombatText";
     private const string KeyConfine = "TempoBlade.ConfineCursor";
     private const string KeyPauseFocus = "TempoBlade.PauseOnFocusLoss";
+    private const string KeyShowRanges = "TempoBlade.ShowAttackRanges";
 
     /// <summary>FPS siniri secenekleri (0 = sinirsiz).</summary>
     public static readonly int[] FpsOptions = { 30, 60, 75, 120, 144, 165, 240, 0 };
@@ -204,6 +205,16 @@ public static class TempoSettings
         set => PlayerPrefs.SetInt(KeyAimAssist, value ? 1 : 0);
     }
 
+    /// <summary>
+    /// Dusman saldirilarinin yer menzili ve dolumu (kullanici karari 2026-12-02: varsayilan KAPALI). Bas ustu uyari, boss
+    /// alan sekilleri, tehlike nesneleri ve nisan cizgisi bundan etkilenmez. Bkz. AttackRangeDisplay.
+    /// </summary>
+    public static bool ShowAttackRanges
+    {
+        get => PlayerPrefs.GetInt(KeyShowRanges, 0) == 1;
+        set => PlayerPrefs.SetInt(KeyShowRanges, value ? 1 : 0);
+    }
+
     public static bool DamageNumbers
     {
         get => PlayerPrefs.GetInt(KeyDamageNumbers, 1) == 1;
@@ -239,7 +250,7 @@ public static class TempoSettings
     public static void ResetToDefaults()
     {
         foreach (string k in new[] { KeyVolume, KeyFullscreen, KeyWindowMode, KeyResW, KeyResH, KeyVSync, KeyFps, KeyQuality,
-                     KeySfx, KeyMusic, KeyMuteBg, KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyCinematic, KeyDamageNumbers, KeyAimAssist, KeyCombatText, KeyConfine, KeyPauseFocus })
+                     KeySfx, KeyMusic, KeyMuteBg, KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyCinematic, KeyDamageNumbers, KeyAimAssist, KeyCombatText, KeyConfine, KeyPauseFocus, KeyShowRanges })
             PlayerPrefs.DeleteKey(k);
         ApplyAll();
     }

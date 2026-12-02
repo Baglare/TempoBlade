@@ -4,7 +4,8 @@ using UnityEngine;
 public class EnemyAimTelegraph : MonoBehaviour
 {
     [Header("Visuals")]
-    [SerializeField] private Color telegraphColor = new Color(1f, 0.18f, 0.18f, 0.92f);
+    // Kullanici karari (2026-12-02): nisan cizgisi kalir, kizil yerine temaya uygun mor-beyaz (Art Bible: oz isigi #8B5CF6).
+    [SerializeField] private Color telegraphColor = new Color(0.78f, 0.68f, 1f, 0.92f);
     [SerializeField] private float startWidth = 0.04f;
     [SerializeField] private float endWidth = 0.11f;
     [SerializeField] private int sortingOrder = 120;

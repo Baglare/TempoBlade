@@ -859,6 +859,10 @@ public class PlayerController : MonoBehaviour
                 bool hitSolid = !hitCollider.isTrigger;
                 if (!enemy && !hitSolid)
                     continue;
+                // Zaten degilen (ortusen) govdeden UZAKLASAN hareket engellenmez: dusmana ya da kararsiz cekirdege
+                // yaslanmisken ondan Dash ile kacilabilmeli. Govdeye DOGRU hareket eskisi gibi durur.
+                if (dashBlockCastBuffer[i].distance <= DashBlockSkin && Vector2.Dot(dashBlockCastBuffer[i].normal, direction) > 0.1f)
+                    continue;
 
                 allowedDistance = Mathf.Max(0f, dashBlockCastBuffer[i].distance - DashBlockSkin);
                 blocked = true;
