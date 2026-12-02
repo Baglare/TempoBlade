@@ -1,6 +1,6 @@
 # TempoBlade yol haritası
 
-Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1'i kullanıcı denedi ("Sorunsuz"). Aşama 2'yi kullanıcı denedi ("Sorunsuz"). Aşama 3 kodlandı ve izole kopyada test edildi; deneme kopyasına eklenmeyi bekliyor.** Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
+Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1'i kullanıcı denedi ("Sorunsuz"). Aşama 2'yi kullanıcı denedi ("Sorunsuz"). Aşama 3 kodlandı ve izole kopyada test edildi. Aşama 4'te taslaklar kullanıcının seçimini bekliyor.** Kullanıcı kararı (2026-12-02): aşamalar `unity_pull`'a tek tek eklenmez; kullanıcı denemeye hazır olduğunda birikenlerin hepsi birlikte eklenir. Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
 
 ## Kısa sıra
 
@@ -9,8 +9,8 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 | 0 | Kural ve deneme kopyası | Koruma kuralı netleşir, biten düzeltmeler oynanır | Bitti (kullanıcı denedi: "Sorunsuz") |
 | 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | Bitti (kullanıcı denedi: "Sorunsuz") |
 | 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Bitti (kullanıcı denedi: "Sorunsuz") |
-| 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kodlandı; `unity_pull` kapalıyken ekleme ve deneme |
-| 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Taslak seçimi |
+| 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kodlandı; toplu denemede eklenecek |
+| 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Taslak seçimi (taslaklar hazır) |
 | 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Önce taslak, sonra üretim onayı |
 | 6 | Tempo Etkileri | Tempo'nun ne verdiği birlikte düşünülür; kod yok | Yön kararı; uygulama ayrı onay |
 | 7 | Ödüller ve kapılar | Geçici ödüllerin yerine gerçek sistem | Tasarım onayı |
@@ -100,7 +100,8 @@ Dash'siz halkanın dışında kalmak hasar almaz ama ödül de vermez. Bağ yaln
 **Oyunda ne zaman görülür:** bu üç elit saldırısı bugün gerçek odalarda çıkmıyor; değişiklik oyunda aşama 9'da görünür. Şimdilik yalnız normal Tuzakçı'nın zehri var ve o değişmedi.
 **Denenmeyen:** build, gerçek ekran, fare, Kanlı Kabul formunda patlama (hızlı testte kural doğrulandı), patlayan mermi Unity'de (aynı yolu kullanıyor, yalnız derlendi).
 
-## Aşama 4 — Dükkân, Demirci, İstatistikler
+## Aşama 4 — Dükkân, Demirci, İstatistikler (taslaklar hazır, 2026-12-02; seçim bekleniyor)
+**Taslaklar:** `Docs/design/asama4-taslaklar.html` (tarayıcıda çalışan taslak, Unity çıktısı değil; değerler örnek, eşya adları ve fiyatları oyundan). Üçü aşağıdaki fikirlerin tıklanabilir hâli: terazi alımı ve satışı tek mekanizmayla yapar (Al/Sat sekmesi kalkar); kırık hattında her Tavlama Taşı aralığı kapatır, yemin kılıcın yüzüne kazınır; beden haritasında menzil kılıcın boyu, saldırı hızı savuruş yayındaki çentiklerdir, raftaki silahın hayaleti elde görünür.
 Önce çalışan ve boyutu küçük taslaklar kullanıcıya gösterilir; seçimden sonra üçü birlikte tamamlanır. Asistanın ilk fikirleri:
 - **Dükkân, terazi:** ürün listesi yerine büyük bir terazi. Altın bir kefede, eşya diğerinde; fiyatı kefenin eğimi gösterir. Silahlar tek rafta durur. Risk: fiyat okumak yavaşlayabilir; yanında sayı da yazılır.
 - **Demirci, kırık hattı:** silah yatay bir kırık boyunca parçalara ayrılır. Her parça bir geliştirmedir ve başarı ihtimalini parçaların birbirine yaklaşması anlatır. Risk: ihtimal yanlış okunabilir; yüzde de yazılır.
