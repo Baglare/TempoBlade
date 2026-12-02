@@ -520,8 +520,26 @@ public class PlayerController : MonoBehaviour
 
     // --- DODGE LOGIC ---
     /// <param name="lane">Baslamis Dash'in Hareket seridi: hareket ve dokunulmazlik penceresi onun saatinden kurulur.</param>
+    // Onsezi (asama 6 prototipi): hayaletin vurus izinden atilan Dash dusmanin arkasina yonlenir; dusman govdelerinden
+    // gecer ve hedefte durur. Yalniz baslamis bir Dash'i yonlendirir; sure, dokunulmazlik ve bekleme degismez.
+    private bool dashPhase;
+    private Vector2 dashGoal;
+    public bool IsPhaseDash => dashPhase;
+
+    public bool PhaseDashTo(Vector2 goal)
+    {
+        if (currentState != PlayerState.Dodging || rb == null) return false;
+        Vector2 d = goal - rb.position;
+        if (d.sqrMagnitude < 0.01f) return false;
+        dodgeDir = d.normalized;
+        dashGoal = goal;
+        dashPhase = true;
+        return true;
+    }
+
     private void StartDodge(Vector2 dir, ActionTimeline lane)
     {
+        dashPhase = false;
         HeroFormProfile formProfile = HeroFormTuning.Active;
         currentState = PlayerState.Dodging;
         dodgeDir = dir;
@@ -577,6 +595,17 @@ public class PlayerController : MonoBehaviour
         float now = CombatCore.Now;
         float distance = dashTrack.Advance(now);
         dodgeTimer = Mathf.Max(0f, dashMoveEnd - now);
+        if (dashPhase)
+        {
+            float left = Vector2.Dot(dashGoal - rb.position, dodgeDir);
+            distance = Mathf.Min(distance, Mathf.Max(0f, left));
+            if (left <= 0.02f)
+            {
+                dashTrack.Stop();
+                EndDodge(true);
+                return;
+            }
+        }
         rb.linearVelocity = Vector2.zero;
         if (distance > 0f && MoveStep(dodgeDir, distance, true, out bool hitEnemy))
         {
@@ -599,6 +628,7 @@ public class PlayerController : MonoBehaviour
     {
         if (currentState != PlayerState.Dodging)
             return;
+        dashPhase = false;
         IsInvulnerable = false;
         // V3 (tasarim 5): duvara/govdeye carpan ya da kesilen Dash'in dokunulmazligi hareketle biter; yoksa birkac santim
         // ilerleyen Dash 0.16 sn dokunulmaz kalip Perfect Dash odulu alabiliyordu (inceleme).
@@ -854,7 +884,7 @@ public class PlayerController : MonoBehaviour
 
                 bool enemy = hitCollider.GetComponentInParent<EnemyBase>() != null;
                 // Form: Iblis'in Golge Atilmasi dusmanlarin icinden gecer (normal dash'te).
-                if (enemy && dodge && HeroFormTuning.Active.dashPassesThroughEnemies)
+                if (enemy && dodge && (HeroFormTuning.Active.dashPassesThroughEnemies || dashPhase))
                     continue;
                 bool hitSolid = !hitCollider.isTrigger;
                 if (!enemy && !hitSolid)

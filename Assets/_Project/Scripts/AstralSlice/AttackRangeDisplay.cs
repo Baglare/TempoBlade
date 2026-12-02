@@ -12,6 +12,9 @@ public static class AttackRangeDisplay
 
     public static bool Visible => Override ?? TempoSettings.ShowAttackRanges;
 
+    /// <summary>Bu uyarinin menzili gorunur mu: ayar acik ya da Onsezi (Tempo) bu saldiriyi onceden gosteriyor.</summary>
+    public static bool VisibleFor(EnemyAttackTelegraph telegraph) => Visible || OnseziSystem.Reveals(telegraph);
+
     [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => Override = null;
 }

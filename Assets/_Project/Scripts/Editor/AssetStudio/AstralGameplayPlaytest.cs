@@ -90,7 +90,7 @@ public static class AstralGameplayPlaytest
         }
         AstralSliceInputRig.Begin();
         string[] args = Environment.GetCommandLineArgs();
-        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbStage6") >= 0 ? Stage6Scenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
+        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbStage6") >= 0 ? Stage6Scenario() : Array.IndexOf(args, "-tbOnsezi") >= 0 ? OnseziScenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
         EditorApplication.update += Tick;
     }
 
@@ -398,7 +398,8 @@ public static class AstralGameplayPlaytest
         Shot("07_ayni_an_acik");
         yield return F8();
         yield return Seconds(0.6);
-        Check("kapanincaYeniGovdeKalmadi", NewBodies() == 0, NewBodies());
+        Check("kapanincaYeniGovdeKalmadi", NewBodies() == 0, string.Join(", ", Object.FindObjectsByType<AstralCharacterVisual>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Where(v => v.Shown).Select(v => v.Id + "@" + (v.GetComponentInParent<EnemyBase>() != null ? v.GetComponentInParent<EnemyBase>().name + (v.GetComponentInParent<EnemyBase>().IsDying ? "(oluyor)" : "") : v.transform.root.name))));
         report["ayniAnZaman"] = Time.timeScale;
         Shot("07_ayni_an_kapali");
         Time.timeScale = 1f;
@@ -1492,7 +1493,8 @@ public static class AstralGameplayPlaytest
             AttackRangeDisplay.Override = true;
             yield return null;
             yield return null;
-            bool shown = warned != null && warned.TryGetWedge(out _) ? wedge.enabled : true;
+            // Yeni gorunumde eski yay bilerek kapanir, yerine dilim konisi cizilir (SliceTelegraphs): ikisi de 'gorunur' sayilir.
+            bool shown = !(warned != null && warned.TryGetWedge(out _)) || (AttackRangeDisplay.VisibleFor(warned) && (AstralSlice.Active || wedge.enabled));
             Check("ayarlaAcilir", shown);
             Shot("asama6_menzil_acik");
             AttackRangeDisplay.Override = false;
@@ -1521,6 +1523,133 @@ public static class AstralGameplayPlaytest
         }
         if (dead != null) dead.GetComponent<EnemyBase>().TakeDamage(100000f);
         AttackRangeDisplay.Override = null;
+        yield return Seconds(0.5);
+        Check("senaryoBitti", true);
+    }
+
+    // ---- Asama 6 Onsezi prototipi (-tbOnsezi): hayalet kademeye bagli, arkaya gecen Dash, can, kapatma ----
+
+    private static IEnumerator HoldTempo(float tempo, double seconds)
+    {
+        double until = EditorApplication.timeSinceStartup + seconds;
+        while (EditorApplication.timeSinceStartup < until)
+        {
+            TempoManager.Instance.SetTempoImmediate(tempo, true);
+            yield return null;
+        }
+    }
+
+    private static IEnumerator OnseziScenario()
+    {
+        report["schema"] = "tb.onsezi/1";
+        yield return Until(() => Player() != null && SaveManager.Instance != null && RoomManager.Instance != null, 60);
+        if (Player() == null || RoomManager.Instance == null)
+        {
+            Check("oyunAcildi", false);
+            yield break;
+        }
+        keepAlive = true;
+        AttackRangeDisplay.Override = false;
+        OnseziSystem.Override = true;
+        yield return StartRoom("Room_01.asset", null);
+        yield return F8();
+        yield return Seconds(0.5);
+
+        // 1) T0: uyari var ama hayalet yok.
+        int t0Warn = 0, t0Revealed = 0;
+        double t0Start = EditorApplication.timeSinceStartup, until = t0Start + 20.0;
+        while (EditorApplication.timeSinceStartup < until && !(t0Warn > 30 && EditorApplication.timeSinceStartup > t0Start + 4.0))
+        {
+            TempoManager.Instance.SetTempoImmediate(0f, true);
+            foreach (EnemyBase e in Living()) if (e.TryGetComponent(out EnemyAttackTelegraph t) && t.HasWedge) t0Warn++;
+            t0Revealed += OnseziSystem.RevealedCount;
+            yield return null;
+        }
+        Check("t0HayaletYok", t0Warn > 0 && t0Revealed == 0, t0Warn + " uyari karesi, " + t0Revealed + " hayalet");
+
+        // 2) T3: vurustan once hayalet ve mor iz.
+        EnemyAttackTelegraph seen = null;
+        until = EditorApplication.timeSinceStartup + 15.0;
+        while (seen == null && EditorApplication.timeSinceStartup < until)
+        {
+            TempoManager.Instance.SetTempoImmediate(97f, true);
+            foreach (EnemyBase e in Living())
+                if (e.TryGetComponent(out EnemyAttackTelegraph t) && OnseziSystem.Reveals(t)) { seen = t; break; }
+            yield return null;
+        }
+        Check("t3Hayalet", seen != null && OnseziSystem.GhostCount > 0, OnseziSystem.GhostCount);
+        if (seen != null)
+        {
+            var wedge = (MeshRenderer)typeof(EnemyAttackTelegraph).GetField("wedgeRenderer", Hidden).GetValue(seen);
+            bool cone = AstralSlice.Active ? seen.TryGetWedge(out EnemyAttackTelegraph.WedgeState ws) && ws.color.b > ws.color.r : wedge != null && wedge.enabled;
+            Check("t3VurusIziMor", cone, AstralSlice.Active ? "dilim konisi" : "eski yay");
+            report["hayaletPenceresi"] = seen.SecondsUntilHit.ToString("F2") + " sn kala";
+            Shot("onsezi_hayalet");
+        }
+
+        // 3) Hayaletin izinden dusmana Dash: dusmanin arkasina gecer, can gelir (bir kez).
+        keepAlive = false;
+        PlayerCombat pc = Player();
+        PlayerController mover = pc.GetComponent<PlayerController>();
+        AstralSliceInputRig.Pair(pc.gameObject);
+        bool behind = false;
+        string detail = "denenmedi";
+        int tries = 0;
+        until = EditorApplication.timeSinceStartup + 40.0;
+        while (!behind && EditorApplication.timeSinceStartup < until && tries < 6)
+        {
+            TempoManager.Instance.SetTempoImmediate(97f, true);
+            pc.currentHealth = Mathf.Max(pc.currentHealth, pc.maxHealth - 30f);
+            EnemyAttackTelegraph target = null;
+            foreach (EnemyBase e in Living())
+            {
+                if (!e.TryGetComponent(out EnemyAttackTelegraph t) || !OnseziSystem.Reveals(t)) continue;
+                Vector2 toPlayer = (Vector2)pc.transform.position - (Vector2)e.transform.position;
+                if (toPlayer.magnitude <= t.WedgeReach && Vector2.Angle(toPlayer, t.WedgeDirection) <= t.WedgeArc * 0.5f) { target = t; break; }
+            }
+            if (target == null)
+            {
+                pc.currentHealth = pc.maxHealth - 30f;
+                yield return null;
+                continue;
+            }
+            tries++;
+            pc.currentHealth = pc.maxHealth - 30f; // dolu canda iyilesme olculemez
+            float hp = pc.currentHealth;
+            int dashes = OnseziSystem.PhaseDashes;
+            Vector2 enemyAt = target.transform.position, attackDir = target.WedgeDirection.normalized;
+            AstralSliceInputRig.PointAtGameplay(enemyAt);
+            yield return null;
+            AstralSliceInputRig.Tap(Key.LeftShift);
+            yield return Seconds(0.6);
+            Vector2 rel = (Vector2)pc.transform.position - enemyAt;
+            behind = OnseziSystem.PhaseDashes > dashes && Vector2.Dot(rel, attackDir) < 0f;
+            detail = "dash " + (OnseziSystem.PhaseDashes - dashes) + ", konum " + Vector2.Dot(rel, attackDir).ToString("F2")
+                     + ", can " + hp.ToString("F0") + "->" + pc.currentHealth.ToString("F0");
+            if (behind) Shot("onsezi_arkada");
+            yield return Seconds(1.0);
+        }
+        Check("dashArkayaGecer", behind, detail);
+        Check("okumakCanVerir", OnseziSystem.Healed > 0f, OnseziSystem.Healed);
+        keepAlive = true;
+
+        // 4) Kapali: T3'te de hayalet yok.
+        OnseziSystem.Override = false;
+        yield return null;
+        yield return null; // sistem bir kare sonra temizler
+        int offRevealed = 0, offWarn = 0;
+        until = EditorApplication.timeSinceStartup + 5.0;
+        while (EditorApplication.timeSinceStartup < until)
+        {
+            TempoManager.Instance.SetTempoImmediate(97f, true);
+            foreach (EnemyBase e in Living()) if (e.TryGetComponent(out EnemyAttackTelegraph t) && t.HasWedge) offWarn++;
+            offRevealed += OnseziSystem.RevealedCount;
+            yield return null;
+        }
+        Check("kapaliykenYok", offRevealed == 0, offWarn + " uyari karesi, " + offRevealed + " hayalet");
+        OnseziSystem.Override = null;
+        AttackRangeDisplay.Override = null;
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
         yield return Seconds(0.5);
         Check("senaryoBitti", true);
     }

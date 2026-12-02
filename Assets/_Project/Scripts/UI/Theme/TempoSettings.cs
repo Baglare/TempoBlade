@@ -34,6 +34,7 @@ public static class TempoSettings
     private const string KeyConfine = "TempoBlade.ConfineCursor";
     private const string KeyPauseFocus = "TempoBlade.PauseOnFocusLoss";
     private const string KeyShowRanges = "TempoBlade.ShowAttackRanges";
+    private const string KeyOnsezi = "TempoBlade.Onsezi";
 
     /// <summary>FPS siniri secenekleri (0 = sinirsiz).</summary>
     public static readonly int[] FpsOptions = { 30, 60, 75, 120, 144, 165, 240, 0 };
@@ -215,6 +216,13 @@ public static class TempoSettings
         set => PlayerPrefs.SetInt(KeyShowRanges, value ? 1 : 0);
     }
 
+    /// <summary>Onsezi prototipi (asama 6): Tempo T1+ hayaletleri ve arkaya gecen Dash. Varsayilan acik (deneme).</summary>
+    public static bool Onsezi
+    {
+        get => PlayerPrefs.GetInt(KeyOnsezi, 1) == 1;
+        set => PlayerPrefs.SetInt(KeyOnsezi, value ? 1 : 0);
+    }
+
     public static bool DamageNumbers
     {
         get => PlayerPrefs.GetInt(KeyDamageNumbers, 1) == 1;
@@ -250,7 +258,7 @@ public static class TempoSettings
     public static void ResetToDefaults()
     {
         foreach (string k in new[] { KeyVolume, KeyFullscreen, KeyWindowMode, KeyResW, KeyResH, KeyVSync, KeyFps, KeyQuality,
-                     KeySfx, KeyMusic, KeyMuteBg, KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyCinematic, KeyDamageNumbers, KeyAimAssist, KeyCombatText, KeyConfine, KeyPauseFocus, KeyShowRanges })
+                     KeySfx, KeyMusic, KeyMuteBg, KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyCinematic, KeyDamageNumbers, KeyAimAssist, KeyCombatText, KeyConfine, KeyPauseFocus, KeyShowRanges, KeyOnsezi })
             PlayerPrefs.DeleteKey(k);
         ApplyAll();
     }

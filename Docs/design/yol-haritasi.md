@@ -164,6 +164,13 @@ Zorluklar: Kamikaze'nin şişkin gövdesi, Dasher'ın öne eğik duruşu, Deadey
 - **Test (son kod):** Omurga 421/421, savaş 5160/5160; izole Unity `-tbStage6` 11/11 (menzil varsayılan gizli, baş üstü uyarı kalır, ayarla açılır, nişan çizgisi tema renginde), dilim 26/26 (dilim testi çizimi ölçtüğü için menzili geçici zorlar), oyun 71/71, odalar 138/138, aşama 3 9/9 (üç koşu); kayıtlar aynı. Testler ayarı yazmaz (editörde PlayerPrefs kullanıcının kendi kaydıdır).
 - **Dash hatası düzeltildi (aşama 3 yan bulgusu):** Dash, zaten değilen bir gövdeden uzaklaşırken de engel sayıyordu; düşmana ya da çekirdeğe yaslanmışken kaçılamıyordu. Artık değilen gövdeden uzaklaşan Dash engellenmez; gövdeye doğru Dash eskisi gibi durur (`PlayerController` gövde denetimi). Aşama 3 testindeki aralıklı kırmızı bundandı.
 
+**Prototip 1: hayalet + Dash'le arkaya geçiş (kodlandı, 2026-12-02):** `OnseziSystem`. Ayarlar > Oynanış > "Önsezi (Tempo, deneme)" (varsayılan açık).
+- Tempo T1+ iken vuruşuna kademe süresi kadar kalmış yakın dövüş saldırısı önceden görünür: düşmanın yarı saydam mor kopyası saldırı yönüne konur, vuruş izi mor çizilir (menzil ayarı kapalıyken alanı görmenin tek yolu). Süreler (deneme): T1 0,3 sn, T2 0,5 sn, T3 0,8 sn önce. Hayalet vuruşa yaklaştıkça belirginleşir; okunduğunda camgöbeğine döner.
+- Hayaletin izinin içindeyken düşmana doğru atılan Dash, düşmanın 1,2 m arkasına yönlenir, gövdelerden geçer, hedefte durur (`PlayerController.PhaseDashTo`); süre, dokunulmazlık ve bekleme aynı. Okumak 3 can verir, aynı saldırı en çok bir kez.
+- Henüz yok: çarpışma, pusu vuruşu, Parry/Kanlı Kabul kolaylığı, T3 Kehanet ve mühürleme, menzilli ve alan saldırıları (yalnız yakın dövüş yayı olanlar), kendiliğinden can dolmasının kalkması (T3'te 40/sn hâlâ var), hissiyat (yavaşlama, yankı). Hayalet pozu darbe pozu değil, hayaletin belirdiği anki poz.
+- **Test (son kod):** izole Unity `-tbOnsezi` 10/10 (iki koşu): T0'da hayalet yok, T3'te vuruştan ~0,4–0,5 sn önce hayalet ve mor iz, Dash düşmanın 1,0–1,2 m arkasına geçer ve can verir, kapalıyken hiçbir şey çıkmaz. Gerileme (Önsezi açık): oyun 71/71 (üç koşu), dilim 26/26, odalar 138/138, menüler 120/120, aşama 3 9/9, aşama 5 16/16, aşama 6 11/11; Omurga 421, savaş 5160; kayıtlar aynı.
+- Yolda bulunan, Önsezi'den bağımsız hata (düzeltildi): yeni görünüm tam bir düşmanın ölümü sırasında kapatılırsa gövdesi 'gösteriliyor' durumunda kalıyordu (aşama 5'ten beri Kamikaze patlamasıyla sık); parçalar zaten gizliydi, yalnız durum iner.
+
 ### Önceki not (düşünme aşaması)
 Kullanıcı (2026-12-02): "şu anki Tempo Etkileri de garip. Ne verdiğini ben bile hatırlamıyorum." Bu aşamada önce birlikte düşünülür. Kod, ancak seçilen yön ayrıca onaylanınca değişir; o zamana kadar değerler aynı kalır.
 

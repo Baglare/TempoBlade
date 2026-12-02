@@ -405,7 +405,12 @@ public class AstralCharacterVisual : MonoBehaviour
     {
         if (body == null) return;
         // Olen dusmanda DeathSlice modeli gizler: burada hicbir renderer yeniden acilmaz, iskelet ve kumas durur.
-        if (!hero && (enemy == null || enemy.IsDying && !AnyPartVisible())) return;
+        if (!hero && (enemy == null || enemy.IsDying && !AnyPartVisible()))
+        {
+            // Gorunum olum sirasinda kapandiysa yalniz durum iner; parcalar zaten gizli, eski model de geri acilmaz.
+            if (!AstralSlice.Active) shown = false;
+            return;
+        }
         if (shown != AstralSlice.Active) SetShown(AstralSlice.Active);
         if (!shown) return;
 

@@ -30,6 +30,8 @@ public class EnemyAttackTelegraph : MonoBehaviour
 
     private bool heavy;
     private Color CurrentColor => heavy ? heavyColor : warnColor;
+    /// <summary>Yay yalniz Onsezi ile gorunuyorsa hayalet rengi (mor), yoksa tehdit rengi.</summary>
+    private Color WedgeColor => !AttackRangeDisplay.Visible && OnseziSystem.Reveals(this) ? OnseziSystem.GhostColor : CurrentColor;
 
     /// <summary>Bu karede cizilen yer yayinin durumu (salt okunur; yay neyse odur).</summary>
     public struct WedgeState
@@ -42,6 +44,14 @@ public class EnemyAttackTelegraph : MonoBehaviour
 
     private WedgeState wedgeState;
     private int wedgeFrame = -1;
+
+    /// <summary>Vurusa kalan sure (sn); uyari yoksa ya da vurus gectiyse negatif.</summary>
+    public float SecondsUntilHit => active ? hitTime - Time.time : -1f;
+    /// <summary>Uyarinin yer yayi var mi (yakin dovus; menzil ve yon bilinir).</summary>
+    public bool HasWedge => active && hasWedge;
+    public Vector2 WedgeDirection => wedgeDir;
+    public float WedgeReach => wedgeReach;
+    public float WedgeArc => wedgeArc;
 
     /// <summary>Yay bu karede gorunuyorsa durumu. Baska karenin durumu verilmez.</summary>
     public bool TryGetWedge(out WedgeState state)
@@ -179,11 +189,11 @@ public class EnemyAttackTelegraph : MonoBehaviour
             BuildWedge(fill, alpha, striking);
             wedgeObject.transform.position = transform.position;
             // Durum (wedgeState) her zaman yazilir: bakis, ekran korumasi ve analiz onu okur. Yalniz cizim ayara bagli.
-            wedgeRenderer.enabled = AttackRangeDisplay.Visible;
+            wedgeRenderer.enabled = AttackRangeDisplay.VisibleFor(this);
             wedgeState = new WedgeState
             {
                 direction = wedgeDir, inner = wedgeInner, reach = wedgeReach, arcDegrees = wedgeArc,
-                fill = fill, alpha = alpha, striking = striking, heavy = heavy, color = CurrentColor
+                fill = fill, alpha = alpha, striking = striking, heavy = heavy, color = WedgeColor
             };
             wedgeFrame = Time.frameCount;
         }
@@ -248,7 +258,7 @@ public class EnemyAttackTelegraph : MonoBehaviour
         float baseAngle = Mathf.Atan2(wedgeDir.y, wedgeDir.x) * Mathf.Rad2Deg;
         float fillR = Mathf.Lerp(wedgeInner, wedgeReach, fill);
 
-        Color wc = CurrentColor;
+        Color wc = WedgeColor;
         Color area = new Color(wc.r, wc.g, wc.b, (heavy ? 0.24f : 0.16f) * alpha);
         Color filled = striking ? new Color(1f, 0.9f, 0.9f, 0.55f * alpha) : new Color(wc.r, wc.g, wc.b, 0.38f * alpha);
         Color edge = new Color(wc.r, wc.g, wc.b, 0.85f * alpha);
