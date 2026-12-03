@@ -1,6 +1,6 @@
 # TempoBlade yol haritası
 
-Güncelleme: 2026-12-04. **Durum: düzen kabul edildi, kullanıcı soruları yanıtladı (2026-12-04; kararlar aşağıda). Dalga 1 başladı (2026-12-04): Hat A 1A+1B, Hat B 1C, Hat C 1D ayrı oturumlarda, kendi worktree ve dallarında; Unity testi ortak kilitle (`D:/TempoBladeStudio/work/unity-sira.lock`).** Aşama 0–8'in kayıtları aşağıda, "Biten ve süren aşamaların kaydı" bölümünde aynen duruyor. Yeni düzen, kullanıcının 2026-12-04 isteklerini (silah bilgisi, TempoPedia, denge, eğitim, ekran yazıları, hikâye temeli, boss sayısı, bağlamsal animasyon, ses) ve paralel geliştirme isteğini ekler. "Öneri" yazan her şey asistanın fikridir.
+Güncelleme: 2026-12-04. **Durum: düzen kabul edildi, kullanıcı soruları yanıtladı (2026-12-04; kararlar aşağıda). Dalga 1'in kod hatları bitti ve `feature/astral-fracture-slice`'a birleştirildi (2026-12-04; `65a2a42` A, `e66afe8` B, `c4a98ca` C). Birleşik hâlde derleme 0 hata, harness 5209/5209 ve 526/526, izole Unity: odalar 156, Aşama 4 24, 1C 32, dilim 26, Muhafız 71 kontrolün hepsi geçti; V1 gerilemesi 25/26 (düşen tek kontrol test kayıt adından, bilinen). Oyunda elle denenmedi; `unity_pull`'a eklenmedi. Yazı masası sürüyor.** Aşama 0–8'in kayıtları aşağıda, "Biten ve süren aşamaların kaydı" bölümünde aynen duruyor. Yeni düzen, kullanıcının 2026-12-04 isteklerini (silah bilgisi, TempoPedia, denge, eğitim, ekran yazıları, hikâye temeli, boss sayısı, bağlamsal animasyon, ses) ve paralel geliştirme isteğini ekler. "Öneri" yazan her şey asistanın fikridir.
 
 ## Düzen: dalgalar ve hatlar
 
@@ -45,7 +45,8 @@ Kayda göre `unity_pull`'da aşama 6'ya kadar her şey var (aşama 3–6, 2026-1
 
 ## Dalga 1
 
-### 1A — Denge 1. tur (öneri)
+### 1A — Denge 1. tur (bitti, 2026-12-04)
+**Sonuç:** kullanıcı kararları "dayanıklı moblarda gard artsın" (Muhafız gard 90→145, Düellocu 52,5→125) ve "boss'ta hasar ve can birlikte" (can 950–1350, hasar tabanı 19–23). Ayrıntı `denge-1-tur.md`, hesap `Tools/Balance/`. Vahşi bantlara sığmıyor (3D/3E); elit ve boss fazları 3E.
 **Bulunan (veriden okundu):** Dikilitaş 150 hasar / 1,1 sn; normal moblarda en yüksek can 145 (Düellocu). Yani büyük kılıç her normal mobu T0'da tek vuruşta öldürüyor, T3'te ×2 ile 300. Hançer 35 / 0,2 sn ≈ saniyede 175 hasar; başlangıç kılıcı 15 / 0,5 sn ≈ 30. Beş yeni silah başlangıç kılıcının kopyası.
 **İlke (öneri):** denge sayı listesiyle değil, **kaç vuruşta ölür** tablosuyla tutulur. Silahlar arasında saniyelik hasar ±%20 bandında kalır; silahın kimliği hasardan değil Silah Kimliği eksenlerinden gelir.
 
@@ -71,20 +72,23 @@ Kayda göre `unity_pull`'da aşama 6'ya kadar her şey var (aşama 3–6, 2026-1
 Düşman hasarı (oyuncu 100 can): hafif 6–8, normal 10–14, kızıl/ağır 18–25, boss 15–30. Hedef: dikkatsiz oyuncu yaklaşık 8–10 hatada ölür. Bu bir ilk tahmindir; 3E'de koşu süresine göre ayarlanır.
 **Hatta sorulacak:** dayanıklı mobların süngerleşmesi istenmiyorsa can yerine gard mı artsın?
 
-### 1B — Silah Kimliği (öneri)
+### 1B — Silah Kimliği (bitti, 2026-12-04)
+**Sonuç:** dükkân, istatistik rafı ve demircide; en zayıf eksende kızıl "zaaf çatlağı" (riskli dokunuş, süs gibi algılanırsa kalkar). Ayrıntı `silah-kimligi.md`.
 Altı eksen (kullanıcının kaydettiği çizelge): **Hız, Erişim, Clash, Gard baskısı, Alan kontrolü, Akıcılık.** Değerler elle girilmez, silah verisinden hesaplanır:
 - Hız: saldırı aralığı + hazırlık süresi. Erişim: menzil (kılıç boyu). Clash: çarpışma gücü ve ağırlık. Gard baskısı: gard baskısı çarpanı. Alan kontrolü: savuruş yayı × hedef sayısı. Akıcılık: kombo penceresi, toparlanma ve geçiş bedelleri.
 - **Nerede:** Dükkân terazisinde seçilen mal ile kuşanılı silah iki çokgen olarak üst üste (ekran görüntüsündeki mavi/kızıl); İstatistik rafında hayalet silahla aynı; Demirci'de yükseltmenin çokgeni nereden büyüttüğü. Altında tek cümlelik kimlik ve zaaf (örnek: Katana, "hatalı zamanlama ciddi açıklık").
 - Risk: altı eksen yeni oyuncuya fazla gelebilir; eksenlerin adı TempoPedia'da açıklanır.
 
-### 1C — Geri bildirim dili ve ses altyapısı (öneri)
+### 1C — Geri bildirim dili ve ses altyapısı (bitti, 2026-12-04)
+**Sonuç:** 66 çağrı tek servisten (`UI/Callout`); kullanıcı kararları: yazı tipi Chakra Petch Medium, eşik 5 tam yazı / 15 işaret, KUSURSUZ bıçağa kazınır. Ayarlarda Savaş yazıları (Tam / Öğrenince sustur / Kapalı) ve 3 yeni ses kaydırıcısı. Açık: zemine serili yazılar küçük boyda pikselli ve modelin arkasında kalabiliyor; düşman yazıları eski yükseklikte. Ayrıntı ve 2C ses listesi `geri-bildirim-dili.md`.
 **Bulunan:** 66 yerden ekrana yazı basılıyor ("KUSURSUZ PARRY!", "ÇAKIŞMA!", "GARD KIRILDI!", "ÖNSEZİ"...), hepsi büyük ve ayrı ayrı. Ses tarafında katalog tabanlı `AudioManager` (32 olay), kodla ses üreten `ProceduralSfx` ve toplam 6 ses dosyası var.
 **Fikir — "öğrenince susan yazı":** her ekran yazısı tek bir duyuru servisinden geçer ve sayaç tutar. Bir anı ilk 3 kez tam yazı (oyunun yazı tipinde, küçük), sonraki ~10 kez küçük bir işaret, sonra yalnız ses ve görüntü. Ayarlar: Tam / Öğrenince sustur / Kapalı. Ekranda aynı anda en çok iki yazı, önceliğe göre.
 - Kusursuz Parry'nin kimliği yazıdan sese ve şekle geçer: tiz bir "çat", bıçak boyunca kısa beyaz kırık çizgi, kısa duraklama. Normal Parry daha boğuk ve kısa. Böylece yazı kalkınca da anlaşılır.
 - Ses altyapısı: katmanlı olaylar (Parry / Kusursuz / saptırma ayrı), aynı sesin her seferinde biraz farklı çalması, ses sınırı ve öncelik, müziği kısa süre bastırma, ses grupları ve ayarları.
 - Risk: sayaç kayda yazılır; yeni kayıtta yazılar yeniden görünür (istenen davranış).
 
-### 1D — Paket 5: oda çeşitliliği
+### 1D — Paket 5: oda çeşitliliği (bitti, 2026-12-04)
+**Sonuç:** arena aileleri, kapı düzenleri ve üç arena nesnesi (levha, kristal siper, yarık); kurallar ve sayılar `paket5-arena-nesneleri.md`. Açık: düşmanlar engelin etrafından dolaşamıyor (3D'ye).
 Eski plandaki gibi: 17 oda yeni görünümde aynı yeri kullanıyor; farklı arenalar ve kapı yerleşimleri. Kalıcı kural: her çevre savaş odalarıyla aynı tema ve kalitede. **Hatta sorulacak:** taslak paketini onaylaman.
 
 ### Yazı masası — Dalga 1
@@ -99,7 +103,8 @@ Ana oturumda seninle konuşarak yazılır, kod yok.
 
 ### 2A — Koşu yapısı ve elitler
 Masa kararına göre form seçiminden önceki boss'lar ve son boss öncesi bölüm kurulur; elitler gerçek odalara dengeli eklenir (eski aşama 9'un ilk yarısı). Aşama 3'teki tehlike kuralları ve "çekirdek dibinde doğunca Dash başlamıyor" yan bulgusu burada oyunda görünür hâle gelir.
-- **1D'den gelen arena nesneleri (kullanıcı isteği, 2026-12-04):** zincirden düşen levha (tehlike uyarısı + aşama 3 tehlike kuralı), kılıçla kırılan kristal siper, ağır vuruşla yarığa itilen düşman (boss'lar hariç). 1D'de yalnız `AstralSlice` altında, F8 kapısının arkasında ve Tempo/ödül vermeden kuruldu. 2A'da yerleşimleri koşu akışına ve elit odalarına göre dengelenir; elit ve mini boss'ların yarığa düşüp düşmeyeceği burada kararlaştırılır.
+- **1D'den gelen arena nesneleri (kullanıcı isteği, 2026-12-04):** zincirden düşen levha (tehlike uyarısı + aşama 3 tehlike kuralı), kılıçla kırılan kristal siper, ağır vuruşla yarığa itilen düşman (boss'lar hariç). 1D'de yalnız `AstralSlice` altında, F8 kapısının arkasında ve Tempo/ödül vermeden kuruldu. 2A'da yerleşimleri koşu akışına ve elit odalarına göre dengelenir; elit ve mini boss'ların yarığa düşüp düşmeyeceği burada kararlaştırılır (veride `AstralArenaCatalog.rift.eliteFalls`, şimdilik düşmez).
+- **Önceden kalan hata (1D'de bulundu):** projede `Environment` katmanı yok; `BossProjectile` yalnız ona baktığı için boss mermileri duvar ve siperlerden geçiyor. Boss savaşları burada elden geçerken düzeltilir; düzeltme boss zorluğunu değiştirir, denenmeli.
 
 ### 2B — TempoPedia ve eğitim çerçevesi
 **Kullanıcı kararı (2026-12-04):** TempoPedia yapılacak: oyun hakkında türlü bilgi ve yerine göre ipuçları; mob ipuçları örneğin bir mobu belli sayıda öldürünce açılır. Eğitim önerisi kabul ("Eğitim önerisi bana okey").
@@ -111,7 +116,7 @@ Masa kararına göre form seçiminden önceki boss'lar ve son boss öncesi böl�
 - Risk: oyuncu kitabı hiç açmayabilir; bu yüzden 3B'deki bağlamsal anlar zorunlu temelleri taşır.
 
 ### 2C — Ses içeriği
-1C altyapısının üstüne sesler: Kusursuz Parry'de tiz, normal Parry'de daha az yoğun çat; yeni Dash sesi; vuruş katmanları (kesik + et + metal); Tempo kademe geçişleri; müzik katmanları (`tempoblade-uyarlanabilir-muzik` notu). **Hatta sorulacak:** seslerin kaynağı (kodla üretim, ücretsiz kütüphane, yapay zekâ üretimi, kendi kaydın) ve bütçe.
+1C altyapısının üstüne sesler: Kusursuz Parry'de tiz, normal Parry'de daha az yoğun çat; yeni Dash sesi; vuruş katmanları (kesik + et + metal); Tempo kademe geçişleri; müzik katmanları (`tempoblade-uyarlanabilir-muzik` notu); 1D arena nesnelerinin sesleri ve isteğe bağlı duyuruları (liste `paket5-arena-nesneleri.md`: levha çatırtısı ve çarpması, kristal çınlaması ve kırılması, yarık düşüşü). **Hatta sorulacak:** seslerin kaynağı (kodla üretim, ücretsiz kütüphane, yapay zekâ üretimi, kendi kaydın) ve bütçe.
 
 ### 2D — Bağlamsal parry animasyonları ve İblis Eli
 27 Kasım'da kurulan altyapı kahramanın silah türüyle düşman saldırısını çarpışmada eşleştiriyor. Bu hat aynı eşleşmeyi Parry, Kusursuz Parry, saptırma ve Kanlı Kabul'e genişletir: kahraman düşmandan düşmana, saldırının yönüne ve ağırlığına göre farklı Parry hareketine girer. Klipler V2 fabrikasında "önce bıçak" yöntemiyle üretilir. İblis Eli form silahı da bu hatta. **Hatta sorulacak:** hangi düşman/saldırı çiftlerinden başlanacağı.
@@ -137,6 +142,7 @@ NPC kadrosu ve kimlikleri (hikâye temelinin şablonuyla; hizmet, romantizm aday
 - Mob saldırı sırası sınırları oyunda denenip ayarlanacak.
 - Boss saldırı fikirleri onay bekliyor.
 - Yeni silahların asıl elde ediliş yolu (şimdilik 1 altın).
+- Silah Kimliği: hızlı üç silahın (İğne, İkiz Kıymık, Birbirini Arayan) çizelgeleri birbirine çok yakın; Katana verideki geniş yay yüzünden "Geniş yay" anlatılıyor. Kimlikleri ayrışsın isteniyorsa veri değişir (3E ya da ayrı küçük iş).
 - Tempo Etkileri'nin kalan sorusu: Önsezi açıkken eski hasar/hız çarpanlarının yeri.
 
 ## Kararlar (kullanıcı, 2026-12-04)

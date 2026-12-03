@@ -8,8 +8,6 @@ public class EnemyStateFeedback : MonoBehaviour
     [SerializeField] private float markerRadius = 0.12f;
     [SerializeField] private float markerWidth = 0.04f;
     [SerializeField] private int markerSegments = 20;
-    [SerializeField] private float executeReadyPulseSpeed = 7f;
-    [SerializeField] private float executeReadyPulseAlpha = 0.45f;
 
     [Header("Colors")]
     [SerializeField] private Color stunColor = new Color(1f, 0.55f, 0.15f, 1f);
@@ -18,14 +16,12 @@ public class EnemyStateFeedback : MonoBehaviour
     [SerializeField] private Color brokenColor = new Color(1f, 0.35f, 0.1f, 1f);
     [SerializeField] private Color armorColor = new Color(0.75f, 0.75f, 0.85f, 1f);
     [SerializeField] private Color guardColor = new Color(0.15f, 0.9f, 1f, 1f);
-    [SerializeField] private Color executeReadyColor = new Color(1f, 0.2f, 0.2f, 1f);
     [SerializeField] private Color executedColor = new Color(1f, 0.1f, 0.1f, 1f);
 
     private LineRenderer ringRenderer;
     private Material runtimeMaterial;
     private EnemyStateFeedbackType activeState = EnemyStateFeedbackType.None;
     private float activeStateEndTime;
-    private bool executeReadyActive;
 
     public static EnemyStateFeedback EnsureFor(GameObject target)
     {
@@ -65,22 +61,9 @@ public class EnemyStateFeedback : MonoBehaviour
         if (state == EnemyStateFeedbackType.None)
             return;
 
-        if (state == EnemyStateFeedbackType.Executed)
-            executeReadyActive = false;
-
         activeState = state;
         activeStateEndTime = Time.time + Mathf.Max(0.05f, duration);
         ApplyVisualState(GetDisplayState());
-    }
-
-    public void SetExecuteReady(bool active)
-    {
-        if (executeReadyActive == active)
-            return;
-
-        executeReadyActive = active;
-        if (!active && GetDisplayState() == EnemyStateFeedbackType.None)
-            ApplyVisualState(EnemyStateFeedbackType.None);
     }
 
     private EnemyStateFeedbackType GetDisplayState()
@@ -88,7 +71,7 @@ public class EnemyStateFeedback : MonoBehaviour
         if (activeState != EnemyStateFeedbackType.None && Time.time < activeStateEndTime)
             return activeState;
 
-        return executeReadyActive ? EnemyStateFeedbackType.ExecuteReady : EnemyStateFeedbackType.None;
+        return EnemyStateFeedbackType.None;
     }
 
     private void EnsureRingRenderer()
@@ -150,12 +133,6 @@ public class EnemyStateFeedback : MonoBehaviour
         Color color = GetColorForState(state);
         ringRenderer.enabled = true;
 
-        if (state == EnemyStateFeedbackType.ExecuteReady)
-        {
-            float pulse = 0.5f + Mathf.Sin(Time.time * executeReadyPulseSpeed) * 0.5f;
-            color.a = Mathf.Lerp(executeReadyPulseAlpha * 0.6f, executeReadyPulseAlpha, pulse);
-        }
-
         ringRenderer.startColor = color;
         ringRenderer.endColor = color;
     }
@@ -176,8 +153,6 @@ public class EnemyStateFeedback : MonoBehaviour
                 return armorColor;
             case EnemyStateFeedbackType.Guard:
                 return guardColor;
-            case EnemyStateFeedbackType.ExecuteReady:
-                return executeReadyColor;
             case EnemyStateFeedbackType.Executed:
                 return executedColor;
             default:

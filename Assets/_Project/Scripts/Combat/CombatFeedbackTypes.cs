@@ -42,6 +42,5 @@ public enum EnemyStateFeedbackType
     Broken,
     Armor,
     Guard,
-    ExecuteReady,
     Executed
 }
