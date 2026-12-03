@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemySO
   enemyName: The Tempo Warden
   prefab: {fileID: 5293514303875967720, guid: 990a7aa8609704f41add07f3873e9e8f, type: 3}
-  maxHealth: 500
-  damage: 45
+  maxHealth: 1100
+  damage: 20
   moveSpeed: 6
   goldDrop: 75
   countsForProgression: 1

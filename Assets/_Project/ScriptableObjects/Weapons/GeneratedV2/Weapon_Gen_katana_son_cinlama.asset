@@ -17,9 +17,9 @@ MonoBehaviour:
   description: "Ba\u015Flang\u0131\xE7 silah\u0131."
   icon: {fileID: -267587109, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}
   weaponType: 5
-  damage: 15
-  attackRate: 0.5
-  range: 0.95
+  damage: 20
+  attackRate: 0.54
+  range: 1
   attackOffset: 1
   comboSteps: []
   attackRhythmProfile:
@@ -91,21 +91,21 @@ MonoBehaviour:
   - 2.5
   - 2.5
   speedPerLevel:
-  - 0.01
-  - 0.01
-  - 0.02
-  - 0.02
-  - 0.03
-  - 0.03
-  - 0.04
-  - 0.04
-  - 0.05
-  - 0.05
-  - 0.025
-  - 0.025
-  - 0.025
-  - 0.025
-  - 0.025
+  - 0.011
+  - 0.011
+  - 0.022
+  - 0.022
+  - 0.032
+  - 0.032
+  - 0.043
+  - 0.043
+  - 0.054
+  - 0.054
+  - 0.027
+  - 0.027
+  - 0.027
+  - 0.027
+  - 0.027
   rangePerLevel:
   - 0
   - 0

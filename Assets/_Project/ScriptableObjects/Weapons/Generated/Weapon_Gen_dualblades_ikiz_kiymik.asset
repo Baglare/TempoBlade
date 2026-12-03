@@ -17,9 +17,9 @@ MonoBehaviour:
   description: "Han\xE7er. \u0130lk kombolu silah."
   icon: {fileID: 1936746835, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}
   weaponType: 2
-  damage: 35
-  attackRate: 0.2
-  range: 0.55
+  damage: 20
+  attackRate: 0.6
+  range: 0.7
   attackOffset: 1
   comboSteps:
   - type: 0
@@ -184,21 +184,21 @@ MonoBehaviour:
   - 2.5
   - 2.5
   speedPerLevel:
-  - 0.01
-  - 0.01
-  - 0.02
-  - 0.02
+  - 0.012
+  - 0.012
+  - 0.024
+  - 0.024
+  - 0.036
+  - 0.036
+  - 0.048
+  - 0.048
+  - 0.06
+  - 0.06
   - 0.03
   - 0.03
-  - 0.04
-  - 0.04
-  - 0.05
-  - 0.05
-  - 0.025
-  - 0.025
-  - 0.025
-  - 0.025
-  - 0.025
+  - 0.03
+  - 0.03
+  - 0.03
   rangePerLevel:
   - 0
   - 0

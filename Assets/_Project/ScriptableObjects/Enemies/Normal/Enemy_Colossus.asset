@@ -15,7 +15,7 @@ MonoBehaviour:
   enemyName: Dev
   prefab: {fileID: 1114368208923853959, guid: de2ffca1fe2df8540b3490d948c57102, type: 3}
   maxHealth: 320
-  damage: 22
+  damage: 14
   moveSpeed: 2.4
   goldDrop: 25
   countsForProgression: 1

@@ -33,10 +33,9 @@ public class EnemyDuelist : EnemyBrain, IParryReactive
     public float blockAngle = 140f;
     [SerializeField] private bool isGuarding = false;
     [Tooltip("Gard sayaci kac ortalama vurusla erir (gard kapasitesi bundan hesaplanir).")]
-    public int blocksToBreakGuard = 3;
+    public int blocksToBreakGuard = 5;
 
     [Header("Combat")]
-    public float damage = 15f;
     public Transform attackPoint;
     public float attackRadius = 1f;
 
@@ -71,15 +70,15 @@ public class EnemyDuelist : EnemyBrain, IParryReactive
     protected override float PreferredRange => attackRange * 0.92f;
     // V3 P4: donus hizi arketip profilinden (CombatCoreRules.enemy.duelist 280 / elit 300; toparlanmada yavas).
 
-    /// <summary>Ortalama oyuncu vurusu (baslangic kilici ~15) x gard carpani; kapasite = blocksToBreakGuard vurus.</summary>
+    /// <summary>Ortalama kilic vurusu (Yetim Celik 20) x gard carpani 1,25 = 25; kapasite = blocksToBreakGuard vurus (Denge 1. tur).</summary>
     public override EnemyGuardProfile DefaultGuardProfile => new EnemyGuardProfile
     {
-        capacity = Mathf.Max(1, blocksToBreakGuard) * 17.5f,
+        capacity = Mathf.Max(1, blocksToBreakGuard) * 25f,
         arcDegrees = blockAngle + tempoConfig.blockAngleBonus.Evaluate(CurrentTempoTier),
         healthReduction = 0.85f,
         guardDamageMultiplier = 1.25f,
         regenDelay = 1.2f,
-        regenPerSecond = 22f
+        regenPerSecond = 35f
     };
 
     /// <summary>
@@ -166,7 +165,7 @@ public class EnemyDuelist : EnemyBrain, IParryReactive
         return true;
     }
 
-    protected override float MoveDamage(AttackDefinition move) => GetEffectiveDamage(damage) * Mathf.Max(0f, move.damageMultiplier);
+    protected override float MoveDamage(AttackDefinition move) => GetEffectiveDamageFromData(12f) * Mathf.Max(0f, move.damageMultiplier);
 
     protected override void ApplyFacing(float targetX)
     {

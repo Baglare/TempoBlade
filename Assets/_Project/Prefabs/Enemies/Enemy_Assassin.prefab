@@ -323,7 +323,6 @@ MonoBehaviour:
   brainLog: 0
   detectionRange: 8
   attackRange: 1.4
-  attackDamage: 22
   attackCooldown: 2.7
   retreatDuration: 2
   invisibleAlpha: 0
