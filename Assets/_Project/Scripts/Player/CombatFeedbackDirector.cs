@@ -41,6 +41,7 @@ public class CombatFeedbackDirector : MonoBehaviour
 
     private PlayerCombat playerCombat;
     private ParrySystem parrySystem;
+    private ParrySignature signature;
     private float lastPerfectParryPopupTime = -999f;
     private float lastParryPopupTime = -999f;
     private float lastDeflectPopupTime = -999f;
@@ -139,7 +140,14 @@ public class CombatFeedbackDirector : MonoBehaviour
             if (now - lastPerfectParryPopupTime < normalPopupCooldown)
                 return;
             lastPerfectParryPopupTime = now;
-            CombatCallout.Show(CalloutCatalog.PerfectParry, popupPosition);
+            // Tam yazi asamasinda KUSURSUZ havada degil, bicagin uzerinde kirik cizgiyle birlikte cikar (kullanici karari
+            // 2026-12-04, riskli fikir 2). Bicak yoksa ya da isaret asamasindaysa olagan duyuru.
+            if (signature == null) signature = GetComponent<ParrySignature>();
+            if (CombatCallout.StageOf(CalloutCatalog.PerfectParry) == CalloutStage.Full && signature != null
+                && signature.Engrave(CalloutCatalog.Get(CalloutCatalog.PerfectParry).text))
+                CombatCallout.Record(CalloutCatalog.PerfectParry);
+            else
+                CombatCallout.Show(CalloutCatalog.PerfectParry, popupPosition);
             return;
         }
 

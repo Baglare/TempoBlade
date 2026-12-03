@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 /// <summary>
@@ -6,6 +7,9 @@ using UnityEngine;
 /// kirik cizgi ve ondan ayrilan kucuk bir catlak. Normal Parry: yalniz bicak ucunda kisa, donuk gri kivilcim.
 /// Saptirma: uca camgobegi kisa cizgi. Sesler ParrySystem -> AudioManager katmanlarindan (AudioRouting) gelir; kisa duraklama
 /// ImpactDirector'in savunma olgusundandir. Bu sinif yalniz goruntudur, oynanisi etkilemez.
+/// Kazinan yazi (Engrave, kullanici karari 2026-12-04): ilk Kusursuz Parry'lerde "KUSURSUZ" havada degil, bicak boyunca
+/// yazilir; catlagin ayrildigi yerden iki parcaya bolunur, parcalar birbirinden kayip soner. Yazi ile sekil ayni an olur;
+/// yazi sustuktan sonra kalan cizgi ayni seyi soyler. Risk: hizli acilarda ve kameraya dik bicakta okunmaz.
 /// Bicak: dilimde HeroWeaponSocket gorselleri, yoksa PlayerCombat.bladeSweep noktalari (3D, Visual3D katmani). Hicbiri
 /// yoksa oyun duzleminde oyuncudan Parry yonune cizilir. Zaman olceksizdir: duraklama sirasinda da gorunur.
 /// </summary>
@@ -25,6 +29,15 @@ public class ParrySignature : MonoBehaviour
     private Material material;
     private readonly List<Line> pool = new List<Line>();
     private readonly Vector3[] points = new Vector3[CrackPoints + 1];
+
+    // Kazinan yazi: iki parca (catlagin solu ve sagi).
+    private const float EngraveHold = 0.34f;
+    private const float EngraveBreak = 0.32f;
+    private readonly TextMeshPro[] engraved = new TextMeshPro[2];
+    private readonly Vector3[] engraveStart = new Vector3[2];
+    private Vector3 engraveAlong, engraveUp;
+    private Quaternion engraveRotation;
+    private float engraveAge = -1f;
     private Camera viewCamera;
     private int seed = 17;
 
@@ -70,6 +83,7 @@ public class ParrySignature : MonoBehaviour
             l.busy = false;
             l.renderer.enabled = false;
         }
+        HideEngraving();
     }
 
     private void OnDestroy()
@@ -78,6 +92,8 @@ public class ParrySignature : MonoBehaviour
             if (l.renderer != null) Destroy(l.renderer.gameObject);
         pool.Clear();
         if (material != null) Destroy(material);
+        foreach (TextMeshPro t in engraved)
+            if (t != null) Destroy(t.gameObject);
     }
 
     private void HandleResolved(ParryEventData data)
@@ -152,9 +168,108 @@ public class ParrySignature : MonoBehaviour
         Emit(new[] { c - side * 0.07f, c + side * 0.07f }, new Color(1f, 1f, 1f, 0.7f), 0.018f, 0.1f, Iso3DLayer.Index);
     }
 
+    /// <summary>
+    /// Yaziyi bicak boyunca kazir (yalniz 3D bicak varken). Okuma yonu ekranda soldan saga; catlagin ayrildigi yerde (%60)
+    /// iki parcaya bolunur. Cizildiyse true; cagiran o zaman havaya ayrica yazi cikarmaz.
+    /// </summary>
+    public bool Engrave(string text)
+    {
+        if (!isActiveAndEnabled || string.IsNullOrEmpty(text) || text.Length < 2) return false;
+        if (!TryBlade(out Vector3 basePos, out Vector3 tipPos)) return false;
+        Vector3 forward = ViewForward();
+        Vector3 axis = Vector3.ProjectOnPlane(tipPos - basePos, forward);
+        float length = axis.magnitude;
+        if (length < 0.25f) return false; // bicak kameraya dik: yazi okunmaz
+        Vector3 along = axis / length;
+        Vector3 start = basePos;
+        Vector3 camRight = viewCamera != null ? viewCamera.transform.right : Vector3.right;
+        if (Vector3.Dot(along, camRight) < 0f)
+        {
+            along = -along; // ters yazilmasin: okuma yonu ekranda soldan saga
+            start = tipPos;
+        }
+        Vector3 up = Vector3.Cross(forward, along).normalized;
+        float size = Mathf.Clamp(length * 2.4f, 2.4f, 3.6f); // 10 ~ 1 birim satir; kalin catlagin altinda kalmasin
+        int cut = Mathf.Clamp(Mathf.RoundToInt(text.Length * 0.6f), 1, text.Length - 1);
+        Vector3 split = start + along * length * 0.6f + up * (size * 0.085f) - forward * 0.12f; // catlagin hemen ustu
+
+        engraveRotation = Quaternion.LookRotation(forward, up);
+        engraveAlong = along;
+        engraveUp = up;
+        for (int i = 0; i < 2; i++)
+        {
+            TextMeshPro t = EngravingPart(i);
+            t.font = CombatCallout.CurrentFont != null ? CombatCallout.CurrentFont : t.font;
+            t.text = i == 0 ? text.Substring(0, cut) : text.Substring(cut);
+            t.fontSize = size;
+            t.color = Color.white;
+            engraveStart[i] = split + along * (i == 0 ? -0.03f : 0.03f);
+            t.transform.SetPositionAndRotation(engraveStart[i], engraveRotation);
+            t.gameObject.SetActive(true);
+        }
+        engraveAge = 0f;
+        return true;
+    }
+
+    private TextMeshPro EngravingPart(int i)
+    {
+        if (engraved[i] != null) return engraved[i];
+        var go = new GameObject("ParryEngraving" + i);
+        go.layer = Iso3DLayer.Index >= 0 ? Iso3DLayer.Index : 0;
+        TextMeshPro t = go.AddComponent<TextMeshPro>();
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.alignment = i == 0 ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
+        t.rectTransform.pivot = new Vector2(i == 0 ? 1f : 0f, 0.5f);
+        t.rectTransform.sizeDelta = Vector2.zero;
+        t.characterSpacing = 6f;
+        t.fontStyle = FontStyles.Normal;
+        t.sortingOrder = 61;
+        t.outlineWidth = 0.22f; // koyu kenar: beyaz catlak ve acik zemin ustunde de okunsun
+        t.outlineColor = new Color32(0x0A, 0x0A, 0x0A, 0xFF);
+        t.raycastTarget = false;
+        go.SetActive(false);
+        engraved[i] = t;
+        return t;
+    }
+
+    private void HideEngraving()
+    {
+        engraveAge = -1f;
+        foreach (TextMeshPro t in engraved)
+            if (t != null) t.gameObject.SetActive(false);
+    }
+
+    private void TickEngraving(float dt)
+    {
+        if (engraveAge < 0f) return;
+        engraveAge += dt;
+        float total = EngraveHold + EngraveBreak;
+        if (engraveAge >= total)
+        {
+            HideEngraving();
+            return;
+        }
+        // Tutma: ilk 40 ms biraz buyuk (vurus ani). Kirilma: parcalar catlaktan iki yana kayar, hafif doner ve soner.
+        float k = engraveAge <= EngraveHold ? 0f : (engraveAge - EngraveHold) / EngraveBreak;
+        float ease = k * k * (3f - 2f * k);
+        float pop = engraveAge < 0.04f ? 1.12f : 1f;
+        for (int i = 0; i < 2; i++)
+        {
+            TextMeshPro t = engraved[i];
+            if (t == null) continue;
+            float side = i == 0 ? -1f : 1f;
+            Vector3 drift = engraveAlong * side * 0.16f * ease + engraveUp * -side * 0.06f * ease;
+            Quaternion tilt = Quaternion.AngleAxis(side * -7f * ease, engraveRotation * Vector3.forward);
+            t.transform.SetPositionAndRotation(engraveStart[i] + drift, tilt * engraveRotation);
+            t.transform.localScale = Vector3.one * pop;
+            t.color = new Color(1f, 1f, 1f, 1f - ease);
+        }
+    }
+
     private void Update()
     {
         float dt = Time.unscaledDeltaTime;
+        TickEngraving(dt);
         foreach (Line l in pool)
         {
             if (!l.busy || l.renderer == null) continue;

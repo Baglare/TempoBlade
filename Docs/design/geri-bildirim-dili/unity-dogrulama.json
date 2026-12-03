@@ -1,6 +1,6 @@
 {
   "schema": "tb.geri-bildirim-1c/1",
-  "generatedAt": "2026-12-04T01:23:44",
+  "generatedAt": "2026-12-04T01:35:10",
   "fonts": {
     "A_chakra_medium": "Tempo Heading (runtime) @2,8",
     "B_chakra_bold": "Tempo Display (runtime) @2,8",
@@ -17,6 +17,7 @@
     "[PlayerParry, 1]",
     "[LayerParryThud, 1]"
   ],
+  "kazinanYaziYeri": "KUSUR@(0.84, 0.57, 33.71) h=(0.00, 0.00, 0.00) katman=Visual3D kamera=True SUZ@(0.84, 0.57, 33.71) h=(0.00, 0.00, 0.00) katman=Visual3D kamera=True",
   "ok": true,
   "completed": true,
   "checks": [
@@ -101,7 +102,7 @@
       "value": null
     },
     {
-      "name": "dorduncuGorusIsaret",
+      "name": "tamdanSonraIsaret",
       "ok": true,
       "value": "!, ♦"
     },
@@ -146,7 +147,27 @@
       "value": 2
     },
     {
+      "name": "kazinanYazi",
+      "ok": true,
+      "value": "KUSUR|SUZ"
+    },
+    {
+      "name": "kazinanYaziSayildi",
+      "ok": true,
+      "value": 1
+    },
+    {
+      "name": "kazinincaHavadaYaziYok",
+      "ok": true,
+      "value": null
+    },
+    {
       "name": "goruntu:E_kusursuz_parry",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "goruntu:E2_kazinan_yazi_kirilir",
       "ok": true,
       "value": null
     },

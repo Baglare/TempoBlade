@@ -54,10 +54,10 @@ public struct CalloutSpec
 
 public static class CalloutRules
 {
-    /// <summary>Ilk bu kadar gorunus tam yazi.</summary>
-    public const int FullShows = 3;
-    /// <summary>Sonraki bu kadar gorunus kucuk isaret; sonra yalniz ses ve goruntu.</summary>
-    public const int MarkShows = 10;
+    /// <summary>Ilk bu kadar gorunus tam yazi (kullanici karari 2026-12-04: 5).</summary>
+    public const int FullShows = 5;
+    /// <summary>Sonraki bu kadar gorunus kucuk isaret; sonra yalniz ses ve goruntu (kullanici karari 2026-12-04: 15).</summary>
+    public const int MarkShows = 15;
     /// <summary>Ayni an bu sureden sik gelirse sayac artmaz (seri Parry uc dersi bir saniyede bitirmesin).</summary>
     public const float RecountSeconds = 1.5f;
     /// <summary>Ekranda ayni anda en cok bu kadar yazi (Lesson, Readout, Announcement, Dialogue).</summary>

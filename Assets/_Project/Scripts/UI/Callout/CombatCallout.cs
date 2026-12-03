@@ -18,7 +18,7 @@ public struct CalloutLook
 
 /// <summary>
 /// Tek duyuru servisi: bütün savas yazilari buradan gecer. Kurallar (saf, CalloutRules): her anin kayitli sayaci vardir;
-/// "Ogrenince sustur" ayarinda ilk 3 gorunus tam yazi, sonraki 10 kucuk isaret, sonra yalniz ses ve goruntu. Ekranda ayni
+/// "Ogrenince sustur" ayarinda ilk 5 gorunus tam yazi, sonraki 15 kucuk isaret, sonra yalniz ses ve goruntu. Ekranda ayni
 /// anda en cok iki yazi (oncelige gore), dort isaret. Sayaclar SaveData.callouts'a yazilir (eklemeli alan).
 /// Cagiranlar yalniz an kimligi ve konum verir: Show(CalloutCatalog.PerfectParry, konum). Dinamik metin: ShowDynamic.
 /// Genisleme (2B TempoPedia/egitim): Shown olayi, Seen, CalloutCatalog.Register, ResetLearned.
@@ -102,6 +102,30 @@ public static class CombatCallout
         if (string.IsNullOrEmpty(text)) return false;
         return Show(CalloutCatalog.Dynamic(prefix, text), at, text, color);
     }
+
+    /// <summary>Bir sonraki gosterimin asamasi (cizmeden). Ani kendisi cizen (bicaga kazinan yazi) buna bakar.</summary>
+    public static CalloutStage StageOf(string id)
+    {
+        CalloutSpec spec = CalloutCatalog.Get(id);
+        if (spec.kind == CalloutKind.Number && !TempoSettings.DamageNumbers) return CalloutStage.Silent;
+        return CalloutRules.StageFor(Mode, spec.kind, Memory.Seen(spec.id));
+    }
+
+    /// <summary>
+    /// Ani kendi cizen yer (ParrySignature.Engrave) icin: sayaci artirir ve Shown'u yayar, havuzdan yazi cikarmaz.
+    /// Ekran butcesine girmez (yazi bicagin ustundedir, havada degil).
+    /// </summary>
+    public static void Record(string id)
+    {
+        CalloutSpec spec = CalloutCatalog.Get(id);
+        CalloutStage stage = StageOf(id);
+        if (stage == CalloutStage.Silent) return;
+        if (CalloutRules.Learns(spec.kind)) Memory.Count(spec.id, Time.unscaledTime);
+        Shown?.Invoke(spec.id, stage);
+    }
+
+    /// <summary>Secili yazi tipi (bicaga kazinan yazi da ayni fontu kullanir).</summary>
+    public static TMP_FontAsset CurrentFont => Font();
 
     /// <summary>Oyuncunun bu ani kac kez gordugu (kayitli).</summary>
     public static int Seen(string id) => Memory.Seen(id);

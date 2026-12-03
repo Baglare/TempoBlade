@@ -200,7 +200,7 @@ public static class CalloutShowcase
         List<string> live = LiveCallouts().Select(x => x.text).ToList();
         Check("butceIkiYazi", live.Count == 2 && live.Contains("KUSURSUZ") && live.Contains("OKUDU"), string.Join(", ", live));
 
-        // ---- 3. Ogrenince sustur: sayac kayda yazilir; 3 sonra isaret, 13 sonra sessiz.
+        // ---- 3. Ogrenince sustur: sayac kayda yazilir; FullShows sonra isaret, CountCap sonra sessiz.
         foreach (object o in Wait(1.3)) yield return o;
         TempoSettings.CalloutMode = CalloutMode.Learn;
         CombatCallout.ResetLearned();
@@ -209,15 +209,15 @@ public static class CalloutShowcase
         Check("sayacKaydaYazildi", CombatCallout.Seen(CalloutCatalog.PerfectParry) == 1
             && data != null && data.callouts.seen.Any(c => c.id == CalloutCatalog.PerfectParry && c.count == 1));
         Check("ilkGorusTam", shown.Count == 1 && shown[0].Value == CalloutStage.Full);
-        SetSeen(data, CalloutCatalog.PerfectParry, 3);
-        SetSeen(data, CalloutCatalog.EnemyRead, 3);
+        SetSeen(data, CalloutCatalog.PerfectParry, CalloutRules.FullShows);
+        SetSeen(data, CalloutCatalog.EnemyRead, CalloutRules.FullShows);
         foreach (object o in Wait(1.3)) yield return o;
         shown.Clear();
         CombatCallout.Show(CalloutCatalog.PerfectParry, p + Vector3.up * 2.3f);
         CombatCallout.Show(CalloutCatalog.EnemyRead, p + new Vector3(1.7f, 1.1f, 0f));
         foreach (object o in Wait(0.12)) yield return o;
         List<string> marks = LiveCallouts().Select(x => x.text).ToList();
-        Check("dorduncuGorusIsaret", shown.Count == 2 && shown.All(s => s.Value == CalloutStage.Mark)
+        Check("tamdanSonraIsaret", shown.Count == 2 && shown.All(s => s.Value == CalloutStage.Mark)
             && marks.Contains("♦") && marks.Contains("!"), string.Join(", ", marks));
         Shot("D_isaret_asamasi", p);
         SetSeen(data, CalloutCatalog.PerfectParry, CalloutRules.CountCap);
@@ -256,13 +256,31 @@ public static class CalloutShowcase
 
         if (parry != null)
         {
+            TempoSettings.CalloutMode = CalloutMode.Learn;
+            CombatCallout.ResetLearned();
             foreach (object o in Wait(1.3)) yield return o;
             Vector2 aim = Vector2.right;
             parry.OnParryResolved?.Invoke(new ParryEventData { isPerfect = true, parryDirection = aim, blockedCount = 1 });
             int perfectLines = ActiveLines(); // Emit esanli; batch karesi cizgi omrunden uzun olabilir
             Check("kusursuzCizgi", perfectLines >= 2, perfectLines);
+            // Kazinan yazi: tam yazi asamasinda KUSURSUZ bicagin ustunde, havada degil; sayac yine artar.
+            TextMeshPro[] parts = UnityEngine.Object.FindObjectsByType<TextMeshPro>(FindObjectsInactive.Exclude)
+                .Where(t => t.gameObject.name.StartsWith("ParryEngraving")).OrderBy(t => t.gameObject.name).ToArray();
+            string carved = string.Join("|", parts.Select(t => t.text));
+            Camera shotCam = IsoStage.ActiveCamera != null ? IsoStage.ActiveCamera : Camera.main;
+            string onScreen = string.Join(" ", parts.Select(t =>
+            {
+                Vector3 v = shotCam != null ? shotCam.WorldToViewportPoint(t.bounds.center) : Vector3.zero;
+                return t.text + "@" + v.ToString("F2") + " h=" + t.bounds.size.ToString("F2") + " katman=" + LayerMask.LayerToName(t.gameObject.layer)
+                       + " kamera=" + (shotCam != null && (shotCam.cullingMask & (1 << t.gameObject.layer)) != 0);
+            }));
+            report["kazinanYaziYeri"] = onScreen;
+            Check("kazinanYazi", parts.Length == 2 && carved == "KUSUR|SUZ", carved);
+            Check("kazinanYaziSayildi", CombatCallout.Seen(CalloutCatalog.PerfectParry) == 1, CombatCallout.Seen(CalloutCatalog.PerfectParry));
+            Check("kazinincaHavadaYaziYok", !LiveCallouts().Any(t => t.text == "KUSURSUZ"));
             Shot("E_kusursuz_parry", p);
-            yield return null;
+            foreach (object o in Wait(0.45)) yield return o;
+            Shot("E2_kazinan_yazi_kirilir", p);
             foreach (object o in Wait(0.5)) yield return o;
             parry.OnParryResolved?.Invoke(new ParryEventData { isPerfect = false, parryDirection = aim, blockedCount = 1 });
             int normalLines = ActiveLines();

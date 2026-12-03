@@ -9,12 +9,12 @@ public static partial class Program
     private static void CalloutStages()
     {
         CalloutKind L = CalloutKind.Lesson;
-        // Ogrenince sustur: 3 tam, 10 isaret, sonra sessiz.
+        // Ogrenince sustur: 5 tam, 15 isaret, sonra sessiz (kullanici karari 2026-12-04).
         Eq("Learn seen=0 Full", CalloutStage.Full, CalloutRules.StageFor(CalloutMode.Learn, L, 0));
-        Eq("Learn seen=2 Full", CalloutStage.Full, CalloutRules.StageFor(CalloutMode.Learn, L, 2));
-        Eq("Learn seen=3 Mark", CalloutStage.Mark, CalloutRules.StageFor(CalloutMode.Learn, L, 3));
-        Eq("Learn seen=12 Mark", CalloutStage.Mark, CalloutRules.StageFor(CalloutMode.Learn, L, 12));
-        Eq("Learn seen=13 Silent", CalloutStage.Silent, CalloutRules.StageFor(CalloutMode.Learn, L, 13));
+        Eq("Learn seen=4 Full", CalloutStage.Full, CalloutRules.StageFor(CalloutMode.Learn, L, 4));
+        Eq("Learn seen=5 Mark", CalloutStage.Mark, CalloutRules.StageFor(CalloutMode.Learn, L, 5));
+        Eq("Learn seen=19 Mark", CalloutStage.Mark, CalloutRules.StageFor(CalloutMode.Learn, L, 19));
+        Eq("Learn seen=20 Silent", CalloutStage.Silent, CalloutRules.StageFor(CalloutMode.Learn, L, 20));
         Eq("Learn Readout de ogrenir", CalloutStage.Silent, CalloutRules.StageFor(CalloutMode.Learn, CalloutKind.Readout, 99));
         // Tam: hep yazi. Kapali: yazi yok.
         Eq("Full seen=99 Full", CalloutStage.Full, CalloutRules.StageFor(CalloutMode.Full, L, 99));
@@ -26,8 +26,8 @@ public static partial class Program
         Eq("Off Number tam (kendi ayari var)", CalloutStage.Full, CalloutRules.StageFor(CalloutMode.Off, CalloutKind.Number, 0));
         Eq("Off Marker tam (yazi degil)", CalloutStage.Full, CalloutRules.StageFor(CalloutMode.Off, CalloutKind.Marker, 0));
         // Esik parametreleri (kullanici karari ile degisebilir).
-        Eq("ozel esik 5/0: seen=5 Silent", CalloutStage.Silent, CalloutRules.StageFor(CalloutMode.Learn, L, 5, 5, 0));
-        Eq("CountCap = 13", 13, CalloutRules.CountCap);
+        Eq("ozel esik 3/0: seen=3 Silent", CalloutStage.Silent, CalloutRules.StageFor(CalloutMode.Learn, L, 3, 3, 0));
+        Eq("CountCap = 20", 20, CalloutRules.CountCap);
         Check("Loot butceye girmez", !CalloutRules.Budgeted(CalloutKind.Loot));
         Check("Lesson butceye girer", CalloutRules.Budgeted(CalloutKind.Lesson));
         Eq("MaxTexts = 2", 2, CalloutRules.MaxTexts);
