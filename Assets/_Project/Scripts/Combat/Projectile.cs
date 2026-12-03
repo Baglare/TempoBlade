@@ -518,6 +518,10 @@ public class Projectile : MonoBehaviour, IDeflectable, IThreatCarrier
         if (other == null)
             return false;
 
+        // Zemindeki bosluk (yarik) yuruyusu keser, mermiyi kesmez.
+        if (ProjectilePassThrough.Lets(other))
+            return false;
+
         if (other.GetComponent<WardenLivingWallSegment>() != null)
             return hasBeenDeflected;
 

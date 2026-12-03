@@ -187,6 +187,8 @@ public class AstralRoom : MonoBehaviour
             var blocker = new GameObject("Blocker_" + i + "_" + polygon.reason) { layer = layer };
             blocker.transform.SetParent(go.transform, false);
             blocker.AddComponent<PolygonCollider2D>().SetPath(0, polygon.points);
+            // Yarik bir bosluktur: oyuncu, Dash ve dusman gecemez (kati engel), mermi ve nisan uzerinden gecer.
+            if (polygon.reason == "rift") blocker.AddComponent<ProjectilePassThrough>();
         }
         layout.playerStartPoint = Point(go.transform, "PlayerStart", arena.start);
         var spawns = new List<Transform>();
@@ -312,7 +314,8 @@ public class AstralRoom : MonoBehaviour
         {
             // Etkilesim yeni gorunumle birlikte acilir (extras); dusen levhanin siperi oda kokune eklenir (carpisma gorunumle degismez).
             Props = extras.AddComponent<AstralArenaProps>();
-            Props.Setup(Arena, environment.GetComponent<AstralEnvironment>(), transform);
+            var catalog = AssetDatabase.LoadAssetAtPath<AstralArenaCatalog>(AstralArenaCatalog.AssetPath);
+            Props.Setup(Arena, environment.GetComponent<AstralEnvironment>(), transform, catalog != null ? catalog.rift : null);
         }
     }
 

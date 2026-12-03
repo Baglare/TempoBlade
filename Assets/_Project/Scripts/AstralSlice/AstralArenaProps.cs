@@ -7,8 +7,13 @@ using UnityEngine;
 /// - Asili levha: zemindeki civiye kilic savrulunca havada donmus levha kisa bir uyaridan sonra duser; altindaki dusmanlar
 ///   ikincil hasar alir ve sersemler, levha dustugu yerde siper olur. Oyuncuya zarar vermez (oyuncunun araci).
 /// - Kirilir kristal: kristal obegi siperdir; birkac savurusta kirilir, parcalari cevredeki dusmanlari yaralayip iter, siper kalkar.
-/// - Yarik: kenarinda agir darbe alan (kirilma, bitirici, karsilik, Dash darbesi) ve yarigin icine dogru vurulan siradan dusman
-///   duser. Boss ve mini boss dusmez.
+/// - Yarik: kenarinda agir darbe alan ve yarigin icine dogru vurulan dusman duser. Agir darbe silah verisinden okunur:
+///   darbenin denge (gard) baskisi dusmanin en cok dengesinin AstralArenaCatalog.rift.heavyPressure01 payini gecer ya da
+///   dengeyi kirar (baski = hasar x silahin stabilityDamageMultiplier x eylem carpani). Kim duser de veridedir: siradan
+///   dusman (normalFalls), elit (eliteFalls, varsayilan dusmez); boss ve mini boss hic dusmez; IRiftFallImmune tasiyan dusmez.
+///   Dusen dusman normal olum yolundan olur (TakeSecondaryDamage -> Die: OnAnyEnemyKilled, RoomManager.OnEnemyDied,
+///   OnEnemyRewardDeath); ikincil hasar oldugu icin Tempo ve birincil odul yoktur. Yarik oyuncuya ve Dash'e kati engeldir,
+///   mermiye degil (ProjectilePassThrough).
 ///
 /// Kilic temasi oyuncunun savurus olayindan (PlayerCombat.OnAttackStarted: koken, yon, erisim, yay) okunur; nesneler
 /// IDamageable DEGILDIR: vurmak Tempo, isabet olgusu, XP ya da darbe hissi uretmez. Dusmana verilen hasar
@@ -65,9 +70,12 @@ public class AstralArenaProps : MonoBehaviour
     public int SpentCount { get { int n = 0; foreach (Prop p in props) if (p.spent) n++; return n; } }
     public int RiftFalls { get; private set; }
 
-    public void Setup(AstralArenaData data, AstralEnvironment env, Transform room)
+    private AstralArenaCatalog.RiftRules riftRules = new AstralArenaCatalog.RiftRules();
+
+    public void Setup(AstralArenaData data, AstralEnvironment env, Transform room, AstralArenaCatalog.RiftRules rules = null)
     {
         arena = data;
+        if (rules != null) riftRules = rules;
         environment = env;
         roomRoot = room;
         Transform envRoot = env != null ? env.transform : null;
@@ -266,9 +274,9 @@ public class AstralArenaProps : MonoBehaviour
     private void OnDamage(EnemyBase enemy, EnemyDamageResult result)
     {
         if (!isActiveAndEnabled || arena == null || arena.rifts == null || arena.rifts.Length == 0) return;
-        if (enemy == null || !enemy.IsAlive || IsBig(enemy) || result.ignored || result.payload.isSecondary || falling.Contains(enemy)) return;
+        if (enemy == null || !enemy.IsAlive || !CanFall(enemy) || result.ignored || result.payload.isSecondary || falling.Contains(enemy)) return;
         EnemyDamagePayload hit = result.payload;
-        if (!(result.didBreak || hit.isFinisher || hit.isParryCounter || hit.isDashAttack)) return;
+        if (!IsHeavy(result)) return;
         Vector2 dir = hit.hitDirection.sqrMagnitude > 0.0001f ? hit.hitDirection : enemy.LastHitDirection;
         Vector2 p = enemy.transform.position;
         Vector3 ps = AstralArenaData.ToScene(p);
@@ -306,6 +314,28 @@ public class AstralArenaProps : MonoBehaviour
             enemy.TakeSecondaryDamage(enemy.CurrentHealth + enemy.MaxHealth, 0f, gameObject);
         }
         falling.Remove(enemy);
+    }
+
+    /// <summary>Agir darbe: dengeyi kirdi ya da denge baskisi en cok dengenin esik payini gecti (silah verisini izler).</summary>
+    public bool IsHeavy(EnemyDamageResult result)
+    {
+        if (result.didBreak || result.balanceBroke) return true;
+        float pressure = Mathf.Max(result.originalStabilityDamage, result.payload.stabilityDamage);
+        return result.maxStability > 0f && pressure >= result.maxStability * riftRules.heavyPressure01;
+    }
+
+    /// <summary>Bu dusman yariga dusebilir mi (sinif verisi + kural verisi + IRiftFallImmune).</summary>
+    public bool CanFall(EnemyBase enemy)
+    {
+        if (enemy == null) return false;
+        foreach (IRiftFallImmune immune in enemy.GetComponents<IRiftFallImmune>())
+            if (immune.RiftFallImmune) return false;
+        switch (enemy.CombatClass)
+        {
+            case EnemyCombatClass.Normal: return riftRules.normalFalls;
+            case EnemyCombatClass.Elite: return riftRules.eliteFalls;
+            default: return false; // Boss, MiniBoss
+        }
     }
 
     private static bool IsBig(EnemyBase enemy) =>

@@ -674,6 +674,9 @@ public static class AstralGameplayPlaytest
                 yield return Until(() => Living().Any(e => e.CombatClass == EnemyCombatClass.Normal), 10);
                 EnemyBase faller = Living().FirstOrDefault(e => e.CombatClass == EnemyCombatClass.Normal);
                 int fallsBefore = props.RiftFalls;
+                bool lightFell = false, killEvent = false;
+                System.Action<EnemyBase> onKilled = e => killEvent |= e == faller;
+                EnemyBase.OnAnyEnemyKilled += onKilled;
                 if (faller != null)
                 {
                     Vector2 edge = AstralArenaData.ToGameplay(rift.center.x - rift.radius - 0.5f, rift.center.y);
@@ -681,15 +684,70 @@ public static class AstralGameplayPlaytest
                     if (body != null) body.position = edge;
                     faller.transform.position = edge;
                     yield return null;
-                    EnemyDamagePayload push = EnemyDamagePayload.FromHealthDamage(1f, Player().gameObject);
-                    push.isFinisher = true;
-                    push.hitDirection = Vector2.right;
-                    faller.TakeDamage(push);
-                    yield return Seconds(0.8);
+                    // Hafif darbe (denge baskisi yok) dusurmez; agirlik silah verisinin denge baskisindan okunur.
+                    EnemyDamagePayload tap = EnemyDamagePayload.FromHealthDamage(1f, Player().gameObject);
+                    tap.hitDirection = Vector2.right;
+                    tap.isFinisher = true; // eylem bayragi tek basina agir saymaz
+                    faller.TakeDamage(tap);
+                    yield return Seconds(0.4);
+                    lightFell = props.RiftFalls != fallsBefore;
+                    if (faller != null && faller.IsAlive)
+                    {
+                        if (body != null) body.position = edge;
+                        faller.transform.position = edge;
+                        EnemyDamagePayload push = EnemyDamagePayload.FromHealthDamage(1f, Player().gameObject);
+                        push.stabilityDamage = 100000f;
+                        push.hasExplicitStabilityDamage = true;
+                        push.hitDirection = Vector2.right;
+                        faller.TakeDamage(push);
+                        yield return Seconds(0.8);
+                    }
                 }
-                Check("yarigaDustu", faller != null && props.RiftFalls == fallsBefore + 1 && (faller == null || !faller.IsAlive),
-                    "dusus " + (props.RiftFalls - fallsBefore) + ", canli " + (faller != null && faller.IsAlive));
+                EnemyBase.OnAnyEnemyKilled -= onKilled;
+                Check("yarigaDustu", faller != null && !lightFell && props.RiftFalls == fallsBefore + 1 && (faller == null || !faller.IsAlive) && killEvent,
+                    "hafif darbe dusurdu " + lightFell + ", dusus " + (props.RiftFalls - fallsBefore) + ", canli " + (faller != null && faller.IsAlive) + ", olum olayi " + killEvent);
+                var catalog = AssetDatabase.LoadAssetAtPath<AstralArenaCatalog>(AstralArenaCatalog.AssetPath);
+                Check("yarikMuafiyet", catalog != null && catalog.rift.normalFalls && !catalog.rift.eliteFalls
+                    && Living().Where(e => e.CombatClass != EnemyCombatClass.Normal).All(e => !props.CanFall(e)),
+                    catalog != null ? "elit " + catalog.rift.eliteFalls + ", esik " + catalog.rift.heavyPressure01 : "katalog yok");
                 Shot("i_yarik");
+
+                // Yarik oyuncuya kati sinirdir: kenarindan iceri dogru Dash atilsa da oyuncu yarigin disinda kalir.
+                PlayerController mover = Player().GetComponent<PlayerController>();
+                Rigidbody2D prb = Player().GetComponent<Rigidbody2D>();
+                Vector2 outside = AstralArenaData.ToGameplay(rift.center.x + rift.radius + 1.4f, rift.center.y);
+                foreach (EnemyBase e in Living().Where(e => Vector2.Distance(e.transform.position, outside) < 7f).ToArray()) e.TakeDamage(100000f);
+                yield return Seconds(0.6);
+                prb.position = outside;
+                Player().transform.position = outside;
+                yield return Seconds(0.3);
+                Vector2 into = (AstralArenaData.ToGameplay(rift.center.x, rift.center.y) - outside).normalized;
+                ActionDecision dash = PlayerActionDriver.EnsureFor(mover.gameObject).Request(ActionKind.Dash, into);
+                yield return Seconds(0.7);
+                Vector3 ps = AstralArenaData.ToScene(prb.position);
+                float depth = rift.radius - Vector2.Distance(new Vector2(ps.x, ps.z), rift.center);
+                float moved = Vector2.Distance(prb.position, outside);
+                Check("yarikOyuncuyuTutar", depth < 0.35f && moved > 0.4f,
+                    "dash " + dash.verdict + ", ilerleme " + moved.ToString("F2") + ", yarigin icine " + depth.ToString("F2"));
+
+                // Mermi ve nisan yarigin ustunden gecer; kristal siper ikisini de keser (dusman ve oyuncu mermisi ayni kural).
+                Transform riftBlocker = AstralRoom.Current.transform.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name.EndsWith("_rift"));
+                Transform[] crystalBlockers = AstralRoom.Current.transform.GetComponentsInChildren<Transform>(true).Where(t => t.name.EndsWith("_crystalCover")).ToArray();
+                Vector2 a = AstralArenaData.ToGameplay(rift.center.x - rift.radius - 0.6f, rift.center.y);
+                Vector2 b = AstralArenaData.ToGameplay(rift.center.x + rift.radius + 0.6f, rift.center.y);
+                // Cizgi uzerinde govde kalmasin: oyuncu yarigin uzagina, yakin dusmanlar oldurulur.
+                Vector2 riftMid = AstralArenaData.ToGameplay(rift.center.x, rift.center.y);
+                prb.position = riftMid + Vector2.down * 7f;
+                Player().transform.position = prb.position;
+                foreach (EnemyBase e in Living().Where(e => Vector2.Distance(e.transform.position, riftMid) < 8f).ToArray()) e.TakeDamage(100000f);
+                yield return Seconds(0.6);
+                bool riftOnLine = Physics2D.RaycastAll(a, (b - a).normalized, Vector2.Distance(a, b)).Any(h => h.collider != null && h.collider.transform == riftBlocker);
+                Check("yarikMermiGecer", riftBlocker != null && riftBlocker.GetComponent<ProjectilePassThrough>() != null && riftOnLine
+                    && EnemyLineOfSightUtility.HasLineOfSight(a, b) && !EnemyLineOfSightUtility.HasSolidLineOfSight(a, b)
+                    && crystalBlockers.Length > 0 && crystalBlockers.All(t => t.GetComponent<ProjectilePassThrough>() == null
+                        && t.GetComponent<Collider2D>() != null && !t.GetComponent<Collider2D>().isTrigger), // kati: Projectile (Caster, yansitilan) durur
+                    "yarik " + (riftBlocker != null) + ", cizgide " + riftOnLine + ", nisan " + EnemyLineOfSightUtility.HasLineOfSight(a, b)
+                    + ", yakin dovus gorusu " + EnemyLineOfSightUtility.HasSolidLineOfSight(a, b) + ", kristal engeli " + crystalBlockers.Length);
             }
         }
 

@@ -197,7 +197,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
         if (owner != null && other.gameObject == owner)
             return;
 
-        if (other.gameObject.layer == LayerMask.NameToLayer("Environment"))
+        if (other.gameObject.layer == LayerMask.NameToLayer("Environment") && !ProjectilePassThrough.Lets(other))
         {
             // Perk kancasi: yansitilmis mermi engele carpti (ikincil etki; birincil odul uretmez).
             if (hasBeenDeflected)
