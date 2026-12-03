@@ -1,6 +1,6 @@
 # TempoBlade yol haritası
 
-Güncelleme: 2026-12-04. **Durum: düzen kabul edildi, kullanıcı soruları yanıtladı (2026-12-04; kararlar aşağıda). Dalga 1'in başlatılması bekleniyor.** Aşama 0–8'in kayıtları aşağıda, "Biten ve süren aşamaların kaydı" bölümünde aynen duruyor. Yeni düzen, kullanıcının 2026-12-04 isteklerini (silah bilgisi, TempoPedia, denge, eğitim, ekran yazıları, hikâye temeli, boss sayısı, bağlamsal animasyon, ses) ve paralel geliştirme isteğini ekler. "Öneri" yazan her şey asistanın fikridir.
+Güncelleme: 2026-12-04. **Durum: düzen kabul edildi, kullanıcı soruları yanıtladı (2026-12-04; kararlar aşağıda). Dalga 1 başladı (2026-12-04): Hat A 1A+1B, Hat B 1C, Hat C 1D ayrı oturumlarda, kendi worktree ve dallarında; Unity testi ortak kilitle (`D:/TempoBladeStudio/work/unity-sira.lock`).** Aşama 0–8'in kayıtları aşağıda, "Biten ve süren aşamaların kaydı" bölümünde aynen duruyor. Yeni düzen, kullanıcının 2026-12-04 isteklerini (silah bilgisi, TempoPedia, denge, eğitim, ekran yazıları, hikâye temeli, boss sayısı, bağlamsal animasyon, ses) ve paralel geliştirme isteğini ekler. "Öneri" yazan her şey asistanın fikridir.
 
 ## Düzen: dalgalar ve hatlar
 
