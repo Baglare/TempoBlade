@@ -105,6 +105,11 @@ MonoBehaviour:
   weapons:
   - {fileID: 11400000, guid: af54305a1293a9f4182234ad7fb3ab64, type: 2}
   - {fileID: 11400000, guid: 2c89f3dde9e99694aa70e7cd7440ab1c, type: 2}
+  - {fileID: 11400000, guid: b3d23290332aa8340bc425bd60837ec7, type: 2}
+  - {fileID: 11400000, guid: cb70fced9a3deae4c8a033fd5225ee21, type: 2}
+  - {fileID: 11400000, guid: f7f2bb99374b4504aa4663b07b56ed2a, type: 2}
+  - {fileID: 11400000, guid: 8dc184654fd6ac84e978f9f9c5e1551e, type: 2}
+  - {fileID: 11400000, guid: 607759e6cf46eb3498dc978d8c341b2f, type: 2}
   specials:
   - itemId: uyanis_ozu
     everyNDays: 3

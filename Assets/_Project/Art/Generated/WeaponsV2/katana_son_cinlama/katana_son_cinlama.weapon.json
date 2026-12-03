@@ -1,0 +1,278 @@
+{
+  "schema": "tb.weapon.manifest/2",
+  "id": "katana_son_cinlama",
+  "displayName": "Son Çınlama",
+  "weaponType": "Katana",
+  "rarity": 3,
+  "hands": 2,
+  "animationKey": "soncinlama",
+  "family": "astral",
+  "sealed": true,
+  "core": {
+    "color": "cyan",
+    "strength": 1.6,
+    "accent": "violet"
+  },
+  "coreBehavior": {
+    "rest": "nabiz",
+    "tierUp": "faylar açılır, öz taşar",
+    "accent": "tek çizgi çakma",
+    "idleHz": 0.6
+  },
+  "vfxProfile": "son_cinlama",
+  "trail": {
+    "color": "#22D3EE",
+    "color2": "#A5F3FC",
+    "width": 0.7,
+    "shape": "line"
+  },
+  "craft": {
+    "silhouette": "hafif eğik tek ağız, C biçimli altın tsuba, uzun iki el kabzası",
+    "workmanship": "çapraz şarap sargı, altın kapak",
+    "material": "yontma obsidyen, cam yankı"
+  },
+  "identity": {
+    "fikir": "Hafif eğik obsidyen bıçak, camgöbeği tek fay çizgisi. Sırtın ardında bir ışık aralığıyla ayrılmış ince cam bir kopya bıçak asılı: bıçağın yankısı. Uca doğru üç parçaya bölünür ve açılır, ses dalgası gibi uzaklaşır.",
+    "hareketKimligi": "Kısa, kesin kesişler; her kesişten sonra yankı bıçağı bir an geç gelir."
+  },
+  "parts": [
+    {
+      "role": "main",
+      "object": "katana_son_cinlama_main",
+      "tris": 4612,
+      "verts": 2336,
+      "bladeLength": 0.8,
+      "reach": 0.8719,
+      "gripLength": 0.31,
+      "gripRadius": 0.0145,
+      "shardCount": 4,
+      "faultLines": [],
+      "materials": [
+        "AF_Obsidian",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "frames": {
+        "Grip": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "BladeBase": [
+          0.0,
+          0.0,
+          0.082
+        ],
+        "BladeTip": [
+          -0.058,
+          0.0,
+          0.87
+        ],
+        "EdgeRef": [
+          0.1,
+          0.0,
+          0.082
+        ],
+        "GripOff": [
+          0.0,
+          0.0,
+          -0.16
+        ]
+      },
+      "maxDrift": 0.051,
+      "fbx": "katana_son_cinlama_main.fbx"
+    }
+  ],
+  "frameConvention": "Blender: +Z bicak boyu, +X keskin kenar, +Y yuz normali; koken = ana tutus (Grip)",
+  "shaderData": {
+    "uv0": "atlas; aynali yuzler U+1 birimde (sarma modu Repeat olmali)",
+    "uv1": "Drift1 (kenar, yuz) m",
+    "uv2": "Drift2 (boy, faz)",
+    "color": "R isima, G boy t, B parca"
+  },
+  "mechanicalReach": {
+    "attackOffset": 1.0,
+    "range": 1.04,
+    "total": 2.04,
+    "source": "Weapon_Gen_katana_son_cinlama.asset"
+  },
+  "totalTris": 4612,
+  "textures": {
+    "baseColor": "T_katana_son_cinlama_BaseColor.png",
+    "normal": "T_katana_son_cinlama_Normal.png",
+    "mra": "T_katana_son_cinlama_MRA.png",
+    "emission": "T_katana_son_cinlama_Emission.png",
+    "size": 1024,
+    "texelDensityPxPerM": 1280.3,
+    "charts": 39,
+    "boxFill": 0.254,
+    "normalBackfacingPerMille": 0.048
+  },
+  "materials": [
+    {
+      "slot": "AF_Obsidian",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_katana_son_cinlama_BaseColor.png",
+        "normal": "T_katana_son_cinlama_Normal.png",
+        "mra": "T_katana_son_cinlama_MRA.png",
+        "emission": "T_katana_son_cinlama_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Core",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_katana_son_cinlama_BaseColor.png",
+        "normal": "T_katana_son_cinlama_Normal.png",
+        "mra": "T_katana_son_cinlama_MRA.png",
+        "emission": "T_katana_son_cinlama_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Trim",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_katana_son_cinlama_BaseColor.png",
+        "normal": "T_katana_son_cinlama_Normal.png",
+        "mra": "T_katana_son_cinlama_MRA.png",
+        "emission": "T_katana_son_cinlama_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Wrap",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_katana_son_cinlama_BaseColor.png",
+        "normal": "T_katana_son_cinlama_Normal.png",
+        "mra": "T_katana_son_cinlama_MRA.png",
+        "emission": "T_katana_son_cinlama_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Crystal",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_katana_son_cinlama_BaseColor.png",
+        "normal": "T_katana_son_cinlama_Normal.png",
+        "mra": "T_katana_son_cinlama_MRA.png",
+        "emission": "T_katana_son_cinlama_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    }
+  ],
+  "blend": "D:/TempoBladeStudio/work/weapons/katana_son_cinlama/katana_son_cinlama.blend",
+  "preview": {
+    "engine": "BLENDER_EEVEE",
+    "note": "Blender onizlemesi; Unity goruntusu degil, Bloom yok",
+    "sheet": "katana_son_cinlama_tabaka.png",
+    "silhouette": "katana_son_cinlama_siluet.png",
+    "detail": "katana_son_cinlama_detay.png",
+    "gameScale": "katana_son_cinlama_oyun_gercek.png",
+    "gameScaleZoom": "katana_son_cinlama_oyun.png",
+    "images": [
+      "katana_son_cinlama_yuz.png",
+      "katana_son_cinlama_kenar.png",
+      "katana_son_cinlama_uc_ceyrek.png",
+      "katana_son_cinlama_arka_ceyrek.png",
+      "katana_son_cinlama_kirilma_000.png",
+      "katana_son_cinlama_kirilma_050.png",
+      "katana_son_cinlama_kirilma_100.png",
+      "katana_son_cinlama_detay.png",
+      "katana_son_cinlama_siluet.png"
+    ],
+    "reference": "katana_son_cinlama_kiyas.png"
+  },
+  "assetFolder": "Assets/_Project/Art/Generated/WeaponsV2/katana_son_cinlama"
+}

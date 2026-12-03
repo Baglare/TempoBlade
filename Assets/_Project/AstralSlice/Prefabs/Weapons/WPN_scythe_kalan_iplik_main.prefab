@@ -1,0 +1,136 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &6326066420514716691
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7669615572605052281}
+  - component: {fileID: 6501623446460119459}
+  m_Layer: 0
+  m_Name: WPN_scythe_kalan_iplik_main
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7669615572605052281
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6326066420514716691}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8708429603754012094}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6501623446460119459
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6326066420514716691}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bc772ac0d0582b49bedb4a96d4a7c6c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponVisual
+  weaponId: scythe_kalan_iplik
+  role: main
+  bladeBase: {fileID: 8448140029631465163}
+  bladeTip: {fileID: 5112048966877719168}
+  gripOff: {fileID: 8865281987142740276}
+  renderers:
+  - {fileID: 7534982087986583249}
+--- !u!1001 &9173893913310497365
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 7669615572605052281}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+      propertyPath: m_Name
+      value: scythe_kalan_iplik_main
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+--- !u!4 &5112048966877719168 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4152761530072146133, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+  m_PrefabInstance: {fileID: 9173893913310497365}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &7534982087986583249 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+  m_PrefabInstance: {fileID: 9173893913310497365}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8448140029631465163 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 751508983701605534, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+  m_PrefabInstance: {fileID: 9173893913310497365}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8708429603754012094 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+  m_PrefabInstance: {fileID: 9173893913310497365}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8865281987142740276 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 312992578866930529, guid: b732a0b5f6cb72d4b8c1aac2c97b263c, type: 3}
+  m_PrefabInstance: {fileID: 9173893913310497365}
+  m_PrefabAsset: {fileID: 0}

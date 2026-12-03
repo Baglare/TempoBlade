@@ -1,0 +1,278 @@
+{
+  "schema": "tb.weapon.manifest/2",
+  "id": "warhammer_coken_yildiz",
+  "displayName": "Çöken Yıldız",
+  "weaponType": "WarHammer",
+  "rarity": 3,
+  "hands": 2,
+  "animationKey": "cokenyildiz",
+  "family": "astral",
+  "sealed": true,
+  "core": {
+    "color": "violet",
+    "strength": 1.8,
+    "accent": "cyan"
+  },
+  "coreBehavior": {
+    "rest": "nabiz",
+    "tierUp": "faylar açılır, öz taşar",
+    "accent": "tek çizgi çakma",
+    "idleHz": 0.6
+  },
+  "vfxProfile": "coken_yildiz",
+  "trail": {
+    "color": "#8B5CF6",
+    "color2": "#4C1D95",
+    "width": 1.6,
+    "shape": "slab"
+  },
+  "craft": {
+    "silhouette": "düz yüzlü, arkası sivri blok baş; uzun sap",
+    "workmanship": "iki altın bant, boyunda taş, kristal dip",
+    "material": "çatlak obsidyen, koyu metal, şarap sargı"
+  },
+  "identity": {
+    "fikir": "Bas kendi içine çöken bir yıldız kadar yoğun: altın bantlı obsidyen blok, çatlaklarından mor ışık sızar. Çevresindeki küçük kıymıklar başa doğru çekilir. Yoğun Demir'i elde tutmak bile zor.",
+    "hareketKimligi": "Kütle önce gelir; vuruştan sonra kıymıklar bir an dağılır, sonra yeniden başa çekilir."
+  },
+  "parts": [
+    {
+      "role": "main",
+      "object": "warhammer_coken_yildiz_main",
+      "tris": 3670,
+      "verts": 1895,
+      "bladeLength": 0.515,
+      "reach": 0.76,
+      "gripLength": 0.52,
+      "gripRadius": 0.0165,
+      "shardCount": 1,
+      "faultLines": [],
+      "materials": [
+        "AF_Obsidian",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "frames": {
+        "Grip": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "BladeBase": [
+          0.0,
+          0.0,
+          0.152
+        ],
+        "BladeTip": [
+          0.0,
+          0.0,
+          0.76
+        ],
+        "EdgeRef": [
+          0.1,
+          0.0,
+          0.152
+        ],
+        "GripOff": [
+          0.0,
+          0.0,
+          -0.16
+        ]
+      },
+      "maxDrift": 0.049,
+      "fbx": "warhammer_coken_yildiz_main.fbx"
+    }
+  ],
+  "frameConvention": "Blender: +Z bicak boyu, +X keskin kenar, +Y yuz normali; koken = ana tutus (Grip)",
+  "shaderData": {
+    "uv0": "atlas; aynali yuzler U+1 birimde (sarma modu Repeat olmali)",
+    "uv1": "Drift1 (kenar, yuz) m",
+    "uv2": "Drift2 (boy, faz)",
+    "color": "R isima, G boy t, B parca"
+  },
+  "mechanicalReach": {
+    "attackOffset": 1.0,
+    "range": 1.08,
+    "total": 2.08,
+    "source": "Weapon_Gen_warhammer_coken_yildiz.asset"
+  },
+  "totalTris": 3670,
+  "textures": {
+    "baseColor": "T_warhammer_coken_yildiz_BaseColor.png",
+    "normal": "T_warhammer_coken_yildiz_Normal.png",
+    "mra": "T_warhammer_coken_yildiz_MRA.png",
+    "emission": "T_warhammer_coken_yildiz_Emission.png",
+    "size": 1024,
+    "texelDensityPxPerM": 875.9,
+    "charts": 117,
+    "boxFill": 0.713,
+    "normalBackfacingPerMille": 0.413
+  },
+  "materials": [
+    {
+      "slot": "AF_Obsidian",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_warhammer_coken_yildiz_BaseColor.png",
+        "normal": "T_warhammer_coken_yildiz_Normal.png",
+        "mra": "T_warhammer_coken_yildiz_MRA.png",
+        "emission": "T_warhammer_coken_yildiz_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.8,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Core",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_warhammer_coken_yildiz_BaseColor.png",
+        "normal": "T_warhammer_coken_yildiz_Normal.png",
+        "mra": "T_warhammer_coken_yildiz_MRA.png",
+        "emission": "T_warhammer_coken_yildiz_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.8,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Trim",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_warhammer_coken_yildiz_BaseColor.png",
+        "normal": "T_warhammer_coken_yildiz_Normal.png",
+        "mra": "T_warhammer_coken_yildiz_MRA.png",
+        "emission": "T_warhammer_coken_yildiz_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.8,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Wrap",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_warhammer_coken_yildiz_BaseColor.png",
+        "normal": "T_warhammer_coken_yildiz_Normal.png",
+        "mra": "T_warhammer_coken_yildiz_MRA.png",
+        "emission": "T_warhammer_coken_yildiz_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.8,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Crystal",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_warhammer_coken_yildiz_BaseColor.png",
+        "normal": "T_warhammer_coken_yildiz_Normal.png",
+        "mra": "T_warhammer_coken_yildiz_MRA.png",
+        "emission": "T_warhammer_coken_yildiz_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.8,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    }
+  ],
+  "blend": "D:/TempoBladeStudio/work/weapons/warhammer_coken_yildiz/warhammer_coken_yildiz.blend",
+  "preview": {
+    "engine": "BLENDER_EEVEE",
+    "note": "Blender onizlemesi; Unity goruntusu degil, Bloom yok",
+    "sheet": "warhammer_coken_yildiz_tabaka.png",
+    "silhouette": "warhammer_coken_yildiz_siluet.png",
+    "detail": "warhammer_coken_yildiz_detay.png",
+    "gameScale": "warhammer_coken_yildiz_oyun_gercek.png",
+    "gameScaleZoom": "warhammer_coken_yildiz_oyun.png",
+    "images": [
+      "warhammer_coken_yildiz_yuz.png",
+      "warhammer_coken_yildiz_kenar.png",
+      "warhammer_coken_yildiz_uc_ceyrek.png",
+      "warhammer_coken_yildiz_arka_ceyrek.png",
+      "warhammer_coken_yildiz_kirilma_000.png",
+      "warhammer_coken_yildiz_kirilma_050.png",
+      "warhammer_coken_yildiz_kirilma_100.png",
+      "warhammer_coken_yildiz_detay.png",
+      "warhammer_coken_yildiz_siluet.png"
+    ],
+    "reference": "warhammer_coken_yildiz_kiyas.png"
+  },
+  "assetFolder": "Assets/_Project/Art/Generated/WeaponsV2/warhammer_coken_yildiz"
+}

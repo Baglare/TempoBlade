@@ -16,10 +16,20 @@ MonoBehaviour:
   heroSets:
   - weaponType: 2
     set: {fileID: 11400000, guid: 0f61b8881dbbc3b419b72a7a5a45771b, type: 2}
+  - weaponType: 9
+    set: {fileID: 11400000, guid: 7e874b6a94d668c468941aaa2c73f36e, type: 2}
   - weaponType: 3
     set: {fileID: 11400000, guid: 9ed99876f29c3fd4bb409bfb426da6cb, type: 2}
+  - weaponType: 5
+    set: {fileID: 11400000, guid: 0341098fe0398ab45ae390e8faa3b559, type: 2}
+  - weaponType: 6
+    set: {fileID: 11400000, guid: 3f03a24b99177a94e9a888ccda5966ab, type: 2}
+  - weaponType: 4
+    set: {fileID: 11400000, guid: 13db68ac6a452da45bb06e4e6be31e50, type: 2}
   - weaponType: 1
     set: {fileID: 11400000, guid: 5682e8b514eeb3a459ecca23e0b44e3e, type: 2}
+  - weaponType: 8
+    set: {fileID: 11400000, guid: 10882c1d715de694eacd4a06bbe44568, type: 2}
   defaultEnemySet: {fileID: 11400000, guid: b5f3b3de73a595443ab07b7af0c35299, type: 2}
   enemySets:
   - enemyKey: Enemy_Assassin

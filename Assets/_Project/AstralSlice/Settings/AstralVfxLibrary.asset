@@ -18,11 +18,21 @@ MonoBehaviour:
   sealBreakMaterial: {fileID: 2100000, guid: c1c80b0db7ee4bc4eb624a51b4cfe23a, type: 2}
   defaultProfile: {fileID: 11400000, guid: c9414007ab1c0d0418a5a85969e4e23d, type: 2}
   profiles:
+  - {fileID: 11400000, guid: 0e40dc81ada71c24d9845f6cf13a124b, type: 2}
+  - {fileID: 11400000, guid: f92c77778759be346984ec9940f093c3, type: 2}
   - {fileID: 11400000, guid: c9414007ab1c0d0418a5a85969e4e23d, type: 2}
   - {fileID: 11400000, guid: 85ece796646e73a429dea4156bb3571d, type: 2}
   - {fileID: 11400000, guid: 4179fda9939fef84084913f1b7204cbf, type: 2}
+  - {fileID: 11400000, guid: a024a941127408e4c9776ffb2f3b9ca9, type: 2}
   - {fileID: 11400000, guid: 1d22d2580a35db145af36c6d7d20d934, type: 2}
   - {fileID: 11400000, guid: 76d69e749aed83742a3680b29f39a27e, type: 2}
   - {fileID: 11400000, guid: fa7ede4cbf362b847bc35fc4cd2b8224, type: 2}
+  - {fileID: 11400000, guid: 091b80544a3e5934d8525cb0139e64c1, type: 2}
+  - {fileID: 11400000, guid: c8e714d73944adc4b86aa19ab526b3f3, type: 2}
   - {fileID: 11400000, guid: c0762803a398e8349b6c2a6795b6d530, type: 2}
+  - {fileID: 11400000, guid: 9683c0ac3614eed4d97248f046b7724b, type: 2}
+  - {fileID: 11400000, guid: b905e5629e8cfe540944951e7de8b707, type: 2}
+  - {fileID: 11400000, guid: ec7719e995800ed47a2170b6a9a3f989, type: 2}
+  - {fileID: 11400000, guid: 3e9e684e5e059144c8ae7bc51e3b1e2a, type: 2}
   - {fileID: 11400000, guid: facb6644f820c254886094e259cc26f0, type: 2}
+  - {fileID: 11400000, guid: 9e0ae62b232111543be494db2b55de3a, type: 2}

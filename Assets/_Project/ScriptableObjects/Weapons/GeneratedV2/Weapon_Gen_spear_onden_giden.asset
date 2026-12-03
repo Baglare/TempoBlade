@@ -1,0 +1,222 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8013466e3b90954469c6dbeb41db26a3, type: 3}
+  m_Name: Weapon_Gen_spear_onden_giden
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponSO
+  weaponName: "\xD6nden Giden"
+  displayNameTr: "\xD6nden Giden"
+  description: "Ba\u015Flang\u0131\xE7 silah\u0131."
+  icon: {fileID: -267587109, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}
+  weaponType: 4
+  damage: 15
+  attackRate: 0.5
+  range: 0.95
+  attackOffset: 1
+  comboSteps: []
+  attackRhythmProfile:
+    overrideDefaultProfile: 0
+    profileName: Balanced
+    cooldownMultiplier: 1
+    windupMultiplier: 1
+    comboWindowMultiplier: 1
+  rangeProfile:
+    overrideDefaultProfile: 0
+    profileName: Standard
+    rangeMultiplier: 1
+    attackOffsetBonus: 0
+    arcDegrees: 0
+  staggerProfile:
+    overrideDefaultProfile: 0
+    profileName: Balanced
+    extraStaggerOnHit: 0
+    extraStaggerOnHeavyHit: 0.08
+    heavyHitThreshold: 1.5
+    finisherPressureBonus: 0.1
+  stabilityProfile:
+    overrideDefaultProfile: 0
+    profileName: Balanced
+    stabilityDamageMultiplier: 0.65
+    dashAttackStabilityMultiplier: 1.15
+    counterStabilityMultiplier: 1.25
+    finisherStabilityMultiplier: 1.35
+  recoveryProfile:
+    overrideDefaultProfile: 0
+    profileName: Standard
+    recoveryMultiplier: 1
+  tempoGainStyle:
+    overrideDefaultProfile: 0
+    profileName: Balanced
+    tempoGainOnHit: 2
+    tempoGainOnProjectileDeflect: 10
+    whiffPenalty: -5
+  riskProfile:
+    overrideDefaultProfile: 0
+    profileName: Measured
+    whiffPenaltyMultiplier: 1
+    counterBonusMultiplier: 1
+  motionProfileV3:
+    overrideDefaultProfile: 0
+    profileName: 
+    steps: []
+    dashAttack:
+      distance: 0
+      duration: 0
+      startAt01: 0
+      lateralDegrees: 0
+    prepTurnMultiplier: 1
+  price: 1
+  damagePerLevel:
+  - 1
+  - 1
+  - 2
+  - 2
+  - 3
+  - 3
+  - 4
+  - 4
+  - 5
+  - 5
+  - 2.5
+  - 2.5
+  - 2.5
+  - 2.5
+  - 2.5
+  speedPerLevel:
+  - 0.01
+  - 0.01
+  - 0.02
+  - 0.02
+  - 0.03
+  - 0.03
+  - 0.04
+  - 0.04
+  - 0.05
+  - 0.05
+  - 0.025
+  - 0.025
+  - 0.025
+  - 0.025
+  - 0.025
+  rangePerLevel:
+  - 0
+  - 0
+  - 0.1
+  - 0
+  - 0
+  - 0.1
+  - 0
+  - 0
+  - 0.2
+  - 0.2
+  - 0.1
+  - 0.1
+  - 0.1
+  - 0.1
+  - 0.1
+  upgradeCosts: 320000004b0000006400000096000000c80000002c010000f4010000ee020000e8030000e8030000dc050000d0070000c4090000b80b0000ac0d0000i
+  successRates:
+  - 1
+  - 0.95
+  - 0.85
+  - 0.7
+  - 0.55
+  - 0.4
+  - 0.25
+  - 0.15
+  - 0.05
+  - 0.05
+  - 0.030000001
+  - 0.030000001
+  - 0.030000001
+  - 0.030000001
+  - 0.030000001
+  upgradeScalingData:
+    useOverrideArrays: 0
+    damagePerLevel: []
+    speedPerLevel: []
+    rangePerLevel: []
+    upgradeCosts: 
+    successRates: []
+  milestoneUpgradeData:
+    useCustomMilestones: 0
+    level3:
+      label: 
+      description: 
+      flatDamageBonus: 0
+      attackRateReduction: 0
+      flatRangeBonus: 0
+      extraStaggerOnHit: 0
+      stabilityDamageMultiplierBonus: 0
+      tempoGainOnHitBonus: 0
+      whiffPenaltyDelta: 0
+      comboWindowMultiplierBonus: 0
+      recoveryMultiplierBonus: 0
+    level6:
+      label: 
+      description: 
+      flatDamageBonus: 0
+      attackRateReduction: 0
+      flatRangeBonus: 0
+      extraStaggerOnHit: 0
+      stabilityDamageMultiplierBonus: 0
+      tempoGainOnHitBonus: 0
+      whiffPenaltyDelta: 0
+      comboWindowMultiplierBonus: 0
+      recoveryMultiplierBonus: 0
+    level10Choices:
+    - choiceId: 
+      displayName: 
+      description: 
+      flatDamageBonus: 0
+      attackRateReduction: 0
+      flatRangeBonus: 0
+      extraStaggerOnHit: 0
+      stabilityDamageMultiplierBonus: 0
+      tempoGainOnHitBonus: 0
+      whiffPenaltyDelta: 0
+      comboWindowMultiplierBonus: 0
+      recoveryMultiplierBonus: 0
+      finisherOverride: {fileID: 0}
+    - choiceId: 
+      displayName: 
+      description: 
+      flatDamageBonus: 0
+      attackRateReduction: 0
+      flatRangeBonus: 0
+      extraStaggerOnHit: 0
+      stabilityDamageMultiplierBonus: 0
+      tempoGainOnHitBonus: 0
+      whiffPenaltyDelta: 0
+      comboWindowMultiplierBonus: 0
+      recoveryMultiplierBonus: 0
+      finisherOverride: {fileID: 0}
+  upgradeProgression:
+    useExtendedProgression: 0
+    additionalCosts: []
+    allowSuccessBooster: 0
+    successBoosterType: 2
+    successBoosterAmount: 1
+    successBoosterFlatBonus: 0.1
+    failurePolicy:
+      failureMode: 0
+      downgradeStartLevel: 8
+      downgradeChance: 0
+      resourceRefundRatio: 0
+    milestoneDefinitions: []
+  finisher: {fileID: 0}
+  patterns: []
+  olcuTiming:
+    overrideDefault: 0
+    maxGap: 1.1
+    restOpen: 0.15
+    restWindow: 0.6
+  kit: {fileID: 11400000, guid: 522f96a1d904ad04083f50abe2499205, type: 2}

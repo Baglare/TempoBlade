@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d6b7fc5fd644154aaa3f7f04fe998c3, type: 3}
+  m_Name: AstralHeroSet_WarHammer
+  m_EditorClassIdentifier: Assembly-CSharp::CombatAnimationSetSO
+  label: 'Astral dilimi: WarHammer'
+  attacks:
+  - motion: 1
+    attackId: 
+    comboStep: -1
+    clip: {fileID: 9089629051805537888, guid: e84df54d24083634486c84a890233940, type: 3}
+    speed: 1
+    impactNormalized: 0.2625
+  - motion: 7
+    attackId: 
+    comboStep: -1
+    clip: {fileID: 1748794277356917748, guid: dba0cb1ca1d8f7f40b7346fa3e3bc4ca, type: 3}
+    speed: 1
+    impactNormalized: 0.305882
+  reactions: []
+  stances:
+  - kind: 3
+    weaponKey: 
+    clip: {fileID: 547413858778068452, guid: 3c0b506a791dc444c8ba326fee29488d, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 4
+    weaponKey: 
+    clip: {fileID: -4074986032558300490, guid: a36b13538d3820b4b9c4afa8de0de454, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 0
+    weaponKey: 
+    clip: {fileID: -6002798361136178801, guid: f98d3dd52e28bed4bae0be151351835d, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 2
+    weaponKey: 
+    clip: {fileID: 7458901037074150187, guid: 5a15a161d799ba243a0eb428d900132a, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 1
+    weaponKey: 
+    clip: {fileID: 3603252946071221952, guid: da2dcc931edc76a4e8e3113825d3dcee, type: 3}
+    speed: 1
+    strideSpeed: 4.3745
+    contactLeft: {x: 0.33333334, y: 0.5714286}
+    contactRight: {x: 0.8095238, y: 0.11904762}
+  - kind: 7
+    weaponKey: 
+    clip: {fileID: -435874571267128538, guid: a2bea71e22d74a045b032ae1d1a00484, type: 3}
+    speed: 1
+    strideSpeed: 7.2
+    contactLeft: {x: 0.3529412, y: 0.5588235}
+    contactRight: {x: 0.85294116, y: 0.05882353}
+  - kind: 8
+    weaponKey: 
+    clip: {fileID: 7838115931464377100, guid: 031f704421116704fa42623ef8feadc5, type: 3}
+    speed: 1
+    strideSpeed: 12.6
+    contactLeft: {x: 0.375, y: 0.53571427}
+    contactRight: {x: 0.875, y: 0.035714287}

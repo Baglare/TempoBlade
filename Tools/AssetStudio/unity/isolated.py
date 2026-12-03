@@ -54,6 +54,9 @@ DEFAULT_CONFIG: dict = {
         {"pattern": "Assets/_Project/Resources/AssetStudio.meta", "mode": "new_meta_for_new_file"},
         {"pattern": "Assets/_Project/ScriptableObjects/Weapons/Generated/**", "mode": "any"},
         {"pattern": "Assets/_Project/ScriptableObjects/Weapons/Generated.meta", "mode": "new_meta_for_new_file"},
+        # V2 silah verileri (V1 Generated klasoru dondurulmus; V2 yalniz bu klasore yazar).
+        {"pattern": "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2/**", "mode": "any"},
+        {"pattern": "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2.meta", "mode": "new_meta_for_new_file"},
         {"pattern": "Assets/_Project/ScriptableObjects/Animations/Combat/**", "mode": "any"},
         {"pattern": "Assets/_Project/Resources/CombatAnimationLibrary.asset", "mode": "any"},
         {"pattern": "Assets/_Project/Resources/CombatAnimationLibrary.asset.meta", "mode": "any"},
