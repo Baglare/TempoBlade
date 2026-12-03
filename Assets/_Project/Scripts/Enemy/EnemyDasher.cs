@@ -206,8 +206,7 @@ public class EnemyDasher : EnemyBrain
             case "evade":
                 dashDir = (-toPlayer + lateral * 0.6f).normalized;
                 EmitCombatAction(EnemyCombatActionType.Dash);
-                if (DamagePopupManager.Instance != null)
-                    DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.2f, "SIYRILDI!", new Color(0.4f, 0.9f, 1f), 5f);
+                CombatCallout.Show(CalloutCatalog.DasherSlip, transform.position + Vector3.up * 1.2f);
                 break;
             case "false_exit":
             {

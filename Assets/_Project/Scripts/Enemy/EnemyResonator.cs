@@ -211,8 +211,7 @@ public class EnemyResonator : EnemyBrain
             }
         }
         SupportPulseVisualUtility.SpawnPulse(transform.position, 0.2f, soundBurstRange, 0.18f, soundBurstColor);
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.4f, "PATLAMA!", soundBurstColor, 5.5f);
+        CombatCallout.Show(CalloutCatalog.ResonatorBurst, transform.position + Vector3.up * 1.4f, null, soundBurstColor);
     }
 
     private void DoRally()
@@ -230,8 +229,7 @@ public class EnemyResonator : EnemyBrain
         for (int i = 0; i < nearbyAllies.Count; i++)
             nearbyAllies[i]?.GetSupportBuffReceiver()?.ApplyRallyBuff(currentDuration, moveBuff, attackBuff, rallyIgnoreNextLightStagger);
         SupportPulseVisualUtility.SpawnPulse(transform.position, 0.25f, currentRadius, 0.32f, rallyPulseColor);
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.8f, "TOPLANIN!", rallyPulseColor, 6f);
+        CombatCallout.Show(CalloutCatalog.ResonatorRally, transform.position + Vector3.up * 1.8f, null, rallyPulseColor);
     }
 
     private void DoTempoStatic()
@@ -250,8 +248,7 @@ public class EnemyResonator : EnemyBrain
         TempoStaticZone zone = zoneObject.AddComponent<TempoStaticZone>();
         zone.Configure(tempoStaticDuration, radius, gain, decay);
         SupportPulseVisualUtility.SpawnPulse(zonePosition, 0.25f, radius, 0.25f, tempoStaticColor);
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(zonePosition + Vector3.up, "STATİK", tempoStaticColor, 5.5f);
+        CombatCallout.Show(CalloutCatalog.ResonatorStatic, zonePosition + Vector3.up, null, tempoStaticColor);
     }
 
     private void DoCrescendo()
@@ -263,15 +260,14 @@ public class EnemyResonator : EnemyBrain
         {
             EnemyBase ally = nearbyAllies[i];
             ally?.GetSupportBuffReceiver()?.ApplyRallyBuff(settings.pulseDuration, settings.pulseMoveMultiplier, settings.pulseAttackMultiplier, true);
-            if (ally != null && DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(ally.transform.position + Vector3.up * 1.6f, "DORUK+", settings.meterColor, 5.4f);
+            if (ally != null)
+                CombatCallout.Show(CalloutCatalog.ResonatorPeakAlly, ally.transform.position + Vector3.up * 1.6f, null, settings.meterColor);
         }
         if (PlayerTransform != null && Vector2.Distance(transform.position, PlayerTransform.position) <= settings.pulseRadius)
         {
             if (TempoManager.Instance != null)
                 TempoManager.Instance.AddTempo(-settings.playerRhythmShock);
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(PlayerTransform.position + Vector3.up * 1.8f, "RİTİM ŞOKU", settings.meterColor, 6f);
+            CombatCallout.Show(CalloutCatalog.ResonatorShock, PlayerTransform.position + Vector3.up * 1.8f, null, settings.meterColor);
         }
         SupportPulseVisualUtility.SpawnPulse(transform.position, 0.3f, settings.pulseRadius, 0.35f, settings.meterColor);
         crescendoMeter = 0f;
@@ -384,8 +380,7 @@ public class EnemyResonator : EnemyBrain
         {
             crescendoReadyAnnounced = true;
             SupportPulseVisualUtility.SpawnPulse(transform.position, 0.18f, 1.2f, 0.2f, settings.meterColor);
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.9f, "DORUK", settings.meterColor, 5.8f);
+            CombatCallout.Show(CalloutCatalog.ResonatorPeak, transform.position + Vector3.up * 1.9f, null, settings.meterColor);
         }
     }
 

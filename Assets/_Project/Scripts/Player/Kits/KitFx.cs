@@ -55,21 +55,17 @@ public static class KitFx
         t.localScale = new Vector3(Mathf.Max(0.001f, len), thickness, 1f);
     }
 
+    /// <summary>Silah kiti yazisi (CombatCallout, ogrenince susar). size eski imzadan kaldi; boyut turden gelir.</summary>
     public static void Text(Vector3 position, string text, Color color, float size = 6f)
     {
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(position, text, color, size);
+        CombatCallout.ShowDynamic(CalloutCatalog.KitPrefix, position, text, color);
     }
 
-    /// <summary>Hit melodisi ile ayni nota kaynagi (ProceduralSfx.GetNote); ses ayari saygi gorur.</summary>
-    public static void PlayNote(AudioSource source, int semitone, float volume)
+    /// <summary>Hit melodisi ile ayni nota kaynagi (AudioManager.PlayNote): ses siniri ve ses ayarlari uygulanir.</summary>
+    public static void PlayNote(int semitone, float volume)
     {
-        if (source == null) return;
-        float v = volume * TempoSettings.SfxVolume;
-        if (v <= 0.0001f) return;
         int tier = TempoManager.Instance != null ? (int)TempoManager.Instance.CurrentTier : 0;
-        AudioClip clip = ProceduralSfx.GetNote(Mathf.Max(0, semitone), tier);
-        if (clip != null) source.PlayOneShot(clip, v);
+        AudioManager.PlayNote(Mathf.Max(0, semitone), tier, volume);
     }
 
     /// <summary>Canli dusmanlarin anlik listesi (hasar sirasinda ActiveEnemies degisebilir).</summary>

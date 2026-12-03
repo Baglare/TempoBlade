@@ -51,10 +51,10 @@ public class EnemyColossus : EnemyBrain
         float angle = Vector2.Angle(GetDefenseForward(), toAttacker.normalized);
         if (angle <= 60f) return frontBalanceMultiplier;
         bool back = angle >= 120f;
-        if (Time.time - lastWeakPopup > 0.6f && DamagePopupManager.Instance != null)
+        if (Time.time - lastWeakPopup > 0.6f)
         {
             lastWeakPopup = Time.time;
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 2.2f, back ? "ZAYIF NOKTA!" : "YAN", new Color(1f, 0.7f, 0.2f), back ? 6f : 4.5f);
+            CombatCallout.Show(back ? CalloutCatalog.ColossusWeak : CalloutCatalog.ColossusSide, transform.position + Vector3.up * 2.2f);
         }
         return back ? backBalanceMultiplier : flankBalanceMultiplier;
     }

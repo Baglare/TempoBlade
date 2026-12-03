@@ -61,8 +61,7 @@ public class EnemyBerserker : EnemyBrain
         {
             // Gorunur ofke: zirh parlamasi + kisa metin (elit kimligi gorulur; zar degil).
             EnemyStateFeedback.EnsureFor(gameObject)?.ShowState(EnemyStateFeedbackType.Armor, 1.2f);
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.8f, "ÖFKE", new Color(1f, 0.35f, 0.2f), 5f);
+            CombatCallout.Show(CalloutCatalog.BerserkRage, transform.position + Vector3.up * 1.8f);
         }
         rageShown = on;
     }
@@ -161,8 +160,7 @@ public class EnemyBerserker : EnemyBrain
         if (move.id == "chain3" || move.id == "rage_finisher" || move.id == "leap_slam")
         {
             openingUntil = Time.time + move.recovery;
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.6f, "SOLUKLANIYOR", new Color(1f, 0.85f, 0.4f), 5f);
+            CombatCallout.Show(CalloutCatalog.BerserkWinded, transform.position + Vector3.up * 1.6f);
         }
     }
 

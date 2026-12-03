@@ -171,8 +171,7 @@ public abstract class SealBoonBehaviour : PerkBehaviour
 
     protected void Popup(Vector2 at, string text)
     {
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText((Vector3)at + Vector3.up * 1.4f, text, Tint, 4.2f);
+        CombatCallout.ShowDynamic(CalloutCatalog.SealPrefix, (Vector3)at + Vector3.up * 1.4f, text, Tint);
     }
 }
 

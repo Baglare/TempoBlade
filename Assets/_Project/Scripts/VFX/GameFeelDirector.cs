@@ -393,11 +393,11 @@ public class GameFeelDirector : MonoBehaviour
         killTimes.Add(now);
         killTimes.RemoveAll(t => now - t > feel.multiKillWindow);
         int streak = killTimes.Count;
-        if (streak >= 2 && DamagePopupManager.Instance != null && combat != null)
+        if (streak >= 2 && combat != null)
         {
             string text = streak == 2 ? "ÇİFTE!" : streak == 3 ? "ÜÇLÜ!" : "KATLİAM!";
             Color c = streak >= 4 ? TempoUITheme.Crimson : streak == 3 ? TempoUITheme.Violet : TempoUITheme.Cyan;
-            DamagePopupManager.Instance.CreateText(combat.transform.position + Vector3.up * 2.2f, text, c, 6f + streak);
+            CombatCallout.ShowDynamic(CalloutCatalog.StreakPrefix, combat.transform.position + Vector3.up * 2.2f, text, c);
         }
         if (streak >= 3)
         {
@@ -473,8 +473,8 @@ public class GameFeelDirector : MonoBehaviour
         {
             // Dilim: gri flas, yeni baslamis hasar flasini (en az 0,16) ezmesin.
             Flash(feel.tierDownColor, AstralSlice.Active ? 0.12f : feel.tierDownFlash, 0.5f);
-            if (DamagePopupManager.Instance != null && combat != null)
-                DamagePopupManager.Instance.CreateText(combat.transform.position + Vector3.up * 1.6f, "TEMPO ↓", TempoUITheme.TextDim, 5f);
+            if (combat != null)
+                CombatCallout.Show(CalloutCatalog.TempoDown, combat.transform.position + Vector3.up * 1.6f);
         }
         lastTier = tier;
     }

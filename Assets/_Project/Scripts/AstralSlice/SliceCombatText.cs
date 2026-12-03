@@ -74,8 +74,7 @@ public static class SliceCombatText
         if (e == null) return false;
         e.count++;
         e.at = Time.time;
-        e.popup.Setup(text + " x" + e.count, color, e.size);
-        Shrink(e.popup);
+        e.popup.Relabel(text + " x" + e.count); // duyurunun gorunusu (font, boy) korunur
         return true;
     }
 

@@ -1321,8 +1321,7 @@ public abstract class EnemyBrain : EnemyBase
         float hold = Mathf.Max(0.1f, CombatCore.Rules.enemy.readyHoldSeconds);
         EnemyStateFeedback.EnsureFor(gameObject)?.ShowState(EnemyStateFeedbackType.Guard, hold);
         NotifyDefensePose(EnemyDefensePose.Ready, 0.5f);
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.7f, "GARD", new Color(0.45f, 0.85f, 1f), 4f);
+        CombatCallout.Show(CalloutCatalog.EnemyGuard, transform.position + Vector3.up * 1.7f);
     }
 
     /// <summary>Su an aktif savunma yapabilir mi (serbest durum ya da acikca isaretli gard hamlesi; tasarim 3.3).</summary>
@@ -1349,12 +1348,9 @@ public abstract class EnemyBrain : EnemyBase
         float hold = Mathf.Max(0.1f, CombatCore.Rules.enemy.readyHoldSeconds);
         EnemyStateFeedback.EnsureFor(gameObject)?.ShowState(EnemyStateFeedbackType.Guard, hold);
         NotifyDefensePose(EnemyDefensePose.Ready, k == EnemyDefenseKind.PerfectParry ? 1f : 0.7f);
-        if (DamagePopupManager.Instance != null)
-        {
-            Color c = k == EnemyDefenseKind.Block ? new Color(0.45f, 0.85f, 1f)
-                : (k == EnemyDefenseKind.PerfectParry ? new Color(1f, 0.35f, 0.3f) : new Color(0.72f, 0.5f, 1f));
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.7f, "OKUDU", c, 4.5f);
-        }
+        Color c = k == EnemyDefenseKind.Block ? new Color(0.45f, 0.85f, 1f)
+            : (k == EnemyDefenseKind.PerfectParry ? new Color(1f, 0.35f, 0.3f) : new Color(0.72f, 0.5f, 1f));
+        CombatCallout.Show(CalloutCatalog.EnemyRead, transform.position + Vector3.up * 1.7f, null, c);
     }
 
     /// <summary>
@@ -1398,9 +1394,7 @@ public abstract class EnemyBrain : EnemyBase
         {
             float shown = m.IsAttack ? FairWindupFor(m) : m.windup + m.active;
             EnemyStateFeedback.EnsureFor(gameObject)?.ShowState(EnemyStateFeedbackType.Armor, Mathf.Max(0.2f, shown));
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.7f, m.IsAttack ? "ZIRHLI KARŞILIK" : "ZIRHLANDI",
-                    new Color(1f, 0.6f, 0.25f), 4.5f);
+            CombatCallout.Show(m.IsAttack ? CalloutCatalog.EnemyArmorCounter : CalloutCatalog.EnemyArmored, transform.position + Vector3.up * 1.7f);
         }
     }
 
@@ -1474,10 +1468,8 @@ public abstract class EnemyBrain : EnemyBase
             {
                 bool perfect = k == EnemyDefenseKind.PerfectParry;
                 NotifyDefensePose(perfect ? EnemyDefensePose.PerfectParriedPlayer : EnemyDefensePose.ParriedPlayer, perfect ? 1.2f : 0.9f);
-                AudioManager.Play(perfect ? AudioEventId.PlayerPerfectParry : AudioEventId.PlayerParry, gameObject, transform.position);
-                if (DamagePopupManager.Instance != null)
-                    DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.7f, perfect ? "KUSURSUZ SAVUŞTURMA" : "SAVUŞTURDU",
-                        perfect ? new Color(1f, 0.35f, 0.3f) : new Color(0.72f, 0.5f, 1f), perfect ? 6f : 5f);
+                AudioManager.Play(perfect ? AudioEventId.EnemyPerfectParry : AudioEventId.EnemyParry, gameObject, transform.position);
+                CombatCallout.Show(perfect ? CalloutCatalog.EnemyPerfectParry : CalloutCatalog.EnemyParry, transform.position + Vector3.up * 1.7f);
                 // V3 P6 Parry durusu (Duelist elit Parry zinciri): Parry'den sonra durus biter, kisa toparlanmadan sonra
                 // gorunur kilitteki oyuncuya karsilik ikilisi gelir (hamle yine butce, adalet ve uyaridan gecer).
                 AttackDefinition cur = Machine.Move;
@@ -1544,8 +1536,7 @@ public abstract class EnemyBrain : EnemyBase
         {
             if (plan.weakenChain) chainDamageScale = Mathf.Min(chainDamageScale, Mathf.Clamp01(CombatCore.Rules.enemy.weakenedChainDamage));
             NotifyDefensePose(EnemyDefensePose.ParryRecoil, perfect ? 1f : 0.7f);
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.5f, "ZİNCİR SÜRÜYOR", new Color(1f, 0.75f, 0.35f), 4f);
+            CombatCallout.Show(CalloutCatalog.EnemyChain, transform.position + Vector3.up * 1.5f);
         }
         if (brainLog) Debug.Log($"[Brain] {name} parry tepkisi {outcome} kes={plan.interrupt} sure={plan.stunSeconds:0.00} gard={plan.guardDamage:0}", this);
         OnParryReactionResolved(perfect, plan, guardBroke || balanceBroke);
@@ -1637,10 +1628,10 @@ public abstract class EnemyBrain : EnemyBase
         bool armoredWindup = m != null && m.armorDuringWindup && Machine.State == EnemyBrainState.Prepare;
         if ((armored && Machine.IsActing && Machine.IsCommitted(Time.time) || armoredWindup) && duration < 0.9f)
         {
-            if (Time.time - lastArmorPopup > 0.4f && DamagePopupManager.Instance != null)
+            if (Time.time - lastArmorPopup > 0.4f)
             {
                 lastArmorPopup = Time.time;
-                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.4f, "SARSILMAZ", new Color(0.85f, 0.75f, 0.6f), 4.5f);
+                CombatCallout.Show(CalloutCatalog.EnemyUnshakable, transform.position + Vector3.up * 1.4f);
             }
             return false;
         }

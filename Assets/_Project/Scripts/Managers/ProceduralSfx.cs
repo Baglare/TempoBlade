@@ -42,6 +42,20 @@ public static class ProceduralSfx
             case AudioEventId.EnemyStun: volume = 0.6f; pitchMin = 0.95f; pitchMax = 1.05f; break;
             case AudioEventId.PlayerCounter: volume = 0.7f; pitchMin = 0.97f; pitchMax = 1.04f; break;
             case AudioEventId.ProjectileLaunch: volume = 0.5f; pitchMin = 0.9f; pitchMax = 1.1f; break;
+            // Parry ailesi (1C yer tutuculari; gercek sesler 2C'de katalogdan gelir ve bunlarin yerine gecer).
+            case AudioEventId.LayerParryCrack: volume = 0.9f; pitchMin = 0.98f; pitchMax = 1.05f; break;
+            case AudioEventId.LayerParryRing: volume = 0.45f; pitchMin = 0.99f; pitchMax = 1.02f; break;
+            case AudioEventId.LayerParryThud: volume = 0.8f; pitchMin = 0.92f; pitchMax = 1.04f; break;
+            case AudioEventId.LayerDeflectPing: volume = 0.55f; pitchMin = 0.96f; pitchMax = 1.06f; break;
+            case AudioEventId.LayerParryFocusedStart: volume = 0.35f; pitchMin = 0.97f; pitchMax = 1.05f; break;
+            case AudioEventId.PlayerParryStart: volume = 0.3f; pitchMin = 0.94f; pitchMax = 1.06f; break;
+            case AudioEventId.PlayerParryFail: volume = 0.45f; pitchMin = 0.95f; pitchMax = 1.03f; break;
+            case AudioEventId.PlayerParryFocused: volume = 0.22f; pitchMin = 0.99f; pitchMax = 1.01f; break;
+            case AudioEventId.PlayerDeflect: volume = 0.45f; pitchMin = 0.95f; pitchMax = 1.08f; break;
+            case AudioEventId.ProjectileDeflect: volume = 0.3f; pitchMin = 0.92f; pitchMax = 1.08f; break;
+            case AudioEventId.Clash: volume = 0.85f; pitchMin = 0.94f; pitchMax = 1.05f; break;
+            case AudioEventId.EnemyParry: volume = 0.7f; pitchMin = 0.93f; pitchMax = 1.04f; break;
+            case AudioEventId.EnemyPerfectParry: volume = 0.85f; pitchMin = 0.97f; pitchMax = 1.02f; break;
             default: return false;
         }
 
@@ -91,6 +105,19 @@ public static class ProceduralSfx
             case AudioEventId.EnemyStun: d = Stun(r, v); break;
             case AudioEventId.PlayerCounter: d = Counter(r, v); break;
             case AudioEventId.ProjectileLaunch: d = Launch(r, v); break;
+            case AudioEventId.LayerParryCrack: d = Crack(r, 1f, 0.07f); break;
+            case AudioEventId.LayerParryRing: d = Ring(r, 1870f, 0.5f); break;
+            case AudioEventId.LayerParryThud: d = Thud(r, 180f, 0.13f); break;
+            case AudioEventId.LayerDeflectPing: d = Ping(r, 1700f, 2600f, 0.22f); break;
+            case AudioEventId.LayerParryFocusedStart: d = Whoosh(r, 0.09f, 2000f, 5000f, 0.4f, 1f); break;
+            case AudioEventId.PlayerParryStart: d = Whoosh(r, 0.12f + 0.01f * v, 1400f, 3200f, 0.5f, 1f); break;
+            case AudioEventId.PlayerParryFail: d = Fail(r); break;
+            case AudioEventId.PlayerParryFocused: d = Tink(r, 3136f, 0.08f); break;
+            case AudioEventId.PlayerDeflect: d = Whoosh(r, 0.14f, 2500f, 6000f, 0.35f, 1f); break;
+            case AudioEventId.ProjectileDeflect: d = Whoosh(r, 0.16f, 3000f, 1200f, 0.6f, 1f); break;
+            case AudioEventId.Clash: d = Clang(r, v); break;
+            case AudioEventId.EnemyParry: d = Clank(r); break;
+            case AudioEventId.EnemyPerfectParry: d = EnemyPerfect(r); break;
             default: return null;
         }
 
@@ -314,6 +341,195 @@ public static class ProceduralSfx
             d[i] = lp;
         }
         return d;
+    }
+
+    // ───────────── Parry ailesi ─────────────
+
+    /// <summary>Tiz, kuru "cat": cok kisa yuksek gecirgen gurultu + uyumsuz metalik kismi sesler, hizli sonum.</summary>
+    private static float[] Crack(System.Random r, float pitch, float len)
+    {
+        float[] d = new float[N(len)];
+        float[] f = { 2950f, 4630f, 6870f, 8800f };
+        float[] a = { 1f, 0.8f, 0.6f, 0.4f };
+        float[] ph = new float[4];
+        for (int k = 0; k < 4; k++) f[k] *= pitch * Jit(r, 0.04f);
+        float prev = 0f;
+        int click = N(0.0015f);
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            float n = Rnd(r);
+            float hp = n - prev; // birinci dereceden yuksek gecirgen
+            prev = n;
+            float s = hp * Mathf.Exp(-t * 90f) * 0.7f;
+            for (int k = 0; k < 4; k++)
+            {
+                ph[k] += TwoPi * f[k] / SampleRate;
+                s += Mathf.Sin(ph[k]) * a[k] * Mathf.Exp(-t * (55f + k * 15f)) * 0.5f;
+            }
+            if (i < click) s += Rnd(r) * (1f - (float)i / click);
+            d[i] = s;
+        }
+        return d;
+    }
+
+    /// <summary>Parlak cinlama: hafif vuruklu (iki yakin frekans) kismi sesler, yavas sonum.</summary>
+    private static float[] Ring(System.Random r, float baseF, float len)
+    {
+        float[] d = new float[N(len)];
+        baseF *= Jit(r, 0.03f);
+        float[] f = { baseF, baseF * 1.0037f, baseF * 1.503f, baseF * 2.374f, baseF * 3.374f };
+        float[] a = { 0.6f, 0.5f, 0.45f, 0.3f, 0.18f };
+        float[] dec = { 6f, 6.5f, 8f, 11f, 15f };
+        float[] ph = new float[f.Length];
+        int attack = N(0.002f);
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            float s = 0f;
+            for (int k = 0; k < f.Length; k++)
+            {
+                ph[k] += TwoPi * f[k] / SampleRate;
+                s += Mathf.Sin(ph[k]) * a[k] * Mathf.Exp(-t * dec[k]);
+            }
+            if (i < attack) s *= (float)i / attack;
+            d[i] = s;
+        }
+        return d;
+    }
+
+    /// <summary>Bogucuk "tok": alcalan sinus govde + alcak gecirgen gurultu + kisa orta tik.</summary>
+    private static float[] Thud(System.Random r, float baseF, float len)
+    {
+        float[] d = new float[N(len)];
+        baseF *= Jit(r, 0.08f);
+        float ph = 0f, ph2 = 0f, lp = 0f;
+        float a = 1f - Mathf.Exp(-TwoPi * 900f / SampleRate);
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            ph += TwoPi * (baseF * (0.66f + 0.34f * Mathf.Exp(-t * 40f))) / SampleRate;
+            ph2 += TwoPi * 420f / SampleRate;
+            lp += a * (Rnd(r) - lp);
+            d[i] = Mathf.Sin(ph) * Mathf.Exp(-t * 30f) + lp * Mathf.Exp(-t * 45f) * 1.4f + Mathf.Sin(ph2) * Mathf.Exp(-t * 40f) * 0.35f;
+        }
+        return d;
+    }
+
+    /// <summary>Saptirma "ping": yukari kayan sinus (+ikinci harmonik), kisa tik.</summary>
+    private static float[] Ping(System.Random r, float f0, float f1, float len)
+    {
+        float[] d = new float[N(len)];
+        f0 *= Jit(r, 0.05f);
+        f1 *= Jit(r, 0.05f);
+        float ph = 0f;
+        int attack = N(0.002f), click = N(0.002f);
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            float fr = f1 + (f0 - f1) * Mathf.Exp(-t * 30f);
+            ph += TwoPi * fr / SampleRate;
+            float s = (Mathf.Sin(ph) + Mathf.Sin(ph * 2f) * 0.3f) * Mathf.Exp(-t * 16f);
+            if (i < attack) s *= (float)i / attack;
+            if (i < click) s += Rnd(r) * 0.4f;
+            d[i] = s;
+        }
+        return d;
+    }
+
+    /// <summary>Odak "tink": cok kisa, yumusak, yuksek iki sinus.</summary>
+    private static float[] Tink(System.Random r, float f, float len)
+    {
+        float[] d = new float[N(len)];
+        float p1 = 0f, p2 = 0f;
+        int attack = N(0.003f);
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            p1 += TwoPi * f / SampleRate;
+            p2 += TwoPi * f * 1.5f / SampleRate;
+            float s = (Mathf.Sin(p1) + Mathf.Sin(p2) * 0.25f) * Mathf.Exp(-t * 45f);
+            if (i < attack) s *= (float)i / attack;
+            d[i] = s;
+        }
+        return d;
+    }
+
+    /// <summary>Bosa Parry: asagi inen hava + yumusak alcalan ton ("fff-up").</summary>
+    private static float[] Fail(System.Random r)
+    {
+        float[] air = Whoosh(r, 0.18f, 900f, 300f, 1.2f, 1f);
+        float ph = 0f;
+        for (int i = 0; i < air.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            ph += TwoPi * (220f - 80f * Mathf.Min(1f, t / 0.18f)) / SampleRate;
+            air[i] += Mathf.Sin(ph) * Mathf.Exp(-t * 18f) * 0.25f;
+        }
+        return air;
+    }
+
+    /// <summary>Kilic kilica: agir, uyumsuz metal + gurultu darbesi + alcak govde.</summary>
+    private static float[] Clang(System.Random r, int v)
+    {
+        float[] d = new float[N(0.35f)];
+        float baseF = 520f * Jit(r, 0.06f);
+        float[] ratio = { 1f, 2.27f, 3.33f, 5.1f };
+        float[] dec = { 9f, 12f, 16f, 20f };
+        float[] ph = new float[4];
+        float lp = 0f, body = 0f;
+        float a = 1f - Mathf.Exp(-TwoPi * 2500f / SampleRate);
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            float s = 0f;
+            for (int k = 0; k < 4; k++)
+            {
+                ph[k] += TwoPi * baseF * ratio[k] / SampleRate;
+                s += Mathf.Sin(ph[k]) * Mathf.Exp(-t * dec[k]) * (0.5f / (1f + k * 0.3f));
+            }
+            lp += a * (Rnd(r) - lp);
+            s += lp * Mathf.Exp(-t * 40f) * 1.2f;
+            body += TwoPi * 110f / SampleRate;
+            s += Mathf.Sin(body) * Mathf.Exp(-t * 22f) * 0.6f;
+            d[i] = s;
+        }
+        return d;
+    }
+
+    /// <summary>Dusmanin Parry'si: kisa, donuk metal "klank".</summary>
+    private static float[] Clank(System.Random r)
+    {
+        float[] d = new float[N(0.2f)];
+        float[] f = { 700f, 1530f, 2410f };
+        float[] ph = new float[3];
+        for (int k = 0; k < 3; k++) f[k] *= Jit(r, 0.05f);
+        for (int i = 0; i < d.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            float s = 0f;
+            for (int k = 0; k < 3; k++)
+            {
+                ph[k] += TwoPi * f[k] / SampleRate;
+                s += Mathf.Sin(ph[k]) * Mathf.Exp(-t * (25f + k * 8f)) * 0.5f;
+            }
+            d[i] = s;
+        }
+        return d;
+    }
+
+    /// <summary>Dusmanin Kusursuz Parry'si: oyuncunun catinin alcak hali + asagi dusen ton (ceza hissi).</summary>
+    private static float[] EnemyPerfect(System.Random r)
+    {
+        float[] crack = Crack(r, 0.65f, 0.35f);
+        float ph = 0f;
+        for (int i = 0; i < crack.Length; i++)
+        {
+            float t = (float)i / SampleRate;
+            ph += TwoPi * (300f + 600f * Mathf.Exp(-t * 9f)) / SampleRate;
+            crack[i] += Mathf.Sin(ph) * Mathf.Exp(-t * 8f) * 0.45f;
+        }
+        return crack;
     }
 
     // ───────────── Hit melodisi notasi ─────────────

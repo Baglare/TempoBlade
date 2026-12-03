@@ -340,8 +340,7 @@ public partial class OnseziSystem : MonoBehaviour
 
     private static void Popup(EnemyBase enemy, string text)
     {
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(enemy.transform.position + Vector3.up * 1.6f, text, new Color(0.66f, 0.55f, 0.98f), 4.5f);
+        CombatCallout.ShowDynamic(CalloutCatalog.OnseziPrefix, enemy.transform.position + Vector3.up * 1.6f, text, new Color(0.66f, 0.55f, 0.98f));
     }
 
     /// <summary>Dash basladi: hayaletin vurus izinin icinden dusmana dogru ise dusmanin arkasina yonlenir.</summary>

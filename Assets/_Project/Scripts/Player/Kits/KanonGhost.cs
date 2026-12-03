@@ -112,7 +112,6 @@ public sealed class KanonSession
 
     private readonly PlayerCombat combat;
     private readonly Transform fxRoot;
-    private readonly AudioSource audio;
     private readonly float delay;
     private readonly float damageShare;
     private readonly int maxAttacks;
@@ -126,11 +125,10 @@ public sealed class KanonSession
 
     public bool IsArmed => armed;
 
-    public KanonSession(PlayerCombat combat, Transform fxRoot, AudioSource audio, float delay, float damageShare, int maxAttacks, float window)
+    public KanonSession(PlayerCombat combat, Transform fxRoot, float delay, float damageShare, int maxAttacks, float window)
     {
         this.combat = combat;
         this.fxRoot = fxRoot;
-        this.audio = audio;
         this.delay = delay;
         this.damageShare = damageShare;
         this.maxAttacks = Mathf.Max(1, maxAttacks);
@@ -222,7 +220,7 @@ public sealed class KanonSession
             e.ghost.FadeOut();
         }
         KitArcFlash.Spawn(fxRoot, e.pos, e.dir, e.range, e.arc, KitFx.Cyan, 0.3f, 0.85f);
-        if (hits > 0) KitFx.PlayNote(audio, 12, 0.25f);
+        if (hits > 0) KitFx.PlayNote(12, 0.25f);
     }
 
     public void Dispose()

@@ -268,8 +268,8 @@ public sealed class EdgeBloodRitePerk : PerkBehaviour
 
     private void Popup(string text, Color color)
     {
-        if (Ctx == null || Ctx.Player == null || DamagePopupManager.Instance == null) return;
-        DamagePopupManager.Instance.CreateText(Ctx.Player.transform.position + Vector3.up * 1.4f, text, color, 4.5f);
+        if (Ctx == null || Ctx.Player == null) return;
+        CombatCallout.ShowDynamic(CalloutCatalog.PerkPrefix, Ctx.Player.transform.position + Vector3.up * 1.4f, text, color);
     }
 
     public override void OnRoomStarted()
@@ -414,11 +414,11 @@ public sealed class EdgeResidualEssencePerk : PerkBehaviour
                 essences.RemoveAt(i);
                 continue;
             }
-            if (now >= es.nextMark && DamagePopupManager.Instance != null)
+            if (now >= es.nextMark)
             {
                 es.nextMark = now + 0.8f;
                 essences[i] = es;
-                DamagePopupManager.Instance.CreateText(new Vector3(es.pos.x, es.pos.y + 0.4f, 0f), "◆", new Color(0.85f, 0.1f, 0.2f), 4f);
+                CombatCallout.ShowDynamic(CalloutCatalog.PerkMarkPrefix, new Vector3(es.pos.x, es.pos.y + 0.4f, 0f), "◆", new Color(0.85f, 0.1f, 0.2f));
             }
         }
     }

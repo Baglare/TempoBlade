@@ -277,8 +277,7 @@ public partial class OnseziSystem
 
     private static void PopupAt(Vector2 at, string text)
     {
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText((Vector3)at + Vector3.up * 1.6f, text, new Color(0.66f, 0.55f, 0.98f), 4.5f);
+        CombatCallout.ShowDynamic(CalloutCatalog.OnseziPrefix, (Vector3)at + Vector3.up * 1.6f, text, new Color(0.66f, 0.55f, 0.98f));
     }
 
     private static void UpdateGaps(int tier)

@@ -1,0 +1,187 @@
+{
+  "schema": "tb.geri-bildirim-1c/1",
+  "generatedAt": "2026-12-04T01:35:10",
+  "fonts": {
+    "A_chakra_medium": "Tempo Heading (runtime) @2,8",
+    "B_chakra_bold": "Tempo Display (runtime) @2,8",
+    "C_inter": "Tempo Body (runtime) @2,8",
+    "A_kucuk": "Tempo Heading (runtime) @2,2",
+    "A_buyuk": "Tempo Heading (runtime) @3,5"
+  },
+  "sesKusursuz": [
+    "[PlayerPerfectParry, 1]",
+    "[LayerParryCrack, 1]",
+    "[LayerParryRing, 1]"
+  ],
+  "sesNormal": [
+    "[PlayerParry, 1]",
+    "[LayerParryThud, 1]"
+  ],
+  "kazinanYaziYeri": "KUSUR@(0.84, 0.57, 33.71) h=(0.00, 0.00, 0.00) katman=Visual3D kamera=True SUZ@(0.84, 0.57, 33.71) h=(0.00, 0.00, 0.00) katman=Visual3D kamera=True",
+  "ok": true,
+  "completed": true,
+  "checks": [
+    {
+      "name": "oyuncuVeYaziYoneticisi",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "kayitVerisi",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "parryImzasiTakili",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "yazi:A_chakra_medium",
+      "ok": true,
+      "value": "Tempo Heading (runtime) @2,8"
+    },
+    {
+      "name": "goruntu:A_chakra_medium",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "yazi:B_chakra_bold",
+      "ok": true,
+      "value": "Tempo Display (runtime) @2,8"
+    },
+    {
+      "name": "goruntu:B_chakra_bold",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "yazi:C_inter",
+      "ok": true,
+      "value": "Tempo Body (runtime) @2,8"
+    },
+    {
+      "name": "goruntu:C_inter",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "yazi:A_kucuk",
+      "ok": true,
+      "value": "Tempo Heading (runtime) @2,2"
+    },
+    {
+      "name": "goruntu:A_kucuk",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "yazi:A_buyuk",
+      "ok": true,
+      "value": "Tempo Heading (runtime) @3,5"
+    },
+    {
+      "name": "goruntu:A_buyuk",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "butceIkiYazi",
+      "ok": true,
+      "value": "OKUDU, KUSURSUZ"
+    },
+    {
+      "name": "sayacKaydaYazildi",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "ilkGorusTam",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "tamdanSonraIsaret",
+      "ok": true,
+      "value": "!, ♦"
+    },
+    {
+      "name": "goruntu:D_isaret_asamasi",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "ogrenilinceSessiz",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "kapaliAyari",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "kayitAlaniJsonda",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "eskiKayitUyumu",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "sesKusursuzKatmanli",
+      "ok": true,
+      "value": "PlayerPerfectParry,LayerParryCrack,LayerParryRing"
+    },
+    {
+      "name": "sesNormalFarkli",
+      "ok": true,
+      "value": "PlayerParry,LayerParryThud"
+    },
+    {
+      "name": "kusursuzCizgi",
+      "ok": true,
+      "value": 2
+    },
+    {
+      "name": "kazinanYazi",
+      "ok": true,
+      "value": "KUSUR|SUZ"
+    },
+    {
+      "name": "kazinanYaziSayildi",
+      "ok": true,
+      "value": 1
+    },
+    {
+      "name": "kazinincaHavadaYaziYok",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "goruntu:E_kusursuz_parry",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "goruntu:E2_kazinan_yazi_kirilir",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "normalKivilcim",
+      "ok": true,
+      "value": 1
+    },
+    {
+      "name": "goruntu:F_normal_parry",
+      "ok": true,
+      "value": null
+    }
+  ],
+  "errors": 0,
+  "errorSamples": []
+}

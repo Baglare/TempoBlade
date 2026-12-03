@@ -563,7 +563,7 @@ public class HeroFormController : MonoBehaviour
 
     private void Popup(string text, Color color, float size)
     {
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.2f, text, color, size);
+        // size: eski cagri imzasi; boyut artik yazinin turunden gelir (CombatCallout).
+        CombatCallout.ShowDynamic(CalloutCatalog.FormPrefix, transform.position + Vector3.up * 1.2f, text, color);
     }
 }

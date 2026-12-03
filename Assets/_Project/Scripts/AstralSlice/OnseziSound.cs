@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Onsezi yankisi (asama 6, prototip 7): sesler kodla uretilir (dis dosya ya da servis yok), ana ses ayarina
-/// (AudioListener.volume) uyar, 2B calinir.
+/// Onsezi yankisi (asama 6, prototip 7): sesler kodla uretilir (dis dosya ya da servis yok), AudioManager.PlayClip ile
+/// ses siniri ve ses ayarlarindan gecer, 2B calinir.
 ///  - Yanki: hayalet belirdiginde gelecek saldirinin sesi once, tersine akan bir dalga gibi gelir (yakin dovus: ters
 ///    savurus, menzilli: yukselen ince ses, alan: yukselen bogukluk).
 ///  - Cakisma: gercek darbe hayaletin ustune indiginde cam gibi kisa bir tik.
@@ -16,7 +16,6 @@ public static class OnseziSound
     private const int Rate = 44100;
     private static readonly Dictionary<Kind, AudioClip> clips = new Dictionary<Kind, AudioClip>();
     private static readonly Dictionary<Kind, int> plays = new Dictionary<Kind, int>();
-    private static AudioSource source;
 
     /// <summary>Test: bu oturumda calinan ses sayisi.</summary>
     public static int Plays(Kind k) => plays.TryGetValue(k, out int n) ? n : 0;
@@ -24,24 +23,13 @@ public static class OnseziSound
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
-        plays.Clear();
-        source = null; // klipler oturumlar arasi kalir (ayni veri)
+        plays.Clear(); // klipler oturumlar arasi kalir (ayni veri)
     }
 
     public static void Play(Kind k, float volume = 0.45f)
     {
         plays[k] = Plays(k) + 1;
-        AudioClip clip = Clip(k);
-        if (clip == null) return;
-        if (source == null)
-        {
-            var go = new GameObject("OnseziSound");
-            Object.DontDestroyOnLoad(go);
-            source = go.AddComponent<AudioSource>();
-            source.playOnAwake = false;
-            source.spatialBlend = 0f;
-        }
-        source.PlayOneShot(clip, volume);
+        AudioManager.PlayClip(Clip(k), AudioGroup.Player, volume, 1f, 50);
     }
 
     /// <summary>Test: klibin tepe genligi (sessiz uretim yakalanir).</summary>

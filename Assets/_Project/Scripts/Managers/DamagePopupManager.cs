@@ -47,25 +47,27 @@ public class DamagePopupManager : MonoBehaviour
         }
     }
 
-    public void CreateText(Vector3 position, string text, Color color, float size = 5f)
+    /// <summary>
+    /// Yalniz CombatCallout cagirir: savas yazilari once servisin kurallarindan (sayac, ayar, iki yazilik butce) gecer.
+    /// Dilimde yakin ayni yazi var olan yaziyla birlesir ("x2"); o durumda yeni nesne olmaz ve null doner.
+    /// number: sayi gibi davranan yazi (oyuncunun aldigi hasar, iyilesme) eski sicramayla cikar.
+    /// </summary>
+    public DamagePopup SpawnCallout(Vector3 position, string text, Color color, CalloutLook look, bool number)
     {
-        if (!TempoSettings.CombatText) return; // oyuncu ayari: savas yazilari
-        if (damagePopupPrefab == null) return;
+        if (damagePopupPrefab == null || string.IsNullOrEmpty(text)) return null;
 
-        // Dilim: yakin yazilar birlesir, yazi karakterin ustundeki bos yuvaya konur (yalniz sunum).
         bool slice = AstralSlice.Active;
-        if (slice && SliceEventFeed.TryPush(text, color, damagePopupPrefab)) return;
-        if (slice && SliceCombatText.TryMergeText(position, text, color)) return;
+        if (slice && SliceCombatText.TryMergeText(position, text, color)) return null;
         Vector3 placed = slice ? SliceCombatText.Place(position) : position;
         DamagePopup damagePopup = GetDamagePopup(placed);
-        
-        if (damagePopup != null)
-        {
-            damagePopup.SetOwner(this);
-            damagePopup.Setup(text, color, size);
-            if (slice) SliceCombatText.Shrink(damagePopup);
-            if (slice) SliceCombatText.TrackText(damagePopup, position, placed, text, color, size);
-        }
+        if (damagePopup == null) return null;
+
+        damagePopup.SetOwner(this);
+        if (number) damagePopup.Setup(text, color, look.size);
+        else damagePopup.SetupCallout(text, color, look.size, look.font, look.seconds, look.rise, look.spacing);
+        if (slice) SliceCombatText.Shrink(damagePopup);
+        if (slice) SliceCombatText.TrackText(damagePopup, position, placed, text, color, look.size);
+        return damagePopup;
     }
 
     public void CreateHitParticle(Vector3 position)
@@ -81,6 +83,7 @@ public class DamagePopupManager : MonoBehaviour
     public void Recycle(DamagePopup popup)
     {
         SliceCombatText.Release(popup);
+        CombatCallout.Release(popup);
         if (popup == null)
             return;
 

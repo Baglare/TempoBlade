@@ -203,8 +203,8 @@ public class PerkAbilityKeys : MonoBehaviour
     private void Hint(string text)
     {
         float now = Time.unscaledTime;
-        if (now < nextHintTime || DamagePopupManager.Instance == null) return;
+        if (now < nextHintTime) return;
         nextHintTime = now + HintCooldown;
-        DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.4f, text, TempoUITheme.TextMuted, 4.5f);
+        CombatCallout.ShowDynamic(CalloutCatalog.HintPrefix, transform.position + Vector3.up * 1.4f, text, TempoUITheme.TextMuted);
     }
 }

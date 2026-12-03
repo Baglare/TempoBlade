@@ -30,7 +30,8 @@ public static class TempoSettings
     private const string KeyCinematic = "TempoBlade.CinematicIntensity";
     private const string KeyDamageNumbers = "TempoBlade.DamageNumbers";
     private const string KeyAimAssist = "TempoBlade.AimAssist";
-    private const string KeyCombatText = "TempoBlade.CombatText";
+    private const string KeyCombatText = "TempoBlade.CombatText"; // eski acik/kapali alan: CalloutMode yoksa buradan turetilir
+    private const string KeyCalloutMode = "TempoBlade.CalloutMode";
     private const string KeyConfine = "TempoBlade.ConfineCursor";
     private const string KeyPauseFocus = "TempoBlade.PauseOnFocusLoss";
     private const string KeyShowRanges = "TempoBlade.ShowAttackRanges";
@@ -141,7 +142,7 @@ public static class TempoSettings
         set { PlayerPrefs.SetFloat(KeyVolume, Mathf.Clamp01(value)); AudioListener.volume = Mathf.Clamp01(value); }
     }
 
-    /// <summary>Efekt sesleri carpani (AudioEmitter uygular).</summary>
+    /// <summary>Efekt sesleri carpani (AudioManager uygular; grup ayariyla carpilir).</summary>
     public static float SfxVolume
     {
         get => PlayerPrefs.GetFloat(KeySfx, 1f);
@@ -153,6 +154,21 @@ public static class TempoSettings
     {
         get => PlayerPrefs.GetFloat(KeyMusic, 0.8f);
         set => PlayerPrefs.SetFloat(KeyMusic, Mathf.Clamp01(value));
+    }
+
+    private const string KeyGroupPrefix = "TempoBlade.AudioGroup.";
+
+    /// <summary>Ses grubu carpani (AudioManager uygular; Efekt sesleri ile carpilir). Muzik grubu MusicVolume'dur.</summary>
+    public static float GroupVolume(AudioGroup group)
+    {
+        if (group == AudioGroup.Music) return MusicVolume;
+        return PlayerPrefs.GetFloat(KeyGroupPrefix + group, 1f);
+    }
+
+    public static void SetGroupVolume(AudioGroup group, float value)
+    {
+        if (group == AudioGroup.Music) { MusicVolume = value; return; }
+        PlayerPrefs.SetFloat(KeyGroupPrefix + group, Mathf.Clamp01(value));
     }
 
     public static bool MuteInBackground
@@ -229,12 +245,27 @@ public static class TempoSettings
         set => PlayerPrefs.SetInt(KeyDamageNumbers, value ? 1 : 0);
     }
 
-    /// <summary>Savas yazilari (PARRY!, KANLI KABUL, boss replikleri...).</summary>
-    public static bool CombatText
+    /// <summary>
+    /// Savas yazilari (CombatCallout): Tam / Ogrenince sustur / Kapali. Eski "Savas yazilari" acik/kapali ayari tasinir:
+    /// kapaliysa Kapali, aciksa (ya da hic yoksa) varsayilan Ogrenince sustur.
+    /// </summary>
+    public static global::CalloutMode CalloutMode
     {
-        get => PlayerPrefs.GetInt(KeyCombatText, 1) == 1;
-        set => PlayerPrefs.SetInt(KeyCombatText, value ? 1 : 0);
+        get
+        {
+            if (PlayerPrefs.HasKey(KeyCalloutMode))
+                return (global::CalloutMode)Mathf.Clamp(PlayerPrefs.GetInt(KeyCalloutMode), 0, 2);
+            return PlayerPrefs.GetInt(KeyCombatText, 1) == 1 ? global::CalloutMode.Learn : global::CalloutMode.Off;
+        }
+        set => PlayerPrefs.SetInt(KeyCalloutMode, (int)value);
     }
+
+    public static string CalloutModeLabel(global::CalloutMode m) => m switch
+    {
+        global::CalloutMode.Full => "Tam",
+        global::CalloutMode.Off => "Kapalı",
+        _ => "Öğrenince sustur"
+    };
 
     /// <summary>Imleci oyun penceresinin icinde tut.</summary>
     public static bool ConfineCursor
@@ -258,8 +289,10 @@ public static class TempoSettings
     public static void ResetToDefaults()
     {
         foreach (string k in new[] { KeyVolume, KeyFullscreen, KeyWindowMode, KeyResW, KeyResH, KeyVSync, KeyFps, KeyQuality,
-                     KeySfx, KeyMusic, KeyMuteBg, KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyCinematic, KeyDamageNumbers, KeyAimAssist, KeyCombatText, KeyConfine, KeyPauseFocus, KeyShowRanges, KeyOnsezi })
+                     KeySfx, KeyMusic, KeyMuteBg, KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyCinematic, KeyDamageNumbers, KeyAimAssist, KeyCombatText, KeyCalloutMode, KeyConfine, KeyPauseFocus, KeyShowRanges, KeyOnsezi })
             PlayerPrefs.DeleteKey(k);
+        foreach (AudioGroup g in System.Enum.GetValues(typeof(AudioGroup)))
+            PlayerPrefs.DeleteKey(KeyGroupPrefix + g);
         ApplyAll();
     }
 

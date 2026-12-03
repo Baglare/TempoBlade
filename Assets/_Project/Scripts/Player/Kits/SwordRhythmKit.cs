@@ -22,7 +22,6 @@ public sealed class SwordRhythmKit : WeaponKitBehaviour
     public override string AbilityName => "Kanon";
     public override float DefaultAbilityCooldown => WeaponKitDefaults.SwordAbilityCooldown;
 
-    private AudioSource Audio => host != null ? host.KitAudio : null;
 
     private float Tolerance
     {
@@ -51,7 +50,7 @@ public sealed class SwordRhythmKit : WeaponKitBehaviour
         }
         if (kanon == null)
         {
-            kanon = new KanonSession(combat, fxRoot, Audio, P("ability_replay_delay", 1.5f), P("ability_replay_damage", 0.6f),
+            kanon = new KanonSession(combat, fxRoot, P("ability_replay_delay", 1.5f), P("ability_replay_damage", 0.6f),
                 Mathf.RoundToInt(P("ability_record_attacks", 3f)), P("ability_record_window", 5f));
         }
     }
@@ -106,7 +105,7 @@ public sealed class SwordRhythmKit : WeaponKitBehaviour
 
         // Zincir basamagi basina yukselen nota (HitMelody ile ayni gam).
         int idx = Mathf.Min(chain - 1, 9);
-        KitFx.PlayNote(Audio, 12 + Degrees[idx % Degrees.Length] + 12 * (idx / Degrees.Length), 0.3f);
+        KitFx.PlayNote(12 + Degrees[idx % Degrees.Length] + 12 * (idx / Degrees.Length), 0.3f);
         if (chain >= 2)
             KitFx.Text(PlayerObject.transform.position + Vector3.up * 1.4f, "AKORT ×" + chain, KitFx.Cyan, 5.5f);
 
@@ -189,7 +188,7 @@ public sealed class SwordRhythmKit : WeaponKitBehaviour
         if (kanon == null || kanon.IsArmed) return false;
         kanon.Arm(now);
         KitFx.Text(PlayerObject.transform.position + Vector3.up * 1.6f, "KANON", KitFx.Cyan, 7f);
-        KitFx.PlayNote(Audio, 7, 0.3f);
+        KitFx.PlayNote(7, 0.3f);
         RefreshStatus();
         return true;
     }

@@ -347,6 +347,9 @@ public class SaveData
     // ── Gizli Sinerjiler (belge 5.1): ilk tetiklenmede kesfedilir, Hub Arsivi / Muhur Sunagi listesi okur. Eski kayitta bos. ──
     public HiddenSynergySaveState synergies = new HiddenSynergySaveState();
 
+    // ── Ogrenilen savas yazilari (CombatCallout sayaclari): eklemeli alan, surum artmaz; eski kayitta bos, yazilar yeniden gorunur. ──
+    public CalloutSaveState callouts = new CalloutSaveState();
+
     /// <summary>
     /// Belirtilen silahın yükseltme seviyesini döndürür (0 .. WeaponRarityRules.MaxLevel).
     /// </summary>
@@ -447,6 +450,10 @@ public class SaveData
         if (synergies == null)
             synergies = new HiddenSynergySaveState();
         synergies.Ensure();
+
+        if (callouts == null)
+            callouts = new CalloutSaveState();
+        callouts.Ensure();
 
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.Gold);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.WeaponMaterial);

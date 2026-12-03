@@ -276,6 +276,9 @@ public class TempoSettingsPanel : MonoBehaviour
         firstControl = SliderRow(content, "Ana ses", TempoSettings.MasterVolume, v => TempoSettings.MasterVolume = v);
         SliderRow(content, "Efekt sesleri", TempoSettings.SfxVolume, v => TempoSettings.SfxVolume = v);
         SliderRow(content, "Müzik", TempoSettings.MusicVolume, v => TempoSettings.MusicVolume = v);
+        SliderRow(content, "Kendi savaş seslerin", TempoSettings.GroupVolume(AudioGroup.Player), v => TempoSettings.SetGroupVolume(AudioGroup.Player, v));
+        SliderRow(content, "Düşman sesleri", TempoSettings.GroupVolume(AudioGroup.Enemy), v => TempoSettings.SetGroupVolume(AudioGroup.Enemy, v));
+        SliderRow(content, "Ortam ve mermi sesleri", TempoSettings.GroupVolume(AudioGroup.World), v => TempoSettings.SetGroupVolume(AudioGroup.World, v));
         ToggleRow(content, "Arka planda sessiz", TempoSettings.MuteInBackground, v => TempoSettings.MuteInBackground = v);
     }
 
@@ -291,7 +294,14 @@ public class TempoSettingsPanel : MonoBehaviour
         ToggleRow(content, "Önsezi (Tempo, deneme)", TempoSettings.Onsezi, v => TempoSettings.Onsezi = v);
         ToggleRow(content, "Nişan yardımı", TempoSettings.AimAssist, v => TempoSettings.AimAssist = v);
         ToggleRow(content, "Derinlik kamerası (perspektif)", IsoStage.Enabled, v => IsoStage.Enabled = v);
-        ToggleRow(content, "Savaş yazıları", TempoSettings.CombatText, v => TempoSettings.CombatText = v);
+        CalloutMode[] calloutModes = { CalloutMode.Full, CalloutMode.Learn, CalloutMode.Off };
+        CycleRow(content, "Savaş yazıları", Array.IndexOf(calloutModes, TempoSettings.CalloutMode), calloutModes.Length,
+            i => TempoSettings.CalloutModeLabel(calloutModes[i]), i => TempoSettings.CalloutMode = calloutModes[i]);
+        ActionRow(content, "Öğrenilen yazılar", "Sıfırla", () =>
+        {
+            CombatCallout.ResetLearned();
+            if (SaveManager.Instance != null) SaveManager.Instance.Save();
+        });
         ToggleRow(content, "İmleci pencerede tut", TempoSettings.ConfineCursor, v => TempoSettings.ConfineCursor = v);
         ToggleRow(content, "Odak kaybında duraklat", TempoSettings.PauseOnFocusLoss, v => TempoSettings.PauseOnFocusLoss = v);
     }
@@ -509,6 +519,22 @@ public class TempoSettingsPanel : MonoBehaviour
             var fx = button.GetComponent<TempoButtonFX>();
             fx.variant = state ? TempoButtonFX.Variant.Accent : TempoButtonFX.Variant.Solid;
             button.GetComponentInChildren<TMP_Text>().text = state ? "Açık" : "Kapalı";
+        });
+        var le = button.gameObject.AddComponent<LayoutElement>();
+        le.preferredWidth = 150f;
+        le.preferredHeight = 44f;
+        if (firstControl == null) firstControl = button;
+    }
+
+    private void ActionRow(RectTransform parent, string label, string buttonLabel, Action onClick)
+    {
+        var row = Row(parent, label, out var valueText);
+        valueText.gameObject.SetActive(false);
+        Button button = null;
+        button = ButtonControl(row, buttonLabel, TempoButtonFX.Variant.Solid, () =>
+        {
+            onClick();
+            button.GetComponentInChildren<TMP_Text>().text = "Sıfırlandı";
         });
         var le = button.gameObject.AddComponent<LayoutElement>();
         le.preferredWidth = 150f;

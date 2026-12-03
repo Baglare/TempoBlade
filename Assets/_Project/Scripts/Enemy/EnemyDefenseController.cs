@@ -154,8 +154,7 @@ public class EnemyDefenseController : MonoBehaviour
         if (owner != null)
         {
             EnemyStateFeedback.EnsureFor(owner.gameObject)?.ShowState(EnemyStateFeedbackType.Broken, opening);
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 2f, "ÇİFTE KIRILMA!", new Color(1f, 0.25f, 0.2f), 8.5f);
+            CombatCallout.Show(CalloutCatalog.DoubleBreak, owner.transform.position + Vector3.up * 2f);
             owner.HandleDoubleBreak(opening);
         }
         return true;
@@ -285,8 +284,8 @@ public class EnemyDefenseController : MonoBehaviour
             bool broke = guard.Absorb(guardDamage, now);
             if (!broke)
             {
-                if (DamagePopupManager.Instance != null && owner != null)
-                    DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.25f, "GARD " + Mathf.RoundToInt(GuardFill01 * 100f) + "%", Color.cyan, 5f);
+                if (owner != null)
+                    CombatCallout.Show(CalloutCatalog.GuardPercent, owner.transform.position + Vector3.up * 1.25f, "GARD " + Mathf.RoundToInt(GuardFill01 * 100f) + "%");
                 return false;
             }
             guardWasBroken = true;
@@ -708,8 +707,7 @@ public class EnemyDefenseController : MonoBehaviour
     {
         if (owner == null) return;
         EnemyStateFeedback.EnsureFor(owner.gameObject)?.ShowState(EnemyStateFeedbackType.Broken, guard != null ? guard.BrokenSeconds : 1f);
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.6f, "GARD KIRILDI!", new Color(1f, 0.8f, 0.3f), 7f);
+        CombatCallout.Show(CalloutCatalog.GuardBreak, owner.transform.position + Vector3.up * 1.6f);
     }
 
     private void EmitFeedback(EnemyDefenseSettings settings, EnemyDamageResult result)
@@ -720,8 +718,7 @@ public class EnemyDefenseController : MonoBehaviour
         if (result.balanceBroke)
         {
             EnemyStateFeedback.EnsureFor(owner.gameObject)?.ShowState(EnemyStateFeedbackType.Broken, result.interruptDuration);
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.5f, "KIRILDI!", new Color(1f, 0.35f, 0.1f), 7f);
+            CombatCallout.Show(CalloutCatalog.Broken, owner.transform.position + Vector3.up * 1.5f);
         }
 
         if (result.guardBroke)
@@ -731,17 +728,13 @@ public class EnemyDefenseController : MonoBehaviour
         else if (result.guardApplied)
         {
             EnemyStateFeedback.EnsureFor(owner.gameObject)?.ShowState(EnemyStateFeedbackType.Guard, 0.25f);
-            if (DamagePopupManager.Instance != null)
-            {
-                int pct = Mathf.RoundToInt(GuardFill01 * 100f);
-                DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.25f, "GARD " + pct + "%", Color.cyan, 5f);
-            }
+            int pct = Mathf.RoundToInt(GuardFill01 * 100f);
+            CombatCallout.Show(CalloutCatalog.GuardPercent, owner.transform.position + Vector3.up * 1.25f, "GARD " + pct + "%");
         }
         else if (result.armorApplied && !result.balanceBroke)
         {
             EnemyStateFeedback.EnsureFor(owner.gameObject)?.ShowState(EnemyStateFeedbackType.Armor, 0.25f);
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.25f, "ZIRH", new Color(0.75f, 0.75f, 0.85f), 5f);
+            CombatCallout.Show(CalloutCatalog.ArmorHit, owner.transform.position + Vector3.up * 1.25f);
         }
 
         if (settings.logDebug)

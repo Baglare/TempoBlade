@@ -282,10 +282,9 @@ public static class BladeClash
         if (chained) ThreatBridge.Publish(CombatFactKind.ChainSustained, threatId, chain, enemy);
 
         // Duraklama, sarsinti ve kamera tepkisi ImpactDirector'dadir: Clash olgusu bandini tasir.
-        AudioManager.Play(AudioEventId.PlayerParry, player, point); // bant basina ayri Clash sesi yeni ses varligi ister (dalga kapsami disi)
+        AudioManager.Play(AudioEventId.Clash, player, point); // bant basina ayri ses: 2C
         BladeClashSpark.Spawn(point, away);
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText((Vector3)point + Vector3.up * 0.9f, label, labelColor, chained ? 8f : 7f);
+        CombatCallout.ShowDynamic(CalloutCatalog.ClashPrefix, (Vector3)point + Vector3.up * 0.9f, label, labelColor);
 
         PerkHooks.ClashResolved(player, enemy, band);
 
@@ -351,11 +350,9 @@ public static class BladeClash
             ThreatBridge.ApplyHit(player, threatId, record.damage, enemy);
         }
 
-        AudioManager.Play(AudioEventId.PlayerParry, player, point); // ayri kayip sesi yeni ses varligi ister (dalga kapsami disi)
+        AudioManager.Play(AudioEventId.Clash, player, point); // ayri kayip sesi: 2C
         BladeClashSpark.Spawn(point, -away);
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText((Vector3)point + Vector3.up * 0.9f, crushed ? "EZİLDİN!" : "GERİ TEPİLDİ",
-                crushed ? new Color(1f, 0.35f, 0.3f) : TempoUITheme.TextDim, crushed ? 7f : 6f);
+        CombatCallout.Show(crushed ? CalloutCatalog.ClashCrushed : CalloutCatalog.ClashLost, (Vector3)point + Vector3.up * 0.9f);
     }
 }
 

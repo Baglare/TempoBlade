@@ -171,8 +171,7 @@ public static class GuardUtil
 
     public static void Popup(Vector3 at, string text, Color color, float size = 5.5f)
     {
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(at + Vector3.up * 1.3f, text, color, size);
+        CombatCallout.ShowDynamic(CalloutCatalog.PerkPrefix, at + Vector3.up * 1.3f, text, color); // size: eski imza
     }
 
     public static Vector2 AimOf(PerkContext ctx)

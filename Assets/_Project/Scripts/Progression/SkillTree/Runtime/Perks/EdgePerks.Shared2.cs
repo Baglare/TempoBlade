@@ -95,8 +95,8 @@ internal static class EdgeWave
 
     public static void Popup(GameObject host, string text, Color color, float size = 4.5f)
     {
-        if (host == null || DamagePopupManager.Instance == null) return;
-        DamagePopupManager.Instance.CreateText(host.transform.position + Vector3.up * 1.4f, text, color, size);
+        if (host == null) return;
+        CombatCallout.ShowDynamic(CalloutCatalog.PerkPrefix, host.transform.position + Vector3.up * 1.4f, text, color); // size: eski imza
     }
 }
 
