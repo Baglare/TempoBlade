@@ -1,13 +1,13 @@
 # TempoBlade yol haritası
 
-Güncelleme: 2026-12-04. **Durum: yeni düzen taslağı, kullanıcı onayı bekliyor.** Aşama 0–8'in kayıtları aşağıda, "Biten ve süren aşamaların kaydı" bölümünde aynen duruyor. Yeni düzen, kullanıcının 2026-12-04 isteklerini (silah bilgisi, Yankı Defteri, denge, eğitim, ekran yazıları, hikâye temeli, boss sayısı, bağlamsal animasyon, ses) ve paralel geliştirme isteğini ekler. "Öneri" yazan her şey asistanın fikridir.
+Güncelleme: 2026-12-04. **Durum: düzen kabul edildi, kullanıcı soruları yanıtladı (2026-12-04; kararlar aşağıda). Dalga 1'in başlatılması bekleniyor.** Aşama 0–8'in kayıtları aşağıda, "Biten ve süren aşamaların kaydı" bölümünde aynen duruyor. Yeni düzen, kullanıcının 2026-12-04 isteklerini (silah bilgisi, TempoPedia, denge, eğitim, ekran yazıları, hikâye temeli, boss sayısı, bağlamsal animasyon, ses) ve paralel geliştirme isteğini ekler. "Öneri" yazan her şey asistanın fikridir.
 
 ## Düzen: dalgalar ve hatlar
 
 - **Dalga:** birlikte başlayıp birlikte denenen iş grubu. Sen her dalganın sonunda birikenleri `unity_pull`'da topluca denersin (2026-12-02 kararı sürer).
 - **Hat:** bir dalganın içinde ayrı bir oturumda, kendi git worktree'sinde, kendi dosyalarıyla ilerleyen iş. İki hat aynı dosyaya dokunmaz.
 - **Entegrasyon:** hatlar biter bitmez bu ana oturum onları sırayla `feature/astral-fracture-slice`'a birleştirir, tam gerilemeyi koşar, sonra deneme kopyasına ekler (kopya kapalıyken, yedekle, senin onayınla).
-- **Tek Unity kopyası:** izole Unity kopyası bir tane ve 8 GB boş bellek ister. Hatlar kod, belge ve Blender işini aynı anda yapar; Unity testleri sıraya girer. Öneri: aynı anda en çok 3 kod hattı + 1 Blender hattı + yazı masası.
+- **Tek Unity kopyası:** izole Unity kopyası bir tane ve 8 GB boş bellek ister. Hatlar kod, belge ve Blender işini aynı anda yapar; Unity testleri sıraya girer. İkinci kopya açılmaz (karar ve gerekçe: "Paralel çalışma ve model seçimi").
 - **Sıcak dosyalar** (yalnız sahibi olan hat dokunur): `PlayerCombat.cs`, `CombatFeedbackDirector.cs`, `DamagePopupManager`, `Hub.unity`, `Gameplay.unity`, `WeaponDatabase.asset`, `SaveManager.cs`, `RoomManager.cs`.
 
 ## Kısa sıra
@@ -21,12 +21,12 @@ Güncelleme: 2026-12-04. **Durum: yeni düzen taslağı, kullanıcı onayı bekl
 | 1 | 1D | **Blender: Paket 5 oda çeşitliliği** | `Tools/AssetStudio`, `Art/Generated/Environments`, oda arena prefab'ları | — |
 | 1 | Masa | **Yazı masası:** hikâye temeli, koşu yapısı, oda kuralları | yalnız `Docs/design` | Senin kararların |
 | 2 | 2A | **Koşu yapısı + elitler** (form öncesi 2–3 boss, son boss öncesi daha çok) | `RunManager`, `RouteFlow`, `RoomManager`, oda verileri | Masa kararı, 1D |
-| 2 | 2B | **Yankı Defteri + Eğitim çerçevesi** | yeni `UI/Codex`, Hub eğitim alanı | 1C |
+| 2 | 2B | **TempoPedia + Eğitim çerçevesi** | yeni `UI/Codex`, Hub eğitim alanı | 1C |
 | 2 | 2C | **Ses içeriği** (parry, dash, vuruş, müzik) | `Audio` varlıkları, ses kataloğu | 1C |
 | 2 | 2D | **Blender: bağlamsal parry animasyonları + İblis Eli** | `CombatAnimationLibrary`, `HeroAnimatorDriver`, Asset Studio tarifleri | — |
 | 2 | Masa | NPC kimlikleri, mini boss ve yeni elit tasarımları | `Docs/design` | Hikâye temeli |
 | 3 | 3A | **Mini boss'lar** (model, hamle, oda) | yeni düşman verileri, boss/elit profilleri | 2A, Masa |
-| 3 | 3B | **Bağlamsal eğitim** (ilk karşılaşma anları) + Defter içeriği | `UI/Codex`, eğitim tetikleri | 2B; mekaniklerin oturması |
+| 3 | 3B | **Bağlamsal eğitim** (ilk karşılaşma anları) + TempoPedia içeriği | `UI/Codex`, eğitim tetikleri | 2B; mekaniklerin oturması |
 | 3 | 3C | **NPC'ler ve Hub yaşamı** (Hub saldırı tuşu kuralı dahil) | Hub NPC kodu, Hub çevresi | Masa |
 | 3 | 3D | **Oda kuralları** + Vahşi (Berserker) ve Dev (Colossus) | oda kuralı kodu, iki düşmanın modeli | Masa, 1D |
 | 3 | 3E | **Denge 2. tur** (elit, mini boss, boss, koşu süresi) | denge verileri | 3A |
@@ -35,7 +35,7 @@ Güncelleme: 2026-12-04. **Durum: yeni düzen taslağı, kullanıcı onayı bekl
 
 ## Bağımlılıklar
 - 1B silah değerlerini elle yazmaz, veriden hesaplar: 1A ile aynı anda yürür, denge değişince çizelge kendiliğinden güncellenir.
-- 2B (Defter ve eğitim) 1C'nin duyuru servisini kullanır; eğitim yazıları da aynı yazı bütçesine bağlıdır.
+- 2B (TempoPedia ve eğitim) 1C'nin duyuru servisini kullanır; eğitim yazıları da aynı yazı bütçesine bağlıdır.
 - 3B en sona yakın: mekanikler değişirken yazılan eğitim çabuk eskir.
 - 2A ve 3A, Masa'daki koşu yapısı kararına bağlı. 3E, mini boss'lar ve elitler gelmeden yapılmaz.
 - 2D'nin animasyon eşleşmesi mevcut çarpışma altyapısının (`animasyon-altyapisi.md`) uzantısıdır; kodu küçük, işi Blender'da.
@@ -75,7 +75,7 @@ Düşman hasarı (oyuncu 100 can): hafif 6–8, normal 10–14, kızıl/ağır 1
 Altı eksen (kullanıcının kaydettiği çizelge): **Hız, Erişim, Clash, Gard baskısı, Alan kontrolü, Akıcılık.** Değerler elle girilmez, silah verisinden hesaplanır:
 - Hız: saldırı aralığı + hazırlık süresi. Erişim: menzil (kılıç boyu). Clash: çarpışma gücü ve ağırlık. Gard baskısı: gard baskısı çarpanı. Alan kontrolü: savuruş yayı × hedef sayısı. Akıcılık: kombo penceresi, toparlanma ve geçiş bedelleri.
 - **Nerede:** Dükkân terazisinde seçilen mal ile kuşanılı silah iki çokgen olarak üst üste (ekran görüntüsündeki mavi/kızıl); İstatistik rafında hayalet silahla aynı; Demirci'de yükseltmenin çokgeni nereden büyüttüğü. Altında tek cümlelik kimlik ve zaaf (örnek: Katana, "hatalı zamanlama ciddi açıklık").
-- Risk: altı eksen yeni oyuncuya fazla gelebilir; eksenlerin adı Defter'de açıklanır.
+- Risk: altı eksen yeni oyuncuya fazla gelebilir; eksenlerin adı TempoPedia'da açıklanır.
 
 ### 1C — Geri bildirim dili ve ses altyapısı (öneri)
 **Bulunan:** 66 yerden ekrana yazı basılıyor ("KUSURSUZ PARRY!", "ÇAKIŞMA!", "GARD KIRILDI!", "ÖNSEZİ"...), hepsi büyük ve ayrı ayrı. Ses tarafında katalog tabanlı `AudioManager` (32 olay), kodla ses üreten `ProceduralSfx` ve toplam 6 ses dosyası var.
@@ -90,18 +90,23 @@ Eski plandaki gibi: 17 oda yeni görünümde aynı yeri kullanıyor; farklı are
 ### Yazı masası — Dalga 1
 Ana oturumda seninle konuşarak yazılır, kod yok.
 1. **Hikâye temeli (öneri):** "Herkes o saniyede bir şey yapıyordu." Hub, yıldızın kırıldığı donmuş an. Her NPC o anda donmuş, bir işi yarım kalmış biri ya da bir şeydir. Koşular ilerledikçe (`dayIndex`) ve seçimlerine göre o iş tamamlanır; NPC'nin açtığı şey hikâyesinin parçasıdır, menü düğmesi değil. Her NPC için şablon: o saniyede ne yapıyordu, ne istiyor, İnsan ve İblis'e nasıl bakıyor, Hub'da neyi açıyor, hangi gerçeği taşıyor. İlk aday grup: dört Mühürdar.
-2. **Koşu yapısı:** form seçiminden önce 2–3 boss, son boss'tan önce daha fazla. Mini boss'ların ve elitlerin bu akıştaki yeri.
+2. **Koşu yapısı:** form seçiminden önce 2–3 boss, son boss'tan önce daha fazla. Mini boss'ların ve elitlerin bu akıştaki yeri. **Süre hedefi (kullanıcı, 2026-12-04):** baştan sona ölmeden ilk oynayışlarda en az 40–70 dk; güçlenip alıştıktan sonra 20–30 dk. Kaba hesap (öneri): usta oyuncuda savaş odası 1–1,5 dk, boss 2–3 dk, Hub/dükkân/kapı arası ~3 dk → 12–16 savaş odası + 5–7 boss savaşı (mini boss dahil). Yeni oyuncuda oda ve boss süresi yaklaşık iki katına çıkar ve 40–70 dk'ya düşer. 1A'nın vuruş tablosu bu sürelere göre denetlenir.
 3. **Oda kuralları:** Paket 5 odaların görünüşüdür; oda mekanikleri ayrı bir iştir ve eski planda yoktu. Örnek yönler: odanın Tempo'ya ya da Önsezi'ye dokunan kuralları, kapı türüyle gelen oda koşulları.
-**Hatta sorulacak:** hikâyede kırılan yıldız ile anne-baba hikâyesinin bağı; diyalog miktarı; oda kurallarından hangi yönün denenecekleri.
+4. **NPC çeşitleri:** yalnız hizmet veren (Demirci tarzı) değil; romantik ilişki adayı, savaş yoldaşı, gezgin, gizemli NPC gibi çeşitli karakterler (kullanıcı, 2026-12-04). Çerçeve zaten GDD v1.0 §9'da var: olay tabanlı konuşmalar, gizli ilişki ilerlemesi (yabancı → tanıdık → güven → yakınlık → bağlılık), isteğe bağlı romantizm, forma kişiliğe göre tepki, belirli bir odaya çağrılan ve ölmeyip yaralanan savaş yoldaşı. Yoldaşı bekleyen dört pasif perk var (P29, H07, H11, H13).
+**Hatta sorulacak:** hikâyede kırılan yıldız ile anne-baba hikâyesinin bağı; diyalog miktarı; romantizm adaylarının sayısı ve tonu; ilk yoldaşın rolü (tank, suikastçı, büyücü, şifacı); oda kurallarından hangi yönün denenecekleri.
 
 ## Dalga 2
 
 ### 2A — Koşu yapısı ve elitler
 Masa kararına göre form seçiminden önceki boss'lar ve son boss öncesi bölüm kurulur; elitler gerçek odalara dengeli eklenir (eski aşama 9'un ilk yarısı). Aşama 3'teki tehlike kuralları ve "çekirdek dibinde doğunca Dash başlamıyor" yan bulgusu burada oyunda görünür hâle gelir.
 
-### 2B — Yankı Defteri ve eğitim çerçevesi (öneri)
-- **Yankı Defteri** (çalışma adı; "TempoPedia" da olabilir): sayfalar sen yaşadıkça yazılır. Bir düşmanın sayfası onu ilk gördüğünde açılır, onu Parry'ledikçe, onunla çarpıştıkça, onu öldürdükçe dolar. Her düşman sayfasında "seni nasıl okur" satırı var (örnek: Düellocu tahmin edilebilir saldırıyı savuşturur). Silahlar, Mühürdarlar ve mekanikler de sayfa.
-- **Eğitim, Defter'in içindedir:** kullanıcının 1. yolu (kategoriler: Temel Savaş — vuruş, Parry, Dash, çarpışma; Tempo ve Önsezi; Formlar; Mühürdarlar...) Defter'in "Dene" düğmesidir. Dene, Hub'da donmuş andan bir yankı kopyası çağırır ve kısa bir alıştırma verir ("3 kez Parry"). Sıra sıra açılır, önüne bir anda dökülmez.
+### 2B — TempoPedia ve eğitim çerçevesi
+**Kullanıcı kararı (2026-12-04):** TempoPedia yapılacak: oyun hakkında türlü bilgi ve yerine göre ipuçları; mob ipuçları örneğin bir mobu belli sayıda öldürünce açılır. Eğitim önerisi kabul ("Eğitim önerisi bana okey").
+- **Sayfalar yaşadıkça yazılır:** düşman sayfası ilk karşılaşmada açılır (ad, görünüş, tek satır). Sonraki satırlar sayaçla açılır. Öneri (sayılar deneme): 5 öldürme → "seni nasıl okur" (örnek: Düellocu tahmin edilebilir saldırıyı savuşturur); 15 öldürme → zaafı ve en iyi karşılık; 30 öldürme → hikâye satırı. Parry, Clash ya da Önsezi okuması gibi başka sayaçlar da satır açabilir.
+- **Ölüm de öğretir (öneri):** bir mob seni öldürdüğünde o mobun sayfasına bir ipucu daha düşer ("Seni öldüren hamle: ..."). Zorlanan oyuncu, kazanan oyuncudan önce yardım alır. Risk: ölüm ödül gibi hissedilebilir; ipucu sayısı sınırlı tutulur.
+- **İçerik:** düşmanlar, boss'lar (yenildikçe), silahlar (Silah Kimliği çizelgesi ve eksenlerin anlamı), Mühürdarlar ve armağanları, mekanikler (Parry bağlamı, Tempo, Önsezi, formlar), dünya ve NPC'ler.
+- **Hikâyede yeri (öneri):** TempoPedia'yı GDD'deki Arşivci NPC'si tutar; kitap ona aittir ve yeni sayfalar onun Hub'daki konuşmalarıyla da açılabilir.
+- **Eğitim TempoPedia'nın içindedir:** kategoriler (Temel Savaş — vuruş, Parry, Dash, çarpışma; Tempo ve Önsezi; Formlar; Mühürdarlar...) sayfalarda "Dene" düğmesidir. Dene, Hub'da donmuş andan bir yankı kopyası çağırır ve kısa bir alıştırma verir ("3 kez Parry"). Sıra sıra açılır, önüne bir anda dökülmez.
 - Risk: oyuncu kitabı hiç açmayabilir; bu yüzden 3B'deki bağlamsal anlar zorunlu temelleri taşır.
 
 ### 2C — Ses içeriği
@@ -111,12 +116,12 @@ Masa kararına göre form seçiminden önceki boss'lar ve son boss öncesi böl�
 27 Kasım'da kurulan altyapı kahramanın silah türüyle düşman saldırısını çarpışmada eşleştiriyor. Bu hat aynı eşleşmeyi Parry, Kusursuz Parry, saptırma ve Kanlı Kabul'e genişletir: kahraman düşmandan düşmana, saldırının yönüne ve ağırlığına göre farklı Parry hareketine girer. Klipler V2 fabrikasında "önce bıçak" yöntemiyle üretilir. İblis Eli form silahı da bu hatta. **Hatta sorulacak:** hangi düşman/saldırı çiftlerinden başlanacağı.
 
 ### Yazı masası — Dalga 2
-NPC kimlikleri (hikâye temelinin şablonuyla), mini boss'lar ve yeni elitler (kimlik, hamle, ödül, oda).
+NPC kadrosu ve kimlikleri (hikâye temelinin şablonuyla; hizmet, romantizm adayı, yoldaş ve gezgin rolleri), ilişki olayları, yoldaş kuralları (çağırma, süre, yaralanma, koruma ödülü), mini boss'lar ve yeni elitler (kimlik, hamle, ödül, oda).
 
 ## Dalga 3
 - **3A Mini boss'lar:** Masa tasarımları Blender hattı ve boss hamle sistemiyle (eski aşama 9'un ikinci yarısı).
-- **3B Bağlamsal eğitim (öneri — "donan saniye"):** yeni bir tehdit ilk kez belirdiğinde dünya kısa bir an durur (Hub'ın donmuş anının aynı dili), tehdidin işareti vurgulanır, tek satırlık kart çıkar, sonra devam. İlk koşularda en çok ~10 an; atlanabilir, ayardan kapatılır. Her an Defter'de bir sayfa ve "Dene" açar. Risk: akışı bölebilir; sayı küçük tutulur.
-- **3C NPC'ler ve Hub yaşamı:** Hub'daki saldırı tuşu kuralı da burada.
+- **3B Bağlamsal eğitim (öneri — "donan saniye"):** yeni bir tehdit ilk kez belirdiğinde dünya kısa bir an durur (Hub'ın donmuş anının aynı dili), tehdidin işareti vurgulanır, tek satırlık kart çıkar, sonra devam. İlk koşularda en çok ~10 an; atlanabilir, ayardan kapatılır. Her an TempoPedia'da bir sayfa ve "Dene" açar. Risk: akışı bölebilir; sayı küçük tutulur.
+- **3C NPC'ler, ilişkiler ve savaş yoldaşı:** NPC'ler Hub'da (olay tabanlı konuşma, yeni konuşma göstergesi, gizli ilişki), ilk savaş yoldaşı (model, yapay zekâ, çağırma) ve pasif yoldaş perklerinin açılması. Hub'daki saldırı tuşu kuralı da burada. Büyük olursa iki hatta bölünür: NPC/ilişki ve yoldaş.
 - **3D Oda kuralları + Vahşi ve Dev:** Masa'da seçilen oda kuralları; iki düşmanın kimliği, modeli, klipleri ve hangi odada çıkacakları.
 - **3E Denge 2. tur:** elit, mini boss, boss ve hedef koşu süresi.
 
@@ -131,6 +136,30 @@ NPC kimlikleri (hikâye temelinin şablonuyla), mini boss'lar ve yeni elitler (k
 - Boss saldırı fikirleri onay bekliyor.
 - Yeni silahların asıl elde ediliş yolu (şimdilik 1 altın).
 - Tempo Etkileri'nin kalan sorusu: Önsezi açıkken eski hasar/hız çarpanlarının yeri.
+
+## Kararlar (kullanıcı, 2026-12-04)
+- TempoPedia yapılacak; mob ipuçları öldürme sayısıyla açılabilir (2B).
+- NPC'ler çeşitli olacak: romantik ilişki adayları ve savaş yoldaşı dahil (Masa, 3C).
+- Koşu süresi: ilk oynayışlarda ölmeden en az 40–70 dk, alışınca 20–30 dk (Masa, 1A, 3E).
+- Eğitim önerisi kabul (2B, 3B).
+- Paralellik: zaman, Claude Max kullanım hızı ve bilgisayarın küçük işler için boş kalmasını dengeleyen en mantıklı düzen (aşağıda). Gemini Neon alt ajan olarak kullanılabilir.
+
+## Paralel çalışma ve model seçimi (öneri)
+**Makine (kullanıcı beyanı):** RTX 4060 Laptop, i7-13700H, 32 GB RAM, ~300 GB boş disk.
+- **Aynı anda en çok 4 oturum:** bu ana oturum (entegrasyon, test sırası, yazı masası) + 2 kod hattı + 1 Blender hattı. Dalga 1'de: Oturum A = 1A sonra 1B (aynı alan: silah verisi); Oturum B = 1C; Oturum C = 1D (Blender).
+- **Unity tek kopya, sırayla:** Unity batch koşusu ve başsız Blender birlikte bellek ister; tek Unity koşusu ile 32 GB'ta senin küçük işlerin (tarayıcı, başka bir yapay zekâyla yazı) rahat kalır. İkinci izole kopya açılmaz; gerekirse Dalga 2'de bekleme süresi ölçülüp yeniden düşünülür.
+- **Neden daha fazla değil:** her oturum bağlamını kendisi yeniden kurar; dört oturumdan sonra kullanım hakkı hızla erir ve birleştirme çakışması artar.
+
+| İş türü | Model | Düşünme düzeyi |
+|---|---|---|
+| Özgün tasarım: hikâye temeli, NPC kadrosu, mini boss, TempoPedia ve eğitim tasarımı | Fable 5.2 | high (xhigh yalnız gerçekten tıkanınca) |
+| Zor kod: savaş çekirdeği, koşu yapısı, entegrasyon/birleştirme, zor hata | Opus 5.5 | high; çok dosyalı büyük değişiklik ve inatçı hata xhigh |
+| Normal özellik kodu: UI paneli, veri bağlama, TempoPedia sayfaları | Opus 5.5 | medium |
+| Bilinen akışın tekrarı: Blender paketinde yeni düşman, klip, test koşusu | Sonnet 5.5 | medium |
+| Küçük işler: durum sorusu, belge özeti, yazım düzeltme, dosya düzeni | Sonnet 5.5 low ya da Haiku 5.5 | low |
+| Toplu metin ve ikinci görüş: TempoPedia metin taslakları, diyalog varyantları, denge tablosu karşı tahmini, shader | Gemini Neon (alt ajan, `gemini-4-neon-high`) | Claude çıktıyı okuyup inceler |
+
+Fable 5.2'nin API fiyatı Opus 5.5'in iki katı; Max kullanım hakkını da daha hızlı tüketmesi beklenir (kesin oran bilinmiyor). Bu yüzden yalnız tasarım ve karar oturumlarında kullanılır, kod hatlarında kullanılmaz.
 
 ## Sorulara cevaplar (2026-12-04, koddan doğrulandı)
 - **Düşmanlar Parry yapabiliyor mu?** Evet. Düellocu (normal ve elit) Parry ve Kusursuz Parry yapar ("SAVUŞTURDU" / "KUSURSUZ SAVUŞTURMA"). Karar zar değil: ne kadar tahmin edilebilir saldırdığın (okuma) ya da ne kadar saldırı yığdığın (yük). Kusursuz Parry yalnız okumayla gelir. Kılıç ustası, disiplinli ve vahşi boss kimlikleri de Parry yapar. Piyade ve Muhafız bloklar, Suikastçı sıyrılır, Vahşi zırhla karşılık verir. Kod: `CombatCoreRules.cs` (`EnemyDefenseRules`, `BossRules`), `AttackPressure.cs` (`EnemyDefenseChoice`).
