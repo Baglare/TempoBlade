@@ -1,0 +1,706 @@
+{
+  "extends": "_human_soldier",
+  "id": "enemy_lockface",
+  "displayName": "Kilit Yuzlu",
+  "enemyType": "WardenLinker",
+  "prefab": "Enemy_WardenLinker",
+  "matPrefix": "EL",
+  "unityScale": 1.0,
+  "previewHeight": 2.2,
+  "headScale": 0.9,
+  "offScale": {
+    "leg": 0.85
+  },
+  "previewClip": "Enemy_Melee_Idle",
+  "elite": {
+    "opening": 80,
+    "openingDir": 0,
+    "width": 0.03
+  },
+  "identity": "Zincir ve kordonlarla sarili, kukuletali gardiyan. Yuzunun yerinde isikli bir anahtar deligi; gogsunde zincirlerin capraz tuttugu kafeste bir fener-kalp. Muhafizlara bag kurar; bag cizgisi oyundaki mevcut gorselle.",
+  "lightSignature": {
+    "kind": "lantern",
+    "where": "Lock_Lantern kafes ici + anahtar deligi",
+    "color": "#8B5CF6"
+  },
+  "weaponObjects": [
+    "Lock_Rod"
+  ],
+  "glowObjects": [
+    "Lock_Lantern",
+    "Lock_Face"
+  ],
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:LeftLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:RightLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:LeftFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:RightFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.24
+    }
+  ],
+  "body": {
+    "radial": {
+      "UpLeg": [
+        0.86,
+        0.78
+      ],
+      "Leg": [
+        0.78,
+        0.8
+      ],
+      "Arm": [
+        0.8,
+        0.76
+      ],
+      "ForeArm": 0.8
+    }
+  },
+  "clothGroups": [
+    {
+      "name": "Coat",
+      "chart": "robe",
+      "thetas": [
+        -150,
+        -90,
+        -45,
+        45,
+        90,
+        150
+      ],
+      "t": [
+        1.22,
+        0.95,
+        0.68,
+        0.4
+      ],
+      "off": [
+        0.04,
+        0.06,
+        0.08,
+        0.1
+      ],
+      "parent": "Hips",
+      "leg": [
+        0.95,
+        0.84,
+        0.6
+      ],
+      "wrap": true,
+      "legRamp": [
+        0.95,
+        1.13
+      ],
+      "gravity": 0.9,
+      "stiffness": 0.06,
+      "damping": 0.2,
+      "maxAngle": 55,
+      "radius": 0.05
+    }
+  ],
+  "looks": {
+    "plate": {
+      "base": "#4b4957",
+      "hi": "#c4bfd0"
+    },
+    "plate_dark": {
+      "base": "#302e39",
+      "hi": "#9a95a8"
+    },
+    "plate_face": {
+      "base": "#35323f",
+      "hi": "#a8a2b8",
+      "facet": 0.38
+    },
+    "cloth_wine": {
+      "base": "#5c1230",
+      "hi": "#a84068",
+      "hemColor": "#701c40"
+    },
+    "gold": {
+      "base": "#c09a55"
+    },
+    "face_dark": {
+      "from": "horn",
+      "kind": "metal",
+      "base": "#050308",
+      "hi": "#1a1226",
+      "metal": 0.0,
+      "rough": 0.9,
+      "facet": 0.0,
+      "wear": 0.0
+    }
+  },
+  "modules": [
+    {
+      "name": "Body",
+      "tags": [
+        "body"
+      ],
+      "parts": [
+        {
+          "use": "undersuit"
+        }
+      ]
+    },
+    {
+      "name": "Armor",
+      "tags": [
+        "armor"
+      ],
+      "parts": [
+        {
+          "use": "plateLegs"
+        },
+        {
+          "use": "belt"
+        },
+        {
+          "type": "chartline",
+          "pts": [
+            [
+              -110,
+              1.54
+            ],
+            [
+              -55,
+              1.44
+            ],
+            [
+              0,
+              1.34
+            ],
+            [
+              55,
+              1.24
+            ],
+            [
+              110,
+              1.16
+            ]
+          ],
+          "off": 0.03,
+          "w": 0.03,
+          "h": 0.014,
+          "look": "plate",
+          "profile": "ridge"
+        },
+        {
+          "type": "chartline",
+          "pts": [
+            [
+              110,
+              1.54
+            ],
+            [
+              55,
+              1.44
+            ],
+            [
+              0,
+              1.34
+            ],
+            [
+              -55,
+              1.24
+            ],
+            [
+              -110,
+              1.16
+            ]
+          ],
+          "off": 0.034,
+          "w": 0.03,
+          "h": 0.014,
+          "look": "plate",
+          "profile": "ridge"
+        },
+        {
+          "type": "chartline",
+          "chart": "arm*",
+          "pts": [
+            [
+              0,
+              1.3
+            ],
+            [
+              120,
+              1.4
+            ],
+            [
+              240,
+              1.5
+            ],
+            [
+              360,
+              1.6
+            ],
+            [
+              480,
+              1.7
+            ]
+          ],
+          "off": 0.02,
+          "w": 0.018,
+          "h": 0.01,
+          "look": "plate",
+          "profile": "ridge"
+        }
+      ]
+    },
+    {
+      "name": "Lock_Coat",
+      "tags": [
+        "cloth",
+        "skirt"
+      ],
+      "smooth": 10,
+      "parts": [
+        {
+          "type": "panel",
+          "chart": "robe",
+          "rows": [
+            [
+              26,
+              1.22,
+              334,
+              1.22
+            ],
+            [
+              26,
+              0.95,
+              334,
+              0.95
+            ],
+            [
+              26,
+              0.68,
+              334,
+              0.68
+            ],
+            [
+              26,
+              0.4,
+              334,
+              0.4
+            ]
+          ],
+          "cols": 14,
+          "sub": 2,
+          "off": [
+            0.04,
+            0.06,
+            0.08,
+            0.1
+          ],
+          "pleat": [
+            6,
+            0.012,
+            0.1,
+            0.9
+          ],
+          "crumple": 0.003,
+          "look": "cloth_dark",
+          "inner": "cloth_black",
+          "thick": 0.005,
+          "weights": "Coat",
+          "hem": [
+            [
+              0,
+              0.0
+            ],
+            [
+              0.5,
+              -0.05
+            ],
+            [
+              1,
+              0.0
+            ]
+          ],
+          "trim": [
+            {
+              "edges": [
+                "bottom"
+              ],
+              "w": 0.012,
+              "look": "plate"
+            }
+          ]
+        },
+        {
+          "type": "scarf",
+          "from": 0,
+          "to": 360,
+          "look": "cloth_dark",
+          "step": 14,
+          "seed": 5,
+          "crumple": 0.004
+        }
+      ]
+    },
+    {
+      "name": "Lock_Face",
+      "tags": [
+        "head",
+        "glow"
+      ],
+      "parts": [
+        {
+          "type": "hood",
+          "look": "cloth_dark",
+          "inner": "face_dark",
+          "peak": 0.06,
+          "peakBack": 0.05,
+          "push": 0.05,
+          "off": [
+            0.014,
+            0.032,
+            0.038,
+            0.03
+          ],
+          "el": [
+            88,
+            74,
+            58,
+            42,
+            26,
+            10,
+            -6,
+            -22,
+            -36,
+            -46
+          ],
+          "trim": [
+            {
+              "edges": [
+                "left"
+              ],
+              "w": 0.008,
+              "look": "plate"
+            },
+            {
+              "edges": [
+                "right"
+              ],
+              "w": 0.008,
+              "look": "plate"
+            }
+          ]
+        },
+        {
+          "type": "loft",
+          "rows": [
+            [
+              1.885,
+              0.01,
+              0.01,
+              0.01
+            ],
+            [
+              1.85,
+              0.08,
+              0.07,
+              0.09
+            ],
+            [
+              1.77,
+              0.098,
+              0.086,
+              0.1
+            ],
+            [
+              1.7,
+              0.095,
+              0.076,
+              0.08
+            ],
+            [
+              1.64,
+              0.074,
+              0.044,
+              0.06
+            ],
+            [
+              1.618,
+              0.04,
+              0.02,
+              0.03
+            ]
+          ],
+          "nth": 10,
+          "look": "face_dark"
+        },
+        {
+          "type": "loft",
+          "rows": [
+            [
+              1.79,
+              0.002,
+              0.002,
+              0.002
+            ],
+            [
+              1.783,
+              0.006,
+              0.014,
+              0.006
+            ],
+            [
+              1.77,
+              0.008,
+              0.02,
+              0.008
+            ],
+            [
+              1.757,
+              0.006,
+              0.014,
+              0.006
+            ],
+            [
+              1.75,
+              0.002,
+              0.002,
+              0.002
+            ]
+          ],
+          "nth": 12,
+          "look": "glow_violet",
+          "cy": -0.158
+        },
+        {
+          "type": "crystal",
+          "weights": {
+            "Head": 1
+          },
+          "items": [
+            [
+              0.0,
+              -0.158,
+              1.725,
+              0.055,
+              0.022,
+              0.008,
+              0,
+              0,
+              0,
+              "glow_violet"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lock_Lantern",
+      "tags": [
+        "armor",
+        "glow"
+      ],
+      "smooth": 18,
+      "parts": [
+        {
+          "type": "loft",
+          "rows": [
+            [
+              1.38,
+              0.004,
+              0.004,
+              0.004
+            ],
+            [
+              1.36,
+              0.04,
+              0.04,
+              0.04
+            ],
+            [
+              1.32,
+              0.052,
+              0.052,
+              0.052
+            ],
+            [
+              1.28,
+              0.04,
+              0.04,
+              0.04
+            ],
+            [
+              1.26,
+              0.004,
+              0.004,
+              0.004
+            ]
+          ],
+          "nth": 12,
+          "look": "glow_violet",
+          "cy": -0.22,
+          "weights": {
+            "Spine1": 1
+          }
+        },
+        {
+          "type": "halo",
+          "center": [
+            0,
+            -0.22,
+            1.39
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "r": 0.064,
+          "w": 0.016,
+          "h": 0.014,
+          "look": "plate",
+          "weights": {
+            "Spine1": 1
+          },
+          "arcs": [
+            [
+              -180,
+              180,
+              0,
+              0
+            ],
+            [
+              -180,
+              180,
+              0,
+              -0.13
+            ]
+          ]
+        },
+        {
+          "type": "crystal",
+          "weights": {
+            "Spine1": 1
+          },
+          "items": [
+            [
+              0.062,
+              -0.22,
+              1.32,
+              0.14,
+              0.01,
+              0.01,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ],
+            [
+              -0.062,
+              -0.22,
+              1.32,
+              0.14,
+              0.01,
+              0.01,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ],
+            [
+              0.0,
+              -0.158,
+              1.32,
+              0.14,
+              0.01,
+              0.01,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ],
+            [
+              0.0,
+              -0.28200000000000003,
+              1.32,
+              0.14,
+              0.01,
+              0.01,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ],
+            [
+              0.043399999999999994,
+              -0.26339999999999997,
+              1.32,
+              0.14,
+              0.01,
+              0.01,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ],
+            [
+              -0.043399999999999994,
+              -0.26339999999999997,
+              1.32,
+              0.14,
+              0.01,
+              0.01,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lock_Rod",
+      "tags": [
+        "weapon"
+      ],
+      "parts": [
+        {
+          "type": "weapon",
+          "kind": "mace",
+          "length": 0.55
+        }
+      ]
+    }
+  ]
+}

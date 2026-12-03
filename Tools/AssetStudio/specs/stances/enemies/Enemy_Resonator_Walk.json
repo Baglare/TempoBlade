@@ -1,0 +1,117 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Enemy_Resonator_Walk",
+ "kind": "walk",
+ "layer": "enemy",
+ "enemyType": "Resonator",
+ "character": "enemy_bell",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.7,
+  "fps": 60,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [
+   0,
+   0
+  ],
+  "arms": "",
+  "body": 0.5
+ },
+ "walk": {
+  "L": [
+   -0.07,
+   -50,
+   -0.17
+  ],
+  "R": [
+   0.1,
+   6,
+   0.13
+  ],
+  "lift": 0.075,
+  "heel": 12,
+  "hover": 0.35,
+  "sway": 0.008,
+  "bob": 0.008,
+  "surge": 0.012,
+  "hipYaw": 2,
+  "hipRoll": 1,
+  "chestYaw": 2,
+  "chestRoll": 1,
+  "speed": 1.619
+ },
+ "identity": "Kaynak: Enemy_Duelist_Walk (asama 8 ilk gecis; dusmana ozgu ayar sonra).",
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    -30,
+    0,
+    3
+   ],
+   "hips": [
+    0,
+    0.0,
+    -0.09
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [
+    0.34,
+    0.46,
+    1.14
+   ],
+   "az": -6,
+   "el": 18,
+   "wp": 0.25,
+   "flow": 1,
+   "follow": 1.0
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.34,
+    0.49,
+    1.15
+   ],
+   "az": -5,
+   "el": 14,
+   "wp": 0.25,
+   "flow": 1,
+   "follow": 1.0
+  }
+ ],
+ "style": {
+  "gaze": 0.85
+ },
+ "offHand": [
+  {
+   "at": 0,
+   "grip": [
+    -0.2,
+    -0.18,
+    1.06
+   ],
+   "wp": 0.4,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    -0.2,
+    -0.18,
+    1.06
+   ],
+   "wp": 0.4,
+   "space": "chest",
+   "flow": 1
+  }
+ ]
+}

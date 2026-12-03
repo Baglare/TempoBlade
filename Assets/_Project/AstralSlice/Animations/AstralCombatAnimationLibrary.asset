@@ -36,8 +36,14 @@ MonoBehaviour:
     set: {fileID: 11400000, guid: bd1febb12a8a0c94cbff462bbd2d26bc, type: 2}
   - enemyKey: Enemy_Melee
     set: {fileID: 11400000, guid: 1d10a8ba4168c5545b7981f0a29d1272, type: 2}
+  - enemyKey: Enemy_Resonator
+    set: {fileID: 11400000, guid: d33da50e4c7f4cc458295120044db29d, type: 2}
+  - enemyKey: Enemy_Trapper
+    set: {fileID: 11400000, guid: b3e1d7868bb0c414baea68c574c589c3, type: 2}
   - enemyKey: Enemy_Warden
     set: {fileID: 11400000, guid: e3257f20deee1d346bc7003cc0ff2e74, type: 2}
+  - enemyKey: Enemy_WardenLinker
+    set: {fileID: 11400000, guid: 2a5a77e320806e6428e72f3ae16228f8, type: 2}
   clashRules:
   - note: 'Duelist yarmasi: kilitlenme'
     weaponType: 0

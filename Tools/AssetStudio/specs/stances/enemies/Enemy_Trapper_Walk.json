@@ -1,0 +1,116 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Enemy_Trapper_Walk",
+ "kind": "walk",
+ "layer": "enemy",
+ "enemyType": "Trapper",
+ "character": "enemy_stitcher",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.5333333,
+  "fps": 60,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [
+   0,
+   0
+  ],
+  "arms": "",
+  "body": 0.5
+ },
+ "walk": {
+  "L": [
+   -0.11,
+   4,
+   -0.03
+  ],
+  "R": [
+   0.14,
+   14,
+   -0.05
+  ],
+  "lift": 0.1,
+  "heel": 34,
+  "hover": 0.3,
+  "sway": 0.012,
+  "bob": 0.004,
+  "hipYaw": 7,
+  "hipRoll": 1,
+  "chestYaw": 8,
+  "chestRoll": 1,
+  "speed": 3.0526
+ },
+ "identity": "Kaynak: Enemy_Assassin_Walk (asama 8 ilk gecis; dusmana ozgu ayar sonra).",
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    10,
+    0,
+    34
+   ],
+   "hips": [
+    0,
+    0.04,
+    -0.2
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [
+    0.4,
+    0.1,
+    0.98
+   ],
+   "az": 20,
+   "el": -18,
+   "wp": 0.25,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.41,
+    0.16,
+    0.98
+   ],
+   "az": 14,
+   "el": -22,
+   "wp": 0.25,
+   "space": "chest",
+   "flow": 1
+  }
+ ],
+ "style": {
+  "gaze": 0.85
+ },
+ "offHand": [
+  {
+   "at": 0,
+   "grip": [
+    -0.36,
+    0.3,
+    1.04
+   ],
+   "wp": 0.4,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    -0.36,
+    0.3,
+    1.04
+   ],
+   "wp": 0.4,
+   "space": "chest",
+   "flow": 1
+  }
+ ]
+}

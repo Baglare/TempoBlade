@@ -577,7 +577,7 @@ def arm_frame(ctx, side="Left"):
 
 @part("weapon")
 def make_weapon(ctx, mod, p):
-    """Govdeye gomulu dusman silahi. kind: axe | sword | mace | dagger | crossbow. Koken el soketi, z bicak."""
+    """Govdeye gomulu dusman silahi. kind: axe | sword | needle | mace | dagger | crossbow. Koken el soketi, z bicak."""
     side = p.get("side", "Right")
     o, x, y, z = hand_frame(ctx, side)
     W = ctx.body.wrow({side + "Hand": 1})
@@ -624,6 +624,19 @@ def make_weapon(ctx, mod, p):
         for q in (1, -1):
             P = np.array([L(0, q * 0.0072, zz) for zz in np.linspace(g0 + 0.08, s * 0.8, 5)])
             strip(mod, P, np.repeat((y * q)[None], 5, 0), np.repeat(W[None], 5, 0), 0.006, 0.0015, p.get("glow", "glow_violet"), taper=True)
+    elif k == "needle":
+        # Dikisci ignesi: balcaksiz; sap uzerinde ince uzun konik bicak, sap ucunda altin igne deligi (halka).
+        rod(-0.11, 0.06, 0.012, 0.012, "leather")
+        rod(0.06, 0.085, 0.016, 0.011, "gold", 8)
+        w = p.get("width", 0.016)
+        blade([(0.08, w * .5, -w * .5), (s * .45, w * .42, -w * .42), (s * .85, w * .2, -w * .2), (s, 0.0008, -0.0008)], 0.012,
+              p.get("look", "steel_bright"), 0.4)
+        rod(-0.135, -0.11, 0.011, 0.016, "gold", 8)
+        eye = np.array([L(math.cos(a) * 0.022, 0, -0.165 + math.sin(a) * 0.03) for a in np.linspace(0, 2 * math.pi, 11)])
+        strip(mod, eye, np.repeat(y[None], 11, 0), np.repeat(W[None], 11, 0), 0.008, 0.006, "gold")
+        for q in (1, -1):
+            P = np.array([L(0, q * 0.0062, zz) for zz in np.linspace(0.1, s * 0.75, 5)])
+            strip(mod, P, np.repeat((y * q)[None], 5, 0), np.repeat(W[None], 5, 0), 0.005, 0.0015, p.get("glow", "glow_violet"), taper=True)
     elif k == "dagger":
         rod(-0.09, 0.075, 0.013, 0.013, "leather")
         hull_solid(mod, [L(a, 0, zz) for a, zz in ((-.05, .078), (.07, .048))] + [L(0, b, .06) for b in (-.018, .018)] + [L(0, 0, .095)], W, "plate")

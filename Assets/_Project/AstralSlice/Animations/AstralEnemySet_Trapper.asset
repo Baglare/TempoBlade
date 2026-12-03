@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d6b7fc5fd644154aaa3f7f04fe998c3, type: 3}
+  m_Name: AstralEnemySet_Trapper
+  m_EditorClassIdentifier: Assembly-CSharp::CombatAnimationSetSO
+  label: 'Astral dilimi: Trapper'
+  attacks:
+  - motion: 11
+    attackId: 
+    comboStep: -1
+    clip: {fileID: 5842122386046614410, guid: a4effb864922a0949871ac2676b37c6a, type: 3}
+    speed: 1
+    impactNormalized: 0.5
+  reactions: []
+  stances:
+  - kind: 4
+    weaponKey: 
+    clip: {fileID: 7542468589602552967, guid: c6510275a4c19c84893713436953320f, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 0
+    weaponKey: 
+    clip: {fileID: 1891494647467617853, guid: 1c3a70d7d62e53c4abe7ed7ffb5ccc09, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 1
+    weaponKey: 
+    clip: {fileID: 4794485833413542676, guid: 124acfb2bbf822c4ea2d66ed973d9696, type: 3}
+    speed: 1
+    strideSpeed: 4.9656
+    contactLeft: {x: 0.3243243, y: 0.5675676}
+    contactRight: {x: 0.8108108, y: 0.10810811}
+  - kind: 6
+    weaponKey: 
+    clip: {fileID: 8986343153454720606, guid: ba4190456de34384da3274a366709dc7, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 9
+    weaponKey: 
+    clip: {fileID: -8786822346949547093, guid: a078dd4cb856ef24192a1cc264eb1d20, type: 3}
+    speed: 1
+    strideSpeed: 3.0526
+    contactLeft: {x: 0.1875, y: 0.6875}
+    contactRight: {x: 0.6875, y: 0.1875}

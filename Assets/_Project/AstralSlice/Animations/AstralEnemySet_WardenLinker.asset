@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d6b7fc5fd644154aaa3f7f04fe998c3, type: 3}
+  m_Name: AstralEnemySet_WardenLinker
+  m_EditorClassIdentifier: Assembly-CSharp::CombatAnimationSetSO
+  label: 'Astral dilimi: WardenLinker'
+  attacks:
+  - motion: 11
+    attackId: 
+    comboStep: -1
+    clip: {fileID: 6182679935032429852, guid: 37c80733d736cc74b87a65a5989d2995, type: 3}
+    speed: 1
+    impactNormalized: 0.529412
+  reactions: []
+  stances:
+  - kind: 4
+    weaponKey: 
+    clip: {fileID: -2200230228615438037, guid: 232b11b457f249d48ada287f79a3d1c5, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 0
+    weaponKey: 
+    clip: {fileID: 7542039007047393388, guid: 41906ac07b28dd84e856809dfb0b4deb, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 1
+    weaponKey: 
+    clip: {fileID: 4685539941411461936, guid: 7c9fe63c37158cd41a0d03ce585310a9, type: 3}
+    speed: 1
+    strideSpeed: 4.2727
+    contactLeft: {x: 0.3255814, y: 0.5813953}
+    contactRight: {x: 0.81395346, y: 0.11627907}
+  - kind: 6
+    weaponKey: 
+    clip: {fileID: 2551850879632126629, guid: f514dce24d89881428d5f3b1d0d5e99f, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 9
+    weaponKey: 
+    clip: {fileID: 5519495957744596696, guid: de02c54120b978249b5f8efe4c3ce82c, type: 3}
+    speed: 1
+    strideSpeed: 2.8
+    contactLeft: {x: 0.19444445, y: 0.6944444}
+    contactRight: {x: 0.6944444, y: 0.19444445}

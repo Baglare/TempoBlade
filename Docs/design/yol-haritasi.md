@@ -14,7 +14,7 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 | 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Üretildi; toplu denemede eklenecek |
 | 6 | Tempo Etkileri | Önsezi: Tempo geleceği gösterir | Yön seçildi; prototip adım adım |
 | 7 | Ödüller ve kapılar | Mühürdarlar: koşu içi armağanlar, olgunluk, Tempo kadar görünen kapı | Kodlandı; deneme bekliyor |
-| 8 | Blender 2: kalan üretim | Kalan düşmanlar, boss'lar, silahlar, Hub, odalar | Her paket için taslak ve üretim onayı |
+| 8 | Blender 2: kalan üretim | Paket 1 (üç düşman) üretildi; kalan: boss'lar, silahlar, Hub, odalar | Her paket için taslak ve üretim onayı |
 | 9 | Elitler ve mini boss'lar | Gerçek odalarda elit ve mini boss | Tasarım onayı |
 | 10 | Yayın hazırlığı | Yeni görünüm build'de, hız ve ana projeye geçiş | Ana proje ve birleştirme onayı |
 | Sonra | NPC'ler ve Hub yaşamı | Hub'da saldırı tuşu kuralı da burada | Zamanı gelince |
@@ -271,6 +271,18 @@ Her paket ayrı taslak ve üretim onayı ister. Öneri sırası:
 4. **Hub'ın yeni çevresi.**
 5. **Oda çeşitliliği:** 17 oda verisi yeni görünümde aynı yeri kullanıyor. Farklı arenalar ve kapı yerleşimleri gerekir.
 6. **Berserker ve Colossus:** bugünkü odalarda yok; önce oyunda olup olmayacakları kararlaştırılır.
+
+### Paket 1 — kalan üç düşman (üretildi, 2026-12-03; toplu denemede eklenecek)
+**Kullanıcı kararları:** taslak için "Üçünü de üret", üretim için "Üçünü üret". Tasarımlar asistanın önerisi.
+- **Trapper → Dikişçi** (`enemy_stitcher`): kırık yıldızın çatlaklarını diken terzi. Yüzü üç çapraz dikişle kapatılmış yüksük başlı, ince uzun gövde; sırtında ortası ışıklı iplik, uçları altın bir makara; elinde balçaksız uzun iğne (fabrikaya `needle` silah türü eklendi: sap ucunda altın iğne deliği).
+- **Resonator → Çatlak Çan** (`enemy_bell`): geniş, kısa çan cüppe, bacak görünmez; baş yerine diyapazon; göğüste ışıklı dikey çatlak ve ondan çıkan halkalar; elinde çan tokmağı. Gardsız, zırhsız. Başsız Kâhin'den (uzun, dar) siluetle ayrılır.
+- **WardenLinker → Kilit Yüzlü** (`enemy_lockface`): kapüşon içinde yüz yerine ışıklı anahtar deliği; göğüste zincir bantlar ve kafesli fener-kalp; uzun palto, kolda sarmal zincir. Bağ çizgisi oyundaki mevcut görselle sürer.
+- Gövdeler tam üretimde ve karakter denetiminden geçti; üçgen 10,6 bin, 9,7 bin, 15,7 bin. Taslak sonrası düzeltmeler: makara dik ve altın uçlu (ilk hâli hoparlör gibi okunuyordu), yüz dikişleri yüksüğün dışına alındı, çan kumaşı sertleştirildi (yürürken çarşaf gibi açılıyordu), göğüs halkaları gövdeye yaklaştırıldı, fener büyütüldü.
+- **Klipler (20, hepsi kabul eşiğinde):** her türe bekleme, yürüme, koşu, darbe, sendeleme (duruşlar Suikastçı / Düellocu / Piyade tariflerinden). Saldırılar: Dikişçi iplik bağı (`tether`, atış), Çan ses patlaması (`sound_burst`, dönüş; kaynak Piyade soldan sağa savuruşu), Tempo bozan alan (büyü), toplanma (atış); Kilit Yüzlü bağ kurma (atış). Zamanlama `EnemyMoveLibrary` ve düşman kodundan.
+- Beceri ve büyü klipleri kimliksizdir: oyun bu olaylarda klibi kimliksiz arar (`PlayUntelegraphed`), kimlikli klip orada eşleşmez. İlk üretimde bu yüzden dördü bulunmuyordu; test yakaladı, düzeltildi. Muhafız çağrısının animasyon olayı yok.
+- Dilim kurucusunun sahne/ortam/ayar dosyalarına yazdığı değişiklikler alınmadı; yalnız gövde, klip, malzeme, set ve iki katalog alındı. Klip kataloğu aşama 5 kliplerini de içermiyordu, artık içeriyor.
+- **Ölçülmeyen:** pelerin-bacak teması (aşama 5'teki gibi ölçülemedi), çan cüppesinin kendi yürüyüşünde açılması (yalnız Piyade yürüyüşüyle bakıldı), performans, elde his.
+- **Test:** `-tbStage8`: üç tür yeni gövdeyi giyer, kendi V2 duruşları (4/4), beceri/büyü/dönüş klipleri sette bulunur, aynalama boyu değiştirmez.
 
 ## Aşama 9 — Elitler ve mini boss'lar
 Test dışı 14 oda dosyasındaki 125 düşman satırının hepsi "yalnız normal" (60'ında ayar yazılı değil, varsayılan da budur) ve hiçbirinde elit profili yok. Elit yalnız test akışındaki 2 satırda var. Önce elitler gerçek odalara dengeli eklenir, sonra mini boss'lar tasarlanır (kimlik, hamle, ödül, oda). Modeller aşama 5 ve 8 hattıyla yapılır.

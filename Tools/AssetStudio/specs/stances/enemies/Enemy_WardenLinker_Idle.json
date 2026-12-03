@@ -1,0 +1,114 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Enemy_WardenLinker_Idle",
+ "kind": "idle",
+ "layer": "enemy",
+ "enemyType": "WardenLinker",
+ "character": "enemy_lockface",
+ "grip": "oneHand",
+ "timing": {
+  "length": 2.4,
+  "fps": 30,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [
+   0,
+   76
+  ],
+  "arms": "",
+  "body": 0.5
+ },
+ "feet": [
+  {
+   "at": 0,
+   "L": [
+    -0.16,
+    0.38,
+    6
+   ],
+   "R": [
+    0.24,
+    -0.3,
+    48
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    10,
+    0,
+    6
+   ],
+   "hips": [
+    0,
+    0,
+    0.02
+   ],
+   "flow": 0
+  },
+  {
+   "at": 0.5,
+   "chest": [
+    7,
+    1,
+    8
+   ],
+   "hips": [
+    -0.015,
+    0,
+    0.012
+   ],
+   "flow": 0
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [
+    0.4,
+    0.2,
+    1.06
+   ],
+   "az": -8,
+   "el": 42,
+   "wp": 0.3,
+   "flow": 0
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.4,
+    0.19,
+    1.045
+   ],
+   "az": -8,
+   "el": 47,
+   "wp": 0.3,
+   "flow": 0
+  }
+ ],
+ "style": {
+  "breath": 1.0,
+  "gaze": 0.8
+ },
+ "offHand": [
+  {
+   "at": 0,
+   "grip": [
+    0.09,
+    0.53,
+    1.08
+   ],
+   "wp": 0.5,
+   "face": [
+    0,
+    2
+   ]
+  }
+ ],
+ "identity": "Kaynak: Enemy_Melee_Idle (asama 8 ilk gecis; dusmana ozgu ayar sonra)."
+}
