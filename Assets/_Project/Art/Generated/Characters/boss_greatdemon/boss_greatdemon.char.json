@@ -1,0 +1,442 @@
+{
+  "schema": "tb.char.manifest/1",
+  "id": "boss_greatdemon",
+  "displayName": "Buyuk Seytan",
+  "kind": "enemy",
+  "enemyType": "Boss",
+  "prefab": "Enemy_Boss",
+  "faction": "demon",
+  "height": 3.179,
+  "unityScale": 1.7,
+  "fbx": "boss_greatdemon.fbx",
+  "skeleton": "mixamorig52",
+  "rootObject": "Human.rig",
+  "forms": [
+    "base"
+  ],
+  "modules": [
+    {
+      "name": "Body",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 6102,
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "name": "Rock",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 2872,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "GD_Faults",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 550,
+      "tags": [
+        "glow"
+      ]
+    },
+    {
+      "name": "GD_Shoulders",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 80,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Head",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 140,
+      "tags": [
+        "head"
+      ]
+    },
+    {
+      "name": "GD_Horns",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 864,
+      "tags": [
+        "horn"
+      ]
+    },
+    {
+      "name": "GD_Shackle",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 848,
+      "tags": [
+        "armor",
+        "glow"
+      ]
+    },
+    {
+      "name": "GD_Sash",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1392,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Cloth",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 544,
+      "tags": [
+        "cloth",
+        "skirt"
+      ]
+    },
+    {
+      "name": "GD_Chain",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 856,
+      "tags": [
+        "weapon"
+      ]
+    },
+    {
+      "name": "Elite_Halo",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 99,
+      "tierMax": 99,
+      "tris": 630,
+      "tags": [
+        "elite",
+        "glow"
+      ],
+      "elite": true,
+      "defaultVisible": false
+    }
+  ],
+  "materials": [
+    {
+      "slot": "BB_Astral",
+      "shader": "crystal",
+      "textures": {
+        "baseColor": "Textures/T_boss_greatdemon_astral_BaseColor.png",
+        "normal": "Textures/T_boss_greatdemon_astral_Normal.png",
+        "mra": "Textures/T_boss_greatdemon_astral_MRA.png",
+        "emission": "Textures/T_boss_greatdemon_astral_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 3.0
+      },
+      "texelsPerMeter": 253.6,
+      "size": 512,
+      "uvFill": 0.546,
+      "bakedFill": 0.675
+    },
+    {
+      "slot": "BB_Main",
+      "shader": "cloth",
+      "textures": {
+        "baseColor": "Textures/T_boss_greatdemon_main_BaseColor.png",
+        "normal": "Textures/T_boss_greatdemon_main_Normal.png",
+        "mra": "Textures/T_boss_greatdemon_main_MRA.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0
+      },
+      "texelsPerMeter": 604.0,
+      "size": 2048,
+      "uvFill": 0.717,
+      "bakedFill": 0.806
+    }
+  ],
+  "lightSignature": {
+    "kind": "chain",
+    "where": "GD_Shackle gogus prangasi + dev halkanin ici",
+    "color": "#8B5CF6"
+  },
+  "weaponObjects": [
+    "GD_Chain"
+  ],
+  "glowObjects": [
+    "GD_Shackle",
+    "GD_Faults"
+  ],
+  "eyeGlowByTier": [
+    0.0,
+    0.9,
+    1.8,
+    3.2,
+    4.0
+  ],
+  "clothBones": [
+    {
+      "name": "Rag_A_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Rag_A",
+      "group": "Rag",
+      "index": 0,
+      "length": 0.254,
+      "stiffness": 0.35,
+      "damping": 0.25,
+      "gravity": 0.35,
+      "radius": 0.04,
+      "maxAngle": 55
+    },
+    {
+      "name": "Rag_A_2",
+      "parent": "Rag_A_1",
+      "chain": "Rag_A",
+      "group": "Rag",
+      "index": 1,
+      "length": 0.3004,
+      "stiffness": 0.35,
+      "damping": 0.25,
+      "gravity": 0.35,
+      "radius": 0.04,
+      "maxAngle": 55
+    },
+    {
+      "name": "Rag_B_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Rag_B",
+      "group": "Rag",
+      "index": 0,
+      "length": 0.2383,
+      "stiffness": 0.35,
+      "damping": 0.25,
+      "gravity": 0.35,
+      "radius": 0.04,
+      "maxAngle": 55
+    },
+    {
+      "name": "Rag_B_2",
+      "parent": "Rag_B_1",
+      "chain": "Rag_B",
+      "group": "Rag",
+      "index": 1,
+      "length": 0.3067,
+      "stiffness": 0.35,
+      "damping": 0.25,
+      "gravity": 0.35,
+      "radius": 0.04,
+      "maxAngle": 55
+    },
+    {
+      "name": "Rag_C_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Rag_C",
+      "group": "Rag",
+      "index": 0,
+      "length": 0.254,
+      "stiffness": 0.35,
+      "damping": 0.25,
+      "gravity": 0.35,
+      "radius": 0.04,
+      "maxAngle": 55
+    },
+    {
+      "name": "Rag_C_2",
+      "parent": "Rag_C_1",
+      "chain": "Rag_C",
+      "group": "Rag",
+      "index": 1,
+      "length": 0.3003,
+      "stiffness": 0.35,
+      "damping": 0.25,
+      "gravity": 0.35,
+      "radius": 0.04,
+      "maxAngle": 55
+    },
+    {
+      "name": "Rag_D_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Rag_D",
+      "group": "Rag",
+      "index": 0,
+      "length": 0.2333,
+      "stiffness": 0.35,
+      "damping": 0.25,
+      "gravity": 0.35,
+      "radius": 0.04,
+      "maxAngle": 55
+    },
+    {
+      "name": "Rag_D_2",
+      "parent": "Rag_D_1",
+      "chain": "Rag_D",
+      "group": "Rag",
+      "index": 1,
+      "length": 0.3167,
+      "stiffness": 0.35,
+      "damping": 0.25,
+      "gravity": 0.35,
+      "radius": 0.04,
+      "maxAngle": 55
+    }
+  ],
+  "extraBones": [
+    {
+      "name": "Elite_HaloSpin",
+      "parent": "mixamorig:Head",
+      "role": "spin",
+      "axis": "y",
+      "degPerSec": 28.0,
+      "module": "Elite_Halo"
+    }
+  ],
+  "elite": {
+    "defaultOn": false,
+    "modules": [
+      "Elite_Halo"
+    ],
+    "spinBone": "Elite_HaloSpin",
+    "degPerSec": 28.0,
+    "scaleMultiplier": 1.1,
+    "emissionMultiplier": 2.0,
+    "opening": 75,
+    "openingDir": 180,
+    "centerZ": 1.888
+  },
+  "t4": null,
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:LeftLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:RightLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:LeftFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:RightFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.24
+    }
+  ],
+  "shieldFrames": [],
+  "totals": {
+    "tris": 14878,
+    "visible": {
+      "base_T0": 14248,
+      "base_T3": 14248,
+      "base_T4": 14248
+    },
+    "bones": 61,
+    "materials": 2
+  },
+  "restDrift": 0.0,
+  "source": {
+    "spec": "Tools/AssetStudio/specs/characters/boss_greatdemon.json",
+    "base": "ArtSource/Hero/hero_base.blend"
+  }
+}

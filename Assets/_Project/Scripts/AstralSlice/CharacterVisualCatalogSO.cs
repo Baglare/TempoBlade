@@ -101,4 +101,22 @@ public class CharacterVisualCatalogSO : ScriptableObject
 
     public Entry Enemy(string enemyType) => entries.Find(e => !e.hero && e.model != null && e.retarget.Count > 0
         && string.Equals(e.enemyType, enemyType, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Once dusman verisinin adi (Enemy_DemonKing -> DemonKing), sonra sinif adi (EnemyBoss -> Boss). Alti boss ayni sinifi
+    /// paylasir; her biri kendi govdesini veri adindan bulur. Veri adinda govde yoksa sinif turu eskisi gibi kullanilir.
+    /// </summary>
+    public Entry EnemyFor(EnemyBase enemy)
+    {
+        if (enemy == null) return null;
+        EnemySO data = enemy.EnemyData;
+        if (data != null)
+        {
+            string key = data.name.StartsWith("Enemy_", StringComparison.Ordinal) ? data.name.Substring(6) : data.name;
+            Entry byData = Enemy(key);
+            if (byData != null) return byData;
+        }
+        string type = enemy.GetType().Name;
+        return Enemy(type.StartsWith("Enemy", StringComparison.Ordinal) ? type.Substring(5) : type);
+    }
 }

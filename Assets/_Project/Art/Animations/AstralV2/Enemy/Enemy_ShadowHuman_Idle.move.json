@@ -1,0 +1,1680 @@
+{
+  "schema": "tb.stance.manifest/1",
+  "solver": 2,
+  "clip": "Enemy_ShadowHuman_Idle",
+  "spec": {
+    "schema": "tb.stance/1",
+    "clip": "Enemy_ShadowHuman_Idle",
+    "kind": "idle",
+    "layer": "enemy",
+    "enemyType": "ShadowHuman",
+    "character": "boss_mirror_human",
+    "grip": "oneHand",
+    "timing": {
+      "length": 2.8,
+      "fps": 30,
+      "loop": true
+    },
+    "donor": {
+      "clip": "Idle3",
+      "range": [
+        0,
+        76
+      ],
+      "arms": "",
+      "body": 0.5
+    },
+    "feet": [
+      {
+        "at": 0,
+        "L": [
+          -0.04,
+          -0.4,
+          -62
+        ],
+        "R": [
+          0.1,
+          0.46,
+          6
+        ]
+      }
+    ],
+    "layers": [
+      {
+        "at": 0,
+        "chest": [
+          -26,
+          0,
+          2
+        ],
+        "hips": [
+          0,
+          0,
+          0.05
+        ],
+        "flow": 0
+      },
+      {
+        "at": 0.5,
+        "chest": [
+          -29,
+          1,
+          4
+        ],
+        "hips": [
+          -0.015,
+          0,
+          0.042
+        ],
+        "flow": 0
+      }
+    ],
+    "bladeKeys": [
+      {
+        "at": 0,
+        "grip": [
+          0.34,
+          0.44,
+          1.14
+        ],
+        "az": -6,
+        "el": 20,
+        "wp": 0.3,
+        "flow": 0
+      },
+      {
+        "at": 0.5,
+        "grip": [
+          0.34,
+          0.43,
+          1.125
+        ],
+        "az": -6,
+        "el": 25,
+        "wp": 0.3,
+        "flow": 0
+      }
+    ],
+    "style": {
+      "breath": 0.6,
+      "gaze": 0.8
+    },
+    "offHand": [
+      {
+        "at": 0,
+        "grip": [
+          -0.2,
+          -0.2,
+          1.02
+        ],
+        "wp": 0.5,
+        "space": "chest"
+      }
+    ],
+    "identity": "Kaynak: Enemy_Duelist_Idle (asama 8 paket 2 ilk gecis; bossa ozgu ayar sonra)."
+  },
+  "length": 2.8,
+  "fps": 30,
+  "frameCount": 84,
+  "character": "boss_mirror_human",
+  "characterScale": 1.0,
+  "weaponId": null,
+  "weaponType": null,
+  "layer": "enemy",
+  "attackId": "",
+  "metrics": {
+    "forearmTwistMax": 70.3,
+    "forearmTwistPerHand": {
+      "R": 70.3,
+      "L": 0.3
+    },
+    "elbowJumpMax": 0.0,
+    "elbowJumpFrame": 62,
+    "wristBendMax": 34.3,
+    "wristBendMaxFrame": 0,
+    "angularSpeedMax": {
+      "RightHand": 11.0,
+      "LeftHand": 6.0,
+      "RightArm": 11.0,
+      "LeftArm": 6.0,
+      "Spine2": 6.0,
+      "Hips": 2.0,
+      "Head": 1.0
+    },
+    "bodyAngularAccelMax": 50.0,
+    "contactFrames": {
+      "L": 84,
+      "R": 84
+    },
+    "contactNeeded": 2,
+    "contacts": {
+      "L": [
+        [
+          0,
+          83
+        ]
+      ],
+      "R": [
+        [
+          0,
+          83
+        ]
+      ]
+    },
+    "footSlideMax": 0.0,
+    "footSlideFrame": 17,
+    "toeFloorMin": 0.0,
+    "contactFootMiss": 0.0,
+    "contactFootMissFrame": 34,
+    "contactHeightMax": 0.0,
+    "legAngleMax": 35.6,
+    "legAngleFrame": 52,
+    "bothFeetAir": 0,
+    "bothFeetAirFrames": [],
+    "comOutsideSupportMax": 0.0,
+    "comOutsideFrame": 0,
+    "comOutsideAtEnd": 0.0,
+    "hipDropAuto": 0.0,
+    "heelRaiseAuto": 27.0,
+    "gripErrorMax": 0.0,
+    "offGripErrorMax": 0.0,
+    "penetrationFrames": 0,
+    "penetrationFrameList": [],
+    "guardFrames": 0,
+    "guardParts": {},
+    "penetrationParts": {},
+    "tipSpeedPeak": 0.2,
+    "tipSpeedPeakFrame": 20,
+    "bladeLowestZ": 1.447,
+    "loopSeam": 0.0,
+    "loopVelJump": 0.16,
+    "loopVelJumpInterior": 0.22,
+    "characterScale": 1.0,
+    "selfHits": {}
+  },
+  "acceptance": [
+    {
+      "name": "forearmTwist",
+      "ok": true,
+      "value": 70.3,
+      "limit": 85.0,
+      "note": "on kol burulmasi (derece)",
+      "level": "error"
+    },
+    {
+      "name": "elbowJump",
+      "ok": true,
+      "value": 0.0,
+      "limit": 30.0,
+      "note": "dirsegin omuz-bilek ekseni cevresinde kare basina (60 fps) donmesi; kare 62",
+      "level": "error"
+    },
+    {
+      "name": "elbowJumpComfort",
+      "ok": true,
+      "value": 0.0,
+      "limit": 20.0,
+      "note": "dirsek yonu yumusakligi",
+      "level": "warn"
+    },
+    {
+      "name": "contactFound",
+      "ok": true,
+      "value": {
+        "L": 84,
+        "R": 84
+      },
+      "limit": 2,
+      "note": "ayak basina temas karesi",
+      "level": "error"
+    },
+    {
+      "name": "footSlide",
+      "ok": true,
+      "value": 0.0,
+      "limit": 0.01,
+      "note": "temas eden top noktasinin dunyada kaymasi (m)",
+      "level": "error"
+    },
+    {
+      "name": "toeFloor",
+      "ok": true,
+      "value": 0.0,
+      "limit": -0.03,
+      "note": "parmak kokunun yere gomulmesi (m)",
+      "level": "warn"
+    },
+    {
+      "name": "gripError",
+      "ok": true,
+      "value": 0.0,
+      "limit": 0.02,
+      "note": "tutus hatasi (m)",
+      "level": "error"
+    },
+    {
+      "name": "penetration",
+      "ok": true,
+      "value": 0,
+      "limit": 0,
+      "note": "bicagin govdeyi ya da bacagi kestigi kare",
+      "level": "error"
+    },
+    {
+      "name": "guardPenetration",
+      "ok": true,
+      "value": 0,
+      "limit": 0,
+      "note": "balcagin govdeye, basa ya da onkola girdigi kare (0-2 govde/bas, 10-11 onkol)",
+      "level": "error"
+    },
+    {
+      "name": "bladeFloor",
+      "ok": true,
+      "value": 1.447,
+      "limit": 0.0,
+      "note": "bicak ucu yere girmez (m)",
+      "level": "error"
+    },
+    {
+      "name": "wristBend",
+      "ok": true,
+      "value": 34.3,
+      "limit": 60.0,
+      "note": "bilek bukulmesi (derece)",
+      "level": "error"
+    },
+    {
+      "name": "wristBendComfort",
+      "ok": true,
+      "value": 34.3,
+      "limit": 46.0,
+      "note": "bilek 46 derecenin altinda",
+      "level": "warn"
+    },
+    {
+      "name": "handSpeed",
+      "ok": true,
+      "value": 11.0,
+      "limit": 4200.0,
+      "note": "el acisal hizi (derece/sn)",
+      "level": "warn"
+    },
+    {
+      "name": "upperArmSpeed",
+      "ok": true,
+      "value": 11.0,
+      "limit": 3000.0,
+      "note": "ust kol acisal hizi",
+      "level": "warn"
+    },
+    {
+      "name": "spineSpeed",
+      "ok": true,
+      "value": 6.0,
+      "limit": 1250.0,
+      "note": "gogus acisal hizi",
+      "level": "warn"
+    },
+    {
+      "name": "balance",
+      "ok": true,
+      "value": 0.0,
+      "limit": 0.14,
+      "note": "govde merkezinin destek cokgeni (yerdeki ayaklar + 0,24 sn icinde basacak ayak) disina tasmasi (m); kare 0",
+      "level": "warn"
+    },
+    {
+      "name": "balanceAtEnd",
+      "ok": true,
+      "value": 0.0,
+      "limit": 0.02,
+      "note": "klip sonunda govde merkezi destek cokgeninde",
+      "level": "error"
+    },
+    {
+      "name": "bothFeetAir",
+      "ok": true,
+      "value": 0,
+      "limit": 0,
+      "note": "iki ayagin birden havada oldugu kare (sicrama degilse): []",
+      "level": "error"
+    },
+    {
+      "name": "legAngle",
+      "ok": true,
+      "value": 35.6,
+      "limit": 62.0,
+      "note": "temas eden bacagin dikeyle acisi; yatay bacak agirlik tasiyamaz (kare 52)",
+      "level": "error"
+    },
+    {
+      "name": "legAngleComfort",
+      "ok": true,
+      "value": 35.6,
+      "limit": 56.0,
+      "note": "bacak acisi",
+      "level": "warn"
+    },
+    {
+      "name": "contactReached",
+      "ok": true,
+      "value": 0.0,
+      "limit": 0.012,
+      "note": "temas sayilan ayak hedefine ulasiyor (kare 34)",
+      "level": "error"
+    },
+    {
+      "name": "contactHeight",
+      "ok": true,
+      "value": 0.0,
+      "limit": 0.015,
+      "note": "temas sayilan top noktasi yerde",
+      "level": "error"
+    },
+    {
+      "name": "loopSeam",
+      "ok": true,
+      "value": 0.0,
+      "limit": 1.0,
+      "note": "dongu dikisi (derece)",
+      "level": "error"
+    },
+    {
+      "name": "loopVelocity",
+      "ok": true,
+      "value": 0.16,
+      "limit": 1.8,
+      "note": "dikisteki hiz sicramasi klip icindeki en buyukten fazla olmasin (derece/kare)",
+      "level": "warn"
+    }
+  ],
+  "ok": true,
+  "anatomy": {
+    "pronationLimit": 85.0,
+    "wristDeviation": [
+      -22.0,
+      40.0
+    ],
+    "wristFlexLimit": 45.0,
+    "elbow": [
+      6.0,
+      142.0
+    ],
+    "humeralTwist": [
+      -75.0,
+      80.0
+    ],
+    "foreShare": 0.5
+  },
+  "donor": {
+    "clip": "Idle3",
+    "arms": "",
+    "warp": [
+      0.0,
+      6.33,
+      12.67,
+      19.0,
+      25.33,
+      31.67,
+      38.0,
+      44.33,
+      50.67,
+      57.0,
+      63.33,
+      69.67,
+      76.0
+    ]
+  },
+  "keySolve": [
+    {
+      "side": "R",
+      "at": 0,
+      "frame": 0,
+      "cost": 0.74,
+      "az": -6.0,
+      "el": 20.0,
+      "grip": [
+        0.346,
+        0.438,
+        1.125
+      ],
+      "flex": 85.7,
+      "pron": 70.3,
+      "dev": 34.2,
+      "wf": 2.8,
+      "humeral": -15.2,
+      "branches": 2,
+      "gripMiss": 0.016
+    },
+    {
+      "side": "R",
+      "at": 0.5,
+      "frame": 42,
+      "cost": 0.52,
+      "az": -6.0,
+      "el": 25.0,
+      "grip": [
+        0.343,
+        0.429,
+        1.119
+      ],
+      "flex": 92.5,
+      "pron": 70.0,
+      "dev": 31.2,
+      "wf": 1.7,
+      "humeral": -8.8,
+      "branches": 2,
+      "gripMiss": 0.006
+    },
+    {
+      "side": "L",
+      "at": 0,
+      "frame": 0,
+      "cost": 0.06,
+      "az": -44.5,
+      "el": -15.1,
+      "grip": [
+        -0.184,
+        -0.221,
+        0.946
+      ],
+      "flex": 69.2,
+      "pron": -0.3,
+      "dev": -0.3,
+      "wf": 0.1,
+      "humeral": 25.9,
+      "branches": 3
+    }
+  ],
+  "rootStep": null,
+  "socket": {
+    "constants": {
+      "alongPalm": 0.72,
+      "palmOffset": 0.024,
+      "diagonalDeg": 25.0
+    },
+    "rightHandLocal": [
+      [
+        -0.088841,
+        -0.865505,
+        0.492959,
+        -0.010059
+      ],
+      [
+        0.944516,
+        0.083921,
+        0.317564,
+        0.085013
+      ],
+      [
+        -0.316223,
+        0.49382,
+        0.810028,
+        0.016523
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "leftHandLocal": [
+      [
+        0.161883,
+        -0.73538,
+        -0.658036,
+        0.006637
+      ],
+      [
+        0.956606,
+        -0.046776,
+        0.287608,
+        0.083979
+      ],
+      [
+        -0.242281,
+        -0.676039,
+        0.695896,
+        0.022471
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  },
+  "fist": {
+    "R": {
+      "Index": [
+        43.5,
+        68.0,
+        30.0
+      ],
+      "Middle": [
+        82.5,
+        36.5,
+        73.0
+      ],
+      "Ring": [
+        90.5,
+        10.0,
+        75.5
+      ],
+      "Pinky": [
+        87.5,
+        -9.5,
+        57.0
+      ],
+      "Thumb": [
+        39.9,
+        0.0,
+        54.5
+      ]
+    },
+    "L": {
+      "Index": [
+        19.6,
+        41.9,
+        36.0
+      ],
+      "Middle": [
+        37.1,
+        47.7,
+        36.0
+      ],
+      "Ring": [
+        40.7,
+        48.1,
+        34.2
+      ],
+      "Pinky": [
+        39.4,
+        49.5,
+        23.4
+      ],
+      "Thumb": [
+        18.0,
+        0.0,
+        18.4
+      ]
+    }
+  },
+  "warnings": [],
+  "generator": "Tools/AssetStudio/blender/anim_factory.py (anim_v2)",
+  "kind": "idle",
+  "contacts": {
+    "L": [
+      [
+        0,
+        83
+      ]
+    ],
+    "R": [
+      [
+        0,
+        83
+      ]
+    ]
+  },
+  "loop": true,
+  "enemyType": "ShadowHuman",
+  "bladeTrack": [
+    {
+      "base": [
+        0.336,
+        0.5318,
+        1.1592
+      ],
+      "tip": [
+        0.2525,
+        1.3261,
+        1.45
+      ]
+    },
+    {
+      "base": [
+        0.336,
+        0.5317,
+        1.1591
+      ],
+      "tip": [
+        0.2529,
+        1.3263,
+        1.4493
+      ]
+    },
+    {
+      "base": [
+        0.3358,
+        0.5317,
+        1.1586
+      ],
+      "tip": [
+        0.2532,
+        1.3267,
+        1.4479
+      ]
+    },
+    {
+      "base": [
+        0.336,
+        0.5314,
+        1.1585
+      ],
+      "tip": [
+        0.2542,
+        1.3267,
+        1.4473
+      ]
+    },
+    {
+      "base": [
+        0.3363,
+        0.5313,
+        1.1584
+      ],
+      "tip": [
+        0.2551,
+        1.3267,
+        1.447
+      ]
+    },
+    {
+      "base": [
+        0.3364,
+        0.5311,
+        1.1584
+      ],
+      "tip": [
+        0.2557,
+        1.3266,
+        1.447
+      ]
+    },
+    {
+      "base": [
+        0.3366,
+        0.5309,
+        1.1584
+      ],
+      "tip": [
+        0.2566,
+        1.3263,
+        1.4472
+      ]
+    },
+    {
+      "base": [
+        0.3369,
+        0.5306,
+        1.1585
+      ],
+      "tip": [
+        0.2577,
+        1.3259,
+        1.4479
+      ]
+    },
+    {
+      "base": [
+        0.337,
+        0.5304,
+        1.159
+      ],
+      "tip": [
+        0.2586,
+        1.3254,
+        1.4495
+      ]
+    },
+    {
+      "base": [
+        0.3371,
+        0.5303,
+        1.1597
+      ],
+      "tip": [
+        0.2592,
+        1.3247,
+        1.4518
+      ]
+    },
+    {
+      "base": [
+        0.3372,
+        0.5302,
+        1.1606
+      ],
+      "tip": [
+        0.2597,
+        1.3239,
+        1.455
+      ]
+    },
+    {
+      "base": [
+        0.3372,
+        0.5301,
+        1.1618
+      ],
+      "tip": [
+        0.2602,
+        1.3228,
+        1.4589
+      ]
+    },
+    {
+      "base": [
+        0.3373,
+        0.53,
+        1.163
+      ],
+      "tip": [
+        0.2609,
+        1.3216,
+        1.4629
+      ]
+    },
+    {
+      "base": [
+        0.3374,
+        0.5298,
+        1.1645
+      ],
+      "tip": [
+        0.2613,
+        1.3203,
+        1.4677
+      ]
+    },
+    {
+      "base": [
+        0.3374,
+        0.5297,
+        1.166
+      ],
+      "tip": [
+        0.2618,
+        1.3187,
+        1.4729
+      ]
+    },
+    {
+      "base": [
+        0.3376,
+        0.5295,
+        1.1678
+      ],
+      "tip": [
+        0.2622,
+        1.317,
+        1.4786
+      ]
+    },
+    {
+      "base": [
+        0.3377,
+        0.5292,
+        1.1696
+      ],
+      "tip": [
+        0.2627,
+        1.3152,
+        1.4846
+      ]
+    },
+    {
+      "base": [
+        0.3376,
+        0.5289,
+        1.1712
+      ],
+      "tip": [
+        0.2628,
+        1.3132,
+        1.4903
+      ]
+    },
+    {
+      "base": [
+        0.3375,
+        0.5285,
+        1.1726
+      ],
+      "tip": [
+        0.2629,
+        1.3112,
+        1.4955
+      ]
+    },
+    {
+      "base": [
+        0.3374,
+        0.5281,
+        1.1738
+      ],
+      "tip": [
+        0.2631,
+        1.3093,
+        1.5006
+      ]
+    },
+    {
+      "base": [
+        0.3372,
+        0.5279,
+        1.1755
+      ],
+      "tip": [
+        0.2627,
+        1.3071,
+        1.5069
+      ]
+    },
+    {
+      "base": [
+        0.3371,
+        0.5277,
+        1.1771
+      ],
+      "tip": [
+        0.2622,
+        1.3048,
+        1.5132
+      ]
+    },
+    {
+      "base": [
+        0.3369,
+        0.5275,
+        1.1783
+      ],
+      "tip": [
+        0.2617,
+        1.3027,
+        1.5188
+      ]
+    },
+    {
+      "base": [
+        0.3366,
+        0.5272,
+        1.1793
+      ],
+      "tip": [
+        0.2611,
+        1.3006,
+        1.5238
+      ]
+    },
+    {
+      "base": [
+        0.3365,
+        0.5268,
+        1.1802
+      ],
+      "tip": [
+        0.261,
+        1.2984,
+        1.5286
+      ]
+    },
+    {
+      "base": [
+        0.3362,
+        0.5264,
+        1.1808
+      ],
+      "tip": [
+        0.2606,
+        1.2964,
+        1.5328
+      ]
+    },
+    {
+      "base": [
+        0.336,
+        0.526,
+        1.1809
+      ],
+      "tip": [
+        0.26,
+        1.2945,
+        1.5361
+      ]
+    },
+    {
+      "base": [
+        0.3357,
+        0.5255,
+        1.1808
+      ],
+      "tip": [
+        0.2596,
+        1.2927,
+        1.5388
+      ]
+    },
+    {
+      "base": [
+        0.3355,
+        0.5249,
+        1.1805
+      ],
+      "tip": [
+        0.2592,
+        1.291,
+        1.5408
+      ]
+    },
+    {
+      "base": [
+        0.3351,
+        0.5244,
+        1.1798
+      ],
+      "tip": [
+        0.2584,
+        1.2895,
+        1.5421
+      ]
+    },
+    {
+      "base": [
+        0.3346,
+        0.5238,
+        1.1787
+      ],
+      "tip": [
+        0.2574,
+        1.2882,
+        1.5424
+      ]
+    },
+    {
+      "base": [
+        0.3342,
+        0.523,
+        1.1776
+      ],
+      "tip": [
+        0.2566,
+        1.2868,
+        1.5424
+      ]
+    },
+    {
+      "base": [
+        0.3338,
+        0.5223,
+        1.1762
+      ],
+      "tip": [
+        0.2556,
+        1.2857,
+        1.5417
+      ]
+    },
+    {
+      "base": [
+        0.3334,
+        0.5217,
+        1.1748
+      ],
+      "tip": [
+        0.2546,
+        1.2848,
+        1.5408
+      ]
+    },
+    {
+      "base": [
+        0.3331,
+        0.5211,
+        1.1735
+      ],
+      "tip": [
+        0.2537,
+        1.2841,
+        1.5397
+      ]
+    },
+    {
+      "base": [
+        0.333,
+        0.5206,
+        1.1722
+      ],
+      "tip": [
+        0.2531,
+        1.2835,
+        1.5384
+      ]
+    },
+    {
+      "base": [
+        0.333,
+        0.5201,
+        1.1708
+      ],
+      "tip": [
+        0.2526,
+        1.283,
+        1.5368
+      ]
+    },
+    {
+      "base": [
+        0.3328,
+        0.5197,
+        1.1693
+      ],
+      "tip": [
+        0.2521,
+        1.2828,
+        1.5348
+      ]
+    },
+    {
+      "base": [
+        0.3327,
+        0.5194,
+        1.1677
+      ],
+      "tip": [
+        0.2519,
+        1.2829,
+        1.5325
+      ]
+    },
+    {
+      "base": [
+        0.3328,
+        0.5191,
+        1.1662
+      ],
+      "tip": [
+        0.252,
+        1.2831,
+        1.53
+      ]
+    },
+    {
+      "base": [
+        0.3329,
+        0.519,
+        1.1646
+      ],
+      "tip": [
+        0.2521,
+        1.2836,
+        1.5272
+      ]
+    },
+    {
+      "base": [
+        0.3331,
+        0.519,
+        1.163
+      ],
+      "tip": [
+        0.2526,
+        1.2843,
+        1.524
+      ]
+    },
+    {
+      "base": [
+        0.333,
+        0.519,
+        1.1615
+      ],
+      "tip": [
+        0.2525,
+        1.2851,
+        1.5207
+      ]
+    },
+    {
+      "base": [
+        0.3331,
+        0.5191,
+        1.16
+      ],
+      "tip": [
+        0.2527,
+        1.2862,
+        1.5171
+      ]
+    },
+    {
+      "base": [
+        0.3332,
+        0.5193,
+        1.1587
+      ],
+      "tip": [
+        0.2529,
+        1.2875,
+        1.5135
+      ]
+    },
+    {
+      "base": [
+        0.3334,
+        0.5196,
+        1.1576
+      ],
+      "tip": [
+        0.2532,
+        1.289,
+        1.5098
+      ]
+    },
+    {
+      "base": [
+        0.3336,
+        0.5199,
+        1.1565
+      ],
+      "tip": [
+        0.2536,
+        1.2906,
+        1.5062
+      ]
+    },
+    {
+      "base": [
+        0.3339,
+        0.5204,
+        1.1557
+      ],
+      "tip": [
+        0.2542,
+        1.2922,
+        1.5026
+      ]
+    },
+    {
+      "base": [
+        0.3342,
+        0.5209,
+        1.155
+      ],
+      "tip": [
+        0.2549,
+        1.2941,
+        1.4991
+      ]
+    },
+    {
+      "base": [
+        0.3345,
+        0.5215,
+        1.1544
+      ],
+      "tip": [
+        0.2556,
+        1.296,
+        1.4957
+      ]
+    },
+    {
+      "base": [
+        0.3349,
+        0.5222,
+        1.154
+      ],
+      "tip": [
+        0.2564,
+        1.2979,
+        1.4925
+      ]
+    },
+    {
+      "base": [
+        0.3353,
+        0.5229,
+        1.1538
+      ],
+      "tip": [
+        0.2572,
+        1.2999,
+        1.4896
+      ]
+    },
+    {
+      "base": [
+        0.3356,
+        0.5237,
+        1.1538
+      ],
+      "tip": [
+        0.2578,
+        1.3019,
+        1.4868
+      ]
+    },
+    {
+      "base": [
+        0.3358,
+        0.5247,
+        1.1538
+      ],
+      "tip": [
+        0.258,
+        1.3039,
+        1.4843
+      ]
+    },
+    {
+      "base": [
+        0.336,
+        0.5254,
+        1.1542
+      ],
+      "tip": [
+        0.2584,
+        1.3057,
+        1.4823
+      ]
+    },
+    {
+      "base": [
+        0.3361,
+        0.5263,
+        1.1546
+      ],
+      "tip": [
+        0.2583,
+        1.3075,
+        1.4805
+      ]
+    },
+    {
+      "base": [
+        0.3362,
+        0.5271,
+        1.1553
+      ],
+      "tip": [
+        0.2583,
+        1.3092,
+        1.4791
+      ]
+    },
+    {
+      "base": [
+        0.3362,
+        0.528,
+        1.1562
+      ],
+      "tip": [
+        0.258,
+        1.3107,
+        1.4783
+      ]
+    },
+    {
+      "base": [
+        0.3361,
+        0.5287,
+        1.1571
+      ],
+      "tip": [
+        0.2576,
+        1.3121,
+        1.4775
+      ]
+    },
+    {
+      "base": [
+        0.336,
+        0.5294,
+        1.1579
+      ],
+      "tip": [
+        0.2571,
+        1.3134,
+        1.4768
+      ]
+    },
+    {
+      "base": [
+        0.3357,
+        0.5301,
+        1.1589
+      ],
+      "tip": [
+        0.2563,
+        1.3145,
+        1.4765
+      ]
+    },
+    {
+      "base": [
+        0.3353,
+        0.5308,
+        1.1598
+      ],
+      "tip": [
+        0.2551,
+        1.3156,
+        1.4763
+      ]
+    },
+    {
+      "base": [
+        0.3351,
+        0.5313,
+        1.1608
+      ],
+      "tip": [
+        0.2541,
+        1.3165,
+        1.4761
+      ]
+    },
+    {
+      "base": [
+        0.3348,
+        0.5317,
+        1.1619
+      ],
+      "tip": [
+        0.2532,
+        1.3172,
+        1.4763
+      ]
+    },
+    {
+      "base": [
+        0.3346,
+        0.5321,
+        1.1629
+      ],
+      "tip": [
+        0.2524,
+        1.3178,
+        1.4765
+      ]
+    },
+    {
+      "base": [
+        0.3346,
+        0.5323,
+        1.1638
+      ],
+      "tip": [
+        0.2519,
+        1.3182,
+        1.4767
+      ]
+    },
+    {
+      "base": [
+        0.3345,
+        0.5325,
+        1.1647
+      ],
+      "tip": [
+        0.2513,
+        1.3187,
+        1.477
+      ]
+    },
+    {
+      "base": [
+        0.3343,
+        0.5328,
+        1.1654
+      ],
+      "tip": [
+        0.2506,
+        1.3192,
+        1.4769
+      ]
+    },
+    {
+      "base": [
+        0.3342,
+        0.5329,
+        1.1659
+      ],
+      "tip": [
+        0.25,
+        1.3196,
+        1.4768
+      ]
+    },
+    {
+      "base": [
+        0.3341,
+        0.533,
+        1.1664
+      ],
+      "tip": [
+        0.2496,
+        1.3199,
+        1.4766
+      ]
+    },
+    {
+      "base": [
+        0.3341,
+        0.5331,
+        1.1668
+      ],
+      "tip": [
+        0.2492,
+        1.3202,
+        1.4761
+      ]
+    },
+    {
+      "base": [
+        0.334,
+        0.5331,
+        1.1668
+      ],
+      "tip": [
+        0.2488,
+        1.3206,
+        1.4751
+      ]
+    },
+    {
+      "base": [
+        0.3341,
+        0.5329,
+        1.1668
+      ],
+      "tip": [
+        0.2486,
+        1.3209,
+        1.4738
+      ]
+    },
+    {
+      "base": [
+        0.3341,
+        0.5327,
+        1.1668
+      ],
+      "tip": [
+        0.2484,
+        1.3211,
+        1.4727
+      ]
+    },
+    {
+      "base": [
+        0.3342,
+        0.5325,
+        1.1666
+      ],
+      "tip": [
+        0.2482,
+        1.3214,
+        1.4711
+      ]
+    },
+    {
+      "base": [
+        0.3343,
+        0.5324,
+        1.1662
+      ],
+      "tip": [
+        0.2481,
+        1.3218,
+        1.4692
+      ]
+    },
+    {
+      "base": [
+        0.3342,
+        0.5322,
+        1.1657
+      ],
+      "tip": [
+        0.2478,
+        1.3222,
+        1.4672
+      ]
+    },
+    {
+      "base": [
+        0.3343,
+        0.5321,
+        1.1648
+      ],
+      "tip": [
+        0.2478,
+        1.3228,
+        1.4646
+      ]
+    },
+    {
+      "base": [
+        0.3343,
+        0.532,
+        1.1639
+      ],
+      "tip": [
+        0.2479,
+        1.3233,
+        1.462
+      ]
+    },
+    {
+      "base": [
+        0.3345,
+        0.5318,
+        1.163
+      ],
+      "tip": [
+        0.2484,
+        1.3238,
+        1.4594
+      ]
+    },
+    {
+      "base": [
+        0.3348,
+        0.5317,
+        1.1621
+      ],
+      "tip": [
+        0.2491,
+        1.3243,
+        1.457
+      ]
+    },
+    {
+      "base": [
+        0.335,
+        0.5317,
+        1.1613
+      ],
+      "tip": [
+        0.2497,
+        1.3248,
+        1.4547
+      ]
+    },
+    {
+      "base": [
+        0.3353,
+        0.5317,
+        1.1604
+      ],
+      "tip": [
+        0.2505,
+        1.3254,
+        1.4527
+      ]
+    },
+    {
+      "base": [
+        0.3355,
+        0.5318,
+        1.1597
+      ],
+      "tip": [
+        0.2512,
+        1.3258,
+        1.4511
+      ]
+    },
+    {
+      "base": [
+        0.336,
+        0.5318,
+        1.1592
+      ],
+      "tip": [
+        0.2525,
+        1.3261,
+        1.45
+      ]
+    }
+  ],
+  "preview": {
+    "on": "Enemy_ShadowHuman_Idle_on_yogun.jpg",
+    "onVideo": "Enemy_ShadowHuman_Idle_on.mp4",
+    "oyun": "Enemy_ShadowHuman_Idle_oyun_yogun.jpg",
+    "oyunVideo": "Enemy_ShadowHuman_Idle_oyun.mp4"
+  },
+  "exportCheck": {
+    "clip": {
+      "boneCountA": 52,
+      "boneCountB": 52,
+      "missing": [],
+      "extra": [],
+      "restPosMax": 1e-06,
+      "restRotMaxDeg": 0.0,
+      "hierarchyMatch": true,
+      "objectName": "Human.rig.002",
+      "animPosMax": 4e-06,
+      "animRotMaxDeg": 0.0,
+      "frames": 85,
+      "take": "Human.rig.002|Enemy_ShadowHuman_Idle"
+    },
+    "vsHeroFbx": {
+      "boneCountA": 52,
+      "boneCountB": 52,
+      "missing": [],
+      "extra": [],
+      "restPosMax": 1e-06,
+      "restRotMaxDeg": 0.0,
+      "hierarchyMatch": true,
+      "objectName": "Human.rig.002"
+    },
+    "ok": true
+  }
+}

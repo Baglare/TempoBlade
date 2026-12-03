@@ -323,6 +323,9 @@ def paint_face(size, spec):
     blend(stroke([(0.0005, 1.6950), (0.0030, 1.6920), (0.0058, 1.6932)], 0.0004, 0.0004, 0.0012), [0.42, 0.26, 0.32], 0.9)
     blend(stroke([(-0.0150, 1.6695), (-0.006, 1.6708), (0, 1.6698), (0.006, 1.6708), (0.0150, 1.6695)], 0.0003, 0.0003, 0.0016), [0.30, 0.15, 0.20], 0.95)
     blend(soft(0, 1.6655, 0.010, 0.0022), [0.76, 0.48, 0.52], 0.5)
+    if spec.get("scar"):                                            # yara izi: sol kastan yanaga, sarap rengi
+        sc = spec["scar"] if isinstance(spec["scar"], list) else [0.50, 0.10, 0.20]
+        blend(stroke([(0.022, 1.772), (0.030, 1.750), (0.037, 1.726), (0.044, 1.700), (0.048, 1.684)], 0.0012, 0.0004, 0.0030), sc, 0.9)
     ds = lambda a: a.reshape(size, 2, size, 2, *a.shape[2:]).mean((1, 3))
     prem = ds(img * alp[..., None])
     al = ds(alp)
@@ -577,7 +580,7 @@ def arm_frame(ctx, side="Left"):
 
 @part("weapon")
 def make_weapon(ctx, mod, p):
-    """Govdeye gomulu dusman silahi. kind: axe | sword | needle | mace | dagger | crossbow. Koken el soketi, z bicak."""
+    """Govdeye gomulu dusman silahi. kind: axe | sword | needle | chain | staff | mace | dagger | crossbow. Koken el soketi, z bicak."""
     side = p.get("side", "Right")
     o, x, y, z = hand_frame(ctx, side)
     W = ctx.body.wrow({side + "Hand": 1})
@@ -637,6 +640,46 @@ def make_weapon(ctx, mod, p):
         for q in (1, -1):
             P = np.array([L(0, q * 0.0062, zz) for zz in np.linspace(0.1, s * 0.75, 5)])
             strip(mod, P, np.repeat((y * q)[None], 5, 0), np.repeat(W[None], 5, 0), 0.005, 0.0015, p.get("glow", "glow_violet"), taper=True)
+    elif k in ("chain", "staff"):
+        def torus(c, ax_u, ax_v, R, r, look, a0=0.0, a1=360.0, n=20, m=6):
+            """c merkezli, (ax_u, ax_v) duzleminde halka; a0-a1 acik yay (derece)."""
+            full = abs(a1 - a0) >= 359
+            rows = []
+            for t in np.radians(np.linspace(a0, a1, n + 1)):
+                d = ax_u * math.cos(t) + ax_v * math.sin(t)
+                pn = np.cross(ax_u, ax_v)
+                rows.append([c + d * (R + r * math.cos(b)) + pn * r * math.sin(b) for b in np.linspace(0, 2 * math.pi, m + 1)])
+            G = np.array(rows)
+            G[:, -1] = G[:, 0]
+            if full:
+                G[-1] = G[0]
+            ctr = np.array([c + (ax_u * math.cos(t) + ax_v * math.sin(t)) * R for t in np.radians(np.linspace(a0, a1, n + 1))])
+            shell(mod, G, np.broadcast_to(W, G.shape[:2] + (cc.MAX_BONES,)), look, hint=G - ctr[:, None], inner=False, closed_u=True)
+        if k == "chain":
+            # Buyuk Seytan: kisa sap, 3 kopuk halka, ucta tek dev halka (gurz gibi savrulur). Isik yalniz dev halkanin icinde.
+            rod(-0.12, 0.08, 0.02, 0.02, "leather")
+            rod(-0.15, -0.12, 0.016, 0.03, "plate_dark", 6)
+            r = p.get("link", 0.05)
+            zc = 0.08 + r * 0.8
+            for i in range(3):
+                au, av = (y, z) if i % 2 == 0 else (x, z)
+                torus(o + z * zc, av, au, r * (1.0 - 0.06 * i), r * 0.22, "plate_dark", n=12, m=5)
+                zc += r * 1.5
+            big = p.get("ring", 0.18)
+            cbig = o + z * (zc + big * 0.75)
+            torus(cbig, z, y, big, big * 0.2, p.get("look", "plate_dark"), a0=24, a1=336, n=24, m=6)
+            torus(cbig, z, y, big * 0.78, big * 0.05, p.get("glow", "glow_violet"), a0=30, a1=330, n=20, m=4)
+        else:
+            # Demon King asasi: uzun sap, tepede tam halka (tac halkasinin kucugu), halkanin icinde isik.
+            rod(-s * 0.45, s, 0.018, 0.016, "plate_dark", 8)
+            for zz in (-s * 0.45, -0.1, 0.12, s - 0.04):
+                rod(zz, zz + 0.03, 0.024, 0.024, "gold", 8)
+            ring = p.get("ring", 0.13)
+            c = o + z * (s + ring)
+            torus(c, z, y, ring, 0.018, "gold", n=26, m=6)
+            torus(c, z, y, ring * 0.72, 0.006, p.get("glow", "glow_violet"), n=22, m=4)
+            hull_solid(mod, [L(a, b, -s * 0.45 - 0.1) for a in (0,) for b in (0,)] + [L(math.cos(t) * 0.022, math.sin(t) * 0.022, -s * 0.45)
+                                                                               for t in np.linspace(0, 5.2, 6)], W, "gold")
     elif k == "dagger":
         rod(-0.09, 0.075, 0.013, 0.013, "leather")
         hull_solid(mod, [L(a, 0, zz) for a, zz in ((-.05, .078), (.07, .048))] + [L(0, b, .06) for b in (-.018, .018)] + [L(0, 0, .095)], W, "plate")

@@ -1,0 +1,568 @@
+{
+ "schema": "tb.move/1",
+ "solver": 2,
+ "clip": "Enemy_DemonKing_RTL",
+ "layer": "enemy",
+ "enemyType": "DemonKing",
+ "character": "boss_demonking",
+ "motion": "SlashRightToLeft",
+ "comboStep": -1,
+ "grip": "oneHand",
+ "attackId": "",
+ "timing": {
+  "windup": 0.42,
+  "active": 0.16,
+  "recovery": 0.55,
+  "fps": 60
+ },
+ "mechanics": {
+  "arcDegrees": 80,
+  "reach": 2.2,
+  "windup": 0.42,
+  "active": 0.16,
+  "recovery": 0.55,
+  "impactTime": 0.42,
+  "lungeDistance": 0.0,
+  "source": "EnemyMoveLibrary.Melee (slash)"
+ },
+ "identity": "Kaynak hareket Enemy_Melee_RTL (ayaklar Warden durusuna tasindi); boss hareket turu icin genel klip (kimliksiz).",
+ "donor": {
+  "clip": "Slash1",
+  "warp": [
+   [
+    "start",
+    7
+   ],
+   [
+    "windup:0.40",
+    12.4
+   ],
+   [
+    "windup:0.80",
+    13.6
+   ],
+   [
+    "impact",
+    19.3
+   ],
+   [
+    "active:1",
+    22.5
+   ],
+   [
+    "recovery:0.14",
+    25.5
+   ],
+   [
+    "recovery:0.5",
+    36
+   ],
+   [
+    "end",
+    45
+   ]
+  ],
+  "arms": "",
+  "body": 0.8,
+  "hips": [
+   0.8,
+   0.38,
+   0.7
+  ]
+ },
+ "layers": [
+  {
+   "at": "start",
+   "chest": [
+    10,
+    0,
+    6
+   ],
+   "hips": [
+    0,
+    0,
+    0.08
+   ],
+   "hipRot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "at": "windup:0.40",
+   "chest": [
+    13.0,
+    8.0,
+    -5.6
+   ],
+   "hips": [
+    0,
+    -0.03,
+    0.05
+   ],
+   "hipRot": [
+    6.5,
+    0.0,
+    0.0
+   ],
+   "flow": 0.15
+  },
+  {
+   "at": "windup:0.80",
+   "chest": [
+    14.56,
+    8.96,
+    -6.27
+   ],
+   "hips": [
+    0,
+    -0.0375,
+    0.04
+   ],
+   "hipRot": [
+    7.15,
+    0.0,
+    0.0
+   ],
+   "flow": 0
+  },
+  {
+   "at": "impact",
+   "chest": [
+    -3.5,
+    0.0,
+    9.8
+   ],
+   "hips": [
+    0,
+    0,
+    0.059
+   ],
+   "hipRot": [
+    -2.5,
+    0.0,
+    0.0
+   ],
+   "flow": 1.4
+  },
+  {
+   "at": "active:1",
+   "chest": [
+    -12.5,
+    -4.0,
+    12.6
+   ],
+   "hips": [
+    0,
+    0,
+    0.044
+   ],
+   "hipRot": [
+    -6.0,
+    0.0,
+    0.0
+   ],
+   "flow": 0.2
+  },
+  {
+   "at": "recovery:0.09",
+   "chest": [
+    -13.5,
+    -2.0,
+    16.1
+   ],
+   "hips": [
+    0,
+    0.05,
+    0.014
+   ],
+   "hipRot": [
+    -6.0,
+    0.0,
+    0.0
+   ],
+   "flow": 0.4
+  },
+  {
+   "at": "recovery:0.34",
+   "chest": [
+    -1.25,
+    -2.0,
+    9.3
+   ],
+   "hips": [
+    0.0,
+    0.0,
+    0.062
+   ],
+   "hipRot": [
+    -3.0,
+    0.0,
+    0.0
+   ],
+   "flow": 0.7
+  },
+  {
+   "at": "end",
+   "chest": [
+    10,
+    0,
+    6
+   ],
+   "hips": [
+    0,
+    0,
+    0.08
+   ],
+   "hipRot": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": "start",
+   "grip": [
+    0.4,
+    0.2,
+    1.06
+   ],
+   "az": -8,
+   "el": 42,
+   "wp": 0.25,
+   "flow": 0.3
+  },
+  {
+   "at": "windup:0.40",
+   "grip": [
+    0.56,
+    -0.1,
+    1.4
+   ],
+   "az": 128,
+   "el": 24,
+   "wp": 0.15,
+   "flow": 0.15
+  },
+  {
+   "at": "windup:0.80",
+   "grip": [
+    0.56,
+    -0.1,
+    1.4
+   ],
+   "az": 128,
+   "el": 24,
+   "wp": 0.15,
+   "flow": 0
+  },
+  {
+   "at": "impact",
+   "grip": [
+    0.08,
+    0.95,
+    1.04
+   ],
+   "az": 0,
+   "el": 0,
+   "wp": 0.12,
+   "flow": 2.1,
+   "edge": 0.6
+  },
+  {
+   "at": "active:1",
+   "grip": [
+    -0.42,
+    0.56,
+    0.92
+   ],
+   "az": -104,
+   "el": -10,
+   "wp": 0.15,
+   "flow": 0.3
+  },
+  {
+   "at": "recovery:0.12",
+   "grip": [
+    -0.42,
+    0.49,
+    0.92
+   ],
+   "az": -114.4,
+   "el": -14,
+   "wp": 0.1,
+   "flow": 0.5
+  },
+  {
+   "at": "recovery:0.46",
+   "grip": [
+    0.12,
+    0.58,
+    1.06
+   ],
+   "az": -36,
+   "el": 20,
+   "wp": 0.18,
+   "flow": 0.9
+  },
+  {
+   "at": "end",
+   "grip": [
+    0.4,
+    0.2,
+    1.06
+   ],
+   "az": -8,
+   "el": 42,
+   "wp": 0.25
+  }
+ ],
+ "feet": [
+  {
+   "at": "start",
+   "L": [
+    -0.22,
+    0.4,
+    8
+   ],
+   "R": [
+    0.32,
+    -0.34,
+    56
+   ]
+  },
+  {
+   "at": "windup:0.12",
+   "L": [
+    -0.22,
+    0.4,
+    8
+   ]
+  },
+  {
+   "at": "windup:0.40",
+   "L": [
+    -0.22,
+    0.34,
+    8,
+    12
+   ],
+   "R": [
+    0.32,
+    -0.34,
+    56
+   ],
+   "dragL": true
+  },
+  {
+   "at": "windup:0.80",
+   "L": [
+    -0.22,
+    0.34,
+    8,
+    14
+   ],
+   "R": [
+    0.32,
+    -0.34,
+    56
+   ]
+  },
+  {
+   "at": "impact",
+   "L": [
+    -0.22,
+    0.52,
+    4.4
+   ],
+   "liftL": 0.13,
+   "R": [
+    0.32,
+    -0.34,
+    48.8,
+    12
+   ]
+  },
+  {
+   "at": "active:1",
+   "R": [
+    0.308,
+    -0.24,
+    41.6,
+    28
+   ],
+   "dragR": true
+  },
+  {
+   "at": "recovery:0.26",
+   "R": [
+    0.308,
+    -0.18,
+    44.0,
+    22
+   ],
+   "dragR": true
+  },
+  {
+   "at": "recovery:0.60",
+   "R": [
+    0.32,
+    -0.34,
+    56
+   ]
+  },
+  {
+   "at": "recovery:0.62",
+   "L": [
+    -0.22,
+    0.52,
+    4.4
+   ]
+  },
+  {
+   "at": "recovery:0.97",
+   "L": [
+    -0.22,
+    0.4,
+    8
+   ]
+  }
+ ],
+ "style": {
+  "gaze": 0.8,
+  "chain": 0.03,
+  "armLag": 0.01
+ },
+ "offHand": [
+  {
+   "at": "start",
+   "grip": [
+    0.09,
+    0.53,
+    1.08
+   ],
+   "wp": 0.4,
+   "flow": 0.3,
+   "face": [
+    0,
+    2
+   ]
+  },
+  {
+   "at": "windup:0.45",
+   "grip": [
+    -0.010000000000000009,
+    0.53,
+    1.12
+   ],
+   "wp": 0.25,
+   "follow": 0.9,
+   "face": [
+    -14,
+    8
+   ],
+   "flow": 0.2,
+   "wf": 1.0
+  },
+  {
+   "at": "windup:0.80",
+   "grip": [
+    -0.03,
+    0.53,
+    1.12
+   ],
+   "wp": 0.25,
+   "follow": 0.9,
+   "face": [
+    -16,
+    8
+   ],
+   "flow": 0,
+   "wf": 1.0
+  },
+  {
+   "at": "impact",
+   "grip": [
+    -0.24,
+    0.53,
+    1.12
+   ],
+   "wp": 0.25,
+   "follow": 0.9,
+   "face": [
+    -30.400000000000002,
+    8
+   ],
+   "flow": 0.6
+  },
+  {
+   "at": "active:1",
+   "grip": [
+    -0.3,
+    0.53,
+    1.12
+   ],
+   "wp": 0.25,
+   "follow": 0.9,
+   "face": [
+    -38,
+    8
+   ],
+   "flow": 0.2
+  },
+  {
+   "at": "recovery:0.16",
+   "grip": [
+    -0.3,
+    0.53,
+    1.12
+   ],
+   "wp": 0.25,
+   "follow": 0.9,
+   "face": [
+    -38,
+    8
+   ],
+   "flow": 0.3
+  },
+  {
+   "at": "recovery:0.50",
+   "grip": [
+    -0.15,
+    0.53,
+    1.12
+   ],
+   "wp": 0.25,
+   "follow": 0.9,
+   "face": [
+    -19.0,
+    8
+   ],
+   "flow": 0.8
+  },
+  {
+   "at": "end",
+   "grip": [
+    0.09,
+    0.53,
+    1.08
+   ],
+   "wp": 0.4,
+   "face": [
+    0,
+    2
+   ]
+  }
+ ],
+ "startFrom": {
+  "clip": "Enemy_DemonKing_Idle",
+  "at": 0.0
+ },
+ "endAt": {
+  "clip": "Enemy_DemonKing_Idle",
+  "at": 0.0
+ }
+}

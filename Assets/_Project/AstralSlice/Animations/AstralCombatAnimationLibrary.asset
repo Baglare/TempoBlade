@@ -24,20 +24,32 @@ MonoBehaviour:
   enemySets:
   - enemyKey: Enemy_Assassin
     set: {fileID: 11400000, guid: 18ce6464bf69b1b43809de91d2e5d622, type: 2}
+  - enemyKey: Enemy_Boss
+    set: {fileID: 11400000, guid: 21f31f30e4822ff41952cf20986a35c6, type: 2}
+  - enemyKey: Enemy_BossEcho
+    set: {fileID: 11400000, guid: 8b27c20bbef2d754f93aea572dd1a80b, type: 2}
   - enemyKey: Enemy_Caster
     set: {fileID: 11400000, guid: f222eda67a8df6d48afa07826b2b9a4c, type: 2}
   - enemyKey: Enemy_Dasher
     set: {fileID: 11400000, guid: 2ee63dc5dde16784f90e5fcccc203606, type: 2}
   - enemyKey: Enemy_Deadeye
     set: {fileID: 11400000, guid: e1ff3296b9c191d4cbf91ab1a06266b6, type: 2}
+  - enemyKey: Enemy_DemonKing
+    set: {fileID: 11400000, guid: 9430cd0051890eb41ba072065359e85c, type: 2}
   - enemyKey: Enemy_Duelist
     set: {fileID: 11400000, guid: 81f4b4a485fc985489a5fc644f3dad72, type: 2}
+  - enemyKey: Enemy_Heroine
+    set: {fileID: 11400000, guid: eb2d3e33be7f08447893d1a0078037d9, type: 2}
   - enemyKey: Enemy_Kamikaze
     set: {fileID: 11400000, guid: bd1febb12a8a0c94cbff462bbd2d26bc, type: 2}
   - enemyKey: Enemy_Melee
     set: {fileID: 11400000, guid: 1d10a8ba4168c5545b7981f0a29d1272, type: 2}
   - enemyKey: Enemy_Resonator
     set: {fileID: 11400000, guid: d33da50e4c7f4cc458295120044db29d, type: 2}
+  - enemyKey: Enemy_ShadowDemon
+    set: {fileID: 11400000, guid: 03c1b41ad019b59419d99b0740b50442, type: 2}
+  - enemyKey: Enemy_ShadowHuman
+    set: {fileID: 11400000, guid: fe582aafc4ac64449816f57d66b68c91, type: 2}
   - enemyKey: Enemy_Trapper
     set: {fileID: 11400000, guid: b3e1d7868bb0c414baea68c574c589c3, type: 2}
   - enemyKey: Enemy_Warden

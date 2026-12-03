@@ -1,0 +1,222 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Enemy_DemonKing_Walk",
+ "kind": "walk",
+ "layer": "enemy",
+ "enemyType": "DemonKing",
+ "character": "boss_demonking",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.9,
+  "fps": 60,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [
+   0,
+   0
+  ],
+  "arms": "",
+  "body": 0.5
+ },
+ "walk": {
+  "L": [
+   -0.16,
+   8,
+   -0.05
+  ],
+  "R": [
+   0.2,
+   20,
+   -0.055
+  ],
+  "lift": 0.07,
+  "heel": 14,
+  "sway": 0.055,
+  "bob": 0.02,
+  "hipYaw": 4,
+  "hipRoll": 5,
+  "chestYaw": 3,
+  "chestRoll": 5,
+  "nod": 1.5,
+  "speed": 1.3333
+ },
+ "identity": "Kaynak: Enemy_Warden_Walk (asama 8 paket 2 ilk gecis; bossa ozgu ayar sonra).",
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    27,
+    0,
+    9
+   ],
+   "hips": [
+    0,
+    0.0,
+    -0.05
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [
+    0.5,
+    0.04,
+    1.06
+   ],
+   "az": 30,
+   "el": 54,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.5,
+    0.08,
+    1.05
+   ],
+   "az": 28,
+   "el": 50,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  }
+ ],
+ "style": {
+  "gaze": 0.85
+ },
+ "offHand": [
+  {
+   "at": 0,
+   "grip": [
+    0.03,
+    0.47,
+    1.24
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -2,
+    2
+   ],
+   "wf": 1.8
+  },
+  {
+   "at": 0.125,
+   "grip": [
+    0.03,
+    0.47,
+    1.24
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -2,
+    2
+   ],
+   "wf": 1.8
+  },
+  {
+   "at": 0.25,
+   "grip": [
+    0.03,
+    0.47,
+    1.24
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -2,
+    2
+   ],
+   "wf": 1.8
+  },
+  {
+   "at": 0.375,
+   "grip": [
+    0.03,
+    0.47,
+    1.24
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -2,
+    2
+   ],
+   "wf": 1.8
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.03,
+    0.47,
+    1.24
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -2,
+    2
+   ],
+   "wf": 1.8
+  },
+  {
+   "at": 0.625,
+   "grip": [
+    0.03,
+    0.47,
+    1.24
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -2,
+    2
+   ],
+   "wf": 1.8
+  },
+  {
+   "at": 0.75,
+   "grip": [
+    0.03,
+    0.47,
+    1.24
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -2,
+    2
+   ],
+   "wf": 1.8
+  },
+  {
+   "at": 0.875,
+   "grip": [
+    0.03,
+    0.47,
+    1.24
+   ],
+   "wp": 0.35,
+   "follow": 1.0,
+   "flow": 1,
+   "face": [
+    -2,
+    2
+   ],
+   "wf": 1.8
+  }
+ ]
+}

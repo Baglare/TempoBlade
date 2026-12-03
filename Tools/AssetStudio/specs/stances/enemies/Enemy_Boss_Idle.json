@@ -1,0 +1,114 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Enemy_Boss_Idle",
+ "kind": "idle",
+ "layer": "enemy",
+ "enemyType": "Boss",
+ "character": "boss_greatdemon",
+ "grip": "oneHand",
+ "timing": {
+  "length": 3.2,
+  "fps": 30,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [
+   0,
+   76
+  ],
+  "arms": "",
+  "body": 0.5
+ },
+ "feet": [
+  {
+   "at": 0,
+   "L": [
+    -0.22,
+    0.4,
+    8
+   ],
+   "R": [
+    0.32,
+    -0.34,
+    56
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    26,
+    0,
+    8
+   ],
+   "hips": [
+    0,
+    0,
+    -0.02
+   ],
+   "flow": 0
+  },
+  {
+   "at": 0.5,
+   "chest": [
+    23,
+    1,
+    10
+   ],
+   "hips": [
+    -0.015,
+    0,
+    -0.028
+   ],
+   "flow": 0
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [
+    0.5,
+    0.02,
+    1.02
+   ],
+   "az": 24,
+   "el": 52,
+   "wp": 0.3,
+   "flow": 0
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.5,
+    0.01,
+    1.005
+   ],
+   "az": 24,
+   "el": 57,
+   "wp": 0.3,
+   "flow": 0
+  }
+ ],
+ "style": {
+  "breath": 1.3,
+  "gaze": 0.8
+ },
+ "offHand": [
+  {
+   "at": 0,
+   "grip": [
+    0.02,
+    0.48,
+    1.24
+   ],
+   "wp": 0.5,
+   "face": [
+    0,
+    2
+   ]
+  }
+ ],
+ "identity": "Kaynak: Enemy_Warden_Idle (asama 8 paket 2 ilk gecis; bossa ozgu ayar sonra)."
+}

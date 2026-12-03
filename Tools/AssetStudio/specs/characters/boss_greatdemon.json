@@ -1,0 +1,1554 @@
+{
+  "schema": "tb.char/1",
+  "id": "boss_greatdemon",
+  "displayName": "Buyuk Seytan",
+  "kind": "enemy",
+  "faction": "demon",
+  "forms": [
+    "base"
+  ],
+  "seed": 31,
+  "meshHeight": 1.87,
+  "previewHeight": 2.4,
+  "unityScale": 1.7,
+  "matPrefix": "BB",
+  "headScale": 0.8,
+  "textures": {
+    "main": 2048,
+    "astral": 512
+  },
+  "looks": {
+    "plate_face": {
+      "base": "#2d2937",
+      "hi": "#8c80a6",
+      "facet": 0.42,
+      "wear": 0.8
+    },
+    "core_dim": {
+      "from": "glow_violet",
+      "kind": "glow",
+      "base": "#6d45d6",
+      "strength": 1.0,
+      "core": 0.0
+    }
+  },
+  "body": {
+    "radial": {
+      "UpLeg": [
+        1.35,
+        1.35
+      ],
+      "Leg": [
+        1.5,
+        1.7
+      ]
+    },
+    "torso": [
+      [
+        0.85,
+        1.15,
+        1.2
+      ],
+      [
+        1.0,
+        1.05,
+        1.15
+      ],
+      [
+        1.2,
+        1.02,
+        1.1
+      ],
+      [
+        1.4,
+        1.42,
+        1.42
+      ],
+      [
+        1.6,
+        1.3,
+        1.25
+      ]
+    ]
+  },
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:LeftLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:RightLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:LeftFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:RightFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.24
+    }
+  ],
+  "clothGroups": [
+    {
+      "name": "Rag",
+      "chart": "robe",
+      "thetas": [
+        -60,
+        0,
+        60,
+        180
+      ],
+      "t": [
+        1.08,
+        0.85,
+        0.55
+      ],
+      "off": [
+        0.05,
+        0.1,
+        0.14
+      ],
+      "parent": "Hips",
+      "leg": [
+        0.6,
+        0.5,
+        0.2
+      ]
+    }
+  ],
+  "bossProfile": "Boss_BuyukSeytan",
+  "identity": "Kendine zincirli dev. Kambur, kutlesel, catlak tas kabuk; boynuzlari kirik zincir halkalari. Gogsunde acik bir pranga, icinden mor oz sizar. Elinde kopuk zincirin ucunda tek dev halka.",
+  "lightSignature": {
+    "kind": "chain",
+    "where": "GD_Shackle gogus prangasi + dev halkanin ici",
+    "color": "#8B5CF6"
+  },
+  "weaponObjects": [
+    "GD_Chain"
+  ],
+  "glowObjects": [
+    "GD_Shackle",
+    "GD_Faults"
+  ],
+  "modules": [
+    {
+      "name": "Body",
+      "tags": [
+        "body"
+      ],
+      "smooth": 40,
+      "parts": [
+        {
+          "type": "bodypart",
+          "exclude": [
+            "Head",
+            "*Hand",
+            "*Foot",
+            "*Toe"
+          ],
+          "off": 0.002,
+          "smooth": 1,
+          "look": "void",
+          "decimate": 0.5
+        },
+        {
+          "type": "bodypart",
+          "include": [
+            "*Hand"
+          ],
+          "off": 0.002,
+          "look": "glove_full",
+          "decimate": 0.35
+        }
+      ]
+    },
+    {
+      "name": "Rock",
+      "tags": [
+        "armor"
+      ],
+      "smooth": 8,
+      "parts": [
+        {
+          "type": "tube",
+          "chart": "torso",
+          "t": [
+            1.3,
+            1.2,
+            1.08,
+            0.97
+          ],
+          "exact": true,
+          "nth": 9,
+          "off": [
+            0.02,
+            0.022,
+            0.03,
+            0.02
+          ],
+          "facet": 0.008,
+          "seed": 1,
+          "look": "plate_face",
+          "inner": true,
+          "thick": 0.015,
+          "weights": "body"
+        },
+        {
+          "type": "panel",
+          "chart": "torso",
+          "rows": [
+            [
+              4,
+              1.54,
+              70,
+              1.5
+            ],
+            [
+              4,
+              1.42,
+              78,
+              1.42
+            ],
+            [
+              8,
+              1.31,
+              60,
+              1.33
+            ]
+          ],
+          "cols": [
+            0,
+            0.25,
+            0.5,
+            0.75,
+            1
+          ],
+          "off": [
+            0.02,
+            0.05,
+            0.02
+          ],
+          "offgrid": [
+            [
+              0,
+              0.02,
+              0.05,
+              0.02,
+              0
+            ],
+            [
+              0,
+              0.04,
+              0.08,
+              0.04,
+              0
+            ]
+          ],
+          "look": "plate_face",
+          "thick": 0.02,
+          "bevel": 0.008,
+          "weights": "body",
+          "mirror": true
+        },
+        {
+          "type": "panel",
+          "chart": "torso",
+          "rows": [
+            [
+              112,
+              1.5,
+              176,
+              1.54
+            ],
+            [
+              108,
+              1.4,
+              176,
+              1.4
+            ],
+            [
+              120,
+              1.3,
+              172,
+              1.31
+            ]
+          ],
+          "cols": [
+            0,
+            0.25,
+            0.5,
+            0.75,
+            1
+          ],
+          "off": [
+            0.02,
+            0.05,
+            0.02
+          ],
+          "offgrid": [
+            [
+              0,
+              0.02,
+              0.05,
+              0.02,
+              0
+            ],
+            [
+              0,
+              0.04,
+              0.08,
+              0.04,
+              0
+            ]
+          ],
+          "look": "plate_face",
+          "thick": 0.02,
+          "bevel": 0.008,
+          "weights": "body",
+          "mirror": true
+        },
+        {
+          "type": "tube",
+          "chart": "arm*",
+          "t": [
+            0.3,
+            0.52,
+            0.8
+          ],
+          "exact": true,
+          "nth": 7,
+          "off": [
+            0.015,
+            0.035,
+            0.02
+          ],
+          "facet": 0.012,
+          "seed": 2,
+          "look": "plate_face",
+          "inner": true,
+          "thick": 0.015,
+          "weights": {
+            "*Arm": 1
+          }
+        },
+        {
+          "type": "tube",
+          "chart": "arm*",
+          "t": [
+            1.14,
+            1.42,
+            1.72,
+            1.96
+          ],
+          "exact": true,
+          "nth": 7,
+          "off": [
+            0.02,
+            0.075,
+            0.06,
+            0.015
+          ],
+          "facet": 0.016,
+          "seed": 3,
+          "look": "plate_face",
+          "inner": true,
+          "thick": 0.015,
+          "weights": {
+            "*ForeArm": 1
+          }
+        },
+        {
+          "type": "tube",
+          "chart": "leg*",
+          "t": [
+            0.86,
+            0.74,
+            0.6
+          ],
+          "exact": true,
+          "nth": 10,
+          "off": [
+            0.05,
+            0.07,
+            0.05
+          ],
+          "facet": 0.01,
+          "seed": 6,
+          "look": "plate_face",
+          "inner": true,
+          "thick": 0.015,
+          "weights": {
+            "*UpLeg": 1
+          }
+        },
+        {
+          "type": "tube",
+          "chart": "leg*",
+          "t": [
+            0.5,
+            0.3,
+            0.14,
+            0.04
+          ],
+          "exact": true,
+          "nth": 10,
+          "off": [
+            0.05,
+            0.06,
+            0.08,
+            0.12
+          ],
+          "facet": 0.012,
+          "seed": 7,
+          "look": "plate_face",
+          "inner": true,
+          "thick": 0.015,
+          "weights": {
+            "*Leg": 0.8,
+            "*Foot": 0.2
+          }
+        },
+        {
+          "type": "boot",
+          "look": "plate_dark",
+          "soleLook": "plate_dark",
+          "length": [
+            1.0,
+            1.0
+          ],
+          "width": 1.6,
+          "nt": 8
+        },
+        {
+          "type": "tube",
+          "chart": "arm*",
+          "t": [
+            1.74,
+            1.9
+          ],
+          "exact": true,
+          "nth": 8,
+          "off": [
+            0.07,
+            0.07
+          ],
+          "look": "plate_dark",
+          "inner": true,
+          "thick": 0.02,
+          "weights": {
+            "*ForeArm": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "GD_Faults",
+      "tags": [
+        "glow"
+      ],
+      "smooth": 12,
+      "parts": [
+        {
+          "type": "chartline",
+          "pts": [
+            [
+              -60,
+              1.52
+            ],
+            [
+              -48,
+              1.44
+            ],
+            [
+              -62,
+              1.34
+            ],
+            [
+              -50,
+              1.24
+            ],
+            [
+              -58,
+              1.12
+            ]
+          ],
+          "off": 0.05,
+          "w": 0.016,
+          "h": 0.006,
+          "look": "glow_violet",
+          "taper": true,
+          "profile": "ridge"
+        },
+        {
+          "type": "chartline",
+          "pts": [
+            [
+              64,
+              1.5
+            ],
+            [
+              52,
+              1.4
+            ],
+            [
+              66,
+              1.3
+            ],
+            [
+              54,
+              1.2
+            ]
+          ],
+          "off": 0.05,
+          "w": 0.016,
+          "h": 0.006,
+          "look": "glow_violet",
+          "taper": true,
+          "profile": "ridge"
+        },
+        {
+          "type": "chartline",
+          "pts": [
+            [
+              170,
+              1.56
+            ],
+            [
+              185,
+              1.42
+            ],
+            [
+              172,
+              1.3
+            ],
+            [
+              188,
+              1.16
+            ],
+            [
+              178,
+              1.02
+            ]
+          ],
+          "off": 0.05,
+          "w": 0.02,
+          "h": 0.006,
+          "look": "glow_violet",
+          "taper": true,
+          "profile": "ridge"
+        },
+        {
+          "type": "chartline",
+          "chart": "arm*",
+          "pts": [
+            [
+              0,
+              0.2
+            ],
+            [
+              12,
+              0.5
+            ],
+            [
+              -8,
+              0.8
+            ],
+            [
+              6,
+              1.2
+            ],
+            [
+              -4,
+              1.6
+            ]
+          ],
+          "off": 0.05,
+          "w": 0.012,
+          "h": 0.005,
+          "look": "glow_violet",
+          "taper": true
+        },
+        {
+          "type": "chartline",
+          "chart": "leg*",
+          "pts": [
+            [
+              0,
+              0.88
+            ],
+            [
+              10,
+              0.7
+            ],
+            [
+              -6,
+              0.5
+            ],
+            [
+              4,
+              0.3
+            ]
+          ],
+          "off": 0.08,
+          "w": 0.014,
+          "h": 0.005,
+          "look": "glow_violet",
+          "taper": true
+        }
+      ]
+    },
+    {
+      "name": "GD_Shoulders",
+      "tags": [
+        "armor"
+      ],
+      "smooth": 8,
+      "parts": [
+        {
+          "type": "crystal",
+          "weights": {
+            "Spine2": 1
+          },
+          "items": [
+            [
+              0.24,
+              0.0,
+              1.6,
+              0.3,
+              0.24,
+              0.12,
+              0,
+              62,
+              0,
+              "plate_face"
+            ],
+            [
+              0.3,
+              0.04,
+              1.52,
+              0.26,
+              0.2,
+              0.1,
+              10,
+              88,
+              0,
+              "plate_face"
+            ],
+            [
+              0.18,
+              0.06,
+              1.68,
+              0.22,
+              0.16,
+              0.09,
+              -20,
+              30,
+              0,
+              "plate_face"
+            ],
+            [
+              0.27,
+              -0.08,
+              1.58,
+              0.16,
+              0.1,
+              0.06,
+              20,
+              70,
+              0,
+              "plate_face"
+            ],
+            [
+              0.25,
+              -0.1,
+              1.56,
+              0.12,
+              0.012,
+              0.012,
+              20,
+              70,
+              0,
+              "glow_violet"
+            ],
+            [
+              -0.24,
+              0.0,
+              1.6,
+              0.3,
+              0.24,
+              0.12,
+              0,
+              -62,
+              0,
+              "plate_face"
+            ],
+            [
+              -0.3,
+              0.04,
+              1.52,
+              0.26,
+              0.2,
+              0.1,
+              10,
+              -88,
+              0,
+              "plate_face"
+            ],
+            [
+              -0.18,
+              0.06,
+              1.68,
+              0.22,
+              0.16,
+              0.09,
+              -20,
+              -30,
+              0,
+              "plate_face"
+            ],
+            [
+              -0.27,
+              -0.08,
+              1.58,
+              0.16,
+              0.1,
+              0.06,
+              20,
+              -70,
+              0,
+              "plate_face"
+            ],
+            [
+              -0.25,
+              -0.1,
+              1.56,
+              0.12,
+              0.012,
+              0.012,
+              20,
+              -70,
+              0,
+              "glow_violet"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Head",
+      "tags": [
+        "head"
+      ],
+      "smooth": 8,
+      "parts": [
+        {
+          "type": "loft",
+          "rows": [
+            [
+              1.8499999999999999,
+              0.02,
+              0.02,
+              0.02
+            ],
+            [
+              1.8299999999999998,
+              0.1,
+              0.09,
+              0.1
+            ],
+            [
+              1.75,
+              0.13,
+              0.11,
+              0.12
+            ],
+            [
+              1.67,
+              0.14,
+              0.11,
+              0.12
+            ],
+            [
+              1.6099999999999999,
+              0.12,
+              0.07,
+              0.09
+            ],
+            [
+              1.56,
+              0.06,
+              0.03,
+              0.05
+            ]
+          ],
+          "nth": 10,
+          "crease": 0.03,
+          "look": "plate_face"
+        },
+        {
+          "type": "eyes",
+          "y": -0.19,
+          "z": 1.6949999999999998,
+          "size": [
+            0.04,
+            0.012,
+            0.012
+          ]
+        },
+        {
+          "type": "crystal",
+          "weights": {
+            "Head": 1
+          },
+          "items": [
+            [
+              0.0,
+              -0.165,
+              1.76,
+              0.1,
+              0.26,
+              0.06,
+              90,
+              0,
+              0,
+              "plate_face"
+            ],
+            [
+              0.075,
+              -0.15,
+              1.6,
+              0.1,
+              0.07,
+              0.05,
+              60,
+              0,
+              25,
+              "plate_face"
+            ],
+            [
+              -0.075,
+              -0.15,
+              1.6,
+              0.1,
+              0.07,
+              0.05,
+              60,
+              0,
+              -25,
+              "plate_face"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "GD_Horns",
+      "tags": [
+        "horn"
+      ],
+      "smooth": 10,
+      "parts": [
+        {
+          "type": "halo",
+          "center": [
+            0.1,
+            -0.04,
+            1.77
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "r": 0.07,
+          "w": 0.04,
+          "h": 0.04,
+          "look": "plate_dark",
+          "weights": {
+            "Head": 1
+          },
+          "arcs": [
+            [
+              -180,
+              180,
+              0,
+              0
+            ]
+          ],
+          "step": 18
+        },
+        {
+          "type": "halo",
+          "center": [
+            0.14,
+            -0.03,
+            1.88
+          ],
+          "rot": [
+            90,
+            0,
+            -25
+          ],
+          "r": 0.06,
+          "w": 0.036,
+          "h": 0.036,
+          "look": "plate_dark",
+          "weights": {
+            "Head": 1
+          },
+          "arcs": [
+            [
+              -145.0,
+              145.0,
+              0,
+              0
+            ]
+          ],
+          "step": 18
+        },
+        {
+          "type": "halo",
+          "center": [
+            -0.1,
+            -0.04,
+            1.77
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "r": 0.07,
+          "w": 0.04,
+          "h": 0.04,
+          "look": "plate_dark",
+          "weights": {
+            "Head": 1
+          },
+          "arcs": [
+            [
+              -180,
+              180,
+              0,
+              0
+            ]
+          ],
+          "step": 18
+        },
+        {
+          "type": "halo",
+          "center": [
+            -0.14,
+            -0.03,
+            1.88
+          ],
+          "rot": [
+            90,
+            0,
+            25
+          ],
+          "r": 0.06,
+          "w": 0.036,
+          "h": 0.036,
+          "look": "plate_dark",
+          "weights": {
+            "Head": 1
+          },
+          "arcs": [
+            [
+              -145.0,
+              145.0,
+              0,
+              0
+            ]
+          ],
+          "step": 18
+        }
+      ]
+    },
+    {
+      "name": "GD_Shackle",
+      "tags": [
+        "armor",
+        "glow"
+      ],
+      "smooth": 12,
+      "parts": [
+        {
+          "type": "halo",
+          "center": [
+            0,
+            -0.27,
+            1.36
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "r": 0.12,
+          "w": 0.045,
+          "h": 0.04,
+          "look": "plate_dark",
+          "weights": {
+            "Spine1": 1
+          },
+          "arcs": [
+            [
+              -150.0,
+              150.0,
+              0,
+              0
+            ]
+          ],
+          "step": 18,
+          "glow": "glow_violet"
+        },
+        {
+          "type": "chartline",
+          "pts": [
+            [
+              0,
+              1.5
+            ],
+            [
+              6,
+              1.42
+            ],
+            [
+              -5,
+              1.34
+            ],
+            [
+              4,
+              1.26
+            ],
+            [
+              0,
+              1.18
+            ]
+          ],
+          "off": 0.06,
+          "w": 0.02,
+          "h": 0.006,
+          "look": "glow_violet",
+          "taper": true,
+          "profile": "ridge"
+        },
+        {
+          "type": "halo",
+          "center": [
+            0.0,
+            -0.27,
+            1.19
+          ],
+          "rot": [
+            0,
+            90,
+            0
+          ],
+          "r": 0.045,
+          "w": 0.03,
+          "h": 0.03,
+          "look": "plate_dark",
+          "weights": {
+            "Spine1": 1
+          },
+          "arcs": [
+            [
+              -180,
+              180,
+              0,
+              0
+            ]
+          ],
+          "step": 18
+        },
+        {
+          "type": "halo",
+          "center": [
+            0.0,
+            -0.27,
+            1.1
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "r": 0.04,
+          "w": 0.03,
+          "h": 0.03,
+          "look": "plate_dark",
+          "weights": {
+            "Spine1": 1
+          },
+          "arcs": [
+            [
+              -140.0,
+              140.0,
+              0,
+              0
+            ]
+          ],
+          "step": 18
+        }
+      ]
+    },
+    {
+      "name": "GD_Sash",
+      "tags": [
+        "armor"
+      ],
+      "smooth": 8,
+      "parts": [
+        {
+          "type": "halo",
+          "center": [
+            0.22,
+            -0.12,
+            1.56
+          ],
+          "rot": [
+            90,
+            0,
+            -48
+          ],
+          "r": 0.05,
+          "w": 0.022,
+          "h": 0.02,
+          "look": "plate_dark",
+          "weights": {
+            "Spine1": 1
+          },
+          "arcs": [
+            [
+              -180,
+              180,
+              0,
+              0
+            ]
+          ],
+          "step": 18
+        },
+        {
+          "type": "halo",
+          "center": [
+            0.15,
+            -0.19,
+            1.47
+          ],
+          "rot": [
+            0,
+            90,
+            -48
+          ],
+          "r": 0.05,
+          "w": 0.022,
+          "h": 0.02,
+          "look": "plate_dark",
+          "weights": {
+            "Spine1": 1
+          },
+          "arcs": [
+            [
+              -180,
+              180,
+              0,
+              0
+            ]
+          ],
+          "step": 18
+        },
+        {
+          "type": "halo",
+          "center": [
+            0.06,
+            -0.23,
+            1.39
+          ],
+          "rot": [
+            90,
+            0,
+            -48
+          ],
+          "r": 0.05,
+          "w": 0.022,
+          "h": 0.02,
+          "look": "plate_dark",
+          "weights": {
+            "Spine1": 1
+          },
+          "arcs": [
+            [
+              -180,
+              180,
+              0,
+              0
+            ]
+          ],
+          "step": 18
+        },
+        {
+          "type": "halo",
+          "center": [
+            -0.03,
+            -0.24,
+            1.3
+          ],
+          "rot": [
+            0,
+            90,
+            -48
+          ],
+          "r": 0.05,
+          "w": 0.022,
+          "h": 0.02,
+          "look": "plate_dark",
+          "weights": {
+            "Spine1": 1
+          },
+          "arcs": [
+            [
+              -180,
+              180,
+              0,
+              0
+            ]
+          ],
+          "step": 18
+        },
+        {
+          "type": "halo",
+          "center": [
+            -0.12,
+            -0.22,
+            1.21
+          ],
+          "rot": [
+            90,
+            0,
+            -48
+          ],
+          "r": 0.05,
+          "w": 0.022,
+          "h": 0.02,
+          "look": "plate_dark",
+          "weights": {
+            "Spine1": 1
+          },
+          "arcs": [
+            [
+              -180,
+              180,
+              0,
+              0
+            ]
+          ],
+          "step": 18
+        },
+        {
+          "type": "halo",
+          "center": [
+            -0.2,
+            -0.18,
+            1.12
+          ],
+          "rot": [
+            0,
+            90,
+            -48
+          ],
+          "r": 0.05,
+          "w": 0.022,
+          "h": 0.02,
+          "look": "plate_dark",
+          "weights": {
+            "Spine1": 1
+          },
+          "arcs": [
+            [
+              -145.0,
+              145.0,
+              0,
+              0
+            ]
+          ],
+          "step": 18
+        }
+      ]
+    },
+    {
+      "name": "Cloth",
+      "tags": [
+        "cloth",
+        "skirt"
+      ],
+      "smooth": 8,
+      "parts": [
+        {
+          "type": "panel",
+          "chart": "robe",
+          "rows": [
+            [
+              -70,
+              1.1,
+              -8,
+              1.1
+            ],
+            [
+              -70,
+              0.8600000000000001,
+              -8,
+              0.8600000000000001
+            ],
+            [
+              -67,
+              0.62,
+              -11,
+              0.62
+            ]
+          ],
+          "cols": 5,
+          "sub": 2,
+          "hem": [
+            [
+              0,
+              0.1
+            ],
+            [
+              0.3,
+              -0.12
+            ],
+            [
+              0.6,
+              0.05
+            ],
+            [
+              0.8,
+              -0.2
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "off": [
+            0.05,
+            0.09,
+            0.14
+          ],
+          "crumple": 0.01,
+          "seed": 3,
+          "look": "cloth_black",
+          "thick": 0.006,
+          "weights": "Rag"
+        },
+        {
+          "type": "panel",
+          "chart": "robe",
+          "rows": [
+            [
+              -6,
+              1.1,
+              44,
+              1.1
+            ],
+            [
+              -6,
+              0.8,
+              44,
+              0.8
+            ],
+            [
+              -3,
+              0.5,
+              41,
+              0.5
+            ]
+          ],
+          "cols": 5,
+          "sub": 2,
+          "hem": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              -0.2
+            ],
+            [
+              0.7,
+              0.1
+            ],
+            [
+              1,
+              -0.05
+            ]
+          ],
+          "off": [
+            0.05,
+            0.09,
+            0.14
+          ],
+          "crumple": 0.01,
+          "seed": 4,
+          "look": "cloth_wine",
+          "thick": 0.006,
+          "weights": "Rag"
+        },
+        {
+          "type": "panel",
+          "chart": "robe",
+          "rows": [
+            [
+              46,
+              1.1,
+              100,
+              1.1
+            ],
+            [
+              46,
+              0.8900000000000001,
+              100,
+              0.8900000000000001
+            ],
+            [
+              49,
+              0.68,
+              97,
+              0.68
+            ]
+          ],
+          "cols": 5,
+          "sub": 2,
+          "hem": [
+            [
+              0,
+              0.05
+            ],
+            [
+              0.5,
+              -0.15
+            ],
+            [
+              1,
+              0.1
+            ]
+          ],
+          "off": [
+            0.05,
+            0.09,
+            0.14
+          ],
+          "crumple": 0.01,
+          "seed": 5,
+          "look": "cloth_bone",
+          "thick": 0.006,
+          "weights": "Rag"
+        },
+        {
+          "type": "panel",
+          "chart": "robe",
+          "rows": [
+            [
+              150,
+              1.1,
+              215,
+              1.1
+            ],
+            [
+              150,
+              0.8500000000000001,
+              215,
+              0.8500000000000001
+            ],
+            [
+              153,
+              0.6,
+              212,
+              0.6
+            ]
+          ],
+          "cols": 5,
+          "sub": 2,
+          "hem": [
+            [
+              0,
+              0.1
+            ],
+            [
+              0.3,
+              -0.1
+            ],
+            [
+              0.6,
+              0.1
+            ],
+            [
+              0.8,
+              -0.2
+            ],
+            [
+              1,
+              0.05
+            ]
+          ],
+          "off": [
+            0.05,
+            0.09,
+            0.14
+          ],
+          "crumple": 0.01,
+          "seed": 6,
+          "look": "cloth_wine_dark",
+          "thick": 0.006,
+          "weights": "Rag"
+        }
+      ]
+    },
+    {
+      "name": "GD_Chain",
+      "tags": [
+        "weapon"
+      ],
+      "parts": [
+        {
+          "type": "weapon",
+          "kind": "chain",
+          "link": 0.07,
+          "ring": 0.24
+        }
+      ]
+    }
+  ],
+  "enemyType": "Boss",
+  "prefab": "Enemy_Boss",
+  "previewClip": "Enemy_Melee_Idle"
+}

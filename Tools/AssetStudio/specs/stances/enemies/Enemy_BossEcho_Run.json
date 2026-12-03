@@ -1,0 +1,128 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Enemy_BossEcho_Run",
+ "kind": "run",
+ "layer": "enemy",
+ "enemyType": "BossEcho",
+ "character": "boss_echo",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.86,
+  "fps": 60,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Run",
+  "range": [
+   0,
+   21
+  ],
+  "strip": "linear",
+  "arms": "",
+  "body": 0.8
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    10,
+    0,
+    10
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [
+    0.48,
+    0.04,
+    1.1
+   ],
+   "az": 60,
+   "el": 56,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.48,
+    0.1,
+    1.08
+   ],
+   "az": 56,
+   "el": 50,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  }
+ ],
+ "style": {
+  "gaze": 0.7
+ },
+ "offHand": [
+  {
+   "at": 0,
+   "grip": [
+    -0.14,
+    0.58,
+    1.34
+   ],
+   "wp": 0.3,
+   "space": "chest",
+   "flow": 1,
+   "face": [
+    -12,
+    12
+   ]
+  },
+  {
+   "at": 0.25,
+   "grip": [
+    -0.14,
+    0.58,
+    1.34
+   ],
+   "wp": 0.3,
+   "space": "chest",
+   "flow": 1,
+   "face": [
+    -12,
+    12
+   ]
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    -0.14,
+    0.58,
+    1.34
+   ],
+   "wp": 0.3,
+   "space": "chest",
+   "flow": 1,
+   "face": [
+    -12,
+    12
+   ]
+  },
+  {
+   "at": 0.75,
+   "grip": [
+    -0.14,
+    0.58,
+    1.34
+   ],
+   "wp": 0.3,
+   "space": "chest",
+   "flow": 1,
+   "face": [
+    -12,
+    12
+   ]
+  }
+ ],
+ "identity": "Kaynak: Enemy_Warden_Run (asama 8 paket 2 ilk gecis; bossa ozgu ayar sonra)."
+}

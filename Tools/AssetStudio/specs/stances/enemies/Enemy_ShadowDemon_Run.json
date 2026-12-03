@@ -1,0 +1,90 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Enemy_ShadowDemon_Run",
+ "kind": "run",
+ "layer": "enemy",
+ "enemyType": "ShadowDemon",
+ "character": "boss_mirror_demon",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.7,
+  "fps": 60,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Run",
+  "range": [
+   0,
+   21
+  ],
+  "strip": "linear",
+  "arms": "",
+  "body": 1.0
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [
+    0.44,
+    -0.06,
+    1.02
+   ],
+   "az": 160,
+   "el": -6,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.44,
+    0.06,
+    1.02
+   ],
+   "az": 156,
+   "el": -12,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  }
+ ],
+ "style": {
+  "gaze": 0.7
+ },
+ "offHand": [
+  {
+   "at": 0,
+   "grip": [
+    -0.34,
+    0.06,
+    1.06
+   ],
+   "wp": 0.4,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    -0.34,
+    -0.16,
+    1.08
+   ],
+   "wp": 0.4,
+   "space": "chest",
+   "flow": 1
+  }
+ ],
+ "identity": "Kaynak: Enemy_Duelist_Run (asama 8 paket 2 ilk gecis; bossa ozgu ayar sonra)."
+}

@@ -1,0 +1,445 @@
+{
+ "schema": "tb.move/1",
+ "solver": 2,
+ "clip": "Enemy_ShadowHuman_RTL",
+ "layer": "enemy",
+ "enemyType": "ShadowHuman",
+ "character": "boss_mirror_human",
+ "motion": "SlashRightToLeft",
+ "comboStep": -1,
+ "grip": "oneHand",
+ "attackId": "",
+ "timing": {
+  "windup": 0.45,
+  "active": 0.14,
+  "recovery": 0.5,
+  "fps": 60
+ },
+ "mechanics": {
+  "arcDegrees": 110,
+  "reach": 2.0,
+  "windup": 0.45,
+  "active": 0.14,
+  "recovery": 0.5,
+  "impactTime": 0.45,
+  "lungeDistance": 0.3,
+  "source": "EnemyMoveLibrary.Duelist (h_slash; double 0.40, double3 0.42)"
+ },
+ "identity": "Kaynak hareket Enemy_Duelist_RTL (ayaklar Duelist durusuna tasindi); boss hareket turu icin genel klip (kimliksiz).",
+ "donor": {
+  "clip": "Idle3",
+  "range": [
+   0,
+   12
+  ],
+  "arms": "",
+  "body": 0.45
+ },
+ "layers": [
+  {
+   "at": "start",
+   "chest": [
+    -26,
+    0,
+    2
+   ],
+   "hips": [
+    0,
+    0,
+    0.05
+   ],
+   "hipRot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "at": "windup:0.40",
+   "chest": [
+    54.6,
+    8.4,
+    -8.4
+   ],
+   "hips": [
+    0.02,
+    -0.07,
+    0.0
+   ],
+   "hipRot": [
+    27.3,
+    0.0,
+    0.0
+   ],
+   "flow": 0.15
+  },
+  {
+   "at": "windup:0.81",
+   "chest": [
+    61.15,
+    9.41,
+    -9.41
+   ],
+   "hips": [
+    0.02,
+    -0.08750000000000001,
+    -0.01
+   ],
+   "hipRot": [
+    30.03,
+    0.0,
+    0.0
+   ],
+   "flow": 0
+  },
+  {
+   "at": "impact",
+   "chest": [
+    -14.7,
+    0.0,
+    14.7
+   ],
+   "hips": [
+    0,
+    0.1,
+    -0.02
+   ],
+   "hipRot": [
+    -10.5,
+    0.0,
+    0.0
+   ],
+   "flow": 1.4
+  },
+  {
+   "at": "active:1",
+   "chest": [
+    -52.5,
+    -4.2,
+    18.9
+   ],
+   "hips": [
+    0,
+    0.13,
+    -0.04
+   ],
+   "hipRot": [
+    -25.2,
+    0.0,
+    0.0
+   ],
+   "flow": 0.2
+  },
+  {
+   "at": "recovery:0.09",
+   "chest": [
+    -56.7,
+    -2.1,
+    24.15
+   ],
+   "hips": [
+    0,
+    0.18,
+    -0.07
+   ],
+   "hipRot": [
+    -25.2,
+    0.0,
+    0.0
+   ],
+   "flow": 0.4
+  },
+  {
+   "at": "recovery:0.34",
+   "chest": [
+    -39.25,
+    -2.1,
+    10.45
+   ],
+   "hips": [
+    0.0,
+    0.065,
+    0.005
+   ],
+   "hipRot": [
+    -12.6,
+    0.0,
+    0.0
+   ],
+   "flow": 0.7
+  },
+  {
+   "at": "end",
+   "chest": [
+    -26,
+    0,
+    2
+   ],
+   "hips": [
+    0,
+    0,
+    0.05
+   ],
+   "hipRot": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": "start",
+   "grip": [
+    0.34,
+    0.44,
+    1.14
+   ],
+   "az": -6,
+   "el": 20,
+   "wp": 0.25,
+   "flow": 0.3
+  },
+  {
+   "at": "windup:0.40",
+   "grip": [
+    0.56,
+    -0.1,
+    1.4
+   ],
+   "az": 128,
+   "el": 24,
+   "wp": 0.15,
+   "flow": 0.15
+  },
+  {
+   "at": "windup:0.81",
+   "grip": [
+    0.56,
+    -0.1,
+    1.4
+   ],
+   "az": 128,
+   "el": 24,
+   "wp": 0.15,
+   "flow": 0
+  },
+  {
+   "at": "impact",
+   "grip": [
+    0.08,
+    0.95,
+    1.04
+   ],
+   "az": 0,
+   "el": 0,
+   "wp": 0.12,
+   "flow": 2.1,
+   "edge": 0.6
+  },
+  {
+   "at": "active:1",
+   "grip": [
+    -0.42,
+    0.56,
+    0.92
+   ],
+   "az": -104,
+   "el": -10,
+   "wp": 0.15,
+   "flow": 0.3
+  },
+  {
+   "at": "recovery:0.12",
+   "grip": [
+    -0.42,
+    0.49,
+    0.92
+   ],
+   "az": -114.4,
+   "el": -14,
+   "wp": 0.1,
+   "flow": 0.5
+  },
+  {
+   "at": "recovery:0.46",
+   "grip": [
+    0.12,
+    0.58,
+    1.06
+   ],
+   "az": -36,
+   "el": 20,
+   "wp": 0.18,
+   "flow": 0.9
+  },
+  {
+   "at": "end",
+   "grip": [
+    0.34,
+    0.44,
+    1.14
+   ],
+   "az": -6,
+   "el": 20,
+   "wp": 0.25
+  }
+ ],
+ "feet": [
+  {
+   "at": "start",
+   "R": [
+    0.1,
+    0.46,
+    6
+   ],
+   "L": [
+    -0.04,
+    -0.4,
+    -62
+   ]
+  },
+  {
+   "at": "windup:0.12",
+   "R": [
+    0.1,
+    0.46,
+    6
+   ]
+  },
+  {
+   "at": "windup:0.40",
+   "R": [
+    0.1,
+    0.4,
+    6,
+    12
+   ],
+   "L": [
+    -0.04,
+    -0.4,
+    -62
+   ],
+   "dragR": true
+  },
+  {
+   "at": "windup:0.81",
+   "R": [
+    0.1,
+    0.4,
+    6,
+    14
+   ],
+   "L": [
+    -0.04,
+    -0.4,
+    -62
+   ]
+  },
+  {
+   "at": "impact",
+   "R": [
+    0.1,
+    0.604,
+    2.4
+   ],
+   "liftR": 0.13,
+   "L": [
+    -0.04,
+    -0.4,
+    -52.7,
+    12
+   ]
+  },
+  {
+   "at": "active:1",
+   "L": [
+    -0.038,
+    -0.3,
+    -43.4,
+    28
+   ],
+   "dragL": true
+  },
+  {
+   "at": "recovery:0.26",
+   "L": [
+    -0.038,
+    -0.24,
+    -46.5,
+    22
+   ],
+   "dragL": true
+  },
+  {
+   "at": "recovery:0.60",
+   "L": [
+    -0.04,
+    -0.4,
+    -62
+   ]
+  },
+  {
+   "at": "recovery:0.62",
+   "R": [
+    0.1,
+    0.604,
+    2.4
+   ]
+  },
+  {
+   "at": "recovery:0.97",
+   "R": [
+    0.1,
+    0.46,
+    6
+   ]
+  }
+ ],
+ "style": {
+  "gaze": 0.8,
+  "chain": 0.03,
+  "armLag": 0.01
+ },
+ "offHand": [
+  {
+   "at": "start",
+   "grip": [
+    -0.2,
+    -0.2,
+    1.02
+   ],
+   "wp": 0.5,
+   "flow": 0.3,
+   "space": "chest"
+  },
+  {
+   "at": "impact",
+   "grip": [
+    -0.3,
+    -0.12,
+    1.1
+   ],
+   "wp": 0.3,
+   "space": "chest"
+  },
+  {
+   "at": "end",
+   "grip": [
+    -0.2,
+    -0.2,
+    1.02
+   ],
+   "wp": 0.5,
+   "space": "chest"
+  }
+ ],
+ "startFrom": {
+  "clip": "Enemy_ShadowHuman_Idle",
+  "at": 0.0
+ },
+ "endAt": {
+  "clip": "Enemy_ShadowHuman_Idle",
+  "at": 0.0
+ }
+}

@@ -29,7 +29,7 @@ public static class AstralGameplayPlaytest
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic;
 
     private static readonly string[] RoomFour = { "EnemyAssassin", "EnemyDuelist", "EnemyMelee", "EnemyWarden" };
-    private static readonly string[] Covered = { "EnemyAssassin", "EnemyDuelist", "EnemyMelee", "EnemyWarden", "EnemyKamikaze", "EnemyCaster", "EnemyDasher", "EnemyDeadeye", "EnemyTrapper", "EnemyResonator", "EnemyWardenLinker" };
+    private static readonly string[] Covered = { "EnemyAssassin", "EnemyDuelist", "EnemyMelee", "EnemyWarden", "EnemyKamikaze", "EnemyCaster", "EnemyDasher", "EnemyDeadeye", "EnemyTrapper", "EnemyResonator", "EnemyWardenLinker", "EnemyBoss" };
 
     private static IEnumerator routine;
     private static double startedAt;
@@ -90,7 +90,7 @@ public static class AstralGameplayPlaytest
         }
         AstralSliceInputRig.Begin();
         string[] args = Environment.GetCommandLineArgs();
-        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbStage6") >= 0 ? Stage6Scenario() : Array.IndexOf(args, "-tbStage8") >= 0 ? Stage8Scenario() : Array.IndexOf(args, "-tbOnsezi") >= 0 ? OnseziScenario() : Array.IndexOf(args, "-tbMuhur") >= 0 ? MuhurScenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
+        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbStage6") >= 0 ? Stage6Scenario() : Array.IndexOf(args, "-tbStage8b") >= 0 ? Stage8bScenario() : Array.IndexOf(args, "-tbStage8") >= 0 ? Stage8Scenario() : Array.IndexOf(args, "-tbOnsezi") >= 0 ? OnseziScenario() : Array.IndexOf(args, "-tbMuhur") >= 0 ? MuhurScenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
         EditorApplication.update += Tick;
     }
 
@@ -1559,6 +1559,100 @@ public static class AstralGameplayPlaytest
         }
         foreach (EnemyBase e in made) if (e != null && !e.IsDying) e.TakeDamage(100000f);
         yield return Seconds(1.0);
+        Check("senaryoBitti", true);
+    }
+
+    // ---- Asama 8 paket 2 (-tbStage8b): alti boss (ayni EnemyBoss sinifi, veri adindan kendi govdesi ve klip seti) ----
+
+    private static IEnumerator Stage8bScenario()
+    {
+        report["schema"] = "tb.stage8b/1";
+        yield return Until(() => Player() != null && SaveManager.Instance != null && RoomManager.Instance != null, 60);
+        if (Player() == null || RoomManager.Instance == null)
+        {
+            Check("oyunAcildi", false);
+            yield break;
+        }
+        keepAlive = true;
+        yield return StartRoom("Room_01.asset", null);
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(0.5);
+        yield return F8();
+        yield return Seconds(1.0);
+        Check("yeniGorunumAcik", Look() != null && Look().Open);
+
+        var rows = new List<object>();
+        report["bosslar"] = rows;
+        string[] data = { "Normal/Enemy_Boss", "Route/Enemy_BossEcho", "Route/Enemy_DemonKing", "Route/Enemy_Heroine", "Route/Enemy_ShadowDemon", "Route/Enemy_ShadowHuman" };
+        string[] ids = { "boss_greatdemon", "boss_echo", "boss_demonking", "boss_heroine", "boss_mirror_demon", "boss_mirror_human" };
+        bool[] casts = { true, true, false, false, false, true };
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/Enemy_Boss.prefab");
+        Check("prefab:Enemy_Boss", prefab != null);
+        if (prefab == null) yield break;
+        var made = new List<EnemyBase>();
+        Vector3 p = Player().transform.position;
+        for (int i = 0; i < data.Length; i++)
+        {
+            var so = AssetDatabase.LoadAssetAtPath<EnemySO>("Assets/_Project/ScriptableObjects/Enemies/" + data[i] + ".asset");
+            Check("veri:" + data[i], so != null);
+            // Oda yoneticisi gibi: veri, ornekten hemen sonra ve ayni karede atanir (RoomManager.SpawnPlan).
+            GameObject go = Object.Instantiate(prefab, p + new Vector3(-4.5f + (i % 3) * 4.5f, i < 3 ? 5.6f : 2.4f, 0f), Quaternion.identity);
+            EnemyBase eb = go.GetComponent<EnemyBase>();
+            if (eb != null && so != null) eb.enemyData = so;
+            made.Add(eb);
+            yield return null;
+            eb?.Stun(30f);
+        }
+        yield return Seconds(2.5);
+        var lib = CombatAnimationLibrarySO.Instance;
+        AttackMotion[] motions = { AttackMotion.SlashRightToLeft, AttackMotion.SlashLeftToRight, AttackMotion.Overhead, AttackMotion.Thrust, AttackMotion.Slam };
+        var heights = new List<float>();
+        for (int i = 0; i < made.Count; i++)
+        {
+            EnemyBase e = made[i];
+            if (e != null) e.Stun(30f);
+            string key = e != null && e.enemyData != null ? e.enemyData.name.Substring(6) : "?";
+            AstralCharacterVisual v = e != null ? e.GetComponentInChildren<AstralCharacterVisual>(true) : null;
+            bool ok = v != null && v.Shown && v.Id == ids[i];
+            Bounds b = v != null ? S5Bounds(v) : default;
+            heights.Add(b.size.y);
+            rows.Add(key + ": " + (v != null ? v.Id + " gorunur " + v.Shown : "govde yok") + ", boy " + b.size.y.ToString("F2"));
+            Check("yeniGovde:" + key, ok && b.size.y > 0.5f, v != null ? v.Id : "yok");
+
+            CombatAnimationSetSO set = e != null && lib != null ? lib.EnemySet(ClashChoreography.EnemyKey(e)) : null;
+            string own = "/AstralV2/";
+            bool Mine(AnimationClip c) => c != null && AssetDatabase.GetAssetPath(c).Contains(own) && c.name.StartsWith("Enemy_" + key + "_", StringComparison.Ordinal);
+            int v2 = 0;
+            foreach (StanceKind k in new[] { StanceKind.Idle, StanceKind.Walk, StanceKind.Run, StanceKind.Stagger })
+            {
+                var st = set != null ? set.FindStance(k) : null;
+                if (st != null && Mine(st.clip)) v2++;
+            }
+            Check("v2Durus:" + key, v2 == 4, v2 + "/4");
+            // Boss saldiri kimlikleri cok cesitli (combo, echo_chain, riposte...): kimliksiz klip her kimlige uymali.
+            var missing = new List<string>();
+            foreach (AttackMotion m in casts[i] ? motions.Append(AttackMotion.Cast).ToArray() : motions)
+            {
+                var a = set != null ? set.FindAttack(m, "boss_herhangi_kimlik", -1) : null;
+                if (a == null || !Mine(a.clip)) missing.Add(m.ToString());
+            }
+            Check("klipler:" + key, missing.Count == 0, missing.Count == 0 ? "tamam" : string.Join(",", missing));
+        }
+        Check("bosslarFarkli", made.Count == 6 && made.Select(e => e != null ? e.GetComponentInChildren<AstralCharacterVisual>(true) : null)
+            .Where(v => v != null).Select(v => v.Id).Distinct().Count() == 6);
+        report["boylar"] = string.Join(", ", heights.Select(h => h.ToString("F2")));
+        yield return Seconds(1.0);
+        Shot("asama8b_altili");
+
+        // Hareket: sersem kalkar, bosslar kendi profillerini oynar; birkac kare alinir.
+        foreach (EnemyBase e in made) if (e != null) e.Stun(0f);
+        for (int k = 0; k < 4; k++)
+        {
+            yield return Seconds(1.5);
+            Shot("asama8b_hareket_" + k);
+        }
+        foreach (EnemyBase e in made) if (e != null && !e.IsDying) e.TakeDamage(100000f);
+        yield return Seconds(1.5);
         Check("senaryoBitti", true);
     }
 

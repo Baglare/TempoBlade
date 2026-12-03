@@ -61,9 +61,7 @@ public sealed class AstralLook
         {
             EnemyBase e = enemies[i];
             if (e == null || !dressed.Add(e)) continue;
-            string type = e.GetType().Name;
-            if (type.StartsWith("Enemy", System.StringComparison.Ordinal)) type = type.Substring(5);
-            CharacterVisualCatalogSO.Entry entry = characters.Enemy(type);
+            CharacterVisualCatalogSO.Entry entry = characters.EnemyFor(e);
             if (onlyCovered && entry == null) continue;
             SliceScaleGuard.Attach(e);
             SliceEnemyFacing.Attach(e);
