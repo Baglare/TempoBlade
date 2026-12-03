@@ -45,6 +45,7 @@ public static partial class Program
         CombatV3EconomyGroups();
         CombatV3ReviewP789Groups();
         CombatV3PressureLoadGroups();
+        WeaponIdentityGroups();
     }
 
     // ───────────────────────── yardimcilar ─────────────────────────

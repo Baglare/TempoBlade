@@ -223,7 +223,7 @@ MonoBehaviour:
   detectionRange: 10
   explosionRange: 1.8
   explosionRadius: 3.2
-  explosionDamage: 28
+  explosionDamage: 22
   rushSpeed: 7.5
   telegraphDuration: 0.6
   tempoConfig:

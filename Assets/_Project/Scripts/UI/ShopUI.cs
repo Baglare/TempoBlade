@@ -32,6 +32,7 @@ public class ShopUI : MonoBehaviour
 
     // Yan sutun
     private RectTransform stockBox, bagBox;
+    private WeaponIdentityBox identityBox;
     private TextMeshProUGUI goldText, messageText, quantityText, dealText;
     private GameObject quantityRow;
     private Button quantityMinus, quantityPlus, dealButton;
@@ -48,6 +49,8 @@ public class ShopUI : MonoBehaviour
     /// <summary>Terazinin hedef egimi (derece; 0 = denk, artisi sag kefe asagi).</summary>
     public float TiltTarget => tiltTarget;
     public Button DealButton => dealButton;
+    /// <summary>Silah Kimligi kutusu (secilen silah teklifi ve elindeki silah).</summary>
+    public WeaponIdentityBox IdentityBox => identityBox;
 
     private void Awake()
     {
@@ -254,7 +257,26 @@ public class ShopUI : MonoBehaviour
 
         tiltTarget = offer != null && shortBy > 0 && !offer.SoldOut ? Mathf.Min(14f, 4f + 10f * shortBy / Mathf.Max(1f, cost)) : 0f;
         DrawLoads(offer, sell, gold, cost, shortBy, gain);
+        RefreshIdentity(offer);
         RefreshCrackedMirror();
+    }
+
+    /// <summary>
+    /// Silah teklifi secilince malin kimligi (mor dolgu) ve elindeki silah (camgobegi kenar) ust uste; secim yokken yalniz elindeki.
+    /// Kutu hep acik kalir: secimle acilip kapansa tiklanan stok listesi kayardi.
+    /// </summary>
+    private void RefreshIdentity(ShopOffer offer)
+    {
+        PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
+        WeaponSO held = combat != null ? combat.currentWeapon : null;
+        WeaponSO weapon = offer != null && offer.kind == ShopOfferKind.Weapon ? ShopDayService.FindWeapon(offer.weaponName) : null;
+        if (weapon != null)
+            identityBox.ShowCompare(weapon, weapon.DisplayName, AtelierKit.VioletSoft,
+                held, held != null ? "elindeki: " + held.DisplayName : null, AtelierKit.Cyan, false);
+        else if (held != null)
+            identityBox.ShowCompare(held, "elindeki: " + held.DisplayName, AtelierKit.Cyan, null, null, default, false);
+        else
+            identityBox.Hide();
     }
 
     private void Update()
@@ -401,6 +423,7 @@ public class ShopUI : MonoBehaviour
 
         // Yan sutun: islem kutusu en ustte (liste uzayinca dugme asagida kaybolmasin)
         RectTransform deal = AtelierKit.Box(aside, null, out _);
+        identityBox = WeaponIdentityBox.Create(aside);
         stockBox = AtelierKit.Box(aside, null, out _);
         bagBox = AtelierKit.Box(aside, null, out _);
         AtelierKit.Pair(deal, "Kesen", string.Empty, out _, out goldText);

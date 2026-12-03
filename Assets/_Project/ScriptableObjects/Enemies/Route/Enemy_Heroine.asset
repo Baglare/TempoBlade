@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemySO
   enemyName: Heroine
   prefab: {fileID: 5293514303875967720, guid: 990a7aa8609704f41add07f3873e9e8f, type: 3}
-  maxHealth: 700
-  damage: 51.75
+  maxHealth: 1150
+  damage: 21
   moveSpeed: 6.6000004
   goldDrop: 150
   countsForProgression: 1

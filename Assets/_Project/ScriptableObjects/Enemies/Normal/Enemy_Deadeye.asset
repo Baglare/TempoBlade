@@ -15,7 +15,7 @@ MonoBehaviour:
   enemyName: Deadeye Enemy
   prefab: {fileID: 7957397046271315228, guid: 5a3af859e5f53b046b8b54017206911c, type: 3}
   maxHealth: 85
-  damage: 22
+  damage: 12
   moveSpeed: 3.5
   goldDrop: 5
   countsForProgression: 1

@@ -37,10 +37,13 @@ public class StatsPanel : MonoBehaviour
     private RectTransform drawing, rackBox, invBox;
     private TextMeshProUGUI diffText, equipText;
     private Button equipButton;
+    private WeaponIdentityBox identityBox;
     private readonly Dictionary<string, TextMeshProUGUI> pinValues = new Dictionary<string, TextMeshProUGUI>();
 
     public bool IsOpen => isOpen;
     public WeaponSO Ghost => ghost;
+    /// <summary>Silah Kimligi kutusu (elindeki silah ve raftan secilen hayalet).</summary>
+    public WeaponIdentityBox IdentityBox => identityBox;
     /// <summary>Cizilen kilic boyu (birim) ve centik sayisi: test icin.</summary>
     public float BladeLength { get; private set; }
     public int SwingTicks { get; private set; }
@@ -178,7 +181,24 @@ public class StatsPanel : MonoBehaviour
             DrawStats(combat);
         }
         RebuildRack(combat);
+        RefreshIdentity(combat);
         RebuildInventory();
+    }
+
+    /// <summary>
+    /// Elindeki silah camgobegi dolgu; raftan secilen hayalet ustunde mor kesik kenar (kilictaki kesik cizgiyle ayni dil).
+    /// Hayalet varken cumle ve catlak onundur: oyuncunun tarttigi silah odur.
+    /// </summary>
+    private void RefreshIdentity(PlayerCombat combat)
+    {
+        WeaponSO held = combat != null ? combat.currentWeapon : null;
+        if (held == null)
+        {
+            identityBox.Hide();
+            return;
+        }
+        identityBox.ShowCompare(held, "elindeki: " + held.DisplayName, AtelierKit.Cyan,
+            ghost, ghost != null ? ghost.DisplayName : null, AtelierKit.VioletSoft, true, describeOther: true);
     }
 
     private void DrawFigure()
@@ -352,6 +372,7 @@ public class StatsPanel : MonoBehaviour
         rackBox = AtelierKit.Box(aside, null, out _);
         diffText = AtelierKit.Text(rackBox, string.Empty, 14f, AtelierKit.Dim);
         equipButton = AtelierKit.Act(rackBox, "Raftan bir silaha dokun", EquipGhost, out equipText);
+        identityBox = WeaponIdentityBox.Create(aside);
         invBox = AtelierKit.Box(aside, null, out _);
 
         ModalUIRuntimeUtility.HideSceneLeftovers(overlay);

@@ -260,8 +260,7 @@ MonoBehaviour:
   attackCooldown: 2.7
   blockAngle: 125
   isGuarding: 0
-  blocksToBreakGuard: 3
-  damage: 16
+  blocksToBreakGuard: 5
   attackPoint: {fileID: 6021523436090824746}
   attackRadius: 1
   bladeSwingSeconds: 0.14

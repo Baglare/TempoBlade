@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemySO
   enemyName: Demon King
   prefab: {fileID: 5293514303875967720, guid: 990a7aa8609704f41add07f3873e9e8f, type: 3}
-  maxHealth: 800
-  damage: 54.000004
+  maxHealth: 1250
+  damage: 22
   moveSpeed: 6
   goldDrop: 150
   countsForProgression: 1

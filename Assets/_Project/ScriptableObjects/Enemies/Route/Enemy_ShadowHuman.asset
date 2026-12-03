@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemySO
   enemyName: "Reddedilen Yar\u0131: \u0130nsan"
   prefab: {fileID: 5293514303875967720, guid: 990a7aa8609704f41add07f3873e9e8f, type: 3}
-  maxHealth: 1000
-  damage: 54.000004
+  maxHealth: 1350
+  damage: 23
   moveSpeed: 6.6000004
   goldDrop: 225
   countsForProgression: 1

@@ -17,8 +17,8 @@ MonoBehaviour:
   description: "Yere dikilen bir an\u0131t gibi iner. Yava\u015Ft\u0131r; indi\u011Fi yerde kal\u0131r."
   icon: {fileID: 1008709038, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}
   weaponType: 3
-  damage: 150
-  attackRate: 1.1
+  damage: 30
+  attackRate: 0.8
   range: 1
   attackOffset: 1
   comboSteps: []
@@ -76,37 +76,37 @@ MonoBehaviour:
     prepTurnMultiplier: 1
   price: 250
   damagePerLevel:
-  - 1
-  - 1
-  - 2
-  - 2
+  - 1.5
+  - 1.5
   - 3
   - 3
+  - 4.5
+  - 4.5
+  - 6
+  - 6
+  - 7.5
+  - 7.5
   - 4
   - 4
-  - 5
-  - 5
-  - 2.5
-  - 2.5
-  - 2.5
-  - 2.5
-  - 2.5
+  - 4
+  - 4
+  - 4
   speedPerLevel:
-  - 0.01
-  - 0.01
-  - 0.02
-  - 0.02
-  - 0.03
-  - 0.03
+  - 0.016
+  - 0.016
+  - 0.032
+  - 0.032
+  - 0.048
+  - 0.048
+  - 0.064
+  - 0.064
+  - 0.08
+  - 0.08
   - 0.04
   - 0.04
-  - 0.05
-  - 0.05
-  - 0.025
-  - 0.025
-  - 0.025
-  - 0.025
-  - 0.025
+  - 0.04
+  - 0.04
+  - 0.04
   rangePerLevel:
   - 0
   - 0

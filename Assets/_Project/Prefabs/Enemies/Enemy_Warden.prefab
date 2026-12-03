@@ -367,7 +367,7 @@ MonoBehaviour:
   repositionDashCooldown: 1.5
   closePunishRange: 1.35
   closePunishWindup: 0.45
-  closePunishDamage: 16
+  closePunishDamage: 20
   closePunishStunDuration: 0.8
   closePunishCooldown: 2.4
   closePunishRecovery: 0.8
@@ -379,7 +379,7 @@ MonoBehaviour:
   berserkChargeSpeed: 10.5
   berserkChargeCooldown: 1.4
   berserkDuration: 5
-  collisionDamage: 11
+  collisionDamage: 18
   collisionDamageInterval: 0.45
   tempoConfig:
     sideDamageMultiplier:

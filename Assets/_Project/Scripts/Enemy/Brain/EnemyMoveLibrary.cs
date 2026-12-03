@@ -269,7 +269,7 @@ public static class EnemyMoveLibrary
         punish.parryable = false; punish.clashable = true; punish.clashPower = 1.8f;
         punish.playerStagger = 0.8f;
         punish.trackDegreesPerSecond = 120f;
-        AttackDefinition shove = A("shove", MotionBash, ThreatWeight.Light, 0.35f, 0.12f, 0.5f, 0.4f, 0f, 1.4f, 3f, 0.6f, 1.3f, 70f);
+        AttackDefinition shove = A("shove", MotionBash, ThreatWeight.Light, 0.35f, 0.12f, 0.5f, 0.4f, 0f, 1.4f, 3f, 0.5f, 1.3f, 70f);
         shove.clashable = false;
         shove.tags = AttackTag.AntiAggression;
         shove.playerStagger = 0.2f;
@@ -279,7 +279,7 @@ public static class EnemyMoveLibrary
         shove.lungeDistance = 0.3f;
         ParryData(shove, 15f, 35f, 0.45f, 0.85f);
         // V3 P4 kalkan darbesi (tasarim 4.2 Warden kalkan itmesi): blok geri tepmesindeki oyuncuya.
-        AttackDefinition bash = Punish(A("shield_bash", MotionBash, ThreatWeight.Light, 0.38f, 0.12f, 0.5f, 0.4f, 0f, 1.5f, 1.8f, 0.7f, 1.3f, 80f), 2.2f);
+        AttackDefinition bash = Punish(A("shield_bash", MotionBash, ThreatWeight.Light, 0.38f, 0.12f, 0.5f, 0.4f, 0f, 1.5f, 1.8f, 0.5f, 1.3f, 80f), 2.2f);
         bash.clashable = false;
         bash.guardDuringWindup = true;
         bash.playerStagger = 0.25f;

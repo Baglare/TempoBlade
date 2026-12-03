@@ -29,7 +29,6 @@ public class EnemyAssassin : EnemyBrain
     [Header("Assassin Settings")]
     public float detectionRange = 8f;
     public float attackRange = 1.4f;
-    public float attackDamage = 20f;
     public float attackCooldown = 2.5f;
     public float retreatDuration = 1.6f;
 
@@ -101,7 +100,7 @@ public class EnemyAssassin : EnemyBrain
         }
     }
 
-    protected override float MoveDamage(AttackDefinition move) => GetEffectiveDamage(attackDamage) * Mathf.Max(0f, move.damageMultiplier);
+    protected override float MoveDamage(AttackDefinition move) => GetEffectiveDamageFromData(12f) * Mathf.Max(0f, move.damageMultiplier);
 
     protected override void Update()
     {
@@ -281,7 +280,7 @@ public class EnemyAssassin : EnemyBrain
         {
             // Ertelenen (takas) darbe: isabet bayragi darbe gercekten uygulaninca yazilir.
             EnemyPlayerHitResult hitResult = EnemyPlayerHitUtility.ApplyMeleeHit(this, attackHitBuffer[i], strikeTarget,
-                GetEffectiveDamage(attackDamage) * settings.strikeDamageMultiplier, false, CurrentThreatId,
+                GetEffectiveDamageFromData(12f) * settings.strikeDamageMultiplier, false, CurrentThreatId,
                 landed => { if (landed.damaged) lastStrikeLanded = true; });
             if (!hitResult.isPlayer) continue;
             if (hitResult.damaged) lastStrikeLanded = true;

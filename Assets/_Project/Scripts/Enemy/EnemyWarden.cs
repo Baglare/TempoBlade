@@ -143,12 +143,12 @@ public class EnemyWarden : EnemyBrain, IParryReactive
 
     public override EnemyGuardProfile DefaultGuardProfile => new EnemyGuardProfile
     {
-        capacity = 90f,
+        capacity = 145f, // Denge 1. tur (gard artsin): kilicla (20) onden 7 vurusta kirilir
         arcDegrees = shieldFrontHalfAngle * 2f,
         healthReduction = 0.9f,
         guardDamageMultiplier = 1f,
         regenDelay = 1f,
-        regenPerSecond = 30f
+        regenPerSecond = 48f
     };
 
     /// <summary>
