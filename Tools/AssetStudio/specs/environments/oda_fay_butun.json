@@ -1,0 +1,863 @@
+{
+ "schema": "tb.env.intent/1",
+ "scene": "oda_fay_butun",
+ "kit": "astral_gothic",
+ "seed": 52,
+ "publish": true,
+ "maxTris": 345000,
+ "intent": "Fay Koprusu (butun): yildizin fay hatti uzerinde uzun, dar kopru-teras. Uzun kenarlar alcak, alti bosluk. Bati ucunda giris kemeri, dogu ucunda iki kapili revak. Ortada boydan boya altin fay cizgisi; ortada kisa bir yarik koprunun boynunu daraltir.",
+ "arena": {
+  "width": 42,
+  "height": 9
+ },
+ "apron": 1.75,
+ "fracture": 0.05,
+ "cornerCuts": [
+  {
+   "corner": "sw",
+   "x": 6.0,
+   "z": 6.0
+  },
+  {
+   "corner": "nw",
+   "x": 6.0,
+   "z": 6.0
+  }
+ ],
+ "mood": {
+  "moon": {
+   "color": "#DDDBDF",
+   "intensity": 0.56,
+   "rot": [
+    50,
+    30,
+    0
+   ]
+  },
+  "fill": {
+   "color": "#A5A1AB",
+   "intensity": 0.38,
+   "rot": [
+    34,
+    -38,
+    0
+   ]
+  },
+  "back": {
+   "color": "#7A62D8",
+   "intensity": 0.16,
+   "rot": [
+    28,
+    196,
+    0
+   ]
+  },
+  "atmosphere": {
+   "ambientSky": "#4F4B58",
+   "ambientEquator": "#3D3944",
+   "ambientGround": "#211C28",
+   "ambientIntensity": 1.0,
+   "reflection": {
+    "horizon": "#A79FB8",
+    "mid": "#8A82A0",
+    "top": "#15121A",
+    "intensity": 0.6
+   },
+   "fog": {
+    "mode": "linear",
+    "color": "#5B4C8E",
+    "start": 48,
+    "end": 130,
+    "max": 0.68
+   },
+   "heightFog": {
+    "top": -3,
+    "bottom": -24,
+    "color": "#7D6CBA",
+    "max": 0.96
+   },
+   "sky": {
+    "module": "plane",
+    "y": -24,
+    "size": 260,
+    "tileMeters": 90,
+    "color": "#F0E8FF"
+   },
+   "exposure": 1.0,
+   "bloom": {
+    "threshold": 1.0,
+    "intensity": 0.55,
+    "scatter": 0.7
+   },
+   "vignette": 0.28
+  }
+ },
+ "edges": {
+  "front": [
+   {
+    "style": "low",
+    "fracture": 0.1,
+    "crystals": 0.15,
+    "leaves": 0.7,
+    "rubble": 0,
+    "broken": [
+     "Parapet_Broken"
+    ]
+   }
+  ],
+  "back": [
+   {
+    "style": "low",
+    "fracture": 0.1,
+    "crystals": 0.15,
+    "leaves": 0.7,
+    "rubble": 0,
+    "broken": [
+     "Parapet_Broken"
+    ],
+    "part": 0.4
+   },
+   {
+    "style": "balustrade",
+    "posts": [
+     "Post_Tall",
+     "Lantern_Post",
+     "Post_Tall",
+     "Brazier"
+    ],
+    "fracture": 0,
+    "crystals": 0.1,
+    "leaves": 0.8,
+    "part": 0.2
+   },
+   {
+    "style": "low",
+    "fracture": 0.1,
+    "crystals": 0.15,
+    "leaves": 0.7,
+    "rubble": 0,
+    "broken": [
+     "Parapet_Broken"
+    ],
+    "part": 0.4
+   }
+  ],
+  "left": [
+   {
+    "style": "arcade",
+    "bays": [
+     "ArchBay_A"
+    ],
+    "piers": [
+     "Pier_Violet",
+     "Pier_Violet"
+    ],
+    "banners": [],
+    "lanterns": [
+     0
+    ],
+    "bannerScale": 1.15,
+    "doors": []
+   }
+  ],
+  "right": [
+   {
+    "style": "arcade",
+    "bays": [
+     "ArchBay_A",
+     "ArchBay_B"
+    ],
+    "piers": [
+     "Pier_Violet",
+     "Pier_Cyan",
+     "Pier_Violet"
+    ],
+    "banners": [
+     0,
+     2
+    ],
+    "lanterns": [
+     1
+    ],
+    "bannerScale": 1.15,
+    "doors": [
+     0,
+     1
+    ]
+   }
+  ],
+  "sw": [
+   {
+    "style": "low",
+    "fracture": 0.1,
+    "crystals": 0.15,
+    "leaves": 0.7,
+    "rubble": 0,
+    "broken": [
+     "Parapet_Broken"
+    ]
+   }
+  ],
+  "nw": [
+   {
+    "style": "balustrade",
+    "posts": [
+     "Post_Tall",
+     "Lantern_Post",
+     "Post_Tall",
+     "Brazier"
+    ],
+    "fracture": 0,
+    "crystals": 0.1,
+    "leaves": 0.8
+   }
+  ]
+ },
+ "landmarks": [
+  {
+   "kind": "statue",
+   "pos": [
+    -12,
+    10.845510580294942
+   ],
+   "yaw": 0,
+   "scale": 0.9,
+   "lightColor": "#FFD7A0",
+   "lightIntensity": 10
+  },
+  {
+   "kind": "statue",
+   "pos": [
+    12,
+    10.845510580294942
+   ],
+   "yaw": 0,
+   "scale": 0.9,
+   "lightColor": "#FFD7A0",
+   "lightIntensity": 10
+  },
+  {
+   "kind": "tree",
+   "pos": [
+    0,
+    12.045510580294941
+   ],
+   "module": "Tree_A",
+   "yaw": 180,
+   "scale": 1.0
+  },
+  {
+   "kind": "prop",
+   "module": "Lantern_Post",
+   "pos": [
+    -6,
+    -6.245510580294942
+   ],
+   "yaw": 0
+  },
+  {
+   "kind": "light",
+   "pos": [
+    -6,
+    -6.545510580294942
+   ],
+   "y": 2.6,
+   "color": "amber",
+   "intensity": 5,
+   "range": 7,
+   "tag": "lantern"
+  },
+  {
+   "kind": "prop",
+   "module": "Lantern_Post",
+   "pos": [
+    6,
+    -6.245510580294942
+   ],
+   "yaw": 0
+  },
+  {
+   "kind": "light",
+   "pos": [
+    6,
+    -6.545510580294942
+   ],
+   "y": 2.6,
+   "color": "amber",
+   "intensity": 5,
+   "range": 7,
+   "tag": "lantern"
+  },
+  {
+   "kind": "prop",
+   "module": "FrozenSlab_A",
+   "pos": [
+    -4,
+    12.845510580294942
+   ],
+   "y": 1.2,
+   "yaw": 0,
+   "rx": 12,
+   "tags": [
+    "frozen",
+    "slowBob"
+   ]
+  },
+  {
+   "kind": "prop",
+   "module": "FrozenSlab_C",
+   "pos": [
+    15,
+    11.445510580294942
+   ],
+   "y": 2.0,
+   "yaw": 50,
+   "rx": 4,
+   "tags": [
+    "frozen",
+    "slowBob"
+   ]
+  },
+  {
+   "kind": "rift",
+   "pos": [
+    1.0,
+    6.645510580294942
+   ],
+   "radius": 3.3,
+   "jag": 0.22,
+   "seed": 3,
+   "walls": 4,
+   "stones": 6,
+   "light": 34
+  },
+  {
+   "kind": "light",
+   "pos": [
+    19.0,
+    3.0
+   ],
+   "y": 3.4,
+   "color": "cyan",
+   "intensity": 7,
+   "range": 10,
+   "tag": "doorCyan"
+  },
+  {
+   "kind": "light",
+   "pos": [
+    0,
+    -4.845510580294942
+   ],
+   "y": 3.0,
+   "color": "amber",
+   "intensity": 4,
+   "range": 9,
+   "tag": "warm",
+   "priority": 2
+  }
+ ],
+ "void": {
+  "floatStones": 18,
+  "far": [
+   {
+    "module": "FarRing",
+    "pos": [
+     -17,
+     -7.5,
+     28
+    ],
+    "yaw": 10
+   },
+   {
+    "module": "FarTower_A",
+    "pos": [
+     -34,
+     -26,
+     52
+    ],
+    "yaw": 20
+   },
+   {
+    "module": "FarTower_B",
+    "pos": [
+     -22,
+     -24,
+     44
+    ],
+    "yaw": 70,
+    "scale": 0.95
+   },
+   {
+    "module": "FarTower_B",
+    "pos": [
+     -5,
+     -25,
+     47
+    ],
+    "yaw": 35,
+    "scale": 0.9
+   },
+   {
+    "module": "FarTower_A",
+    "pos": [
+     10,
+     -30,
+     58
+    ],
+    "yaw": 48,
+    "scale": 0.95
+   },
+   {
+    "module": "FarTower_B",
+    "pos": [
+     24,
+     -24,
+     43
+    ],
+    "yaw": 12,
+    "scale": 0.9
+   },
+   {
+    "module": "FarBridge",
+    "pos": [
+     -12,
+     -11,
+     43
+    ],
+    "yaw": -8
+   },
+   {
+    "module": "FarBridge",
+    "pos": [
+     -31,
+     -8,
+     2
+    ],
+    "yaw": -78
+   },
+   {
+    "module": "FarBridge",
+    "pos": [
+     12,
+     -12,
+     30
+    ],
+    "yaw": -24,
+    "scale": 0.9
+   },
+   {
+    "module": "FarTower_B",
+    "pos": [
+     32,
+     -24,
+     12
+    ],
+    "yaw": 5,
+    "scale": 0.9
+   },
+   {
+    "module": "FarTower_B",
+    "pos": [
+     -31,
+     -22,
+     16
+    ],
+    "yaw": 33,
+    "scale": 0.8
+   },
+   {
+    "module": "BackArcade_Broken",
+    "pos": [
+     -9.5,
+     -14.6,
+     31
+    ],
+    "yaw": 7
+   },
+   {
+    "module": "BackArcade_A",
+    "pos": [
+     17.5,
+     -15.8,
+     34
+    ],
+    "yaw": -12
+   },
+   {
+    "module": "BackArcade_A",
+    "pos": [
+     -26,
+     -15.0,
+     23
+    ],
+    "yaw": -40
+   },
+   {
+    "module": "BackArcade_Broken",
+    "pos": [
+     4,
+     -20.5,
+     41
+    ],
+    "yaw": -4,
+    "scale": 1.2
+   },
+   {
+    "module": "BackArcade_A",
+    "pos": [
+     -22,
+     -22,
+     46
+    ],
+    "yaw": 14,
+    "scale": 1.3
+   },
+   {
+    "module": "BackCrystal",
+    "pos": [
+     -15.5,
+     -9.5,
+     27
+    ],
+    "yaw": 20,
+    "scale": 0.7
+   },
+   {
+    "module": "BackCrystal",
+    "pos": [
+     4.4,
+     -9.6,
+     29
+    ],
+    "yaw": 110,
+    "scale": 0.72
+   },
+   {
+    "module": "BackCrystal",
+    "pos": [
+     -2.6,
+     -13.0,
+     37
+    ],
+    "yaw": 60,
+    "scale": 0.95
+   },
+   {
+    "module": "BackCrystal",
+    "pos": [
+     -19,
+     -7.5,
+     14.5
+    ],
+    "yaw": 200,
+    "scale": 0.6
+   },
+   {
+    "module": "BackCrystal",
+    "pos": [
+     21,
+     -8.5,
+     24
+    ],
+    "yaw": 300,
+    "scale": 0.65
+   },
+   {
+    "module": "BrokenHalo",
+    "pos": [
+     -3,
+     -5,
+     30
+    ],
+    "yaw": -12,
+    "rx": 62,
+    "scale": 0.9
+   }
+  ],
+  "mist": {
+   "count": 34,
+   "color": "#B3A6D8"
+  },
+  "veils": [
+   {
+    "pos": [
+     -6,
+     -11.5,
+     35
+    ],
+    "size": [
+     34,
+     11
+    ],
+    "alpha": 0.5
+   },
+   {
+    "pos": [
+     14,
+     -13.0,
+     38
+    ],
+    "size": [
+     34,
+     11
+    ],
+    "alpha": 0.5
+   },
+   {
+    "pos": [
+     0,
+     -15.5,
+     47
+    ],
+    "size": [
+     56,
+     13
+    ],
+    "alpha": 0.6
+   }
+  ],
+  "shafts": [
+   {
+    "pos": [
+     -13.5,
+     5.5,
+     15.5
+    ],
+    "size": [
+     5,
+     14
+    ],
+    "rot": [
+     0,
+     0,
+     -22
+    ],
+    "alpha": 0.1
+   },
+   {
+    "pos": [
+     -4.0,
+     4.0,
+     19.0
+    ],
+    "size": [
+     6,
+     14
+    ],
+    "rot": [
+     0,
+     0,
+     -22
+    ],
+    "alpha": 0.07
+   }
+  ]
+ },
+ "floor": {
+  "slabSize": 2.5,
+  "joint": 0.03,
+  "jointAxes": [
+   4,
+   58,
+   122
+  ],
+  "channelSource": {
+   "item": 0,
+   "angle": 0
+  },
+  "calm": {
+   "pos": [
+    0,
+    -2.5
+   ],
+   "radius": 5.5,
+   "fade": 3.0
+  },
+  "chips": 0.3,
+  "detailSpec": {
+   "crests": 7,
+   "cracks": 5,
+   "shardGroups": 6,
+   "leafDrifts": 36,
+   "looseLeaves": 96
+  },
+  "puddles": [
+   {
+    "pos": [
+     -11,
+     2.5
+    ],
+    "size": [
+     3.0,
+     1.4
+    ],
+    "amount": 1.5
+   },
+   {
+    "pos": [
+     6,
+     -3.5
+    ],
+    "size": [
+     3.4,
+     1.5
+    ],
+    "amount": 1.5
+   },
+   {
+    "pos": [
+     14,
+     3.0
+    ],
+    "size": [
+     2.0,
+     1.2
+    ],
+    "amount": 1.3
+   },
+   {
+    "pos": [
+     -3,
+     -6.0
+    ],
+    "size": [
+     1.2,
+     0.7
+    ],
+    "amount": 1.8
+   }
+  ],
+  "inlay": [
+   {
+    "type": "ring",
+    "pos": [
+     -16.5,
+     0
+    ],
+    "radius": 3.0,
+    "width": 0.12,
+    "double": 0.16
+   },
+   {
+    "type": "ring",
+    "pos": [
+     16.5,
+     0
+    ],
+    "radius": 3.0,
+    "width": 0.12,
+    "double": 0.16
+   },
+   {
+    "type": "line",
+    "a": [
+     -14.0,
+     0
+    ],
+    "b": [
+     14.0,
+     0
+    ],
+    "width": 0.16,
+    "double": 0.22
+   },
+   {
+    "type": "star",
+    "pos": [
+     0,
+     0
+    ],
+    "size": 1.6,
+    "rot": 0
+   }
+  ],
+  "cracks": [
+   {
+    "pos": [
+     -20,
+     -0.6
+    ],
+    "dir": 0,
+    "length": 14,
+    "width": 0.06
+   },
+   {
+    "pos": [
+     -6,
+     -1.2
+    ],
+    "dir": 2,
+    "length": 12,
+    "width": 0.065
+   },
+   {
+    "pos": [
+     6,
+     -0.8
+    ],
+    "dir": 358,
+    "length": 13,
+    "width": 0.06
+   },
+   {
+    "pos": [
+     9,
+     -1
+    ],
+    "dir": 250,
+    "length": 6,
+    "width": 0.04
+   }
+  ]
+ },
+ "views": {
+  "plan_70": [
+   0,
+   0,
+   70,
+   3.230769230769231
+  ],
+  "genel_35": [
+   0,
+   -1.5,
+   35,
+   2.3333333333333335
+  ],
+  "oyun_merkez": [
+   0,
+   0,
+   35
+  ],
+  "oyun_bati": [
+   -14,
+   0,
+   35
+  ],
+  "oyun_dogu": [
+   14,
+   2,
+   35
+  ]
+ },
+ "start": [
+  -16.5,
+  0.0
+ ],
+ "interactables": [
+  {
+   "kind": "hangSlab",
+   "pos": [
+    -3.5,
+    -2.2
+   ]
+  },
+  {
+   "kind": "crystalCover",
+   "pos": [
+    9.5,
+    3.4
+   ]
+  }
+ ]
+}

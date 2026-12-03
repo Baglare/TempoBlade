@@ -25,7 +25,7 @@ public static class EnemyLineOfSightUtility
         for (int i = 0; i < hits.Length; i++)
         {
             Collider2D col = hits[i].collider;
-            if (!IsRelevantSolid(col))
+            if (!IsRelevantSolid(col) || ProjectilePassThrough.Lets(col))
                 continue;
 
             Transform hitTransform = col.transform;

@@ -26,7 +26,8 @@ class Layout:
         self.d = a["height"] / math.sin(ec.ELEVATION)
         self.inst, self.lights, self.fog, self.parts = [], [], [], []
         self.blockers, self.contacts, self.puddles, self.leaf_spots, self.warn = [], [], [], [], []
-        self.no_inlay, self.uprights = [], []
+        self.no_inlay, self.uprights, self.holes = [], [], []
+        self.doors, self.interactables = [], []
         self.fracture = spec.get("fracture", .3)
 
     # ---------------------------------------------------------------- yardimcilar
@@ -140,10 +141,15 @@ class Layout:
                 self.put("Buttress_Flying", x + out[0] * .9, z + out[1] * .9, 0, yaw, 1, "wall_" + name)
             if m != "Pier_Broken" and (k in r["banners"] if "banners" in r else k % 2 == 1):
                 self.put("Banner", x - out[0] * 1.18, z - out[1] * 1.18, 6.35, yaw, r.get("bannerScale", 1.18), "banners", ["wind"])
+        doors = r.get("doors", [])
         for k in range(len(joints) - 1):
             (x0, z0), (x1, z1) = joints[k], joints[k + 1]
-            # kemer acikliginda alcak korkuluk: bosluk gorunur, sinir okunur
+            # kemer acikliginda alcak korkuluk: bosluk gorunur, sinir okunur. Kapi gozunde korkuluk yok: muhur orada durur.
             mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
+            if k in doors:
+                self.doors.append({"pos": [round(mx, 3), round(mz, 3)], "inward": [round(-out[0], 4), round(-out[1], 4)],
+                                   "edge": [round(mx - out[0] * 1.3, 3), round(mz - out[1] * 1.3, 3)], "wall": name})
+                continue
             self.put("Parapet", mx, mz, 0, yaw, [.62, .9, .8], "wall_" + name)
             if rg.random() < .7:
                 self.leaf_spots.append((mx - out[0] * 1.0, mz - out[1] * 1.0, yaw, "Leaves_Drift" if rg.random() < .5 else "Leaves_A"))
@@ -297,16 +303,95 @@ class Layout:
         x, z = m["pos"]
         self.put(m.get("module", "Column_Broken"), x, z, m.get("y", 0), m.get("yaw", 0), m.get("scale", 1), "landmark", ["wall"])
         self.contacts.append({"pos": [x, z], "radius": 1.4})
+        self.block(m, x, z)
 
     def lm_prop(self, m):
         x, z = m["pos"]
         self.put(m["module"], x, z, m.get("y", 0), m.get("yaw", 0), m.get("scale", 1), m.get("group", "props"), m.get("tags", []),
                  m.get("rx", 0), m.get("rz", 0))
+        self.block(m, x, z)
+
+    def block(self, m, x, z):
+        """Dekorun oynanis engeli: {"circle": r} ya da {"box": [en, derinlik]} (modulun yaw'iyla doner)."""
+        b = m.get("blocker")
+        if not b:
+            return
+        if "circle" in b:
+            self.blockers.append({"shape": "circle", "reason": m.get("module", "prop"), "pos": [x, z], "radius": b["circle"]})
+        else:
+            w, d = b["box"]
+            a = math.radians(m.get("yaw", 0))
+            ca, sa = math.cos(a), math.sin(a)
+            pts = []
+            for u, v in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)):
+                pts.append([round(x + u * ca + v * sa, 3), round(z - u * sa + v * ca, 3)])
+            self.blockers.append({"shape": "polygon", "reason": m.get("module", "prop"), "points": pts})
+        self.contacts.append({"pos": [x, z], "radius": m.get("contact", 1.6)})
+        self.no_inlay.append({"pos": [x, z], "radius": m.get("noInlay", 1.4)})
+
+    def interactable(self, m):
+        """Oynanista vurulan nesneler. hangSlab: zemindeki civi vurulunca havada donmus levha duser, dustugu yer siper olur.
+        crystalCover: kristal obegi siperdir; kilicla kirilir, parcalari cevredeki dusmanlara savrulur."""
+        x, z = m["pos"]
+        rg = random.Random("%s/int/%d" % (self.s["seed"], len(self.interactables)))
+        rec = {"kind": m["kind"], "pos": [x, z]}
+        if m["kind"] == "hangSlab":
+            hgt = m.get("height", 4.6)
+            rec.update(height=hgt, radius=m.get("radius", 2.2), landed=m.get("landed", 1.3))
+            rec["nail"] = len(self.inst)
+            self.put("Anchor_Nail", x, z, 0, rg.uniform(0, 360), 1, "interactable", ["interactable"])
+            rec["slab"] = len(self.inst)
+            self.put(m.get("module", "FrozenSlab_C"), x, z, hgt, rg.uniform(0, 360), m.get("scale", 1.0), "interactable",
+                     ["interactable", "slowBob"], rg.uniform(-12, 12), rg.uniform(-12, 12))
+            self.no_inlay.append({"pos": [x, z], "radius": 1.0})   # civinin isigi emisyondan: yerel isik butcesini yemez
+        elif m["kind"] == "crystalCover":
+            r = m.get("radius", 1.05)
+            rec.update(radius=r, hits=m.get("hits", 3), burst=m.get("burst", 2.8))
+            rec["crystal"] = len(self.inst)
+            self.put(m.get("module", "Crystal_A"), x, z, m.get("y", -.25), rg.uniform(0, 360), m.get("scale", 1.0), "interactable",
+                     ["interactable", "crystalPulse"])
+            rec["blocker"] = len(self.blockers)
+            self.blockers.append({"shape": "circle", "reason": "crystalCover", "pos": [x, z], "radius": r})
+            self.contacts.append({"pos": [x, z], "radius": 1.6})
+            self.no_inlay.append({"pos": [x, z], "radius": 1.4})
+        else:
+            raise SystemExit("bilinmeyen etkilesim: " + m["kind"])
+        self.interactables.append(rec)
 
     def lm_light(self, m):
         x, z = m["pos"]
         col = {"violet": VIOLET, "cyan": CYAN, "amber": AMBER}[m["color"]]
         self.local_light(m.get("priority", 1), "point", (x, m.get("y", 2.5), z), col, m["intensity"], m["range"], m.get("tag", "accent"))
+
+    def lm_rift(self, m):
+        """Yarik: zeminde bosluga acilan delik. Levhalar kopar, kenar kaya govdeyle biter; dipte mor isik, icinde asili taslar.
+        Oynanista daire engeldir (oyun duzleminde elips)."""
+        x, z = m["pos"]
+        R = m["radius"]
+        rg = random.Random("%s/rift/%s" % (self.s["seed"], m.get("seed", 0)))
+        self.holes.append({"pos": [x, z], "radius": R, "jag": m.get("jag", .18), "seed": m.get("seed", 0)})
+        self.blockers.append({"shape": "circle", "reason": "rift", "pos": [x, z], "radius": round(R * (1 - m.get("jag", .18) * .3) - .2, 3)})
+        self.no_inlay.append({"pos": [x, z], "radius": R * 1.25 + .5})
+        # ic duvar: kameraya bakan (guneydeki) kenarin karsisi, kuzey yarisi gorunur
+        for k in range(m.get("walls", 5)):
+            a = math.radians(30 + 120 * k / max(1, m.get("walls", 5) - 1))
+            px, pz = x + math.cos(a) * (R - .2), z + math.sin(a) * (R - .2)
+            yaw = math.degrees(math.atan2(-(px - x), -(pz - z))) + 180
+            self.put("Cliff", px, pz, -.05, yaw, [.42, .55, .42], "rift", ["rift"])
+        for k in range(m.get("crystals", 4)):
+            a = rg.uniform(.3, 2.8)
+            self.put(rg.choice(("CliffCrystals", "Crystal_B")), x + math.cos(a) * (R - .9), z + math.sin(a) * (R - .9),
+                     rg.uniform(-2.6, -1.2), rg.uniform(0, 360), rg.uniform(.6, .9), "rift", ["rift", "crystalPulse"], rx=rg.uniform(-25, 25))
+        for k in range(m.get("stones", 7)):
+            a, d = rg.uniform(0, 6.28), rg.uniform(.15, .75) * R
+            self.put(rg.choice(("FloatStone_A", "FloatStone_B", "FrozenSlab_A", "FrozenSlab_C", "FrozenShard")), x + math.cos(a) * d,
+                     z + math.sin(a) * d, rg.uniform(-5.5, -1.0), rg.uniform(0, 360), rg.uniform(.4, .8), "rift", ["slowBob", "tier3Rise"],
+                     rg.uniform(-20, 20), rg.uniform(-20, 20))
+        self.local_light(0, "point", (x, -3.0, z), VIOLET, m.get("light", 40.0), R * 3.2, "riftGlow")
+        self.fog.append({"kind": "shaft", "pos": [x, 2.5, z], "size": [R * 1.4, 8], "rot": [0, 0, 0], "color": "#8A5CFF", "alpha": .16})
+        for k in range(3):
+            self.parts.append({"kind": "ember", "pos": [round(x + rg.uniform(-1, 1), 2), -1.0, round(z + rg.uniform(-1, 1), 2)],
+                               "size": [R, 2, R], "rate": 5, "color": "#B58CFF"})
 
     # ---------------------------------------------------------------- Hub: Duran Saniye
     def style_gap(self, name, a, b, out, yaw, rg, r, first):
@@ -502,6 +587,8 @@ class Layout:
                 self.edge(names[i], a, b, out, runs)
         for m in s.get("landmarks", []):
             getattr(self, "lm_" + m["kind"])(m)
+        for m in s.get("interactables", []):
+            self.interactable(m)
         self.void(s.get("void", {}))
         sea = s["mood"]["atmosphere"]["sky"]["y"]
         for f in self.fog:                       # kart bulut denizini keserse duz cizgi gorunur
@@ -540,6 +627,10 @@ class Layout:
         for kind, tags in kinds:
             self.inst.insert(0, {"module": "%s_%s" % (kind, scene), "pos": [0, 0, 0], "rot": [0, 0, 0], "scale": [1, 1, 1],
                                  "group": "floor", "tags": tags})
+        for rec in self.interactables:            # zemin parcalari basa eklendi: ornek sirasi kaydi
+            for key in ("nail", "slab", "crystal"):
+                if key in rec:
+                    rec[key] += len(kinds)
 
         def rr(p):
             return [round(v, 3) for v in p]
@@ -547,7 +638,8 @@ class Layout:
             "schema": "tb.layout/1", "scene": scene, "kit": s["kit"], "seed": s["seed"], "intent": s.get("intent", ""),
             "space": "sahne uzayi: koken arena merkezi, x sag, y yukari, z kameradan uzaga, metre; rot Unity euler (derece)",
             "arena": {"width": self.w, "height": self.h, "depth": round(self.d, 3), "walkable": [rr(p) for p in play],
-                      "blockers": self.blockers},
+                      "blockers": self.blockers, "doors": self.doors, "interactables": self.interactables,
+                      "start": s.get("start", [0, round(-self.d / 2 + 4.0, 3)]), "spawns": s.get("spawns", [])},
             "floor": {"outline": [rr(p) for p in self.floor_outline], "uvRect": rect, "slabSize": fl["slabSize"],
                       "joint": fl["joint"], "jointAxes": fl.get("jointAxes", [8, 63, 128]), "edges": [[rr(p) for p in sg] for sg in segs],
                       "puddles": [dict(p, pos=rr(p["pos"])) for p in self.puddles],
@@ -560,6 +652,8 @@ class Layout:
         }
         if "views" in s:
             result["views"] = s["views"]
+        if self.holes:
+            result["floor"]["holes"] = self.holes
         for key in ("channelSource", "arenaRing", "calm", "detailSpec", "chips"):
             if key in fl:
                 result["floor"][key] = fl[key]

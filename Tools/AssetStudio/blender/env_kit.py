@@ -1166,6 +1166,10 @@ def _(mb, corner=None):
 import env_kit_hub  # noqa: E402
 env_kit_hub.register(module, {"lantern": lantern, "lancet_path": lancet_path})
 
+# ================================================================ Paket 5: oda cesitliligi (env_kit_arena.py)
+import env_kit_arena  # noqa: E402
+env_kit_arena.register(module, {})
+
 
 
 def silhouette_area(mb, tex_path, px=420):
@@ -1264,8 +1268,31 @@ def build_floor(layout):
         uv = [((v[0] * ca - v[1] * sa) / 4 + ox, (v[0] * sa + v[1] * ca) / 4 + oy) for v in verts]
         uvs = [[uv[i] for i in f] for f in faces]
         mb.part(verts, faces, "EnvFloor", uvs, 60)
-    base = [(p[0], p[1], -.065) for p in outline]
-    mb.part(base, [list(range(len(base)))], "EnvRock")
+    if not fl.get("holes"):
+        base = [(p[0], p[1], -.065) for p in outline]
+        mb.part(base, [list(range(len(base)))], "EnvRock")
+    else:                                   # yarikli zemin: taban 0,5 m karelerden, yarigin altinda yok
+        xs, ys = [p[0] for p in outline], [p[1] for p in outline]
+        q = .5
+        y = min(ys)
+        while y < max(ys):
+            x = min(xs)
+            while x < max(xs):
+                c = (x + q / 2, y + q / 2)
+                if inside(c, outline) and not es.hole_at(layout, c, -.35):
+                    mb.part([(x, y, -.065), (x + q, y, -.065), (x + q, y + q, -.065), (x, y + q, -.065)], [[0, 1, 2, 3]], "EnvRock")
+                x += q
+            y += q
+        for c in cells:                       # yarik kenarindaki levhalar kalin kaya govdeyle biter
+            n = len(c["poly"])
+            ctr = (sum(p[0] for p in c["poly"]) / n, sum(p[1] for p in c["poly"]) / n)
+            if not es.hole_at(layout, ctr, 1.6):
+                continue
+            ring = rough(c["poly"], .3)
+            d = len(ring)
+            vs = [(p[0], p[1], -.09) for p in ring] + [(p[0], p[1], -rg.uniform(.6, 1.4)) for p in ring]
+            fs = [[i, (i + 1) % d, d + (i + 1) % d, d + i] for i in range(d)] + [list(range(2 * d - 1, d - 1, -1))]
+            mb.part(vs, fs, "EnvRock")
     return mb, lambda v: ((v.x - u0) / (u1 - u0), (v.y - v0) / (v1 - v0))
 
 
@@ -1368,7 +1395,7 @@ def build_cracks(layout):
             ang = base + (ang - base) * .45 + rg.gauss(0, .62)
             p = (p[0] + math.cos(ang) * st, p[1] + math.sin(ang) * st)
             L += st
-            if not inside(p, outline):
+            if not inside(p, outline) or es.hole_at(layout, p, .15):
                 break
             pts.append(p)
             ws.append(w * max(0.0, 1 - L / length) * rg.uniform(.6, 1.35) + .004)

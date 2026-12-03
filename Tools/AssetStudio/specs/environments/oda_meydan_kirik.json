@@ -1,0 +1,996 @@
+{
+ "schema": "tb.env.intent/1",
+ "scene": "oda_meydan_kirik",
+ "kit": "astral_gothic",
+ "seed": 71,
+ "publish": true,
+ "maxTris": 400000,
+ "intent": "Yildiz Meydani (kirik): genis sekizgen meydan. Ortada yildiz parcasinin dustugu yarik; kalabalik onun cevresinde doner. Dort kapi: iki capraz arka revak ve iki yan revakta. Siper yok; tehlike cevrilmek.",
+ "arena": {
+  "width": 36,
+  "height": 20
+ },
+ "apron": 1.75,
+ "fracture": 0.5,
+ "cornerCuts": [
+  {
+   "corner": "sw",
+   "x": 7.0,
+   "z": 7.0
+  },
+  {
+   "corner": "se",
+   "x": 7.0,
+   "z": 7.0
+  },
+  {
+   "corner": "ne",
+   "x": 7.0,
+   "z": 7.0
+  },
+  {
+   "corner": "nw",
+   "x": 7.0,
+   "z": 7.0
+  }
+ ],
+ "mood": {
+  "moon": {
+   "color": "#DDDBDF",
+   "intensity": 0.56,
+   "rot": [
+    50,
+    30,
+    0
+   ]
+  },
+  "fill": {
+   "color": "#A5A1AB",
+   "intensity": 0.38,
+   "rot": [
+    34,
+    -38,
+    0
+   ]
+  },
+  "back": {
+   "color": "#7A62D8",
+   "intensity": 0.16,
+   "rot": [
+    28,
+    196,
+    0
+   ]
+  },
+  "atmosphere": {
+   "ambientSky": "#4F4B58",
+   "ambientEquator": "#3D3944",
+   "ambientGround": "#211C28",
+   "ambientIntensity": 1.0,
+   "reflection": {
+    "horizon": "#A79FB8",
+    "mid": "#8A82A0",
+    "top": "#15121A",
+    "intensity": 0.6
+   },
+   "fog": {
+    "mode": "linear",
+    "color": "#5B4C8E",
+    "start": 48,
+    "end": 130,
+    "max": 0.68
+   },
+   "heightFog": {
+    "top": -3,
+    "bottom": -24,
+    "color": "#7D6CBA",
+    "max": 0.96
+   },
+   "sky": {
+    "module": "plane",
+    "y": -24,
+    "size": 260,
+    "tileMeters": 90,
+    "color": "#F0E8FF"
+   },
+   "exposure": 1.0,
+   "bloom": {
+    "threshold": 1.0,
+    "intensity": 0.55,
+    "scatter": 0.7
+   },
+   "vignette": 0.28
+  }
+ },
+ "edges": {
+  "nw": [
+   {
+    "style": "arcade",
+    "bays": [
+     "ArchBay_Broken",
+     "ArchBay_B"
+    ],
+    "piers": [
+     "Pier_Violet",
+     "Pier_Violet",
+     "Pier_Violet"
+    ],
+    "banners": [
+     1
+    ],
+    "lanterns": [
+     0
+    ],
+    "bannerScale": 1.15,
+    "doors": [
+     1
+    ]
+   }
+  ],
+  "ne": [
+   {
+    "style": "arcade",
+    "bays": [
+     "ArchBay_A",
+     "ArchBay_Broken"
+    ],
+    "piers": [
+     "Pier_Violet",
+     "Pier_Violet",
+     "Pier_Violet"
+    ],
+    "banners": [
+     1
+    ],
+    "lanterns": [
+     2
+    ],
+    "bannerScale": 1.15,
+    "doors": [
+     0
+    ]
+   }
+  ],
+  "left": [
+   {
+    "style": "parapet",
+    "posts": [
+     "Post_Crystal",
+     "Brazier",
+     "Post_Block",
+     "Post_Crystal"
+    ],
+    "fracture": 0.8,
+    "crystals": 0.8,
+    "leaves": 0.3,
+    "rubble": 0.3,
+    "part": 0.35
+   },
+   {
+    "style": "arcade",
+    "bays": [
+     "ArchBay_A"
+    ],
+    "piers": [
+     "Pier_Violet",
+     "Pier_Violet"
+    ],
+    "banners": [],
+    "lanterns": [],
+    "bannerScale": 1.15,
+    "doors": [
+     0
+    ]
+   },
+   {
+    "style": "parapet",
+    "posts": [
+     "Post_Crystal",
+     "Brazier",
+     "Post_Block",
+     "Post_Crystal"
+    ],
+    "fracture": 0.8,
+    "crystals": 0.8,
+    "leaves": 0.3,
+    "rubble": 0.3,
+    "part": 0.35
+   }
+  ],
+  "right": [
+   {
+    "style": "parapet",
+    "posts": [
+     "Post_Crystal",
+     "Brazier",
+     "Post_Block",
+     "Post_Crystal"
+    ],
+    "fracture": 0.8,
+    "crystals": 0.8,
+    "leaves": 0.3,
+    "rubble": 0.3,
+    "part": 0.35
+   },
+   {
+    "style": "arcade",
+    "bays": [
+     "ArchBay_A"
+    ],
+    "piers": [
+     "Pier_Violet",
+     "Pier_Violet"
+    ],
+    "banners": [],
+    "lanterns": [],
+    "bannerScale": 1.15,
+    "doors": [
+     0
+    ]
+   },
+   {
+    "style": "parapet",
+    "posts": [
+     "Post_Crystal",
+     "Brazier",
+     "Post_Block",
+     "Post_Crystal"
+    ],
+    "fracture": 0.8,
+    "crystals": 0.8,
+    "leaves": 0.3,
+    "rubble": 0.3,
+    "part": 0.35
+   }
+  ],
+  "back": [
+   {
+    "style": "parapet",
+    "posts": [
+     "Post_Crystal",
+     "Brazier",
+     "Post_Block",
+     "Post_Crystal"
+    ],
+    "fracture": 0.8,
+    "crystals": 0.8,
+    "leaves": 0.3,
+    "rubble": 0.3
+   }
+  ],
+  "front": [
+   {
+    "style": "low",
+    "fracture": 0.8,
+    "crystals": 0.7,
+    "leaves": 0.3,
+    "rubble": 0.3,
+    "broken": [
+     "Parapet_Broken"
+    ]
+   }
+  ],
+  "sw": [
+   {
+    "style": "low",
+    "fracture": 0.8,
+    "crystals": 0.7,
+    "leaves": 0.3,
+    "rubble": 0.3,
+    "broken": [
+     "Parapet_Broken"
+    ]
+   }
+  ],
+  "se": [
+   {
+    "style": "low",
+    "fracture": 0.8,
+    "crystals": 0.7,
+    "leaves": 0.3,
+    "rubble": 0.3,
+    "broken": [
+     "Parapet_Broken"
+    ]
+   }
+  ]
+ },
+ "landmarks": [
+  {
+   "kind": "crystals",
+   "pos": [
+    -21,
+    -4
+   ],
+   "y": -0.6,
+   "module": "Crystal_A",
+   "scale": 0.85
+  },
+  {
+   "kind": "crystals",
+   "pos": [
+    21,
+    -3
+   ],
+   "y": -0.6,
+   "module": "Crystal_C",
+   "scale": 0.85
+  },
+  {
+   "kind": "prop",
+   "module": "FrozenShard",
+   "pos": [
+    -22,
+    6
+   ],
+   "y": 2.8,
+   "yaw": 100,
+   "rx": -4,
+   "tags": [
+    "frozen",
+    "slowBob"
+   ]
+  },
+  {
+   "kind": "prop",
+   "module": "FrozenSlab_A",
+   "pos": [
+    22,
+    8
+   ],
+   "y": 1.2,
+   "yaw": 150,
+   "rx": 12,
+   "tags": [
+    "frozen",
+    "slowBob"
+   ]
+  },
+  {
+   "kind": "prop",
+   "module": "FrozenSlab_C",
+   "pos": [
+    0,
+    21.43446795621098
+   ],
+   "y": 2.0,
+   "yaw": 200,
+   "rx": 4,
+   "tags": [
+    "frozen",
+    "slowBob"
+   ]
+  },
+  {
+   "kind": "rift",
+   "pos": [
+    0,
+    1.5
+   ],
+   "radius": 4.3,
+   "jag": 0.2,
+   "seed": 7,
+   "walls": 3,
+   "stones": 7,
+   "light": 46
+  },
+  {
+   "kind": "spire",
+   "pos": [
+    0,
+    20.83446795621098
+   ],
+   "yaw": 10
+  },
+  {
+   "kind": "prop",
+   "module": "Column_Fallen",
+   "pos": [
+    -12.0,
+    -8.5
+   ],
+   "yaw": 35,
+   "scale": 0.95,
+   "tags": [
+    "wall",
+    "cover"
+   ],
+   "blocker": {
+    "box": [
+     5.13,
+     1.3775
+    ]
+   },
+   "contact": 2.6,
+   "noInlay": 2.6
+  }
+ ],
+ "void": {
+  "floatStones": 18,
+  "far": [
+   {
+    "module": "FarRing",
+    "pos": [
+     -17,
+     -7.5,
+     28
+    ],
+    "yaw": 10
+   },
+   {
+    "module": "FarTower_A",
+    "pos": [
+     -34,
+     -26,
+     52
+    ],
+    "yaw": 20
+   },
+   {
+    "module": "FarTower_B",
+    "pos": [
+     -22,
+     -24,
+     44
+    ],
+    "yaw": 70,
+    "scale": 0.95
+   },
+   {
+    "module": "FarTower_B",
+    "pos": [
+     -5,
+     -25,
+     47
+    ],
+    "yaw": 35,
+    "scale": 0.9
+   },
+   {
+    "module": "FarTower_A",
+    "pos": [
+     10,
+     -30,
+     58
+    ],
+    "yaw": 48,
+    "scale": 0.95
+   },
+   {
+    "module": "FarTower_B",
+    "pos": [
+     24,
+     -24,
+     43
+    ],
+    "yaw": 12,
+    "scale": 0.9
+   },
+   {
+    "module": "FarBridge",
+    "pos": [
+     -12,
+     -11,
+     43
+    ],
+    "yaw": -8
+   },
+   {
+    "module": "FarBridge",
+    "pos": [
+     -31,
+     -8,
+     2
+    ],
+    "yaw": -78
+   },
+   {
+    "module": "FarBridge",
+    "pos": [
+     12,
+     -12,
+     30
+    ],
+    "yaw": -24,
+    "scale": 0.9
+   },
+   {
+    "module": "FarTower_B",
+    "pos": [
+     32,
+     -24,
+     12
+    ],
+    "yaw": 5,
+    "scale": 0.9
+   },
+   {
+    "module": "FarTower_B",
+    "pos": [
+     -31,
+     -22,
+     16
+    ],
+    "yaw": 33,
+    "scale": 0.8
+   },
+   {
+    "module": "BackArcade_Broken",
+    "pos": [
+     -9.5,
+     -14.6,
+     31
+    ],
+    "yaw": 7
+   },
+   {
+    "module": "BackArcade_A",
+    "pos": [
+     17.5,
+     -15.8,
+     34
+    ],
+    "yaw": -12
+   },
+   {
+    "module": "BackArcade_A",
+    "pos": [
+     -26,
+     -15.0,
+     23
+    ],
+    "yaw": -40
+   },
+   {
+    "module": "BackArcade_Broken",
+    "pos": [
+     4,
+     -20.5,
+     41
+    ],
+    "yaw": -4,
+    "scale": 1.2
+   },
+   {
+    "module": "BackArcade_A",
+    "pos": [
+     -22,
+     -22,
+     46
+    ],
+    "yaw": 14,
+    "scale": 1.3
+   },
+   {
+    "module": "BackCrystal",
+    "pos": [
+     -15.5,
+     -9.5,
+     27
+    ],
+    "yaw": 20,
+    "scale": 0.7
+   },
+   {
+    "module": "BackCrystal",
+    "pos": [
+     4.4,
+     -9.6,
+     29
+    ],
+    "yaw": 110,
+    "scale": 0.72
+   },
+   {
+    "module": "BackCrystal",
+    "pos": [
+     -2.6,
+     -13.0,
+     37
+    ],
+    "yaw": 60,
+    "scale": 0.95
+   },
+   {
+    "module": "BackCrystal",
+    "pos": [
+     -19,
+     -7.5,
+     14.5
+    ],
+    "yaw": 200,
+    "scale": 0.6
+   },
+   {
+    "module": "BackCrystal",
+    "pos": [
+     21,
+     -8.5,
+     24
+    ],
+    "yaw": 300,
+    "scale": 0.65
+   },
+   {
+    "module": "BrokenHalo",
+    "pos": [
+     -3,
+     -5,
+     30
+    ],
+    "yaw": -12,
+    "rx": 62,
+    "scale": 0.9
+   }
+  ],
+  "mist": {
+   "count": 34,
+   "color": "#B3A6D8"
+  },
+  "veils": [
+   {
+    "pos": [
+     -6,
+     -11.5,
+     35
+    ],
+    "size": [
+     34,
+     11
+    ],
+    "alpha": 0.5
+   },
+   {
+    "pos": [
+     14,
+     -13.0,
+     38
+    ],
+    "size": [
+     34,
+     11
+    ],
+    "alpha": 0.5
+   },
+   {
+    "pos": [
+     0,
+     -15.5,
+     47
+    ],
+    "size": [
+     56,
+     13
+    ],
+    "alpha": 0.6
+   }
+  ],
+  "shafts": [
+   {
+    "pos": [
+     -13.5,
+     5.5,
+     15.5
+    ],
+    "size": [
+     5,
+     14
+    ],
+    "rot": [
+     0,
+     0,
+     -22
+    ],
+    "alpha": 0.1
+   },
+   {
+    "pos": [
+     -4.0,
+     4.0,
+     19.0
+    ],
+    "size": [
+     6,
+     14
+    ],
+    "rot": [
+     0,
+     0,
+     -22
+    ],
+    "alpha": 0.07
+   }
+  ]
+ },
+ "floor": {
+  "slabSize": 2.5,
+  "joint": 0.03,
+  "jointAxes": [
+   0,
+   45,
+   90
+  ],
+  "channelSource": {
+   "item": 0,
+   "angle": 270
+  },
+  "calm": {
+   "pos": [
+    0,
+    -9
+   ],
+   "radius": 5.0,
+   "fade": 3.0
+  },
+  "chips": 0.6,
+  "detailSpec": {
+   "crests": 3,
+   "cracks": 22,
+   "shardGroups": 26,
+   "leafDrifts": 4,
+   "looseLeaves": 10
+  },
+  "puddles": [
+   {
+    "pos": [
+     -6,
+     -9
+    ],
+    "size": [
+     3.4,
+     1.6
+    ],
+    "amount": 1.5
+   },
+   {
+    "pos": [
+     7,
+     -8
+    ],
+    "size": [
+     3.0,
+     1.5
+    ],
+    "amount": 1.5
+   },
+   {
+    "pos": [
+     -12,
+     6
+    ],
+    "size": [
+     2.4,
+     1.4
+    ],
+    "amount": 1.5
+   },
+   {
+    "pos": [
+     12,
+     7
+    ],
+    "size": [
+     2.2,
+     1.3
+    ],
+    "amount": 1.5
+   },
+   {
+    "pos": [
+     0,
+     -13
+    ],
+    "size": [
+     1.4,
+     0.8
+    ],
+    "amount": 1.8
+   }
+  ],
+  "inlay": [
+   {
+    "type": "ring",
+    "pos": [
+     0,
+     1.5
+    ],
+    "radius": 8.6,
+    "width": 0.14,
+    "double": 0.2
+   },
+   {
+    "type": "ring",
+    "pos": [
+     0,
+     1.5
+    ],
+    "radius": 12.4,
+    "width": 0.1
+   },
+   {
+    "type": "line",
+    "a": [
+     -6.1,
+     7.6
+    ],
+    "b": [
+     -13.5,
+     13.5
+    ],
+    "width": 0.12
+   },
+   {
+    "type": "line",
+    "a": [
+     6.1,
+     7.6
+    ],
+    "b": [
+     13.5,
+     13.5
+    ],
+    "width": 0.12
+   },
+   {
+    "type": "line",
+    "a": [
+     -8.6,
+     1.5
+    ],
+    "b": [
+     -17.2,
+     1.5
+    ],
+    "width": 0.12
+   },
+   {
+    "type": "line",
+    "a": [
+     8.6,
+     1.5
+    ],
+    "b": [
+     17.2,
+     1.5
+    ],
+    "width": 0.12
+   },
+   {
+    "type": "line",
+    "a": [
+     0,
+     -7.1
+    ],
+    "b": [
+     0,
+     -16.43446795621098
+    ],
+    "width": 0.14,
+    "double": 0.2
+   }
+  ],
+  "cracks": [
+   {
+    "pos": [
+     -4,
+     -4
+    ],
+    "dir": 240,
+    "length": 9,
+    "width": 0.05
+   },
+   {
+    "pos": [
+     4,
+     -4
+    ],
+    "dir": 300,
+    "length": 9,
+    "width": 0.05
+   },
+   {
+    "pos": [
+     5,
+     6
+    ],
+    "dir": 40,
+    "length": 8,
+    "width": 0.045
+   },
+   {
+    "pos": [
+     -5,
+     6
+    ],
+    "dir": 140,
+    "length": 8,
+    "width": 0.045
+   },
+   {
+    "pos": [
+     -12,
+     -10
+    ],
+    "dir": 30,
+    "length": 7,
+    "width": 0.045
+   },
+   {
+    "pos": [
+     12,
+     -10
+    ],
+    "dir": 150,
+    "length": 7,
+    "width": 0.045
+   }
+  ]
+ },
+ "views": {
+  "plan_70": [
+   0,
+   0,
+   70,
+   2.769230769230769
+  ],
+  "genel_35": [
+   0,
+   -1.5,
+   35,
+   2.0
+  ],
+  "oyun_merkez": [
+   0,
+   0,
+   35
+  ],
+  "oyun_yarik": [
+   0,
+   -2,
+   35
+  ],
+  "oyun_kapi_sol": [
+   -12,
+   9,
+   35
+  ]
+ },
+ "interactables": [
+  {
+   "kind": "hangSlab",
+   "pos": [
+    -7.5,
+    -3.5
+   ]
+  },
+  {
+   "kind": "hangSlab",
+   "pos": [
+    8.0,
+    6.5
+   ]
+  },
+  {
+   "kind": "hangSlab",
+   "pos": [
+    5.5,
+    -8.5
+   ]
+  },
+  {
+   "kind": "crystalCover",
+   "pos": [
+    -12.5,
+    7.0
+   ]
+  },
+  {
+   "kind": "crystalCover",
+   "pos": [
+    13.0,
+    -4.5
+   ],
+   "scale": 0.9
+  }
+ ]
+}
