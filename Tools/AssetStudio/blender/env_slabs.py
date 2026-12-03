@@ -57,6 +57,19 @@ def richness(layout, p):
     return t * t * (3 - 2 * t)
 
 
+def hole_at(layout, p, pad=0.0):
+    """Zemindeki yarik (floor.holes): kenari tirtikli daire; pad > 0 kenardan o kadar disariyi da sayar."""
+    for h in layout["floor"].get("holes", []):
+        dx, dz = p[0] - h["pos"][0], p[1] - h["pos"][1]
+        a = math.atan2(dz, dx)
+        jag = h.get("jag", .18) * h["radius"]
+        k = h.get("seed", 0)
+        r = h["radius"] + jag * (math.sin(3 * a + k) * .55 + math.sin(7 * a + 2.3 * k) * .3 + math.sin(13 * a + k * 5.1) * .15)
+        if math.hypot(dx, dz) < r + pad:
+            return True
+    return False
+
+
 def cells(layout):
     """[{poly, drop, tone, piece}]: uzun derzler, T birlesimler. Dis halkada bazi levha koseleri kopar."""
     fl = layout["floor"]
@@ -95,6 +108,26 @@ def cells(layout):
     rc = random.Random(layout["seed"] * 53 + 11)
     graph = ch.build(layout)
     out = []
+    if fl.get("holes"):                 # yarik: merkezi delikteki levha yok; kenardaki levha ikiye bolunur
+        sub = []
+        for poly in polys:
+            n = len(poly)
+            ctr = (sum(p[0] for p in poly) / n, sum(p[1] for p in poly) / n)
+            if area(poly) > 1.2 and hole_at(layout, ctr, 1.2):
+                h = fl["holes"][0]
+                d = (ctr[0] - h["pos"][0], ctr[1] - h["pos"][1])
+                o = (ctr[0] + d[1], ctr[1] - d[0])
+                for c in (clip(poly, ctr, o), clip(poly, o, ctr)):
+                    if len(c) > 2 and area(c) > .12:
+                        sub.append(c)
+            else:
+                sub.append(poly)
+        polys = []
+        for poly in sub:
+            n = len(poly)
+            ctr = (sum(p[0] for p in poly) / n, sum(p[1] for p in poly) / n)
+            if not hole_at(layout, ctr):
+                polys.append(poly)
     for poly in polys:
         n = len(poly)
         ctr = (sum(p[0] for p in poly) / n, sum(p[1] for p in poly) / n)
@@ -146,7 +179,7 @@ def details(layout):
     out, taken = [], []
 
     def free(p, pad, clear):
-        return in_convex(p, walk, pad) and all(math.dist(p, q) > r + pad for q, r in hard) \
+        return in_convex(p, walk, pad) and not hole_at(layout, p, pad + .4) and all(math.dist(p, q) > r + pad for q, r in hard) \
             and ch.distance_to_lines(p, graph) > clear
 
     def scatter(kind, count, size, clear, gap, calm_rate, pad):

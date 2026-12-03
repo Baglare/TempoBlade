@@ -26,7 +26,7 @@ class Layout:
         self.d = a["height"] / math.sin(ec.ELEVATION)
         self.inst, self.lights, self.fog, self.parts = [], [], [], []
         self.blockers, self.contacts, self.puddles, self.leaf_spots, self.warn = [], [], [], [], []
-        self.no_inlay, self.uprights = [], []
+        self.no_inlay, self.uprights, self.holes = [], [], []
         self.fracture = spec.get("fracture", .3)
 
     # ---------------------------------------------------------------- yardimcilar
@@ -308,6 +308,36 @@ class Layout:
         col = {"violet": VIOLET, "cyan": CYAN, "amber": AMBER}[m["color"]]
         self.local_light(m.get("priority", 1), "point", (x, m.get("y", 2.5), z), col, m["intensity"], m["range"], m.get("tag", "accent"))
 
+    def lm_rift(self, m):
+        """Yarik: zeminde bosluga acilan delik. Levhalar kopar, kenar kaya govdeyle biter; dipte mor isik, icinde asili taslar.
+        Oynanista daire engeldir (oyun duzleminde elips)."""
+        x, z = m["pos"]
+        R = m["radius"]
+        rg = random.Random("%s/rift/%s" % (self.s["seed"], m.get("seed", 0)))
+        self.holes.append({"pos": [x, z], "radius": R, "jag": m.get("jag", .18), "seed": m.get("seed", 0)})
+        self.blockers.append({"shape": "circle", "reason": "rift", "pos": [x, z], "radius": round(R * (1 - m.get("jag", .18) * .3) - .2, 3)})
+        self.no_inlay.append({"pos": [x, z], "radius": R * 1.25 + .5})
+        # ic duvar: kameraya bakan (guneydeki) kenarin karsisi, kuzey yarisi gorunur
+        for k in range(m.get("walls", 5)):
+            a = math.radians(30 + 120 * k / max(1, m.get("walls", 5) - 1))
+            px, pz = x + math.cos(a) * (R - .2), z + math.sin(a) * (R - .2)
+            yaw = math.degrees(math.atan2(-(px - x), -(pz - z))) + 180
+            self.put("Cliff", px, pz, -.05, yaw, [.42, .55, .42], "rift", ["rift"])
+        for k in range(m.get("crystals", 4)):
+            a = rg.uniform(.3, 2.8)
+            self.put(rg.choice(("CliffCrystals", "Crystal_B")), x + math.cos(a) * (R - .9), z + math.sin(a) * (R - .9),
+                     rg.uniform(-2.6, -1.2), rg.uniform(0, 360), rg.uniform(.6, .9), "rift", ["rift", "crystalPulse"], rx=rg.uniform(-25, 25))
+        for k in range(m.get("stones", 7)):
+            a, d = rg.uniform(0, 6.28), rg.uniform(.15, .75) * R
+            self.put(rg.choice(("FloatStone_A", "FloatStone_B", "FrozenSlab_A", "FrozenSlab_C", "FrozenShard")), x + math.cos(a) * d,
+                     z + math.sin(a) * d, rg.uniform(-5.5, -1.0), rg.uniform(0, 360), rg.uniform(.4, .8), "rift", ["slowBob", "tier3Rise"],
+                     rg.uniform(-20, 20), rg.uniform(-20, 20))
+        self.local_light(0, "point", (x, -3.0, z), VIOLET, m.get("light", 40.0), R * 3.2, "riftGlow")
+        self.fog.append({"kind": "shaft", "pos": [x, 2.5, z], "size": [R * 1.4, 8], "rot": [0, 0, 0], "color": "#8A5CFF", "alpha": .16})
+        for k in range(3):
+            self.parts.append({"kind": "ember", "pos": [round(x + rg.uniform(-1, 1), 2), -1.0, round(z + rg.uniform(-1, 1), 2)],
+                               "size": [R, 2, R], "rate": 5, "color": "#B58CFF"})
+
     # ---------------------------------------------------------------- Hub: Duran Saniye
     def style_gap(self, name, a, b, out, yaw, rg, r, first):
         """Kenarda bilincli aciklik (Hub cikisi): korkuluk yok, yalniz uclara alcak direk."""
@@ -560,6 +590,8 @@ class Layout:
         }
         if "views" in s:
             result["views"] = s["views"]
+        if self.holes:
+            result["floor"]["holes"] = self.holes
         for key in ("channelSource", "arenaRing", "calm", "detailSpec", "chips"):
             if key in fl:
                 result["floor"][key] = fl[key]
