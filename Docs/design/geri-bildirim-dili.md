@@ -142,7 +142,7 @@ Risk: "Her vuruşta sayı" sevenler için kayıp hissi; zincir sonu toplamı ge�
 
 ## Kararlar (kullanıcıya sorulacak)
 
-1. Yazı tipi ve boy: A Chakra Petch Medium (varsayılan), B Chakra Petch Bold, C Inter; A'nın %80 ve %125 boyu. Görüntüler: `Docs/design/geri-bildirim-dili/`.
+1. Yazı tipi ve boy: A Chakra Petch Medium (varsayılan), B Chakra Petch Bold, C Inter; A'nın %80 ve %125 boyu. Görüntü: `geri-bildirim-dili/yazi_secenekleri.png`.
 2. Eşikler: 3 tam yazı / 10 işaret uygun mu?
 3. Riskli fikirlerden hangisi denensin; hasar sayısı önerisi.
 
@@ -175,9 +175,21 @@ Risk: "Her vuruşta sayı" sevenler için kayıp hissi; zincir sonu toplamı ge�
 | EnemyBossPhaseTransition, EnemyBossBulletBurst | boss aşaması, mermi yağmuru | aşama müziği kısar |
 | ProjectileLaunch, ProjectileHit | mermi çıkışı ve isabeti | |
 
+## Doğrulama (2026-12-04)
+
+- `bash Tools/compile-check.sh`: iki derleme birimi 0 hata.
+- `Tools/OmurgaHarness`: 526/526 (1C grupları 20–26: aşama ve eşikler, iki yazı bütçesi, sayaç, kayıt uyumu, katalog, ses yönlendirmesi ve Parry katmanları, ses sınırı ve varyasyon). `Tools/OverhaulHarness`: 5160/5160.
+- İzole Unity (`D:/TempoBladeStudio/unity/TempoBlade`, kayıt klasörü `TempoBlade_AstralTest`, kullanıcı kayıtları ve ayarları önce/sonra aynı):
+  - `CalloutShowcase.StartBatch` (Gameplay, Play Mode): 28/28. Yazı tipleri, iki yazı bütçesi, sayaç kayda yazılıyor, 4. görülmede işaret, 14.'de sessiz, Kapalı ayarı, `JsonUtility` kayıt alanı ve eski kayıt uyumu, Kusursuz Parry sesi = gövde + Crack + Ring, normal = gövde + Thud, Kusursuz çizgi 2 parça, normal kıvılcım 1 parça. Rapor: `geri-bildirim-dili/unity-dogrulama.json`.
+  - `AstralSlicePlaytest` (dilim, F8, `-tbFikir`): 26/26, hata yok.
+  - `AstralV1Regression`: 26 denetimden 25'i geçti; `isoStageIzoleUrun` kayıt yalıtımı yüzünden geçemiyor (denetim ürün adında "Izole" arıyor, koşu ise kullanıcı kaydına dokunmamak için `TempoBlade_AstralTest` kullanıyor) ve bu yüzden IsoStage yerleşim denetimleri atlandı.
+- Görüntüler: `geri-bildirim-dili/yazi_secenekleri.png` (yazı tipi/boy seçenekleri ve işaret aşaması), `geri-bildirim-dili/parry_imzasi.png` (Kusursuz ve normal Parry).
+
 ## Bilinen eksikler
 
 - Yazı tipi/boy, eşikler ve riskli fikirler kullanıcı kararı bekliyor; varsayılan Chakra Petch Medium, 3/10.
 - `EnemyStateFeedback.SetExecuteReady` artık çağrılmıyor (tek çağıran kaldırıldı); dosya bu hattın değil, silinmedi.
 - Boyut parametreli eski yardımcılar (`HeroFormController.Popup`, `PulseRingController.Popup`, `GuardUtil.Popup`, `EdgeWave.Popup`, `KitFx.Text`) imzalarını korudu; boyut yok sayılır (yalnız çağrı satırı kuralı).
 - Gerçek ses dosyaları 2C'de; yer tutucular yalnız farkı duyurmak için.
+- Savaş yazıları 2D oyun katmanında, zemin düzlemine serili çizilir: 3D modelin arkasında kalabilir ve küçük boyda pikselli görünür. Oyuncunun Parry yazıları başın üstüne (2,3 birim) alındı; düşman yazılarının yükseklikleri çağrı satırlarında eski değerinde.
+- Zemindeki beyaz çatlak süsleri Kusursuz Parry çizgisine benziyor (Astral Fracture teması); çizgi kalın ve bıçağa bağlı olduğu için ayrışıyor ama sanat tarafı bunu bilmeli.

@@ -98,7 +98,20 @@ public static class CalloutShowcase
 
     private static IEnumerable Wait(double seconds)
     {
-        for (double until = EditorApplication.timeSinceStartup + seconds; EditorApplication.timeSinceStartup < until;) yield return null;
+        for (double until = EditorApplication.timeSinceStartup + seconds; EditorApplication.timeSinceStartup < until;)
+        {
+            Calm();
+            yield return null;
+        }
+    }
+
+    /// <summary>Oda yeni dalga dogurur: goruntu sakin kalsin diye her karede dusmanlar kapanir, oyuncu dolu canda tutulur.</summary>
+    private static void Calm()
+    {
+        foreach (EnemyBase e in EnemyBase.ActiveEnemies.ToList())
+            if (e != null) e.gameObject.SetActive(false);
+        PlayerCombat pc = UnityEngine.Object.FindAnyObjectByType<PlayerCombat>();
+        if (pc != null) pc.currentHealth = pc.maxHealth;
     }
 
     private static IEnumerator Scenario()
@@ -164,7 +177,7 @@ public static class CalloutShowcase
             foreach (object o in Wait(1.3)) yield return o; // onceki yazilar sonsun
             CombatCallout.FontChoice = v.font;
             CombatCallout.SizeScale = v.scale;
-            bool a = CombatCallout.Show(CalloutCatalog.PerfectParry, p + Vector3.up * 1.5f);
+            bool a = CombatCallout.Show(CalloutCatalog.PerfectParry, p + Vector3.up * 2.3f);
             bool b = CombatCallout.Show(CalloutCatalog.EnemyRead, p + new Vector3(1.7f, 1.1f, 0f));
             DamagePopupManager.Instance.Create(p + new Vector3(-1.4f, 0.9f, 0f), 37, false);
             foreach (object o in Wait(0.15)) yield return o;
@@ -182,8 +195,8 @@ public static class CalloutShowcase
         CombatCallout.Show(CalloutCatalog.AttackEarly, p + Vector3.up);
         CombatCallout.Show(CalloutCatalog.ParryWhiff, p + Vector3.up * 1.2f);
         CombatCallout.Show(CalloutCatalog.EnemyRead, p + new Vector3(1.5f, 1f, 0f));
-        CombatCallout.Show(CalloutCatalog.PerfectParry, p + Vector3.up * 1.5f);
-        yield return null;
+        CombatCallout.Show(CalloutCatalog.PerfectParry, p + Vector3.up * 2.3f);
+        foreach (object o in Wait(0.25)) yield return o; // yerinden edilen yazi 0,12 sn'de soner
         List<string> live = LiveCallouts().Select(x => x.text).ToList();
         Check("butceIkiYazi", live.Count == 2 && live.Contains("KUSURSUZ") && live.Contains("OKUDU"), string.Join(", ", live));
 
@@ -192,7 +205,7 @@ public static class CalloutShowcase
         TempoSettings.CalloutMode = CalloutMode.Learn;
         CombatCallout.ResetLearned();
         shown.Clear();
-        CombatCallout.Show(CalloutCatalog.PerfectParry, p + Vector3.up * 1.5f);
+        CombatCallout.Show(CalloutCatalog.PerfectParry, p + Vector3.up * 2.3f);
         Check("sayacKaydaYazildi", CombatCallout.Seen(CalloutCatalog.PerfectParry) == 1
             && data != null && data.callouts.seen.Any(c => c.id == CalloutCatalog.PerfectParry && c.count == 1));
         Check("ilkGorusTam", shown.Count == 1 && shown[0].Value == CalloutStage.Full);
@@ -200,7 +213,7 @@ public static class CalloutShowcase
         SetSeen(data, CalloutCatalog.EnemyRead, 3);
         foreach (object o in Wait(1.3)) yield return o;
         shown.Clear();
-        CombatCallout.Show(CalloutCatalog.PerfectParry, p + Vector3.up * 1.5f);
+        CombatCallout.Show(CalloutCatalog.PerfectParry, p + Vector3.up * 2.3f);
         CombatCallout.Show(CalloutCatalog.EnemyRead, p + new Vector3(1.7f, 1.1f, 0f));
         foreach (object o in Wait(0.12)) yield return o;
         List<string> marks = LiveCallouts().Select(x => x.text).ToList();
@@ -246,16 +259,16 @@ public static class CalloutShowcase
             foreach (object o in Wait(1.3)) yield return o;
             Vector2 aim = Vector2.right;
             parry.OnParryResolved?.Invoke(new ParryEventData { isPerfect = true, parryDirection = aim, blockedCount = 1 });
-            foreach (object o in Wait(0.03)) yield return o;
-            int perfectLines = ActiveLines();
+            int perfectLines = ActiveLines(); // Emit esanli; batch karesi cizgi omrunden uzun olabilir
             Check("kusursuzCizgi", perfectLines >= 2, perfectLines);
             Shot("E_kusursuz_parry", p);
+            yield return null;
             foreach (object o in Wait(0.5)) yield return o;
             parry.OnParryResolved?.Invoke(new ParryEventData { isPerfect = false, parryDirection = aim, blockedCount = 1 });
-            foreach (object o in Wait(0.02)) yield return o;
             int normalLines = ActiveLines();
             Check("normalKivilcim", normalLines == 1, normalLines);
             Shot("F_normal_parry", p);
+            yield return null;
         }
         else
         {

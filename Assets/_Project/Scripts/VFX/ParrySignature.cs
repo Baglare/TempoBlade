@@ -122,14 +122,14 @@ public class ParrySignature : MonoBehaviour
                 float offset = (i == 0 || i == CrackPoints) ? 0f : sign * amplitude * jitter;
                 points[i] = Vector3.Lerp(start, end, t) + side * offset;
             }
-            Emit(points, PerfectColor, 0.045f, 0.16f, layer);
+            Emit(points, PerfectColor, 0.075f, 0.18f, layer);
 
             // Ayrilan kucuk catlak: bicagin %60'indan yana, uc basamak.
             Vector3 fork = points[(int)(CrackPoints * 0.6f)];
             float forkSign = Hash01(seed + 7) > 0.5f ? 1f : -1f;
             Vector3 f1 = fork + (along * 0.35f + side * forkSign).normalized * length * 0.12f;
             Vector3 f2 = f1 + (along * 0.8f + side * forkSign * 0.4f).normalized * length * 0.1f;
-            Emit(new[] { fork, f1, f2 }, PerfectColor, 0.022f, 0.12f, layer);
+            Emit(new[] { fork, f1, f2 }, PerfectColor, 0.04f, 0.14f, layer);
             return;
         }
 
@@ -137,7 +137,7 @@ public class ParrySignature : MonoBehaviour
         Vector3 n0 = tipPos - along * length * 0.22f + towardViewer;
         Vector3 n1 = tipPos - along * length * 0.08f + side * 0.03f + towardViewer;
         Vector3 n2 = tipPos + along * length * 0.04f + towardViewer;
-        Emit(new[] { n0, n1, n2 }, NormalColor, 0.022f, 0.08f, layer);
+        Emit(new[] { n0, n1, n2 }, NormalColor, 0.03f, 0.09f, layer);
     }
 
     /// <summary>Odak geri geldi (ParryFocusCue): bicak ucunda bir anlik kucuk isilti. Bicak yoksa hicbir sey cizmez.</summary>
@@ -167,7 +167,7 @@ public class ParrySignature : MonoBehaviour
                 continue;
             }
             // Ilk 30 ms parlak ve kalin (vurusun ani), sonra incelip soner.
-            float flash = l.age < 0.03f ? 1.5f : 1f;
+            float flash = l.age < 0.04f ? 1.8f : 1f;
             Color c = l.color;
             c.a *= 1f - t * t;
             l.renderer.startColor = c;

@@ -4,8 +4,8 @@ using UnityEngine;
 public class CombatFeedbackDirector : MonoBehaviour
 {
     [Header("Popup Anchors")]
-    [SerializeField] private float playerPopupHeight = 1.5f;
-    [SerializeField] private float counterPopupHeight = 2.1f;
+    [SerializeField] private float playerPopupHeight = 2.3f; // 3D kahramanin basinin ustu (altinda kalinca okunmuyordu)
+    [SerializeField] private float counterPopupHeight = 2.5f;
     [SerializeField] private float enemyPopupHeight = 1.4f;
 
     [Header("Dedupe")]
