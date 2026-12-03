@@ -1,0 +1,183 @@
+# Geri bildirim dili ve ses altyapısı (Dalga 1, Hat B / 1C)
+
+Durum: 2026-12-04, dal `hat-b/geri-bildirim-ses`. Kullanıcı kararı bekleyen konular en altta ("Kararlar").
+
+## Sorun ve çözümün özü
+
+Ekranda çok yazı vardı; "KUSURSUZ PARRY!" büyük, kalın ve LiberationSans ile çıkıyordu. Yazıyı kaldırmak olayları belirsizleştirir. Çözüm: yazı bir **öğretmen**dir, kalıcı bir gösterge değil. Her an (moment) kayıtlı bir sayaç taşır:
+
+| Görülme | Ne çıkar |
+|---|---|
+| 1–3 | tam yazı, oyun fontunda ve küçük (Chakra Petch Medium, ~0,28 birim satır) |
+| 4–13 | yalnız küçük işaret (♦, ◊, !, ▼ ...), 0,45 sn |
+| 14+ | yazı yok; ses ve şekil yeter |
+
+Ayar (Ayarlar → Oyun → "Savaş yazıları"): **Tam** (hep yazı) / **Öğrenince sustur** (varsayılan) / **Kapalı**. "Öğrenilen yazılar → Sıfırla" sayaçları sıfırlar. Eski "Savaş yazıları açık/kapalı" ayarı otomatik taşınır (açık → Öğrenince sustur, kapalı → Kapalı).
+
+Ekranda aynı anda en çok **2 yazı** ve 4 işaret. Yer yoksa yeni yazı, en düşük öncelikli (eşitse en eski) yazının yerini alır; daha düşükse çıkmaz. Yeni çıkan yazı 0,35 sn boyunca yalnız daha yüksek önceliğe yer verir (titreme olmasın).
+
+## Kod
+
+| Parça | Dosya | Not |
+|---|---|---|
+| Kurallar (saf) | `UI/Callout/CalloutRules.cs` | aşama, bütçe, sayaç, kayıt durumu, dinamik anahtar |
+| Katalog (saf) | `UI/Callout/CalloutCatalog.cs` | her anın metni, rengi, önceliği, türü, kime ait olduğu, işareti |
+| Servis | `UI/Callout/CombatCallout.cs` | `Show(id, konum[, metin, renk])`, `ShowDynamic(önek, konum, metin, renk)`, `Shown` olayı, `Seen`, `ResetLearned` |
+| Çizim | `Managers/DamagePopupManager.SpawnCallout`, `UI/DamagePopup.SetupCallout` | havuz aynı; sakin yükselme, ölçeksiz zaman, oyun fontu |
+| Kayıt | `SaveData.callouts` (`CalloutSaveState`) | eklemeli alan, sürüm artmaz; eski kayıtta boş kurulur |
+| Ayar | `TempoSettings.CalloutMode`, `TempoSettingsPanel` | PlayerPrefs `TempoBlade.CalloutMode` |
+
+Dinamik metinli çağrılar (perk, silah kiti, Nabız, Mühür, kombo adı...) kimliğini önek + rakamsız metinden alır: "KAN MÜHRÜ 3" ve "KAN MÜHRÜ 4" aynı andır, "GARD 61%" ile "GARD 5%" aynı andır.
+
+Genişleme (2B TempoPedia/eğitim): `CalloutCatalog.Register` yeni an ekler; `CombatCallout.Shown` her gösterimi (aşamasıyla) bildirir; `Seen(id)` oyuncunun bir anı kaç kez gördüğünü verir.
+
+## Envanter (66 çağrı satırı)
+
+Tür: **Öğrenme** (öğrenince susar), **Okuma** (sayı/yüzde; öğrenince susar), **Duyuru** (aşama, boss; susmaz), **Diyalog** (boss repliği; susmaz), **Ganimet** (susmaz, bütçeye girmez), **İşaret** (yazı değil, hep görünür), **Sayı** ("Hasar sayıları" ayarına bağlı). Kime: Oyuncu (kendi eylemi), Düşman (hali ya da niyeti), Dünya, İlerleme. Öncelik 0–100.
+
+### Oyuncunun kendi eylemi
+
+| An | Metin → işaret | Tür | Önc. | Çağrı |
+|---|---|---|---|---|
+| Kusursuz Parry | KUSURSUZ → ♦ | Öğrenme | 80 | `Player/CombatFeedbackDirector.cs` HandleParryResolved |
+| Parry | PARRY → ◊ | Öğrenme | 60 | aynı |
+| Saptırma | SAPTIRMA → » | Öğrenme | 60 | aynı |
+| Boşa Parry | BOŞA → × | Öğrenme | 40 | `CombatFeedbackDirector` HandleParryFail |
+| Parry / Dash karşılığı | PARRY KARŞILIĞI x1.50 → ↑ | Okuma | 55 | `CombatFeedbackDirector` HandleCounterFeedback |
+| Erken vuruş | ERKEN → · | Öğrenme | 30 | `Player/PlayerCombat.cs` ritim |
+| Ritim | RİTİM → ♪ | Öğrenme | 45 | `PlayerCombat.cs` ritim |
+| Kombo kalıbı | (kalıp adı) → ♪ | Öğrenme, önek `combo.` | 50 | `PlayerCombat.cs` vurgu |
+| Saptırma isabeti | SAPTIRMA İSABETİ → » | Öğrenme | 55 | `Combat/Projectile.cs`, `Enemy/BossProjectile.cs` |
+| İnfaz | (profil yazısı) → ‡ | Öğrenme, önek `finisher.` | 70 | `Player/FinisherExecutor.cs` |
+| Boşa infaz | BOŞA → × | Öğrenme | 40 | `FinisherExecutor.cs` |
+| Kılıç çarpışması | (etiket) → ▲ | Öğrenme, önek `clash.` | 65 | `Combat/BladeClash.cs` |
+| Çarpışmada geri tepilme | GERİ TEPİLDİ → ▼ | Öğrenme | 75 | `BladeClash.cs` |
+| Çarpışmada ezilme | EZİLDİN → ▼ | Öğrenme | 80 | `BladeClash.cs` |
+| Tehdit sonucu | (metin) → · | Öğrenme, önek `threat.` | 55 | `Combat/ThreatBridge.cs` |
+| Form | (metin) → ♦ | Öğrenme, önek `form.` | 60 | `Player/HeroFormController.cs` |
+| Silah kiti | (metin) → · | Öğrenme, önek `kit.` | 45 | `Player/Kits/KitFx.Text` |
+| Perk tuşu ipucu | (metin) | Öğrenme, önek `hint.` | 25 | `Player/PerkAbilityKeys.cs` |
+| Seri öldürme | ÇİFTE / ÜÇLÜ / KATLİAM → • | Öğrenme, önek `feel.streak.` | 50 | `VFX/GameFeelDirector.cs` |
+| Tempo düştü | TEMPO ↓ → ↓ | Öğrenme | 35 | `GameFeelDirector.cs` |
+| Önsezi | (metin) → ◊ | Öğrenme, önek `onsezi.` | 50 | `AstralSlice/OnseziSystem*.cs` |
+| Alınan hasar | -N | Sayı | — | `PlayerCombat.cs` TakeDamage |
+| İyileşme | +N | Sayı | — | `PlayerCombat.cs` Heal |
+
+### Düşman hali ve niyeti
+
+| An | Metin → işaret | Tür | Önc. | Çağrı |
+|---|---|---|---|---|
+| Gard | GARD → ■ | Öğrenme | 50 | `Enemy/Brain/EnemyBrain.cs` |
+| Okudu | OKUDU → ! | Öğrenme | 70 | `EnemyBrain.cs` |
+| Zırhlı karşılık / zırhlandı | ZIRHLI KARŞILIK / ZIRHLANDI → ! / ■ | Öğrenme | 65 / 55 | `EnemyBrain.cs` |
+| Düşman kusursuz savuşturma | KUSURSUZ SAVUŞTURMA → !! | Öğrenme | 78 | `EnemyBrain.cs` |
+| Düşman savuşturdu | SAVUŞTURDU → ! | Öğrenme | 68 | `EnemyBrain.cs` |
+| Zincir sürüyor | ZİNCİR SÜRÜYOR → ∞ | Öğrenme | 45 | `EnemyBrain.cs` |
+| Sarsılmaz | SARSILMAZ → ■ | Öğrenme | 50 | `EnemyBrain.cs` |
+| Suikastçı görünür | GİZLİLİK BOZULDU → ◊ | Öğrenme | 55 | `Enemy/EnemyAssassin.cs` |
+| Öfke / soluklanma | ÖFKE / SOLUKLANIYOR → ! / ○ | Öğrenme | 60 / 55 | `Enemy/EnemyBerserker.cs` |
+| Boss açığı | AÇIK → ○ | Öğrenme | 60 | `Enemy/EnemyBoss.Moves.cs` |
+| Boss hamle uyarısı | (kısa metin) → ! | Öğrenme, önek `boss.tell.` | 60 | `EnemyBoss.Moves.cs` Tell |
+| Dev: zayıf nokta / yan | ZAYIF NOKTA / YAN → ○ / · | Öğrenme | 60 / 40 | `Enemy/EnemyColossus.cs` |
+| Atılgan sıyrıldı | SIYRILDI → ~ | Öğrenme | 50 | `Enemy/EnemyDasher.cs` |
+| Çifte kırılma | ÇİFTE KIRILMA → ▼ | Öğrenme | 75 | `Enemy/EnemyDefenseController.cs` |
+| Gard yüzdesi | GARD 61% → ▪ | Okuma | 20 | `EnemyDefenseController.cs` (2 yer) |
+| Gard kırıldı | GARD KIRILDI → ▼ | Öğrenme | 72 | `EnemyDefenseController.cs` |
+| Kırıldı | KIRILDI → ▼ | Öğrenme | 70 | `EnemyDefenseController.cs` |
+| Zırh | ZIRH → ■ | Okuma | 25 | `EnemyDefenseController.cs` |
+| Düellocu aldatması | ALDATMACA → ? | Öğrenme | 65 | `Enemy/EnemyDuelist.cs` |
+| Rezonatör (6 an) | PATLAMA, TOPLANIN, STATİK, DORUK+, RİTİM ŞOKU, DORUK | Öğrenme | 50–70 | `Enemy/EnemyResonator.cs` |
+| Muhafız bağı / çağrısı | BAĞLANDI / MUHAFIZ → ∞ / ! | Öğrenme | 50 / 60 | `Enemy/EnemyWardenLinker.cs` |
+
+### Dünya ve ilerleme
+
+| An | Metin | Tür | Önc. | Çağrı |
+|---|---|---|---|---|
+| Boss aşaması | 2. AŞAMA | Duyuru | 90 | `Enemy/EnemyBoss.cs` |
+| Boss yenildi | BOSS YENİLDİ | Duyuru | 95 | `EnemyBoss.cs` |
+| Boss repliği | (replik) | Diyalog | 100 | `EnemyBoss.Moves.cs` Say |
+| Düello odası | DÜELLO | Duyuru | 85 | `Core/RoomManager.cs` |
+| Nabız | (metin) → • | Öğrenme, önek `nabiz.` | 45 | `Progression/Nabiz/PulseRingController.cs` |
+| Mühür nimeti | (metin) → • | Öğrenme, önek `seal.` | 45 | `Progression/SealBoons/SealBoonBehaviour.cs` |
+| Perk yazıları | (metin) → • | Öğrenme, önek `perk.` | 45 | `EdgePerks.Blood/Overdrive/Shared2/Virtuoso.cs`, `GuardPerks.cs` |
+| Kan özü işareti | ◆ | İşaret, önek `perkmark.` | — | `EdgePerks.Blood.cs` |
+| Ganimet | +N Eşya, "Hançer izi ×2" | Ganimet, önek `loot.` | 10 | `Progression/Loot/LootPopup.cs` |
+
+Düşmana verilen hasar sayıları (`DamagePopupManager.Create`, 3 çağrı: `EnemyBase`, `EnemyBoss`, `SealBoonBehaviour`) servisten geçmez; "Hasar sayıları" ayarına bağlıdır. Öneri aşağıda.
+
+Kaldırılanlar: `AstralSlice/SliceEventFeed` (dilimin ayrı yazı akışı; işini iki yazılık bütçe aldı), `DamagePopupManager.CreateText` (bütün çağıranlar servise geçti), `CombatFeedbackDirector`'daki emekli "Yakın İnfaz" hedef göstergesi ve kullanılmayan boyut alanları.
+
+## Parry kimliği: yazıdan sese ve şekle
+
+| | Ses (yer tutucu, ProceduralSfx) | Şekil (`VFX/ParrySignature.cs`) |
+|---|---|---|
+| Kusursuz | gövde + **tiz "çat"** (2,9–8,8 kHz kırık kısmi sesler, 70 ms) + 0,5 sn hafif çınlama; müziği kısa bastırır | bıçak boyunca tabandan ucun %15 ötesine **beyaz kırık çizgi** + yana ayrılan küçük çatlak, 0,16 sn; ilk 30 ms kalın |
+| Normal | gövde (perdesi 0,92) + **boğuk "tok"** (180 Hz, 0,13 sn); bastırma yok | yalnız uçta kısa, **donuk gri kıvılcım**, 0,08 sn |
+| Saptırma | ayrı ses + "ping" katmanı | uca camgöbeği kısa çizgi |
+
+Kısa duraklama mevcut `ImpactDirector` savunma olgusundan gelir (değeri Hat A'nın `CombatCoreRules`'ındadır; dokunulmadı).
+
+**Odaklanmış Parry** (`VFX/ParryFocusCue.cs`): son 0,45 sn'de saldırı, Dash ya da sendeleme yoksa Parry daha hızlı başlar. Odak geri geldiğinde (yakında düşman varken, en sık 1,2 sn'de bir) kısa, yüksek bir "tin" ve bıçak ucunda bir anlık ışıltı; odaklıyken başlayan Parry'ye hava kesen ince bir katman eklenir. Karar `ActionResolver.Evaluate`'ten okunur; oynanış değişmez.
+
+## Ses altyapısı
+
+- `Managers/AudioRouting.cs` (saf): her olayın **grubu** (Oyuncu, Düşman, Dünya, Arayüz, Müzik), **önceliği**, aynı olaydan en çok kaç ses, **müzik bastırma** miktarı/süresi ve **katmanları** (gecikme, ses düzeyi).
+- `AudioVoiceBudget`: toplam 24 ses; olay sınırı dolarsa aynı olayın en eskisi kesilir, genel sınır dolarsa en düşük öncelikli kesilir, yeni ses daha önemsizse çalmaz.
+- `AudioVariation`: birden çok klipte aynı klip arka arkaya gelmez; pitch ve ses düzeyi taban çevresinde oynar.
+- `AudioManager`: havuzlu ses kaynakları, katmanlar `PlayDelayed`, ayarlar 0,5 sn'de bir okunur (Efekt sesi × grup düzeyi), müzik bastırma `MusicManager.Duck`. `PlayClip` ve `PlayNote` (vuruş melodisi, Ölçü notası, kit notaları, Önsezi sesi) de aynı sınırdan geçer; bu sistemlerin kendi `AudioSource`'ları kaldırıldı.
+- Ayarlar: "Kendi savaş seslerin", "Düşman sesleri", "Ortam ve mermi sesleri" kaydırıcıları.
+- Katalog kurulumu: `TempoBlade/Audio/Ses Katalogunu Kur ya da Tamamla` (yalnız eksik olayları ekler, geri alınabilir).
+- Kaldırılanlar: `AudioEmitter` (yalnız AudioManager kullanıyordu), kullanılmayan olaylar `PlayerHit`, `Mechanic*` (6), `UIUnlock`, `UIFail`; katalogdan `loop`, `followTarget`, `outputGroup` alanları. Kalan olayların sayı değerleri değişmedi (asset'ler tamsayı saklar).
+
+## Hasar sayıları önerisi (uygulanmadı)
+
+Şimdi: her vuruşta sarı sayı (düşmana), oyuncunun aldığı hasar kırmızı. Öneri: **sayı yalnız karar değiştirdiğinde**. Varsayılan "Kısa": düşmana verilen hasar vuruş başına değil, **zincir bitince tek toplam** (son vuruşun yanında, 0,6 sn); kritik vuruş sayıyla değil şekille (bıçak izinin kalınlaşması). Oyuncunun aldığı hasar kalır. Ayar: Kapalı / Kısa / Her vuruş.
+Risk: "Her vuruşta sayı" sevenler için kayıp hissi; zincir sonu toplamı geç gelirse vuruş hissi zayıflar. Bu yüzden "Her vuruş" seçeneği kalır.
+
+## Riskli fikirler (kendi önerim)
+
+1. **Unutulan yazı geri gelir.** Bir anı art arda kaçırırsan (örneğin 5 Parry üst üste BOŞA) o anın sayacı geriye sarar ve tam yazı bir kez daha çıkar: yazı ihtiyaç olunca döner, ödül değil yardım olarak. Risk: oyuncu "neden yine yazı çıktı" diye tutarsızlık hissedebilir; geri sarma eşiği yanlışsa yazı hiç susmaz.
+2. **Yazı bıçağa kazınır.** İlk üç Kusursuz Parry'de "KUSURSUZ" başın üstünde değil, kırık çizginin üstünde, bıçak boyunca yazılır ve çizgiyle birlikte kırılıp söner. Yazı ile şekil aynı şey olur; oyuncu yazı sustuğunda kalan çizgiyi zaten "KUSURSUZ" diye okur. Risk: hızlı açılarda okunmaz; 3D bıçak kameraya dik dönünce yazı ince bir çizgiye iner.
+3. **Sessizlik eşiğinde tek nota.** Bir an susmaya geçtiği ilk seferde (14. görülme) yazının yerine o anın notası bir kez daha uzun çalar: "artık yazıya ihtiyacın yok". Risk: oyuncu bunu yeni bir olay sanabilir; çok an aynı oturumda susarsa ses kalabalığı.
+
+## Kararlar (kullanıcıya sorulacak)
+
+1. Yazı tipi ve boy: A Chakra Petch Medium (varsayılan), B Chakra Petch Bold, C Inter; A'nın %80 ve %125 boyu. Görüntüler: `Docs/design/geri-bildirim-dili/`.
+2. Eşikler: 3 tam yazı / 10 işaret uygun mu?
+3. Riskli fikirlerden hangisi denensin; hasar sayısı önerisi.
+
+## 2C ses listesi (hangi olaya hangi ses)
+
+Şimdi çalan: katalogda klibi olanlar gerçek klip (Dash, Parry, Kusursuz Parry VFX dosyaları), diğerleri `ProceduralSfx` yer tutucusu. 2C klipleri katalogdaki aynı olaya koyar; birden çok klip verilirse sırayla değişir.
+
+| Olay | İstenen karakter | Not |
+|---|---|---|
+| PlayerPerfectParry | kısa, parlak metal vuruş gövdesi | katmanlarla birlikte duyulur; tek başına "çat" taşımasın |
+| LayerParryCrack | çok kısa (≤80 ms), tiz, kırılan cam/çelik "çat" | Kusursuz'un kimliği; en önemli ses |
+| LayerParryRing | 0,4–0,6 sn hafif, temiz çınlama | %70 düzey, 15 ms gecikme |
+| PlayerParry | tok, kısa metal karşılama | Kusursuz'dan belirgin şekilde boğuk |
+| LayerParryThud | düşük, boğuk gövde vuruşu | normal Parry'nin ağırlığı |
+| PlayerDeflect | hava + metal sıyırma | mermi sektirme |
+| LayerDeflectPing | yükselen kısa "ping" | saptırmanın imzası |
+| ProjectileDeflect | dönen merminin vızıltısı | dünyada, mermiden |
+| PlayerParryStart | kısa savuruş | her Parry denemesi; çok sık, yorucu olmamalı |
+| PlayerParryFocused | çok kısa, yüksek "tin" | odak geri geldi; kısık |
+| LayerParryFocusedStart | ince hava kesişi | odaklı Parry başlangıcı |
+| PlayerParryFail | boşluğa savuruş, hafif "tık" | ceza hissi ama küçük |
+| PlayerCounter | sert karşı vuruş | |
+| Clash | iki kılıcın çarpışması, uzun titreşim | müziği kısar |
+| PlayerAttack / PlayerWhiff | silah türüne göre savuruş / boşa savuruş | 3'e kadar üst üste |
+| PlayerDash | rüzgâr | |
+| PlayerDamageTaken | darbe + nefes | müziği kısar |
+| PlayerDeath, PlayerFinisher, PlayerHeal | ölüm, infaz vuruşu, iyileşme | |
+| EnemyParry / EnemyPerfectParry | düşmanın karşılaması; oyuncununkinden farklı tını | oyuncu "düşman yaptı" diye ayırt etmeli |
+| EnemyHurt, EnemyDeath, EnemyStun, EnemyAttack | düşman tepkileri | 4'e kadar üst üste |
+| EnemyBossPhaseTransition, EnemyBossBulletBurst | boss aşaması, mermi yağmuru | aşama müziği kısar |
+| ProjectileLaunch, ProjectileHit | mermi çıkışı ve isabeti | |
+
+## Bilinen eksikler
+
+- Yazı tipi/boy, eşikler ve riskli fikirler kullanıcı kararı bekliyor; varsayılan Chakra Petch Medium, 3/10.
+- `EnemyStateFeedback.SetExecuteReady` artık çağrılmıyor (tek çağıran kaldırıldı); dosya bu hattın değil, silinmedi.
+- Boyut parametreli eski yardımcılar (`HeroFormController.Popup`, `PulseRingController.Popup`, `GuardUtil.Popup`, `EdgeWave.Popup`, `KitFx.Text`) imzalarını korudu; boyut yok sayılır (yalnız çağrı satırı kuralı).
+- Gerçek ses dosyaları 2C'de; yer tutucular yalnız farkı duyurmak için.
