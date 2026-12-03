@@ -8,9 +8,11 @@ Ekranda çok yazı vardı; "KUSURSUZ PARRY!" büyük, kalın ve LiberationSans i
 
 | Görülme | Ne çıkar |
 |---|---|
-| 1–3 | tam yazı, oyun fontunda ve küçük (Chakra Petch Medium, ~0,28 birim satır) |
-| 4–13 | yalnız küçük işaret (♦, ◊, !, ▼ ...), 0,45 sn |
-| 14+ | yazı yok; ses ve şekil yeter |
+| 1–5 | tam yazı, oyun fontunda ve küçük (Chakra Petch Medium, ~0,28 birim satır) |
+| 6–20 | yalnız küçük işaret (♦, ◊, !, ▼ ...), 0,45 sn |
+| 21+ | yazı yok; ses ve şekil yeter |
+
+Eşikler ve yazı tipi kullanıcı kararıdır (2026-12-04): Chakra Petch Medium, 5 tam / 15 işaret (`CalloutRules.FullShows`, `MarkShows`).
 
 Ayar (Ayarlar → Oyun → "Savaş yazıları"): **Tam** (hep yazı) / **Öğrenince sustur** (varsayılan) / **Kapalı**. "Öğrenilen yazılar → Sıfırla" sayaçları sıfırlar. Eski "Savaş yazıları açık/kapalı" ayarı otomatik taşınır (açık → Öğrenince sustur, kapalı → Kapalı).
 
@@ -115,6 +117,8 @@ Kaldırılanlar: `AstralSlice/SliceEventFeed` (dilimin ayrı yazı akışı; iş
 | Normal | gövde (perdesi 0,92) + **boğuk "tok"** (180 Hz, 0,13 sn); bastırma yok | yalnız uçta kısa, **donuk gri kıvılcım**, 0,08 sn |
 | Saptırma | ayrı ses + "ping" katmanı | uca camgöbeği kısa çizgi |
 
+**Bıçağa kazınan yazı** (kullanıcı kararı 2026-12-04, riskli fikir 2 uygulandı): tam yazı aşamasındaki Kusursuz Parry'de "KUSURSUZ" havada çıkmaz; bıçak boyunca, çatlağın hemen üstüne, ekranda soldan sağa okunacak yönde yazılır ve çatlağın ayrıldığı yerden ikiye bölünür ("KUSUR|SUZ"). 0,34 sn durur, sonra parçalar çatlaktan iki yana kayıp döner ve 0,32 sn'de söner. Sayaç yine artar (`CombatCallout.Record`), ekran bütçesine girmez. Bıçak yoksa ya da kameraya dik duruyorsa olağan duyuruya düşer; işaret aşamasında ♦ havada çıkar. Risk (görüldü): hızlı açılarda ve dik bıçakta okunmaz; ilk denemede küçük boy çatlağın altında kayboldu, boy 2,4–3,6 ve koyu kenarla düzeldi.
+
 Kısa duraklama mevcut `ImpactDirector` savunma olgusundan gelir (değeri Hat A'nın `CombatCoreRules`'ındadır; dokunulmadı).
 
 **Odaklanmış Parry** (`VFX/ParryFocusCue.cs`): son 0,45 sn'de saldırı, Dash ya da sendeleme yoksa Parry daha hızlı başlar. Odak geri geldiğinde (yakında düşman varken, en sık 1,2 sn'de bir) kısa, yüksek bir "tin" ve bıçak ucunda bir anlık ışıltı; odaklıyken başlayan Parry'ye hava kesen ince bir katman eklenir. Karar `ActionResolver.Evaluate`'ten okunur; oynanış değişmez.
@@ -137,14 +141,14 @@ Risk: "Her vuruşta sayı" sevenler için kayıp hissi; zincir sonu toplamı ge�
 ## Riskli fikirler (kendi önerim)
 
 1. **Unutulan yazı geri gelir.** Bir anı art arda kaçırırsan (örneğin 5 Parry üst üste BOŞA) o anın sayacı geriye sarar ve tam yazı bir kez daha çıkar: yazı ihtiyaç olunca döner, ödül değil yardım olarak. Risk: oyuncu "neden yine yazı çıktı" diye tutarsızlık hissedebilir; geri sarma eşiği yanlışsa yazı hiç susmaz.
-2. **Yazı bıçağa kazınır.** İlk üç Kusursuz Parry'de "KUSURSUZ" başın üstünde değil, kırık çizginin üstünde, bıçak boyunca yazılır ve çizgiyle birlikte kırılıp söner. Yazı ile şekil aynı şey olur; oyuncu yazı sustuğunda kalan çizgiyi zaten "KUSURSUZ" diye okur. Risk: hızlı açılarda okunmaz; 3D bıçak kameraya dik dönünce yazı ince bir çizgiye iner.
-3. **Sessizlik eşiğinde tek nota.** Bir an susmaya geçtiği ilk seferde (14. görülme) yazının yerine o anın notası bir kez daha uzun çalar: "artık yazıya ihtiyacın yok". Risk: oyuncu bunu yeni bir olay sanabilir; çok an aynı oturumda susarsa ses kalabalığı.
+2. **Yazı bıçağa kazınır.** (UYGULANDI) İlk beş Kusursuz Parry'de "KUSURSUZ" başın üstünde değil, kırık çizginin üstünde, bıçak boyunca yazılır ve çizgiyle birlikte kırılıp söner. Yazı ile şekil aynı şey olur; oyuncu yazı sustuğunda kalan çizgiyi zaten "KUSURSUZ" diye okur. Risk: hızlı açılarda okunmaz; 3D bıçak kameraya dik dönünce yazı ince bir çizgiye iner.
+3. **Sessizlik eşiğinde tek nota.** Bir an susmaya geçtiği ilk seferde (21. görülme) yazının yerine o anın notası bir kez daha uzun çalar: "artık yazıya ihtiyacın yok". Risk: oyuncu bunu yeni bir olay sanabilir; çok an aynı oturumda susarsa ses kalabalığı.
 
-## Kararlar (kullanıcıya sorulacak)
+## Kullanıcı kararları (2026-12-04)
 
-1. Yazı tipi ve boy: A Chakra Petch Medium (varsayılan), B Chakra Petch Bold, C Inter; A'nın %80 ve %125 boyu. Görüntü: `geri-bildirim-dili/yazi_secenekleri.png`.
-2. Eşikler: 3 tam yazı / 10 işaret uygun mu?
-3. Riskli fikirlerden hangisi denensin; hasar sayısı önerisi.
+1. Yazı tipi: **A, Chakra Petch Medium**, varsayılan boy (seçenekler: `geri-bildirim-dili/yazi_secenekleri.png`).
+2. Eşikler: **5 tam yazı, 15 işaret**.
+3. Riskli fikirlerden yalnız **"Yazı bıçağa kazınır"** denendi; diğerleri ve hasar sayısı önerisi uygulanmadı.
 
 ## 2C ses listesi (hangi olaya hangi ses)
 
@@ -180,14 +184,13 @@ Risk: "Her vuruşta sayı" sevenler için kayıp hissi; zincir sonu toplamı ge�
 - `bash Tools/compile-check.sh`: iki derleme birimi 0 hata.
 - `Tools/OmurgaHarness`: 526/526 (1C grupları 20–26: aşama ve eşikler, iki yazı bütçesi, sayaç, kayıt uyumu, katalog, ses yönlendirmesi ve Parry katmanları, ses sınırı ve varyasyon). `Tools/OverhaulHarness`: 5160/5160.
 - İzole Unity (`D:/TempoBladeStudio/unity/TempoBlade`, kayıt klasörü `TempoBlade_AstralTest`, kullanıcı kayıtları ve ayarları önce/sonra aynı):
-  - `CalloutShowcase.StartBatch` (Gameplay, Play Mode): 28/28. Yazı tipleri, iki yazı bütçesi, sayaç kayda yazılıyor, 4. görülmede işaret, 14.'de sessiz, Kapalı ayarı, `JsonUtility` kayıt alanı ve eski kayıt uyumu, Kusursuz Parry sesi = gövde + Crack + Ring, normal = gövde + Thud, Kusursuz çizgi 2 parça, normal kıvılcım 1 parça. Rapor: `geri-bildirim-dili/unity-dogrulama.json`.
+  - `CalloutShowcase.StartBatch` (Gameplay, Play Mode): 32/32. Yazı tipleri, iki yazı bütçesi, sayaç kayda yazılıyor, tam yazıdan sonra işaret, sayaç sınırında sessiz, bıçağa kazınan yazı ("KUSUR|SUZ", sayaç arttı, havada yazı yok), Kapalı ayarı, `JsonUtility` kayıt alanı ve eski kayıt uyumu, Kusursuz Parry sesi = gövde + Crack + Ring, normal = gövde + Thud, Kusursuz çizgi 2 parça, normal kıvılcım 1 parça. Rapor: `geri-bildirim-dili/unity-dogrulama.json`.
   - `AstralSlicePlaytest` (dilim, F8, `-tbFikir`): 26/26, hata yok.
   - `AstralV1Regression`: 26 denetimden 25'i geçti; `isoStageIzoleUrun` kayıt yalıtımı yüzünden geçemiyor (denetim ürün adında "Izole" arıyor, koşu ise kullanıcı kaydına dokunmamak için `TempoBlade_AstralTest` kullanıyor) ve bu yüzden IsoStage yerleşim denetimleri atlandı.
-- Görüntüler: `geri-bildirim-dili/yazi_secenekleri.png` (yazı tipi/boy seçenekleri ve işaret aşaması), `geri-bildirim-dili/parry_imzasi.png` (Kusursuz ve normal Parry).
+- Görüntüler: `geri-bildirim-dili/yazi_secenekleri.png` (yazı tipi/boy seçenekleri ve işaret aşaması), `geri-bildirim-dili/parry_imzasi.png` (kazınan yazı, kırılması, normal Parry).
 
 ## Bilinen eksikler
 
-- Yazı tipi/boy, eşikler ve riskli fikirler kullanıcı kararı bekliyor; varsayılan Chakra Petch Medium, 3/10.
 - `EnemyStateFeedback.SetExecuteReady` artık çağrılmıyor (tek çağıran kaldırıldı); dosya bu hattın değil, silinmedi.
 - Boyut parametreli eski yardımcılar (`HeroFormController.Popup`, `PulseRingController.Popup`, `GuardUtil.Popup`, `EdgeWave.Popup`, `KitFx.Text`) imzalarını korudu; boyut yok sayılır (yalnız çağrı satırı kuralı).
 - Gerçek ses dosyaları 2C'de; yer tutucular yalnız farkı duyurmak için.
