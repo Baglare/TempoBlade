@@ -2108,7 +2108,7 @@ Bu dosyayi studio.py uretti. Sen (AI ajani) istegi tarif JSON'una cevirirsin; ur
 ## Kurallar
 
 - Ucretli cagri: yalniz `Tools/AssetStudio/imagegen/tb-imagegen.mjs` ile ve defterle. Kalan butce: {b['remainingUsd']:.4f} / {b['ceilingUsd']:.2f} USD. Tavani asacaksan DUR, insana sor.
-- Korunan dosyalara dokunma: Player.prefab, Scenes/*.unity, TextMesh Pro, Enemy_Berserker/Colossus, Packages/manifest.json, ProjectSettings, ArtSource/**/*.blend (kaydetme).
+- Korunan dosyalara dokunma: Player.prefab, Scenes/*.unity, TextMesh Pro, Packages/manifest.json, ProjectSettings, ArtSource/**/*.blend (kaydetme).
 - Gercek projede Unity batchmode calistirma; Unity islemleri `studio.py unity import` (izole kopya) ile.
 - Insana sor: sanat yonu karari (or. siluet cok benzer ve fark etmek kimligi degistirir), butce tavani, {job['maxAttempts']} basarisiz deneme, korunan dosya gereksinimi.
 """

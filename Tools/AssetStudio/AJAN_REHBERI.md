@@ -127,7 +127,7 @@ Oyunun geri kalanı V1 varlıklarını kullanır. V2 hiçbir V1 dosyasının üs
 
 ## Korunan dosyalar (asla değiştirme)
 
-`Assets/_Project/Prefabs/Player.prefab`, `Assets/_Project/Scenes/*.unity`, `Assets/TextMesh Pro/**`, `Enemy_Berserker` / `Enemy_Colossus` prefab ve asset'leri, `Packages/manifest.json`, `ProjectSettings/**`, `ArtSource/**/*.blend` (açılabilir, KAYDEDİLMEZ). Bir varlık bunlardan birini değiştirmeyi gerektiriyorsa DUR.
+`Assets/_Project/Prefabs/Player.prefab`, `Assets/_Project/Scenes/*.unity`, `Assets/TextMesh Pro/**`, `Packages/manifest.json`, `ProjectSettings/**`, `ArtSource/**/*.blend` (açılabilir, KAYDEDİLMEZ). Bir varlık bunlardan birini değiştirmeyi gerektiriyorsa DUR.
 
 ## Ne zaman durup insana sorarsın
 

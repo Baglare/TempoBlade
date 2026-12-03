@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f74698ce1843bc347ad04868f7bb8635, type: 3}
+  m_Name: Enemy_Colossus
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySO
+  enemyName: Dev
+  prefab: {fileID: 1114368208923853959, guid: de2ffca1fe2df8540b3490d948c57102, type: 3}
+  maxHealth: 320
+  damage: 22
+  moveSpeed: 2.4
+  goldDrop: 25
+  countsForProgression: 1
+  eliteEligible: 1
+  eliteCostMultiplier: 1.8
+  wardenProtectPriority: 0
+  detectionRange: 10
+  attackRange: 2.6
+  attackCooldown: 3
+  combatClass: 0
+  defense:
+    maxStability: 0
+    stabilityRecoveryMode: 1
+    stabilityRecoveryDelay: 1.6
+    stabilityRecoveryRate: 26
+    brokenDuration: 1.4
+    brokenDamageMultiplier: 1.35
+    stabilityDamageTakenMultiplier: 1
+    brokenRecoveryStabilityPercent: 1
+    poiseLevel: 3
+    interruptResistance: 0.6
+    hasArmor: 0
+    armorDamageReduction: 0.25
+    armorStabilityMultiplier: 1
+    hasGuard: 0
+    guardDamageReduction: 0.65
+    guardStabilityMultiplier: 1.25
+    guardArcAngle: 150
+    guardMax: 0
+    counterEnabled: 0
+    hasCounterWindow: 0
+    specialDefenseType: 0
+    logDebug: 0
+    showDebugStabilityMeter: 0
+  faction: 2
+  routeCounterpart: {fileID: 0}
+  bossProfile: {fileID: 0}
+  moveSet: {fileID: 0}
+  lootTable: {fileID: 0}

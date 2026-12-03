@@ -270,7 +270,7 @@ Her paket ayrı taslak ve üretim onayı ister. Öneri sırası:
 3. **Silahlar** (paket 3, dilimde üretildi): bugün 3 türde 4 silah vardı. Kalanlar: mızrak, katana, tırpan, savaş çekici, çift kılıç; ayrıca İblis Eli form silahı.
 4. **Hub'ın yeni çevresi.**
 5. **Oda çeşitliliği:** 17 oda verisi yeni görünümde aynı yeri kullanıyor. Farklı arenalar ve kapı yerleşimleri gerekir.
-6. **Berserker ve Colossus:** bugünkü odalarda yok; önce oyunda olup olmayacakları kararlaştırılır.
+6. **Berserker (Vahşi) ve Colossus (Dev):** veri ve prefab'ları git'e alındı (kullanıcı kararı 2026-12-03: "Commit'leyelim ve daha sonra modellerini vb. de tasarlamak için ileride detaylandırılacak olarak not alalım"). 29 Kasım'da `CombatOverhaulSetup` menüsüyle üretilmişlerdi, o zamandan beri izlenmeyen dosya olarak korunuyordu; koruma kuralı kaldırıldı. Kodları (`EnemyBerserker`, `EnemyColossus`, Combat V3 öfke kuralı) var ama hiçbir oda onları çıkarmıyor. İleride ayrıntılandırılacak: kimlik ve ad, V2 gövde ve klipler (aşama 5/8 hattıyla), hangi odalarda ve hangi Tempo'da çıkacakları, Dev'in bölgesel zırhının görünüşü.
 
 ### Paket 1 — kalan üç düşman (üretildi, 2026-12-03; toplu denemede eklenecek)
 **Kullanıcı kararları:** taslak için "Üçünü de üret", üretim için "Üçünü üret". Tasarımlar asistanın önerisi.

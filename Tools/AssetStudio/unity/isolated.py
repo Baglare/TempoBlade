@@ -80,8 +80,6 @@ DEFAULT_CONFIG: dict = {
         "Assets/TextMesh Pro/**",
         "ProjectSettings/**",
         "Packages/**",
-        "**/Enemy_Berserker*",
-        "**/Enemy_Colossus*",
         "ArtSource/**",
     ],
     # V1 dokunulmazligi (V2_SOZLESMESI.md 4b): pull bu yollara yalniz --allow-v1 ile yazar.

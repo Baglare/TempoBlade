@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f74698ce1843bc347ad04868f7bb8635, type: 3}
+  m_Name: Enemy_Berserker
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySO
+  enemyName: "Vah\u015Fi"
+  prefab: {fileID: 4301215371982515618, guid: 14d8ae163bac1bc4b848d07e3d34474f, type: 3}
+  maxHealth: 150
+  damage: 16
+  moveSpeed: 3.8
+  goldDrop: 12
+  countsForProgression: 1
+  eliteEligible: 1
+  eliteCostMultiplier: 1.3
+  wardenProtectPriority: 0
+  detectionRange: 9
+  attackRange: 2.2
+  attackCooldown: 2
+  combatClass: 0
+  defense:
+    maxStability: 0
+    stabilityRecoveryMode: 1
+    stabilityRecoveryDelay: 1.25
+    stabilityRecoveryRate: 22
+    brokenDuration: 1.1
+    brokenDamageMultiplier: 1.3
+    stabilityDamageTakenMultiplier: 1
+    brokenRecoveryStabilityPercent: 1
+    poiseLevel: 1
+    interruptResistance: 0.3
+    hasArmor: 0
+    armorDamageReduction: 0.25
+    armorStabilityMultiplier: 1
+    hasGuard: 0
+    guardDamageReduction: 0.65
+    guardStabilityMultiplier: 1.25
+    guardArcAngle: 150
+    guardMax: 0
+    counterEnabled: 0
+    hasCounterWindow: 0
+    specialDefenseType: 0
+    logDebug: 0
+    showDebugStabilityMeter: 0
+  faction: 1
+  routeCounterpart: {fileID: 0}
+  bossProfile: {fileID: 0}
+  moveSet: {fileID: 0}
+  lootTable: {fileID: 0}
