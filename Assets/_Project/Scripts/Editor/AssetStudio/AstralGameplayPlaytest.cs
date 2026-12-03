@@ -90,7 +90,7 @@ public static class AstralGameplayPlaytest
         }
         AstralSliceInputRig.Begin();
         string[] args = Environment.GetCommandLineArgs();
-        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbStage6") >= 0 ? Stage6Scenario() : Array.IndexOf(args, "-tbStage8b") >= 0 ? Stage8bScenario() : Array.IndexOf(args, "-tbStage8") >= 0 ? Stage8Scenario() : Array.IndexOf(args, "-tbOnsezi") >= 0 ? OnseziScenario() : Array.IndexOf(args, "-tbMuhur") >= 0 ? MuhurScenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
+        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbStage6") >= 0 ? Stage6Scenario() : Array.IndexOf(args, "-tbStage8c") >= 0 ? Stage8cScenario(): Array.IndexOf(args, "-tbStage8b") >= 0 ? Stage8bScenario() : Array.IndexOf(args, "-tbStage8") >= 0 ? Stage8Scenario() : Array.IndexOf(args, "-tbOnsezi") >= 0 ? OnseziScenario() : Array.IndexOf(args, "-tbMuhur") >= 0 ? MuhurScenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
         EditorApplication.update += Tick;
     }
 
@@ -844,7 +844,10 @@ public static class AstralGameplayPlaytest
         string[] Texts(Component root) => root.GetComponentsInChildren<TMPro.TMP_Text>(false).Select(x => x.text).ToArray();
         string[] onScreen = Texts(shop);
         List<ShopOffer> weaponOffers = ShopDayService.GetOffers().Where(o => o.kind == ShopOfferKind.Weapon).ToList();
-        Check("silahListesi", weaponOffers.Count == 2 && weaponOffers[0].weaponName == Greatsword && onScreen.Contains(Greatsword)
+        // Raf: Dikilitas basta; sayi dukkan verisinden (paket 3'un bes silahi gecici olarak 1 altinla rafta).
+        ShopStockSO stockAsset = ShopStockSO.Load();
+        int listed = stockAsset != null ? stockAsset.weapons.Count(w => w != null) : -1;
+        Check("silahListesi", weaponOffers.Count == listed && listed >= 2 && weaponOffers[0].weaponName == Greatsword && onScreen.Contains(Greatsword)
             && onScreen.Contains("Silah rafı") && !onScreen.Any(x => x.Contains("Test")), string.Join(" | ", weaponOffers.Select(o => o.weaponName)));
         Check("silahBaskaYerdeSatilmiyor", weaponOffers.All(o => o.layer == ShopLayer.Weapon)
             && ShopDayService.GetOffers().Count(o => o.weaponName == Greatsword) == 1);
@@ -1361,6 +1364,149 @@ public static class AstralGameplayPlaytest
         yield return ShotPanel(stats, "asama4_istatistik");
         Call(stats, "ClosePanel");
         for (int i = 0; i < 4; i++) yield return null;
+        Check("senaryoBitti", true);
+    }
+
+    // ---- Asama 8 paket 3 (-tbStage8c): bes yeni silah dukkanda 1 altin; Hub'da I ile secilir, kayitta kalir ----
+
+    private static readonly string[] Stage8cIds =
+        { "spear_onden_giden", "katana_son_cinlama", "scythe_kalan_iplik", "warhammer_coken_yildiz", "dualswords_birbirini_arayan" };
+
+    private static IEnumerator Stage8cScenario()
+    {
+        report["schema"] = "tb.stage8c/1";
+        yield return Until(() => Player() != null && SaveManager.Instance != null && RoomManager.Instance != null, 60);
+        if (Player() == null || SaveManager.Instance == null)
+        {
+            Check("oyunAcildi", false);
+            yield break;
+        }
+        keepAlive = true;
+        string saveDir = (string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance);
+        Check("kayitKlasoruAyri", Path.GetFileName(saveDir) == SafeName, Path.GetFileName(saveDir));
+        if (Path.GetFileName(saveDir) != SafeName) yield break;
+        foreach (string f in Directory.GetFiles(saveDir, "save*")) File.Delete(f);
+        SaveManager.Instance.Load();
+
+        var weapons = Stage8cIds.Select(id => AssetDatabase.LoadAssetAtPath<WeaponSO>(AssetStudioBridge.WeaponSOFolderV2 + "/Weapon_Gen_" + id + ".asset")).ToList();
+        for (int i = 0; i < weapons.Count; i++) Check("silahVerisi:" + Stage8cIds[i], weapons[i] != null);
+        if (weapons.Any(w => w == null)) yield break;
+        var db = AssetDatabase.LoadAssetAtPath<WeaponDatabase>("Assets/_Project/WeaponDatabase.asset");
+        Check("veritabanindaBesi", db != null && weapons.All(w => db.GetWeaponByName(w.weaponName) == w));
+
+        SceneManager.LoadScene("Hub");
+        yield return Until(() => Find<HubManager>() != null && Object.FindAnyObjectByType<PlayerController>() != null, 15);
+        yield return Seconds(1.5);
+        SaveData data = SaveManager.Instance.data;
+        SaveManager.Instance.AddGold(10);
+        SaveManager.Instance.Save();
+
+        Debug.Log("[S8c] 1) Dukkan"); report["adim"] = "1) Dukkan";
+        List<ShopOffer> offers = ShopDayService.GetOffers();
+        var rows = new List<object>();
+        report["dukkan"] = rows;
+        foreach (WeaponSO w in weapons)
+        {
+            ShopOffer o = offers.FirstOrDefault(x => x.kind == ShopOfferKind.Weapon && x.weaponName == w.weaponName);
+            rows.Add(new Dictionary<string, object> { ["silah"] = w.weaponName, ["fiyat"] = o != null ? o.unitPrice : -1, ["tukendi"] = o != null && o.SoldOut });
+            Check("dukkanda1Altin:" + w.weaponName, o != null && o.unitPrice == 1 && !o.SoldOut, o != null ? o.unitPrice : -1);
+        }
+        Find<HubManager>().OpenShop();
+        for (int i = 0; i < 10; i++) yield return null;
+        ShopUI shop = Find<ShopUI>();
+        int gold0 = data.totalGold;
+        foreach (WeaponSO w in weapons)
+        {
+            shop.PickOffer("w:" + w.weaponName);
+            yield return Seconds(0.3);
+            if (w == weapons[0]) yield return ShotPanel(shop, "asama8c_dukkan");
+            shop.DealButton.onClick.Invoke();
+            yield return null;
+            Check("satinAlindi:" + w.weaponName, data.unlockedWeapons.Contains(w.weaponName), shop.LastMessage);
+        }
+        Check("besAltinGitti", data.totalGold == gold0 - 5, gold0 + " -> " + data.totalGold);
+        Check("ikinciKezSatilmaz", ShopDayService.GetOffers().Where(x => x.kind == ShopOfferKind.Weapon && weapons.Any(w => w.weaponName == x.weaponName)).All(x => x.SoldOut));
+        shop.CloseShop();
+        for (int i = 0; i < 8; i++) yield return null;
+
+        Debug.Log("[S8c] 2) I ile secim"); report["adim"] = "2) I ile secim";
+        StatsPanel stats = Find<StatsPanel>();
+        AstralSliceInputRig.Tap(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Stats));
+        for (int i = 0; i < 8; i++) yield return null;
+        Check("iIleAcildi", stats != null && stats.IsOpen);
+        var rack = (List<WeaponSO>)typeof(StatsPanel).GetMethod("RackWeapons", Hidden).Invoke(stats, null);
+        Check("raftaBesi", weapons.All(rack.Contains), string.Join(", ", rack.Select(w => w.weaponName)));
+        var vfxLib = AssetDatabase.LoadAssetAtPath<AstralVfxLibrarySO>(VfxFactory.LibraryPath);
+        var picks = new List<object>();
+        report["secimler"] = picks;
+        for (int i = 0; i < weapons.Count; i++)
+        {
+            WeaponSO w = weapons[i];
+            stats.ShowGhost(w);
+            yield return null;
+            stats.EquipGhost();
+            for (int k = 0; k < 6; k++) yield return null;
+            PlayerCombat pc = Player();
+            picks.Add(new Dictionary<string, object>
+            {
+                ["silah"] = w.weaponName, ["elde"] = pc != null && pc.currentWeapon != null ? pc.currentWeapon.weaponName : null,
+                ["kayit"] = data.equippedWeaponName
+            });
+            Check("kusanildi:" + w.weaponName, pc != null && pc.currentWeapon == w && data.equippedWeaponName == w.weaponName);
+            if (i == 0) yield return ShotPanel(stats, "asama8c_raf");
+        }
+        Call(stats, "ClosePanel");
+        for (int i = 0; i < 4; i++) yield return null;
+
+        Debug.Log("[S8c] 3) Kayit"); report["adim"] = "3) Kayit";
+        WeaponSO last = weapons[weapons.Count - 1];
+        SaveManager.Instance.Load();
+        data = SaveManager.Instance.data;
+        Check("kayittanSahiplik", weapons.All(w => data.unlockedWeapons.Contains(w.weaponName)), string.Join(", ", data.unlockedWeapons));
+        Check("kayittanKusanilan", data.equippedWeaponName == last.weaponName, data.equippedWeaponName);
+        SceneManager.LoadScene("Hub");
+        yield return Until(() => Find<HubManager>() != null && Player() != null, 15);
+        yield return Seconds(1.0);
+        Check("sahneYenilenceElde", Player() != null && Player().currentWeapon != null && Player().currentWeapon.weaponName == last.weaponName,
+            Player() != null && Player().currentWeapon != null ? Player().currentWeapon.weaponName : "yok");
+
+        // 4) Oyunda (F8 yalniz Gameplay sahnesinde acilir): kayittaki silahla baslanir; her silah kendi modelini ve efekt profilini alir.
+        Debug.Log("[S8c] 4) Oyunda gorunum"); report["adim"] = "4) Oyunda gorunum";
+        SceneManager.LoadScene("Gameplay");
+        yield return Until(() => RoomManager.Instance != null && Player() != null, 30);
+        yield return Seconds(1.0);
+        Check("oyundaKayittakiSilah", Player() != null && Player().currentWeapon != null && Player().currentWeapon.weaponName == last.weaponName,
+            Player() != null && Player().currentWeapon != null ? Player().currentWeapon.weaponName : "yok");
+        yield return StartRoom("Room_01.asset", null);
+        foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+        yield return Seconds(0.5);
+        yield return F8();
+        yield return Seconds(1.0);
+        Check("yeniGorunumAcik", Look() != null && Look().Open);
+        var views = new List<object>();
+        report["gorunumler"] = views;
+        for (int i = 0; i < weapons.Count; i++)
+        {
+            WeaponSO w = weapons[i];
+            PlayerCombat pc = Player();
+            pc.EquipWeapon(w);
+            for (int k = 0; k < 8; k++) yield return null;
+            HeroWeaponSocket socket = pc.GetComponentInChildren<HeroWeaponSocket>(true);
+            string entryId = socket != null && socket.ActiveEntry != null ? socket.ActiveEntry.weaponId : null;
+            AstralVfxDirector director = Object.FindAnyObjectByType<AstralVfxDirector>();
+            AstralVfxProfileSO profile = director != null ? director.ActiveProfile : null;
+            AstralVfxProfileSO fromLibrary = vfxLib != null ? vfxLib.Resolve(Stage8cIds[i], w.weaponType) : null;
+            views.Add(new Dictionary<string, object>
+            {
+                ["silah"] = w.weaponName, ["gorsel"] = entryId, ["yonetmen"] = director != null,
+                ["efekt"] = profile != null ? profile.profileId : null, ["kutuphane"] = fromLibrary != null ? fromLibrary.profileId : null
+            });
+            Check("kendiGorseli:" + w.weaponName, entryId == Stage8cIds[i], entryId);
+            AstralVfxProfileSO used = director != null ? profile : fromLibrary;
+            Check("kendiEfektProfili:" + w.weaponName, used != null && used.weaponId == Stage8cIds[i],
+                (director != null ? "yonetmen " : "kutuphane ") + (used != null ? used.profileId : "yok"));
+        }
+        Shot("asama8c_oyunda");
         Check("senaryoBitti", true);
     }
 

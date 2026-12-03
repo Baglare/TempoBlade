@@ -1,0 +1,7 @@
+{
+  "schema": "tb.vfx/1",
+  "base": "default",
+  "id": "spear",
+  "weaponType": "Spear",
+  "intent": "Mizrak: uzun, dar, ileri giden cizgi. Simdilik varsayilan efektler; ayarlar sonra."
+}

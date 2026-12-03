@@ -1,0 +1,7 @@
+{
+  "schema": "tb.vfx/1",
+  "base": "katana",
+  "id": "son_cinlama",
+  "weaponId": "katana_son_cinlama",
+  "intent": "Her kesisten sonra yanki bicagi bir an gec gelir. Simdilik tur profilini aynen miras alir; efektler sonra."
+}

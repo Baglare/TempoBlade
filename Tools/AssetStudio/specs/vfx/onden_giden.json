@@ -1,0 +1,7 @@
+{
+  "schema": "tb.vfx/1",
+  "base": "spear",
+  "id": "onden_giden",
+  "weaponId": "spear_onden_giden",
+  "intent": "Uc hep silahtan once varir: iz ucun onunde baslar. Simdilik tur profilini aynen miras alir; efektler sonra."
+}

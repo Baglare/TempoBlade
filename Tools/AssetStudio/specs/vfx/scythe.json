@@ -1,0 +1,7 @@
+{
+  "schema": "tb.vfx/1",
+  "base": "default",
+  "id": "scythe",
+  "weaponType": "Scythe",
+  "intent": "Tirpan: genis, gec donen yay. Simdilik varsayilan efektler; ayarlar sonra."
+}

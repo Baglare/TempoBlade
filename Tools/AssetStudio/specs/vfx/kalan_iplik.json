@@ -1,0 +1,7 @@
+{
+  "schema": "tb.vfx/1",
+  "base": "scythe",
+  "id": "kalan_iplik",
+  "weaponId": "scythe_kalan_iplik",
+  "intent": "Kesilen seyin ardinda isikli iplik kalir. Simdilik tur profilini aynen miras alir; efektler sonra."
+}

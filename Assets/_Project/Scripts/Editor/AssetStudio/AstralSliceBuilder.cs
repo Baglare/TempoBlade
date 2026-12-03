@@ -204,7 +204,8 @@ public static class AstralSliceBuilder
         var weapons = new List<WeaponSO>();
         foreach (string id in WeaponIds)
         {
-            var weapon = AssetDatabase.LoadAssetAtPath<WeaponSO>(WeaponFolder + id + ".asset");
+            var weapon = AssetDatabase.LoadAssetAtPath<WeaponSO>(AssetStudioBridge.WeaponSOFolderV2 + "/Weapon_Gen_" + id + ".asset")
+                         ?? AssetDatabase.LoadAssetAtPath<WeaponSO>(WeaponFolder + id + ".asset");
             if (weapon == null) errors.Add("silah yok: " + id);
             else weapons.Add(weapon);
         }

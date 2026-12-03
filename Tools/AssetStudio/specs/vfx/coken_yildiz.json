@@ -1,0 +1,7 @@
+{
+  "schema": "tb.vfx/1",
+  "base": "warhammer",
+  "id": "coken_yildiz",
+  "weaponId": "warhammer_coken_yildiz",
+  "intent": "Vurusta kiymiklar dagilir, sonra basa geri cekilir. Simdilik tur profilini aynen miras alir; efektler sonra."
+}

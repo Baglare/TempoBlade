@@ -1,0 +1,7 @@
+{
+  "schema": "tb.vfx/1",
+  "base": "dualswords",
+  "id": "birbirini_arayan",
+  "weaponId": "dualswords_birbirini_arayan",
+  "intent": "Iki yari birbirine kapanir; kesisler bir an tek kilic olur. Simdilik tur profilini aynen miras alir; efektler sonra."
+}

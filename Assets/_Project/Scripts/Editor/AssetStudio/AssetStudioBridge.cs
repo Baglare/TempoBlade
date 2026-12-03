@@ -38,6 +38,8 @@ public static class AssetStudioBridge
     public const string LibraryPath = "Assets/_Project/Resources/CombatAnimationLibrary.asset";
     public const string WeaponTemplateFolder = "Assets/_Project/ScriptableObjects/Weapons";
     public const string WeaponSOFolder = "Assets/_Project/ScriptableObjects/Weapons/Generated";
+    /// <summary>Yalniz V2'de olan silahlarin WeaponSO'su (V1 klasoru Generated dokunulmazdir, V2_SOZLESMESI 4b).</summary>
+    public const string WeaponSOFolderV2 = "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2";
     public const string ReportPath = "Docs/AssetStudio/raporlar/unity-import.json";
     public const string ShaderName = "TempoBlade/AstralWeapon";
 
@@ -754,7 +756,15 @@ public static class AssetStudioBridge
         Dictionary<string, object> row)
     {
         if (w.weaponType == WeaponType.Unknown) return null;
-        Dictionary<string, WeaponSO> generated = GenerateWeaponSOs(new List<WeaponManifest> { w }, null, log);
+        // Eski kosularda V1 klasorune yazilmis kopya varsa GUID korunarak V2 klasorune tasinir.
+        EnsureFolder(WeaponSOFolderV2);
+        string oldPath = $"{WeaponSOFolder}/Weapon_Gen_{w.id}.asset", newPath = $"{WeaponSOFolderV2}/Weapon_Gen_{w.id}.asset";
+        if (AssetDatabase.LoadAssetAtPath<WeaponSO>(newPath) == null && AssetDatabase.LoadAssetAtPath<WeaponSO>(oldPath) != null)
+        {
+            string moveError = AssetDatabase.MoveAsset(oldPath, newPath);
+            if (!string.IsNullOrEmpty(moveError)) log.Warn($"{w.id}: WeaponSO V2 klasorune tasinamadi: {moveError}");
+        }
+        Dictionary<string, WeaponSO> generated = GenerateWeaponSOs(new List<WeaponManifest> { w }, null, log, WeaponSOFolderV2);
         if (!generated.TryGetValue(w.id, out WeaponSO so) || so == null) return null;
         string templateName = WeaponTemplates.TryGetValue(w.weaponType, out string t) ? t : "Weapon_Starter";
         var template = AssetDatabase.LoadAssetAtPath<WeaponSO>($"{WeaponTemplateFolder}/{templateName}.asset");
@@ -1189,13 +1199,14 @@ public static class AssetStudioBridge
 
     // ---------------------------------------------------- prototip WeaponSO
 
-    private static Dictionary<string, WeaponSO> GenerateWeaponSOs(List<WeaponManifest> weapons, List<MoveManifest> moves, BridgeLog log)
+    private static Dictionary<string, WeaponSO> GenerateWeaponSOs(List<WeaponManifest> weapons, List<MoveManifest> moves, BridgeLog log,
+        string folder = WeaponSOFolder)
     {
         var result = new Dictionary<string, WeaponSO>();
-        EnsureFolder(WeaponSOFolder);
+        EnsureFolder(folder);
         foreach (WeaponManifest w in weapons)
         {
-            string path = $"{WeaponSOFolder}/Weapon_Gen_{w.id}.asset";
+            string path = $"{folder}/Weapon_Gen_{w.id}.asset";
             var so = AssetDatabase.LoadAssetAtPath<WeaponSO>(path);
             if (so == null)
             {

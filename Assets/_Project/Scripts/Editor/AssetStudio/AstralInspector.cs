@@ -94,7 +94,9 @@ public static class AstralInspector
         Scene preview = EditorSceneManager.NewPreviewScene();
         try
         {
-            foreach (string guid in AssetDatabase.FindAssets("t:WeaponSO", new[] { "Assets/_Project/ScriptableObjects/Weapons/Generated" }))
+            string[] weaponFolders = new[] { AssetStudioBridge.WeaponSOFolder, AssetStudioBridge.WeaponSOFolderV2 }
+                .Where(AssetDatabase.IsValidFolder).ToArray();
+            foreach (string guid in AssetDatabase.FindAssets("t:WeaponSO", weaponFolders))
             {
                 var weapon = AssetDatabase.LoadAssetAtPath<WeaponSO>(AssetDatabase.GUIDToAssetPath(guid));
                 WeaponVisualCatalogSO.Entry entry = weapon != null ? catalog.Find(weapon) : null;
