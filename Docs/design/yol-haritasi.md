@@ -1,38 +1,163 @@
 # TempoBlade yol haritası
 
-Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 bitti. Aşama 1'i kullanıcı denedi ("Sorunsuz"). Aşama 2'yi kullanıcı denedi ("Sorunsuz"). Aşama 3, 4 ve 5 kodlandı ve izole kopyada test edildi; toplu denemeyi bekliyor.** Kullanıcı kararı (2026-12-02): aşamalar `unity_pull`'a tek tek eklenmez; kullanıcı denemeye hazır olduğunda birikenlerin hepsi birlikte eklenir. Her aşama bir öncekinin onayıyla başlar. Sıra kullanıcının 2026-12-02 yanıtlarına dayanır; "öneri" yazan maddeler asistanın fikridir.
+Güncelleme: 2026-12-04. **Durum: yeni düzen taslağı, kullanıcı onayı bekliyor.** Aşama 0–8'in kayıtları aşağıda, "Biten ve süren aşamaların kaydı" bölümünde aynen duruyor. Yeni düzen, kullanıcının 2026-12-04 isteklerini (silah bilgisi, Yankı Defteri, denge, eğitim, ekran yazıları, hikâye temeli, boss sayısı, bağlamsal animasyon, ses) ve paralel geliştirme isteğini ekler. "Öneri" yazan her şey asistanın fikridir.
+
+## Düzen: dalgalar ve hatlar
+
+- **Dalga:** birlikte başlayıp birlikte denenen iş grubu. Sen her dalganın sonunda birikenleri `unity_pull`'da topluca denersin (2026-12-02 kararı sürer).
+- **Hat:** bir dalganın içinde ayrı bir oturumda, kendi git worktree'sinde, kendi dosyalarıyla ilerleyen iş. İki hat aynı dosyaya dokunmaz.
+- **Entegrasyon:** hatlar biter bitmez bu ana oturum onları sırayla `feature/astral-fracture-slice`'a birleştirir, tam gerilemeyi koşar, sonra deneme kopyasına ekler (kopya kapalıyken, yedekle, senin onayınla).
+- **Tek Unity kopyası:** izole Unity kopyası bir tane ve 8 GB boş bellek ister. Hatlar kod, belge ve Blender işini aynı anda yapar; Unity testleri sıraya girer. Öneri: aynı anda en çok 3 kod hattı + 1 Blender hattı + yazı masası.
+- **Sıcak dosyalar** (yalnız sahibi olan hat dokunur): `PlayerCombat.cs`, `CombatFeedbackDirector.cs`, `DamagePopupManager`, `Hub.unity`, `Gameplay.unity`, `WeaponDatabase.asset`, `SaveManager.cs`, `RoomManager.cs`.
 
 ## Kısa sıra
 
-| # | Aşama | Sonunda ne olur | Senden gereken |
-|---|---|---|---|
-| 0 | Kural ve deneme kopyası | Koruma kuralı netleşir, biten düzeltmeler oynanır | Bitti (kullanıcı denedi: "Sorunsuz") |
-| 1 | Kesin düzeltmeler | Tuzak bağı, küçülme, Test Weapon, çift satış | Bitti (kullanıcı denedi: "Sorunsuz") |
-| 2 | Büyük temizlik | Sahne kalıntıları, savaş kodu, eski kayıt kodu | Bitti (kullanıcı denedi: "Sorunsuz") |
-| 3 | Tehlikeler savunma sistemine | Tuzak ve patlamalar tek kurala bağlanır | Kodlandı; toplu denemede eklenecek |
-| 4 | Dükkân, Demirci, İstatistikler | Üç pencere baştan tasarlanır | Kodlandı; toplu denemede eklenecek |
-| 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Üretildi; toplu denemede eklenecek |
-| 6 | Tempo Etkileri | Önsezi: Tempo geleceği gösterir | Yön seçildi; prototip adım adım |
-| 7 | Ödüller ve kapılar | Mühürdarlar: koşu içi armağanlar, olgunluk, Tempo kadar görünen kapı | Kodlandı; deneme bekliyor |
-| 8 | Blender 2: kalan üretim | Paket 1 (üç düşman), paket 2 (altı boss) ve paket 3 (beş silah, dilimde) üretildi; kalan: İblis Eli, Hub, odalar | Her paket için taslak ve üretim onayı |
-| 9 | Elitler ve mini boss'lar | Gerçek odalarda elit ve mini boss | Tasarım onayı |
-| 10 | Yayın hazırlığı | Yeni görünüm build'de, hız ve ana projeye geçiş | Ana proje ve birleştirme onayı |
-| Sonra | NPC'ler ve Hub yaşamı | Hub'da saldırı tuşu kuralı da burada | Zamanı gelince |
-| Çok daha sonra | "Tanık" (av ve avcı fikri) | Şimdilik yok; ileride yeniden konuşulur | Zamanı gelince |
-
-**Her aşamanın çıkış kapısı:** derleme 0 hata, hızlı testler, izole kopyada ilgili Unity testleri, görüntü kontrolü ve yerel commit. Testler arka planda koşar, programlarını kapattırmaz. Deneme kopyasına ekleme, kopya kapalıyken ve senin onayınla yapılır; `unity_pull`'da oynaman her aşamanın son onayıdır. Aşamalar sırayla biter; biri onaylanmadan sonrakinin oynanışı değişmez. Ana projeye ekleme, birleştirme ve push ayrı onay ister.
+| Dalga | Hat | İş | Sahip olduğu dosyalar | Bekler |
+|---|---|---|---|---|
+| 0 | — | Birikenleri dene (aşama 7 ve 8 `unity_pull`'da yok) | — | Senin hazır olman; hatları durdurmaz |
+| 1 | 1A | **Denge 1. tur** (silahlar + moblar) | `ScriptableObjects/Weapons`, `Enemies`, `CombatCoreRules` değerleri | — |
+| 1 | 1B | **Silah Kimliği** (altı eksenli çizelge; dükkân, raf, demirci) | yeni `UI/WeaponIdentity`, `ShopUI`, `StatsPanel`, `BlacksmithUI` | — (veriden hesaplar, 1A'yı kendiliğinden yansıtır) |
+| 1 | 1C | **Geri bildirim dili + ses altyapısı** (yazı bütçesi, tek duyuru servisi, ses katmanları) | `DamagePopupManager`, `CombatFeedbackDirector`, `Managers/Audio*`, yeni `CombatCallout` | — |
+| 1 | 1D | **Blender: Paket 5 oda çeşitliliği** | `Tools/AssetStudio`, `Art/Generated/Environments`, oda arena prefab'ları | — |
+| 1 | Masa | **Yazı masası:** hikâye temeli, koşu yapısı, oda kuralları | yalnız `Docs/design` | Senin kararların |
+| 2 | 2A | **Koşu yapısı + elitler** (form öncesi 2–3 boss, son boss öncesi daha çok) | `RunManager`, `RouteFlow`, `RoomManager`, oda verileri | Masa kararı, 1D |
+| 2 | 2B | **Yankı Defteri + Eğitim çerçevesi** | yeni `UI/Codex`, Hub eğitim alanı | 1C |
+| 2 | 2C | **Ses içeriği** (parry, dash, vuruş, müzik) | `Audio` varlıkları, ses kataloğu | 1C |
+| 2 | 2D | **Blender: bağlamsal parry animasyonları + İblis Eli** | `CombatAnimationLibrary`, `HeroAnimatorDriver`, Asset Studio tarifleri | — |
+| 2 | Masa | NPC kimlikleri, mini boss ve yeni elit tasarımları | `Docs/design` | Hikâye temeli |
+| 3 | 3A | **Mini boss'lar** (model, hamle, oda) | yeni düşman verileri, boss/elit profilleri | 2A, Masa |
+| 3 | 3B | **Bağlamsal eğitim** (ilk karşılaşma anları) + Defter içeriği | `UI/Codex`, eğitim tetikleri | 2B; mekaniklerin oturması |
+| 3 | 3C | **NPC'ler ve Hub yaşamı** (Hub saldırı tuşu kuralı dahil) | Hub NPC kodu, Hub çevresi | Masa |
+| 3 | 3D | **Oda kuralları** + Vahşi (Berserker) ve Dev (Colossus) | oda kuralı kodu, iki düşmanın modeli | Masa, 1D |
+| 3 | 3E | **Denge 2. tur** (elit, mini boss, boss, koşu süresi) | denge verileri | 3A |
+| 4 | — | **Yayın hazırlığı** (eski aşama 10; tek hat, sıralı) | hepsi | Hepsi |
+| Çok sonra | — | "Tanık" | — | — |
 
 ## Bağımlılıklar
+- 1B silah değerlerini elle yazmaz, veriden hesaplar: 1A ile aynı anda yürür, denge değişince çizelge kendiliğinden güncellenir.
+- 2B (Defter ve eğitim) 1C'nin duyuru servisini kullanır; eğitim yazıları da aynı yazı bütçesine bağlıdır.
+- 3B en sona yakın: mekanikler değişirken yazılan eğitim çabuk eskir.
+- 2A ve 3A, Masa'daki koşu yapısı kararına bağlı. 3E, mini boss'lar ve elitler gelmeden yapılmaz.
+- 2D'nin animasyon eşleşmesi mevcut çarpışma altyapısının (`animasyon-altyapisi.md`) uzantısıdır; kodu küçük, işi Blender'da.
 
-- Aşama 1, aşama 2'den önce: Test Weapon taşınırken yeni bir kayıt adımı (v2 → v3) gerekir.
-- Aşama 1, aşama 4'ten önce: yeni Dükkân tek satış yolunun üstüne kurulur.
-- Aşama 1'deki küçülme, aşama 5'ten önce biter: yeni modellerin vurulabilir alanı sabit olmalı.
-- Aşama 3, aşama 5 ve 9'dan önce: Kamikaze ve Caster'ın elit saldırıları ortak kuralla gelir.
-- Aşama 5, aşama 9'dan önce: elit ve mini boss'lar yeni modeller üstüne kurulur.
-- Aşama 7 kullanıcı kararıyla şimdiki işlerden sonradır. Sıra onaylandı: Blender 1 → Tempo Etkileri → ödüller ve kapılar.
-- Aşama 6, aşama 7'den önce: Tempo ödülünün ne vereceği, Tempo'nun ne yaptığına bağlıdır.
+## Dalga 0 — Birikenleri dene
+Kayda göre `unity_pull`'da aşama 6'ya kadar her şey var (aşama 3–6, 2026-12-02'de "Evet, ekle" ile eklendi). Eksik olan: aşama 7 (Mühürdarlar) ve aşama 8'in dört paketi. Eklemek için kopya kapalı olmalı; ekleme hatların çalışmasını durdurmaz.
+
+## Dalga 1
+
+### 1A — Denge 1. tur (öneri)
+**Bulunan (veriden okundu):** Dikilitaş 150 hasar / 1,1 sn; normal moblarda en yüksek can 145 (Düellocu). Yani büyük kılıç her normal mobu T0'da tek vuruşta öldürüyor, T3'te ×2 ile 300. Hançer 35 / 0,2 sn ≈ saniyede 175 hasar; başlangıç kılıcı 15 / 0,5 sn ≈ 30. Beş yeni silah başlangıç kılıcının kopyası.
+**İlke (öneri):** denge sayı listesiyle değil, **kaç vuruşta ölür** tablosuyla tutulur. Silahlar arasında saniyelik hasar ±%20 bandında kalır; silahın kimliği hasardan değil Silah Kimliği eksenlerinden gelir.
+
+| Hedef (T0, Piyade 100 can) | Vuruş | Not |
+|---|---|---|
+| Kılıç (Yetim Çelik, Fay Hattı, Kırık Akor) | 5 | ölçü silahı |
+| Hançer, İkiz Kıymık | 8 | hızlı, yakın |
+| Çift kılıç | 7 | hızlı, iki bıçak |
+| Katana | 5 | kusursuz zamanlamada fazla |
+| Mızrak | 5 | uzun erişim, dar yay |
+| Tırpan | 4 | geniş yay, çok hedef |
+| Büyük kılıç (Dikilitaş) | 2–3 | uzun taahhüt |
+| Çekiç | 2 | en yavaş, gard baskısı |
+
+| Mob rolü | Kılıçla vuruş | Örnek |
+|---|---|---|
+| Kalabalık | 2–3 | Kapanan Halka, Suikastçı, Kıymık Sırtlı |
+| Standart | 4–5 | Piyade, Kâhin, Yatay Göz, Dikişçi, Çatlak Çan, Kilit Yüzlü |
+| Dayanıklı | 7–9 (asıl yolu gard mekaniği) | Muhafız, Düellocu |
+| Elit | standardın ×1,8'i | aşama 9 |
+| Boss | 40–60 (fazlarla) | altı boss |
+
+Düşman hasarı (oyuncu 100 can): hafif 6–8, normal 10–14, kızıl/ağır 18–25, boss 15–30. Hedef: dikkatsiz oyuncu yaklaşık 8–10 hatada ölür. Bu bir ilk tahmindir; 3E'de koşu süresine göre ayarlanır.
+**Hatta sorulacak:** dayanıklı mobların süngerleşmesi istenmiyorsa can yerine gard mı artsın?
+
+### 1B — Silah Kimliği (öneri)
+Altı eksen (kullanıcının kaydettiği çizelge): **Hız, Erişim, Clash, Gard baskısı, Alan kontrolü, Akıcılık.** Değerler elle girilmez, silah verisinden hesaplanır:
+- Hız: saldırı aralığı + hazırlık süresi. Erişim: menzil (kılıç boyu). Clash: çarpışma gücü ve ağırlık. Gard baskısı: gard baskısı çarpanı. Alan kontrolü: savuruş yayı × hedef sayısı. Akıcılık: kombo penceresi, toparlanma ve geçiş bedelleri.
+- **Nerede:** Dükkân terazisinde seçilen mal ile kuşanılı silah iki çokgen olarak üst üste (ekran görüntüsündeki mavi/kızıl); İstatistik rafında hayalet silahla aynı; Demirci'de yükseltmenin çokgeni nereden büyüttüğü. Altında tek cümlelik kimlik ve zaaf (örnek: Katana, "hatalı zamanlama ciddi açıklık").
+- Risk: altı eksen yeni oyuncuya fazla gelebilir; eksenlerin adı Defter'de açıklanır.
+
+### 1C — Geri bildirim dili ve ses altyapısı (öneri)
+**Bulunan:** 66 yerden ekrana yazı basılıyor ("KUSURSUZ PARRY!", "ÇAKIŞMA!", "GARD KIRILDI!", "ÖNSEZİ"...), hepsi büyük ve ayrı ayrı. Ses tarafında katalog tabanlı `AudioManager` (32 olay), kodla ses üreten `ProceduralSfx` ve toplam 6 ses dosyası var.
+**Fikir — "öğrenince susan yazı":** her ekran yazısı tek bir duyuru servisinden geçer ve sayaç tutar. Bir anı ilk 3 kez tam yazı (oyunun yazı tipinde, küçük), sonraki ~10 kez küçük bir işaret, sonra yalnız ses ve görüntü. Ayarlar: Tam / Öğrenince sustur / Kapalı. Ekranda aynı anda en çok iki yazı, önceliğe göre.
+- Kusursuz Parry'nin kimliği yazıdan sese ve şekle geçer: tiz bir "çat", bıçak boyunca kısa beyaz kırık çizgi, kısa duraklama. Normal Parry daha boğuk ve kısa. Böylece yazı kalkınca da anlaşılır.
+- Ses altyapısı: katmanlı olaylar (Parry / Kusursuz / saptırma ayrı), aynı sesin her seferinde biraz farklı çalması, ses sınırı ve öncelik, müziği kısa süre bastırma, ses grupları ve ayarları.
+- Risk: sayaç kayda yazılır; yeni kayıtta yazılar yeniden görünür (istenen davranış).
+
+### 1D — Paket 5: oda çeşitliliği
+Eski plandaki gibi: 17 oda yeni görünümde aynı yeri kullanıyor; farklı arenalar ve kapı yerleşimleri. Kalıcı kural: her çevre savaş odalarıyla aynı tema ve kalitede. **Hatta sorulacak:** taslak paketini onaylaman.
+
+### Yazı masası — Dalga 1
+Ana oturumda seninle konuşarak yazılır, kod yok.
+1. **Hikâye temeli (öneri):** "Herkes o saniyede bir şey yapıyordu." Hub, yıldızın kırıldığı donmuş an. Her NPC o anda donmuş, bir işi yarım kalmış biri ya da bir şeydir. Koşular ilerledikçe (`dayIndex`) ve seçimlerine göre o iş tamamlanır; NPC'nin açtığı şey hikâyesinin parçasıdır, menü düğmesi değil. Her NPC için şablon: o saniyede ne yapıyordu, ne istiyor, İnsan ve İblis'e nasıl bakıyor, Hub'da neyi açıyor, hangi gerçeği taşıyor. İlk aday grup: dört Mühürdar.
+2. **Koşu yapısı:** form seçiminden önce 2–3 boss, son boss'tan önce daha fazla. Mini boss'ların ve elitlerin bu akıştaki yeri.
+3. **Oda kuralları:** Paket 5 odaların görünüşüdür; oda mekanikleri ayrı bir iştir ve eski planda yoktu. Örnek yönler: odanın Tempo'ya ya da Önsezi'ye dokunan kuralları, kapı türüyle gelen oda koşulları.
+**Hatta sorulacak:** hikâyede kırılan yıldız ile anne-baba hikâyesinin bağı; diyalog miktarı; oda kurallarından hangi yönün denenecekleri.
+
+## Dalga 2
+
+### 2A — Koşu yapısı ve elitler
+Masa kararına göre form seçiminden önceki boss'lar ve son boss öncesi bölüm kurulur; elitler gerçek odalara dengeli eklenir (eski aşama 9'un ilk yarısı). Aşama 3'teki tehlike kuralları ve "çekirdek dibinde doğunca Dash başlamıyor" yan bulgusu burada oyunda görünür hâle gelir.
+
+### 2B — Yankı Defteri ve eğitim çerçevesi (öneri)
+- **Yankı Defteri** (çalışma adı; "TempoPedia" da olabilir): sayfalar sen yaşadıkça yazılır. Bir düşmanın sayfası onu ilk gördüğünde açılır, onu Parry'ledikçe, onunla çarpıştıkça, onu öldürdükçe dolar. Her düşman sayfasında "seni nasıl okur" satırı var (örnek: Düellocu tahmin edilebilir saldırıyı savuşturur). Silahlar, Mühürdarlar ve mekanikler de sayfa.
+- **Eğitim, Defter'in içindedir:** kullanıcının 1. yolu (kategoriler: Temel Savaş — vuruş, Parry, Dash, çarpışma; Tempo ve Önsezi; Formlar; Mühürdarlar...) Defter'in "Dene" düğmesidir. Dene, Hub'da donmuş andan bir yankı kopyası çağırır ve kısa bir alıştırma verir ("3 kez Parry"). Sıra sıra açılır, önüne bir anda dökülmez.
+- Risk: oyuncu kitabı hiç açmayabilir; bu yüzden 3B'deki bağlamsal anlar zorunlu temelleri taşır.
+
+### 2C — Ses içeriği
+1C altyapısının üstüne sesler: Kusursuz Parry'de tiz, normal Parry'de daha az yoğun çat; yeni Dash sesi; vuruş katmanları (kesik + et + metal); Tempo kademe geçişleri; müzik katmanları (`tempoblade-uyarlanabilir-muzik` notu). **Hatta sorulacak:** seslerin kaynağı (kodla üretim, ücretsiz kütüphane, yapay zekâ üretimi, kendi kaydın) ve bütçe.
+
+### 2D — Bağlamsal parry animasyonları ve İblis Eli
+27 Kasım'da kurulan altyapı kahramanın silah türüyle düşman saldırısını çarpışmada eşleştiriyor. Bu hat aynı eşleşmeyi Parry, Kusursuz Parry, saptırma ve Kanlı Kabul'e genişletir: kahraman düşmandan düşmana, saldırının yönüne ve ağırlığına göre farklı Parry hareketine girer. Klipler V2 fabrikasında "önce bıçak" yöntemiyle üretilir. İblis Eli form silahı da bu hatta. **Hatta sorulacak:** hangi düşman/saldırı çiftlerinden başlanacağı.
+
+### Yazı masası — Dalga 2
+NPC kimlikleri (hikâye temelinin şablonuyla), mini boss'lar ve yeni elitler (kimlik, hamle, ödül, oda).
+
+## Dalga 3
+- **3A Mini boss'lar:** Masa tasarımları Blender hattı ve boss hamle sistemiyle (eski aşama 9'un ikinci yarısı).
+- **3B Bağlamsal eğitim (öneri — "donan saniye"):** yeni bir tehdit ilk kez belirdiğinde dünya kısa bir an durur (Hub'ın donmuş anının aynı dili), tehdidin işareti vurgulanır, tek satırlık kart çıkar, sonra devam. İlk koşularda en çok ~10 an; atlanabilir, ayardan kapatılır. Her an Defter'de bir sayfa ve "Dene" açar. Risk: akışı bölebilir; sayı küçük tutulur.
+- **3C NPC'ler ve Hub yaşamı:** Hub'daki saldırı tuşu kuralı da burada.
+- **3D Oda kuralları + Vahşi ve Dev:** Masa'da seçilen oda kuralları; iki düşmanın kimliği, modeli, klipleri ve hangi odada çıkacakları.
+- **3E Denge 2. tur:** elit, mini boss, boss ve hedef koşu süresi.
+
+## Dalga 4 — Yayın hazırlığı (eski aşama 10)
+1. Yeni görünüm build'e girer; F8 ve eski görünüm kalkar (V1 koruma kuralının sonu).
+2. Performans: oda açılışı, uzun oynanış, build, GPU skinning kararı.
+3. Bilinen kusurlar: büyük kılıçta kapanan kombo penceresi, köşede sıkışma, çaprazda 15° sapma, nişanı dönmeden saldıran düşman, kare sıçraması, ayak kayması, T4 okunurluğu ve diğerleri.
+4. Senin onayınla ana projeye geçiş (önce commit'siz kullanıcı değişiklikleri, ayrı kopyada birleştirme denemesi, kayıt yedeği, build).
+
+## Açık kararlar
+- Mob saldırı sırası sınırları oyunda denenip ayarlanacak.
+- Boss saldırı fikirleri onay bekliyor.
+- Yeni silahların asıl elde ediliş yolu (şimdilik 1 altın).
+- Tempo Etkileri'nin kalan sorusu: Önsezi açıkken eski hasar/hız çarpanlarının yeri.
+
+## Sorulara cevaplar (2026-12-04, koddan doğrulandı)
+- **Düşmanlar Parry yapabiliyor mu?** Evet. Düellocu (normal ve elit) Parry ve Kusursuz Parry yapar ("SAVUŞTURDU" / "KUSURSUZ SAVUŞTURMA"). Karar zar değil: ne kadar tahmin edilebilir saldırdığın (okuma) ya da ne kadar saldırı yığdığın (yük). Kusursuz Parry yalnız okumayla gelir. Kılıç ustası, disiplinli ve vahşi boss kimlikleri de Parry yapar. Piyade ve Muhafız bloklar, Suikastçı sıyrılır, Vahşi zırhla karşılık verir. Kod: `CombatCoreRules.cs` (`EnemyDefenseRules`, `BossRules`), `AttackPressure.cs` (`EnemyDefenseChoice`).
+- **"Saldırıdan sonra Parry yavaş, yalnız Parry'ye odaklanınca seri":** var (combat overhaul dalgası). Son 0,45 sn içinde saldırı, Dash ya da sendeleme yoksa Parry "odaklanmış": hazırlık ×0,75, bekleme ×0,8. Saldırıdan Parry'ye geçiş: hazırlık ×1,4, bekleme ×1,2. Dash sırasında: ×1 ve ×1,6. Taban: hazırlık 0,10 sn, bekleme 1,2 sn.
+- **Benzerleri:** Kusursuz Parry toparlanmayı keser ve hemen yeniden Parry'ye izin verir; başarılı savunma toparlanmayı kısaltır; boşa ya da yanlış yöne Parry'nin cezası perk ile kısalmaz ve kısa süre Gard'ı da kilitler; Dash sırasında saldırının toparlanması ×1,35; yüksek Tempo'da Parry penceresi daralır (bilinçli zorluk); Önsezi hayaleti görünen saldırıda kusursuz pencere +0,06 sn.
+- Bu kuralların hissedilip hissedilmediği oyunda ölçülmedi. Kullanıcının bile emin olamaması, oyuncunun da görmeyeceğinin işareti: 1C ve 2B'de "odaklanmış" durumun küçük bir görsel/işitsel işareti olmalı (öneri).
 
 ---
+
+# Biten ve süren aşamaların kaydı (2026-12-02 / 03)
+
+Aşağıdaki aşama 0–8 kayıtları yazıldıkları günün durumudur. Aşama 9 ve 10'un içeriği yukarıdaki dalgalara taşındı.
+
+| # | Aşama | Durum |
+|---|---|---|
+| 0 | Kural ve deneme kopyası | Bitti (kullanıcı denedi: "Sorunsuz") |
+| 1 | Kesin düzeltmeler | Bitti (kullanıcı denedi: "Sorunsuz") |
+| 2 | Büyük temizlik | Bitti (kullanıcı denedi: "Sorunsuz") |
+| 3 | Tehlikeler savunma sistemine | Kodlandı; `unity_pull`'da |
+| 4 | Dükkân, Demirci, İstatistikler | Kodlandı; `unity_pull`'da |
+| 5 | Blender 1: dört düşman | Üretildi; `unity_pull`'da |
+| 6 | Tempo Etkileri: Önsezi | Prototip 7'ye kadar; `unity_pull`'da |
+| 7 | Ödüller ve kapılar: Mühürdarlar | Kodlandı; `unity_pull`'da yok |
+| 8 | Blender 2 | Paket 1–4 üretildi; `unity_pull`'da yok. Paket 5 → 1D, İblis Eli → 2D, Vahşi/Dev → 3D |
+| 9 | Elitler ve mini boss'lar | 2A ve 3A'ya taşındı |
+| 10 | Yayın hazırlığı | Dalga 4'e taşındı |
+
 
 ## Aşama 0 — Kural ve deneme kopyası
 1. **Yapıldı:** koruma kuralı yazılı olduğu dört yerde güncellendi.
@@ -326,15 +451,6 @@ Her paket ayrı taslak ve üretim onayı ister. Öneri sırası:
 - **Ölçülmeyen:** performans (294 bin üçgen; savaş odası bütçesine yakın), elde his, uzun oturumda gün ilerlemesinin fark edilirliği.
 - **Test:** `-tbHub` (68 denetim): kapalıyken eski Hub aynen; F8 ile yeni ortam, eski arena ve duvarlar kapalı, zemin kırpması, sakin açı, astral ayarlar aynen; altı istasyon taşındı ve her birine yürünerek yetişilir, kamera her birini gösterir; dükkân yeni tezgâhta E ile açılır; sağ duvar, ön kenar ve çanın içi geçilmez; kamera yürüyüşü izler; F8 kapalı her şeyi geri verir (istasyonlar, duvarlar, arena, doğuş, kamera); 30. gün ve uyanmış kalp; çözülme başlar, sürerken Hub'da kalınır, en az 0,9 sn sonra tek koşu başlar.
 - **Gerileme:** derleme 0 hata, Omurga 421, savaş 5160; aşama 8c, 8b, 8, oyun, menüler, odalar (139), aşama 1/3/4/5/6, Önsezi, dilim, Mühür temiz, kullanıcı kayıtları her koşuda aynı. Odalar testi artık Hub'ın kendi ortamıyla açılmasını ve savaş odasının iz bırakmamasını denetler (eskiden "Hub'da kapalı" beklerdi). Mühür testinde Kuyu Ağzı ara sıra düşüyordu (bu paketten bağımsız): hedef gerçek bir yakın dövüşçü (`EnemyMelee`) ve bazen kuyunun çekiminden hızlı yürüyerek yer değiştiriyordu. Hedef ölçüm boyunca sersemletiliyor; dört koşuda 41/41.
-
-## Aşama 9 — Elitler ve mini boss'lar
-Test dışı 14 oda dosyasındaki 125 düşman satırının hepsi "yalnız normal" (60'ında ayar yazılı değil, varsayılan da budur) ve hiçbirinde elit profili yok. Elit yalnız test akışındaki 2 satırda var. Önce elitler gerçek odalara dengeli eklenir, sonra mini boss'lar tasarlanır (kimlik, hamle, ödül, oda). Modeller aşama 5 ve 8 hattıyla yapılır.
-
-## Aşama 10 — Yayın hazırlığı
-1. **Yeni görünümü asıl görünüm yap:** bugün yalnız Unity editöründe ve F8 ile açılıyor. Build desteği eklenir, sonra F8 geçişi ve eski görünüm kaldırılır. Bu, V1 varlıklarını koruma kuralının da sonudur.
-2. **Performans:** oda açılışı, uzun oynanış ve build ölçülür. GPU skinning bugün yalnız `unity_pull`'da açık; ana oyun için ayrı karar gerekir. Kapalı hızlı kod (`opt2`) ayrıca doğrulanmadan açılmaz.
-3. **Bilinen kusurlar:** çaprazda 15° model sapması, büyük kılıçta kapanan kombo penceresi, nişanı dönmeden saldıran düşman, fizik ve kare farkından sıçrama, köşede sıkışma, ayak kayması, T4 okunurluğu, eski düşmanların koyuluğu, sahne kapanırken kalan ses nesnesi. Oynanışı bozan erkene alınır. Kalan inceleme bulguları (ilk Hub ziyareti ve ortak yönetici nesnesi) burada doğrulanır; Hub'daki saldırı tuşu kuralı NPC işine bırakılır.
-4. **Ana projeye geçiş:** önce `.gitignore` dahil commit'lenmemiş kullanıcı değişiklikleri commit'lenir, dal durumu yeniden kontrol edilir ve birleştirme önce ayrı bir kopyada denenir. Sonra kayıt yedeği, ana proje testi ve build gelir.
 
 ## Çok daha sonra — "Tanık"
 Kullanıcı kararı (2026-12-02): şimdilik gelmiyor, çok daha ileride düşünülecek. Deneme planı ve kodu yok; aşama 6 da bu fikre bağlı değildir. Hatırlatma için fikir (asistan önerisi): düşmanlar arkadaşlarının nasıl öldüğünü hatırlar, düşük Tempo'da bunu oyuncuya karşı kullanır, yüksek Tempo'da o hareketten çekinir. Gölgeler de kimin av olduğunu gösterir.
