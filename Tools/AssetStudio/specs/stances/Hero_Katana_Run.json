@@ -1,0 +1,67 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_Katana_Run",
+ "kind": "run",
+ "layer": "weaponType",
+ "weaponType": "Katana",
+ "previewWeaponId": "katana_son_cinlama",
+ "grip": "twoHand",
+ "timing": {
+  "length": 0.7,
+  "fps": 60,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Run",
+  "range": [
+   0,
+   21
+  ],
+  "strip": "linear",
+  "arms": "",
+  "body": 0.9
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    -6,
+    0,
+    8
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [
+    0.15,
+    0.32,
+    1.14
+   ],
+   "az": -2.0,
+   "el": 68.0,
+   "wp": 0.4,
+   "space": "chest",
+   "flow": 0
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.15,
+    0.32,
+    1.11
+   ],
+   "az": -4.0,
+   "el": 62.0,
+   "wp": 0.4,
+   "space": "chest",
+   "flow": 0
+  }
+ ],
+ "style": {
+  "gaze": 0.6,
+  "breath": 0
+ },
+ "identity": "Bicak orta gardda one tasinir; uc adimla birlikte hafifce sallanir."
+}

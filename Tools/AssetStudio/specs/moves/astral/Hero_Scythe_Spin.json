@@ -1,0 +1,413 @@
+{
+ "schema": "tb.move/1",
+ "solver": 2,
+ "clip": "Hero_Scythe_Spin",
+ "layer": "weaponType",
+ "weaponType": "Scythe",
+ "weaponId": "scythe_kalan_iplik",
+ "motion": "Spin",
+ "comboStep": 3,
+ "grip": "twoHand",
+ "timing": {
+  "windup": 0.342,
+  "active": 0.14,
+  "recovery": 0.75,
+  "fps": 60
+ },
+ "mechanics": {
+  "arcDegrees": 160,
+  "reach": 2.145,
+  "impactLead": 0.14,
+  "windup": 0.272,
+  "active": 0.14,
+  "recovery": 0.4365,
+  "impactTime": 0.342,
+  "cancel": {
+   "windupCancelUntil01": 0.35,
+   "recoveryToDash01": 0.45,
+   "recoveryToDefense01": 0.55,
+   "recoveryToAttack01": 0.6
+  },
+  "attackStep": {
+   "distance": 0.3,
+   "duration": 0.16,
+   "startAt01": 0.45,
+   "lateralDegrees": 0
+  },
+  "committed": false,
+  "source": "WeaponComboDefaults Scythe adim 3 + WeaponArchetypeDefaults + PlayerMotion; impactTime = windup + sweepDuration/2 (PlayerCombat); recovery: RecoveryForCadence, attackRate 0.5 (Weapon_Starter sablonu)"
+ },
+ "identity": "Tur: tirpan sag arkadan kalca ve gogusle birlikte sola savrulur; agiz govdenin onunden 300 dereceye yakin bir yay cizer, iplik halka gibi arkadan gelir.",
+ "startFrom": {
+  "clip": "Hero_Scythe_Idle",
+  "at": 0.0
+ },
+ "endAt": {
+  "clip": "Hero_Scythe_Idle",
+  "at": 0.0
+ },
+ "donor": {
+  "clip": "Slash1",
+  "hips": [
+   1,
+   0.45,
+   1.0
+  ],
+  "body": 0.85,
+  "arms": "",
+  "warp": [
+   [
+    "start",
+    8
+   ],
+   [
+    "windup:0.55",
+    12.5
+   ],
+   [
+    "impact",
+    19.0
+   ],
+   [
+    "active:1",
+    22.5
+   ],
+   [
+    "recovery:0.30",
+    25.5
+   ],
+   [
+    "end",
+    45
+   ]
+  ]
+ },
+ "layers": [
+  {
+   "at": "start",
+   "chest": [
+    -10,
+    0,
+    0
+   ],
+   "hips": [
+    0,
+    0,
+    0.03
+   ],
+   "hipRot": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "at": "windup:0.6",
+   "chest": [
+    40,
+    4,
+    4
+   ],
+   "hips": [
+    0,
+    -0.05,
+    -0.03
+   ],
+   "hipRot": [
+    20,
+    0,
+    0
+   ],
+   "flow": 0.2
+  },
+  {
+   "at": "impact",
+   "chest": [
+    0,
+    0,
+    8
+   ],
+   "hips": [
+    0,
+    0.02,
+    0.0
+   ],
+   "hipRot": [
+    0,
+    0,
+    0
+   ],
+   "flow": 1.1
+  },
+  {
+   "at": "active:1",
+   "chest": [
+    -50,
+    -4,
+    4
+   ],
+   "hips": [
+    0,
+    0.03,
+    -0.02
+   ],
+   "hipRot": [
+    -35,
+    0,
+    0
+   ],
+   "flow": 0.5
+  },
+  {
+   "at": "recovery:0.30",
+   "chest": [
+    -40,
+    -2,
+    4
+   ],
+   "hips": [
+    0,
+    0.02,
+    0.0
+   ],
+   "hipRot": [
+    -25,
+    0,
+    0
+   ],
+   "flow": 0.5
+  },
+  {
+   "at": "recovery:0.65",
+   "chest": [
+    -15,
+    0,
+    2
+   ],
+   "hips": [
+    0,
+    0,
+    0.02
+   ],
+   "hipRot": [
+    -8,
+    0,
+    0
+   ],
+   "flow": 0.7
+  },
+  {
+   "at": "end",
+   "chest": [
+    -10,
+    0,
+    0
+   ],
+   "hips": [
+    0,
+    0,
+    0.03
+   ],
+   "hipRot": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": "start",
+   "grip": [
+    0.22,
+    0.18,
+    1.24
+   ],
+   "az": 164.0,
+   "el": 52.0,
+   "wp": 0.4,
+   "flow": 0.3
+  },
+  {
+   "at": "windup:0.6",
+   "grip": [
+    0.34,
+    0.0,
+    1.16
+   ],
+   "az": 166,
+   "el": 14,
+   "wp": 0.25,
+   "flow": 0.15
+  },
+  {
+   "at": "impact",
+   "grip": [
+    0.1,
+    0.7,
+    1.0
+   ],
+   "az": 0,
+   "el": 4,
+   "wp": 0.2,
+   "flow": 1.4,
+   "edge": 0.6
+  },
+  {
+   "at": "active:1",
+   "grip": [
+    -0.36,
+    0.42,
+    1.0
+   ],
+   "az": -150,
+   "el": 4,
+   "wp": 0.2,
+   "flow": 0.6
+  },
+  {
+   "at": "recovery:0.30",
+   "grip": [
+    -0.34,
+    0.32,
+    1.0
+   ],
+   "az": -162,
+   "el": 0,
+   "wp": 0.2,
+   "flow": 0.5
+  },
+  {
+   "at": "recovery:0.55",
+   "grip": [
+    -0.14,
+    0.48,
+    1.02
+   ],
+   "az": -60,
+   "el": 10,
+   "wp": 0.2,
+   "flow": 0.8
+  },
+  {
+   "at": "recovery:0.80",
+   "grip": [
+    0.2,
+    0.32,
+    1.12
+   ],
+   "az": 62,
+   "el": 24,
+   "wp": 0.25,
+   "flow": 0.8
+  },
+  {
+   "at": "end",
+   "grip": [
+    0.22,
+    0.18,
+    1.24
+   ],
+   "az": 164.0,
+   "el": 52.0,
+   "wp": 0.4
+  }
+ ],
+ "feet": [
+  {
+   "at": "start",
+   "L": [
+    -0.16,
+    0.46,
+    10
+   ],
+   "R": [
+    0.26,
+    -0.38,
+    58,
+    0
+   ]
+  },
+  {
+   "at": "windup:0.38",
+   "L": [
+    -0.16,
+    0.46,
+    10
+   ],
+   "R": [
+    0.26,
+    -0.38,
+    60,
+    0
+   ]
+  },
+  {
+   "at": "windup:0.92",
+   "L": [
+    -0.22,
+    0.6,
+    2
+   ],
+   "R": [
+    0.26,
+    -0.38,
+    46,
+    10
+   ],
+   "worldR": true,
+   "liftL": 0.08
+  },
+  {
+   "at": "active:1",
+   "R": [
+    0.25,
+    -0.3,
+    34,
+    30
+   ],
+   "dragR": true
+  },
+  {
+   "at": "recovery:0.36",
+   "R": [
+    0.25,
+    -0.22,
+    40,
+    24
+   ],
+   "dragR": true
+  },
+  {
+   "at": "recovery:0.62",
+   "R": [
+    0.26,
+    -0.38,
+    58,
+    0
+   ]
+  },
+  {
+   "at": "recovery:0.60",
+   "L": [
+    -0.22,
+    0.6,
+    2
+   ]
+  },
+  {
+   "at": "recovery:0.95",
+   "L": [
+    -0.16,
+    0.46,
+    10
+   ]
+  }
+ ],
+ "style": {
+  "rootComp": 0.15,
+  "gaze": 0.5,
+  "chain": 0.05,
+  "armLag": 0.02
+ }
+}

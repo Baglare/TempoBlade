@@ -1,0 +1,619 @@
+{
+ "schema": "tb.weapon/2",
+ "family": "astral",
+ "rarity": 3,
+ "id": "warhammer_coken_yildiz",
+ "displayName": "Çöken Yıldız",
+ "weaponType": "WarHammer",
+ "hands": 2,
+ "animationKey": "cokenyildiz",
+ "seed": 113,
+ "identity": {
+  "fikir": "Bas kendi içine çöken bir yıldız kadar yoğun: altın bantlı obsidyen blok, çatlaklarından mor ışık sızar. Çevresindeki küçük kıymıklar başa doğru çekilir. Yoğun Demir'i elde tutmak bile zor.",
+  "hareketKimligi": "Kütle önce gelir; vuruştan sonra kıymıklar bir an dağılır, sonra yeniden başa çekilir."
+ },
+ "craft": {
+  "silhouette": "düz yüzlü, arkası sivri blok baş; uzun sap",
+  "workmanship": "iki altın bant, boyunda taş, kristal dip",
+  "material": "çatlak obsidyen, koyu metal, şarap sargı"
+ },
+ "reference": {
+  "image": "Docs/ArtBible/AstralFracture/referanslar/silah/sl-07-savas-cekici.png",
+  "crop": [
+   60,
+   40,
+   450,
+   1000
+  ]
+ },
+ "core": {
+  "color": "violet",
+  "strength": 1.8,
+  "accent": "cyan"
+ },
+ "surfaces": {
+  "wrap": {
+   "colorA": [
+    0.3,
+    0.05,
+    0.115
+   ],
+   "colorB": [
+    0.44,
+    0.095,
+    0.175
+   ],
+   "edgeColor": [
+    0.6,
+    0.2,
+    0.27
+   ],
+   "smooth": 0.26,
+   "pattern": "weave",
+   "bump": 0.7
+  }
+ },
+ "vfxProfile": "coken_yildiz",
+ "trail": {
+  "color": "#8B5CF6",
+  "color2": "#4C1D95",
+  "width": 1.6,
+  "shape": "slab"
+ },
+ "combat": {
+  "attackOffset": 1.0,
+  "range": 1.08,
+  "source": "Weapon_Gen_warhammer_coken_yildiz.asset"
+ },
+ "parts": [
+  {
+   "role": "main",
+   "blade": {
+    "length": 0.515,
+    "tip": [
+     0.0,
+     0.62
+    ],
+    "width": [
+     [
+      0,
+      0.019
+     ],
+     [
+      1,
+      0.019
+     ]
+    ],
+    "thickness": [
+     [
+      0,
+      0.022
+     ],
+     [
+      1,
+      0.022
+     ]
+    ],
+    "edgeBevel": 0.006,
+    "maxSeg": 0.08,
+    "base": {
+     "z": 0.01,
+     "half": 0.019,
+     "neck": 0.016,
+     "shoulder": 0.016
+    },
+    "smoothProfile": false
+   },
+   "fracture": {
+    "pattern": "none"
+   },
+   "guard": {
+    "ops": [
+     {
+      "op": "stack",
+      "mat": "obsidian",
+      "center": [
+       0.0,
+       0.62
+      ],
+      "outline": [
+       [
+        0.19,
+        -0.115
+       ],
+       [
+        0.19,
+        0.115
+       ],
+       [
+        -0.13,
+        0.115
+       ],
+       [
+        -0.27,
+        0.0
+       ],
+       [
+        -0.13,
+        -0.115
+       ]
+      ],
+      "levels": [
+       [
+        1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.08
+       ],
+       [
+        0.93,
+        0.09
+       ]
+      ]
+     },
+     {
+      "op": "stack",
+      "mat": "trim",
+      "center": [
+       0.0,
+       0.62
+      ],
+      "outline": [
+       [
+        0.15,
+        -0.123
+       ],
+       [
+        0.15,
+        0.123
+       ],
+       [
+        0.118,
+        0.123
+       ],
+       [
+        0.118,
+        -0.123
+       ]
+      ],
+      "levels": [
+       [
+        1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.096
+       ]
+      ]
+     },
+     {
+      "op": "stack",
+      "mat": "trim",
+      "center": [
+       0.0,
+       0.62
+      ],
+      "outline": [
+       [
+        -0.09,
+        -0.123
+       ],
+       [
+        -0.09,
+        0.123
+       ],
+       [
+        -0.122,
+        0.123
+       ],
+       [
+        -0.122,
+        -0.123
+       ]
+      ],
+      "levels": [
+       [
+        1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.096
+       ]
+      ]
+     },
+     {
+      "op": "plate",
+      "mat": "trim",
+      "symmetric": true,
+      "h": 0.016,
+      "bevel": 0.005,
+      "faces": "both",
+      "at": [
+       0,
+       0.445
+      ],
+      "outline": [
+       [
+        0.0,
+        0.07
+       ],
+       [
+        0.03,
+        0.05
+       ],
+       [
+        0.026,
+        0.0
+       ],
+       [
+        0.014,
+        -0.03
+       ],
+       [
+        0.0,
+        -0.04
+       ]
+      ]
+     },
+     {
+      "op": "gem",
+      "at": [
+       0.0,
+       0.475
+      ],
+      "h": 0.012,
+      "faces": "both",
+      "mat": "core",
+      "outline": [
+       [
+        0,
+        0.024
+       ],
+       [
+        0.011,
+        0.0
+       ],
+       [
+        0,
+        -0.02
+       ],
+       [
+        -0.011,
+        0.0
+       ]
+      ],
+      "bezel": {
+       "w": 0.003
+      }
+     },
+     {
+      "op": "lathe",
+      "mat": "trim",
+      "sides": 10,
+      "profile": [
+       [
+        0.01472,
+        0.062
+       ],
+       [
+        0.0176,
+        0.0596
+       ],
+       [
+        0.01856,
+        0.05
+       ],
+       [
+        0.0176,
+        0.040400000000000005
+       ],
+       [
+        0.01472,
+        0.038000000000000006
+       ]
+      ]
+     },
+     {
+      "op": "lathe",
+      "mat": "trim",
+      "sides": 10,
+      "profile": [
+       [
+        0.01472,
+        0.20800000000000002
+       ],
+       [
+        0.0176,
+        0.2064
+       ],
+       [
+        0.01856,
+        0.2
+       ],
+       [
+        0.0176,
+        0.19360000000000002
+       ],
+       [
+        0.01472,
+        0.192
+       ]
+      ]
+     },
+     {
+      "op": "limb",
+      "mat": "core",
+      "faces": "both",
+      "n": 8,
+      "w": 0.0034,
+      "d": 0.002,
+      "section": "diamond",
+      "path": [
+       [
+        -0.027999999999999997,
+        -0.0905,
+        0.7249999999999999
+       ],
+       [
+        0.041999999999999996,
+        -0.0905,
+        0.65
+       ],
+       [
+        0.0,
+        -0.0905,
+        0.575
+       ],
+       [
+        0.08399999999999999,
+        -0.0905,
+        0.5150000000000001
+       ]
+      ]
+     },
+     {
+      "op": "limb",
+      "mat": "core",
+      "faces": "both",
+      "n": 8,
+      "w": 0.0034,
+      "d": 0.002,
+      "section": "diamond",
+      "path": [
+       [
+        0.041999999999999996,
+        -0.0905,
+        0.65
+       ],
+       [
+        0.13999999999999999,
+        -0.0905,
+        0.68
+       ],
+       [
+        0.182,
+        -0.0905,
+        0.605
+       ]
+      ]
+     },
+     {
+      "op": "limb",
+      "mat": "core",
+      "faces": "both",
+      "n": 8,
+      "w": 0.0034,
+      "d": 0.002,
+      "section": "diamond",
+      "path": [
+       [
+        0.0,
+        -0.0905,
+        0.575
+       ],
+       [
+        -0.098,
+        -0.0905,
+        0.59
+       ],
+       [
+        -0.16799999999999998,
+        -0.0905,
+        0.665
+       ]
+      ]
+     },
+     {
+      "op": "crystal",
+      "mat": "crystal",
+      "r": 0.012,
+      "sides": 5,
+      "from": [
+       0.2706,
+       0.0205,
+       0.7021
+      ],
+      "to": [
+       0.2114,
+       0.0137,
+       0.6841
+      ],
+      "drift": [
+       0.047,
+       0.0,
+       0.014
+      ]
+     },
+     {
+      "op": "crystal",
+      "mat": "obsidian",
+      "r": 0.012,
+      "sides": 5,
+      "from": [
+       0.05,
+       0.0591,
+       0.8564
+      ],
+      "to": [
+       0.0391,
+       0.0394,
+       0.8047
+      ],
+      "drift": [
+       0.009,
+       0.0,
+       0.039
+      ]
+     },
+     {
+      "op": "crystal",
+      "mat": "crystal",
+      "r": 0.012,
+      "sides": 5,
+      "from": [
+       -0.2206,
+       0.0386,
+       0.7743
+      ],
+      "to": [
+       -0.1724,
+       0.0257,
+       0.7405
+      ],
+      "drift": [
+       -0.038,
+       0.0,
+       0.026
+      ]
+     },
+     {
+      "op": "crystal",
+      "mat": "obsidian",
+      "r": 0.012,
+      "sides": 5,
+      "from": [
+       -0.2706,
+       -0.0205,
+       0.5379
+      ],
+      "to": [
+       -0.2114,
+       -0.0137,
+       0.5559
+      ],
+      "drift": [
+       -0.047,
+       0.0,
+       -0.014
+      ]
+     },
+     {
+      "op": "crystal",
+      "mat": "crystal",
+      "r": 0.012,
+      "sides": 5,
+      "from": [
+       -0.05,
+       -0.0591,
+       0.3836
+      ],
+      "to": [
+       -0.0391,
+       -0.0394,
+       0.4353
+      ],
+      "drift": [
+       -0.009,
+       0.0,
+       -0.039
+      ]
+     },
+     {
+      "op": "crystal",
+      "mat": "obsidian",
+      "r": 0.012,
+      "sides": 5,
+      "from": [
+       0.2206,
+       -0.0386,
+       0.4657
+      ],
+      "to": [
+       0.1724,
+       -0.0257,
+       0.4995
+      ],
+      "drift": [
+       0.038,
+       0.0,
+       -0.026
+      ]
+     }
+    ]
+   },
+   "grip": {
+    "length": 0.52,
+    "radius": 0.0165,
+    "anchor": 0.14,
+    "offHand": 0.3,
+    "turns": 12,
+    "rings": [
+     0.02,
+     0.98
+    ]
+   },
+   "pommel": {
+    "ops": [
+     {
+      "op": "plate",
+      "mat": "trim",
+      "symmetric": true,
+      "h": 0.013,
+      "bevel": 0.004,
+      "faces": "both",
+      "outline": [
+       [
+        0.0,
+        0.02
+       ],
+       [
+        0.03,
+        0.004
+       ],
+       [
+        0.032,
+        -0.02
+       ],
+       [
+        0.016,
+        -0.008
+       ],
+       [
+        0.0,
+        -0.018
+       ]
+      ]
+     },
+     {
+      "op": "crystal",
+      "from": [
+       0,
+       -0.01
+      ],
+      "to": [
+       0,
+       -0.12
+      ],
+      "r": 0.02,
+      "sides": 6,
+      "mat": "core"
+     }
+    ]
+   }
+  }
+ ]
+}

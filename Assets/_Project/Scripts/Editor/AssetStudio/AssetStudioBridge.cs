@@ -669,8 +669,10 @@ public static class AssetStudioBridge
                 report.Add(row);
                 WeaponVisualCatalogSO.Entry entry = catalog.FindById(w.id);
                 if (entry == null)
+                    entry = SliceOnlyEntry(w, catalog, log, row);
+                if (entry == null)
                 {
-                    errors.Add(w.id + ": ortak katalogda giris yok (once ortak kopru calismali)");
+                    errors.Add(w.id + ": ortak katalogda giris yok ve dilim girisi kurulamadi");
                     continue;
                 }
 
@@ -740,6 +742,40 @@ public static class AssetStudioBridge
         EditorUtility.SetDirty(catalog);
         AssetDatabase.SaveAssets();
         return catalog;
+    }
+
+    /// <summary>
+    /// Yalniz V2'de olan silah (V1 karsiligi yok, ortak katalogda giris yok): giris yalniz DILIM kopyasina eklenir, ortak
+    /// katalog degismez. Ad eslesmesi icin Weapon_Gen_&lt;id&gt; yoksa tur sablonundan uretilir (WeaponDatabase'e eklenmez).
+    /// Sablonun turu farkliysa kombo adimlari ve olcu kaliplari bosaltilir: oyun bu turun kod varsayilanlarini
+    /// (WeaponComboDefaults / OlcuDefaults) kullanir; V2 klipleri de o varsayilanlardan uretildi.
+    /// </summary>
+    private static WeaponVisualCatalogSO.Entry SliceOnlyEntry(WeaponManifest w, WeaponVisualCatalogSO catalog, BridgeLog log,
+        Dictionary<string, object> row)
+    {
+        if (w.weaponType == WeaponType.Unknown) return null;
+        Dictionary<string, WeaponSO> generated = GenerateWeaponSOs(new List<WeaponManifest> { w }, null, log);
+        if (!generated.TryGetValue(w.id, out WeaponSO so) || so == null) return null;
+        string templateName = WeaponTemplates.TryGetValue(w.weaponType, out string t) ? t : "Weapon_Starter";
+        var template = AssetDatabase.LoadAssetAtPath<WeaponSO>($"{WeaponTemplateFolder}/{templateName}.asset");
+        if (template != null && template.weaponType != w.weaponType
+            && ((so.comboSteps != null && so.comboSteps.Length > 0) || (so.patterns != null && so.patterns.Length > 0)))
+        {
+            so.comboSteps = new ComboStepData[0];
+            so.patterns = new ComboPattern[0];
+            EditorUtility.SetDirty(so);
+            log.Info($"{so.name}: sablon {templateName} baska turdan; kombo ve olcu kaliplari {w.weaponType} varsayilanlarina birakildi");
+        }
+        var entry = new WeaponVisualCatalogSO.Entry
+        {
+            weaponId = w.id, displayName = w.displayName, weaponType = w.weaponType, animationKey = w.animationKey,
+            hands = Mathf.Clamp(w.hands, 1, 2), rarity = Mathf.Clamp(w.rarity, 1, 5),
+            weaponName = string.IsNullOrEmpty(w.weaponName) ? so.weaponName : w.weaponName, typeDefault = false
+        };
+        catalog.entries.Add(entry);
+        row["sliceOnly"] = true;
+        row["weaponSO"] = AssetDatabase.GetAssetPath(so);
+        return entry;
     }
 
     private static float FrameDistance(Transform root, string a, string b)

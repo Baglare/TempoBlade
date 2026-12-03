@@ -14,7 +14,7 @@ Güncelleme: 2026-12-02. **Durum: kullanıcı onayladı (2026-12-02); aşama 0 b
 | 5 | Blender 1: dört düşman | Dasher, Caster, Kamikaze, Deadeye | Üretildi; toplu denemede eklenecek |
 | 6 | Tempo Etkileri | Önsezi: Tempo geleceği gösterir | Yön seçildi; prototip adım adım |
 | 7 | Ödüller ve kapılar | Mühürdarlar: koşu içi armağanlar, olgunluk, Tempo kadar görünen kapı | Kodlandı; deneme bekliyor |
-| 8 | Blender 2: kalan üretim | Paket 1 (üç düşman) ve paket 2 (altı boss) üretildi; kalan: silahlar, Hub, odalar | Her paket için taslak ve üretim onayı |
+| 8 | Blender 2: kalan üretim | Paket 1 (üç düşman), paket 2 (altı boss) ve paket 3 (beş silah, dilimde) üretildi; kalan: İblis Eli, Hub, odalar | Her paket için taslak ve üretim onayı |
 | 9 | Elitler ve mini boss'lar | Gerçek odalarda elit ve mini boss | Tasarım onayı |
 | 10 | Yayın hazırlığı | Yeni görünüm build'de, hız ve ana projeye geçiş | Ana proje ve birleştirme onayı |
 | Sonra | NPC'ler ve Hub yaşamı | Hub'da saldırı tuşu kuralı da burada | Zamanı gelince |
@@ -267,7 +267,7 @@ Kullanıcı (2026-12-02): "şu anki Tempo Etkileri de garip. Ne verdiğini ben b
 Her paket ayrı taslak ve üretim onayı ister. Öneri sırası:
 1. **Kalan üç düşman:** Trapper, Resonator, WardenLinker (odalardaki 11 tür tamamlanır).
 2. **Altı boss:** bugün aynı eski modeli paylaşıyorlar; her birine ayrı gövde ve hamle görünümü.
-3. **Silahlar:** bugün 3 türde 4 silah var. Kalanlar: mızrak, katana, tırpan, savaş çekici, çift kılıç; ayrıca İblis Eli form silahı.
+3. **Silahlar** (paket 3, dilimde üretildi): bugün 3 türde 4 silah vardı. Kalanlar: mızrak, katana, tırpan, savaş çekici, çift kılıç; ayrıca İblis Eli form silahı.
 4. **Hub'ın yeni çevresi.**
 5. **Oda çeşitliliği:** 17 oda verisi yeni görünümde aynı yeri kullanıyor. Farklı arenalar ve kapı yerleşimleri gerekir.
 6. **Berserker ve Colossus:** bugünkü odalarda yok; önce oyunda olup olmayacakları kararlaştırılır.
@@ -297,6 +297,21 @@ Her paket ayrı taslak ve üretim onayı ister. Öneri sırası:
 - Üretimde yakalanan: kaynak saldırının ayak yerleri dar Piyade duruşundaydı, boss geniş durunca klip başında iki ayak birden havada kalıyordu; ayak yerleri boss'un duruşuna taşınıyor. Muhafız yere vuruşu kısa silah içindir, uzun kılıcı kaldıramadı; kılıçlılarda Düellocu'nun dikey inişi kullanılıyor. Düellocu saplaması boss boyunda uç hızı tepesini bir kare erken veriyordu; Piyade saplaması kullanılıyor.
 - **Ölçülmeyen:** pelerin ve şeritlerin hareket içinde bacağa değmesi, Demon King pelerininin koşuda açılması, oyun kamerasında okunurluk ve boss'ların kendi profilleriyle (faz, çağırma, yankı) birlikte görünüşü, performans, elde his. Klipler boss'a özel değil, mevcut düşman hareketlerinin boss boyuna uyarlanması; boss'a özgü hamle görünümü sonraki iştir.
 - **Test:** `-tbStage8b`: altı boss aynı prefab'tan kendi verisiyle doğar; her biri kendi gövdesini giyer (altısı farklı), kendi V2 duruşları (4/4), her saldırı hareketi (ve büyü) herhangi bir boss kimliğiyle kendi klibini bulur. İzole Unity'de 34/34; gerileme (aşama 8, Mühür, Önsezi, oyun, dilim, odalar, menüler, aşama 1/3/4/5/6) temiz, kayıtlar aynı.
+
+### Paket 3 — beş silah (üretildi, 2026-12-03; yalnız dilimde)
+**Kullanıcı kararları:** "Paket 3: silahlar"; hareket taslağından önce ikiz kılıç ve tırpanın daha gösterişli olması ve mızrağın savuruş değil saplama yapması istendi; hareket üretimi için "Evet, hareketlerle"; taslak sayfalarına onay. Mızrak genel olarak kısa göründü; kullanıcı bunun sonra çözülmesini kabul etti. Tasarımlar asistanın önerisi. İblis Eli form silahı bu pakette yok.
+- **Mızrak → Önden Giden** (`spear_onden_giden`): obsidyen kristal uç, gövdeden bir ışık boşluğu kadar önde asılı. Erişim 1,10 m.
+- **Katana → Son Çınlama** (`katana_son_cinlama`): hafif eğik obsidyen bıçak, sırtında ışık aralığıyla ayrılmış cam yankı bıçağı. Erişim 0,87 m.
+- **Tırpan → Kalan İplik** (`scythe_kalan_iplik`): üç parçaya kırık hilal ağız, parçaları dikiş gibi geçen ışıklı iplik tutar.
+- **Savaş çekici → Çöken Yıldız** (`warhammer_coken_yildiz`): altın bantlı obsidyen baş, çatlaklarından mor ışık, çevresinde başa çekilen kıymıklar.
+- **Çift kılıç → Birbirini Arayan** (`dualswords_birbirini_arayan`): boyuna yarılmış tek kılıcın iki yarısı; biri mor, biri camgöbeği.
+- **Klipler (47, hepsi kabul eşiğinde):** 35 duruş (her türe bekleme, koşu, depar, hızlı depar, atılma, darbe, gard) ve 12 saldırı. Mızrak yalnız saplar (üç kombo adımı da saplama). Katana orta gardda bekler; sağdan sola, soldan sağa ve saplama. Tırpan iki geniş yay ve 300 dereceye yakın dönüş. Çekiçte büyük kılıç savuruşunun ağır kopyası ve yere vuruş. Çift kılıç iki bıçakla saplama ve iki yön savuruş. Soldan sağa savuruşlar kol yerine gövde dönüşüyle yapılır.
+- **Çözücü düzeltmesi:** iki elli tutuşta sol el hedefi tutuş noktasının yalnız eksen bileşenini kullanıyordu; başı eksen dışında olan silahlarda (tırpan, çekiç) sabit tutuş hatası veriyordu. Sol el artık tam tutuş noktasına gider; eksen üzerindeki silahlarda sonuç değişmez (büyük kılıç yeniden denendi).
+- **Oyuna bağlantı:** yeni silahlar yalnız dilimin silah listesinde. Ortak kataloğa ve `WeaponDatabase`'e eklenmedi; köprü her biri için `Generated/Weapon_Gen_<id>` silah verisi kurar (şablonu farklı türdense kombo adımları boşaltılır, oyun türün varsayılan kombosunu kullanır) ve yalnız dilim kataloğuna giriş açar.
+- **Bilinen sınırlar:** mızrak saplaması önden zayıf okunur; tırpan dönüşü tam tur değil büyük yay; çift kılıç saplamasında bıçaklar birleşmez, paralel saplar (aradaki boşluk 0,24 m). Silahlara özel VFX profili yok; tür ya da varsayılan profil kullanılır.
+- **Açık karar:** bu silahların oyunda nasıl elde edileceği (demirci, dükkân, silah veritabanı ya da yalnız dilim).
+- **Ölçülmeyen:** oyun kamerasında okunurluk, elde his, denge (silah değerleri şablondan), performans.
+- **Test:** dilim denemesi (`-tbSlicePlay`): her silah kendi duruşlarını ve tür saldırı kliplerini seçer (`turKlibiSeciliyor`), mızrak her kombo adımında saplar (`mizrakHerAdimdaSaplar`). Tam dilim denemesi 242 denetimden 239: yeni silahların hepsi geçti (silah, duruş, tür klibi, V2 saldırı klibi, kombo adımları). Kalan üç hata yeni silahlardan değil: büyük kılıçta ikinci kombo adımı başlamıyor (aşama 10'daki kapanan pencere kusuru, pencere açıkken basış alınmıyor) ve zemin titremesi ölçümünde bir parça ölçülemedi.
 
 ## Aşama 9 — Elitler ve mini boss'lar
 Test dışı 14 oda dosyasındaki 125 düşman satırının hepsi "yalnız normal" (60'ında ayar yazılı değil, varsayılan da budur) ve hiçbirinde elit profili yok. Elit yalnız test akışındaki 2 satırda var. Önce elitler gerçek odalara dengeli eklenir, sonra mini boss'lar tasarlanır (kimlik, hamle, ödül, oda). Modeller aşama 5 ve 8 hattıyla yapılır.

@@ -1,0 +1,100 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_DualSwords_Run",
+ "kind": "run",
+ "layer": "weaponType",
+ "weaponType": "DualSwords",
+ "previewWeaponId": "dualswords_birbirini_arayan",
+ "grip": "dual",
+ "timing": {
+  "length": 0.6649999999999999,
+  "fps": 60,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Run",
+  "range": [
+   0,
+   21
+  ],
+  "strip": "linear",
+  "arms": "",
+  "body": 1.0
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    0,
+    0,
+    18
+   ],
+   "hips": [
+    0,
+    0,
+    -0.03
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [
+    0.44,
+    -0.16,
+    1.04
+   ],
+   "az": 160,
+   "el": -18,
+   "wp": 0.25,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.46,
+    -0.04,
+    1.02
+   ],
+   "az": 150,
+   "el": -24,
+   "wp": 0.25,
+   "space": "chest",
+   "flow": 1
+  }
+ ],
+ "offKeys": [
+  {
+   "at": 0,
+   "grip": [
+    -0.46,
+    -0.04,
+    1.02
+   ],
+   "az": -150,
+   "el": -24,
+   "wp": 0.25,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    -0.44,
+    -0.16,
+    1.04
+   ],
+   "az": -160,
+   "el": -18,
+   "wp": 0.25,
+   "space": "chest",
+   "flow": 1
+  }
+ ],
+ "style": {
+  "gaze": 0.8,
+  "breath": 0
+ },
+ "identity": "One yatik; iki hancer kanat gibi arkada. (Ikiz Kilic: uzun bicaklar ayni durusta)"
+}

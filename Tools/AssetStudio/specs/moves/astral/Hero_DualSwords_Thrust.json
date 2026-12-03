@@ -1,0 +1,475 @@
+{
+ "schema": "tb.move/1",
+ "solver": 2,
+ "clip": "Hero_DualSwords_Thrust",
+ "layer": "weaponType",
+ "weaponType": "DualSwords",
+ "weaponId": "dualswords_birbirini_arayan",
+ "motion": "Thrust",
+ "comboStep": 3,
+ "grip": "dual",
+ "timing": {
+  "windup": 0.161,
+  "active": 0.28,
+  "recovery": 0.46,
+  "fps": 60
+ },
+ "mechanics": {
+  "arcDegrees": 70,
+  "reach": 1.862,
+  "impactLead": 0.04,
+  "windup": 0.091,
+  "active": 0.28,
+  "recovery": 0.12,
+  "impactTime": 0.161,
+  "cancel": {
+   "windupCancelUntil01": 0.35,
+   "recoveryToDash01": 0.45,
+   "recoveryToDefense01": 0.55,
+   "recoveryToAttack01": 0.6
+  },
+  "attackStep": {
+   "distance": 0.5,
+   "duration": 0.1,
+   "startAt01": 0.35,
+   "lateralDegrees": 0
+  },
+  "committed": false,
+  "source": "WeaponComboDefaults DualSwords adim 3 + WeaponArchetypeDefaults + PlayerMotion; impactTime = windup + sweepDuration/2 (PlayerCombat); recovery: RecoveryForCadence, attackRate 0.5 (Weapon_Starter sablonu)"
+ },
+ "identity": "Tur: sol-yuksek, sag-alcak; son vurusta iki bicak birbirine yaklasir ve ayni hatta paralel saplanir.",
+ "startFrom": {
+  "clip": "Hero_DualSwords_RTL",
+  "at": 0.269
+ },
+ "endAt": {
+  "clip": "Hero_DualSwords_Idle",
+  "at": 0.0
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [
+   0,
+   10
+  ],
+  "arms": "",
+  "body": 0.25
+ },
+ "layers": [
+  {
+   "at": "start",
+   "chest": [
+    -16,
+    0,
+    8
+   ],
+   "hipRot": [
+    -10,
+    0,
+    0
+   ],
+   "hips": [
+    0,
+    -0.02,
+    -0.05
+   ]
+  },
+  {
+   "at": "windup:0.55",
+   "chest": [
+    -40,
+    0,
+    4
+   ],
+   "hipRot": [
+    -22,
+    0,
+    0
+   ],
+   "hips": [
+    0,
+    -0.07,
+    -0.1
+   ],
+   "flow": 0.1
+  },
+  {
+   "at": "active:0.12",
+   "chest": [
+    40,
+    0,
+    14
+   ],
+   "hipRot": [
+    20,
+    0,
+    0
+   ],
+   "hips": [
+    0,
+    0.14,
+    -0.08
+   ],
+   "flow": 0.1
+  },
+  {
+   "at": "active:0.42",
+   "chest": [
+    -36,
+    0,
+    30
+   ],
+   "hipRot": [
+    -18,
+    0,
+    4
+   ],
+   "hips": [
+    0,
+    0.18,
+    -0.18
+   ],
+   "flow": 0.1
+  },
+  {
+   "at": "active:0.80",
+   "chest": [
+    58,
+    0,
+    32
+   ],
+   "hipRot": [
+    30,
+    0,
+    6
+   ],
+   "hips": [
+    0,
+    0.34,
+    -0.2
+   ],
+   "flow": 0.1
+  },
+  {
+   "at": "recovery:0.08",
+   "chest": [
+    52,
+    0,
+    30
+   ],
+   "hipRot": [
+    26,
+    0,
+    4
+   ],
+   "hips": [
+    0,
+    0.33,
+    -0.2
+   ],
+   "flow": 0.5
+  },
+  {
+   "at": "recovery:0.36",
+   "chest": [
+    8,
+    0,
+    12
+   ],
+   "hipRot": [
+    2,
+    0,
+    0
+   ],
+   "hips": [
+    0,
+    0.06,
+    -0.02
+   ],
+   "flow": 0.7
+  },
+  {
+   "at": "end",
+   "chest": [
+    0,
+    0,
+    12
+   ],
+   "hipRot": [
+    0,
+    0,
+    0
+   ],
+   "hips": [
+    0,
+    0,
+    -0.05
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": "start",
+   "grip": [
+    -0.1,
+    0.42,
+    1.02
+   ],
+   "az": -30,
+   "el": 0,
+   "wp": 0.2,
+   "flow": 0.4
+  },
+  {
+   "at": "impact",
+   "grip": [
+    0.24,
+    0.3,
+    1.04
+   ],
+   "az": -2,
+   "el": 2,
+   "wp": 0.2,
+   "flow": 0.5
+  },
+  {
+   "at": "active:0.12",
+   "grip": [
+    0.34,
+    0.04,
+    0.98
+   ],
+   "az": 0,
+   "el": 4,
+   "wp": 0.2,
+   "flow": 0.1
+  },
+  {
+   "at": "active:0.42",
+   "grip": [
+    0.08,
+    0.96,
+    0.92
+   ],
+   "az": 0,
+   "el": -2,
+   "wp": 0.2,
+   "flow": 0.1
+  },
+  {
+   "at": "active:0.80",
+   "grip": [
+    0.0,
+    1.16,
+    1.2
+   ],
+   "az": 0,
+   "el": 2,
+   "wp": 0.2,
+   "flow": 0.1
+  },
+  {
+   "at": "recovery:0.22",
+   "grip": [
+    0.52,
+    0.08,
+    1.02
+   ],
+   "az": 40,
+   "el": -10,
+   "wp": 0.2,
+   "flow": 0.8
+  },
+  {
+   "at": "end",
+   "grip": [
+    0.46,
+    0.1,
+    0.98
+   ],
+   "az": 38,
+   "el": -22,
+   "wp": 0.3
+  }
+ ],
+ "offKeys": [
+  {
+   "at": "start",
+   "grip": [
+    -0.4,
+    -0.02,
+    1.14
+   ],
+   "az": -14,
+   "el": 2,
+   "wp": 0.2,
+   "flow": 0.4
+  },
+  {
+   "at": "windup:0.60",
+   "grip": [
+    -0.36,
+    0.0,
+    1.22
+   ],
+   "az": 0,
+   "el": 2,
+   "wp": 0.15,
+   "flow": 0.1
+  },
+  {
+   "at": "impact",
+   "grip": [
+    -0.24,
+    0.48,
+    1.3
+   ],
+   "az": 0,
+   "el": 2,
+   "wp": 0.2,
+   "flow": 1.6
+  },
+  {
+   "at": "active:0.12",
+   "grip": [
+    -0.08,
+    0.88,
+    1.38
+   ],
+   "az": 0,
+   "el": 2,
+   "wp": 0.2,
+   "flow": 0.1
+  },
+  {
+   "at": "active:0.42",
+   "grip": [
+    -0.36,
+    0.16,
+    1.1
+   ],
+   "az": 0,
+   "el": 2,
+   "wp": 0.2,
+   "flow": 0.1
+  },
+  {
+   "at": "active:0.80",
+   "grip": [
+    0.02,
+    1.08,
+    1.1
+   ],
+   "az": 0,
+   "el": 2,
+   "wp": 0.2,
+   "flow": 0.1
+  },
+  {
+   "at": "recovery:0.22",
+   "grip": [
+    -0.36,
+    0.56,
+    1.08
+   ],
+   "az": -24,
+   "el": 4,
+   "wp": 0.2,
+   "flow": 0.9
+  },
+  {
+   "at": "end",
+   "grip": [
+    -0.4,
+    0.3,
+    0.98
+   ],
+   "az": -30,
+   "el": -14,
+   "wp": 0.3
+  }
+ ],
+ "feet": [
+  {
+   "at": "start",
+   "L": [
+    -0.18,
+    0.4,
+    6
+   ],
+   "R": [
+    0.26,
+    -0.3,
+    50,
+    8
+   ]
+  },
+  {
+   "at": "windup:0.9",
+   "L": [
+    -0.2,
+    0.64,
+    2
+   ],
+   "R": [
+    0.26,
+    -0.3,
+    44,
+    24
+   ],
+   "worldR": true
+  },
+  {
+   "at": "active:1",
+   "R": [
+    0.25,
+    -0.1,
+    30,
+    34
+   ],
+   "dragR": true
+  },
+  {
+   "at": "recovery:0.12",
+   "R": [
+    0.25,
+    -0.08,
+    34,
+    28
+   ],
+   "dragR": true
+  },
+  {
+   "at": "recovery:0.54",
+   "R": [
+    0.26,
+    -0.3,
+    50,
+    8
+   ]
+  },
+  {
+   "at": "recovery:0.54",
+   "L": [
+    -0.2,
+    0.64,
+    2
+   ]
+  },
+  {
+   "at": "recovery:0.98",
+   "L": [
+    -0.18,
+    0.4,
+    6
+   ]
+  }
+ ],
+ "style": {
+  "rootComp": 0.15,
+  "gaze": 0.85,
+  "chain": 0.008,
+  "armLag": 0
+ },
+ "lead": "off"
+}

@@ -1,0 +1,430 @@
+{
+ "schema": "tb.weapon/2",
+ "family": "astral",
+ "rarity": 3,
+ "id": "katana_son_cinlama",
+ "displayName": "Son Çınlama",
+ "weaponType": "Katana",
+ "hands": 2,
+ "animationKey": "soncinlama",
+ "seed": 83,
+ "identity": {
+  "fikir": "Hafif eğik obsidyen bıçak, camgöbeği tek fay çizgisi. Sırtın ardında bir ışık aralığıyla ayrılmış ince cam bir kopya bıçak asılı: bıçağın yankısı. Uca doğru üç parçaya bölünür ve açılır, ses dalgası gibi uzaklaşır.",
+  "hareketKimligi": "Kısa, kesin kesişler; her kesişten sonra yankı bıçağı bir an geç gelir."
+ },
+ "craft": {
+  "silhouette": "hafif eğik tek ağız, C biçimli altın tsuba, uzun iki el kabzası",
+  "workmanship": "çapraz şarap sargı, altın kapak",
+  "material": "yontma obsidyen, cam yankı"
+ },
+ "reference": {
+  "image": "Docs/ArtBible/AstralFracture/referanslar/silah/sl-05-katana.png",
+  "crop": [
+   190,
+   10,
+   330,
+   1000
+  ]
+ },
+ "core": {
+  "color": "cyan",
+  "strength": 1.6,
+  "accent": "violet"
+ },
+ "surfaces": {
+  "wrap": {
+   "colorA": [
+    0.3,
+    0.05,
+    0.115
+   ],
+   "colorB": [
+    0.44,
+    0.095,
+    0.175
+   ],
+   "edgeColor": [
+    0.6,
+    0.2,
+    0.27
+   ],
+   "smooth": 0.26,
+   "pattern": "weave",
+   "bump": 0.7
+  }
+ },
+ "vfxProfile": "son_cinlama",
+ "trail": {
+  "color": "#22D3EE",
+  "color2": "#A5F3FC",
+  "width": 0.7,
+  "shape": "line"
+ },
+ "combat": {
+  "attackOffset": 1.0,
+  "range": 1.04,
+  "source": "Weapon_Gen_katana_son_cinlama.asset"
+ },
+ "parts": [
+  {
+   "role": "main",
+   "blade": {
+    "length": 0.8,
+    "spine": [
+     [
+      0,
+      0.0
+     ],
+     [
+      0.5,
+      -0.012
+     ],
+     [
+      1,
+      -0.058
+     ]
+    ],
+    "smoothProfile": true,
+    "width": [
+     [
+      0,
+      0.026
+     ],
+     [
+      0.5,
+      0.025
+     ],
+     [
+      0.86,
+      0.022
+     ],
+     [
+      0.95,
+      0.014
+     ],
+     [
+      1,
+      0
+     ]
+    ],
+    "backWidth": [
+     [
+      0,
+      0.008
+     ],
+     [
+      0.86,
+      0.007
+     ],
+     [
+      1,
+      0
+     ]
+    ],
+    "thickness": [
+     [
+      0,
+      0.009
+     ],
+     [
+      0.8,
+      0.007
+     ],
+     [
+      1,
+      0.003
+     ]
+    ],
+    "edgeBevel": 0.009,
+    "maxSeg": 0.06,
+    "base": {
+     "z": 0.008,
+     "half": 0.014,
+     "neck": 0.016,
+     "shoulder": 0.02
+    },
+    "facet": {
+     "mode": "kite",
+     "amount": 0.3,
+     "count": 6,
+     "tilt": -55,
+     "ring": 0.2
+    },
+    "featuresAdd": [
+     {
+      "kind": "groove",
+      "mat": "core",
+      "width": 0.0035,
+      "depth": 0.4,
+      "floor": 0.7,
+      "path": [
+       [
+        0.85,
+        0.38,
+        0.4
+       ],
+       [
+        0.2,
+        0.47,
+        1.0
+       ],
+       [
+        -0.6,
+        0.56,
+        0.5
+       ]
+      ]
+     }
+    ]
+   },
+   "fracture": {
+    "pattern": "none",
+    "loose": [
+     {
+      "space": "m",
+      "mat": "crystal",
+      "outline": [
+       [
+        -0.0219,
+        0.096
+       ],
+       [
+        -0.0237,
+        0.156
+       ],
+       [
+        -0.0255,
+        0.216
+       ],
+       [
+        -0.0273,
+        0.276
+       ],
+       [
+        -0.0291,
+        0.336
+       ],
+       [
+        -0.0346,
+        0.336
+       ],
+       [
+        -0.0328,
+        0.276
+       ],
+       [
+        -0.031,
+        0.216
+       ],
+       [
+        -0.0292,
+        0.156
+       ],
+       [
+        -0.0274,
+        0.096
+       ]
+      ],
+      "thickness": 0.004,
+      "bevel": 0.003,
+      "drift": [
+       -0.03,
+       0.0,
+       0.01
+      ]
+     },
+     {
+      "space": "m",
+      "mat": "crystal",
+      "outline": [
+       [
+        -0.035,
+        0.368
+       ],
+       [
+        -0.0383,
+        0.42
+       ],
+       [
+        -0.0443,
+        0.472
+       ],
+       [
+        -0.0503,
+        0.524
+       ],
+       [
+        -0.0562,
+        0.576
+       ],
+       [
+        -0.0617,
+        0.576
+       ],
+       [
+        -0.0558,
+        0.524
+       ],
+       [
+        -0.0498,
+        0.472
+       ],
+       [
+        -0.0438,
+        0.42
+       ],
+       [
+        -0.0405,
+        0.368
+       ]
+      ],
+      "thickness": 0.004,
+      "bevel": 0.003,
+      "drift": [
+       -0.04,
+       0.0,
+       0.01
+      ]
+     },
+     {
+      "space": "m",
+      "mat": "crystal",
+      "outline": [
+       [
+        -0.0659,
+        0.608
+       ],
+       [
+        -0.0698,
+        0.642
+       ],
+       [
+        -0.0737,
+        0.676
+       ],
+       [
+        -0.0777,
+        0.71
+       ],
+       [
+        -0.0816,
+        0.744
+       ],
+       [
+        -0.0871,
+        0.744
+       ],
+       [
+        -0.0832,
+        0.71
+       ],
+       [
+        -0.0792,
+        0.676
+       ],
+       [
+        -0.0753,
+        0.642
+       ],
+       [
+        -0.0714,
+        0.608
+       ]
+      ],
+      "thickness": 0.004,
+      "bevel": 0.003,
+      "drift": [
+       -0.05,
+       0.0,
+       0.01
+      ]
+     }
+    ]
+   },
+   "guard": {
+    "ops": [
+     {
+      "op": "arc",
+      "plane": "xy",
+      "radius": 0.04,
+      "from": 40,
+      "to": 320,
+      "w": 0.0055,
+      "d": 0.008,
+      "mat": "trim",
+      "at": [
+       0,
+       -0.004
+      ]
+     },
+     {
+      "op": "lathe",
+      "mat": "trim",
+      "sides": 10,
+      "profile": [
+       [
+        0.01472,
+        -0.006
+       ],
+       [
+        0.0176,
+        -0.0072
+       ],
+       [
+        0.01856,
+        -0.012
+       ],
+       [
+        0.0176,
+        -0.016800000000000002
+       ],
+       [
+        0.01472,
+        -0.018000000000000002
+       ]
+      ]
+     }
+    ]
+   },
+   "grip": {
+    "length": 0.31,
+    "radius": 0.0145,
+    "anchor": 0.07,
+    "offHand": 0.23,
+    "wrapStyle": "cross",
+    "turns": 7
+   },
+   "pommel": {
+    "ops": [
+     {
+      "op": "lathe",
+      "mat": "trim",
+      "sides": 8,
+      "profile": [
+       [
+        0.0155,
+        0.003
+       ],
+       [
+        0.017,
+        -0.004
+       ],
+       [
+        0.0165,
+        -0.018
+       ],
+       [
+        0.012,
+        -0.024
+       ],
+       [
+        0.0,
+        -0.026
+       ]
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

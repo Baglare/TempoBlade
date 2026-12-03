@@ -4218,12 +4218,24 @@ public static class AstralSlicePlaytest
                 if (entry != null && !string.IsNullOrEmpty(key) && string.Equals(entry.attackId, key, StringComparison.OrdinalIgnoreCase)) personal = true;
                 steps.Add(combo[step].motion + " -> " + Path.GetFileName(clipPath));
             }
+            // Silaha ozel klibi olan silah (eski dort silah) onu secmeli; olmayan silah (asama 8 paket 3: klipler tur
+            // katmaninda, ayni turun her silahi icin) her adimda kendi turunun klibini secmeli.
+            bool hasPersonal = set != null && !string.IsNullOrEmpty(key) && set.attacks.Exists(a => a != null
+                && string.Equals(a.attackId, key, StringComparison.OrdinalIgnoreCase));
+            string typePrefix = "Hero_" + root.weapons[i].weaponType + "_";
+            bool typeClips = steps.Count == combo.Count && combo.Count > 0
+                && steps.TrueForAll(s => ((string)s).Contains("-> " + typePrefix));
             row[root.weapons[i].name] = new Dictionary<string, object>
             {
                 ["stanceActive"] = stance, ["animationKey"] = key, ["comboClips"] = steps, ["anyPersonalClip"] = personal,
-                ["note"] = "kutuphane secimi (oynatilan klip degil)"
+                ["hasPersonalClips"] = hasPersonal, ["typeClips"] = typeClips, ["note"] = "kutuphane secimi (oynatilan klip degil)"
             };
-            Check("bireyselKlipSeciliyor:" + root.weapons[i].name, personal);
+            if (hasPersonal) Check("bireyselKlipSeciliyor:" + root.weapons[i].name, personal);
+            else Check("turKlibiSeciliyor:" + root.weapons[i].name, typeClips);
+            // Kullanici karari (asama 8 paket 3): mizrak savrulmaz, her adim saplamadir.
+            if (root.weapons[i].weaponType == WeaponType.Spear)
+                Check("mizrakHerAdimdaSaplar", combo.Count > 0 && combo.TrueForAll(c => c.motion == AttackMotion.Thrust)
+                    && steps.TrueForAll(s => ((string)s).Contains("Hero_Spear_Thrust")));
             Check("durusOynuyor:" + root.weapons[i].name, stance);
             Check("saldiriKlibiV2:" + root.weapons[i].name, path.Contains("/AstralV2/"));
             CloseUp("durus_" + i);

@@ -2383,7 +2383,9 @@ public static class AstralGameplayPlaytest
         foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
         yield return Seconds(0.4);
 
-        // Kuyu Agzi: Kanli Kabul kuyu acar ve ceker.
+        // Kuyu Agzi: Kanli Kabul kuyu acar ve ceker. Hedef onceki adimin olmekte olan govdelerinin ustune dogmasin:
+        // govdeler yok olana dek beklenir (yoksa fizik ayrismasi hedefi kuyudan disari iter, sure yuke gore degisir).
+        yield return Until(() => Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None).Length == 0, 5);
         EnemyBase wellT = SpawnDummy(P() + new Vector2(2.6f, 0f));
         yield return Seconds(0.3);
         float w0 = wellT != null ? Vector2.Distance(P(), wellT.transform.position) : 0f;

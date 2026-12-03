@@ -1,0 +1,126 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_DualSwords_Idle",
+ "kind": "idle",
+ "layer": "weaponType",
+ "weaponType": "DualSwords",
+ "previewWeaponId": "dualswords_birbirini_arayan",
+ "grip": "dual",
+ "timing": {
+  "length": 2.0,
+  "fps": 30,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [
+   0,
+   76
+  ],
+  "arms": "",
+  "body": 0.85,
+  "hipsOffset": [
+   0,
+   0,
+   -0.05
+  ]
+ },
+ "feet": [
+  {
+   "at": 0,
+   "L": [
+    -0.18,
+    0.4,
+    6
+   ],
+   "R": [
+    0.26,
+    -0.3,
+    50,
+    8
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    0,
+    0,
+    12
+   ],
+   "flow": 0
+  },
+  {
+   "at": 0.5,
+   "chest": [
+    -4,
+    1,
+    14
+   ],
+   "hips": [
+    -0.012,
+    0,
+    -0.012
+   ],
+   "flow": 0
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [
+    0.46,
+    0.1,
+    0.98
+   ],
+   "az": 38,
+   "el": -22,
+   "wp": 0.3,
+   "flow": 0
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.47,
+    0.09,
+    0.95
+   ],
+   "az": 42,
+   "el": -25,
+   "wp": 0.3,
+   "flow": 0
+  }
+ ],
+ "offKeys": [
+  {
+   "at": 0,
+   "grip": [
+    -0.4,
+    0.3,
+    0.98
+   ],
+   "az": -30,
+   "el": -14,
+   "wp": 0.3,
+   "flow": 0
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    -0.41,
+    0.3,
+    0.99
+   ],
+   "az": -34,
+   "el": -10,
+   "wp": 0.3,
+   "flow": 0
+  }
+ ],
+ "style": {
+  "breath": 1.0,
+  "gaze": 0.8
+ },
+ "identity": "Alcak, one egik; iki hancer kanat gibi acik, topuk yay gibi. (Ikiz Kilic: uzun bicaklar ayni durusta)"
+}

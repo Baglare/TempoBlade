@@ -1,0 +1,351 @@
+{
+ "schema": "tb.weapon/2",
+ "family": "astral",
+ "rarity": 3,
+ "id": "spear_onden_giden",
+ "displayName": "Önden Giden",
+ "weaponType": "Spear",
+ "hands": 2,
+ "animationKey": "ondengiden",
+ "seed": 71,
+ "identity": {
+  "fikir": "Obsidyen kristal başlık; ucu gövdeden kopmuş ve bir ışık boşluğu kadar önde asılı durur. Delici Kristal'in ucu kendiliğinden keskin kalır: uç hep silahtan önce varır.",
+  "hareketKimligi": "Uzun, dümdüz saplamalar; geri çekilişte uç bir an geride kalır, sonra yerine oturur."
+ },
+ "craft": {
+  "silhouette": "uzun ince sap, iri faset kristal başlık, kopuk uç",
+  "workmanship": "altın yaka ve camgöbeği taş, kristal dip",
+  "material": "yontma obsidyen, koyu metal sap"
+ },
+ "reference": {
+  "image": "Docs/ArtBible/AstralFracture/referanslar/silah/sl-04-mizrak.png",
+  "crop": [
+   100,
+   30,
+   260,
+   1510
+  ]
+ },
+ "core": {
+  "color": "violet",
+  "strength": 1.7
+ },
+ "vfxProfile": "onden_giden",
+ "trail": {
+  "color": "#8B5CF6",
+  "color2": "#C4B5FD",
+  "width": 0.5,
+  "shape": "line"
+ },
+ "combat": {
+  "attackOffset": 1.0,
+  "range": 1.18,
+  "source": "Weapon_Gen_spear_onden_giden.asset"
+ },
+ "parts": [
+  {
+   "role": "main",
+   "blade": {
+    "length": 0.44,
+    "tip": [
+     0.0,
+     0.475
+    ],
+    "width": [
+     [
+      0,
+      0.02
+     ],
+     [
+      0.1,
+      0.044
+     ],
+     [
+      0.3,
+      0.056
+     ],
+     [
+      0.55,
+      0.046
+     ],
+     [
+      0.8,
+      0.022
+     ],
+     [
+      1,
+      0
+     ]
+    ],
+    "thickness": [
+     [
+      0,
+      0.02
+     ],
+     [
+      0.45,
+      0.026
+     ],
+     [
+      1,
+      0.006
+     ]
+    ],
+    "edgeBevel": 0.012,
+    "maxSeg": 0.06,
+    "base": {
+     "z": 0.012,
+     "half": 0.018,
+     "neck": 0.02,
+     "shoulder": 0.03
+    },
+    "facet": {
+     "mode": "kite",
+     "amount": 0.5,
+     "count": 6,
+     "tilt": -30,
+     "ring": 0.25
+    },
+    "featuresAdd": [
+     {
+      "kind": "groove",
+      "mat": "core",
+      "width": 0.006,
+      "depth": 0.5,
+      "floor": 0.6,
+      "path": [
+       [
+        0.1,
+        0.06,
+        0.6
+       ],
+       [
+        -0.3,
+        0.22,
+        1.0
+       ],
+       [
+        0.25,
+        0.4,
+        1.0
+       ],
+       [
+        -0.15,
+        0.58,
+        0.9
+       ],
+       [
+        0.05,
+        0.9,
+        0.6
+       ]
+      ]
+     }
+    ]
+   },
+   "fracture": {
+    "pattern": "shear",
+    "cuts": [
+     0.66
+    ],
+    "tilt": 22,
+    "gap": 0.03,
+    "jag": 0.05,
+    "rest": [
+     [
+      0.0,
+      0.035
+     ]
+    ],
+    "drift": 0.03,
+    "spread": 0.05
+   },
+   "guard": {
+    "ops": [
+     {
+      "op": "plate",
+      "mat": "trim",
+      "symmetric": true,
+      "h": 0.012,
+      "bevel": 0.004,
+      "faces": "both",
+      "outline": [
+       [
+        0.0,
+        -0.03
+       ],
+       [
+        0.022,
+        -0.012
+       ],
+       [
+        0.04,
+        0.03
+       ],
+       [
+        0.05,
+        0.075
+       ],
+       [
+        0.03,
+        0.045
+       ],
+       [
+        0.012,
+        0.03
+       ],
+       [
+        0.0,
+        0.04
+       ]
+      ]
+     },
+     {
+      "op": "gem",
+      "at": [
+       0.0,
+       0.012
+      ],
+      "h": 0.008,
+      "surface": "crystalAccent",
+      "faces": "both",
+      "outline": [
+       [
+        0,
+        0.016
+       ],
+       [
+        0.008,
+        0.0
+       ],
+       [
+        0,
+        -0.014
+       ],
+       [
+        -0.008,
+        0.0
+       ]
+      ],
+      "bezel": {
+       "w": 0.0025
+      }
+     },
+     {
+      "op": "lathe",
+      "mat": "trim",
+      "sides": 10,
+      "profile": [
+       [
+        0.01472,
+        -0.033
+       ],
+       [
+        0.0176,
+        -0.0354
+       ],
+       [
+        0.01856,
+        -0.045
+       ],
+       [
+        0.0176,
+        -0.054599999999999996
+       ],
+       [
+        0.01472,
+        -0.056999999999999995
+       ]
+      ]
+     },
+     {
+      "op": "lathe",
+      "mat": "trim",
+      "sides": 10,
+      "profile": [
+       [
+        0.01472,
+        -0.063
+       ],
+       [
+        0.0176,
+        -0.06440000000000001
+       ],
+       [
+        0.01856,
+        -0.07
+       ],
+       [
+        0.0176,
+        -0.0756
+       ],
+       [
+        0.01472,
+        -0.07700000000000001
+       ]
+      ]
+     }
+    ]
+   },
+   "grip": {
+    "length": 1.46,
+    "radius": 0.0145,
+    "anchor": 0.62,
+    "offHand": 1.02,
+    "wrapStyle": "plain",
+    "rings": [
+     0.985
+    ],
+    "ringScale": 1.25
+   },
+   "pommel": {
+    "ops": [
+     {
+      "op": "plate",
+      "mat": "trim",
+      "symmetric": true,
+      "h": 0.011,
+      "bevel": 0.004,
+      "faces": "both",
+      "outline": [
+       [
+        0.0,
+        0.03
+       ],
+       [
+        0.026,
+        0.012
+       ],
+       [
+        0.03,
+        -0.01
+       ],
+       [
+        0.016,
+        0.0
+       ],
+       [
+        0.0,
+        -0.012
+       ]
+      ]
+     },
+     {
+      "op": "crystal",
+      "from": [
+       0,
+       -0.005
+      ],
+      "to": [
+       0,
+       -0.11
+      ],
+      "r": 0.017,
+      "sides": 6,
+      "mat": "core"
+     }
+    ]
+   }
+  }
+ ]
+}

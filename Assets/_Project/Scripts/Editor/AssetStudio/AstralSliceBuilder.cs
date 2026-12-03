@@ -43,8 +43,15 @@ public static class AstralSliceBuilder
     public static readonly Vector2 ArenaSize = new Vector2(32f, 18f);
     private const float WallThickness = 1f;
 
+    /// <summary>
+    /// Dilim panelindeki silahlar. Asama 8 paket 3'un bes silahi yalniz V2'dedir: WeaponSO'lari dilim koprusu uretir
+    /// (WeaponDatabase'e eklenmez; oyunda elde edilebilirlik kullanici karari).
+    /// </summary>
     private static readonly string[] WeaponIds =
-        { "sword_fay_hatti", "sword_kirik_akor", "greatsword_dikilitas", "dualblades_ikiz_kiymik" };
+    {
+        "sword_fay_hatti", "sword_kirik_akor", "greatsword_dikilitas", "dualblades_ikiz_kiymik",
+        "spear_onden_giden", "katana_son_cinlama", "scythe_kalan_iplik", "warhammer_coken_yildiz", "dualswords_birbirini_arayan"
+    };
 
     // ------------------------------------------------------------------ Play baslangic sahnesi
 
@@ -174,13 +181,6 @@ public static class AstralSliceBuilder
         EnemySO duelist = Enemy("Enemy_Duelist", errors);
         EnemySO warden = Enemy("Enemy_Warden", errors);
         EnemySO assassin = Enemy("Enemy_Assassin", errors);
-        var weapons = new List<WeaponSO>();
-        foreach (string id in WeaponIds)
-        {
-            var weapon = AssetDatabase.LoadAssetAtPath<WeaponSO>(WeaponFolder + id + ".asset");
-            if (weapon == null) errors.Add("silah yok: " + id);
-            else weapons.Add(weapon);
-        }
         var kit = AssetDatabase.LoadAssetAtPath<GameObject>(ArenaKitPath);
         if (kit == null) errors.Add("arena kiti yok: " + ArenaKitPath);
         if (errors.Count > 0) return;
@@ -199,6 +199,14 @@ public static class AstralSliceBuilder
             foreach (AnimationClip clip in v2Clips)
                 if (!weaponVisuals.studioClips.Contains(clip)) weaponVisuals.studioClips.Add(clip);
             EditorUtility.SetDirty(weaponVisuals);
+        }
+        // Silahlar gorsel koprusunden SONRA yuklenir: yalniz V2'de olan silahin WeaponSO'sunu o kopru uretir.
+        var weapons = new List<WeaponSO>();
+        foreach (string id in WeaponIds)
+        {
+            var weapon = AssetDatabase.LoadAssetAtPath<WeaponSO>(WeaponFolder + id + ".asset");
+            if (weapon == null) errors.Add("silah yok: " + id);
+            else weapons.Add(weapon);
         }
         if (errors.Count > 0) return;
 

@@ -183,6 +183,7 @@ def measure(rig, real, ph, motion, weapons, spec, sockets):
     series = {"speed": [0.0] * (n + 1), "twist": [0.0] * (n + 1)}
     # --- kollar
     wrist, twist, elbow_jump, jump_f = [0.0] * (n + 1), [0.0] * (n + 1), 0.0, 0
+    jump_s = None
     per_side = {}
     for s in "RL":
         a = motion.arm[s]
@@ -208,7 +209,7 @@ def measure(rig, real, ph, motion, weapons, spec, sockets):
                     q = prev[2].rotation_difference((chest.transposed() @ ax).normalized())
                     j = math.degrees(tr.angle_between(q @ prev[1], d)) * fps / 60.0
                     if j > elbow_jump:
-                        elbow_jump, jump_f = j, f
+                        elbow_jump, jump_f, jump_s = j, f, s
                 prev = (f, d, (chest.transposed() @ ax).normalized())
             else:
                 prev = None
@@ -216,7 +217,7 @@ def measure(rig, real, ph, motion, weapons, spec, sockets):
     wp = max(range(n + 1), key=lambda f: wrist[f])
     series["twist"] = [t / 90.0 for t in twist]
     m.update({"forearmTwistMax": round(max(twist), 1), "forearmTwistPerHand": per_side,
-              "elbowJumpMax": round(elbow_jump, 1), "elbowJumpFrame": jump_f,
+              "elbowJumpMax": round(elbow_jump, 1), "elbowJumpFrame": jump_f, "elbowJumpSide": jump_s,
               "wristBendMax": round(wrist[wp], 1), "wristBendMaxFrame": wp})
     # --- acisal hizlar
     av_ = ang_speed(real, ["RightHand", "LeftHand", "RightArm", "LeftArm", "Spine2", "Hips", "Head"], n, fps)

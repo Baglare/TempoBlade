@@ -473,6 +473,13 @@ class Motion:
         self._arms()
 
     # --- kopru -----------------------------------------------------------------------
+
+    def _off_point(self, k):
+        """Iki elli tutusta sol elin hedefi: GripOff silah cercevesinin uc ekseniyle (bas sap ekseninden
+        yana cikan silahlarda GripOff yalniz z'de degildir; denetim de tam vektoru olcer)."""
+        o = self.handle_off
+        return k["grip"] + k["x"] * o.x + k["z"].cross(k["x"]) * o.y + k["z"] * o.z
+
     def snapshot(self, seconds):
         """Verilen andaki poz (cekirdek, kollar, ayaklar) ve saniyelik hizi."""
         def at(t):
@@ -1371,7 +1378,7 @@ class Motion:
                             stl = lp.state(x[9:])
                             kl = self.arm["L"].fk(chest, ch, stl)
                             r += lp.limits(x[9:], stl, kl)
-                            g2 = kf["grip"] + kf["z"] * self.handle_off.z
+                            g2 = self._off_point(kf)
                             e = (kl["grip"] - g2) / 0.02
                             ez = (kl["z"] - kf["z"]) / 0.16
                             r += [e.x, e.y, e.z, ez.x, ez.y, ez.z]
@@ -1478,7 +1485,7 @@ class Motion:
             chest = self.core[f]["rots"]["Spine2"].to_matrix()
             ch = self.poses[f].head("Spine2")
             kr = self.arm["R"].fk(chest, ch, self.states["R"][f])
-            g2 = kr["grip"] + kr["z"] * self.handle_off.z
+            g2 = self._off_point(kr)
             caps = self.capsules(self.poses[f])[:2]
             pr = ArmProblem(arm, chest, ch, self._rest_state("L"), seed, caps)
 
