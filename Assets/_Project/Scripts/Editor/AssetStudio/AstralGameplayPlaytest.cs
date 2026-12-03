@@ -479,13 +479,16 @@ public static class AstralGameplayPlaytest
 
     // ---- Asama 2 (-tbRooms): butun odalar, kapilar, Hub secimi, dovuste F8, boss sonrasi rota ----
 
-    /// <summary>Oyun noktasinin yurunebilir alanin disinda kalan uzakligi (sahne metresi; iceride 0).</summary>
+    /// <summary>
+    /// Oyun noktasinin yurunebilir alanin disinda kalan uzakligi (sahne metresi; iceride 0). Alan su anki Astral odanin
+    /// arenasidir (oda yoksa dilim arenasi); dis bukey cokgen varsayimi (arenalar kose kesikli dikdortgen).
+    /// </summary>
     private static float Outside(Vector2 gameplay)
     {
         Vector3 s = AstralRoom.ToScene(gameplay);
         var q = new Vector2(s.x, s.z);
         float worst = 0f;
-        Vector2[] o = AstralRoom.Outline;
+        Vector2[] o = AstralRoom.Current != null ? AstralRoom.Current.SceneOutline : AstralRoom.SliceOutline;
         for (int i = 0; i < o.Length; i++)
         {
             Vector2 a = o[i], edge = (o[(i + 1) % o.Length] - a).normalized;
@@ -568,6 +571,7 @@ public static class AstralGameplayPlaytest
         string[] paths = AssetDatabase.FindAssets("t:RoomSO", new[] { Rooms.TrimEnd('/') }).Select(AssetDatabase.GUIDToAssetPath)
             .Distinct().OrderBy(x => x, StringComparer.Ordinal).ToArray();
         var rows = new List<object>();
+        var shotArenas = new HashSet<string>(StringComparer.Ordinal);
         report["odalar"] = rows;
         foreach (string path in paths)
         {
@@ -578,14 +582,17 @@ public static class AstralGameplayPlaytest
             AstralRoom room = AstralRoom.Current;
             RoomLayout layout = room != null ? room.GetComponent<RoomLayout>() : null;
             RoomLayout old = prefab != null ? prefab.GetComponent<RoomLayout>() : null;
-            bool built = room != null && layout != null && RoomManager.Instance.currentRoomData == data && data.roomPrefab == prefab && room.Doors.Length == 3;
-            Check("kuruldu:" + name, built);
+            // Paket 5: her oda verisi katalogdaki arenasiyla kurulur; kapi sayisi arenanin kapilaridir.
+            bool built = room != null && layout != null && RoomManager.Instance.currentRoomData == data && data.roomPrefab == prefab
+                && room.Arena != null && room.Doors.Length == room.Arena.doors.Length && room.Doors.Length >= 1;
+            Check("kuruldu:" + name, built, room != null && room.Arena != null ? room.Arena.scene + ", " + room.Doors.Length + " kapi" : "arena yok");
             if (!built) continue;
             bool directions = old.rewardDoors.Length == 0 || room.Doors.Select((d, i) => d.direction == old.rewardDoors[i % old.rewardDoors.Length].direction).All(x => x);
             bool locked = room.Doors.All(d => d.State == RewardDoor.DoorState.Locked);
             float spawnToPlayer = layout.enemySpawnPoints.Min(s => Vector2.Distance(s.position, layout.playerStartPoint.position));
             float spawnToDoor = layout.enemySpawnPoints.Min(s => room.Doors.Min(d => Vector2.Distance(s.position, d.transform.position)));
-            Check("yerlesim:" + name, directions && locked && spawnToPlayer >= AstralRoom.SpawnClearance && spawnToDoor >= AstralRoom.DoorClearance && layout.enemySpawnPoints.Length >= (old.enemySpawnPoints.Length == 1 ? 1 : 3),
+            bool startInside = Outside(layout.playerStartPoint.position) == 0f && room.Doors.All(d => Outside(d.transform.position) == 0f);
+            Check("yerlesim:" + name, directions && locked && startInside && spawnToPlayer >= AstralRoom.SpawnClearance && spawnToDoor >= AstralRoom.DoorClearance && layout.enemySpawnPoints.Length >= (old.enemySpawnPoints.Length == 1 ? 1 : 3),
                 layout.enemySpawnPoints.Length + " nokta, oyuncuya " + spawnToPlayer.ToString("F2") + ", kapiya " + spawnToDoor.ToString("F2") + ", yon " + directions + ", kilitli " + locked);
             float worst = 0f, worstPlayer = 0f;
             string who = "-";
@@ -616,9 +623,72 @@ public static class AstralGameplayPlaytest
             }
             rows.Add(name + " | " + string.Join(",", types) + " | disari en cok " + worst.ToString("F2") + " (" + who + "), oyuncu " + worstPlayer.ToString("F2"));
             Check("icerideKaldi:" + name, types.Count > 0 && worst < 0.6f && worstPlayer < 0.6f, worst.ToString("F2") + " " + who + " / oyuncu " + worstPlayer.ToString("F2"));
-            if (name == "Room_02" || name.StartsWith("Room_Boss") || name.StartsWith("Room_Final")) Shot("c_" + name);
+            // Her arena ailesinden bir goruntu (ilk eslenen odada).
+            if (shotArenas.Add(room.Arena.scene)) Shot("c_" + room.Arena.scene + "_" + name);
         }
         Check("butunOdalarDenendi", paths.Length >= 16 && rows.Count == paths.Length, rows.Count + "/" + paths.Length);
+
+        // 5b) Paket 5: etkilesimli nesneler (Yildiz Meydani: asili levhalar, kirilir kristaller, yarik). Savurus testten
+        // StrikeAt ile verilir (oyuncu olayi ayni yoldan gecer); levhanin altina bir dusman tutulur.
+        yield return StartRoom("Room_01.asset", null);
+        yield return Until(() => Living().Count > 0, 10);
+        AstralRoom propRoom = AstralRoom.Current;
+        AstralArenaProps props = propRoom != null ? propRoom.Props : null;
+        Check("etkilesimKuruldu", props != null && props.Count == propRoom.Arena.interactables.Length && props.Count >= 3,
+            props != null ? props.Count + " nesne, " + propRoom.Arena.rifts.Length + " yarik" : "yok");
+        if (props != null)
+        {
+            for (int k = 0; k < propRoom.Arena.interactables.Length; k++)
+            {
+                AstralArenaData.Interactable it = propRoom.Arena.interactables[k];
+                bool slab = it.kind == AstralArenaData.InteractableKind.HangSlab;
+                EnemyBase victim = slab ? Living().FirstOrDefault(e => e.CombatClass == EnemyCombatClass.Normal) : null;
+                float before = victim != null ? victim.CurrentHealth : 0f;
+                int swings = slab ? 1 : Mathf.Max(1, it.hits);
+                for (int h = 0; h < swings; h++)
+                {
+                    props.StrikeAt(it.point + Vector2.left * 1.3f, Vector2.right, 2.2f, 120f);
+                    yield return Seconds(0.12);
+                }
+                for (double until = EditorApplication.timeSinceStartup + 3.0; !props.IsSpent(k) && EditorApplication.timeSinceStartup < until;)
+                {
+                    if (victim != null && victim.IsAlive)
+                    {
+                        Rigidbody2D body = victim.GetComponent<Rigidbody2D>();
+                        if (body != null) body.position = it.point;
+                        victim.transform.position = it.point;
+                    }
+                    yield return null;
+                }
+                bool hurt = victim == null || !victim.IsAlive || victim.CurrentHealth < before;
+                Check("etkilesim:" + k + ":" + it.kind, props.IsSpent(k) && hurt,
+                    "harcandi " + props.IsSpent(k) + (slab ? ", dusman " + (victim != null ? before.ToString("F0") + " -> " + (victim.IsAlive ? victim.CurrentHealth.ToString("F0") : "oldu") : "yok") : ""));
+                if (k == 0) Shot("h_levha_dustu");
+            }
+            if (propRoom.Arena.rifts.Length > 0)
+            {
+                AstralArenaData.Rift rift = propRoom.Arena.rifts[0];
+                yield return Until(() => Living().Any(e => e.CombatClass == EnemyCombatClass.Normal), 10);
+                EnemyBase faller = Living().FirstOrDefault(e => e.CombatClass == EnemyCombatClass.Normal);
+                int fallsBefore = props.RiftFalls;
+                if (faller != null)
+                {
+                    Vector2 edge = AstralArenaData.ToGameplay(rift.center.x - rift.radius - 0.5f, rift.center.y);
+                    Rigidbody2D body = faller.GetComponent<Rigidbody2D>();
+                    if (body != null) body.position = edge;
+                    faller.transform.position = edge;
+                    yield return null;
+                    EnemyDamagePayload push = EnemyDamagePayload.FromHealthDamage(1f, Player().gameObject);
+                    push.isFinisher = true;
+                    push.hitDirection = Vector2.right;
+                    faller.TakeDamage(push);
+                    yield return Seconds(0.8);
+                }
+                Check("yarigaDustu", faller != null && props.RiftFalls == fallsBefore + 1 && (faller == null || !faller.IsAlive),
+                    "dusus " + (props.RiftFalls - fallsBefore) + ", canli " + (faller != null && faller.IsAlive));
+                Shot("i_yarik");
+            }
+        }
 
         // 6) Uc kapi da gercek klavye hareketiyle yurunerek gecilir; muhur ve simge acilir.
         for (int i = 0; i < 3; i++)
@@ -628,7 +698,7 @@ public static class AstralGameplayPlaytest
             AstralRoom room = AstralRoom.Current;
             if (i == 0)
             {
-                PlacePlayer(AstralRoom.DoorPoint(1) + new Vector2(3.2f, -3.2f));
+                PlacePlayer(room.DoorPoint(1) + room.DoorInward(1) * 4.5f);
                 yield return Seconds(1.2);
                 Shot("d_muhur_kapali_genel");
             }
@@ -637,7 +707,7 @@ public static class AstralGameplayPlaytest
             Check("kapiHemenAcildi:" + (i + 1), door.State == RewardDoor.DoorState.Unlocked);
             if (i == 0)
             {
-                PlacePlayer(AstralRoom.DoorPoint(1) + new Vector2(4.5f, -3.5f));
+                PlacePlayer(room.DoorPoint(1) + room.DoorInward(1) * 5.7f);
                 for (int k = 0; k < 4; k++)
                 {
                     yield return Seconds(0.3);
@@ -649,12 +719,16 @@ public static class AstralGameplayPlaytest
             Check("muhurAcildi:" + (i + 1), seal.Opening >= 0.999f && seal.IconShown && door.doorReward != null,
                 seal.Opening.ToString("F2") + ", simge " + seal.IconShown + ", odul " + (door.doorReward != null ? door.doorReward.rewardName : "yok"));
             Check("odullerFarkli:" + (i + 1), room.Doors.Select(d => d.doorReward).Distinct().Count() == 3);
-            PlacePlayer(AstralRoom.DoorPoint(i) + new Vector2(2.2f, -2.2f));
+            PlacePlayer(room.DoorPoint(i) + room.DoorInward(i) * 3.1f);
             yield return Seconds(1.2);
             Shot("f_kapi_" + (i + 1) + "_yakindan");
             AstralSliceInputRig.Pair(Player().gameObject);
-            AstralSliceInputRig.Hold(Key.W, true);
-            AstralSliceInputRig.Hold(Key.A, true);
+            // Kapiya dogru yuru: kapinin ic yonunun tersi; klavye eksenlerine ayrilir.
+            Vector2 toward = -room.DoorInward(i);
+            if (toward.y > 0.3f) AstralSliceInputRig.Hold(Key.W, true);
+            if (toward.y < -0.3f) AstralSliceInputRig.Hold(Key.S, true);
+            if (toward.x > 0.3f) AstralSliceInputRig.Hold(Key.D, true);
+            if (toward.x < -0.3f) AstralSliceInputRig.Hold(Key.A, true);
             yield return Until(() => door == null || door.State == RewardDoor.DoorState.Used, 6);
             Check("yuruyerekGecildi:" + (i + 1), door == null || door.State == RewardDoor.DoorState.Used,
                 Player() != null ? ((Vector2)Player().transform.position).ToString() : "-");

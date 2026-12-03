@@ -86,8 +86,10 @@ Yeni modül: `env_kit.py` içinde `@module("Ad", tohum, [etiketler], "köken")` 
 | `apron` | oynanış sınırından zemin kenarına pay (m) |
 | `fracture` | 0–1; kırık korkuluk modülü olasılığı. Kenar parçasında ayrıca verilebilir |
 | `cornerCuts[] {corner, x, z}` | köşeyi çapraz keser. **Oynanabilir alanı da daraltır**; layout'ta `blockers` olur. Kesik dışbükey alan bırakır (cep oluşmaz). Doğum noktalarına uzaklık önce hesaplanır: `AstralSliceBuilder` 1,2 birimin altını hata sayar. Dilimde NW 11×11 ve SE 6×6 var |
-| `edges.<front/right/back/left/ne/nw>[]` | o kenarın parçaları: `style` (`arcade`, `balustrade`, `parapet`, `low`), `part` (oran), `posts`, `bays`, `piers`, `banners` (ayak sıraları), `lanterns`, `leaves`, `crystals`, `rubble` |
-| `landmarks[]` | `kind`: `spire`, `statue`, `tree`, `crystals`, `column`, `prop`, `light` |
+| `edges.<front/right/back/left/ne/nw>[]` | o kenarın parçaları: `style` (`arcade`, `balustrade`, `parapet`, `low`), `part` (oran), `posts`, `bays`, `piers`, `banners` (ayak sıraları), `lanterns`, `leaves`, `crystals`, `rubble`. `low` kenarda `broken` kırık modül listesidir: **ön kenarda (kamera tarafı) yalnız `Parapet_Broken`** (`Balustrade_Broken` 1,40 m, 1,1 m sınırını aşar). `arcade` kenarda `doors` kapı olan göz sıralarıdır: o gözde korkuluk olmaz, `arena.doors`'a yazılır |
+| `landmarks[]` | `kind`: `spire`, `statue`, `tree`, `crystals`, `column`, `prop`, `light`, `rift`, `burst`. `prop` ve `column` `blocker` alabilir: `{"circle": r}` ya da `{"box": [en, derinlik]}` (modülün yaw'ıyla döner); `contact` ve `noInlay` yarıçapı da verilebilir |
+| `interactables[]` | Paket 5, oynanışta vurulan nesneler: `hangSlab` (zemindeki `Anchor_Nail` + üstünde asılı `FrozenSlab_C`; `height`, `radius` düşüş alanı) ve `crystalCover` (kırılır kristal siper; `radius` engel, `hits`, `burst`). Davranışı Unity'de `AstralArenaProps` verir |
+| `start` | oyuncunun odaya girdiği nokta (sahne x, z); yoksa ön kenardan 4 m içeride |
 | `void` | asılı taş sayısı, uzak siluetler (`far`), sis kartları (`mist`), ışık huzmeleri (`shafts`) |
 | `floor` | `slabSize`, `joint`, `jointAxes` (derz yönleri, derece), `puddles`, `inlay` (`ring`, `line`, `star`), `cracks` |
 | `mood` | `moon`, `fill`, `back` (yönlü ışıklar) ve `atmosphere` (ortam, yansıma, mesafe/yükseklik sisi, gök düzlemi, bloom) |
@@ -119,7 +121,7 @@ Yeni modül: `env_kit.py` içinde `@module("Ad", tohum, [etiketler], "köken")` 
 - **UV3 (dördüncü katman), yalnız `EnvInlay`:** x = şeride enine koordinat; kenarlarda −1 ve +1, ortada 0. **y = 1: kanal verisi geçerli** (`EnvMetal`de x = y = 0). Çift çizginin yan şeritleri ve yıldız kolları da kendi enlerinde −1..+1 taşır. `params.tempoChannel`: 1 = yalnız UV2, **2 = UV3 de var** (shader y < 0,5 olan yüzde kanalı kapatır); UV3 ile manifest birlikte yayımlanır. İki yerde (merkez yıldızın iki ucu) düğüme bağlı olmayan komşu kol ucun üstünden geçer; `env_channel_check.py` bunları bilgi olarak yazar.
 - `T_<sahne>_Channels.png` (2048) ve `_1024`: hale içindir. R mesafe (çizgi dışına yayılır), G kakma örtüsü, B yakınlık (0,6 m), **A kol kimliği; saydamlık değildir.** Lineer, clamp, UV = `floor.uvRect`.
 - `layout.floor.channels`: `maxMeters`, `spireRingEnd` (ilk halkanın en büyük mesafesi), `armsEnd` (arena halkasına varış), `source`.
-- Grafiğe bağlanamayan parçaya mesafe uydurulmaz; kanallı odada parça kaldırılır ve komut bunu yazar. `channelSource` yoksa kakma olduğu gibi kalır.
+- Grafiğe bağlanamayan parçaya mesafe uydurulmaz; kanallı odada parça kaldırılır ve komut bunu yazar (`bilgi: kanala baglanmayan ...`). `channelSource` yoksa kakma olduğu gibi kalır. **Bağlantı kuralı:** iç içe halkalar kendiliğinden bağlanmaz; onları kesen bir çizgi gerekir. Yıldız kolları da ancak bir halkayı ya da çizgiyi keserse bağlanır (kolun boyu `size`). Bir noInlay alanı (sütun, levha çivisi) çizgiyi ikiye bölerse uzak parça düşer. Kaynak (`channelSource.item`) bir halka olmalıdır. Paket 5'te ilk taslaklarda Saray'ın yıldızı ve Zincir Kuyusu'nun iç halkaları bu yüzden görünmüyordu.
 - Manifest: `EnvInlay.params.tempoChannel = 1`, `EnvFloor.textures.channels`. Bağlamak render-vfx'in işidir.
 
 ### Zemin ayrıntısı ve ön plan
@@ -133,14 +135,24 @@ Yeni modül: `env_kit.py` içinde `@module("Ad", tohum, [etiketler], "köken")` 
 
 ## 7. Layout alanları (`tb.layout/1`, ekler)
 
-- `arena.walkable` oynanabilir çokgen, `arena.blockers[]` (`polygon` ya da `circle`) alan içindeki engellerdir. **Çarpışma üretmez:** entegrasyon bunlardan 2D çarpıştırıcı kurmalıdır. Oyun koordinatına geçiş: `gameY = z · sin 35°`. Çember engel bu dönüşümde elips olur.
+- `arena.walkable` oynanabilir çokgen, `arena.blockers[]` (`polygon` ya da `circle`, `reason`) alan içindeki engellerdir. **Çarpışma üretmez:** entegrasyon bunlardan 2D çarpıştırıcı kurmalıdır. Oyun koordinatına geçiş: `gameY = z · sin 35°`. Çember engel bu dönüşümde elips olur.
+- Paket 5 ekleri: `arena.doors[] {pos (kemer gözü), inward, edge (tetik noktası, gözün 1,3 m içi), wall}`, `arena.interactables[] {kind, pos, radius, ... nail/slab/crystal (örnek sırası), blocker (engel sırası)}`, `arena.start`, `arena.spawns` (boşsa Unity kurucusu seçer). Örnek sırası zemin parçaları başa eklendikten sonraki sıradır; `AstralEnvBridge` örneği `Group_<grup>/<modül>_<sıra>` adıyla kurar.
+- `floor.holes[] {pos, radius, jag, seed}`: yarık. Zemin levhaları deliğin çevresinde kopar ve 0,5 m ızgaradan kurulur; kenar levhaları kaya gövdeyle aşağı iner. Yarık bir daire engeldir.
 - `floor`: zemin ve makro haritanın girdileri (üretim verisi); çalışma anında yalnız `macro` ve `uvRect` gerekir.
 - `atmosphere`: ortam rengi, yansıma geçişi, mesafe ve yükseklik sisi, gök düzlemi (y, boyut, döşeme), bloom.
 - `fogCards[] {kind: mist|shaft, pos, size, rot, color, alpha}`: XY düzleminde, −z'ye bakan dörtgenler.
 - `particles[] {kind: dust|leaf|ember|flame, pos, size, rate, color}`: `rate` saniyede parçacıktır.
 - `tierReactions[]`: örnek etiketi → kademe ve etki. `tier1Glow` kakma, `tier2Shift` kenar taşları, `tier3Crack` çatlaklar, `tier3Rise` asılı taşlar; `slowSpin`, `slowBob`, `crystalPulse` sürekli ve hafiftir.
 
-## 8. Sınırlar ve bilinenler
+## 8. Paket 5: oda arenaları
+
+- 11 niyet: `oda_fay_*`, `oda_devrik_*`, `oda_meydan_*` (her biri `kirik` ve `butun` giyimiyle) ve `boss_zincir_kuyusu`, `boss_bos_kalip`, `boss_taht_salonu`, `boss_saray_avlusu`, `boss_durmus_zaman`. Oda verisi eşlemesi `AstralArenaBuilder.Map`'tedir (kullanıcı onayı 2026-12-04).
+- Giyim farkı: `kirik` (Şeytan Kalesi rotası) çok çatlak, kıymık ve moloz, az yaprak; `butun` (İnsan Krallığı rotası) bütün taş, bol yaprak, sıcak fener, çatlak yok denecek kadar az (`floor.detailSpec`, `fracture`, kenar parçaları).
+- Yeni modüller (`env_kit_arena.py`): `Column_Fallen` (devrik sütun siperi), `Throne_Broken`, `Chain_Anchor`, `Fountain_Frozen`, `Anchor_Nail` (asılı levhanın çivisi).
+- Unity: `TempoBlade/Astral/Oda Arenalarini Kur (Paket 5)` (`AstralArenaBuilder`) her yerleşimden `AstralSlice/Prefabs/Arenas/<sahne>.prefab` ve `AstralArenaData` yazar, `AstralSlice/Data/AstralArenaCatalog.asset`'i doldurur. Oda yalnız editörde ve F8 görünümünde `AstralRoom` ile kurulur; katalogda olmayan oda dilim arenasını kullanır.
+- Üçgen tavanı odanın alanıyla ölçeklenir: Yıldız Meydanı (36×20) 400.000, diğerleri 345.000.
+
+## 9. Sınırlar ve bilinenler
 
 - Önizleme ekran uzayı ışın izleme kullanır. Motorda ıslak zemin `AstralFloor` ve düzlemsel yansımayla (`AstralPlanarReflection`) kurulur. İki yöntemin görüntüsü farklıdır; önizlemedeki zemin yansıması motor için söz değildir.
 - Işık eşlemesi: nokta `P = 39,5 · I` W, yönlü `S = π · I`. Ortam ve yansıma Blender'da aynı dünyadan gelir; motorda ayrı ayarlanır. Ton eğrisi ve bloom yaklaşıktır.

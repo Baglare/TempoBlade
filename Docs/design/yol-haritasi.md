@@ -86,6 +86,7 @@ Altı eksen (kullanıcının kaydettiği çizelge): **Hız, Erişim, Clash, Gard
 
 ### 1D — Paket 5: oda çeşitliliği
 Eski plandaki gibi: 17 oda yeni görünümde aynı yeri kullanıyor; farklı arenalar ve kapı yerleşimleri. Kalıcı kural: her çevre savaş odalarıyla aynı tema ve kalitede. **Hatta sorulacak:** taslak paketini onaylaman.
+**Hat C kaydı (2026-12-04):** taslak onaylandı (16 oda verisi + 3 dilim dalgası; 17 değil). 11 arena: Yıldız Meydanı, Devrik Sütunlar, Fay Köprüsü (her biri kırık/bütün giyimli), Zincir Kuyusu, Boş Kalıp (camgöbeği ayna), Taht Salonu, Saray Avlusu, Durmuş Zaman. Kullanıcı isteğiyle etkileşimli nesneler eklendi: asılı donmuş levha, kırılır kristal siper, yarık (yalnız düşmana; yeni Tempo/ödül yok). Kod ve eşleme: `AstralArenaBuilder`, `AstralArenaData`, `AstralArenaProps`, `AstralRoom`. **Sonraya (kullanıcı isteği):** yarık için düşman yapay zekası (yarıktan kaçınma, kenarda dikkat) ayrı iş; 3D oda kurallarıyla birlikte ele alınabilir.
 
 ### Yazı masası — Dalga 1
 Ana oturumda seninle konuşarak yazılır, kod yok.

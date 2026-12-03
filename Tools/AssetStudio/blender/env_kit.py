@@ -1166,6 +1166,10 @@ def _(mb, corner=None):
 import env_kit_hub  # noqa: E402
 env_kit_hub.register(module, {"lantern": lantern, "lancet_path": lancet_path})
 
+# ================================================================ Paket 5: oda cesitliligi (env_kit_arena.py)
+import env_kit_arena  # noqa: E402
+env_kit_arena.register(module, {})
+
 
 
 def silhouette_area(mb, tex_path, px=420):
