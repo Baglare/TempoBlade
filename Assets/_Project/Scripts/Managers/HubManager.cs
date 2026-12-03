@@ -23,6 +23,13 @@ public class HubManager : MonoBehaviour
 
     private int lastUiToggleFrame = -1;
 
+    /// <summary>
+    /// Baslatmadan once kisa bir gecis (yalniz editor gorunumu AstralHub: donmus an cozulur). true donerse devam cagrisini
+    /// kendisi yapar; false ya da bos ise baslatma hemen olur. Build'de hic atanmaz.
+    /// </summary>
+    public static System.Func<System.Action, bool> RunStartHook;
+    private bool runPending;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -55,6 +62,19 @@ public class HubManager : MonoBehaviour
     /// Zindana gonder (HubInteractable -> StartRun tetikler).
     /// </summary>
     public void StartRun()
+    {
+        if (runPending) return; // gecis suruyor: ikinci basis ayni baslatmayi bekler
+        if (RunStartHook != null)
+        {
+            runPending = true;
+            CloseShop();
+            if (RunStartHook(() => { runPending = false; BeginRun(); })) return;
+            runPending = false;
+        }
+        BeginRun();
+    }
+
+    private void BeginRun()
     {
         // Once dukkan aciksa kapat
         CloseShop();

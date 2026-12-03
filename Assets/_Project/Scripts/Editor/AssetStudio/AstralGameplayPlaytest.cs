@@ -90,7 +90,7 @@ public static class AstralGameplayPlaytest
         }
         AstralSliceInputRig.Begin();
         string[] args = Environment.GetCommandLineArgs();
-        routine = Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbStage6") >= 0 ? Stage6Scenario() : Array.IndexOf(args, "-tbStage8c") >= 0 ? Stage8cScenario(): Array.IndexOf(args, "-tbStage8b") >= 0 ? Stage8bScenario() : Array.IndexOf(args, "-tbStage8") >= 0 ? Stage8Scenario() : Array.IndexOf(args, "-tbOnsezi") >= 0 ? OnseziScenario() : Array.IndexOf(args, "-tbMuhur") >= 0 ? MuhurScenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
+        routine = Array.IndexOf(args, "-tbHub") >= 0 ? HubScenario() : Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbStage6") >= 0 ? Stage6Scenario() : Array.IndexOf(args, "-tbStage8c") >= 0 ? Stage8cScenario(): Array.IndexOf(args, "-tbStage8b") >= 0 ? Stage8bScenario() : Array.IndexOf(args, "-tbStage8") >= 0 ? Stage8Scenario() : Array.IndexOf(args, "-tbOnsezi") >= 0 ? OnseziScenario() : Array.IndexOf(args, "-tbMuhur") >= 0 ? MuhurScenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Scenario();
         EditorApplication.update += Tick;
     }
 
@@ -458,9 +458,9 @@ public static class AstralGameplayPlaytest
         yield return Until(() => SceneManager.GetActiveScene().name == "Hub", 15);
         yield return Seconds(1.5);
         Check("hubaDonuldu", SceneManager.GetActiveScene().name == "Hub");
-        CheckClosed("hub");
-        Check("hubPipelineEski", PipelineName() == before["pipeline"], PipelineName());
-        Check("hubdaBilesenYok", Look() == null);
+        // Paket 4: secim acikken Hub da yeni gorunumle (Duran Saniye) acilir; eskiden Hub'da gorunum hic yoktu.
+        CheckOpen("hub");
+        Check("hubdaYeniOrtam", AstralHub.Current != null && AstralHub.Current.Modern);
         HubManager hub = Object.FindAnyObjectByType<HubManager>();
         Check("hubVar", hub != null);
         if (hub == null) yield break;
@@ -529,7 +529,7 @@ public static class AstralGameplayPlaytest
         yield return Until(() => Object.FindAnyObjectByType<HubManager>() != null, 15);
         yield return Seconds(1.0);
         yield return F8();
-        Check("hubdaSecildi", AstralGameplayLook.Wanted && !AstralSlice.Active);
+        Check("hubdaSecildi", AstralGameplayLook.Wanted && AstralSlice.Active && AstralHub.Current != null && AstralHub.Current.Modern);
         Object.FindAnyObjectByType<HubManager>().StartRun();
         yield return Until(() => Look() != null && Look().Open && Player() != null && AstralRoom.Current != null, 20);
         keepAlive = true;
@@ -688,13 +688,22 @@ public static class AstralGameplayPlaytest
                 RoomManager.Instance.currentRoomData != null ? RoomManager.Instance.currentRoomData.name : "yok");
         }
 
-        // 8) Kapaninca ve Hub'a donunce iz kalmaz.
+        // 8) Hub'a donunce savas odasinin izi kalmaz; Hub kendi ortamiyla acilir (paket 4).
         SceneManager.LoadScene("Hub");
-        yield return Until(() => Object.FindAnyObjectByType<HubManager>() != null && AstralRoom.Current == null, 15);
+        yield return Until(() => Object.FindAnyObjectByType<HubManager>() != null && AstralRoom.Current == null
+            && AstralHub.Current != null && AstralHub.Current.Modern, 15);
         yield return Seconds(1.0);
-        CheckClosed("hub");
-        Check("hubdaIzYok", AstralRoom.Current == null && !IsoStage.SliceGroundClip.HasValue && IsoStage.SliceFocusShift == Vector2.zero
-            && Object.FindAnyObjectByType<AstralEnvironment>(FindObjectsInactive.Include) == null && AssetContrast() == 27f);
+        CheckOpen("hub");
+        AstralHub hubNow = AstralHub.Current;
+        AstralEnvironment[] envs = Object.FindObjectsByType<AstralEnvironment>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        // Odak kaymasi (oyuncunun biraz alti) savas odalarindaki gibi Hub'da da calisir: iz sayilmaz.
+        Check("hubdaOdaIziYok", AstralRoom.Current == null && hubNow != null && hubNow.Modern
+            && IsoStage.SliceGroundClip.HasValue && IsoStage.SliceGroundClip.Value == hubNow.Data.groundArea
+            && envs.All(e => e.transform.IsChildOf(hubNow.transform)) && AssetContrast() == 27f,
+            "oda " + (AstralRoom.Current != null) + ", odak " + IsoStage.SliceFocusShift + ", hub " + (hubNow != null && hubNow.Modern)
+            + ", kirpma " + IsoStage.SliceGroundClip + " / " + (hubNow != null && hubNow.Data != null ? hubNow.Data.groundArea.ToString() : "-")
+            + ", ortamlar " + string.Join(",", envs.Select(e => e.name + (hubNow != null && e.transform.IsChildOf(hubNow.transform) ? "" : "(disarida)")))
+            + ", kontrast " + AssetContrast());
         Check("senaryoBitti", true);
     }
 
@@ -1470,7 +1479,7 @@ public static class AstralGameplayPlaytest
         Check("sahneYenilenceElde", Player() != null && Player().currentWeapon != null && Player().currentWeapon.weaponName == last.weaponName,
             Player() != null && Player().currentWeapon != null ? Player().currentWeapon.weaponName : "yok");
 
-        // 4) Oyunda (F8 yalniz Gameplay sahnesinde acilir): kayittaki silahla baslanir; her silah kendi modelini ve efekt profilini alir.
+        // 4) Oyunda (F8 burada Gameplay'de acilir; Hub'daki gorunum -tbHub'da denenir): kayittaki silahla baslanir; her silah kendi modelini ve efekt profilini alir.
         Debug.Log("[S8c] 4) Oyunda gorunum"); report["adim"] = "4) Oyunda gorunum";
         SceneManager.LoadScene("Gameplay");
         yield return Until(() => RoomManager.Instance != null && Player() != null, 30);
@@ -2534,11 +2543,22 @@ public static class AstralGameplayPlaytest
         yield return Until(() => Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None).Length == 0, 5);
         EnemyBase wellT = SpawnDummy(P() + new Vector2(2.6f, 0f));
         yield return Seconds(0.3);
+        // Hedef gercek bir yakin dovuscu (EnemyMelee): bazen yer degistirmek icin kuyunun cekiminden hizli yurur. Olcum yalniz
+        // cekimi gormeli: hedef sersemletilir (yurumez, etkin dusmanlar arasinda kalir, kuyu onu ceker).
+        if (wellT != null) wellT.Stun(2f);
         float w0 = wellT != null ? Vector2.Distance(P(), wellT.transform.position) : 0f;
+        Vector2 p0 = P(), t0 = wellT != null ? (Vector2)wellT.transform.position : Vector2.zero;
+        var firedBefore = SealBoonCatalog.All.ToDictionary(d => d.id, d => F(d.id));
+        float scaleBefore = Time.timeScale;
         CombatCore.Publish(CombatFactKind.BloodAccept, CombatCore.Facts.NewRoot(), 0f, 0, 0, ThreatQuality.None, wellT);
         yield return Seconds(0.8);
         float w1 = wellT != null ? Vector2.Distance(P(), wellT.transform.position) : 0f;
-        Check("kuyuAgzi", F(BoonId.KuyuAgzi) > 0 && w1 < w0 - 0.4f, w0.ToString("F2") + " -> " + w1.ToString("F2") + " m");
+        Vector2 t1 = wellT != null ? (Vector2)wellT.transform.position : Vector2.zero;
+        Check("kuyuAgzi", F(BoonId.KuyuAgzi) > 0 && w1 < w0 - 0.4f, w0.ToString("F2") + " -> " + w1.ToString("F2") + " m; oyuncu "
+            + p0.ToString("F2") + " -> " + P().ToString("F2") + ", hedef " + t0.ToString("F2") + " -> " + t1.ToString("F2")
+            + ", dusman " + Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None).Length
+            + ", zaman " + scaleBefore.ToString("F2") + "/" + Time.timeScale.ToString("F2")
+            + ", calisan " + string.Join(" ", SealBoonCatalog.All.Where(d => F(d.id) != firedBefore[d.id]).Select(d => d.id + "+" + (F(d.id) - firedBefore[d.id]))));
         yield return Seconds(2.0);
 
         // Ufuk: bitiriciyle olen dusmanin yerinde cekim noktasi.
@@ -2615,6 +2635,261 @@ public static class AstralGameplayPlaytest
         Object.FindObjectsByType<RewardDoor>(FindObjectsSortMode.None).Where(d => d != null && d.gameObject.activeInHierarchy).ToArray();
 
     private static RewardDefinitionSO[] PossibleRewards() => RoomManager.Instance != null ? RoomManager.Instance.possibleRewards : null;
+
+    // ---- Paket 4 (-tbHub): Hub "Duran Saniye" (F8): ortam, istasyonlar, carpisma, gun ilerlemesi, insan kalbi, cozulme ----
+
+    private static float FrozenSpread(AstralHub hub)
+    {
+        Transform group = hub != null && hub.Environment != null ? hub.Environment.Find("Group_frozen") : null;
+        if (group == null || group.childCount == 0) return -1f;
+        float sum = 0f;
+        foreach (Transform t in group)
+        {
+            Vector3 d = t.localPosition - hub.Data.epicenter;
+            d.y = 0f;
+            sum += d.magnitude;
+        }
+        return sum / group.childCount;
+    }
+
+    /// <summary>Istasyonun yanindaki bos, yurunebilir bir nokta (engellere ve duvarlara degmeyen).</summary>
+    private static bool StandNear(Vector2 station, float reach, out Vector2 stand)
+    {
+        int mask = LayerMask.GetMask("Environment");
+        Vector2 spawn = AstralHub.Current.Data.spawn;
+        Vector2 toward = (spawn - station).sqrMagnitude > 0.01f ? (spawn - station).normalized : Vector2.down;
+        float baseAngle = Mathf.Atan2(toward.y, toward.x);
+        for (int ring = 0; ring < 4; ring++)
+            for (int k = 0; k < 16; k++)
+            {
+                float a = baseAngle + (k % 2 == 0 ? 1 : -1) * ((k + 1) / 2) * Mathf.PI / 8f;
+                stand = station + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (reach - 0.35f * ring);
+                if (Physics2D.OverlapCircle(stand, 0.5f, mask) == null) return true;
+            }
+        stand = station;
+        return false;
+    }
+
+    private static Unity.Cinemachine.CinemachineCamera HubCamera() => Object.FindAnyObjectByType<Unity.Cinemachine.CinemachineCamera>();
+
+    /// <summary>Testin isinlamasindan sonra kamera sonumlemeden yeni yere otursun (goruntu oyuncuyu gostersin).</summary>
+    private static void SnapHubCamera()
+    {
+        Unity.Cinemachine.CinemachineCamera cam = HubCamera();
+        if (cam != null) cam.PreviousStateIsValid = false;
+    }
+
+    private static Vector2 MainCameraXY() => Camera.main != null ? (Vector2)Camera.main.transform.position : Vector2.zero;
+
+    private static Dictionary<HubInteractable.InteractionType, HubInteractable> HubItems() =>
+        Object.FindObjectsByType<HubInteractable>(FindObjectsSortMode.None).GroupBy(h => h.interactionType)
+            .ToDictionary(g => g.Key, g => g.First());
+
+    private static IEnumerator HubScenario()
+    {
+        report["schema"] = "tb.hub/1";
+        yield return Until(() => Player() != null && SaveManager.Instance != null, 60);
+        if (Player() == null || SaveManager.Instance == null)
+        {
+            Check("oyunAcildi", false);
+            yield break;
+        }
+        keepAlive = true;
+        string saveDir = (string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance);
+        Check("kayitKlasoruAyri", Path.GetFileName(saveDir) == SafeName, Path.GetFileName(saveDir));
+        if (Path.GetFileName(saveDir) != SafeName) yield break;
+        foreach (string f in Directory.GetFiles(saveDir, "save*")) File.Delete(f);
+        SaveManager.Instance.Load();
+
+        // 1) Kapaliyken Hub eskisi gibi.
+        Debug.Log("[Hub] 1) Kapali"); report["adim"] = "1) Kapali";
+        SceneManager.LoadScene("Hub");
+        yield return Until(() => Find<HubManager>() != null && Object.FindAnyObjectByType<PlayerController>() != null, 15);
+        yield return Seconds(1.5);
+        AstralHub hub = AstralHub.Current;
+        Check("hubBileseni", hub != null && !hub.Modern && hub.Environment == null);
+        Dictionary<HubInteractable.InteractionType, HubInteractable> items = HubItems();
+        Check("altiEtkilesim", items.Count == 6, string.Join(", ", items.Keys));
+        var oldPositions = items.ToDictionary(p => p.Key, p => (Vector2)p.Value.transform.position);
+        Transform oldWalls = Find<HubManager>().transform.Find("HubRuntimeWalls");
+        Check("eskiDuvarVar", oldWalls != null && oldWalls.GetComponentsInChildren<Collider2D>().All(c => c.enabled));
+        Vector2 oldSpawn = Find<PlayerSpawnPoint>().transform.position;
+        Vector3 oldCamera = HubCamera() != null ? HubCamera().transform.position : Vector3.zero;
+        Check("eskiKameraSabit", HubCamera() != null && HubCamera().GetComponent<Unity.Cinemachine.CinemachinePositionComposer>() == null);
+        Shot("hub_0_eski");
+
+        // 2) F8: yeni ortam, istasyonlar yeni yerinde, oyuncu yildizda.
+        Debug.Log("[Hub] 2) F8"); report["adim"] = "2) F8";
+        yield return F8();
+        yield return Until(() => hub.Modern, 5);
+        yield return Seconds(1.5);
+        CheckOpen("hub");
+        Check("yeniOrtam", hub.Modern && hub.Environment != null && hub.Environment.gameObject.activeInHierarchy && hub.Data != null);
+        if (!hub.Modern || hub.Data == null) yield break;
+        Transform legacyArena = Find<HubManager>().transform.Find("Arena3D");
+        Check("eskiArenaGizli", legacyArena == null || !legacyArena.gameObject.activeInHierarchy);
+        Check("eskiDuvarKapali", oldWalls == null || oldWalls.GetComponentsInChildren<Collider2D>(true).All(c => !c.enabled));
+        Check("zeminKirpmasi", IsoStage.SliceGroundClip.HasValue && IsoStage.SliceGroundClip.Value == hub.Data.groundArea);
+        Check("sakinAci30", Mathf.Abs(Angle() - SliceState.CalmAngle) < 0.1f, Angle());
+        Check("astralAyarAynen", Mathf.Abs(ActiveContrast() - 27f) < 0.01f && AstralRenderScope.Current != null
+            && EditorUtility.IsPersistent(AstralRenderScope.Current.settings) && AstralRenderScope.Current.settings.planarReflection, ActiveContrast());
+        var stations = new List<object>();
+        report["istasyonlar"] = stations;
+        foreach (var pair in items)
+        {
+            bool has = hub.TryStation(pair.Key, out Vector2 at);
+            float off = Vector2.Distance(pair.Value.transform.position, at);
+            bool hidden = pair.Value.GetComponentsInChildren<Renderer>(true).All(r => r.forceRenderingOff);
+            stations.Add(new Dictionary<string, object> { ["tur"] = pair.Key.ToString(), ["nokta"] = at.ToString("F2"), ["sapma"] = off, ["eskiModelGizli"] = hidden });
+            Check("istasyonTasindi:" + pair.Key, has && off < 0.01f && hidden, off);
+        }
+        Vector2 spawnAt = Player().transform.position;
+        Check("oyuncuYildizda", Vector2.Distance(spawnAt, hub.Data.spawn) < 0.3f, spawnAt.ToString("F2"));
+        Check("dogusNoktasiTasindi", Vector2.Distance(Find<PlayerSpawnPoint>().transform.position, hub.Data.spawn) < 0.01f);
+        float day0 = FrozenSpread(hub);
+        Check("gun0", hub.DriftDay == 0 && hub.Drift == 0f && !hub.HumanAwake, hub.DriftDay);
+        Check("kameraTakipEder", HubCamera() != null && HubCamera().GetComponent<Unity.Cinemachine.CinemachinePositionComposer>() != null);
+        Vector2 cameraAtSpawn = MainCameraXY();
+        Check("kameraDogustaOyuncuda", Mathf.Abs(cameraAtSpawn.x - spawnAt.x) < 3f && Mathf.Abs(cameraAtSpawn.y - spawnAt.y) < 2f,
+            cameraAtSpawn.ToString("F2") + " / " + spawnAt.ToString("F2"));
+        Shot("hub_1_dogus");
+
+        // 3) Her istasyona yuruyerek yetisilir: yanindaki bos noktadan etkilesim yazisi acilir.
+        Debug.Log("[Hub] 3) Istasyonlar"); report["adim"] = "3) Istasyonlar";
+        FieldInfo inRange = typeof(HubInteractable).GetField("playerInRange", Hidden);
+        foreach (var pair in items)
+        {
+            hub.TryStation(pair.Key, out Vector2 at);
+            bool free = StandNear(at, pair.Value.interactionRadius - 0.15f, out Vector2 stand);
+            PlacePlayer(stand);
+            SnapHubCamera();
+            yield return Seconds(0.6);
+            bool reach = (bool)inRange.GetValue(pair.Value);
+            Check("yetisilir:" + pair.Key, free && reach, stand.ToString("F2") + " -> " + Vector2.Distance(stand, at).ToString("F2"));
+            Vector2 view = MainCameraXY();
+            Check("kameraGosterir:" + pair.Key, Mathf.Abs(view.x - stand.x) < 3f && Mathf.Abs(view.y - stand.y) < 2f, view.ToString("F2"));
+            Shot("hub_2_" + pair.Key);
+        }
+
+        // 4) Dukkan yeni tezgahta E ile acilir ve kapanir.
+        Debug.Log("[Hub] 4) Dukkan"); report["adim"] = "4) Dukkan";
+        hub.TryStation(HubInteractable.InteractionType.OpenShop, out Vector2 stall);
+        StandNear(stall, items[HubInteractable.InteractionType.OpenShop].interactionRadius - 0.15f, out Vector2 atStall);
+        PlacePlayer(atStall);
+        yield return Seconds(0.5);
+        AstralSliceInputRig.Pair(Player().gameObject);
+        AstralSliceInputRig.Tap(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact));
+        for (int i = 0; i < 10; i++) yield return null;
+        ShopUI shop = Find<ShopUI>();
+        Check("dukkanEIleAcildi", shop != null && shop.IsOpen);
+        if (shop != null && shop.IsOpen) shop.CloseShop();
+        for (int i = 0; i < 6; i++) yield return null;
+
+        // 5) Carpisma: alan disina ve canin icine yurunemez.
+        Debug.Log("[Hub] 5) Carpisma"); report["adim"] = "5) Carpisma";
+        Vector2 min = hub.Data.walkable[0], max = hub.Data.walkable[0];
+        foreach (Vector2 p in hub.Data.walkable)
+        {
+            min = Vector2.Min(min, p);
+            max = Vector2.Max(max, p);
+        }
+        PlacePlayer(new Vector2(max.x - 6f, hub.Data.spawn.y));
+        SnapHubCamera();
+        yield return Seconds(0.3);
+        float cameraBefore = MainCameraXY().x;
+        AstralSliceInputRig.Hold(Key.D, true);
+        yield return GameSeconds(2.5f);
+        AstralSliceInputRig.Hold(Key.D, false);
+        yield return Seconds(1.2);
+        float right = Player().transform.position.x;
+        Check("sagDuvar", right <= max.x + 0.6f && right > max.x - 1.2f, right.ToString("F2") + " / " + max.x.ToString("F2"));
+        // Kamera yuruyusu sonumlemeyle izler (isinlama degil).
+        Check("kameraYuruyusuIzler", MainCameraXY().x - cameraBefore > 2f && right - MainCameraXY().x < 3f,
+            cameraBefore.ToString("F2") + " -> " + MainCameraXY().x.ToString("F2"));
+        PlacePlayer(new Vector2(0f, min.y + 1.5f));
+        yield return Seconds(0.3);
+        AstralSliceInputRig.Hold(Key.S, true);
+        yield return GameSeconds(1.5f);
+        AstralSliceInputRig.Hold(Key.S, false);
+        float bottom = Player().transform.position.y;
+        Check("onKenar", bottom >= min.y - 0.6f, bottom.ToString("F2") + " / " + min.y.ToString("F2"));
+        hub.TryStation(HubInteractable.InteractionType.OpenPulseRoom, out Vector2 bell);
+        PlacePlayer(bell + new Vector2(0f, -2.2f));
+        yield return Seconds(0.3);
+        AstralSliceInputRig.Hold(Key.W, true);
+        yield return GameSeconds(1.5f);
+        AstralSliceInputRig.Hold(Key.W, false);
+        float underBell = Player().transform.position.y;
+        Check("canaGirilmez", underBell < bell.y - 0.5f, underBell.ToString("F2") + " / " + bell.y.ToString("F2"));
+        AstralSliceInputRig.ReleaseAll();
+
+        // 6) Kapat: eski Hub aynen geri gelir.
+        Debug.Log("[Hub] 6) Kapat"); report["adim"] = "6) Kapat";
+        yield return F8();
+        yield return Seconds(1.0);
+        Check("kapandi", !hub.Modern && !AstralSlice.Active && !IsoStage.SliceGroundClip.HasValue);
+        items = HubItems();
+        Check("istasyonlarGeriDondu", items.All(p => Vector2.Distance(p.Value.transform.position, oldPositions[p.Key]) < 0.01f
+            && p.Value.GetComponentsInChildren<Renderer>(true).All(r => !r.forceRenderingOff)));
+        Check("eskiDuvarGeri", oldWalls != null && oldWalls.GetComponentsInChildren<Collider2D>(true).All(c => c.enabled));
+        Check("eskiArenaGeri", legacyArena == null || legacyArena.gameObject.activeInHierarchy);
+        Check("oyuncuEskiDogusta", Vector2.Distance(Player().transform.position, oldSpawn) < 0.3f, ((Vector2)Player().transform.position).ToString("F2"));
+        Check("yeniOrtamGizli", hub.Environment == null || !hub.Environment.gameObject.activeInHierarchy);
+        Check("kameraEskiYerinde", HubCamera() != null && HubCamera().GetComponent<Unity.Cinemachine.CinemachinePositionComposer>() == null
+            && Vector3.Distance(HubCamera().transform.position, oldCamera) < 0.01f, HubCamera() != null ? HubCamera().transform.position.ToString("F2") : "-");
+        Shot("hub_3_kapali");
+
+        // 7) Gun 30 ve uyanmis insan kalbi: donmus an ilerlemis, insan yarisi isikli.
+        Debug.Log("[Hub] 7) Gun ve kalp"); report["adim"] = "7) Gun ve kalp";
+        SaveData data = SaveManager.Instance.data;
+        data.dayIndex = AstralHub.DriftDays;
+        data.humanHeartAwakened = true;
+        SaveManager.Instance.Save();
+        yield return F8();
+        SceneManager.LoadScene("Hub");
+        yield return Until(() => AstralHub.Current != null && AstralHub.Current != hub && AstralHub.Current.Modern && Player() != null, 15);
+        yield return Seconds(1.5);
+        hub = AstralHub.Current;
+        float day30 = FrozenSpread(hub);
+        report["donmusYayilim"] = new Dictionary<string, object> { ["gun0"] = day0, ["gun30"] = day30 };
+        Check("gun30Ilerledi", hub != null && hub.DriftDay == AstralHub.DriftDays && Mathf.Approximately(hub.Drift, 1f)
+            && day30 - day0 > AstralHub.DriftMeters * 0.75f, day0.ToString("F2") + " -> " + day30.ToString("F2"));
+        Transform wake = hub.Environment != null ? hub.Environment.Find("Lights/Light_humanWake") : null;
+        Check("insanYarisiUyandi", hub.HumanAwake && wake != null && wake.GetComponent<Light>().enabled);
+        hub.TryStation(HubInteractable.InteractionType.OpenPulseRoom, out bell);
+        PlacePlayer(bell + new Vector2(0.4f, -2.0f));
+        SnapHubCamera();
+        yield return Seconds(0.8);
+        Shot("hub_4_gun30_uyanik");
+
+        // 8) Baslat: an ~1 sn cozulur, sonra kosu baslar.
+        Debug.Log("[Hub] 8) Cozulme"); report["adim"] = "8) Cozulme";
+        hub.TryStation(HubInteractable.InteractionType.StartRun, out Vector2 rift);
+        StandNear(rift, 1.05f, out Vector2 atRift);
+        PlacePlayer(atRift);
+        SnapHubCamera();
+        yield return Seconds(0.6);
+        float spreadBefore = FrozenSpread(hub);
+        double pressed = EditorApplication.timeSinceStartup;
+        Find<HubManager>().StartRun();
+        yield return null;
+        Check("cozulmeBasladi", hub.Unfreezing && SceneManager.GetActiveScene().name == "Hub");
+        Find<HubManager>().StartRun(); // ikinci basis ayni gecisi bekler
+        yield return Seconds(0.55);
+        Check("cozulurkenHubda", SceneManager.GetActiveScene().name == "Hub" && FrozenSpread(hub) > spreadBefore + 0.4f,
+            spreadBefore.ToString("F2") + " -> " + FrozenSpread(hub).ToString("F2"));
+        Shot("hub_5_cozulme");
+        yield return Until(() => SceneManager.GetActiveScene().name == "Gameplay" && Player() != null, 15);
+        double took = EditorApplication.timeSinceStartup - pressed;
+        Check("kosuBasladi", SceneManager.GetActiveScene().name == "Gameplay" && took >= AstralHub.UnfreezeSeconds * 0.9, took.ToString("F2"));
+        yield return Until(() => Look() != null && Look().Open, 10);
+        yield return Seconds(1.0);
+        CheckOpen("oyun");
+        Check("tekKosu", Object.FindObjectsByType<RoomManager>(FindObjectsSortMode.None).Length == 1);
+
+        foreach (string f in Directory.GetFiles(saveDir, "save*")) File.Delete(f);
+        Check("senaryoBitti", true);
+    }
 
     // ---- Menuler (-tbMenus): her panelde art arda uc Esc, olum ekraninda eski menu, olumden sonra Esc ----
 

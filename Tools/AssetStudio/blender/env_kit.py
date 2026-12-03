@@ -1162,6 +1162,11 @@ def _(mb, corner=None):
     _fore_crystal(mb, (-.16, -.05, -.06), (-.06, 0, 1), .46, .052)
     _fore_crystal(mb, (-.06, -.02, -.06), (.06, 0, 1), .34, .044)
 
+# ================================================================ Hub: Duran Saniye (env_kit_hub.py)
+import env_kit_hub  # noqa: E402
+env_kit_hub.register(module, {"lantern": lantern, "lancet_path": lancet_path})
+
+
 
 def silhouette_area(mb, tex_path, px=420):
     """On yuzden gorunen alan (m2, ortografik; yaprak alfasi sayilir; pivotun kadraj disinda kalan kismi sayilmaz)."""

@@ -575,10 +575,14 @@ def scene(layout_path, out, views, width=1920):
     res = (width, round(width * 9 / 16))
     made = []
     dist = 13.5 / (2 * math.tan(math.radians(12)))
+    allv = dict(VIEWS)
+    allv.update({k: tuple(v) for k, v in L.get("views", {}).items()})     # niyetin kendi gorusleri: (x, z, aci[, uzaklik orani])
     for v in views:
-        tx, tz, pitch = VIEWS[v.replace("_T3", "")]
+        spec = allv[v.replace("_T3", "")]
+        tx, tz, pitch = spec[:3]
         a = math.radians(pitch)
-        cam = tb.add_camera("cam_" + v, (tx, tz - dist * math.cos(a), dist * math.sin(a)), (tx, tz, 0))
+        dd = dist * (spec[3] if len(spec) > 3 else 1.0)
+        cam = tb.add_camera("cam_" + v, (tx, tz - dd * math.cos(a), dd * math.sin(a)), (tx, tz, 0))
         cam.data.sensor_fit = 'VERTICAL'
         cam.data.angle = math.radians(24)
         cam.data.clip_end = 400

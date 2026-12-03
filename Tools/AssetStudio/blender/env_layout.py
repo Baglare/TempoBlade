@@ -229,7 +229,7 @@ class Layout:
 
         def pick(k, n):
             if rg.random() < br:
-                return rg.choice(("Balustrade_Broken", "Parapet_Broken"))
+                return rg.choice(tuple(r.get("broken", ("Balustrade_Broken", "Parapet_Broken"))))
             return "Parapet" if (k // 2) % 2 else "Balustrade"
         joints = self.run_modules(a, b, 4.0, pick, "edge_" + name, yaw, ["edge", "low"])
         self.posts(joints, out, yaw, ["Post_Low"], "edge_" + name, name)
@@ -282,7 +282,7 @@ class Layout:
     def lm_statue(self, m):
         x, z = m["pos"]
         self.put("Statue_Winged", x, z, 0, m.get("yaw", 0), m.get("scale", 1.0), "landmark", ["landmark"])
-        self.local_light(1, "spot", (x + 1.5, .7, z - 2.6), "#B9A4F0", 13.0, 7.0, "statue", rot=[-32, -28, 0], angle=75)
+        self.local_light(1, "spot", (x + 1.5, .7, z - 2.6), m.get("lightColor", "#B9A4F0"), m.get("lightIntensity", 13.0), 7.0, "statue", rot=[-32, -28, 0], angle=75)
 
     def lm_crystals(self, m):
         x, z = m["pos"]
@@ -307,6 +307,111 @@ class Layout:
         x, z = m["pos"]
         col = {"violet": VIOLET, "cyan": CYAN, "amber": AMBER}[m["color"]]
         self.local_light(m.get("priority", 1), "point", (x, m.get("y", 2.5), z), col, m["intensity"], m["range"], m.get("tag", "accent"))
+
+    # ---------------------------------------------------------------- Hub: Duran Saniye
+    def style_gap(self, name, a, b, out, yaw, rg, r, first):
+        """Kenarda bilincli aciklik (Hub cikisi): korkuluk yok, yalniz uclara alcak direk."""
+        for x, z in (a, b):
+            if self.claim(x, z):
+                self.put("Post_Low", x, z, 0, yaw, 1, "edge_" + name, ["edge"])
+
+    def lm_burst(self, m):
+        """Donmus patlama: merkezden savrulan levhalar ve kiriklar havada asili kalir; zeminde isinsal catlaklar."""
+        x0, z0 = m["pos"]
+        R, H = m.get("radius", 8.0), m.get("height", 4.5)
+        rg = random.Random("%s/burst/%s" % (self.s["seed"], m.get("seed", 0)))
+        clear = m.get("clear", [])
+        self.put("Hub_Epicenter", x0, z0, 0, m.get("yaw", 0), 1, "landmark", ["landmark", "station"])
+        self.blockers.append({"shape": "circle", "reason": "epicenter", "pos": [x0, z0], "radius": 2.3})
+        self.contacts.append({"pos": [x0, z0], "radius": 3.8})
+        self.no_inlay.append({"pos": [x0, z0], "radius": 3.7})
+        self.local_light(0, "point", (x0, 3.2, z0 - 1.4), VIOLET, m.get("light", 20.0), 15.0, "epicenter")
+        self.local_light(0, "point", (x0, 6.5, z0 + .5), "#8F6AF0", 12.0, 13.0, "epicenterHigh")
+        self.fog.append({"kind": "shaft", "pos": [x0, 6.0, z0 - .2], "size": [3.2, 12], "rot": [0, 0, 0], "color": "#8A5CFF", "alpha": .26})
+        for k in range(4):
+            a = rg.uniform(0, 6.28)
+            self.parts.append({"kind": "ember", "pos": [round(x0 + math.cos(a) * 1.4, 2), 1.5 + k * 1.2, round(z0 + math.sin(a) * 1.4, 2)],
+                               "size": [2.5, 2.5, 2.5], "rate": 5, "color": "#B58CFF"})
+        placed = 0
+        tries = 0
+        n = m.get("count", 18)
+        while placed < n and tries < n * 40:
+            tries += 1
+            a = rg.uniform(0, 2 * math.pi)
+            r = R * math.sqrt(rg.uniform(.12, 1.0))
+            if math.sin(a) < m.get("frontLimit", -.35) and (math.sin(a) < -.8 or r < R * .45):   # kameraya dogru: yalniz yanlarda ve yuksekte
+                continue
+            front = math.sin(a) < 0
+            x, z = x0 + math.cos(a) * r, z0 + math.sin(a) * r
+            if any(math.dist((x, z), c[:2]) < c[2] for c in clear):
+                continue
+            k = 1 - r / R
+            inside = abs(x) < self.w / 2 + .5 and abs(z) < self.d / 2 + .5
+            y = (2.1 if inside else .4) + H * k ** 1.1 + rg.uniform(-.35, .35)   # yurunebilir alanin ustunde bas hizasinin uzeri
+            if front:
+                y = max(y, 3.2)
+            mod = rg.choice(("FrozenSlab_A", "FrozenSlab_B", "FrozenSlab_B", "FrozenSlab_C" if r > R * .5 else "FrozenSlab_B"))
+            sc = rg.uniform(.85, 1.25) * (.85 + .45 * (r / R))
+            self.put(mod, x, z, y, math.degrees(-a) + 90 + rg.uniform(-20, 20), sc, "frozen", ["frozen", "slowBob"],
+                     rg.uniform(8, 34) * (1 if rg.random() < .7 else -1), rg.uniform(-14, 14))
+            placed += 1
+        heave = m.get("heave", {})                    # merkezi saran halka: zeminden kopup yukari savrulmus levhalar
+        for j in range(heave.get("count", 0)):
+            a = 2 * math.pi * (j + rg.uniform(-.3, .3)) / heave["count"]
+            if math.sin(a) < heave.get("frontLimit", -.7):
+                continue
+            r = rg.uniform(*heave.get("r", (2.6, 4.8)))
+            k = 1 - (r - heave.get("r", (2.6, 4.8))[0]) / 2.4
+            y = .25 + heave.get("height", 2.6) * max(0, k) ** 1.3 + rg.uniform(0, .5)
+            self.put(rg.choice(("FrozenSlab_A", "FrozenSlab_B", "FrozenSlab_B")), x0 + math.cos(a) * r, z0 + math.sin(a) * r, y,
+                     math.degrees(-a) + 90 + rg.uniform(-15, 15), rg.uniform(.8, 1.15), "frozen", ["frozen"],
+                     rg.uniform(22, 48) * (1 if rg.random() < .75 else -1), rg.uniform(-16, 16))
+        if heave:
+            self.blockers[-1]["radius"] = heave.get("blocker", 3.6)
+        for j in range(m.get("shards", 10)):
+            a = rg.uniform(0, 2 * math.pi)
+            if math.sin(a) < -.5:
+                continue
+            r = rg.uniform(2.2, R * .8)
+            self.put("FrozenShard", x0 + math.cos(a) * r, z0 + math.sin(a) * r, rg.uniform(1.6, H + 1.2), rg.uniform(0, 360),
+                     rg.uniform(.7, 1.2), "frozen", ["frozen"], rg.uniform(-30, 30), rg.uniform(-30, 30))
+        cracks = self.s["floor"].setdefault("cracks", [])
+        for j in range(m.get("cracks", 9)):
+            a = 360 * j / m.get("cracks", 9) + rg.uniform(-14, 14)
+            cracks.append({"pos": [round(x0 + math.cos(math.radians(a)) * 2.6, 2), round(z0 + math.sin(math.radians(a)) * 2.6, 2)],
+                           "dir": round(a, 1), "length": round(rg.uniform(.45, 1.0) * R, 2), "width": round(rg.uniform(.035, .055), 3)})
+
+    def lm_station(self, m):
+        """Hub istasyonu: modul + yerel isik + parcacik + engel."""
+        x, z = m["pos"]
+        self.put(m["module"], x, z, m.get("y", 0), m.get("yaw", 0), m.get("scale", 1), "station", ["station"] + m.get("tags", []))
+        if m.get("blocker"):
+            self.blockers.append({"shape": "circle", "reason": m["module"], "pos": [x, z], "radius": m["blocker"]})
+        self.contacts.append({"pos": [x, z], "radius": m.get("contact", 2.4)})
+        self.no_inlay.append({"pos": [x, z], "radius": m.get("noInlay", 2.0)})
+        for lt in m.get("lights", []):
+            col = {"violet": VIOLET, "cyan": CYAN, "amber": AMBER}.get(lt["color"], lt["color"])
+            ox, oy, oz = lt.get("offset", [0, 2.5, -1.0])
+            self.local_light(lt.get("priority", 1), "point", (x + ox, oy, z + oz), col, lt["intensity"], lt["range"],
+                             m["module"].lower())
+        for pt in m.get("particles", []):
+            ox, oy, oz = pt.get("offset", [0, 1.5, 0])
+            self.parts.append({"kind": pt["kind"], "pos": [round(x + ox, 2), oy, round(z + oz, 2)], "size": pt.get("size", [1, 1, 1]),
+                               "rate": pt.get("rate", 6), "color": pt.get("color", "#FFB765")})
+
+    def lm_unravel(self, m):
+        """Donmus anin kenarda sokuldugu yer: levhalar disa ve asagi dogru kopar (ana menu cikisi)."""
+        x0, z0 = m["pos"]
+        rg = random.Random("%s/unravel" % self.s["seed"])
+        for i in range(m.get("count", 9)):
+            t = i / max(1, m.get("count", 9) - 1)
+            x = x0 + rg.uniform(-1.8, 1.8) * (1 + t)
+            z = z0 - .6 - t * m.get("reach", 7.0) + rg.uniform(-.4, .4)
+            y = -.15 - t * m.get("drop", 6.0) + rg.uniform(-.3, .2)
+            self.put(rg.choice(("FrozenSlab_B", "FrozenSlab_A")), x, z, y, rg.uniform(0, 360), rg.uniform(.7, 1.0) * (1 - .3 * t), "frozen",
+                     ["frozen", "slowBob"], rg.uniform(-10, 10) - 25 * t, rg.uniform(-18, 18))
+        self.put("StepRing", x0, z0 + 1.6, -.54 * .42 - .02, 0, [.42, .42, .42], "station", ["station"])
+        self.local_light(2, "point", (x0, 1.6, z0 + .8), CYAN, 6.0, 7.0, "exit")
 
     # ---------------------------------------------------------------- bosluk
     def void(self, v):
@@ -453,6 +558,8 @@ class Layout:
             "instances": self.inst, "lights": self.lights, "fogCards": self.fog, "particles": self.parts,
             "tierReactions": s.get("tierReactions", TIERS), "warnings": self.warn,
         }
+        if "views" in s:
+            result["views"] = s["views"]
         for key in ("channelSource", "arenaRing", "calm", "detailSpec", "chips"):
             if key in fl:
                 result["floor"][key] = fl[key]

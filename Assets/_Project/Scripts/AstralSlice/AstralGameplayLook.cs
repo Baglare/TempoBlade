@@ -22,6 +22,8 @@ using UnityEngine.SceneManagement;
 public class AstralGameplayLook : MonoBehaviour
 {
     private const string SceneName = "Gameplay";
+    /// <summary>Paket 4: Hub'da da acilir; ortami AstralHub kurar (Duran Saniye).</summary>
+    private const string HubScene = "Hub";
     private const string Root = "Assets/_Project/AstralSlice/";
     private const string RigPath = Root + "Settings/AstralRig.prefab";
     private const string CharactersPath = Root + "Data/CharacterVisualCatalog.asset";
@@ -67,7 +69,7 @@ public class AstralGameplayLook : MonoBehaviour
 
     private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name != SceneName || instance != null) return;
+        if ((scene.name != SceneName && scene.name != HubScene) || instance != null) return;
         var go = new GameObject("AstralGameplayLook (editor)");
         SceneManager.MoveGameObjectToScene(go, scene); // sahneyle birlikte yok olur
         go.AddComponent<AstralGameplayLook>();
@@ -77,7 +79,7 @@ public class AstralGameplayLook : MonoBehaviour
 
     private void Update()
     {
-        if (Open && astralRoom != (AstralRoom.Current != null)) Leave(); // ayarlar oda turune gore: hemen asagida yeniden acilir
+        if (Open && astralRoom != AstralEnvironmentPresent) Leave(); // ayarlar oda turune gore: hemen asagida yeniden acilir
         if (Wanted != Open && SliceRoot.Instance == null)
         {
             if (Wanted) Enter();
@@ -129,7 +131,7 @@ public class AstralGameplayLook : MonoBehaviour
             return;
         }
 
-        astralRoom = AstralRoom.Current != null;
+        astralRoom = AstralEnvironmentPresent;
         // Ayarlarin bellekteki kopyasi: varlik degismez. Astral odada kopya yoktur, dilimin kendi ayarlari kullanilir. Astral zemin yokken yansima kamerasi bosa calisir; sis de dilimden
         // buyuk odalarda kenardaki karakterleri orterdi.
         if (!astralRoom)
@@ -167,6 +169,9 @@ public class AstralGameplayLook : MonoBehaviour
         calm = 0f;
         roomSeen = false;
     }
+
+    /// <summary>Astral ortam (dilim odasi ya da Hub) var mi: varsa dilimin isik ve sis ayarlari aynen kullanilir.</summary>
+    private static bool AstralEnvironmentPresent => AstralRoom.Current != null || AstralHub.Current != null;
 
     private void Leave()
     {
@@ -245,6 +250,7 @@ public class AstralGameplayLook : MonoBehaviour
         bool active = rooms != null && rooms.isRoomActive;
         roomSeen |= active;
         calm = fighting || active || !roomSeen ? 0f : Mathf.MoveTowards(calm, 1f, Time.deltaTime / CalmSeconds);
+        if (AstralHub.Current != null) calm = 1f; // Hub'da dovus yok: sakin aci
         float angle = Mathf.Lerp(SliceState.FightAngle, SliceState.CalmAngle, Mathf.SmoothStep(0f, 1f, calm));
         stage.extraPitch = Iso3DSettings.ElevationDeg - angle;
     }

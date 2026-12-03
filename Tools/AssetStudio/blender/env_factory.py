@@ -187,7 +187,9 @@ def check(spec):
     if L["floor"].get("channels"):
         c = L["floor"]["channels"]
         bad += ["kanal haritasi yok: " + c[k] for k in ("texture", "textureSmall") if not os.path.exists(base + "/" + c[k])]
-        if not 0 < c["spireRingEnd"] < c["armsEnd"] < 1:
+        # arenaRing yoksa (Hub) kol halkasi yoktur: armsEnd 1 kalir, yalniz kaynak halka siniri denetlenir.
+        arms_ok = c["spireRingEnd"] < c["armsEnd"] < 1 if L["floor"].get("arenaRing") is not None else c["armsEnd"] == 1
+        if not (0 < c["spireRingEnd"] < 1 and arms_ok):
             bad.append("kanal sirasi bozuk: %s" % c)
     det = mods.get("Details_" + L["scene"])
     if det and det["boundsMax"][1] > es.DETAIL_TOP + 1e-4:

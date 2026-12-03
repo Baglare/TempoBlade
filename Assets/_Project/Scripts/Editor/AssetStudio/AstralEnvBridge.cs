@@ -16,6 +16,8 @@ public static class AstralEnvBridge
     private const string ManifestPath = KitFolder + "/astral_gothic.env.json";
     private const string MaterialFolder = "Assets/_Project/AstralSlice/Materials";
     public const string PrefabPath = "Assets/_Project/AstralSlice/Prefabs/AstralEnvironment.prefab";
+    /// <summary>Kit malzemelerinin sahibi oda; zemin malzemesinin adsiz (M_EnvFloor) kopyasi onundur.</summary>
+    private const string SliceScene = "astral_slice";
     private const float BoundsTolerance = 0.05f;
 
     public class Summary
@@ -52,7 +54,15 @@ public static class AstralEnvBridge
         return model;
     }
 
-    public static GameObject Build(string layoutPath, List<string> errors, Summary summary)
+    /// <summary>Dilim odasinin ortami (AstralSliceBuilder).</summary>
+    public static GameObject Build(string layoutPath, List<string> errors, Summary summary) =>
+        Build(layoutPath, PrefabPath, errors, summary);
+
+    /// <summary>
+    /// Bir yerlesimin ortam prefab'i. Kit malzemeleri ortaktir; zemin malzemesi odaya ozgu dokular (makro harita, Tempo
+    /// kanallari) tasidigi icin dilim disindaki odalar kendi kopyasini (M_EnvFloor_sahne) kullanir: dilimin zemini degismez.
+    /// </summary>
+    public static GameObject Build(string layoutPath, string prefabPath, List<string> errors, Summary summary)
     {
         Dictionary<string, object> manifest = Read(ManifestPath, errors);
         Dictionary<string, object> layout = Read(layoutPath, errors);
@@ -110,7 +120,7 @@ public static class AstralEnvBridge
             PlaceParticles(root.transform, layout, summary);
             SetLayer(root);
             AssetDatabase.SaveAssets();
-            return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            return PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
         }
         finally
         {
@@ -175,6 +185,8 @@ public static class AstralEnvBridge
     {
         var result = new Dictionary<string, Material>();
         string macro = AssetStudioBridge.Json.Str(Map(layout, "floor"), "macro");
+        string scene = AssetStudioBridge.Json.Str(layout, "scene") ?? SliceScene;
+        string channels = AssetStudioBridge.Json.Str(Map(Map(layout, "floor"), "channels"), "texture");
         foreach (object item in AssetStudioBridge.Json.List(manifest, "materials"))
         {
             if (!(item is Dictionary<string, object> record)) continue;
@@ -193,7 +205,14 @@ public static class AstralEnvBridge
                 Dictionary<string, object> parameters = Map(record, "params");
                 if (parameters != null && !parameters.ContainsKey("proceduralCracks")) parameters["proceduralCracks"] = 0.0;
             }
-            Material material = VfxMaterialBinder.Build(record, KitFolder, MaterialFolder + "/M_" + slot + ".mat", summary.warnings);
+            string materialPath = MaterialFolder + "/M_" + slot + ".mat";
+            if (AssetStudioBridge.Json.Str(record, "shader") == "floor" && scene != SliceScene)
+            {
+                materialPath = MaterialFolder + "/M_" + slot + "_" + scene + ".mat";
+                Dictionary<string, object> textures = Map(record, "textures");
+                if (textures != null && !string.IsNullOrEmpty(channels)) textures["channels"] = channels;
+            }
+            Material material = VfxMaterialBinder.Build(record, KitFolder, materialPath, summary.warnings);
             material.enableInstancing = true;
             EditorUtility.SetDirty(material);
             result[slot] = material;
