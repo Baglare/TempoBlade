@@ -718,7 +718,7 @@ public static class AstralGameplayPlaytest
             AstralSeal seal = room.Seals[i];
             Check("muhurAcildi:" + (i + 1), seal.Opening >= 0.999f && seal.IconShown && door.doorReward != null,
                 seal.Opening.ToString("F2") + ", simge " + seal.IconShown + ", odul " + (door.doorReward != null ? door.doorReward.rewardName : "yok"));
-            Check("odullerFarkli:" + (i + 1), room.Doors.Select(d => d.doorReward).Distinct().Count() == 3);
+            Check("odullerFarkli:" + (i + 1), room.Doors.All(d => d.doorReward != null) && room.Doors.Select(d => d.doorReward).Distinct().Count() >= Mathf.Min(3, room.Doors.Length), room.Doors.Select(d => d.doorReward).Distinct().Count() + "/" + room.Doors.Length);
             PlacePlayer(room.DoorPoint(i) + room.DoorInward(i) * 3.1f);
             yield return Seconds(1.2);
             Shot("f_kapi_" + (i + 1) + "_yakindan");
