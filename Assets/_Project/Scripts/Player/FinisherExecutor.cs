@@ -128,8 +128,9 @@ public sealed class FinisherExecutor
 
         if (madeContact)
         {
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.4f, finisher.cameraVfxProfile.popupText, finisher.cameraVfxProfile.popupColor, 8f);
+            if (!string.IsNullOrEmpty(finisher.cameraVfxProfile.popupText))
+                CombatCallout.ShowDynamic(CalloutCatalog.FinisherPrefix, owner.transform.position + Vector3.up * 1.4f,
+                    finisher.cameraVfxProfile.popupText, finisher.cameraVfxProfile.popupColor);
 
             // Infaz duraklamasi/yavas cekimi: RecordFinisherHit'in yayimladigi Execution olgusundan ImpactDirector verir.
             // Elle ayarli sarsinti gucu (profil) yalniz kamera olarak iletilir.
@@ -146,9 +147,9 @@ public sealed class FinisherExecutor
                 formController.OnFinisherCompleted(owner.transform.position, hitEnemies, weaponRuntime.GetResolvedStats().damage);
             }
         }
-        else if (DamagePopupManager.Instance != null)
+        else
         {
-            DamagePopupManager.Instance.CreateText(owner.transform.position + Vector3.up * 1.2f, "BOŞA!", Color.gray, 6f);
+            CombatCallout.Show(CalloutCatalog.FinisherWhiff, owner.transform.position + Vector3.up * 1.2f);
         }
 
         Teardown();

@@ -1,7 +1,11 @@
 using System;
 using UnityEngine;
-using UnityEngine.Audio;
 
+/// <summary>
+/// Katalogdaki bir olayin sesi: klipler ve calma degerleri. Klip yoksa AudioManager ProceduralSfx yedegini kullanir ama
+/// uzamsallik, bekleme ve ses duzeyi carpani yine buradan gelir. Grup, oncelik, ses siniri, bastirma ve katmanlar
+/// AudioRouting'dedir. Birden cok klip varsa ayni klip arka arkaya calmaz.
+/// </summary>
 [Serializable]
 public class AudioCueDefinition
 {
@@ -15,9 +19,8 @@ public class AudioCueDefinition
     public float minDistance = 1f;
     public float maxDistance = 14f;
     public float cooldown = 0f;
-    public bool loop = false;
-    public bool followTarget = false;
-    public AudioMixerGroup outputGroup;
+
+    [NonSerialized] private int lastClip = -1;
 
     public bool HasClip => clips != null && clips.Length > 0;
 
@@ -26,6 +29,7 @@ public class AudioCueDefinition
         if (!HasClip)
             return null;
 
-        return clips[UnityEngine.Random.Range(0, clips.Length)];
+        lastClip = AudioVariation.PickIndex(clips.Length, lastClip, UnityEngine.Random.value);
+        return clips[lastClip];
     }
 }

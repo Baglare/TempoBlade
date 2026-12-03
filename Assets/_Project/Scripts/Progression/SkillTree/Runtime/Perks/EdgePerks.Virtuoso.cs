@@ -124,8 +124,8 @@ public sealed class EdgeVirtuosoPerk : PerkBehaviour
         }
 
         FlowPush r = flow.Push(a, now);
-        if (r.masteryStarted && Ctx.Player != null && DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(Ctx.Player.transform.position + Vector3.up * 1.4f, "KESİNTİSİZ İCRA", TempoUITheme.Cyan, 5f);
+        if (r.masteryStarted && Ctx.Player != null)
+            CombatCallout.ShowDynamic(CalloutCatalog.PerkPrefix, Ctx.Player.transform.position + Vector3.up * 1.4f, "KESİNTİSİZ İCRA", TempoUITheme.Cyan);
     }
 
     public override void Tick(float now, float dt)

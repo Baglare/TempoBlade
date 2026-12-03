@@ -495,16 +495,14 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             // Insan: acele edilen vurus ritmi bozar.
             formStepBonus = -Mathf.Clamp01(formProfile.rhythmEarlyPenalty);
             rhythmEarly = true;
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.2f, "ERKEN", TempoUITheme.TextDim, 4.5f);
+            CombatCallout.Show(CalloutCatalog.AttackEarly, transform.position + Vector3.up * 1.2f);
         }
         else if (formProfile.rhythmWindowFraction > 0f && continuingCombo && lastComboWindowDuration > 0f
             && comboWindowTimer <= lastComboWindowDuration * formProfile.rhythmWindowFraction)
         {
             formStepBonus = formProfile.rhythmDamageBonus;
             rhythmHit = true;
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.2f, "RİTİM", TempoUITheme.Cyan, 5f);
+            CombatCallout.Show(CalloutCatalog.AttackRhythm, transform.position + Vector3.up * 1.2f);
         }
 
         WeaponResolvedStats stats = GetResolvedWeaponStats();
@@ -1545,8 +1543,9 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         activeAccentPattern = pattern;
         activeAccentPerkSourced = olcuTracker.LastAccentPerkSourced;
         accentTempoPending = activeAccent.tempoGain != 0f;
-        if (DamagePopupManager.Instance != null && pattern != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.6f, pattern.displayName.ToUpper(new System.Globalization.CultureInfo("tr-TR")) + "!", TempoUITheme.Cyan, 6f);
+        if (pattern != null)
+            CombatCallout.ShowDynamic(CalloutCatalog.ComboPrefix, transform.position + Vector3.up * 1.6f,
+                pattern.displayName.ToUpper(new System.Globalization.CultureInfo("tr-TR")), TempoUITheme.Cyan);
     }
 
     // ===================== SALDIRI KAYDI / OnSwingFinished =====================
@@ -1971,9 +1970,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
 
         if (DamagePopupManager.Instance != null && amount > 0f)
         {
-            // Oyuncunun aldigi hasar: buyuk kirmizi sayi (dusmana verilen sarilardan ayrilsin).
-            if (TempoSettings.DamageNumbers)
-                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.2f, $"-{Mathf.CeilToInt(amount)}", new Color(1f, 0.27f, 0.27f), 7.5f);
+            // Oyuncunun aldigi hasar: kirmizi sayi (dusmana verilen sarilardan ayrilsin). Number turu "Hasar sayilari" ayarina uyar.
+            CombatCallout.Show(CalloutCatalog.PlayerDamage, transform.position + Vector3.up * 1.2f, $"-{Mathf.CeilToInt(amount)}");
             DamagePopupManager.Instance.CreateHitParticle(transform.position);
             // Kizil kivilcim ve beyaz siluet: hasar aninin govdede okunmasi (yon bilinmedigi icin nisanin tersine).
             HitSpray.EmitOnPlayer(transform.position, -currentAimDir, maxHealth > 0f ? amount / maxHealth * 4f : 0.5f);
@@ -2085,8 +2083,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         UpdateHealthUI();
         AudioManager.Play(AudioEventId.PlayerHeal, gameObject);
 
-        if (DamagePopupManager.Instance != null && amount >= 1f)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up, $"+{amount}", Color.green, 5f);
+        if (amount >= 1f)
+            CombatCallout.Show(CalloutCatalog.PlayerHeal, transform.position + Vector3.up, $"+{amount}");
     }
 
     /// <summary>

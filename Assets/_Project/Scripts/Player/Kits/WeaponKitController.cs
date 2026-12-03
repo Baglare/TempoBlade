@@ -17,7 +17,6 @@ public class WeaponKitController : MonoBehaviour
 
     private WeaponKitBehaviour kit;
     private Transform fxRoot;
-    private AudioSource audioSource;
 
     private WeaponSO shownWeapon;
     private WeaponKitSO shownKitData;
@@ -52,8 +51,6 @@ public class WeaponKitController : MonoBehaviour
     {
         OnStatusChanged?.Invoke();
     }
-
-    internal AudioSource KitAudio => audioSource;
 
     private void Awake()
     {
@@ -222,11 +219,6 @@ public class WeaponKitController : MonoBehaviour
             // Sahne kokunde: oyuncu hareket ederken cizgiler/hayaletler dunyada kalir.
             var go = new GameObject("WeaponKitFx");
             fxRoot = go.transform;
-            var audioGo = new GameObject("KitAudio");
-            audioGo.transform.SetParent(fxRoot, false);
-            audioSource = audioGo.AddComponent<AudioSource>();
-            audioSource.playOnAwake = false;
-            audioSource.spatialBlend = 0f;
         }
     }
 
@@ -250,6 +242,5 @@ public class WeaponKitController : MonoBehaviour
     {
         if (fxRoot != null) Destroy(fxRoot.gameObject);
         fxRoot = null;
-        audioSource = null;
     }
 }

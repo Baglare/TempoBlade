@@ -183,8 +183,8 @@ public class EnemyDuelist : EnemyBrain, IParryReactive
             RefreshGuardDebtMeter();
             EmitCombatAction(EnemyCombatActionType.Skill, 1.2f);
         }
-        if (move.id == "feint_cut" && DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.6f, "ALDATMACA", new Color(0.85f, 0.7f, 1f), 4.5f);
+        if (move.id == "feint_cut")
+            CombatCallout.Show(CalloutCatalog.DuelistFeint, transform.position + Vector3.up * 1.6f);
     }
 
     protected override void OnSwingResult(AttackDefinition move, EnemyPlayerHitResult result)

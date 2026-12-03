@@ -57,6 +57,10 @@ SRC=(
   "Progression/SkillTree/SkillTreeState.cs"
   "Progression/SkillTree/SkillTreeRules.cs"
   "Progression/SkillTree/SkillXpLedger.cs"
+  "UI/Callout/CalloutRules.cs"
+  "UI/Callout/CalloutCatalog.cs"
+  "Managers/AudioTypes.cs"
+  "Managers/AudioRouting.cs"
 )
 RSP="$OUT/build.rsp"
 {
@@ -73,6 +77,7 @@ RSP="$OUT/build.rsp"
   echo "\"$HERE/SkillTreeMigrationTests.cs\""
   echo "\"$HERE/EdgeWave2Tests.cs\""
   echo "\"$HERE/CombatV3OlcuTests.cs\""
+  echo "\"$HERE/CalloutAudioTests.cs\""
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 

@@ -55,6 +55,13 @@ public static partial class Program
         Group("17 Combat V3 P9: Olcu gecici V, zorunlu bekleme, kalip bozan olgular", CombatV3Olcu);
         Group("18 Combat V3 P9: Insan Kalbi yuklem tablosu", CombatV3Heart);
         Group("19 Combat V3 P9 inceleme: iptal edilen saldirinin zorla vurgusu geri gelir", CombatV3AccentRevert);
+        Group("20 1C: yazi asamalari ve dinamik anahtar", CalloutStages);
+        Group("21 1C: iki yazilik ekran butcesi", CalloutBudgetRules);
+        Group("22 1C: ogrenme sayaci", CalloutMemoryRules);
+        Group("23 1C: sayac kaydi ve eski kayit uyumu", CalloutSaveCompat);
+        Group("24 1C: duyuru katalogu", CalloutCatalogRules);
+        Group("25 1C: ses yonlendirmesi ve Parry katmanlari", AudioRoutingRules);
+        Group("26 1C: ses siniri ve varyasyon", AudioBudgetRules);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

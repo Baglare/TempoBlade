@@ -39,7 +39,6 @@ public class ComboPatternTracker : MonoBehaviour
     private float timingMemoryMult = 1f;
     private float timingRestMult = 1f;
     private bool restOpen;
-    private AudioSource cueSource;
 
     public ComboPatternMatcher Matcher => matcher;
 
@@ -501,18 +500,7 @@ public class ComboPatternTracker : MonoBehaviour
 
     private void PlayRestCue()
     {
-        float volume = CueVolume * TempoSettings.SfxVolume;
-        if (volume <= 0.0001f) return;
-        if (cueSource == null)
-        {
-            var go = new GameObject("OlcuCue");
-            go.transform.SetParent(transform, false);
-            cueSource = go.AddComponent<AudioSource>();
-            cueSource.playOnAwake = false;
-            cueSource.spatialBlend = 0f;
-        }
         int tier = TempoManager.Instance != null ? (int)TempoManager.Instance.CurrentTier : 0;
-        AudioClip clip = ProceduralSfx.GetNote(CueSemitone, Mathf.Clamp(tier, 0, 1));
-        if (clip != null) cueSource.PlayOneShot(clip, volume);
+        AudioManager.PlayNote(CueSemitone, Mathf.Clamp(tier, 0, 1), CueVolume);
     }
 }

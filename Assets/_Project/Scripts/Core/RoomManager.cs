@@ -282,8 +282,8 @@ public class RoomManager : MonoBehaviour
                     if (densityGold != null && i < densityGold.Length)
                         EncounterDensityLayer.ApplyTuning(eb, planEntry, densityGold[i], densityPlan);
                     // Duello: tek guclu rakip dogdugunu belli eder.
-                    if (EncounterDensityLayer.IsDuelEntry(densityPlan, planEntry) && DamagePopupManager.Instance != null)
-                        DamagePopupManager.Instance.CreateText(sp.position + Vector3.up * 1.8f, "DÜELLO", new Color(0.95f, 0.8f, 0.35f), 7f);
+                    if (EncounterDensityLayer.IsDuelEntry(densityPlan, planEntry))
+                        CombatCallout.Show(CalloutCatalog.RoomDuel, sp.position + Vector3.up * 1.8f);
                 }
                 activeEnemies.Add(enemy);
             }

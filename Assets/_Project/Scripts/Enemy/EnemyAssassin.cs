@@ -167,8 +167,8 @@ public class EnemyAssassin : EnemyBrain
     protected override void OnParryReactionResolved(bool perfect, EnemyParryReactionPlan plan, bool broke)
     {
         Expose(AssassinStealth.RevealSeconds(perfect, false, Stealth));
-        if (perfect && DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 1.6f, "GİZLİLİK BOZULDU", new Color(0.8f, 0.55f, 1f), 4.5f);
+        if (perfect)
+            CombatCallout.Show(CalloutCatalog.AssassinRevealed, transform.position + Vector3.up * 1.6f);
     }
 
     protected override void OnClashChainCut() { Expose(AssassinStealth.RevealSeconds(false, true, Stealth)); }

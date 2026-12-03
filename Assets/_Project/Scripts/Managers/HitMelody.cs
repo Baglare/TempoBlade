@@ -4,7 +4,8 @@ using UnityEngine;
 /// "Gam": oyuncunun her isabetli vurusunda etki sesinin ustune kisa bir nota calar.
 /// Ust uste vuruslar D minor pentatonik gamda yukselir; 1.2 sn vurus yoksa basa doner.
 /// Tempo kademesi tinisini degistirir, oldurucu vurus notayi ve besli ustunu birlikte calar.
-/// Ayrica oyuncu hasar aldiginda muzigi kisaca kisar.
+/// Notalar AudioManager.PlayNote ile ses siniri ve grup ayarindan gecer. (Hasar aninda muzigi bastirma artik
+/// PlayerDamageTaken olayinin yonlendirmesindedir: AudioRouting.)
 /// </summary>
 public class HitMelody : MonoBehaviour
 {
@@ -14,8 +15,6 @@ public class HitMelody : MonoBehaviour
     private const float ResetSeconds = 1.2f;
     private const float FindInterval = 0.5f;
     private const float NoteVolume = 0.35f;
-    private const float DuckAmount = 0.55f;
-    private const float DuckSeconds = 0.35f;
 
     // D minor pentatonik: her oktavda 0,3,5,7,10 yariton
     private static readonly int[] Degrees = { 0, 3, 5, 7, 10 };
@@ -24,11 +23,9 @@ public class HitMelody : MonoBehaviour
     private static HitMelody _instance;
 
     private PlayerCombat _player;
-    private AudioSource _source;
     private float _nextFindTime;
     private int _step;
     private float _lastHitTime = -100f;
-    private float _lastHealth = -1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -50,9 +47,6 @@ public class HitMelody : MonoBehaviour
         }
 
         _instance = this;
-        _source = gameObject.AddComponent<AudioSource>();
-        _source.playOnAwake = false;
-        _source.spatialBlend = 0f;
     }
 
     private void OnDestroy()
@@ -81,11 +75,9 @@ public class HitMelody : MonoBehaviour
     private void Bind(PlayerCombat player)
     {
         _player = player;
-        _lastHealth = -1f;
         _step = 0;
         _lastHitTime = -100f;
         _player.OnAttackHit += HandleAttackHit;
-        _player.OnHealthChanged += HandleHealthChanged;
     }
 
     private void Unbind()
@@ -94,20 +86,7 @@ public class HitMelody : MonoBehaviour
             return;
 
         _player.OnAttackHit -= HandleAttackHit;
-        _player.OnHealthChanged -= HandleHealthChanged;
         _player = null;
-    }
-
-    private void HandleHealthChanged(float current, float max)
-    {
-        if (_lastHealth >= 0f && current < _lastHealth - 0.001f && current > 0f)
-        {
-            MusicManager music = MusicManager.Instance;
-            if (music != null)
-                music.Duck(DuckAmount, DuckSeconds);
-        }
-
-        _lastHealth = current;
     }
 
     private void HandleAttackHit(PlayerAttackHitFeedbackData data)
@@ -125,15 +104,11 @@ public class HitMelody : MonoBehaviour
             _step++;
 
         int tier = TempoManager.Instance != null ? (int)TempoManager.Instance.CurrentTier : 0;
-        float vol = NoteVolume * TempoSettings.SfxVolume;
-        if (vol <= 0.0001f)
-            return;
-
-        _source.PlayOneShot(ProceduralSfx.GetNote(semitone, tier), vol);
+        AudioManager.PlayNote(semitone, tier, NoteVolume);
 
         // Oldurucu vurus: ayni nota + besli ustu ("cozulme")
         if (data.killed)
-            _source.PlayOneShot(ProceduralSfx.GetNote(semitone + 7, tier), vol * 0.85f);
+            AudioManager.PlayNote(semitone + 7, tier, NoteVolume * 0.85f);
     }
 
     private static int StepToSemitone(int step)

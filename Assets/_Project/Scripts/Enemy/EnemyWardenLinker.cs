@@ -249,8 +249,7 @@ public class EnemyWardenLinker : EnemyBrain
             {
                 GetOrCreateExtraLinkVisual(activeLinks.Count - 2).SetTarget(t.transform);
             }
-            if (DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(t.transform.position + Vector3.up * 1.6f, "BAĞLANDI", guardianLinkColor, 5.5f);
+            CombatCallout.Show(CalloutCatalog.WardenLink, t.transform.position + Vector3.up * 1.6f, null, guardianLinkColor);
         }
         SupportPulseVisualUtility.SpawnPulse(transform.position, 0.2f, 1.5f, 0.22f, guardianLinkColor);
     }
@@ -277,8 +276,7 @@ public class EnemyWardenLinker : EnemyBrain
         EliteProfileSO summonProfile = HasEliteMechanic(EliteMechanicType.WardenLinkerMultipleLink) ? summonedEliteWardenProfile : null;
         EnemySummonHelper.SummonTemporaryEnemy(summonedWardenPrefab, summonPosition, summonedWardenDuration, summonedWardenAlpha, summonProfile, this);
         SupportPulseVisualUtility.SpawnPulse(summonPosition, 0.2f, 1.1f, 0.25f, summonCueColor);
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(summonPosition + Vector3.up, "MUHAFIZ!", summonCueColor, 6f);
+        CombatCallout.Show(CalloutCatalog.WardenSummon, summonPosition + Vector3.up, null, summonCueColor);
     }
 
     // ───────────────────────── konumlanma ─────────────────────────

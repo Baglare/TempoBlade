@@ -271,9 +271,8 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
         phaseStartedAt = scriptedUntil;
         Motor.Halt();
         if (weaponArcVisual != null && CurrentKeepsDistance) weaponArcVisual.SetVisible(false);
-        Say(PhaseLine(phaseIndex), 7f);
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 2f, (phaseIndex + 1) + ". AŞAMA!", Color.magenta, 10f);
+        Say(PhaseLine(phaseIndex));
+        CombatCallout.Show(CalloutCatalog.BossPhase, transform.position + Vector3.up * 2f, (phaseIndex + 1) + ". AŞAMA");
         ImpactDirector.Moment(0.8f, transform.position, Vector2.zero, ImpactChannels.HitStop | ImpactChannels.Shake);
         DelayNextDecision(PhaseTransitionSeconds + 1f); // hemen vurmasin
     }
@@ -339,9 +338,9 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
         KillSummons();
         DissipateBolts(); // olen bossun ucan mermileri vurmaz
         if (profile != null && !string.IsNullOrEmpty(profile.deathLine))
-            Say(profile.deathLine, 7f);
-        else if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 2f, "BOSS YENİLDİ!", Color.yellow, 15f);
+            Say(profile.deathLine);
+        else
+            CombatCallout.Show(CalloutCatalog.BossDefeated, transform.position + Vector3.up * 2f);
         base.Die();
     }
 

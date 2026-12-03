@@ -54,26 +54,11 @@ public static partial class PerkBehaviours
 /// <summary>Edge davranislarinin ortak kucuk yardimcilari (ses ipucu, vurgu parlamasi, savas durumu).</summary>
 internal static class EdgeFx
 {
-    private static AudioSource cueSource;
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { cueSource = null; }
-
     /// <summary>Prosedurel nota ipucu (yeni ses dosyasi yok). semitone: ProceduralSfx.GetNote; tier 0..1 tini.</summary>
     public static void Cue(GameObject host, int semitone, float volume, int tone = 0)
     {
-        float v = volume * TempoSettings.SfxVolume;
-        if (host == null || v <= 0.0001f) return;
-        if (cueSource == null)
-        {
-            GameObject go = new GameObject("EdgePerkCue");
-            go.transform.SetParent(host.transform, false);
-            cueSource = go.AddComponent<AudioSource>();
-            cueSource.playOnAwake = false;
-            cueSource.spatialBlend = 0f;
-        }
-        AudioClip clip = ProceduralSfx.GetNote(semitone, Mathf.Clamp(tone, 0, 3));
-        if (clip != null) cueSource.PlayOneShot(clip, v);
+        if (host == null) return;
+        AudioManager.PlayNote(semitone, Mathf.Clamp(tone, 0, 3), volume);
     }
 
     /// <summary>Dusman modelini kisa parlatir (okunurluk ipucu; oynanisa etkisi yok).</summary>

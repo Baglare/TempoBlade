@@ -511,7 +511,7 @@ public class PulseRingController : MonoBehaviour
 
     private void Popup(string text, Color color, float size, float height)
     {
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * height, text, color, size);
+        // size: eski cagri imzasi; boyut CombatCallout'ta turden gelir.
+        CombatCallout.ShowDynamic(CalloutCatalog.PulsePrefix, transform.position + Vector3.up * height, text, color);
     }
 }

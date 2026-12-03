@@ -450,8 +450,8 @@ public sealed class EdgeReservePerk : PerkBehaviour
 
     private void Popup(string text)
     {
-        if (Ctx == null || Ctx.Player == null || DamagePopupManager.Instance == null) return;
-        DamagePopupManager.Instance.CreateText(Ctx.Player.transform.position + Vector3.up * 1.4f, text, TempoUITheme.Violet, 4.5f);
+        if (Ctx == null || Ctx.Player == null) return;
+        CombatCallout.ShowDynamic(CalloutCatalog.PerkPrefix, Ctx.Player.transform.position + Vector3.up * 1.4f, text, TempoUITheme.Violet);
     }
 
     public override void OnRoomStarted() { heavyLimiter.Reset(); if (Driver) { LoadFromRun(); peak.Stop(CombatCore.Now); } }

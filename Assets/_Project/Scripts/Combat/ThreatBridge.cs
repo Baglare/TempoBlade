@@ -799,7 +799,6 @@ public static class ThreatBridge
 
     private static void Popup(Vector3 at, string text)
     {
-        if (DamagePopupManager.Instance != null)
-            DamagePopupManager.Instance.CreateText(at + Vector3.up * 1.2f, text, new Color32(0xC9, 0xCE, 0xD6, 0xFF), 6.5f);
+        CombatCallout.ShowDynamic(CalloutCatalog.ThreatPrefix, at + Vector3.up * 1.2f, text, new Color32(0xC9, 0xCE, 0xD6, 0xFF));
     }
 }

@@ -54,7 +54,6 @@ public sealed class DaggerSeamKit : WeaponKitBehaviour
     public override string AbilityName => "Sök";
     public override float DefaultAbilityCooldown => WeaponKitDefaults.DaggerAbilityCooldown;
 
-    private AudioSource Audio => host != null ? host.KitAudio : null;
 
     protected override void OnInitialized()
     {
@@ -175,13 +174,13 @@ public sealed class DaggerSeamKit : WeaponKitBehaviour
     private void OnSeamCreated(Seam seam)
     {
         KitFx.Text(PlayerObject.transform.position + Vector3.up * 1.4f, "DİKİŞ", KitFx.Cyan, 6f);
-        KitFx.PlayNote(Audio, 14, 0.3f);
+        KitFx.PlayNote(14, 0.3f);
         RefreshStatus(false);
     }
 
     private void OnSeamGrew(Seam seam)
     {
-        KitFx.PlayNote(Audio, 17, 0.3f);
+        KitFx.PlayNote(17, 0.3f);
         RefreshStatus(false);
     }
 
@@ -256,7 +255,7 @@ public sealed class DaggerSeamKit : WeaponKitBehaviour
             }
             if (tracker != null) tracker.PushExternalNote(ComboNote.Vurus);
             KitFx.Text(PlayerObject.transform.position + Vector3.up * 1.9f, "MEKİK", KitFx.Violet, 7f);
-            KitFx.PlayNote(Audio, 19, 0.35f);
+            KitFx.PlayNote(19, 0.35f);
         }
 
         if (layers.yemin && layers.oathId == WeaponKitDefaults.DaggerOathDash && movement != null)
@@ -294,7 +293,7 @@ public sealed class DaggerSeamKit : WeaponKitBehaviour
             if (offset.sqrMagnitude > 0.0004f) ClashSlide.Push(n.enemy.transform, offset, 0.16f);
             n.enemy.Stun(stun);
         }
-        KitFx.PlayNote(Audio, 24, 0.3f);
+        KitFx.PlayNote(24, 0.3f);
         KitFx.Text(new Vector3(c.x, c.y + 0.9f, 0f), "SIKI DİKİŞ", KitFx.Violet, 6f);
     }
 
@@ -328,7 +327,7 @@ public sealed class DaggerSeamKit : WeaponKitBehaviour
 
         if (tempo > 0f && TempoManager.Instance != null) TempoManager.Instance.AddTempo(tempo);
         KitFx.Text(PlayerObject.transform.position + Vector3.up * 1.6f, "SÖK!", KitFx.Violet, 8f);
-        KitFx.PlayNote(Audio, 26, 0.35f);
+        KitFx.PlayNote(26, 0.35f);
         ImpactDirector.Jolt(2f, 0.15f);
         RefreshStatus(false);
         return true;

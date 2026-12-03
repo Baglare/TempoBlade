@@ -256,13 +256,19 @@ public partial class EnemyBoss
     {
         if (profile == null) return;
         string line = profile.isMirror && mirrorReport != null && !string.IsNullOrEmpty(mirrorReport.taunt) ? mirrorReport.taunt : profile.introLine;
-        Say(line, 7f);
+        Say(line);
     }
 
-    private void Say(string line, float size)
+    /// <summary>Boss repligi (giris, asama, olum): konusma, ogrenilmez.</summary>
+    private void Say(string line)
     {
-        if (string.IsNullOrEmpty(line) || DamagePopupManager.Instance == null) return;
-        DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 2.6f, line, TempoUITheme.TextBright, size);
+        CombatCallout.Show(CalloutCatalog.BossLine, transform.position + Vector3.up * 2.6f, line);
+    }
+
+    /// <summary>Hamle haberi ("OKUYOR", "GARD"...): her metin ayri ogrenilen an.</summary>
+    private void Tell(string text)
+    {
+        CombatCallout.ShowDynamic(CalloutCatalog.BossTellPrefix, transform.position + Vector3.up * 2.6f, text);
     }
 
     private void RefreshMirrorReport(bool force = false)
@@ -457,7 +463,7 @@ public partial class EnemyBoss
                     foreach (string id in EnemyMoveLibrary.BossSequence(BossMoveType.EchoCombo, s.count, s.heavy, comboCount, sfx)) Enqueue(id);
                     break;
                 }
-                Say("BU SENİN KOMBON", 5f);
+                Tell("BU SENİN KOMBON");
                 // Ilk vurus bas hamledir; kalan adimlar oyuncunun kaydindan (en cok 6 adim toplam).
                 int steps = Mathf.Min(combo.steps.Length, 6);
                 float previousTime = combo.steps[0].time;
@@ -620,7 +626,7 @@ public partial class EnemyBoss
             EnemyMoveLibrary.BossMoveSpec s;
             // Adil okuma: ayna boss bir karsi taktik kullanirken bunu belli eder.
             if (TrySpec(move.id, out s) && profile != null && profile.isMirror && mirrorReport != null && CounterBoost(s.type, mirrorReport) > 0.45f)
-                Say("OKUYOR", 4.5f);
+                Tell("OKUYOR");
         }
 
         switch (key)
@@ -641,33 +647,33 @@ public partial class EnemyBoss
                 break;
             case "summon":
                 EmitCombatAction(EnemyCombatActionType.Summon);
-                Say(profile != null && profile.mirrorForm == TempoBladeForm.None && enemyData != null && enemyData.faction == EnemyFaction.Human ? "MUHAFIZLAR!" : "GELİN!", 5.5f);
+                Tell(profile != null && profile.mirrorForm == TempoBladeForm.None && enemyData != null && enemyData.faction == EnemyFaction.Human ? "MUHAFIZLAR!" : "GELİN!");
                 break;
             case "guard":
                 guardActive = true;
                 guardBlocks = 0;
                 guardCounterPending = false;
-                Say("GARD", 5f);
+                Tell("GARD");
                 break;
             case "guard_counter":
-                Say("KARŞILIK!", 5f);
+                Tell("KARŞILIK!");
                 break;
             case "blood_stance":
             {
                 bloodStanceActive = true;
                 bloodAbsorbed = 0f;
                 BloodAcceptAura.Show(transform, move.active + windup);
-                Say("KANLI KABUL", 5.5f);
+                Tell("KANLI KABUL");
                 break;
             }
             case "blood_lunge":
                 contactDamageMultiplier = 1f + Mathf.Min(1f, bloodAbsorbed / Mathf.Max(1f, maxHealth * 0.08f)) * 0.75f;
                 break;
             case "sidestep":
-                Say("ADIM", 4f);
+                Tell("ADIM");
                 break;
             case "boss_riposte":
-                Say("KARŞILIK!", 5f);
+                Tell("KARŞILIK!");
                 break;
             case "echo_dash":
             {
@@ -847,8 +853,8 @@ public partial class EnemyBoss
         {
             bool whiffed = outcome == BossStepOutcome.Whiffed;
             openUntil = now + BossStateRules.OpenWindow(whiffed, CurrentPhase.openWindowScale, BossR);
-            if (whiffed && DamagePopupManager.Instance != null)
-                DamagePopupManager.Instance.CreateText(transform.position + Vector3.up * 2.2f, "AÇIK", new Color(1f, 0.85f, 0.4f), 4.5f);
+            if (whiffed)
+                CombatCallout.Show(CalloutCatalog.BossOpening, transform.position + Vector3.up * 2.2f);
         }
     }
 
@@ -907,14 +913,14 @@ public partial class EnemyBoss
         if (result.guardBroke)
         {
             guardActive = false;
-            Say("GARD KIRILDI!", 6f);
+            Tell("GARD KIRILDI!");
             return;
         }
         if (result.guardApplied)
         {
             guardBlocks++;
             guardCounterPending = true;
-            Say("BLOK", 4.5f);
+            Tell("BLOK");
         }
     }
 

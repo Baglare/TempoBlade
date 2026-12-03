@@ -8,21 +8,11 @@ public class CombatFeedbackDirector : MonoBehaviour
     [SerializeField] private float counterPopupHeight = 2.1f;
     [SerializeField] private float enemyPopupHeight = 1.4f;
 
-    [Header("Popup Sizes")]
-    [SerializeField] private float parryPopupSize = 6f;
-    [SerializeField] private float deflectPopupSize = 6f;
-    [SerializeField] private float failPopupSize = 5f;
-    [SerializeField] private float counterPopupSize = 7f;
-    [SerializeField] private float enemyStatePopupSize = 7f;
-    [SerializeField] private float executePopupSize = 8f;
-
     [Header("Dedupe")]
     [SerializeField] private float perfectSuppressWindow = 0.08f;
     [SerializeField] private float normalPopupCooldown = 0.08f;
     [SerializeField] private float failPopupCooldown = 0.16f;
     [SerializeField] private float counterPopupCooldown = 0.08f;
-    [SerializeField] private float enemyStatePopupCooldown = 0.08f;
-    [SerializeField] private float executeReadyRefreshInterval = 0.05f;
 
     [Header("Combat Feel V1")]
     [SerializeField] private bool enableSlashVfx = true;
@@ -51,14 +41,11 @@ public class CombatFeedbackDirector : MonoBehaviour
 
     private PlayerCombat playerCombat;
     private ParrySystem parrySystem;
-    private GameObject currentExecuteReadyTarget;
     private float lastPerfectParryPopupTime = -999f;
     private float lastParryPopupTime = -999f;
     private float lastDeflectPopupTime = -999f;
     private float lastFailPopupTime = -999f;
     private float lastCounterPopupTime = -999f;
-    private float lastEnemyStatePopupTime = -999f;
-    private float executeReadyRefreshTimer;
 
     public static CombatFeedbackDirector EnsureFor(GameObject player)
     {
@@ -68,6 +55,10 @@ public class CombatFeedbackDirector : MonoBehaviour
         CombatFeedbackDirector director = player.GetComponent<CombatFeedbackDirector>();
         if (director == null)
             director = player.AddComponent<CombatFeedbackDirector>();
+
+        // Parry kimligi yazidan sese ve sekle gecti: bicak boyunca kirik cizgi ve odaklanmis Parry ipucu.
+        ParrySignature.EnsureFor(player);
+        ParryFocusCue.EnsureFor(player);
 
         return director;
     }
@@ -103,18 +94,6 @@ public class CombatFeedbackDirector : MonoBehaviour
             playerCombat.OnAttackHit -= HandleAttackHit;
             playerCombat.OnAttackEnded -= HandleAttackEnded;
         }
-
-        ClearExecuteReadyTarget();
-    }
-
-    private void Update()
-    {
-        executeReadyRefreshTimer -= Time.deltaTime;
-        if (executeReadyRefreshTimer > 0f)
-            return;
-
-        executeReadyRefreshTimer = executeReadyRefreshInterval;
-        RefreshExecuteReadyTarget();
     }
 
     private void Subscribe()
@@ -140,91 +119,54 @@ public class CombatFeedbackDirector : MonoBehaviour
         }
     }
 
+    // Parry ailesi yazilari CombatCallout'tan gecer (ogrenince susar). Kimligin kendisi ParrySignature'da (ses + sekil).
     private void HandleParryResolved(ParryEventData data)
     {
-        if (DamagePopupManager.Instance == null)
-            return;
-
         Vector3 popupPosition = transform.position + Vector3.up * playerPopupHeight;
+        float now = Time.unscaledTime;
 
         if (data.isRanged)
         {
-            if (Time.unscaledTime - lastDeflectPopupTime < normalPopupCooldown)
+            if (now - lastDeflectPopupTime < normalPopupCooldown)
                 return;
-
-            lastDeflectPopupTime = Time.unscaledTime;
-            DamagePopupManager.Instance.CreateText(
-                popupPosition,
-                "SAPTIRMA!",
-                Color.cyan,
-                deflectPopupSize);
+            lastDeflectPopupTime = now;
+            CombatCallout.Show(CalloutCatalog.Deflect, popupPosition);
             return;
         }
 
         if (data.isPerfect)
         {
-            if (Time.unscaledTime - lastPerfectParryPopupTime < normalPopupCooldown)
+            if (now - lastPerfectParryPopupTime < normalPopupCooldown)
                 return;
-
-            lastPerfectParryPopupTime = Time.unscaledTime;
-            DamagePopupManager.Instance.CreateText(
-                popupPosition,
-                "KUSURSUZ PARRY!",
-                new Color(1f, 0.9f, 0.25f),
-                parryPopupSize);
+            lastPerfectParryPopupTime = now;
+            CombatCallout.Show(CalloutCatalog.PerfectParry, popupPosition);
             return;
         }
 
-        if (Time.unscaledTime - lastPerfectParryPopupTime < perfectSuppressWindow)
+        if (now - lastPerfectParryPopupTime < perfectSuppressWindow || now - lastParryPopupTime < normalPopupCooldown)
             return;
-
-        if (Time.unscaledTime - lastParryPopupTime < normalPopupCooldown)
-            return;
-
-        lastParryPopupTime = Time.unscaledTime;
-        DamagePopupManager.Instance.CreateText(
-            popupPosition,
-            "PARRY!",
-            Color.yellow,
-            parryPopupSize);
+        lastParryPopupTime = now;
+        CombatCallout.Show(CalloutCatalog.Parry, popupPosition);
     }
 
     private void HandleParryFail()
     {
-        if (DamagePopupManager.Instance == null)
-            return;
-
         if (Time.unscaledTime - lastFailPopupTime < failPopupCooldown)
             return;
-
         lastFailPopupTime = Time.unscaledTime;
-        DamagePopupManager.Instance.CreateText(
-            transform.position + Vector3.up * playerPopupHeight,
-            "BOŞA",
-            new Color(1f, 0.5f, 0f),
-            failPopupSize);
+        CombatCallout.Show(CalloutCatalog.ParryWhiff, transform.position + Vector3.up * playerPopupHeight);
     }
 
     private void HandleCounterFeedback(CounterFeedbackData data)
     {
-        if (DamagePopupManager.Instance == null)
-            return;
-
         if (Time.unscaledTime - lastCounterPopupTime < counterPopupCooldown)
             return;
-
         lastCounterPopupTime = Time.unscaledTime;
 
-        string prefix = data.source == CounterFeedbackSource.Parry ? "PARRY KARŞILIĞI!" : "DASH KARŞILIĞI!";
-        Color color = data.source == CounterFeedbackSource.Parry
-            ? new Color(1f, 0.85f, 0f)
-            : new Color(0f, 0.9f, 1f);
-
-        DamagePopupManager.Instance.CreateText(
-            data.worldPosition + Vector3.up * counterPopupHeight,
-            $"{prefix} x{data.multiplier:F2}",
-            color,
-            counterPopupSize);
+        bool parry = data.source == CounterFeedbackSource.Parry;
+        string id = parry ? CalloutCatalog.CounterParry : CalloutCatalog.CounterDash;
+        string text = CalloutCatalog.Get(id).text + " x" + data.multiplier.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+        CombatCallout.Show(id, data.worldPosition + Vector3.up * counterPopupHeight, text);
     }
 
     private void HandleAttackStarted(PlayerAttackFeedbackData data)
@@ -365,42 +307,5 @@ public class CombatFeedbackDirector : MonoBehaviour
         Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
         for (int i = 0; i < renderers.Length; i++)
             WorldSortingUtility.ApplySorting(renderers[i], vfxSortingLayer, sortingOrder);
-    }
-
-    private void RefreshExecuteReadyTarget()
-    {
-        // Eski Parry perk'i "Yakin Infaz" emekli: hazir hedef kaynagi yok; gosterge kapanisi asagida isler.
-        GameObject nextTarget = null;
-
-        if (nextTarget == null && currentExecuteReadyTarget == null)
-        {
-            currentExecuteReadyTarget = null;
-            return;
-        }
-
-        if (nextTarget != null && nextTarget == currentExecuteReadyTarget)
-            return;
-
-        ClearExecuteReadyTarget();
-
-        if (nextTarget == null)
-            return;
-
-        currentExecuteReadyTarget = nextTarget;
-        EnemyStateFeedback feedback = EnemyStateFeedback.EnsureFor(currentExecuteReadyTarget);
-        if (feedback != null)
-            feedback.SetExecuteReady(true);
-    }
-
-    private void ClearExecuteReadyTarget()
-    {
-        if (currentExecuteReadyTarget == null)
-            return;
-
-        EnemyStateFeedback feedback = EnemyStateFeedback.EnsureFor(currentExecuteReadyTarget);
-        if (feedback != null)
-            feedback.SetExecuteReady(false);
-
-        currentExecuteReadyTarget = null;
     }
 }

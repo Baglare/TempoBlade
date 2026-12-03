@@ -2,9 +2,8 @@ using System.Globalization;
 using UnityEngine;
 
 /// <summary>
-/// Ganimet yuzen yazisi. Projenin mevcut DamagePopupManager.CreateText tesisini kullanir: "savas yazilari" ayarina
-/// (TempoSettings.CombatText) uyar, havuzludur ve oyun koordinatinda dogar (derinlik kamerasi donusumunu popup'in kendi
-/// dunya-uzayi TMP'si zaten halleder). Yonetici sahnede yoksa sessizce hicbir sey gostermez.
+/// Ganimet yuzen yazisi. CombatCallout uzerinden gider (Loot turu: ogrenilmez, yazi butcesine girmez, "Savas yazilari"
+/// Kapali ise gorunmez). Oyun koordinatinda dogar. Yonetici sahnede yoksa sessizce hicbir sey gostermez.
 /// </summary>
 public static class LootPopup
 {
@@ -15,19 +14,17 @@ public static class LootPopup
     public static void Show(Vector3 position, string itemId, int count, bool hasBias, LootBiasKey biasKey,
         WeaponType biasWeapon, float biasMultiplier, int lineIndex = 0)
     {
-        DamagePopupManager manager = DamagePopupManager.Instance;
-        if (manager == null || count <= 0) return;
+        if (DamagePopupManager.Instance == null || count <= 0) return;
 
         ItemInfo info = ItemDatabaseSO.GetInfo(itemId);
         float y = BaseHeight - lineIndex * LineSpacing * 2f;
-        float size = 5f + Mathf.Min(3, (int)info.rarity) * 0.6f;
-        manager.CreateText(position + Vector3.up * y, "+" + count + " " + info.displayName, ColorFor(info.rarity), size);
+        CombatCallout.ShowDynamic(CalloutCatalog.LootPrefix, position + Vector3.up * y, "+" + count + " " + info.displayName, ColorFor(info.rarity));
 
         if (hasBias)
         {
             string label = BiasLabel(biasKey, biasWeapon, biasMultiplier);
             if (!string.IsNullOrEmpty(label))
-                manager.CreateText(position + Vector3.up * (y - LineSpacing), label, TempoUITheme.TextDim, 3.6f);
+                CombatCallout.ShowDynamic(CalloutCatalog.LootPrefix, position + Vector3.up * (y - LineSpacing), label, TempoUITheme.TextDim);
         }
     }
 
