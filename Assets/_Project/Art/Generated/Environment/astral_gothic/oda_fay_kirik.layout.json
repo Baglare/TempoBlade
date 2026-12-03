@@ -1,0 +1,7433 @@
+{
+ "schema": "tb.layout/1",
+ "scene": "oda_fay_kirik",
+ "kit": "astral_gothic",
+ "seed": 51,
+ "intent": "Fay Koprusu (kirik): yildizin fay hatti uzerinde uzun, dar kopru-teras. Uzun kenarlar alcak, alti bosluk. Bati ucunda giris kemeri, dogu ucunda iki kapili revak. Ortada boydan boya altin fay cizgisi; ortada kisa bir yarik koprunun boynunu daraltir.",
+ "space": "sahne uzayi: koken arena merkezi, x sag, y yukari, z kameradan uzaga, metre; rot Unity euler (derece)",
+ "arena": {
+  "width": 42,
+  "height": 9,
+  "depth": 15.691,
+  "walkable": [
+   [
+    -21.0,
+    -1.846
+   ],
+   [
+    -15.0,
+    -7.846
+   ],
+   [
+    21.0,
+    -7.846
+   ],
+   [
+    21.0,
+    7.846
+   ],
+   [
+    -15.0,
+    7.846
+   ],
+   [
+    -21.0,
+    1.846
+   ]
+  ],
+  "blockers": [
+   {
+    "shape": "polygon",
+    "reason": "cornerCut:sw",
+    "points": [
+     [
+      -21.0,
+      -1.846
+     ],
+     [
+      -15.0,
+      -7.846
+     ],
+     [
+      -21.0,
+      -7.846
+     ]
+    ]
+   },
+   {
+    "shape": "polygon",
+    "reason": "cornerCut:nw",
+    "points": [
+     [
+      -15.0,
+      7.846
+     ],
+     [
+      -21.0,
+      1.846
+     ],
+     [
+      -21.0,
+      7.846
+     ]
+    ]
+   },
+   {
+    "shape": "circle",
+    "reason": "rift",
+    "pos": [
+     1.0,
+     6.645510580294942
+    ],
+    "radius": 2.882
+   },
+   {
+    "shape": "circle",
+    "reason": "crystalCover",
+    "pos": [
+     -10.5,
+     3.6
+    ],
+    "radius": 1.05
+   }
+  ],
+  "doors": [
+   {
+    "pos": [
+     22.3,
+     -6.447
+    ],
+    "inward": [
+     -1.0,
+     0.0
+    ],
+    "edge": [
+     21.0,
+     -6.447
+    ],
+    "wall": "right"
+   },
+   {
+    "pos": [
+     22.3,
+     -2.149
+    ],
+    "inward": [
+     -1.0,
+     0.0
+    ],
+    "edge": [
+     21.0,
+     -2.149
+    ],
+    "wall": "right"
+   }
+  ],
+  "interactables": [
+   {
+    "kind": "hangSlab",
+    "pos": [
+     -3.5,
+     -2.2
+    ],
+    "height": 4.6,
+    "radius": 2.2,
+    "landed": 1.3,
+    "nail": 161,
+    "slab": 162
+   },
+   {
+    "kind": "crystalCover",
+    "pos": [
+     -10.5,
+     3.6
+    ],
+    "radius": 1.05,
+    "hits": 3,
+    "burst": 2.8,
+    "crystal": 163,
+    "blocker": 3
+   },
+   {
+    "kind": "hangSlab",
+    "pos": [
+     11.5,
+     -1.5
+    ],
+    "height": 4.6,
+    "radius": 2.2,
+    "landed": 1.3,
+    "nail": 164,
+    "slab": 165
+   }
+  ],
+  "start": [
+   -16.5,
+   0.0
+  ],
+  "spawns": []
+ },
+ "floor": {
+  "outline": [
+   [
+    -22.75,
+    -2.57
+   ],
+   [
+    -15.725,
+    -9.596
+   ],
+   [
+    22.75,
+    -9.596
+   ],
+   [
+    22.75,
+    9.596
+   ],
+   [
+    -15.725,
+    9.596
+   ],
+   [
+    -22.75,
+    2.57
+   ]
+  ],
+  "uvRect": [
+   -22.75,
+   -9.596,
+   22.75,
+   9.596
+  ],
+  "slabSize": 2.5,
+  "joint": 0.03,
+  "jointAxes": [
+   4,
+   58,
+   122
+  ],
+  "edges": [
+   [
+    [
+     -21.75,
+     -2.156
+    ],
+    [
+     -15.311,
+     -8.596
+    ]
+   ],
+   [
+    [
+     -15.311,
+     -8.596
+    ],
+    [
+     21.75,
+     -8.596
+    ]
+   ],
+   [
+    [
+     21.75,
+     -8.596
+    ],
+    [
+     21.75,
+     8.596
+    ]
+   ],
+   [
+    [
+     21.75,
+     8.596
+    ],
+    [
+     -15.311,
+     8.596
+    ]
+   ],
+   [
+    [
+     -15.311,
+     8.596
+    ],
+    [
+     -21.75,
+     2.156
+    ]
+   ],
+   [
+    [
+     -21.75,
+     2.156
+    ],
+    [
+     -21.75,
+     -2.156
+    ]
+   ]
+  ],
+  "puddles": [
+   {
+    "pos": [
+     -0.486,
+     5.996
+    ],
+    "size": [
+     1.9,
+     1.5
+    ],
+    "amount": 1.7
+   },
+   {
+    "pos": [
+     -16.692,
+     3.537
+    ],
+    "size": [
+     1.9,
+     1.5
+    ],
+    "amount": 1.7
+   },
+   {
+    "pos": [
+     1.72,
+     9.671
+    ],
+    "size": [
+     1.8,
+     1.4
+    ],
+    "amount": 1.4
+   },
+   {
+    "pos": [
+     -12.9,
+     8.983
+    ],
+    "size": [
+     1.8,
+     1.4
+    ],
+    "amount": 1.4
+   },
+   {
+    "pos": [
+     -11,
+     2.5
+    ],
+    "size": [
+     3.0,
+     1.4
+    ],
+    "amount": 1.5
+   },
+   {
+    "pos": [
+     6,
+     -3.5
+    ],
+    "size": [
+     3.4,
+     1.5
+    ],
+    "amount": 1.5
+   },
+   {
+    "pos": [
+     14,
+     3.0
+    ],
+    "size": [
+     2.0,
+     1.2
+    ],
+    "amount": 1.3
+   },
+   {
+    "pos": [
+     -3,
+     -6.0
+    ],
+    "size": [
+     1.2,
+     0.7
+    ],
+    "amount": 1.8
+   }
+  ],
+  "contacts": [
+   {
+    "pos": [
+     -21.75,
+     -2.156
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     -18.53,
+     -5.376
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     -15.311,
+     -8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     -11.193,
+     -8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     -7.075,
+     -8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     -2.957,
+     -8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     1.161,
+     -8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     5.279,
+     -8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     9.396,
+     -8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     13.514,
+     -8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     17.632,
+     -8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     21.75,
+     -8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     22.3,
+     -4.298
+    ],
+    "radius": 1.5
+   },
+   {
+    "pos": [
+     22.3,
+     0.0
+    ],
+    "radius": 1.5
+   },
+   {
+    "pos": [
+     22.3,
+     4.298
+    ],
+    "radius": 1.5
+   },
+   {
+    "pos": [
+     22.3,
+     8.596
+    ],
+    "radius": 1.5
+   },
+   {
+    "pos": [
+     18.044,
+     8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     14.338,
+     8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     10.632,
+     8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     6.926,
+     8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     3.22,
+     8.596
+    ],
+    "radius": 0.9
+   },
+   {
+    "pos": [
+     -0.486,
+     8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     -4.192,
+     8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     -7.899,
+     8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     -11.605,
+     8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     -15.311,
+     8.596
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     -18.53,
+     5.376
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     -21.75,
+     2.156
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     -9,
+     10.046
+    ],
+    "radius": 1.4
+   },
+   {
+    "pos": [
+     7.5,
+     10.246
+    ],
+    "radius": 1.4
+   },
+   {
+    "pos": [
+     -10.5,
+     3.6
+    ],
+    "radius": 1.6
+   }
+  ],
+  "noInlay": [
+   {
+    "pos": [
+     1.0,
+     6.645510580294942
+    ],
+    "radius": 4.625
+   },
+   {
+    "pos": [
+     -3.5,
+     -2.2
+    ],
+    "radius": 1.0
+   },
+   {
+    "pos": [
+     -10.5,
+     3.6
+    ],
+    "radius": 1.4
+   },
+   {
+    "pos": [
+     11.5,
+     -1.5
+    ],
+    "radius": 1.0
+   }
+  ],
+  "inlay": [
+   {
+    "type": "ring",
+    "pos": [
+     -16.5,
+     0
+    ],
+    "radius": 3.0,
+    "width": 0.12,
+    "double": 0.16
+   },
+   {
+    "type": "ring",
+    "pos": [
+     16.5,
+     0
+    ],
+    "radius": 3.0,
+    "width": 0.12,
+    "double": 0.16
+   },
+   {
+    "type": "line",
+    "a": [
+     -14.0,
+     0
+    ],
+    "b": [
+     14.0,
+     0
+    ],
+    "width": 0.16,
+    "double": 0.22
+   },
+   {
+    "type": "star",
+    "pos": [
+     0,
+     0
+    ],
+    "size": 1.6,
+    "rot": 0
+   }
+  ],
+  "cracks": [
+   {
+    "pos": [
+     -20,
+     -0.6
+    ],
+    "dir": 0,
+    "length": 14,
+    "width": 0.06
+   },
+   {
+    "pos": [
+     -6,
+     -1.2
+    ],
+    "dir": 2,
+    "length": 12,
+    "width": 0.065
+   },
+   {
+    "pos": [
+     6,
+     -0.8
+    ],
+    "dir": 358,
+    "length": 13,
+    "width": 0.06
+   },
+   {
+    "pos": [
+     9,
+     -1
+    ],
+    "dir": 250,
+    "length": 6,
+    "width": 0.04
+   }
+  ],
+  "macro": "Textures/T_oda_fay_kirik_FloorMacro.png",
+  "holes": [
+   {
+    "pos": [
+     1.0,
+     6.645510580294942
+    ],
+    "radius": 3.3,
+    "jag": 0.22,
+    "seed": 3
+   }
+  ],
+  "channelSource": {
+   "item": 0,
+   "angle": 0
+  },
+  "calm": {
+   "pos": [
+    0,
+    -2.5
+   ],
+   "radius": 5.5,
+   "fade": 3.0
+  },
+  "detailSpec": {
+   "crests": 4,
+   "cracks": 34,
+   "shardGroups": 44,
+   "leafDrifts": 6,
+   "looseLeaves": 14
+  },
+  "chips": 0.7,
+  "channels": {
+   "texture": "Textures/T_oda_fay_kirik_Channels.png",
+   "textureSmall": "Textures/T_oda_fay_kirik_Channels_1024.png",
+   "maxMeters": 36.42,
+   "spireRingEnd": 0.2587,
+   "armsEnd": 1,
+   "source": [
+    -13.5,
+    0.0
+   ],
+   "meshUv": {
+    "UV1": "arena 0..1 (uvRect)",
+    "UV2": "x mesafe, y kol kimligi; yalniz EnvInlay"
+   }
+  }
+ },
+ "atmosphere": {
+  "ambientSky": "#4F4B58",
+  "ambientEquator": "#3D3944",
+  "ambientGround": "#211C28",
+  "ambientIntensity": 1.0,
+  "reflection": {
+   "horizon": "#A79FB8",
+   "mid": "#8A82A0",
+   "top": "#15121A",
+   "intensity": 0.6
+  },
+  "fog": {
+   "mode": "linear",
+   "color": "#5B4C8E",
+   "start": 48,
+   "end": 130,
+   "max": 0.68
+  },
+  "heightFog": {
+   "top": -3,
+   "bottom": -24,
+   "color": "#7D6CBA",
+   "max": 0.96
+  },
+  "sky": {
+   "module": "plane",
+   "y": -24,
+   "size": 260,
+   "tileMeters": 90,
+   "color": "#F0E8FF"
+  },
+  "exposure": 1.0,
+  "bloom": {
+   "threshold": 1.0,
+   "intensity": 0.55,
+   "scatter": 0.7
+  },
+  "vignette": 0.28
+ },
+ "instances": [
+  {
+   "module": "Details_oda_fay_kirik",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "floor",
+   "tags": [
+    "floorDetail"
+   ]
+  },
+  {
+   "module": "Cracks_oda_fay_kirik",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "floor",
+   "tags": [
+    "tier3Crack"
+   ]
+  },
+  {
+   "module": "Inlay_oda_fay_kirik",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "floor",
+   "tags": [
+    "inlay",
+    "tier1Glow"
+   ]
+  },
+  {
+   "module": "Floor_oda_fay_kirik",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "floor",
+   "tags": [
+    "floor"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    -20.14,
+    0,
+    -3.766
+   ],
+   "rot": [
+    0.0,
+    225.0,
+    0.0
+   ],
+   "scale": [
+    1.138,
+    1,
+    1
+   ],
+   "group": "edge_sw",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    -16.92,
+    0,
+    -6.986
+   ],
+   "rot": [
+    0.0,
+    225.0,
+    0.0
+   ],
+   "scale": [
+    1.138,
+    1,
+    1
+   ],
+   "group": "edge_sw",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    -21.75,
+    0,
+    -2.156
+   ],
+   "rot": [
+    0.0,
+    225.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_sw",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    -18.53,
+    0,
+    -5.376
+   ],
+   "rot": [
+    0.0,
+    225.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_sw",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    -15.311,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    225.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_sw",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    -20.061,
+    -0.051,
+    -5.115
+   ],
+   "rot": [
+    0.0,
+    209.2,
+    0.0
+   ],
+   "scale": [
+    0.843,
+    0.843,
+    0.843
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    -17.934,
+    0.016,
+    -7.4
+   ],
+   "rot": [
+    0.0,
+    246.87,
+    0.0
+   ],
+   "scale": [
+    0.774,
+    0.774,
+    0.774
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Rubble",
+   "pos": [
+    -16.024,
+    0,
+    -7.104
+   ],
+   "rot": [
+    0.0,
+    319.19,
+    0.0
+   ],
+   "scale": [
+    0.492,
+    0.492,
+    0.492
+   ],
+   "group": "props",
+   "tags": []
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    -13.252,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1.029,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    -9.134,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1.029,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    -5.016,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1.029,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    -0.898,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1.029,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    3.22,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1.029,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    7.338,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1.029,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Parapet",
+   "pos": [
+    11.455,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1.029,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    15.573,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1.029,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    19.691,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1.029,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    -11.193,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    -7.075,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    -2.957,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    1.161,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    5.279,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    9.396,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    13.514,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    17.632,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    21.75,
+    0,
+    -8.596
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_front",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    -13.467,
+    0.018,
+    -9.584
+   ],
+   "rot": [
+    0.0,
+    158.94,
+    0.0
+   ],
+   "scale": [
+    0.783,
+    0.783,
+    0.783
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    -14.035,
+    -0.35,
+    -9.546
+   ],
+   "rot": [
+    0.0,
+    112.82,
+    0.0
+   ],
+   "scale": [
+    0.549,
+    0.549,
+    0.549
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "Rubble",
+   "pos": [
+    -11.661,
+    0,
+    -8.046
+   ],
+   "rot": [
+    0.0,
+    319.88,
+    0.0
+   ],
+   "scale": [
+    0.384,
+    0.384,
+    0.384
+   ],
+   "group": "props",
+   "tags": []
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    -10.03,
+    -0.041,
+    -9.458
+   ],
+   "rot": [
+    0.0,
+    202.58,
+    0.0
+   ],
+   "scale": [
+    0.89,
+    0.89,
+    0.89
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    -9.357,
+    -0.35,
+    -9.546
+   ],
+   "rot": [
+    0.0,
+    46.89,
+    0.0
+   ],
+   "scale": [
+    0.497,
+    0.497,
+    0.497
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "Rubble",
+   "pos": [
+    -10.243,
+    0,
+    -8.046
+   ],
+   "rot": [
+    0.0,
+    106.28,
+    0.0
+   ],
+   "scale": [
+    0.389,
+    0.389,
+    0.389
+   ],
+   "group": "props",
+   "tags": []
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    -4.511,
+    -0.051,
+    -9.683
+   ],
+   "rot": [
+    0.0,
+    187.57,
+    0.0
+   ],
+   "scale": [
+    0.816,
+    0.816,
+    0.816
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Rubble",
+   "pos": [
+    -6.332,
+    0,
+    -8.046
+   ],
+   "rot": [
+    0.0,
+    262.78,
+    0.0
+   ],
+   "scale": [
+    0.365,
+    0.365,
+    0.365
+   ],
+   "group": "props",
+   "tags": []
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    -0.405,
+    0.025,
+    -9.619
+   ],
+   "rot": [
+    0.0,
+    192.51,
+    0.0
+   ],
+   "scale": [
+    0.728,
+    0.728,
+    0.728
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    -1.72,
+    -0.35,
+    -9.546
+   ],
+   "rot": [
+    0.0,
+    329.04,
+    0.0
+   ],
+   "scale": [
+    0.421,
+    0.421,
+    0.421
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    4.124,
+    -0.009,
+    -9.602
+   ],
+   "rot": [
+    0.0,
+    155.28,
+    0.0
+   ],
+   "scale": [
+    0.858,
+    0.858,
+    0.858
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    1.309,
+    -0.35,
+    -9.546
+   ],
+   "rot": [
+    0.0,
+    260.6,
+    0.0
+   ],
+   "scale": [
+    0.589,
+    0.589,
+    0.589
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "Rubble",
+   "pos": [
+    4.54,
+    0,
+    -8.046
+   ],
+   "rot": [
+    0.0,
+    56.67,
+    0.0
+   ],
+   "scale": [
+    0.457,
+    0.457,
+    0.457
+   ],
+   "group": "props",
+   "tags": []
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    8.204,
+    -0.054,
+    -9.417
+   ],
+   "rot": [
+    0.0,
+    203.0,
+    0.0
+   ],
+   "scale": [
+    0.803,
+    0.803,
+    0.803
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    6.315,
+    -0.35,
+    -9.546
+   ],
+   "rot": [
+    0.0,
+    264.34,
+    0.0
+   ],
+   "scale": [
+    0.464,
+    0.464,
+    0.464
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "Rubble",
+   "pos": [
+    7.291,
+    0,
+    -8.046
+   ],
+   "rot": [
+    0.0,
+    94.72,
+    0.0
+   ],
+   "scale": [
+    0.419,
+    0.419,
+    0.419
+   ],
+   "group": "props",
+   "tags": []
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    11.032,
+    -0.048,
+    -9.375
+   ],
+   "rot": [
+    0.0,
+    171.75,
+    0.0
+   ],
+   "scale": [
+    0.81,
+    0.81,
+    0.81
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    9.807,
+    -0.35,
+    -9.546
+   ],
+   "rot": [
+    0.0,
+    58.95,
+    0.0
+   ],
+   "scale": [
+    0.436,
+    0.436,
+    0.436
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "Rubble",
+   "pos": [
+    10.446,
+    0,
+    -8.046
+   ],
+   "rot": [
+    0.0,
+    13.23,
+    0.0
+   ],
+   "scale": [
+    0.436,
+    0.436,
+    0.436
+   ],
+   "group": "props",
+   "tags": []
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    16.377,
+    0.02,
+    -9.654
+   ],
+   "rot": [
+    0.0,
+    169.67,
+    0.0
+   ],
+   "scale": [
+    0.831,
+    0.831,
+    0.831
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    15.08,
+    -0.35,
+    -9.546
+   ],
+   "rot": [
+    0.0,
+    116.24,
+    0.0
+   ],
+   "scale": [
+    0.537,
+    0.537,
+    0.537
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    20.182,
+    0.03,
+    -9.536
+   ],
+   "rot": [
+    0.0,
+    171.44,
+    0.0
+   ],
+   "scale": [
+    0.783,
+    0.783,
+    0.783
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "ArchBay_A",
+   "pos": [
+    22.3,
+    0,
+    -6.447
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1.074,
+    1,
+    1
+   ],
+   "group": "wall_right",
+   "tags": []
+  },
+  {
+   "module": "ArchBay_B",
+   "pos": [
+    22.3,
+    0,
+    -2.149
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1.074,
+    1,
+    1
+   ],
+   "group": "wall_right",
+   "tags": []
+  },
+  {
+   "module": "ArchBay_A",
+   "pos": [
+    22.3,
+    0,
+    2.149
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1.074,
+    1,
+    1
+   ],
+   "group": "wall_right",
+   "tags": []
+  },
+  {
+   "module": "ArchBay_B",
+   "pos": [
+    22.3,
+    0,
+    6.447
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1.074,
+    1,
+    1
+   ],
+   "group": "wall_right",
+   "tags": []
+  },
+  {
+   "module": "Pier_Cyan",
+   "pos": [
+    22.3,
+    0,
+    -4.298
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "wall_right",
+   "tags": [
+    "wall"
+   ]
+  },
+  {
+   "module": "Buttress_Flying",
+   "pos": [
+    23.2,
+    0,
+    -4.298
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "wall_right",
+   "tags": []
+  },
+  {
+   "module": "Pier_Violet",
+   "pos": [
+    22.3,
+    0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "wall_right",
+   "tags": [
+    "wall"
+   ]
+  },
+  {
+   "module": "Buttress_Flying",
+   "pos": [
+    23.2,
+    0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "wall_right",
+   "tags": []
+  },
+  {
+   "module": "Banner",
+   "pos": [
+    21.12,
+    6.35,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1.15,
+    1.15,
+    1.15
+   ],
+   "group": "banners",
+   "tags": [
+    "wind"
+   ]
+  },
+  {
+   "module": "Pier_Violet",
+   "pos": [
+    22.3,
+    0,
+    4.298
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "wall_right",
+   "tags": [
+    "wall"
+   ]
+  },
+  {
+   "module": "Buttress_Flying",
+   "pos": [
+    23.2,
+    0,
+    4.298
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "wall_right",
+   "tags": []
+  },
+  {
+   "module": "Pier_Cyan",
+   "pos": [
+    22.3,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "wall_right",
+   "tags": [
+    "wall"
+   ]
+  },
+  {
+   "module": "Buttress_Flying",
+   "pos": [
+    23.2,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "wall_right",
+   "tags": []
+  },
+  {
+   "module": "Parapet",
+   "pos": [
+    22.3,
+    0,
+    2.149
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    0.62,
+    0.9,
+    0.8
+   ],
+   "group": "wall_right",
+   "tags": []
+  },
+  {
+   "module": "Parapet",
+   "pos": [
+    22.3,
+    0,
+    6.447
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    0.62,
+    0.9,
+    0.8
+   ],
+   "group": "wall_right",
+   "tags": []
+  },
+  {
+   "module": "Lantern_Post",
+   "pos": [
+    20.95,
+    0,
+    -5.298
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "lights",
+   "tags": [
+    "lantern"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    19.897,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.927,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Balustrade",
+   "pos": [
+    16.191,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.927,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    12.485,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.927,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    8.779,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.927,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    18.044,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    14.338,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    10.632,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    6.926,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    20.773,
+    -0.01,
+    9.666
+   ],
+   "rot": [
+    0.0,
+    4.26,
+    0.0
+   ],
+   "scale": [
+    0.701,
+    0.701,
+    0.701
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    19.31,
+    -0.008,
+    9.6
+   ],
+   "rot": [
+    0.0,
+    358.76,
+    0.0
+   ],
+   "scale": [
+    0.783,
+    0.783,
+    0.783
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    21.138,
+    0,
+    7.796
+   ],
+   "rot": [
+    0.0,
+    135.75,
+    0.0
+   ],
+   "scale": [
+    0.684,
+    0.684,
+    0.684
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "Rubble",
+   "pos": [
+    20.625,
+    0,
+    8.046
+   ],
+   "rot": [
+    0.0,
+    159.85,
+    0.0
+   ],
+   "scale": [
+    0.565,
+    0.565,
+    0.565
+   ],
+   "group": "props",
+   "tags": []
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    17.208,
+    -0.006,
+    9.483
+   ],
+   "rot": [
+    0.0,
+    5.29,
+    0.0
+   ],
+   "scale": [
+    0.814,
+    0.814,
+    0.814
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    15.221,
+    -0.028,
+    9.707
+   ],
+   "rot": [
+    0.0,
+    354.36,
+    0.0
+   ],
+   "scale": [
+    0.809,
+    0.809,
+    0.809
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    16.425,
+    0,
+    7.796
+   ],
+   "rot": [
+    0.0,
+    340.26,
+    0.0
+   ],
+   "scale": [
+    0.597,
+    0.597,
+    0.597
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "Rubble",
+   "pos": [
+    16.747,
+    0,
+    8.046
+   ],
+   "rot": [
+    0.0,
+    57.28,
+    0.0
+   ],
+   "scale": [
+    0.368,
+    0.368,
+    0.368
+   ],
+   "group": "props",
+   "tags": []
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    13.101,
+    -0.057,
+    9.557
+   ],
+   "rot": [
+    0.0,
+    3.32,
+    0.0
+   ],
+   "scale": [
+    0.774,
+    0.774,
+    0.774
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    11.494,
+    0.007,
+    9.709
+   ],
+   "rot": [
+    0.0,
+    354.84,
+    0.0
+   ],
+   "scale": [
+    0.615,
+    0.615,
+    0.615
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    14.253,
+    0,
+    7.796
+   ],
+   "rot": [
+    0.0,
+    85.63,
+    0.0
+   ],
+   "scale": [
+    0.726,
+    0.726,
+    0.726
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    9.273,
+    -0.002,
+    9.73
+   ],
+   "rot": [
+    0.0,
+    2.59,
+    0.0
+   ],
+   "scale": [
+    0.659,
+    0.659,
+    0.659
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    8.116,
+    0.02,
+    9.732
+   ],
+   "rot": [
+    0.0,
+    352.2,
+    0.0
+   ],
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    9.752,
+    0,
+    7.796
+   ],
+   "rot": [
+    0.0,
+    293.6,
+    0.0
+   ],
+   "scale": [
+    0.528,
+    0.528,
+    0.528
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "Rubble",
+   "pos": [
+    8.821,
+    0,
+    8.046
+   ],
+   "rot": [
+    0.0,
+    240.0,
+    0.0
+   ],
+   "scale": [
+    0.558,
+    0.558,
+    0.558
+   ],
+   "group": "props",
+   "tags": []
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    5.073,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.927,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Parapet",
+   "pos": [
+    1.367,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.927,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Crystal",
+   "pos": [
+    3.22,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Brazier",
+   "pos": [
+    -0.486,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    5.753,
+    -0.01,
+    9.438
+   ],
+   "rot": [
+    0.0,
+    355.46,
+    0.0
+   ],
+   "scale": [
+    0.841,
+    0.841,
+    0.841
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    4.278,
+    0.019,
+    9.659
+   ],
+   "rot": [
+    0.0,
+    2.98,
+    0.0
+   ],
+   "scale": [
+    0.722,
+    0.722,
+    0.722
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    6.001,
+    0,
+    7.796
+   ],
+   "rot": [
+    0.0,
+    0.17,
+    0.0
+   ],
+   "scale": [
+    0.749,
+    0.749,
+    0.749
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "Rubble",
+   "pos": [
+    6.318,
+    0,
+    8.046
+   ],
+   "rot": [
+    0.0,
+    91.31,
+    0.0
+   ],
+   "scale": [
+    0.389,
+    0.389,
+    0.389
+   ],
+   "group": "props",
+   "tags": []
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    2.645,
+    0.026,
+    9.413
+   ],
+   "rot": [
+    0.0,
+    356.86,
+    0.0
+   ],
+   "scale": [
+    0.739,
+    0.739,
+    0.739
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    0.604,
+    0.0,
+    9.576
+   ],
+   "rot": [
+    0.0,
+    6.13,
+    0.0
+   ],
+   "scale": [
+    0.888,
+    0.888,
+    0.888
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    -2.339,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.927,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    -6.045,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.927,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    -9.752,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.927,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    -13.458,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.927,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge",
+    "low"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    -4.192,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    -7.899,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    -11.605,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Low",
+   "pos": [
+    -15.311,
+    0,
+    8.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_back",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    -1.232,
+    -0.047,
+    9.38
+   ],
+   "rot": [
+    0.0,
+    356.11,
+    0.0
+   ],
+   "scale": [
+    0.809,
+    0.809,
+    0.809
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    -2.966,
+    -0.043,
+    9.674
+   ],
+   "rot": [
+    0.0,
+    359.72,
+    0.0
+   ],
+   "scale": [
+    0.606,
+    0.606,
+    0.606
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    -0.435,
+    0,
+    7.796
+   ],
+   "rot": [
+    0.0,
+    216.98,
+    0.0
+   ],
+   "scale": [
+    0.792,
+    0.792,
+    0.792
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "Rubble",
+   "pos": [
+    -3.19,
+    0,
+    8.046
+   ],
+   "rot": [
+    0.0,
+    243.99,
+    0.0
+   ],
+   "scale": [
+    0.485,
+    0.485,
+    0.485
+   ],
+   "group": "props",
+   "tags": []
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    -5.391,
+    -0.038,
+    9.402
+   ],
+   "rot": [
+    0.0,
+    5.87,
+    0.0
+   ],
+   "scale": [
+    0.862,
+    0.862,
+    0.862
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    -6.608,
+    0.024,
+    9.442
+   ],
+   "rot": [
+    0.0,
+    7.13,
+    0.0
+   ],
+   "scale": [
+    0.617,
+    0.617,
+    0.617
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    -5.136,
+    0,
+    7.796
+   ],
+   "rot": [
+    0.0,
+    88.14,
+    0.0
+   ],
+   "scale": [
+    0.524,
+    0.524,
+    0.524
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    -8.779,
+    -0.017,
+    9.728
+   ],
+   "rot": [
+    0.0,
+    3.92,
+    0.0
+   ],
+   "scale": [
+    0.637,
+    0.637,
+    0.637
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "EdgeSlab_B",
+   "pos": [
+    -10.338,
+    -0.023,
+    9.697
+   ],
+   "rot": [
+    0.0,
+    2.01,
+    0.0
+   ],
+   "scale": [
+    0.787,
+    0.787,
+    0.787
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    -9.527,
+    0,
+    7.796
+   ],
+   "rot": [
+    0.0,
+    172.73,
+    0.0
+   ],
+   "scale": [
+    0.749,
+    0.749,
+    0.749
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    -12.439,
+    -0.052,
+    9.639
+   ],
+   "rot": [
+    0.0,
+    5.83,
+    0.0
+   ],
+   "scale": [
+    0.847,
+    0.847,
+    0.847
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    -13.943,
+    -0.054,
+    9.473
+   ],
+   "rot": [
+    0.0,
+    1.35,
+    0.0
+   ],
+   "scale": [
+    0.876,
+    0.876,
+    0.876
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    -13.36,
+    0,
+    7.796
+   ],
+   "rot": [
+    0.0,
+    134.3,
+    0.0
+   ],
+   "scale": [
+    0.603,
+    0.603,
+    0.603
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "Rubble",
+   "pos": [
+    -14.699,
+    0,
+    8.046
+   ],
+   "rot": [
+    0.0,
+    278.58,
+    0.0
+   ],
+   "scale": [
+    0.43,
+    0.43,
+    0.43
+   ],
+   "group": "props",
+   "tags": []
+  },
+  {
+   "module": "Parapet_Broken",
+   "pos": [
+    -16.92,
+    0,
+    6.986
+   ],
+   "rot": [
+    0.0,
+    315.0,
+    0.0
+   ],
+   "scale": [
+    1.138,
+    1,
+    1
+   ],
+   "group": "edge_nw",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Parapet",
+   "pos": [
+    -20.14,
+    0,
+    3.766
+   ],
+   "rot": [
+    0.0,
+    315.0,
+    0.0
+   ],
+   "scale": [
+    1.138,
+    1,
+    1
+   ],
+   "group": "edge_nw",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Brazier",
+   "pos": [
+    -18.53,
+    0,
+    5.376
+   ],
+   "rot": [
+    0.0,
+    315.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_nw",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "Post_Block",
+   "pos": [
+    -21.75,
+    0,
+    2.156
+   ],
+   "rot": [
+    0.0,
+    315.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "edge_nw",
+   "tags": [
+    "edge"
+   ]
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    -16.773,
+    0.003,
+    8.528
+   ],
+   "rot": [
+    0.0,
+    320.45,
+    0.0
+   ],
+   "scale": [
+    0.71,
+    0.71,
+    0.71
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    -18.126,
+    0.013,
+    6.943
+   ],
+   "rot": [
+    0.0,
+    307.09,
+    0.0
+   ],
+   "scale": [
+    0.704,
+    0.704,
+    0.704
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    -15.505,
+    0,
+    7.27
+   ],
+   "rot": [
+    0.0,
+    247.02,
+    0.0
+   ],
+   "scale": [
+    0.688,
+    0.688,
+    0.688
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    -20.193,
+    -0.03,
+    5.207
+   ],
+   "rot": [
+    0.0,
+    317.93,
+    0.0
+   ],
+   "scale": [
+    0.716,
+    0.716,
+    0.716
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "EdgeSlab_A",
+   "pos": [
+    -21.924,
+    0.028,
+    3.412
+   ],
+   "rot": [
+    0.0,
+    314.67,
+    0.0
+   ],
+   "scale": [
+    0.793,
+    0.793,
+    0.793
+   ],
+   "group": "edgeStones",
+   "tags": [
+    "tier2Shift"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    -19.753,
+    0,
+    3.022
+   ],
+   "rot": [
+    0.0,
+    152.35,
+    0.0
+   ],
+   "scale": [
+    0.641,
+    0.641,
+    0.641
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystal"
+   ]
+  },
+  {
+   "module": "Rubble",
+   "pos": [
+    -20.264,
+    0,
+    2.865
+   ],
+   "rot": [
+    0.0,
+    5.61,
+    0.0
+   ],
+   "scale": [
+    0.587,
+    0.587,
+    0.587
+   ],
+   "group": "props",
+   "tags": []
+  },
+  {
+   "module": "ArchBay_Broken",
+   "pos": [
+    -22.3,
+    0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": [
+    1.078,
+    1,
+    1
+   ],
+   "group": "wall_left",
+   "tags": []
+  },
+  {
+   "module": "Parapet",
+   "pos": [
+    -22.3,
+    0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": [
+    0.62,
+    0.9,
+    0.8
+   ],
+   "group": "wall_left",
+   "tags": []
+  },
+  {
+   "module": "Lantern_Post",
+   "pos": [
+    -20.95,
+    0,
+    3.156
+   ],
+   "rot": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "lights",
+   "tags": [
+    "lantern"
+   ]
+  },
+  {
+   "module": "Column_Broken",
+   "pos": [
+    -9,
+    0,
+    10.046
+   ],
+   "rot": [
+    0.0,
+    0,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "landmark",
+   "tags": [
+    "wall"
+   ]
+  },
+  {
+   "module": "Column_Broken",
+   "pos": [
+    7.5,
+    0,
+    10.246
+   ],
+   "rot": [
+    0.0,
+    37,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "landmark",
+   "tags": [
+    "wall"
+   ]
+  },
+  {
+   "module": "Crystal_A",
+   "pos": [
+    2,
+    -0.6,
+    11.246
+   ],
+   "rot": [
+    0,
+    87.67,
+    0.0
+   ],
+   "scale": [
+    0.85,
+    0.85,
+    0.85
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystalPulse"
+   ]
+  },
+  {
+   "module": "Crystal_C",
+   "pos": [
+    -15,
+    -0.6,
+    10.446
+   ],
+   "rot": [
+    0,
+    180.8,
+    0.0
+   ],
+   "scale": [
+    0.85,
+    0.85,
+    0.85
+   ],
+   "group": "crystals",
+   "tags": [
+    "crystalPulse"
+   ]
+  },
+  {
+   "module": "FrozenSlab_C",
+   "pos": [
+    -4,
+    2.0,
+    12.346
+   ],
+   "rot": [
+    4,
+    200,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "props",
+   "tags": [
+    "frozen",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FrozenShard",
+   "pos": [
+    12,
+    2.8,
+    11.646
+   ],
+   "rot": [
+    -4,
+    250,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "props",
+   "tags": [
+    "frozen",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FrozenSlab_A",
+   "pos": [
+    -12.5,
+    1.2,
+    12.846
+   ],
+   "rot": [
+    12,
+    300,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "props",
+   "tags": [
+    "frozen",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FrozenSlab_C",
+   "pos": [
+    5,
+    2.0,
+    10.046
+   ],
+   "rot": [
+    4,
+    350,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "props",
+   "tags": [
+    "frozen",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FrozenShard",
+   "pos": [
+    -17,
+    2.8,
+    12.046
+   ],
+   "rot": [
+    -4,
+    40,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "props",
+   "tags": [
+    "frozen",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FrozenSlab_A",
+   "pos": [
+    16,
+    1.2,
+    11.446
+   ],
+   "rot": [
+    12,
+    90,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "props",
+   "tags": [
+    "frozen",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "Cliff",
+   "pos": [
+    3.685,
+    -0.05,
+    8.196
+   ],
+   "rot": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "scale": [
+    0.42,
+    0.55,
+    0.42
+   ],
+   "group": "rift",
+   "tags": [
+    "rift"
+   ]
+  },
+  {
+   "module": "Cliff",
+   "pos": [
+    2.06,
+    -0.05,
+    9.559
+   ],
+   "rot": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "scale": [
+    0.42,
+    0.55,
+    0.42
+   ],
+   "group": "rift",
+   "tags": [
+    "rift"
+   ]
+  },
+  {
+   "module": "Cliff",
+   "pos": [
+    -0.06,
+    -0.05,
+    9.559
+   ],
+   "rot": [
+    0.0,
+    340.0,
+    0.0
+   ],
+   "scale": [
+    0.42,
+    0.55,
+    0.42
+   ],
+   "group": "rift",
+   "tags": [
+    "rift"
+   ]
+  },
+  {
+   "module": "Cliff",
+   "pos": [
+    -1.685,
+    -0.05,
+    8.196
+   ],
+   "rot": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "scale": [
+    0.42,
+    0.55,
+    0.42
+   ],
+   "group": "rift",
+   "tags": [
+    "rift"
+   ]
+  },
+  {
+   "module": "CliffCrystals",
+   "pos": [
+    -0.261,
+    -1.892,
+    8.688
+   ],
+   "rot": [
+    -0.05,
+    261.14,
+    0.0
+   ],
+   "scale": [
+    0.73,
+    0.73,
+    0.73
+   ],
+   "group": "rift",
+   "tags": [
+    "rift",
+    "crystalPulse"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    -0.469,
+    -1.606,
+    8.544
+   ],
+   "rot": [
+    1.34,
+    294.67,
+    0.0
+   ],
+   "scale": [
+    0.618,
+    0.618,
+    0.618
+   ],
+   "group": "rift",
+   "tags": [
+    "rift",
+    "crystalPulse"
+   ]
+  },
+  {
+   "module": "CliffCrystals",
+   "pos": [
+    1.251,
+    -2.45,
+    9.032
+   ],
+   "rot": [
+    23.47,
+    129.09,
+    0.0
+   ],
+   "scale": [
+    0.749,
+    0.749,
+    0.749
+   ],
+   "group": "rift",
+   "tags": [
+    "rift",
+    "crystalPulse"
+   ]
+  },
+  {
+   "module": "Crystal_B",
+   "pos": [
+    -0.84,
+    -2.021,
+    8.186
+   ],
+   "rot": [
+    -15.24,
+    354.04,
+    0.0
+   ],
+   "scale": [
+    0.854,
+    0.854,
+    0.854
+   ],
+   "group": "rift",
+   "tags": [
+    "rift",
+    "crystalPulse"
+   ]
+  },
+  {
+   "module": "FrozenShard",
+   "pos": [
+    1.593,
+    -4.108,
+    4.997
+   ],
+   "rot": [
+    10.17,
+    85.27,
+    0.42
+   ],
+   "scale": [
+    0.727,
+    0.727,
+    0.727
+   ],
+   "group": "rift",
+   "tags": [
+    "slowBob",
+    "tier3Rise"
+   ]
+  },
+  {
+   "module": "FrozenShard",
+   "pos": [
+    1.42,
+    -3.572,
+    8.315
+   ],
+   "rot": [
+    6.01,
+    17.0,
+    -5.56
+   ],
+   "scale": [
+    0.402,
+    0.402,
+    0.402
+   ],
+   "group": "rift",
+   "tags": [
+    "slowBob",
+    "tier3Rise"
+   ]
+  },
+  {
+   "module": "FrozenSlab_A",
+   "pos": [
+    1.353,
+    -5.345,
+    7.728
+   ],
+   "rot": [
+    5.61,
+    103.26,
+    -10.27
+   ],
+   "scale": [
+    0.644,
+    0.644,
+    0.644
+   ],
+   "group": "rift",
+   "tags": [
+    "slowBob",
+    "tier3Rise"
+   ]
+  },
+  {
+   "module": "FrozenSlab_A",
+   "pos": [
+    2.911,
+    -3.942,
+    8.215
+   ],
+   "rot": [
+    11.75,
+    47.98,
+    16.06
+   ],
+   "scale": [
+    0.545,
+    0.545,
+    0.545
+   ],
+   "group": "rift",
+   "tags": [
+    "slowBob",
+    "tier3Rise"
+   ]
+  },
+  {
+   "module": "FrozenSlab_A",
+   "pos": [
+    1.75,
+    -1.141,
+    5.584
+   ],
+   "rot": [
+    2.85,
+    74.76,
+    12.79
+   ],
+   "scale": [
+    0.764,
+    0.764,
+    0.764
+   ],
+   "group": "rift",
+   "tags": [
+    "slowBob",
+    "tier3Rise"
+   ]
+  },
+  {
+   "module": "FrozenSlab_A",
+   "pos": [
+    -0.403,
+    -4.161,
+    5.769
+   ],
+   "rot": [
+    -7.41,
+    106.22,
+    -9.76
+   ],
+   "scale": [
+    0.736,
+    0.736,
+    0.736
+   ],
+   "group": "rift",
+   "tags": [
+    "slowBob",
+    "tier3Rise"
+   ]
+  },
+  {
+   "module": "Anchor_Nail",
+   "pos": [
+    -3.5,
+    0,
+    -2.2
+   ],
+   "rot": [
+    0.0,
+    288.97,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "interactable",
+   "tags": [
+    "interactable"
+   ]
+  },
+  {
+   "module": "FrozenSlab_C",
+   "pos": [
+    -3.5,
+    4.6,
+    -2.2
+   ],
+   "rot": [
+    8.44,
+    150.02,
+    -7.65
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "interactable",
+   "tags": [
+    "interactable",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "Crystal_A",
+   "pos": [
+    -10.5,
+    -0.25,
+    3.6
+   ],
+   "rot": [
+    0.0,
+    236.74,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "interactable",
+   "tags": [
+    "interactable",
+    "crystalPulse"
+   ]
+  },
+  {
+   "module": "Anchor_Nail",
+   "pos": [
+    11.5,
+    0,
+    -1.5
+   ],
+   "rot": [
+    0.0,
+    294.39,
+    0.0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "interactable",
+   "tags": [
+    "interactable"
+   ]
+  },
+  {
+   "module": "FrozenSlab_C",
+   "pos": [
+    11.5,
+    4.6,
+    -1.5
+   ],
+   "rot": [
+    4.01,
+    235.87,
+    -10.87
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "group": "interactable",
+   "tags": [
+    "interactable",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    25.334,
+    -5.549,
+    8.378
+   ],
+   "rot": [
+    9.1,
+    333.67,
+    -13.95
+   ],
+   "scale": [
+    0.69,
+    0.69,
+    0.69
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_B",
+   "pos": [
+    28.832,
+    -4.693,
+    6.54
+   ],
+   "rot": [
+    9.49,
+    302.7,
+    2.56
+   ],
+   "scale": [
+    0.971,
+    0.971,
+    0.971
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    -9.921,
+    -5.0,
+    20.801
+   ],
+   "rot": [
+    -8.96,
+    261.19,
+    0.65
+   ],
+   "scale": [
+    0.652,
+    0.652,
+    0.652
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_C",
+   "pos": [
+    -27.148,
+    -6.561,
+    5.53
+   ],
+   "rot": [
+    2.45,
+    50.49,
+    -5.06
+   ],
+   "scale": [
+    0.988,
+    0.988,
+    0.988
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_B",
+   "pos": [
+    29.082,
+    -6.407,
+    9.469
+   ],
+   "rot": [
+    -8.11,
+    54.03,
+    -8.53
+   ],
+   "scale": [
+    0.924,
+    0.924,
+    0.924
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    4.324,
+    -6.862,
+    19.723
+   ],
+   "rot": [
+    -3.08,
+    169.21,
+    0.73
+   ],
+   "scale": [
+    0.887,
+    0.887,
+    0.887
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    -25.895,
+    -6.028,
+    10.652
+   ],
+   "rot": [
+    -13.47,
+    19.46,
+    -8.21
+   ],
+   "scale": [
+    0.903,
+    0.903,
+    0.903
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    13.784,
+    -6.367,
+    21.238
+   ],
+   "rot": [
+    -6.75,
+    323.64,
+    12.03
+   ],
+   "scale": [
+    0.926,
+    0.926,
+    0.926
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    1.177,
+    -4.564,
+    13.955
+   ],
+   "rot": [
+    -0.09,
+    246.21,
+    9.86
+   ],
+   "scale": [
+    0.971,
+    0.971,
+    0.971
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    2.582,
+    -3.687,
+    12.038
+   ],
+   "rot": [
+    -13.42,
+    280.73,
+    6.56
+   ],
+   "scale": [
+    0.918,
+    0.918,
+    0.918
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    -27.886,
+    -0.727,
+    2.512
+   ],
+   "rot": [
+    9.2,
+    11.45,
+    10.89
+   ],
+   "scale": [
+    1.056,
+    1.056,
+    1.056
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_B",
+   "pos": [
+    11.071,
+    -5.473,
+    19.975
+   ],
+   "rot": [
+    13.19,
+    216.08,
+    -6.62
+   ],
+   "scale": [
+    1.067,
+    1.067,
+    1.067
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_B",
+   "pos": [
+    -7.051,
+    -6.262,
+    12.854
+   ],
+   "rot": [
+    -10.03,
+    33.83,
+    -9.4
+   ],
+   "scale": [
+    0.701,
+    0.701,
+    0.701
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    14.353,
+    -6.942,
+    17.621
+   ],
+   "rot": [
+    5.18,
+    324.78,
+    10.73
+   ],
+   "scale": [
+    1.143,
+    1.143,
+    1.143
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    28.2,
+    -1.758,
+    7.234
+   ],
+   "rot": [
+    4.2,
+    239.32,
+    4.89
+   ],
+   "scale": [
+    0.729,
+    0.729,
+    0.729
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_B",
+   "pos": [
+    -10.59,
+    -1.427,
+    15.066
+   ],
+   "rot": [
+    2.93,
+    147.16,
+    12.44
+   ],
+   "scale": [
+    0.672,
+    0.672,
+    0.672
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_B",
+   "pos": [
+    18.976,
+    -5.031,
+    16.835
+   ],
+   "rot": [
+    10.3,
+    48.34,
+    -2.07
+   ],
+   "scale": [
+    0.901,
+    0.901,
+    0.901
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    -28.452,
+    -7.461,
+    6.13
+   ],
+   "rot": [
+    0.51,
+    1.78,
+    -10.82
+   ],
+   "scale": [
+    0.647,
+    0.647,
+    0.647
+   ],
+   "group": "float",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FarRing",
+   "pos": [
+    -17,
+    -7.5,
+    28
+   ],
+   "rot": [
+    0,
+    10,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "FarTower_A",
+   "pos": [
+    -34,
+    -26,
+    52
+   ],
+   "rot": [
+    0,
+    20,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "FarTower_B",
+   "pos": [
+    -22,
+    -24,
+    44
+   ],
+   "rot": [
+    0,
+    70,
+    0
+   ],
+   "scale": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "FarTower_B",
+   "pos": [
+    -5,
+    -25,
+    47
+   ],
+   "rot": [
+    0,
+    35,
+    0
+   ],
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "FarTower_A",
+   "pos": [
+    10,
+    -30,
+    58
+   ],
+   "rot": [
+    0,
+    48,
+    0
+   ],
+   "scale": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "FarTower_B",
+   "pos": [
+    24,
+    -24,
+    43
+   ],
+   "rot": [
+    0,
+    12,
+    0
+   ],
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "FarBridge",
+   "pos": [
+    -12,
+    -11,
+    43
+   ],
+   "rot": [
+    0,
+    352,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "FarBridge",
+   "pos": [
+    -31,
+    -8,
+    2
+   ],
+   "rot": [
+    0,
+    282,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "FarBridge",
+   "pos": [
+    12,
+    -12,
+    30
+   ],
+   "rot": [
+    0,
+    336,
+    0
+   ],
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "FarTower_B",
+   "pos": [
+    32,
+    -24,
+    12
+   ],
+   "rot": [
+    0,
+    5,
+    0
+   ],
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "FarTower_B",
+   "pos": [
+    -31,
+    -22,
+    16
+   ],
+   "rot": [
+    0,
+    33,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "BackArcade_Broken",
+   "pos": [
+    -9.5,
+    -14.6,
+    31
+   ],
+   "rot": [
+    0,
+    7,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "BackArcade_A",
+   "pos": [
+    17.5,
+    -15.8,
+    34
+   ],
+   "rot": [
+    0,
+    348,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "BackArcade_A",
+   "pos": [
+    -26,
+    -15.0,
+    23
+   ],
+   "rot": [
+    0,
+    320,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "BackArcade_Broken",
+   "pos": [
+    4,
+    -20.5,
+    41
+   ],
+   "rot": [
+    0,
+    356,
+    0
+   ],
+   "scale": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "BackArcade_A",
+   "pos": [
+    -22,
+    -22,
+    46
+   ],
+   "rot": [
+    0,
+    14,
+    0
+   ],
+   "scale": [
+    1.3,
+    1.3,
+    1.3
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "BackCrystal",
+   "pos": [
+    -15.5,
+    -9.5,
+    27
+   ],
+   "rot": [
+    0,
+    20,
+    0
+   ],
+   "scale": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "BackCrystal",
+   "pos": [
+    4.4,
+    -9.6,
+    29
+   ],
+   "rot": [
+    0,
+    110,
+    0
+   ],
+   "scale": [
+    0.72,
+    0.72,
+    0.72
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "BackCrystal",
+   "pos": [
+    -2.6,
+    -13.0,
+    37
+   ],
+   "rot": [
+    0,
+    60,
+    0
+   ],
+   "scale": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "BackCrystal",
+   "pos": [
+    -19,
+    -7.5,
+    14.5
+   ],
+   "rot": [
+    0,
+    200,
+    0
+   ],
+   "scale": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "BackCrystal",
+   "pos": [
+    21,
+    -8.5,
+    24
+   ],
+   "rot": [
+    0,
+    300,
+    0
+   ],
+   "scale": [
+    0.65,
+    0.65,
+    0.65
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "BrokenHalo",
+   "pos": [
+    -3,
+    -5,
+    30
+   ],
+   "rot": [
+    62,
+    348,
+    0
+   ],
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "group": "far",
+   "tags": [
+    "far"
+   ]
+  },
+  {
+   "module": "Cliff",
+   "pos": [
+    -19.237,
+    0,
+    -6.083
+   ],
+   "rot": [
+    0.0,
+    45.0,
+    0.0
+   ],
+   "scale": [
+    1.242,
+    1,
+    1
+   ],
+   "group": "cliff",
+   "tags": []
+  },
+  {
+   "module": "CliffCrystals",
+   "pos": [
+    -20.783,
+    -0.262,
+    -4.396
+   ],
+   "rot": [
+    0.0,
+    31.6,
+    0.0
+   ],
+   "scale": [
+    0.941,
+    0.941,
+    0.941
+   ],
+   "group": "cliff",
+   "tags": [
+    "crystalPulse"
+   ]
+  },
+  {
+   "module": "FloatStone_B",
+   "pos": [
+    -15.48,
+    -8.591,
+    -5.188
+   ],
+   "rot": [
+    -9.02,
+    215.89,
+    1.31
+   ],
+   "scale": [
+    1.011,
+    1.011,
+    1.011
+   ],
+   "group": "cliff",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_B",
+   "pos": [
+    -21.761,
+    -10.08,
+    -5.767
+   ],
+   "rot": [
+    -12.85,
+    13.62,
+    -8.73
+   ],
+   "scale": [
+    1.069,
+    1.069,
+    1.069
+   ],
+   "group": "cliff",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "Cliff",
+   "pos": [
+    -11.877,
+    0,
+    -9.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.962,
+    1,
+    1
+   ],
+   "group": "cliff",
+   "tags": []
+  },
+  {
+   "module": "CliffCrystals",
+   "pos": [
+    -10.512,
+    -0.179,
+    -9.496
+   ],
+   "rot": [
+    0.0,
+    351.59,
+    0.0
+   ],
+   "scale": [
+    0.797,
+    0.797,
+    0.797
+   ],
+   "group": "cliff",
+   "tags": [
+    "crystalPulse"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    -11.366,
+    -10.502,
+    -8.839
+   ],
+   "rot": [
+    5.16,
+    86.08,
+    0.52
+   ],
+   "scale": [
+    1.001,
+    1.001,
+    1.001
+   ],
+   "group": "cliff",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    -9.519,
+    -10.326,
+    -8.097
+   ],
+   "rot": [
+    -5.51,
+    336.89,
+    -9.99
+   ],
+   "scale": [
+    0.94,
+    0.94,
+    0.94
+   ],
+   "group": "cliff",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "Cliff",
+   "pos": [
+    -4.182,
+    0,
+    -9.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.962,
+    1,
+    1
+   ],
+   "group": "cliff",
+   "tags": []
+  },
+  {
+   "module": "FloatStone_B",
+   "pos": [
+    -6.803,
+    -11.731,
+    -7.404
+   ],
+   "rot": [
+    8.02,
+    3.43,
+    -6.09
+   ],
+   "scale": [
+    0.938,
+    0.938,
+    0.938
+   ],
+   "group": "cliff",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_B",
+   "pos": [
+    -4.202,
+    -9.222,
+    -9.118
+   ],
+   "rot": [
+    4.5,
+    318.38,
+    3.06
+   ],
+   "scale": [
+    1.02,
+    1.02,
+    1.02
+   ],
+   "group": "cliff",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "Cliff",
+   "pos": [
+    3.513,
+    0,
+    -9.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.962,
+    1,
+    1
+   ],
+   "group": "cliff",
+   "tags": []
+  },
+  {
+   "module": "CliffCrystals",
+   "pos": [
+    3.567,
+    -0.464,
+    -9.496
+   ],
+   "rot": [
+    0.0,
+    7.32,
+    0.0
+   ],
+   "scale": [
+    1.008,
+    1.008,
+    1.008
+   ],
+   "group": "cliff",
+   "tags": [
+    "crystalPulse"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    3.878,
+    -10.87,
+    -8.277
+   ],
+   "rot": [
+    0.75,
+    66.01,
+    2.47
+   ],
+   "scale": [
+    0.703,
+    0.703,
+    0.703
+   ],
+   "group": "cliff",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_B",
+   "pos": [
+    3.171,
+    -8.885,
+    -8.98
+   ],
+   "rot": [
+    -9.47,
+    268.8,
+    13.11
+   ],
+   "scale": [
+    0.653,
+    0.653,
+    0.653
+   ],
+   "group": "cliff",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "Cliff",
+   "pos": [
+    11.208,
+    0,
+    -9.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.962,
+    1,
+    1
+   ],
+   "group": "cliff",
+   "tags": []
+  },
+  {
+   "module": "CliffCrystals",
+   "pos": [
+    11.39,
+    -0.469,
+    -9.496
+   ],
+   "rot": [
+    0.0,
+    355.45,
+    0.0
+   ],
+   "scale": [
+    0.815,
+    0.815,
+    0.815
+   ],
+   "group": "cliff",
+   "tags": [
+    "crystalPulse"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    9.189,
+    -11.479,
+    -9.302
+   ],
+   "rot": [
+    -3.55,
+    16.84,
+    -7.48
+   ],
+   "scale": [
+    1.071,
+    1.071,
+    1.071
+   ],
+   "group": "cliff",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_B",
+   "pos": [
+    10.791,
+    -11.379,
+    -8.153
+   ],
+   "rot": [
+    13.56,
+    216.17,
+    -6.1
+   ],
+   "scale": [
+    0.733,
+    0.733,
+    0.733
+   ],
+   "group": "cliff",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "Cliff",
+   "pos": [
+    18.903,
+    0,
+    -9.596
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.962,
+    1,
+    1
+   ],
+   "group": "cliff",
+   "tags": []
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    20.342,
+    -11.593,
+    -9.19
+   ],
+   "rot": [
+    12.18,
+    143.01,
+    -11.66
+   ],
+   "scale": [
+    0.738,
+    0.738,
+    0.738
+   ],
+   "group": "cliff",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "FloatStone_A",
+   "pos": [
+    16.27,
+    -11.06,
+    -8.689
+   ],
+   "rot": [
+    -4.22,
+    35.72,
+    6.83
+   ],
+   "scale": [
+    0.872,
+    0.872,
+    0.872
+   ],
+   "group": "cliff",
+   "tags": [
+    "tier3Rise",
+    "slowBob"
+   ]
+  },
+  {
+   "module": "Leaves_Drift",
+   "pos": [
+    -20.072,
+    0.004,
+    -2.491
+   ],
+   "rot": [
+    0.0,
+    225.0,
+    0.0
+   ],
+   "scale": [
+    0.815,
+    0.815,
+    0.815
+   ],
+   "group": "leaves",
+   "tags": [
+    "leaves"
+   ]
+  },
+  {
+   "module": "Leaves_Drift",
+   "pos": [
+    -13.135,
+    0.004,
+    -7.646
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    1.078,
+    1.078,
+    1.078
+   ],
+   "group": "leaves",
+   "tags": [
+    "leaves"
+   ]
+  },
+  {
+   "module": "Leaves_Drift",
+   "pos": [
+    2.209,
+    0.004,
+    -7.646
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    0.843,
+    0.843,
+    0.843
+   ],
+   "group": "leaves",
+   "tags": [
+    "leaves"
+   ]
+  },
+  {
+   "module": "Leaves_Drift",
+   "pos": [
+    20.894,
+    0.004,
+    -7.646
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": [
+    0.971,
+    0.971,
+    0.971
+   ],
+   "group": "leaves",
+   "tags": [
+    "leaves"
+   ]
+  },
+  {
+   "module": "Leaves_Drift",
+   "pos": [
+    21.3,
+    0.004,
+    6.447
+   ],
+   "rot": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": [
+    1.121,
+    1.121,
+    1.121
+   ],
+   "group": "leaves",
+   "tags": [
+    "leaves"
+   ]
+  },
+  {
+   "module": "Leaves_Drift",
+   "pos": [
+    8.852,
+    0.004,
+    7.646
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    0.909,
+    0.909,
+    0.909
+   ],
+   "group": "leaves",
+   "tags": [
+    "leaves"
+   ]
+  },
+  {
+   "module": "Leaves_B",
+   "pos": [
+    0.714,
+    0.004,
+    7.296
+   ],
+   "rot": [
+    0.0,
+    263.33,
+    0.0
+   ],
+   "scale": [
+    0.969,
+    0.969,
+    0.969
+   ],
+   "group": "leaves",
+   "tags": [
+    "leaves"
+   ]
+  },
+  {
+   "module": "Leaves_B",
+   "pos": [
+    -16.763,
+    0.004,
+    5.305
+   ],
+   "rot": [
+    0.0,
+    210.98,
+    0.0
+   ],
+   "scale": [
+    0.894,
+    0.894,
+    0.894
+   ],
+   "group": "leaves",
+   "tags": [
+    "leaves"
+   ]
+  },
+  {
+   "module": "Leaves_Drift",
+   "pos": [
+    -16.036,
+    0.004,
+    6.527
+   ],
+   "rot": [
+    0.0,
+    315.0,
+    0.0
+   ],
+   "scale": [
+    1.149,
+    1.149,
+    1.149
+   ],
+   "group": "leaves",
+   "tags": [
+    "leaves"
+   ]
+  },
+  {
+   "module": "Leaves_A",
+   "pos": [
+    -21.3,
+    0.004,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    354.18,
+    0.0
+   ],
+   "scale": [
+    1.091,
+    1.091,
+    1.091
+   ],
+   "group": "leaves",
+   "tags": [
+    "leaves"
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "type": "point",
+   "pos": [
+    1.0,
+    -3.0,
+    6.65
+   ],
+   "color": "#A982FF",
+   "intensity": 34,
+   "range": 10.56,
+   "tag": "riftGlow"
+  },
+  {
+   "type": "point",
+   "pos": [
+    -0.49,
+    2.9,
+    7.7
+   ],
+   "color": "#A982FF",
+   "intensity": 11.0,
+   "range": 11.0,
+   "tag": "brazier"
+  },
+  {
+   "type": "point",
+   "pos": [
+    -17.89,
+    2.9,
+    4.74
+   ],
+   "color": "#A982FF",
+   "intensity": 11.0,
+   "range": 11.0,
+   "tag": "brazier"
+  },
+  {
+   "type": "point",
+   "pos": [
+    19.0,
+    3.4,
+    3.0
+   ],
+   "color": "#35D6F0",
+   "intensity": 7,
+   "range": 10,
+   "tag": "doorCyan"
+  },
+  {
+   "type": "point",
+   "pos": [
+    20.45,
+    2.2,
+    -5.3
+   ],
+   "color": "#FFB765",
+   "intensity": 5.0,
+   "range": 6.5,
+   "tag": "lantern"
+  },
+  {
+   "type": "point",
+   "pos": [
+    -20.45,
+    2.2,
+    3.16
+   ],
+   "color": "#FFB765",
+   "intensity": 5.0,
+   "range": 6.5,
+   "tag": "lantern"
+  },
+  {
+   "type": "directional",
+   "pos": [
+    0,
+    20,
+    0
+   ],
+   "color": "#DDDBDF",
+   "intensity": 0.56,
+   "range": 0,
+   "tag": "moon",
+   "rot": [
+    50,
+    30,
+    0
+   ],
+   "shadows": true
+  },
+  {
+   "type": "directional",
+   "pos": [
+    0,
+    20,
+    0
+   ],
+   "color": "#A5A1AB",
+   "intensity": 0.38,
+   "range": 0,
+   "tag": "fill",
+   "rot": [
+    34,
+    -38,
+    0
+   ],
+   "shadows": false
+  },
+  {
+   "type": "directional",
+   "pos": [
+    0,
+    20,
+    0
+   ],
+   "color": "#7A62D8",
+   "intensity": 0.16,
+   "range": 0,
+   "tag": "back",
+   "rot": [
+    28,
+    196,
+    0
+   ],
+   "shadows": false
+  }
+ ],
+ "fogCards": [
+  {
+   "kind": "shaft",
+   "pos": [
+    1.0,
+    2.5,
+    6.645510580294942
+   ],
+   "size": [
+    4.619999999999999,
+    8
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "color": "#8A5CFF",
+   "alpha": 0.16
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -34,
+    -17.93,
+    45
+   ],
+   "size": [
+    26,
+    10.92
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.85
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -34,
+    -18.62,
+    45
+   ],
+   "size": [
+    22,
+    9.24
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.55
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -22,
+    -17.93,
+    37
+   ],
+   "size": [
+    26,
+    10.92
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.85
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -22,
+    -18.5,
+    37
+   ],
+   "size": [
+    22,
+    9.24
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.55
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -5,
+    -17.93,
+    40
+   ],
+   "size": [
+    26,
+    10.92
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.85
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -5,
+    -18.62,
+    40
+   ],
+   "size": [
+    22,
+    9.24
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.55
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    10,
+    -17.93,
+    51
+   ],
+   "size": [
+    26,
+    10.92
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.85
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    10,
+    -18.62,
+    51
+   ],
+   "size": [
+    22,
+    9.24
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.55
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    24,
+    -17.93,
+    36
+   ],
+   "size": [
+    26,
+    10.92
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.85
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    24,
+    -18.5,
+    36
+   ],
+   "size": [
+    22,
+    9.24
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.55
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    32,
+    -17.93,
+    5
+   ],
+   "size": [
+    26,
+    10.92
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.85
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    32,
+    -18.5,
+    5
+   ],
+   "size": [
+    22,
+    9.24
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.55
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -31,
+    -17.93,
+    9
+   ],
+   "size": [
+    26,
+    10.92
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.85
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -31,
+    -16.5,
+    9
+   ],
+   "size": [
+    22,
+    9.24
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.55
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    29.31,
+    -8.45,
+    25.7
+   ],
+   "size": [
+    19.65,
+    8.25
+   ],
+   "rot": [
+    35,
+    0,
+    -0.9
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.53
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    17.36,
+    -10.34,
+    29.2
+   ],
+   "size": [
+    18.99,
+    7.97
+   ],
+   "rot": [
+    35,
+    0,
+    -4.9
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.53
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    29.15,
+    -6.58,
+    0.41
+   ],
+   "size": [
+    21.94,
+    9.21
+   ],
+   "rot": [
+    35,
+    0,
+    -5.4
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.25
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    40.05,
+    -12.02,
+    7.22
+   ],
+   "size": [
+    16.79,
+    7.05
+   ],
+   "rot": [
+    35,
+    0,
+    7.3
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.42
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    15.2,
+    -10.86,
+    28.05
+   ],
+   "size": [
+    14.02,
+    5.89
+   ],
+   "rot": [
+    35,
+    0,
+    2.1
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.38
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -7.72,
+    -16.41,
+    47.83
+   ],
+   "size": [
+    22.1,
+    9.28
+   ],
+   "rot": [
+    35,
+    0,
+    -4.0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.26
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -15.16,
+    -5.57,
+    -13.63
+   ],
+   "size": [
+    17.22,
+    7.23
+   ],
+   "rot": [
+    35,
+    0,
+    0.4
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.29
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    4.72,
+    -10.4,
+    27.19
+   ],
+   "size": [
+    20.6,
+    8.65
+   ],
+   "rot": [
+    35,
+    0,
+    4.7
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.51
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -7.51,
+    -17.54,
+    46.83
+   ],
+   "size": [
+    16.81,
+    7.06
+   ],
+   "rot": [
+    35,
+    0,
+    7.7
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.27
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    28.73,
+    -6.37,
+    13.59
+   ],
+   "size": [
+    22.17,
+    9.31
+   ],
+   "rot": [
+    35,
+    0,
+    6.0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.45
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -30.13,
+    -7.07,
+    12.03
+   ],
+   "size": [
+    13.36,
+    5.61
+   ],
+   "rot": [
+    35,
+    0,
+    -1.4
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.4
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    26.91,
+    -5.46,
+    2.89
+   ],
+   "size": [
+    14.11,
+    5.92
+   ],
+   "rot": [
+    35,
+    0,
+    5.8
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.38
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -31.78,
+    -7.89,
+    -6.61
+   ],
+   "size": [
+    18.1,
+    7.6
+   ],
+   "rot": [
+    35,
+    0,
+    -6.1
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.49
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -12.96,
+    -6.85,
+    -13.09
+   ],
+   "size": [
+    15.42,
+    6.48
+   ],
+   "rot": [
+    35,
+    0,
+    7.1
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.25
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    0.02,
+    -15.11,
+    40.43
+   ],
+   "size": [
+    22.2,
+    9.32
+   ],
+   "rot": [
+    35,
+    0,
+    0.4
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.46
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    37.43,
+    -10.72,
+    6.15
+   ],
+   "size": [
+    15.64,
+    6.57
+   ],
+   "rot": [
+    35,
+    0,
+    -1.8
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.47
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -8.87,
+    -8.3,
+    22.25
+   ],
+   "size": [
+    16.11,
+    6.77
+   ],
+   "rot": [
+    35,
+    0,
+    4.9
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.53
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -37.67,
+    -10.84,
+    16.97
+   ],
+   "size": [
+    17.59,
+    7.39
+   ],
+   "rot": [
+    35,
+    0,
+    6.8
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.33
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -35.09,
+    -9.55,
+    6.56
+   ],
+   "size": [
+    23.98,
+    10.07
+   ],
+   "rot": [
+    35,
+    0,
+    2.2
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.27
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    31.97,
+    -17.22,
+    47.2
+   ],
+   "size": [
+    18.55,
+    7.79
+   ],
+   "rot": [
+    35,
+    0,
+    6.7
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.54
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    4.27,
+    -9.29,
+    27.4
+   ],
+   "size": [
+    21.0,
+    8.82
+   ],
+   "rot": [
+    35,
+    0,
+    5.3
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.52
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    20.11,
+    -5.03,
+    14.16
+   ],
+   "size": [
+    20.98,
+    8.81
+   ],
+   "rot": [
+    35,
+    0,
+    5.2
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.3
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -40.45,
+    -12.23,
+    -4.47
+   ],
+   "size": [
+    20.12,
+    8.45
+   ],
+   "rot": [
+    35,
+    0,
+    -6.1
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.37
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -39.86,
+    -11.93,
+    15.94
+   ],
+   "size": [
+    21.26,
+    8.93
+   ],
+   "rot": [
+    35,
+    0,
+    -3.0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.39
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -22.88,
+    -9.01,
+    24.53
+   ],
+   "size": [
+    22.15,
+    9.3
+   ],
+   "rot": [
+    35,
+    0,
+    -1.0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.44
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -20.5,
+    -13.25,
+    35.36
+   ],
+   "size": [
+    18.99,
+    7.97
+   ],
+   "rot": [
+    35,
+    0,
+    1.0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.53
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -39.48,
+    -11.74,
+    -5.85
+   ],
+   "size": [
+    16.69,
+    7.01
+   ],
+   "rot": [
+    35,
+    0,
+    6.2
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.37
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -1.5,
+    -7.68,
+    22.3
+   ],
+   "size": [
+    23.04,
+    9.68
+   ],
+   "rot": [
+    35,
+    0,
+    -2.8
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.48
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    1.39,
+    -5.99,
+    -12.0
+   ],
+   "size": [
+    23.47,
+    9.86
+   ],
+   "rot": [
+    35,
+    0,
+    -4.0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.26
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -35.58,
+    -9.79,
+    0.88
+   ],
+   "size": [
+    21.48,
+    9.02
+   ],
+   "rot": [
+    35,
+    0,
+    -7.7
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.29
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    34.46,
+    -9.23,
+    16.46
+   ],
+   "size": [
+    15.34,
+    6.44
+   ],
+   "rot": [
+    35,
+    0,
+    -2.0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.33
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    23.57,
+    -8.73,
+    24.74
+   ],
+   "size": [
+    19.44,
+    8.16
+   ],
+   "rot": [
+    35,
+    0,
+    7.3
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.42
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    2.62,
+    -11.5,
+    31.93
+   ],
+   "size": [
+    18.95,
+    7.96
+   ],
+   "rot": [
+    35,
+    0,
+    2.6
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.3
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    0.78,
+    -15.01,
+    44.26
+   ],
+   "size": [
+    17.41,
+    7.31
+   ],
+   "rot": [
+    35,
+    0,
+    -7.5
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.36
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    -6,
+    -11.5,
+    35
+   ],
+   "size": [
+    34,
+    11
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.5
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    14,
+    -13.0,
+    38
+   ],
+   "size": [
+    34,
+    11
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.5
+  },
+  {
+   "kind": "mist",
+   "pos": [
+    0,
+    -15.5,
+    47
+   ],
+   "size": [
+    56,
+    13
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "color": "#B3A6D8",
+   "alpha": 0.6
+  },
+  {
+   "kind": "shaft",
+   "pos": [
+    -13.5,
+    5.5,
+    15.5
+   ],
+   "size": [
+    5,
+    14
+   ],
+   "rot": [
+    0,
+    0,
+    -22
+   ],
+   "color": "#A99BE0",
+   "alpha": 0.1
+  },
+  {
+   "kind": "shaft",
+   "pos": [
+    -4.0,
+    4.0,
+    19.0
+   ],
+   "size": [
+    6,
+    14
+   ],
+   "rot": [
+    0,
+    0,
+    -22
+   ],
+   "color": "#A99BE0",
+   "alpha": 0.07
+  }
+ ],
+ "particles": [
+  {
+   "kind": "ember",
+   "pos": [
+    -0.49,
+    1.9,
+    8.6
+   ],
+   "size": [
+    0.8,
+    1.6,
+    0.8
+   ],
+   "rate": 9,
+   "color": "#B58CFF"
+  },
+  {
+   "kind": "flame",
+   "pos": [
+    -0.49,
+    1.75,
+    8.6
+   ],
+   "size": [
+    0.5,
+    1.0,
+    0.5
+   ],
+   "rate": 14,
+   "color": "#A070FF"
+  },
+  {
+   "kind": "ember",
+   "pos": [
+    -18.53,
+    1.9,
+    5.38
+   ],
+   "size": [
+    0.8,
+    1.6,
+    0.8
+   ],
+   "rate": 9,
+   "color": "#B58CFF"
+  },
+  {
+   "kind": "flame",
+   "pos": [
+    -18.53,
+    1.75,
+    5.38
+   ],
+   "size": [
+    0.5,
+    1.0,
+    0.5
+   ],
+   "rate": 14,
+   "color": "#A070FF"
+  },
+  {
+   "kind": "ember",
+   "pos": [
+    1.63,
+    -1.0,
+    6.87
+   ],
+   "size": [
+    3.3,
+    2,
+    3.3
+   ],
+   "rate": 5,
+   "color": "#B58CFF"
+  },
+  {
+   "kind": "ember",
+   "pos": [
+    1.31,
+    -1.0,
+    7.55
+   ],
+   "size": [
+    3.3,
+    2,
+    3.3
+   ],
+   "rate": 5,
+   "color": "#B58CFF"
+  },
+  {
+   "kind": "ember",
+   "pos": [
+    1.67,
+    -1.0,
+    7.08
+   ],
+   "size": [
+    3.3,
+    2,
+    3.3
+   ],
+   "rate": 5,
+   "color": "#B58CFF"
+  },
+  {
+   "kind": "dust",
+   "pos": [
+    0,
+    2.2,
+    0
+   ],
+   "size": [
+    42,
+    4.4,
+    15.69
+   ],
+   "rate": 26,
+   "color": "#B9A9E8"
+  },
+  {
+   "kind": "dust",
+   "pos": [
+    0,
+    -4,
+    15.85
+   ],
+   "size": [
+    58.8,
+    6,
+    14
+   ],
+   "rate": 16,
+   "color": "#9C86E0"
+  }
+ ],
+ "tierReactions": [
+  {
+   "tag": "tier1Glow",
+   "tier": 1,
+   "effect": "emission",
+   "material": "EnvInlay",
+   "values": [
+    0.0,
+    0.1,
+    0.2,
+    0.32
+   ],
+   "fade": 0.6
+  },
+  {
+   "tag": "crystalPulse",
+   "tier": 1,
+   "effect": "emissionPulse",
+   "amount": 0.25,
+   "period": 2.4
+  },
+  {
+   "tag": "tier2Shift",
+   "tier": 2,
+   "effect": "displace",
+   "offsetMin": [
+    -0.12,
+    0.03,
+    -0.12
+   ],
+   "offsetMax": [
+    0.12,
+    0.22,
+    0.12
+   ],
+   "rotMax": 7,
+   "fade": 0.9
+  },
+  {
+   "tag": "tier3Crack",
+   "tier": 3,
+   "effect": "emission",
+   "material": "EnvCrack",
+   "values": [
+    0.0,
+    0.0,
+    0.3,
+    2.5
+   ],
+   "fade": 0.5
+  },
+  {
+   "tag": "tier3Rise",
+   "tier": 3,
+   "effect": "rise",
+   "height": [
+    0.6,
+    1.8
+   ],
+   "rotMax": 12,
+   "fade": 1.6
+  },
+  {
+   "tag": "slowSpin",
+   "tier": 0,
+   "effect": "spin",
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "degPerSec": 1.5,
+   "tierScale": [
+    1,
+    1.5,
+    2.5,
+    4
+   ]
+  },
+  {
+   "tag": "slowBob",
+   "tier": 0,
+   "effect": "bob",
+   "height": 0.18,
+   "period": 7
+  }
+ ],
+ "warnings": [],
+ "views": {
+  "plan_70": [
+   0,
+   0,
+   70,
+   3.230769230769231
+  ],
+  "genel_35": [
+   0,
+   -1.5,
+   35,
+   2.3333333333333335
+  ],
+  "oyun_merkez": [
+   0,
+   0,
+   35
+  ],
+  "oyun_bati": [
+   -14,
+   0,
+   35
+  ],
+  "oyun_dogu": [
+   14,
+   2,
+   35
+  ]
+ }
+}

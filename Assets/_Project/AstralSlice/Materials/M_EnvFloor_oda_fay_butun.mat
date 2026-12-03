@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_EnvFloor_oda_fay_butun
+  m_Shader: {fileID: 4800000, guid: 8759700204ce23147b450519e4bb5317, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 9b067cf27e752284b9043293ca642f29, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: db11b08cb2564764a9f34c848e40c7b2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ChannelMap:
+        m_Texture: {fileID: 2800000, guid: f78113b1de3a6a449a2d0759a6325ae3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CrackMap:
+        m_Texture: {fileID: 2800000, guid: 25f5c149d05e6d04c894ba1b4ff7ef0b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MRAMap:
+        m_Texture: {fileID: 2800000, guid: 2b36aebd7ad1dbd4ab6ee3a30c30528e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MacroMap:
+        m_Texture: {fileID: 2800000, guid: e6f24eae03ad07f468276eb796d87285, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Band: 0
+    - _BumpScale: 1
+    - _Column: 6
+    - _CrackStrength: 0
+    - _CrackTiling: 0.055
+    - _Damp: 0.25
+    - _EmissionStrength: 1
+    - _F0: 0.07
+    - _HasChannel: 1
+    - _HasMacro: 1
+    - _Metallic: 1
+    - _Neutral: 0.6
+    - _OcclusionStrength: 1
+    - _Reflection: 5
+    - _ReflectionDistort: 0.045
+    - _Smoothness: 1
+    - _Streak: 0.1
+    - _SunSpec: 0.25
+    - _Tiling: 1
+    - _WetDarken: 0.82
+    - _WetSmoothness: 0.93
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _RimColor: {r: 0, g: 0, b: 0, a: 0}
+    - _TierEmission: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

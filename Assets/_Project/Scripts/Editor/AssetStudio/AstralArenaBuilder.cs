@@ -245,8 +245,10 @@ public static class AstralArenaBuilder
         Vector2 start = Gp(AssetStudioBridge.Json.List(arena, "start"));
         Vector2[] walk = walkable.ToArray();
         if (!Inside(walk, start) || Blocked(blockers, start, 0.8f)) errors.Add("baslangic noktasi yurunebilir degil: " + start);
+        // Kapi noktasi yurunebilir kenarin tam ustundedir; yarim metre iceride yurunebilir olmali.
         foreach (AstralArenaData.Door d in doors)
-            if (!Inside(walk, d.point)) errors.Add("kapi tetigi yurunebilir alanin disinda: " + d.point);
+            if (!Inside(walk, d.point + AstralArenaData.ToGameplay(d.inward.x, d.inward.z) * 0.5f))
+                errors.Add("kapi tetigi yurunebilir alanin disinda: " + d.point);
 
         // Dogus noktalari: yurunebilir izgarada engellerden, baslangictan ve kapilardan uzak adaylar; en uzak nokta orneklemesi.
         var candidates = new List<Vector2>();

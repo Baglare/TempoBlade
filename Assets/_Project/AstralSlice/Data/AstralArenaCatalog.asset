@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d479bc86b8fd80e4a81649a0f010baf0, type: 3}
+  m_Name: AstralArenaCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::AstralArenaCatalog
+  entries:
+  - room: Room_01
+    arena: {fileID: 8173427087365186418, guid: c0b0ff3fecdc5bd47972ac00473aa3c2, type: 3}
+  - room: Route_Human_03
+    arena: {fileID: 8173427087365186418, guid: c0b0ff3fecdc5bd47972ac00473aa3c2, type: 3}
+  - room: Route_Demon_03
+    arena: {fileID: 8011677750396964354, guid: 68ef7b85ff734f247af69ee9b27d90a2, type: 3}
+  - room: Room_02
+    arena: {fileID: 6940705991400022310, guid: c2c092fa67d50cd46a3546d7468ff474, type: 3}
+  - room: Route_Human_02
+    arena: {fileID: 6940705991400022310, guid: c2c092fa67d50cd46a3546d7468ff474, type: 3}
+  - room: Room_TestFlow_2
+    arena: {fileID: 6940705991400022310, guid: c2c092fa67d50cd46a3546d7468ff474, type: 3}
+  - room: Route_Demon_02
+    arena: {fileID: 4688992042348667444, guid: 36879d3cbff76e6498f78d007ec22666, type: 3}
+  - room: Route_Human_01
+    arena: {fileID: 5859334460863310273, guid: a93edb4fdf9554f4eaa273dd9dd6330a, type: 3}
+  - room: Room_TestFlow_1
+    arena: {fileID: 5859334460863310273, guid: a93edb4fdf9554f4eaa273dd9dd6330a, type: 3}
+  - room: Route_Demon_01
+    arena: {fileID: 1737650064439485944, guid: 60c5d5182da4a7f41a3b23a6312cbe00, type: 3}
+  - room: Room_Boss
+    arena: {fileID: 8818839361104051253, guid: 5bf65a3df396ac641a547ee2facbfd70, type: 3}
+  - room: Room_BossEcho
+    arena: {fileID: 2604381543481970943, guid: 9e03ca26a8bedfb40b7316021f737c21, type: 3}
+  - room: Room_Boss_DemonKing
+    arena: {fileID: 2908150829636474558, guid: 064b2486c072809498967b5bb3696dc4, type: 3}
+  - room: Room_Boss_Heroine
+    arena: {fileID: 1200910713774166807, guid: 398e4e46b1319bb45ae9a01658a4e7ca, type: 3}
+  - room: Room_Final_ShadowDemon
+    arena: {fileID: 8692077143110820900, guid: 0f8b4b246dc35e343b08b39ab8323442, type: 3}
+  - room: Room_Final_ShadowHuman
+    arena: {fileID: 8692077143110820900, guid: 0f8b4b246dc35e343b08b39ab8323442, type: 3}

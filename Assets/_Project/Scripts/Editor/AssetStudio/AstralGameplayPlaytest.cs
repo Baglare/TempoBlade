@@ -487,14 +487,17 @@ public static class AstralGameplayPlaytest
     {
         Vector3 s = AstralRoom.ToScene(gameplay);
         var q = new Vector2(s.x, s.z);
-        float worst = 0f;
+        // Arena yurunebilir alani icbukey olabilir (kemer cukurlari, kesik koseler): icerideyse 0, degilse kenara uzaklik.
         Vector2[] o = AstralRoom.Current != null ? AstralRoom.Current.SceneOutline : AstralRoom.SliceOutline;
+        if (AstralArenaBuilder.Inside(o, q)) return 0f;
+        float best = float.MaxValue;
         for (int i = 0; i < o.Length; i++)
         {
-            Vector2 a = o[i], edge = (o[(i + 1) % o.Length] - a).normalized;
-            worst = Mathf.Max(worst, Vector2.Dot(q - a, new Vector2(edge.y, -edge.x))); // saat yonunun tersi: dis normal
+            Vector2 a = o[i], b = o[(i + 1) % o.Length], ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(q - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+            best = Mathf.Min(best, Vector2.Distance(q, a + ab * t));
         }
-        return worst;
+        return best;
     }
 
     private static float ActiveContrast()
@@ -591,7 +594,7 @@ public static class AstralGameplayPlaytest
             bool locked = room.Doors.All(d => d.State == RewardDoor.DoorState.Locked);
             float spawnToPlayer = layout.enemySpawnPoints.Min(s => Vector2.Distance(s.position, layout.playerStartPoint.position));
             float spawnToDoor = layout.enemySpawnPoints.Min(s => room.Doors.Min(d => Vector2.Distance(s.position, d.transform.position)));
-            bool startInside = Outside(layout.playerStartPoint.position) == 0f && room.Doors.All(d => Outside(d.transform.position) == 0f);
+            bool startInside = Outside(layout.playerStartPoint.position) == 0f && room.Doors.All(d => Outside(d.transform.position) < 0.05f); // kapi kenarin ustunde
             Check("yerlesim:" + name, directions && locked && startInside && spawnToPlayer >= AstralRoom.SpawnClearance && spawnToDoor >= AstralRoom.DoorClearance && layout.enemySpawnPoints.Length >= (old.enemySpawnPoints.Length == 1 ? 1 : 3),
                 layout.enemySpawnPoints.Length + " nokta, oyuncuya " + spawnToPlayer.ToString("F2") + ", kapiya " + spawnToDoor.ToString("F2") + ", yon " + directions + ", kilitli " + locked);
             float worst = 0f, worstPlayer = 0f;
