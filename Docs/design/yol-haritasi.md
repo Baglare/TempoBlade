@@ -99,6 +99,7 @@ Ana oturumda seninle konuşarak yazılır, kod yok.
 
 ### 2A — Koşu yapısı ve elitler
 Masa kararına göre form seçiminden önceki boss'lar ve son boss öncesi bölüm kurulur; elitler gerçek odalara dengeli eklenir (eski aşama 9'un ilk yarısı). Aşama 3'teki tehlike kuralları ve "çekirdek dibinde doğunca Dash başlamıyor" yan bulgusu burada oyunda görünür hâle gelir.
+- **1D'den gelen arena nesneleri (kullanıcı isteği, 2026-12-04):** zincirden düşen levha (tehlike uyarısı + aşama 3 tehlike kuralı), kılıçla kırılan kristal siper, ağır vuruşla yarığa itilen düşman (boss'lar hariç). 1D'de yalnız `AstralSlice` altında, F8 kapısının arkasında ve Tempo/ödül vermeden kuruldu. 2A'da yerleşimleri koşu akışına ve elit odalarına göre dengelenir; elit ve mini boss'ların yarığa düşüp düşmeyeceği burada kararlaştırılır.
 
 ### 2B — TempoPedia ve eğitim çerçevesi
 **Kullanıcı kararı (2026-12-04):** TempoPedia yapılacak: oyun hakkında türlü bilgi ve yerine göre ipuçları; mob ipuçları örneğin bir mobu belli sayıda öldürünce açılır. Eğitim önerisi kabul ("Eğitim önerisi bana okey").
@@ -123,6 +124,7 @@ NPC kadrosu ve kimlikleri (hikâye temelinin şablonuyla; hizmet, romantizm aday
 - **3B Bağlamsal eğitim (öneri — "donan saniye"):** yeni bir tehdit ilk kez belirdiğinde dünya kısa bir an durur (Hub'ın donmuş anının aynı dili), tehdidin işareti vurgulanır, tek satırlık kart çıkar, sonra devam. İlk koşularda en çok ~10 an; atlanabilir, ayardan kapatılır. Her an TempoPedia'da bir sayfa ve "Dene" açar. Risk: akışı bölebilir; sayı küçük tutulur.
 - **3C NPC'ler, ilişkiler ve savaş yoldaşı:** NPC'ler Hub'da (olay tabanlı konuşma, yeni konuşma göstergesi, gizli ilişki), ilk savaş yoldaşı (model, yapay zekâ, çağırma) ve pasif yoldaş perklerinin açılması. Hub'daki saldırı tuşu kuralı da burada. Büyük olursa iki hatta bölünür: NPC/ilişki ve yoldaş.
 - **3D Oda kuralları + Vahşi ve Dev:** Masa'da seçilen oda kuralları; iki düşmanın kimliği, modeli, klipleri ve hangi odada çıkacakları.
+- **3D'ye ek — Yarık ve düşman yapay zekâsı (kullanıcı isteği, 2026-12-04, ayrı iş):** düşmanların yarığı tanıması (kendiliğinden düşmemesi, kenarda dikkatli davranması, oyuncuyu kenara sıkıştırması gibi) düşman yapay zekâsı değişikliği gerektirirse 1D'de yapılmaz; burada ayrı iş olarak ele alınır. Oda kuralları da 1D'nin üç arena nesnesinin üstüne kurulur.
 - **3E Denge 2. tur:** elit, mini boss, boss ve hedef koşu süresi.
 
 ## Dalga 4 — Yayın hazırlığı (eski aşama 10)
