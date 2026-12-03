@@ -1280,6 +1280,19 @@ public static class AstralGameplayPlaytest
         string[] shopTexts = Texts(shop);
         Check("dukkanSekmeYok", !shopTexts.Contains("Satın Al") && !shopTexts.Contains("Sat") && shopTexts.Contains("Kesen") && shopTexts.Contains("Tezgâh"),
             string.Join(" | ", shopTexts.Take(14)));
+        report["kimlik"] = identityRows = new List<object>();
+        IdentityCheck("dukkanAcilis", shop.IdentityBox, WeaponIdentityBox.ViewMode.Single, 1);
+        ShopOffer weaponOffer = ShopDayService.GetOffers().FirstOrDefault(o => o.kind == ShopOfferKind.Weapon && ShopDayService.FindWeapon(o.weaponName) != null
+            && ShopDayService.FindWeapon(o.weaponName) != Player().currentWeapon);
+        Check("dukkandaSilahTeklifi", weaponOffer != null);
+        if (weaponOffer != null)
+        {
+            shop.PickOffer(weaponOffer.slotId);
+            yield return Seconds(0.6);
+            IdentityCheck("dukkanSilah:" + weaponOffer.weaponName, shop.IdentityBox, WeaponIdentityBox.ViewMode.Compare, 2);
+            yield return ShotPanel(shop, "asama4_kimlik_dukkan");
+            yield return ShotAside(shop, shop.IdentityBox, "asama4_kimlik_dukkan_yakin");
+        }
         ShopOffer basic = ShopDayService.GetOffers().FirstOrDefault(o => o.layer == ShopLayer.Base && o.kind == ShopOfferKind.Item && !o.SoldOut);
         Check("temelStokVar", basic != null);
         if (basic != null)
@@ -1339,6 +1352,10 @@ public static class AstralGameplayPlaytest
         yield return null;
         Check("tasAraligiDaraltir", gap0 <= 0.5f || smith.GapWidth < gap0 - 1f, gap0 + " -> " + smith.GapWidth);
         yield return ShotPanel(smith, "asama4_demirci");
+        yield return Seconds(0.4);
+        IdentityCheck("demirciBuyume", smith.IdentityBox, WeaponIdentityBox.ViewMode.Growth, 2);
+        Check("demirciCumlesiBuyuyenEkseni", smith.IdentityBox.Sentence.Contains(" büyütür."), smith.IdentityBox.Sentence);
+        yield return ShotAside(smith, smith.IdentityBox, "asama4_kimlik_demirci");
         int lvl0 = data.GetWeaponLevel("Starting Weapon");
         int committed = smith.CommittedStones;
         smith.Strike();
@@ -1364,6 +1381,10 @@ public static class AstralGameplayPlaytest
         yield return null;
         Check("hayaletVar", stats.Ghost == dagger && Texts(stats).Any(x => x.EndsWith(" kuşan")));
         yield return ShotPanel(stats, "asama4_istatistik_hayalet");
+        yield return Seconds(0.4);
+        IdentityCheck("istatistikHayalet", stats.IdentityBox, WeaponIdentityBox.ViewMode.Compare, 2);
+        Check("istatistikCumlesiHayaletin", stats.IdentityBox.Sentence.Contains(dagger.DisplayName + ":"), stats.IdentityBox.Sentence);
+        yield return ShotAside(stats, stats.IdentityBox, "asama4_kimlik_istatistik");
         stats.EquipGhost();
         yield return null;
         float range1 = Player().GetEffectiveRange(), blade1 = stats.BladeLength;
@@ -2915,6 +2936,51 @@ public static class AstralGameplayPlaytest
 
     /// <summary>Ekran ustu tuvali gecici bir kameraya baglayip cizer (batchmode'da ekran goruntusu alinamaz). Yalniz arayuz
     /// gorunur; arkasi duz koyudur, oyun goruntusu yoktur.</summary>
+    // ---- Silah Kimligi (yol haritasi 1B): kutu gorunur, kip dogru, cokgen sayisi, eksenler 0..1, tek cumle ----
+
+    private static List<object> identityRows;
+
+    private static void IdentityCheck(string name, WeaponIdentityBox box, WeaponIdentityBox.ViewMode mode, int series)
+    {
+        bool shown = box != null && box.gameObject.activeInHierarchy;
+        WeaponIdentityChart chart = box != null ? box.Chart : null;
+        bool axesOk = chart != null && chart.SeriesCount == series;
+        var axes = new List<string>();
+        for (int i = 0; axesOk && i < chart.SeriesCount; i++)
+        {
+            float[] a = chart.SeriesAxes(i);
+            axesOk &= a != null && a.Length == WeaponIdentityMath.AxisCount && a.All(v => v >= 0f && v <= 1f);
+            if (a != null) axes.Add(string.Join(" ", a.Select(v => v.ToString("F2", System.Globalization.CultureInfo.InvariantCulture))));
+        }
+        string sentence = box != null ? box.Sentence : string.Empty;
+        identityRows?.Add(new Dictionary<string, object>
+        {
+            ["adim"] = name, ["kip"] = box != null ? box.Mode.ToString() : "yok", ["eksenler"] = axes,
+            ["catlak"] = chart != null ? chart.CrackAxis : -1, ["cumle"] = sentence,
+        });
+        Check("kimlik:" + name, shown && box.Mode == mode && axesOk && sentence.Length > 10 && sentence.Length < 200,
+            (box != null ? box.Mode.ToString() : "yok") + " | " + string.Join(" / ", axes) + " | " + sentence);
+    }
+
+    /// <summary>Yan sutunu kutuya kaydirip pencerenin goruntusunu alir (kutu listenin altinda kalabilir).</summary>
+    private static IEnumerator ShotAside(Component window, Component box, string name)
+    {
+        UnityEngine.UI.ScrollRect scroll = box != null ? box.GetComponentInParent<UnityEngine.UI.ScrollRect>() : null;
+        float keep = scroll != null ? scroll.verticalNormalizedPosition : 1f;
+        if (scroll != null)
+        {
+            Canvas.ForceUpdateCanvases();
+            RectTransform content = scroll.content, view = scroll.viewport != null ? scroll.viewport : (RectTransform)scroll.transform;
+            float overflow = content.rect.height - view.rect.height;
+            RectTransform br = (RectTransform)box.transform;
+            float top = -br.anchoredPosition.y - br.rect.height * (1f - br.pivot.y) - 8f; // kutunun ust kenari, icerik tepesinden
+            scroll.verticalNormalizedPosition = overflow > 1f ? Mathf.Clamp01(1f - top / overflow) : 1f;
+        }
+        yield return Seconds(0.5); // cokgen gecisi bitsin
+        yield return ShotPanel(window, name);
+        if (scroll != null) scroll.verticalNormalizedPosition = keep;
+    }
+
     private static IEnumerator ShotPanel(Component inside, string name, int width = 1600, int height = 900)
     {
         Canvas canvas = inside != null ? inside.GetComponentInParent<Canvas>(true) : null;

@@ -34,12 +34,15 @@ public class BlacksmithUI : MonoBehaviour
 
     private RectTransform origin, drawing, leftPart, rightPart;
     private RectTransform listBox, costBox, oathBox;
+    private WeaponIdentityBox identityBox;
     private TextMeshProUGUI goldText, messageText, strikeText, stoneValue;
     private Button strikeButton, stoneMinus, stonePlus;
     private GameObject stoneRow;
 
     public bool IsOpen => isOpen;
     public WeaponSO SelectedWeapon => selectedWeapon;
+    /// <summary>Silah Kimligi kutusu (simdiki seviye ve dovulurse varilacak seviye).</summary>
+    public WeaponIdentityBox IdentityBox => identityBox;
     public int CommittedStones => committedStones;
     public string ResultMessage => resultMessage;
     /// <summary>Cizilen kirik genisligi (birim; 0 = parcalar degiyor).</summary>
@@ -197,6 +200,7 @@ public class BlacksmithUI : MonoBehaviour
             stoneRow.SetActive(false);
             oathBox.gameObject.SetActive(false);
             costBox.gameObject.SetActive(false);
+            identityBox.Hide();
             strikeText.text = "Döv";
             strikeButton.interactable = false;
             messageText.text = resultMessage;
@@ -240,6 +244,8 @@ public class BlacksmithUI : MonoBehaviour
         stonePlus.interactable = attempt.stonesCommitted < maxStones;
 
         RebuildOath(weapon, current);
+        // Uyandirma seviyeyi degil nadirligi degistirir; yalniz seviye dovusu cokgeni buyutur.
+        identityBox.ShowGrowth(weapon, level, maxed || awaken ? level : attempt.targetLevel, spec);
 
         strikeText.text = maxed ? "Tam gelişim" : awaken
             ? "Döv · Uyandır (" + WeaponRarityRules.GetDisplayName(attempt.targetRarity) + ")"
@@ -441,6 +447,7 @@ public class BlacksmithUI : MonoBehaviour
         goldText.color = AtelierKit.Gold;
         messageText = AtelierKit.Text(act, string.Empty, 15f, AtelierKit.Fore);
         strikeButton = AtelierKit.Act(act, "Döv", Strike, out strikeText);
+        identityBox = WeaponIdentityBox.Create(aside); // dov dugmesinin altinda: islem kutusunu asagi itmesin
 
         ModalUIRuntimeUtility.HideSceneLeftovers(overlay);
         layoutBuilt = true;

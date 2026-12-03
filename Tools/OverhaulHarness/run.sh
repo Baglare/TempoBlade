@@ -66,6 +66,7 @@ SRC=(
   "UI/SkillTree/PerkGlyphSeed.cs"
   "UI/SkillTree/SkillTreeUiText.cs"
   "UI/HudMath.cs"
+  "UI/WeaponIdentity/WeaponIdentityMath.cs"
   "Progression/SkillTree/Runtime/Wave2XpRules.cs"
   "Progression/Nabiz/CrossPulseRules.cs"
   "Progression/SkillTree/HiddenSynergies.cs"
