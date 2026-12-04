@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 // Hat 3F: boss senaryolarinin saf kurallari (Docs/design/yazi-masasi-2.md bolum 4).
@@ -177,4 +179,111 @@ public static partial class Program
         Check("donan alan: saat-aci donusumu", FrozenFieldRules.HourOf(FrozenFieldRules.HourAngle(7)) == 7 && FrozenFieldRules.HourOf(-30f) == 11);
     }
     // ── Asama 3: ebeveynler ──
+    private static void BossEbeveyn()
+    {
+        var forms = HeroineFormChain.Default();
+        var issues = HeroineFormChain.Validate(forms);
+        Check("Dokuz Ay: sekiz form gecerli", issues.Count == 0, string.Join(", ", issues));
+        Check("Dokuz Ay: bekleme 1,4 -> 0,6 ve azalir", Near(HeroineFormChain.IntervalFor(1), 1.4f) && Near(HeroineFormChain.IntervalFor(8), 0.6f)
+            && HeroineFormChain.IntervalFor(4) < HeroineFormChain.IntervalFor(3));
+        Check("Dokuz Ay: 8. ay dort atlayis", forms[7].strikes == 4 && forms[7].move == "leap");
+        Check("Dokuz Ay: 7. ay iki ayri capadan yanki", forms[6].hasEcho && forms[6].echoAnchor != forms[6].anchor && Near(forms[6].echoDelay, 0.3f));
+        Check("Dokuz Ay: her capa en az bir kez", Enum.GetValues(typeof(HeroineAnchor)).Cast<HeroineAnchor>()
+            .All(a => forms.Any(f => f.anchor == a) || a == HeroineFormChain.WindowAnchor));
+        string b = HeroineFormChain.Broken(forms[3].line, 1);
+        Check("Dokuz Ay: tekrarda cumle kirilir", b == "Dördüncü ay... dördüncü ay kıpırdadın.", b);
+        Check("Dokuz Ay: ikinci tekrar daha kirik", HeroineFormChain.Broken(forms[3].line, 2).Length > b.Length);
+        Check("Dokuz Ay: Turkce I", HeroineFormChain.Broken(forms[0].line, 1).StartsWith("İlk ay... ilk ay"), HeroineFormChain.Broken(forms[0].line, 1));
+        var st = new NineMonthsState();
+        st.Finish(false); st.Finish(true); st.Finish(true);
+        Check("Dokuz Ay: vurulunca ay tekrarlanir", st.Month == 2 && st.Repeats == 2 && st.TotalRepeats == 2);
+        for (int i = 0; i < 7; i++) st.Finish(false);
+        Check("Dokuz Ay: sekiz temiz formdan sonra aciklik", st.AtWindow && st.Month == 9);
+        st.Finish(true);
+        Check("Dokuz Ay: aciklikta sayac durur", st.Month == 9);
+
+        var arena = new Rect(-14f, -7f, 28f, 14f);
+        bool shrinks = true, minOk = true, bandsOnFloor = true;
+        foreach (float px in new[] { -3f, 3f })
+        {
+            float area = arena.width * arena.height;
+            for (int k = 0; k < BurdenRules.Burdens; k++)
+            {
+                Rect before = BurdenRules.FloorAfter(arena, k, px), after = BurdenRules.FloorAfter(arena, k + 1, px);
+                Rect band = BurdenRules.Band(arena, k, px);
+                float a2 = after.width * after.height;
+                if (a2 >= area - 0.01f) shrinks = false;
+                area = a2;
+                if (after.width < BurdenRules.MinFloorWidth || after.height < BurdenRules.MinFloorHeight) minOk = false;
+                if (band.Overlaps(after) && Rect.MinMaxRect(Math.Max(band.xMin, after.xMin), Math.Max(band.yMin, after.yMin), Math.Min(band.xMax, after.xMax), Math.Min(band.yMax, after.yMax)).width > 0.01f
+                    && Rect.MinMaxRect(Math.Max(band.xMin, after.xMin), Math.Max(band.yMin, after.yMin), Math.Min(band.xMax, after.xMax), Math.Min(band.yMax, after.yMax)).height > 0.01f)
+                    bandsOnFloor = false;
+            }
+            Rect last = BurdenRules.FloorAfter(arena, 5, px);
+            Check("Bes Yuk: son zemin oyuncunun yarisinda (" + px + ")", px < 0 ? last.center.x < arena.center.x : last.center.x > arena.center.x, last.ToString());
+        }
+        Check("Bes Yuk: her yukte oda kuculur", shrinks);
+        Check("Bes Yuk: en kucuk zemin rahat kacilacak boyda", minOk, BurdenRules.FloorAfter(arena, 5, 3f).ToString());
+        Check("Bes Yuk: serit kalan zemine tasmaz", bandsOnFloor);
+        Check("Bes Yuk: bes cumle, bes hamle", BurdenRules.Lines.Length == 5 && BurdenRules.Moves.Length == 5);
+        Rect fl = BurdenRules.FloorAfter(arena, 1, 0f);
+        Vector2 pushed = BurdenRules.PushOut(new Vector2(-13f, 0f), BurdenRules.Band(arena, 0, 0f), fl);
+        Check("Bes Yuk: seritteki oyuncu zemine itilir", fl.Contains(pushed) && !BurdenRules.Band(arena, 0, 0f).Contains(pushed), pushed.ToString());
+        Rect son = BurdenRules.FloorAfter(arena, 5, 3f);
+        Vector2 kept = BurdenRules.KeepOn(new Vector2(arena.xMax + 4f, arena.yMin - 2f), son);
+        Check("Bes Yuk: zeminin disindaki oyuncu zemine alinir", son.Contains(kept) && BurdenRules.KeepOn(son.center, son) == son.center, kept.ToString());
+
+        var people = new List<Vector2> { new Vector2(0f, 0f) };
+        Check("donmus halk: arkasinda saklanir", FrozenPeopleRules.Hidden(new Vector2(-4f, 0f), new Vector2(3f, 0.2f), people));
+        Check("donmus halk: yaninda saklanmaz", !FrozenPeopleRules.Hidden(new Vector2(-4f, 0f), new Vector2(3f, 2.5f), people));
+        Check("donmus halk: heykelin onunde saklanmaz", !FrozenPeopleRules.Hidden(new Vector2(-4f, 0f), new Vector2(-1.5f, 0f), people));
+        var hc = new HideCounter();
+        hc.Tick(true, 0f); hc.Tick(false, 1f); hc.Tick(true, 1.2f); hc.Tick(false, 2f); hc.Tick(true, 3f);
+        Check("donmus halk: kisa acikta kalis yeni saklanis sayilmaz", hc.Count == 2, hc.Count.ToString());
+        Check("donmus halk: cumle sayaca gore", FrozenPeopleRules.MomentLine(0) == FrozenPeopleRules.LineUntouched && FrozenPeopleRules.MomentLine(2) == FrozenPeopleRules.LineShielded);
+
+        BossEbeveynVeri();
+    }
+
+    // Veri: bosslar_uygula.py ciktisi. Form zinciri varligi koddaki Default ile ayni; silah seti dort ayri silaha baglanir;
+    // iki ebeveynin uc fazi ve iki arena degisimi var (son faz durmus zaman).
+    private static void BossEbeveynVeri()
+    {
+        string a = Path.Combine(Kok(), "Assets", "_Project");
+        string chain = File.ReadAllText(Path.Combine(a, "Resources", "Bosses", "HeroineFormChain.asset")).Replace("\r\n", "\n");
+        MatchCollection months = Regex.Matches(chain, @"\n  - month: (\d+)\n    move: (\w+)\n    anchor: (\d+)\n    strikes: (\d+)");
+        List<HeroineForm> def = HeroineFormChain.Default();
+        bool same = months.Count == def.Count;
+        for (int i = 0; same && i < def.Count; i++)
+        {
+            GroupCollection g = months[i].Groups;
+            same = g[1].Value == def[i].month.ToString() && g[2].Value == def[i].move
+                   && g[3].Value == ((int)def[i].anchor).ToString() && g[4].Value == def[i].strikes.ToString();
+        }
+        Check("form zinciri verisi: varlik Default ile ayni (HeroineFormChain.asset)", same, months.Count + " form");
+
+        string set = File.ReadAllText(Path.Combine(a, "Resources", "Bosses", "ParentWeapons.asset"));
+        List<string> guids = Regex.Matches(set, @"guid: ([0-9a-f]{32}), type: 2").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+        var names = new HashSet<string>();
+        foreach (string meta in Directory.GetFiles(Path.Combine(a, "ScriptableObjects", "Weapons"), "*.asset.meta", SearchOption.AllDirectories))
+        {
+            string mt = File.ReadAllText(meta);
+            if (!guids.Any(g => mt.Contains("guid: " + g))) continue;
+            Match w = Regex.Match(File.ReadAllText(meta.Substring(0, meta.Length - 5)), @"\n  weaponName: ([^\r\n]*)");
+            if (w.Success) names.Add(w.Groups[1].Value.Trim());
+        }
+        Check("ebeveyn silahlari: dort surum, dort ayri ad", guids.Count == 4 && names.Count == 4, guids.Count + " / " + names.Count);
+
+        foreach (string boss in new[] { "Boss_Heroine", "Boss_DemonKing" })
+        {
+            string t = File.ReadAllText(Path.Combine(a, "ScriptableObjects", "Bosses", boss + ".asset")).Replace("\r\n", "\n");
+            int at = t.IndexOf("\n  v3Phases:", StringComparison.Ordinal);
+            string ph = at < 0 ? "" : t.Substring(at);
+            int phases = Regex.Matches(ph, @"\n  - name: ").Count;
+            List<string> arenas = Regex.Matches(ph, @"\n    arena: (\w+)").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+            bool exist = arenas.Count == 2 && arenas.All(n => File.Exists(Path.Combine(a, "Art", "Generated", "Environment", "astral_gothic", n + ".layout.json")));
+            Check("ebeveyn verisi: " + boss + " uc faz, iki arena degisimi", phases == 3 && exist, phases + " faz, " + string.Join("/", arenas));
+            Check("ebeveyn verisi: " + boss + " son faz durmus zaman", arenas.Count == 2 && arenas[1] == "boss_durmus_zaman");
+        }
+    }
 }

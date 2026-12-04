@@ -80,6 +80,7 @@ public static partial class Program
         Group("3F-2 Pencere: dal karari ve run kaydi", BossDalKarari);
         Group("3F-3 saniye ani cumlesi ve arena degisimi", BossSaniyeAni);
         Group("3F-4 Saniye Bekcisi: ritim ve donan alan", BossBekci);
+        Group("3F-5 ebeveynler: Dokuz Ay, Bes Yuk, donmus halk", BossEbeveyn);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

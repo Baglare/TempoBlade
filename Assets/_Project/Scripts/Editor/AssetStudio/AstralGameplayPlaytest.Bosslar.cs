@@ -26,6 +26,13 @@ public static partial class AstralGameplayPlaytest
 
     private static EnemyBoss LivingBoss() => Living().OfType<EnemyBoss>().FirstOrDefault();
 
+    private static string BossDiag()
+    {
+        RoomManager r = RoomManager.Instance;
+        return "boss yok; oda " + (r != null && r.currentRoomData != null ? r.currentRoomData.name : "-") + ", aktif " + (r != null && r.isRoomActive)
+            + ", canli " + Living().Count + " [" + string.Join(",", Living().Select(e => e.name).Take(6)) + "], " + Clock();
+    }
+
     /// <summary>Beklenmeyen duraklatma: kontrol olarak yazilir, sahipleri birakilir (sonraki boss'lar yine sinanir); kosu sayaci sifirlanir.</summary>
     private static void NoPause(string where)
     {
@@ -79,6 +86,7 @@ public static partial class AstralGameplayPlaytest
         NoPause("altyapiSonrasi");
         yield return BossBekci(rows);
         NoPause("bekciSonrasi");
+        yield return BossEbeveyn(rows);
 
         Check("senaryoBitti", true);
     }
@@ -169,6 +177,7 @@ public static partial class AstralGameplayPlaytest
         run.routeSecondChoice = choiceBefore; // sonraki bolumler temiz baslasin
         run.parentRecord.Clear();
 
+        KillScriptedBosses();
         yield return ClearRoom("altyapi");
     }
     // ───────────────────────── Asama 2: Saniye Bekcisi ─────────────────────────
@@ -274,5 +283,325 @@ public static partial class AstralGameplayPlaytest
         k.OnFieldFrozen = null;
         k.OnFieldResumed = null;
         yield return ClearRoom("bekci");
+    }
+
+    // ───────────────────────── Asama 3: ebeveynler ─────────────────────────
+
+    /// <summary>Senaryolu boss olagan hasarla olmeyebilir (can kilidi, faz esikleri): oda temizligi oncesi senaryodan oldurulur.</summary>
+    private static void KillScriptedBosses()
+    {
+        foreach (EnemyBoss b in Living().OfType<EnemyBoss>().ToList())
+            if (b.Script != null && !b.IsDead) b.KillByScript();
+    }
+
+    private static EnemyDamagePayload BossHit(float damage, bool heavy) => new EnemyDamagePayload
+    {
+        healthDamage = damage,
+        stabilityDamage = heavy ? 100000f : 0f,
+        hasExplicitStabilityDamage = true,
+        hitDirection = Vector2.right,
+        instigator = Player() != null ? Player().gameObject : null,
+    };
+
+    /// <summary>Can esigin altina iner (gard/gecis arasi hasari yutabilir: birkac deneme), faz beklenir.</summary>
+    private static IEnumerator DropToPhase(EnemyBoss boss, float health01, int phase)
+    {
+        double until = EditorApplication.timeSinceStartup + 12.0;
+        while (boss != null && !boss.IsDead && boss.PhaseIndex < phase && EditorApplication.timeSinceStartup < until)
+        {
+            float want = boss.BossMaxHealth * health01;
+            if (boss.BossHealth > want) boss.TakeDamage(boss.BossHealth - want);
+            yield return Seconds(0.3);
+        }
+    }
+
+    private static void SetPlayerInvulnerable(bool on)
+    {
+        PlayerController pc = Player() != null ? Player().GetComponent<PlayerController>() : null;
+        if (pc != null) pc.IsInvulnerable = on;
+    }
+
+    private static bool OnScreen(Vector2 p)
+    {
+        Camera cam = IsoStage.ActiveCamera;
+        if (cam == null) return false;
+        Vector3 v = cam.WorldToViewportPoint(new Vector3(p.x, p.y, Iso3DSettings.DepthForY(p.y))); // 2D katman zemine izdusurulur
+        return v.z > 0f && v.x >= 0.02f && v.x <= 0.98f && v.y >= 0.02f && v.y <= 0.98f;
+    }
+
+    private static IEnumerator BossEbeveyn(List<object> rows)
+    {
+        RunManager run = RunManager.Instance;
+        TempoBladeForm formBefore = HeroFormState.Current;
+        RouteSecondChoice choiceBefore = run.routeSecondChoice;
+        run.parentRecord.Clear();
+        run.routeSecondChoice = RouteSecondChoice.None;
+        SaveData save = SaveManager.Instance.data;
+
+        // ── Heroine (ilk ebeveyn; rota formu yok: ikinci secim paneli gelmez) ──
+        HeroFormState.SetForm(TempoBladeForm.None, false);
+        yield return StartRoom("Route/Room_Boss_Heroine.asset", null);
+        yield return ReachBoss();
+        EnemyBoss boss = LivingBoss();
+        HeroineScript h = boss != null ? boss.Script as HeroineScript : null;
+        Check("heroine:senaryoBagli", h != null && h.FirstParent && boss.Profile.HasV3Phases && boss.Profile.v3Phases.Count == 3,
+            boss == null ? "boss yok" : boss.Profile.displayName);
+        if (h == null) yield break;
+        string arena0 = BossArena.CurrentScene;
+        float fightStart = Time.time;
+        BossShot("heroine_01_saray_avlusu");
+
+        yield return DropToPhase(boss, 0.6f, 1);
+        yield return Seconds(0.8);
+        Rect corridor = h.Corridor;
+        Check("heroine:faz2KacisKoridoru", boss.PhaseIndex == 1 && BossArena.CurrentScene == "boss_taht_salonu" && corridor.width > 5f && corridor.width < 6f
+            && corridor.Contains((Vector2)Player().transform.position) && corridor.Contains((Vector2)boss.transform.position),
+            arena0 + " -> " + BossArena.CurrentScene + ", koridor " + corridor);
+        BossShot("heroine_02_kacis_koridoru");
+
+        // Geri cekilme: oyuncu yaklasinca koridorun ekseninde uzaklasir.
+        int retreats0 = h.Retreats;
+        float gapBefore = -1f, gapAfter = -1f;
+        double until = EditorApplication.timeSinceStartup + 10.0;
+        while (h.Retreats == retreats0 && EditorApplication.timeSinceStartup < until)
+        {
+            Vector2 b = boss.transform.position;
+            Vector2 at = new Vector2(corridor.center.x, Mathf.Clamp(b.y - 2f, corridor.yMin + 0.8f, corridor.yMax - 0.8f));
+            PlacePlayer(at);
+            gapBefore = Vector2.Distance(at, b);
+            yield return null;
+        }
+        if (h.Retreats > retreats0)
+        {
+            yield return Seconds(0.6);
+            gapAfter = Vector2.Distance(Player().transform.position, boss.transform.position);
+        }
+        Check("heroine:geriCekilir", h.Retreats > retreats0 && gapAfter > gapBefore + 0.8f, gapBefore.ToString("F2") + " -> " + gapAfter.ToString("F2"));
+
+        // Bohca: kacarken (gozlem/konumlanma) gelen vurus seker; donup vururken acik.
+        float deflectLoss = -1f, openLoss = -1f;
+        until = EditorApplication.timeSinceStartup + 12.0;
+        while ((deflectLoss < 0f || openLoss < 0f) && EditorApplication.timeSinceStartup < until)
+        {
+            EnemyBrainState st = boss.BrainStateNow;
+            bool carrying = st == EnemyBrainState.Observe || st == EnemyBrainState.Position;
+            if (!boss.IsInScriptedPause && carrying && deflectLoss < 0f)
+            {
+                float before = boss.BossHealth;
+                int d0 = h.BundleDeflects;
+                boss.TakeDamage(BossHit(4f, false));
+                if (h.BundleDeflects > d0) deflectLoss = before - boss.BossHealth;
+            }
+            else if (!boss.IsInScriptedPause && (st == EnemyBrainState.Prepare || st == EnemyBrainState.Commit || st == EnemyBrainState.Recover) && openLoss < 0f)
+            {
+                float before = boss.BossHealth;
+                boss.TakeDamage(BossHit(4f, false));
+                openLoss = before - boss.BossHealth;
+            }
+            // Oyuncu Heroine'e yakin kalir (hamle baslatsin).
+            Vector2 b = boss.transform.position;
+            PlacePlayer(new Vector2(b.x, Mathf.Clamp(b.y - 1.6f, corridor.yMin + 0.8f, corridor.yMax - 0.8f)));
+            yield return Seconds(0.1);
+        }
+        Check("heroine:bohcaSeker", Mathf.Approximately(deflectLoss, 0f) && h.BundleDeflects > 0, "kayip " + deflectLoss + ", sekme " + h.BundleDeflects);
+        Check("heroine:donupVururkenAcik", openLoss > 0f, "kayip " + openLoss);
+
+        // Faz 3: saniye ani, Dokuz Ay.
+        float momentScale = -1f;
+        string momentLine = null;
+        bool chainStarted = false, windowOpened = false;
+        float healthAtChain = -1f, healthAtWindow = -1f;
+        h.OnChainStarted = s => { chainStarted = true; healthAtChain = boss.BossHealth; };
+        h.OnWindowOpened = s => { windowOpened = true; healthAtWindow = boss.BossHealth; };
+        SetPlayerInvulnerable(true);
+        yield return DropToPhase(boss, 0.3f, 2);
+        yield return Until(() => SecondMoment.Active, 4);
+        yield return null;
+        momentScale = Time.timeScale;
+        momentLine = h.LastMomentLine;
+        BossShot("heroine_03_saniye_ani");
+        yield return Until(() => chainStarted, 12);
+        Check("heroine:saniyeAni", Mathf.Approximately(momentScale, 0f) && momentLine != null && momentLine.StartsWith("Seni kimsenin silahı olma diye kaçırdım."),
+            momentScale + " / " + momentLine);
+        Check("heroine:dogumOdasi", boss.PhaseIndex == 2 && BossArena.CurrentScene == "boss_durmus_zaman" && h.Anchors.Count == 5, BossArena.CurrentScene + ", capa " + h.Anchors.Count);
+
+        // Zincir: 2. ayda vurulmus sayilir (ay tekrarlanir); gerisi temiz. Capalar ekranda mi (kamera kurali)?
+        var anchorsSeen = new HashSet<HeroineAnchor>();
+        int offScreen = 0, screenSamples = 0;
+        bool injected = false, lightHitDuringChain = false;
+        float lightLoss = -1f;
+        until = EditorApplication.timeSinceStartup + 90.0;
+        while (!windowOpened && EditorApplication.timeSinceStartup < until)
+        {
+            anchorsSeen.Add(h.CurrentAnchor);
+            foreach (Vector2 a in h.Anchors.Values) { screenSamples++; if (!OnScreen(a)) offScreen++; }
+            if (!injected && h.Months.Month == 2 && boss.BrainStateNow == EnemyBrainState.Commit)
+            {
+                Player().currentHealth = Mathf.Max(1f, Player().currentHealth - 1f);
+                injected = true;
+            }
+            if (!lightHitDuringChain && h.Months.Month == 3)
+            {
+                float before = boss.BossHealth;
+                boss.TakeDamage(BossHit(40f, false));
+                boss.TakeDamage(BossHit(40f, true));
+                lightLoss = before - boss.BossHealth;
+                lightHitDuringChain = true;
+            }
+            if (h.Months.Month == 5 && h.FormsStruck > 0 && Time.frameCount % 240 == 0) BossShot("heroine_04_dokuz_ay");
+            yield return null;
+        }
+        float chainSeconds = windowOpened ? h.WindowOpenedAt - h.ChainStartedAt : -1f;
+        Check("heroine:dokuzAyAciklik", windowOpened && h.Months.AtWindow && h.Months.Month == 9, "ay " + h.Months.Month + ", " + chainSeconds.ToString("F1") + " sn");
+        Check("heroine:sekizFormVurdu", h.FormsStruck >= 11 + 1 && h.EchoStrikes >= 1, "vurus " + h.FormsStruck + ", yanki " + h.EchoStrikes);
+        Check("heroine:ayTekrarlandi", injected && h.Months.TotalRepeats >= 1 && h.SaidLines.Any(l => l.StartsWith("İkinci ay... ikinci ay")),
+            "tekrar " + h.Months.TotalRepeats + " [" + string.Join(" | ", h.SaidLines.Take(4)) + "]");
+        Check("heroine:capalarArasi", anchorsSeen.Count >= 4, string.Join(",", anchorsSeen));
+        Check("heroine:formlardaCanKilitli", lightHitDuringChain && Mathf.Approximately(lightLoss, 0f) && Mathf.Abs(healthAtWindow - healthAtChain) < 0.01f,
+            "kayip " + lightLoss + ", can " + healthAtChain + " -> " + healthAtWindow);
+        Check("heroine:capalarEkranda", screenSamples > 0 && offScreen == 0, offScreen + "/" + screenSamples + " ekran disi");
+        BossShot("heroine_05_pencere");
+
+        // Pencere: hafif vurus can dusurmez; gecerse Given (cumle tamamlanir, verilen kilic, secim panele kalir).
+        float wBefore = boss.BossHealth;
+        boss.TakeDamage(BossHit(40f, false));
+        float wLight = wBefore - boss.BossHealth;
+        yield return Until(() => h.Window.Outcome != ParentWindowOutcome.None, 6);
+        float windowSeconds = Time.time - h.WindowOpenedAt;
+        Check("heroine:pencereHafifVurusaKapali", Mathf.Approximately(wLight, 0f), wLight);
+        Check("heroine:pencereGecti", h.Window.Outcome == ParentWindowOutcome.Given && run.parentRecord.firstParent == ParentWindowOutcome.Given
+            && run.routeSecondChoice == RouteSecondChoice.None && boss.LastSaidLine == HeroineFormChain.WindowLineGiven,
+            h.Window.Outcome + " / " + windowSeconds.ToString("F2") + " sn / " + boss.LastSaidLine);
+        Check("heroine:verilenKilic", h.LastWeaponGranted == "Annenin Kilici (Verilen)" && save.unlockedWeapons.Contains("Annenin Kilici (Verilen)"), h.LastWeaponGranted);
+        yield return Until(() => boss == null || boss.IsDead, 5);
+        Check("heroine:cekilir", boss == null || boss.IsDead);
+        rows.Add(new Dictionary<string, object> { ["olcu"] = "heroine", ["zincirSn"] = Math.Round(chainSeconds, 2), ["tekrar"] = h.Months.TotalRepeats,
+            ["vurus"] = h.FormsStruck, ["yanki"] = h.EchoStrikes, ["capa"] = anchorsSeen.Count, ["ekranDisi"] = offScreen, ["pencereSn"] = Math.Round(windowSeconds, 2),
+            ["dovusSn"] = Math.Round(Time.time - fightStart, 1), ["cumleler"] = h.SaidLines });
+        SetPlayerInvulnerable(false);
+        h.OnChainStarted = h.OnWindowOpened = null;
+        yield return ClearRoom("heroine");
+        run.parentRecord.Clear();
+        run.routeSecondChoice = RouteSecondChoice.None;
+
+        // ── Demon King (ilk ebeveyn; rota formu yok) ──
+        yield return StartRoom("Route/Room_Boss_DemonKing.asset", null);
+        yield return ReachBoss();
+        boss = LivingBoss();
+        DemonKingScript d = boss != null ? boss.Script as DemonKingScript : null;
+        Check("dk:senaryoBagli", d != null && d.FirstParent, boss == null ? BossDiag() : boss.Profile.displayName);
+        if (d == null) yield break;
+        fightStart = Time.time;
+        yield return DropToPhase(boss, 0.6f, 1);
+        yield return Seconds(0.8);
+        Check("dk:faz2DonmusHalk", boss.PhaseIndex == 1 && BossArena.CurrentScene == "boss_saray_avlusu" && d.People.Count == 6, BossArena.CurrentScene + ", halk " + d.People.Count);
+        BossShot("dk_01_donmus_halk");
+
+        // Saklanis: oyuncu bir heykelin arkasinda; DK vurmaz, dolanir. Her saklanis sayilir.
+        int held0 = d.HeldForPeople;
+        int hiddenFrames = 0, frames = 0;
+        until = EditorApplication.timeSinceStartup + 4.0;
+        while (EditorApplication.timeSinceStartup < until)
+        {
+            Vector2 b = boss.transform.position;
+            Vector2 s = d.People.OrderBy(p => Vector2.Distance(p, b)).First();
+            Vector2 behind = s + (s - b).normalized * 1.0f;
+            PlacePlayer(behind);
+            frames++;
+            if (FrozenPeopleRules.Hidden(b, behind, d.People)) hiddenFrames++;
+            yield return null;
+        }
+        PlacePlayer(boss.transform.position + new Vector3(0f, -2.5f, 0f));
+        Check("dk:halkinArkasindaVurmaz", d.HeldForPeople > held0 && hiddenFrames > frames / 2, "tutulan " + (d.HeldForPeople - held0) + ", saklı kare " + hiddenFrames + "/" + frames);
+        Check("dk:saklanisSayilir", d.Hides.Count >= 1, d.Hides.Count);
+        BossShot("dk_02_saklanis");
+
+        // Faz 3: saniye ani (saklanildi: "Onlari kalkan yaptin."), Bes Yuk.
+        chainStarted = windowOpened = false;
+        d.OnChainStarted = s2 => chainStarted = true;
+        d.OnWindowOpened = s2 => { windowOpened = true; healthAtWindow = boss.BossHealth; };
+        SetPlayerInvulnerable(true);
+        yield return DropToPhase(boss, 0.3f, 2);
+        yield return Until(() => SecondMoment.Active, 4);
+        yield return null;
+        momentLine = d.LastMomentLine;
+        BossShot("dk_03_saniye_ani");
+        yield return Until(() => chainStarted, 12);
+        Check("dk:saniyeAniSayacaGore", momentLine != null && momentLine.StartsWith(FrozenPeopleRules.LineShielded) && momentLine.Contains("Halkım için.")
+            && run.parentRecord.hidBehindPeople == d.Hides.Count, momentLine + " / " + run.parentRecord.hidBehindPeople);
+        Rect floor0 = d.Floor;
+        bool pushedTried = false;
+        int pushed0 = d.PlayerPushedOut;
+        until = EditorApplication.timeSinceStartup + 60.0;
+        while (!windowOpened && EditorApplication.timeSinceStartup < until)
+        {
+            if (!pushedTried && d.SaidLines.Count == 1 && d.OpenBands.Count == 0)
+            {
+                // Ilk yukun uyarilan seridinin ortasina girer: serit acilinca zemine itilir.
+                Transform tg = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).FirstOrDefault(t => t.name == "Yuk_1_Uyari");
+                LineRenderer lr = tg != null ? tg.GetComponentInChildren<LineRenderer>() : null;
+                if (lr != null)
+                {
+                    PlacePlayer((lr.GetPosition(0) + lr.GetPosition(2)) * 0.5f);
+                    pushedTried = true;
+                }
+            }
+            if (d.OpenBands.Count == 3 && Time.frameCount % 120 == 0) BossShot("dk_04_bes_yuk");
+            yield return null;
+        }
+        bool onFloor = d.Floor.Contains((Vector2)Player().transform.position);
+        Check("dk:besYuk", windowOpened && d.BurdensDropped == BurdenRules.Burdens && d.OpenBands.Count == BurdenRules.Burdens
+            && d.SaidLines.SequenceEqual(BurdenRules.Lines), d.BurdensDropped + " yuk [" + string.Join(" ", d.SaidLines) + "]");
+        Check("dk:odaKuculur", d.Floor.width * d.Floor.height < floor0.width * floor0.height * 0.5f && onFloor,
+            floor0 + " -> " + d.Floor + ", oyuncu zeminde " + onFloor + " " + (Vector2)Player().transform.position);
+        Check("dk:seritteOyuncuItilir", pushedTried && d.PlayerPushedOut > pushed0, (d.PlayerPushedOut - pushed0).ToString());
+        BossShot("dk_05_pencere");
+
+        // Pencere: agir darbeyle oldurulur -> Taken (cumle kesilir, yariga duser, alinan silah, menusuz oldur).
+        int heavyHits = 0;
+        until = EditorApplication.timeSinceStartup + 3.0;
+        while (boss != null && !boss.IsDead && d.Window.Open && EditorApplication.timeSinceStartup < until)
+        {
+            boss.TakeDamage(BossHit(Mathf.Max(30f, boss.BossMaxHealth * 0.2f), true));
+            heavyHits++;
+            yield return Seconds(0.25);
+        }
+        Check("dk:pencereAgirDarbe", heavyHits >= 2 && heavyHits <= 6 && d.Window.Outcome == ParentWindowOutcome.Taken, heavyHits + " darbe, " + d.Window.Outcome);
+        Check("dk:yarigaDuser", d.FellIntoRift);
+        Check("dk:alinanSilah", d.LastWeaponGranted == "Babanin Boynuzu (Alinan)" && save.unlockedWeapons.Contains("Babanin Boynuzu (Alinan)"), d.LastWeaponGranted);
+        Check("dk:menusuzOldur", run.routeSecondChoice == RouteSecondChoice.KillOther && run.parentRecord.firstParent == ParentWindowOutcome.Taken, run.routeSecondChoice.ToString());
+        rows.Add(new Dictionary<string, object> { ["olcu"] = "demonKing", ["saklanis"] = d.Hides.Count, ["tutulan"] = d.HeldForPeople,
+            ["yuk"] = d.BurdensDropped, ["itilen"] = d.PlayerPushedOut, ["agirDarbe"] = heavyHits, ["dovusSn"] = Math.Round(Time.time - fightStart, 1) });
+        SetPlayerInvulnerable(false);
+        d.OnChainStarted = d.OnWindowOpened = null;
+        yield return Seconds(0.8);
+        KillScriptedBosses();
+        yield return ClearRoom("dk");
+
+        // ── Obur ebeveyn (Insan rotasi, oldur dali): faz 1'i atlar, ilk cumlesi Pencere'yi bilir ──
+        HeroFormState.SetForm(TempoBladeForm.Human, false);
+        RouteDefinition route = RouteFlow.CurrentRoute;
+        Check("obur:insanRotasi", route != null && route.parentBossRoom != null && route.parentBossRoom.name == "Room_Boss_DemonKing",
+            route != null && route.parentBossRoom != null ? route.parentBossRoom.name : "rota yok");
+        RoomSO other = route != null ? route.otherParentBossRoom : null;
+        Check("obur:rotadaVar", other != null && RouteFlow.IsOtherParentFight(other), other != null ? other.name : "yok");
+        if (other != null)
+        {
+            yield return StartRoom("Route/" + other.name + ".asset", null);
+            yield return ReachBoss();
+            boss = LivingBoss();
+            ParentScript o = boss != null ? boss.Script as ParentScript : null;
+            yield return Seconds(0.6);
+            Check("obur:faz1Atlanir", o != null && !o.FirstParent && boss.PhaseIndex == 1 && BossArena.CurrentScene == "boss_taht_salonu",
+                o == null ? (boss == null ? BossDiag() : "senaryo yok") : boss.PhaseIndex + " / " + BossArena.CurrentScene);
+            Check("obur:ilkCumle", o != null && o.OpeningLine == "Sözünü bile bitirtmedin.", o != null ? o.OpeningLine : "-");
+            BossShot("obur_01_faz2");
+            KillScriptedBosses();
+            yield return ClearRoom("obur");
+        }
+
+        run.parentRecord.Clear();
+        run.routeSecondChoice = choiceBefore;
+        HeroFormState.SetForm(formBefore, false);
     }
 }

@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 705c0d54dd004e7abdc45c244bc879cc, type: 3}
+  m_Name: HeroineFormChain
+  m_EditorClassIdentifier: Assembly-CSharp::HeroineFormChainSO
+  forms:
+  - month: 1
+    move: dash
+    anchor: 3
+    strikes: 1
+    strikeGap: 0.45
+    hasEcho: 0
+    echoAnchor: 1
+    echoDelay: 0.3
+    line: "\u0130lk ay seni bilmiyordum. Yaln\u0131z yoruluyordum."
+  - month: 2
+    move: leap
+    anchor: 1
+    strikes: 1
+    strikeGap: 0.45
+    hasEcho: 0
+    echoAnchor: 1
+    echoDelay: 0.3
+    line: "\u0130kinci ay sabahlar\u0131 k\u0131l\u0131c\u0131m\u0131 tutamad\u0131m."
+  - month: 3
+    move: shadow_dash
+    anchor: 0
+    strikes: 1
+    strikeGap: 0.45
+    hasEcho: 0
+    echoAnchor: 1
+    echoDelay: 0.3
+    line: "\u00dc\u00e7\u00fcnc\u00fc ay kimseye s\u00f6ylemedim. Ona bile."
+  - month: 4
+    move: chain
+    anchor: 2
+    strikes: 1
+    strikeGap: 0.45
+    hasEcho: 0
+    echoAnchor: 1
+    echoDelay: 0.3
+    line: "D\u00f6rd\u00fcnc\u00fc ay k\u0131p\u0131rdad\u0131n. Sava\u015f masas\u0131nda g\u00fcld\u00fcm."
+  - month: 5
+    move: delayed
+    anchor: 4
+    strikes: 1
+    strikeGap: 0.45
+    hasEcho: 0
+    echoAnchor: 1
+    echoDelay: 0.3
+    line: "Be\u015finci ay sana ad arad\u0131m... hepsi silah ad\u0131yd\u0131."
+  - month: 6
+    move: ground_slam
+    anchor: 3
+    strikes: 1
+    strikeGap: 0.45
+    hasEcho: 0
+    echoAnchor: 1
+    echoDelay: 0.3
+    line: "Alt\u0131nc\u0131 ay z\u0131rh\u0131m kapanmad\u0131. Ben de \u00e7\u0131kard\u0131m."
+  - month: 7
+    move: dash
+    anchor: 0
+    strikes: 1
+    strikeGap: 0.45
+    hasEcho: 1
+    echoAnchor: 1
+    echoDelay: 0.3
+    line: "Yedinci ay \u00f6\u011frendim: ikisi de seni istiyordu."
+  - month: 8
+    move: leap
+    anchor: 1
+    strikes: 4
+    strikeGap: 0.45
+    hasEcho: 0
+    echoAnchor: 1
+    echoDelay: 0.3
+    line: "Sekizinci ay... ka\u00e7acak yer arad\u0131m. Senin i\u00e7in. Senin i\u00e7in!"

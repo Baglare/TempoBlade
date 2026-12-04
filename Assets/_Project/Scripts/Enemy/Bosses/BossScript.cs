@@ -68,6 +68,8 @@ public abstract class BossScript : MonoBehaviour
         switch (kind)
         {
             case BossScriptKind.SecondKeeper: s = boss.gameObject.AddComponent<SecondKeeperScript>(); break;
+            case BossScriptKind.Heroine: s = boss.gameObject.AddComponent<HeroineScript>(); break;
+            case BossScriptKind.DemonKing: s = boss.gameObject.AddComponent<DemonKingScript>(); break;
             default: break;
         }
         if (s != null) s.Bind(boss);

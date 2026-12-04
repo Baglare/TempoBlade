@@ -56,8 +56,13 @@ public partial class EnemyBoss
     /// <summary>Boss repligi (giris/asama/olum ile ayni kanal).</summary>
     public void SayLine(string line)
     {
-        if (!string.IsNullOrEmpty(line)) Say(line);
+        if (string.IsNullOrEmpty(line)) return;
+        LastSaidLine = line;
+        Say(line);
     }
+
+    /// <summary>Senaryonun son soyledigi cumle (test okur).</summary>
+    public string LastSaidLine { get; private set; }
 
     /// <summary>Kisa hamle haberi.</summary>
     public void TellText(string text)
@@ -138,6 +143,18 @@ public partial class EnemyBoss
         GameObject proj = Instantiate(projectilePrefab, origin, Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg));
         LaunchBolt(proj, dir, 0);
         return proj != null ? proj.GetComponent<BossProjectile>() : null;
+    }
+
+    /// <summary>
+    /// Senaryo alan vurusu (Heroine'in 7. ay yankisi): oyuncu yaricap icindeyse alan yolundan (yalniz kacinma) hamle hasariyla.
+    /// Hamle verilmezse surenin ya da gecerli fazin ilk hamlesinin hasari kullanilir.
+    /// </summary>
+    public void ScriptAreaHit(Vector2 center, float radius, string moveId)
+    {
+        if (dead) return;
+        AttackDefinition m = FindMove(moveId) ?? CurrentMove;
+        if (m == null) return;
+        StrikeArea(center, radius, m);
     }
 
     /// <summary>Hamle tanimi (gecerli fazin listesinde; yoksa null).</summary>

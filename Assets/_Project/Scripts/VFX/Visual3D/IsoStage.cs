@@ -75,6 +75,13 @@ public class IsoStage : MonoBehaviour
     /// <summary>Dilim kamera deneyi: zemin normali cevresinde donus (derece) ve kadraj carpani. Varsayilan 0 ve 1.</summary>
     public static float SliceYaw { get; set; }
     public static float SliceZoom { get; set; } = 1f;
+    /// <summary>
+    /// Hat 3F boss kadraji (oyun duzlemi): doluyken kadraj bu dikdortgene ortalanir ve onu ekrana alacak kadar acilir (yalniz
+    /// acar, daraltmaz; 0,6 sn gecis). 2D yakalama ve sahne kamerasi birlikte kayar (nisan tutarli). Bos: eski davranis.
+    /// </summary>
+    public static Rect? BossFrame { get; set; }
+    private float bossBlend;
+    private Rect bossFrameLast;
 
     private bool active;
     private bool shaderMissing;
@@ -120,6 +127,7 @@ public class IsoStage : MonoBehaviour
         SliceFocusShift = Vector2.zero;
         SliceYaw = 0f;
         SliceZoom = 1f;
+        BossFrame = null;
     }
 
     /// <summary>Play'de sahne kipi nesnesi yoksa olusturur (sahneyle birlikte yok olur, sonraki sahnede yeniden kurulur).</summary>
@@ -383,6 +391,7 @@ public class IsoStage : MonoBehaviour
         if (AstralSlice.Active) mainPosition += (Vector3)SliceFocusShift;
         float mainSize = Mathf.Max(0.5f, source.orthographicSize);
         float aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : source.aspect;
+        ApplyBossFrame(ref mainPosition, ref mainSize, aspect);
 
         // 2D yakalama: ana kamerayla ayni merkez, daha genis alan.
         float cover = Mathf.Max(1f, coverage);
@@ -443,6 +452,36 @@ public class IsoStage : MonoBehaviour
     }
 
     private static Vector3 OnGround(float x, float y) => new Vector3(x, y, Iso3DSettings.DepthForY(y));
+
+    // Hat 3F: kadraj dikdortgeninin dort kosesi ekrana sigacak sahne boyu (kapali form: kamera uzayinda kose >= gorus konisi).
+    private void ApplyBossFrame(ref Vector3 mainPosition, ref float mainSize, float aspect)
+    {
+        if (BossFrame.HasValue) bossFrameLast = BossFrame.Value;
+        bossBlend = Mathf.MoveTowards(bossBlend, BossFrame.HasValue ? 1f : 0f, Time.unscaledDeltaTime / 0.6f);
+        if (bossBlend <= 0f) return;
+        Rect f = bossFrameLast;
+        Quaternion rotation = Quaternion.Euler(-extraPitch, 0f, 0f);
+        float scale = Mathf.Max(0.2f, zoom) * currentTierZoom;
+        if (AstralSlice.Active && (SliceYaw != 0f || SliceZoom != 1f))
+        {
+            rotation = Quaternion.AngleAxis(SliceYaw, Iso3DSettings.Tilt * Vector3.up) * rotation;
+            scale *= SliceZoom;
+        }
+        float tanH = Mathf.Tan(Mathf.Clamp(fieldOfView, 5f, 80f) * 0.5f * Mathf.Deg2Rad);
+        Vector3 center = OnGround(f.center.x, f.center.y);
+        Quaternion inv = Quaternion.Inverse(rotation);
+        const float fill = 0.9f;
+        float need = 0f;
+        for (int i = 0; i < 4; i++)
+        {
+            Vector3 a = inv * (OnGround(i % 2 == 0 ? f.xMin : f.xMax, i < 2 ? f.yMin : f.yMax) - center);
+            need = Mathf.Max(need, Mathf.Abs(a.x) / (tanH * Mathf.Max(0.1f, aspect) * fill) - a.z, Mathf.Abs(a.y) / (tanH * fill) - a.z);
+        }
+        float wantMain = Mathf.Max(mainSize, need * tanH / Mathf.Max(0.01f, scale));
+        float k = Mathf.SmoothStep(0f, 1f, bossBlend);
+        mainPosition = Vector3.Lerp(mainPosition, new Vector3(f.center.x, f.center.y, mainPosition.z), k);
+        mainSize = Mathf.Lerp(mainSize, wantMain, k);
+    }
 }
 
 /// <summary>
