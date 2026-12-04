@@ -1,6 +1,6 @@
 # Bağlamsal Parry animasyonları ve İblis Eli (Dalga 2, hat 2D)
 
-Durum: **çalışıyor (2026-12-04).** Bu belge kararları, eşleşme tablosunu ve doğrulama durumunu tutar. Altyapı: `animasyon-altyapisi.md` (27 Kasım), fabrika: `Docs/AssetStudio/ANIMASYON_FABRIKASI.md`.
+Durum: **uygulandı, kullanıcının Play denemesi bekleniyor (2026-12-04).** Bu belge kararları, eşleşme tablosunu ve doğrulama durumunu tutar. Altyapı: `animasyon-altyapisi.md` (27 Kasım), fabrika: `Docs/AssetStudio/ANIMASYON_FABRIKASI.md`.
 
 ## 1. Kullanıcı kararları (2026-12-04)
 - **Başlangıç çiftleri:** dört ailenin hepsi: Piyade yatay kesiği, saplamalar (Düellocu, Suikastçı), Muhafız yere vuruşu, ağır zincir ve yukarıdan iniş.
@@ -55,3 +55,27 @@ Sayılar: sınır = toparlanma + sonuca bağlı bekleme × en kısa bağlam çar
 | `Editor/AssetStudio/AstralAnimBridge.cs` | `kind: parry` + `defenseMove` olan klibi sete savunma klibi olarak kaydeder |
 | `Tools/AssetStudio/defense_specs.py` | Karşılama tariflerini her silahın genel Parry tarifinden üretir |
 | `Tools/OverhaulHarness/DefenseAnimTests.cs` | Seçim ve kural süresi testleri |
+
+## 7. Üretim ve doğrulama (2026-12-04)
+**Klipler:** 54 tariften 47'si fabrika kabulünü geçti ve dilimde (`AstralV2/Hero/Hero_<Silah>_<Hareket>`). Silah başına:
+
+| Silah | RTL | LTR | Saplama | Yukarıdan | Ağır | Kanlı Kabul |
+|---|---|---|---|---|---|---|
+| Kılıç, Katana, Büyük Kılıç, Tırpan, Savaş Çekici, Çift Hançer, İblis Eli | var | var | var | var | var | var |
+| Çift Kılıç | **yok** | var | **yok** | var | var | var |
+| Mızrak | **yok** | **yok** | **yok** | var | **yok** | **yok** |
+
+"Yok" olan durumda genel Parry klibi oynar (`defense_specs.py` `EXCLUDE`). Nedenleri: mızrakta uzun sap destek dirseğini her yayda 35-56 derece sıçratıyor (eşik 30; daha uzun klip ve küçük yay da çözmedi); çift kılıçta uzun bıçaklar sağdan sola ve saplamada birbirine değiyor (eşik 0,012 m).
+
+**Testler:**
+- Harness: OverhaulHarness 5264 PASS / 0 FAIL (seçim, kural süresi, tampon aynı karede, Kusursuz'da anahtar poz), OmurgaHarness 526 PASS / 0 FAIL. Derleme denetimi iki birimde 0 hata.
+- Unity (izole kopya, `-tbParry2D`, kayıt `TempoBlade_AstralTest`): 26/26. Piyade ve Düellocu'ya karşı altı Kusursuz Parry: `slash`, `h_slash` → `Parry_RTL`, `lunge`, `thrust` → `Parry_Thrust`, `vertical_slash` → `Parry_Overhead`; klip temas pozundan başlar, karşılama tam 0,112 sn. Bir önceki koşuda Düellocu'nun mermisi Parry'lendi: saptırma sayıldı, genel klip kaldı. Görüntüler ve rapor `Docs/AssetStudio/onizleme/parry2d/oyun/`. Kullanıcı kayıtları dokunulmadı (önce/sonra özeti aynı).
+
+**Kalan çiftler:** Muhafız yere vuruşu ve ağır inişler yalnız Kanlı Kabul'de görünür; Unity testi Kanlı Kabul'ü ve sıradan (Kusursuz olmayan) Parry'yi oyunda tetiklemedi (harness ve seçim testi kapsıyor). Vahşi ağır zinciri oyunda denenmedi. Mermi saptırma için kural yok (genel klip). Kusursuz Parry'ye özel klip yok (aynı yönün Parry klibi temas pozundan).
+
+**Bilinen eksikler:**
+- Mızrağın beş, çift kılıcın iki karşılaması (yukarıdaki tablo).
+- İblis Eli'nin efekt profilleri tarif olarak var, dilimdeki efekt varlıkları üretilmedi (render-vfx koşusu; şimdilik varsayılan profil).
+- İblis Eli silah denetimi iki uyarı verdi (birkaç bozuk yüz, erişim kaynağı uyumu); hata yok.
+- Klipler yalnız dilim (F8) görünümünde oynar; eski görünüm ve F8 düzeni Dalga 4'e kadar korunur.
+- Oyunda gözle Play denemesi kullanıcıda.
