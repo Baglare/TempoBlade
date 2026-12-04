@@ -67,6 +67,28 @@ Eşikler (öneri): Tanıdık 10, Güven 30, Yakınlık 60, Bağlılık 100. Eşi
 - Nare ile Veşa arasındaki gerilim romantizme göre değişir: biri seçilince öbürünün ona bir gümüş konuşması açılır. Kıskançlık mekaniği yoktur; bağ düşmez.
 - Romantizm bir kez ve yalnız bir altın sahneyle bitirilebilir ("ayrılık"). Geri alınamaz; o NPC ile dostluk sürer.
 
+### 3.1 Romantizm ile dostluğun ayrımı
+Kullanıcı isteği (2026-12-04): "Romantizmi de dikkatli ayırt ettir ya lütfen." Aşağıdakiler bunun kurallarıdır (öneri).
+
+1. **Romantizm kazara başlamaz.** Yalnız oyuncunun açık seçimiyle başlar. Romantik diyalog seçenekleri görünür bir işaret taşır (öneri: seçeneğin yanında yarım bir yıldız). İşaretsiz hiçbir seçenek romantizme götürmez; nazik ya da sıcak bir cevap dostluk sayılır.
+2. **Seçim tek tık değil, bir sahnedir.** Yakınlık altın sahnesinde oyuncu romantik seçeneği seçer, NPC karşılık verir ve oyuncuya ikinci bir cevap sorulur ("geri çekil" ya da "kal"). Yanlışlıkla seçilmiş bir romantizm aynı sahnede geri alınabilir.
+3. **Öncesi ipucu, bağ değil.** Güven kademesinde yalnız iki adayda 1–2 "gerilim" gümüş satırı çıkar. Oyuncunun ilgisiz cevabı hiçbir şeyi kapatmaz, yalnız o satırı bitirir.
+4. **Dostluk eksik romantizm değildir.** Yakınlık'tan sonra iki yol ayrı yazılır: her yolun 2–3 kendine özgü altın sahnesi var. Aynı sahne yolun etiketini değiştirerek tekrar kullanılmaz. Dostluk yolunun Bağlılık sahnesi de kendi doruğudur.
+5. **İkinci şans bir kez.** Yakınlık'ta dostluk seçildiyse romantizm Bağlılık'a geçişteki altın sahnede bir kez daha sorulur, sonra kapanır.
+6. **İki adayın romantizmi birbirine benzemez:**
+
+| | Nare | Veşa |
+|---|---|---|
+| Nasıl söyler | Açıkça ve hızlı söyler, hemen ardından şakaya vurur | Söylemez, gösterir; tek cümlelik itiraf, uzun sessizlik |
+| Hub'da | Yanına oturur, eşyalarını "ödünç alır", koşudan dönüşünü kapıda bekler | Arkanda durur, nöbet tutar gibi; Hub'a dönüşünde yalnız başını eğer |
+| Korkusu | Yeniden donmak, bir saniyede her şeyi kaybetmek | Yine duraksamak; bu kez yanlış yönde |
+| Kırılma anı | Yirmi yılın acısını ilk kez şakasız söylediği an | Duraksamasının nedenini söylediği an |
+| Savaşta (güç değişmez) | Seni kurtarınca romantizme özgü satır; fedakâr ölüm tepkisi ayrı yazılır | Romantizmde bitirme hamlesinden sonra kısa bir bakış; fedakâr ölüm tepkisi ayrı yazılır |
+
+7. **Hikâyede yeri:** romantizm partnerinin ebeveyn boss dövüşündeki saniye anında ve dört sonun metninde kısa, ona özgü bir satırı olur. Dostluk yolundaki NPC'nin de satırı vardır ama farklı yazılır.
+8. **Bitiş:** oyuncu romantizmi bir altın sahneyle bitirebilir. NPC de bitirebilir: romantizm sürerken aynı NPC'yle **iki kez** kırgınlık yaşanırsa ikinci barışma sahnesi bir ayrılık sahnesine döner ve dostluk sürer. (Risk: oyuncu bunu ceza gibi hissedebilir; kırgınlık nedenleri açık ve önceden sezilebilir olmalı.)
+9. **Ton sınırı:** yakınlık sahneleri jest ve imayla anlatılır; açık içerik yok.
+
 **Form seçimi** kademeyi düşürmez. NPC'nin kişiliğine göre bir gümüş ya da altın sahne açar. Veşa Kırık Boynuz'da geçici bir **soğukluk** durumuna girer: bağ almaya devam eder ama bir sonraki kademe sahnesi, Veşa'nın Kırık Boynuz'u anladığı ayrı bir altın sahneden sonra gelir. Bu bir ceza değil, ilişkinin dönemecidir.
 
 ---
