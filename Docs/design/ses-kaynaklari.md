@@ -69,6 +69,16 @@ müziğinden kurulur; yalnız karşılaştırma içindir, oyuna girmez.
 - Geri kalan her ses aynı karakterde: ağır, alt bası olan, pürüzlü; astral ya da camımsı değil.
   Seçimler asistana bırakıldı ("en kötü sonra değiştiririz").
 
+## Hat 3F: boss sesleri (2026-12-05)
+
+Kaynak: yalnız kodla üretim (`Tools/SesUretim/sentez.py`; `clock_tick`, `second_freeze`, `rift_open`). Lisans sorunu yok.
+
+| Dosya | Olay | Not |
+|---|---|---|
+| `Audio/Sfx/Boss/Clock_Tick.ogg`, `Clock_Tock.ogg` | BossClockTick (60) | Saniye Bekçisi'nin ibresi; tik/tak iki perde. Saniye anının bitişinde de bir kez çalar. |
+| `Audio/Sfx/Boss/Second_Freeze.ogg` | BossSecondFreeze (61) | Saniye anı ve donan alan: alçalan, boğuk zaman durması. |
+| `Audio/Sfx/Boss/Rift_Open.ogg` | BossRiftOpen (62) | Demon King'in dövüş içi yarığı. |
+
 ## Henüz kodla yer tutucu kalanlar
 
 Kataloğunda klip olmayan olaylar `ProceduralSfx` ile çalar: Deflect/Ping, ParryStart, ParryFail,

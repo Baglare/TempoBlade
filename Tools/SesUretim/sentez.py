@@ -466,6 +466,43 @@ def rift_fall(rng):
     return fade_out(room(rng, x, 1.4, 0.3, 2000, predelay=0.04), 0.15)
 
 
+# ---------------------------------------------------------------------------------------------- 6b Boss senaryolari (Hat 3F)
+
+def clock_tick(rng, tock=0):
+    """Saniye Bekcisi'nin ibresi: kuru, agir tahta-metal tik (cam degil). Govde: kisa alcak "tok" + puruzlu mandal metali.
+    tock=1 bir ton alcak ikinci vurus (tik/tak): ritim iki vurusluk duyulur."""
+    f = 0.84 if tock else 1.0
+    body = punch(0.09, 260 * f, 120 * f, 0.05)
+    latch = steel(rng, 0.12, 1400 * f, 5200 * f, 18, 0.012, 0.05, exc_sec=0.002)
+    click = grit(rng, 0.02, (2500, 9000), 0.008)
+    x = layers((body, 0, 1.0), (latch, 0.001, 0.55), (click, 0, 0.5))
+    return fade_out(room(rng, sat(x, 1.4), 0.35, 0.12, 3500, predelay=0.006), 0.02)
+
+
+def second_freeze(rng):
+    """Saniye ani: zaman durur. Asagi cekilen, bogulan ugultu + durmus bir catirti; sonunda bosluk."""
+    n = n_of(1.1)
+    t = t_of(n)
+    track = 2600 * (0.08 ** np.clip(t / 0.5, 0, 1))
+    suck = svf_bp(noise(rng, n), track, 2.5) * np.clip(t / 0.03, 0, 1) * np.exp(-3.2 * t)
+    low = np.sin(2 * np.pi * np.cumsum(90 * (0.55 ** np.clip(t / 0.6, 0, 1))) / SR) * np.exp(-2.2 * t)
+    hit = layers((punch(0.35, 120, 45, 0.22), 0, 1.0), (steel(rng, 0.4, 600, 3000, 22, 0.05, 0.25), 0.002, 0.35))
+    x = mix((filt(suck, "low", 6000), 0, 0.8), (low, 0, 0.5), (hit, 0, 0.9))
+    return fade_out(room(rng, x, 1.6, 0.32, 2400, predelay=0.03), 0.2)
+
+
+def rift_open(rng):
+    """Bes Yuk: vurusun dustugu serit yarilir. Tas catlamasi + zeminin coken derin gumbuetisi + yariga akan ugultu."""
+    n = n_of(1.4)
+    t = t_of(n)
+    crack = layers((grit(rng, 0.18, (800, 7000), 0.07), 0, 1.0), (steel(rng, 0.25, 300, 1800, 26, 0.03, 0.12), 0.002, 0.4))
+    boom = punch(0.9, 95, 32, 0.6)
+    track = 900 * (0.15 ** np.clip(t / 1.2, 0, 1))
+    pour = svf_bp(noise(rng, n), track, 3.0) * np.clip((t - 0.1) / 0.2, 0, 1) * np.exp(-1.8 * t)
+    x = mix((crack, 0, 1.0), (boom, 0.02, 0.9), (filt(pour, "low", 3000), 0.05, 0.5))
+    return fade_out(room(rng, sat(x, 1.5), 1.3, 0.25, 2200, predelay=0.03), 0.2)
+
+
 # ---------------------------------------------------------------------------------------------- 7 Muzik katmani
 
 def perc_tick(rng):
@@ -699,6 +736,10 @@ GAME = [
     ("Arena/Crystal_Hit", crystal_hit, (), 2),
     ("Arena/Crystal_Shatter", crystal_shatter, (), 1),
     ("Arena/Rift_Fall", rift_fall, (), 1),
+    ("Boss/Clock_Tick", clock_tick, (0,), 1),
+    ("Boss/Clock_Tock", clock_tick, (1,), 1),
+    ("Boss/Second_Freeze", second_freeze, (), 1),
+    ("Boss/Rift_Open", rift_open, (), 1),
 ]
 
 

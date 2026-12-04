@@ -64,6 +64,14 @@ public enum AudioEventId
     /// <summary>Dusman yariga dustu: asagi kayan ugultu.</summary>
     ArenaRiftFall = 54,
 
+    // ---- Hat 3F: boss senaryolari ----
+    /// <summary>Saniye Bekcisi'nin ibresi: kuru, tahta-metal saat tiki (ritmin duyulan yuzu). Perde degisimi tik/tak verir.</summary>
+    BossClockTick = 60,
+    /// <summary>Saniye ani / donan alan: zamanin durdugu an, asagi cekilen cam ugultusu.</summary>
+    BossSecondFreeze = 61,
+    /// <summary>Dovus icinde yarik acildi (Bes Yuk): tas catlagi + derin bosluk.</summary>
+    BossRiftOpen = 62,
+
     // ---- katmanlar (AudioRouting) ----
     /// <summary>Kusursuz Parry: tiz, kuru "cat".</summary>
     LayerParryCrack = 100,

@@ -115,13 +115,7 @@ public static class RouteFlow
                 {
                     RunManager run = RunManager.Instance;
                     if (run != null)
-                    {
-                        run.routeSecondChoice = kill ? RouteSecondChoice.KillOther : RouteSecondChoice.SpareOther;
-                        if (kill && route.otherParentBossRoom != null)
-                            run.AppendRouteRoom(route.otherParentBossRoom);
-                        if (route.finalBossRoom != null)
-                            run.AppendRouteRoom(route.finalBossRoom);
-                    }
+                        Decide(run, route, kill);
 
                     // Birakildiysa son boss hemen gelir: zaman burada durur.
                     if (!kill && !string.IsNullOrEmpty(route.finalBossIntro))
@@ -151,6 +145,42 @@ public static class RouteFlow
         }
 
         return false;
+    }
+
+    /// <summary>Ikinci secim yazilir ve kalan odalar eklenir (panel ya da Pencere; ayni yol).</summary>
+    private static void Decide(RunManager run, RouteDefinition route, bool kill)
+    {
+        run.routeSecondChoice = kill ? RouteSecondChoice.KillOther : RouteSecondChoice.SpareOther;
+        if (route == null) return;
+        if (kill && route.otherParentBossRoom != null)
+            run.AppendRouteRoom(route.otherParentBossRoom);
+        if (route.finalBossRoom != null)
+            run.AppendRouteRoom(route.finalBossRoom);
+    }
+
+    /// <summary>Bu oda, rotanin obur ebeveyn odasi olarak mi oynaniyor (oldur dali secildi). Degilse ilk ebeveyn sayilir.</summary>
+    public static bool IsOtherParentFight(RoomSO room)
+    {
+        RouteDefinition route = CurrentRoute;
+        RunManager run = RunManager.Instance;
+        return route != null && run != null && room != null && room == route.otherParentBossRoom && route.otherParentBossRoom != route.parentBossRoom
+            && run.routeSecondChoice == RouteSecondChoice.KillOther;
+    }
+
+    /// <summary>
+    /// Hat 3F, Pencere (yazi-masasi-2.md 4.4, kullanici onayli 2026-12-05, menusuz): ebeveynin faz 3 sonucu run kaydina yazilir.
+    /// Ilk ebeveyn aciklikta olduruldiyse ikinci secim burada, menusuz "oldur" olur: panel gelmez, kalan odalar ayni yoldan
+    /// eklenir. Aciklik gectiyse secim mevcut panelde yapilir. Obur ebeveynin Pencere'si dali degistirmez.
+    /// </summary>
+    public static void ApplyParentWindow(bool firstParent, ParentWindowOutcome outcome)
+    {
+        RunManager run = RunManager.Instance;
+        if (run == null) return;
+        run.parentRecord.Set(firstParent, outcome);
+        if (ParentBranchRules.After(firstParent, outcome) != ParentBranchAction.KillSilently) return;
+        if (run.routeSecondChoice != RouteSecondChoice.None) return;
+        Decide(run, CurrentRoute, true);
+        Debug.Log("[RouteFlow] Pencere: ilk ebeveyn aciklikta olduruldu, ikinci secim menusuz 'oldur'.");
     }
 
     private static void AppendRouteStart()

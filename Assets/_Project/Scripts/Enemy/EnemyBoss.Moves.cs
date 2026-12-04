@@ -337,6 +337,17 @@ public partial class EnemyBoss
 
     protected override AttackDefinition ForcedNextMove(float now)
     {
+        // Hat 3F: senaryonun zorunlu hamlesi (zincir adimlari surerken sorulmaz).
+        if (script != null && sequence.Count == 0 && chainFamily == null)
+        {
+            string forcedId = script.ForcedMoveId(now, out float forcedWindup);
+            AttackDefinition fm = forcedId != null ? FindMove(forcedId) : null;
+            if (fm != null)
+            {
+                if (forcedWindup > 0f) fm.windup = forcedWindup;
+                return fm;
+            }
+        }
         if (sequence.Count == 0) return null;
         if (sequenceClock.Expired(now)) { ClearSequence(); return null; }
         SequenceStep step = sequence.Peek();

@@ -1,0 +1,142 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Hat 3F: senaryo kancalari (BossScript, Enemy/Bosses). Profilin v3Script alani bos (None) ise hicbiri calismaz ve boss eski
+/// yoldan birebir davranir. Senaryonun boss'a erisimi yalniz buradaki dar yuzeyden gecer (can, faz, replik, hamle durumu,
+/// ucan mermiler, senaryolu ara).
+/// </summary>
+public partial class EnemyBoss
+{
+    private BossScript script;
+
+    /// <summary>Takili senaryo (yoksa null).</summary>
+    public BossScript Script => script;
+
+    private void AttachScript()
+    {
+        if (script != null || profile == null || profile.v3Script == BossScriptKind.None) return;
+        script = BossScript.Attach(this, profile.v3Script);
+    }
+
+    protected override float WindupScale(AttackDefinition move)
+    {
+        if (script == null) return 1f;
+        float fair = AttackDefinition.FairWindupSeconds(move, CombatRules.Asset.minWindup, CombatRules.Asset.minHeavyWindup);
+        return Mathf.Max(1f, script.WindupScale(move, fair));
+    }
+
+    // ── Senaryonun okudugu ve surdugu yuzey ──
+
+    public BossProfileSO Profile { get { EnsureProfile(); return profile; } }
+    public int PhaseIndex => phaseIndex;
+    public int PhaseCount => phases.Count;
+    public bool IsDead => dead;
+    public float BossMaxHealth => maxHealth;
+    public float BossHealth => currentHealth;
+    public float BossHealth01 => maxHealth > 0f ? currentHealth / maxHealth : 1f;
+    /// <summary>Bas hamleden sonra zorunlu adimlar (zincir, kombo, yanki) suruyor mu.</summary>
+    public bool InMoveSequence => sequence.Count > 0 || chainFamily != null;
+    /// <summary>Boss serbest mi (hamle, toparlanma, sersemlik yok).</summary>
+    public bool IsFree => !dead && (BrainState == EnemyBrainState.Observe || BrainState == EnemyBrainState.Position) && !InMoveSequence;
+    public EnemyBrainState BrainStateNow => BrainState;
+    public IReadOnlyList<BossProjectile> LiveBolts
+    {
+        get
+        {
+            liveBolts.RemoveAll(b => b == null);
+            return liveBolts;
+        }
+    }
+    public Transform Player => PlayerTransform;
+    public Rigidbody2D Body => rb != null ? rb : (rb = GetComponent<Rigidbody2D>());
+
+    /// <summary>Boss repligi (giris/asama/olum ile ayni kanal).</summary>
+    public void SayLine(string line)
+    {
+        if (!string.IsNullOrEmpty(line)) Say(line);
+    }
+
+    /// <summary>Kisa hamle haberi.</summary>
+    public void TellText(string text)
+    {
+        if (!string.IsNullOrEmpty(text)) Tell(text);
+    }
+
+    /// <summary>Senaryolu ara: bu sure boyunca hasar ve karar yok (giris/faz gecisiyle ayni kural).</summary>
+    public void HoldScripted(float seconds)
+    {
+        if (dead) return;
+        scriptedUntil = Mathf.Max(scriptedUntil, Time.time + Mathf.Max(0f, seconds));
+        phaseStartedAt = Mathf.Max(phaseStartedAt, scriptedUntil);
+        Motor.Halt();
+    }
+
+    /// <summary>Senaryolu ara hemen biter (saniye ani sonrasi dovus surer).</summary>
+    public void ReleaseScripted()
+    {
+        scriptedUntil = Time.time;
+    }
+
+    /// <summary>Cani dogrudan ayarlar (oyun ici olay degil: faz 1'siz obur ebeveyn, Pencere). Olum yolu degildir.</summary>
+    public void SetHealth(float value)
+    {
+        if (dead) return;
+        currentHealth = Mathf.Clamp(value, 1f, maxHealth);
+    }
+
+    /// <summary>Faz 1'i atlar (obur ebeveyn): can faz esigine iner, ikinci fazin listesi kurulur. Gecis arasi yok.</summary>
+    public bool SkipToPhase(int index)
+    {
+        if (dead || index <= phaseIndex || index >= phases.Count) return false;
+        while (phaseIndex < index)
+        {
+            phaseIndex++;
+            BossPhaseSpec spec = CurrentPhase;
+            if (spec.healthBelow > 0f) currentHealth = Mathf.Min(currentHealth, maxHealth * spec.healthBelow);
+        }
+        phaseGuardBreaks = 0;
+        phaseDoubleBreaks = 0;
+        phaseSummonsDefeated = 0;
+        ClearSequence();
+        ResetProfileMoveState();
+        RebuildMoves();
+        return true;
+    }
+
+    /// <summary>Suren hamleyi tek temizlik yolundan keser.</summary>
+    public void CutMove()
+    {
+        if (dead) return;
+        InterruptMove(0.05f);
+        ClearSequence();
+        ResetProfileMoveState();
+    }
+
+    /// <summary>Boss'u bir noktaya koyar (capa sicramasi, arena degisimi).</summary>
+    public void PlaceAt(Vector2 at)
+    {
+        Rigidbody2D body = Body;
+        if (body != null)
+        {
+            body.position = at;
+            body.linearVelocity = Vector2.zero;
+        }
+        transform.position = at;
+    }
+
+    /// <summary>Hamle tanimi (gecerli fazin listesinde; yoksa null).</summary>
+    public AttackDefinition MoveById(string id) => FindMove(id);
+
+    /// <summary>Hamlenin adil uyari tabani (hamle verisi + CombatRules), ritim/senaryo carpani olmadan.</summary>
+    public float FairWindupBase(AttackDefinition move) =>
+        AttackDefinition.FairWindupSeconds(move, CombatRules.Asset.minWindup, CombatRules.Asset.minHeavyWindup);
+
+    /// <summary>Senaryonun belirledigi olum (Pencere'de olum, cekilme): normal olum yolundan, oda akisi degismez.</summary>
+    public void KillByScript()
+    {
+        if (dead) return;
+        currentHealth = 0f;
+        Die();
+    }
+}

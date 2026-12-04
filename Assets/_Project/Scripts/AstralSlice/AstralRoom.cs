@@ -18,7 +18,7 @@ using UnityEngine;
 /// </summary>
 [DefaultExecutionOrder(-3000)] // AstralGameplayLook'tan (-3100) sonra: kapi ayni karede okunur
 [DisallowMultipleComponent]
-public class AstralRoom : MonoBehaviour
+public partial class AstralRoom : MonoBehaviour
 {
     private const string Root = "Assets/_Project/AstralSlice/";
     private const string Kit = "Assets/_Project/Art/Generated/Environment/astral_gothic/Models/";
@@ -172,6 +172,13 @@ public class AstralRoom : MonoBehaviour
     {
         var go = new GameObject("AstralArenaRoom");
         RoomLayout layout = go.AddComponent<RoomLayout>();
+        PopulateArena(go, layout, arena);
+        return go;
+    }
+
+    /// <summary>Arena verisinden carpisma ve noktalar (Hat 3F: dovus ortasindaki arena degisimi ayni nesneye yeniden kurar).</summary>
+    private static void PopulateArena(GameObject go, RoomLayout layout, AstralArenaData arena)
+    {
         int layer = Mathf.Max(0, LayerMask.NameToLayer("Environment"));
         Rect box = Bounds(arena.walkable);
         Vector2 c = box.center, size = box.size;
@@ -195,7 +202,6 @@ public class AstralRoom : MonoBehaviour
         foreach (Vector2 p in arena.spawns) spawns.Add(Point(go.transform, "EnemySpawn_" + (spawns.Count + 1), p));
         layout.enemySpawnPoints = spawns.ToArray();
         layout.rewardDoors = new RewardDoor[0];
-        return go;
     }
 
     private static void Wall(Transform parent, string name, Vector2 at, Vector2 size, int layer)

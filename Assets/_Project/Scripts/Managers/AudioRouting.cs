@@ -95,6 +95,11 @@ public static class AudioRouting
         Set(AudioEventId.ArenaCrystalHit, W, 55, 3);
         Set(AudioEventId.ArenaCrystalShatter, W, 78, 2, 0.7f, 0.25f);
         Set(AudioEventId.ArenaRiftFall, W, 70, 3);
+
+        // Hat 3F: Bekci'nin tiki ritmin kendisidir (muzik altinda kaybolmasin: yuksek oncelik, kisa).
+        Set(AudioEventId.BossClockTick, E, 85, 2);
+        Set(AudioEventId.BossSecondFreeze, E, 92, 1, 0.35f, 0.9f);
+        Set(AudioEventId.BossRiftOpen, W, 86, 2, 0.6f, 0.35f);
     }
 
     private static void Set(AudioEventId id, AudioGroup group, int priority, int maxVoices, float duck = 1f, float duckSeconds = 0f,
