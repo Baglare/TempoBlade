@@ -80,6 +80,10 @@ public static class LootDefaults
         if (enemy == null)
             return isElite ? LootEnemyRole.Elite : LootEnemyRole.Normal;
 
+        // Mini boss verisi boss govdesi ve hamle profili tasiyabilir (kosu yapisi yer tutucusu): once sinif.
+        if (enemy.combatClass == EnemyCombatClass.MiniBoss)
+            return LootEnemyRole.MiniBoss;
+
         bool boss = enemy.bossProfile != null || enemy.combatClass == EnemyCombatClass.Boss;
         if (boss)
         {
@@ -96,8 +100,6 @@ public static class LootDefaults
             return LootEnemyRole.Boss;
         }
 
-        if (enemy.combatClass == EnemyCombatClass.MiniBoss)
-            return LootEnemyRole.MiniBoss;
         if (isElite || enemy.combatClass == EnemyCombatClass.Elite)
             return LootEnemyRole.Elite;
         return LootEnemyRole.Normal;

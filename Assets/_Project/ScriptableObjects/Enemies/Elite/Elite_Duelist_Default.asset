@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c34521a503eee464aa33c2580ca066a2, type: 3}
   m_Name: Elite_Duelist_Default
   m_EditorClassIdentifier: Assembly-CSharp::EliteProfileSO
-  healthMultiplier: 1.25
+  healthMultiplier: 1.55
   damageMultiplier: 1.12
   cooldownMultiplier: 0.9
   moveSpeedMultiplier: 1

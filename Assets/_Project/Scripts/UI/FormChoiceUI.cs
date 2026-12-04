@@ -26,7 +26,7 @@ public class FormChoiceUI : MonoBehaviour
     /// <summary>Bu oda temizlenince secim ekrani acilmali mi?</summary>
     public static bool ShouldOfferAfter(RoomSO room)
     {
-        return room != null && room.isBossRoom && !HeroFormState.HasChosen;
+        return RouteFlow.IsFormChoiceRoom(room) && !HeroFormState.HasChosen;
     }
 
     public static FormChoiceUI EnsureInstance()

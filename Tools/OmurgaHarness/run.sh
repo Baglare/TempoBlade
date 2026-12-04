@@ -63,6 +63,7 @@ SRC=(
   "UI/TempoPedia/TempoPediaCatalog.cs"
   "Managers/AudioTypes.cs"
   "Managers/AudioRouting.cs"
+  "Core/RunLayout.cs"
 )
 RSP="$OUT/build.rsp"
 {
@@ -82,6 +83,7 @@ RSP="$OUT/build.rsp"
   echo "\"$HERE/CalloutAudioTests.cs\""
   echo "\"$HERE/SesIcerigiTests.cs\""
   echo "\"$HERE/TempoPediaTests.cs\""
+  echo "\"$HERE/KosuYapisiTests.cs\""
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 

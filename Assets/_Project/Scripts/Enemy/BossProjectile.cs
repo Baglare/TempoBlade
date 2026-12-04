@@ -197,7 +197,7 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
         if (owner != null && other.gameObject == owner)
             return;
 
-        if (other.gameObject.layer == LayerMask.NameToLayer("Environment") && !ProjectilePassThrough.Lets(other))
+        if (IsSolidEnvironmentHit(other))
         {
             // Perk kancasi: yansitilmis mermi engele carpti (ikincil etki; birincil odul uretmez).
             if (hasBeenDeflected)
@@ -292,6 +292,32 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
         }
 
         Close();
+    }
+
+    /// <summary>
+    /// Kati engel mi (Projectile ile ayni kural). Projede "Environment" katmani yok; arena ve siperler Default katmandadir.
+    /// Eskiden yalniz o katmana bakildigi icin boss mermisi duvar ve siperlerden geciyordu (Docs/design/kosu-yapisi.md).
+    /// Yarik (ProjectilePassThrough) gecirir; tetikler, oyuncu, dusmanlar, hasar alanlar ve diger mermiler engel degildir.
+    /// Warden'in yasayan duvari yalniz sektirilmis mermiyi keser (Projectile ile ayni).
+    /// </summary>
+    private bool IsSolidEnvironmentHit(Collider2D other)
+    {
+        if (other == null || ProjectilePassThrough.Lets(other))
+            return false;
+        if (other.GetComponent<WardenLivingWallSegment>() != null)
+            return hasBeenDeflected;
+        if (other.gameObject.layer == LayerMask.NameToLayer("Environment"))
+            return true;
+        if (other.isTrigger || other.CompareTag("Player") || other.CompareTag("Enemy"))
+            return false;
+        if (other.GetComponent<IDamageable>() != null)
+            return false;
+        if (other.GetComponent<Projectile>() != null || other.GetComponent<BossProjectile>() != null)
+            return false;
+        // Saldiran ve hedefin govde parcalari (ayri carpistirici cocuk) engel sayilmaz.
+        if (other.GetComponentInParent<EnemyBase>() != null || other.GetComponentInParent<PlayerCombat>() != null)
+            return false;
+        return true;
     }
 
     private DeflectContext BuildDeflectContext(GameObject newOwner, Vector3 deflectOrigin)

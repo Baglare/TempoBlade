@@ -269,7 +269,8 @@ ROL = {"Kamikaze": "Kalabalık", "Assassin": "Kalabalık", "Dasher": "Kalabalık
        "Melee": "Standart", "Caster": "Standart", "Deadeye": "Standart", "Trapper": "Standart", "Resonator": "Standart",
        "WardenLinker": "Standart", "Warden": "Dayanıklı", "Duelist": "Dayanıklı", "Berserker": "Ağır (Dalga 3)",
        "Colossus": "Ağır (Dalga 3)"}
-ROL_HEDEF = {"Kalabalık": (2, 3), "Standart": (4, 5), "Dayanıklı": (7, 9), "Boss": (40, 60)}
+# Mini boss (2A, kosu-yapisi.md): verisinde combatClass 2; boss govdesini kullanir ama daha kisa bant.
+ROL_HEDEF = {"Kalabalık": (2, 3), "Standart": (4, 5), "Dayanıklı": (7, 9), "Mini boss": (25, 35), "Boss": (40, 60)}
 # Bilerek bu turda cozulmeyenler (belgede "Bilinen aciklar"): Vahsi'nin uc agir zinciri tek tabanla banda sigmaz;
 # Vahsi Dalga 3'te (3D) yeniden ele alinir. Tabloda gorunur, --denetle'yi kirmaz.
 BILINEN_ACIK = {"Berserker"}
@@ -338,7 +339,7 @@ def dusmanlar():
         d = dict(yol=yol, ad=yaml_metin(alan(m, "enemyName")), can=f(alan(m, "maxHealth")), hasar=f(alan(m, "damage")),
                  arketip=ark, prefab=prefab_yol, boss=boss)
         if boss or ark == "Boss":
-            d["rol"] = "Boss"
+            d["rol"] = "Mini boss" if alan(m, "combatClass") == "2" else "Boss"
             bm = oku(boss) if boss else ""
             d["hamleler"] = [dict(id=f"boss_{i}", agirlik="Boss", carpan=float(x))
                              for i, x in enumerate(re.findall(r"^\s+damageMultiplier: ([0-9.]+)", bm or "", re.M))]
@@ -363,7 +364,7 @@ def hamle_hasarlari(d, taban_ezme=None):
     taban = d["hasar"] if taban_ezme is None else taban_ezme
     sonuc = []
     for h in d["hamleler"]:
-        if d["rol"] == "Boss":
+        if d["rol"] in ("Boss", "Mini boss"):
             sonuc.append((h["id"], "boss", taban * h["carpan"]))
             continue
         hd = taban * h["carpan"]
@@ -441,7 +442,7 @@ def rapor(eski=None):
     satirlar.append("| Mob | Veri | Rol | Can | Gard | T0 | T1 | T2 | T3 | Hedef (T0) |")
     satirlar.append("|---|---|---|---|---|---|---|---|---|---|")
     eski_d = {e["yol"]: e for e in (eski or {}).get("dusman", [])}
-    for d in sorted(dl, key=lambda x: (["Kalabalık", "Standart", "Dayanıklı", "Ağır (Dalga 3)", "Boss"].index(x["rol"]), x["can"])):
+    for d in sorted(dl, key=lambda x: (["Kalabalık", "Standart", "Dayanıklı", "Ağır (Dalga 3)", "Mini boss", "Boss"].index(x["rol"]), x["can"])):
         vur = [kac_vurus(referans, d["can"], k)[0] for k in kademe]
         hedef = ROL_HEDEF.get(d["rol"])
         tamam = hedef is None or hedef[0] <= vur[0] <= hedef[1]
@@ -463,7 +464,7 @@ def rapor(eski=None):
     satirlar.append("")
     satirlar.append("| Mob | Taban | Hesaplanan en iyi taban | Hafif | Normal | Ağır / boss | Hedef dışı |")
     satirlar.append("|---|---|---|---|---|---|---|")
-    for d in sorted(dl, key=lambda x: (["Kalabalık", "Standart", "Dayanıklı", "Ağır (Dalga 3)", "Boss"].index(x["rol"]), x["can"])):
+    for d in sorted(dl, key=lambda x: (["Kalabalık", "Standart", "Dayanıklı", "Ağır (Dalga 3)", "Mini boss", "Boss"].index(x["rol"]), x["can"])):
         hh = hamle_hasarlari(d)
         gr = {"hafif": [], "normal": [], "ağır": [], "boss": []}
         disari = []

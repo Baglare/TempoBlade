@@ -45,3 +45,31 @@ MonoBehaviour:
     arena: {fileID: 8692077143110820900, guid: 0f8b4b246dc35e343b08b39ab8323442, type: 3}
   - room: Room_Final_ShadowHuman
     arena: {fileID: 8692077143110820900, guid: 0f8b4b246dc35e343b08b39ab8323442, type: 3}
+  - room: Room_03
+    arena: {fileID: 6940705991400022310, guid: c2c092fa67d50cd46a3546d7468ff474, type: 3}
+  - room: Room_04
+    arena: {fileID: 5859334460863310273, guid: a93edb4fdf9554f4eaa273dd9dd6330a, type: 3}
+  - room: Room_05
+    arena: {fileID: 8173427087365186418, guid: c0b0ff3fecdc5bd47972ac00473aa3c2, type: 3}
+  - room: Room_Boss_Ilk
+    arena: {fileID: 8173427087365186418, guid: c0b0ff3fecdc5bd47972ac00473aa3c2, type: 3}
+  - room: Room_06
+    arena: {fileID: 6940705991400022310, guid: c2c092fa67d50cd46a3546d7468ff474, type: 3}
+  - room: Room_07
+    arena: {fileID: 5859334460863310273, guid: a93edb4fdf9554f4eaa273dd9dd6330a, type: 3}
+  - room: Room_Elite_Ortak
+    arena: {fileID: 5859334460863310273, guid: a93edb4fdf9554f4eaa273dd9dd6330a, type: 3}
+  - room: Room_MiniBoss
+    arena: {fileID: 2604381543481970943, guid: 9e03ca26a8bedfb40b7316021f737c21, type: 3}
+  - room: Route_Human_04
+    arena: {fileID: 6940705991400022310, guid: c2c092fa67d50cd46a3546d7468ff474, type: 3}
+  - room: Route_Human_Elite
+    arena: {fileID: 5859334460863310273, guid: a93edb4fdf9554f4eaa273dd9dd6330a, type: 3}
+  - room: Room_Boss_Komutan
+    arena: {fileID: 2908150829636474558, guid: 064b2486c072809498967b5bb3696dc4, type: 3}
+  - room: Route_Demon_04
+    arena: {fileID: 4688992042348667444, guid: 36879d3cbff76e6498f78d007ec22666, type: 3}
+  - room: Route_Demon_Elite
+    arena: {fileID: 1737650064439485944, guid: 60c5d5182da4a7f41a3b23a6312cbe00, type: 3}
+  - room: Room_Boss_Sovalye
+    arena: {fileID: 1200910713774166807, guid: 398e4e46b1319bb45ae9a01658a4e7ca, type: 3}

@@ -70,6 +70,10 @@ public static partial class Program
         Group("32 2B: Dene alistirmalari sira sira", PediaTrials);
         Group("33 2B: defter kaydi ve eski kayit gocu", PediaSaveCompat);
         Group("34 2B: sayfa katalogu", PediaCatalogRules);
+        Group("35 2A: kosu kalibi ve boss sayisi", KosuKalibi);
+        Group("36 2A: kosu suresi tahmini", KosuSuresi);
+        Group("37 2A: elit can carpani (standardin x1,8'i)", ElitCarpani);
+        Group("38 2A: rota verisi kaliba uyar, yer tutucu boss'lar", KosuVerisi);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

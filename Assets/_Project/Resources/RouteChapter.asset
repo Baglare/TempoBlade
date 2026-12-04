@@ -12,13 +12,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5624a9148edad5f44b888a9c4a28f4ec, type: 3}
   m_Name: RouteChapter
   m_EditorClassIdentifier: Assembly-CSharp::RouteChapterSO
+  commonRooms:
+  - {fileID: 11400000, guid: c4350dd7b2bb9577e38fe8e0e838b130, type: 2}
+  - {fileID: 11400000, guid: 6e0703980727a5afa6498b1dddaaf45c, type: 2}
+  - {fileID: 11400000, guid: a85425745b9298945a5d54a69eb0dbb2, type: 2}
+  - {fileID: 11400000, guid: 16fe7d3e7c86995630d9cd672ccc9f7c, type: 2}
+  - {fileID: 11400000, guid: 866aa13e0e724d342add88e3971c63c0, type: 2}
+  - {fileID: 11400000, guid: 63be22ae3684f55528b19d8d844227ef, type: 2}
+  - {fileID: 11400000, guid: ecd32b94ba574bc37d5717ee9f4eedf6, type: 2}
+  - {fileID: 11400000, guid: 3086b9900662371e53f4b13618e6df2a, type: 2}
+  - {fileID: 11400000, guid: 5164ad49ed9c89558ed3f00e68f59e01, type: 2}
+  - {fileID: 11400000, guid: 62dfa891a4f37416f3dc0d668ff2cd6a, type: 2}
+  - {fileID: 11400000, guid: f8b49919a68a5b545ab55a8c23877735, type: 2}
   formChoiceBossRoom: {fileID: 11400000, guid: f8b49919a68a5b545ab55a8c23877735, type: 2}
   echoBossRoom: {fileID: 11400000, guid: 71a654c6d5a5a3042a72792f93fed32b, type: 2}
   human:
     rooms:
     - {fileID: 11400000, guid: ae2afc766757f3744b47e34da7ff8cdc, type: 2}
     - {fileID: 11400000, guid: 12741ea33a008774297c1c9f4b29b763, type: 2}
+    - {fileID: 11400000, guid: 2adc71555d1bff8aec904b87541fe118, type: 2}
     - {fileID: 11400000, guid: 7e644b9c91af7fe4d82870d942ff8984, type: 2}
+    - {fileID: 11400000, guid: 4116509503c6ab68c3d797d575be0b7d, type: 2}
+    - {fileID: 11400000, guid: 87362784ee5e7ec1aa6abf908107c6ac, type: 2}
     parentBossRoom: {fileID: 11400000, guid: d9897938eb23dde4c88e87c11c651754, type: 2}
     otherParentBossRoom: {fileID: 11400000, guid: fc83500ab14380c4db348c3037472f76, type: 2}
     finalBossRoom: {fileID: 11400000, guid: ce91a5148a3dd5a43a4ce8f13f68d6d3, type: 2}
@@ -36,7 +51,10 @@ MonoBehaviour:
     rooms:
     - {fileID: 11400000, guid: 0b4050f454186954c9f05752a925dade, type: 2}
     - {fileID: 11400000, guid: 400600310b3553e4e8ac739b4b89d313, type: 2}
+    - {fileID: 11400000, guid: fc1312f133c2cf8e85e763c637a5bedb, type: 2}
     - {fileID: 11400000, guid: f4a3f385e00cebf43ba482ab368db8c0, type: 2}
+    - {fileID: 11400000, guid: 8faeb2e96ab3e1e55ff2da964e14d264, type: 2}
+    - {fileID: 11400000, guid: d54038e14f707ea54714915593b22441, type: 2}
     parentBossRoom: {fileID: 11400000, guid: fc83500ab14380c4db348c3037472f76, type: 2}
     otherParentBossRoom: {fileID: 11400000, guid: d9897938eb23dde4c88e87c11c651754, type: 2}
     finalBossRoom: {fileID: 11400000, guid: 922f843fcccf16b4782264bed966a307, type: 2}
