@@ -29,7 +29,7 @@ public static partial class AstralGameplayPlaytest
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic;
 
     private static readonly string[] RoomFour = { "EnemyAssassin", "EnemyDuelist", "EnemyMelee", "EnemyWarden" };
-    private static readonly string[] Covered = { "EnemyAssassin", "EnemyDuelist", "EnemyMelee", "EnemyWarden", "EnemyKamikaze", "EnemyCaster", "EnemyDasher", "EnemyDeadeye", "EnemyTrapper", "EnemyResonator", "EnemyWardenLinker", "EnemyBoss" };
+    private static readonly string[] Covered = { "EnemyAssassin", "EnemyDuelist", "EnemyMelee", "EnemyWarden", "EnemyKamikaze", "EnemyCaster", "EnemyDasher", "EnemyDeadeye", "EnemyTrapper", "EnemyResonator", "EnemyWardenLinker", "EnemyBoss", "EnemyBerserker", "EnemyColossus" };
 
     private static IEnumerator routine;
     private static double startedAt;
@@ -90,7 +90,7 @@ public static partial class AstralGameplayPlaytest
         }
         AstralSliceInputRig.Begin();
         string[] args = Environment.GetCommandLineArgs();
-        routine = Array.IndexOf(args, "-tbParry2D") >= 0 ? Parry2DScenario() : Array.IndexOf(args, "-tbHub") >= 0 ? HubScenario() : Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbStage6") >= 0 ? Stage6Scenario() : Array.IndexOf(args, "-tbStage8c") >= 0 ? Stage8cScenario(): Array.IndexOf(args, "-tbStage8b") >= 0 ? Stage8bScenario() : Array.IndexOf(args, "-tbStage8") >= 0 ? Stage8Scenario() : Array.IndexOf(args, "-tbOnsezi") >= 0 ? OnseziScenario() : Array.IndexOf(args, "-tbMuhur") >= 0 ? MuhurScenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Array.IndexOf(args, "-tbKosu") >= 0 ? KosuScenario() : Scenario();
+        routine = Array.IndexOf(args, "-tbParry2D") >= 0 ? Parry2DScenario() : Array.IndexOf(args, "-tbHub") >= 0 ? HubScenario() : Array.IndexOf(args, "-tbStage1") >= 0 ? Stage1Scenario() : Array.IndexOf(args, "-tbStage3") >= 0 ? Stage3Scenario() : Array.IndexOf(args, "-tbStage4") >= 0 ? Stage4Scenario() : Array.IndexOf(args, "-tbStage5") >= 0 ? Stage5Scenario() : Array.IndexOf(args, "-tbStage6") >= 0 ? Stage6Scenario() : Array.IndexOf(args, "-tbStage8c") >= 0 ? Stage8cScenario(): Array.IndexOf(args, "-tbStage8b") >= 0 ? Stage8bScenario() : Array.IndexOf(args, "-tbStage8") >= 0 ? Stage8Scenario() : Array.IndexOf(args, "-tbOnsezi") >= 0 ? OnseziScenario() : Array.IndexOf(args, "-tbMuhur") >= 0 ? MuhurScenario() : Array.IndexOf(args, "-tbMenus") >= 0 ? MenusScenario() : Array.IndexOf(args, "-tbRooms") >= 0 ? RoomsScenario() : Array.IndexOf(args, "-tbKosu") >= 0 ? KosuScenario() : Array.IndexOf(args, "-tbVahsiDev") >= 0 ? VahsiDevScenario() : Scenario();
         EditorApplication.update += Tick;
     }
 
@@ -748,9 +748,30 @@ public static partial class AstralGameplayPlaytest
                     clung = props.IsTeetering(elite) && props.RiftTeeters == teeters + 1;
                     aliveWhileClinging = elite != null && elite.IsAlive && props.RiftFalls == teeterFalls;
                     Shot("i2_elit_tutunuyor");
-                    yield return Seconds(hold + 0.5);
+                    // Itme olcusu itmenin hemen arkasinda: tutunma bitene kadar her kare beklenir, toparlanmadan sonraki 0,25 sn
+                    // (itme 0,16 sn) icindeki en buyuk yarik uzakligi alinir. Eskiden hold+0,5 sn sonra tek olcu aliniyordu; o
+                    // arada elitin kendi yuruyusu sonucu degistirebiliyordu (Hat 3D kosusunda bir kez dustu).
+                    for (double until = EditorApplication.timeSinceStartup + hold + 1.0; elite != null && props.IsTeetering(elite)
+                         && EditorApplication.timeSinceStartup < until;) yield return null;
+                    float pushedMax = 0f;
+                    for (double until = EditorApplication.timeSinceStartup + 0.25; elite != null && EditorApplication.timeSinceStartup < until;)
+                    {
+                        pushedMax = Mathf.Max(pushedMax, Vector2.Distance(elite.transform.position, riftAt));
+                        yield return null;
+                    }
                     recovered = elite != null && elite.IsAlive && !props.IsTeetering(elite) && props.RiftRecoveries == recovers + 1 && props.RiftFalls == teeterFalls;
-                    movedAway = elite != null && Vector2.Distance(elite.transform.position, riftAt) > Vector2.Distance(eliteEdge, riftAt) + 0.3f;
+                    movedAway = elite != null && pushedMax > Vector2.Distance(eliteEdge, riftAt) + 0.3f;
+                    // Hat 3D yarik zekasi: toparlanan elit 1 sn icinde yeniden kenara (tutundugu yerden daha yakina) yurumemeli.
+                    float pinEdge = EnemyFieldPoints.HazardEdge(eliteEdge, out _), edgeMin = float.MaxValue;
+                    for (double until = EditorApplication.timeSinceStartup + 1.0; elite != null && elite.IsAlive && EditorApplication.timeSinceStartup < until;)
+                    {
+                        edgeMin = Mathf.Min(edgeMin, EnemyFieldPoints.HazardEdge(elite.transform.position, out _));
+                        yield return null;
+                    }
+                    float playerEdge = EnemyFieldPoints.HazardEdge(Player().transform.position, out _);
+                    Check("toparlananElitKenaraDonmez", elite != null && edgeMin > pinEdge,
+                        "tutundugu kenar " + pinEdge.ToString("F2") + " m, sonraki 1 sn en yakin " + edgeMin.ToString("F2") + " m, oyuncu kenara "
+                        + playerEdge.ToString("F2") + " m, itme sonrasi en uzak " + pushedMax.ToString("F2") + " m");
 
                     // Ikinci deneme: tutunurken hafif bir vurus (agir degil, yone bakmaz) dusurur.
                     if (elite != null && elite.IsAlive)

@@ -36,12 +36,16 @@ MonoBehaviour:
   enemySets:
   - enemyKey: Enemy_Assassin
     set: {fileID: 11400000, guid: 18ce6464bf69b1b43809de91d2e5d622, type: 2}
+  - enemyKey: Enemy_Berserker
+    set: {fileID: 11400000, guid: f20a34600fd7e5e4e8990123f802b0a6, type: 2}
   - enemyKey: Enemy_Boss
     set: {fileID: 11400000, guid: 21f31f30e4822ff41952cf20986a35c6, type: 2}
   - enemyKey: Enemy_BossEcho
     set: {fileID: 11400000, guid: 8b27c20bbef2d754f93aea572dd1a80b, type: 2}
   - enemyKey: Enemy_Caster
     set: {fileID: 11400000, guid: f222eda67a8df6d48afa07826b2b9a4c, type: 2}
+  - enemyKey: Enemy_Colossus
+    set: {fileID: 11400000, guid: 3b9f708df4f508b4ab2ce2b35c04ff66, type: 2}
   - enemyKey: Enemy_Dasher
     set: {fileID: 11400000, guid: 2ee63dc5dde16784f90e5fcccc203606, type: 2}
   - enemyKey: Enemy_Deadeye

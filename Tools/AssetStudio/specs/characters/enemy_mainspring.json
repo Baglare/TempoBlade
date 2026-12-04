@@ -1,0 +1,1145 @@
+{
+ "extends": "_human_soldier",
+ "id": "enemy_mainspring",
+ "displayName": "Zemberek",
+ "enemyType": "Berserker",
+ "prefab": "Enemy_Berserker",
+ "matPrefix": "EZ",
+ "unityScale": 1.12,
+ "previewHeight": 2.25,
+ "headScale": 0.86,
+ "offScale": {
+  "leg": 0.85
+ },
+ "previewClip": "Enemy_Melee_Idle",
+ "elite": {
+  "opening": 90,
+  "openingDir": 180,
+  "width": 0.03
+ },
+ "identity": "Gogus zirhinin yerinde acik bir zemberek: altin sarim, ortasinda isik. Sirtinda donen kurma anahtari; ofkede hizlanir, yorulunca durur. Yuzu tek akrepli kadran miğfer. Iki elle tasinan, sirti mandal disli genis satir. Kenari gormez: ofkesi onu yariga kadar tasir.",
+ "lightSignature": {
+  "kind": "spring",
+  "where": "Spring_Coil gogus sarimi + satir agzi",
+  "color": "#8B5CF6"
+ },
+ "weaponObjects": [
+  "Spring_Cleaver"
+ ],
+ "glowObjects": [
+  "Spring_Coil",
+  "Spring_Head"
+ ],
+ "colliders": [
+  {
+   "bone": "mixamorig:LeftUpLeg",
+   "radius": 0.12
+  },
+  {
+   "bone": "mixamorig:RightUpLeg",
+   "radius": 0.12
+  },
+  {
+   "bone": "mixamorig:LeftLeg",
+   "radius": 0.15
+  },
+  {
+   "bone": "mixamorig:RightLeg",
+   "radius": 0.15
+  },
+  {
+   "bone": "mixamorig:LeftFoot",
+   "radius": 0.13
+  },
+  {
+   "bone": "mixamorig:RightFoot",
+   "radius": 0.13
+  },
+  {
+   "bone": "mixamorig:Hips",
+   "radius": 0.22
+  },
+  {
+   "bone": "mixamorig:Spine",
+   "radius": 0.22
+  },
+  {
+   "bone": "mixamorig:Spine1",
+   "radius": 0.23
+  },
+  {
+   "bone": "mixamorig:Spine2",
+   "radius": 0.26
+  }
+ ],
+ "body": {
+  "radial": {
+   "UpLeg": [
+    0.95,
+    0.86
+   ],
+   "Leg": [
+    0.86,
+    0.86
+   ],
+   "Arm": [
+    1.02,
+    0.92
+   ],
+   "ForeArm": 0.96
+  },
+  "torso": [
+   [
+    0.85,
+    0.97,
+    0.97
+   ],
+   [
+    1.0,
+    0.97,
+    0.98
+   ],
+   [
+    1.2,
+    0.98,
+    1.0
+   ],
+   [
+    1.4,
+    1.1,
+    1.05
+   ],
+   [
+    1.6,
+    1.08,
+    1.02
+   ]
+  ]
+ },
+ "helperBones": [
+  {
+   "name": "Spring_KeySpin",
+   "head": [
+    0,
+    0.2,
+    1.36
+   ],
+   "tail": [
+    0,
+    0.3,
+    1.36
+   ],
+   "parent": "Spine2",
+   "role": "spin",
+   "axis": "y",
+   "degPerSec": 120,
+   "module": "Spring_Key"
+  }
+ ],
+ "clothGroups": [
+  {
+   "name": "Skirt",
+   "chart": "robe",
+   "thetas": [
+    -110,
+    -45,
+    45,
+    110
+   ],
+   "t": [
+    1.19,
+    0.95,
+    0.72
+   ],
+   "off": [
+    0.03,
+    0.06,
+    0.1
+   ],
+   "parent": "Hips",
+   "leg": [
+    0.95,
+    0.78,
+    0.58
+   ],
+   "wrap": true,
+   "legRamp": [
+    0.95,
+    1.13
+   ],
+   "gravity": 0.8,
+   "stiffness": 0.09,
+   "damping": 0.22,
+   "maxAngle": 60,
+   "radius": 0.05
+  }
+ ],
+ "looks": {
+  "face_dark": {
+   "from": "horn",
+   "kind": "metal",
+   "base": "#050308",
+   "hi": "#1a1226",
+   "metal": 0.0,
+   "rough": 0.9,
+   "facet": 0.0,
+   "wear": 0.0
+  }
+ },
+ "modules": [
+  {
+   "name": "Body",
+   "tags": [
+    "body"
+   ],
+   "parts": [
+    {
+     "use": "undersuit"
+    }
+   ]
+  },
+  {
+   "name": "Armor",
+   "tags": [
+    "armor"
+   ],
+   "parts": [
+    {
+     "use": "plateLegs"
+    },
+    {
+     "use": "plateArms"
+    },
+    {
+     "use": "belt"
+    },
+    {
+     "type": "panel",
+     "chart": "torso",
+     "rows": [
+      [
+       136,
+       1.55,
+       224,
+       1.55
+      ],
+      [
+       116,
+       1.44,
+       244,
+       1.44
+      ],
+      [
+       114,
+       1.33,
+       246,
+       1.33
+      ],
+      [
+       128,
+       1.235,
+       232,
+       1.235
+      ]
+     ],
+     "cols": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+     ],
+     "off": [
+      0.022,
+      0.026,
+      0.022,
+      0.02
+     ],
+     "offgrid": [
+      [
+       0,
+       0.004,
+       0,
+       0.004,
+       0
+      ],
+      [
+       0,
+       0.012,
+       0.004,
+       0.012,
+       0
+      ]
+     ],
+     "look": "plate_dark",
+     "thick": 0.007,
+     "bevel": 0.003,
+     "weights": "body"
+    },
+    {
+     "type": "panel",
+     "chart": "torso",
+     "rows": [
+      [
+       -44,
+       1.53,
+       44,
+       1.53
+      ],
+      [
+       -48,
+       1.39,
+       48,
+       1.39
+      ],
+      [
+       -42,
+       1.25,
+       42,
+       1.25
+      ]
+     ],
+     "cols": 4,
+     "sub": 2,
+     "off": [
+      0.016,
+      0.018,
+      0.016
+     ],
+     "look": "face_dark",
+     "thick": 0.004,
+     "weights": "body"
+    },
+    {
+     "type": "chartline",
+     "pts": [
+      [
+       -58,
+       1.57
+      ],
+      [
+       -60,
+       1.46
+      ],
+      [
+       -54,
+       1.34
+      ],
+      [
+       -46,
+       1.235
+      ]
+     ],
+     "off": 0.032,
+     "w": 0.03,
+     "h": 0.016,
+     "look": "plate",
+     "profile": "ridge"
+    },
+    {
+     "type": "chartline",
+     "pts": [
+      [
+       58,
+       1.57
+      ],
+      [
+       60,
+       1.46
+      ],
+      [
+       54,
+       1.34
+      ],
+      [
+       46,
+       1.235
+      ]
+     ],
+     "off": 0.032,
+     "w": 0.03,
+     "h": 0.016,
+     "look": "plate",
+     "profile": "ridge"
+    },
+    {
+     "type": "chartline",
+     "pts": [
+      [
+       -60,
+       1.57
+      ],
+      [
+       -30,
+       1.585
+      ],
+      [
+       0,
+       1.59
+      ],
+      [
+       30,
+       1.585
+      ],
+      [
+       60,
+       1.57
+      ]
+     ],
+     "off": 0.034,
+     "w": 0.03,
+     "h": 0.016,
+     "look": "plate",
+     "profile": "ridge"
+    },
+    {
+     "type": "chartline",
+     "pts": [
+      [
+       -48,
+       1.235
+      ],
+      [
+       -24,
+       1.222
+      ],
+      [
+       0,
+       1.218
+      ],
+      [
+       24,
+       1.222
+      ],
+      [
+       48,
+       1.235
+      ]
+     ],
+     "off": 0.032,
+     "w": 0.026,
+     "h": 0.014,
+     "look": "plate",
+     "profile": "ridge"
+    },
+    {
+     "type": "tube",
+     "chart": "neck",
+     "t": [
+      1.635,
+      1.6,
+      1.555
+     ],
+     "exact": true,
+     "nth": 12,
+     "off": [
+      0.034,
+      0.026,
+      0.036
+     ],
+     "look": "plate",
+     "inner": true,
+     "thick": 0.005,
+     "source": "neck",
+     "trim": [
+      {
+       "edge": "top",
+       "w": 0.009
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Spring_Coil",
+   "tags": [
+    "armor",
+    "glow"
+   ],
+   "smooth": 30,
+   "parts": [
+    {
+     "type": "chartline",
+     "pts": [
+      [
+       36.0,
+       1.385
+      ],
+      [
+       30.89,
+       1.4464
+      ],
+      [
+       19.03,
+       1.4903
+      ],
+      [
+       3.55,
+       1.5075
+      ],
+      [
+       -11.78,
+       1.4959
+      ],
+      [
+       -23.46,
+       1.4597
+      ],
+      [
+       -29.05,
+       1.409
+      ],
+      [
+       -27.65,
+       1.3562
+      ],
+      [
+       -20.08,
+       1.3137
+      ],
+      [
+       -8.5,
+       1.2904
+      ],
+      [
+       4.14,
+       1.2904
+      ],
+      [
+       14.84,
+       1.3118
+      ],
+      [
+       21.32,
+       1.348
+      ],
+      [
+       22.41,
+       1.3896
+      ],
+      [
+       18.34,
+       1.4264
+      ],
+      [
+       10.5,
+       1.4504
+      ],
+      [
+       1.05,
+       1.4573
+      ],
+      [
+       -7.67,
+       1.4472
+      ],
+      [
+       -13.72,
+       1.4241
+      ],
+      [
+       -15.97,
+       1.3948
+      ],
+      [
+       -14.35,
+       1.3669
+      ],
+      [
+       -9.7,
+       1.3466
+      ],
+      [
+       -3.49,
+       1.3378
+      ],
+      [
+       2.58,
+       1.341
+      ],
+      [
+       7.1,
+       1.3536
+      ],
+      [
+       9.23,
+       1.3712
+      ],
+      [
+       8.84,
+       1.3886
+      ],
+      [
+       6.49,
+       1.4015
+      ],
+      [
+       3.19,
+       1.4075
+      ],
+      [
+       0.0,
+       1.4066
+      ]
+     ],
+     "off": 0.03,
+     "w": 0.016,
+     "h": 0.01,
+     "look": "gold",
+     "profile": "bar"
+    },
+    {
+     "type": "chartline",
+     "pts": [
+      [
+       29.0,
+       1.385
+      ],
+      [
+       24.86,
+       1.4341
+      ],
+      [
+       15.31,
+       1.4691
+      ],
+      [
+       2.86,
+       1.4828
+      ],
+      [
+       -9.46,
+       1.4734
+      ],
+      [
+       -18.83,
+       1.4446
+      ],
+      [
+       -23.28,
+       1.4041
+      ],
+      [
+       -22.14,
+       1.3621
+      ],
+      [
+       -16.06,
+       1.3283
+      ],
+      [
+       -6.79,
+       1.31
+      ],
+      [
+       3.3,
+       1.31
+      ],
+      [
+       11.83,
+       1.3271
+      ],
+      [
+       16.95,
+       1.3558
+      ],
+      [
+       17.79,
+       1.3886
+      ],
+      [
+       14.53,
+       1.4176
+      ],
+      [
+       8.3,
+       1.4364
+      ],
+      [
+       0.83,
+       1.4417
+      ],
+      [
+       -6.04,
+       1.4336
+      ],
+      [
+       -10.76,
+       1.4155
+      ],
+      [
+       -12.49,
+       1.3926
+      ],
+      [
+       -11.18,
+       1.371
+      ],
+      [
+       -7.52,
+       1.3554
+      ],
+      [
+       -2.7,
+       1.3488
+      ],
+      [
+       1.98,
+       1.3515
+      ],
+      [
+       5.41,
+       1.3613
+      ],
+      [
+       6.97,
+       1.3747
+      ],
+      [
+       6.6,
+       1.3877
+      ],
+      [
+       4.78,
+       1.3971
+      ],
+      [
+       2.3,
+       1.4012
+      ],
+      [
+       0.0,
+       1.4001
+      ]
+     ],
+     "off": 0.026,
+     "w": 0.006,
+     "h": 0.004,
+     "look": "glow_violet",
+     "taper": true
+    },
+    {
+     "type": "crystal",
+     "weights": {
+      "Spine2": 1
+     },
+     "items": [
+      [
+       0.0,
+       -0.16,
+       1.385,
+       0.05,
+       0.026,
+       0.016,
+       90,
+       0,
+       0,
+       "glow_violet"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Spring_Key",
+   "tags": [
+    "horn"
+   ],
+   "smooth": 20,
+   "parts": [
+    {
+     "type": "halo",
+     "center": [
+      0,
+      0.27,
+      1.36
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "r": 0.014,
+     "w": 0.012,
+     "h": 0.15,
+     "look": "gold",
+     "weights": {
+      "Spring_KeySpin": 1
+     },
+     "arcs": [
+      [
+       -180,
+       180,
+       0,
+       0
+      ]
+     ],
+     "step": 30
+    },
+    {
+     "type": "halo",
+     "center": [
+      0,
+      0.36,
+      1.43
+     ],
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "r": 0.062,
+     "w": 0.02,
+     "h": 0.026,
+     "look": "gold",
+     "weights": {
+      "Spring_KeySpin": 1
+     },
+     "arcs": [
+      [
+       -180,
+       180,
+       0,
+       0
+      ]
+     ],
+     "step": 24
+    },
+    {
+     "type": "halo",
+     "center": [
+      0,
+      0.36,
+      1.29
+     ],
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "r": 0.062,
+     "w": 0.02,
+     "h": 0.026,
+     "look": "gold",
+     "weights": {
+      "Spring_KeySpin": 1
+     },
+     "arcs": [
+      [
+       -180,
+       180,
+       0,
+       0
+      ]
+     ],
+     "step": 24
+    },
+    {
+     "type": "halo",
+     "center": [
+      0,
+      0.205,
+      1.36
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "r": 0.04,
+     "w": 0.03,
+     "h": 0.03,
+     "look": "plate_dark",
+     "weights": {
+      "Spine2": 1
+     },
+     "arcs": [
+      [
+       -180,
+       180,
+       0,
+       0
+      ]
+     ],
+     "step": 24
+    }
+   ]
+  },
+  {
+   "name": "Spring_Head",
+   "tags": [
+    "head",
+    "glow"
+   ],
+   "smooth": 18,
+   "parts": [
+    {
+     "type": "loft",
+     "name": "helm",
+     "rows": [
+      [
+       1.9,
+       0.004,
+       0.004,
+       0.004
+      ],
+      [
+       1.884,
+       0.07,
+       0.06,
+       0.074
+      ],
+      [
+       1.85,
+       0.104,
+       0.09,
+       0.108
+      ],
+      [
+       1.796,
+       0.114,
+       0.1,
+       0.118
+      ],
+      [
+       1.752,
+       0.114,
+       0.1,
+       0.118
+      ],
+      [
+       1.704,
+       0.118,
+       0.094,
+       0.104
+      ],
+      [
+       1.655,
+       0.112,
+       0.07,
+       0.086
+      ],
+      [
+       1.612,
+       0.092,
+       0.044,
+       0.07
+      ]
+     ],
+     "nth": 12,
+     "phase": 180,
+     "crease": 0.02,
+     "exp": 0.94,
+     "look": "plate_face"
+    },
+    {
+     "type": "halo",
+     "center": [
+      0,
+      -0.186,
+      1.75
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "r": 0.058,
+     "w": 0.014,
+     "h": 0.014,
+     "look": "gold",
+     "glow": "glow_violet",
+     "weights": {
+      "Head": 1
+     },
+     "arcs": [
+      [
+       -180,
+       180,
+       0,
+       0
+      ]
+     ],
+     "step": 24
+    },
+    {
+     "type": "crystal",
+     "weights": {
+      "Head": 1
+     },
+     "items": [
+      [
+       0.016,
+       -0.198,
+       1.772,
+       0.062,
+       0.013,
+       0.007,
+       0,
+       32,
+       0,
+       "glow_violet"
+      ],
+      [
+       0.0,
+       -0.196,
+       1.75,
+       0.016,
+       0.016,
+       0.012,
+       90,
+       0,
+       0,
+       "gold"
+      ],
+      [
+       0.0,
+       -0.19,
+       1.81,
+       0.016,
+       0.008,
+       0.006,
+       0,
+       0,
+       0,
+       "gold"
+      ],
+      [
+       0.06,
+       -0.19,
+       1.75,
+       0.016,
+       0.008,
+       0.006,
+       0,
+       90,
+       0,
+       "gold"
+      ],
+      [
+       -0.06,
+       -0.19,
+       1.75,
+       0.016,
+       0.008,
+       0.006,
+       0,
+       90,
+       0,
+       "gold"
+      ],
+      [
+       0.0,
+       -0.19,
+       1.69,
+       0.016,
+       0.008,
+       0.006,
+       0,
+       0,
+       0,
+       "gold"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Spring_Straps",
+   "tags": [
+    "cloth",
+    "skirt"
+   ],
+   "smooth": 10,
+   "parts": [
+    {
+     "type": "panel",
+     "chart": "robe",
+     "rows": [
+      [
+       -100,
+       1.21,
+       100,
+       1.21
+      ],
+      [
+       -100,
+       0.99,
+       100,
+       0.99
+      ],
+      [
+       -100,
+       0.79,
+       100,
+       0.79
+      ]
+     ],
+     "cols": 10,
+     "sub": 2,
+     "off": [
+      0.03,
+      0.06,
+      0.1
+     ],
+     "pleat": [
+      5,
+      0.014,
+      0.1,
+      0.9
+     ],
+     "crumple": 0.003,
+     "look": "leather",
+     "thick": 0.005,
+     "weights": "Skirt",
+     "hem": [
+      [
+       0,
+       0.02
+      ],
+      [
+       0.25,
+       -0.04
+      ],
+      [
+       0.5,
+       0.03
+      ],
+      [
+       0.75,
+       -0.04
+      ],
+      [
+       1,
+       0.02
+      ]
+     ],
+     "trim": [
+      {
+       "edges": [
+        "bottom"
+       ],
+       "w": 0.01,
+       "h": 0.004,
+       "look": "gold"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Spring_Cleaver",
+   "tags": [
+    "weapon"
+   ],
+   "parts": [
+    {
+     "type": "weapon",
+     "kind": "cleaver",
+     "length": 1.02,
+     "width": 0.17
+    }
+   ]
+  }
+ ]
+}

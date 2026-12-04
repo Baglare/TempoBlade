@@ -100,6 +100,7 @@ public abstract class EnemyBrain : EnemyBase
     /// <summary>Merminin ciktigi nokta (Onsezi menzilli hayaleti); atici siniflar namluyu verir.</summary>
     protected virtual Vector2 ShotOrigin => transform.position;
     private float nextDecisionTime;
+    private float cornerHoldStart = -100f; // Hat 3D sikistirma: son "once yer degistir" penceresinin basi
     private float engagedUntil = -1f;
     private float lungeSpeed;
     private float lungeUntil;
@@ -529,7 +530,7 @@ public abstract class EnemyBrain : EnemyBase
         if (now >= nextDecisionTime)
         {
             nextDecisionTime = now + DecisionInterval;
-            if (TryDecide(now, dist)) return;
+            if (!HoldForCorner(now, pp) && TryDecide(now, dist)) return;
         }
 
         Machine.SetPositioning(true, now);
@@ -1088,8 +1089,66 @@ public abstract class EnemyBrain : EnemyBase
             }
             Motor.MoveTo(approach, speed, approach == pp ? pref * 0.9f : 0.2f);
         }
+        // Sikistirma yan adimi geri cekilmeden once gelir: kenardaki oyuncunun bosluk tarafindaki dusman icin "oyuncudan uzaklas"
+        // bosluga yurumek demekti, kenar dikkati onu durduruyordu ve dusman orada takiliyordu.
+        else if (CornersAtRift && TryCornerSidestep(director, pp, dist, pref, out Vector2 side)) Motor.MoveTo(side, speed * 0.6f, 0.1f);
         else if (dist < pref * 0.45f) Motor.MoveDirection((Vector2)transform.position - pp, speed * 0.6f);
         else Motor.Stop();
+    }
+
+    /// <summary>
+    /// Hat 3D sikistirma, saldiri karari: oyuncu yarik kenarindayken dusman kendi sikistirma acisindan 35 dereceden uzaksa
+    /// vurmadan once en cok CornerHold saniye yer degistirir, sonra CornerFree saniye serbestce saldirir. Saldiri dongusu
+    /// konumlanmaya cok az zaman biraktigi icin yalniz konumlanmada yon degistirmek olculebilir etki yapmadi (vahsi-dev.md
+    /// bolum 8). Bedeli: oyuncu kenardayken saldiri temposu biraz duser (tehlikeli konum kisa bir nefes verir).
+    /// </summary>
+    private bool HoldForCorner(float now, Vector2 pp)
+    {
+        if (!CornersAtRift || !UsesBasePositioning() || !RiftAwareness.TryCornerAngle(pp, out float corner)) return false;
+        Vector2 from = (Vector2)transform.position - pp;
+        float off = Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(from.y, from.x) * Mathf.Rad2Deg, corner + CornerSpread(corner)));
+        return RiftAwareness.HoldBeforeStrike(off, now, ref cornerHoldStart);
+    }
+
+    private static readonly Dictionary<System.Type, bool> basePositioning = new Dictionary<System.Type, bool>();
+
+    /// <summary>
+    /// Konumlanmasini kendisi yazan alt sinif (boss, suikastci, menzilliler...) sikistirma acisina yurumez; ona "vurmadan once
+    /// bekle" demek yalniz saldiri suresini yerdi. Bekleme yalniz taban konumlanmayi (yan adim, yaklasma) kullananlara.
+    /// </summary>
+    private bool UsesBasePositioning()
+    {
+        System.Type type = GetType();
+        if (!basePositioning.TryGetValue(type, out bool uses))
+        {
+            System.Reflection.MethodInfo m = type.GetMethod(nameof(TickPositioning),
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            basePositioning[type] = uses = m != null && m.DeclaringType == typeof(EnemyBrain);
+        }
+        return uses;
+    }
+
+    /// <summary>
+    /// Hat 3D sikistirma, menzil icinde: karar sirasini bekleyen dusman (butce reddetmedi, yani bekleme halkasina gitmez)
+    /// oyuncu yarik kenarindaysa durmaz, ayni uzaklikta kendi sikistirma acisina yan adim atar (yuruyus hizinin %60i). Kucuk
+    /// kalabalikta dusmanlarin cogu zamani burada gecer; yalniz yaklasirken ve beklerken yon degistirmek olculebilir etki
+    /// yapmadi (vahsi-dev.md bolum 8). Kacis yolu kurali once gelir.
+    /// </summary>
+    private bool TryCornerSidestep(CombatDirector director, Vector2 pp, float dist, float pref, out Vector2 side)
+    {
+        side = default;
+        if (!RiftAwareness.TryCornerAngle(pp, out float corner)) return false;
+        Vector2 from = (Vector2)transform.position - pp;
+        float self = Mathf.Atan2(from.y, from.x) * Mathf.Rad2Deg;
+        float spread = CornerSpread(corner);
+        if (Mathf.Abs(Mathf.DeltaAngle(self, corner + spread)) < 12f) return false;
+        float radius = Mathf.Clamp(dist, pref * 0.6f, pref);
+        float step = RiftAwareness.StepAroundOpenSide(self, corner, spread, Mathf.Max(60f * Time.deltaTime * 4f, RiftAwareness.MinStepDegrees(radius)));
+        if (director != null && EscapeLanes.WouldSeal(director.AnglesAroundPlayer(this, pp), step, director.MinEscapeGap)) return false;
+        float rad = step * Mathf.Deg2Rad;
+        side = pp + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * radius;
+        if (HeedsRiftEdge) side = RiftAwareness.KeepOffEdge(side);
+        return true;
     }
 
     /// <summary>Cezalandirici / destekci rol konumu (kacis yolu kurali gecerli); yoksa false.</summary>
@@ -1146,7 +1205,9 @@ public abstract class EnemyBrain : EnemyBase
         if (CornersAtRift && !sealing && RiftAwareness.TryCornerAngle(playerPosition, out float corner))
         {
             float spread = CornerSpread(corner);
-            float step = RiftAwareness.StepAngle(angle, corner + spread, strafeDegreesPerSecond * 1.5f * Time.deltaTime);
+            // Hedef en az 0,35 m ileride: kare basina birkac santimlik adim hareketin durma payinin icinde kalip dusmani yerinde tutuyordu.
+            float stepDeg = Mathf.Max(strafeDegreesPerSecond * 1.5f * Time.deltaTime, RiftAwareness.MinStepDegrees(desired));
+            float step = RiftAwareness.StepAroundOpenSide(angle, corner, spread, stepDeg);
             if (d == null || !EscapeLanes.WouldSeal(d.AnglesAroundPlayer(this, playerPosition), step, d.MinEscapeGap)) angle = step;
         }
         if (sealing) desired += 1.6f; // yolu kapatmamak icin halkanin disinda bekle

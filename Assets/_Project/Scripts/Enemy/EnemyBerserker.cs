@@ -4,8 +4,8 @@ using UnityEngine;
 /// Vahsi (Berserker) - yeni arketip (F3, belge 10.2). Egitimli (elitte Veteran). Uc darbelik guclu zincir: zincir boyunca
 /// sarsilmaz (kisa sendeleme zinciri kesmez; yalniz gard/denge kirilmasi, parry'nin uzun sersemlemesi keser), son darbe
 /// agir ve parry'lenmez (carpisilir), ardindan buyuk aciklik. Uzaklasana atilma. Gardi yoktur; dengesi yuksektir.
-/// Gorunus (Hat 3D, Docs/design/vahsi-dev.md): "Zemberek" -- gogsunde acik zemberek, sirtinda kurma anahtari, iki elli satir
-/// (enemy_mainspring). Prefab hala Footman varyantidir; yeni gorunumde govde CharacterVisualCatalog'dan gelir.
+/// Gorunus (Hat 3D, Docs/design/vahsi-dev.md): "Zemberek" -- gogsunde acik zemberek, sirtinda donen kurma anahtari, uzun sapli satir,
+/// kadran yuzlu migfer (enemy_mainspring). Prefab hala Footman varyantidir; yeni gorunumde govde CharacterVisualCatalog'dan gelir.
 /// Hat 3D yarik zekasi: kenardan cekinmez (HeedsRiftEdge = false). Zemberegi bosalana kadar durmaz; zincirin sonunda
 /// kenarda soluklanan Vahsi, agir darbeyle yariga gonderilebilir.
 /// V3 P6 (tasarim 6.1, 6.3): genis supurme ve sicrayip ezme (inis dairesi uyari aninda kilitlenir; govde havada tasinir,

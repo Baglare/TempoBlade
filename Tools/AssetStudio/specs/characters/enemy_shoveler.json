@@ -1,0 +1,898 @@
+{
+ "schema": "tb.char/1",
+ "id": "enemy_shoveler",
+ "displayName": "Kiyici",
+ "kind": "enemy",
+ "faction": "demon",
+ "enemyType": "Colossus",
+ "prefab": "Enemy_Colossus",
+ "matPrefix": "EK",
+ "unityScale": 1.5,
+ "headScale": 0.74,
+ "offScale": {
+  "leg": 0.6
+ },
+ "previewRim": 0.3,
+ "forms": [
+  "base"
+ ],
+ "seed": 23,
+ "meshHeight": 1.87,
+ "previewHeight": 2.3,
+ "textures": {
+  "main": 2048,
+  "astral": 1024
+ },
+ "previewClip": "Enemy_Melee_Idle",
+ "elite": {
+  "opening": 120,
+  "openingDir": 180,
+  "width": 0.035
+ },
+ "identity": "Kiyi ile kiyicinin arasinda: onu tek parca obsidyen bir tas kalkan-gogus, arkasi oyuk; sirtindaki yarik catlaklari Fay'in kendi isigi. Elinde kisa sapli genis tas kurek. Oyuncuyu yariga dogru kurer; arkasina gecen onu ters cevirir: tek agir sirt darbesi kenarda tutunturur, ikincisi asagi.",
+ "lightSignature": {
+  "kind": "rift",
+  "where": "Kiyi_Back sirt catlaklari + kurek catlagi",
+  "color": "#8B5CF6"
+ },
+ "weaponObjects": [
+  "Kiyi_Shovel"
+ ],
+ "glowObjects": [
+  "Kiyi_Back",
+  "Kiyi_Head"
+ ],
+ "looks": {
+  "void": {
+   "neb": 6.0
+  },
+  "face_dark": {
+   "from": "horn",
+   "kind": "metal",
+   "base": "#050308",
+   "hi": "#1a1226",
+   "metal": 0.0,
+   "rough": 0.9,
+   "facet": 0.0,
+   "wear": 0.0
+  },
+  "glove_full": {
+   "base": "#2a2338"
+  },
+  "plate": {
+   "base": "#2b2733",
+   "hi": "#8a82a0",
+   "facet": 0.42,
+   "wear": 0.7
+  }
+ },
+ "body": {
+  "radial": {
+   "UpLeg": [
+    1.3,
+    1.2
+   ],
+   "Leg": [
+    1.3,
+    1.4
+   ],
+   "Arm": [
+    1.45,
+    1.35
+   ],
+   "ForeArm": [
+    1.5,
+    1.7
+   ]
+  },
+  "torso": [
+   [
+    0.85,
+    1.12,
+    1.1
+   ],
+   [
+    1.0,
+    1.2,
+    1.18
+   ],
+   [
+    1.2,
+    1.3,
+    1.25
+   ],
+   [
+    1.4,
+    1.5,
+    1.32
+   ],
+   [
+    1.6,
+    1.32,
+    1.18
+   ]
+  ]
+ },
+ "colliders": [
+  {
+   "bone": "mixamorig:LeftUpLeg",
+   "radius": 0.15
+  },
+  {
+   "bone": "mixamorig:RightUpLeg",
+   "radius": 0.15
+  },
+  {
+   "bone": "mixamorig:Hips",
+   "radius": 0.28
+  },
+  {
+   "bone": "mixamorig:Spine",
+   "radius": 0.3
+  },
+  {
+   "bone": "mixamorig:Spine1",
+   "radius": 0.32
+  },
+  {
+   "bone": "mixamorig:Spine2",
+   "radius": 0.32
+  }
+ ],
+ "clothGroups": [],
+ "modules": [
+  {
+   "name": "Body",
+   "tags": [
+    "body"
+   ],
+   "smooth": 40,
+   "parts": [
+    {
+     "type": "bodypart",
+     "include": [
+      "Hips",
+      "Spine",
+      "Spine1",
+      "Spine2",
+      "Neck",
+      "LeftShoulder",
+      "RightShoulder",
+      "LeftArm",
+      "RightArm"
+     ],
+     "cuts": [
+      [
+       [
+        0,
+        0,
+        1.62
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ],
+      [
+       [
+        0,
+        0,
+        1.13
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     ],
+     "dropArm": 0.72,
+     "off": 0.004,
+     "smooth": 2,
+     "look": "void",
+     "decimate": 0.6
+    },
+    {
+     "type": "bodypart",
+     "include": [
+      "Hips",
+      "Spine",
+      "LeftUpLeg",
+      "RightUpLeg"
+     ],
+     "cuts": [
+      [
+       [
+        0,
+        0,
+        1.17
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ],
+      [
+       [
+        0,
+        0,
+        0.72
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     ],
+     "off": 0.004,
+     "smooth": 1,
+     "look": "cloth_black",
+     "decimate": 0.6
+    },
+    {
+     "type": "bodypart",
+     "include": [
+      "*Hand"
+     ],
+     "wrist": 0.84,
+     "off": 0.0005,
+     "decimate": 0.3,
+     "look": "glove_full"
+    },
+    {
+     "type": "tube",
+     "chart": "arm*",
+     "t": [
+      0.3,
+      1.96
+     ],
+     "nt": 10,
+     "nth": 8,
+     "off": 0.008,
+     "look": "plate_dark",
+     "source": "arm*"
+    },
+    {
+     "type": "tube",
+     "chart": "leg*",
+     "t": [
+      0.78,
+      0.06
+     ],
+     "nt": 12,
+     "nth": 8,
+     "off": 0.006,
+     "facet": 0.003,
+     "look": "plate_dark",
+     "source": "leg*"
+    },
+    {
+     "type": "boot",
+     "look": "plate_dark",
+     "soleLook": "plate_dark",
+     "sole": 0.01,
+     "nt": 9,
+     "slim": 1.0
+    },
+    {
+     "type": "tube",
+     "chart": "neck",
+     "t": [
+      1.66,
+      1.555
+     ],
+     "nt": 3,
+     "nth": 10,
+     "off": -0.004,
+     "look": "plate_dark",
+     "source": "neck"
+    }
+   ]
+  },
+  {
+   "name": "Kiyi_Slab",
+   "tags": [
+    "armor"
+   ],
+   "smooth": 22,
+   "parts": [
+    {
+     "type": "panel",
+     "chart": "torso",
+     "rows": [
+      [
+       -76,
+       1.6,
+       76,
+       1.6
+      ],
+      [
+       -84,
+       1.44,
+       84,
+       1.44
+      ],
+      [
+       -82,
+       1.24,
+       82,
+       1.24
+      ],
+      [
+       -72,
+       1.04,
+       72,
+       1.04
+      ],
+      [
+       -60,
+       0.9,
+       60,
+       0.9
+      ]
+     ],
+     "cols": [
+      0,
+      0.2,
+      0.4,
+      0.6,
+      0.8,
+      1
+     ],
+     "off": [
+      0.03,
+      0.05,
+      0.056,
+      0.05,
+      0.05
+     ],
+     "offgrid": [
+      [
+       0,
+       0.006,
+       0.014,
+       0.014,
+       0.006,
+       0
+      ],
+      [
+       0,
+       0.012,
+       0.03,
+       0.03,
+       0.012,
+       0
+      ],
+      [
+       0,
+       0.01,
+       0.026,
+       0.026,
+       0.01,
+       0
+      ],
+      [
+       0,
+       0.006,
+       0.016,
+       0.016,
+       0.006,
+       0
+      ]
+     ],
+     "look": "plate",
+     "thick": 0.02,
+     "bevel": 0.006,
+     "weights": "body",
+     "hem": [
+      [
+       0,
+       0.0
+      ],
+      [
+       0.5,
+       -0.04
+      ],
+      [
+       1,
+       0.0
+      ]
+     ],
+     "trim": [
+      {
+       "edges": [
+        "bottom"
+       ],
+       "w": 0.016,
+       "h": 0.006,
+       "look": "plate_dark"
+      }
+     ]
+    },
+    {
+     "type": "panel",
+     "chart": "arm*",
+     "rows": [
+      [
+       -120,
+       1.1,
+       40,
+       1.1
+      ],
+      [
+       -125,
+       1.45,
+       45,
+       1.45
+      ],
+      [
+       -115,
+       1.9,
+       35,
+       1.9
+      ]
+     ],
+     "cols": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+     ],
+     "off": [
+      0.03,
+      0.04,
+      0.034
+     ],
+     "offgrid": [
+      [
+       0,
+       0.008,
+       0.016,
+       0.008,
+       0
+      ]
+     ],
+     "look": "plate",
+     "thick": 0.014,
+     "bevel": 0.004,
+     "weights": {
+      "*ForeArm": 1
+     }
+    },
+    {
+     "type": "panel",
+     "chart": "arm*",
+     "rows": [
+      [
+       -150,
+       -0.4,
+       150,
+       -0.4
+      ],
+      [
+       -150,
+       0.05,
+       150,
+       0.05
+      ],
+      [
+       -140,
+       0.4,
+       140,
+       0.4
+      ]
+     ],
+     "cols": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+     ],
+     "off": [
+      0.03,
+      0.05,
+      0.04
+     ],
+     "offgrid": [
+      [
+       0,
+       0.01,
+       0.02,
+       0.01,
+       0
+      ]
+     ],
+     "look": "plate",
+     "thick": 0.014,
+     "bevel": 0.004,
+     "weights": "body"
+    },
+    {
+     "type": "panel",
+     "chart": "leg*",
+     "rows": [
+      [
+       -70,
+       0.62,
+       70,
+       0.62
+      ],
+      [
+       -80,
+       0.46,
+       80,
+       0.46
+      ],
+      [
+       -70,
+       0.22,
+       70,
+       0.22
+      ]
+     ],
+     "cols": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+     ],
+     "off": [
+      0.02,
+      0.026,
+      0.024
+     ],
+     "look": "plate",
+     "thick": 0.012,
+     "bevel": 0.004,
+     "weights": {
+      "*Leg": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "Kiyi_Back",
+   "tags": [
+    "armor",
+    "glow"
+   ],
+   "smooth": 22,
+   "parts": [
+    {
+     "type": "panel",
+     "chart": "torso",
+     "rows": [
+      [
+       112,
+       1.6,
+       248,
+       1.6
+      ],
+      [
+       110,
+       1.42,
+       250,
+       1.42
+      ],
+      [
+       116,
+       1.22,
+       244,
+       1.22
+      ],
+      [
+       124,
+       1.02,
+       236,
+       1.02
+      ]
+     ],
+     "cols": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+     ],
+     "off": [
+      0.02,
+      0.03,
+      0.03,
+      0.026
+     ],
+     "offgrid": [
+      [
+       0,
+       0.004,
+       0.0,
+       0.004,
+       0
+      ]
+     ],
+     "look": "plate_dark",
+     "thick": 0.01,
+     "bevel": 0.004,
+     "weights": "body",
+     "mirror": false
+    },
+    {
+     "type": "chartline",
+     "pts": [
+      [
+       168,
+       1.58
+      ],
+      [
+       176,
+       1.46
+      ],
+      [
+       170,
+       1.36
+      ],
+      [
+       184,
+       1.24
+      ],
+      [
+       178,
+       1.1
+      ],
+      [
+       186,
+       1.0
+      ]
+     ],
+     "off": 0.045,
+     "w": 0.022,
+     "h": 0.006,
+     "look": "glow_violet",
+     "taper": true,
+     "profile": "ridge"
+    },
+    {
+     "type": "chartline",
+     "pts": [
+      [
+       150,
+       1.5
+      ],
+      [
+       160,
+       1.4
+      ],
+      [
+       152,
+       1.3
+      ]
+     ],
+     "off": 0.04,
+     "w": 0.014,
+     "h": 0.005,
+     "look": "glow_violet",
+     "taper": true,
+     "profile": "ridge"
+    },
+    {
+     "type": "chartline",
+     "pts": [
+      [
+       208,
+       1.48
+      ],
+      [
+       198,
+       1.36
+      ],
+      [
+       206,
+       1.22
+      ],
+      [
+       196,
+       1.12
+      ]
+     ],
+     "off": 0.04,
+     "w": 0.016,
+     "h": 0.005,
+     "look": "glow_violet",
+     "taper": true,
+     "profile": "ridge"
+    },
+    {
+     "type": "crystal",
+     "weights": {
+      "Spine2": 1
+     },
+     "items": [
+      [
+       0.06,
+       0.27,
+       1.5,
+       0.22,
+       0.05,
+       0.03,
+       -30,
+       0,
+       -15,
+       "glow_violet"
+      ],
+      [
+       -0.08,
+       0.26,
+       1.42,
+       0.18,
+       0.04,
+       0.03,
+       -35,
+       0,
+       20,
+       "glow_violet"
+      ],
+      [
+       0.02,
+       0.25,
+       1.3,
+       0.14,
+       0.035,
+       0.025,
+       -40,
+       0,
+       5,
+       "plate_dark"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Kiyi_Head",
+   "tags": [
+    "head",
+    "glow"
+   ],
+   "smooth": 18,
+   "parts": [
+    {
+     "type": "loft",
+     "rows": [
+      [
+       1.8,
+       0.01,
+       0.01,
+       0.01
+      ],
+      [
+       1.78,
+       0.09,
+       0.08,
+       0.1
+      ],
+      [
+       1.73,
+       0.108,
+       0.096,
+       0.11
+      ],
+      [
+       1.68,
+       0.1,
+       0.09,
+       0.1
+      ],
+      [
+       1.64,
+       0.08,
+       0.06,
+       0.07
+      ],
+      [
+       1.615,
+       0.05,
+       0.03,
+       0.04
+      ]
+     ],
+     "nth": 10,
+     "look": "face_dark"
+    },
+    {
+     "type": "eyes",
+     "y": -0.172,
+     "z": 1.72,
+     "size": [
+      0.03,
+      0.012,
+      0.01
+     ]
+    },
+    {
+     "type": "horn",
+     "pts": [
+      [
+       0.07,
+       -0.06,
+       1.76
+      ],
+      [
+       0.13,
+       -0.12,
+       1.77
+      ],
+      [
+       0.15,
+       -0.2,
+       1.74
+      ]
+     ],
+     "r": [
+      0.034,
+      0.024,
+      0.008
+     ],
+     "n": 6,
+     "sides": 6,
+     "look": "horn",
+     "weights": {
+      "Head": 1
+     }
+    },
+    {
+     "type": "horn",
+     "pts": [
+      [
+       -0.07,
+       -0.06,
+       1.76
+      ],
+      [
+       -0.13,
+       -0.12,
+       1.77
+      ],
+      [
+       -0.15,
+       -0.2,
+       1.74
+      ]
+     ],
+     "r": [
+      0.034,
+      0.024,
+      0.008
+     ],
+     "n": 6,
+     "sides": 6,
+     "look": "horn",
+     "weights": {
+      "Head": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "Kiyi_Shovel",
+   "tags": [
+    "weapon"
+   ],
+   "smooth": 25,
+   "parts": [
+    {
+     "type": "weapon",
+     "kind": "shovel",
+     "length": 1.0,
+     "width": 0.36,
+     "bladeLength": 0.46,
+     "thick": 0.05
+    }
+   ]
+  }
+ ]
+}

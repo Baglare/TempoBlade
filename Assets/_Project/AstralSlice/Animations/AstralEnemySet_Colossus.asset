@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d6b7fc5fd644154aaa3f7f04fe998c3, type: 3}
+  m_Name: AstralEnemySet_Colossus
+  m_EditorClassIdentifier: Assembly-CSharp::CombatAnimationSetSO
+  label: 'Astral dilimi: Colossus'
+  attacks:
+  - motion: 1
+    attackId: 
+    comboStep: -1
+    clip: {fileID: 602409075056715689, guid: 029829f5b1eefd941aa4d14cab9c7577, type: 3}
+    speed: 1
+    impactNormalized: 0.381356
+  - motion: 7
+    attackId: 
+    comboStep: -1
+    clip: {fileID: 7418724294735588786, guid: 925b98f9e318d214187d3ac5f8bf316b, type: 3}
+    speed: 1
+    impactNormalized: 0.398601
+  reactions: []
+  stances:
+  - kind: 4
+    weaponKey: 
+    clip: {fileID: 5226742137369295659, guid: 45539cfde13157c429d06af76fbef555, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 0
+    weaponKey: 
+    clip: {fileID: 618882762655236780, guid: 4b24ae5024ef967418f701fccf07da1c, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 1
+    weaponKey: 
+    clip: {fileID: -6513394434161500657, guid: a497800f0bea25e4390315de153d2359, type: 3}
+    speed: 1
+    strideSpeed: 5.2998
+    contactLeft: {x: 0.32692307, y: 0.5769231}
+    contactRight: {x: 0.8076923, y: 0.115384616}
+  - kind: 6
+    weaponKey: 
+    clip: {fileID: 5737357360498551658, guid: 2960d429f5df4184fb9ca54abc6db63f, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 9
+    weaponKey: 
+    clip: {fileID: 7542308664298305180, guid: 3626e05fc14761f498b361386584f404, type: 3}
+    speed: 1
+    strideSpeed: 1.9999
+    contactLeft: {x: 0.2037037, y: 0.7037037}
+    contactRight: {x: 0.7037037, y: 0.2037037}
+  defenses: []

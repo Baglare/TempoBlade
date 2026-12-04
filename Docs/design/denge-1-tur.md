@@ -113,7 +113,7 @@ Sınıf: ağır/alan tehdidi (kızıl, Parry'lenmez) = ağır 18–25; hafif teh
 | Dikişçi | 10 | — | — | — | — | — |
 | Düellocu | 18 → **12** | 12 (11/11 hamle bantta) | — | 9,6–14,4 | 19,2 | — |
 | Muhafız | 10 → **15** | 16,9 (7/7 hamle bantta) | 7,5 | — | 18–20 | — |
-| Vahşi | 16 | 15,9 (5/8 hamle bantta) | — | — | 14,4–25,6 | chain1 16 (bilinen açık), chain2 16 (bilinen açık), chain3 25,6 (bilinen açık), charge 14,4 (bilinen açık) |
+| Vahşi | 16 → **18** (3D) | 17,9 (8/8 hamle bantta) | — | — | 18–23,4 | — (çarpanlar 3D'de sıkıştırıldı: `vahsi-dev.md` bölüm 4) |
 | Dev | 22 → **14** | 13,5 (2/2 hamle bantta) | — | — | 18,2–23,8 | — |
 | Büyük Şeytanın Yankısı | 45 → **19** | 22,5 (5/5 hamle bantta) | — | — | 19–24,7 | — |
 | The Tempo Warden | 45 → **20** | 22,5 (8/8 hamle bantta) | — | — | 20–26 | — |
@@ -128,14 +128,14 @@ Sınıf: ağır/alan tehdidi (kızıl, Parry'lenmez) = ağır 18–25; hafif teh
 
 ## Doğrulama (2026-12-04)
 
-- `py -3 Tools/Balance/denge_hesap.py --denetle`: hedef dışı yok (Vahşi bilinen açık).
+- `py -3 Tools/Balance/denge_hesap.py --denetle`: hedef dışı yok (Vahşi bilinen açığı 3D'de kapandı, `vahsi-dev.md` bölüm 4).
 - Derleme (`Tools/compile-check.sh`) 0 hata; OverhaulHarness ve OmurgaHarness yeşil.
 - İzole Unity kopyasında (kayıt klasörü `TempoBlade_AstralTest`, kullanıcı kayıtları dokunulmadı):
   - V1 gerilemesi: 26 kontrolden 25'i geçti. Kalan `isoStageIzoleUrun` ürün adında "Izole" arar; test koşucusu kullanıcının kaydına dokunmamak için ürün adını `TempoBlade_AstralTest` yapar, bu kontrol o ortamda kendini atlar. Denge değişikliğiyle ilgisi yok.
   - Oynanış + Muhafız: 71/71. Oynanış + bütün odalar: 139/139. Derleme hatası, shader hatası, istisna yok.
 
 ## Bilinen açıklar
-- **Vahşi (Berserker)**: üç ağır zincir (×1, ×1, ×1,6) ve hücum (×0,9) tek tabanla bantlara sığmaz; 16'da bırakıldı. Vahşi Dalga 3'te (3D) modeliyle birlikte ele alınır.
+- **Vahşi (Berserker) kapandı (3D, 2026-12-04):** eski çarpanlar (zincir ×1 / ×1 / ×1,6, hücum ×0,9) tek tabanla bantlara sığmıyordu; şimdi zincir ×1 / ×1,1 / ×1,3, hücum ×1, taban 18; 8/8 hamle bantta. Ayrıntı `vahsi-dev.md` bölüm 4.
 - **Dikişçi ve Kilit Yüzlü**'nün doğrudan hasarlı hamlesi yok (bağ, çağrı); tabloda boş.
 - **Elitler** (standardın ×1,8'i) ve mini boss'lar bu turda yok (2A / 3E). Elit profillerinin can/hasar çarpanları değişmedi; elit düşman bu yüzden yeni tabanların üstüne aynı çarpanı alır.
 - Boss'ların faz geçişleri, boss gardı ve kalkanları hesaba girmedi; 40–60 vuruş saf can üzerinden. Boss süresi oyunda ölçülmedi (hedef usta oyuncuda 2–3 dk).

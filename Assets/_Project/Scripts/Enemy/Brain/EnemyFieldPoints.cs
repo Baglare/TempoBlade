@@ -124,6 +124,12 @@ public static class RiftAwareness
     public const float LungeEdge = 1.1f;
     /// <summary>Sikistirma: oyuncu bir boslugun kenarina bu kadar (sahne metresi) yakinsa dusmanlar acik tarafa dizilir.</summary>
     public const float CornerReach = 3.5f;
+    /// <summary>Sikistirma: acik tarafa gecmemis dusman vurmadan once en cok bu kadar (sn) yer degistirir.</summary>
+    public const float CornerHold = 1.2f;
+    /// <summary>Sikistirma: bekleme penceresinden sonra bu kadar (sn) serbestce saldirir; sonra pencere yeniden acilabilir.</summary>
+    public const float CornerFree = 2.0f;
+    /// <summary>Sikistirma acik mi. Oyun hep acik calisir; yalniz Unity testi karsilastirma icin bir sure kapatir.</summary>
+    public static bool CornerEnabled = true;
 
     /// <summary>
     /// Yuruyus yonunu bosluklara gore duzeltir. heed: kenar tedirginligi (dusulebilen dusman); false ise yalniz dolasma.
@@ -199,7 +205,7 @@ public static class RiftAwareness
     public static bool TryCornerAngle(Vector2 playerPos, out float angleDeg)
     {
         angleDeg = 0f;
-        if (!EnemyFieldPoints.HasHazards) return false;
+        if (!CornerEnabled || !EnemyFieldPoints.HasHazards) return false;
         float edge = EnemyFieldPoints.HazardEdge(playerPos, out int index);
         if (index < 0 || edge > CornerReach) return false;
         EnemyFieldPoints.Point p = EnemyFieldPoints.All[index];
@@ -223,9 +229,32 @@ public static class RiftAwareness
         return EnemyFieldPoints.ToGameplay(moved, p.yScale);
     }
 
-    /// <summary>Iki aci arasindaki en kisa fark (derece, -180..180).</summary>
-    public static float DeltaAngle(float from, float to) => Mathf.DeltaAngle(from, to);
+    /// <summary>
+    /// Sikistirma yan adimi: oyuncunun cevresinde selfDeg'den corner+spread'e dogru en cok maxStep derece; aci her zaman
+    /// acik taraftan dolasir, bosluk yonunu (corner+180) asla gecmez. En kisa aci yolu bosluga girip kenar itisiyle geri
+    /// donuyor, dusman oyuncu ile bosluk arasinda takiliyordu (vahsi-dev.md bolum 8).
+    /// </summary>
+    public static float StepAroundOpenSide(float selfDeg, float corner, float spread, float maxStep)
+    {
+        float rel = Mathf.DeltaAngle(corner, selfDeg);            // -180..180, 0 = acik tarafin ortasi
+        return corner + Mathf.MoveTowards(rel, spread, maxStep);  // sarmadan: +-180'i gecmez
+    }
 
-    /// <summary>Acidan hedef aciya en cok maxStep derece ilerle.</summary>
-    public static float StepAngle(float from, float to, float maxStep) => Mathf.MoveTowardsAngle(from, to, maxStep);
+    /// <summary>Sikistirma adiminin hedefi en az bu kadar (sahne/oyun metresi) ileride olur; hareketin durma payi 0,15-0,2 m.</summary>
+    public const float MinStepArc = 0.35f;
+
+    /// <summary>radius yaricapli cemberde MinStepArc yayinin derecesi (adimin alt siniri).</summary>
+    public static float MinStepDegrees(float radius) => radius > 0.01f ? MinStepArc / radius * Mathf.Rad2Deg : 0f;
+
+    /// <summary>
+    /// Sikistirma, saldiri karari: dusman kendi acisindan offDegrees uzaktayken vurmadan once beklesin mi. 35 dereceden
+    /// yakinsa pencere sifirlanir; uzaksa CornerHold sn bekler, CornerFree sn serbest saldirir, sonra pencere yeniden acilir.
+    /// holdStart dusmanin kendi alani (baslangic -100).
+    /// </summary>
+    public static bool HoldBeforeStrike(float offDegrees, float now, ref float holdStart)
+    {
+        if (offDegrees < 35f) { holdStart = -100f; return false; }
+        if (now - holdStart > CornerHold + CornerFree) holdStart = now;
+        return now - holdStart < CornerHold;
+    }
 }

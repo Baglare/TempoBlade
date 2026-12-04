@@ -85,6 +85,23 @@ public static partial class Program
         Eq("ilk sahip kalir", 1, EnemyFieldPoints.Count);
 
         // Toplanma (Rally) noktasi: gecerli olani bulunur, suresi dolan bulunmaz; bosluk sayilmaz.
+        float hs = -100f;
+        Check("aciya yakin dusman beklemez", !RiftAwareness.HoldBeforeStrike(20f, 10f, ref hs) && Near(hs, -100f));
+        bool h0 = RiftAwareness.HoldBeforeStrike(90f, 10f, ref hs);
+        bool h1 = RiftAwareness.HoldBeforeStrike(90f, 10f + RiftAwareness.CornerHold - 0.05f, ref hs);
+        bool h2 = RiftAwareness.HoldBeforeStrike(90f, 10f + RiftAwareness.CornerHold + 0.05f, ref hs);
+        bool h3 = RiftAwareness.HoldBeforeStrike(90f, 10f + RiftAwareness.CornerHold + RiftAwareness.CornerFree + 0.05f, ref hs);
+        Check("acidan uzak dusman once bekler, sonra serbest saldirir, pencere yeniden acilir", h0 && h1 && !h2 && h3,
+            h0 + "/" + h1 + "/" + h2 + "/" + h3);
+        // Oyuncunun acik yonu 0 derece, bosluk 180'de. 160 derecedeki dusman -40'a giderken en kisa yol 180'den gecer; gecmemeli.
+        float a1 = RiftAwareness.StepAroundOpenSide(160f, 0f, -40f, 30f);
+        Check("yan adim bosluk yonunden degil acik taraftan dolasir", Near(Mathf.DeltaAngle(0f, a1), 130f, 1e-3f), "aci=" + a1);
+        float a2 = RiftAwareness.StepAroundOpenSide(-170f, 0f, 40f, 30f);
+        Check("ters yanda da acik taraftan dolasir", Near(Mathf.DeltaAngle(0f, a2), -140f, 1e-3f), "aci=" + a2);
+        Check("hedefe yakinsa hedefte durur", Near(RiftAwareness.StepAroundOpenSide(35f, 0f, 40f, 30f), 40f, 1e-3f));
+        Check("adimin alt siniri: 3,5 m yaricapta 0,35 m yay ~5,7 derece", Near(RiftAwareness.MinStepDegrees(3.5f), 5.7296f, 1e-3f),
+            "derece=" + RiftAwareness.MinStepDegrees(3.5f));
+        Check("aciya ulasinca pencere sifirlanir", !RiftAwareness.HoldBeforeStrike(10f, 12f, ref hs) && Near(hs, -100f));
         Check("rally yokken bulunmaz", !EnemyFieldPoints.TryNearestRally(V2(0, 0), 1f, out _, out _));
         EnemyFieldPoints.AddRally(9, V2(0, 4), 0.5f, YS, until: 10f);
         Check("rally bulunur (oyun duzlemine cevrilir)", EnemyFieldPoints.TryNearestRally(V2(0, 0), 5f, out Vector2 rp, out float rr)
