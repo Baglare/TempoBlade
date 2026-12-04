@@ -1,6 +1,6 @@
 {
   "schema": "tb.tempopedia-2b/1",
-  "generatedAt": "2026-12-04T13:40:41",
+  "generatedAt": "2026-12-04T13:47:00",
   "kayitYolu": "C:\\Users\\Monster\\Documents\\TempoBlade_AstralTest\\save.json",
   "ok": true,
   "completed": true,
@@ -201,17 +201,7 @@
       "value": null
     },
     {
-      "name": "goruntu:secenek_0_nabiz",
-      "ok": true,
-      "value": null
-    },
-    {
-      "name": "goruntu:secenek_1_kirik",
-      "ok": true,
-      "value": null
-    },
-    {
-      "name": "goruntu:secenek_2_murekkep",
+      "name": "goruntu:defter_dusman_er",
       "ok": true,
       "value": null
     },
@@ -273,7 +263,7 @@
     {
       "name": "dene:yankiSaldirir",
       "ok": true,
-      "value": 3
+      "value": 4
     },
     {
       "name": "goruntu:dene_yanki",

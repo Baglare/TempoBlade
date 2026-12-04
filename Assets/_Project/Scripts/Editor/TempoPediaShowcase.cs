@@ -15,7 +15,7 @@ using UnityEngine.InputSystem;
 /// kursu (istasyon), pencere ac/kapa (Esc dahil, oyun durur), ilk karsilasma, oldurme kademeleri (gercek OnAnyEnemyKilled yolu),
 /// savunma olgulari (birincil sayilir, ikincil sayilmaz), Onsezi okuma sayaci, olum ipucu (son darbe + kosu sonu) ve siniri,
 /// eski kayit gocu (JsonUtility + SaveManager butunluk adimi), "Dene" (yanki, hasarsizlik, ilerleme, tamamlanma, siradaki,
-/// yanki olunce yeniden kurulma, Hub sayaclarinin kirlenmemesi) denetler; uc gorsel dilin ve istasyonun goruntusunu alir.
+/// yanki olunce yeniden kurulma, Hub sayaclarinin kirlenmemesi) denetler; defterin, alistirmanin ve istasyonun goruntusunu alir.
 /// Kullanim: isolated.py run --method TempoPediaShowcase.StartBatch --no-quit --expect-result -- -tbTempoPedia
 /// Rapor: Docs/AssetStudio/raporlar/tempopedia-2b.json, goruntuler: Docs/AssetStudio/onizleme/tempopedia/.
 /// </summary>
@@ -362,16 +362,7 @@ public static class TempoPediaShowcase
             TempoPediaPanel.ShownLines + " satir, " + TempoPediaPanel.ShownTraces + " iz");
         Check("pencere:okunduIsaretlenir", S.IsRead(PediaRules.LineId(TempoPediaCatalog.ForEnemy(MeleeKey), 0)));
 
-        foreach (PediaStyle style in new[] { PediaStyle.Nabiz, PediaStyle.Kirik, PediaStyle.Murekkep })
-        {
-            TempoPediaPanel.SetStyle(style);
-            yield return Frames(4);
-            TempoPediaPanel.ShowPage("dusman." + MeleeKey);
-            yield return Frames(6);
-            yield return ShotPanel("secenek_" + (int)style + "_" + style.ToString().ToLowerInvariant());
-        }
-        TempoPediaPanel.SetStyle(PediaStyle.Nabiz);
-        yield return Frames(4);
+        yield return ShotPanel("defter_dusman_er");
         TempoPediaPanel.ShowPage("mekanik.parry");
         yield return Frames(6);
         Check("pencere:deneDugmesi", TempoPediaPanel.TrialButtonLabel == "Dene", TempoPediaPanel.TrialButtonLabel);

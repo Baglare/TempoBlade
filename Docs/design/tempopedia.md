@@ -1,6 +1,6 @@
 # TempoPedia: Ebe'nin Defteri (Dalga 2, Hat 2B)
 
-Durum: 2026-12-04. Çerçeve ve ilk içerik yazıldı; erişim yeri ve görsel dil kullanıcı kararını bekliyor (aşağıda "Açık kararlar").
+Durum: 2026-12-04. Çerçeve ve ilk içerik yazıldı; görsel dil, erişim ve duraklatma kararları verildi (aşağıda "Kullanıcı kararları").
 Kaynaklar: `yol-haritasi.md` (2B, 3B), `hikaye-temeli.md`, `geri-bildirim-dili.md`, `silah-kimligi.md`.
 
 ## Ne yapar, ne yapmaz
@@ -12,15 +12,12 @@ Kaynaklar: `yol-haritasi.md` (2B, 3B), `hikaye-temeli.md`, `geri-bildirim-dili.m
 ## Özgün fikir: yazılmamış satır bir izdir
 
 Kilitli satır gri bir "???" kutusu değildir. Sayfada, yazılacak satırın yerinde **bir iz** durur ve oyuncu her ilgili şeyi yaşadıkça iz dolar.
-Sayı yine yanındadır ("yenildi 12 / 15"), ama göz önce izi okur. Üç aday dil var (kullanıcı seçecek):
+Sayı yine yanındadır ("yenildi 11 / 15"), ama göz önce izi okur.
 
-| Dil | Kilitli satır | Sayfanın başı | Risk |
-|---|---|---|---|
-| **Nabız** | Düz bir kalp çizgisi; her sayaç adımı çizgiye bir vuruş ekler. | Sayfanın kendi nabzı: yazılan / görünen satır. | Kalp/nabız motifi oyunda zaten çok (Nabız Odası, Tempo); defter de aynı şeyi söylerse motif aşınabilir. |
-| **Kırık** | Sayfada kapalı bir çatlak; yaşadıkça soldan sağa açılır. | Aynı çatlak, sayfa doldukça açık. | Çatlak zaten "zaaf" anlamında kullanılıyor (Silah Kimliği'nin kızıl çatlağı); iki anlam çakışabilir. |
-| **Mürekkep** | Boş mürekkep noktaları; her adım bir nokta doldurur. | Noktalar. | En sakin ve okunur olan; ama en az "bu oyuna ait" olan da bu. |
-
-Görüntüler: `Docs/AssetStudio/onizleme/tempopedia/secenek_0_nabiz.png`, `secenek_1_kirik.png`, `secenek_2_murekkep.png`.
+Görsel dil: **Mürekkep** (kullanıcı kararı, 2026-12-04). Kilitli satır boş mürekkep noktalarıdır; her sayaç adımı bir noktayı doldurur.
+Sayfa başında aynı noktalar sayfanın kendisini gösterir (yazılan / görünen satır). Defter koyu kâğıt, mor mürekkep; Ebe'nin kenar notları soluk fildişi.
+Görüntü: `Docs/AssetStudio/onizleme/tempopedia/defter_dusman_er.png`.
+Seçilmeyen iki aday (Nabız: kalp çizgisine vuruş eklenir; Kırık: kapalı çatlak açılır) kodla birlikte kaldırıldı.
 
 İkinci özgün parça: **ölüm de öğretir.** Bir düşman seni öldürünce Ebe onun sayfasına bir kenar notu düşer (`Kenar` sesi, solda ince çizgi).
 Bu satırlar yazılana kadar hiç görünmez: oyuncuya "öl de açılsın" hedefi koymaz. Sınırlıdır (varsayılan 2): zorlanan oyuncuya yardımdır, ölüm ödül olmaz.
@@ -75,11 +72,11 @@ Ebe NPC'si 3C'de gelince kürsü onun yanına taşınır.
 Eski kayıtta alan yoktur: yükleme sırasında boş durum kurulur ve **bir kez** geriye dönük doldurulur (şema kapılı): öğrenme sayaçlarından Parry/Kusursuz/Saptırma/Çarpışma (kaybedilen ve ezilen hariç)/Önsezi, açık silahlar, seçili form, oynanmış koşu sayısı, "Büyük Şeytan görüldü". Kayıt sürümü değişmedi.
 Sınır: öğrenme sayaçları en çok 20'de durduğu için geriye dönük sayılar da en çok o kadardır.
 
-## Açık kararlar (kullanıcıya soruldu)
+## Kullanıcı kararları (2026-12-04)
 
-1. Erişim yeri: Hub kürsüsü mü, kısayol tuşu mu, duraklatma menüsü mü (ya da birkaçı)?
-2. Görsel dil: Nabız / Kırık / Mürekkep.
-3. Oyun duraklatılmışken (koşu içinde) defter açılabilsin mi? Şimdilik hayır: yalnız Hub (`TempoPediaPanel.AllowOutsideHub`).
+1. Görsel dil: **Mürekkep**.
+2. Erişim: **Hub kürsüsü** (kısayol tuşu ve duraklatma menüsü yok).
+3. Koşu içinde, oyun duraklatılmışken: **açılmaz**, yalnız Hub. Koşuda yeni satırlar "DEFTERE YAZILDI" duyurusuyla haber verilir.
 
 ## 3B'ye kalanlar
 

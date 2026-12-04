@@ -4,21 +4,10 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>Defterin gorsel dili (kullanici secene kadar uc aday; tasarim: Docs/design/tempopedia.md).</summary>
-public enum PediaStyle
-{
-    /// <summary>Nabiz: kilitli satir duz bir kalp cizgisi, her sayac adimi bir vurus. Sayfa basinda sayfanin kendi nabzi.</summary>
-    Nabiz = 0,
-    /// <summary>Kirik: kilitli satir sayfadaki kapali bir catlak; yasadikca acilir.</summary>
-    Kirik = 1,
-    /// <summary>Murekkep: kilitli satir bos murekkep noktalari; her adim bir nokta.</summary>
-    Murekkep = 2,
-}
-
 /// <summary>
 /// Ebe'nin Defteri (TempoPedia) penceresi. Calisma aninda kurulur; Hub'daki kursuden (HubInteractable.OpenTempoPedia) acilir,
 /// ayni tus ya da Esc kapatir. Oyunu ModalUIManager ile durdurur (Hub'da da: tiklarken kilic savrulmasin).
-/// Uc sutun: bolumler, sayfalar, sayfa. Yazilmamis satirlar iz olarak gorunur (PediaStyle); olum ipuclari yazilana kadar gorunmez.
+/// Uc sutun: bolumler, sayfalar, sayfa. Yazilmamis satirlar murekkep noktasi izi olarak gorunur (kullanici karari 2026-12-04); olum ipuclari yazilana kadar gorunmez.
 /// Yeni kural yok: defter yalniz olani anlatir. "Dene" dugmesi pencereyi kapatip TempoPediaTrials'i baslatir.
 /// </summary>
 public class TempoPediaPanel : MonoBehaviour
@@ -27,10 +16,6 @@ public class TempoPediaPanel : MonoBehaviour
 
     private static TempoPediaPanel instance;
 
-    /// <summary>Gorsel dil. Kullanici secimi gelene kadar Nabiz.</summary>
-    public static PediaStyle Style { get; private set; } = PediaStyle.Nabiz;
-    /// <summary>Hub disinda acilabilir mi (kullanici karari bekleniyor: varsayilan yalniz Hub).</summary>
-    public static bool AllowOutsideHub;
 
     public static bool IsOpen => instance != null && instance.open;
     public static PediaCategory CurrentCategory => instance != null ? instance.category : PediaCategory.Dusmanlar;
@@ -70,13 +55,6 @@ public class TempoPediaPanel : MonoBehaviour
     public static void Close()
     {
         if (instance != null) instance.DoClose();
-    }
-
-    public static void SetStyle(PediaStyle s)
-    {
-        if (Style == s) return;
-        Style = s;
-        if (instance != null) instance.Rebuild();
     }
 
     public static void ShowCategory(PediaCategory c)
@@ -141,7 +119,7 @@ public class TempoPediaPanel : MonoBehaviour
         }
         string scene = SceneManager.GetActiveScene().name;
         if (scene == "MainMenu") return false;
-        if (!TempoPediaBook.InHub && !AllowOutsideHub) return false;
+        if (!TempoPediaBook.InHub) return false; // yalniz Hub (kullanici karari 2026-12-04)
         if (root == null) Build();
         if (ModalUIManager.Instance == null || !ModalUIManager.Instance.TryOpenModal(ModalId, root)) return false;
         open = true;
@@ -163,16 +141,6 @@ public class TempoPediaPanel : MonoBehaviour
         ModalUIManager.Release(ModalId);
         if (dirtyRead && SaveManager.Instance != null) SaveManager.Instance.Save();
         dirtyRead = false;
-    }
-
-    private void Rebuild()
-    {
-        bool wasOpen = open;
-        string at = page != null ? page.id : null;
-        if (wasOpen) DoClose();
-        if (root != null) Destroy(root);
-        root = null;
-        if (wasOpen) TryOpen(at);
     }
 
     // ---------------------------------------------------------------- sayfa kaynaklari
@@ -274,36 +242,19 @@ public class TempoPediaPanel : MonoBehaviour
     private struct Look
     {
         public Color card, accent, second, dimTrace, edge;
-        public PediaTraceMode trace;
         public string motto;
     }
 
+    /// <summary>Murekkep: koyu kagit, mor murekkep, Ebe'nin kenar notlari soluk fildisi.</summary>
     private static Look CurrentLook()
     {
-        switch (Style)
+        Color ivory = TempoUITheme.Hex(0xE8DCC0);
+        return new Look
         {
-            case PediaStyle.Kirik:
-                return new Look
-                {
-                    card = TempoUITheme.Hex(0x070708), accent = TempoUITheme.Cyan, second = TempoUITheme.VioletSoft,
-                    dimTrace = TempoUITheme.WithAlpha(TempoUITheme.Cyan, 0.14f), edge = TempoUITheme.WithAlpha(TempoUITheme.Cyan, 0.35f),
-                    trace = PediaTraceMode.Crack, motto = "Sayfalar kapalı bir çatlak gibidir. Yaşadıkça açılır.",
-                };
-            case PediaStyle.Murekkep:
-                return new Look
-                {
-                    card = TempoUITheme.Hex(0x15131A), accent = TempoUITheme.VioletSoft, second = TempoUITheme.Hex(0xE8DCC0),
-                    dimTrace = TempoUITheme.WithAlpha(TempoUITheme.Hex(0xE8DCC0), 0.16f), edge = TempoUITheme.WithAlpha(TempoUITheme.Hex(0xE8DCC0), 0.25f),
-                    trace = PediaTraceMode.Ink, motto = "Ebe her şeyi yazar. Mürekkep yavaş kurur.",
-                };
-            default:
-                return new Look
-                {
-                    card = TempoUITheme.Hex(0x0C0B10), accent = TempoUITheme.Violet, second = TempoUITheme.Cyan,
-                    dimTrace = TempoUITheme.WithAlpha(TempoUITheme.TextBright, 0.14f), edge = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.45f),
-                    trace = PediaTraceMode.Pulse, motto = "Her satır bir nabız. Yaşadıkça atar.",
-                };
-        }
+            card = TempoUITheme.Hex(0x15131A), accent = TempoUITheme.VioletSoft, second = ivory,
+            dimTrace = TempoUITheme.WithAlpha(ivory, 0.16f), edge = TempoUITheme.WithAlpha(ivory, 0.25f),
+            motto = "Ebe her şeyi yazar. Mürekkep yavaş kurur.",
+        };
     }
 
     // ---------------------------------------------------------------- kurulum
@@ -417,7 +368,7 @@ public class TempoPediaPanel : MonoBehaviour
                 Image locked = NewImage(listContent, "Kapali", TempoUITheme.WithAlpha(TempoUITheme.Graphite, 0.25f));
                 locked.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
                 TempoPediaTrace tr = NewTrace((RectTransform)locked.transform, new Vector2(18f, -14f), new Vector2(200f, 24f));
-                tr.Set(look.trace, 0f, 6, look.accent, look.dimTrace, p.id.GetHashCode());
+                tr.Set(0f, 6, look.accent, look.dimTrace);
                 TMP_Text q = NewText((RectTransform)locked.transform, "yaşanmadı", 13f, TempoUITheme.FontRole.Body, TempoUITheme.Locked);
                 PlaceTL(q.rectTransform, new Vector2(232f, -17f), new Vector2(110f, 20f));
                 continue;
@@ -465,7 +416,7 @@ public class TempoPediaPanel : MonoBehaviour
         }
         RectTransform head = Row(pageContent, 30f);
         TempoPediaTrace pageTrace = NewTrace(head, new Vector2(0f, -4f), new Vector2(520f, 22f));
-        pageTrace.Set(look.trace, visible > 0 ? written / (float)visible : 1f, Mathf.Clamp(visible, 1, TempoPediaTrace.MaxSteps), look.accent, look.dimTrace, page.id.GetHashCode() ^ 7);
+        pageTrace.Set(visible > 0 ? written / (float)visible : 1f, Mathf.Clamp(visible, 1, TempoPediaTrace.MaxSteps), look.accent, look.dimTrace);
         TMP_Text stat = NewText(head, StatLine(page), 14f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
         stat.alignment = TextAlignmentOptions.TopRight;
         PlaceTL(stat.rectTransform, new Vector2(530f, -6f), new Vector2(240f, 20f));
@@ -538,7 +489,7 @@ public class TempoPediaPanel : MonoBehaviour
         int have = counter != null ? Mathf.Min(S.Count(counter), need) : 0;
         RectTransform row = Row(pageContent, 34f);
         TempoPediaTrace tr = NewTrace(row, new Vector2(10f, -6f), new Vector2(430f, 22f));
-        tr.Set(look.trace, PediaRules.Progress(p, l, S, T), Mathf.Clamp(need, 1, TempoPediaTrace.MaxSteps), look.accent, look.dimTrace, (p.id + l.text).GetHashCode());
+        tr.Set(PediaRules.Progress(p, l, S, T), Mathf.Clamp(need, 1, TempoPediaTrace.MaxSteps), look.accent, look.dimTrace);
         TMP_Text label = NewText(row, CounterName(p, counter) + "  " + have + " / " + need, 14f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
         PlaceTL(label.rectTransform, new Vector2(456f, -8f), new Vector2(320f, 20f));
     }
