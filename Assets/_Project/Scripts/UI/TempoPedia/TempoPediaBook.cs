@@ -92,6 +92,7 @@ public class TempoPediaBook : MonoBehaviour
 
     private readonly Dictionary<int, string> idToKey = new Dictionary<int, string>();
     private float nextScan;
+    private readonly HashSet<int> sealSeen = new HashSet<int>();
     private int lastTier = -1;
     private int lastReads = -1;
     private PlayerCombat player;
@@ -148,6 +149,17 @@ public class TempoPediaBook : MonoBehaviour
             if (e.IsAlive && s.SetFlag(PediaRules.SeenFlag(key))) changed = true;
         }
 
+        // Mühürlü elit (3A): elit basina bir kez (Muhurdar sayaci), sayfa bayragi.
+        IReadOnlyList<EliteSeal> seals = EliteSeal.Live;
+        for (int i = 0; i < seals.Count; i++)
+        {
+            EliteSeal seal = seals[i];
+            if (seal == null || seal.Owner == null || !sealSeen.Add(ThreatBridge.EntityId(seal.Owner))) continue;
+            s.SetFlag(PediaRules.SealedEliteFlag);
+            s.Add(PediaRules.SealedSeenKey((int)seal.Keeper));
+            changed = true;
+        }
+
         foreach (KeyValuePair<BoonId, BoonRarity> pair in SealBoonRun.Owned)
         {
             BoonDef def = SealBoonCatalog.Get(pair.Key);
@@ -185,6 +197,7 @@ public class TempoPediaBook : MonoBehaviour
         TempoPediaSaveState s = State;
         s.SetFlag(PediaRules.SeenFlag(key)); // gormeden olduren (tek vurusta, taramadan once) da gormus sayilir
         s.Add(PediaRules.KillKey(key));
+        if (EliteSeal.Of(e) != null) s.Add(PediaRules.SealedEliteKills);
         EndChange(true);
     }
 

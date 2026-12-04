@@ -58,6 +58,7 @@ public static class TempoPediaCatalog
         Mechanics(all);
         Weapons(all);
         Keepers(all);
+        SealedElites(all);
         World(all);
         return all;
     }
@@ -239,6 +240,15 @@ public static class TempoPediaCatalog
             .Defeats(3, "Yankı daha sık saldırır ama uyarıları kısalmaz. Acele etme; her uyarının sonunu bekle.")
             .Death(1, "Seni Yankı'dan tuttum. Hızlı olması acele etmeni gerektirmez.");
 
+        // Hat 3A: Ortak A'nin mini bossu (yazi-masasi-2 3.1).
+        Enemy(all, "Enemy_OrsParcasi", "Örs Parçası", "Vurduğunu sayan", PediaCategory.Bosslar)
+            .Open("Kızıl Örs'ün çatlayıp düşmüş bir parçası. Kendi ritmi yok: ona indirdiğin her darbeyi sayar ve geri verir.")
+            .Defeats(1, "Kombon bitince ya da bir saniye vurmazsan, ona kaç kez vurduysan o kadar çekiç darbesi gelir; senin vurduğun ritimle. Göğsündeki kalp, gelecek ritmi önceden çalar.")
+            .Defeats(3, "Hepsini Kusursuz Parry'lersen sendeler ve sonraki kombonun ilk iki vuruşunu saymaz. Kısa ve ölçülü vur: kısa zincir okunur. İkinci evrede sona kızıl bir darbe ekler; onu Dash'le.")
+            .Defeats(5, "Kalp atar ama kendi sesi yoktur. Yıldızın kalbinden kopan her parça, duyduğu ilk ritmi taklit eder. Senin ritmin.", PediaVoice.Hikaye)
+            .Death(1, "Seni Örs'ün önünde tuttum. Altı vuruş altı darbe demek. Az vur, ritmini duy.")
+            .Death(2, "Sondaki kızıl darbe Parry'lenmez. Işıkların yanında kızıl olanı gördüysen kaçmaya hazırlan.");
+
         Enemy(all, "Enemy_DemonKing", "Demon King", "Halkını koruyan hükümdar", PediaCategory.Bosslar)
             .Open("\"Halkım için. Senin için bile.\" Babanın sesi kalın ve yorgun.")
             .Defeats(1, "Gardı vardır; kombo, kızıl yer vuruşu ve gecikmeli vuruşla gelir, Suikastçı ve Büyücü çağırır. İkinci evrede yakına gelir: dörtlü zincir, sıçrayıp ezme.")
@@ -380,6 +390,19 @@ public static class TempoPediaCatalog
                 .Story(lore[k]);
             p.keeper = k;
         }
+    }
+
+    // Mühürlü elit (3A): ilk muhurlu elit gorulunce acilir; Muhurdar satirlari o muhru tasiyan elit gorulunce --------
+    private static void SealedElites(List<PediaPage> all)
+    {
+        Page(all, "dusman.muhurlu", PediaCategory.Dusmanlar, "Mühürlü Elit", "Armağanın bedeli", PediaRules.SealedEliteFlag)
+            .Open("Başının üstünde bir Mühürdar'ın işaretini taşıyan elit. Mühür, en son aldığın armağanın Mühürdar'ınındır ve onun gücünü sana karşı kullanır.")
+            .Count(PediaRules.SealedSeenKey(0), 1, "Kum saati (Çatlak Saat): hazırlıkları 0,2 saniye kısalır. Uyarı yine adil sınırın altına inmez; erken davran.")
+            .Count(PediaRules.SealedSeenKey(1), 1, "Örs (Kızıl Örs): gardına 1,4 kat baskı yapar ve darbesi daha sert sarsar. Gardla karşılamak yerine Parry ya da Dash.")
+            .Count(PediaRules.SealedSeenKey(2), 1, "Üç halka (Yankı Korosu): her üçüncü saldırısı yarım saniye sonra aynı yerde mor bir yankıyla tekrar eder. Vuruştan sonra yerinde kalma.")
+            .Count(PediaRules.SealedSeenKey(3), 1, "İç içe daire (Dipsiz Kuyu): saldırıya hazırlanırken seni hafifçe kendine çeker. Dash çekimi keser.")
+            .Count(PediaRules.SealedEliteKills, 3, "Mühür, koşuda aldığın son armağana göre değişir. Hangi mührü göreceğini kapıyı seçerken sen belirlersin.")
+            .Story("Mühürdarlar armağanlarını karşılıksız vermez. Verdikleri her güç, saniyenin başka bir köşesinde birinin elinde sana döner.");
     }
 
     // Dunya ve NPC'ler -----------------------------------------------------------------------------

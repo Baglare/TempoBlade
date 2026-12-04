@@ -105,6 +105,17 @@ public static partial class Program
         Check("Dipsiz Kuyu: dibindeyken ve uzakta cekmez", Near(r.PullStep(1f, true, 0.02f), 0f) && Near(r.PullStep(9f, true, 0.02f), 0f));
         Check("Dipsiz Kuyu: en yakin mesafeyi asmaz", Near(r.PullStep(1.11f, true, 0.5f), 0.01f, 1e-3f));
 
+        // ── TempoPedia ──
+        Check("Ors Parcasi boss sayfasi", TempoPediaCatalog.ForEnemy("Enemy_OrsParcasi")?.category == PediaCategory.Bosslar);
+        PediaPage sealed_ = TempoPediaCatalog.Get("dusman.muhurlu");
+        var ps = new TempoPediaSaveState();
+        Check("Muhurlu elit sayfasi ilk muhurlu elitten once kapali", sealed_ != null && !PediaRules.PageOpen(sealed_, ps));
+        ps.SetFlag(PediaRules.SealedEliteFlag);
+        ps.Add(PediaRules.SealedSeenKey(2));
+        Check("muhurlu elit gorulunce sayfa acik", PediaRules.PageOpen(sealed_, ps));
+        Check("dort Muhurdar satiri, yalniz gorulen muhur acik", sealed_.lines.Count(l => l.gate == PediaGate.Counter && l.counter.StartsWith("muhurlu:")) == 4
+            && sealed_.lines.Where(l => l.gate == PediaGate.Counter && l.counter.StartsWith("muhurlu:")).Count(l => ps.Count(l.counter) >= l.threshold) == 1);
+
         // ── veri ──
         string p = Path.Combine(Kok(), "Assets", "_Project");
         string cfg = File.ReadAllText(Path.Combine(p, "Resources", "EliteSealConfig.asset"));

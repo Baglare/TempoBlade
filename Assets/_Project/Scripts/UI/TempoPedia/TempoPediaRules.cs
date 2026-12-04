@@ -261,6 +261,10 @@ public static class PediaRules
     public static string WeaponFlag(string weaponKey) => "weapon:" + weaponKey;
     public static string KeeperFlag(int keeper) => "keeper:" + keeper;
     public static string BoonFlag(string boonId) => "boon:" + boonId;
+    /// <summary>Mühürlü elit (3A): ilk muhurlu elit gorulunce sayfa; Muhurdar basina gorulen elit sayaci; olduruler.</summary>
+    public const string SealedEliteFlag = "seen:muhurlu";
+    public const string SealedEliteKills = "kill:muhurlu";
+    public static string SealedSeenKey(int keeper) => "muhurlu:" + keeper;
     public static string LineId(PediaPage page, int index) => page.id + "#" + index;
 
     public static bool PageOpen(PediaPage page, TempoPediaSaveState s)
