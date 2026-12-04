@@ -1,0 +1,123 @@
+# Kılıç Ustası Ayaz — Eğitim ve İmza. Ses: sayarak konuşur; kısa, kesin, hiç övmez. Bir kez överse Hub susar.
+# Heroine'le gebelik boyunca "Dokuz Ay" form dizisini kurdu: sekiz form, dokuzuncuyu hiç görmedi.
+
+[gundelik]
+- Bir. Yine bir. Sayamıyorsan duyamazsın.
+- Ayağın geç, kılıcın erken. İkisi aynı yerde buluşmalı.
+- Sekiz form biliyorum. Dokuzuncuyu o getirecekti.
+- İki. Nefes. Üç. Nefes yok. Ölürsün.
+- Omzun kalkıyor. İndir. Omuz kılıcı söyler.
+- Hızlı değilsin. Erkensin. Ayrı şeyler.
+- Bir rakibin ilk adımı yalan söyler. İkinci adımı doğruyu.
+- Gece yarısı. Burada hep gece yarısı.
+- Kaçmak savunmadır. Utanma. Utanmak savunma değildir.
+- Kılıcını yere koy. Şimdi al. Yavaşsın. Bir daha.
+- Parry dediğin bir kapıdır. Erken kapatırsan dışarıda kalırsın.
+- Saymayı bırakan düşer. Ben hiç bırakmadım.
+- Bu avluda ayak izlerim var. Hepsi aynı sekiz şekil.
+- Konuşacaksan kılıcın elinde konuş.
+- Uzun düşünme. Uzun düşünen geç kalır.
+- Bugün kaç kez vuruldun? Say. Saymadıysan bir daha vurulacaksın.
+- Üç adım geri, bir adım yan. Yine. Yine.
+- Silahtar dövüyor, ben bozuyorum. Ortası sensin.
+- Bir form bitince değil, bitmeden önce bir sonrakini duy.
+- Övmem. Sorma.
+
+[gundelik kademe=guven]
+- Her ay bir form. O bulurdu, ben sayardım.
+- Dördüncü ayda güldü. Form bozuldu. Ben yine saydım.
+
+[gundelik kademe=yakinlik]
+- Bugün iyiydin.
+- Bu kadar. Bir kez dedim.
+
+[gundelik durum=kirgin]
+- Sözünü kestin. Formu kestin.
+- Sekiz form. Hiç vurulmadan. Sonra konuşuruz.
+- Say. Ben saymıyorum bugün.
+
+# --------------------------------------------------------------- altın
+
+[altin tanidik]
+* Talim avlusunun ortasında ince, dik bir adam. Kılıcı yarım kalkmış, bir hareketin ortasında donmuş gibi duruyor. Seni görünce hareketi bitiriyor.
+Bir.
+Gözlerin onun gözleri. Ayakların değil.
+Ayaz. Burada sana kılıç öğretirim. Övmem, sormam, beklemem.
+? Bana ne öğreteceksin? => bag+10 ani:tanisma
+= Sekiz form. Birer birer. Önce birinciyi göster bana; nasıl kaçtığını.
+? Kimi bekliyorsun? => bag+10 ani:tanisma
+= Biri gelecekti. Gelmedi. Sen geldin. Başlayalım.
+
+[altin guven]
+* Ayaz kılıcını yere değdiriyor, sekiz çizgi çiziyor.
+Dokuz ay. Her gece bu avluda buluştuk. Karnı büyüdükçe formlar değişti.
+İlk ay yorgundu. Uzaktan atılırdı, çok yaklaşmazdı. İkinci ay kılıcını tutamadı; havadan inmeyi buldu, yer onu tuttu.
+Her ay bir form. Sekizinciyi bulduğu gece güldü: "Dokuzuncuyu bebek gelince getiririm."
+O gece gelmedi. Ben bir formun ortasında kaldım.
+? Dokuzuncu neydi? => bag+3 ani:agir-an
+= Bilmiyorum. Yirmi yıldır bilmiyorum. Sayamıyorum.
+? Belki hiç olmayacaktı. => bag-2
+= Olacaktı. O söz verdiyse olurdu.
+
+[altin yakinlik]
+* Ayaz sekizinci formu gösteriyor. Yavaş. Dört atlayış, çapaya dönmeden.
+Sekizinci. Bunu en son o buldu.
+Kaçmak için bir form. Saldırı gibi görünür ama kaçmaktır. Bir anne kaçacak yer ararken.
+Bunu ilk kez birine gösteriyorum. Sen tanıdın. Gözlerinden belli.
+? Onu gördüm. Bu formla dövüştü benimle. => bag+3
+= Gördün. Demek ki gördüğün şey bendim de. Yarısı.
+? Güzel bir form. => bag+3
+= Güzel değil. Doğru.
+
+[altin baglilik]
+* Ayaz kılıcı kınından çıkarıyor. Sonra ilk kez yere bırakıyor.
+Anlat. Dokuzuncuyu.
+* Anlatıyorsun: kılıcı yere saplayışını, diz çöküşünü, bohçaya bakışını.
+Dokuzuncu form saldırı değilmiş.
+Yirmi yıl saldırı bekledim. O bir açıklık bırakmış. Kime, biliyorum.
+? Ona açıklık bıraktı. Bana. => gorev:3
+= Sana. Sayamadığım şey buymuş.
+= * Ayaz kılıcını yerden almıyor. Bir süre öyle kalıyorsunuz.
+
+[altin barisma]
+Sekiz. Hiç vurulmadın.
+* Ayaz başını sallıyor, bir kez.
+Sözünü kestin. Formu kestin. Sonra formu baştan sona taşıdın.
+Tamam.
+
+# --------------------------------------------------------------- gümüş
+
+[gumus ilk-form]
+Bir. Gördün, kaçtın. Ya da karşıladın. Fark etmez, yaşadın.
+İkinciye geçiyoruz. Ama önce birinciyi bir daha say. Kafanda.
+
+[gumus dort-form]
+Dört. Burada güldü. Form bozuldu, yine de dördüncü form o bozuk hâliyle kaldı.
+Bozuk formlar en zorlarıdır. İnsan gülerken nereye vuracağı belli olmaz.
+
+[gumus sekiz-form]
+Sekiz. Hepsi.
+Ben bunu bir kişiye öğrettim. O da bana öğretti. Şimdi sen biliyorsun.
+Dokuzuncu yok. Arama.
+
+[gumus heroine-faz3]
+* Ayaz sesini duymadan önce yüzünü okuyorsun. Sen bir şey görmüşsün; o biliyor.
+Onunla dövüştün.
+Formlarımı kullandı mı?
+? Hepsini. Birer birer. Sonra durdu. => gorev:2 ani:agir-an
+= Durdu.
+= * Ayaz bir şey sayıyor; dudakları kımıldıyor, ses yok.
+= Anlatacaksın. Hazır olunca.
+
+[gumus kirgin:sozunu-kestin]
+Açıklıktaydı. Kılıcı yerdeydi. Cümlesi yarımdı.
+Sözünü kestin. Formu kestin.
+Sekiz formu art arda, hiç vurulmadan geç. Sonra konuşuruz.
+
+[gumus form-secimi]
+Bir kalbin sustu. Diğeri bağırıyor.
+Kılıç taraf bilmez. Tutan bilir. Tut.
+
+[gumus ozan-dizesi]
+O çocuğun şarkısında bir dize: "Sekiz ayın sayısı, dokuzuncunun sesi yok." Benim hakkımda.
+Doğru saymış. Kimse doğru saymaz.

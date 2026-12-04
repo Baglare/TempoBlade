@@ -1,0 +1,181 @@
+# Ozan — yoldaş (hafif destek: Tempo düşüşünü yavaşlatır). Ses: neşeli ama bir tık hüzünlü; cümlelerini ritimle kurar,
+# bazen sözünü ezgiyle bitirir. O saniyede bir şarkının tam ortasındaydı; son dizeyi söylemek için nefes almıştı.
+
+[gundelik]
+- Bir, iki... yok, sen hep üçüncüde giriyorsun.
+- Bugün kimseye şarkı yazmadım. Yarın sana yazarım.
+- Saniye mi? Bir notadan uzun değil.
+- Kılıcın şıngırdıyor. Re bemol. Fena değil.
+- Silahtar örse vurdukça ben tempo tutuyorum. O bilmiyor. Bilmesin.
+- Kalbinin biri iki dört, öbürü üç dört. Dans etmesi zor bir adam.
+- Ebe'ye ninni söyledim. Uyumadı ama gülümsedi. Sayılır.
+- Bir şarkının ortasında kalmak nasıl bir şey, bilir misin? Nefes içeride, söz dışarıda.
+- Bugün iyi döndün. Ritmin var. Kulağın yok ama ritmin var.
+- Nare dinlemiyor gibi yapıyor, dinliyor. Veşa dinliyor gibi yapıyor, gerçekten dinliyor.
+- Hangi tarafı daha çok seviyorum? Dinleyeni. Taraf değil.
+- Bir dizem eksik. Yazmadım, kaybettim. Ayrı şeyler.
+- Sessizlik de notadır. Bunu Ayaz'a söyledim, bir saydı, iki saydı, gitti.
+- Şarkı söylerken korkmuyorum. Durunca korkuyorum.
+- Yirmi yıl geçmiş. Şarkılar değişmiş mi? Değişmemiştir. İnsanlar hep aynı şeyi söyler.
+- Bir gün sana dans öğreteceğim. Kılıçla değil. O sonra.
+- Gürültülü bir dünya burası. Duran saniye ama gürültülü.
+- Hey, nabzın hızlı. Kötü haber mi, iyi haber mi?
+- Çal, söyle, unut, yeniden söyle. Benim ömrüm böyle geçti. Bir saniyede.
+- Tek bir şarkı var, sonsuz kıta. Yoruldum mu? Hiç.
+- Notaları sayma, dinle. Sayan Ayaz. Dinleyen ben. Yaşayan sen.
+
+[gundelik kademe=guven]
+- Bazen sonu hatırlar gibi oluyorum. Sonra kaçıyor. İyi ki kaçıyor.
+- Herkesten bir dize var şarkıda. Seninki en uzunu.
+
+[gundelik kademe=yakinlik]
+- Şarkı bitince belki giderim. Ama sen kalırsın. O da bir son.
+
+[gundelik durum=kirgin]
+- ...
+- Şarkı mola verdi.
+- Bugün çalmıyorum.
+
+[gundelik durum=yarali]
+- Ses telim kopmadı, kolum koptu. Şanslıyım.
+- İki gün mola. Şarkının da molası olur.
+
+# --------------------------------------------------------------- savaş
+
+[savas olay=cagri]
+- Bir, iki, üç!
+- Ezgi hazır.
+- Haydi, ritim.
+
+[savas olay=kademe]
+- La!
+- Yukarı!
+- Bir nota daha.
+
+[savas olay=son-nota]
+- Son nota!
+- Dur... tut...
+
+[savas olay=koruma]
+- Teşekkürler, maestro.
+- Bu dize senin.
+
+[savas olay=dustu]
+- Şarkı... yarım...
+- Molaa...
+
+[savas olay=oda-bitti]
+- Final!
+- Alkış, alkış.
+
+[savas olay=bekler]
+- Şarkım burada bekler.
+
+# --------------------------------------------------------------- altın
+
+[altin tanidik]
+* Bir genç, donmuş bir çeşmenin kenarında, ağzı bir notanın ortasında açık. Seni görünce kapatıyor, gülümsüyor.
+Bir dinleyici! Yirmi yıldır kimse durmadı.
+Ozan. Bir şarkının ortasındaydım. Hâlâ ortasındayım galiba.
+Dinler misin? Kısa. Yani uzun ama kısa gibi.
+? Dinlerim. => bag+10 ani:tanisma
+= * Şarkı başlıyor. Hub'ın donmuş taşları hafifçe titriyor. Son dizenin yerinde bir nefes kalıyor.
+= Gördün mü? Burada biter. Bitmez yani. Burada durur.
+? Sonra. => bag+10 ani:tanisma
+= Sonra da olur. Şarkı bekler. Ben beklerim. Hepimiz bekliyoruz zaten.
+
+[altin guven]
+* Ozan yanına oturuyor, telini akort ediyor.
+O gece avluda söylüyordum. İki kalbe şarkı yazmıştım. Annene bir, babana bir. Hangisinin daha iyi dinleyici olduğunu tartışırdık.
+Son dizeyi söyleyecektim. Nefes aldım. Saniye durdu.
+Şarkının sonu yok. Ama bak, sen geldin. Belki sen sonsun.
+? Sonu birlikte buluruz. => bag+3 soz:son-dize
+= Bulursak giderim belki. Saniye bırakır beni. Yine de bulalım.
+? Bulmasan da olur. => bag+3
+= Olur. Ama yarım bir şarkı insanı kemirir. Sen bilmezsin, sen hep tamamsın.
+
+[altin yakinlik]
+* Ozan çalmıyor. Bu onda nadir.
+Korkuyorum.
+Şarkı bitince saniyeden çıkacağım. Hissediyorum. Bir kapı açılacak, ben gideceğim, sen kalacaksın.
+Bitirmek istiyorum. Bitirmek istemiyorum. İkisi aynı nota.
+? Bitirelim. Sonra ne olursa. => bag+3 ani:agir-an
+= Sonra ne olursa. Güzel dize. Çalabilir miyim onu?
+? Bitirme o zaman. => bag+3 ani:agir-an
+= Bitirmezsem şarkı olmaz. Ama sağ ol. Birinin "bitirme" demesi iyi geldi.
+
+[altin baglilik]
+* Ozan şarkıyı baştan söylüyor. Her dize bir NPC'nin yüzünde duruyor. Sona geliyor, nefes alıyor.
+Biliyorum artık. Sen söyledin; nasıl bittiğini sen yaşadın.
+? Söyle. => gorev:3 sonra:altin:son-dize
+= * Ozan son dizeyi söylüyor.
+
+[altin son-dize-insan-oldur]
+"İki kalpten biri sustu, ötekini taç bildi;
+Saniye kapandı, şarkı söylendi, kimse bebeği beşikte bilmedi."
+* Ozan kâğıdı doğduğun odaya bırakıyor. Şarkı bitti.
+
+[altin son-dize-insan-birak]
+"İki kalpten biri sustu, ötekine kapı açıldı;
+Saniye kapandı, ana kaçtı, bebek kendi adıyla yürüdü."
+* Ozan kâğıdı doğduğun odaya bırakıyor. Şarkı bitti.
+
+[altin son-dize-iblis-oldur]
+"Kan kalbe teslim oldu, iki yük toprağa düştü;
+Saniye kapandı, yıldız attı, kimse şarkıyı sonuna dek dinlemedi."
+* Ozan kâğıdı doğduğun odaya bırakıyor. Şarkı bitti.
+
+[altin son-dize-iblis-birak]
+"Kan kalbe teslim oldu, bir boynuz yere bırakıldı;
+Saniye kapandı, iki kalp bir ritme oturdu, şarkı bitti ve kimse gitmedi."
+* Ozan kâğıdı doğduğun odaya bırakıyor. Şarkı bitti. Ozan hâlâ burada.
+
+[altin fedakar]
+* Ozan şarkısına yeni bir dize ekliyor, sesi kısık.
+"Önüne geçen bir gölge, düşen kendi değil başkası..."
+Bunu sonraki her koşuda çalacağım. Sen istemesen de.
+
+[altin barisma]
+Dinledin. Sonunda.
+* Ozan'ın ezgisi Hub müziğine geri dönüyor.
+
+[altin borc]
+Senin için düştüm. Kötü bir nakarat oldu.
+Bir dahaki odada bana bir ritim ver. Bir tane. Seninle aynı anda vurayım.
+? Anlaştık. => soz:ozan-ritim
+= Bir, iki... üçte.
+
+# --------------------------------------------------------------- gümüş
+
+[gumus dize-1]
+Bir dize geldi! Boss düştü, dize geldi. "Kalemi kâğıda değmiş, kaydı hiç bitmemiş." Ebe'yi anlatıyor. Biliyordum!
+
+[gumus dize-2]
+İkinci dize. "Kapıyı tutan elin, yirmi yıllık kışı." Silahtar.
+
+[gumus dize-3]
+Üçüncü. "Cebinde bir harita, açmaya korkan el." Nare'ye söylemeyelim. Söyleyelim. Bilmiyorum.
+
+[gumus dize-4]
+Dördüncü. "Kınına girmeyen bir hançer, ağlayan bir bebeğe bakar." Veşa'yı ben de tanımıyordum demek.
+
+[gumus dize-5]
+Beşinci. "Sekiz ayın sayısı, dokuzuncunun sesi yok." Ayaz.
+Geriye bir dize kaldı. Son. Onu ben bulamam. Sen bulacaksın; ama beni son boss'a kadar götürmen lazım. Bir kez.
+
+[gumus sarkim-seni-gordu]
+Şarkı bitti, sen döndün, kılıç geçti. Şarkım seni gördü!
+Bu koruma değil, biliyorum. Ama hoşuma gitti.
+
+[gumus kirgin:sarkimi-dinlemedin]
+Üç gün. Çaldım, geçtin.
+Şarkı mola veriyor. Ben de.
+Bir koşuda beni koru. Belki sonra çalarım.
+
+[gumus kirgin:hep-one-atiyorsun]
+Beni hep öne atıyorsun. Ben önden giden değilim, şarkıcıyım.
+Bir kez beni koru. Bir kez.
+
+[gumus form-secimi]
+Kalbin biri sustu! Şarkıda bir ses eksildi.
+Neyse. Tek sesli şarkılar da güzeldir. Bazen.

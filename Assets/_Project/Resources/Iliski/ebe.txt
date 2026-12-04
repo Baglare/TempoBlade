@@ -1,0 +1,148 @@
+# Ebe — arşivci, TempoPedia onun kayıt defteri. Ses: yavaş, kısa cümleler, acele etmeyen şefkat; şakası kuru ve nadir.
+# Ebe kırılmaz, yorulur (son 3 günde 6'dan çok ölüm). Asla sitem etmez: "Ben seçtim."
+# Biçim: Scripts/Iliski/DialogueBook.cs
+
+[gundelik]
+- Kanın taze. Otur biraz.
+- Bu sayfayı geçen sefer de açmıştın. Unutmuşsun.
+- İki kalp, tek nefes. Hâlâ duyuyorum.
+- Ellerini göster. Hı. Yine kesik. Yine geçer.
+- Defter açık. Kalem bende. Sen yaşa, ben yazarım.
+- Acele etme. Saniye kaçmıyor; o da bizim gibi bekliyor.
+- Dün sol tarafın açıktı. Bugün sağ tarafın. İlerleme diyelim.
+- Ilık su yok burada. Ilık söz var. O da bir şeydir.
+- Her doğduğunda biraz daha ağırsın. Büyüyorsun demek.
+- Yıldız yorgun. Ben de yorgunum. İkimiz de seni bırakmayız.
+- Kapıdan çıkarken arkana bakma. Ben bakarım.
+- Bir şey öğrendin mi? Söyleme. Deftere yazarım, kendiliğinden belli olur.
+- Seni ilk tuttuğumda bu kadar inatçı değildin. Ya da öyleydin, ben bilmiyordum.
+- Uyumadın, değil mi? Saniyede kimse uyumaz. Yine de gözlerini kapat biraz.
+- Silahtar yine bağırıyor. Bağırsın. Bağıran el sıcaktır.
+- Sayfa sayfa geliyorsun. Bir gün kitap olacaksın.
+- Korkuyor musun? İyi. Korkan doğru yere basar.
+- Bana teşekkür etme. Kimse ebesine teşekkür etmez. Ağlar, sonra unutur.
+- Burada her şey donuk. Sen hariç. Sen hep sıcak geliyorsun.
+- Gün {gun}. Saymaya devam ediyorum. Sen sayma.
+- Kılıcın kanlı ama elin temiz. Öyle kalsın.
+
+[gundelik kademe=guven]
+- Saçıma bakma. Beyaz yakışır bana. Ben seçtim.
+- Bazen ilk ağlayışını duyuyorum. Sonra fark ediyorum ki ben gülüyormuşum.
+- O gece pencere açıktı. Rüzgâr kalemimi kımıldattı. Kayıt yarım kaldı. Ben de.
+
+[gundelik kademe=yakinlik]
+- Bugün beni tutmak zorunda kalmadın. Bugün ben de seni tutmak zorunda kalmadım. Güzel gün.
+- {ad}. Söylemesi kolaymış. Yirmi yıl neden bekledim bilmem.
+
+[gundelik durum=yorgun]
+- Biraz yavaş öl.
+- Otur. Ben de oturayım.
+- Ellerim... bir dakika.
+- Yaz bunu. Hayır, ben yazarım. Sonra.
+
+# --------------------------------------------------------------- altın (kademe sahneleri)
+
+[altin tanidik]
+* Doğduğun yerde, pusula yıldızının yanında, yaşlı bir kadın kollarını açmış bekliyor. Kolları boş.
+Yine doğdun. Ben yine tuttum.
+Korkma. Burası duran saniye. Sen her öldüğünde yıldız seni buraya geri çeker, ben de yakalarım.
+Adım yok. Ebe derler. O gece de öyle derlerdi.
+? Kimsin sen? => bag+10 ani:tanisma
+= Seni ilk tutan el. Hepsi bu. Şimdilik yeter.
+? Neden ben? => bag+10 ani:tanisma
+= Neden olmasın. Birinin doğması gerekiyordu. Sen geldin.
+Defterim şurada. İçinde gördüğün her şey var. Bir şey sorarsan önce oraya bak, sonra bana gel.
+
+[altin guven]
+* Ebe defterin ilk sayfasını açıyor. Boş. Kalemin ucu kâğıda değmiş, mürekkep kurumuş bir nokta bırakmış.
+Seni ilk tuttuğumda iki kalbin vardı. Biri hızlı, biri yavaş. Birbirine yetişmeye çalışıyorlardı.
+Annen terliyordu. Silahtar kapıyı tutuyordu. Ben kaydı yazacaktım.
+Kalem değdi. Saniye durdu. Ad yazılmadı.
+Yirmi yıldır bu noktaya bakıyorum. Bir harf bile değil. Bir nokta.
+? Adımı biliyor musun? => bag+3 ani:agir-an
+= Bilseydim yazardım. Annen söyleyecekti. Söyleyemedi. Belki bir yerde hâlâ söylüyordur.
+? Boş kalsın. Ben buradayım işte. => bag+3
+= Buradasın. Ama defter seni tanımıyor. Ben tanıyorum. Yeter mi bilmem.
+
+[altin yakinlik]
+* Ebe'nin elleri titriyor. Saklamaya çalışmıyor.
+Sana bir şey söyleyeceğim, kızma.
+Saniyede kimse yaşlanmaz. Silahtar yirmi yıl önceki kadar genç. Ozan da. O şarkıcı çocuk da.
+Ben yaşlanıyorum. Her doğuşunda bir gün.
+Seni tutmak bana bir gün. Ben seçtim. Söylemiyordum çünkü yüzünü böyle yapacağını biliyordum.
+? Ölmeyi bırakırım. => bag+3
+= Bırakamazsın. Yıldız bırakmaz. Ama yavaş öl. O kadarını yaparsın.
+? Neden seçtin? => bag+3 ani:agir-an
+= Çünkü seni başka kimse tutmayacaktı. Annen kaçarken bile kucağına alamadı; ben aldım.
+
+[altin baglilik]
+* Ebe defteri açıyor. Kalem titremiyor bu kez.
+Söyle.
+* Adını söylüyorsun. Kalem ilk kez kâğıtta yürüyor.
+{ad}.
+Yazıldı. Bundan sonra beni bekleme. Bir dahaki sefere kendin doğacaksın.
+? Sen ne olacaksın? => gorev:3 ad-yaz
+= Ben burada kalırım. Yaşlanmadan. Bunu da sen bana verdin.
+? Teşekkür ederim. => gorev:3 ad-yaz
+= Kimse ebesine teşekkür etmez dedim. Ama sen et. Bir kez. Duymak istiyorum.
+
+# --------------------------------------------------------------- gümüş
+
+[gumus ilk-olum]
+* Ebe kollarını indiriyor. Kollarında henüz senin sıcaklığın var.
+Düştün. Ben tuttum.
+Bu ilk değil, son da değil. Ama ilki her zaman ağırdır. Bir dahakinde daha az ağır gelir; o daha kötü.
+
+[gumus olum-10]
+On.
+Saymıyorum dedim, sayıyorum. Ellerim sayıyor.
+? Üzgünüm. => bag+3
+= Üzülme. Öğren. İkisini birden yapacak vaktin yok.
+? Daha çok olacak. => bag-2
+= Biliyorum. Yine de duymak istemezdim.
+
+[gumus ayni-boss-3]
+Üçüncü kez aynı yerden geldin. Aynı yara, aynı yön.
+Defterde o düşmanın sayfası açık. Bak. Ben bakamıyorum artık, gözüm o yaraya alıştı.
+
+[gumus ilk-dene]
+Yankıyla dövüştün. Donmuş anın bir kopyası. Seni öldürmez, merak etme.
+Ben de bazen onlarla konuşuyorum. Cevap vermiyorlar. İyi dinleyiciler.
+
+[gumus form-secimi]
+Kalplerinden biri susmaya başladı. Hissettim.
+Hangisini seçtiğin bana göre fark etmez. Bebek ikisini de bilmezdi. Ben de unutmaya çalıştım.
+
+[gumus ilk-beyaz-sac]
+* Ebe'nin saçının bir tutamı bembeyaz. Fark ettiğini görüyor.
+Bakma. Saniyede kar yağmaz ama bende yağıyor.
+? Bu benim yüzümden mi? => bag+3
+= Senin yüzünden değil, senin için. Ayrı şeyler.
+? Yakışmış. => bag+3
+= Bilirim. Ben seçtim.
+
+[gumus yorgun]
+Biraz yavaş öl. Ellerim titriyor.
+* Gülümsemeye çalışıyor. Yarım kalıyor.
+
+[gumus bos-sayfa]
+* Defterin ilk sayfası hâlâ boş.
+Fark ettin. İlk sayfa senin. Adın yok, o yüzden boş.
+Bir ad bulursan getir. Yazarım. Kalem yirmi yıldır kâğıda değmiş bekliyor.
+? Bulacağım. => gorev:1 soz:ad
+= Acele etme. Kâğıt bekler. Ben de beklerim.
+
+[gumus ad-soylendi]
+* Ebe kalemi tutuyor ama yazmıyor.
+Bir ad duydun. Yüzünden belli.
+Söyleme daha. Hazır olunca söyle. Bir ad bir kez yazılır.
+? Hazırım. => gorev:2 ani:agir-an
+= Hazır olduğunu söyleyen hazır değildir. Ama sen olabilirsin. Bekleyelim biraz.
+
+[gumus arasi-silahtar]
+O adam kapıyı bırakmadı. Ben gördüm, eli dondu. Ama kapıyı bırakmadı.
+Bana bakıyor son günlerde. Saçıma. Söyleme ona, utanır.
+
+[gumus ozan-dizesi]
+Ozan bir dize söyledi. "Kalemi kâğıda değmiş, kaydı hiç bitmemiş." Benim hakkımdaymış.
+Çocuk iyi dinliyormuş. O gece kimse dinlemiyordu sanıyordum.

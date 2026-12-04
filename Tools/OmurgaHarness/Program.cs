@@ -76,6 +76,13 @@ public static partial class Program
         Group("38 2A: rota verisi kaliba uyar, yer tutucu boss'lar", KosuVerisi);
         Group("39 3D: yarik zekasi (dolasma, kenar, atilma, sikistirma, toplanma)", RiftFieldRules);
         Group("40 3D: Vahsi denge bandi ve Vahsi/Dev oda yerlesimi", VahsiDevData);
+        Group("41 3C: iliski kademeleri ve ani kapilari", IliskiKademeler);
+        Group("42 3C: kirginlik, barisma, romantizm, secenek etkileri", IliskiKirginlikRomantizm);
+        Group("43 3C: Ebe, Silahtar, Ayaz, Ozan", IliskiHubNpcleri);
+        Group("44 3C: yoldas seviyesi, yara, cagri, sinirlar", IliskiYoldaslar);
+        Group("45 3C: diyalog verisi ve secici", IliskiDiyalogVerisi);
+        Group("46 3C: olay yoneticisi", IliskiYonetici);
+        Group("47 3C: kayit uyumu", IliskiKayit);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

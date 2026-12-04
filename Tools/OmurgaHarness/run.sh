@@ -65,6 +65,13 @@ SRC=(
   "Managers/AudioRouting.cs"
   "Core/RunLayout.cs"
   "Enemy/Brain/EnemyFieldPoints.cs"
+  "Iliski/IliskiState.cs"
+  "Iliski/IliskiRules.cs"
+  "Iliski/CompanionRules.cs"
+  "Iliski/DialogueBook.cs"
+  "Iliski/DialogueEffects.cs"
+  "Iliski/HeroineFormChain.cs"
+  "Iliski/IliskiDirector.cs"
 )
 RSP="$OUT/build.rsp"
 {
@@ -86,6 +93,7 @@ RSP="$OUT/build.rsp"
   echo "\"$HERE/TempoPediaTests.cs\""
   echo "\"$HERE/KosuYapisiTests.cs\""
   echo "\"$HERE/VahsiDevTests.cs\""
+  echo "\"$HERE/IliskiTests.cs\""
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 

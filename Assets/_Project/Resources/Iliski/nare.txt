@@ -1,0 +1,214 @@
+# Nare — yoldaş (arkadan hasar, atış bıçakları), insan romantizm adayı. Ses: hafif, alaycı, sıcak, durmadan konuşan.
+# O saniyede saraydan yıldız haritasını çalıyordu; haritayı hiç açamadı. Ciddi anı nadir, o yüzden vurucu.
+
+[gundelik]
+- Ben arkadayım. Her zaman arkadayım. Yani: önden git.
+- O kılıç kimin? Senin mi? Kesin mi?
+- Saniye diyorlar. Benim için yirmi yıl bir göz kırpması. Kötü bir göz kırpması.
+- Cebime bakma. Boş. Şimdilik.
+- Silahtar beni çekiçle kovaladı. Tek elle. Etkileyici, itiraf edeyim.
+- Bugün kimden çalacağımı düşünüyorum. Senden başlayabilirim. Tatlı bir başlangıç.
+- Yirmi yıl. Moda değişmiştir. Herkes hâlâ pelerin mi giyiyor?
+- Bıçaklarımı saydın mı? Sayma. Kaçını geri aldığımı bilmek istemezsin.
+- Bir gün o haritayı açacağım. Bugün değil. Bugün güzel bir gün.
+- Ozan bana şarkı yazacakmış. Kafiye "Nare" ile "çare". Fena değil.
+- Senin kalbin iki tane, benim cebim on iki tane. Kimse mükemmel değil.
+- Bana güven. Hayır, gerçekten. Bugün güven.
+- Hiç yakalanmadım. Bir kere hariç. O da saniye yüzünden, sayılmaz.
+- Önden gidenler kahraman olur, arkadan gidenler hayatta kalır. Ben ikincisini seçtim. Sen birincisini. Ne güzel anlaşıyoruz.
+- Veşa yine gölgede. Gölge sıcakmış. Ben sıcaklığı güneşte ararım ama kim bilir.
+- Ebe'ye bir şey çaldım. Kalem. Geri verdim. Kalem değilmiş, onun eliymiş sanki.
+- Hızlı konuşuyorum çünkü bir saniye kaybettim. Telafi ediyorum.
+- Dikkat et, yeni yaraların eskilerle eşleşmiyor. Stil önemli.
+- Bir gün beni de bir odaya çağır. Ya da çağırma, ben gelirim zaten.
+- Sarayın hazinesini gördün mü? Ben gördüm. Pek bir şey yoktu. Haritadan başka.
+- Kahraman olmak yorucu görünüyor. Hiç denemedim.
+- Bana kızma. Kızarsan yine konuşurum, sadece daha hızlı.
+
+[gundelik kademe=guven]
+- Bazen yirmi yılı düşünüyorum. Sonra düşünmüyorum. İkincisi daha iyi geliyor.
+- O gece bir kadın kaçıyordu, bir gölge duraksıyordu, ben çalıyordum. En masum bendim, inanabiliyor musun?
+
+[gundelik durum=romantik]
+- Bugün yine sağ çıktın. Bunu her seferinde söyleyeceğim, alış.
+- Hiç bakma öyle. Yani bak. Ama öyle bakma.
+- Seni bir şeyle değiştirmezdim. Belki o haritayla. Hayır. Onunla da değil.
+
+[gundelik durum=kirgin]
+- Hı.
+- Konuşmayı biliyorum, sadece istemiyorum.
+- Git. Ya da kal. Hangisini yaparsan yanlış olacak bugün.
+
+[gundelik durum=yarali]
+- Sargılar bana yakışıyor. Söyle.
+- Birkaç gün buradayım. Kaçacak gücüm yok. Tarihî bir an.
+- Bir dahaki odada sırtını kim kollayacak? Ben. İki gün sonra.
+
+# --------------------------------------------------------------- savaş (kısa, tekrar eden)
+
+[savas olay=cagri]
+- Arkandayım!
+- Hadi bakalım.
+- Önden buyur.
+
+[savas olay=gordum]
+- Gördüm!
+- O benim.
+- İşaretledin, ben hallederim.
+
+[savas olay=sirtin-acik]
+- Sırtın açık!
+- Arkanda!
+
+[savas olay=bu-benimdi]
+- Bu benimdi.
+- Sayılır mı? Sayılır.
+
+[savas olay=koruma]
+- Teşekkürü sonra ederim.
+- Bu borç değil, tamam mı?
+
+[savas olay=kurtardi]
+- Ödeştik!
+- Bana borçlusun.
+
+[savas olay=dustu]
+- Ah... Önden gitmen gerekiyordu...
+- Sonra güleriz buna.
+
+[savas olay=odunc]
+- Ödünç!
+- Bunu ben alayım.
+
+[savas olay=oda-bitti]
+- Kimse ölmedi. Rekor.
+- İşte bu.
+
+[savas olay=bekler]
+- Ben burada beklerim, biri çağırırsa...
+
+# --------------------------------------------------------------- altın
+
+[altin tanidik]
+* Odanın köşesinde bir şey şıngırdıyor. Bir kız, bir sandığın kapağını yarım kaldırmış, sana bakıyor.
+Bu tam göründüğü gibi değil.
+Yani göründüğü gibi. Ama sen de göründüğün gibi değilsin, değil mi? İki kalp. Duyuyorum, bağırıyorlar.
+Nare. Çalarım, kaçarım, bazen bıçak atarım. Hepsini aynı anda yapabilirim.
+? Ne çalıyordun? => bag+10 ani:tanisma
+= Yirmi yıl önce bir harita. Bugün bir bilezik. Düşüş gibi görünüyor, değil mi?
+? Benimle gel. => bag+10 ani:tanisma
+= Hmm. Önden gidersen. Ben arkada iyiyimdir.
+
+[altin guven]
+* Nare yanına oturuyor, bıçaklarından birini parmaklarında döndürüyor.
+O odada önüme geçtin.
+Kimse önüme geçmez. Ben arkadayım, önüme geçecek yer yok ki.
+Bunu... bilmiyorum. Bir şey söylemem lazım galiba. Söylemeyeceğim. Ama biliyorsun.
+? Biliyorum. => bag+3
+= İyi. Konuyu kapatalım. Çok duygusal oldu. Bıçak ister misin?
+? Bir dahakinde de geçerim. => bag+3 soz:onune-gecmek
+= Geçme. Yani geç. Ama ölme. İkisini birlikte yap.
+
+[altin yakinlik]
+* Nare bu kez şaka yapmıyor. Ellerinde bıçak yok.
+Yirmi yıl. Bir göz kırpması dedim hep.
+Değil. Ailem nerede, bilmiyorum. Mahallem bir savaş odası olmuş. Ben bunları gülerek anlatıyorum çünkü başka türlüsünü bilmiyorum.
+Sana gülmeden söylemek istedim. Bir kez.
+? Yanındayım. Arkada değil, yanında. => aday sonra:altin:romantizm-kal
+= ...
+= Bunu dediğin için seni sonsuza dek öldürebilirim. Ya da öpebilirim. Hangisi daha kolay, bilmiyorum.
+? Sen benim dostumsun. => dostluk ani:agir-an
+= Dost. İyi kelime. Çalınmamış tek şeyim.
+
+[altin romantizm-kal]
+* Nare çok yakın. Gülüyor ama gözleri gülmüyor; korkmuş.
+Şimdi geri çekilebilirsin. Şaka derim, gülerim, kimse bilmez.
+? Kal. => romantizm
+= Tamam. Tamam. Kaldın.
+= Şaka yapmayacağım. Bir dakikalığına.
+? Geri çekil. => dostluk
+= Şakaydı zaten. Değil mi? Değil mi.
+= Dostluk da güzel. Hem daha az bıçak lazım.
+
+[altin baglilik]
+* Nare haritayı açıyor. Yıldızlar kâğıtta yer değiştiriyor; bir nokta yanıp sönüyor.
+Burası. Mahallem.
+* Uzun süre bakıyor. Sonra haritayı katlıyor.
+Taşınmışlar. Yirmi yıl önce. Kapıdaki adı sildirmişler.
+* Nare ilk kez susuyor. Uzun.
+? Seninle bulalım onları. => gorev:3
+= Bulmasak da olur. Artık nereye döneceğimi biliyorum.
+= * Haritayı doğduğun odaya bırakıyor. Kâğıdın kenarında, senin yanına çizilmiş küçük bir yıldız.
+
+[altin fedakar]
+Ölmen gerekmiyordu.
+Bir daha yaparsan seni ben öldürürüm. Anladın mı? Bıçakla. Yavaşça.
+* Sesi titriyor. Bıçağını kınına sokuyor, bir daha çıkarıyor, bir daha sokuyor.
+
+[altin barisma]
+Peki. Peki. Barıştık.
+Bunu bir daha yapma. Ben de yapmam. Belki.
+
+[altin ayrilik]
+* Nare bir süre konuşmuyor.
+Bu ikinci oldu. Ben ikinciyi taşıyamıyorum.
+Dost kalalım. İyi dosttuk biz. Hâlâ öyleyiz.
+
+[altin borc]
+Önüne geçtim. Düştüm. Sen de gördün.
+Bana bir şey borçlusun artık. Küçük bir şey: bir sonraki odada ben önce gireyim. Bir kere.
+? Anlaştık. => soz:once-ben
+= Anlaştık. Unutursan hatırlatırım. Sık sık.
+
+# --------------------------------------------------------------- gümüş
+
+[gumus ilk-dusus]
+Düştüm. Ölmedim. İkisini karıştırma.
+Bir dahaki sefere arkamı kollar mısın? Ben senin arkanı kolluyordum, ama ironik değil mi.
+
+[gumus harita-parcasi]
+* Nare yerden bir parça kâğıt alıyor. Yıldız haritasının köşesi.
+Bu benim. Yani benim çaldığım. Yirmi yıl sonra parça parça geri geliyor.
+Gösterdiği yer... biliyorum orayı. Benim mahallem. Şimdi bir savaş odası.
+? Oraya birlikte gideriz. => gorev:1 soz:mahalle
+= Gideriz. Ben arkada olurum. Ama bu sefer biraz daha yakın.
+
+[gumus mahalle-temizlendi]
+Burasıydı. Burada bir fırın vardı. Şimdi kan var.
+Temizledik. Ben ve sen. Haritayı açmaya hazırım. Galiba.
+? Hazır olduğunda. => gorev:2 ani:agir-an
+= Hazır olmayacağım. Ama açacağım.
+
+[gumus kurtardi]
+Gördün mü? Arkandaydım. Hep söylüyorum.
+Bunu bir yere yaz. Ebe'nin defterine. "Nare haklıydı."
+
+[gumus kirgin:hep-one-atiyorsun]
+Beni hep öne atıyorsun.
+Ben arkadan giderim. Bu benim işim. Sen beni kalkan yapıyorsun.
+Bir odada beni koru. Bir kez. Sonra konuşuruz.
+
+[gumus kirgin:yirmi-yil-alay]
+Güldün. Yirmi yıla.
+Ben gülerim ona, sen gülemezsin. Fark bu.
+
+[gumus kirgin:vesa-sirri]
+Veşa'ya söyledin. Duraksamasını. Ben söyleyecektim. O benim kozumdu, benim taşıdığım bir şeydi.
+Sen sormadan aldın. Bunu ben yapardım. Hoşuma gitmedi.
+
+[gumus form-secimi]
+Boynuz sana yakışıyordu, ama sen bilirsin.
+Ya da kan. Hangisi olduysa. Ben yine arkadayım.
+
+[gumus romantizm-vesa]
+Veşa ha.
+Hı. İyi. Gölge sıcakmış. Dene bakalım.
+Ben buradayım. Arkada. Hep arkadayım zaten.
+
+[gumus arasi-vesa]
+Onu gördüm o gece. Duraksadı. Bıçağı çekmişti, bebeğe bakıyordu, sonra... durdu.
+Kimseye söylemedim. Yirmi yıl. Bu benim en uzun sakladığım çalıntı.
+
+[gumus ozan-dizesi]
+Ozan beni şarkısına koymuş: "Cebinde bir harita, açmaya korkan el." Korkan el mi? Hı.
+Doğru ama.
