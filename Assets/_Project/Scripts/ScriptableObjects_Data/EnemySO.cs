@@ -53,6 +53,10 @@ public class EnemySO : ScriptableObject
     [Tooltip("Yalniz boss'lar: hamle listesi ve repliklar (Docs/design/boss-saldirilari.md). Bossa yoksa eski davranis.")]
     public BossProfileSO bossProfile;
 
+    [Tooltip("Yer tutucu govde: bu verinin kendi 3D govdesi yoksa (tasarlanmamis boss) bu dusman verisinin govdesini giyer. " +
+             "Bossa sinif turunun govdesi (Docs/design/kosu-yapisi.md).")]
+    public EnemySO bodyStandIn;
+
     [Header("Karar motoru (F3)")]
     [Tooltip("Hamle listesi. Bos ise dusman turunun kod varsayilani kullanilir (EnemyMoveLibrary).")]
     public EnemyMoveSetSO moveSet;

@@ -22,20 +22,22 @@ public static class AstralArenaBuilder
 
     /// <summary>
     /// Kullanici onayli eslesme (2026-12-04). Route_Human_* "Seytan Kalesi" kirik giyimi, Route_Demon_* "Insan Krallligi"
-    /// butun giyimi alir.
+    /// butun giyimi alir. Kosu yapisi (2A, Docs/design/kosu-yapisi.md): ortak bolum kirik; elit odalari fay arenasinda;
+    /// mini boss Bos Kalip'ta, ilk buyuk boss Yildiz Meydani'nda, rota bossu efendisinin salonunda. Tools/Balance/
+    /// kosu_yapisi_uygula.py katalogu ayni eslemeyle yazar (ikisi birlikte degisir).
     /// </summary>
     public static readonly (string scene, string[] rooms)[] Map =
     {
-        ("oda_meydan_kirik", new[] { "Room_01", "Route_Human_03" }),
+        ("oda_meydan_kirik", new[] { "Room_01", "Route_Human_03", "Room_05", "Room_Boss_Ilk" }),
         ("oda_meydan_butun", new[] { "Route_Demon_03" }),
-        ("oda_devrik_kirik", new[] { "Room_02", "Route_Human_02", "Room_TestFlow_2" }),
-        ("oda_devrik_butun", new[] { "Route_Demon_02" }),
-        ("oda_fay_kirik", new[] { "Route_Human_01", "Room_TestFlow_1" }),
-        ("oda_fay_butun", new[] { "Route_Demon_01" }),
+        ("oda_devrik_kirik", new[] { "Room_02", "Route_Human_02", "Room_TestFlow_2", "Room_03", "Room_06", "Route_Human_04" }),
+        ("oda_devrik_butun", new[] { "Route_Demon_02", "Route_Demon_04" }),
+        ("oda_fay_kirik", new[] { "Route_Human_01", "Room_TestFlow_1", "Room_04", "Room_07", "Room_Elite_Ortak", "Route_Human_Elite" }),
+        ("oda_fay_butun", new[] { "Route_Demon_01", "Route_Demon_Elite" }),
         ("boss_zincir_kuyusu", new[] { "Room_Boss" }),
-        ("boss_bos_kalip", new[] { "Room_BossEcho" }),
-        ("boss_taht_salonu", new[] { "Room_Boss_DemonKing" }),
-        ("boss_saray_avlusu", new[] { "Room_Boss_Heroine" }),
+        ("boss_bos_kalip", new[] { "Room_BossEcho", "Room_MiniBoss" }),
+        ("boss_taht_salonu", new[] { "Room_Boss_DemonKing", "Room_Boss_Komutan" }),
+        ("boss_saray_avlusu", new[] { "Room_Boss_Heroine", "Room_Boss_Sovalye" }),
         ("boss_durmus_zaman", new[] { "Room_Final_ShadowDemon", "Room_Final_ShadowHuman" }),
     };
 

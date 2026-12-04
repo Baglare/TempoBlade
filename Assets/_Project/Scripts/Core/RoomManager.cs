@@ -520,7 +520,9 @@ public class RoomManager : MonoBehaviour
         if (currentRoomData != null && currentRoomData.miniBossEncounter != null)
             return currentRoomData.miniBossEncounter;
 
-        Debug.LogWarning($"[MiniBoss] {currentRoomData.roomName} MiniBoss encounter olarak isaretli ama miniBossEncounter referansi bos.");
+        // Kosu yapisi (2A): mini boss odasi dalgalarla da kurulabilir (mini boss sinifli EnemySO dalgada). Dalga da yoksa uyar.
+        if (currentRoomData.waves == null || currentRoomData.waves.Count == 0)
+            Debug.LogWarning($"[MiniBoss] {currentRoomData.roomName} MiniBoss encounter olarak isaretli ama miniBossEncounter referansi ve dalgasi bos.");
         return null;
     }
 

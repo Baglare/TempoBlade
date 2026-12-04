@@ -62,6 +62,10 @@ public static partial class Program
         Group("24 1C: duyuru katalogu", CalloutCatalogRules);
         Group("25 1C: ses yonlendirmesi ve Parry katmanlari", AudioRoutingRules);
         Group("26 1C: ses siniri ve varyasyon", AudioBudgetRules);
+        Group("27 2A: kosu kalibi ve boss sayisi", KosuKalibi);
+        Group("28 2A: kosu suresi tahmini", KosuSuresi);
+        Group("29 2A: elit can carpani (standardin x1,8'i)", ElitCarpani);
+        Group("30 2A: rota verisi kaliba uyar, yer tutucu boss'lar", KosuVerisi);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

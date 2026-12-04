@@ -104,19 +104,27 @@ public class CharacterVisualCatalogSO : ScriptableObject
 
     /// <summary>
     /// Once dusman verisinin adi (Enemy_DemonKing -> DemonKing), sonra sinif adi (EnemyBoss -> Boss). Alti boss ayni sinifi
-    /// paylasir; her biri kendi govdesini veri adindan bulur. Veri adinda govde yoksa sinif turu eskisi gibi kullanilir.
+    /// paylasir; her biri kendi govdesini veri adindan bulur. Veri adinda govde yoksa yer tutucu govdesi
+    /// (EnemySO.bodyStandIn), o da yoksa sinif turu eskisi gibi kullanilir.
     /// </summary>
     public Entry EnemyFor(EnemyBase enemy)
     {
         if (enemy == null) return null;
         EnemySO data = enemy.EnemyData;
-        if (data != null)
+        Entry byData = ByDataName(data);
+        if (byData != null) return byData;
+        if (data != null && data.bodyStandIn != null && data.bodyStandIn != data)
         {
-            string key = data.name.StartsWith("Enemy_", StringComparison.Ordinal) ? data.name.Substring(6) : data.name;
-            Entry byData = Enemy(key);
-            if (byData != null) return byData;
+            Entry standIn = ByDataName(data.bodyStandIn);
+            if (standIn != null) return standIn;
         }
         string type = enemy.GetType().Name;
         return Enemy(type.StartsWith("Enemy", StringComparison.Ordinal) ? type.Substring(5) : type);
+    }
+
+    private Entry ByDataName(EnemySO data)
+    {
+        if (data == null) return null;
+        return Enemy(data.name.StartsWith("Enemy_", StringComparison.Ordinal) ? data.name.Substring(6) : data.name);
     }
 }

@@ -18,10 +18,10 @@ MonoBehaviour:
   - waveDelay: 1
     enemyGroups:
     - enemyType: {fileID: 11400000, guid: a44d1148312093d408c4687639824975, type: 2}
-      eliteSpawnMode: 0
-      eliteChance: 0.15
+      eliteSpawnMode: 3
+      eliteChance: 0.3
       isElite: 0
-      eliteProfile: {fileID: 0}
+      eliteProfile: {fileID: 11400000, guid: 53ee3cb0d2125224da60fd0eec2a1137, type: 2}
       count: 3
       spawnDelay: 0.4
     - enemyType: {fileID: 11400000, guid: 8108b8c762843574cbe210f033a7ed72, type: 2}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -28,6 +29,33 @@ public static class RouteFlow
             }
             return cached;
         }
+    }
+
+    /// <summary>
+    /// Ana kosunun ortak bolumu RouteChapterSO.commonRooms'tan gelir (Gameplay sahnesindeki liste yerine). Yalniz sahne
+    /// listesi buyuk seytan odasini iceriyorsa (ana kosu) ve dilim/kum havuzu disinda uygulanir; dilimin oda sirasi degismez.
+    /// </summary>
+    public static void ApplyCommonSection(RunManager run)
+    {
+        RouteChapterSO chapter = Chapter;
+        if (run == null || chapter == null || chapter.commonRooms == null || chapter.commonRooms.Count == 0) return;
+        if (SaveSandbox.Active || run.roomSequence == null || !run.roomSequence.Contains(chapter.formChoiceBossRoom)) return;
+
+        var rooms = new List<RoomSO>(chapter.commonRooms.Count);
+        foreach (RoomSO room in chapter.commonRooms)
+            if (room != null)
+                rooms.Add(room);
+        if (rooms.Count > 0)
+            run.roomSequence = rooms;
+    }
+
+    /// <summary>Form secimi yalniz buyuk seytan bossundan sonra (mini boss ve ilk buyuk boss secim acmaz).</summary>
+    public static bool IsFormChoiceRoom(RoomSO room)
+    {
+        RouteChapterSO chapter = Chapter;
+        if (room == null) return false;
+        if (chapter == null || chapter.formChoiceBossRoom == null) return room.isBossRoom; // rota verisi yoksa eski kural
+        return room == chapter.formChoiceBossRoom;
     }
 
     public static RouteDefinition CurrentRoute => Chapter != null ? Chapter.Get(HeroFormState.Current) : null;

@@ -367,9 +367,31 @@ public static class TempoBuild
                 report.errors.Add("Sahne dosyasi yok: " + scene);
     }
 
-    /// <summary>Gameplay sahnesindeki RunManager.roomSequence listesini sahneyi acmadan YAML'dan okur.</summary>
+    /// <summary>
+    /// Ana kosunun ortak bolumu: rota verisinde (RouteChapterSO.commonRooms) varsa o denetlenir (RouteFlow.ApplyCommonSection
+    /// sahne listesinin yerine onu koyar); yoksa Gameplay sahnesindeki RunManager.roomSequence sahneyi acmadan YAML'dan okunur.
+    /// </summary>
     private static void CheckRoomSequence(Report report)
     {
+        RouteChapterSO chapter = Resources.Load<RouteChapterSO>(RouteChapterSO.ResourcePath);
+        if (chapter != null && chapter.commonRooms != null && chapter.commonRooms.Count > 0)
+        {
+            var common = new List<string>();
+            foreach (RoomSO room in chapter.commonRooms)
+            {
+                if (room == null) { report.errors.Add($"Ortak bolumun {common.Count + 1}. kaydi bos."); common.Add("?"); continue; }
+                common.Add(room.name);
+                if (room.name.IndexOf("Test", StringComparison.OrdinalIgnoreCase) >= 0)
+                    report.errors.Add($"Ortak bolumde test odasi var: {room.name}. RouteChapter.asset commonRooms'tan cikar.");
+                if (room.roomPrefab == null)
+                    report.errors.Add($"Odanin prefab'i yok: {room.name}");
+            }
+            if (chapter.formChoiceBossRoom == null || chapter.commonRooms[chapter.commonRooms.Count - 1] != chapter.formChoiceBossRoom)
+                report.errors.Add("Ortak bolumun son odasi buyuk seytan (formChoiceBossRoom) degil.");
+            report.ok.Add("Oda sirasi (rota verisi): " + string.Join(" > ", common));
+            return;
+        }
+
         string path = ExpectedScenes[2];
         if (!File.Exists(path)) return;
 

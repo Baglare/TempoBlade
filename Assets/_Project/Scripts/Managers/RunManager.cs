@@ -20,7 +20,8 @@ public class RunManager : MonoBehaviour
     [HideInInspector] public int lastDoorDirection = -1;
 
     [Header("Room Progression")]
-    [Tooltip("Odalar bu listedeki siraya gore oynanir. Son oda temizlendiginde oyun biter.")]
+    [Tooltip("Odalar bu listedeki siraya gore oynanir. Ana kosuda ortak bolum RouteChapterSO.commonRooms'tan gelir " +
+             "(RouteFlow.ApplyCommonSection); sahnedeki liste yalniz rota verisi yoksa kullanilir.")]
     public System.Collections.Generic.List<RoomSO> roomSequence;
 
     // ── Rota bolumu (run'a ozgu; RouteFlow doldurur, ResetRunData temizler) ──
@@ -69,6 +70,7 @@ public class RunManager : MonoBehaviour
         Instance = this;
         transform.SetParent(null);
         DontDestroyOnLoad(gameObject);
+        RouteFlow.ApplyCommonSection(this); // ortak bolum veriden (Docs/design/kosu-yapisi.md)
         EditorTestFlow.Apply(this); // yalnizca Editor'de ve test akisi aciksa oda sirasini degistirir
     }
 
