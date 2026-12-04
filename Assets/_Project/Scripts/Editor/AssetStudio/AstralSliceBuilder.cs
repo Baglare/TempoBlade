@@ -250,7 +250,6 @@ public static class AstralSliceBuilder
         // Son oda nobetcidir: oynanmaz, yalniz RunManager.IsRunComplete'in dilimde true olmasini onler.
         run.roomSequence = new List<RoomSO> { training, mixed, crowd, training };
         rooms.currentRoomData = training;
-        rooms.forceMiniBossEncounterForDebug = false;
 
         var rootGo = new GameObject("AstralSliceRoot");
         SliceRoot root = rootGo.AddComponent<SliceRoot>();

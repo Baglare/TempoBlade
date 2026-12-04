@@ -1,6 +1,6 @@
 /// <summary>
-/// Ses olaylari. Sayi degerleri katalog varliginda (Resources/Audio/DefaultAudioCueCatalog), EliteProfileSO.eliteAudioEvent
-/// ve MiniBossEncounterSO.phaseChangeAudio alanlarinda tamsayi olarak saklanir: degerleri DEGISTIRME, yeni olaya yeni deger
+/// Ses olaylari. Sayi degerleri katalog varliginda (Resources/Audio/DefaultAudioCueCatalog) ve EliteProfileSO.eliteAudioEvent
+/// alaninda tamsayi olarak saklanir: degerleri DEGISTIRME, yeni olaya yeni deger
 /// ver. 2026-12-04: hic calinmayan olaylar (PlayerHit, Mechanic*, UI*) kaldirildi; degerleri bos kaldi.
 /// 100+ katman olaylaridir: tek basina cagrilmaz, AudioRouting bir olayin ustune ekler.
 /// </summary>
