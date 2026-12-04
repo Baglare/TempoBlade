@@ -2865,7 +2865,8 @@ public static partial class AstralGameplayPlaytest
         AstralHub hub = AstralHub.Current;
         Check("hubBileseni", hub != null && !hub.Modern && hub.Environment == null);
         Dictionary<HubInteractable.InteractionType, HubInteractable> items = HubItems();
-        Check("altiEtkilesim", items.Count == 6, string.Join(", ", items.Keys));
+        // Alti eski istasyon + 2B'nin Ebe kursusu (TempoPediaStation, calisma aninda kurulan yer tutucu; 3C'de Ebe'nin yanina tasinir).
+        Check("altiEtkilesim", items.Count == 7 && items.ContainsKey(HubInteractable.InteractionType.OpenTempoPedia), string.Join(", ", items.Keys));
         var oldPositions = items.ToDictionary(p => p.Key, p => (Vector2)p.Value.transform.position);
         Transform oldWalls = Find<HubManager>().transform.Find("HubRuntimeWalls");
         Check("eskiDuvarVar", oldWalls != null && oldWalls.GetComponentsInChildren<Collider2D>().All(c => c.enabled));
@@ -2893,6 +2894,16 @@ public static partial class AstralGameplayPlaytest
         report["istasyonlar"] = stations;
         foreach (var pair in items)
         {
+            if (pair.Key == HubInteractable.InteractionType.OpenTempoPedia)
+            {
+                // Kursu ortam verisinde degil: yeni gorunumde dogusun sol altina kendisi gecer, kendi cizimi gorunur kalir.
+                Vector2 want = hub.Data.spawn + new Vector2(-2.6f, -1.4f);
+                float pediaOff = Vector2.Distance(pair.Value.transform.position, want);
+                bool pediaShown = pair.Value.GetComponentsInChildren<Renderer>(true).Any(r => !r.forceRenderingOff && r.enabled);
+                stations.Add(new Dictionary<string, object> { ["tur"] = pair.Key.ToString(), ["nokta"] = want.ToString("F2"), ["sapma"] = pediaOff, ["eskiModelGizli"] = false });
+                Check("istasyonTasindi:" + pair.Key, pediaOff < 0.01f && pediaShown, pediaOff);
+                continue;
+            }
             bool has = hub.TryStation(pair.Key, out Vector2 at);
             float off = Vector2.Distance(pair.Value.transform.position, at);
             bool hidden = pair.Value.GetComponentsInChildren<Renderer>(true).All(r => r.forceRenderingOff);
@@ -2915,7 +2926,7 @@ public static partial class AstralGameplayPlaytest
         FieldInfo inRange = typeof(HubInteractable).GetField("playerInRange", Hidden);
         foreach (var pair in items)
         {
-            hub.TryStation(pair.Key, out Vector2 at);
+            if (!hub.TryStation(pair.Key, out Vector2 at)) at = pair.Value.transform.position;
             bool free = StandNear(at, pair.Value.interactionRadius - 0.15f, out Vector2 stand);
             PlacePlayer(stand);
             SnapHubCamera();
