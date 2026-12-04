@@ -5,10 +5,16 @@ using UnityEngine;
 /// parry/carpisma yok, kacilir) ve genis supurme (agir, parry'lenmez, carpisilir - cok guclu). Super zirh: kisa
 /// sendelemeler hic islemez; yalniz denge kirilmasi durdurur. Bolgesel zayif nokta: yandan ve ozellikle arkadan gelen
 /// vuruslar cok daha fazla denge hasari verir (onden dusuk). Yavas doner: konumlanmak odullendirilir.
-/// Model: GreatDemon (Enemy_Boss prefab varyanti, bosstan kucuk olcek; "Yeni Arketipleri Kur" menusu).
+/// Gorunus (Hat 3D, Docs/design/vahsi-dev.md): "Kiyici" -- onu tek parca tas kurek-gogus (zirhli on), sirti oyuk ve
+/// yarik isigi sizan catlaklarla acik (zayif arka), kurek-kol (enemy_shoveler). Prefab hala GreatDemon varyantidir; yeni
+/// gorunumde govde CharacterVisualCatalog'dan gelir.
+/// Hat 3D yarik zekasi: buyuk govde yariga elit gibi tutunarak duser (IRiftTeeter); oyuncuyu kenara sikistirir (ortak).
 /// </summary>
-public class EnemyColossus : EnemyBrain
+public class EnemyColossus : EnemyBrain, IRiftTeeter
 {
+    /// <summary>Hat 3D: Dev yariga tutunarak duser (ilk agir darbe kenarda tutunur, ikinci vurus dusurur).</summary>
+    public bool RiftTeeters => true;
+
     [Header("Dev")]
     [Tooltip("Bu sureden kisa sersemlemeler hic islemez (buyuk govde).")]
     public float staggerImmunityBelow = 0.5f;

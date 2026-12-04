@@ -391,6 +391,9 @@ public static class EnemyMoveLibrary
 
     // ───────────────────────── Berserker ─────────────────────────
     /// <summary>
+    /// Hat 3D denge (vahsi-dev.md bolum 4): taban 16 -> 18 ve carpanlar sikistirildi; zincir yukselir (x1 / x1,1 / x1,3 =
+    /// 18 / 19,8 / 23,4), hucum x1, supurme x1,2, sicrama ve cezalandirma x1,3, zirhli karsilik x1,1: hepsi agir bantta
+    /// (18-25). Zincir toplami 57,6 -> 61,2. Ofke zinciri (elit) ayni oranla x1,05 / x1,15 / x1,4. Sureler degismedi.
     /// V3 P6: agir kesik zinciri (ilk iki adim normal Parry'de surer, son adim parry'lenmez), hucum, genis supurme, sicrayip
     /// ezme (alan: inis dairesi; yalniz kacinilir), zirhli karsilik (okumayla), agir cezalandirma. Butun hamleler zirhli.
     /// </summary>
@@ -400,13 +403,13 @@ public static class EnemyMoveLibrary
         c1.parryable = true; c1.clashPower = 1.5f;
         c1.followUpId = "chain2"; c1.superArmor = true; c1.lungeDistance = 0.5f;
         // V3 P6: agir zincirin ikinci ve son adimi okunur hazirlik (0.3 -> 0.5, 0.45 -> 0.58; taslak bolum 1).
-        AttackDefinition c2 = A("chain2", MotionSlashLR, ThreatWeight.Heavy, 0.5f, 0.16f, 0.12f, 0.4f, 0f, 2.6f, 5f, 1f, 2.2f, 100f);
+        AttackDefinition c2 = A("chain2", MotionSlashLR, ThreatWeight.Heavy, 0.5f, 0.16f, 0.12f, 0.4f, 0f, 2.6f, 5f, 1.1f, 2.2f, 100f);
         c2.parryable = true; c2.clashPower = 1.5f;
         c2.tags = AttackTag.FollowUp; c2.followUpId = "chain3"; c2.superArmor = true; c2.lungeDistance = 0.6f;
-        AttackDefinition c3 = A("chain3", MotionOverhead, ThreatWeight.Heavy, 0.58f, 0.18f, 1.4f, 0.45f, 0f, 2.8f, 5f, 1.6f, 2.3f, 80f);
+        AttackDefinition c3 = A("chain3", MotionOverhead, ThreatWeight.Heavy, 0.58f, 0.18f, 1.4f, 0.45f, 0f, 2.8f, 5f, 1.3f, 2.3f, 80f);
         c3.tags = AttackTag.FollowUp; c3.superArmor = true; c3.lungeDistance = 0.8f;
         c3.parryable = false; c3.clashable = true; c3.clashPower = 1.7f;
-        AttackDefinition charge = A("charge", MotionLunge, ThreatWeight.Heavy, 0.55f, 0.2f, 0.8f, 0.5f, 2.5f, 6f, 4f, 0.9f, 1.4f, 50f);
+        AttackDefinition charge = A("charge", MotionLunge, ThreatWeight.Heavy, 0.55f, 0.2f, 0.8f, 0.5f, 2.5f, 6f, 4f, 1f, 1.4f, 50f);
         charge.parryable = true; charge.clashPower = 1.6f;
         charge.tags = AttackTag.AntiRetreat | AttackTag.AntiDash;
         charge.lungeDistance = 3f; charge.superArmor = true;
@@ -417,7 +420,7 @@ public static class EnemyMoveLibrary
         ParryData(c2, 18f, 50f, 0.25f, 0.95f).chainSurvivesParry = true;
         ParryData(charge, 25f, 55f, 0.65f, 1.1f);
         // V3 P6 genis supurme: govdeyi geri bukup 180 derece agir yatay supurme (parry'lenir).
-        AttackDefinition sweep = A("wide_sweep", MotionSlashLR, ThreatWeight.Heavy, 0.62f, 0.2f, 0.85f, 0.45f, 0f, 2.5f, 4f, 1.3f, 2.5f, 180f);
+        AttackDefinition sweep = A("wide_sweep", MotionSlashLR, ThreatWeight.Heavy, 0.62f, 0.2f, 0.85f, 0.45f, 0f, 2.5f, 4f, 1.2f, 2.5f, 180f);
         sweep.parryable = true; sweep.clashPower = 1.6f; sweep.superArmor = true;
         sweep.lungeDistance = 0.4f;
         sweep.tags = AttackTag.AntiRepeat;
@@ -426,7 +429,7 @@ public static class EnemyMoveLibrary
         ParryData(sweep, 20f, 50f, 0.6f, 1.05f);
         // V3 P6 sicrayip ezme: inis noktasi uyari aninda kilitlenir (EnemyBerserker), govde havada tasinir (atilma oncusu),
         // inis dairesi alan darbesi: parry/carpisma/gard/Kanli Kabul yok, yalniz kacinilir.
-        AttackDefinition leap = A("leap_slam", MotionSlam, ThreatWeight.Area, 0.75f, 0.16f, 1.05f, 0.45f, 2.5f, 4.5f, 7f, 1.5f, 1.6f, 360f);
+        AttackDefinition leap = A("leap_slam", MotionSlam, ThreatWeight.Area, 0.75f, 0.16f, 1.05f, 0.45f, 2.5f, 4.5f, 7f, 1.3f, 1.6f, 360f);
         leap.parryable = false; leap.clashable = false; leap.dodgeable = true; leap.superArmor = true;
         leap.lungeDistance = 3.5f; leap.lungeLeadSeconds = 0.3f;
         leap.trackSeconds = 0f; leap.trackDegreesPerSecond = 0f;
@@ -434,11 +437,11 @@ public static class EnemyMoveLibrary
         leap.minIntelligence = EnemyIntelligence.Trained;
         leap.baseWeight = 0.6f;
         // V3 P4 agir cezalandirma: gorunur kilitteki oyuncuya parry'lenmez agir darbe (carpisilir).
-        AttackDefinition crush = Punish(A("crushing_punish", MotionOverhead, ThreatWeight.Heavy, 0.52f, 0.18f, 0.85f, 0.45f, 0f, 2.4f, 4f, 1.5f, 2.2f, 90f), 1.8f);
+        AttackDefinition crush = Punish(A("crushing_punish", MotionOverhead, ThreatWeight.Heavy, 0.52f, 0.18f, 0.85f, 0.45f, 0f, 2.4f, 4f, 1.3f, 2.2f, 90f), 1.8f);
         crush.parryable = false; crush.clashable = true; crush.clashPower = 1.7f; crush.superArmor = true;
         crush.lungeDistance = 0.8f;
         // V3 P4 zirhli karsilik (ritim okumasiyla): hazirlik boyunca zirhli, darbeyi alip ters kesik indirir.
-        AttackDefinition armored = A("armored_counter", MotionSlashLR, ThreatWeight.Heavy, 0.52f, 0.18f, 0.8f, 0.45f, 0f, 2.6f, 3.5f, 1.3f, 2.1f, 110f);
+        AttackDefinition armored = A("armored_counter", MotionSlashLR, ThreatWeight.Heavy, 0.52f, 0.18f, 0.8f, 0.45f, 0f, 2.6f, 3.5f, 1.1f, 2.1f, 110f);
         armored.parryable = true; armored.clashable = true; armored.clashPower = 1.6f;
         armored.tags = AttackTag.Reactive | AttackTag.AntiAggression;
         armored.defenseKind = (int)EnemyDefenseKind.ArmoredCounter;
@@ -558,7 +561,7 @@ public static class EnemyMoveLibrary
             {
                 // Momentum ofkesi: yalniz ofke etkinken (MomentumRage). Ilk yarma Perfect Parry'de bile gard hasarini alip
                 // surer (gard/denge kirilirsa kesilir), ikincisi normal Parry'ye dayanir, doruk parry'lenmez.
-                AttackDefinition r1 = A("rage_cleave_1", MotionSlashRL, ThreatWeight.Heavy, 0.54f, 0.18f, 0.15f, 0.45f, 0f, 2.5f, 6f, 1.2f, 2.3f, 110f);
+                AttackDefinition r1 = A("rage_cleave_1", MotionSlashRL, ThreatWeight.Heavy, 0.54f, 0.18f, 0.15f, 0.45f, 0f, 2.5f, 6f, 1.05f, 2.3f, 110f);
                 r1.parryable = true; r1.clashPower = 1.7f; r1.superArmor = true;
                 r1.requiresRage = true;
                 r1.followUpId = "rage_cleave_2";
@@ -567,14 +570,14 @@ public static class EnemyMoveLibrary
                 r1.baseWeight = 3f;
                 ParryData(r1, 20f, 55f, 0.25f, 0.45f);
                 r1.chainSurvivesParry = true; r1.chainSurvivesPerfect = true;
-                AttackDefinition r2 = A("rage_cleave_2", MotionSlashLR, ThreatWeight.Heavy, 0.52f, 0.18f, 0.18f, 0.45f, 0f, 2.8f, 6f, 1.25f, 2.4f, 110f);
+                AttackDefinition r2 = A("rage_cleave_2", MotionSlashLR, ThreatWeight.Heavy, 0.52f, 0.18f, 0.18f, 0.45f, 0f, 2.8f, 6f, 1.15f, 2.4f, 110f);
                 r2.tags = AttackTag.FollowUp;
                 r2.parryable = true; r2.clashPower = 1.7f; r2.superArmor = true;
                 r2.followUpId = "rage_finisher";
                 r2.lungeDistance = 0.8f;
                 r2.minIntelligence = EnemyIntelligence.Trained;
                 ParryData(r2, 22f, 60f, 0.3f, 1.0f).chainSurvivesParry = true;
-                AttackDefinition fin = A("rage_finisher", MotionOverhead, ThreatWeight.Heavy, 0.64f, 0.2f, 1.25f, 0.45f, 0f, 3f, 6f, 1.7f, 2.6f, 140f);
+                AttackDefinition fin = A("rage_finisher", MotionOverhead, ThreatWeight.Heavy, 0.64f, 0.2f, 1.25f, 0.45f, 0f, 3f, 6f, 1.4f, 2.6f, 140f);
                 fin.tags = AttackTag.FollowUp;
                 fin.parryable = false; fin.clashable = true; fin.clashPower = 1.9f; fin.superArmor = true;
                 fin.lungeDistance = 1f;

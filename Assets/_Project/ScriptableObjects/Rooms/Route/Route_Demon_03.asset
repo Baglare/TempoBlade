@@ -36,7 +36,14 @@ MonoBehaviour:
       eliteChance: 0.15
       isElite: 0
       eliteProfile: {fileID: 0}
-      count: 4
+      count: 2
+      spawnDelay: 0.4
+    - enemyType: {fileID: 11400000, guid: 13ba3da2af75d2443bc7e0320a8b2d75, type: 2}
+      eliteSpawnMode: 0
+      eliteChance: 0.15
+      isElite: 0
+      eliteProfile: {fileID: 0}
+      count: 1
       spawnDelay: 0.4
   - waveDelay: 1
     enemyGroups:
@@ -105,7 +112,14 @@ MonoBehaviour:
       eliteChance: 0.15
       isElite: 0
       eliteProfile: {fileID: 0}
-      count: 5
+      count: 2
+      spawnDelay: 0.4
+    - enemyType: {fileID: 11400000, guid: aa32f78fc330b314b9f87000344ca310, type: 2}
+      eliteSpawnMode: 0
+      eliteChance: 0.15
+      isElite: 0
+      eliteProfile: {fileID: 0}
+      count: 1
       spawnDelay: 0.4
   isBossRoom: 0
   encounterType: 0

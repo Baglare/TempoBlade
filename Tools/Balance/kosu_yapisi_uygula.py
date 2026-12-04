@@ -111,6 +111,8 @@ DUSMAN = {ad: guid_of(os.path.join(SO, "Enemies", "Normal", "Enemy_" + ad + ".as
           ("Assassin", "Caster", "Dasher", "Deadeye", "Duelist", "Kamikaze", "Melee", "Resonator", "Trapper", "Warden",
            "WardenLinker")}
 ELIT = {ad: guid_of(os.path.join(SO, "Enemies", "Elite", "Elite_" + ad + "_Default.asset")) for ad in DUSMAN}
+# Hat 3D (vahsi-dev.md): Vahsi ve Dev oda listesinde; elit profili ve can carpani yazilmaz (yalniz normal grup).
+AGIR = {ad: guid_of(os.path.join(SO, "Enemies", "Normal", "Enemy_" + ad + ".asset")) for ad in ("Berserker", "Colossus")}
 
 # Eski (V1, F8 kapali) oda prefab'lari: kapi yonleri ve dogus noktalari buradan (AstralRoom ayni yonleri alir).
 PREFAB_ODA_4KAPI = (10492444346853689, "e5eb78cb357cbd44f925e5f85c6b20f3")  # Room_01
@@ -233,7 +235,7 @@ OLASI_ELIT = 0.3
 
 def grup(tur, adet, elit=None):
     """tur: normal dusman adi ya da ('boss', ad). elit: None, 'zorunlu' ya da 'olasi'."""
-    g = BOSS_GUID[tur[1]] if isinstance(tur, tuple) else DUSMAN[tur]
+    g = BOSS_GUID[tur[1]] if isinstance(tur, tuple) else DUSMAN[tur] if tur in DUSMAN else AGIR[tur]
     mod = ELIT_ZORUNLU if elit == "zorunlu" else ELIT_OLASI if elit == "olasi" else 0
     profil = ELIT[tur] if elit else None
     return ("    - enemyType: %s\n      eliteSpawnMode: %d\n      eliteChance: %g\n      isElite: 0\n"
@@ -285,7 +287,7 @@ YENI = [
         [("Warden", 2), ("WardenLinker", 1), ("Melee", 4), ("Caster", 2), ("Dasher", 3)]]),
     (ODALAR, "Room_07", "Fay Kıyısı", PREFAB_ODA_3KAPI, dict(zorluk=2, altin=100), [
         [("Duelist", 2, "olasi"), ("Melee", 4), ("Deadeye", 2), ("Kamikaze", 2)],
-        [("Assassin", 3), ("Caster", 3), ("Trapper", 2), ("Melee", 4), ("Resonator", 1)]]),
+        [("Assassin", 3), ("Caster", 3), ("Trapper", 2), ("Melee", 2), ("Berserker", 1), ("Resonator", 1)]]),  # Hat 3D: Vahsi
     # ── Insan rotasi (Seytan Kalesi; agirlikla seytan dusmanlar)
     (ROTA, "Room_Boss_Komutan", "Şeytan Kalesi: Taht Kapısı", PREFAB_BOSS, dict(tur=3, altin=300, boss=True), [
         [("Assassin", 2), ("Caster", 2), ("Dasher", 2)],
