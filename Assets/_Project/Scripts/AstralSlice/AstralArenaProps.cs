@@ -178,6 +178,7 @@ public class AstralArenaProps : MonoBehaviour
         }
         p.ring = Ring("SlabWarning", p.data.point, p.data.radius, Violet);
         SupportPulseVisualUtility.SpawnPulse(p.data.point, 0.15f, 0.7f, 0.25f, Violet);
+        AudioManager.Play(AudioEventId.ArenaSlabCrack, gameObject, p.data.point); // 2C ses
     }
 
     private void TickSlab(Prop p)
@@ -221,6 +222,7 @@ public class AstralArenaProps : MonoBehaviour
             if (!big && enemy.IsAlive) enemy.Stun(SlabStun);
         }
         SupportPulseVisualUtility.SpawnPulse(p.data.point, 0.3f, radius * 1.2f, 0.32f, Violet);
+        AudioManager.Play(AudioEventId.ArenaSlabImpact, gameObject, p.data.point); // 2C ses (ezme duyurusu yok: kullanici karari)
         // Siper: oyuncu levhanin altindaysa engel o cikana kadar bekler (icine sikismasin).
         var cover = new GameObject("SlabCover") { layer = Mathf.Max(0, LayerMask.NameToLayer("Environment")) };
         cover.transform.SetParent(roomRoot, false);
@@ -248,6 +250,12 @@ public class AstralArenaProps : MonoBehaviour
     {
         p.hitsLeft--;
         SupportPulseVisualUtility.SpawnPulse(p.data.point, 0.2f, p.data.radius + 0.4f, 0.18f, Cyan);
+        // 2C ses: her vurusta perde bir adim (~2 yariton) yukselir; son vurusta yalniz kirilma calar.
+        if (p.hitsLeft > 0)
+            AudioManager.Play(AudioEventId.ArenaCrystalHit, gameObject, p.data.point,
+                Mathf.Pow(1.12f, Mathf.Max(0, p.data.hits - p.hitsLeft - 1)));
+        else
+            AudioManager.Play(AudioEventId.ArenaCrystalShatter, gameObject, p.data.point);
         if (p.hitsLeft > 0) return;
         p.spent = true;
         if (p.renderers != null)
@@ -297,6 +305,7 @@ public class AstralArenaProps : MonoBehaviour
     {
         falling.Add(enemy);
         RiftFalls++;
+        AudioManager.Play(AudioEventId.ArenaRiftFall, gameObject, enemy.transform.position); // 2C ses (UCURUM duyurusu yok)
         Vector2 from = enemy.transform.position;
         Vector2 into = AstralArenaData.ToGameplay(rift.center.x, rift.center.y);
         Vector2 target = from + (into - from).normalized * Mathf.Min(rift.radius * 0.5f, Vector2.Distance(from, into));

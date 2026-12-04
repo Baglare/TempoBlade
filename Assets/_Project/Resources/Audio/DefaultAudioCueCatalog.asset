@@ -35,14 +35,17 @@ MonoBehaviour:
     cooldown: 0
   - eventId: 4
     clips:
-    - {fileID: 8300000, guid: 37b5e773317b5bc4bbcec3f62cd04119, type: 3}
-    volume: 0.372
+    - {fileID: 8300000, guid: 2b58e2575f190aacf18755c9ad7bc7b8, type: 3}
+    - {fileID: 8300000, guid: 7d1cb8e48cd553ffb5f2e9aec30532d9, type: 3}
+    - {fileID: 8300000, guid: a3176fb161eebf5810016542f889150d, type: 3}
+    - {fileID: 8300000, guid: 6ff117640cc3a313579d8c88da7c48a1, type: 3}
+    volume: 0.5
     pitch: 1
-    pitchRandomRange: 0.05
+    pitchRandomRange: 0.06
     volumeRandomRange: 0
     spatialBlend: 0
     minDistance: 1
-    maxDistance: 10
+    maxDistance: 14
     cooldown: 0.05
   - eventId: 5
     clips: []
@@ -56,25 +59,25 @@ MonoBehaviour:
     cooldown: 0.03
   - eventId: 6
     clips:
-    - {fileID: 8300000, guid: d892fc36e9dd995469c404a2d87f21a9, type: 3}
-    volume: 0.95
-    pitch: 0.92
-    pitchRandomRange: 0.05
+    - {fileID: 8300000, guid: 87aa3d902a82a757cd5dc92fd51a12d8, type: 3}
+    volume: 0.8
+    pitch: 1
+    pitchRandomRange: 0.04
     volumeRandomRange: 0
     spatialBlend: 0
     minDistance: 1
-    maxDistance: 10
+    maxDistance: 14
     cooldown: 0.03
   - eventId: 7
     clips:
-    - {fileID: 8300000, guid: 5095ac4219994db4686eb7f5e1c99c2b, type: 3}
+    - {fileID: 8300000, guid: b2bc05c06d6629e36bb8ab424760d9c6, type: 3}
     volume: 1
     pitch: 1
-    pitchRandomRange: 0.03
+    pitchRandomRange: 0.02
     volumeRandomRange: 0
     spatialBlend: 0
     minDistance: 1
-    maxDistance: 10
+    maxDistance: 14
     cooldown: 0.04
   - eventId: 8
     clips: []
@@ -147,10 +150,14 @@ MonoBehaviour:
     maxDistance: 14
     cooldown: 0
   - eventId: 15
-    clips: []
-    volume: 1
+    clips:
+    - {fileID: 8300000, guid: 812672c3c4065de0ab10e88ee7c89b29, type: 3}
+    - {fileID: 8300000, guid: 884f5ba9324ad18a8c3f88763ba1d6e1, type: 3}
+    - {fileID: 8300000, guid: 7a51758eba3bfd222e43efee57678561, type: 3}
+    - {fileID: 8300000, guid: c6edb15dda058133c5f3b805940ea648, type: 3}
+    volume: 0.55
     pitch: 1
-    pitchRandomRange: 0.05
+    pitchRandomRange: 0.08
     volumeRandomRange: 0
     spatialBlend: 0.8
     minDistance: 1
@@ -236,3 +243,188 @@ MonoBehaviour:
     minDistance: 1
     maxDistance: 14
     cooldown: 0.03
+  - eventId: 43
+    clips:
+    - {fileID: 8300000, guid: b6ee3ba1281084a5e74fb396595a2c78, type: 3}
+    - {fileID: 8300000, guid: f8eb1ffb3fd5600394b7d22dbb2aec50, type: 3}
+    volume: 0.3
+    pitch: 1
+    pitchRandomRange: 0.03
+    volumeRandomRange: 0
+    spatialBlend: 0
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0.3
+  - eventId: 44
+    clips:
+    - {fileID: 8300000, guid: 100713724e3f4d5dff7f7b50edaad783, type: 3}
+    volume: 0.7
+    pitch: 1
+    pitchRandomRange: 0
+    volumeRandomRange: 0
+    spatialBlend: 0
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0.25
+  - eventId: 45
+    clips:
+    - {fileID: 8300000, guid: a2a6ffb2a3f365cf7464f25c2ebb8bed, type: 3}
+    volume: 0.75
+    pitch: 1
+    pitchRandomRange: 0
+    volumeRandomRange: 0
+    spatialBlend: 0
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0.25
+  - eventId: 46
+    clips:
+    - {fileID: 8300000, guid: 035656925031d20981738e76f516badd, type: 3}
+    volume: 0.85
+    pitch: 1
+    pitchRandomRange: 0
+    volumeRandomRange: 0
+    spatialBlend: 0
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0.25
+  - eventId: 47
+    clips:
+    - {fileID: 8300000, guid: 1ff36d8aaa039badc750908f3355419a, type: 3}
+    volume: 0.6
+    pitch: 1
+    pitchRandomRange: 0.03
+    volumeRandomRange: 0
+    spatialBlend: 0
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0.3
+  - eventId: 50
+    clips:
+    - {fileID: 8300000, guid: 3ce676f3e43cc4d403c62b9ba2a67e9d, type: 3}
+    volume: 0.7
+    pitch: 1
+    pitchRandomRange: 0.04
+    volumeRandomRange: 0
+    spatialBlend: 0.15
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0.1
+  - eventId: 51
+    clips:
+    - {fileID: 8300000, guid: 7defb3edaa5b184471506073941b35b5, type: 3}
+    - {fileID: 8300000, guid: 05e6abe4699b58e569a039d148bcbf35, type: 3}
+    volume: 0.9
+    pitch: 1
+    pitchRandomRange: 0.04
+    volumeRandomRange: 0
+    spatialBlend: 0.15
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0.1
+  - eventId: 52
+    clips:
+    - {fileID: 8300000, guid: ae255ae299a941e523feefef8fae7669, type: 3}
+    - {fileID: 8300000, guid: 9a0e57eb584ec6b52c08fb882d460919, type: 3}
+    volume: 0.7
+    pitch: 1
+    pitchRandomRange: 0.02
+    volumeRandomRange: 0
+    spatialBlend: 0.15
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0.04
+  - eventId: 53
+    clips:
+    - {fileID: 8300000, guid: 75aadb3c910c9aa7b4cfd1291140604a, type: 3}
+    volume: 0.85
+    pitch: 1
+    pitchRandomRange: 0.03
+    volumeRandomRange: 0
+    spatialBlend: 0.15
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0.1
+  - eventId: 54
+    clips:
+    - {fileID: 8300000, guid: f2c7b9a17f91f8e481e9c7ed5ef700fd, type: 3}
+    volume: 0.8
+    pitch: 1
+    pitchRandomRange: 0.05
+    volumeRandomRange: 0
+    spatialBlend: 0.15
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0.1
+  - eventId: 100
+    clips:
+    - {fileID: 8300000, guid: da903572ec37bfc55f5fb271c3484f3e, type: 3}
+    volume: 0.55
+    pitch: 1
+    pitchRandomRange: 0.02
+    volumeRandomRange: 0
+    spatialBlend: 0
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0
+  - eventId: 101
+    clips:
+    - {fileID: 8300000, guid: 9938bfca38f83045b8fd96ff4b88d3f8, type: 3}
+    volume: 0.45
+    pitch: 1
+    pitchRandomRange: 0.01
+    volumeRandomRange: 0
+    spatialBlend: 0
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0
+  - eventId: 102
+    clips:
+    - {fileID: 8300000, guid: 9fe29f65e7139b5eef55d4af706d7392, type: 3}
+    volume: 0.35
+    pitch: 1
+    pitchRandomRange: 0.03
+    volumeRandomRange: 0
+    spatialBlend: 0
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0
+  - eventId: 104
+    clips:
+    - {fileID: 8300000, guid: 13f4f27a9607605a5d6049842ad4a8f3, type: 3}
+    - {fileID: 8300000, guid: 0085b0d1f7a4cebc0f2f4fdd37f1d658, type: 3}
+    volume: 0.35
+    pitch: 1
+    pitchRandomRange: 0.04
+    volumeRandomRange: 0
+    spatialBlend: 0
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0
+  - eventId: 105
+    clips:
+    - {fileID: 8300000, guid: 61a7cc6fde9db400eafec9a763b8713d, type: 3}
+    - {fileID: 8300000, guid: 77bf1141d7aa10cad2c9a93bd4f6fbd7, type: 3}
+    - {fileID: 8300000, guid: b3c16626918cd45cb789fa111fadf390, type: 3}
+    - {fileID: 8300000, guid: 2b432a629efccf790af451b25c4914dc, type: 3}
+    volume: 0.75
+    pitch: 1
+    pitchRandomRange: 0.08
+    volumeRandomRange: 0
+    spatialBlend: 0.8
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0
+  - eventId: 106
+    clips:
+    - {fileID: 8300000, guid: 562ec2233ac7f7727669ee05d516196a, type: 3}
+    - {fileID: 8300000, guid: dc74915c2937bf63bc2bd9d18cee1bcf, type: 3}
+    - {fileID: 8300000, guid: 71867605a406139fe091ffcf6c01204f, type: 3}
+    volume: 0.25
+    pitch: 1
+    pitchRandomRange: 0.08
+    volumeRandomRange: 0
+    spatialBlend: 0.8
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0

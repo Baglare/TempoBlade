@@ -62,6 +62,9 @@ public static partial class Program
         Group("24 1C: duyuru katalogu", CalloutCatalogRules);
         Group("25 1C: ses yonlendirmesi ve Parry katmanlari", AudioRoutingRules);
         Group("26 1C: ses siniri ve varyasyon", AudioBudgetRules);
+        Group("27 2C: ses olaylari, vurus katmanlari, Tempo kademe sesi", SesIcerigiRules);
+        Group("28 2C: muzik katmani kurallari", MusicLayerRulesTests);
+        Group("29 2C: ses katalogu butunlugu", SesKatalogButunlugu);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;
