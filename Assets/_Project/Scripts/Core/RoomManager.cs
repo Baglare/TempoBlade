@@ -553,5 +553,6 @@ public class RoomManager : MonoBehaviour
         enemyBase.ClearEliteProfile();
         if (planEntry != null && planEntry.isElite && planEntry.eliteProfile != null)
             enemyBase.ApplyEliteProfile(planEntry.eliteProfile);
+        EliteSeal.TryAttachForRoom(enemyBase, currentRoomData); // Mühürlü elit katmani (muhursuzsa kaldirir)
     }
 }

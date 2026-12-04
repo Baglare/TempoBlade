@@ -76,6 +76,7 @@ public static partial class Program
         Group("38 2A: rota verisi kaliba uyar, yer tutucu boss'lar", KosuVerisi);
         Group("39 3D: yarik zekasi (dolasma, kenar, atilma, sikistirma, toplanma)", RiftFieldRules);
         Group("40 3D: Vahsi denge bandi ve Vahsi/Dev oda yerlesimi", VahsiDevData);
+        Group("41 3A: Ors Parcasi sayaci, yanki ve Muhurlu elit", OrsMuhur);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

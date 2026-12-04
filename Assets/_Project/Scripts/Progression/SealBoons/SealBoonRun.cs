@@ -40,6 +40,8 @@ public static class SealBoonRun
     /// <summary>Son armagan (gorunum karti) ve zamani.</summary>
     public static BoonId LastGranted { get; private set; }
     public static BoonRarity LastGrantedRarity { get; private set; }
+    /// <summary>Son alinan (ya da derinlestirilen) armaganin Muhurdar'i; kosuda armagan yoksa -1 (Mühürlü elit bunu tasir).</summary>
+    public static int LastKeeper { get; private set; } = -1;
     public static float LastGrantedAt { get; private set; } = -10f;
     public static string LastNotice { get; private set; }
     public static int VisionTier { get; private set; }
@@ -60,6 +62,7 @@ public static class SealBoonRun
         preTempoUntil = -1f;
         LastGrantedAt = -10f;
         LastNotice = null;
+        LastKeeper = -1;
         VisionTier = 0;
         rng = new System.Random();
     }
@@ -73,6 +76,7 @@ public static class SealBoonRun
         doors.Clear();
         preTempoPending = false;
         preTempoUntil = -1f;
+        LastKeeper = -1;
         SyncBehaviours();
     }
 
@@ -105,6 +109,8 @@ public static class SealBoonRun
     private static void Announce(BoonId id, BoonRarity r, string notice)
     {
         LastGranted = id;
+        BoonDef def = SealBoonCatalog.Get(id);
+        if (def != null) LastKeeper = (int)def.keeper; // ikiz muhurde ilk Muhurdar
         LastGrantedRarity = r;
         LastGrantedAt = Time.unscaledTime;
         LastNotice = notice;

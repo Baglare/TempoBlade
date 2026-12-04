@@ -126,7 +126,7 @@ public static partial class Program
         // Yer tutucu boss'lar: veride "(yer tutucu)" yazar ve boss bandinda (40-60 kilic vurusu ~ 23 can/vurus; mini boss 25-35).
         string yt = Path.Combine(p, "ScriptableObjects", "Enemies", "YerTutucu");
         string[] ytf = Directory.GetFiles(yt, "*.asset");
-        Eq("4 yer tutucu boss", 4, ytf.Length);
+        Eq("3 yer tutucu boss (mini boss Ors Parcasi oldu, Hat 3A)", 3, ytf.Length);
         foreach (string f in ytf)
         {
             string t = File.ReadAllText(f);

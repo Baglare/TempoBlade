@@ -19,7 +19,6 @@ public static partial class AstralGameplayPlaytest
 {
     private static readonly Dictionary<string, string> PlaceholderBodies = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Enemy_YerTutucu_MiniBoss"] = "BossEcho",
         ["Enemy_YerTutucu_IlkBuyukBoss"] = "Boss",
         ["Enemy_YerTutucu_RotaKomutan"] = "DemonKing",
         ["Enemy_YerTutucu_RotaSovalye"] = "Heroine",

@@ -186,7 +186,7 @@ public class PlayerActionDriver : MonoBehaviour
         if (!res.defended) return false;
         if (!res.first) return true;
 
-        GuardHitResult hit = AbsorbGuardHit(rec.info.force, plan.costMultiplier, threatId);
+        GuardHitResult hit = AbsorbGuardHit(rec.info.force, plan.costMultiplier * EliteSeal.GuardCostScale(attacker), threatId); // Kızıl Örs muhru
         // Kiran isabet (tasarim 3.4: gard bedava degil): kapasitenin karsilamadigi kisim korunmadan gecer, sendeleme direnci yok.
         if (hit.broken)
             plan = PlayerGuardRules.ApplyBreak(rules, plan, stance, hit.before, hit.cost, damage);

@@ -65,6 +65,9 @@ SRC=(
   "Managers/AudioRouting.cs"
   "Core/RunLayout.cs"
   "Enemy/Brain/EnemyFieldPoints.cs"
+  "Enemy/Ors/AnvilTally.cs"
+  "Enemy/StrikeEchoCadence.cs"
+  "Enemy/EliteSealRules.cs"
 )
 RSP="$OUT/build.rsp"
 {
@@ -86,6 +89,7 @@ RSP="$OUT/build.rsp"
   echo "\"$HERE/TempoPediaTests.cs\""
   echo "\"$HERE/KosuYapisiTests.cs\""
   echo "\"$HERE/VahsiDevTests.cs\""
+  echo "\"$HERE/OrsMuhurTests.cs\""
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 
