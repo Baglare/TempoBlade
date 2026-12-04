@@ -1,0 +1,225 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_WarHammer_Parry_Thrust",
+ "kind": "parry",
+ "defenseMove": "Parry_Thrust",
+ "activeEnd": 0.55,
+ "layer": "weaponType",
+ "weaponType": "WarHammer",
+ "previewWeaponId": "warhammer_coken_yildiz",
+ "grip": "twoHand",
+ "timing": {
+  "length": 0.4,
+  "fps": 60,
+  "loop": false
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [
+   0,
+   8
+  ],
+  "arms": "",
+  "body": 0.8
+ },
+ "contactAt": 0.02,
+ "startFrom": {
+  "clip": "Hero_WarHammer_Parry",
+  "at": 0.154
+ },
+ "endAt": {
+  "clip": "Hero_WarHammer_Idle",
+  "at": 0
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    -12,
+    0,
+    6
+   ],
+   "hips": [
+    0,
+    0.04,
+    -0.06
+   ]
+  },
+  {
+   "at": 0.1,
+   "chest": [
+    8,
+    0,
+    8
+   ],
+   "hips": [
+    0.02,
+    0.04,
+    -0.06
+   ],
+   "flow": 0.3
+  },
+  {
+   "at": 0.38,
+   "chest": [
+    -24,
+    -3,
+    6
+   ],
+   "hips": [
+    0.08,
+    0.02,
+    -0.06
+   ],
+   "hipRot": [
+    10,
+    0,
+    0
+   ],
+   "flow": 1.0
+  },
+  {
+   "at": 0.6,
+   "chest": [
+    -14,
+    0,
+    8
+   ],
+   "hips": [
+    0.05,
+    0.03,
+    -0.05
+   ],
+   "flow": 0.6
+  },
+  {
+   "at": 1,
+   "chest": [
+    0,
+    0,
+    0
+   ],
+   "hips": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "free": true,
+   "flow": 0.3
+  },
+  {
+   "at": 0.2,
+   "grip": [
+    0.24,
+    0.56,
+    1.06
+   ],
+   "az": 26,
+   "el": 14,
+   "wp": 0.3,
+   "flow": 0.0
+  },
+  {
+   "at": 0.38,
+   "grip": [
+    0.02,
+    0.52,
+    1.04
+   ],
+   "az": -48,
+   "el": 10,
+   "wp": 0.3,
+   "flow": 1.0
+  },
+  {
+   "at": 0.6,
+   "grip": [
+    0.1,
+    0.5,
+    1.1
+   ],
+   "az": -30,
+   "el": 24,
+   "wp": 0.3,
+   "flow": 0.6
+  },
+  {
+   "at": 0.8,
+   "grip": [
+    0.2,
+    0.42,
+    1.2
+   ],
+   "az": 10,
+   "el": 80,
+   "wp": 0.15,
+   "flow": 0.8
+  },
+  {
+   "at": 1,
+   "grip": [
+    0.2,
+    0.2,
+    1.12
+   ],
+   "az": 158.0,
+   "el": 42.0,
+   "wp": 0.3
+  }
+ ],
+ "feet": [
+  {
+   "at": 0,
+   "L": [
+    -0.2,
+    0.64,
+    0
+   ],
+   "R": [
+    0.26,
+    -0.38,
+    58,
+    14
+   ]
+  },
+  {
+   "at": 0.62,
+   "L": [
+    -0.2,
+    0.64,
+    0
+   ],
+   "R": [
+    0.26,
+    -0.38,
+    58,
+    14
+   ]
+  },
+  {
+   "at": 0.95,
+   "L": [
+    -0.16,
+    0.46,
+    10
+   ],
+   "R": [
+    0.26,
+    -0.38,
+    58
+   ],
+   "liftL": 0.04
+  }
+ ],
+ "style": {
+  "gaze": 0.85,
+  "refWeight": 0.1
+ },
+ "identity": "Saplamayi bicagi onunde sagdan sola supurerek yana siyirir; govde ters yone kayar.",
+ "keyPose": 0.2
+}

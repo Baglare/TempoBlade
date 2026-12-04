@@ -82,6 +82,8 @@ public class DefenseAnimationEntry
     public float speed = 1f;
     [Tooltip("Karsilama bolumunun bittigi an (0-1): bu ana kadar olan kisim kural suresine sigar, sonrasi durusa donus.")]
     [Range(0.05f, 1f)] public float activeEnd01 = 0.6f;
+    [Tooltip("Temas (anahtar) pozunun ani (0-1). Kusursuz Parry'de karsilama kural suresine sigmazsa klip buradan baslar.")]
+    [Range(0f, 1f)] public float keyPose01 = 0f;
 }
 
 /// <summary>Bir saldiri hareketinin klibi.</summary>

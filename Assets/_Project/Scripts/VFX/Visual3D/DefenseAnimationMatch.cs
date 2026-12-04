@@ -168,6 +168,24 @@ public static class DefenseAnimationMatch
     }
 
     /// <summary>
+    /// Kusursuz Parry oynatmasi (yol haritasi 2D karari B, 3. sart): karsilama bolumu kural suresine sigmiyorsa sure
+    /// UZATILMAZ ve klip bastan hizlandirilmaz; klip temas (anahtar) pozundan baslar, savusturma hareketi kuyruga kayar.
+    /// Kalan karsilama yine sigmiyorsa ayrica hizlandirilir. Dondurulen: baslangic (0-1); hiz out ile.
+    /// </summary>
+    public static float KeyPoseStart(float clipSeconds, float activeEnd01, float keyPose01, float baseSpeed, float limitSeconds, out float speed)
+    {
+        speed = Math.Max(0.1f, baseSpeed);
+        float end = Math.Min(1f, Math.Max(0.05f, activeEnd01));
+        float len = Math.Max(0f, clipSeconds);
+        if (limitSeconds <= 0f || len * end / speed <= limitSeconds) return 0f;
+        float start = Math.Min(Math.Max(0f, keyPose01), end - 0.05f);
+        if (start < 0f) start = 0f;
+        float remaining = len * (end - start);
+        if (remaining / speed > limitSeconds) speed = remaining / limitSeconds;
+        return start;
+    }
+
+    /// <summary>
     /// Oynatma hizi: setin hizi, karsilama bolumu (clipSeconds x activeEnd01) kural suresinden uzunsa hizlandirilir.
     /// Klip asla yavaslatilmaz.
     /// </summary>

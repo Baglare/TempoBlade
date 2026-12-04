@@ -10,6 +10,86 @@ public static partial class Program
     {
         Group("2D baglamsal Parry: klip secimi", DaSelection);
         Group("2D baglamsal Parry: kural suresi degismez", DaTiming);
+        Group("2D baglamsal Parry: tampon ayni karede cikar", DaBuffer);
+        Group("2D baglamsal Parry: Kusursuz'da anahtar poz basta", DaKeyPose);
+    }
+
+    /// <summary>
+    /// Karar B, 2. sart: klip kesilirken girdi tamponu kaybolmaz. Ayni Parry iki ikiz cozucuyle kosar; birinde savunma
+    /// tuttugu kare baglamsal klip hesabi (secim, sinir, hiz, anahtar poz) yapilir. Tamponlanan saldiri ve Dash iki
+    /// cozucuden ayni karede ve ilk yasal karede cikmali (klip yuzunden bir kare gecikme yok).
+    /// </summary>
+    private static void DaBuffer()
+    {
+        var r = new ActionRules();
+        const float dt = 1f / 60f;
+        var rules = DefenseAnimationMatch.DefaultRules();
+        foreach (ActionKind kind in new[] { ActionKind.Attack, ActionKind.Dash })
+            foreach (DefenseOutcomeClass outcome in new[] { DefenseOutcomeClass.Normal, DefenseOutcomeClass.Perfect })
+            {
+                var frames = new int[2];
+                var kinds = new ActionKind[2];
+                float legal = 0f, contact = 0f;
+                for (int twin = 0; twin < 2; twin++)
+                {
+                    var a = new ActionResolver(r);
+                    a.Begin(P2Parry(r), a.Request(ActionKind.Parry, 0f), 0.18f, 0f);
+                    contact = a.Hand.ActiveStart + 0.05f;
+                    ActionDecision req = a.Request(kind, contact - 0.02f);
+                    if (req.Accepted)
+                    {
+                        // Parry sirasinda zaten yasal (Dash hareket seridinde): tampona girmez, basildigi karede cikar.
+                        frames[twin] = 0; kinds[twin] = kind; legal = contact - 0.02f;
+                        continue;
+                    }
+                    a.SetOutcomeCooldown(ActionKind.Parry, DefenseOutcomeRules.Cooldown(r, outcome, false, false));
+                    a.CutActive(ActionKind.Parry, contact);
+                    if (twin == 1)
+                    {
+                        var dk = outcome == DefenseOutcomeClass.Perfect ? DefenseAnimKind.PerfectParry : DefenseAnimKind.Parry;
+                        DefenseAnimationRule rule = DefenseAnimationMatch.Resolve(rules, DaCtx(dk, "Melee", "slash", DefenseMotionClass.RightToLeft, DefenseWeightClass.Light));
+                        float lim = DefenseAnimationMatch.LimitSeconds(r, dk);
+                        DefenseAnimationMatch.PlaybackSpeed(0.4f, 0.55f, 1f, lim);
+                        DefenseAnimationMatch.KeyPoseStart(0.4f, 0.55f, 0.12f, 1f, lim, out float _);
+                        Check("ikiz: klip secildi (" + kind + ", " + outcome + ")", rule != null);
+                    }
+                    else legal = a.EarliestLegal(kind, contact);
+                    frames[twin] = -1;
+                    for (int f = 1; f < 120; f++)
+                    {
+                        float t = contact + f * dt;
+                        a.Tick(t); a.Drain(null);
+                        if (a.TryReleaseBuffer(t, out ActionDecision d)) { frames[twin] = f; kinds[twin] = d.kind; break; }
+                    }
+                }
+                string tag = kind + " / " + outcome;
+                Check("tamponlanan " + tag + " kaybolmaz", frames[0] >= 0 && frames[1] >= 0 && kinds[1] == kind, frames[1] + ". kare, " + kinds[1]);
+                Eq("klipli ve klipsiz ayni kare: " + tag, frames[0], frames[1]);
+                if (frames[1] == 0) continue;
+                float at = contact + frames[1] * dt;
+                Check("ilk yasal karede cikar: " + tag, at >= legal - 1e-5f && at - legal < dt + 1e-5f, at + " / yasal " + legal);
+            }
+    }
+
+    /// <summary>
+    /// Karar B, 3. sart: Kusursuz Parry'de karsilama bolumu sinira sigmiyorsa sure uzatilmaz; klip temas pozundan baslar
+    /// (anahtar poz ilk karede), kalan karsilama yine sigmiyorsa hizlanir. Sigan klip bastan ve set hizinda oynar.
+    /// </summary>
+    private static void DaKeyPose()
+    {
+        var r = new ActionRules();
+        float lpp = DefenseAnimationMatch.LimitSeconds(r, DefenseAnimKind.PerfectParry);
+        float start = DefenseAnimationMatch.KeyPoseStart(0.4f, 0.55f, 0.3f, 1f, lpp, out float speed);
+        NearEq("sigmayan Kusursuz klip temas pozundan baslar", 0.3f, start);
+        Check("kalan karsilama sinira sigar", 0.4f * (0.55f - start) / speed <= lpp + 1e-4f, (0.4f * (0.55f - start) / speed).ToString());
+        Check("hiz yavaslamaz", speed >= 1f - 1e-6f, speed.ToString());
+        NearEq("kalan zaten sigiyorsa set hizinda", 1f, DefenseAnimationMatch.KeyPoseStart(0.4f, 0.4f, 0.2f, 1f, 0.2f, out float s2) >= 0f ? s2 : -1f);
+        float st0 = DefenseAnimationMatch.KeyPoseStart(0.2f, 0.5f, 0.3f, 1f, lpp, out float s3);
+        Check("sigan klip bastan ve set hizinda", st0 == 0f && Math.Abs(s3 - 1f) < 1e-6f);
+        float st4 = DefenseAnimationMatch.KeyPoseStart(1.4f, 0.6f, 0.2f, 1f, lpp, out float s4);
+        Check("cok uzun klip: anahtar pozdan baslar ve yine sigar", Math.Abs(st4 - 0.2f) < 1e-6f && 1.4f * (0.6f - st4) / s4 <= lpp + 1e-4f);
+        float st5 = DefenseAnimationMatch.KeyPoseStart(0.4f, 0.55f, 0.9f, 1f, lpp, out float _);
+        Check("anahtar poz karsilama sonundan sonra olamaz", st5 <= 0.55f - 0.05f + 1e-6f, st5.ToString());
     }
 
     private static DefenseAnimContext DaCtx(DefenseAnimKind k, string enemy, string attack, DefenseMotionClass m, DefenseWeightClass w)

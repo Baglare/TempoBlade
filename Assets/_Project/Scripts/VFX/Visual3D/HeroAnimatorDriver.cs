@@ -186,6 +186,7 @@ public class HeroAnimatorDriver : MonoBehaviour
     public string LastDefenseMove { get; private set; } = string.Empty;
     public float LastDefenseSpeed { get; private set; }
     public float LastDefenseLimit { get; private set; }
+    public float LastDefenseStart { get; private set; }
 
     /// <summary>
     /// Savunma TUTTUGU an: basista oynayan genel Parry klibinin yerine dusmana, saldirinin yonune ve agirligina gore
@@ -208,10 +209,18 @@ public class HeroAnimatorDriver : MonoBehaviour
         if (entry == null || entry.clip == null) return;
         ActionRules rules = CombatCore.Actions != null ? CombatCore.Actions.Rules : null;
         float limit = DefenseAnimationMatch.LimitSeconds(rules, ctx.kind);
-        float speed = DefenseAnimationMatch.PlaybackSpeed(entry.clip.length, entry.activeEnd01, entry.speed, limit);
-        if (!clipPlayer.PlayInertial(entry.clip, speed, 0.06f, 0.16f, 0.9f)) return;
+        // Yalniz gorsel: klip kok hareketi tasimaz (Animator applyRootMotion kapali, model 2D govdenin ustunde gorunus),
+        // kolider, hurtbox, yon ve ActionResolver'a hicbir sey yazmaz; her yeni eylem klibi zaten keser.
+        // Kusursuz Parry'de sure uzatilmaz: sigmazsa klip temas pozundan baslar (DefenseAnimationMatch.KeyPoseStart).
+        float speed, start = 0f;
+        if (ctx.kind == DefenseAnimKind.PerfectParry)
+            start = DefenseAnimationMatch.KeyPoseStart(entry.clip.length, entry.activeEnd01, entry.keyPose01, entry.speed, limit, out speed);
+        else
+            speed = DefenseAnimationMatch.PlaybackSpeed(entry.clip.length, entry.activeEnd01, entry.speed, limit);
+        if (!clipPlayer.PlayInertial(entry.clip, speed, 0.06f, 0.16f, 0.9f, start)) return;
         // Karsilama bittikten sonra hareket baslarsa klip birakilir (UpdateStance).
-        attackReleaseAt = Time.time + entry.clip.length * entry.activeEnd01 / speed;
+        attackReleaseAt = Time.time + entry.clip.length * (entry.activeEnd01 - start) / speed;
+        LastDefenseStart = start;
         LastDefenseMove = rule.move;
         LastDefenseSpeed = speed;
         LastDefenseLimit = limit;

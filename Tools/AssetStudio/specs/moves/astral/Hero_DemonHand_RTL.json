@@ -1,0 +1,228 @@
+{
+ "schema": "tb.move/1",
+ "solver": 2,
+ "clip": "Hero_DemonHand_RTL",
+ "layer": "weaponType",
+ "weaponType": "DemonHand",
+ "weaponId": "demonhand_dogum_pencesi",
+ "motion": "SlashRightToLeft",
+ "comboStep": 0,
+ "grip": "oneHand",
+ "timing": {
+  "windup": 0.209,
+  "active": 0.14,
+  "recovery": 0.616,
+  "fps": 60
+ },
+ "mechanics": {
+  "arcDegrees": 90,
+  "reach": 1.87,
+  "impactLead": 0.12,
+  "windup": 0.12,
+  "active": 0.14,
+  "recovery": 0.4167,
+  "impactTime": 0.19,
+  "cancel": {
+   "windupCancelUntil01": 0.35,
+   "recoveryToDash01": 0.45,
+   "recoveryToDefense01": 0.55,
+   "recoveryToAttack01": 0.6
+  },
+  "attackStep": {
+   "distance": 0.45,
+   "duration": 0.1,
+   "startAt01": 0.35,
+   "lateralDegrees": 0
+  },
+  "committed": false,
+  "source": "WeaponComboDefaults DemonHand adim 1 + WeaponArchetypeDefaults; impactTime = windup + sweepDuration/2 (PlayerCombat)"
+ },
+ "identity": "Iblis Eli: kisa kurulur, pencenin kancalariyla cekerek keser.",
+ "donor": {
+  "clip": "Slash1",
+  "hips": [
+   1,
+   0.42,
+   0.9
+  ],
+  "warp": [
+   [
+    "start",
+    9
+   ],
+   [
+    "windup:0.5",
+    14
+   ],
+   [
+    "impact",
+    19.3
+   ],
+   [
+    "active:0.6",
+    22
+   ],
+   [
+    "active:1",
+    24.5
+   ],
+   [
+    "recovery:0.18",
+    27
+   ],
+   [
+    "recovery:0.5",
+    36.5
+   ],
+   [
+    "end",
+    45
+   ]
+  ]
+ },
+ "bladeKeys": [
+  {
+   "at": "start",
+   "free": true,
+   "grip": [
+    0,
+    0.5,
+    1.2
+   ],
+   "az": 0,
+   "el": 0
+  },
+  {
+   "at": "windup:0.5",
+   "free": true,
+   "grip": [
+    0,
+    0.5,
+    1.2
+   ],
+   "az": 0,
+   "el": 0
+  },
+  {
+   "at": "impact",
+   "grip": [
+    0.05,
+    1.05,
+    1.0
+   ],
+   "az": 0,
+   "el": 2,
+   "wp": 0.12
+  },
+  {
+   "at": "active:0.7",
+   "free": true,
+   "grip": [
+    0,
+    0.5,
+    1.2
+   ],
+   "az": 0,
+   "el": 0
+  },
+  {
+   "at": "end",
+   "free": true,
+   "grip": [
+    0,
+    0.5,
+    1.2
+   ],
+   "az": 0,
+   "el": 0
+  }
+ ],
+ "feet": [
+  {
+   "at": "start",
+   "L": [
+    -0.12,
+    0.5,
+    8
+   ],
+   "R": [
+    0.26,
+    -0.36,
+    62,
+    0
+   ]
+  },
+  {
+   "at": "windup:0.95",
+   "L": [
+    -0.18,
+    0.6,
+    2
+   ],
+   "R": [
+    0.26,
+    -0.36,
+    48,
+    16
+   ],
+   "worldR": true
+  },
+  {
+   "at": "active:1",
+   "R": [
+    0.25,
+    -0.3,
+    34,
+    32
+   ],
+   "dragR": true
+  },
+  {
+   "at": "recovery:0.28",
+   "R": [
+    0.25,
+    -0.22,
+    40,
+    26
+   ],
+   "dragR": true
+  },
+  {
+   "at": "recovery:0.62",
+   "R": [
+    0.26,
+    -0.36,
+    62,
+    0
+   ]
+  },
+  {
+   "at": "recovery:0.62",
+   "L": [
+    -0.18,
+    0.6,
+    2
+   ]
+  },
+  {
+   "at": "recovery:0.98",
+   "L": [
+    -0.12,
+    0.5,
+    8
+   ]
+  }
+ ],
+ "style": {
+  "rootComp": 0.18,
+  "gaze": 0.6
+ },
+ "startFrom": {
+  "clip": "Hero_DemonHand_Idle",
+  "at": 0.0
+ },
+ "endAt": {
+  "clip": "Hero_DemonHand_Idle",
+  "at": 0.0
+ }
+}

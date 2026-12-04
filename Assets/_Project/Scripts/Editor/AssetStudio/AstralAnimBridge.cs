@@ -126,9 +126,11 @@ public static class AstralAnimBridge
                     continue;
                 }
                 float activeEnd = AssetStudioBridge.Json.Float(defSpec, "activeEnd", 0.6f);
+                float keyPose = AssetStudioBridge.Json.Float(defSpec, "keyPose", 0f);
                 set.defenses.Add(new DefenseAnimationEntry
                 {
-                    move = defenseMove, weaponKey = attackId, clip = clip, speed = 1f, activeEnd01 = Mathf.Clamp(activeEnd, 0.05f, 1f)
+                    move = defenseMove, weaponKey = attackId, clip = clip, speed = 1f, activeEnd01 = Mathf.Clamp(activeEnd, 0.05f, 1f),
+                    keyPose01 = Mathf.Clamp(keyPose, 0f, Mathf.Clamp(activeEnd, 0.05f, 1f))
                 });
                 defenses++;
                 continue;

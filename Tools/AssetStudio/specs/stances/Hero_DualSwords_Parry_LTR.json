@@ -1,0 +1,259 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_DualSwords_Parry_LTR",
+ "kind": "parry",
+ "defenseMove": "Parry_LTR",
+ "activeEnd": 0.55,
+ "layer": "weaponType",
+ "weaponType": "DualSwords",
+ "previewWeaponId": "dualswords_birbirini_arayan",
+ "grip": "dual",
+ "timing": {
+  "length": 0.4,
+  "fps": 60,
+  "loop": false
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [
+   0,
+   8
+  ],
+  "arms": "",
+  "body": 0.8
+ },
+ "contactAt": 0.02,
+ "startFrom": {
+  "clip": "Hero_DualSwords_Parry",
+  "at": 0.154
+ },
+ "endAt": {
+  "clip": "Hero_DualSwords_Idle",
+  "at": 0
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    12,
+    0,
+    6
+   ],
+   "hips": [
+    0,
+    0.04,
+    -0.06
+   ]
+  },
+  {
+   "at": 0.12,
+   "chest": [
+    10,
+    2,
+    8
+   ],
+   "hips": [
+    -0.0,
+    0.04,
+    -0.06
+   ],
+   "flow": 0.3
+  },
+  {
+   "at": 0.3,
+   "chest": [
+    -10,
+    5,
+    -4
+   ],
+   "hips": [
+    -0.03,
+    -0.02,
+    -0.07
+   ],
+   "hipRot": [
+    -6,
+    0,
+    0
+   ],
+   "flow": 0.5
+  },
+  {
+   "at": 0.5,
+   "chest": [
+    26,
+    -2,
+    10
+   ],
+   "hips": [
+    0.03,
+    0.06,
+    -0.06
+   ],
+   "hipRot": [
+    8,
+    0,
+    0
+   ],
+   "flow": 1.0
+  },
+  {
+   "at": 1,
+   "chest": [
+    0,
+    0,
+    0
+   ],
+   "hips": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "free": true,
+   "flow": 0.3
+  },
+  {
+   "at": 0.12,
+   "grip": [
+    0.16,
+    0.48,
+    1.2
+   ],
+   "az": 58,
+   "el": 72,
+   "wp": 0.3,
+   "flow": 0.0
+  },
+  {
+   "at": 0.3,
+   "grip": [
+    0.1,
+    0.42,
+    1.18
+   ],
+   "az": 44,
+   "el": 76,
+   "wp": 0.3,
+   "flow": 0.4
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.12,
+    0.5,
+    1.0
+   ],
+   "az": 92,
+   "el": 10,
+   "wp": 0.3,
+   "flow": 1.0
+  },
+  {
+   "at": 1,
+   "free": true
+  }
+ ],
+ "feet": [
+  {
+   "at": 0,
+   "L": [
+    -0.22,
+    0.5800000000000001,
+    0
+   ],
+   "R": [
+    0.26,
+    -0.3,
+    50,
+    14
+   ]
+  },
+  {
+   "at": 0.62,
+   "L": [
+    -0.22,
+    0.5800000000000001,
+    0
+   ],
+   "R": [
+    0.26,
+    -0.3,
+    50,
+    14
+   ]
+  },
+  {
+   "at": 0.95,
+   "L": [
+    -0.18,
+    0.4,
+    6
+   ],
+   "R": [
+    0.26,
+    -0.3,
+    50,
+    8
+   ],
+   "liftL": 0.04
+  }
+ ],
+ "style": {
+  "gaze": 0.85,
+  "refWeight": 0.1
+ },
+ "identity": "Sagdan gelen kesigi sag yanda tutar, sola esner, bicagi disa ve asagi savurur (RTL'nin aynasi).",
+ "keyPose": 0.12,
+ "offKeys": [
+  {
+   "at": 0,
+   "free": true,
+   "flow": 0.3
+  },
+  {
+   "at": 0.12,
+   "grip": [
+    -0.18,
+    0.33,
+    1.12
+   ],
+   "az": 58,
+   "el": 72,
+   "wp": 0.3,
+   "flow": 0.0
+  },
+  {
+   "at": 0.3,
+   "grip": [
+    -0.24,
+    0.27,
+    1.1
+   ],
+   "az": 44,
+   "el": 76,
+   "wp": 0.3,
+   "flow": 0.4
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    -0.22,
+    0.35,
+    0.92
+   ],
+   "az": 92,
+   "el": 10,
+   "wp": 0.3,
+   "flow": 1.0
+  },
+  {
+   "at": 1,
+   "free": true
+  }
+ ]
+}
