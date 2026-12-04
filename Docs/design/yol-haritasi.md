@@ -24,10 +24,11 @@ Güncelleme: 2026-12-04. **Durum: düzen kabul edildi, kullanıcı soruları yan
 | 2 | 2B | **TempoPedia + Eğitim çerçevesi** | yeni `UI/Codex`, Hub eğitim alanı | 1C |
 | 2 | 2C | **Ses içeriği** (parry, dash, vuruş, müzik) | `Audio` varlıkları, ses kataloğu | 1C |
 | 2 | 2D | **Blender: bağlamsal parry animasyonları + İblis Eli** | `CombatAnimationLibrary`, `HeroAnimatorDriver`, Asset Studio tarifleri | — |
-| 2 | Masa | NPC kimlikleri, mini boss ve yeni elit tasarımları | `Docs/design` | Hikâye temeli |
+| 2 | Masa | NPC kimlikleri, mini boss, yeni elit, ilk büyük boss, iki rota bossu ve ebeveynlerin epik şemaları | `Docs/design` | Hikâye temeli |
 | 3 | 3A | **Mini boss'lar** (model, hamle, oda) | yeni düşman verileri, boss/elit profilleri | 2A, Masa |
+| 3 | 3F | **Yeni boss'lar + epik ebeveynler** (ilk büyük boss, iki rota bossu; Heroine ve Demon King'e üç faz, arena değişimi, savaş içi saniye anı) | boss profilleri, `EnemyBoss` hamleleri, Blender | 2A, Masa |
 | 3 | 3B | **Bağlamsal eğitim** (ilk karşılaşma anları) + TempoPedia içeriği | `UI/Codex`, eğitim tetikleri | 2B; mekaniklerin oturması |
-| 3 | 3C | **NPC'ler ve Hub yaşamı** (Hub saldırı tuşu kuralı dahil) | Hub NPC kodu, Hub çevresi | Masa |
+| 3 | 3C | **NPC'ler, ilişki ve üç yoldaş** (Nare arkadan hasar, Ozan hafif destek, Veşa bitirici; Hub saldırı tuşu kuralı dahil) | Hub NPC kodu, Hub çevresi | Masa |
 | 3 | 3D | **Vahşi (Berserker) ve Dev (Colossus)** + yarık için düşman yapay zekâsı | iki düşmanın modeli, düşman hareket kodu | 1D |
 | 3 | 3E | **Denge 2. tur** (elit, mini boss, boss, koşu süresi) | denge verileri | 3A |
 | 4 | — | **Yayın hazırlığı** (eski aşama 10; tek hat, sıralı) | hepsi | Hepsi |
@@ -122,7 +123,7 @@ Masa kararına göre form seçiminden önceki boss'lar ve son boss öncesi böl�
 27 Kasım'da kurulan altyapı kahramanın silah türüyle düşman saldırısını çarpışmada eşleştiriyor. Bu hat aynı eşleşmeyi Parry, Kusursuz Parry, saptırma ve Kanlı Kabul'e genişletir: kahraman düşmandan düşmana, saldırının yönüne ve ağırlığına göre farklı Parry hareketine girer. Klipler V2 fabrikasında "önce bıçak" yöntemiyle üretilir. İblis Eli form silahı da bu hatta. **Hatta sorulacak:** hangi düşman/saldırı çiftlerinden başlanacağı.
 
 ### Yazı masası — Dalga 2
-NPC kadrosu ve kimlikleri (hikâye temelinin şablonuyla; hizmet, romantizm adayı, yoldaş ve gezgin rolleri), ilişki olayları, yoldaş kuralları (çağırma, süre, yaralanma, koruma ödülü), mini boss'lar ve yeni elitler (kimlik, hamle, ödül, oda).
+NPC kadrosu ve kimlikleri (`hikaye-temeli.md` şablonuyla), ilişki olayları (tek gizli ilişki, romantizm dalı; savaş ilişkiyi etkiler, ilişki savaşı etkilemez), diyalog kategorileri (gündelik tekrar eden, gümüş hikâye, altın özel), üç yoldaşın kuralları (çağırma, yoldaş seviyesi, yaralanma), mini boss'lar, yeni elitler, ilk büyük boss (ebeveyn değil, "daha zayıf ama güçlü"), iki rota bossu ve ebeveynlerin epik şemaları (kullanıcı kararı, 2026-12-04).
 
 ## Dalga 3
 - **3A Mini boss'lar:** Masa tasarımları Blender hattı ve boss hamle sistemiyle (eski aşama 9'un ikinci yarısı).
@@ -130,6 +131,7 @@ NPC kadrosu ve kimlikleri (hikâye temelinin şablonuyla; hizmet, romantizm aday
 - **3C NPC'ler, ilişkiler ve savaş yoldaşı:** NPC'ler Hub'da (olay tabanlı konuşma, yeni konuşma göstergesi, gizli ilişki), ilk savaş yoldaşı (model, yapay zekâ, çağırma) ve pasif yoldaş perklerinin açılması. Hub'daki saldırı tuşu kuralı da burada. Büyük olursa iki hatta bölünür: NPC/ilişki ve yoldaş.
 - **3D Vahşi ve Dev:** iki düşmanın kimliği, modeli, klipleri ve hangi odada çıkacakları. (Oda kuralları 2026-12-04 kullanıcı kararıyla çıkarıldı.)
 - **3D'ye ek — Yarık ve düşman yapay zekâsı (kullanıcı isteği, 2026-12-04, ayrı iş):** düşmanların yarığı tanıması (kendiliğinden düşmemesi, kenarda dikkatli davranması, oyuncuyu kenara sıkıştırması gibi) düşman yapay zekâsı değişikliği gerektirirse 1D'de yapılmaz; burada ayrı iş olarak ele alınır.
+- **3F Yeni boss'lar ve epik ebeveynler (kullanıcı isteği, 2026-12-04):** son boss'a kadar 4–5 boss; ilk büyük boss ebeveyn değil. Koşu düzeni ve yön önerisi `hikaye-temeli.md` §8. 3A ile aynı Blender hattını paylaşır; sıralı ya da iki hatta bölünür.
 - **3E Denge 2. tur:** elit, mini boss, boss ve hedef koşu süresi.
 
 ## Dalga 4 — Yayın hazırlığı (eski aşama 10)
@@ -150,7 +152,7 @@ NPC kadrosu ve kimlikleri (hikâye temelinin şablonuyla; hizmet, romantizm aday
 - NPC'ler çeşitli olacak: romantik ilişki adayları ve savaş yoldaşı dahil (Masa, 3C).
 - Koşu süresi: ilk oynayışlarda ölmeden en az 40–70 dk, alışınca 20–30 dk (Masa, 1A, 3E).
 - Eğitim önerisi kabul (2B, 3B).
-- Yazı masası (2026-12-04): "Doğduğun saniye" uyarlanarak kabul; diyalog bol ve vurucu; romantizm iki zıt aday (insan + şeytan); oda kuralları şimdilik yok. Ayrıntı `hikaye-temeli.md`.
+- Yazı masası (2026-12-04): "Doğduğun saniye" uyarlanarak kabul; diyalog bol ve vurucu, üç kategori (gündelik tekrar eden / gümüş hikâye / altın özel); romantizm iki zıt aday (insan + şeytan); üç yoldaş: arkadan hasar, Veşa, hafif destek; ilk büyük boss ebeveyn değil, ebeveynler epik, son boss'a kadar 4–5 boss; oda kuralları şimdilik yok. Ayrıntı `hikaye-temeli.md`.
 - Paralellik: zaman, Claude Max kullanım hızı ve bilgisayarın küçük işler için boş kalmasını dengeleyen en mantıklı düzen (aşağıda). Gemini Neon alt ajan olarak kullanılabilir.
 
 ## Paralel çalışma ve model seçimi (öneri)
