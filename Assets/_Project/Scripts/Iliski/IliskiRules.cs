@@ -420,6 +420,17 @@ public static class IliskiRules
         return all.forceAwakenCount >= 3 && StartGrudge(all.Get(NpcIds.Silahtar), "demiri-dinlemiyorsun", dayIndex);
     }
 
+    /// <summary>
+    /// Demirci'de Uyandirma denemesi (WeaponProgressionService cagirir): ilk basari Silahtar'in gumusunu acar; Tavlama
+    /// Tasi ile %100'e tamamlanmamis deneme "zorlama" sayilir (ayni gun ucuncude kirginlik). Kirginlik basladiysa true.
+    /// </summary>
+    public static bool NoteAwakenAttempt(IliskiSaveState all, int dayIndex, float successRate, bool succeeded)
+    {
+        if (all == null) return false;
+        if (succeeded) Queue(all.Get(NpcIds.Silahtar), "gumus:ilk-uyandirma");
+        return successRate < 0.999f && NoteForcedAwaken(all, dayIndex);
+    }
+
     // ---------------------------------------------------------------- Ayaz
 
     /// <summary>Egitim ilerlemesi: form basariyla gecildi (Parry/kacis, vurulmadan). Yeni form acildiysa true.</summary>

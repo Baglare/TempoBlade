@@ -427,6 +427,9 @@ public static class WeaponProgressionService
         attempt.stonesOwned = InventoryService.GetCount(ItemIds.TavlamaTasi);
         attempt.stonesCommitted = Mathf.Clamp(stones, 0, attempt.stonesNeeded);
         attempt.successRate = WeaponUpgradeRules.GetSuccessChance(attempt.baseChance, attempt.stonesCommitted);
+        // Demirci bonusu (3C, yazi-masasi-2 Â§1.2): Pervaz'da eli cekme karariyla yalniz silah gelistirmeye +%5.
+        if (attempt.successRate > 0f && SaveManager.Instance != null && SaveManager.Instance.data != null)
+            attempt.successRate = Mathf.Min(1f, attempt.successRate + IliskiRules.SmithSuccessBonus(SaveManager.Instance.data.iliski));
         attempt.goldCost = attempt.cost.gold;
 
         attempt.totalCost = new WeaponUpgradeCost { gold = attempt.cost.gold };
@@ -536,6 +539,7 @@ public static class WeaponProgressionService
             AwakenAttemptResult res = WeaponUpgradeRules.ResolveAwakenAttempt(attempt.rarity, roll, attempt.successRate);
             result.succeeded = res.outcome == WeaponAttemptOutcome.Success;
             result.resultingRarity = res.newRarity;
+            IliskiRules.NoteAwakenAttempt(data.iliski, data.dayIndex, attempt.successRate, result.succeeded); // Silahtar (3C)
             result.message = result.succeeded
                 ? "Uyandırma başarılı! Silah artık " + WeaponRarityRules.GetDisplayName(res.newRarity) + "."
                 : "Uyandırma başarısız! Malzemeler gitti; nadirlik düşmedi.";

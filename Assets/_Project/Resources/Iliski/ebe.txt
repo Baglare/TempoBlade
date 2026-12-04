@@ -146,3 +146,26 @@ Bana bakıyor son günlerde. Saçıma. Söyleme ona, utanır.
 [gumus ozan-dizesi]
 Ozan bir dize söyledi. "Kalemi kâğıda değmiş, kaydı hiç bitmemiş." Benim hakkımdaymış.
 Çocuk iyi dinliyormuş. O gece kimse dinlemiyordu sanıyordum.
+
+# --------------------------------------------------------------- yeniden doğuş (her ölümden sonra Hub'da, kısa)
+# Ad yazılana dek Ebe tutar (bu havuz). Ad yazıldıktan sonraki ilk doğuşta bir kez [gumus dogus-kendin]; sonra satır yok.
+
+[savas olay=dogus]
+- Tuttum. Yine.
+- Geldin. Ellerim hazırdı.
+- Ağlamadın bu sefer. Büyüyorsun.
+- Sıcaksın hâlâ. İyi.
+- Bir daha. Ben buradayım.
+- Düştün, ben tuttum. Sayma, ben sayarım.
+- Kollarım alıştı sana.
+- Gün {gun}. Hâlâ ilk gece gibi.
+
+[gumus dogus-kendin]
+* Bu kez Ebe'nin kolları boş. Sen zaten ayaktasın.
+Kendin doğdun.
+* Ebe ellerine bakıyor. Uzun süre.
+Tutmadım. İlk kez. Ellerim ne yapacağını bilmiyor.
+? Artık dinlen. => bag+3
+= Dinlenirim. Defter açık kalsın ama. Alışkanlık.
+? Yine de yanımda ol. => bag+3
+= Buradayım. Tutmadan da buradayım.

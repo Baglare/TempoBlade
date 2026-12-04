@@ -83,6 +83,7 @@ public static partial class Program
         Group("45 3C: diyalog verisi ve secici", IliskiDiyalogVerisi);
         Group("46 3C: olay yoneticisi", IliskiYonetici);
         Group("47 3C: kayit uyumu", IliskiKayit);
+        Group("48 3C: konusma akisi ve oyun kancalari", IliskiKonusma);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;
