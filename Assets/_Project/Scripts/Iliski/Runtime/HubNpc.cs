@@ -62,7 +62,7 @@ public class HubNpc : MonoBehaviour
             npc.npcId = id;
             npc.interactable = go.AddComponent<HubInteractable>();
             npc.interactable.interactionType = HubInteractable.InteractionType.TalkNpc;
-            npc.interactable.interactionRadius = 1.9f;
+            npc.interactable.interactionRadius = TalkRadius;
             npc.Place();
             npc.BuildBody();
         }
@@ -72,12 +72,12 @@ public class HubNpc : MonoBehaviour
     {
         switch (npcId)
         {
-            case NpcIds.Ebe: anchor = TempoPediaStation.Current != null ? TempoPediaStation.Current.transform : null; offset = new Vector2(1.5f, 0.3f); break;
-            case NpcIds.Silahtar: anchor = Station(HubInteractable.InteractionType.OpenBlacksmith); offset = new Vector2(1.6f, 0.5f); break;
-            case NpcIds.Ozan: anchor = Station(HubInteractable.InteractionType.OpenShop); offset = new Vector2(-1.7f, -0.6f); break;
-            case NpcIds.Ayaz: anchor = Station(HubInteractable.InteractionType.OpenSealAltar); offset = new Vector2(1.9f, -0.2f); break;
-            case NpcIds.Nare: anchor = Station(HubInteractable.InteractionType.StartRun); offset = new Vector2(1.9f, -0.9f); break;
-            case NpcIds.Vesa: anchor = Station(HubInteractable.InteractionType.StartRun); offset = new Vector2(-2.3f, -0.4f); break;
+            case NpcIds.Ebe: anchor = TempoPediaStation.Current != null ? TempoPediaStation.Current.transform : null; offset = new Vector2(1.8f, 0.6f); break;
+            case NpcIds.Silahtar: anchor = Station(HubInteractable.InteractionType.OpenBlacksmith); offset = new Vector2(1.8f, 0.6f); break;
+            case NpcIds.Ozan: anchor = Station(HubInteractable.InteractionType.OpenShop); offset = new Vector2(-1.8f, -0.8f); break;
+            case NpcIds.Ayaz: anchor = Station(HubInteractable.InteractionType.OpenSealAltar); offset = new Vector2(1.9f, -0.4f); break;
+            case NpcIds.Nare: anchor = Station(HubInteractable.InteractionType.StartRun); offset = new Vector2(1.9f, -1.0f); break;
+            case NpcIds.Vesa: anchor = Station(HubInteractable.InteractionType.StartRun); offset = new Vector2(-2.0f, -1.0f); break;
         }
         if (anchor == null) offset = FallbackOffset();
         UpdatePosition();
@@ -96,10 +96,57 @@ public class HubNpc : MonoBehaviour
         return null;
     }
 
+    public const float TalkRadius = 1.4f;
+    /// <summary>NPC'nin konusma alani ile istasyon alanlari arasindaki bosluk: iki etkilesim ayni yerde ust uste binmez.</summary>
+    public const float Clearance = 0.25f;
+
     private void UpdatePosition()
     {
         Vector2 basePoint = anchor != null ? (Vector2)anchor.position : AreaCenter();
-        transform.position = new Vector3(basePoint.x + offset.x, basePoint.y + offset.y, 0f);
+        Vector2 p = Separate(basePoint + offset, offset, TalkRadius, this);
+        transform.position = new Vector3(p.x, p.y, 0f);
+    }
+
+    /// <summary>
+    /// Noktayi istasyonlarin etkilesim alanlarindan ve diger NPC'lerden iter (istasyon yaricapi + kendi yaricapi + bosluk).
+    /// Eski Hub'da yurunebilir alanin icinde tutar. Egitim halkasi da kullanir.
+    /// </summary>
+    internal static Vector2 Separate(Vector2 want, Vector2 preferred, float radius, Object self)
+    {
+        HubInteractable[] all = FindObjectsByType<HubInteractable>(FindObjectsSortMode.None);
+        Vector2 dir0 = preferred.sqrMagnitude > 0.001f ? preferred.normalized : Vector2.right;
+        for (int iter = 0; iter < 10; iter++)
+        {
+            bool moved = false;
+            foreach (HubInteractable h in all)
+            {
+                if (h == null || h.gameObject == (self as Component)?.gameObject) continue;
+                if (self is HubNpc && h.interactionType == HubInteractable.InteractionType.OpenTraining) continue; // halka NPC'den kacar
+                bool npc = h.interactionType == HubInteractable.InteractionType.TalkNpc || h.interactionType == HubInteractable.InteractionType.OpenTraining;
+                float need = npc ? radius + 0.6f : h.interactionRadius + radius + Clearance;
+                if (npc && h.GetComponent<HubNpc>() is HubNpc other && self is HubNpc me
+                    && System.Array.IndexOf(NpcIds.All, other.npcId) > System.Array.IndexOf(NpcIds.All, me.npcId)) continue; // sirayla yerlesir
+                Vector2 hp = h.transform.position;
+                Vector2 d = want - hp;
+                if (d.sqrMagnitude >= need * need) continue;
+                want = hp + (d.sqrMagnitude > 0.0001f ? d.normalized : dir0) * need;
+                moved = true;
+            }
+            if (!moved) break;
+        }
+        HubPlayArea area = FindAnyObjectByType<HubPlayArea>();
+#if UNITY_EDITOR
+        bool modern = AstralHub.Current != null && AstralHub.Current.Modern;
+#else
+        bool modern = false;
+#endif
+        if (area != null && !modern)
+        {
+            Bounds b = area.Bounds;
+            want.x = Mathf.Clamp(want.x, b.min.x + 0.8f, b.max.x - 0.8f);
+            want.y = Mathf.Clamp(want.y, b.min.y + 0.8f, b.max.y - 0.8f);
+        }
+        return want;
     }
 
     private static Vector2 AreaCenter()
@@ -195,6 +242,18 @@ public class HubNpc : MonoBehaviour
 
     public void Talk()
     {
+        // Yakindaki bir istasyon NPC'den daha yakinsa etkilesim onundur (ayni tus iki pencere acmasin).
+        GameObject p = GameObject.FindGameObjectWithTag("Player");
+        if (p != null)
+        {
+            float mine = Vector2.Distance(p.transform.position, transform.position);
+            foreach (HubInteractable h in FindObjectsByType<HubInteractable>(FindObjectsSortMode.None))
+            {
+                if (h.interactionType == HubInteractable.InteractionType.TalkNpc || h.gameObject == gameObject) continue;
+                float d = Vector2.Distance(p.transform.position, h.transform.position);
+                if (d <= h.interactionRadius && d < mine) return;
+            }
+        }
         NpcDialoguePanel.Open(npcId);
     }
 }

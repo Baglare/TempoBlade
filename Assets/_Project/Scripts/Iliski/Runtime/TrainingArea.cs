@@ -17,6 +17,7 @@ public class TrainingArea : MonoBehaviour
     public const string EchoAsset = "Enemy_Melee";
     public const float EchoSpeedScale = 0.6f;
     public const float GapPadding = 0.6f;
+    public const float Radius = 1.4f;
 
     private static TrainingArea instance;
     private static Sprite ringSprite;
@@ -48,15 +49,16 @@ public class TrainingArea : MonoBehaviour
         instance = go.AddComponent<TrainingArea>();
         var interact = go.AddComponent<HubInteractable>();
         interact.interactionType = HubInteractable.InteractionType.OpenTraining;
-        interact.interactionRadius = 1.7f;
+        interact.interactionRadius = Radius;
         instance.PlaceNearAyaz();
     }
 
     private void PlaceNearAyaz()
     {
         HubNpc ayaz = HubNpc.Find(NpcIds.Ayaz);
-        Vector3 p = ayaz != null ? ayaz.transform.position : Vector3.zero;
-        transform.position = new Vector3(p.x + 0.4f, p.y - 2.1f, 0f);
+        Vector2 p = ayaz != null ? (Vector2)ayaz.transform.position : Vector2.zero;
+        Vector2 at = HubNpc.Separate(p + new Vector2(0.4f, -2.2f), new Vector2(0.2f, -1f), Radius, this);
+        transform.position = new Vector3(at.x, at.y, 0f);
     }
 
     private void Awake()
