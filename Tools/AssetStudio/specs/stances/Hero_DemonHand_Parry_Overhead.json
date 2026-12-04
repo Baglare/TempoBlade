@@ -1,0 +1,213 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_DemonHand_Parry_Overhead",
+ "kind": "parry",
+ "defenseMove": "Parry_Overhead",
+ "activeEnd": 0.65,
+ "layer": "weaponType",
+ "weaponType": "DemonHand",
+ "previewWeaponId": "demonhand_dogum_pencesi",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.4,
+  "fps": 60,
+  "loop": false
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [
+   0,
+   8
+  ],
+  "arms": "RL",
+  "body": 0.8
+ },
+ "contactAt": 0.02,
+ "startFrom": {
+  "clip": "Hero_DemonHand_Parry",
+  "at": 0.154
+ },
+ "endAt": {
+  "clip": "Hero_DemonHand_Idle",
+  "at": 0
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    -12,
+    0,
+    6
+   ],
+   "hips": [
+    0,
+    0.04,
+    -0.06
+   ]
+  },
+  {
+   "at": 0.3,
+   "chest": [
+    -6,
+    0,
+    -4
+   ],
+   "hips": [
+    0,
+    0.0,
+    -0.1
+   ],
+   "head": [
+    0,
+    10
+   ],
+   "flow": 0.3
+  },
+  {
+   "at": 0.45,
+   "chest": [
+    -6,
+    0,
+    2
+   ],
+   "hips": [
+    0,
+    -0.02,
+    -0.16
+   ],
+   "head": [
+    0,
+    6
+   ],
+   "flow": 0.4
+  },
+  {
+   "at": 0.65,
+   "chest": [
+    -18,
+    2,
+    -6
+   ],
+   "hips": [
+    0.02,
+    0.04,
+    -0.08
+   ],
+   "head": [
+    0,
+    4
+   ],
+   "flow": 1.0
+  },
+  {
+   "at": 1,
+   "chest": [
+    0,
+    0,
+    0
+   ],
+   "hips": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "free": true,
+   "flow": 0.3
+  },
+  {
+   "at": 0.3,
+   "grip": [
+    0.22,
+    0.32,
+    1.4
+   ],
+   "az": -60,
+   "el": -14,
+   "wp": 0.3,
+   "flow": 0.0
+  },
+  {
+   "at": 0.45,
+   "grip": [
+    0.22,
+    0.31,
+    1.36
+   ],
+   "az": -62,
+   "el": -16,
+   "wp": 0.3,
+   "flow": 0.4
+  },
+  {
+   "at": 0.65,
+   "grip": [
+    0.24,
+    0.36,
+    1.48
+   ],
+   "az": -45,
+   "el": -4,
+   "wp": 0.3,
+   "flow": 1.0
+  },
+  {
+   "at": 1,
+   "free": true
+  }
+ ],
+ "feet": [
+  {
+   "at": 0,
+   "L": [
+    -0.16,
+    0.6799999999999999,
+    0
+   ],
+   "R": [
+    0.26,
+    -0.36,
+    62,
+    14
+   ]
+  },
+  {
+   "at": 0.62,
+   "L": [
+    -0.16,
+    0.6799999999999999,
+    0
+   ],
+   "R": [
+    0.26,
+    -0.36,
+    62,
+    14
+   ]
+  },
+  {
+   "at": 0.95,
+   "L": [
+    -0.12,
+    0.5,
+    8
+   ],
+   "R": [
+    0.26,
+    -0.36,
+    62
+   ],
+   "liftL": 0.04
+  }
+ ],
+ "style": {
+  "gaze": 0.85,
+  "refWeight": 0.1
+ },
+ "identity": "Yukaridan inisi basin ustunde yatay bicakla karsilar, dizler kirilir, bicagi yukari ve yana iter.",
+ "keyPose": 0.3
+}

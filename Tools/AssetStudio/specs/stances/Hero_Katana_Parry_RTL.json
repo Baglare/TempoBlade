@@ -1,0 +1,218 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_Katana_Parry_RTL",
+ "kind": "parry",
+ "defenseMove": "Parry_RTL",
+ "activeEnd": 0.55,
+ "layer": "weaponType",
+ "weaponType": "Katana",
+ "previewWeaponId": "katana_son_cinlama",
+ "grip": "twoHand",
+ "timing": {
+  "length": 0.4,
+  "fps": 60,
+  "loop": false
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [
+   0,
+   8
+  ],
+  "arms": "",
+  "body": 0.8
+ },
+ "contactAt": 0.02,
+ "startFrom": {
+  "clip": "Hero_Katana_Parry",
+  "at": 0.154
+ },
+ "endAt": {
+  "clip": "Hero_Katana_Idle",
+  "at": 0
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    -12,
+    0,
+    6
+   ],
+   "hips": [
+    0,
+    0.04,
+    -0.06
+   ]
+  },
+  {
+   "at": 0.12,
+   "chest": [
+    -10,
+    -2,
+    8
+   ],
+   "hips": [
+    0.0,
+    0.04,
+    -0.06
+   ],
+   "flow": 0.3
+  },
+  {
+   "at": 0.3,
+   "chest": [
+    10,
+    -5,
+    -4
+   ],
+   "hips": [
+    0.03,
+    -0.02,
+    -0.07
+   ],
+   "hipRot": [
+    6,
+    0,
+    0
+   ],
+   "flow": 0.5
+  },
+  {
+   "at": 0.5,
+   "chest": [
+    -26,
+    2,
+    10
+   ],
+   "hips": [
+    -0.03,
+    0.06,
+    -0.06
+   ],
+   "hipRot": [
+    -8,
+    0,
+    0
+   ],
+   "flow": 1.0
+  },
+  {
+   "at": 1,
+   "chest": [
+    0,
+    0,
+    0
+   ],
+   "hips": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "free": true,
+   "flow": 0.3
+  },
+  {
+   "at": 0.2,
+   "grip": [
+    0.06,
+    0.5,
+    1.24
+   ],
+   "az": -66,
+   "el": 50,
+   "wp": 0.3,
+   "flow": 0.0
+  },
+  {
+   "at": 0.38,
+   "grip": [
+    0.08,
+    0.44,
+    1.2
+   ],
+   "az": -56,
+   "el": 52,
+   "wp": 0.3,
+   "flow": 0.4
+  },
+  {
+   "at": 0.58,
+   "grip": [
+    0.12,
+    0.52,
+    1.1
+   ],
+   "az": -80,
+   "el": 18,
+   "wp": 0.3,
+   "flow": 1.0
+  },
+  {
+   "at": 1,
+   "grip": [
+    0.16,
+    0.3,
+    1.06
+   ],
+   "az": -2.0,
+   "el": 28.0,
+   "wp": 0.3
+  }
+ ],
+ "feet": [
+  {
+   "at": 0,
+   "L": [
+    -0.2,
+    0.64,
+    0
+   ],
+   "R": [
+    0.26,
+    -0.38,
+    58,
+    14
+   ]
+  },
+  {
+   "at": 0.62,
+   "L": [
+    -0.2,
+    0.64,
+    0
+   ],
+   "R": [
+    0.26,
+    -0.38,
+    58,
+    14
+   ]
+  },
+  {
+   "at": 0.95,
+   "L": [
+    -0.16,
+    0.46,
+    10
+   ],
+   "R": [
+    0.26,
+    -0.38,
+    58
+   ],
+   "liftL": 0.04
+  }
+ ],
+ "style": {
+  "gaze": 0.85,
+  "refWeight": 0.1
+ },
+ "identity": "Soldan gelen kesigi sol yanda dik bicakla tutar, darbeyle saga esner, bicagi disa ve asagi savurur.",
+ "keyPose": 0.2
+}

@@ -1,0 +1,7 @@
+{
+  "schema": "tb.vfx/1",
+  "base": "demonhand",
+  "id": "dogum_pencesi",
+  "weaponId": "demonhand_dogum_pencesi",
+  "intent": "Damar duzensiz atar (iblis kalbi). Simdilik tur profilini aynen miras alir; efektler sonra."
+}

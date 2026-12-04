@@ -71,3 +71,10 @@ MonoBehaviour:
     strideSpeed: 12.6
     contactLeft: {x: 0.375, y: 0.53571427}
     contactRight: {x: 0.875, y: 0.035714287}
+  defenses:
+  - move: Parry_Overhead
+    weaponKey: 
+    clip: {fileID: -8050026750816448925, guid: a1fbe5b9b19cdf04c9bcf8d968ae2b2d, type: 3}
+    speed: 1
+    activeEnd01: 0.65
+    keyPose01: 0.24

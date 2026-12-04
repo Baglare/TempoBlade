@@ -70,6 +70,7 @@ SRC=(
   "Progression/SkillTree/Runtime/Wave2XpRules.cs"
   "Progression/Nabiz/CrossPulseRules.cs"
   "Progression/SkillTree/HiddenSynergies.cs"
+  "VFX/Visual3D/DefenseAnimationMatch.cs"
 )
 RSP="$OUT/build.rsp"
 {

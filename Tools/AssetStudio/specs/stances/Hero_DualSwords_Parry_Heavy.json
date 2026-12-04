@@ -1,0 +1,264 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_DualSwords_Parry_Heavy",
+ "kind": "parry",
+ "defenseMove": "Parry_Heavy",
+ "activeEnd": 0.6,
+ "layer": "weaponType",
+ "weaponType": "DualSwords",
+ "previewWeaponId": "dualswords_birbirini_arayan",
+ "grip": "dual",
+ "timing": {
+  "length": 0.5,
+  "fps": 60,
+  "loop": false
+ },
+ "donor": {
+  "clip": "Idle3",
+  "range": [
+   0,
+   8
+  ],
+  "arms": "",
+  "body": 0.8
+ },
+ "contactAt": 0.02,
+ "startFrom": {
+  "clip": "Hero_DualSwords_Parry",
+  "at": 0.154
+ },
+ "endAt": {
+  "clip": "Hero_DualSwords_Idle",
+  "at": 0
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    -12,
+    0,
+    6
+   ],
+   "hips": [
+    0,
+    0.04,
+    -0.06
+   ]
+  },
+  {
+   "at": 0.1,
+   "chest": [
+    -4,
+    0,
+    -6
+   ],
+   "hips": [
+    0,
+    -0.04,
+    -0.09
+   ],
+   "flow": 0.3
+  },
+  {
+   "at": 0.34,
+   "chest": [
+    4,
+    0,
+    -12
+   ],
+   "hips": [
+    0,
+    -0.14,
+    -0.12
+   ],
+   "flow": 0.5
+  },
+  {
+   "at": 0.6,
+   "chest": [
+    -14,
+    0,
+    14
+   ],
+   "hips": [
+    0,
+    0.08,
+    -0.07
+   ],
+   "flow": 1.0
+  },
+  {
+   "at": 1,
+   "chest": [
+    0,
+    0,
+    0
+   ],
+   "hips": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "free": true,
+   "flow": 0.3
+  },
+  {
+   "at": 0.1,
+   "grip": [
+    0.02,
+    0.42,
+    1.16
+   ],
+   "az": -16,
+   "el": 62,
+   "wp": 0.3,
+   "flow": 0.0
+  },
+  {
+   "at": 0.34,
+   "grip": [
+    0.0,
+    0.32,
+    1.1
+   ],
+   "az": -18,
+   "el": 60,
+   "wp": 0.3,
+   "flow": 0.5
+  },
+  {
+   "at": 0.6,
+   "grip": [
+    0.06,
+    0.56,
+    1.14
+   ],
+   "az": 14,
+   "el": 52,
+   "wp": 0.3,
+   "flow": 1.0
+  },
+  {
+   "at": 1,
+   "free": true
+  }
+ ],
+ "feet": [
+  {
+   "at": 0,
+   "L": [
+    -0.22,
+    0.5800000000000001,
+    0
+   ],
+   "R": [
+    0.26,
+    -0.3,
+    50,
+    14
+   ]
+  },
+  {
+   "at": 0.3,
+   "L": [
+    -0.22,
+    0.5800000000000001,
+    0
+   ],
+   "R": [
+    0.26,
+    -0.42,
+    50,
+    14
+   ],
+   "dragR": true
+  },
+  {
+   "at": 0.62,
+   "L": [
+    -0.22,
+    0.5800000000000001,
+    0
+   ],
+   "R": [
+    0.26,
+    -0.42,
+    50,
+    14
+   ]
+  },
+  {
+   "at": 0.95,
+   "L": [
+    -0.18,
+    0.4,
+    6
+   ],
+   "R": [
+    0.26,
+    -0.3,
+    50,
+    8
+   ],
+   "liftL": 0.04
+  }
+ ],
+ "style": {
+  "gaze": 0.85,
+  "refWeight": 0.1
+ },
+ "identity": "Agir savurusu onde capraz bicakla karsilar, geri itilir (arka ayak surtunur), sonra one iter.",
+ "keyPose": 0.1,
+ "offKeys": [
+  {
+   "at": 0,
+   "free": true,
+   "flow": 0.3
+  },
+  {
+   "at": 0.1,
+   "grip": [
+    -0.34,
+    0.36,
+    0.86
+   ],
+   "az": -60,
+   "el": -28,
+   "wp": 0.3,
+   "flow": 0.0
+  },
+  {
+   "at": 0.34,
+   "grip": [
+    -0.34,
+    0.36,
+    0.82
+   ],
+   "az": -60,
+   "el": -28,
+   "wp": 0.3,
+   "flow": 0.5
+  },
+  {
+   "at": 0.6,
+   "grip": [
+    -0.34,
+    0.36,
+    0.86
+   ],
+   "az": -60,
+   "el": -28,
+   "wp": 0.3,
+   "flow": 1.0
+  },
+  {
+   "at": 1,
+   "free": true
+  }
+ ]
+}

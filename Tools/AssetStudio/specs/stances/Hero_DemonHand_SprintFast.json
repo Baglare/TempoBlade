@@ -1,0 +1,83 @@
+{
+ "schema": "tb.stance/1",
+ "clip": "Hero_DemonHand_SprintFast",
+ "kind": "sprintFast",
+ "layer": "weaponType",
+ "weaponType": "DemonHand",
+ "previewWeaponId": "demonhand_dogum_pencesi",
+ "grip": "oneHand",
+ "timing": {
+  "length": 0.4667,
+  "fps": 120,
+  "loop": true
+ },
+ "donor": {
+  "clip": "Run",
+  "range": [
+   0,
+   21
+  ],
+  "strip": "linear",
+  "hips": [
+   1,
+   1,
+   0.7
+  ],
+  "arms": "L"
+ },
+ "gait": {
+  "speed": 12.6,
+  "contact": 0.075,
+  "center": -0.01,
+  "lift": 0.08,
+  "ampMax": 1.8
+ },
+ "layers": [
+  {
+   "at": 0,
+   "chest": [
+    0,
+    0,
+    20
+   ],
+   "hips": [
+    0,
+    0,
+    -0.015
+   ]
+  }
+ ],
+ "bladeKeys": [
+  {
+   "at": 0,
+   "grip": [
+    0.42,
+    -0.06,
+    0.94
+   ],
+   "az": 170,
+   "el": -30,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  },
+  {
+   "at": 0.5,
+   "grip": [
+    0.44,
+    0.06,
+    0.94
+   ],
+   "az": 164,
+   "el": -36,
+   "wp": 0.2,
+   "space": "chest",
+   "flow": 1
+  }
+ ],
+ "style": {
+  "gaze": 0.8,
+  "breath": 0
+ },
+ "identity": "Govde hizin icine yatar, kilic arkada suzulur; basma kisa, ucus uzun."
+}

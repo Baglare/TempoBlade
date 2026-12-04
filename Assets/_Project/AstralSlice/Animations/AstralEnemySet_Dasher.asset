@@ -57,3 +57,4 @@ MonoBehaviour:
     strideSpeed: 3.0526
     contactLeft: {x: 0.1875, y: 0.6875}
     contactRight: {x: 0.6875, y: 0.1875}
+  defenses: []

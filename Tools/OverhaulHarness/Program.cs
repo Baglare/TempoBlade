@@ -50,6 +50,7 @@ public static partial class Program
         Group("10 EffectMath", Effects);
         Group("F2 cekirdek eklemeleri", F2Core);
         RunExtraGroups();
+        DefenseAnimGroups();
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

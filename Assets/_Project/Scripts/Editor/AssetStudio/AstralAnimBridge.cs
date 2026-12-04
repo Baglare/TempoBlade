@@ -49,7 +49,7 @@ public static class AstralAnimBridge
         VfxTextures.EnsureFolder(folder);
         var heroSets = new SortedDictionary<string, CombatAnimationSetSO>(StringComparer.Ordinal);
         var enemySets = new SortedDictionary<string, CombatAnimationSetSO>(StringComparer.Ordinal);
-        int attacks = 0, stances = 0, reactions = 0;
+        int attacks = 0, stances = 0, reactions = 0, defenses = 0;
 
         foreach (string file in Directory.GetFiles(ClipRoot, "*.move.json", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal))
         {
@@ -115,6 +115,26 @@ public static class AstralAnimBridge
                 reactions++;
                 continue;
             }
+            // Hat 2D: tarifte "defenseMove" olan Parry klibi baglamsal savunma klibidir (genel Parry durusunun yerine gecmez).
+            var defSpec = data.TryGetValue("spec", out object defValue) ? defValue as Dictionary<string, object> : null;
+            string defenseMove = AssetStudioBridge.Json.Str(defSpec, "defenseMove");
+            if (kind == "parry" && !string.IsNullOrEmpty(defenseMove))
+            {
+                if (Array.IndexOf(DefenseAnimationMatch.Moves, defenseMove) < 0)
+                {
+                    errors.Add(label + ": taninmayan savunma hareketi " + defenseMove);
+                    continue;
+                }
+                float activeEnd = AssetStudioBridge.Json.Float(defSpec, "activeEnd", 0.6f);
+                float keyPose = AssetStudioBridge.Json.Float(defSpec, "keyPose", 0f);
+                set.defenses.Add(new DefenseAnimationEntry
+                {
+                    move = defenseMove, weaponKey = attackId, clip = clip, speed = 1f, activeEnd01 = Mathf.Clamp(activeEnd, 0.05f, 1f),
+                    keyPose01 = Mathf.Clamp(keyPose, 0f, Mathf.Clamp(activeEnd, 0.05f, 1f))
+                });
+                defenses++;
+                continue;
+            }
             if (!Enum.TryParse(kind, true, out StanceKind stance))
             {
                 errors.Add(label + ": taninmayan durus " + kind);
@@ -164,6 +184,9 @@ public static class AstralAnimBridge
         // Derin kopya: ortak kurallar ve pozlar paylasilmaz.
         library.clashRules = shared.clashRules.Select(r => JsonUtility.FromJson<ClashRule>(JsonUtility.ToJson(r))).ToList();
         library.reactionPoses = shared.reactionPoses.Select(p => JsonUtility.FromJson<ReactionPose>(JsonUtility.ToJson(p))).ToList();
+        // Savunma kurallari (2D): ortak kutuphanede bossa dilimde de bos kalir, calisma aninda varsayilan tablo gecer.
+        library.defenseRules = (shared.defenseRules ?? new List<DefenseAnimationRule>())
+            .Select(r => JsonUtility.FromJson<DefenseAnimationRule>(JsonUtility.ToJson(r))).ToList();
         for (int i = 0; i < library.clashRules.Count; i++)
         {
             library.clashRules[i].playerClip = shared.clashRules[i].playerClip;
@@ -190,6 +213,7 @@ public static class AstralAnimBridge
         report["attacks"] = attacks;
         report["stances"] = stances;
         report["reactions"] = reactions;
+        report["defenses"] = defenses;
         return library;
     }
 
@@ -222,6 +246,7 @@ public static class AstralAnimBridge
         set.attacks = new List<AttackAnimationEntry>();
         set.reactions = new List<ReactionAnimationEntry>();
         set.stances = new List<StanceAnimationEntry>();
+        set.defenses = new List<DefenseAnimationEntry>();
         sets[key] = set;
         return set;
     }

@@ -140,11 +140,11 @@ public class CombatAnimationPlayer : MonoBehaviour
     /// <paramref name="blendSeconds"/> icinde sondurulur (hiz koruyan harman). Capraz gecisin aksine iki hareketi ust uste
     /// bindirmez ve devam eden hareketi aniden durdurmaz. Yalniz durus katmani acikken cagrilir.
     /// </summary>
-    public bool PlayInertial(AnimationClip clip, float speed, float blendSeconds, float fadeOutSeconds, float exit)
+    public bool PlayInertial(AnimationClip clip, float speed, float blendSeconds, float fadeOutSeconds, float exit, float startNormalized = 0f)
     {
         EnsureInertia();
         bool ready = inertiaFrames >= 2;
-        if (!Play(clip, speed, 0f, fadeOutSeconds, exit)) return false;
+        if (!Play(clip, speed, 0f, fadeOutSeconds, exit, startNormalized)) return false;
         int other = activeSlot == 0 ? 1 : 0;
         ReleaseSlot(other);
         slotWeights[activeSlot] = 1f;

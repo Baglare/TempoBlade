@@ -146,6 +146,11 @@ public class HeroAnimatorDriver : MonoBehaviour
         if (clipPlayer == null || !f.IsPrimary) return;
         switch (f.kind)
         {
+            case CombatFactKind.Parry:
+            case CombatFactKind.PerfectParry:
+            case CombatFactKind.BloodAccept:
+                PlayContextualDefense(f);
+                break;
             case CombatFactKind.Guarded:
             {
                 ThreatRecord r = CombatCore.Threats.Get(f.threatId);
@@ -172,6 +177,88 @@ public class HeroAnimatorDriver : MonoBehaviour
                 clipPlayer.StopClip();
                 clipPlayer.PlayReaction(ClashReaction.Stagger, 1.2f);
                 break;
+        }
+    }
+
+    // ═══════════ baglamsal savunma (yol haritasi 2D; Docs/design/parry-animasyonlari.md) ═══════════
+
+    /// <summary>Son baglamsal savunmanin secimi (test ve hata ayiklama icin; oynanis okumaz).</summary>
+    public string LastDefenseMove { get; private set; } = string.Empty;
+    public float LastDefenseSpeed { get; private set; }
+    public float LastDefenseLimit { get; private set; }
+    public float LastDefenseStart { get; private set; }
+
+    /// <summary>
+    /// Savunma TUTTUGU an: basista oynayan genel Parry klibinin yerine dusmana, saldirinin yonune ve agirligina gore
+    /// secilen karsilama hareketi. Yalniz gorunus: kural okunur, hicbiri degismez. Karsilama bolumu bir sonraki
+    /// savunmanin yasal oldugu ana kadar biter; hareket baslayinca klip birakilir, her yeni eylem klibi zaten keser.
+    /// Eslesme ya da klip yoksa hicbir sey yapilmaz (bugunku genel Parry klibi surer).
+    /// </summary>
+    private void PlayContextualDefense(CombatFact f)
+    {
+        LastDefenseMove = string.Empty;
+        if (clipPlayer == null || combat == null || !StanceLayerActive) return;
+        var library = CombatAnimationLibrarySO.Instance;
+        if (library == null) return;
+        DefenseAnimContext ctx = DefenseContext(f);
+        DefenseAnimationRule rule = DefenseAnimationMatch.Resolve(library.DefenseRules, ctx);
+        if (rule == null) return;
+        var set = CurrentSet(combat.currentWeapon != null ? combat.currentWeapon.weaponType : WeaponType.Unknown);
+        string key = weaponSocket != null ? weaponSocket.CurrentAnimationKey : null;
+        DefenseAnimationEntry entry = set != null ? set.FindDefense(rule.move, key) : null;
+        if (entry == null || entry.clip == null) return;
+        ActionRules rules = CombatCore.Actions != null ? CombatCore.Actions.Rules : null;
+        float limit = DefenseAnimationMatch.LimitSeconds(rules, ctx.kind);
+        // Yalniz gorsel: klip kok hareketi tasimaz (Animator applyRootMotion kapali, model 2D govdenin ustunde gorunus),
+        // kolider, hurtbox, yon ve ActionResolver'a hicbir sey yazmaz; her yeni eylem klibi zaten keser.
+        // Kusursuz Parry'de sure uzatilmaz: sigmazsa klip temas pozundan baslar (DefenseAnimationMatch.KeyPoseStart).
+        float speed, start = 0f;
+        if (ctx.kind == DefenseAnimKind.PerfectParry)
+            start = DefenseAnimationMatch.KeyPoseStart(entry.clip.length, entry.activeEnd01, entry.keyPose01, entry.speed, limit, out speed);
+        else
+            speed = DefenseAnimationMatch.PlaybackSpeed(entry.clip.length, entry.activeEnd01, entry.speed, limit);
+        if (!clipPlayer.PlayInertial(entry.clip, speed, 0.06f, 0.16f, 0.9f, start)) return;
+        // Karsilama bittikten sonra hareket baslarsa klip birakilir (UpdateStance).
+        attackReleaseAt = Time.time + entry.clip.length * (entry.activeEnd01 - start) / speed;
+        LastDefenseStart = start;
+        LastDefenseMove = rule.move;
+        LastDefenseSpeed = speed;
+        LastDefenseLimit = limit;
+    }
+
+    private static DefenseAnimContext DefenseContext(CombatFact f)
+    {
+        ThreatRecord r = f.threatId != 0 ? CombatCore.Threats.Get(f.threatId) : null;
+        var enemy = f.subject as EnemyBase;
+        var ctx = new DefenseAnimContext
+        {
+            kind = f.kind == CombatFactKind.PerfectParry ? DefenseAnimKind.PerfectParry
+                 : f.kind == CombatFactKind.BloodAccept ? DefenseAnimKind.BloodAccept : DefenseAnimKind.Parry,
+            weight = r == null ? DefenseWeightClass.Any
+                   : r.info.weight == ThreatWeight.Light ? DefenseWeightClass.Light : DefenseWeightClass.Heavy,
+            attackId = r != null && !string.IsNullOrEmpty(r.info.attackKey) ? r.info.attackKey : enemy != null ? enemy.CurrentAttackId : string.Empty,
+            motion = DefenseMotionClass.Other,
+        };
+        if (r != null && r.info.isProjectile && ctx.kind != DefenseAnimKind.BloodAccept) ctx.kind = DefenseAnimKind.Deflect;
+        if (enemy != null)
+        {
+            string type = ClashChoreography.EnemyKey(enemy);
+            ctx.enemyType = type.StartsWith("Enemy_", System.StringComparison.OrdinalIgnoreCase) ? type.Substring(6) : type;
+            ctx.motion = MotionClass(enemy.CurrentAttackMotion);
+        }
+        return ctx;
+    }
+
+    public static DefenseMotionClass MotionClass(AttackMotion m)
+    {
+        switch (m)
+        {
+            case AttackMotion.SlashRightToLeft: return DefenseMotionClass.RightToLeft;
+            case AttackMotion.SlashLeftToRight: return DefenseMotionClass.LeftToRight;
+            case AttackMotion.Overhead: return DefenseMotionClass.Overhead;
+            case AttackMotion.Thrust: return DefenseMotionClass.Thrust;
+            case AttackMotion.Slam: return DefenseMotionClass.Slam;
+            default: return DefenseMotionClass.Other;
         }
     }
 

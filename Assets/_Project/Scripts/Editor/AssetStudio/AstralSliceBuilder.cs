@@ -50,7 +50,8 @@ public static class AstralSliceBuilder
     private static readonly string[] WeaponIds =
     {
         "sword_fay_hatti", "sword_kirik_akor", "greatsword_dikilitas", "dualblades_ikiz_kiymik",
-        "spear_onden_giden", "katana_son_cinlama", "scythe_kalan_iplik", "warhammer_coken_yildiz", "dualswords_birbirini_arayan"
+        "spear_onden_giden", "katana_son_cinlama", "scythe_kalan_iplik", "warhammer_coken_yildiz", "dualswords_birbirini_arayan",
+        "demonhand_dogum_pencesi"
     };
 
     // ------------------------------------------------------------------ Play baslangic sahnesi
