@@ -16,11 +16,17 @@ public static partial class AstralGameplayPlaytest
 {
     private static readonly List<(float at, EnemyBase source, bool heavy)> p2Pending = new List<(float, EnemyBase, bool)>();
     private static readonly List<CombatFact> p2Facts = new List<CombatFact>();
+    /// <summary>Olgu anindaki saldiri yonu (surucu de o anda okur). Bir kare sonra okumak, zincirde dusmanin
+    /// sonraki hamlesine gecmesiyle yanlis "beklenen" uretiyordu.</summary>
+    private static readonly List<DefenseMotionClass> p2Motions = new List<DefenseMotionClass>();
 
     private static void P2OnFact(CombatFact f)
     {
         if (!f.IsPrimary) return;
-        if (f.kind == CombatFactKind.Parry || f.kind == CombatFactKind.PerfectParry) p2Facts.Add(f);
+        if (f.kind != CombatFactKind.Parry && f.kind != CombatFactKind.PerfectParry) return;
+        p2Facts.Add(f);
+        var subject = f.subject as EnemyBase;
+        p2Motions.Add(subject != null ? HeroAnimatorDriver.MotionClass(subject.CurrentAttackMotion) : DefenseMotionClass.Other);
     }
 
     private static void P2OnTelegraph(EnemyAttackInfo i)
@@ -77,6 +83,7 @@ public static partial class AstralGameplayPlaytest
         var moves = new HashSet<string>();
         int matched = 0, mismatched = 0, notV2 = 0, overLimit = 0, generic = 0;
         p2Facts.Clear();
+        p2Motions.Clear();
         p2Pending.Clear();
         CombatCore.AddFactListener(P2OnFact);
 
@@ -103,7 +110,9 @@ public static partial class AstralGameplayPlaytest
                 yield return null;
                 if (p2Facts.Count == 0) continue;
                 CombatFact f = p2Facts[0];
+                DefenseMotionClass factMotion = p2Motions[0];
                 p2Facts.RemoveAt(0);
+                p2Motions.RemoveAt(0);
                 yield return null; // surucu olguyu ayni karede isledi; bir kare sonra oku
                 ThreatRecord r = f.threatId != 0 ? CombatCore.Threats.Get(f.threatId) : null;
                 var ctx = new DefenseAnimContext
@@ -111,7 +120,7 @@ public static partial class AstralGameplayPlaytest
                     kind = f.kind == CombatFactKind.PerfectParry ? DefenseAnimKind.PerfectParry : DefenseAnimKind.Parry,
                     weight = r == null ? DefenseWeightClass.Any : r.info.weight == ThreatWeight.Light ? DefenseWeightClass.Light : DefenseWeightClass.Heavy,
                     attackId = r != null ? r.info.attackKey : enemy.CurrentAttackId,
-                    motion = HeroAnimatorDriver.MotionClass(enemy.CurrentAttackMotion),
+                    motion = factMotion,
                     enemyType = name.Substring(6),
                 };
                 if (r != null && r.info.isProjectile) ctx.kind = DefenseAnimKind.Deflect; // mermi saptirma: kurali yok, genel klip
