@@ -1,6 +1,6 @@
 # Yazı masası 2: kadro, yoldaşlar ve boss'lar
 
-Durum: **yazı masası Dalga 2 (2026-12-04), kullanıcı kararları işlendi (2026-12-05).** Kod yok. On açık karar cevaplandı (§7). Heroine faz 3, kullanıcının tarifine göre yeniden yazıldı; Demon King faz 3 ve Kılıç Ustası bu turun yeni önerileridir ve onay bekler (§7.2). Kullanıcı kararı olarak işaretlenmeyen her şey asistanın önerisidir. Sayılar ilk öneridir ve oynanarak ayarlanır.
+Durum: **yazı masası Dalga 2 (2026-12-04), kullanıcı kararları işlendi (2026-12-05).** Kod yok. On açık karar cevaplandı (§7.1). Heroine faz 3 kullanıcının tarifine göre yeniden yazıldı; ikinci turun beş kararı da cevaplandı (§7.2, 2026-12-05). Yazı masası 2'de açık karar kalmadı. Kullanıcı kararı olarak işaretlenmeyen her şey asistanın önerisidir. Sayılar ilk öneridir ve oynanarak ayarlanır.
 
 Dayandığı kararlar: `hikaye-temeli.md` (çekirdek, beş NPC, iki romantizm adayı, üç yoldaş, diyalogların üç kategorisi, boss düzeni), `iliski-sistemi.md` (bağ, kademeler, koruma anı, yoldaş seviyesi, kırgınlık), `kosu-yapisi.md` (oda düzeni, yer tutucu boss'lar), `boss-saldirilari.md` (boss hamle havuzu), Aşama 7 (Mühürdarlar).
 
@@ -119,9 +119,9 @@ Altı NPC'nin hepsi doğumun olduğu saniyede donmuştu (§2 `hikaye-temeli.md`)
 - **Ozan ↔ herkes:** şarkıda her NPC'den bir dize var; dize geri geldikçe o NPC'nin gümüşü açılır ("O dize benim hakkımdaymış.").
 - **Silahtar ↔ Veşa:** kapının iki tarafı. Silahtar Veşa'nın o gece içeri giren olduğunu bilir. Emir gerçeği öğrenilince (1.4 adım 2) aralarında bir altın sahne açılır: tek altın sahne iki NPC'nin arasında, kahraman izler.
 
-### 1.7 Kılıç Ustası: Ayaz, sekiz formu bilen (yeni öneri, 2026-12-05)
+### 1.7 Kılıç Ustası: Ayaz, sekiz formu bilen
 
-Kullanıcı kararı: Kılıç Ustası ayrı NPC. Aşağıdaki kimlik asistanın önerisidir.
+Kullanıcı kararları (2026-12-05): Kılıç Ustası ayrı NPC; aşağıdaki kimlik ve "Ayaz" adı uygun.
 
 | | |
 |---|---|
@@ -307,7 +307,7 @@ Kullanıcı ilkesi: ebeveyn boss'ları daha epik. Yön (`hikaye-temeli.md` §8):
 - **Faz 2 — Kaçış koridoru:** arena uzun dar bir koridora döner. Heroine o gece kaçar gibi **geri çekilerek** dövüşür; kolunda ışıktan bir bohça (bebek) var. Gard kullanamaz, tek elle dövüşür: kısa kesikler, tekmeler, koridoru kapatan yer dalgaları. **Senin vuruşların bohçaya değmez:** bohçaya gelecek vuruş sekip boşa gider. Oyuncu o gecenin peşindeki muhafızların yerine geçer. Ağır an: kahraman kendi bebekliğinin peşindedir.
 - **Saniye anı:** "Seni kimsenin silahı olma diye kaçırdım." + adın.
 - ~~Faz 3: senin silahınla~~ **reddedildi** (kullanıcı 2026-12-05: "neden benim silahımla gelsin ki?").
-- **Faz 3 — Dokuz Ay (kullanıcının tarifi, ayrıntılar öneri):** Heroine bohçayı beşiğin yanına bırakır ve **kendi kılıcını, Annenin Kılıcı'nı** çeker. Dövüşün sonunda bu kılıç bize kalır.
+- **Faz 3 — Dokuz Ay (kullanıcının tarifi; ayrıntılar, çapalar, ay tekrarı ve cümle taslakları kullanıcı onaylı 2026-12-05):** Heroine bohçayı beşiğin yanına bırakır ve **kendi kılıcını, Annenin Kılıcı'nı** çeker. Dövüşün sonunda bu kılıç bize kalır.
   - **Kullanıcının istediği:** aşırı hızlı, gösterişli; bir alandan bir alana gidip duran saldırılar. Uyarıdan çok kısa süre sonra üstüne atlayıp atlayıp duran, farklı farklı hızlı saldırılar; adrenalin. Her saldırıda bebeği hakkında, gitgide daha duygusal bir şey söyler. Oyuncu her saldırıyı Parry'leyince, kaçınca ya da çarpışmayı kazanınca sonunda hızlı ve alansal saldırıları tükenir ve **büyük bir açıklık** verir. Açıklıkta öldürürsen bir şey olur, öldürmezsen başka bir şey.
   - **Yapı (öneri):** zincir, Heroine'le Kılıç Ustası Ayaz'ın gebelik boyunca kurduğu form dizisidir (§1.7): her ay bir form. **Sekiz form saldırıdır; dokuzuncu ay açıklıktır.**
   - **Çapalar:** donmuş doğum odasında beş çapa var: Silahtar'ın tuttuğu kapı, pencere, beşik, yatak, Ebe'nin donmuş elleri. Heroine her formdan sonra bir çapaya sıçrar, bir an durur, uyarı verir ve oradan sana atılır. "Bir alandan bir alana gidip durma" budur. Hangi çapa, cümlesinin anısına göre seçilir.
@@ -343,7 +343,7 @@ Kullanıcı ilkesi: ebeveyn boss'ları daha epik. Yön (`hikaye-temeli.md` §8):
   - Risk: ahlaki seçim "doğru oynama" baskısı gibi gelebilir. Önlem: güç farkı yok; yalnız söz.
 - **Saniye anı:** "Halkım için. Senin için bile." + adın (İnsan rotasında adı Demon King söyler: o gece emrin ikinci satırında adın yazılıydı).
 - Faz 2: **kullanıcı onaylı (2026-12-05).**
-- **Faz 3 — Beş Yük (yeni öneri, 2026-12-05; epiklik isteği Demon King için de geçerli):** Heroine'in tam tersi. O hızlı ve çok; Demon King az ve devasa. Kendi boynuzunu kırar (Kırık Boynuz formunun yankısı); gard ve çağırma biter. Taşıdığı beş yükü tek tek **yere atar.** Her yük tek, devasa bir vuruştur, adını söyler ve vurduğu yerde **doğum odasının zemini yarığa açılır** (Paket 5 yarığı, bu kez dövüşün içinde açılır). Oda her yükte küçülür.
+- **Faz 3 — Beş Yük (kullanıcı onaylı 2026-12-05, dövüş içinde açılan yarıkla birlikte):** Heroine'in tam tersi. O hızlı ve çok; Demon King az ve devasa. Kendi boynuzunu kırar (Kırık Boynuz formunun yankısı); gard ve çağırma biter. Taşıdığı beş yükü tek tek **yere atar.** Her yük tek, devasa bir vuruştur, adını söyler ve vurduğu yerde **doğum odasının zemini yarığa açılır** (Paket 5 yarığı, bu kez dövüşün içinde açılır). Oda her yükte küçülür.
 
   | Yük | Vuruş | Cümle (taslak) |
   |---|---|---|
@@ -356,12 +356,12 @@ Kullanıcı ilkesi: ebeveyn boss'ları daha epik. Yön (`hikaye-temeli.md` §8):
   - Elinde atacak yük kalmayınca son kalan zemin parçasında, yarığın kıyısında diz çöker: **Pencere** (aşağıda).
   - **Açıklıkta öldürürsen:** ağır darbe onu kıyıdan iter; Demon King son zemin parçasıyla birlikte yarığa düşer. Boss'ların yarığa düşmediği kuralının tek, sahnelenmiş istisnası budur. Cümlesi kesilir; öldür dalı kendiliğinden seçilir.
   - **Açıklık geçerse:** kıyıdan kendisi geri çekilir, kırık boynuzunu sana uzatır: "Yükü bırakmayı bilmiyordum. Sen bil." Sonra mevcut ikinci seçim gelir.
-  - **Düşen silah (öneri):** "Babanın Boynuzu", Annenin Kılıcı'nın eşi. Adı Kırık Boynuz formuna çok yakın; ad ve silah türü açık karar.
+  - **Düşen silah:** **kullanıcı kararı (2026-12-05): düşürür.** Çalışma adı "Babanın Boynuzu", Annenin Kılıcı'nın eşi; Kırık Boynuz formuna yakınlığı nedeniyle ad ve silah türü 3F'de silah tasarımıyla kesinleşir. Annenin Kılıcı gibi iki sürümü var (verilen / alınan), gücü aynı.
   - **Yeni mi?** Yarık mevcut (Paket 5, elit tutunma); yeni olan yarığın dövüş sırasında vuruşun düştüğü yerde açılması. Çarpışma mevcut.
   - **Risk:** küçülen oda ile devasa vuruşlar haksız hissettirebilir. Önlem: yalnız vuruşun düştüğü şerit yarılır, kızıl çizgiyle önceden gösterilir, en küçük zemin oyuncunun rahat kaçacağı kadar kalır. Öbür ebeveyn dövüşü ayrı arenada, sağlam zeminde başlar.
 - **Yoldaşa:** Demon King yoldaşa saldırmaz, **ona emir verir:** Veşa çağrılıysa faz 3'te bir kez durur ve 2 sn saldırmaz (eski efendisinin sesi). Veşa'nın kırgınlık nedeni "Demon King'i öldür" kararı burada anlam kazanır.
 
-**Pencere (iki ebeveynin ortak kuralı, öneri):** Faz 3, oyuncu zinciri hasarsız geçince bir açıklıkla biter: 3,5 sn. Bu sürede ebeveynin canı yalnız ağır darbeyle düşer ve kalan can iki-üç ağır darbelik ayarlanır.
+**Pencere (iki ebeveynin ortak kuralı; kullanıcı onaylı 2026-12-05, menüsüz):** Faz 3, oyuncu zinciri hasarsız geçince bir açıklıkla biter: 3,5 sn. Bu sürede ebeveynin canı yalnız ağır darbeyle düşer ve kalan can iki-üç ağır darbelik ayarlanır.
 - Açıklıkta öldürmek: cümle kesilir, ebeveynin eşyası "alınır", öldür dalı menüsüz seçilir.
 - Açıklık geçerse: cümle tamamlanır, eşya "verilir", ardından mevcut bırak / öldür seçimi gelir.
 - Neden: kullanıcının "o sürede öldürürsek farklı, öldüremezsek farklı" isteği. Karar bir menüde değil, kılıcı indirip indirmemekte verilir.
@@ -396,8 +396,8 @@ Oyuncunun öğrenmesi gereken gerçekten yeni kural: **üç** (Örs'ün geri ver
 ## 6. En riskli fikirler (tutmazsa ilk atılacaklar)
 Kullanıcı Örs'ü, saklanma sayacını, Ebe'nin yaşlanmasını ve "koru" emrini onayladı (2026-12-05); riskleri kayıtta kalır. "Senin silahınla" fikri reddedildi.
 1. **Örs Parçası** saldırganlığı cezalandırıyor gibi gelebilir (onaylı; oynanınca bakılır).
-2. **Pencere** öldür / bırak seçimini menüsüz yapar; kazara öldürme riski (yeni, onay bekliyor).
-3. **Demon King faz 3'te küçülen zemin** haksız hissettirebilir (yeni, onay bekliyor).
+2. **Pencere** öldür / bırak seçimini menüsüz yapar; kazara öldürme riski (onaylı; önlem yalnız ağır darbe).
+3. **Demon King faz 3'te küçülen zemin** haksız hissettirebilir (onaylı; oynanınca bakılır).
 4. **Demon King faz 2'deki saklanma sayacı** "doğru oynama" baskısı gibi gelebilir (onaylı).
 5. **Ebe'nin yaşlanması** suçluluk baskısı yaratabilir (onaylı).
 6. **Demon King'in emri "koru"** iki ebeveyni de yumuşatma riski taşıyor; emrin ikinci satırı (kalbini getir) bunu dengeler (onaylı).
@@ -418,9 +418,13 @@ Kullanıcı Örs'ü, saklanma sayacını, Ebe'nin yaşlanmasını ve "koru" emri
 | 9 | Ebeveynler | Heroine faz 3 senin silahınla **hayır:** Annenin Kılıcı'yla gelsin, en sonunda onu biz alalım. Faz 3 çok hızlı, alandan alana, her saldırıda gitgide duygusallaşan sözler, hepsi savuşturulunca büyük açıklık; açıklıkta öldürmek ile öldürememek farklı sonuç. Aynı epiklik Demon King'de de olsun. Demon King faz 2 **uygun.** Öbür ebeveynin faz 1'siz gelmesi **uygun.** |
 | 10 | Emrin "bebeği koru... ve kalbini getir" olması | **Evet.** |
 
-### 7.2 Yeni açık kararlar (bu turun önerileri)
-1. Heroine faz 3 "Dokuz Ay" (§4.4): sekiz form + dokuzuncu ay açıklık, çapalar, vurulunca ayın tekrarlanması uygun mu? Cümle taslakları?
-2. Pencere kuralı: açıklıkta öldürmek öldür dalını **menüsüz** seçsin mi, yoksa açıklık yalnız sahneyi değiştirip menü yine gelsin mi?
-3. Demon King faz 3 "Beş Yük" ve dövüş içinde açılan yarık uygun mu?
-4. Kılıç Ustası Ayaz (§1.7): Heroine'in form dizisini bilen eski hocası olması uygun mu? Ad?
-5. Demon King'in düşürdüğü silah: "Babanın Boynuzu" mu, başka bir ad mı, ya da hiç silah düşürmesin mi?
+### 7.2 İkinci tur kararları (kullanıcı, 2026-12-05)
+| # | Soru | Karar |
+|---|---|---|
+| 1 | Heroine faz 3 "Dokuz Ay": sekiz form + açıklık, çapalar, ay tekrarı, cümle taslakları | **Uygun.** |
+| 2 | Pencere: açıklıkta öldürmek öldür dalını menüsüz mü seçsin? | **Menüsüz.** |
+| 3 | Demon King faz 3 "Beş Yük" ve dövüş içinde açılan yarık | **Uygun.** |
+| 4 | Kılıç Ustası Ayaz, Heroine'in hocası; ad | **Uygun.** |
+| 5 | Demon King silah düşürsün mü? | **Düşürsün.** Çalışma adı "Babanın Boynuzu"; ad ve tür 3F'de kesinleşir. |
+
+Kalan riskler §6'da; oynanınca ilk bakılacaklar Pencere'de kazara öldürme ve Beş Yük'te küçülen zemin.
