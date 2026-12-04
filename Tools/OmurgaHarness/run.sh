@@ -80,11 +80,8 @@ RSP="$OUT/build.rsp"
   echo "\"$HERE/EdgeWave2Tests.cs\""
   echo "\"$HERE/CombatV3OlcuTests.cs\""
   echo "\"$HERE/CalloutAudioTests.cs\""
-<<<<<<< HEAD
   echo "\"$HERE/SesIcerigiTests.cs\""
-=======
   echo "\"$HERE/TempoPediaTests.cs\""
->>>>>>> hat-2b/tempopedia
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 
