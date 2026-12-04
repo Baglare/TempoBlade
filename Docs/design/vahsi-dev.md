@@ -1,12 +1,12 @@
 # Vahşi ve Dev; yarık zekâsı (Dalga 3, hat 3D)
 
-Durum: **uygulandı, kullanıcının Play denemesi bekleniyor (2026-12-04).** Dal `hat-3d/vahsi-dev`. Bu belge iki düşmanın kimliğini, davranışını, dengesini, oda yerleşimini, bütün düşmanlar için yarık zekâsını, üretim sonucunu ve doğrulama durumunu tutar. Kararlar asistanındır; kullanıcı onayı bekleyenler sondaki "Açık kararlar"dadır.
+Durum: **uygulandı (2026-12-04); kullanıcı kararları işlendi (2026-12-05, §11). Play denemesi bekleniyor.** Oyundaki adlar artık **Zemberek** ve **Kıyıcı**; belgede eski adlar (Vahşi, Dev) iç ad olarak geçebilir. Dal `hat-3d/vahsi-dev`. Bu belge iki düşmanın kimliğini, davranışını, dengesini, oda yerleşimini, bütün düşmanlar için yarık zekâsını, üretim sonucunu ve doğrulama durumunu tutar. Kararlar asistanındır; kullanıcı onayı bekleyenler sondaki "Açık kararlar"dadır.
 
 ## 1. Özet
 
 | | Vahşi (`EnemyBerserker`) | Dev (`EnemyColossus`) |
 |---|---|---|
-| Kimlik (öneri ad) | **Zemberek** (`enemy_mainspring`) | **Kıyıcı** (`enemy_shoveler`) |
+| Kimlik (oyundaki ad, kullanıcı kararı) | **Zemberek** (`enemy_mainspring`) | **Kıyıcı** (`enemy_shoveler`) |
 | Bir cümle | Kurulmuş bir yay: boşalana kadar durmaz, kenarı görmez. | Kıyı ile kıyıcının arasında: oyuncuyu yarığa kürer; arkasına geçen onu yarığa gönderir. |
 | Yarık kuralı | Kenardan çekinmez; ağır darbeyle **hemen** düşer. | Kenardan çekinir; ağır darbede **tutunur**, ikinci vuruş düşürür. |
 | Denge | Taban 16 → **18**, 8/8 hamle bantta (açık kapandı). | Değişmedi (14, 2/2 bantta). |
@@ -26,7 +26,7 @@ Yeni mekanik sayısı bilerek düşük tutuldu: oyuncunun öğreneceği yeni kur
 - **Fikir:** adı Türkçe bir sözcük oyunu. "Kıyı" yarığın kenarıdır, "kıyıcı" acımadan kesen. Düşmanın görevi oyuncuyu kıyıya kürümek. Kodda zaten olan bölgesel zayıflık (arkadan ×2,2 denge hasarı) görünüşe çevrildi: ön sağlam taş, arka çatlak ve ışık sızıyor. Arkaya geçen oyuncu zayıf noktayı görür.
 - **Ters çevirme anı:** Kıyıcı oyuncuyu kenara sıkıştırır. Oyuncu atılmayla arkasına geçerse yarığa dönük kalan Kıyıcı'dır. Tek ağır sırt darbesi onu kenarda tutundurur (`IRiftTeeter`, elitle aynı 1,1 sn), ikinci vuruş yarığa düşürür. Yeni kural yok; elitlerin tutunma kuralı bu sınıfa da açıldı.
 
-Oyundaki adlar hâlâ "Vahşi" ve "Dev"dir (TempoPedia, callout). "Zemberek" ve "Kıyıcı" öneridir (Açık karar 1).
+Oyundaki adlar **Zemberek** ve **Kıyıcı** (kullanıcı kararı 2026-12-05): `EnemySO.enemyName`, TempoPedia sayfaları ve kurulum aracı (`CombatOverhaulSetup`). Kod sınıfları (`EnemyBerserker`, `EnemyColossus`) ve varlık adları değişmedi.
 
 ## 3. Davranış
 Zemberek'in zincir, hücum, geniş süpürme, sıçrayıp ezme ve elit öfke kuralları, Kıyıcı'nın yer vuruşu, süpürme, süper zırh ve bölgesel zayıflığı değişmedi (Combat V3 / Overhaul kodu). Bu hatta değişen yalnızca şunlar:
@@ -68,7 +68,7 @@ Kullanıcı isteği: düşmanlar yarığı tanısın, kendiliğinden düşmesin,
 | Çekinmeyenlerin payı | 0,35 m | Zemberek, boss, mini boss |
 | Atılma kısalır: taahhüt edilen atılmanın bitişi kenara 1,1 m'den yakın olmaz | 1,1 m | çekinenler |
 | Sıkıştırma: oyuncu kenara 3,5 m'den yakınsa yaklaşan ve bekleyen düşman oyuncunun açık tarafına dizilir (kişi başı sabit ±55° yayılım) | 3,5 m | `CornersAtRift` (varsayılan hepsi) |
-| Sıkıştırma, saldırı kararı: kendi açısından 35°'den uzak düşman vurmadan önce en çok 1,2 sn yer değiştirir (menzil içindeyse aynı uzaklıkta yan adım), sonra 2 sn serbest saldırır | 1,2 / 2 sn | taban konumlanmayı kullananlar: Piyade, Düellocu, Vahşi, Dev (konumlanmasını kendisi yazan türler beklemez: boss, suikastçı, kamikaze, muhafızlar, menzilliler) |
+| Sıkıştırma, saldırı kararı: kendi açısından 35°'den uzak düşman vurmadan önce en çok **0,6 sn** yer değiştirir (menzil içindeyse aynı uzaklıkta yan adım), sonra 2 sn serbest saldırır (kullanıcı kararı 2026-12-05: baskı artsın; önce 1,2 sn) | 0,6 / 2 sn | taban konumlanmayı kullananlar: Piyade, Düellocu, Vahşi, Dev (konumlanmasını kendisi yazan türler beklemez: boss, suikastçı, kamikaze, muhafızlar, menzilliler) |
 | Toplanma: kayıtlı `Rally` noktası varken saldırı kararı gelene kadar oraya yönelir | — | bütün `EnemyBrain` |
 
 - **Kim çekinir:** `EnemyBrain.HeedsRiftEdge`, varsayılan olarak Normal ve Elit sınıflardır, yani yarığa düşebilenler. Boss ve mini boss düşmez, yalnız dolaşır. Zemberek bilerek çekinmez.
@@ -154,7 +154,7 @@ Bütün koşular izole kopyada (`D:/TempoBladeStudio/unity/TempoBlade`), sırayl
 
 ## 9. Denenmeyen ve bilinen sınırlar
 - **Saldırı başladıktan sonra açı değişmez.** Sıkıştırma kararı vurmadan önce verilir. Başlamış bir hamle (hazırlık, darbe, toparlanma) durduğu açıdan biter; zincirin sonraki adımı da beklemeden gelir. Bu yüzden bir düşman açık tarafa geçmeden bir zincir bitirebilir.
-- **Kurma anahtarı sabit hızda döner.** Öfkeye bağlı hızlanma için çalışma zamanı kancası yok (Açık karar 5).
+- **Kurma anahtarı durumu okutur (2026-12-05, açık karar 5):** `IVisualSpinRate` kancası (`AstralCharacterVisual`). Zemberek'te boşta ×1, zincir ve hücumda ×1,6, elit öfkesinde ×2,6; zincir sonu açıklığında durur ("boşaldı, şimdi senin"). Hız ~0,15 sn'de geçer. Yalnız görünüm; `vahsidev` senaryosu `anahtarAciklikDurur` ile ölçer. Oyunda gözle okunurluğu denenmedi.
 - **Kumaş kemikleri ve temas testleri koşmadı.** Zemberek'in eteğindeki 8 kumaş kemiği yalnız `char build` ölçüsünden geçti; oyunda sallanma ve çarpışma gözle denenmedi. `char_deform` (deformasyon denetimi) de çalıştırılmadı.
 - **Performans ölçülmedi.** Zemberek 16 bin üçgen; kalabalık bir odada (Dev + Vahşi + 4 düşman) kare süresi ölçülmedi.
 - **Vahşi RTL klibinin toparlanması oyundakinden uzun** (0,45 sn ve 0,12 sn). Oyunda zincirin sonraki adımı keser. Zincir dışında tek başına oynarsa (sürücü yakın hamle ararsa) klip hızlandırılır.
@@ -167,15 +167,17 @@ Bütün koşular izole kopyada (`D:/TempoBladeStudio/unity/TempoBlade`), sırayl
 - **Zemberek kenarı görmediği için kolay av olabilir.** Yarıklı odalarda oyuncu onu sürekli yarığa gönderebilir; bu bir fırsat olarak tasarlandı, ama Vahşi'nin tehdidini düşürebilir. Ölçü: Play'de Zemberek'in kaçta kaçı yarıktan ölüyor.
 - **Kıyıcı'nın kürek silueti** ağır silah okumasına güvenir. Yere vuruş ve süpürme aynı silahla yapılır; oyuncu iki saldırıyı yalnızca hazırlık pozundan ayırır.
 - **Genel hareket katmanı herkesi etkiler.** Dolaşma bütün düşmanlarda açıktır. `odalar` ve `oyun` regresyonu geçti, ama dar arenalarda kenar bandının (1,6 m) düşmanları yavaşlatması dövüş temposunu düşürebilir.
-- **Kenarda saldırı temposu düşer.** Son kodla iki ölçüde vuruş anları %3–4 azaldı, konumlanma süresi %6–9 arttı (ara sürümlerde %10–18 ve %50 idi). Kenar hem tehlikeli hem kısa bir nefes oluyor; bu, "oyuncu kenarda baskı hisseder" amacına ters düşebilir. Ayar noktaları `RiftAwareness.CornerHold` (1,2 sn) ve `CornerFree` (2 sn).
+- **Kenarda saldırı temposu düşer.** Son kodla iki ölçüde vuruş anları %3–4 azaldı, konumlanma süresi %6–9 arttı (ara sürümlerde %10–18 ve %50 idi). Kenar hem tehlikeli hem kısa bir nefes oluyor; bu, "oyuncu kenarda baskı hisseder" amacına ters düşebilir. Ayar noktaları `RiftAwareness.CornerHold` (0,6 sn, 2026-12-05'e kadar 1,2) ve `CornerFree` (2 sn). Kısaltma nefes payını yarıya indirir; sıkıştırmanın ölçülen etkisi de azalabilir.
 - **Yan doğuş geometriye bağlı.** Room_07'de yarık arka duvara yaslı; oyuncunun bir yanı duvar. Sıkıştırma testi o yandaki düşmanları öbür yandan, biraz daha uzaktan doğurur. Ölçü yine "yandan yaklaşan düşman açık tarafa kayıyor mu" sorusunu sorar, ama iki yandan gelen kalabalığı denemez.
 - **Kıyıcı'nın yatay savuruşu 200°.** Klip arkaya kadar savrulur. Oyunda isabet yayı geniş olduğu için okunur, ama küreğin sırttan dönmesi kamera açısında gövdeyle örtüşebilir.
 
-## 11. Açık kararlar
-1. **Adlar:** oyunda "Vahşi" ve "Dev" mi kalsın, yoksa "Zemberek" ve "Kıyıcı" mı olsun? Bugün yalnız belgede ve kodda öneri olarak duruyorlar.
-2. **Zemberek'in kenarı görmemesi:** fırsat olarak kalsın mı, yoksa öfkede değil de yalnız zincir sırasında mı görmesin? (Bugün hiç görmüyor.)
-3. **Kıyıcı'nın tutunması:** elitlerle aynı süre (1,1 sn) mi kalsın? Büyük gövdenin tutunması daha uzun olabilir; ters çevirme anı daha okunur olur, ama kolaylaşır.
-4. **Sıkıştırma gücü:** yarıklı odalarda düşmanlar açık tarafa diziliyor. Play'de fazla sert gelirse eşik (3,5 m) ve yayılım (±55°) düşürülsün mü?
-5. **Kurma anahtarının hızı:** öfkede hızlanıp zincir sonunda durması (görsel okuma) için küçük bir çalışma zamanı kancası gerekiyor; yapılsın mı? (Bölüm 9.)
-6. **Yerleşim:** yedi yerleşimin hepsi yarıklı arenada. Usta zorlukta Vahşi'nin ilk karşılaşması Room_07'de. Daha geç mi gelsin?
-7. **Vurmadan önce yer değiştirme:** kenardaki oyuncuya düşman önce açık tarafa geçiyor (en çok 1,2 sn). Bu nefes payı kalsın mı, yoksa süre kısaltılıp (ör. 0,6 sn) baskı mı artırılsın? Kısaltmak sıkıştırmanın ölçülen etkisini de azaltır.
+## 11. Kararlar (kullanıcı, 2026-12-05)
+| # | Soru | Karar |
+|---|---|---|
+| 1 | Adlar | **Zemberek ve Kıyıcı.** Oyunda uygulandı. |
+| 2 | Zemberek'in kenarı görmemesi | **Fırsat olarak kalır** (hiç görmez). |
+| 3 | Kıyıcı'nın tutunması | **Elitlerle aynı, 1,1 sn.** |
+| 4 | Sıkıştırma gücü (3,5 m, ±55°) | **Şimdilik aynı.** Kullanıcı Play'de denemedi; sert gelirse düşürülür. |
+| 5 | Kurma anahtarı kancası | **Yapıldı:** zincirde ve öfkede hızlanır, açıklıkta durur (bölüm 9). |
+| 6 | Yerleşim | **Room_07 kalır.** |
+| 7 | Vurmadan önce yer değiştirme | **Baskı artsın:** 1,2 sn → 0,6 sn (`CornerHold`). |

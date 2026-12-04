@@ -124,8 +124,9 @@ public static class RiftAwareness
     public const float LungeEdge = 1.1f;
     /// <summary>Sikistirma: oyuncu bir boslugun kenarina bu kadar (sahne metresi) yakinsa dusmanlar acik tarafa dizilir.</summary>
     public const float CornerReach = 3.5f;
-    /// <summary>Sikistirma: acik tarafa gecmemis dusman vurmadan once en cok bu kadar (sn) yer degistirir.</summary>
-    public const float CornerHold = 1.2f;
+    /// <summary>Sikistirma: acik tarafa gecmemis dusman vurmadan once en cok bu kadar (sn) yer degistirir. Kullanici karari
+    /// (2026-12-05, vahsi-dev.md acik karar 7): 1,2 sn'lik nefes payi 0,6'ya indi, baski artti.</summary>
+    public const float CornerHold = 0.6f;
     /// <summary>Sikistirma: bekleme penceresinden sonra bu kadar (sn) serbestce saldirir; sonra pencere yeniden acilabilir.</summary>
     public const float CornerFree = 2.0f;
     /// <summary>Sikistirma acik mi. Oyun hep acik calisir; yalniz Unity testi karsilastirma icin bir sure kapatir.</summary>

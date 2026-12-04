@@ -12,7 +12,7 @@ using UnityEngine;
 /// inis alan darbesi). Elit momentum ofkesi (MomentumRage): oyuncuya inen darbeler, normal Parry'ye dayanan zincir ve
 /// zirhla alinan darbeler ofke biriktirir; kazanilan Clash momentumu da acar; ofke etkinken ofke zinciri secilir.
 /// </summary>
-public class EnemyBerserker : EnemyBrain
+public class EnemyBerserker : EnemyBrain, IVisualSpinRate
 {
     [Header("Vahsi")]
     [Tooltip("Zincir sirasinda bu sureden kisa sersemlemeler zinciri kesmez.")]
@@ -168,6 +168,19 @@ public class EnemyBerserker : EnemyBrain
             CombatCallout.Show(CalloutCatalog.BerserkWinded, transform.position + Vector3.up * 1.6f);
         }
     }
+
+    [Header("Kurma anahtari (gorunum)")]
+    [Tooltip("Ofkede (elit) sirttaki kurma anahtarinin hiz carpani.")]
+    public float keySpinRage = 2.6f;
+    [Tooltip("Zincir ve hucum sirasinda kurma anahtarinin hiz carpani.")]
+    public float keySpinChain = 1.6f;
+
+    /// <summary>
+    /// Kurma anahtari durumu okutur: zincirde hizlanir, ofkede daha da hizlanir, zincir sonu acikliginda durur ("bosaldi,
+    /// simdi senin"). Kullanici karari 2026-12-05 (vahsi-dev.md acik karar 5). Yalniz gorunum.
+    /// </summary>
+    public float VisualSpinRate =>
+        IsDying || Time.time < openingUntil ? 0f : RageActive ? keySpinRage : InChain ? keySpinChain : 1f;
 
     public override float BalanceDamageMultiplierFor(Vector2 hitDirection) =>
         Time.time < openingUntil ? openingBalanceMultiplier : 1f;

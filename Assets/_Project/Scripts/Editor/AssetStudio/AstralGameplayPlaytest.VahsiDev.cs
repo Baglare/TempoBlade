@@ -406,6 +406,23 @@ public static partial class AstralGameplayPlaytest
             rows.Add(prefabs[i] + " hamle klipleri: " + string.Join(", ", moves));
             Check("v2Saldiri:" + prefabs[i], attacks > 0 && own == attacks, own + "/" + attacks);
         }
+        // Kurma anahtari kancasi (acik karar 5): zincir sonu acikliginda durur, aciklik bitince yeniden doner.
+        var spring = shown.Count > 0 ? shown[0] as EnemyBerserker : null;
+        AstralCharacterVisual sv = spring != null ? spring.GetComponentInChildren<AstralCharacterVisual>(true) : null;
+        var openingField = typeof(EnemyBerserker).GetField("openingUntil", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        float idleRate = sv != null ? sv.SpinRate : -1f, openRate = -1f, backRate = -1f;
+        if (spring != null && sv != null && openingField != null)
+        {
+            openingField.SetValue(spring, Time.time + 1.0f);
+            yield return Seconds(0.4);
+            openRate = sv.SpinRate;
+            yield return Seconds(1.0);
+            backRate = sv.SpinRate;
+        }
+        rows.Add("kurma anahtari hizi: bos " + idleRate.ToString("F2") + ", aciklik " + openRate.ToString("F2") + ", sonra " + backRate.ToString("F2"));
+        Check("anahtarAciklikDurur", Mathf.Abs(idleRate - 1f) < 0.05f && openRate >= 0f && openRate < 0.05f && Mathf.Abs(backRate - 1f) < 0.05f,
+            idleRate.ToString("F2") + "/" + openRate.ToString("F2") + "/" + backRate.ToString("F2"));
+
         foreach (EnemyBase e in shown) if (e != null) e.Stun(0f);
         yield return Seconds(1.0);
         Shot("vd_govdeler");

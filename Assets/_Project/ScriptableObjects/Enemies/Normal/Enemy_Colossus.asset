@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f74698ce1843bc347ad04868f7bb8635, type: 3}
   m_Name: Enemy_Colossus
   m_EditorClassIdentifier: Assembly-CSharp::EnemySO
-  enemyName: Dev
+  enemyName: "K\u0131y\u0131c\u0131"
   prefab: {fileID: 1114368208923853959, guid: de2ffca1fe2df8540b3490d948c57102, type: 3}
   maxHealth: 320
   damage: 14

@@ -54,8 +54,8 @@ public static class CombatOverhaulSetup
 
         string plan =
             "Şunlar oluşturulacak ya da eksikleri tamamlanacak:\n\n" +
-            "• " + BerserkerSOPath + " (Vahşi: 150 can, 16 hasar, orta duruş)\n" +
-            "• " + ColossusSOPath + " (Dev: 320 can, 22 hasar, süper zırh)\n" +
+            "• " + BerserkerSOPath + " (Zemberek: 150 can, 16 hasar, orta duruş)\n" +
+            "• " + ColossusSOPath + " (Kıyıcı: 320 can, 22 hasar, süper zırh)\n" +
             "• " + BerserkerPrefabPath + " (Enemy_Melee varyantı; EnemyMelee → EnemyBerserker)\n" +
             "• " + ColossusPrefabPath + " (Enemy_Boss varyantı, ölçek ×" + ColossusScaleOfBoss.ToString("0.00") + "; EnemyBoss → EnemyColossus)\n\n" +
             "Var olan asset'lerdeki tasarımcı değerlerine dokunulmaz. Odalara eklenmez (RoomSO dalgalarına kendin ekle).\n" +
@@ -70,7 +70,7 @@ public static class CombatOverhaulSetup
         EnemySO meleeSO = AssetDatabase.LoadAssetAtPath<EnemySO>(MeleeSOPath);
         EnemySO bossSO = AssetDatabase.LoadAssetAtPath<EnemySO>(BossSOPath);
 
-        EnemySO berserker = EnsureEnemySO(BerserkerSOPath, "Vahşi", so =>
+        EnemySO berserker = EnsureEnemySO(BerserkerSOPath, "Zemberek", so =>
         {
             so.maxHealth = 150f; so.damage = 16f; so.moveSpeed = 3.8f; so.goldDrop = 12;
             so.detectionRange = 9f; so.attackRange = 2.2f; so.attackCooldown = 2f;
@@ -83,7 +83,7 @@ public static class CombatOverhaulSetup
             };
         }, log);
 
-        EnemySO colossus = EnsureEnemySO(ColossusSOPath, "Dev", so =>
+        EnemySO colossus = EnsureEnemySO(ColossusSOPath, "Kıyıcı", so =>
         {
             so.maxHealth = 320f; so.damage = 22f; so.moveSpeed = 2.4f; so.goldDrop = 25;
             so.detectionRange = 10f; so.attackRange = 2.6f; so.attackCooldown = 3f;

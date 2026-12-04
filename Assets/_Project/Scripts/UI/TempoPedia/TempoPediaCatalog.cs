@@ -200,20 +200,20 @@ public static class TempoPediaCatalog
             .Death(1, "Seni Bağlayıcının çağırdığı Muhafızdan tuttum. Çağrıyı yarıda kes.")
             .Death(2, "Bağlı düşmana vurduğun darbe bölünür. Önce bağı kopar.");
 
-        Enemy(all, "Enemy_Berserker", "Vahşi", "Üç darbede durmayan")
+        Enemy(all, "Enemy_Berserker", "Zemberek", "Üç darbede durmayan")
             .Open("Üç darbeyle gelir ve üçünde de durmaz. Kısa sendelemeler zincirini kesmez.")
             .Tier(1, "Seni nasıl okur: uzaklaşırsan atılır. Sıçrayıp ezmenin dairesi uyarı anında yere kilitlenir.")
             .Tier(2, "Zaafı: üçüncü darbe ağırdır ve Parry'lenmez; çarpış ya da kaç. Ardından büyük bir açıklık bırakır: o an senindir. Gard ve denge kırılması zincirini keser.")
-            .Tier(3, "Vahşiler o gece çatlayan yıldızın sesini öfke diye duydu. O ses hâlâ kulaklarında.")
-            .Death(1, "Seni bir Vahşinin üçüncü darbesinden tuttum. Üçüncüyü Parry'lemeye çalışma.")
+            .Tier(3, "Zemberekler o gece çatlayan yıldızın sesiyle kuruldu ve hâlâ boşalmadı. Sırtındaki anahtar hızlanıyorsa geliyordur; durduysa boşalmıştır.")
+            .Death(1, "Seni bir Zemberek'in üçüncü darbesinden tuttum. Üçüncüyü Parry'lemeye çalışma.")
             .Death(2, "İniş dairesi kilitlenmişti; sen hâlâ içindeydin.");
 
-        Enemy(all, "Enemy_Colossus", "Dev", "Yavaş ve ağır")
+        Enemy(all, "Enemy_Colossus", "Kıyıcı", "Yavaş ve ağır")
             .Open("Büyük, yavaş, ağır. Kısa sendelemeler ona işlemez; yalnız denge kırılması onu durdurur.")
             .Tier(1, "Seni nasıl okur: yer vuruşu bir alanı kaplar, süpürmesi önündeki her şeyi alır.")
             .Tier(2, "Zaafı: yavaş döner. Yanına, en iyisi arkasına geç: arkadan gelen vuruş dengesini çok daha hızlı kırar. Süpürmesi Parry'lenmez ve çarpışmada çok güçlüdür.")
-            .Tier(3, "Devler saniyenin dışında büyüdü. Onlar için yirmi yıl bir nefestir; hâlâ o geceye doğru yürüyorlar.")
-            .Death(1, "Seni bir Devin süpürmesinden tuttum. Önünde durma, yanına yürü.")
+            .Tier(3, "Kıyıcılar saniyenin dışında büyüdü. Onlar için yirmi yıl bir nefestir; hâlâ o geceye doğru yürüyorlar.")
+            .Death(1, "Seni bir Kıyıcının süpürmesinden tuttum. Önünde durma, yanına yürü.")
             .Death(2, "Yer vuruşu bir alandır. Dash ile dışına çık.");
     }
 
@@ -308,12 +308,12 @@ public static class TempoPediaCatalog
         Page(all, "mekanik.carpisma", PediaCategory.Mekanikler, "Çarpışma", "Kılıç kılıca", null)
             .Open("Saldırın düşmanın saldırısıyla aynı anda inerse kılıçlar çarpışır. Kazanan karşısındakini geri iter; ezici kazanan gardını da kırar.")
             .Open("Çarpışmada silahının ağırlığı ve savuruşunun türü önemlidir: silah sayfasındaki Clash ekseni bunu gösterir.")
-            .Count(PediaRules.KeyClash, 10, "Parry'lenmeyen ağır darbelerin çoğu çarpışılabilir: Düellocunun ağır inişi, Muhafızın ceza vuruşu, Vahşinin üçüncü darbesi.");
+            .Count(PediaRules.KeyClash, 10, "Parry'lenmeyen ağır darbelerin çoğu çarpışılabilir: Düellocunun ağır inişi, Muhafızın ceza vuruşu, Zemberek'in üçüncü darbesi.");
 
         Page(all, "mekanik.gard", PediaCategory.Mekanikler, "Gard ve Denge", "Üç ayrı kaynak", null)
             .Open("Düşmanların canı, gardı ve dengesi ayrı kaynaklardır. Gard önden gelen darbeyi azaltır; bitince bir süre açık kalır.")
             .Open("Denge ağır darbelerle düşer; kırılınca düşman sendeler. Gard ve denge birlikte kırılırsa çifte kırılma olur: uzun bir açıklık.")
-            .Count(PediaRules.KeyDoubleBreak, 3, "Arkadan ve yandan gelen vuruşlar bazı düşmanların dengesini çok daha hızlı kırar: Muhafız ve Dev en belirgin olanlar.");
+            .Count(PediaRules.KeyDoubleBreak, 3, "Arkadan ve yandan gelen vuruşlar bazı düşmanların dengesini çok daha hızlı kırar: Muhafız ve Kıyıcı en belirgin olanlar.");
 
         Page(all, "mekanik.kizil", PediaCategory.Mekanikler, "Kızıl Uyarı", "Parry'lenmeyen", null)
             .Open("Savaş alanında parlak kızıl yalnız kritik tehdittir: Parry'lenmeyen saldırının uyarısı.")

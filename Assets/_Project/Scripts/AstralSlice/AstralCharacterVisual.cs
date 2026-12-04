@@ -7,6 +7,15 @@ using UnityEngine;
 /// AstralCharBridge'de bindpose'lardan olculur). Eski govde aglari silinmez, gizlenir; AstralSlice kapaninca geri acilir.
 /// Form ve kademe modullerini, goz isigini ve kumas zincirlerini surer.
 /// </summary>
+/// <summary>
+/// Donen yardimci kemiklerin (ornegin Zemberek'in kurma anahtari) hizini dusmanin durumuna baglar. Yalniz gorunum: 1 = uretimde
+/// olculen hiz, 0 = durur. Kullanici karari 2026-12-05 (vahsi-dev.md acik karar 5).
+/// </summary>
+public interface IVisualSpinRate
+{
+    float VisualSpinRate { get; }
+}
+
 [DefaultExecutionOrder(500)] // Animator ve surucu pozlarindan sonra
 [DisallowMultipleComponent]
 public class AstralCharacterVisual : MonoBehaviour
@@ -46,7 +55,9 @@ public class AstralCharacterVisual : MonoBehaviour
 
     private readonly List<Spin> spins = new List<Spin>();
     private List<string> eliteModules = new List<string>();
-    private float eliteScale = 1f, eliteEmission = 1f, normalScale = 1f, spinAngle;
+    private float eliteScale = 1f, eliteEmission = 1f, normalScale = 1f, spinAngle, spinRate = 1f;
+    /// <summary>Kancanin hedef hizina gecis (birim/sn): duruş ve hizlanma ~0,15 sn'de okunur, ani sicrama olmaz.</summary>
+    private const float SpinRateChange = 7f;
     private bool elite;
     private readonly List<Material[]> partMaterials = new List<Material[]>();
     private Material appliedShade;
@@ -237,7 +248,9 @@ public class AstralCharacterVisual : MonoBehaviour
     private void TickSpins()
     {
         if (spins.Count == 0) return;
-        spinAngle += Time.deltaTime;
+        float target = enemy is IVisualSpinRate rate ? Mathf.Max(0f, rate.VisualSpinRate) : 1f;
+        spinRate = Mathf.MoveTowards(spinRate, target, SpinRateChange * Time.deltaTime);
+        spinAngle += Time.deltaTime * spinRate;
         for (int i = 0; i < spins.Count; i++)
             if (spins[i].bone != null)
                 spins[i].bone.localRotation = spins[i].rest * Quaternion.AngleAxis(Mathf.Repeat(spinAngle * spins[i].degPerSec, 360f), spins[i].axis);
@@ -251,6 +264,9 @@ public class AstralCharacterVisual : MonoBehaviour
         appliedTier = -1; // moduller ve isima yeniden yazilir
         cloth.Reset();
     }
+
+    /// <summary>Denetim: donen kemiklerin su anki hiz carpani (1 = uretim hizi, 0 = durdu).</summary>
+    public float SpinRate => spinRate;
 
     /// <summary>Denetim: elit aglarindan kaci gorunur ve govdenin dunya olcegi.</summary>
     public int EliteState(out float worldScale, out int spinCount)
