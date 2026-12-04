@@ -18,7 +18,9 @@ public class HubInteractable : MonoBehaviour
         GoToMainMenu,
         OpenBlacksmith,
         OpenPulseRoom,
-        OpenSealAltar
+        OpenSealAltar,
+        // Yeni degerler HEP sona: sahnelerde tamsayi olarak saklanir.
+        OpenTempoPedia
     }
 
     [Header("Settings")]
@@ -166,6 +168,11 @@ public class HubInteractable : MonoBehaviour
                 // Muhur Sunagi: skill tree paneli duzenlenebilir acilir (Hub disinda panel kendini salt okunur yapar).
                 SkillTreeManager.RequestOpenPanel(true);
                 break;
+
+            case InteractionType.OpenTempoPedia:
+                // Ebe'nin defteri (TempoPedia, 2B): istasyon calisma aninda kurulur (TempoPediaStation); ayni tus kapatir.
+                TempoPediaPanel.Toggle();
+                break;
         }
     }
 
@@ -273,6 +280,8 @@ public class HubInteractable : MonoBehaviour
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Nabız Odası";
             case InteractionType.OpenSealAltar:
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Mühür Sunağı";
+            case InteractionType.OpenTempoPedia:
+                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Ebe'nin Defteri";
             default:
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Etkileşim";
         }

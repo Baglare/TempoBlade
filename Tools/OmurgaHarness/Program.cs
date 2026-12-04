@@ -62,6 +62,11 @@ public static partial class Program
         Group("24 1C: duyuru katalogu", CalloutCatalogRules);
         Group("25 1C: ses yonlendirmesi ve Parry katmanlari", AudioRoutingRules);
         Group("26 1C: ses siniri ve varyasyon", AudioBudgetRules);
+        Group("27 2B: TempoPedia sayac esikleri", PediaThresholds);
+        Group("28 2B: olum de ogretir (sinirli ipucu)", PediaDeathHints);
+        Group("29 2B: Dene alistirmalari sira sira", PediaTrials);
+        Group("30 2B: defter kaydi ve eski kayit gocu", PediaSaveCompat);
+        Group("31 2B: sayfa katalogu", PediaCatalogRules);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

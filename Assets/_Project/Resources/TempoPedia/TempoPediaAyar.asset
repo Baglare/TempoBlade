@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56499d88997f4b21a9d01887f5e2ebeb, type: 3}
+  m_Name: TempoPediaAyar
+  m_EditorClassIdentifier: Assembly-CSharp::TempoPediaTuningSO
+  killTiers: 050000000f0000001e000000
+  deathHintCap: 2
+  deathBlameSeconds: 6
+  echoEnemies:
+  - {fileID: 11400000, guid: 3f788deb4bb1a8741bc5cc8299315635, type: 2}
+  weaponDatabase: {fileID: 11400000, guid: a839c4e42a1a7514ea18c44c986c0e4d, type: 2}
