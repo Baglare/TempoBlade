@@ -10,7 +10,10 @@ using UnityEngine;
 /// - Yarik: kenarinda agir darbe alan ve yarigin icine dogru vurulan dusman duser. Agir darbe silah verisinden okunur:
 ///   darbenin denge (gard) baskisi dusmanin en cok dengesinin AstralArenaCatalog.rift.heavyPressure01 payini gecer ya da
 ///   dengeyi kirar (baski = hasar x silahin stabilityDamageMultiplier x eylem carpani). Kim duser de veridedir: siradan
-///   dusman (normalFalls), elit (eliteFalls, varsayilan dusmez); boss ve mini boss hic dusmez; IRiftFallImmune tasiyan dusmez.
+///   dusman (normalFalls), elit (eliteFalls); boss ve mini boss hic dusmez; IRiftFallImmune tasiyan dusmez.
+///   Elit tutunmasi (eliteTeeterSeconds > 0): elit ilk agir darbede dusmez, kenarda tutunup sendeler (yerinde sabit,
+///   sersem). Bu sure icinde gelen ikinci bir birincil vurus (agir olmasi ya da yariga bakmasi gerekmez) onu dusurur;
+///   gelmezse elit toparlanir ve yariktan geri itilir. Dusurmek kisa yol degil, kazanilan bir andir.
 ///   Dusen dusman normal olum yolundan olur (TakeSecondaryDamage -> Die: OnAnyEnemyKilled, RoomManager.OnEnemyDied,
 ///   OnEnemyRewardDeath); ikincil hasar oldugu icin Tempo ve birincil odul yoktur. Yarik oyuncuya ve Dash'e kati engeldir,
 ///   mermiye degil (ProjectilePassThrough).
@@ -59,6 +62,19 @@ public class AstralArenaProps : MonoBehaviour
     private readonly List<Prop> props = new List<Prop>();
     private readonly List<Swing> swings = new List<Swing>();
     private readonly List<EnemyBase> falling = new List<EnemyBase>();
+
+    /// <summary>Kenarda tutunan elit: ne zaman basladi, ne zaman toparlanir, hangi yarik, hangi noktaya sabit.</summary>
+    private class Teeter
+    {
+        public float start, end;
+        public AstralArenaData.Rift rift;
+        public Vector2 pin;
+    }
+    private readonly Dictionary<EnemyBase, Teeter> teetering = new Dictionary<EnemyBase, Teeter>();
+    /// <summary>Tutunmayi baslatan darbeyle ayni savurusun ardisik isabetleri (cift kilic) ikinci vurus sayilmaz.</summary>
+    public const float TeeterGrace = 0.18f;
+    /// <summary>Toparlanan elit yariktan bu kadar geri itilir.</summary>
+    public const float TeeterRecoverPush = 1.0f;
     private Collider2D[] buffer = new Collider2D[24];
     private AstralArenaData arena;
     private AstralEnvironment environment;
@@ -69,6 +85,10 @@ public class AstralArenaProps : MonoBehaviour
     public int Count => props.Count;
     public int SpentCount { get { int n = 0; foreach (Prop p in props) if (p.spent) n++; return n; } }
     public int RiftFalls { get; private set; }
+    /// <summary>Elit tutunmalari ve toparlanmalari (test okur).</summary>
+    public int RiftTeeters { get; private set; }
+    public int RiftRecoveries { get; private set; }
+    public bool IsTeetering(EnemyBase enemy) => enemy != null && teetering.ContainsKey(enemy);
 
     private AstralArenaCatalog.RiftRules riftRules = new AstralArenaCatalog.RiftRules();
 
@@ -126,6 +146,7 @@ public class AstralArenaProps : MonoBehaviour
             if (combat != null) Strike(combat.transform.position, s);
         }
         foreach (Prop p in props) TickSlab(p);
+        TickTeeters();
     }
 
     private void OnAttack(PlayerAttackFeedbackData data)
@@ -283,6 +304,14 @@ public class AstralArenaProps : MonoBehaviour
     {
         if (!isActiveAndEnabled || arena == null || arena.rifts == null || arena.rifts.Length == 0) return;
         if (enemy == null || !enemy.IsAlive || !CanFall(enemy) || result.ignored || result.payload.isSecondary || falling.Contains(enemy)) return;
+        if (teetering.TryGetValue(enemy, out Teeter hold))
+        {
+            // Tutunan elite ikinci birincil vurus: dusurur. Ayni savurusun ilk isabetleri sayilmaz.
+            if (Time.time - hold.start < TeeterGrace) return;
+            teetering.Remove(enemy);
+            StartCoroutine(Fall(enemy, hold.rift));
+            return;
+        }
         EnemyDamagePayload hit = result.payload;
         if (!IsHeavy(result)) return;
         Vector2 dir = hit.hitDirection.sqrMagnitude > 0.0001f ? hit.hitDirection : enemy.LastHitDirection;
@@ -296,7 +325,8 @@ public class AstralArenaProps : MonoBehaviour
             Vector2 to = rift.center - at;
             float edge = to.magnitude - rift.radius;
             if (edge > RiftEdge || Vector2.Dot(aim, to.normalized) < RiftAim) continue;
-            StartCoroutine(Fall(enemy, rift));
+            if (Teeters(enemy)) StartTeeter(enemy, rift);
+            else StartCoroutine(Fall(enemy, rift));
             return;
         }
     }
@@ -323,6 +353,51 @@ public class AstralArenaProps : MonoBehaviour
             enemy.TakeSecondaryDamage(enemy.CurrentHealth + enemy.MaxHealth, 0f, gameObject);
         }
         falling.Remove(enemy);
+    }
+
+    /// <summary>Bu dusman dusmeden once tutunur mu (elit ve tutunma suresi veride acik).</summary>
+    public bool Teeters(EnemyBase enemy) =>
+        enemy != null && enemy.CombatClass == EnemyCombatClass.Elite && riftRules.eliteTeeterSeconds > 0f;
+
+    private void StartTeeter(EnemyBase enemy, AstralArenaData.Rift rift)
+    {
+        float seconds = riftRules.eliteTeeterSeconds;
+        teetering[enemy] = new Teeter { start = Time.time, end = Time.time + seconds, rift = rift, pin = enemy.transform.position };
+        RiftTeeters++;
+        // Sersemlik saldiriyi keser; super zirhli hamle reddederse elit yine de yerinde sabit kalir (TickTeeters).
+        enemy.Stun(seconds);
+        EnemyStateFeedback.EnsureFor(enemy.gameObject)?.ShowState(EnemyStateFeedbackType.Broken, seconds);
+        SupportPulseVisualUtility.SpawnPulse(enemy.transform.position, 0.12f, 1.1f, seconds, Violet);
+        AudioManager.Play(AudioEventId.ArenaSlabCrack, gameObject, enemy.transform.position); // kenar catlar (2C sesi, ozel ses yok)
+    }
+
+    private void TickTeeters()
+    {
+        if (teetering.Count == 0) return;
+        List<EnemyBase> done = null;
+        foreach (KeyValuePair<EnemyBase, Teeter> pair in teetering)
+        {
+            EnemyBase enemy = pair.Key;
+            Teeter t = pair.Value;
+            if (enemy == null || !enemy.IsAlive || falling.Contains(enemy)) { (done ??= new List<EnemyBase>()).Add(enemy); continue; }
+            if (Time.time < t.end)
+            {
+                // Kenarda sabit: ne kendi yuruyusu ne darbenin itmesi onu kenardan oynatir.
+                var body = enemy.GetComponent<Rigidbody2D>();
+                if (body != null) { body.position = t.pin; body.linearVelocity = Vector2.zero; }
+                enemy.transform.position = t.pin;
+                continue;
+            }
+            // Toparlandi: yariktan geri itilir.
+            (done ??= new List<EnemyBase>()).Add(enemy);
+            RiftRecoveries++;
+            Vector2 into = AstralArenaData.ToGameplay(t.rift.center.x, t.rift.center.y);
+            Vector2 away = (Vector2)enemy.transform.position - into;
+            EnemyKnockback.Push(enemy, away.sqrMagnitude > 0.0001f ? away : Vector2.up, TeeterRecoverPush, 0.16f);
+            SupportPulseVisualUtility.SpawnPulse(enemy.transform.position, 0.1f, 0.8f, 0.2f, Cyan);
+        }
+        if (done != null)
+            foreach (EnemyBase e in done) teetering.Remove(e);
     }
 
     /// <summary>Agir darbe: dengeyi kirdi ya da denge baskisi en cok dengenin esik payini gecti (silah verisini izler).</summary>

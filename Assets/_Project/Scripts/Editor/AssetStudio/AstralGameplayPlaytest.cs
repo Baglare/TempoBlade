@@ -707,10 +707,68 @@ public static partial class AstralGameplayPlaytest
                 Check("yarigaDustu", faller != null && !lightFell && props.RiftFalls == fallsBefore + 1 && (faller == null || !faller.IsAlive) && killEvent,
                     "hafif darbe dusurdu " + lightFell + ", dusus " + (props.RiftFalls - fallsBefore) + ", canli " + (faller != null && faller.IsAlive) + ", olum olayi " + killEvent);
                 var catalog = AssetDatabase.LoadAssetAtPath<AstralArenaCatalog>(AstralArenaCatalog.AssetPath);
-                Check("yarikMuafiyet", catalog != null && catalog.rift.normalFalls && !catalog.rift.eliteFalls
-                    && Living().Where(e => e.CombatClass != EnemyCombatClass.Normal).All(e => !props.CanFall(e)),
-                    catalog != null ? "elit " + catalog.rift.eliteFalls + ", esik " + catalog.rift.heavyPressure01 : "katalog yok");
+                Check("yarikMuafiyet", catalog != null && catalog.rift.normalFalls && catalog.rift.eliteFalls && catalog.rift.eliteTeeterSeconds > 0f
+                    && Living().Where(e => e.CombatClass == EnemyCombatClass.Boss || e.CombatClass == EnemyCombatClass.MiniBoss).All(e => !props.CanFall(e)),
+                    catalog != null ? "elit " + catalog.rift.eliteFalls + ", tutunma " + catalog.rift.eliteTeeterSeconds + ", esik " + catalog.rift.heavyPressure01 : "katalog yok");
                 Shot("i_yarik");
+
+                // Elit tutunmasi: ilk agir darbe dusurmez, elit kenarda tutunur; ikinci vurus gelmezse toparlanip geri itilir;
+                // tutunurken gelen hafif ikinci vurus dusurur.
+                yield return Until(() => Living().Any(e => e.CombatClass == EnemyCombatClass.Normal), 10);
+                EnemyBase elite = Living().FirstOrDefault(e => e.CombatClass == EnemyCombatClass.Normal);
+                string eliteGuid = AssetDatabase.FindAssets("t:EliteProfileSO").FirstOrDefault();
+                EliteProfileSO eliteProfile = eliteGuid != null ? AssetDatabase.LoadAssetAtPath<EliteProfileSO>(AssetDatabase.GUIDToAssetPath(eliteGuid)) : null;
+                if (elite != null && eliteProfile != null) elite.ApplyEliteProfile(eliteProfile);
+                bool isElite = elite != null && elite.CombatClass == EnemyCombatClass.Elite;
+                float hold = catalog != null ? catalog.rift.eliteTeeterSeconds : 1.1f;
+                Vector2 riftAt = AstralArenaData.ToGameplay(rift.center.x, rift.center.y);
+                Vector2 eliteEdge = AstralArenaData.ToGameplay(rift.center.x - rift.radius - 0.5f, rift.center.y);
+                System.Action<Vector2> place = at =>
+                {
+                    Rigidbody2D eb = elite.GetComponent<Rigidbody2D>();
+                    if (eb != null) eb.position = at;
+                    elite.transform.position = at;
+                };
+                System.Func<EnemyDamagePayload> heavy = () =>
+                {
+                    EnemyDamagePayload h = EnemyDamagePayload.FromHealthDamage(1f, Player().gameObject);
+                    h.stabilityDamage = 100000f;
+                    h.hasExplicitStabilityDamage = true;
+                    h.hitDirection = Vector2.right;
+                    return h;
+                };
+                int teeterFalls = props.RiftFalls, teeters = props.RiftTeeters, recovers = props.RiftRecoveries;
+                bool clung = false, aliveWhileClinging = false, recovered = false, movedAway = false, secondFell = false;
+                if (isElite)
+                {
+                    place(eliteEdge);
+                    yield return null;
+                    elite.TakeDamage(heavy());
+                    yield return Seconds(0.3);
+                    clung = props.IsTeetering(elite) && props.RiftTeeters == teeters + 1;
+                    aliveWhileClinging = elite != null && elite.IsAlive && props.RiftFalls == teeterFalls;
+                    Shot("i2_elit_tutunuyor");
+                    yield return Seconds(hold + 0.5);
+                    recovered = elite != null && elite.IsAlive && !props.IsTeetering(elite) && props.RiftRecoveries == recovers + 1 && props.RiftFalls == teeterFalls;
+                    movedAway = elite != null && Vector2.Distance(elite.transform.position, riftAt) > Vector2.Distance(eliteEdge, riftAt) + 0.3f;
+
+                    // Ikinci deneme: tutunurken hafif bir vurus (agir degil, yone bakmaz) dusurur.
+                    if (elite != null && elite.IsAlive)
+                    {
+                        place(eliteEdge);
+                        yield return null;
+                        elite.TakeDamage(heavy());
+                        yield return Seconds(0.3);
+                        EnemyDamagePayload tap2 = EnemyDamagePayload.FromHealthDamage(1f, Player().gameObject);
+                        tap2.hitDirection = Vector2.left;
+                        if (elite != null && elite.IsAlive) elite.TakeDamage(tap2);
+                        yield return Seconds(0.6);
+                        secondFell = (elite == null || !elite.IsAlive) && props.RiftFalls == teeterFalls + 1;
+                    }
+                }
+                Check("elitTutunma", isElite && clung && aliveWhileClinging && recovered && movedAway && secondFell,
+                    "elit " + isElite + " (" + (eliteProfile != null ? eliteProfile.name : "profil yok") + "), tutundu " + clung + ", tutunurken canli " + aliveWhileClinging
+                    + ", toparlandi " + recovered + ", geri itildi " + movedAway + ", ikinci vurusla dustu " + secondFell);
 
                 // Yarik oyuncuya kati sinirdir: kenarindan iceri dogru Dash atilsa da oyuncu yarigin disinda kalir.
                 PlayerController mover = Player().GetComponent<PlayerController>();

@@ -81,7 +81,7 @@ Arena verisi (`Tools/AssetStudio/specs/environments`):
 - **Mini boss levhasız arenada:** boş kalıpta yalnız iki kristal siper var. Mini boss'un mermisi artık siperde söndüğü için kristaller orada gerçek sığınak olur.
 - Rota bossları efendilerinin salonunda dövüşür. Bu salonlarda levha boss'a %6 vurur, yarık yok. Nesneler orada ön dalgayı ve siperi etkiler.
 
-**Kullanıcıya soruldu (açık):** elitler yarığa düşsün mü? Şu an `AstralArenaCatalog.rift.eliteFalls = false`.
+**Karar (kullanıcı, 2026-12-04):** elitler yarığa düşer, ama önce tutunur. Elitler tutunarak düşer (kullanıcı kararı 2026-12-04): kenarda ağır darbe alan elit hemen düşmez, `eliteTeeterSeconds` (1,1 sn) boyunca kenarda tutunup sendeler; yerinde sabit ve sersemdir. Bu sürede gelen ikinci bir birincil vuruş (ağır olması ya da yarığa bakması gerekmez; aynı savuruşun ilk 0,18 sn'deki isabetleri sayılmaz) onu düşürür. Gelmezse elit toparlanır ve yarıktan geri itilir. Yarık böylece fay arenasında ağır vuruşla açılıp ikinci vuruşla kazanılan bir ödül olur.
 
 ## Boss mermisi düzeltmesi
 
@@ -148,7 +148,7 @@ Bunlara eklenenler:
 
 ## Açık konular
 
-1. Elitler yarığa düşsün mü (`eliteFalls`)? Kullanıcı kararı.
+1. ~~Elitler yarığa düşsün mü~~ Karar verildi: tutunarak düşer (yukarıda). Oyunda denenince tutunma süresi (1,1 sn) ayarlanabilir.
 2. Süre ölçülmedi (3E). Usta hedefini kesin tutturmak gerekirse Ortak A'yı 2 savaşa indirmek yaklaşık 1 dk kazandırır. Asıl belirleyici boss süresidir.
 3. Mini boss sistemi (`MiniBossRoomController`, `miniBossEncounter`) kullanılmıyor; mini boss odası dalgalarla oynanıyor. Sistem 3A'da kullanılacak mı, silinecek mi, 3A karar verir.
 4. İlk büyük boss varsayılan Boss gövdesinde ve bu gövde Büyük Şeytan'ınkiyle aynı. Ortak bölümde aynı görünüş iki kez çıkıyor; 3F'ye kadar bilinen bir açık.

@@ -26,7 +26,7 @@ Nesneler yalnız yeni görünümde kurulur (AstralRoom editör yolu); F8 / V1 d�
    bitirici `dashAttack/counter/finisherStabilityMultiplier`) olarak hesaplanır; Hat A silah değerlerini değiştirince kural
    kendiliğinden izler. **Eşik:** `AstralArenaCatalog.rift.heavyPressure01 = 0,3` (düşmanın en çok dengesinin %30'u, veride).
    Eylem bayrakları (bitirici, karşılık, Dash) tek başına ağır saymaz; test hafif bitirici darbenin düşürmediğini doğrular.
-4. **Muafiyet:** `AstralArenaCatalog.rift.normalFalls = true`, `eliteFalls = false` (karar 2A'nın, veride çevrilir).
+4. **Muafiyet:** `AstralArenaCatalog.rift.normalFalls = true`, `eliteFalls = true`. Elitler tutunarak düşer (kullanıcı kararı 2026-12-04): kenarda ağır darbe alan elit hemen düşmez, `eliteTeeterSeconds` (1,1 sn) boyunca kenarda tutunup sendeler; yerinde sabit ve sersemdir. Bu sürede gelen ikinci bir birincil vuruş (ağır olması ya da yarığa bakması gerekmez; aynı savuruşun ilk 0,18 sn'deki isabetleri sayılmaz) onu düşürür. Gelmezse elit toparlanır ve yarıktan geri itilir.
    Boss ve mini boss hiç düşmez: `EnemySO.combatClass` (veri) üzerinden, tip adıyla değil. Tek tek muafiyet için
    `IRiftFallImmune` arayüzü (düşman nesnesindeki bir bileşen `RiftFallImmune = true` döndürürse düşmez).
 5. **Oyuncu düşmez:** yarığın çarpışma çokgeni (yerleşimde `blockers` içinde `rift`, yarıçap 3,84 m; görünen delik 4,3 m)

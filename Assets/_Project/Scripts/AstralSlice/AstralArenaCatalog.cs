@@ -30,8 +30,11 @@ public class AstralArenaCatalog : ScriptableObject
         [Range(0.05f, 1f)] public float heavyPressure01 = 0.3f;
         [Tooltip("Siradan (Normal) dusmanlar yariga duser mi.")]
         public bool normalFalls = true;
-        [Tooltip("Elitler yariga duser mi (karar 2A'nin; varsayilan dusmez).")]
-        public bool eliteFalls = false;
+        [Tooltip("Elitler yariga duser mi (kullanici karari 2026-12-04: evet, once tutunarak).")]
+        public bool eliteFalls = true;
+        [Tooltip("Elit tutunmasi (sn): kenarda agir darbe alan elit hemen dusmez, bu sure kenarda tutunup sendeler. " +
+                 "Bu sirada gelen ikinci bir birincil vurus onu dusurur; gelmezse toparlanip yariktan uzaklasir. 0 = hemen duser.")]
+        [Range(0f, 3f)] public float eliteTeeterSeconds = 1.1f;
         // Boss ve mini boss hic dusmez (sinif verisi EnemySO.combatClass); tek tek muafiyet IRiftFallImmune ile.
     }
 

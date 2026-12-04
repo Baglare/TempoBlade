@@ -145,7 +145,7 @@ NPC kadrosu ve kimlikleri (`hikaye-temeli.md` şablonuyla), ilişki olayları (t
 4. Senin onayınla ana projeye geçiş (önce commit'siz kullanıcı değişiklikleri, ayrı kopyada birleştirme denemesi, kayıt yedeği, build).
 
 ## Açık kararlar
-- **2A'dan:** elitler ağır vuruşla yarığa düşsün mü (`eliteFalls`); usta koşu tahmini 24,5–40 dk, hedef 20–30 dk (3E); ilk büyük boss Büyük Şeytan'la aynı gövdede; rota boss'ları efendilerinin gövdesini kullanıyor ("aynı boss iki kez" riski); ilk koşu testinde mini boss sonrası bir kez oyun zamanı dondu, tekrarlanmadı.
+- **2A'dan:** ~~elitler yarığa düşsün mü~~ karar verildi: tutunarak düşer (`eliteTeeterSeconds` 1,1 sn; ikinci vuruş düşürür, gelmezse elit toparlanır); usta koşu tahmini 24,5–40 dk, hedef 20–30 dk (3E); ilk büyük boss Büyük Şeytan'la aynı gövdede; rota boss'ları efendilerinin gövdesini kullanıyor ("aynı boss iki kez" riski); ilk koşu testinde mini boss sonrası bir kez oyun zamanı dondu, tekrarlanmadı.
 - **2D'den:** mızrak ve çift kılıç karşılamaları için başka üretim yolu; İblis Eli efekt varlıkları.
 - Mob saldırı sırası sınırları oyunda denenip ayarlanacak.
 - Boss saldırı fikirleri onay bekliyor.
