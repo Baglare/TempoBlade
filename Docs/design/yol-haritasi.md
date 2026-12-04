@@ -127,6 +127,8 @@ Masa kararına göre form seçiminden önceki boss'lar ve son boss öncesi böl�
 - **Durum (Hat 2D, 2026-12-04):** Dört saldırı ailesi, klasik karşılama, bütün silahlar. Klip yalnız görseldir (karar B): kural sayılarına, kök harekete ve kolidere dokunmaz, her girdi keser; Kusursuz'da temas pozundan başlar. 47 karşılama klibi dilimde; mızrağın 5 ve çift kılıcın 2 karşılaması kabulü geçmedi, orada genel Parry oynar. İblis Eli "Doğum Pençesi" modeli ve 16 klibiyle dilimde, dükkânda 1 altın; efekt varlıkları üretilmedi. Ayrıntı `parry-animasyonlari.md`. Sıradan Parry, Kanlı Kabul ve ağır zincir oyunda tetiklenmedi.
 
 ### Yazı masası — Dalga 2
+**Durum (2026-12-04):** taslak yazıldı, kullanıcı kararı bekliyor: `yazi-masasi-2.md` (beş NPC, yoldaş kuralları, Örs Parçası, Mühürlü elit, Saniye Bekçisi, iki rota bossu, ebeveynlerin üç fazlı şemaları; açık kararlar §7). 3D hattının worktree'si hazır (`D:/TempoBladeStudio/wt/Hat3D`, `hat-3d/vahsi-dev`); oturum masaüstü uygulamasından başlatılmayı bekliyor.
+
 NPC kadrosu ve kimlikleri (`hikaye-temeli.md` şablonuyla), ilişki olayları (tek gizli ilişki, romantizm dalı; savaş ilişkiyi etkiler, ilişki savaşı etkilemez), diyalog kategorileri (gündelik tekrar eden, gümüş hikâye, altın özel), üç yoldaşın kuralları (çağırma, yoldaş seviyesi, yaralanma), mini boss'lar, yeni elitler, ilk büyük boss (ebeveyn değil, "daha zayıf ama güçlü"), iki rota bossu ve ebeveynlerin epik şemaları (kullanıcı kararı, 2026-12-04).
 
 ## Dalga 3
