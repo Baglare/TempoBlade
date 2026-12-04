@@ -134,7 +134,17 @@ Bunlara eklenenler:
 - `bash Tools/compile-check.sh`: iki derleme birimi 0 hata.
 - `bash Tools/OmurgaHarness/run.sh`: 588/0. Yeni gruplar 27–30: kalıp, süre (elle hesap), elit ×1,8, rota verisinin kalıba uyması, yer tutucu adları ve vuruş bantları.
 - `bash Tools/OverhaulHarness/run.sh`: 5298/0. Boss profili sayımı "6 kalıcı + 4 yer tutucu" olarak ayrıldı; yer tutucu hamle setleri de mevcut hamle doğrulamasından geçiyor.
-- İzole Unity `-tbKosu` (`AstralGameplayPlaytest.Kosu.cs`): ortak bölüm veriden ve kalıba uygun; 11 oda sırayla oynanıyor; form seçimi yalnız Büyük Şeytan'dan sonra açılıyor; seçim rotayı ekliyor (kalıp + ebeveyn); iki rotanın odaları oynanıyor; yer tutucu boss'lar ad, can ve gövdeyle doğuyor; elit odalarında iki elit geliyor; boss mermisi duvarda sönüyor, yarıktan geçiyor. Sonuçlar hat raporunda.
+- İzole Unity (kopya, test kaydı `TempoBlade_AstralTest`, kullanıcı kayıtları her koşuda aynı kaldı):
+  - `-tbKosu` (`AstralGameplayPlaytest.Kosu.cs`, koşu h2a-kosu3): **127/127**, 0 hata. Denetlenenler:
+    - Ortak bölüm veriden geliyor ve kalıba uyuyor; 11 oda sırayla oynanıyor.
+    - Form seçimi mini boss ve ilk büyük boss sonrası açılmıyor, Büyük Şeytan sonrası açılıyor.
+    - Seçim, rota odalarını ve ebeveyni sırayla ekliyor; iki rotanın 12 odası oynanıyor.
+    - Dört yer tutucu boss doğru ad, can ve ödünç gövdeyle doğuyor (BossEcho, Boss, DemonKing, Heroine).
+    - Üç elit odasının her birinde iki elit var.
+    - Boss mermisi arena duvarında sönüyor, yarıktan geçiyor.
+  - `-tbRooms` (bütün odalar, yeni 14 oda ve bütün boss odaları dahil): **216/216**. Aşama 3: **9/9**. Dilim: **26/26**. V1: 25/26; düşen tek denetim bilinen `isoStageIzoleUrun`.
+  - Makinede editör test akışı (`EditorTestFlow`) açık. Kullanıcı ayarı olduğu için değiştirilmedi; senaryo ortak bölümü aynı yoldan yeniden uyguluyor.
+  - İlk koşuda (h2a-kosu1) mini boss odasından sonra oyun zamanı durdu. Teşhisli iki koşuda bu tekrarlanmadı; neden bulunamadı.
 
 ## Açık konular
 
