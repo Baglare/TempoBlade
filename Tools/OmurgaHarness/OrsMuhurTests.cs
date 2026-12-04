@@ -132,5 +132,10 @@ public static partial class Program
         string room = File.ReadAllText(Path.Combine(p, "ScriptableObjects", "Rooms", "Room_MiniBoss.asset"));
         string g = Regex.Match(meta, "guid: ([0-9a-f]{32})").Groups[1].Value;
         Check("mini boss odasi Ors Parcasi'ni dogurur", g.Length == 32 && room.Contains(g));
+        string cat = File.ReadAllText(Path.Combine(p, "AstralSlice", "Data", "CharacterVisualCatalog.asset"));
+        Check("Ors kendi govdesinde (katalogda OrsParcasi, yer tutucu govde bagi bos)",
+            Regex.IsMatch(cat, @"- id: enemy_anvil?
+    hero: 0?
+    enemyType: OrsParcasi") && so.Contains("bodyStandIn: {fileID: 0}"));
     }
 }
