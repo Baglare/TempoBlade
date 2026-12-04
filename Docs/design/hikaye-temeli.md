@@ -1,6 +1,6 @@
 # Hikâye temeli: "Doğduğun saniye"
 
-Durum: **yazı masası, Dalga 1 (2026-12-04).** Çekirdek fikir kullanıcı onaylı ("Doğduğun saniye fikri okey, uyarlanırsa"). Bu belgedeki uyarlama, NPC'ler, romantizm adayları ve yoldaş önerileri asistanın önerisidir; ayrıca belirtilmeyen her şey onay bekler. Mevcut hikâye parçaları (form seçimi, ebeveyn bossları, dört son, Hub "Duran Saniye", Mühürdarlar) korunur ve bu temele bağlanır.
+Durum: **yazı masası, Dalga 1 (2026-12-04).** Çekirdek fikir kullanıcı onaylı ("Doğduğun saniye fikri okey, uyarlanırsa"); uyarlama, iki romantizm adayı, üç yoldaş ve açılışları, ilişki ilkeleri ve boss düzeni de onaylandı ("Hepsine okeyim."). Bu belgedeki uyarlama, NPC'ler, romantizm adayları ve yoldaş önerileri asistanın önerisidir; ayrıca belirtilmeyen her şey onay bekler. Mevcut hikâye parçaları (form seçimi, ebeveyn bossları, dört son, Hub "Duran Saniye", Mühürdarlar) korunur ve bu temele bağlanır.
 
 Kaynaklar: `form-sistemi.md` (Kırık Boynuz / Kana Teslim, rota, son metinleri), `boss-saldirilari.md` (boss replikleri), `game-design-bible-v1.0.md` §6, §7, §9, §10, `yol-haritasi.md` Aşama 7 (Mühürdarlar) ve Paket 4 (Hub).
 
@@ -70,7 +70,9 @@ Roller kullanıcı kararıdır: arkadan hasar, Veşa (suikastçı), hafif destek
 - **Hafif destek gerçekten hafif kalmalı:** Ozan'ın etkisi Tempo'yu taşımaz, yalnız düşüşünü yavaşlatır. Önsezi kıpırtısı bir kezdir. Aksi hâlde her odada Ozan çağrılır ve öbür ikisi görünmez olur.
 - Yoldaşı bekleyen dört pasif perk (P29, H07, H11, H13) üç yoldaşa dağıtılır (3C).
 
-## 6. İlişki sistemi: tek sistem, iki kural (öneri)
+## 6. İlişki sistemi: tek sistem, iki kural (kullanıcı onayı, 2026-12-04: "Hepsine okeyim.")
+Ayrıntılı kurallar, savaş içi bağ ve korurken ölme: `iliski-sistemi.md`.
+
 Romantizm ve yoldaşlık için ayrı sistem yok; her NPC için **tek gizli ilişki** vardır (GDD §9.4: yabancı → tanıdık → güven → yakınlık → bağlılık).
 - **İki kaynak:** söz (diyalog seçimleri, kişisel görev, verilen söz) ve savaş (yoldaşı çağırmak, onu yaralanmadan odadan çıkarmak, onu korumak).
 - **Romantizm bir daldır:** iki aday için güven → yakınlık geçişinde bir altın diyalog dostluk ile romantizm arasında seçim sunar. Dostluk yolu da tam hikâye verir.
