@@ -580,7 +580,7 @@ def arm_frame(ctx, side="Left"):
 
 @part("weapon")
 def make_weapon(ctx, mod, p):
-    """Govdeye gomulu dusman silahi. kind: axe | sword | needle | chain | staff | mace | dagger | crossbow. Koken el soketi, z bicak."""
+    """Govdeye gomulu dusman silahi. kind: axe | sword | needle | chain | staff | mace | dagger | crossbow | cleaver | shovel | cleaver | shovel. Koken el soketi, z bicak."""
     side = p.get("side", "Right")
     o, x, y, z = hand_frame(ctx, side)
     W = ctx.body.wrow({side + "Hand": 1})
@@ -714,6 +714,34 @@ def make_weapon(ctx, mod, p):
             cord = np.array([L(0.0, q * span * t, zc - 0.12 - (1 - t) * 0.16) for t in np.linspace(1, 0, 5)])
             strip(mod, cord, np.repeat(x[None], 5, 0), np.repeat(W[None], 5, 0), 0.004, 0.002, "bone_hard")
         hull_solid(mod, [L(a, b, zc + c) for a in (-0.03, 0.03) for b in (-0.03, 0.03) for c in (-0.02, 0.04)] + [L(0, 0, zc + 0.08)], W, "gold")
+    elif k == "cleaver":
+        # Zemberek (Vahsi): uzun sapli, genis dikdortgen agizli satir. Sirtta zemberek mandal disleri (altin), agiz boyunca
+        # ince isik. Uc kesik (kare), boylece yuz siluetinde balta ve kilictan ayrilir.
+        rod(-0.30, 0.17, 0.0155, 0.0155, "leather")
+        rod(-0.335, -0.30, 0.012, 0.024, "gold", 6)
+        for zz in (-0.14, 0.04, 0.15):
+            rod(zz, zz + 0.02, 0.019, 0.019, "gold", 8)
+        w = p.get("width", 0.16)
+        blade([(0.15, 0.022, -0.026), (0.21, w * 0.86, -0.03), (s * 0.6, w, -0.03), (s - 0.05, w * 1.06, -0.03),
+               (s, w * 0.62, -0.026), (s + 0.012, 0.004, -0.022)], 0.022, p.get("look", "plate"), 0.22)
+        for zz in np.linspace(0.3, s - 0.12, 5):
+            hull_solid(mod, [L(-0.028, b, zz + c) for b in (-0.009, 0.009) for c in (-0.026, 0.026)] + [L(-0.07, 0, zz + 0.022)], W, "gold")
+        for q in (1, -1):
+            P = np.array([L(w * 0.84, q * 0.0075, zz) for zz in np.linspace(0.24, s - 0.07, 5)])
+            strip(mod, P, np.repeat((y * q)[None], 5, 0), np.repeat(W[None], 5, 0), 0.007, 0.0015, p.get("glow", "glow_violet"), taper=True)
+    elif k == "shovel":
+        # Kiyici (Dev): kisa kalin sap, ucta genis yassi tas kurek. Kurek yuzunde boydan boya tek isik catlagi; agiz koyu.
+        top = s - p.get("bladeLength", 0.46)
+        th = p.get("thick", 0.05)
+        rod(-0.28, top + 0.04, 0.022, 0.022, p.get("haft", "plate_dark"), 8)
+        rod(-0.32, -0.28, 0.02, 0.034, "plate_dark", 6)
+        rod(top - 0.02, top + 0.06, 0.034, 0.04, "plate_dark", 8)
+        w = p.get("width", 0.36)
+        blade([(top + 0.02, 0.05, -0.05), (top + 0.08, w * 0.5, -w * 0.5), (s - 0.06, w * 0.54, -w * 0.54), (s, w * 0.4, -w * 0.4),
+               (s + 0.01, 0.01, -0.01)], th, p.get("look", "plate"), 0.5)
+        for q in (1, -1):
+            P = np.array([L(0.012 * math.sin(f * 7.0), q * th * 0.5, top + 0.1 + f * (s - top - 0.16)) for f in np.linspace(0, 1, 6)])
+            strip(mod, P, np.repeat((y * q)[None], 6, 0), np.repeat(W[None], 6, 0), 0.01, 0.002, p.get("glow", "glow_violet"), taper=True)
     elif k == "axe":
         rod(-0.22, s, 0.0145, 0.0145, "leather")
         rod(-0.25, -0.22, 0.012, 0.022, "gold", 6)

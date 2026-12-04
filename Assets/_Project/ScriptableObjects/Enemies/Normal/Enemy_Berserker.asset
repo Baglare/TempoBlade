@@ -15,7 +15,7 @@ MonoBehaviour:
   enemyName: "Vah\u015Fi"
   prefab: {fileID: 4301215371982515618, guid: 14d8ae163bac1bc4b848d07e3d34474f, type: 3}
   maxHealth: 150
-  damage: 16
+  damage: 18
   moveSpeed: 3.8
   goldDrop: 12
   countsForProgression: 1

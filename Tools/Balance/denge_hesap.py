@@ -271,9 +271,9 @@ ROL = {"Kamikaze": "Kalabalık", "Assassin": "Kalabalık", "Dasher": "Kalabalık
        "Colossus": "Ağır (Dalga 3)"}
 # Mini boss (2A, kosu-yapisi.md): verisinde combatClass 2; boss govdesini kullanir ama daha kisa bant.
 ROL_HEDEF = {"Kalabalık": (2, 3), "Standart": (4, 5), "Dayanıklı": (7, 9), "Mini boss": (25, 35), "Boss": (40, 60)}
-# Bilerek bu turda cozulmeyenler (belgede "Bilinen aciklar"): Vahsi'nin uc agir zinciri tek tabanla banda sigmaz;
-# Vahsi Dalga 3'te (3D) yeniden ele alinir. Tabloda gorunur, --denetle'yi kirmaz.
-BILINEN_ACIK = {"Berserker"}
+# Bilerek cozulmeyenler (belgede "Bilinen aciklar"); tabloda gorunur, --denetle'yi kirmaz. Vahsi'nin zincir acigi Hat 3D'de
+# hamle carpanlari ve taban 18 ile kapandi (vahsi-dev.md bolum 4); liste bos.
+BILINEN_ACIK = set()
 HAFIF_ESIK = 0.75  # hafif tehdit hamlesinin carpani bunun altindaysa "hafif" (itme, kalkan vurusu)
 HASAR_HEDEF = {"hafif": (6, 8), "normal": (10, 14), "ağır": (18, 25), "boss": (15, 30)}
 

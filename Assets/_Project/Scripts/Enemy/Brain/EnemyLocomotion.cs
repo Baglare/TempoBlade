@@ -18,6 +18,10 @@ public sealed class EnemyLocomotion
     public float Acceleration = 40f;
     /// <summary>Engel yoklama yaricapi.</summary>
     public float ProbeRadius = 0.24f;
+    /// <summary>Hat 3D yarik zekasi: bosluklarin (EnemyFieldPoints) etrafindan dolas.</summary>
+    public bool AvoidHazards = true;
+    /// <summary>Hat 3D: kenar tedirginligi (bant icinde bosluga dogru yurumez, yavaslar). Dusulebilen dusman icin.</summary>
+    public bool HeedEdges = true;
 
     public Vector2 Velocity => velocity;
 
@@ -52,16 +56,24 @@ public sealed class EnemyLocomotion
         Vector2 to = target - pos;
         float d = to.magnitude;
         if (d <= stopDistance) { Stop(); return; }
-        MoveDirection(to / d, Mathf.Min(speed, d / Mathf.Max(0.02f, Time.deltaTime)));
+        Steered(to / d, Mathf.Min(speed, d / Mathf.Max(0.02f, Time.deltaTime)), target);
     }
 
     /// <summary>Bu kare verilen yonde yuru.</summary>
-    public void MoveDirection(Vector2 direction, float speed)
+    public void MoveDirection(Vector2 direction, float speed) => Steered(direction, speed, null);
+
+    private void Steered(Vector2 direction, float speed, Vector2? goal)
     {
         if (direction.sqrMagnitude < 0.0001f || speed <= 0f) { Stop(); return; }
         Vector2 dir = direction.normalized;
         Vector2 pos = owner.transform.position;
         float look = Mathf.Max(0.35f, speed * 0.15f);
+        if (AvoidHazards)
+        {
+            // Hat 3D: bosluk once (dolasma + kenar tedirginligi), sonra kati engel yoklamasi.
+            dir = RiftAwareness.Steer(pos, dir, look + 0.2f, HeedEdges, goal, out float scale);
+            speed *= scale;
+        }
         if (!IsOpen(pos + dir * look))
         {
             // Yan kaydirma: once sag, sonra sol.

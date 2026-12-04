@@ -74,6 +74,8 @@ public static partial class Program
         Group("36 2A: kosu suresi tahmini", KosuSuresi);
         Group("37 2A: elit can carpani (standardin x1,8'i)", ElitCarpani);
         Group("38 2A: rota verisi kaliba uyar, yer tutucu boss'lar", KosuVerisi);
+        Group("39 3D: yarik zekasi (dolasma, kenar, atilma, sikistirma, toplanma)", RiftFieldRules);
+        Group("40 3D: Vahsi denge bandi ve Vahsi/Dev oda yerlesimi", VahsiDevData);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

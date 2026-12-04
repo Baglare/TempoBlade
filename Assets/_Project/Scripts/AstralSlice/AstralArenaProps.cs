@@ -117,15 +117,38 @@ public class AstralArenaProps : MonoBehaviour
             }
             props.Add(p);
         }
+        if (isActiveAndEnabled) RegisterRifts();
     }
 
     private static Transform Find(Transform root, string path) => string.IsNullOrEmpty(path) ? null : root.Find(path);
 
-    private void OnEnable() => EnemyBase.OnAnyDamageResolved += OnDamage;
+    /// <summary>Hat 3D: EnemyFieldPoints kayit sahibi (oda basina tek).</summary>
+    private static int fieldOwnerSeq;
+    private readonly int fieldOwner = ++fieldOwnerSeq;
+
+    private void OnEnable()
+    {
+        EnemyBase.OnAnyDamageResolved += OnDamage;
+        RegisterRifts();
+    }
+
+    /// <summary>
+    /// Hat 3D yarik zekasi: bosluklar dusman hareketine Hazard noktasi olarak bildirilir (EnemyFieldPoints; dolasma, kenar
+    /// tedirginligi, oyuncuyu kenara sikistirma). Oda kapaninca (OnDisable) kaldirilir.
+    /// </summary>
+    private void RegisterRifts()
+    {
+        EnemyFieldPoints.Remove(fieldOwner);
+        if (arena == null || arena.rifts == null) return;
+        float yScale = 1f / Mathf.Max(0.05f, AstralArenaData.SinElevation);
+        foreach (AstralArenaData.Rift rift in arena.rifts)
+            EnemyFieldPoints.AddHazard(fieldOwner, rift.center, rift.radius, yScale);
+    }
 
     private void OnDisable()
     {
         EnemyBase.OnAnyDamageResolved -= OnDamage;
+        EnemyFieldPoints.Remove(fieldOwner);
         if (combat != null) combat.OnAttackStarted -= OnAttack;
         combat = null;
         swings.Clear();
@@ -355,9 +378,18 @@ public class AstralArenaProps : MonoBehaviour
         falling.Remove(enemy);
     }
 
-    /// <summary>Bu dusman dusmeden once tutunur mu (elit ve tutunma suresi veride acik).</summary>
-    public bool Teeters(EnemyBase enemy) =>
-        enemy != null && enemy.CombatClass == EnemyCombatClass.Elite && riftRules.eliteTeeterSeconds > 0f;
+    /// <summary>
+    /// Bu dusman dusmeden once tutunur mu: elit, ya da IRiftTeeter tasiyan buyuk govde (Hat 3D: Dev); tutunma suresi veride
+    /// acik olmali.
+    /// </summary>
+    public bool Teeters(EnemyBase enemy)
+    {
+        if (enemy == null || riftRules.eliteTeeterSeconds <= 0f) return false;
+        if (enemy.CombatClass == EnemyCombatClass.Elite) return true;
+        foreach (IRiftTeeter big in enemy.GetComponents<IRiftTeeter>())
+            if (big.RiftTeeters) return true;
+        return false;
+    }
 
     private void StartTeeter(EnemyBase enemy, AstralArenaData.Rift rift)
     {

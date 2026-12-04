@@ -1,0 +1,415 @@
+{
+  "schema": "tb.char.manifest/1",
+  "id": "enemy_mainspring",
+  "displayName": "Zemberek",
+  "kind": "enemy",
+  "enemyType": "Berserker",
+  "prefab": "Enemy_Berserker",
+  "faction": "human",
+  "height": 2.094,
+  "unityScale": 1.12,
+  "fbx": "enemy_mainspring.fbx",
+  "skeleton": "mixamorig52",
+  "rootObject": "Human.rig",
+  "forms": [
+    "base"
+  ],
+  "modules": [
+    {
+      "name": "Body",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 6431,
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "name": "Armor",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 5978,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Spring_Coil",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1060,
+      "tags": [
+        "armor",
+        "glow"
+      ]
+    },
+    {
+      "name": "Spring_Key",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 684,
+      "tags": [
+        "horn"
+      ]
+    },
+    {
+      "name": "Spring_Head",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 522,
+      "tags": [
+        "head",
+        "glow"
+      ]
+    },
+    {
+      "name": "Spring_Straps",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 592,
+      "tags": [
+        "cloth",
+        "skirt"
+      ]
+    },
+    {
+      "name": "Spring_Cleaver",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 278,
+      "tags": [
+        "weapon"
+      ]
+    },
+    {
+      "name": "Elite_Halo",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 99,
+      "tierMax": 99,
+      "tris": 590,
+      "tags": [
+        "elite",
+        "glow"
+      ],
+      "elite": true,
+      "defaultVisible": false
+    }
+  ],
+  "materials": [
+    {
+      "slot": "EZ_Astral",
+      "shader": "crystal",
+      "textures": {
+        "baseColor": "Textures/T_enemy_mainspring_astral_BaseColor.png",
+        "normal": "Textures/T_enemy_mainspring_astral_Normal.png",
+        "mra": "Textures/T_enemy_mainspring_astral_MRA.png",
+        "emission": "Textures/T_enemy_mainspring_astral_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 3.0
+      },
+      "texelsPerMeter": 310.3,
+      "size": 256,
+      "uvFill": 0.058,
+      "bakedFill": 0.188
+    },
+    {
+      "slot": "EZ_Main",
+      "shader": "cloth",
+      "textures": {
+        "baseColor": "Textures/T_enemy_mainspring_main_BaseColor.png",
+        "normal": "Textures/T_enemy_mainspring_main_Normal.png",
+        "mra": "Textures/T_enemy_mainspring_main_MRA.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0
+      },
+      "texelsPerMeter": 714.2,
+      "size": 2048,
+      "uvFill": 0.687,
+      "bakedFill": 0.767
+    }
+  ],
+  "lightSignature": {
+    "kind": "spring",
+    "where": "Spring_Coil gogus sarimi + satir agzi",
+    "color": "#8B5CF6"
+  },
+  "weaponObjects": [
+    "Spring_Cleaver"
+  ],
+  "glowObjects": [
+    "Spring_Coil",
+    "Spring_Head"
+  ],
+  "eyeGlowByTier": [
+    0.0,
+    0.9,
+    1.8,
+    3.2,
+    4.0
+  ],
+  "clothBones": [
+    {
+      "name": "Skirt_A_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Skirt_A",
+      "group": "Skirt",
+      "index": 0,
+      "length": 0.2509,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "Skirt_A_2",
+      "parent": "Skirt_A_1",
+      "chain": "Skirt_A",
+      "group": "Skirt",
+      "index": 1,
+      "length": 0.2333,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "Skirt_B_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Skirt_B",
+      "group": "Skirt",
+      "index": 0,
+      "length": 0.2425,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "Skirt_B_2",
+      "parent": "Skirt_B_1",
+      "chain": "Skirt_B",
+      "group": "Skirt",
+      "index": 1,
+      "length": 0.2377,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "Skirt_C_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Skirt_C",
+      "group": "Skirt",
+      "index": 0,
+      "length": 0.2425,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "Skirt_C_2",
+      "parent": "Skirt_C_1",
+      "chain": "Skirt_C",
+      "group": "Skirt",
+      "index": 1,
+      "length": 0.2377,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "Skirt_D_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Skirt_D",
+      "group": "Skirt",
+      "index": 0,
+      "length": 0.2509,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "Skirt_D_2",
+      "parent": "Skirt_D_1",
+      "chain": "Skirt_D",
+      "group": "Skirt",
+      "index": 1,
+      "length": 0.2333,
+      "stiffness": 0.09,
+      "damping": 0.22,
+      "gravity": 0.8,
+      "radius": 0.05,
+      "maxAngle": 60
+    }
+  ],
+  "extraBones": [
+    {
+      "name": "Spring_KeySpin",
+      "parent": "mixamorig:Spine2",
+      "role": "spin",
+      "axis": "y",
+      "degPerSec": 120,
+      "module": "Spring_Key"
+    },
+    {
+      "name": "Elite_HaloSpin",
+      "parent": "mixamorig:Head",
+      "role": "spin",
+      "axis": "y",
+      "degPerSec": 28.0,
+      "module": "Elite_Halo"
+    }
+  ],
+  "elite": {
+    "defaultOn": false,
+    "modules": [
+      "Elite_Halo"
+    ],
+    "spinBone": "Elite_HaloSpin",
+    "degPerSec": 28.0,
+    "scaleMultiplier": 1.1,
+    "emissionMultiplier": 2.0,
+    "opening": 90,
+    "openingDir": 180,
+    "centerZ": 1.936
+  },
+  "t4": null,
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.12
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.12
+    },
+    {
+      "bone": "mixamorig:LeftLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:RightLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:LeftFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:RightFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.22
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.22
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.23
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.26
+    }
+  ],
+  "shieldFrames": [],
+  "totals": {
+    "tris": 16135,
+    "visible": {
+      "base_T0": 15545,
+      "base_T3": 15545,
+      "base_T4": 15545
+    },
+    "bones": 62,
+    "materials": 2
+  },
+  "restDrift": 0.0,
+  "source": {
+    "spec": "Tools/AssetStudio/specs/characters/enemy_mainspring.json",
+    "base": "ArtSource/Hero/hero_base.blend"
+  }
+}
