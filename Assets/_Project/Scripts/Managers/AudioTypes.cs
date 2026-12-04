@@ -42,6 +42,28 @@ public enum AudioEventId
     /// <summary>"Odaklanmis Parry" hazir: son 0,45 sn'de saldiri, Dash, sendeleme yok; Parry hizli (ParryFocusCue).</summary>
     PlayerParryFocused = 43,
 
+    // ---- 2C: Tempo kademeleri ("bicak sarkisi"; CombatFact TierUp/TierDown/TierCrash dinlenir, AudioManager) ----
+    /// <summary>T1'e yukselis (gercek kazancla): tek nota.</summary>
+    TempoTierUp1 = 44,
+    /// <summary>T2'ye yukselis: besli.</summary>
+    TempoTierUp2 = 45,
+    /// <summary>T3'e yukselis: tam akor + catlak + alcak dusus.</summary>
+    TempoTierUp3 = 46,
+    /// <summary>Hasarla kademe kaybi (TierDown/TierCrash): sarki soner, asagi kayar. Dogal dusus sessizdir.</summary>
+    TempoTierDown = 47,
+
+    // ---- 2C: Astral arena nesneleri (AstralArenaProps) ----
+    /// <summary>Civiye vuruldu, levha uyarisi basladi: tas catirtisi, zincir gerilmesi.</summary>
+    ArenaSlabCrack = 50,
+    /// <summary>Levha yere carpti: agir tas.</summary>
+    ArenaSlabImpact = 51,
+    /// <summary>Kristale vurus; perde vurus sayisiyla yukselir.</summary>
+    ArenaCrystalHit = 52,
+    /// <summary>Kristal kirildi.</summary>
+    ArenaCrystalShatter = 53,
+    /// <summary>Dusman yariga dustu: asagi kayan ugultu.</summary>
+    ArenaRiftFall = 54,
+
     // ---- katmanlar (AudioRouting) ----
     /// <summary>Kusursuz Parry: tiz, kuru "cat".</summary>
     LayerParryCrack = 100,
@@ -53,6 +75,10 @@ public enum AudioEventId
     LayerDeflectPing = 103,
     /// <summary>Odaklanmis durumda baslayan Parry'nin hizli savurusu.</summary>
     LayerParryFocusedStart = 104,
+    /// <summary>Vurus: bicagin kesigi (EnemyHurt govdesi "et"tir).</summary>
+    LayerHitCut = 105,
+    /// <summary>Vurus: kisa, kisik metal tiki.</summary>
+    LayerHitMetal = 106,
 }
 
 /// <summary>Ses grubu: her grubun oyuncu ayari (TempoSettings.GroupVolume) ve kendi ses sinirlari vardir.</summary>

@@ -70,7 +70,9 @@ public static class AudioRouting
 
         Set(AudioEventId.EnemyPerfectParry, E, 88, 2, 0.6f, 0.25f, AudioLayer.Of(AudioEventId.LayerParryThud, 0.8f));
         Set(AudioEventId.EnemyParry, E, 80, 2, 1f, 0f, AudioLayer.Of(AudioEventId.LayerParryThud, 0.6f));
-        Set(AudioEventId.EnemyHurt, E, 45, 4);
+        // Vurus uc katman: govde et (EnemyHurt klibi) + bicak kesigi + kisik metal tiki (2C).
+        Set(AudioEventId.EnemyHurt, E, 45, 4, 1f, 0f,
+            AudioLayer.Of(AudioEventId.LayerHitCut, 1f), AudioLayer.Of(AudioEventId.LayerHitMetal, 1f, 0.003f));
         Set(AudioEventId.EnemyDeath, E, 55, 3);
         Set(AudioEventId.EnemyStun, E, 50, 2);
         Set(AudioEventId.EnemyAttack, E, 50, 3);
@@ -80,6 +82,19 @@ public static class AudioRouting
         Set(AudioEventId.ProjectileLaunch, W, 30, 4);
         Set(AudioEventId.ProjectileHit, W, 35, 4);
         Set(AudioEventId.ProjectileDeflect, W, 50, 3);
+
+        // Tempo kademeleri: oyuncunun kendi ilerleyisi; T3 girisi muzigi bir an acar (Kirilma muzigi zaten sert girer).
+        Set(AudioEventId.TempoTierUp1, P, 62, 1);
+        Set(AudioEventId.TempoTierUp2, P, 66, 1);
+        Set(AudioEventId.TempoTierUp3, P, 75, 1, 0.75f, 0.25f);
+        Set(AudioEventId.TempoTierDown, P, 58, 1);
+
+        // Arena nesneleri (dunya). Levha carpmasi ve kristal kirilmasi seyrek ve buyuk: muzigi kisa kisar.
+        Set(AudioEventId.ArenaSlabCrack, W, 55, 2);
+        Set(AudioEventId.ArenaSlabImpact, W, 80, 2, 0.6f, 0.3f);
+        Set(AudioEventId.ArenaCrystalHit, W, 55, 3);
+        Set(AudioEventId.ArenaCrystalShatter, W, 78, 2, 0.7f, 0.25f);
+        Set(AudioEventId.ArenaRiftFall, W, 70, 3);
     }
 
     private static void Set(AudioEventId id, AudioGroup group, int priority, int maxVoices, float duck = 1f, float duckSeconds = 0f,
@@ -107,6 +122,99 @@ public static class AudioRouting
     {
         AudioRoute p = For(parent);
         return new AudioRoute { group = p.group, priority = p.priority, maxVoices = p.maxVoices, duck = 1f, layers = None };
+    }
+}
+
+/// <summary>
+/// Tempo kademe sesi (saf, 2C). Kaynak kademe olgusudur (TempoManager.PublishTierFact): yukselis olgusu yalniz gercek
+/// kazancla, dusus olgusu yalniz hasarla yayimlanir; dogal sonum ve harcama sessizdir, kademe sesi spam olmaz.
+/// </summary>
+public static class AudioTempoCue
+{
+    /// <summary>rising: TierUp olgusu; newTier: olgunun kademesi (magnitude). Ses yoksa None.</summary>
+    public static AudioEventId For(bool rising, int newTier)
+    {
+        if (!rising) return newTier < 3 ? AudioEventId.TempoTierDown : AudioEventId.None;
+        switch (newTier)
+        {
+            case 1: return AudioEventId.TempoTierUp1;
+            case 2: return AudioEventId.TempoTierUp2;
+            case 3: return AudioEventId.TempoTierUp3;
+            default: return AudioEventId.None;
+        }
+    }
+}
+
+/// <summary>Muzik katmaninin bir vurustaki sesi: klip (Tick/Pulse), vurus araligina oranla gecikme, muzige gore ses duzeyi.</summary>
+public struct MusicLayerHit
+{
+    public int clip;
+    public float beatFraction;
+    public float gain;
+}
+
+/// <summary>
+/// Muzik katmani (saf, 2C; kullanici karari 2026-12-04 "kodla ince katman"). Savas muziginin (BGM_BladeInMotion) ustune
+/// vurus haritasina oturan iki vurmali: T1 ara vuruslarda tik, T2 ayrica guclu-zayif alcak nabiz ve cekyrek tik. T0, sakin
+/// muzik ve Kirilma (T3) katmansizdir. Vurus haritasi Tools/SesUretim/sentez.py ile parcadan cikarilir (tempo parca boyunca
+/// ~166'dan ~167 BPM'ye kayar; sabit izgara kayardi). Sayilar Tools/SesUretim/sentez.py layer_hits ile aynidir.
+/// </summary>
+public static class MusicLayerRules
+{
+    public const int Tick = 0;
+    public const int Pulse = 1;
+    public const int MaxHitsPerBeat = 3;
+
+    /// <summary>Bu vurusta calacak sesleri buffer'a yazar, sayisini dondurur (buffer en az MaxHitsPerBeat).</summary>
+    public static int Hits(int tier, int beatIndex, MusicLayerHit[] buffer)
+    {
+        int n = 0;
+        if (tier >= 1)
+            buffer[n++] = new MusicLayerHit { clip = Tick, beatFraction = 0.5f, gain = 0.29f };
+        if (tier >= 2)
+        {
+            buffer[n++] = new MusicLayerHit { clip = Pulse, beatFraction = 0f, gain = (beatIndex & 1) == 0 ? 0.55f : 0.33f };
+            buffer[n++] = new MusicLayerHit { clip = Tick, beatFraction = 0.75f, gain = 0.15f };
+        }
+        return n;
+    }
+
+    /// <summary>time anina esit ya da ondan sonraki ilk vurusun sirasi (yoksa beats.Length).</summary>
+    public static int FirstBeatAtOrAfter(float[] beats, float time)
+    {
+        if (beats == null) return 0;
+        int lo = 0, hi = beats.Length;
+        while (lo < hi)
+        {
+            int mid = (lo + hi) >> 1;
+            if (beats[mid] < time) lo = mid + 1; else hi = mid;
+        }
+        return lo;
+    }
+
+    /// <summary>i. vurusun araligi (sonraki vurusa kadar); son vurusta bir oncekinin araligi.</summary>
+    public static float Period(float[] beats, int i)
+    {
+        if (beats == null || beats.Length < 2) return 0.36f;
+        if (i + 1 < beats.Length) return beats[i + 1] - beats[i];
+        return beats[beats.Length - 1] - beats[beats.Length - 2];
+    }
+
+    /// <summary>Vurus haritasi metni: satir basina saniye; '#' ile baslayan ve bos satirlar atlanir. Sirali olmayan atilir.</summary>
+    public static float[] ParseBeats(string text)
+    {
+        var list = new List<float>();
+        if (string.IsNullOrEmpty(text)) return list.ToArray();
+        foreach (string raw in text.Split('\n'))
+        {
+            string line = raw.Trim();
+            if (line.Length == 0 || line[0] == '#') continue;
+            if (!float.TryParse(line, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
+                    out float t)) continue;
+            if (list.Count > 0 && t <= list[list.Count - 1]) continue;
+            list.Add(t);
+        }
+        return list.ToArray();
     }
 }
 

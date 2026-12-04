@@ -58,7 +58,14 @@ public class MusicManager : MonoBehaviour
     public Vector2 fractureToCalm = new Vector2(2.5f, 2.5f);
     public Vector2 calmToFracture = new Vector2(0.6f, 0.2f);
 
+    [Header("Ince katman (2C): savas muziginin ustune vurus haritali vurmalilar, T1-T2")]
+    public bool layerEnabled = true;
+    [Range(0f, 2f)] public float layerVolume = 1f;
+
     public MusicState CurrentState => _state;
+
+    /// <summary>Test: bu oturumda zamanlanan katman vuruslari.</summary>
+    public int LayerHitsScheduled { get; private set; }
 
     private sealed class Track
     {
@@ -124,6 +131,99 @@ public class MusicManager : MonoBehaviour
         _fracture.resumeOnStart = false;
 
         _settingsVolume = TempoSettings.MusicVolume;
+        SetupLayer();
+    }
+
+    // ───────────── Ince katman (2C) ─────────────
+    // Vurus haritasi parcadan cikarilir (Tools/SesUretim/sentez.py oyun); harita yalniz BGM_BladeInMotion icindir.
+    private const string LayerFolder = "Audio/Music/Katman/";
+    private const int LayerVoiceCount = 8;
+    private const float LayerLookahead = 0.12f;
+
+    private float[] _combatBeats;
+    private AudioClip[] _layerClips;
+    private AudioSource[] _layerVoices;
+    private readonly MusicLayerHit[] _hitBuffer = new MusicLayerHit[MusicLayerRules.MaxHitsPerBeat];
+    private int _layerVoiceNext;
+    private int _nextBeat = -1;
+    private AudioSource _beatSource;
+    private float _beatSourceLastTime;
+
+    private void SetupLayer()
+    {
+        if (combatClip == null || combatClip.name != "BGM_BladeInMotion") return;
+        TextAsset map = Resources.Load<TextAsset>(LayerFolder + "BGM_BladeInMotion_vurus");
+        AudioClip tick = Resources.Load<AudioClip>(LayerFolder + "Perc_Tick");
+        AudioClip pulse = Resources.Load<AudioClip>(LayerFolder + "Perc_Pulse");
+        if (map == null || tick == null || pulse == null) return;
+        _combatBeats = MusicLayerRules.ParseBeats(map.text);
+        _layerClips = new[] { tick, pulse };
+        _layerVoices = new AudioSource[LayerVoiceCount];
+        for (int i = 0; i < LayerVoiceCount; i++)
+        {
+            GameObject child = new GameObject($"Music_Layer_{i}");
+            child.transform.SetParent(transform, false);
+            AudioSource src = child.AddComponent<AudioSource>();
+            src.playOnAwake = false;
+            src.loop = false;
+            src.spatialBlend = 0f;
+            src.priority = 8;
+            _layerVoices[i] = src;
+        }
+    }
+
+    private void UpdateLayer()
+    {
+        if (_layerVoices == null || _combatBeats == null || _combatBeats.Length == 0) return;
+
+        AudioSource src = _combat.sources[_combat.active];
+        int tier = TempoManager.Instance != null ? (int)TempoManager.Instance.CurrentTier : 0;
+        bool on = layerEnabled && _state == MusicState.Combat && _combat.target > 0f && src.isPlaying;
+        if (!on)
+        {
+            if (_nextBeat >= 0) StopLayer();
+            return;
+        }
+
+        float now = src.time;
+        // Yeni kaynak (dongu basa sardi), geri sarma ya da ilk giris: zamanlamayi suanki konumdan yeniden kur.
+        if (src != _beatSource || _nextBeat < 0 || now + 0.05f < _beatSourceLastTime)
+        {
+            _beatSource = src;
+            _nextBeat = MusicLayerRules.FirstBeatAtOrAfter(_combatBeats, now + 0.02f);
+        }
+        _beatSourceLastTime = now;
+
+        double dsp = AudioSettings.dspTime;
+        float pitch = Mathf.Max(0.01f, src.pitch);
+        float volume = baseVolume * _settingsVolume * _pauseMul * _duckMul * EqualPower(_combat.gain) * layerVolume;
+        while (_nextBeat < _combatBeats.Length && _combatBeats[_nextBeat] < now + LayerLookahead)
+        {
+            float beat = _combatBeats[_nextBeat];
+            float period = MusicLayerRules.Period(_combatBeats, _nextBeat);
+            int count = MusicLayerRules.Hits(tier, _nextBeat, _hitBuffer);
+            for (int h = 0; h < count; h++)
+            {
+                float at = beat + _hitBuffer[h].beatFraction * period - now;
+                if (at < 0.005f || volume <= 0.0001f) continue;
+                AudioSource v = _layerVoices[_layerVoiceNext];
+                _layerVoiceNext = (_layerVoiceNext + 1) % _layerVoices.Length;
+                v.Stop();
+                v.clip = _layerClips[_hitBuffer[h].clip];
+                v.volume = Mathf.Clamp01(volume * _hitBuffer[h].gain);
+                v.PlayScheduled(dsp + at / pitch);
+                LayerHitsScheduled++;
+            }
+            _nextBeat++;
+        }
+    }
+
+    private void StopLayer()
+    {
+        _nextBeat = -1;
+        _beatSource = null;
+        for (int i = 0; i < _layerVoices.Length; i++)
+            if (_layerVoices[i] != null) _layerVoices[i].Stop();
     }
 
     private void OnDestroy()
@@ -163,6 +263,7 @@ public class MusicManager : MonoBehaviour
         UpdateTrack(_calm, dt);
         UpdateTrack(_combat, dt);
         UpdateTrack(_fracture, dt);
+        UpdateLayer();
     }
 
     private void PollVolume(float dt)

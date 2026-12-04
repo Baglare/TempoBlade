@@ -93,6 +93,22 @@ public class AudioManager : MonoBehaviour
             Instance = null;
     }
 
+    // Tempo kademe sesi (2C): kademe olgusunu dinler (oynanis koduna ses satiri eklenmez). CombatCore dinleyicileri
+    // SubsystemRegistration'da temizler; abonelik ondan sonra, ilk sahneden once kurulur.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void HookTempoFacts()
+    {
+        CombatCore.AddFactListener(OnCombatFact);
+    }
+
+    private static void OnCombatFact(CombatFact fact)
+    {
+        bool rising = fact.kind == CombatFactKind.TierUp;
+        if (!rising && fact.kind != CombatFactKind.TierDown && fact.kind != CombatFactKind.TierCrash) return;
+        AudioEventId id = AudioTempoCue.For(rising, Mathf.RoundToInt(fact.magnitude));
+        if (id != AudioEventId.None) Play(id);
+    }
+
     private void InitializeCatalog()
     {
         if (catalog == null)
@@ -117,7 +133,14 @@ public class AudioManager : MonoBehaviour
     public static bool Play(AudioEventId eventId, GameObject source = null, Vector3? worldPosition = null)
     {
         AudioManager mgr = EnsureInstance();
-        return mgr.PlayInternal(eventId, source, worldPosition);
+        return mgr.PlayInternal(eventId, source, worldPosition, 1f);
+    }
+
+    /// <summary>Olayi perde carpaniyla calar (katmanlar dahil; ornek: kristale her vurusta perde yukselir).</summary>
+    public static bool Play(AudioEventId eventId, GameObject source, Vector3? worldPosition, float pitchScale)
+    {
+        AudioManager mgr = EnsureInstance();
+        return mgr.PlayInternal(eventId, source, worldPosition, Mathf.Clamp(pitchScale, 0.25f, 3f));
     }
 
     /// <summary>Hazir klibi calar (2B; notalar, kodla uretilen ozel sesler). Ses siniri ve grup ayari uygulanir.</summary>
@@ -159,7 +182,7 @@ public class AudioManager : MonoBehaviour
             _groupVolume[g] = TempoSettings.GroupVolume((AudioGroup)g);
     }
 
-    private bool PlayInternal(AudioEventId eventId, GameObject source, Vector3? worldPosition)
+    private bool PlayInternal(AudioEventId eventId, GameObject source, Vector3? worldPosition, float pitchScale)
     {
         if (!Resolve(eventId, out AudioCueDefinition cue, out AudioClip clip))
             return false;
@@ -172,13 +195,14 @@ public class AudioManager : MonoBehaviour
 
         AudioRoute route = AudioRouting.For(eventId);
         Vector3 at = worldPosition ?? (source != null ? source.transform.position : Vector3.zero);
-        bool played = StartCue(eventId, route.priority, route.maxVoices, route.group, cue, clip, at, 0f, 1f);
+        bool played = StartCue(eventId, route.priority, route.maxVoices, route.group, cue, clip, at, 0f, 1f, pitchScale);
 
         for (int i = 0; i < route.layers.Length; i++)
         {
             AudioLayer layer = route.layers[i];
             if (!Resolve(layer.id, out AudioCueDefinition lc, out AudioClip lclip)) continue;
-            played |= StartCue(layer.id, route.priority, route.maxVoices, route.group, lc, lclip, at, layer.delay, layer.volume);
+            played |= StartCue(layer.id, route.priority, route.maxVoices, route.group, lc, lclip, at, layer.delay, layer.volume,
+                pitchScale);
         }
 
         if (played && route.Ducks && MusicManager.Instance != null)
@@ -200,10 +224,10 @@ public class AudioManager : MonoBehaviour
     }
 
     private bool StartCue(AudioEventId id, int priority, int maxVoices, AudioGroup group, AudioCueDefinition cue, AudioClip clip,
-        Vector3 at, float delay, float volumeMul)
+        Vector3 at, float delay, float volumeMul, float pitchScale)
     {
         float volume = AudioVariation.Spread(cue.volume, cue.volumeRandomRange, Random.Range(-1f, 1f)) * volumeMul;
-        float pitch = AudioVariation.Spread(cue.pitch, cue.pitchRandomRange, Random.Range(-1f, 1f));
+        float pitch = AudioVariation.Spread(cue.pitch, cue.pitchRandomRange, Random.Range(-1f, 1f)) * pitchScale;
         return StartVoice(id, priority, maxVoices, group, clip, volume, pitch, cue.spatialBlend, cue.minDistance, cue.maxDistance,
             at, delay);
     }
