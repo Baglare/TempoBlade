@@ -110,6 +110,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f7f2bb99374b4504aa4663b07b56ed2a, type: 2}
   - {fileID: 11400000, guid: 8dc184654fd6ac84e978f9f9c5e1551e, type: 2}
   - {fileID: 11400000, guid: 607759e6cf46eb3498dc978d8c341b2f, type: 2}
+  - {fileID: 11400000, guid: 7c38b30133012a8418b065226ab26e80, type: 2}
   specials:
   - itemId: uyanis_ozu
     everyNDays: 3

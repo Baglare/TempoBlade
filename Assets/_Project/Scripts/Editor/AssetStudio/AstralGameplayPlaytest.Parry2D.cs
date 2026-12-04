@@ -114,6 +114,7 @@ public static partial class AstralGameplayPlaytest
                     motion = HeroAnimatorDriver.MotionClass(enemy.CurrentAttackMotion),
                     enemyType = name.Substring(6),
                 };
+                if (r != null && r.info.isProjectile) ctx.kind = DefenseAnimKind.Deflect; // mermi saptirma: kurali yok, genel klip
                 DefenseAnimationRule rule = lib != null ? DefenseAnimationMatch.Resolve(lib.DefenseRules, ctx) : null;
                 string expected = rule != null ? rule.move : string.Empty;
                 string got = driver != null ? driver.LastDefenseMove : "(surucu yok)";

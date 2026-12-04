@@ -1,0 +1,122 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d6b7fc5fd644154aaa3f7f04fe998c3, type: 3}
+  m_Name: AstralHeroSet_DemonHand
+  m_EditorClassIdentifier: Assembly-CSharp::CombatAnimationSetSO
+  label: 'Astral dilimi: DemonHand'
+  attacks:
+  - motion: 2
+    attackId: 
+    comboStep: -1
+    clip: {fileID: 7178099115797759694, guid: 7d1d656040a970d46ac473d911decfea, type: 3}
+    speed: 1
+    impactNormalized: 0.206349
+  - motion: 1
+    attackId: 
+    comboStep: -1
+    clip: {fileID: 7611677119285873766, guid: 544aaea58032b4f4cbc2ad88fef37e89, type: 3}
+    speed: 1
+    impactNormalized: 0.224138
+  - motion: 7
+    attackId: 
+    comboStep: -1
+    clip: {fileID: 7019866859607286280, guid: baaafff5dcfddaa4fb63d4a1c7159ccf, type: 3}
+    speed: 1
+    impactNormalized: 0.278689
+  reactions: []
+  stances:
+  - kind: 3
+    weaponKey: 
+    clip: {fileID: 2918522388285513832, guid: 1acb70f9eef98884bbd0c9d2a050f313, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 4
+    weaponKey: 
+    clip: {fileID: -9084415167209928523, guid: 3aa1955d441c8e44f94854b6bf125156, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 0
+    weaponKey: 
+    clip: {fileID: 6669309847752984442, guid: 9e66a8b57c3e9e84d9d3d5755439a29d, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 2
+    weaponKey: 
+    clip: {fileID: -5107775586685151848, guid: 8bcda457e51b02e449450b9ea0fb903e, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 1
+    weaponKey: 
+    clip: {fileID: 5410450352306432538, guid: 99b32ef4abdfc5d46bdad224aeec1fc1, type: 3}
+    speed: 1
+    strideSpeed: 4.3745
+    contactLeft: {x: 0.33333334, y: 0.5714286}
+    contactRight: {x: 0.8095238, y: 0.11904762}
+  - kind: 7
+    weaponKey: 
+    clip: {fileID: -4860583350655555829, guid: a39607f002262dc44bbedec3b9ed52bb, type: 3}
+    speed: 1
+    strideSpeed: 7.2
+    contactLeft: {x: 0.3529412, y: 0.5588235}
+    contactRight: {x: 0.85294116, y: 0.05882353}
+  - kind: 8
+    weaponKey: 
+    clip: {fileID: -1445606079749403731, guid: d021b2c5064a7a448a312a65c0acf840, type: 3}
+    speed: 1
+    strideSpeed: 12.6
+    contactLeft: {x: 0.375, y: 0.53571427}
+    contactRight: {x: 0.875, y: 0.035714287}
+  defenses:
+  - move: BloodAccept_Slam
+    weaponKey: 
+    clip: {fileID: -7335314169472606850, guid: a30c5dede3daac14594b76b52c88e5b3, type: 3}
+    speed: 1
+    activeEnd01: 0.62
+    keyPose01: 0.2
+  - move: Parry_Heavy
+    weaponKey: 
+    clip: {fileID: 605746076603822381, guid: 35513e082afef7641b0d16bb107fdfba, type: 3}
+    speed: 1
+    activeEnd01: 0.6
+    keyPose01: 0.2
+  - move: Parry_LTR
+    weaponKey: 
+    clip: {fileID: 2339119364967448606, guid: b9d6059cda55d294b89f9fca5c48b982, type: 3}
+    speed: 1
+    activeEnd01: 0.55
+    keyPose01: 0.2
+  - move: Parry_Overhead
+    weaponKey: 
+    clip: {fileID: 2059129122104923184, guid: 32e481f701bb293478c7e9e63b521bf2, type: 3}
+    speed: 1
+    activeEnd01: 0.65
+    keyPose01: 0.3
+  - move: Parry_RTL
+    weaponKey: 
+    clip: {fileID: 2801514438057227883, guid: 7d375910990335e4d893823e13c599fc, type: 3}
+    speed: 1
+    activeEnd01: 0.55
+    keyPose01: 0.2
+  - move: Parry_Thrust
+    weaponKey: 
+    clip: {fileID: 6487886216272424741, guid: 3354aa38a058f4a488d62b5d23d47432, type: 3}
+    speed: 1
+    activeEnd01: 0.55
+    keyPose01: 0.2

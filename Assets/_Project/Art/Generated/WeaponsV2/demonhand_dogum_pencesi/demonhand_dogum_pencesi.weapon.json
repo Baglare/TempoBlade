@@ -1,0 +1,303 @@
+{
+  "schema": "tb.weapon.manifest/2",
+  "id": "demonhand_dogum_pencesi",
+  "displayName": "Doğum Pençesi",
+  "weaponType": "DemonHand",
+  "rarity": 4,
+  "hands": 1,
+  "animationKey": "dogumpencesi",
+  "family": "demon",
+  "sealed": false,
+  "core": {
+    "color": "violet",
+    "strength": 1.6,
+    "accent": "violet"
+  },
+  "coreBehavior": {
+    "rest": "düzensiz kalp atışı",
+    "tierUp": "dişler açılır",
+    "accent": "göz taşı açılır",
+    "idleHz": 0.9
+  },
+  "vfxProfile": "dogum_pencesi",
+  "trail": {
+    "color": "#C742DB",
+    "color2": "#5B0E2D",
+    "width": 1.1,
+    "shape": "splinter"
+  },
+  "craft": {
+    "silhouette": "uca doğru öne kıvrılan boynuz bıçak, uçta üç kanca, asimetrik boynuz balçak, altta kumaş şerit",
+    "workmanship": "boynuz halkası kazıması, pençe topuz",
+    "material": "pullu kabuk, kemik, şarap kumaş"
+  },
+  "identity": {
+    "fikir": "Babanın boynuzundan yontulmuş kısa, kıvrık bıçak. Doğduğun saniyede kırılan boynuzun ucu; kök tarafı düz, uca doğru boynuz gibi kıvrılır ve üç kancalı pençede biter. Gövdesinde düzensiz atan tek damar: ötekiyle aynı ritme oturamayan iblis kalbi. Kabzanın altında kundak bezinden kalmış şarap renkli bir şerit.",
+    "hareketKimligi": "Kısa kurulur, pençeyle çekerek keser; ağır bitirişte yere çakar."
+  },
+  "parts": [
+    {
+      "role": "main",
+      "object": "demonhand_dogum_pencesi_main",
+      "tris": 3264,
+      "verts": 1662,
+      "bladeLength": 0.8,
+      "reach": 0.8905,
+      "gripLength": 0.19,
+      "gripRadius": 0.0145,
+      "shardCount": 2,
+      "faultLines": [
+        0.58
+      ],
+      "materials": [
+        "AF_Obsidian",
+        "AF_DarkMetal",
+        "AF_Core",
+        "AF_Trim",
+        "AF_Wrap",
+        "AF_Crystal"
+      ],
+      "frames": {
+        "Grip": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "BladeBase": [
+          0.0,
+          0.0,
+          0.082
+        ],
+        "BladeTip": [
+          0.19,
+          0.0,
+          0.87
+        ],
+        "EdgeRef": [
+          0.1,
+          0.0,
+          0.082
+        ]
+      },
+      "maxDrift": 0.0829,
+      "fbx": "demonhand_dogum_pencesi_main.fbx"
+    }
+  ],
+  "frameConvention": "Blender: +Z bicak boyu, +X keskin kenar, +Y yuz normali; koken = ana tutus (Grip)",
+  "shaderData": {
+    "uv0": "atlas; aynali yuzler U+1 birimde (sarma modu Repeat olmali)",
+    "uv1": "Drift1 (kenar, yuz) m",
+    "uv2": "Drift2 (boy, faz)",
+    "color": "R isima, G boy t, B parca"
+  },
+  "mechanicalReach": {
+    "attackOffset": 1.0,
+    "range": 0.87,
+    "total": 1.87,
+    "source": "Weapon_Gen_demonhand_dogum_pencesi.asset"
+  },
+  "totalTris": 3264,
+  "textures": {
+    "baseColor": "T_demonhand_dogum_pencesi_BaseColor.png",
+    "normal": "T_demonhand_dogum_pencesi_Normal.png",
+    "mra": "T_demonhand_dogum_pencesi_MRA.png",
+    "emission": "T_demonhand_dogum_pencesi_Emission.png",
+    "size": 1024,
+    "texelDensityPxPerM": 1305.1,
+    "charts": 56,
+    "boxFill": 0.727,
+    "normalBackfacingPerMille": 0.278
+  },
+  "materials": [
+    {
+      "slot": "AF_Obsidian",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_demonhand_dogum_pencesi_BaseColor.png",
+        "normal": "T_demonhand_dogum_pencesi_Normal.png",
+        "mra": "T_demonhand_dogum_pencesi_MRA.png",
+        "emission": "T_demonhand_dogum_pencesi_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_DarkMetal",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_demonhand_dogum_pencesi_BaseColor.png",
+        "normal": "T_demonhand_dogum_pencesi_Normal.png",
+        "mra": "T_demonhand_dogum_pencesi_MRA.png",
+        "emission": "T_demonhand_dogum_pencesi_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Core",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_demonhand_dogum_pencesi_BaseColor.png",
+        "normal": "T_demonhand_dogum_pencesi_Normal.png",
+        "mra": "T_demonhand_dogum_pencesi_MRA.png",
+        "emission": "T_demonhand_dogum_pencesi_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Trim",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_demonhand_dogum_pencesi_BaseColor.png",
+        "normal": "T_demonhand_dogum_pencesi_Normal.png",
+        "mra": "T_demonhand_dogum_pencesi_MRA.png",
+        "emission": "T_demonhand_dogum_pencesi_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Wrap",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_demonhand_dogum_pencesi_BaseColor.png",
+        "normal": "T_demonhand_dogum_pencesi_Normal.png",
+        "mra": "T_demonhand_dogum_pencesi_MRA.png",
+        "emission": "T_demonhand_dogum_pencesi_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "slot": "AF_Crystal",
+      "shader": "weapon",
+      "textures": {
+        "baseColor": "T_demonhand_dogum_pencesi_BaseColor.png",
+        "normal": "T_demonhand_dogum_pencesi_Normal.png",
+        "mra": "T_demonhand_dogum_pencesi_MRA.png",
+        "emission": "T_demonhand_dogum_pencesi_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1
+        ],
+        "normalStrength": 1.0,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.6,
+        "tiling": [
+          1,
+          1
+        ]
+      }
+    }
+  ],
+  "blend": "D:/TempoBladeStudio/work/weapons/demonhand_dogum_pencesi/demonhand_dogum_pencesi.blend",
+  "preview": {
+    "engine": "BLENDER_EEVEE",
+    "note": "Blender onizlemesi; Unity goruntusu degil, Bloom yok",
+    "sheet": "demonhand_dogum_pencesi_tabaka.png",
+    "silhouette": "demonhand_dogum_pencesi_siluet.png",
+    "detail": "demonhand_dogum_pencesi_detay.png",
+    "gameScale": "demonhand_dogum_pencesi_oyun_gercek.png",
+    "gameScaleZoom": "demonhand_dogum_pencesi_oyun.png",
+    "images": [
+      "demonhand_dogum_pencesi_yuz.png",
+      "demonhand_dogum_pencesi_kenar.png",
+      "demonhand_dogum_pencesi_uc_ceyrek.png",
+      "demonhand_dogum_pencesi_arka_ceyrek.png",
+      "demonhand_dogum_pencesi_kirilma_000.png",
+      "demonhand_dogum_pencesi_kirilma_050.png",
+      "demonhand_dogum_pencesi_kirilma_100.png",
+      "demonhand_dogum_pencesi_detay.png",
+      "demonhand_dogum_pencesi_siluet.png"
+    ]
+  },
+  "assetFolder": "Assets/_Project/Art/Generated/WeaponsV2/demonhand_dogum_pencesi"
+}

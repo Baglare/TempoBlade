@@ -1,0 +1,149 @@
+{
+  "schema": "tb.parry2d/1",
+  "savunmalar": [
+    "Enemy_Melee PerfectParry slash RightToLeft/Light -> beklenen 'Parry_RTL', surucu 'Parry_RTL', klip Hero_Sword_Parry_RTL, hiz 1,54, baslangic 0,12, karsilama 0,112/0,112 sn",
+    "Enemy_Melee PerfectParry lunge Thrust/Light -> beklenen 'Parry_Thrust', surucu 'Parry_Thrust', klip Hero_Sword_Parry_Thrust, hiz 1,61, baslangic 0,10, karsilama 0,112/0,112 sn",
+    "Enemy_Melee PerfectParry lunge Thrust/Light -> beklenen 'Parry_Thrust', surucu 'Parry_Thrust', klip Hero_Sword_Parry_Thrust, hiz 1,61, baslangic 0,10, karsilama 0,112/0,112 sn",
+    "Enemy_Melee PerfectParry vertical_slash Overhead/Light -> beklenen 'Parry_Overhead', surucu 'Parry_Overhead', klip Hero_Sword_Parry_Overhead, hiz 1,25, baslangic 0,30, karsilama 0,112/0,112 sn",
+    "Enemy_Duelist PerfectParry thrust Thrust/Light -> beklenen 'Parry_Thrust', surucu 'Parry_Thrust', klip Hero_Sword_Parry_Thrust, hiz 1,61, baslangic 0,10, karsilama 0,112/0,112 sn",
+    "Enemy_Duelist PerfectParry h_slash RightToLeft/Light -> beklenen 'Parry_RTL', surucu 'Parry_RTL', klip Hero_Sword_Parry_RTL, hiz 1,54, baslangic 0,12, karsilama 0,112/0,112 sn"
+  ],
+  "eslesmeYokGenelKlip": 0,
+  "ok": true,
+  "completed": true,
+  "seconds": 28.20598,
+  "checks": [
+    {
+      "name": "odaVar:Room_01.asset",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "yeniGorunumAcik",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "surucuVar",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "kokHareketiKapali",
+      "ok": true,
+      "value": "False"
+    },
+    {
+      "name": "dilimKutuphanesi",
+      "ok": true,
+      "value": "AstralCombatAnimationLibrary"
+    },
+    {
+      "name": "setteSavunmaKlipleri",
+      "ok": true,
+      "value": "Sword: 6"
+    },
+    {
+      "name": "kuralOkundu",
+      "ok": true,
+      "value": 88
+    },
+    {
+      "name": "prefab:Enemy_Melee",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "goruntu:parry2d_Melee_Parry_RTL_0",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "goruntu:parry2d_Melee_Parry_Thrust_1",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "prefab:Enemy_Duelist",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "goruntu:parry2d_Duelist_Parry_Thrust_0",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "goruntu:parry2d_Duelist_Parry_RTL_1",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "savunmaTuttu",
+      "ok": true,
+      "value": 6
+    },
+    {
+      "name": "baglamsalHareketSecildi",
+      "ok": true,
+      "value": "Parry_RTL,Parry_Thrust,Parry_Overhead"
+    },
+    {
+      "name": "surucuSafEslesmeyleAyni",
+      "ok": true,
+      "value": "6 ayni, 0 farkli"
+    },
+    {
+      "name": "klipDilimAstralV2",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "name": "karsilamaKuralSuresineSigar",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "name": "kuralSayilariDegismedi",
+      "ok": true,
+      "value": 88
+    },
+    {
+      "name": "iblisEli:veri",
+      "ok": true,
+      "value": "DemonHand"
+    },
+    {
+      "name": "iblisEli:veritabaninda",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "iblisEli:dukkanda1Altin",
+      "ok": true,
+      "value": 1
+    },
+    {
+      "name": "iblisEli:durusKlipleri",
+      "ok": true,
+      "value": "3/3"
+    },
+    {
+      "name": "iblisEli:saldiriKlipleri",
+      "ok": true,
+      "value": "3/3"
+    },
+    {
+      "name": "iblisEli:karsilamaKlipleri",
+      "ok": true,
+      "value": "6/6"
+    },
+    {
+      "name": "senaryoBitti",
+      "ok": true,
+      "value": null
+    }
+  ],
+  "errors": 0,
+  "errorSamples": []
+}

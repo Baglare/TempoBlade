@@ -83,3 +83,40 @@ MonoBehaviour:
     strideSpeed: 12.6
     contactLeft: {x: 0.375, y: 0.53571427}
     contactRight: {x: 0.875, y: 0.035714287}
+  defenses:
+  - move: BloodAccept_Slam
+    weaponKey: 
+    clip: {fileID: -2791274558202296778, guid: b414220585d164b4a976b72be9e5a43a, type: 3}
+    speed: 1
+    activeEnd01: 0.62
+    keyPose01: 0.2
+  - move: Parry_Heavy
+    weaponKey: 
+    clip: {fileID: 965893328062110078, guid: 77b961a7b029c1d4daccb910cb84b8a3, type: 3}
+    speed: 1
+    activeEnd01: 0.6
+    keyPose01: 0.2
+  - move: Parry_LTR
+    weaponKey: 
+    clip: {fileID: 4404232178544916015, guid: 96b38b6324840e1439a7597da57bf8ef, type: 3}
+    speed: 1
+    activeEnd01: 0.55
+    keyPose01: 0.2
+  - move: Parry_Overhead
+    weaponKey: 
+    clip: {fileID: 3340711860974178392, guid: 5fb56f8598338e54ebab03a5fb2a1d28, type: 3}
+    speed: 1
+    activeEnd01: 0.65
+    keyPose01: 0.24
+  - move: Parry_RTL
+    weaponKey: 
+    clip: {fileID: -8441790388423354026, guid: 70496befb02b04b43a10d86eded1c180, type: 3}
+    speed: 1
+    activeEnd01: 0.55
+    keyPose01: 0.2
+  - move: Parry_Thrust
+    weaponKey: 
+    clip: {fileID: -8339531730873038878, guid: 27d24e2c23e6f8e4185b7a44a7f74ee1, type: 3}
+    speed: 1
+    activeEnd01: 0.55
+    keyPose01: 0.2
