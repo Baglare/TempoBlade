@@ -36,8 +36,11 @@ Her NPC için şablon: o saniyede ne yapıyordu, ne istiyor, İnsan ve İblis'e 
 | **Ebe** | Bebeği tutuyordu; kahramanı ilk tutan el | Arşivci; TempoPedia onun kayıt defteri | Doğumu ilk o gördü: iki kalbin ilk vuruşunu duyan tek kişi |
 | **Hırsız** (insan romantizm adayı, §4) | Saraydan yıldız haritasını çalıyordu | Tüccar; arkadan hasar yoldaşı (§5) | Suikastçının duraksamasının tek tanığı |
 | **Suikastçı** (şeytan romantizm adayı, §4) | Demon King'in emriyle bebeği almak üzereydi ve **duraksadı** | Bitirici yoldaş (§5) | Demon King'in o gece gerçekte ne istediği |
-| **Silahtar** | Heroine'in arkasında kapıyı tutuyordu | Demirci ya da Kılıç Ustası | Heroine'in kaçışı için verdiği bedel |
+| **Silahtar** | Heroine'in arkasında kapıyı tutuyordu | Demirci (kullanıcı kararı 2026-12-05) | Heroine'in kaçışı için verdiği bedel |
 | **Ozan** | Bir şarkının tam ortasındaydı | Gezgin; hafif destek yoldaşı (§5) | Şarkının sonu, koşular ilerledikçe gelir |
+| **Kılıç Ustası** (ayrı NPC, kullanıcı kararı 2026-12-05) | Talim avlusunda Heroine'i bekliyordu | Eğitim ve İmza | Heroine'in faz 3 form dizisi (`yazi-masasi-2.md` §1.7) |
+
+Kadro altı NPC (2026-12-05). Ayrıntılar ve kararlar `yazi-masasi-2.md` §1 ve §7'dedir.
 
 Kesin kadro, kişilikler, ilişkiler ve olaylar Dalga 2 yazı masasında yazılır. Bu tablo yalnız temelin işleyip işlemediğini göstermek içindir.
 
