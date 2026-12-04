@@ -66,6 +66,24 @@ public class StanceAnimationEntry
     public Vector2 contactRight;
 }
 
+/// <summary>
+/// Baglamsal savunma klibi (yol haritasi 2D): Parry / Kusursuz Parry / saptirma / Kanli Kabul tuttugu an oynar. Anahtar
+/// DefenseAnimationMatch hareket adidir ("Parry_RTL"); hangi baglamin hangi hareketi alacagi kutuphanenin kurallarindadir.
+/// </summary>
+[Serializable]
+public class DefenseAnimationEntry
+{
+    [Tooltip("Hareket adi (Parry_RTL, Parry_LTR, Parry_Thrust, Parry_Overhead, Parry_Heavy, BloodAccept_Slam).")]
+    public string move = "";
+    [Tooltip("Yalnizca bu bireysel silah icin (animasyon anahtari). Bos = turun hepsi.")]
+    public string weaponKey = "";
+    public AnimationClip clip;
+    [Tooltip("Klibin hizina ek carpan (kural suresine sigmazsa surucu ayrica hizlandirir).")]
+    public float speed = 1f;
+    [Tooltip("Karsilama bolumunun bittigi an (0-1): bu ana kadar olan kisim kural suresine sigar, sonrasi durusa donus.")]
+    [Range(0.05f, 1f)] public float activeEnd01 = 0.6f;
+}
+
 /// <summary>Bir saldiri hareketinin klibi.</summary>
 [Serializable]
 public class AttackAnimationEntry
@@ -108,6 +126,23 @@ public class CombatAnimationSetSO : ScriptableObject
     public List<ReactionAnimationEntry> reactions = new List<ReactionAnimationEntry>();
     [Tooltip("Durus katmani klipleri (bekleme, kosu, Parry, atilma, darbe...). Yalniz dilimin kendi setlerinde doldurulur; ortak setlerde bostur.")]
     public List<StanceAnimationEntry> stances = new List<StanceAnimationEntry>();
+    [Tooltip("Baglamsal savunma klipleri (2D). Bos = her savunmada genel Parry klibi.")]
+    public List<DefenseAnimationEntry> defenses = new List<DefenseAnimationEntry>();
+
+    /// <summary>Savunma hareketinin klibi: once bireysel silah anahtari, sonra turun geneli. Yoksa null (genel Parry).</summary>
+    public DefenseAnimationEntry FindDefense(string move, string weaponKey = null)
+    {
+        DefenseAnimationEntry generic = null;
+        if (defenses == null || string.IsNullOrEmpty(move)) return null;
+        for (int i = 0; i < defenses.Count; i++)
+        {
+            var e = defenses[i];
+            if (e == null || e.clip == null || !string.Equals(e.move, move, StringComparison.OrdinalIgnoreCase)) continue;
+            if (string.IsNullOrEmpty(e.weaponKey)) { if (generic == null) generic = e; }
+            else if (string.Equals(e.weaponKey, weaponKey, StringComparison.OrdinalIgnoreCase)) return e;
+        }
+        return generic;
+    }
 
     /// <summary>Durus klibi: once bireysel silah anahtari, sonra turun genel klibi. Yoksa null (mevcut davranis).</summary>
     public StanceAnimationEntry FindStance(StanceKind kind, string weaponKey = null)

@@ -126,6 +126,22 @@ public class CombatAnimationLibrarySO : ScriptableObject
     [Header("Prosedurel tepki pozlari (bos birakilanlar kod varsayilanini kullanir)")]
     public List<ReactionPose> reactionPoses = new List<ReactionPose>();
 
+    [Header("Baglamsal savunma eslesmeleri (2D; bos ise DefenseAnimationMatch.DefaultRules)")]
+    [Tooltip("Parry / Kusursuz Parry / saptirma / Kanli Kabul -> hareket adi. En ozel kural kazanir; eslesme yoksa genel Parry klibi.")]
+    public List<DefenseAnimationRule> defenseRules = new List<DefenseAnimationRule>();
+
+    private List<DefenseAnimationRule> defaultDefenseRules;
+
+    /// <summary>Gecerli savunma kurallari: asset'te liste doluysa o, bossa koddaki varsayilan tablo.</summary>
+    public IReadOnlyList<DefenseAnimationRule> DefenseRules
+    {
+        get
+        {
+            if (defenseRules != null && defenseRules.Count > 0) return defenseRules;
+            return defaultDefenseRules ?? (defaultDefenseRules = DefenseAnimationMatch.DefaultRules());
+        }
+    }
+
     /// <summary>
     /// Dilimin kendi kutuphanesi (SliceRoot verir). Yalniz AstralSlice.Active iken ortak kutuphanenin yerine gecer;
     /// V2 klipleri yalniz burada kayitlidir, ortak kutuphane ve setler degismez.
