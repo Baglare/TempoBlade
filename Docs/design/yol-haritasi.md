@@ -19,7 +19,7 @@ Güncelleme: 2026-12-04. **Durum: düzen kabul edildi, kullanıcı soruları yan
 | 1 | 1B | **Silah Kimliği** (altı eksenli çizelge; dükkân, raf, demirci) | yeni `UI/WeaponIdentity`, `ShopUI`, `StatsPanel`, `BlacksmithUI` | — (veriden hesaplar, 1A'yı kendiliğinden yansıtır) |
 | 1 | 1C | **Geri bildirim dili + ses altyapısı** (yazı bütçesi, tek duyuru servisi, ses katmanları) | `DamagePopupManager`, `CombatFeedbackDirector`, `Managers/Audio*`, yeni `CombatCallout` | — |
 | 1 | 1D | **Blender: Paket 5 oda çeşitliliği** | `Tools/AssetStudio`, `Art/Generated/Environments`, oda arena prefab'ları | — |
-| 1 | Masa | **Yazı masası:** hikâye temeli, koşu yapısı, oda kuralları | yalnız `Docs/design` | Senin kararların |
+| 1 | Masa | **Yazı masası:** hikâye temeli, koşu yapısı (oda kuralları kullanıcı kararıyla şimdilik yok) | yalnız `Docs/design` | Senin kararların |
 | 2 | 2A | **Koşu yapısı + elitler** (form öncesi 2–3 boss, son boss öncesi daha çok) | `RunManager`, `RouteFlow`, `RoomManager`, oda verileri | Masa kararı, 1D |
 | 2 | 2B | **TempoPedia + Eğitim çerçevesi** | yeni `UI/Codex`, Hub eğitim alanı | 1C |
 | 2 | 2C | **Ses içeriği** (parry, dash, vuruş, müzik) | `Audio` varlıkları, ses kataloğu | 1C |
@@ -28,7 +28,7 @@ Güncelleme: 2026-12-04. **Durum: düzen kabul edildi, kullanıcı soruları yan
 | 3 | 3A | **Mini boss'lar** (model, hamle, oda) | yeni düşman verileri, boss/elit profilleri | 2A, Masa |
 | 3 | 3B | **Bağlamsal eğitim** (ilk karşılaşma anları) + TempoPedia içeriği | `UI/Codex`, eğitim tetikleri | 2B; mekaniklerin oturması |
 | 3 | 3C | **NPC'ler ve Hub yaşamı** (Hub saldırı tuşu kuralı dahil) | Hub NPC kodu, Hub çevresi | Masa |
-| 3 | 3D | **Oda kuralları** + Vahşi (Berserker) ve Dev (Colossus) | oda kuralı kodu, iki düşmanın modeli | Masa, 1D |
+| 3 | 3D | **Vahşi (Berserker) ve Dev (Colossus)** + yarık için düşman yapay zekâsı | iki düşmanın modeli, düşman hareket kodu | 1D |
 | 3 | 3E | **Denge 2. tur** (elit, mini boss, boss, koşu süresi) | denge verileri | 3A |
 | 4 | — | **Yayın hazırlığı** (eski aşama 10; tek hat, sıralı) | hepsi | Hepsi |
 | Çok sonra | — | "Tanık" | — | — |
@@ -95,9 +95,9 @@ Eski plandaki gibi: 17 oda yeni görünümde aynı yeri kullanıyor; farklı are
 Ana oturumda seninle konuşarak yazılır, kod yok.
 1. **Hikâye temeli (öneri):** "Herkes o saniyede bir şey yapıyordu." Hub, yıldızın kırıldığı donmuş an. Her NPC o anda donmuş, bir işi yarım kalmış biri ya da bir şeydir. Koşular ilerledikçe (`dayIndex`) ve seçimlerine göre o iş tamamlanır; NPC'nin açtığı şey hikâyesinin parçasıdır, menü düğmesi değil. Her NPC için şablon: o saniyede ne yapıyordu, ne istiyor, İnsan ve İblis'e nasıl bakıyor, Hub'da neyi açıyor, hangi gerçeği taşıyor. İlk aday grup: dört Mühürdar.
 2. **Koşu yapısı:** form seçiminden önce 2–3 boss, son boss'tan önce daha fazla. Mini boss'ların ve elitlerin bu akıştaki yeri. **Süre hedefi (kullanıcı, 2026-12-04):** baştan sona ölmeden ilk oynayışlarda en az 40–70 dk; güçlenip alıştıktan sonra 20–30 dk. Kaba hesap (öneri): usta oyuncuda savaş odası 1–1,5 dk, boss 2–3 dk, Hub/dükkân/kapı arası ~3 dk → 12–16 savaş odası + 5–7 boss savaşı (mini boss dahil). Yeni oyuncuda oda ve boss süresi yaklaşık iki katına çıkar ve 40–70 dk'ya düşer. 1A'nın vuruş tablosu bu sürelere göre denetlenir.
-3. **Oda kuralları:** Paket 5 odaların görünüşüdür; oda mekanikleri ayrı bir iştir ve eski planda yoktu. Örnek yönler: odanın Tempo'ya ya da Önsezi'ye dokunan kuralları, kapı türüyle gelen oda koşulları.
+3. **Oda kuralları: şimdilik yok (kullanıcı kararı, 2026-12-04).** "Aşırı farklı mekanik oluşmaya başladı ... en sonunda elimizde patlamasın diye şimdilik dokunmayalım kural işlerine." Önceki öneri (Mühürdar kapısının sonraki odaya kural getirmesi) `hikaye-temeli.md` §8'de kayıtlı.
 4. **NPC çeşitleri:** yalnız hizmet veren (Demirci tarzı) değil; romantik ilişki adayı, savaş yoldaşı, gezgin, gizemli NPC gibi çeşitli karakterler (kullanıcı, 2026-12-04). Çerçeve zaten GDD v1.0 §9'da var: olay tabanlı konuşmalar, gizli ilişki ilerlemesi (yabancı → tanıdık → güven → yakınlık → bağlılık), isteğe bağlı romantizm, forma kişiliğe göre tepki, belirli bir odaya çağrılan ve ölmeyip yaralanan savaş yoldaşı. Yoldaşı bekleyen dört pasif perk var (P29, H07, H11, H13).
-**Hatta sorulacak:** hikâyede kırılan yıldız ile anne-baba hikâyesinin bağı; diyalog miktarı; romantizm adaylarının sayısı ve tonu; ilk yoldaşın rolü (tank, suikastçı, büyücü, şifacı); oda kurallarından hangi yönün denenecekleri.
+**Sonuç (2026-12-04):** "Doğduğun saniye" çekirdeği onaylandı ("okey, uyarlanırsa"); diyalog "bol olsun ama vurucu kısımları da olsun"; romantizm iki aday, biri insan biri şeytan, tonları zıt; yoldaş için kullanıcı fikir istedi; oda kuralları şimdilik yok. Uyarlama, NPC çekirdeği, iki aday (Nare, Veşa), üç yoldaş seçeneği ve diyalog sayıları `hikaye-temeli.md`'de; uyarlama, adaylar ve yoldaş seçeneği onay bekliyor.
 
 ## Dalga 2
 
@@ -128,8 +128,8 @@ NPC kadrosu ve kimlikleri (hikâye temelinin şablonuyla; hizmet, romantizm aday
 - **3A Mini boss'lar:** Masa tasarımları Blender hattı ve boss hamle sistemiyle (eski aşama 9'un ikinci yarısı).
 - **3B Bağlamsal eğitim (öneri — "donan saniye"):** yeni bir tehdit ilk kez belirdiğinde dünya kısa bir an durur (Hub'ın donmuş anının aynı dili), tehdidin işareti vurgulanır, tek satırlık kart çıkar, sonra devam. İlk koşularda en çok ~10 an; atlanabilir, ayardan kapatılır. Her an TempoPedia'da bir sayfa ve "Dene" açar. Risk: akışı bölebilir; sayı küçük tutulur.
 - **3C NPC'ler, ilişkiler ve savaş yoldaşı:** NPC'ler Hub'da (olay tabanlı konuşma, yeni konuşma göstergesi, gizli ilişki), ilk savaş yoldaşı (model, yapay zekâ, çağırma) ve pasif yoldaş perklerinin açılması. Hub'daki saldırı tuşu kuralı da burada. Büyük olursa iki hatta bölünür: NPC/ilişki ve yoldaş.
-- **3D Oda kuralları + Vahşi ve Dev:** Masa'da seçilen oda kuralları; iki düşmanın kimliği, modeli, klipleri ve hangi odada çıkacakları.
-- **3D'ye ek — Yarık ve düşman yapay zekâsı (kullanıcı isteği, 2026-12-04, ayrı iş):** düşmanların yarığı tanıması (kendiliğinden düşmemesi, kenarda dikkatli davranması, oyuncuyu kenara sıkıştırması gibi) düşman yapay zekâsı değişikliği gerektirirse 1D'de yapılmaz; burada ayrı iş olarak ele alınır. Oda kuralları da 1D'nin üç arena nesnesinin üstüne kurulur.
+- **3D Vahşi ve Dev:** iki düşmanın kimliği, modeli, klipleri ve hangi odada çıkacakları. (Oda kuralları 2026-12-04 kullanıcı kararıyla çıkarıldı.)
+- **3D'ye ek — Yarık ve düşman yapay zekâsı (kullanıcı isteği, 2026-12-04, ayrı iş):** düşmanların yarığı tanıması (kendiliğinden düşmemesi, kenarda dikkatli davranması, oyuncuyu kenara sıkıştırması gibi) düşman yapay zekâsı değişikliği gerektirirse 1D'de yapılmaz; burada ayrı iş olarak ele alınır.
 - **3E Denge 2. tur:** elit, mini boss, boss ve hedef koşu süresi.
 
 ## Dalga 4 — Yayın hazırlığı (eski aşama 10)
@@ -150,6 +150,7 @@ NPC kadrosu ve kimlikleri (hikâye temelinin şablonuyla; hizmet, romantizm aday
 - NPC'ler çeşitli olacak: romantik ilişki adayları ve savaş yoldaşı dahil (Masa, 3C).
 - Koşu süresi: ilk oynayışlarda ölmeden en az 40–70 dk, alışınca 20–30 dk (Masa, 1A, 3E).
 - Eğitim önerisi kabul (2B, 3B).
+- Yazı masası (2026-12-04): "Doğduğun saniye" uyarlanarak kabul; diyalog bol ve vurucu; romantizm iki zıt aday (insan + şeytan); oda kuralları şimdilik yok. Ayrıntı `hikaye-temeli.md`.
 - Paralellik: zaman, Claude Max kullanım hızı ve bilgisayarın küçük işler için boş kalmasını dengeleyen en mantıklı düzen (aşağıda). Gemini Neon alt ajan olarak kullanılabilir.
 
 ## Paralel çalışma ve model seçimi (öneri)
