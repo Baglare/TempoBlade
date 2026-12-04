@@ -158,10 +158,10 @@ def blade_plan(move, two):
 
 # Fabrika kabulunu gecemeyen karsilamalar (2026-12-04 deneme kosulari). Tarif yazilmaz, varsa silinir; oyunda bu
 # durumlarda genel Parry klibi oynar. Mizrak: uzun sapta destek dirsegi her yayda 35-56 derece sicriyor (yalniz
-# yukaridan karsilama geciyor). Cift kilic sagdan sola: uzun bicaklar ilk karelerde birbirine ve balcaga degiyor.
+# yukaridan karsilama geciyor). Cift kilic sagdan sola ve saplama: uzun bicaklar birbirine ve balcaga degiyor.
 EXCLUDE = {
     ("Spear", "Parry_RTL"), ("Spear", "Parry_LTR"), ("Spear", "Parry_Thrust"), ("Spear", "Parry_Heavy"),
-    ("Spear", "BloodAccept_Slam"), ("DualSwords", "Parry_RTL"),
+    ("Spear", "BloodAccept_Slam"), ("DualSwords", "Parry_RTL"), ("DualSwords", "Parry_Thrust"),
 }
 
 
