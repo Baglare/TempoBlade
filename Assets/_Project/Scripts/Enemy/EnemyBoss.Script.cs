@@ -40,6 +40,8 @@ public partial class EnemyBoss
     /// <summary>Boss serbest mi (hamle, toparlanma, sersemlik yok).</summary>
     public bool IsFree => !dead && (BrainState == EnemyBrainState.Observe || BrainState == EnemyBrainState.Position) && !InMoveSequence;
     public EnemyBrainState BrainStateNow => BrainState;
+    /// <summary>Suren hamle (yoksa null).</summary>
+    public AttackDefinition MoveNow => CurrentMove;
     public IReadOnlyList<BossProjectile> LiveBolts
     {
         get
@@ -123,6 +125,19 @@ public partial class EnemyBoss
             body.linearVelocity = Vector2.zero;
         }
         transform.position = at;
+    }
+
+    /// <summary>
+    /// Senaryo mermisi (Bekci'nin donan alani): boss'un mermi prefabiyla, bagimsiz tehdit kaydiyla atilir ve ucan mermiler
+    /// listesine girer (faz gecisi/olumde soner).
+    /// </summary>
+    public BossProjectile FireBolt(Vector2 origin, Vector2 dir)
+    {
+        if (projectilePrefab == null || dir.sqrMagnitude < 0.0001f) return null;
+        dir.Normalize();
+        GameObject proj = Instantiate(projectilePrefab, origin, Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg));
+        LaunchBolt(proj, dir, 0);
+        return proj != null ? proj.GetComponent<BossProjectile>() : null;
     }
 
     /// <summary>Hamle tanimi (gecerli fazin listesinde; yoksa null).</summary>

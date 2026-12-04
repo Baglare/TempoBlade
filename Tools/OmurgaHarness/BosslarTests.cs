@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 // Hat 3F: boss senaryolarinin saf kurallari (Docs/design/yazi-masasi-2.md bolum 4).
@@ -92,4 +94,87 @@ public static partial class Program
         Check("arena degisimi: yeni arena", ArenaShiftRules.Wants("boss_saray_avlusu", "boss_kacis_koridoru"));
         Check("arena degisimi: dilimden de", ArenaShiftRules.Wants(null, "boss_dogum_odasi"));
     }
+    // ── Asama 2: Saniye Bekcisi ──
+    private static void BossBekci()
+    {
+        var r = new ClockRhythm(10f, ClockRhythm.MetronomePeriod, ClockRhythm.SteadyPattern);
+        var ticks = new System.Collections.Generic.List<(float time, bool tock)>();
+        r.TicksBetween(10f, 14f, ticks);
+        Check("metronom: 4 sn'de 5 tik (0,8 sn)", ticks.Count == 5, "n=" + ticks.Count);
+        Check("metronom: tik/tak sirayla", ticks.Count >= 2 && ticks[0].tock != ticks[1].tock);
+        // Darbe tike oturur, uyari asla kisalmaz.
+        for (int i = 0; i < 20; i++)
+        {
+            float now = 10f + i * 0.137f, fair = 0.5f + (i % 4) * 0.15f, lead = (i % 3) * 0.1f;
+            float scale = r.WindupScale(now, fair, lead);
+            float impact = now + fair * scale + lead;
+            if (scale < 1f || Math.Abs(r.OffsetToHeardTick(impact)) > 0.001f)
+            {
+                Check("metronom: darbe tike oturur (ornek " + i + ")", false, "olcek " + scale + ", sapma " + r.OffsetToHeardTick(impact));
+                return;
+            }
+        }
+        Check("metronom: 20 ornekte darbe tike oturur, olcek >= 1", true);
+        float worst = 0f;
+        for (int i = 0; i < 50; i++)
+        {
+            float now = 10f + i * 0.091f, fair = 0.6f;
+            worst = Math.Max(worst, r.WindupScale(now, fair) * fair - fair);
+        }
+        Check("metronom: uyari en cok bir vurus uzar", worst <= ClockRhythm.MetronomePeriod + 0.001f, worst.ToString("F3"));
+
+        var c = new ClockRhythm(0f, ClockRhythm.CrackedPeriod, ClockRhythm.CrackedPattern);
+        ticks.Clear();
+        c.TicksBetween(-0.01f, ClockRhythm.CrackedPeriod * ClockRhythm.CrackedPattern.Length - 0.01f, ticks);
+        int expected = 0;
+        foreach (int k in ClockRhythm.CrackedPattern) expected += k;
+        Check("catlak saat: atlanan tik yok, cift iki tik", ticks.Count == expected, ticks.Count + " / " + expected);
+        bool landsOnSkipped = true, normalAvoidsSkipped = true;
+        for (int i = 0; i < 30; i++)
+        {
+            float now = i * 0.23f, fair = 0.55f;
+            float a = now + fair * c.WindupScale(now, fair, 0f, true);
+            if (c.NearestBeatKind(a) != 0) landsOnSkipped = false;
+            float b = now + fair * c.WindupScale(now, fair, 0f, false);
+            if (Math.Abs(c.OffsetToHeardTick(b)) > 0.001f) normalAvoidsSkipped = false;
+        }
+        Check("catlak saat: gecikmeli vurus atlanan vurusa iner", landsOnSkipped);
+        Check("catlak saat: olagan darbe duyulan tike iner (atlanana inmez)", normalAvoidsSkipped);
+        Check("catlak saat: kalipta atlanan ve cift var", Array.IndexOf(ClockRhythm.CrackedPattern, 0) >= 0 && Array.IndexOf(ClockRhythm.CrackedPattern, 2) >= 0);
+
+        // Donan alan: her oyuncu saati ve tohumda bosluk yetisilebilir, oyuncunun saatinde bosluk yok.
+        bool reachable = true, noneAtPlayer = true, count = true, separate = true;
+        for (int ph = 0; ph < 12; ph++)
+            for (int seed = 0; seed < 40; seed++)
+            {
+                int[] g = FrozenFieldRules.GapHours(ph, seed);
+                if (g.Length != FrozenFieldRules.Gaps) count = false;
+                if (FrozenFieldRules.IsGap(ph, g) || FrozenFieldRules.IsGap(ph + 1, g) || FrozenFieldRules.IsGap(ph - 1, g)) noneAtPlayer = false;
+                if (FrozenFieldRules.HoursToSafety(ph, g) > 1) reachable = false;
+                for (int i = 0; i < g.Length; i++)
+                    for (int j = i + 1; j < g.Length; j++)
+                    {
+                        int d = Math.Abs(g[i] - g[j]);
+                        if (Math.Min(d, 12 - d) < 2) separate = false;
+                    }
+            }
+        Check("donan alan: dort bosluk", count);
+        Check("donan alan: donmadan once oyuncunun saati ve yanlari dolu", noneAtPlayer);
+        Check("donan alan: yarim turdan sonra bosluk en cok bir saat uzakta", reachable);
+        Check("donan alan: bosluklar ayri ayri okunur", separate);
+        Check("donan alan: yarim tur 6 saat", FrozenFieldRules.Turned(0) == 6 && FrozenFieldRules.Turned(9) == 3);
+        Check("donan alan: donma 1,2 sn", Math.Abs(FrozenFieldRules.FreezeSeconds - 1.2f) < 0.001f);
+        Check("donan alan: halka oyuncunun iceresinde durur", FrozenFieldRules.FreezeRadius(7f) < 7f && FrozenFieldRules.FreezeRadius(1f) >= FrozenFieldRules.FreezeMinRadius);
+        var bounds = new Rect(-15f, -9f, 30f, 18f);
+        float worstStand = 99f;
+        for (float x = -14f; x <= 14f; x += 1f)
+            for (float y = -8f; y <= 8f; y += 1f)
+            {
+                Vector2 pl = new Vector2(x, y), at = FrozenFieldRules.StandPoint(Vector2.zero, pl, bounds);
+                worstStand = Math.Min(worstStand, Vector2.Distance(pl, at) - FrozenFieldRules.FreezeRadius(Vector2.Distance(pl, at)));
+            }
+        Check("donan alan: Bekci her oyuncu konumunda halkayi oyuncunun iceresine kurar", worstStand >= 1.0f, worstStand.ToString("F2"));
+        Check("donan alan: saat-aci donusumu", FrozenFieldRules.HourOf(FrozenFieldRules.HourAngle(7)) == 7 && FrozenFieldRules.HourOf(-30f) == 11);
+    }
+    // ── Asama 3: ebeveynler ──
 }

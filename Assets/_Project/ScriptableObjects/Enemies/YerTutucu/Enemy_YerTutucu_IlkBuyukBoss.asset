@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f74698ce1843bc347ad04868f7bb8635, type: 3}
   m_Name: Enemy_YerTutucu_IlkBuyukBoss
   m_EditorClassIdentifier: Assembly-CSharp::EnemySO
-  enemyName: "Saniye Bek\u00e7isi (yer tutucu)"
+  enemyName: "Saniye Bek\u00e7isi"
   prefab: {fileID: 5293514303875967720, guid: 990a7aa8609704f41add07f3873e9e8f, type: 3}
   maxHealth: 950
   damage: 19

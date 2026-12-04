@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aff8e851b2932384bbe5168837929dd4, type: 3}
   m_Name: Boss_YerTutucu_IlkBuyukBoss
   m_EditorClassIdentifier: Assembly-CSharp::BossProfileSO
-  displayName: "Saniye Bek\u00e7isi (yer tutucu)"
+  displayName: "Saniye Bek\u00e7isi"
   introLine: 
   phase2Line: 
   deathLine: 
@@ -103,3 +103,13 @@ MonoBehaviour:
   mirrorForm: 0
   mirrorAdaptStrength: 2
   mirrorSidestepChance: 0.35
+  v3Script: 1
+  v3Lines:
+  - key: giris
+    text: "Daha do\u011fmad\u0131n. Geri d\u00f6n."
+  - key: alan
+    text: "Bu saniye senin de\u011fil."
+  - key: donma
+    text: "Dur."
+  - key: olum
+    text: "Saniye... kapanm\u0131yor."

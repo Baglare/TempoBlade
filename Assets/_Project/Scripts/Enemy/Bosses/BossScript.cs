@@ -67,7 +67,7 @@ public abstract class BossScript : MonoBehaviour
         BossScript s = null;
         switch (kind)
         {
-            // Asama 2-4 senaryolari burada baglanir.
+            case BossScriptKind.SecondKeeper: s = boss.gameObject.AddComponent<SecondKeeperScript>(); break;
             default: break;
         }
         if (s != null) s.Bind(boss);

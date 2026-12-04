@@ -26,6 +26,20 @@ public static partial class AstralGameplayPlaytest
 
     private static EnemyBoss LivingBoss() => Living().OfType<EnemyBoss>().FirstOrDefault();
 
+    /// <summary>Beklenmeyen duraklatma: kontrol olarak yazilir, sahipleri birakilir (sonraki boss'lar yine sinanir); kosu sayaci sifirlanir.</summary>
+    private static void NoPause(string where)
+    {
+        // Test odalari kosu sirasindan acilmaz: sayac kosunun son odasina varirsa oda temizligi kosuyu bitirir (GameOver).
+        if (RunManager.Instance != null) RunManager.Instance.roomsCleared = 0;
+        string clock = Clock();
+        bool paused = GamePause.IsPaused || Time.timeScale == 0f;
+        Check("duraklatmaYok:" + where, !paused, clock + ", modal " + ModalUIManager.HasOpenModal);
+        if (!paused) return;
+        var list = typeof(GamePause).GetField("holders", Hidden)?.GetValue(null) as System.Collections.IList;
+        if (list != null) foreach (Object o in list.Cast<Object>().ToList()) GamePause.Release(o);
+        if (Time.timeScale == 0f) Time.timeScale = 1f;
+    }
+
     /// <summary>Boss odasinda boss ikinci dalgadadir: once gelen yardimcilar temizlenir, boss beklenir (en cok 30 sn).</summary>
     private static IEnumerator ReachBoss()
     {
@@ -62,6 +76,9 @@ public static partial class AstralGameplayPlaytest
         yield return ClearRoom("ilkOda");
 
         yield return BossAltyapi(rows);
+        NoPause("altyapiSonrasi");
+        yield return BossBekci(rows);
+        NoPause("bekciSonrasi");
 
         Check("senaryoBitti", true);
     }
@@ -153,5 +170,109 @@ public static partial class AstralGameplayPlaytest
         run.parentRecord.Clear();
 
         yield return ClearRoom("altyapi");
+    }
+    // ───────────────────────── Asama 2: Saniye Bekcisi ─────────────────────────
+
+    private static IEnumerator BossBekci(List<object> rows)
+    {
+        yield return StartRoom("Room_Boss_Ilk.asset", null);
+        yield return ReachBoss();
+        EnemyBoss boss = LivingBoss();
+        SecondKeeperScript k = boss != null ? boss.Script as SecondKeeperScript : null;
+        Check("bekci:senaryoBagli", k != null && boss.Profile != null && boss.Profile.displayName == "Saniye Bekçisi",
+            boss == null ? "boss yok" : boss.Profile != null ? boss.Profile.displayName : "profil yok");
+        if (k == null) yield break;
+        Check("bekci:yoldasiHedefAlmaz", !k.TargetsCompanions);
+        BossShot("bekci_01_metronom");
+
+        // Faz 1: bas hamlelerin darbesi tike oturur (olcum olay aninda, senaryonun kendi kaydinda).
+        int ticks0 = k.Ticks;
+        float t0 = Time.time;
+        yield return Until(() => k.LeadStrikes.Count(x => x.phase == 0) >= 5, 30);
+        float span = Time.time - t0;
+        var p1 = k.LeadStrikes.Where(x => x.phase == 0).ToList();
+        int onBeat = p1.Count(x => Mathf.Abs(x.offset) <= 0.1f);
+        Check("bekci:metronomTikAtar", k.Ticks - ticks0 >= Mathf.FloorToInt(span / ClockRhythm.MetronomePeriod) - 1, (k.Ticks - ticks0) + " tik / " + span.ToString("F1") + " sn");
+        Check("bekci:darbeTikeOturur", p1.Count >= 3 && onBeat >= Mathf.CeilToInt(p1.Count * 0.8f),
+            onBeat + "/" + p1.Count + " [" + string.Join(" ", p1.Select(x => x.move + ":" + x.offset.ToString("F2"))) + "]");
+        rows.Add(new Dictionary<string, object> { ["olcu"] = "bekciFaz1", ["darbe"] = p1.Count, ["tikte"] = onBeat,
+            ["sapma"] = p1.Select(x => Math.Round(x.offset, 3)).ToList() });
+
+        // Faz gecisi: %60'in altina indir; donan alan.
+        bool frozenSeen = false, resumedSeen = false;
+        float scaleAtFreeze = -1f;
+        int boltsAtFreeze = 0, gapAfter = -1;
+        var radiiAtFreeze = new List<float>();
+        Vector2 center = Vector2.zero;
+        k.OnFieldFrozen = s =>
+        {
+            frozenSeen = true;
+            scaleAtFreeze = Time.timeScale;
+            center = s.transform.position;
+            boltsAtFreeze = boss.LiveBolts.Count;
+            foreach (BossProjectile b in boss.LiveBolts) if (b != null) radiiAtFreeze.Add(Vector2.Distance(b.transform.position, center));
+        };
+        k.OnFieldResumed = s => resumedSeen = true;
+        boss.TakeDamage(Mathf.Max(1f, boss.BossHealth - boss.BossMaxHealth * 0.55f));
+        yield return Until(() => boss.PhaseIndex >= 1, 10);
+        Check("bekci:faz2Gecti", boss.PhaseIndex == 1, boss.PhaseIndex + " / can " + boss.BossHealth01.ToString("F2"));
+        yield return Until(() => frozenSeen, 6);
+        yield return Seconds(0.35);
+        bool stillFrozen = k.FieldFrozen;
+        int moved = k.FieldFrozenMoved;
+        Vector2 playerAt = Player().transform.position;
+        BossShot("bekci_02_donan_alan");
+        Check("bekci:donanAlanBosluklu", frozenSeen && k.FieldBolts > 0 && k.FieldGaps != null && k.FieldGaps.Length == FrozenFieldRules.Gaps
+            && k.FieldBolts == (FrozenFieldRules.Hours - FrozenFieldRules.Gaps) * 3, "mermi " + k.FieldBolts + ", bosluk " + (k.FieldGaps != null ? string.Join(",", k.FieldGaps) : "-"));
+        Check("bekci:zamanAkarMermiDurur", Mathf.Approximately(scaleAtFreeze, 1f) && stillFrozen && moved == 0, "timeScale " + scaleAtFreeze + ", kayan " + moved);
+        float rMin = radiiAtFreeze.Count > 0 ? radiiAtFreeze.Min() : 0f, rMax = radiiAtFreeze.Count > 0 ? radiiAtFreeze.Max() : 0f;
+        Check("bekci:halkaOyuncununIcinde", radiiAtFreeze.Count > 0 && rMax < Vector2.Distance(playerAt, center) - 0.5f,
+            "halka " + rMin.ToString("F2") + "-" + rMax.ToString("F2") + ", oyuncu " + Vector2.Distance(playerAt, center).ToString("F2"));
+
+        // Yarim tur bitince oyuncu dondurulmus boslugun yerine gider (yetisilebilir: en cok bir saat).
+        yield return Until(() => resumedSeen, 4);
+        Check("bekci:yarimTurDondu", resumedSeen && Mathf.Abs(k.FieldTurnedDegrees - FrozenFieldRules.TurnDegrees) < 1f, k.FieldTurnedDegrees.ToString("F1"));
+        Check("bekci:boslukYetisilebilir", FrozenFieldRules.HoursToSafety(k.FieldPlayerHour, k.FieldGaps) <= 1,
+            "oyuncu saati " + k.FieldPlayerHour);
+        int safeHour = -1, best = 99;
+        foreach (int g in k.FieldGaps)
+        {
+            int t = FrozenFieldRules.Turned(g);
+            int d = Mathf.Min((t - k.FieldPlayerHour + 12) % 12, (k.FieldPlayerHour - t + 12) % 12);
+            if (d < best) { best = d; safeHour = t; }
+        }
+        gapAfter = safeHour;
+        float pr = Vector2.Distance(playerAt, center);
+        float ang = FrozenFieldRules.HourAngle(safeHour) * Mathf.Deg2Rad;
+        Vector2 safe = center + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * pr;
+        Rigidbody2D prb = Player().GetComponent<Rigidbody2D>();
+        float minDist = 99f;
+        double until = EditorApplication.timeSinceStartup + 1.6;
+        while (EditorApplication.timeSinceStartup < until)
+        {
+            if (prb != null) prb.position = safe;
+            Player().transform.position = safe;
+            foreach (BossProjectile b in boss.LiveBolts)
+                if (b != null && !b.IsDeflected) minDist = Mathf.Min(minDist, Vector2.Distance(b.transform.position, safe));
+            yield return null;
+        }
+        Check("bekci:boslukGuvenli", minDist > 0.45f, "en yakin mermi " + minDist.ToString("F2") + " (saat " + safeHour + ")");
+        rows.Add(new Dictionary<string, object> { ["olcu"] = "donanAlan", ["mermi"] = k.FieldBolts, ["bosluk"] = k.FieldGaps,
+            ["oyuncuSaati"] = k.FieldPlayerHour, ["guvenliSaat"] = gapAfter, ["halka"] = rMax, ["enYakin"] = minDist });
+
+        // Faz 2: catlak ritim, gecikmeli vurus atlanan vurusa.
+        NoPause("bekciFaz2Oncesi");
+        int p2Before = k.LeadStrikes.Count(x => x.phase == 1);
+        yield return Until(() => k.LeadStrikes.Count(x => x.phase == 1) >= p2Before + 4, 30);
+        var p2 = k.LeadStrikes.Where(x => x.phase == 1).ToList();
+        var delayed = p2.Where(x => x.move.EndsWith("delayed")).ToList();
+        int okP2 = p2.Count(x => x.move.EndsWith("delayed") ? x.beatKind == 0 || Mathf.Abs(x.offset) <= 0.1f : Mathf.Abs(x.offset) <= 0.1f);
+        Check("bekci:catlakRitim", Mathf.Approximately(k.Rhythm.Period, ClockRhythm.CrackedPeriod) && p2.Count >= 3 && okP2 >= Mathf.CeilToInt(p2.Count * 0.75f),
+            Clock() + "; " + okP2 + "/" + p2.Count + " [" + string.Join(" ", p2.Select(x => x.move + ":" + x.offset.ToString("F2") + "/" + x.beatKind)) + "]");
+        BossShot("bekci_03_catlak_saat");
+        rows.Add(new Dictionary<string, object> { ["olcu"] = "bekciFaz2", ["darbe"] = p2.Count, ["uygun"] = okP2, ["gecikmeli"] = delayed.Count });
+        k.OnFieldFrozen = null;
+        k.OnFieldResumed = null;
+        yield return ClearRoom("bekci");
     }
 }
