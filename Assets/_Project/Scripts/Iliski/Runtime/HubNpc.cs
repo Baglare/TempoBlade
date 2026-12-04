@@ -19,6 +19,7 @@ public class HubNpc : MonoBehaviour
     private Renderer bodyRenderer, hairRenderer, markerRenderer;
     private string shownState = "";
     private float rebirthAt = -1f;
+    private float nextAnchorTry;
 
     public static HubNpc Find(string id)
     {
@@ -70,6 +71,16 @@ public class HubNpc : MonoBehaviour
 
     private void Place()
     {
+        ResolveAnchor();
+        UpdatePosition();
+    }
+
+    /// <summary>
+    /// Capa istasyonu. Istasyonlar (ozellikle Ebe'nin kursusu) NPC'lerden sonra kurulabilir: bulunamazsa NPC gecici yerde
+    /// durur ve capa saniyede bir yeniden aranir.
+    /// </summary>
+    private void ResolveAnchor()
+    {
         switch (npcId)
         {
             case NpcIds.Ebe: anchor = TempoPediaStation.Current != null ? TempoPediaStation.Current.transform : null; offset = new Vector2(1.8f, 0.6f); break;
@@ -80,7 +91,7 @@ public class HubNpc : MonoBehaviour
             case NpcIds.Vesa: anchor = Station(HubInteractable.InteractionType.StartRun); offset = new Vector2(-2.0f, -1.0f); break;
         }
         if (anchor == null) offset = FallbackOffset();
-        UpdatePosition();
+        nextAnchorTry = Time.unscaledTime + 1f;
     }
 
     private Vector2 FallbackOffset()
@@ -102,6 +113,7 @@ public class HubNpc : MonoBehaviour
 
     private void UpdatePosition()
     {
+        if (anchor == null && Time.unscaledTime >= nextAnchorTry) ResolveAnchor();
         Vector2 basePoint = anchor != null ? (Vector2)anchor.position : AreaCenter();
         Vector2 p = Separate(basePoint + offset, offset, TalkRadius, this);
         transform.position = new Vector3(p.x, p.y, 0f);
@@ -196,12 +208,12 @@ public class HubNpc : MonoBehaviour
         shownState = key;
 
         markerRenderer.gameObject.SetActive(pending != null && !injured);
-        if (pending != null) markerRenderer.material.color = IliskiRules.IsGold(pending) ? new Color(1f, 0.78f, 0.2f) : new Color(0.82f, 0.86f, 0.92f);
+        if (pending != null) NpcBody.Tint(markerRenderer, IliskiRules.IsGold(pending) ? new Color(1f, 0.78f, 0.2f) : new Color(0.82f, 0.86f, 0.92f));
 
         if (npcId == NpcIds.Ebe)
         {
             // Ebe kirilmaz, yorulur: sac koyu -> kir -> beyaz, 31. gunden sonra hafif egik.
-            hairRenderer.material.color = NpcBody.EbeHair(look);
+            NpcBody.Tint(hairRenderer, NpcBody.EbeHair(look));
             model.localScale = new Vector3(1f, look >= 2 ? 0.9f : 1f, 1f);
             model.localRotation = Quaternion.Euler(look >= 2 ? 10f : 0f, 180f, 0f);
         }
@@ -216,7 +228,7 @@ public class HubNpc : MonoBehaviour
             model.localRotation = Quaternion.Euler(0f, 180f, 0f);
             model.localPosition = Vector3.zero;
         }
-        bodyRenderer.material.color = injured ? Color.Lerp(NpcBody.BodyColor(npcId), Color.gray, 0.6f) : NpcBody.BodyColor(npcId);
+        NpcBody.Tint(bodyRenderer, injured ? Color.Lerp(NpcBody.BodyColor(npcId), Color.gray, 0.6f) : NpcBody.BodyColor(npcId));
 
         if (pervaz != null) pervaz.gameObject.SetActive(all.doorframeChoice != 1);
         if (interactable != null) interactable.RefreshPrompt();

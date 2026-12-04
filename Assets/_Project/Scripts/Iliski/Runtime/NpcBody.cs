@@ -101,8 +101,30 @@ public static class NpcBody
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
         Renderer r = go.GetComponent<Renderer>();
-        r.material.color = color;
+        if (lit == null) lit = Shader.Find("Universal Render Pipeline/Lit");
+        if (lit != null) r.material = new Material(lit);
+        Tint(r, color);
         if (go.layer != Iso3DLayer.Index && Iso3DLayer.Index >= 0) go.layer = Iso3DLayer.Index;
         return r;
+    }
+
+    private static Shader lit;
+    private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+    private static readonly int LegacyColor = Shader.PropertyToID("_Color");
+
+    public static Color TintOf(Renderer r)
+    {
+        if (r == null) return Color.clear;
+        Material m = r.sharedMaterial;
+        return m.HasProperty(BaseColor) ? m.GetColor(BaseColor) : m.HasProperty(LegacyColor) ? m.color : Color.clear;
+    }
+
+    /// <summary>Rengi URP (_BaseColor) ve eski (_Color) ozelligine birlikte yazar; varsayilan ilkel malzeme URP'de rengi okumaz.</summary>
+    public static void Tint(Renderer r, Color color)
+    {
+        if (r == null) return;
+        Material m = r.material;
+        if (m.HasProperty(BaseColor)) m.SetColor(BaseColor, color);
+        if (m.HasProperty(LegacyColor)) m.color = color;
     }
 }

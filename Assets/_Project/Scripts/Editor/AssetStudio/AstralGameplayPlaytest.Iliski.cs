@@ -81,7 +81,7 @@ public static partial class AstralGameplayPlaytest
         Check("eIleKonusmaAcildi", NpcDialoguePanel.IsOpen);
         Check("tanismaSahnesi", NpcDialoguePanel.Current != null && NpcDialoguePanel.Current.SceneId == "altin:tanidik",
             NpcDialoguePanel.Current != null ? NpcDialoguePanel.Current.SceneId : "yok");
-        yield return IliskiShotUi("iliski_2_konusma");
+        yield return IliskiShotUi("iliski_2_konusma", Object.FindAnyObjectByType<NpcDialoguePanel>());
         yield return PlayConversation();
         NpcBondState ebeState = all.Get(NpcIds.Ebe);
         Check("tanidikKademesi", ebeState.Tier >= BondTier.Tanidik && NpcDialoguePanel.Last != null
@@ -139,7 +139,7 @@ public static partial class AstralGameplayPlaytest
         yield return null;
         Check("darbeSeriyiSifirlar", TrainingArea.Session != null && TrainingArea.Session.cleanStreak == 0 && TrainingArea.Session.formIndex == 1);
         yield return Seconds(1.0);
-        yield return IliskiShotUi("iliski_4_egitim");
+        yield return IliskiShotUi("iliski_4_egitim", Object.FindAnyObjectByType<TrainingArea>());
         TrainingArea.Toggle();
         yield return null;
         Check("egitimBirakildi", !TrainingArea.Running);
@@ -161,17 +161,31 @@ public static partial class AstralGameplayPlaytest
 
         // 5) Demirci bonusu: Pervaz'da eli cekmek yalniz silah gelistirmeye +%5 (iliskinin tek savas gucu istisnasi).
         Debug.Log("[Iliski] 5) Demirci"); report["adim"] = "5) Demirci";
-        WeaponSO weapon = AssetDatabase.FindAssets("t:WeaponSO").Select(g => AssetDatabase.LoadAssetAtPath<WeaponSO>(AssetDatabase.GUIDToAssetPath(g)))
-            .Where(w => w != null).Select(w => (w, WeaponProgressionService.BuildAttempt(w).successRate))
-            .Where(p => p.successRate > 0f && p.successRate < 0.95f).Select(p => p.w).FirstOrDefault();
+        // Ilk seviyelerde oran %100: silah seviyesi oran %100'un altina dusene dek testte yukseltilir (sonra geri konur).
+        WeaponSO weapon = null;
+        int weaponLevel0 = 0, testLevel = -1;
+        foreach (WeaponSO w in AssetDatabase.FindAssets("t:WeaponSO").Select(g => AssetDatabase.LoadAssetAtPath<WeaponSO>(AssetDatabase.GUIDToAssetPath(g))).Where(w => w != null))
+        {
+            int lv0 = data.GetWeaponLevel(w.weaponName);
+            for (int lv = 0; lv <= 12 && testLevel < 0; lv++)
+            {
+                data.SetWeaponLevel(w.weaponName, lv);
+                float rate = WeaponProgressionService.BuildAttempt(w).successRate;
+                if (rate > 0f && rate < 0.95f) { weapon = w; weaponLevel0 = lv0; testLevel = lv; }
+            }
+            if (weapon == null) data.SetWeaponLevel(w.weaponName, lv0);
+            if (weapon != null) break;
+        }
         if (weapon != null)
         {
             float before = WeaponProgressionService.BuildAttempt(weapon).successRate;
             Check("pervazCek", IliskiRules.ChooseDoorframe(all, true));
             float after = WeaponProgressionService.BuildAttempt(weapon).successRate;
-            Check("demirciBonusu", Mathf.Abs(after - (before + IliskiRules.SmithBonus)) < 0.0001f, weapon.name + " " + before.ToString("F3") + " -> " + after.ToString("F3"));
+            Check("demirciBonusu", Mathf.Abs(after - (before + IliskiRules.SmithBonus)) < 0.0001f,
+                weapon.name + " seviye " + testLevel + ": " + before.ToString("F3") + " -> " + after.ToString("F3"));
+            data.SetWeaponLevel(weapon.weaponName, weaponLevel0);
         }
-        else Check("demirciBonusu", false, "basari orani 0-0.95 arasinda silah yok");
+        else Check("demirciBonusu", false, "basari orani 0-0.95 arasinda silah seviyesi yok");
 
         // 6) Yoldaslar Hub'da: kilit, kirgin Nare, yarali Ozan (yatar), seviye 5 Vesa (iki cagri hakki).
         Debug.Log("[Iliski] 6) Yoldaslar"); report["adim"] = "6) Yoldaslar";
@@ -220,14 +234,14 @@ public static partial class AstralGameplayPlaytest
             Check("kapiKarti", CompanionField.DoorCardVisible);
             Check("cagrilabilir", CompanionField.Callable().SequenceEqual(new[] { NpcIds.Nare, NpcIds.Vesa }), string.Join(",", CompanionField.Callable()));
             Check("nareSecildi", CompanionField.CycleCall() == NpcIds.Nare);
-            yield return IliskiShotUi("iliski_6_kapi_karti");
+            yield return IliskiShotUi("iliski_6_kapi_karti", CompanionField.Current);
             int nareBond0 = nare.bond;
             yield return ThroughDoor("nare");
             CompanionAgent agent = CompanionField.Current != null ? CompanionField.Current.Agent : null;
             Check("nareGeldi", agent != null && agent.id == NpcIds.Nare && agent.Level == 1);
             if (agent == null) yield break;
             Check("cagriHarcandi", IliskiService.Run.callsUsed == 1 && IliskiService.Run.pendingCall == "" && CompanionField.Events.Contains("cagri:nare"));
-            Check("cagriBagi", nare.bond == nareBond0 + IliskiRules.BondCall, nareBond0 + " -> " + nare.bond);
+            Check("kirginkenCagriBagYok", nare.bond == nareBond0, nareBond0 + " -> " + nare.bond); // kirginlik artisi durdurur
             Check("bossArayuzu", CompanionRoster.Active == (ICompanionTarget)agent && CompanionRoster.Find(NpcIds.Nare) == (ICompanionTarget)agent
                 && CompanionRoster.Nearest(Player().transform.position) == (ICompanionTarget)agent && agent.Targetable);
             foreach (EnemyBase e in Living()) e.Stun(30f);
@@ -240,7 +254,8 @@ public static partial class AstralGameplayPlaytest
             EnemyBase striker = Living().FirstOrDefault();
             int nareBond1 = nare.bond;
             yield return AreaThreat(striker, agent.Position, 1.2f, 12f, ThreatOutcome.Parried);
-            Check("korumaAni", CompanionField.Events.Contains("koruma:nare") && nare.bond > nareBond1 && IliskiRules.HasMemory(nare, MemoryKinds.Koruma));
+            Check("korumaAni", CompanionField.Events.Contains("koruma:nare") && IliskiRules.HasMemory(nare, MemoryKinds.Koruma)
+                && IliskiService.Run.guardsThisRun == 1, nareBond1 + " -> " + nare.bond);
             Check("korumaBaristirir", !nare.Grudging && CompanionField.Events.Contains("barisma:nare"), nare.grudge);
             // Savunulmayan darbe yoldasa iner.
             float hp0 = agent.Health;
@@ -269,11 +284,14 @@ public static partial class AstralGameplayPlaytest
             Check("kapiKarti2", CompanionField.DoorCardVisible && IliskiService.Run.CanCall);
             Check("yaraliCagrilmaz", CompanionField.Callable().SequenceEqual(new[] { NpcIds.Vesa }), string.Join(",", CompanionField.Callable()));
             Check("vesaSecildi", CompanionField.CycleCall() == NpcIds.Vesa);
+            int vesaBond0 = vesa.bond;
             yield return ThroughDoor("vesa");
             agent = CompanionField.Current != null ? CompanionField.Current.Agent : null;
             Check("vesaGeldi", agent != null && agent.id == NpcIds.Vesa && agent.Level == CompanionRules.MaxLevel);
             if (agent == null) yield break;
             Check("cagriBitti", !IliskiService.Run.CanCall);
+            Check("cagriBagi", vesa.bond == vesaBond0 + IliskiRules.BondCall, vesaBond0 + " -> " + vesa.bond);
+            yield return Until(() => Living().Count(e => !(e is EnemyBoss)) >= 2, 10);
             EnemyBase target = Living().FirstOrDefault(e => !(e is EnemyBoss));
             if (target != null)
             {
@@ -284,9 +302,16 @@ public static partial class AstralGameplayPlaytest
                 FieldInfo pauseTarget = typeof(CompanionAgent).GetField("pauseTarget", Hidden);
                 target.Stun(4f);
                 double until = EditorApplication.timeSinceStartup + 8.0;
-                while ((EnemyBase)pauseTarget.GetValue(agent) != target && EditorApplication.timeSinceStartup < until) yield return null;
+                int finishes0 = agent.Finishes;
+                while ((EnemyBase)pauseTarget.GetValue(agent) != target && agent.Finishes == finishes0 && EditorApplication.timeSinceStartup < until)
+                {
+                    if (target != null) PlacePlayer((Vector2)target.transform.position + new Vector2(0.9f, 0f)); // dusmanlar itmesin
+                    Player().currentHealth = Player().maxHealth;
+                    yield return null;
+                }
                 bool paused = (EnemyBase)pauseTarget.GetValue(agent) == target;
-                Check("duraksamaBasladi", paused);
+                Check("duraksamaBasladi", paused, "bitirme " + finishes0 + " -> " + agent.Finishes + ", son hedef " + (agent.LastTarget == target)
+                    + ", uzaklik " + (target != null ? Vector2.Distance(Player().transform.position, target.transform.position).ToString("F2") : "-"));
                 if (paused)
                 {
                     Shot("iliski_9_vesa_duraksama");
@@ -324,9 +349,15 @@ public static partial class AstralGameplayPlaytest
             {
                 tm.SetTempoImmediate(tm.tier1Start + 1f, true);
                 CompanionAgent song = CompanionAgent.Spawn(NpcIds.Ozan, CompanionField.Current, Player().transform.position + new Vector3(-1.2f, 1f, 0f));
-                yield return null;
-                yield return null;
-                Check("sonNota", IliskiService.Run.lastNoteUsed, tm.CurrentTier + " " + tm.tempo.ToString("F1"));
+                string seen = "";
+                for (int i = 0; i < 30 && !IliskiService.Run.lastNoteUsed; i++)
+                {
+                    // Kademe sinirinin hemen ustu (Son nota kosulu); baska bir sistem dusurduyse geri konur.
+                    if (tm.CurrentTier == TempoManager.TempoTier.T0) tm.SetTempoImmediate(tm.tier1Start + 1f, true);
+                    seen = tm.CurrentTier + " " + tm.tempo.ToString("F1");
+                    yield return null;
+                }
+                Check("sonNota", IliskiService.Run.lastNoteUsed, seen);
                 yield return GameSeconds(1.5f);
                 Check("ozanSarkisi", song != null && song.SongPulses > 0, song != null ? song.SongPulses : -1);
                 Shot("iliski_10_ozan");
@@ -353,7 +384,7 @@ public static partial class AstralGameplayPlaytest
             SnapHubCamera();
             Check("hubNareYarali", HubNpc.Find(NpcIds.Nare) != null && HubNpc.Find(NpcIds.Nare).PromptLabel.Contains("yaralı"));
             Check("hubVesaYarali", HubNpc.Find(NpcIds.Vesa) != null && HubNpc.Find(NpcIds.Vesa).PromptLabel.Contains("yaralı"));
-            yield return IliskiShotUi("iliski_11_dogus");
+            yield return IliskiShotUi("iliski_11_dogus", Object.FindAnyObjectByType<IliskiBubble>());
         }
         finally
         {
@@ -439,31 +470,15 @@ public static partial class AstralGameplayPlaytest
     private static Color HairOf(HubNpc npc)
     {
         var r = typeof(HubNpc).GetField("hairRenderer", Hidden)?.GetValue(npc) as Renderer;
-        return r != null ? r.sharedMaterial.color : Color.clear;
+        return NpcBody.TintOf(r);
     }
 
-    /// <summary>Ekran kaplamasi (konusma paneli, kapi karti, balon) dahil goruntu: kaplama tuvalleri bir an kameraya baglanir.</summary>
-    private static IEnumerator IliskiShotUi(string name)
+    /// <summary>Sahne goruntusu ve (verilirse) ekran kaplamasindaki arayuzun ayri goruntusu (_ui).</summary>
+    private static IEnumerator IliskiShotUi(string name, Component ui)
     {
-        Camera cam = IsoStage.ActiveCamera;
-        if (cam == null) { Shot(name); yield break; }
-        var changed = new List<Canvas>();
-        foreach (Canvas c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
-            if (c.isRootCanvas && c.isActiveAndEnabled && c.renderMode == RenderMode.ScreenSpaceOverlay)
-            {
-                c.renderMode = RenderMode.ScreenSpaceCamera;
-                c.worldCamera = cam;
-                c.planeDistance = cam.nearClipPlane + 0.2f;
-                changed.Add(c);
-            }
-        int mask = cam.cullingMask;
-        cam.cullingMask |= 1 << LayerMask.NameToLayer("UI");
-        for (int i = 0; i < 3; i++) yield return null;
-        Canvas.ForceUpdateCanvases();
         Shot(name);
-        cam.cullingMask = mask;
-        foreach (Canvas c in changed)
-            if (c != null) { c.renderMode = RenderMode.ScreenSpaceOverlay; c.worldCamera = null; }
-        for (int i = 0; i < 2; i++) yield return null;
+        Canvas canvas = ui != null ? ui.GetComponentInChildren<Canvas>(true) : null;
+        if (canvas != null) yield return ShotPanel(canvas, name + "_ui");
+        Check("arayuzGoruntusu:" + name, canvas != null);
     }
 }

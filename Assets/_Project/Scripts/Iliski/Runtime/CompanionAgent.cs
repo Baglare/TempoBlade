@@ -253,9 +253,9 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
     {
         if (body == null || body.body == null) yield break;
         Color c = NpcBody.BodyColor(id);
-        body.body.material.color = Color.Lerp(c, Color.red, 0.6f);
+        NpcBody.Tint(body.body, Color.Lerp(c, Color.red, 0.6f));
         yield return new WaitForSeconds(0.12f);
-        if (body != null && body.body != null) body.body.material.color = standing ? c : Color.Lerp(c, Color.gray, 0.6f);
+        if (body != null && body.body != null) NpcBody.Tint(body.body, standing ? c : Color.Lerp(c, Color.gray, 0.6f));
     }
 
     /// <summary>Dusen yoldas yere coker ve odadan cekilir (kaldirma yok).</summary>
@@ -426,7 +426,7 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
     private IEnumerator Note()
     {
         body.marker.gameObject.SetActive(true);
-        body.markerRenderer.material.color = new Color(0.5f, 1f, 0.6f);
+        NpcBody.Tint(body.markerRenderer, new Color(0.5f, 1f, 0.6f));
         float t = 0f;
         while (t < 0.6f && body != null && body.marker != null)
         {
