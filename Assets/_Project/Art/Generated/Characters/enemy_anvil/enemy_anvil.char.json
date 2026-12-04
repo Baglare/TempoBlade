@@ -1,0 +1,273 @@
+{
+  "schema": "tb.char.manifest/1",
+  "id": "enemy_anvil",
+  "displayName": "Ors Parcasi",
+  "kind": "enemy",
+  "enemyType": "OrsParcasi",
+  "prefab": "Enemy_Boss",
+  "faction": "demon",
+  "height": 2.712,
+  "unityScale": 1.45,
+  "fbx": "enemy_anvil.fbx",
+  "skeleton": "mixamorig52",
+  "rootObject": "Human.rig",
+  "forms": [
+    "base"
+  ],
+  "modules": [
+    {
+      "name": "Body",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 6878,
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "name": "Ors_Block",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 688,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Ors_Face",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 72,
+      "tags": [
+        "armor",
+        "glow"
+      ]
+    },
+    {
+      "name": "Ors_Head",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 144,
+      "tags": [
+        "head",
+        "glow"
+      ]
+    },
+    {
+      "name": "Ors_Fists",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1152,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Ors_Sledge",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 86,
+      "tags": [
+        "weapon"
+      ]
+    },
+    {
+      "name": "Elite_Halo",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 99,
+      "tierMax": 99,
+      "tris": 550,
+      "tags": [
+        "elite",
+        "glow"
+      ],
+      "elite": true,
+      "defaultVisible": false
+    }
+  ],
+  "materials": [
+    {
+      "slot": "EA_Astral",
+      "shader": "crystal",
+      "textures": {
+        "baseColor": "Textures/T_enemy_anvil_astral_BaseColor.png",
+        "normal": "Textures/T_enemy_anvil_astral_Normal.png",
+        "mra": "Textures/T_enemy_anvil_astral_MRA.png",
+        "emission": "Textures/T_enemy_anvil_astral_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 3.0
+      },
+      "texelsPerMeter": 974.7,
+      "size": 1024,
+      "uvFill": 0.711,
+      "bakedFill": 0.795
+    },
+    {
+      "slot": "EA_Main",
+      "shader": "cloth",
+      "textures": {
+        "baseColor": "Textures/T_enemy_anvil_main_BaseColor.png",
+        "normal": "Textures/T_enemy_anvil_main_Normal.png",
+        "mra": "Textures/T_enemy_anvil_main_MRA.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0
+      },
+      "texelsPerMeter": 694.2,
+      "size": 2048,
+      "uvFill": 0.752,
+      "bakedFill": 0.808
+    }
+  ],
+  "lightSignature": {
+    "kind": "rift",
+    "where": "Ors_Face ust yuz catlaklari + on dikis",
+    "color": "#8B5CF6"
+  },
+  "weaponObjects": [
+    "Ors_Sledge"
+  ],
+  "glowObjects": [
+    "Ors_Face",
+    "Ors_Head"
+  ],
+  "eyeGlowByTier": [
+    0.0,
+    0.9,
+    1.8,
+    3.2,
+    4.0
+  ],
+  "clothBones": [],
+  "extraBones": [
+    {
+      "name": "Elite_HaloSpin",
+      "parent": "mixamorig:Head",
+      "role": "spin",
+      "axis": "y",
+      "degPerSec": 28.0,
+      "module": "Elite_Halo"
+    }
+  ],
+  "elite": {
+    "defaultOn": false,
+    "modules": [
+      "Elite_Halo"
+    ],
+    "spinBone": "Elite_HaloSpin",
+    "degPerSec": 28.0,
+    "scaleMultiplier": 1.1,
+    "emissionMultiplier": 2.0,
+    "opening": 120,
+    "openingDir": 180,
+    "centerZ": 1.865
+  },
+  "t4": null,
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.28
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.3
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.32
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.32
+    }
+  ],
+  "shieldFrames": [],
+  "totals": {
+    "tris": 9570,
+    "visible": {
+      "base_T0": 9020,
+      "base_T3": 9020,
+      "base_T4": 9020
+    },
+    "bones": 53,
+    "materials": 2
+  },
+  "restDrift": 0.0,
+  "source": {
+    "spec": "Tools/AssetStudio/specs/characters/enemy_anvil.json",
+    "base": "ArtSource/Hero/hero_base.blend"
+  }
+}
