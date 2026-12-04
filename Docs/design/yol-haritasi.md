@@ -120,9 +120,11 @@ Masa kararına göre form seçiminden önceki boss'lar ve son boss öncesi böl�
 
 ### 2C — Ses içeriği
 1C altyapısının üstüne sesler: Kusursuz Parry'de tiz, normal Parry'de daha az yoğun çat; yeni Dash sesi; vuruş katmanları (kesik + et + metal); Tempo kademe geçişleri; müzik katmanları (`tempoblade-uyarlanabilir-muzik` notu); 1D arena nesnelerinin sesleri ve isteğe bağlı duyuruları (liste `paket5-arena-nesneleri.md`: levha çatırtısı ve çarpması, kristal çınlaması ve kırılması, yarık düşüşü). **Hatta sorulacak:** seslerin kaynağı (kodla üretim, ücretsiz kütüphane, yapay zekâ üretimi, kendi kaydın) ve bütçe.
+- **Durum (Hat 2C, 2026-12-04):** Parry/Kusursuz, Odak, Dash, vuruş katmanları, Tempo kademe, arena nesneleri ve müzik vuruş katmanı eklendi; kaynak ve lisans kaydı `ses-kaynaklari.md`, örnek dinlemeler `Docs/design/ses-ornekleri/`. Oyunda kulakla denenmedi.
 
 ### 2D — Bağlamsal parry animasyonları ve İblis Eli
 27 Kasım'da kurulan altyapı kahramanın silah türüyle düşman saldırısını çarpışmada eşleştiriyor. Bu hat aynı eşleşmeyi Parry, Kusursuz Parry, saptırma ve Kanlı Kabul'e genişletir: kahraman düşmandan düşmana, saldırının yönüne ve ağırlığına göre farklı Parry hareketine girer. Klipler V2 fabrikasında "önce bıçak" yöntemiyle üretilir. İblis Eli form silahı da bu hatta. **Hatta sorulacak:** hangi düşman/saldırı çiftlerinden başlanacağı.
+- **Durum (Hat 2D, 2026-12-04):** Dört saldırı ailesi, klasik karşılama, bütün silahlar. Klip yalnız görseldir (karar B): kural sayılarına, kök harekete ve kolidere dokunmaz, her girdi keser; Kusursuz'da temas pozundan başlar. 47 karşılama klibi dilimde; mızrağın 5 ve çift kılıcın 2 karşılaması kabulü geçmedi, orada genel Parry oynar. İblis Eli "Doğum Pençesi" modeli ve 16 klibiyle dilimde, dükkânda 1 altın; efekt varlıkları üretilmedi. Ayrıntı `parry-animasyonlari.md`. Sıradan Parry, Kanlı Kabul ve ağır zincir oyunda tetiklenmedi.
 
 ### Yazı masası — Dalga 2
 NPC kadrosu ve kimlikleri (`hikaye-temeli.md` şablonuyla), ilişki olayları (tek gizli ilişki, romantizm dalı; savaş ilişkiyi etkiler, ilişki savaşı etkilemez), diyalog kategorileri (gündelik tekrar eden, gümüş hikâye, altın özel), üç yoldaşın kuralları (çağırma, yoldaş seviyesi, yaralanma), mini boss'lar, yeni elitler, ilk büyük boss (ebeveyn değil, "daha zayıf ama güçlü"), iki rota bossu ve ebeveynlerin epik şemaları (kullanıcı kararı, 2026-12-04).
@@ -143,6 +145,8 @@ NPC kadrosu ve kimlikleri (`hikaye-temeli.md` şablonuyla), ilişki olayları (t
 4. Senin onayınla ana projeye geçiş (önce commit'siz kullanıcı değişiklikleri, ayrı kopyada birleştirme denemesi, kayıt yedeği, build).
 
 ## Açık kararlar
+- **2A'dan:** elitler ağır vuruşla yarığa düşsün mü (`eliteFalls`); usta koşu tahmini 24,5–40 dk, hedef 20–30 dk (3E); ilk büyük boss Büyük Şeytan'la aynı gövdede; rota boss'ları efendilerinin gövdesini kullanıyor ("aynı boss iki kez" riski); ilk koşu testinde mini boss sonrası bir kez oyun zamanı dondu, tekrarlanmadı.
+- **2D'den:** mızrak ve çift kılıç karşılamaları için başka üretim yolu; İblis Eli efekt varlıkları.
 - Mob saldırı sırası sınırları oyunda denenip ayarlanacak.
 - Boss saldırı fikirleri onay bekliyor.
 - Yeni silahların asıl elde ediliş yolu (şimdilik 1 altın).
