@@ -59,6 +59,8 @@ SRC=(
   "Progression/SkillTree/SkillXpLedger.cs"
   "UI/Callout/CalloutRules.cs"
   "UI/Callout/CalloutCatalog.cs"
+  "UI/TempoPedia/TempoPediaRules.cs"
+  "UI/TempoPedia/TempoPediaCatalog.cs"
   "Managers/AudioTypes.cs"
   "Managers/AudioRouting.cs"
 )
@@ -78,7 +80,11 @@ RSP="$OUT/build.rsp"
   echo "\"$HERE/EdgeWave2Tests.cs\""
   echo "\"$HERE/CombatV3OlcuTests.cs\""
   echo "\"$HERE/CalloutAudioTests.cs\""
+<<<<<<< HEAD
   echo "\"$HERE/SesIcerigiTests.cs\""
+=======
+  echo "\"$HERE/TempoPediaTests.cs\""
+>>>>>>> hat-2b/tempopedia
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 

@@ -1,0 +1,341 @@
+{
+  "schema": "tb.tempopedia-2b/1",
+  "generatedAt": "2026-12-04T13:47:00",
+  "kayitYolu": "C:\\Users\\Monster\\Documents\\TempoBlade_AstralTest\\save.json",
+  "ok": true,
+  "completed": true,
+  "checks": [
+    {
+      "name": "oyuncuKayitIstasyon",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "testKaydi",
+      "ok": true,
+      "value": "C:\\Users\\Monster\\Documents\\TempoBlade_AstralTest\\save.json"
+    },
+    {
+      "name": "ayarVarligi",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "istasyon:etkilesim",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "istasyon:sahnede",
+      "ok": true,
+      "value": "(-10.47, -3.61)"
+    },
+    {
+      "name": "istasyon:yurunebilirAlanda",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "goruntu:istasyon_hub",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "istasyon:EileAcilir",
+      "ok": true,
+      "value": "E"
+    },
+    {
+      "name": "istasyon:oyunDurur",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "istasyon:EileKapanir",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "kayit:butunlukMetodu",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "kayit:eskiKayitBos",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "kayit:goc",
+      "ok": true,
+      "value": 1
+    },
+    {
+      "name": "kayit:gocKusursuz",
+      "ok": true,
+      "value": 5
+    },
+    {
+      "name": "kayit:gocSilah",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "kayit:gocKosu",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "kayit:gidisDonus",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "kayit:gocBirKez",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "kayit:canliKayitta",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "sayfa:erVar",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "esik:veridenGelir",
+      "ok": true,
+      "value": "5/15/30"
+    },
+    {
+      "name": "ilk:once kapali",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "dusman:dogdu",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "ilk:karsilasmadaAcilir",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "ilk:yalnizAcikSatirlar",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "olum:sayildi",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "olum:dusmanaYazildi",
+      "ok": true,
+      "value": 1
+    },
+    {
+      "name": "olum:ipucuAcildi",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "olum:zaferSayilmaz",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "olum:sinir",
+      "ok": true,
+      "value": 2
+    },
+    {
+      "name": "olum:kaynaksizYazilmaz",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "oldurme:sayildi",
+      "ok": true,
+      "value": 1
+    },
+    {
+      "name": "kademe1:esikteAcilir",
+      "ok": true,
+      "value": 5
+    },
+    {
+      "name": "olgu:birincilSayilir",
+      "ok": true,
+      "value": 1
+    },
+    {
+      "name": "onsezi:okumaSayilir",
+      "ok": true,
+      "value": 2
+    },
+    {
+      "name": "pencere:acilir",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "pencere:sayfa",
+      "ok": true,
+      "value": "dusman.Enemy_Melee"
+    },
+    {
+      "name": "pencere:satirVeIz",
+      "ok": true,
+      "value": "4 satir, 2 iz"
+    },
+    {
+      "name": "pencere:okunduIsaretlenir",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "goruntu:defter_dusman_er",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "pencere:deneDugmesi",
+      "ok": true,
+      "value": "Dene"
+    },
+    {
+      "name": "goruntu:sayfa_mekanik_parry_dene",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "pencere:silahSayfasi",
+      "ok": true,
+      "value": "silah:Starting Weapon"
+    },
+    {
+      "name": "goruntu:sayfa_silah",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "goruntu:sayfa_dunya",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "pencere:EscKapatir",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "dene:kilitliSira",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "dene:basladi",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "dene:pencereKapandi",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "dene:yanki",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "dene:hasarYok",
+      "ok": true,
+      "value": "100 -> 100"
+    },
+    {
+      "name": "dene:yankiSaldirir",
+      "ok": true,
+      "value": 4
+    },
+    {
+      "name": "goruntu:dene_yanki",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "goruntu:dene_serit",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "dene:yankiYenidenKurulur",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "dene:yankiOldurmeSayilmaz",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "dene:ilerleme",
+      "ok": true,
+      "value": 2
+    },
+    {
+      "name": "dene:ilgisizSayilmaz",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "goruntu:dene_tamam",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "dene:tamamlandi",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "dene:yankiKaldirildi",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "dene:hubSayaciKirlenmez",
+      "ok": true,
+      "value": 0
+    },
+    {
+      "name": "dene:siradaki",
+      "ok": true,
+      "value": "temel.dash"
+    },
+    {
+      "name": "dene:kayittaKalir",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "dene2:basladi",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "dene2:EscBirakir",
+      "ok": true,
+      "value": null
+    }
+  ],
+  "errors": 0,
+  "errorSamples": []
+}

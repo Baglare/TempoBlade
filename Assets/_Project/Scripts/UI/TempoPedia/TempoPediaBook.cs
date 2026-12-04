@@ -1,0 +1,296 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// TempoPedia calisma katmani: Ebe'nin defterini mevcut olaylardan besler (yeni oynanis kurali yok, yalniz sayar).
+///  - Ilk karsilasma: EnemyBase.ActiveEnemies taranir; gorulen tur "seen:" bayragi alir, sayfasi acilir.
+///  - Oldurme: EnemyBase.OnAnyEnemyKilled (yariga dusen dusman da bu yoldan olur). Egitim kuklasi ve yanki kopyasi sayilmaz.
+///  - Savunma olgulari (CombatCore olgu yolu, birincil): Parry, Kusursuz Parry, Dash, son an kacinma, kazanilan/esit
+///    carpisma, Kanli Kabul, saptirma isabeti, cifte kirilma. Onsezi okumasi: OnseziSystem.Reads artisi (duyuru ayarindan bagimsiz).
+///  - Olum: son hasar olgusunun sahibi ve hamlesi tutulur; kosu olumle bitince (EconomyManager.OnRunEnded) PediaRules.RecordDeath.
+///  - Muhurdar ve armagan: SealBoonRun.Owned taranir. T3: TempoManager kademesi.
+/// Yeni satir yazilinca "DEFTERE YAZILDI" anı tek duyuru servisinden (CombatCallout) gecer; ayni yazi butcesi.
+/// Kayit SaveManager'in olagan kaydiyla diske gider (SaveData.pedia).
+/// </summary>
+[DefaultExecutionOrder(-50)]
+public class TempoPediaBook : MonoBehaviour
+{
+    public const string CalloutLine = "pedia.line";
+    public const string CalloutTrialStart = "pedia.trial.start";
+    public const string CalloutTrialDone = "pedia.trial.done";
+    private const float ScanSeconds = 0.25f;
+
+    private static TempoPediaBook instance;
+    private static TempoPediaTuningSO asset;
+    private static bool assetLoaded;
+    private static readonly TempoPediaSaveState scratch = new TempoPediaSaveState(); // kayitsiz sahne (deneme)
+
+    /// <summary>Defterde bir sey degisti (panel yeniden cizer).</summary>
+    public static event Action Changed;
+    /// <summary>Savunma/sayac olgusu (anahtar). "Dene" alistirmasi bunu dinler.</summary>
+    public static event Action<string> Counted;
+
+    public static TempoPediaTuningSO Asset
+    {
+        get
+        {
+            if (!assetLoaded)
+            {
+                assetLoaded = true;
+                asset = Resources.Load<TempoPediaTuningSO>(TempoPediaTuningSO.ResourcePath);
+            }
+            return asset;
+        }
+    }
+
+    public static PediaTuning Tuning => Asset != null ? Asset.ToTuning() : PediaTuning.Default;
+
+    public static TempoPediaSaveState State
+    {
+        get
+        {
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.data : null;
+            if (d == null) return scratch;
+            if (d.pedia == null) d.pedia = new TempoPediaSaveState();
+            return d.pedia;
+        }
+    }
+
+    public static bool InHub => SceneManager.GetActiveScene().name == "Hub";
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        instance = null;
+        asset = null;
+        assetLoaded = false;
+        Changed = null;
+        Counted = null;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Bootstrap()
+    {
+        RegisterCallouts();
+        if (instance != null) return;
+        var go = new GameObject("TempoPediaBook");
+        DontDestroyOnLoad(go);
+        instance = go.AddComponent<TempoPediaBook>();
+    }
+
+    /// <summary>Defterin anlari tek duyuru servisinin katalogunda (geri-bildirim-dili.md; 2B genislemesi).</summary>
+    public static void RegisterCallouts()
+    {
+        CalloutCatalog.Register(CalloutSpec.Of(CalloutLine, "DEFTERE YAZILDI", CalloutCatalog.VioletSoft, 22, CalloutKind.Lesson, CalloutAudience.Progress, "¶"));
+        CalloutCatalog.Register(CalloutSpec.Of(CalloutTrialStart, "YANKI UYANDI", CalloutCatalog.Cyan, 70, CalloutKind.Announcement, CalloutAudience.World, ""));
+        CalloutCatalog.Register(CalloutSpec.Of(CalloutTrialDone, "ALIŞTIRMA TAMAM", CalloutCatalog.Amber, 80, CalloutKind.Announcement, CalloutAudience.Progress, ""));
+    }
+
+    // ---------------------------------------------------------------- yasam dongusu
+
+    private readonly Dictionary<int, string> idToKey = new Dictionary<int, string>();
+    private float nextScan;
+    private int lastTier = -1;
+    private int lastReads = -1;
+    private PlayerCombat player;
+    private HashSet<string> openBefore;
+
+    // Son hasar (olum ipucu icin). Gercek zaman: olum aninda yavas cekim olabilir.
+    private string lastHurtKey, lastHurtMove;
+    private float lastHurtAt = -999f;
+
+    private void OnEnable()
+    {
+        EnemyBase.OnAnyEnemyKilled += HandleKilled;
+        CombatCore.AddFactListener(HandleFact);
+        EconomyManager.OnRunEnded += HandleRunEnded;
+        SceneManager.activeSceneChanged += HandleScene;
+    }
+
+    private void OnDisable()
+    {
+        EnemyBase.OnAnyEnemyKilled -= HandleKilled;
+        CombatCore.RemoveFactListener(HandleFact);
+        EconomyManager.OnRunEnded -= HandleRunEnded;
+        SceneManager.activeSceneChanged -= HandleScene;
+    }
+
+    private void HandleScene(Scene from, Scene to)
+    {
+        idToKey.Clear();
+        player = null;
+        lastTier = -1;
+    }
+
+    private void Update()
+    {
+        if (Time.unscaledTime < nextScan) return;
+        nextScan = Time.unscaledTime + ScanSeconds;
+        Scan();
+    }
+
+    /// <summary>Gorulen dusmanlar, armaganlar ve Tempo kademesi.</summary>
+    public void Scan()
+    {
+        PollOnsezi();
+        TempoPediaSaveState s = State;
+        bool changed = false;
+        BeginChange();
+        IReadOnlyList<EnemyBase> list = EnemyBase.ActiveEnemies;
+        for (int i = 0; i < list.Count; i++)
+        {
+            EnemyBase e = list[i];
+            string key = KeyOf(e);
+            if (key == null) continue;
+            idToKey[ThreatBridge.EntityId(e)] = key;
+            if (e.IsAlive && s.SetFlag(PediaRules.SeenFlag(key))) changed = true;
+        }
+
+        foreach (KeyValuePair<BoonId, BoonRarity> pair in SealBoonRun.Owned)
+        {
+            BoonDef def = SealBoonCatalog.Get(pair.Key);
+            if (def == null) continue;
+            changed |= s.SetFlag(PediaRules.BoonFlag(pair.Key.ToString()));
+            changed |= s.SetFlag(PediaRules.KeeperFlag((int)def.keeper));
+            if (def.IsTwin) changed |= s.SetFlag(PediaRules.KeeperFlag((int)def.partner));
+        }
+
+        int tier = TempoManager.Instance != null ? (int)TempoManager.Instance.CurrentTier : -1;
+        if (tier >= 3 && lastTier >= 0 && lastTier < 3 && !TempoPediaTrials.Active)
+        {
+            s.Add(PediaRules.KeyTierT3);
+            changed = true;
+        }
+        if (tier >= 0) lastTier = tier;
+        EndChange(changed);
+    }
+
+    /// <summary>Dusmanin defter anahtari (EnemySO varlik adi); kukla, yanki kopyasi ve verisiz dusman icin null.</summary>
+    public static string KeyOf(EnemyBase e)
+    {
+        if (e == null || e.EnemyData == null) return null;
+        if (!e.EnemyData.countsForProgression || TempoPediaTrials.IsEcho(e)) return null;
+        string n = e.EnemyData.name;
+        int clone = n.IndexOf("(Clone)", StringComparison.Ordinal);
+        return clone > 0 ? n.Substring(0, clone).Trim() : n;
+    }
+
+    private void HandleKilled(EnemyBase e)
+    {
+        string key = KeyOf(e);
+        if (key == null) return;
+        BeginChange();
+        TempoPediaSaveState s = State;
+        s.SetFlag(PediaRules.SeenFlag(key)); // gormeden olduren (tek vurusta, taramadan once) da gormus sayilir
+        s.Add(PediaRules.KillKey(key));
+        EndChange(true);
+    }
+
+    private void HandleFact(CombatFact f)
+    {
+        string key = null;
+        switch (f.kind)
+        {
+            case CombatFactKind.Parry: key = PediaRules.KeyParry; break;
+            case CombatFactKind.PerfectParry: key = PediaRules.KeyPerfectParry; break;
+            case CombatFactKind.Dodge: key = PediaRules.KeyDodge; break;
+            case CombatFactKind.LastMomentDodge: key = PediaRules.KeyLastMomentDodge; break;
+            case CombatFactKind.ClashWon:
+            case CombatFactKind.ClashOverwhelm:
+            case CombatFactKind.ClashEven: key = PediaRules.KeyClash; break;
+            case CombatFactKind.BloodAccept: key = PediaRules.KeyBloodAccept; break;
+            case CombatFactKind.ProjectileReflectHit: key = PediaRules.KeyDeflect; break;
+            case CombatFactKind.DoubleBreak: key = PediaRules.KeyDoubleBreak; break; // her zaman ikincil olgu
+            case CombatFactKind.DamageTaken:
+            case CombatFactKind.HeavyDamageTaken:
+                if (f.depth == 0) NoteHurt(f);
+                return;
+            default: return;
+        }
+        if (f.depth != 0 && f.kind != CombatFactKind.DoubleBreak) return; // yalniz birincil olgu (tek tehdit, tek sayi)
+        Count(key);
+    }
+
+    /// <summary>Onsezi okumalari: sistemin kendi sayacindaki artis (sayac kosu basinda sifirlanir; dusus yeni taban olur).</summary>
+    private void PollOnsezi()
+    {
+        int reads = OnseziSystem.Reads;
+        if (lastReads < 0 || reads < lastReads)
+        {
+            lastReads = reads;
+            return;
+        }
+        int gained = Mathf.Min(reads - lastReads, 50);
+        lastReads = reads;
+        for (int i = 0; i < gained; i++) Count(PediaRules.KeyOnsezi);
+    }
+
+    /// <summary>Sayaci arttirir. "Dene" sirasinda (Hub) yalniz alistirmaya gider: Hub'da defter sayaci biriktirilmez.</summary>
+    private void Count(string key)
+    {
+        if (TempoPediaTrials.Active)
+        {
+            Counted?.Invoke(key);
+            return;
+        }
+        BeginChange();
+        State.Add(key);
+        EndChange(true);
+        Counted?.Invoke(key);
+    }
+
+    private void NoteHurt(CombatFact f)
+    {
+        if (!idToKey.TryGetValue(f.enemyId, out string key))
+        {
+            // Tarama olmeden once gelen darbe (ilk karede dogan dusman): canlilar arasinda ara.
+            foreach (EnemyBase e in EnemyBase.ActiveEnemies)
+                if (e != null && ThreatBridge.EntityId(e) == f.enemyId) { key = KeyOf(e); break; }
+        }
+        ThreatRecord r = f.threatId != 0 ? CombatCore.Threats.Get(f.threatId) : null;
+        lastHurtKey = key;
+        lastHurtMove = r != null ? r.info.attackKey : null;
+        lastHurtAt = Time.unscaledTime;
+    }
+
+    private void HandleRunEnded(RunEndInfo info)
+    {
+        if (info.completed || info.abandoned) return;
+        BeginChange();
+        float since = lastHurtAt > -100f ? Time.unscaledTime - lastHurtAt : -1f;
+        PediaRules.RecordDeath(State, lastHurtKey, lastHurtMove, since, Tuning);
+        lastHurtKey = lastHurtMove = null;
+        lastHurtAt = -999f;
+        EndChange(true, false); // kosu sonu: duyuru yok (olum ekrani acik); Hub'da defter isaretli
+    }
+
+    // ---------------------------------------------------------------- yeni satir algisi
+
+    private void BeginChange()
+    {
+        openBefore = PediaRules.OpenLines(TempoPediaCatalog.Pages, State, Tuning);
+    }
+
+    private void EndChange(bool changed, bool announce = true)
+    {
+        if (!changed) return;
+        HashSet<string> after = PediaRules.OpenLines(TempoPediaCatalog.Pages, State, Tuning);
+        string fresh = null;
+        if (openBefore != null)
+            foreach (string id in after)
+                if (!openBefore.Contains(id)) { fresh = id; break; }
+        openBefore = null;
+        Changed?.Invoke();
+        if (fresh == null || !announce || InHub) return;
+        if (player == null) player = FindAnyObjectByType<PlayerCombat>();
+        if (player == null) return;
+        PediaPage page = TempoPediaCatalog.Get(fresh.Split('#')[0]);
+        string title = page != null ? page.title.ToUpperInvariant() : null;
+        CombatCallout.Show(CalloutLine, player.transform.position + Vector3.up * 2.7f, title != null ? "DEFTERE YAZILDI · " + title : null);
+    }
+
+    /// <summary>Dis kaynaklarin (panel, alistirma) degisiklik bildirimi.</summary>
+    public static void NotifyChanged() => Changed?.Invoke();
+}

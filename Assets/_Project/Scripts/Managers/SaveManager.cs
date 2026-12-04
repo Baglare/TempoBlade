@@ -267,6 +267,9 @@ public class SaveManager : MonoBehaviour
         if (data.playerStyle == null)
             data.playerStyle = new PlayerStyleProfile();
         data.playerStyle.EnsureValid();
+
+        // TempoPedia (2B): eski kayitta blok yok -> bos blok; kayitta kaniti olanlar bir kez geri doldurulur (form normallestikten sonra).
+        PediaRules.Backfill(data.pedia, data.callouts != null ? data.callouts.seen : null, data.unlockedWeapons, data.heroForm, data.totalRunsPlayed);
     }
 }
 
@@ -349,6 +352,10 @@ public class SaveData
 
     // ── Ogrenilen savas yazilari (CombatCallout sayaclari): eklemeli alan, surum artmaz; eski kayitta bos, yazilar yeniden gorunur. ──
     public CalloutSaveState callouts = new CalloutSaveState();
+
+    // ── TempoPedia, Ebe'nin defteri (2B): sayaclar, acilan sayfalar, okunan satirlar, alistirmalar. Eklemeli alan, surum artmaz;
+    //    eski kayitta bos kurulur ve PediaRules.Backfill eski kayittan cikarilabilenleri bir kez doldurur (schema). ──
+    public TempoPediaSaveState pedia = new TempoPediaSaveState();
 
     /// <summary>
     /// Belirtilen silahın yükseltme seviyesini döndürür (0 .. WeaponRarityRules.MaxLevel).
@@ -454,6 +461,10 @@ public class SaveData
         if (callouts == null)
             callouts = new CalloutSaveState();
         callouts.Ensure();
+
+        if (pedia == null)
+            pedia = new TempoPediaSaveState();
+        pedia.Ensure();
 
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.Gold);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.WeaponMaterial);
