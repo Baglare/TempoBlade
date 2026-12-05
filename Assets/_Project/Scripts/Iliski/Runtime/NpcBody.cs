@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Alti NPC'nin YER TUTUCU 3D govdesi (3C): ilkel parcalar, NPC basina renk ve bir isaret (Silahtar'in pervaza gergin kolu,
-/// Ozan'in sazi, Nare'nin bicagi, Vesa'nin kinsiz hanceri). MPFB modelleri gelince bu sinifin yerini model yukleyici alir;
+/// Ozan'in sazi, Elyra'nın bicagi, Lilith'in kinsiz hanceri). MPFB modelleri gelince bu sinifin yerini model yukleyici alir;
 /// Hub ve savas ayni govdeyi kullanir. Iso3DVisual ile 2D oyun noktasini izler.
 /// </summary>
 public static class NpcBody
@@ -20,8 +20,8 @@ public static class NpcBody
             case NpcIds.Ebe: return new Color(0.36f, 0.24f, 0.55f);
             case NpcIds.Silahtar: return new Color(0.38f, 0.32f, 0.28f);
             case NpcIds.Ayaz: return new Color(0.55f, 0.68f, 0.82f);
-            case NpcIds.Nare: return new Color(0.86f, 0.55f, 0.24f);
-            case NpcIds.Vesa: return new Color(0.16f, 0.10f, 0.14f);
+            case NpcIds.Elyra: return new Color(0.86f, 0.55f, 0.24f);
+            case NpcIds.Lilith: return new Color(0.16f, 0.10f, 0.14f);
             case NpcIds.Ozan: return new Color(0.34f, 0.60f, 0.36f);
         }
         return Color.gray;
@@ -32,8 +32,8 @@ public static class NpcBody
         switch (id)
         {
             case NpcIds.Ayaz: return new Color(0.75f, 0.75f, 0.78f);
-            case NpcIds.Vesa: return new Color(0.05f, 0.04f, 0.05f);
-            case NpcIds.Nare: return new Color(0.45f, 0.18f, 0.08f);
+            case NpcIds.Lilith: return new Color(0.05f, 0.04f, 0.05f);
+            case NpcIds.Elyra: return new Color(0.45f, 0.18f, 0.08f);
             case NpcIds.Ozan: return new Color(0.62f, 0.46f, 0.22f);
         }
         return new Color(0.20f, 0.13f, 0.10f);
@@ -72,10 +72,10 @@ public static class NpcBody
             case NpcIds.Ozan:
                 Part(PrimitiveType.Cube, root, new Vector3(-0.3f, 1.0f, 0.32f), new Vector3(0.32f, 0.5f, 0.1f), new Color(0.55f, 0.38f, 0.2f));
                 break;
-            case NpcIds.Nare:
+            case NpcIds.Elyra:
                 Part(PrimitiveType.Cube, root, new Vector3(0.32f, 0.95f, 0.2f), new Vector3(0.06f, 0.3f, 0.02f), new Color(0.8f, 0.82f, 0.85f));
                 break;
-            case NpcIds.Vesa:
+            case NpcIds.Lilith:
                 Part(PrimitiveType.Cube, root, new Vector3(0.34f, 0.9f, 0.18f), new Vector3(0.05f, 0.42f, 0.03f), new Color(0.6f, 0.12f, 0.14f));
                 break;
         }

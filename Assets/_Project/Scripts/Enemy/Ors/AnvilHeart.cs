@@ -6,6 +6,8 @@ using UnityEngine;
 /// kalp, oyuncunun Ors'e indirdigi vuruslarin araliklariyla dongude atar (AnvilTally.BeatPattern): oyuncu geri gelecek
 /// zinciri vurmadan ONCE kendi ritmi olarak duyar/gorur. Ustte sayac kadar isik (en cok 6) yanar; faz 2'de yedinci isik
 /// kizildir (fazlalik darbe). Zincir surerken isiklar her darbede birer soner; sendelemede kalp griye doner.
+/// Ses (AnvilHeartSound): dongudeki her atis duyulur, sayac doldukca perdesi yukselir; faz 2'de kizil darbe bekliyorsa dongu
+/// boguk bir vurusla kapanir. Zincir ve sendeleme sirasinda kalp susar (darbelerin kendi sesi var).
 /// Gorsel: calisma aninda kurulan URP Unlit ilkelleri, Visual3D katmaninda modelin pozunu izler (modelin ModelHitFlash
 /// malzemelerine dokunmaz; ayri kok).
 /// </summary>
@@ -36,6 +38,8 @@ public sealed class AnvilHeart : MonoBehaviour
     private int lastCount;
     private float lastBlowAt = -9f;
     private float staggerFlashUntil = -9f;
+    private int soundLoop = -1;
+    private int soundBeat;
 
     /// <summary>Olcum ve test: yanan isik ve son kalp atis gucu (0..1).</summary>
     public int LitPips { get; private set; }
@@ -160,16 +164,18 @@ public sealed class AnvilHeart : MonoBehaviour
             lastCount = tally.Count;
             AnvilTally.BeatPattern(tally.Hits, 0.12f, beats);
             loopStart = now;
+            soundLoop = -1;
         }
         float pulse;
         if (now < staggerFlashUntil) pulse = 0f;
         else if (volley || tally.HasPlan) pulse = Spike(now - lastBlowAt);
         else if (beats.Count > 0)
         {
-            float period = beats[beats.Count - 1] + 0.55f;
-            float t = (now - loopStart) % Mathf.Max(0.2f, period);
+            float period = Mathf.Max(0.2f, beats[beats.Count - 1] + 0.55f);
+            float t = (now - loopStart) % period;
             pulse = 0f;
             for (int i = 0; i < beats.Count; i++) pulse = Mathf.Max(pulse, Spike(t - beats[i]));
+            Sound((int)((now - loopStart) / period), t, count, crimsonPending);
         }
         else pulse = 0.35f * Spike((now % 1.1f));
         Pulse = pulse;
@@ -177,6 +183,14 @@ public sealed class AnvilHeart : MonoBehaviour
         Color c = now < staggerFlashUntil ? Ash : Color.Lerp(Dim, phase2 && count > 0 ? Crimson : Ember, 0.35f + 0.65f * Mathf.Max(fill, pulse));
         Tint(heartMat, c);
         heart.localScale = Vector3.one * heartSize * (1f + 0.15f * fill + 0.35f * pulse);
+    }
+
+    /// <summary>Dongunun gecilen atislarini calar; kizil vurus son atistan 0,3 sn sonra (dongu bosluguna duser).</summary>
+    private void Sound(int loop, float t, int count, bool crimsonPending)
+    {
+        if (loop != soundLoop) { soundLoop = loop; soundBeat = 0; }
+        while (soundBeat < beats.Count && t >= beats[soundBeat]) { AnvilHeartSound.PlayBeat(count); soundBeat++; }
+        if (crimsonPending && soundBeat == beats.Count && t >= beats[beats.Count - 1] + 0.3f) { AnvilHeartSound.PlayCrimson(); soundBeat++; }
     }
 
     private static float Spike(float dt) => dt < 0f ? 0f : Mathf.Exp(-dt / 0.09f);

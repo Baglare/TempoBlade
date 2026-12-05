@@ -1,4 +1,4 @@
-# Veşa — yoldaş (bitirici), şeytan romantizm adayı. Ses: ağır, az konuşan, kuru, suçluluk taşıyan.
+# Lilith — yoldaş (bitirici), şeytan romantizm adayı. Ses: ağır, az konuşan, kuru, suçluluk taşıyan.
 # O gece Demon King'in emriyle bebeği almak üzereydi ve duraksadı. Hançeri ne vurdu ne kınına girdi.
 # İlk günlerde gerçekten satırı yok. Savaşta tek hece: "Bitti."
 
@@ -11,7 +11,7 @@
 - Bıçağın körelmiş. Silahtar'a götür. Ben gitmem.
 - Sağ ayağın geride kalıyor. Bir gün seni öldürür.
 - Konuşmam gerekmiyor. Buradayım.
-- Nare çok konuşuyor. İkimizin yerine.
+- Elyra çok konuşuyor. İkimizin yerine.
 - Uyumuyorum. Bekliyorum.
 - Bu saniyenin bir kokusu var. Demir ve süt.
 - Hançer ağır değil. Kını ağır.
@@ -72,7 +72,7 @@
 * Form seçiminden sonra Hub'ın gölgesinde biri var. Hep oradaymış gibi.
 ...
 Seni tanıyorum. Sen beni tanımıyorsun.
-Veşa. O gece odadaydım.
+Lilith. O gece odadaydım.
 ? Ne yapıyordun orada? => bag+10 ani:tanisma
 = Seni alacaktım.
 = * Hançerin kabzasına bakıyor.
@@ -81,7 +81,7 @@ Veşa. O gece odadaydım.
 = İyi. Susmayı biliyorsun.
 
 [altin guven]
-* Veşa ilk kez yüzüne bakarak konuşuyor.
+* Lilith ilk kez yüzüne bakarak konuşuyor.
 Neden önüme geçtin?
 Ben senin için duraksamadım bile. Ya da duraksadım. Bilmiyorum hangisi.
 ? Sen de geçerdin. => bag+3
@@ -90,17 +90,17 @@ Ben senin için duraksamadım bile. Ya da duraksadım. Bilmiyorum hangisi.
 = Bilmiyorsun. Ben de o gece bilmiyordum. Belki aynı şeyi yaptık.
 
 [altin yakinlik]
-* Veşa hançeri çıkarıyor, sana gösteriyor. Kınsız.
+* Lilith hançeri çıkarıyor, sana gösteriyor. Kınsız.
 Bunu yirmi yıldır böyle taşıyorum. Ne vurdum ne soktum.
 Duraksamamın nedenini söyleyeceğim. Bir kez.
 Ağladın. Ben bebeklerin ağlamasını bilmiyordum. Halkımda bebekler ağlamaz, hırlar. Sen ağladın.
 ? Ben de duraksardım. => aday sonra:altin:romantizm-kal
-= * Veşa bir şey söylemiyor. Çok uzun. Sonra elini senin elinin üstüne koyuyor. Çekmiyor.
+= * Lilith bir şey söylemiyor. Çok uzun. Sonra elini senin elinin üstüne koyuyor. Çekmiyor.
 ? Sana teşekkür ederim. => dostluk ani:agir-an
 = Teşekkür etme. Duraksadım sadece. Bunu bir iyilik sanma.
 
 [altin romantizm-kal]
-* Veşa elini çekmiyor ama sıkmıyor da. Sana bırakıyor.
+* Lilith elini çekmiyor ama sıkmıyor da. Sana bırakıyor.
 Çekebilirsin. Ben duraksarım. Bunu iyi bilirim.
 ? Kal. => romantizm
 = ...
@@ -110,7 +110,7 @@ Ağladın. Ben bebeklerin ağlamasını bilmiyordum. Halkımda bebekler ağlamaz
 = * Bir adım geri çekiliyor. Yine gölgede, yine arkanda.
 
 [altin baglilik]
-* Veşa hançeri tutuyor. Emir kâğıdı yanında, açık.
+* Lilith hançeri tutuyor. Emir kâğıdı yanında, açık.
 "Bebeği koru."
 Yirmi yıl ihanet ettim sandım. Emre uymuşum.
 ? Artık sok onu. => gorev:3
@@ -135,18 +135,18 @@ Arkanda olurum yine. Başka türlü.
 [altin borc]
 Düştüm. Senin için.
 Borç değil. Ama bir şey iste benden. Yaparım.
-? Bir dahaki odada önce sen bitir. => soz:vesa-bitirsin
+? Bir dahaki odada önce sen bitir. => soz:lilith-bitirsin
 = Bitiririm.
 
 [altin soguk-kirik-boynuz]
-* Veşa Kırık Boynuz'u görüyor. Bir süre uzak duruyor; sonra yaklaşıyor.
+* Lilith Kırık Boynuz'u görüyor. Bir süre uzak duruyor; sonra yaklaşıyor.
 Babamızın kaybettiği silah. Sen kırdın.
 Anladım. Kırılan boynuz bir yük bırakıyor. Sen taşıyorsun.
 
 # --------------------------------------------------------------- gümüş
 
 [gumus emir-kagidi]
-* Veşa'nın elinde mühürlü bir kâğıt. Mühür kırılmamış.
+* Lilith'in elinde mühürlü bir kâğıt. Mühür kırılmamış.
 Komutanın düşürdüğü bu. O gecenin emri.
 Okumadım. Okuyamıyorum. Sen oku.
 ? Okuyorum. => gorev:1 sonra:gumus:emir-okundu
@@ -176,7 +176,7 @@ Beni öne attın. Ben arkadan giderim.
 Bir kez beni koru. Sonra unuturum. Belki.
 
 [gumus kirgin:demonking-oldu]
-* Veşa sana bakmıyor.
+* Lilith sana bakmıyor.
 Onu öldürdün. O beni yarattı. Kötüydü. Halkı içindi.
 İkisi de doğru. Biri seni affetmek istemiyor.
 
@@ -184,12 +184,12 @@ Onu öldürdün. O beni yarattı. Kötüydü. Halkı içindi.
 Kana teslim ettiysen: ben duraksadım. Sen duraksama.
 Boynuzu kırdıysan... bir süre uzak dururum. Sonra dönerim.
 
-[gumus romantizm-nare]
-Nare.
+[gumus romantizm-elyra]
+Elyra.
 İyi. O güneşte sıcak. Ben gölgede.
 Ben arkanda olurum yine.
 
-[gumus arasi-nare]
+[gumus arasi-elyra]
 O beni gördü. O gece. Duraksadığımı.
 Kimseye söylemedi. Bilmiyorum neden. Ona borçluyum. Söyleme ona.
 

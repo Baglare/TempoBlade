@@ -3,7 +3,7 @@
 Durum: **tasarım taslağı, yazı masası (2026-12-04).** Kod yok. Sayılar ilk öneridir ve oynanarak ayarlanır.
 
 Kullanıcı kararları:
-- Hikâye temeli, iki romantizm adayı (Nare, Veşa), üç yoldaş (Nare arkadan hasar, Ozan hafif destek, Veşa bitirici), açılış düzenleri ve "tek sistem, iki kural" önerisi: **"Hepsine okeyim."**
+- Hikâye temeli, iki romantizm adayı (Elyra, Lilith), üç yoldaş (Elyra arkadan hasar, Ozan hafif destek, Lilith bitirici), açılış düzenleri ve "tek sistem, iki kural" önerisi: **"Hepsine okeyim."**
 - "Savaş içi ilişki geliştirme sisteminin kurallarını da iyi yazalım tabii ki. Korumaya çalışırken ölmek de yaşanılabilecek bir senaryo sonuçta. İlişki sistemini de lütfen iyi yazalım."
 - Önceki tur: diyaloglar üç kategoride (gündelik tekrar eden, gümüş hikâye, altın özel).
 
@@ -58,13 +58,13 @@ Eşikler (öneri): Tanıdık 10, Güven 30, Yakınlık 60, Bağlılık 100. Eşi
 |---|---|---|---|
 | Yabancı → Tanıdık | 10 | İlk tanışma sahnesi | Gündelik konuşma havuzu, NPC'nin Hub hizmeti |
 | Tanıdık → Güven | 30 | **Yoldaş:** bir koruma anı ya da "beni kurtardı" anı. **Yoldaş olmayan:** kişisel görevin ilk adımı. | Kişisel görev, NPC'nin geçmişine dair gümüşler |
-| Güven → Yakınlık | 60 | Kişisel görevin ikinci adımı **ve** savaşta ya da Hub'da yaşanmış bir "ağır an" (§5.4 Fedakâr ölüm, §5.5 Senin için düştü, ya da görevdeki bir seçim) | Altın sahne: **dostluk mu, romantizm mi** (yalnız Nare ve Veşa) |
+| Güven → Yakınlık | 60 | Kişisel görevin ikinci adımı **ve** savaşta ya da Hub'da yaşanmış bir "ağır an" (§5.4 Fedakâr ölüm, §5.5 Senin için düştü, ya da görevdeki bir seçim) | Altın sahne: **dostluk mu, romantizm mi** (yalnız Elyra ve Lilith) |
 | Yakınlık → Bağlılık | 100 | Kişisel görevin sonu: "O saniyede ne yapıyordum" itirafı ve yarım kalan işin tamamlanması | Hub değişimi (§8), son altın sahne, ebeveyn boss'u ve sonlarda NPC'ye özgü satırlar |
 
 **Romantizm kuralları:**
 - Yakınlık'taki altın sahnede romantizm seçilmezse dostluk yolu sürer. Dostluk yolunun Bağlılık sahnesi de tamdır, kesilmiş bir romantizm değildir.
 - **Aynı anda tek romantizm.** Biriyle romantizm yolunu seçtiğinde öbürüyle romantizm kapanır ama ilişki sürer. Öbürünün dostluk yolu açık kalır.
-- Nare ile Veşa arasındaki gerilim romantizme göre değişir: biri seçilince öbürünün ona bir gümüş konuşması açılır. Kıskançlık mekaniği yoktur; bağ düşmez.
+- Elyra ile Lilith arasındaki gerilim romantizme göre değişir: biri seçilince öbürünün ona bir gümüş konuşması açılır. Kıskançlık mekaniği yoktur; bağ düşmez.
 - Romantizm bir kez ve yalnız bir altın sahneyle bitirilebilir ("ayrılık"). Geri alınamaz; o NPC ile dostluk sürer.
 
 ### 3.1 Romantizm ile dostluğun ayrımı
@@ -77,7 +77,7 @@ Kullanıcı isteği (2026-12-04): "Romantizmi de dikkatli ayırt ettir ya lütfe
 5. **İkinci şans bir kez.** Yakınlık'ta dostluk seçildiyse romantizm Bağlılık'a geçişteki altın sahnede bir kez daha sorulur, sonra kapanır.
 6. **İki adayın romantizmi birbirine benzemez:**
 
-| | Nare | Veşa |
+| | Elyra | Lilith |
 |---|---|---|
 | Nasıl söyler | Açıkça ve hızlı söyler, hemen ardından şakaya vurur | Söylemez, gösterir; tek cümlelik itiraf, uzun sessizlik |
 | Hub'da | Yanına oturur, eşyalarını "ödünç alır", koşudan dönüşünü kapıda bekler | Arkanda durur, nöbet tutar gibi; Hub'a dönüşünde yalnız başını eğer |
@@ -89,7 +89,7 @@ Kullanıcı isteği (2026-12-04): "Romantizmi de dikkatli ayırt ettir ya lütfe
 8. **Bitiş:** oyuncu romantizmi bir altın sahneyle bitirebilir. NPC de bitirebilir: romantizm sürerken aynı NPC'yle **iki kez** kırgınlık yaşanırsa ikinci barışma sahnesi bir ayrılık sahnesine döner ve dostluk sürer. (Risk: oyuncu bunu ceza gibi hissedebilir; kırgınlık nedenleri açık ve önceden sezilebilir olmalı.)
 9. **Ton sınırı:** yakınlık sahneleri jest ve imayla anlatılır; açık içerik yok.
 
-**Form seçimi** kademeyi düşürmez. NPC'nin kişiliğine göre bir gümüş ya da altın sahne açar. Veşa Kırık Boynuz'da geçici bir **soğukluk** durumuna girer: bağ almaya devam eder ama bir sonraki kademe sahnesi, Veşa'nın Kırık Boynuz'u anladığı ayrı bir altın sahneden sonra gelir. Bu bir ceza değil, ilişkinin dönemecidir.
+**Form seçimi** kademeyi düşürmez. NPC'nin kişiliğine göre bir gümüş ya da altın sahne açar. Lilith Kırık Boynuz'da geçici bir **soğukluk** durumuna girer: bağ almaya devam eder ama bir sonraki kademe sahnesi, Lilith'in Kırık Boynuz'u anladığı ayrı bir altın sahneden sonra gelir. Bu bir ceza değil, ilişkinin dönemecidir.
 
 ---
 
@@ -105,7 +105,7 @@ Kullanıcı isteği (2026-12-04): "Romantizmi de dikkatli ayırt ettir ya lütfe
 | Söz bozmak | Kırgınlık (§7) | |
 | Koşudan getirilen, NPC'ye uygun eşya (nadir) | +3 | Günde bir, NPC başına |
 
-Seçimlerde iyi ya da kötü cevap yoktur. Seçim NPC'nin kişiliğine uyar ya da uymaz. Nare yalana gülüp geçer; Veşa için yalan kırgınlık sebebidir.
+Seçimlerde iyi ya da kötü cevap yoktur. Seçim NPC'nin kişiliğine uyar ya da uymaz. Elyra yalana gülüp geçer; Lilith için yalan kırgınlık sebebidir.
 
 ---
 
@@ -142,8 +142,8 @@ Değerler: koruma +2 bağ, kritik candaki yoldaş için +3. **Oda başına en ç
 ### 5.3 "Beni kurtardı" anı
 
 Ters yön: **yoldaş seni kurtarır.** Sana yönelen gerçek bir saldırı, yoldaşın müdahalesiyle sana ulaşmaz ya da canın %25'in altındayken yoldaş saldıranı bitirir.
-- Nare: hazırlık penceresindeki düşmanı bıçakla düşürür.
-- Veşa: sersemlemiş saldıranı bitirir.
+- Elyra: hazırlık penceresindeki düşmanı bıçakla düşürür.
+- Lilith: sersemlemiş saldıranı bitirir.
 - Ozan: şarkının Önsezi kıpırtısı tam o saldırıda açılır (bu bir koruma değildir; Ozan'ın anısı "şarkım seni gördü" olarak düşer ve bağ vermez, yalnız gümüş konuşma açar).
 
 Bağ +3; anı kaydı "seni kurtardı" olarak düşer. Sınır: oda başına bir, koşu başına üç. Bu anı Güven kapısını açabilir.
@@ -161,8 +161,8 @@ Sonuç:
 - Bağ +10 (eşikteki tavanı aşmaz). Ayrıca fedakâr ölüm, Güven → Yakınlık kapısının istediği "ağır an" anısı sayılır.
 - **Kademe başına bir kez.** Aynı kademede ikinci fedakâr ölüm bağ vermez; anı yine düşer, NPC bunu hatırlar ve tepkisi değişir.
 - Yeniden doğuşta o NPC'nin bekleyen altın sahnesi açılır. Tepki kişiliğe göredir:
-  - **Nare:** öfkeli ve korkmuş. "Ölmen gerekmiyordu. Bir daha yaparsan seni ben öldürürüm." İkinci kez olursa susar ve ağlar; bu gümüş satırdır.
-  - **Veşa:** önce tek kelime: "Neden?" Altın sahnede duraksamasıyla bağ kurar: "Ben o gece duraksadım. Sen hiç duraksamadın."
+  - **Elyra:** öfkeli ve korkmuş. "Ölmen gerekmiyordu. Bir daha yaparsan seni ben öldürürüm." İkinci kez olursa susar ve ağlar; bu gümüş satırdır.
+  - **Lilith:** önce tek kelime: "Neden?" Altın sahnede duraksamasıyla bağ kurar: "Ben o gece duraksadım. Sen hiç duraksamadın."
   - **Ozan:** şarkısına bir dize ekler. O dize sonraki koşularda şarkısında çalar.
 - **Kötüye kullanım önlemi:** fedakâr ölüm kademe başına bir kez bağ verir ve kendi başına kademe atlatmaz; eşik puanı yine gerekir (+10 bunun bir kısmını karşılar). Bilerek ölmek ilişkiyi hızlandırmaz, yalnız bir anı bırakır.
 - **Yan sonuç:** fedakâr ölümde yoldaş ayakta kalmışsa yaralanmaz. Yoldaş da düşmüşse ikisi de yaralı sayılmaz, bunun yerine "birlikte düştük" anısı oluşur.
@@ -196,7 +196,7 @@ Yoldaşın gücü ilişkiden değil, bu seviyeden gelir.
 | Seviye | Deneyim | Açılan |
 |---|---|---|
 | 1 | 0 | Temel davranış |
-| 2 | 4 | Rolün ikinci hamlesi (Nare: delici atış; Veşa: ikinci bitirme; Ozan: ikinci şarkı) |
+| 2 | 4 | Rolün ikinci hamlesi (Elyra: delici atış; Lilith: ikinci bitirme; Ozan: ikinci şarkı) |
 | 3 | 10 | Koşu başına ikinci çağrı (aynı ya da başka yoldaş) |
 | 4 | 18 | Daha az yaralanma süresi (1 gün) |
 | 5 | 30 | Rolün imza hamlesi (yoldaşın kendi "vurucu anı"; tasarımı 3C'de) |
@@ -218,9 +218,9 @@ Kırgınlık, ilişkiyi geri götüren tek durumdur. Etkin olduğu sürece:
 | Neden | Örnek |
 |---|---|
 | Söz bozmak | Kişisel görevde verilen sözü tutmadan görevi kapatmak |
-| Kişiliğe ağır ters seçim | Veşa'ya yalan; Nare'nin yirmi yılını alay konusu yapmak |
+| Kişiliğe ağır ters seçim | Lilith'e yalan; Elyra'nın yirmi yılını alay konusu yapmak |
 | Tekrar eden düşüş | Yoldaşın son 5 günde 3 kez düşmesi |
-| Hikâye kararı | NPC'nin değerine ters düşen ebeveyn kararı (yalnız ilgili NPC'de; ör. Veşa ve Demon King) |
+| Hikâye kararı | NPC'nin değerine ters düşen ebeveyn kararı (yalnız ilgili NPC'de; ör. Lilith ve Demon King) |
 
 **Barışma:** kırgınlık bir gümüş konuşmayla başlar ve ona bağlı küçük bir barışma isteğiyle biter: bir koşuda belirli bir şeyi yapmak ya da onu bir odada korumak (bir koruma anı). Barışma sahnesi altındır ve kırgınlık anısı NPC'nin hafızasında kalır; sonraki konuşmalar onu anabilir.
 
@@ -232,7 +232,7 @@ Sayı gösterilmez. İlişki Hub'da görünür:
 - **Tanıdık:** NPC adınla seslenir.
 - **Güven:** NPC Hub'da kendi köşesinden çıkar, öbür NPC'lerle konuşur (NPC'ler arası gümüşler).
 - **Yakınlık:** kahraman Hub'a döndüğünde NPC yanına gelir; romantizm yolunda selam değişir.
-- **Bağlılık:** NPC, kahramanın doğduğu odaya (Hub'ın donmuş merkezi) kendi yarım kalan işinden bir eşya bırakır. Nare'nin yıldız haritası, Veşa'nın kınına sokulmamış hançeri, Ozan'ın bitmiş şarkısının kâğıdı. Üçü de oradaysa Duran Saniye'nin merkez ışığı değişir.
+- **Bağlılık:** NPC, kahramanın doğduğu odaya (Hub'ın donmuş merkezi) kendi yarım kalan işinden bir eşya bırakır. Elyra'nın yıldız haritası, Lilith'in kınına sokulmamış hançeri, Ozan'ın bitmiş şarkısının kâğıdı. Üçü de oradaysa Duran Saniye'nin merkez ışığı değişir.
 - **Yaralı yoldaş:** sargıyla oturur, çağrılamaz, konuşmaları kısalır.
 
 ---
@@ -247,12 +247,12 @@ Kategoriler `hikaye-temeli.md` §7'de. İlişki sistemiyle bağı:
 
 ---
 
-## 10. Örnek akış: Veşa
+## 10. Örnek akış: Lilith
 
-1. Büyük Şeytan, form seçimi (Kana Teslim). Veşa açılır, tanışma sahnesi: Tanıdık.
-2. Üç koşuda çağrı, birlikte bitirilen odalar, iki koruma anı → bağ 30. Bir Düellocu'nun Veşa'ya yönelen saplamasını Parry'lemek "koruma" anısı olarak düşmüştü → Güven altın sahnesi: "Neden önüme geçtin? Ben senin için duraksamadım bile... ya da duraksadım."
+1. Büyük Şeytan, form seçimi (Kana Teslim). Lilith açılır, tanışma sahnesi: Tanıdık.
+2. Üç koşuda çağrı, birlikte bitirilen odalar, iki koruma anı → bağ 30. Bir Düellocu'nun Lilith'e yönelen saplamasını Parry'lemek "koruma" anısı olarak düşmüştü → Güven altın sahnesi: "Neden önüme geçtin? Ben senin için duraksamadım bile... ya da duraksadım."
 3. Kişisel görev: o gece Demon King'in verdiği emrin kâğıdını bulmak. İki adım.
-4. Bir boss odasında Veşa kritik canda; kahraman Demon King'in komutanının darbesini üstlenir ve ölür → fedakâr ölüm. Yeniden doğuşta altın sahne: "Ben o gece duraksadım. Sen hiç duraksamadın." Dostluk ya da romantizm seçimi.
+4. Bir boss odasında Lilith kritik canda; kahraman Demon King'in komutanının darbesini üstlenir ve ölür → fedakâr ölüm. Yeniden doğuşta altın sahne: "Ben o gece duraksadım. Sen hiç duraksamadın." Dostluk ya da romantizm seçimi.
 5. Görevin sonu ve itiraf → Bağlılık. Hançer doğduğun odaya bırakılır.
 
 ---

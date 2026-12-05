@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Hub NPC'si (3C). Hub yuklenince IliskiService kurar: Ebe kursunun yaninda, Silahtar demircinin, Ozan dukkanin, Ayaz
-/// Muhur Sunagi'nin, Nare ile Vesa baslatma kapisinin yaninda durur (yeni gorunumde istasyonlar tasinir; NPC'ler istasyonu
+/// Muhur Sunagi'nin, Elyra ile Lilith baslatma kapisinin yaninda durur (yeni gorunumde istasyonlar tasinir; NPC'ler istasyonu
 /// izler). Etkilesim olagan HubInteractable yoludur (TalkNpc). Govde YER TUTUCU: ilkel 3D parcalar (MPFB modeli gelene dek).
 /// Gorunur durum: bekleyen altin (altin elmas) / gumus (gumus elmas) isareti, Ebe'nin saci (gun 1-10 koyu, 11-30 kir, 31+
 /// beyaz; ad yazilinca yaslanma durur), yarali yoldas yerde yatar, Silahtar'in eli pervazda (Pervaz kararina gore).
@@ -87,8 +87,8 @@ public class HubNpc : MonoBehaviour
             case NpcIds.Silahtar: anchor = Station(HubInteractable.InteractionType.OpenBlacksmith); offset = new Vector2(1.8f, 0.6f); break;
             case NpcIds.Ozan: anchor = Station(HubInteractable.InteractionType.OpenShop); offset = new Vector2(-1.8f, -0.8f); break;
             case NpcIds.Ayaz: anchor = Station(HubInteractable.InteractionType.OpenSealAltar); offset = new Vector2(1.9f, -0.4f); break;
-            case NpcIds.Nare: anchor = Station(HubInteractable.InteractionType.StartRun); offset = new Vector2(1.9f, -1.0f); break;
-            case NpcIds.Vesa: anchor = Station(HubInteractable.InteractionType.StartRun); offset = new Vector2(-2.0f, -1.0f); break;
+            case NpcIds.Elyra: anchor = Station(HubInteractable.InteractionType.StartRun); offset = new Vector2(1.9f, -1.0f); break;
+            case NpcIds.Lilith: anchor = Station(HubInteractable.InteractionType.StartRun); offset = new Vector2(-2.0f, -1.0f); break;
         }
         if (anchor == null) offset = FallbackOffset();
         nextAnchorTry = Time.unscaledTime + 1f;

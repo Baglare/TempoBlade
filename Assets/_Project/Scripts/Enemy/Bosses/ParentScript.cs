@@ -38,6 +38,8 @@ public abstract class ParentScript : BossScript
     /// <summary>Entegrasyon (3C hikaye olaylari): faz 3 basladi / Pencere sonucu yazildi. Her ebeveyn icin; dinleyen kopru.</summary>
     public static event Action<ParentScript> Phase3Began;
     public static event Action<ParentScript, ParentWindowOutcome> WindowRecorded;
+    /// <summary>Saniye aninda kahramanin adi ilk kez soylendi (Ebe'nin gorevi; arg = ad).</summary>
+    public static event Action<ParentScript, string> HeroNameSpoken;
 
     protected readonly List<GameObject> setPieces = new List<GameObject>();
     private Transform setRoot;
@@ -127,6 +129,7 @@ public abstract class ParentScript : BossScript
         string heroName = BossHeroName.Current;
         string line = SecondMomentRules.Compose(MomentLine(), heroName, first);
         if (first && !string.IsNullOrEmpty(heroName) && run != null) run.parentRecord.namedMoments++;
+        if (first && !string.IsNullOrEmpty(heroName)) HeroNameSpoken?.Invoke(this, heroName);
         LastMomentLine = line;
         MomentsPlayed++;
         bool done = false;

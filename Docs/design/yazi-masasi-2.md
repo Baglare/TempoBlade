@@ -31,7 +31,7 @@ Altı NPC'nin hepsi doğumun olduğu saniyede donmuştu (§2 `hikaye-temeli.md`)
 - Kazandırdığı: ölüm cezasız bir döngü olmaktan çıkar; birinin bedelini ödediği bir şey olur. Ama oyuncu cezalandırılmaz: sayı, oyun gücüne dokunmaz.
 - Risk: bazı oyuncular bunu suçluluk baskısı olarak okuyabilir. Bu yüzden Ebe asla sitem etmez; "Ben seçtim" der. Üç görünüm sanat işi ister (Blender).
 
-**Kişisel görev — "Adsız kayıt":** (1) TempoPedia'nın ilk sayfasının boş olduğunu fark etmek (oyuncu bir koşuda 10 sayfa açınca gümüş konuşma). (2) Heroine'in o gece sana verdiği adı bulmak: ebeveyn boss'larından birinin üçüncü fazındaki saniye anında söylenir (§4). (3) Adı kayda yazdırmak. Kayıt yazılınca Ebe bir sonraki ölümde seni tutmaz: ilk kez kendin doğarsın (yeniden doğuş sahnesi bir kez değişir) ve Ebe'nin yaşlanması durur.
+**Kişisel görev — "Adsız kayıt":** (1) TempoPedia'nın ilk sayfasının boş olduğunu fark etmek (oyuncu bir koşuda 10 sayfa açınca gümüş konuşma). (2) Heroine'in o gece sana verdiği adı bulmak: ebeveyn boss'larından birinin üçüncü fazındaki saniye anında söylenir (§4). Ad **Edge** (kullanıcı kararı 2026-12-05; `HikayeAdlari.Kahraman`). İlk söylenişte `HikayeOlaylari.AdSoylendi` ateşlenir (`Dalga3Kopru`). (3) Adı kayda yazdırmak. Kayıt yazılınca Ebe bir sonraki ölümde seni tutmaz: ilk kez kendin doğarsın (yeniden doğuş sahnesi bir kez değişir) ve Ebe'nin yaşlanması durur.
 
 **Kırgınlık:** Ebe kırılmaz. Bunun yerine **yorulur:** son 3 günde 6'dan çok ölüm olursa gündelik satırları kısalır, bir gümüş konuşma gelir ("Biraz yavaş öl. Ellerim titriyor."). Bağ düşmez, kapı kapanmaz. Tek istisna kural; Ebe'nin rolüne uygun olduğu için.
 
@@ -49,7 +49,7 @@ Altı NPC'nin hepsi doğumun olduğu saniyede donmuştu (§2 `hikaye-temeli.md`)
 | O saniyede | Heroine'in arkasında doğum odasının kapısını tutuyordu, sarayın muhafızları kapıya yükleniyordu. |
 | Yarım kalan iş | **Sağ eli hâlâ kapının pervazında, saniyede donmuş.** Kapıyı bırakmadı. Tek elle döver. |
 | İstediği | Heroine'in kaçabildiğini kendi gözüyle bilmek. |
-| İnsan / İblis'e bakışı | İnsan'a sadık ama krallığa değil: "Ben taca değil, o kadına yemin ettim." İblis'e öfkeli, ama Veşa'nın duraksamasını öğrenince çatlar. |
+| İnsan / İblis'e bakışı | İnsan'a sadık ama krallığa değil: "Ben taca değil, o kadına yemin ettim." İblis'e öfkeli, ama Lilith'in duraksamasını öğrenince çatlar. |
 
 **Taşıdığı gerçek:** kapı hâlâ kapalı çünkü Silahtar tutuyor. Elini çekerse doğum odası saniyeden çözülür. Bu, Hub'ın donmuş merkezini Silahtar'ın bedeniyle bağlar.
 
@@ -62,7 +62,7 @@ Altı NPC'nin hepsi doğumun olduğu saniyede donmuştu (§2 `hikaye-temeli.md`)
 - Gündelik: "Ağır mı? Ağır olmalı." / "Tek elle de olur. Bak." / "Kapıya yaslanma. Hâlâ tutuyorum."
 - Altın: Tanıdık, Güven (o gecenin anlatımı), Yakınlık ("Kaçabildi mi?"), Bağlılık (eli çekmek ya da bırakmak).
 
-### 1.3 Nare — yoldaş, insan romantizm adayı
+### 1.3 Elyra — yoldaş, insan romantizm adayı
 
 `hikaye-temeli.md` §4'teki kimlik korunur (hafif, alaycı, sıcak, durmadan konuşan; o saniyede saraydan yıldız haritasını çalıyordu).
 
@@ -70,22 +70,22 @@ Altı NPC'nin hepsi doğumun olduğu saniyede donmuştu (§2 `hikaye-temeli.md`)
 |---|---|
 | Yarım kalan iş | **Yıldız haritası.** Haritayı çaldı ama hiç açamadı: saniyede donmuştu. Harita, saniyenin dünyada nerede açıldığını gösteriyor. |
 | İstediği | Kaybettiği yirmi yılı sormamak; ânı yaşamak. Ama haritayı açınca kendi evinin artık nerede olduğunu da görecek. |
-| Kişisel görev — "Harita" | (1) Bir koşuda Nare çağrılı oda bitince bir harita parçası düşer (Ortak A–B). (2) Haritanın gösterdiği yer: Nare'nin doğduğu mahalle, artık İblis rotasının bir savaş odası. O odayı Nare çağrılıyken bitirmek. (3) Haritayı açmak: Nare'nin ailesinin yirmi yıl önce taşındığını öğrenir, ilk kez susar. Bağlılık. |
-| Kırgınlık | Yirmi yılı alay konusu yapmak (diyalog seçimi); onu art arda üç odada çağırıp her seferinde düşürmek; Veşa'nın duraksamasını Nare'ye sormadan Veşa'ya söylemek (Nare bunu kendi kozu olarak taşır). |
+| Kişisel görev — "Harita" | (1) Bir koşuda Elyra çağrılı oda bitince bir harita parçası düşer (Ortak A–B). (2) Haritanın gösterdiği yer: Elyra'nın doğduğu mahalle, artık İblis rotasının bir savaş odası. O odayı Elyra çağrılıyken bitirmek. (3) Haritayı açmak: Elyra'nın ailesinin yirmi yıl önce taşındığını öğrenir, ilk kez susar. Bağlılık. |
+| Kırgınlık | Yirmi yılı alay konusu yapmak (diyalog seçimi); onu art arda üç odada çağırıp her seferinde düşürmek; Lilith'in duraksamasını Elyra'ya sormadan Lilith'e söylemek (Elyra bunu kendi kozu olarak taşır). |
 
 **Örnek satırlar:**
 - Gündelik: "Ben arkadayım. Her zaman arkadayım. Yani: önden git." / "O kılıç kimin? Senin mi? Kesin mi?" / "Saniye diyorlar. Benim için yirmi yıl bir göz kırpması. Kötü bir göz kırpması."
 - Savaşta (kısa, tekrar eden): "Gördüm!" (işaretlediğin düşmana yüklenince), "Sırtın açık!" (arkandan gelen saldırıda), "Bu benimdi." (son vuruş onunsa).
 - Altın: Tanıdık (çalarken yakalanma), Güven (ilk koruma anı), Yakınlık (dostluk / romantizm seçimi), Bağlılık (harita).
 
-### 1.4 Veşa — yoldaş, şeytan romantizm adayı
+### 1.4 Lilith — yoldaş, şeytan romantizm adayı
 
 `hikaye-temeli.md` §4 ve `iliski-sistemi.md` §10 korunur (ağır, az konuşan, kuru, suçluluk taşıyan; bebeği almak üzereydi ve duraksadı).
 
 | | |
 |---|---|
 | Yarım kalan iş | **Kınına girmemiş hançer.** O gece hançeri çekmişti; ne vurdu ne geri soktu. |
-| Kişisel görev — "Emir" | (1) Demon King'in o geceki emrinin kâğıdını aramak: İnsan rotasında Kralın Komutanı'nın düşürdüğü mühürlü kâğıt (§4.2). (2) Kâğıdı okumak: emir "bebeği getir" değil, **"bebeği koru"** idi. Veşa duraksadığında emre ihanet değil, emre uymuştu, ama bunu bilmiyordu. (3) Hançeri kınına sokmak. |
+| Kişisel görev — "Emir" | (1) Demon King'in o geceki emrinin kâğıdını aramak: İnsan rotasında Kralın Komutanı'nın düşürdüğü mühürlü kâğıt (§4.2). (2) Kâğıdı okumak: emir "bebeği getir" değil, **"bebeği koru"** idi. Lilith duraksadığında emre ihanet değil, emre uymuştu, ama bunu bilmiyordu. (3) Hançeri kınına sokmak. |
 | Kırgınlık | Ona yalan söylemek (diyalog seçimi, görünür biçimde işaretli); Demon King'i öldür kararı (ağır); onu bitirici olarak çağırıp hiç sersemlemiş düşman bırakmamak üç oda üst üste ("Beni süs diye mi getirdin?"). |
 
 **Taşıdığı gerçek (riskli):** Demon King'in o gece bebeği kaçırmak değil korumak istediği. Bu, İnsan rotasında oyuncunun "kötü" bildiği ebeveyni sarsar. Heroine yalan söylemedi ama tüm gerçeği de bilmiyordu.
@@ -115,9 +115,9 @@ Altı NPC'nin hepsi doğumun olduğu saniyede donmuştu (§2 `hikaye-temeli.md`)
 
 ### 1.6 NPC'ler arası (gümüş, Güven'den sonra Hub'da görünür)
 - **Ebe ↔ Silahtar:** ikisi de o odadaydı; Ebe Silahtar'ın elinin donduğunu gördü. Silahtar Ebe'nin yaşlandığını görür ve ilk kez "bırakmayı" düşünür.
-- **Nare ↔ Veşa:** gerilim (`hikaye-temeli.md` §4). Nare Veşa'nın duraksamasının tek tanığı.
+- **Elyra ↔ Lilith:** gerilim (`hikaye-temeli.md` §4). Elyra Lilith'in duraksamasının tek tanığı.
 - **Ozan ↔ herkes:** şarkıda her NPC'den bir dize var; dize geri geldikçe o NPC'nin gümüşü açılır ("O dize benim hakkımdaymış.").
-- **Silahtar ↔ Veşa:** kapının iki tarafı. Silahtar Veşa'nın o gece içeri giren olduğunu bilir. Emir gerçeği öğrenilince (1.4 adım 2) aralarında bir altın sahne açılır: tek altın sahne iki NPC'nin arasında, kahraman izler.
+- **Silahtar ↔ Lilith:** kapının iki tarafı. Silahtar Lilith'in o gece içeri giren olduğunu bilir. Emir gerçeği öğrenilince (1.4 adım 2) aralarında bir altın sahne açılır: tek altın sahne iki NPC'nin arasında, kahraman izler.
 
 ### 1.7 Kılıç Ustası: Ayaz, sekiz formu bilen
 
@@ -155,7 +155,7 @@ Kullanıcı kararları (2026-12-05): Kılıç Ustası ayrı NPC; aşağıdaki ki
 ### 2.1 Çağırma
 - Savaş odasına giden kapıda "çağır" işareti. Kapı kartında yoldaşın küçük yüzü; yaralıysa sargılı ve sönük.
 - Koşu başına 1 çağrı (yoldaş seviyesi 3'te 2). Mini boss ve boss odalarına da çağrılabilir.
-- Çağrı odanın sonuna kadar sürer, sonraki odaya geçmez. **Öneri:** çağrıyı harcamadan önceki odaları hatırlayan küçük bir satır: Nare kapıda "Ben burada beklerim, biri çağırırsa..." der. Bu bir hatırlatma, mekanik değil.
+- Çağrı odanın sonuna kadar sürer, sonraki odaya geçmez. **Öneri:** çağrıyı harcamadan önceki odaları hatırlayan küçük bir satır: Elyra kapıda "Ben burada beklerim, biri çağırırsa..." der. Bu bir hatırlatma, mekanik değil.
 
 ### 2.2 Yaralanma
 - Yoldaşın canı biterse düşer, ölmez, 2 gün yaralıdır (seviye 4'te 1 gün). Yaralı yoldaş Hub'da sargıyla oturur.
@@ -167,11 +167,11 @@ Kullanıcı kararları (2026-12-05): Kılıç Ustası ayrı NPC; aşağıdaki ki
 ### 2.3 İmza hamleleri (yoldaş seviyesi 5)
 | Yoldaş | İmza hamlesi | Ne zaman |
 |---|---|---|
-| Nare | **"Ödünç":** son vurduğun düşmanın elindeki mermiyi ya da tuzağı çalar, bir sonraki saldırısında ona geri atar. | Düşman menzilli bir saldırıya hazırlanırken; 20 sn'de bir |
-| Veşa | **"Duraksama":** bitirmek üzereyken bir an durur; o an içinde senin vuruşun gelirse ikiniz birlikte bitirirsiniz (çift bitirici, iki kat Tempo). | Sersemlemiş düşman + senin yakınında olman |
+| Elyra | **"Ödünç":** son vurduğun düşmanın elindeki mermiyi ya da tuzağı çalar, bir sonraki saldırısında ona geri atar. | Düşman menzilli bir saldırıya hazırlanırken; 20 sn'de bir |
+| Lilith | **"Duraksama":** bitirmek üzereyken bir an durur; o an içinde senin vuruşun gelirse ikiniz birlikte bitirirsiniz (çift bitirici, iki kat Tempo). | Sersemlemiş düşman + senin yakınında olman |
 | Ozan | **"Son nota":** Tempo kademen düşmek üzereyken bir kez düşüşü 3 sn durdurur. | Koşu başına 1 |
 
-- Veşa'nın imzası adını taşıyan bir mekanik; hikâyedeki duraksamayı savaşa çevirir. Oyuncu ona zaman tanımayı öğrenir.
+- Lilith'in imzası adını taşıyan bir mekanik; hikâyedeki duraksamayı savaşa çevirir. Oyuncu ona zaman tanımayı öğrenir.
 - **Yeni mi?** Üçü de yeni davranış ama yoldaş sistemine zaten gelecek (3C). Yeni oyuncu mekaniği değiller: oyuncunun yeni tuşu ya da kuralı yok.
 
 ### 2.4 Boss'ların yoldaşa davranışı
@@ -199,7 +199,7 @@ Her boss için bir satır `§3` ve `§4`'te ("Yoldaşa"). Genel kural: boss yold
 
 **Risk:** saldırgan oyuncuyu cezalandırıyor gibi gelebilir. Önlem: geri gelen zincir her zaman Parry'lenebilir (son kızıl hariç) ve tam Parry sendeleme ödülü verir. Okunmazsa ilk fikirlerden atılacak olan budur.
 
-**Yoldaşa:** Örs yalnız kendisine vuranı sayar. Nare uzaktan vurursa onun isabetleri de sayılır ve geri verilen darbe Nare'ye gider: Nare'yi koruma anı burada doğal olarak çıkar.
+**Yoldaşa:** Örs yalnız kendisine vuranı sayar. Elyra uzaktan vurursa onun isabetleri de sayılır ve geri verilen darbe Elyra'ya gider: Elyra'yı koruma anı burada doğal olarak çıkar.
 
 **Gövde:** Kızıl Örs'ün örs biçimi + kalp atışı ışığı. Blender'da yeni model (3A).
 
@@ -258,7 +258,7 @@ Kullanıcı ilkesi: ebeveyn değil, "daha zayıf ama güçlü".
 
 2A riski: gövdesi Demon King'in, "aynı boss iki kez" gibi gelebilir. Öneri bunu tasarımla çözer: **Komutan dövüşmez, komuta eder.**
 
-**Kim:** o gece Veşa'ya emri veren komutan. Mühürlü emir kâğıdı onda (Veşa'nın görevi, §1.4).
+**Kim:** o gece Lilith'e emri veren komutan. Mühürlü emir kâğıdı onda (Lilith'in görevi, §1.4).
 
 **Ana fikir: emir zinciri.**
 - Komutan arenanın gerisinde durur, kendisi yalnız kısa bir savunma kombosu yapar. Asıl saldırı **emirleridir:** yere bir işaret koyar ("Kuşat!", "Kes!", "Geri!") ve odadaki askerleri o emre göre hareket eder. Askerler mevcut düşmanlardır (çağırma hamlesi + düşman yapay zekâsının toplanma noktası).
@@ -268,7 +268,7 @@ Kullanıcı ilkesi: ebeveyn değil, "daha zayıf ama güçlü".
 
 **Yoldaşa:** Komutan'ın emirlerinden biri "Yanındakini al!": askerler önce yoldaşa yüklenir. Koruma anı üretir, ama emir açıkça işaretlidir.
 
-**Ölüm:** emir kâğıdını düşürür (Veşa'nın görevi adım 1).
+**Ölüm:** emir kâğıdını düşürür (Lilith'in görevi adım 1).
 
 **Yeni mi?** Emir işareti ve askerlerin bir noktaya yönelmesi yeni yapay zekâ davranışı (3D'nin "oyuncuyu kenara sıkıştırma" işiyle aynı altyapı olabilir; 3D'ye bağlı).
 
@@ -284,7 +284,7 @@ Kullanıcı ilkesi: ebeveyn değil, "daha zayıf ama güçlü".
 - Faz 2 (%50): çember daralır; Şövalye "kapıyı" savunur gibi daha da az hareket eder ama gardı kırılınca çemberden bir adım dışarı tökezler: tek açık an.
 - Düşünce: Heroine hızlı ve okuyan, kaçan bir kahraman; Şövalyesi kımıldamayan bir duvar. Aynı gövde, zıt bir beden dili.
 
-**Yoldaşa:** yoldaşa ancak çembere girerse saldırır. Nare dışarıdan atış yapar ve dokunulmaz kalır; Veşa çembere girer ve risk alır. Bu, yoldaş seçimine anlam verir.
+**Yoldaşa:** yoldaşa ancak çembere girerse saldırır. Elyra dışarıdan atış yapar ve dokunulmaz kalır; Lilith çembere girer ve risk alır. Bu, yoldaş seçimine anlam verir.
 
 **Ölüm:** son sözü Silahtar'a dairdir ("Kapıyı hâlâ tutuyor mu?"). Silahtar'ın görevi adım 2.
 
@@ -334,7 +334,7 @@ Kullanıcı ilkesi: ebeveyn boss'ları daha epik. Yön (`hikaye-temeli.md` §8):
   - **Kamera:** çapalar ekranın dışında kalırsa uyarı görünmez (elit tutunma ekran görüntüsünde aynı sorunu yaşadık). Faz 3'te kamera tüm odayı alacak kadar açılır ya da oda bu boyutta kurulur.
   - **Yeni mi?** Çapalar arası sıçrama, 3D'nin `EnemyFieldPoints` noktalarıyla kurulabilir. Form zinciri, hamle havuzundan sıralı bir kuyruk. Yankı, Mühürlü elitin Yankı mühürüyle aynı. Yeni olan tek boss kuralı: formlar boyunca can kilidi ve sondaki Pencere.
   - **Risk:** (1) Pencere seçimi menüsüz yapar; kombo akışındaki oyuncu kazara öldür dalına düşebilir (önlem: yalnız ağır darbe, net cümle). (2) Tekrarlarla zincir uzayabilir; temiz geçiş ~30 sn. (3) Çok hızlı atılmalar kamerada okunmazsa haksız gelir.
-- **Yoldaşa:** Faz 1'de Heroine kahramanın yanındakini önce dener (`iliski-sistemi.md` §5.7). Faz 2'de yoldaşa hiç saldırmaz: o gece de kimseye saldırmadı, kaçtı. Faz 3'te bütün formlar sana; bebeğiyle konuşuyor. Pencere'de yoldaş saldırmaz, karar senin. Veşa hançerini indirir.
+- **Yoldaşa:** Faz 1'de Heroine kahramanın yanındakini önce dener (`iliski-sistemi.md` §5.7). Faz 2'de yoldaşa hiç saldırmaz: o gece de kimseye saldırmadı, kaçtı. Faz 3'te bütün formlar sana; bebeğiyle konuşuyor. Pencere'de yoldaş saldırmaz, karar senin. Lilith hançerini indirir.
 
 **Demon King (İnsan rotası ebeveyni):**
 - **Faz 1 — Taht salonu:** mevcut kimlik (gard, kombo, kızıl yer vuruşu, çağırma).
@@ -359,7 +359,7 @@ Kullanıcı ilkesi: ebeveyn boss'ları daha epik. Yön (`hikaye-temeli.md` §8):
   - **Düşen silah:** **kullanıcı kararı (2026-12-05): düşürür.** Çalışma adı "Babanın Boynuzu", Annenin Kılıcı'nın eşi; Kırık Boynuz formuna yakınlığı nedeniyle ad ve silah türü 3F'de silah tasarımıyla kesinleşir. Annenin Kılıcı gibi iki sürümü var (verilen / alınan), gücü aynı.
   - **Yeni mi?** Yarık mevcut (Paket 5, elit tutunma); yeni olan yarığın dövüş sırasında vuruşun düştüğü yerde açılması. Çarpışma mevcut.
   - **Risk:** küçülen oda ile devasa vuruşlar haksız hissettirebilir. Önlem: yalnız vuruşun düştüğü şerit yarılır, kızıl çizgiyle önceden gösterilir, en küçük zemin oyuncunun rahat kaçacağı kadar kalır. Öbür ebeveyn dövüşü ayrı arenada, sağlam zeminde başlar.
-- **Yoldaşa:** Demon King yoldaşa saldırmaz, **ona emir verir:** Veşa çağrılıysa faz 3'te bir kez durur ve 2 sn saldırmaz (eski efendisinin sesi). Veşa'nın kırgınlık nedeni "Demon King'i öldür" kararı burada anlam kazanır.
+- **Yoldaşa:** Demon King yoldaşa saldırmaz, **ona emir verir:** Lilith çağrılıysa faz 3'te bir kez durur ve 2 sn saldırmaz (eski efendisinin sesi). Lilith'in kırgınlık nedeni "Demon King'i öldür" kararı burada anlam kazanır.
 
 **Pencere (iki ebeveynin ortak kuralı; kullanıcı onaylı 2026-12-05, menüsüz):** Faz 3, oyuncu zinciri hasarsız geçince bir açıklıkla biter: 3,5 sn. Bu sürede ebeveynin canı yalnız ağır darbeyle düşer ve kalan can iki-üç ağır darbelik ayarlanır.
 - Açıklıkta öldürmek: cümle kesilir, ebeveynin eşyası "alınır", öldür dalı menüsüz seçilir.

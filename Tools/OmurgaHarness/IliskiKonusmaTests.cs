@@ -74,16 +74,16 @@ public static partial class Program
         Check("cevap satirlari secimden sonra gelir", l3.Contains("Bilirim. Ben seçtim."), string.Join(" / ", l3));
         Check("secim etkisi (bag+3)", e.bond == Math.Min(IliskiRules.Cap(e), b3 + 3));
 
-        // Zincir: Vesa emir kagidi -> emir okundu (ayni konusmada).
-        DialogueBook vesaBook = IliskiBook(NpcIds.Vesa);
+        // Zincir: Lilith emir kagidi -> emir okundu (ayni konusmada).
+        DialogueBook lilithBook = IliskiBook(NpcIds.Lilith);
         var a2 = FreshIliski();
-        NpcBondState v = a2.Get(NpcIds.Vesa);
+        NpcBondState v = a2.Get(NpcIds.Lilith);
         v.unlocked = true;
         v.tier = (int)BondTier.Guven;
         v.bond = 35;
         v.seen.Add("altin:tanidik");
         IliskiRules.Queue(v, "gumus:emir-kagidi");
-        NpcConversation z = NpcConversation.Begin(vesaBook, a2, NpcIds.Vesa, 3, 1, false);
+        NpcConversation z = NpcConversation.Begin(lilithBook, a2, NpcIds.Lilith, 3, 1, false);
         Eq("emir kagidi oynar", "gumus:emir-kagidi", z.SceneId);
         PlayThrough(z, 0, 0);
         Check("zincirlenen sahne ayni konusmada oynadi", z.Played.SequenceEqual(new[] { "gumus:emir-kagidi", "gumus:emir-okundu" }), string.Join(",", z.Played));
@@ -91,7 +91,7 @@ public static partial class Program
 
         // Romantik secenek isaretli; "aday" ikinci soruyu zincirler.
         var a3 = FreshIliski();
-        NpcBondState v3 = a3.Get(NpcIds.Vesa);
+        NpcBondState v3 = a3.Get(NpcIds.Lilith);
         v3.unlocked = true;
         v3.tier = (int)BondTier.Guven;
         v3.bond = 60;
@@ -99,13 +99,13 @@ public static partial class Program
         v3.seen.Add("altin:tanidik");
         IliskiRules.Remember(v3, MemoryKinds.AgirAn, 2);
         IliskiRules.Queue(v3, "altin:yakinlik");
-        NpcConversation r = NpcConversation.Begin(vesaBook, a3, NpcIds.Vesa, 5, 1, false);
+        NpcConversation r = NpcConversation.Begin(lilithBook, a3, NpcIds.Lilith, 5, 1, false);
         while (r.Current != null && !r.Current.IsChoice) r.Advance();
         int romIdx = r.Current.choices.FindIndex(ch => ch.Romantic);
         Check("Yakinlik'ta romantik secenek isaretli", romIdx >= 0);
         r.Choose(romIdx);
         PlayThrough(r, 0);
-        Check("romantizm ikinci soru zincirlendi ve 'Kal' secildi", r.Played.Contains("altin:romantizm-kal") && a3.romance == NpcIds.Vesa,
+        Check("romantizm ikinci soru zincirlendi ve 'Kal' secildi", r.Played.Contains("altin:romantizm-kal") && a3.romance == NpcIds.Lilith,
             string.Join(",", r.Played) + " romance=" + a3.romance);
         Eq("Yakinlik kademesi", (int)BondTier.Yakinlik, v3.tier);
 
@@ -181,8 +181,8 @@ public static partial class Program
 
         // Bos/gecersiz girdiler.
         Check("kitap yoksa konusma yok", NpcConversation.Begin(null, all, NpcIds.Ebe, 0, 0, false) == null);
-        var empty = DialogueBook.Parse(NpcIds.Nare, "");
-        NpcConversation ce = NpcConversation.Begin(empty, FreshIliski(), NpcIds.Nare, 0, 0, false);
+        var empty = DialogueBook.Parse(NpcIds.Elyra, "");
+        NpcConversation ce = NpcConversation.Begin(empty, FreshIliski(), NpcIds.Elyra, 0, 0, false);
         Check("bos kitap: '...' satiri", ce.IsCasual && ce.Current.text == "...");
     }
 }

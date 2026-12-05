@@ -212,7 +212,7 @@ public static class IliskiService
         if (from != TempoBladeForm.None || to == TempoBladeForm.None) return;
         IliskiSaveState all = Data;
         if (all == null) return;
-        // Insan formu boynuzu kirarak secilir (form-sistemi): Vesa bir sure uzak durur.
+        // Insan formu boynuzu kirarak secilir (form-sistemi): Lilith bir sure uzak durur.
         Record(IliskiDirector.OnFormChosen(all, to == TempoBladeForm.Human));
     }
 
@@ -228,12 +228,12 @@ public static class IliskiService
 
     // ---------------------------------------------------------------- yoldas (CompanionField cagirir)
 
-    /// <summary>Oda temizlendi: Nare'nin kesfi ve harita adimlari.</summary>
-    public static void RoomCleared(int roomsCleared, string active, bool standing, bool nareHome, bool commonAorB)
+    /// <summary>Oda temizlendi: Elyra'nın kesfi ve harita adimlari.</summary>
+    public static void RoomCleared(int roomsCleared, string active, bool standing, bool elyraHome, bool commonAorB)
     {
         IliskiSaveState all = Data;
         if (all == null) return;
-        Record(IliskiDirector.OnRoomCleared(all, roomsCleared, active, standing, nareHome, commonAorB));
+        Record(IliskiDirector.OnRoomCleared(all, roomsCleared, active, standing, elyraHome, commonAorB));
     }
 
     public static void Queue(string npc, string sceneId)

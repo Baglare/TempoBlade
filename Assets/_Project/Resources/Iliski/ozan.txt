@@ -11,7 +11,7 @@
 - Ebe'ye ninni söyledim. Uyumadı ama gülümsedi. Sayılır.
 - Bir şarkının ortasında kalmak nasıl bir şey, bilir misin? Nefes içeride, söz dışarıda.
 - Bugün iyi döndün. Ritmin var. Kulağın yok ama ritmin var.
-- Nare dinlemiyor gibi yapıyor, dinliyor. Veşa dinliyor gibi yapıyor, gerçekten dinliyor.
+- Elyra dinlemiyor gibi yapıyor, dinliyor. Lilith dinliyor gibi yapıyor, gerçekten dinliyor.
 - Hangi tarafı daha çok seviyorum? Dinleyeni. Taraf değil.
 - Bir dizem eksik. Yazmadım, kaybettim. Ayrı şeyler.
 - Sessizlik de notadır. Bunu Ayaz'a söyledim, bir saydı, iki saydı, gitti.
@@ -154,10 +154,10 @@ Bir dize geldi! Boss düştü, dize geldi. "Kalemi kâğıda değmiş, kaydı hi
 İkinci dize. "Kapıyı tutan elin, yirmi yıllık kışı." Silahtar.
 
 [gumus dize-3]
-Üçüncü. "Cebinde bir harita, açmaya korkan el." Nare'ye söylemeyelim. Söyleyelim. Bilmiyorum.
+Üçüncü. "Cebinde bir harita, açmaya korkan el." Elyra'ya söylemeyelim. Söyleyelim. Bilmiyorum.
 
 [gumus dize-4]
-Dördüncü. "Kınına girmeyen bir hançer, ağlayan bir bebeğe bakar." Veşa'yı ben de tanımıyordum demek.
+Dördüncü. "Kınına girmeyen bir hançer, ağlayan bir bebeğe bakar." Lilith'i ben de tanımıyordum demek.
 
 [gumus dize-5]
 Beşinci. "Sekiz ayın sayısı, dokuzuncunun sesi yok." Ayaz.

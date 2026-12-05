@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 /// Egitim Alani; etkilesim alanlari istasyonlarla cakismaz; E ile konusma, tanisma kademesi, gunluk bag ve tekrar etmeyen
 /// satir; Ebe'nin gun esikleri ve yorgunlugu; Egitim'de form ilerlemesi, "Sozunu kestin" kirginligi ve sekiz temiz
 /// formla barisma; Demirci bonusu; kosuda kapi karti ve cagri, carpisma modeliyle koruma ani, darbe, "senin icin dustu",
-/// yara suresi, Vesa'nin Duraksama'si ve Hold emri, Ozan'in Son nota'si; olum ve Ebe'nin yeniden dogus satiri.
+/// yara suresi, Lilith'in Duraksama'si ve Hold emri, Ozan'in Son nota'si; olum ve Ebe'nin yeniden dogus satiri.
 /// Olay anindaki durum dinleyicide yazilir. Tehditler deftere test tarafindan acilir (dusman zamanlamasi olculmez).
 /// </summary>
 public static partial class AstralGameplayPlaytest
@@ -202,33 +202,33 @@ public static partial class AstralGameplayPlaytest
         }
         else Check("demirciBonusu", false, "basari orani 0-0.95 arasinda silah seviyesi yok");
 
-        // 6) Yoldaslar Hub'da: kilit, kirgin Nare, yarali Ozan (yatar), seviye 5 Vesa (iki cagri hakki).
+        // 6) Yoldaslar Hub'da: kilit, kirgin Elyra, yarali Ozan (yatar), seviye 5 Lilith (iki cagri hakki).
         Debug.Log("[Iliski] 6) Yoldaslar"); report["adim"] = "6) Yoldaslar";
-        NpcBondState nare = all.Get(NpcIds.Nare), vesa = all.Get(NpcIds.Vesa), ozan = all.Get(NpcIds.Ozan);
-        nare.unlocked = vesa.unlocked = ozan.unlocked = true;
-        nare.companionXp = 0f;
-        vesa.companionXp = CompanionRules.LevelXp[4];
+        NpcBondState elyra = all.Get(NpcIds.Elyra), lilith = all.Get(NpcIds.Lilith), ozan = all.Get(NpcIds.Ozan);
+        elyra.unlocked = lilith.unlocked = ozan.unlocked = true;
+        elyra.companionXp = 0f;
+        lilith.companionXp = CompanionRules.LevelXp[4];
         ozan.companionXp = CompanionRules.LevelXp[4];
-        IliskiRules.StartGrudge(nare, "hep-one-atiyorsun", data.dayIndex);
-        nare.fallDays.AddRange(new[] { data.dayIndex - 1, data.dayIndex - 1 });
+        IliskiRules.StartGrudge(elyra, "hep-one-atiyorsun", data.dayIndex);
+        elyra.fallDays.AddRange(new[] { data.dayIndex - 1, data.dayIndex - 1 });
         ozan.injuredThroughDay = data.dayIndex + 1;
-        vesa.promises.Add("vesa-bitirsin");
+        lilith.promises.Add("lilith-bitirsin");
         IliskiService.Save();
         SceneManager.LoadScene("Hub");
-        yield return Until(() => Find<HubManager>() != null && HubNpc.Find(NpcIds.Vesa) != null, 15);
+        yield return Until(() => Find<HubManager>() != null && HubNpc.Find(NpcIds.Lilith) != null, 15);
         yield return Seconds(1.5);
         foreach (string id in NpcIds.Companions) Check("hubYoldas:" + id, HubNpc.Find(id) != null);
         Check("ozanYarali", HubNpc.Find(NpcIds.Ozan) != null && HubNpc.Find(NpcIds.Ozan).PromptLabel.Contains("yaralı"),
             HubNpc.Find(NpcIds.Ozan) != null ? HubNpc.Find(NpcIds.Ozan).PromptLabel : "yok");
         Check("ikiCagriHakki", CompanionRules.CallsPerRun(all) == 2);
-        HubNpc nareNpc = HubNpc.Find(NpcIds.Nare);
-        if (nareNpc != null) PlacePlayer((Vector2)nareNpc.transform.position + new Vector2(-1.5f, -1.0f));
+        HubNpc elyraNpc = HubNpc.Find(NpcIds.Elyra);
+        if (elyraNpc != null) PlacePlayer((Vector2)elyraNpc.transform.position + new Vector2(-1.5f, -1.0f));
         SnapHubCamera();
         yield return Seconds(1.0);
         Shot("iliski_5_hub_yoldaslar");
         CheckOverlaps();
 
-        // 7) Kosu: ilk odada yoldas yok; oda bitince kapi karti; Nare cagrilir.
+        // 7) Kosu: ilk odada yoldas yok; oda bitince kapi karti; Elyra cagrilir.
         Debug.Log("[Iliski] 7) Kosu"); report["adim"] = "7) Kosu";
         CompanionRoster.OnDowned += IliskiOnDowned;
         CombatCore.Facts.OnFact += IliskiOnFact;
@@ -248,65 +248,65 @@ public static partial class AstralGameplayPlaytest
             yield return ClearRoom("ilkOda");
             yield return Until(() => CompanionField.DoorCardVisible, 8);
             Check("kapiKarti", CompanionField.DoorCardVisible);
-            Check("cagrilabilir", CompanionField.Callable().SequenceEqual(new[] { NpcIds.Nare, NpcIds.Vesa }), string.Join(",", CompanionField.Callable()));
-            Check("nareSecildi", CompanionField.CycleCall() == NpcIds.Nare);
+            Check("cagrilabilir", CompanionField.Callable().SequenceEqual(new[] { NpcIds.Elyra, NpcIds.Lilith }), string.Join(",", CompanionField.Callable()));
+            Check("elyraSecildi", CompanionField.CycleCall() == NpcIds.Elyra);
             yield return IliskiShotUi("iliski_6_kapi_karti", CompanionField.Current);
-            int nareBond0 = nare.bond;
-            yield return ThroughDoor("nare");
+            int elyraBond0 = elyra.bond;
+            yield return ThroughDoor("elyra");
             CompanionAgent agent = CompanionField.Current != null ? CompanionField.Current.Agent : null;
-            Check("nareGeldi", agent != null && agent.id == NpcIds.Nare && agent.Level == 1);
+            Check("elyraGeldi", agent != null && agent.id == NpcIds.Elyra && agent.Level == 1);
             if (agent == null) yield break;
-            Check("cagriHarcandi", IliskiService.Run.callsUsed == 1 && IliskiService.Run.pendingCall == "" && CompanionField.Events.Contains("cagri:nare"));
-            Check("kirginkenCagriBagYok", nare.bond == nareBond0, nareBond0 + " -> " + nare.bond); // kirginlik artisi durdurur
-            Check("bossArayuzu", CompanionRoster.Active == (ICompanionTarget)agent && CompanionRoster.Find(NpcIds.Nare) == (ICompanionTarget)agent
+            Check("cagriHarcandi", IliskiService.Run.callsUsed == 1 && IliskiService.Run.pendingCall == "" && CompanionField.Events.Contains("cagri:elyra"));
+            Check("kirginkenCagriBagYok", elyra.bond == elyraBond0, elyraBond0 + " -> " + elyra.bond); // kirginlik artisi durdurur
+            Check("bossArayuzu", CompanionRoster.Active == (ICompanionTarget)agent && CompanionRoster.Find(NpcIds.Elyra) == (ICompanionTarget)agent
                 && CompanionRoster.Nearest(Player().transform.position) == (ICompanionTarget)agent && agent.Targetable);
             foreach (EnemyBase e in Living()) e.Stun(30f);
             yield return GameSeconds(3.5f);
             Player().currentHealth = Player().maxHealth;
-            Check("nareBicak", agent != null && agent.KnivesThrown > 0, agent != null ? agent.KnivesThrown : -1);
-            Shot("iliski_7_nare_savas");
+            Check("elyraBicak", agent != null && agent.KnivesThrown > 0, agent != null ? agent.KnivesThrown : -1);
+            Shot("iliski_7_elyra_savas");
 
-            // Koruma ani: Nare'yi kapsayan saldiri Parry'lenir -> bag, ani, "beni koru" kirginligi biter.
+            // Koruma ani: Elyra'yı kapsayan saldiri Parry'lenir -> bag, ani, "beni koru" kirginligi biter.
             EnemyBase striker = Living().FirstOrDefault();
-            int nareBond1 = nare.bond;
+            int elyraBond1 = elyra.bond;
             yield return AreaThreat(striker, agent.Position, 1.2f, 12f, ThreatOutcome.Parried);
-            Check("korumaAni", CompanionField.Events.Contains("koruma:nare") && IliskiRules.HasMemory(nare, MemoryKinds.Koruma)
-                && IliskiService.Run.guardsThisRun == 1, nareBond1 + " -> " + nare.bond);
-            Check("korumaBaristirir", !nare.Grudging && CompanionField.Events.Contains("barisma:nare"), nare.grudge);
+            Check("korumaAni", CompanionField.Events.Contains("koruma:elyra") && IliskiRules.HasMemory(elyra, MemoryKinds.Koruma)
+                && IliskiService.Run.guardsThisRun == 1, elyraBond1 + " -> " + elyra.bond);
+            Check("korumaBaristirir", !elyra.Grudging && CompanionField.Events.Contains("barisma:elyra"), elyra.grudge);
             // Savunulmayan darbe yoldasa iner.
             float hp0 = agent.Health;
             yield return AreaThreat(striker, agent.Position, 1.2f, 25f, ThreatOutcome.Hit);
             Check("darbeYoldasa", agent.Health < hp0 - 24f && agent.LastStriker == striker, hp0 + " -> " + agent.Health);
-            // Senin icin dustu: oyuncu ve Nare ayni alanda, oyuncu kacti; darbe Nare'ye.
+            // Senin icin dustu: oyuncu ve Elyra ayni alanda, oyuncu kacti; darbe Elyra'ya.
             PlacePlayer(agent.Position + new Vector2(0.4f, 0f));
             ilkDowned.Clear();
             int day = IliskiService.DayIndex;
             yield return AreaThreat(striker, agent.Position + new Vector2(0.2f, 0f), 2.0f, 999f, ThreatOutcome.Dodged);
-            Check("dustuOlayi", ilkDowned.Contains("nare:True"), string.Join(",", ilkDowned));
-            Check("seninIcinDustu", CompanionField.Events.Contains("senin-icin-dustu:nare") && nare.pending.Contains("altin:borc")
-                && IliskiRules.HasMemory(nare, MemoryKinds.Borc));
-            Check("ilkDusus", nare.pending.Contains("gumus:ilk-dusus"));
-            Check("yaraIkiGun", nare.injuredThroughDay == day + CompanionRules.InjuryDays(1), nare.injuredThroughDay + " (gun " + day + ")");
-            Check("ucDususKirginlik", nare.grudge == "hep-one-atiyorsun" && CompanionField.Events.Contains("kirgin:nare:hep-one-atiyorsun"), nare.grudge);
-            Shot("iliski_8_nare_dustu");
+            Check("dustuOlayi", ilkDowned.Contains("elyra:True"), string.Join(",", ilkDowned));
+            Check("seninIcinDustu", CompanionField.Events.Contains("senin-icin-dustu:elyra") && elyra.pending.Contains("altin:borc")
+                && IliskiRules.HasMemory(elyra, MemoryKinds.Borc));
+            Check("ilkDusus", elyra.pending.Contains("gumus:ilk-dusus"));
+            Check("yaraIkiGun", elyra.injuredThroughDay == day + CompanionRules.InjuryDays(1), elyra.injuredThroughDay + " (gun " + day + ")");
+            Check("ucDususKirginlik", elyra.grudge == "hep-one-atiyorsun" && CompanionField.Events.Contains("kirgin:elyra:hep-one-atiyorsun"), elyra.grudge);
+            Shot("iliski_8_elyra_dustu");
             yield return GameSeconds(2.2f);
             Check("dusenCekildi", CompanionRoster.All.Count == 0 && agent == null);
-            yield return ClearRoom("nareOdasi");
-            Check("dusenOdaSaymaz", !CompanionField.Events.Contains("oda:nare"));
+            yield return ClearRoom("elyraOdasi");
+            Check("dusenOdaSaymaz", !CompanionField.Events.Contains("oda:elyra"));
 
-            // 8) Ikinci cagri: Vesa (Nare yarali, Ozan yarali). Duraksama, Hold, dusus.
-            Debug.Log("[Iliski] 8) Vesa"); report["adim"] = "8) Vesa";
+            // 8) Ikinci cagri: Lilith (Elyra yarali, Ozan yarali). Duraksama, Hold, dusus.
+            Debug.Log("[Iliski] 8) Lilith"); report["adim"] = "8) Lilith";
             yield return Until(() => CompanionField.DoorCardVisible, 8);
             Check("kapiKarti2", CompanionField.DoorCardVisible && IliskiService.Run.CanCall);
-            Check("yaraliCagrilmaz", CompanionField.Callable().SequenceEqual(new[] { NpcIds.Vesa }), string.Join(",", CompanionField.Callable()));
-            Check("vesaSecildi", CompanionField.CycleCall() == NpcIds.Vesa);
-            int vesaBond0 = vesa.bond;
-            yield return ThroughDoor("vesa");
+            Check("yaraliCagrilmaz", CompanionField.Callable().SequenceEqual(new[] { NpcIds.Lilith }), string.Join(",", CompanionField.Callable()));
+            Check("lilithSecildi", CompanionField.CycleCall() == NpcIds.Lilith);
+            int lilithBond0 = lilith.bond;
+            yield return ThroughDoor("lilith");
             agent = CompanionField.Current != null ? CompanionField.Current.Agent : null;
-            Check("vesaGeldi", agent != null && agent.id == NpcIds.Vesa && agent.Level == CompanionRules.MaxLevel);
+            Check("lilithGeldi", agent != null && agent.id == NpcIds.Lilith && agent.Level == CompanionRules.MaxLevel);
             if (agent == null) yield break;
             Check("cagriBitti", !IliskiService.Run.CanCall);
-            Check("cagriBagi", vesa.bond == vesaBond0 + IliskiRules.BondCall, vesaBond0 + " -> " + vesa.bond);
+            Check("cagriBagi", lilith.bond == lilithBond0 + IliskiRules.BondCall, lilithBond0 + " -> " + lilith.bond);
             yield return Until(() => Living().Count(e => !(e is EnemyBoss)) >= 2, 10);
             EnemyBase target = Living().FirstOrDefault(e => !(e is EnemyBoss));
             if (target != null)
@@ -335,10 +335,10 @@ public static partial class AstralGameplayPlaytest
                     {
                         healthDamage = 1f, damageSource = EnemyDamageSource.PlayerAttack, instigator = Player().gameObject, hitDirection = Vector2.left
                     });
-                    yield return Until(() => CompanionField.Events.Contains("duraksama:vesa"), 2);
+                    yield return Until(() => CompanionField.Events.Contains("duraksama:lilith"), 2);
                 }
-                Check("birlikteBitirme", CompanionField.Events.Contains("duraksama:vesa") && ilkExecutions >= 2, "infaz olgusu " + ilkExecutions);
-                Check("vesaSozu", CompanionField.Events.Contains("soz:vesa") && !vesa.promises.Contains("vesa-bitirsin"));
+                Check("birlikteBitirme", CompanionField.Events.Contains("duraksama:lilith") && ilkExecutions >= 2, "infaz olgusu " + ilkExecutions);
+                Check("lilithSozu", CompanionField.Events.Contains("soz:lilith") && !lilith.promises.Contains("lilith-bitirsin"));
             }
             else Check("duraksamaBasladi", false, "bitirilecek dusman yok");
             EnemyBase held = Living().FirstOrDefault(e => !(e is EnemyBoss));
@@ -356,8 +356,8 @@ public static partial class AstralGameplayPlaytest
             day = IliskiService.DayIndex;
             Check("dogrudanDarbe", agent.ReceiveEnemyHit(Living().FirstOrDefault(), 9999f, true));
             yield return null;
-            Check("vesaYaraBirGun", vesa.injuredThroughDay == day + CompanionRules.InjuryDays(CompanionRules.MaxLevel)
-                && CompanionField.Events.Contains("dustu:vesa") && !CompanionField.Events.Contains("senin-icin-dustu:vesa"), vesa.injuredThroughDay);
+            Check("lilithYaraBirGun", lilith.injuredThroughDay == day + CompanionRules.InjuryDays(CompanionRules.MaxLevel)
+                && CompanionField.Events.Contains("dustu:lilith") && !CompanionField.Events.Contains("senin-icin-dustu:lilith"), lilith.injuredThroughDay);
 
             // Ozan (seviye 5) testte dogrudan cagrilir (yarali; kapidan gelemez): Son nota kademe dusmeden 3 sn tutar.
             TempoManager tm = TempoManager.Instance;
@@ -380,7 +380,7 @@ public static partial class AstralGameplayPlaytest
                 if (song != null) Object.Destroy(song.gameObject);
             }
             else Check("sonNota", false, "TempoManager yok");
-            yield return ClearRoom("vesaOdasi");
+            yield return ClearRoom("lilithOdasi");
             report["olaylar"] = string.Join(" | ", CompanionField.Events);
             report["savasSatirlari"] = string.Join(" | ", CompanionField.Barks);
 
@@ -398,8 +398,8 @@ public static partial class AstralGameplayPlaytest
             HubNpc ebe2 = HubNpc.Find(NpcIds.Ebe);
             if (ebe2 != null) PlacePlayer((Vector2)ebe2.transform.position + new Vector2(-1.4f, -0.8f));
             SnapHubCamera();
-            Check("hubNareYarali", HubNpc.Find(NpcIds.Nare) != null && HubNpc.Find(NpcIds.Nare).PromptLabel.Contains("yaralı"));
-            Check("hubVesaYarali", HubNpc.Find(NpcIds.Vesa) != null && HubNpc.Find(NpcIds.Vesa).PromptLabel.Contains("yaralı"));
+            Check("hubElyraYarali", HubNpc.Find(NpcIds.Elyra) != null && HubNpc.Find(NpcIds.Elyra).PromptLabel.Contains("yaralı"));
+            Check("hubVesaYarali", HubNpc.Find(NpcIds.Lilith) != null && HubNpc.Find(NpcIds.Lilith).PromptLabel.Contains("yaralı"));
             yield return IliskiShotUi("iliski_11_dogus", Object.FindAnyObjectByType<IliskiBubble>());
         }
         finally

@@ -65,19 +65,26 @@ public static class DialogueEffects
 /// Hikaye olay kancalari: 3A/3F (boss'lar) ve rota akisi bu adlari tetikler, 3C dinler. Bagimlilik tek yonlu: boss kodu
 /// yalniz <c>HikayeOlaylari.Raise(HikayeOlaylari.SovalyeYenildi)</c> cagirir.
 /// </summary>
+public static class HikayeAdlari
+{
+    /// <summary>Kahramanin adi (kullanici karari 2026-12-05). Heroine o gece bu adi verdi; ebeveynin saniye aninda ilk kez
+    /// soylenir (Ebe'nin "Adsiz kayit" gorevi, adim 2). Oyuncu adi bu olaydan once bilmez.</summary>
+    public const string Kahraman = "Edge";
+}
+
 public static class HikayeOlaylari
 {
     /// <summary>Saniye aninda ad soylendi (Ebe "Adsiz kayit" adim 2). arg = ad.</summary>
     public const string AdSoylendi = "ad-soylendi";
     /// <summary>Iblis rotasinda Heroine'in Sovalyesi yenildi (Silahtar "Pervaz" adim 2: Heroine kacabilmisti).</summary>
     public const string SovalyeYenildi = "sovalye-yenildi";
-    /// <summary>Insan rotasinda Kralin Komutani muhurlu emir kagidini dusurdu (Vesa "Emir" adim 1).</summary>
+    /// <summary>Insan rotasinda Kralin Komutani muhurlu emir kagidini dusurdu (Lilith "Emir" adim 1).</summary>
     public const string EmirKagidi = "emir-kagidi";
     /// <summary>Heroine faz 3 goruldu (Ayaz "Dokuzuncu" adim 2).</summary>
     public const string HeroineFaz3Goruldu = "heroine-faz3";
     /// <summary>Heroine Pencere'de (aciklikta) olduruldu: Ayaz kirginligi "Sozunu kestin."</summary>
     public const string HeroinePenceredeOldu = "heroine-pencerede-oldu";
-    /// <summary>Demon King olduruldu (ikinci secim): Vesa'nin agir kirginligi.</summary>
+    /// <summary>Demon King olduruldu (ikinci secim): Lilith'in agir kirginligi.</summary>
     public const string DemonKingOldu = "demonking-oldu";
     /// <summary>Heroine olduruldu (ikinci secim): Silahtar'in agir kirginligi.</summary>
     public const string HeroineOldu = "heroine-oldu";

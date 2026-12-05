@@ -7,17 +7,28 @@ public static class NpcIds
     public const string Ebe = "ebe";
     public const string Silahtar = "silahtar";
     public const string Ayaz = "ayaz";
-    public const string Nare = "nare";
-    public const string Vesa = "vesa";
+    public const string Elyra = "elyra";
+    public const string Lilith = "lilith";
     public const string Ozan = "ozan";
 
-    public static readonly string[] All = { Ebe, Silahtar, Ayaz, Nare, Vesa, Ozan };
-    public static readonly string[] Companions = { Nare, Vesa, Ozan };
+    public static readonly string[] All = { Ebe, Silahtar, Ayaz, Elyra, Lilith, Ozan };
+    public static readonly string[] Companions = { Elyra, Lilith, Ozan };
     public static readonly string[] HubOnly = { Ebe, Silahtar, Ayaz };
 
-    public static bool IsCompanion(string id) { return id == Nare || id == Vesa || id == Ozan; }
-    public static bool IsRomanceCandidate(string id) { return id == Nare || id == Vesa; }
+    public static bool IsCompanion(string id) { return id == Elyra || id == Lilith || id == Ozan; }
+    public static bool IsRomanceCandidate(string id) { return id == Elyra || id == Lilith; }
     public static bool Known(string id) { return Array.IndexOf(All, id) >= 0; }
+
+    /// <summary>Eski kimlikler (kullanici karari 2026-12-05: Nare -> Elyra, Vesa -> Lilith); eski kayit baglari kaybolmaz.</summary>
+    public static string Migrate(string id)
+    {
+        switch (id)
+        {
+            case "nare": return Elyra;
+            case "vesa": return Lilith;
+            default: return id;
+        }
+    }
 
     public static string DisplayName(string id)
     {
@@ -26,8 +37,8 @@ public static class NpcIds
             case Ebe: return "Ebe";
             case Silahtar: return "Silahtar";
             case Ayaz: return "Ayaz";
-            case Nare: return "Nare";
-            case Vesa: return "Veşa";
+            case Elyra: return "Elyra";
+            case Lilith: return "Lilith";
             case Ozan: return "Ozan";
             default: return id;
         }
@@ -81,23 +92,23 @@ public class NpcBondState
     public List<string> promises = new List<string>();
     /// <summary>
     /// Kisisel gorevin son adimi icin her sey hazir (Ebe: ad biliniyor; Silahtar: sovalye yenildi; Ayaz: faz 3 goruldu;
-    /// Nare: harita acilabilir; Vesa: emir okundu; Ozan: son dize yazildi). Baglilik sahnesi gorevin kendisini bitirir.
+    /// Elyra: harita acilabilir; Lilith: emir okundu; Ozan: son dize yazildi). Baglilik sahnesi gorevin kendisini bitirir.
     /// </summary>
     public bool finaleReady;
     /// <summary>Ozan: Hub'da calarken konusmadan cikilan art arda gun (kirginlik 3).</summary>
     public int ignoredStreak;
     public int ignoredLastDay = -1;
 
-    // ---- yoldas (yalniz Nare, Vesa, Ozan) ----
+    // ---- yoldas (yalniz Elyra, Lilith, Ozan) ----
     public bool unlocked;
     public float companionXp;
     /// <summary>Bu gune kadar (dahil) yarali; -1 = yarali degil.</summary>
     public int injuredThroughDay = -1;
     /// <summary>Dusus gunleri (son 5 gun icin; tekrar eden dusus kirginligi).</summary>
     public List<int> fallDays = new List<int>();
-    /// <summary>Art arda cagrilip dusurulen oda sayisi (Nare kirginligi).</summary>
+    /// <summary>Art arda cagrilip dusurulen oda sayisi (Elyra kirginligi).</summary>
     public int fallStreak;
-    /// <summary>Art arda hic bitirilecek dusman birakilmayan oda (Vesa "Beni sus diye mi getirdin?").</summary>
+    /// <summary>Art arda hic bitirilecek dusman birakilmayan oda (Lilith "Beni sus diye mi getirdin?").</summary>
     public int idleFinisherStreak;
 
     public BondTier Tier { get { return (BondTier)tier; } }
@@ -183,6 +194,8 @@ public class IliskiSaveState
         if (heroName == null) heroName = "";
         if (finalVerse == null) finalVerse = "";
         if (romance == null) romance = "";
+        foreach (NpcBondState n in npcs) if (n != null) n.id = NpcIds.Migrate(n.id);
+        romance = NpcIds.Migrate(romance);
         npcs.RemoveAll(n => n == null || !NpcIds.Known(n.id));
         // Tekrar eden kimlik: ilk kalir.
         var seenIds = new HashSet<string>();

@@ -4,9 +4,9 @@ using UnityEngine;
 
 /// <summary>
 /// Odaya cagrilan yoldas (3C, iliski-sistemi §5-§6, yazi-masasi-2 §2). Bir oda surer, sonraki odaya gecmez.
-/// Roller: Nare arka hattan bicak atar (oyuncunun son vurdugu dusmana; seviye 2 delici), Vesa sersemlemis ya da gardi kirik
+/// Roller: Elyra arka hattan bicak atar (oyuncunun son vurdugu dusmana; seviye 2 delici), Lilith sersemlemis ya da gardi kirik
 /// dusmani bitirir (seviye 2 daha sik), Ozan sarkisiyla Tempo dususunu kisa kisa durdurur (seviye 2 daha sik).
-/// Imzalar (seviye 5): Nare "Odunc" (mermili hazirlanan dusmana kendi atisini geri doner, 20 sn), Vesa "Duraksama"
+/// Imzalar (seviye 5): Elyra "Odunc" (mermili hazirlanan dusmana kendi atisini geri doner, 20 sn), Lilith "Duraksama"
 /// (bitirmeden once 0,6 sn durur; o anda senin vurusun gelirse birlikte bitirirsiniz: iki Execution olgusu), Ozan "Son nota"
 /// (kademe dusmek uzereyken kosu basina bir kez 3 sn).
 /// Hasar (catisma modeli): oyuncuya yonelen bir tehdidin alani yoldasi da kapsiyorsa, oyuncu savunmazsa darbe yoldasa da iner.
@@ -45,7 +45,7 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
     private readonly List<ThreatRecord> open = new List<ThreatRecord>();
     private readonly Dictionary<int, EnemyBase> enemiesById = new Dictionary<int, EnemyBase>();
 
-    // Vesa: Duraksama penceresi
+    // Lilith: Duraksama penceresi
     private EnemyBase pauseTarget;
     private float pauseUntil;
     private bool pauseJoined;
@@ -118,8 +118,8 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         if (Time.time < holdUntil) return;
         switch (role)
         {
-            case CompanionRole.ArkadanHasar: NareTick(); break;
-            case CompanionRole.Bitirici: VesaTick(); break;
+            case CompanionRole.ArkadanHasar: ElyraTick(); break;
+            case CompanionRole.Bitirici: LilithTick(); break;
             case CompanionRole.HafifDestek: OzanTick(); break;
         }
     }
@@ -271,16 +271,16 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         Destroy(gameObject);
     }
 
-    // ---------------------------------------------------------------- Nare
+    // ---------------------------------------------------------------- Elyra
 
-    private void NareTick()
+    private void ElyraTick()
     {
         // Imza "Odunc": mermili hazirlanan dusmana kendi atisini geri doner.
         if (level >= CompanionRules.MaxLevel && Time.time >= signatureReadyAt)
             foreach (ThreatRecord r in open)
             {
                 if (!r.IsOpen || !r.info.isProjectile || !enemiesById.TryGetValue(r.info.ownerId, out EnemyBase shooter)) continue;
-                signatureReadyAt = Time.time + CompanionRules.NareBorrowCooldown;
+                signatureReadyAt = Time.time + CompanionRules.ElyraBorrowCooldown;
                 StartCoroutine(Knife(shooter, KnifeDamage() * 3f, true));
                 Bark("odunc", true);
                 return;
@@ -325,9 +325,9 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         if (threatening && (target.IsDying || target.IsStunned) && field != null) field.OnCompanionSaved(this, target);
     }
 
-    // ---------------------------------------------------------------- Vesa
+    // ---------------------------------------------------------------- Lilith
 
-    private void VesaTick()
+    private void LilithTick()
     {
         if (pauseTarget != null)
         {
@@ -355,10 +355,10 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         transform.position = best.transform.position + new Vector3(-0.9f, 0.2f, 0f);
         // Imza "Duraksama": oyuncu yakinsa bir an durur; o anda oyuncunun vurusu gelirse birlikte bitirirler.
         if (level >= CompanionRules.MaxLevel && player != null
-            && Vector2.Distance(player.position, best.transform.position) <= CompanionRules.VesaPauseRadius)
+            && Vector2.Distance(player.position, best.transform.position) <= CompanionRules.LilithPauseRadius)
         {
             pauseTarget = best;
-            pauseUntil = Time.time + CompanionRules.VesaPauseSeconds;
+            pauseUntil = Time.time + CompanionRules.LilithPauseSeconds;
             pauseJoined = false;
             Bark("duraksama", true);
             return;

@@ -6,7 +6,7 @@ Tasarım: `yazi-masasi-2.md` §4 (kullanıcı onaylı). Bu not ne yapıldığın
 
 - **Senaryo katmanı:** `BossScript` (Enemy/Bosses). Profilin `v3Script` alanı boşsa boss eski yoldan birebir çalışır. Kancalar: beyin karesi, zorunlu hamle, hazırlık ölçeği (yalnız uzatır; adil taban kalır), can hasarı kapısı, faz girişi, ölüm, Parry ve gard kırılması. `EnemyBoss` yalnız bu kancaları çağırır (`EnemyBoss.Script.cs`).
 - **Arena değişimi:** `BossArena.Shift` aynı oda nesnesinde arena verisini değiştirir: yeni çarpışma, kapılar, aktörler yeni noktalarda. Faz verisinde `arena` alanı.
-- **Saniye anı:** `SecondMoment` (zaman durur, tek cümle; ya da alan kipi, zaman akar). Ebeveynlerde cümle `SecondMomentRules.Compose` ile kahramanın adını ilk kez söyler. Ad 3C'den gelir (`BossHeroName.Provider`); bağlanmazsa cümle adsız kalır.
+- **Saniye anı:** `SecondMoment` (zaman durur, tek cümle; ya da alan kipi, zaman akar). Ebeveynlerde cümle `SecondMomentRules.Compose` ile kahramanın adını ilk kez söyler. Ad, kullanıcı kararıyla **Edge**'dir (2026-12-05); `Dalga3Kopru` `BossHeroName.Provider`'a bağlar, ilk söylenişte Ebe'nin görevi ilerler (`HikayeOlaylari.AdSoylendi`).
 - **Pencere:** `ParentWindowState` (3,5 sn; yalnız ağır darbe can düşürür). Sonuç `RouteFlow.ApplyParentWindow` ile ikinci seçimle aynı yere yazılır (`RunManager.routeSecondChoice`, `parentRecord`). İlk ebeveyn açıklıkta öldürülürse dal menüsüz "öldür" olur.
 - **Ses:** 60 saat tiki, 61 saat tak, 62 yarık açılır (`ses-kaynaklari.md`).
 
@@ -35,7 +35,7 @@ Ortak iskelet `ParentScript`: faz 1 kendi salonu; faz 2 "o gece" (arena değişi
 
 **Silahlar** (`Resources/Bosses/ParentWeapons.asset`, `ParentWeaponSetSO`): her ebeveynin iki sürümü var, Verilen ve Alınan. Güçleri aynı; açıklamaları farklı. `SaveData.unlockedWeapons`'a ve bildirime yazılır.
 - **Annenin Kılıcı:** kılıç, Fay Hattı istatistikleriyle.
-- **Babanın Boynuzu:** savaş çekici, Çöken Yıldız istatistikleriyle.
+- **Babanın Boynuzu:** savaş çekici (`WarHammer`), ağır; Çöken Yıldız istatistikleriyle (hasar 44, hız 1,24). Kullanıcı onayı 2026-12-05.
 
 ## Rota boss'ları (Aşama 4)
 
@@ -49,7 +49,7 @@ Ortak iskelet `ParentScript`: faz 1 kendi salonu; faz 2 "o gece" (arena değişi
 - Uyarıda ya da vuruşta Parry ya da gard kırılması emri iptal eder; askerler 1,5 sn şaşırır.
 - "Yanındakini al!" yalnız yoldaş varken verilir. Yoldaşın yeri `CommanderScript.CompanionProvider`'dan okunur; 3C bağlar.
 - Faz 2 (%50) kısa: askerler muhafız olur. Komutan yakın dövüşe iner: hazırlık ×1,6, aldığı hasar ×1,5.
-- Ölünce mühürlü emir kâğıdını düşürür: sahnede eşya ve `OrderPaperDropped` olayı. Veşa'nın görevi 3C'de.
+- Ölünce mühürlü emir kâğıdını düşürür: sahnede eşya ve `OrderPaperDropped` olayı. Lilith'in görevi 3C'de.
 
 **Heroine'in Şövalyesi** (`KnightScript`; `KnightCircleRules`):
 - Çemberin (r 3,6) içinde durur, gövdesi dışarı taşmaz.

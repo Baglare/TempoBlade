@@ -9,12 +9,12 @@ public static class IliskiDirector
 {
     /// <summary>Ozan bu gunden itibaren Hub'a gelir (hikaye-temeli §5: yaklasik 5. gun).</summary>
     public const int OzanArrivalDayIndex = 4;
-    /// <summary>Nare'nin kesfi: kosunun bu kadar odasini ilk kez temizlemek (Ortak A icinde bir karsilasma odasi).</summary>
-    public const int NareDiscoveryRooms = 2;
+    /// <summary>Elyra'nın kesfi: kosunun bu kadar odasini ilk kez temizlemek (Ortak A icinde bir karsilasma odasi).</summary>
+    public const int ElyraDiscoveryRooms = 2;
     public const int PediaPagesForEmptyPage = 10;
 
     /// <summary>Ozan'in dizeleri sirasiyla kimin hakkinda (her dize o NPC'nin gumusunu acar).</summary>
-    public static readonly string[] VerseOwners = { NpcIds.Ebe, NpcIds.Silahtar, NpcIds.Nare, NpcIds.Vesa, NpcIds.Ayaz };
+    public static readonly string[] VerseOwners = { NpcIds.Ebe, NpcIds.Silahtar, NpcIds.Elyra, NpcIds.Lilith, NpcIds.Ayaz };
 
     // ---------------------------------------------------------------- Hub'a giris
 
@@ -43,13 +43,13 @@ public static class IliskiDirector
         if (IliskiRules.EbeTired(all.deathDays, dayIndex)) Add(queued, ebe, "gumus:yorgun");
         if (!string.IsNullOrEmpty(all.heroName)) ebe.finaleReady = true;
 
-        // Vesa: emir okunduysa son adim hazir; Silahtar ile kapinin iki yani (tek iki-NPC altini).
-        NpcBondState vesa = all.Get(NpcIds.Vesa);
+        // Lilith: emir okunduysa son adim hazir; Silahtar ile kapinin iki yani (tek iki-NPC altini).
+        NpcBondState lilith = all.Get(NpcIds.Lilith);
         NpcBondState silahtar = all.Get(NpcIds.Silahtar);
         if (all.HasFlag("emir-okundu"))
         {
-            vesa.finaleReady = true;
-            if (silahtar.tier >= (int)BondTier.Guven && vesa.tier >= (int)BondTier.Guven) Add(queued, silahtar, "altin:kapinin-iki-yani");
+            lilith.finaleReady = true;
+            if (silahtar.tier >= (int)BondTier.Guven && lilith.tier >= (int)BondTier.Guven) Add(queued, silahtar, "altin:kapinin-iki-yani");
         }
 
         // NPC'ler arasi gumusler (Guven'den sonra).
@@ -58,18 +58,18 @@ public static class IliskiDirector
             Add(queued, silahtar, "gumus:arasi-ebe");
             Add(queued, ebe, "gumus:arasi-silahtar");
         }
-        if (Both(all, NpcIds.Nare, NpcIds.Vesa, BondTier.Guven))
+        if (Both(all, NpcIds.Elyra, NpcIds.Lilith, BondTier.Guven))
         {
-            Add(queued, all.Get(NpcIds.Nare), "gumus:arasi-vesa");
-            Add(queued, vesa, "gumus:arasi-nare");
+            Add(queued, all.Get(NpcIds.Elyra), "gumus:arasi-lilith");
+            Add(queued, lilith, "gumus:arasi-elyra");
         }
 
-        // Kademe sahneleri (Vesa Kirik Boynuz sogukluguna girdiyse once o sahne).
+        // Kademe sahneleri (Lilith Kirik Boynuz sogukluguna girdiyse once o sahne).
         foreach (string id in NpcIds.All)
         {
             NpcBondState s = all.Get(id);
             if (NpcIds.IsCompanion(id) && !s.unlocked) continue;
-            if (id == NpcIds.Vesa && all.HasFlag("vesa-soguk") && !s.seen.Contains("altin:soguk-kirik-boynuz"))
+            if (id == NpcIds.Lilith && all.HasFlag("lilith-soguk") && !s.seen.Contains("altin:soguk-kirik-boynuz"))
             {
                 if (IliskiRules.TierReady(s)) Add(queued, s, "altin:soguk-kirik-boynuz");
                 continue;
@@ -159,7 +159,7 @@ public static class IliskiDirector
             }
             case HikayeOlaylari.EmirKagidi:
                 all.SetFlag(HikayeOlaylari.EmirKagidi);
-                Add(queued, all.Get(NpcIds.Vesa), "gumus:emir-kagidi");
+                Add(queued, all.Get(NpcIds.Lilith), "gumus:emir-kagidi");
                 break;
             case HikayeOlaylari.HeroineFaz3Goruldu:
             {
@@ -172,7 +172,7 @@ public static class IliskiDirector
                 if (IliskiRules.StartGrudge(all.Get(NpcIds.Ayaz), "sozunu-kestin", dayIndex)) queued.Add(NpcIds.Ayaz + ":kirgin");
                 break;
             case HikayeOlaylari.DemonKingOldu:
-                if (IliskiRules.StartGrudge(all.Get(NpcIds.Vesa), "demonking-oldu", dayIndex)) queued.Add(NpcIds.Vesa + ":kirgin");
+                if (IliskiRules.StartGrudge(all.Get(NpcIds.Lilith), "demonking-oldu", dayIndex)) queued.Add(NpcIds.Lilith + ":kirgin");
                 break;
             case HikayeOlaylari.HeroineOldu:
                 if (IliskiRules.StartGrudge(all.Get(NpcIds.Silahtar), "heroine-oldu", dayIndex)) queued.Add(NpcIds.Silahtar + ":kirgin");
@@ -193,19 +193,19 @@ public static class IliskiDirector
         return queued;
     }
 
-    /// <summary>Form secildi: tanidik NPC'lerin form gumusu; Vesa acilir (karar ekseni); Kirik Boynuz'da Vesa sogukluga girer.</summary>
+    /// <summary>Form secildi: tanidik NPC'lerin form gumusu; Lilith acilir (karar ekseni); Kirik Boynuz'da Lilith sogukluga girer.</summary>
     public static List<string> OnFormChosen(IliskiSaveState all, bool brokenHorn)
     {
         var queued = new List<string>();
         if (all == null) return queued;
-        NpcBondState vesa = all.Get(NpcIds.Vesa);
-        vesa.unlocked = true;
+        NpcBondState lilith = all.Get(NpcIds.Lilith);
+        lilith.unlocked = true;
         foreach (string id in NpcIds.All)
         {
             NpcBondState s = all.Get(id);
             if (s.tier >= (int)BondTier.Tanidik) Add(queued, s, "gumus:form-secimi");
         }
-        if (brokenHorn) all.SetFlag("vesa-soguk");
+        if (brokenHorn) all.SetFlag("lilith-soguk");
         return queued;
     }
 
@@ -239,26 +239,26 @@ public static class IliskiDirector
 
     // ---------------------------------------------------------------- kosu ici (yoldas)
 
-    /// <summary>Kosunun bu odasi temizlendi. Nare'nin kesfi (ilk kez) ve harita adimlari.</summary>
+    /// <summary>Kosunun bu odasi temizlendi. Elyra'nın kesfi (ilk kez) ve harita adimlari.</summary>
     public static List<string> OnRoomCleared(IliskiSaveState all, int roomsCleared, string activeCompanion, bool companionStanding,
         bool isNareHomeRoom, bool inCommonAorB)
     {
         var queued = new List<string>();
         if (all == null) return queued;
-        NpcBondState nare = all.Get(NpcIds.Nare);
-        if (!nare.unlocked && roomsCleared >= NareDiscoveryRooms) nare.unlocked = true;
-        if (activeCompanion == NpcIds.Nare && companionStanding)
+        NpcBondState elyra = all.Get(NpcIds.Elyra);
+        if (!elyra.unlocked && roomsCleared >= ElyraDiscoveryRooms) elyra.unlocked = true;
+        if (activeCompanion == NpcIds.Elyra && companionStanding)
         {
-            if (inCommonAorB && !all.HasFlag("harita-parcasi") && nare.tier >= (int)BondTier.Tanidik)
+            if (inCommonAorB && !all.HasFlag("harita-parcasi") && elyra.tier >= (int)BondTier.Tanidik)
             {
                 all.SetFlag("harita-parcasi");
-                Add(queued, nare, "gumus:harita-parcasi");
+                Add(queued, elyra, "gumus:harita-parcasi");
             }
-            if (isNareHomeRoom && nare.questStep >= 1 && !all.HasFlag("mahalle-temizlendi"))
+            if (isNareHomeRoom && elyra.questStep >= 1 && !all.HasFlag("mahalle-temizlendi"))
             {
                 all.SetFlag("mahalle-temizlendi");
-                nare.finaleReady = true;
-                Add(queued, nare, "gumus:mahalle-temizlendi");
+                elyra.finaleReady = true;
+                Add(queued, elyra, "gumus:mahalle-temizlendi");
             }
         }
         return queued;

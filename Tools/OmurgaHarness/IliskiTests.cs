@@ -46,23 +46,23 @@ public static partial class Program
         Eq("bag kademe esiginin altina dusmez", 30, ebe.bond);
 
         // Yoldas: Guven icin koruma ya da kurtardi anisi.
-        NpcBondState nare = all.Get(NpcIds.Nare);
-        nare.tier = (int)BondTier.Tanidik; nare.bond = 30; nare.questStep = 3;
-        Check("yoldas: gorev adimi Guven'i acmaz", !IliskiRules.TierReady(nare));
-        IliskiRules.Remember(nare, MemoryKinds.Koruma, 2, "EnemyDuelist");
-        Check("yoldas: koruma anisi Guven'i acar", IliskiRules.TierReady(nare));
-        IliskiRules.CompleteTierScene(nare, 2);
-        nare.bond = 60; nare.questStep = 1;
-        Check("Yakinlik: gorev 2 olmadan kapali", !IliskiRules.TierReady(nare));
-        nare.questStep = 2;
-        Check("Yakinlik: agir an olmadan kapali", !IliskiRules.TierReady(nare));
-        IliskiRules.Remember(nare, MemoryKinds.Fedakar, 3);
-        Check("Yakinlik: fedakar olum agir an sayilir", IliskiRules.TierReady(nare));
-        IliskiRules.CompleteTierScene(nare, 3);
-        nare.bond = 100;
-        Check("Baglilik: son adim hazir degilse kapali", !IliskiRules.TierReady(nare));
-        nare.finaleReady = true;
-        Check("Baglilik: gorev 2 + son adim hazir", IliskiRules.TierReady(nare));
+        NpcBondState elyra = all.Get(NpcIds.Elyra);
+        elyra.tier = (int)BondTier.Tanidik; elyra.bond = 30; elyra.questStep = 3;
+        Check("yoldas: gorev adimi Guven'i acmaz", !IliskiRules.TierReady(elyra));
+        IliskiRules.Remember(elyra, MemoryKinds.Koruma, 2, "EnemyDuelist");
+        Check("yoldas: koruma anisi Guven'i acar", IliskiRules.TierReady(elyra));
+        IliskiRules.CompleteTierScene(elyra, 2);
+        elyra.bond = 60; elyra.questStep = 1;
+        Check("Yakinlik: gorev 2 olmadan kapali", !IliskiRules.TierReady(elyra));
+        elyra.questStep = 2;
+        Check("Yakinlik: agir an olmadan kapali", !IliskiRules.TierReady(elyra));
+        IliskiRules.Remember(elyra, MemoryKinds.Fedakar, 3);
+        Check("Yakinlik: fedakar olum agir an sayilir", IliskiRules.TierReady(elyra));
+        IliskiRules.CompleteTierScene(elyra, 3);
+        elyra.bond = 100;
+        Check("Baglilik: son adim hazir degilse kapali", !IliskiRules.TierReady(elyra));
+        elyra.finaleReady = true;
+        Check("Baglilik: gorev 2 + son adim hazir", IliskiRules.TierReady(elyra));
 
         // Ani hafizasi: son 24 + kalicilar.
         var s = new NpcBondState { id = NpcIds.Ozan };
@@ -78,18 +78,18 @@ public static partial class Program
     private static void IliskiKirginlikRomantizm()
     {
         var all = FreshIliski();
-        NpcBondState vesa = all.Get(NpcIds.Vesa);
-        vesa.tier = 2; vesa.bond = 40;
-        Check("kirginlik baslar", IliskiRules.StartGrudge(vesa, "yalan", 5));
-        Check("kirginken ikinci kirginlik baslamaz", !IliskiRules.StartGrudge(vesa, "sus", 5));
-        Eq("kirginken bag artmaz", 0, IliskiRules.AddBond(vesa, 3));
-        Check("kirginken gundelik bag vermez", !IliskiRules.TryDailyTalk(vesa, 5));
-        Eq("kirginlik gumusu sirada", "gumus:kirgin:yalan", IliskiRules.NextPending(vesa));
-        vesa.bond = 60; vesa.questStep = 2; IliskiRules.Remember(vesa, MemoryKinds.AgirAn, 5);
-        Check("kirginken kademe sahnesi acilmaz", !IliskiRules.TierReady(vesa));
-        Check("barisma", IliskiRules.Forgive(all, vesa, 6, out bool breakup1) && !breakup1 && !vesa.Grudging);
-        Eq("barisma altini sirada", "altin:barisma", IliskiRules.NextPending(vesa));
-        Check("kirginlik anisi kalir", IliskiRules.HasMemory(vesa, MemoryKinds.Kirginlik));
+        NpcBondState lilith = all.Get(NpcIds.Lilith);
+        lilith.tier = 2; lilith.bond = 40;
+        Check("kirginlik baslar", IliskiRules.StartGrudge(lilith, "yalan", 5));
+        Check("kirginken ikinci kirginlik baslamaz", !IliskiRules.StartGrudge(lilith, "sus", 5));
+        Eq("kirginken bag artmaz", 0, IliskiRules.AddBond(lilith, 3));
+        Check("kirginken gundelik bag vermez", !IliskiRules.TryDailyTalk(lilith, 5));
+        Eq("kirginlik gumusu sirada", "gumus:kirgin:yalan", IliskiRules.NextPending(lilith));
+        lilith.bond = 60; lilith.questStep = 2; IliskiRules.Remember(lilith, MemoryKinds.AgirAn, 5);
+        Check("kirginken kademe sahnesi acilmaz", !IliskiRules.TierReady(lilith));
+        Check("barisma", IliskiRules.Forgive(all, lilith, 6, out bool breakup1) && !breakup1 && !lilith.Grudging);
+        Eq("barisma altini sirada", "altin:barisma", IliskiRules.NextPending(lilith));
+        Check("kirginlik anisi kalir", IliskiRules.HasMemory(lilith, MemoryKinds.Kirginlik));
         Check("Ebe kirilmaz", !IliskiRules.StartGrudge(all.Get(NpcIds.Ebe), "x", 1));
 
         // Siralama: once altin, sonra gumus, en yeni once.
@@ -103,33 +103,33 @@ public static partial class Program
         Check("gorulen sahne tekrar siraya girmez", !IliskiRules.Queue(o, "altin:borc"));
 
         // Romantizm: tek, obur adaya gumus, kirginliktan ikinci barisma ayrilik.
-        NpcBondState nare = all.Get(NpcIds.Nare);
-        nare.tier = 2;
-        vesa.tier = 2;
-        Check("Nare romantizm", IliskiRules.ChooseRomance(all, nare) && all.romance == NpcIds.Nare);
-        Check("ayni anda ikinci romantizm yok", !IliskiRules.ChooseRomance(all, vesa));
-        Check("Vesa'ya gumus", vesa.pending.Contains("gumus:romantizm-nare"));
-        Check("Yabanci'da romantizm yok", !IliskiRules.ChooseRomance(all, new NpcBondState { id = NpcIds.Nare }));
+        NpcBondState elyra = all.Get(NpcIds.Elyra);
+        elyra.tier = 2;
+        lilith.tier = 2;
+        Check("Elyra romantizm", IliskiRules.ChooseRomance(all, elyra) && all.romance == NpcIds.Elyra);
+        Check("ayni anda ikinci romantizm yok", !IliskiRules.ChooseRomance(all, lilith));
+        Check("Lilith'e gumus", lilith.pending.Contains("gumus:romantizm-elyra"));
+        Check("Yabanci'da romantizm yok", !IliskiRules.ChooseRomance(all, new NpcBondState { id = NpcIds.Elyra }));
         Check("aday olmayana romantizm yok", !IliskiRules.ChooseRomance(all, all.Get(NpcIds.Ozan)));
-        IliskiRules.StartGrudge(nare, "hep-one-atiyorsun", 7);
-        IliskiRules.Forgive(all, nare, 7, out bool b1);
-        Check("ilk barisma ayrilik degil", !b1 && nare.path == (int)BondPath.Romantizm);
-        IliskiRules.StartGrudge(nare, "yirmi-yil-alay", 8);
-        IliskiRules.Forgive(all, nare, 8, out bool b2);
-        Check("romantizmde ikinci barisma ayrilik", b2 && nare.path == (int)BondPath.Dostluk && all.romance == "");
-        Check("ayrilik altini sirada", nare.pending.Contains("altin:ayrilik"));
-        Check("biten romantizm geri gelmez", !IliskiRules.ChooseRomance(all, nare));
-        Check("bos romantizm sonrasi obur aday secilebilir", IliskiRules.ChooseRomance(all, vesa));
+        IliskiRules.StartGrudge(elyra, "hep-one-atiyorsun", 7);
+        IliskiRules.Forgive(all, elyra, 7, out bool b1);
+        Check("ilk barisma ayrilik degil", !b1 && elyra.path == (int)BondPath.Romantizm);
+        IliskiRules.StartGrudge(elyra, "yirmi-yil-alay", 8);
+        IliskiRules.Forgive(all, elyra, 8, out bool b2);
+        Check("romantizmde ikinci barisma ayrilik", b2 && elyra.path == (int)BondPath.Dostluk && all.romance == "");
+        Check("ayrilik altini sirada", elyra.pending.Contains("altin:ayrilik"));
+        Check("biten romantizm geri gelmez", !IliskiRules.ChooseRomance(all, elyra));
+        Check("bos romantizm sonrasi obur aday secilebilir", IliskiRules.ChooseRomance(all, lilith));
 
         // Secenek etkileri
         var all2 = FreshIliski();
-        NpcBondState v2 = all2.Get(NpcIds.Vesa);
+        NpcBondState v2 = all2.Get(NpcIds.Lilith);
         v2.tier = 2; v2.bond = 30;
         var chained = DialogueEffects.Apply(all2, v2, new List<string> { "aday", "sonra:altin:romantizm-kal", "bag+3" }, 4);
-        Check("aday + zincir", all2.HasFlag("romantizm-aday:vesa") && chained.SequenceEqual(new[] { "altin:romantizm-kal" }));
+        Check("aday + zincir", all2.HasFlag("romantizm-aday:lilith") && chained.SequenceEqual(new[] { "altin:romantizm-kal" }));
         Eq("aday romantizmi baslatmaz (ikinci soru)", "", all2.romance);
         DialogueEffects.Apply(all2, v2, new List<string> { "dostluk" }, 4);
-        Check("geri cekil: dostluk", v2.path == (int)BondPath.Dostluk && !all2.HasFlag("romantizm-aday:vesa"));
+        Check("geri cekil: dostluk", v2.path == (int)BondPath.Dostluk && !all2.HasFlag("romantizm-aday:lilith"));
         DialogueEffects.Apply(all2, v2, new List<string> { "gorev:1" }, 4);
         Check("gorev adimi +8 ve ani", v2.questStep == 1 && IliskiRules.HasMemory(v2, MemoryKinds.Gorev1));
         DialogueEffects.Apply(all2, v2, new List<string> { "kirgin:yalan" }, 4);
@@ -238,34 +238,34 @@ public static partial class Program
         ozan.companionXp = 10f;
         Eq("bir yoldas seviye 3: cagri hakki 2", 2, CompanionRules.CallsPerRun(all));
 
-        NpcBondState nare = all.Get(NpcIds.Nare);
-        Check("acilmamis cagrilamaz", !CompanionRules.Available(nare, 0));
-        nare.unlocked = true;
-        Check("acik ve saglam cagrilir", CompanionRules.Available(nare, 0));
-        Check("ilk dusus kirgin yapmaz", !CompanionRules.Fall(nare, 5));
-        Check("dusus gunu yarali", CompanionRules.IsInjured(nare, 5));
-        Check("gun 6 yarali", CompanionRules.IsInjured(nare, 6));
-        Check("gun 7 yarali", CompanionRules.IsInjured(nare, 7));
-        Check("gun 8 hazir (2 gun)", CompanionRules.Available(nare, 8));
-        Eq("gun 6'da kalan 2", 2, CompanionRules.InjuredDaysLeft(nare, 6));
-        Check("yarali cagrilamaz", !CompanionRules.Available(nare, 7));
-        NpcBondState vesa = all.Get(NpcIds.Vesa);
-        vesa.unlocked = true; vesa.companionXp = 18f;
-        CompanionRules.Fall(vesa, 5);
-        Check("seviye 4: gun 6 yarali, 7 hazir", CompanionRules.IsInjured(vesa, 6) && CompanionRules.Available(vesa, 7));
-        Check("ikinci dusus", !CompanionRules.Fall(nare, 8));
-        Check("son 5 gunde ucuncu: kirginlik", CompanionRules.Fall(nare, 9) && nare.grudge == "hep-one-atiyorsun");
+        NpcBondState elyra = all.Get(NpcIds.Elyra);
+        Check("acilmamis cagrilamaz", !CompanionRules.Available(elyra, 0));
+        elyra.unlocked = true;
+        Check("acik ve saglam cagrilir", CompanionRules.Available(elyra, 0));
+        Check("ilk dusus kirgin yapmaz", !CompanionRules.Fall(elyra, 5));
+        Check("dusus gunu yarali", CompanionRules.IsInjured(elyra, 5));
+        Check("gun 6 yarali", CompanionRules.IsInjured(elyra, 6));
+        Check("gun 7 yarali", CompanionRules.IsInjured(elyra, 7));
+        Check("gun 8 hazir (2 gun)", CompanionRules.Available(elyra, 8));
+        Eq("gun 6'da kalan 2", 2, CompanionRules.InjuredDaysLeft(elyra, 6));
+        Check("yarali cagrilamaz", !CompanionRules.Available(elyra, 7));
+        NpcBondState lilith = all.Get(NpcIds.Lilith);
+        lilith.unlocked = true; lilith.companionXp = 18f;
+        CompanionRules.Fall(lilith, 5);
+        Check("seviye 4: gun 6 yarali, 7 hazir", CompanionRules.IsInjured(lilith, 6) && CompanionRules.Available(lilith, 7));
+        Check("ikinci dusus", !CompanionRules.Fall(elyra, 8));
+        Check("son 5 gunde ucuncu: kirginlik", CompanionRules.Fall(elyra, 9) && elyra.grudge == "hep-one-atiyorsun");
         NpcBondState o2 = new NpcBondState { id = NpcIds.Ozan, unlocked = true };
         o2.Ensure();
         CompanionRules.Fall(o2, 0); CompanionRules.Fall(o2, 3);
         Check("pencere disindaki dusus sayilmaz", !CompanionRules.Fall(o2, 6) && !o2.Grudging);
-        Check("kirginlik cagriyi engellemez (ilke 2)", CompanionRules.Available(new NpcBondState { id = NpcIds.Nare, unlocked = true, grudge = "x" }, 0));
-        Check("imza seviye 5'te", !CompanionRules.SignatureUnlocked(vesa) && CompanionRules.SignatureUnlocked(new NpcBondState { companionXp = 30f }));
+        Check("kirginlik cagriyi engellemez (ilke 2)", CompanionRules.Available(new NpcBondState { id = NpcIds.Elyra, unlocked = true, grudge = "x" }, 0));
+        Check("imza seviye 5'te", !CompanionRules.SignatureUnlocked(lilith) && CompanionRules.SignatureUnlocked(new NpcBondState { companionXp = 30f }));
         Check("ikinci hamle seviye 2'de", CompanionRules.SecondMoveUnlocked(new NpcBondState { companionXp = 4f }));
 
         var run = new CompanionRunState { callsAllowed = 1 };
-        run.pendingCall = NpcIds.Nare;
-        Eq("cagri odaya baslar", NpcIds.Nare, run.ConsumeCall());
+        run.pendingCall = NpcIds.Elyra;
+        Eq("cagri odaya baslar", NpcIds.Elyra, run.ConsumeCall());
         run.pendingCall = NpcIds.Ozan;
         Eq("hak bitince cagri yok", "", run.ConsumeCall());
         run.BeginRoom();
@@ -336,7 +336,7 @@ public static partial class Program
             if (id != NpcIds.Ozan) Check("Ozan dizesi gumusu: " + id, b.Scene("gumus:ozan-dizesi") != null);
         }
         if (books.Count < 6) return;
-        Check("Vesa savasta yalniz bitirince konusur", books[NpcIds.Vesa].battle.Where(l => l.battleEvent == "bitti").All(l => l.text == "Bitti."));
+        Check("Lilith savasta yalniz bitirince konusur", books[NpcIds.Lilith].battle.Where(l => l.battleEvent == "bitti").All(l => l.text == "Bitti."));
         Check("Ebe yorgun havuzu", books[NpcIds.Ebe].CasualCount("yorgun") >= 3);
         foreach (string v in new[] { "insan-oldur", "insan-birak", "iblis-oldur", "iblis-birak" })
             Check("Ozan son dize " + v, books[NpcIds.Ozan].Scene("altin:son-dize-" + v) != null);
@@ -352,8 +352,8 @@ public static partial class Program
             [NpcIds.Ebe] = new[] { "gumus:ilk-olum", "gumus:olum-10", "gumus:ayni-boss-3", "gumus:ilk-dene", "gumus:form-secimi", "gumus:ilk-beyaz-sac", "gumus:yorgun", "gumus:bos-sayfa", "gumus:ad-soylendi", "gumus:arasi-silahtar" },
             [NpcIds.Silahtar] = new[] { "gumus:pervaz-1", "gumus:sovalye-yenildi", "gumus:kirgin:demiri-dinlemiyorsun", "gumus:kirgin:heroine-oldu", "gumus:arasi-ebe", "gumus:ilk-uyandirma", "gumus:form-secimi" },
             [NpcIds.Ayaz] = new[] { "gumus:ilk-form", "gumus:dort-form", "gumus:sekiz-form", "gumus:heroine-faz3", "gumus:kirgin:sozunu-kestin", "gumus:form-secimi" },
-            [NpcIds.Nare] = new[] { "gumus:ilk-dusus", "gumus:harita-parcasi", "gumus:mahalle-temizlendi", "gumus:kurtardi", "gumus:romantizm-vesa", "gumus:arasi-vesa", "gumus:form-secimi" },
-            [NpcIds.Vesa] = new[] { "gumus:emir-kagidi", "gumus:emir-okundu", "gumus:kirgin:yalan", "gumus:kirgin:sus", "gumus:kirgin:demonking-oldu", "gumus:romantizm-nare", "gumus:arasi-nare", "altin:soguk-kirik-boynuz", "gumus:form-secimi" },
+            [NpcIds.Elyra] = new[] { "gumus:ilk-dusus", "gumus:harita-parcasi", "gumus:mahalle-temizlendi", "gumus:kurtardi", "gumus:romantizm-lilith", "gumus:arasi-lilith", "gumus:form-secimi" },
+            [NpcIds.Lilith] = new[] { "gumus:emir-kagidi", "gumus:emir-okundu", "gumus:kirgin:yalan", "gumus:kirgin:sus", "gumus:kirgin:demonking-oldu", "gumus:romantizm-elyra", "gumus:arasi-elyra", "altin:soguk-kirik-boynuz", "gumus:form-secimi" },
             [NpcIds.Ozan] = new[] { "gumus:sarkim-seni-gordu", "gumus:kirgin:sarkimi-dinlemedin", "gumus:form-secimi" },
         };
         foreach (var kv in expected)
@@ -378,15 +378,15 @@ public static partial class Program
         Check("{ad} yokken null", DialoguePicker.Fill("{ad}.", ebe, all, 3) == null);
         IliskiRules.Remember(ebe, MemoryKinds.Koruma, 1, "Muhafız");
         Eq("{ani:koruma} dusman adi", "dunku Muhafız", DialoguePicker.Fill("dunku {ani:koruma}", ebe, all, 3));
-        Eq("kirgin durumu", "kirgin", DialoguePicker.CasualState(new NpcBondState { id = NpcIds.Nare, grudge = "x" }, true, false, 0));
-        Eq("yarali durumu", "yarali", DialoguePicker.CasualState(new NpcBondState { id = NpcIds.Nare }, true, false, 0));
+        Eq("kirgin durumu", "kirgin", DialoguePicker.CasualState(new NpcBondState { id = NpcIds.Elyra, grudge = "x" }, true, false, 0));
+        Eq("yarali durumu", "yarali", DialoguePicker.CasualState(new NpcBondState { id = NpcIds.Elyra }, true, false, 0));
         Eq("Ebe yorgun", "yorgun", DialoguePicker.CasualState(ebe, false, true, 0));
-        var vesa = all.Get(NpcIds.Vesa);
-        vesa.grudge = "yalan";
-        string cold = DialoguePicker.PickCasual(books[NpcIds.Vesa], vesa, all, "kirgin", 3, 3);
-        Check("kirginken soguk havuz", books[NpcIds.Vesa].casual.Any(l => l.state == "kirgin" && l.text == cold));
-        string bark = DialoguePicker.PickBattle(books[NpcIds.Nare], all.Get(NpcIds.Nare), all, "gordum", 1, null);
-        Check("savas satiri secilir", bark != null && books[NpcIds.Nare].battle.Any(l => l.text == bark));
+        var lilith = all.Get(NpcIds.Lilith);
+        lilith.grudge = "yalan";
+        string cold = DialoguePicker.PickCasual(books[NpcIds.Lilith], lilith, all, "kirgin", 3, 3);
+        Check("kirginken soguk havuz", books[NpcIds.Lilith].casual.Any(l => l.state == "kirgin" && l.text == cold));
+        string bark = DialoguePicker.PickBattle(books[NpcIds.Elyra], all.Get(NpcIds.Elyra), all, "gordum", 1, null);
+        Check("savas satiri secilir", bark != null && books[NpcIds.Elyra].battle.Any(l => l.text == bark));
         Check("Yabanci'da Guven satiri cikmaz", Enumerable.Range(0, 100).All(i =>
             !books[NpcIds.Ayaz].casual.Any(l => l.minTier >= 2 && l.text == DialoguePicker.PickCasual(books[NpcIds.Ayaz], new NpcBondState { id = NpcIds.Ayaz }, all, "", i, 0))));
     }
@@ -431,37 +431,37 @@ public static partial class Program
         IliskiDirector.OnStoryEvent(all, HikayeOlaylari.AnneninKilici, "", 7);
         Check("Annenin Kilici: Silahtar barisir", !all.Get(NpcIds.Silahtar).Grudging);
         IliskiDirector.OnStoryEvent(all, HikayeOlaylari.DemonKingOldu, "", 7);
-        Check("Demon King olduruldu: Vesa kirgin", all.Get(NpcIds.Vesa).grudge == "demonking-oldu");
+        Check("Demon King olduruldu: Lilith kirgin", all.Get(NpcIds.Lilith).grudge == "demonking-oldu");
         q = IliskiDirector.OnStoryEvent(all, HikayeOlaylari.EmirKagidi, "", 7);
-        Check("emir kagidi: Vesa gumusu", q.Contains("vesa:gumus:emir-kagidi"));
+        Check("emir kagidi: Lilith gumusu", q.Contains("lilith:gumus:emir-kagidi"));
 
         var f = FreshIliski();
         f.Get(NpcIds.Ebe).tier = 1;
         q = IliskiDirector.OnFormChosen(f, true);
-        Check("form secimi: Vesa acilir, Kirik Boynuz sogukluk", f.Get(NpcIds.Vesa).unlocked && f.HasFlag("vesa-soguk"));
+        Check("form secimi: Lilith acilir, Kirik Boynuz sogukluk", f.Get(NpcIds.Lilith).unlocked && f.HasFlag("lilith-soguk"));
         Check("form gumusu tanidik NPC'ye", q.Contains("ebe:gumus:form-secimi") && !q.Contains("ayaz:gumus:form-secimi"));
-        NpcBondState v = f.Get(NpcIds.Vesa);
+        NpcBondState v = f.Get(NpcIds.Lilith);
         v.tier = 1; v.bond = 30; IliskiRules.Remember(v, MemoryKinds.Koruma, 1);
         q = IliskiDirector.OnHubEnter(f, 2);
-        Check("Vesa sogukken once Kirik Boynuz sahnesi", q.Contains("vesa:altin:soguk-kirik-boynuz") && !q.Contains("vesa:altin:guven"));
+        Check("Lilith sogukken once Kirik Boynuz sahnesi", q.Contains("lilith:altin:soguk-kirik-boynuz") && !q.Contains("lilith:altin:guven"));
         IliskiRules.MarkSeen(v, "altin:soguk-kirik-boynuz");
         q = IliskiDirector.OnHubEnter(f, 2);
-        Check("sonra Guven sahnesi", q.Contains("vesa:altin:guven"));
+        Check("sonra Guven sahnesi", q.Contains("lilith:altin:guven"));
 
-        // Nare: kesif, harita parcasi, mahalle.
+        // Elyra: kesif, harita parcasi, mahalle.
         var n = FreshIliski();
         IliskiDirector.OnRoomCleared(n, 1, "", false, false, true);
-        Check("bir oda: Nare yok", !n.Get(NpcIds.Nare).unlocked);
+        Check("bir oda: Elyra yok", !n.Get(NpcIds.Elyra).unlocked);
         IliskiDirector.OnRoomCleared(n, 2, "", false, false, true);
-        Check("ikinci oda: Nare kesfedildi", n.Get(NpcIds.Nare).unlocked);
-        n.Get(NpcIds.Nare).tier = 1;
-        q = IliskiDirector.OnRoomCleared(n, 3, NpcIds.Nare, false, false, true);
-        Check("Nare dustuyse parca yok", q.Count == 0);
-        q = IliskiDirector.OnRoomCleared(n, 3, NpcIds.Nare, true, false, true);
-        Check("Nare ayaktaysa harita parcasi", q.Contains("nare:gumus:harita-parcasi"));
-        n.Get(NpcIds.Nare).questStep = 1;
-        q = IliskiDirector.OnRoomCleared(n, 9, NpcIds.Nare, true, true, false);
-        Check("mahalle temizlendi", q.Contains("nare:gumus:mahalle-temizlendi") && n.Get(NpcIds.Nare).finaleReady);
+        Check("ikinci oda: Elyra kesfedildi", n.Get(NpcIds.Elyra).unlocked);
+        n.Get(NpcIds.Elyra).tier = 1;
+        q = IliskiDirector.OnRoomCleared(n, 3, NpcIds.Elyra, false, false, true);
+        Check("Elyra dustuyse parca yok", q.Count == 0);
+        q = IliskiDirector.OnRoomCleared(n, 3, NpcIds.Elyra, true, false, true);
+        Check("Elyra ayaktaysa harita parcasi", q.Contains("elyra:gumus:harita-parcasi"));
+        n.Get(NpcIds.Elyra).questStep = 1;
+        q = IliskiDirector.OnRoomCleared(n, 9, NpcIds.Elyra, true, true, false);
+        Check("mahalle temizlendi", q.Contains("elyra:gumus:mahalle-temizlendi") && n.Get(NpcIds.Elyra).finaleReady);
 
         // Ozan: uc gun konusmadan cikis.
         var o = FreshIliski();
@@ -496,18 +496,28 @@ public static partial class Program
         Check("eski kayit: Ensure alti NPC'yi Yabanci kurar", old.iliski != null && old.iliski.npcs.Count == 6 && old.iliski.npcs.All(x => x.tier == 0 && x.bond == 0));
         var dirty = new IliskiSaveState
         {
-            npcs = new List<NpcBondState> { null, new NpcBondState { id = "bilinmeyen" }, new NpcBondState { id = NpcIds.Nare, bond = 500, tier = 9, memories = null },
-                new NpcBondState { id = NpcIds.Nare, bond = 5 } },
+            npcs = new List<NpcBondState> { null, new NpcBondState { id = "bilinmeyen" }, new NpcBondState { id = NpcIds.Elyra, bond = 500, tier = 9, memories = null },
+                new NpcBondState { id = NpcIds.Elyra, bond = 5 } },
             flags = null, deathDays = null, formsLearned = 40, versesRecovered = -3, romance = NpcIds.Ozan,
         };
         dirty.Ensure();
         Eq("tekrar/bilinmeyen NPC atilir, eksikler eklenir", 6, dirty.npcs.Count);
-        NpcBondState nare = dirty.Get(NpcIds.Nare);
-        Check("sinirlar: kademe 4, bag 100", nare.tier == 4 && nare.bond == 100 && nare.memories != null);
+        NpcBondState elyra = dirty.Get(NpcIds.Elyra);
+        Check("sinirlar: kademe 4, bag 100", elyra.tier == 4 && elyra.bond == 100 && elyra.memories != null);
         Check("form ve dize sinirlari", dirty.formsLearned == 8 && dirty.versesRecovered == 0);
         Eq("aday olmayan romantizm temizlenir", "", dirty.romance);
         string sig = string.Join("|", dirty.npcs.Select(x => x.id + x.bond + x.tier));
         dirty.Ensure();
         Eq("Ensure idempotent", sig, string.Join("|", dirty.npcs.Select(x => x.id + x.bond + x.tier)));
+        // 2026-12-05 ad karari: eski kayittaki "nare"/"vesa" kimlikleri Elyra/Lilith'e tasinir, bag ve romantizm kaybolmaz.
+        var renamed = new IliskiSaveState
+        {
+            npcs = new List<NpcBondState> { new NpcBondState { id = "nare", bond = 42, tier = 2 }, new NpcBondState { id = "vesa", bond = 17, tier = 1 } },
+            romance = "vesa",
+        };
+        renamed.Ensure();
+        Check("eski ad: nare -> Elyra bagi korunur", renamed.Get(NpcIds.Elyra).bond == 42 && renamed.Get(NpcIds.Elyra).tier == 2);
+        Check("eski ad: vesa -> Lilith bagi korunur", renamed.Get(NpcIds.Lilith).bond == 17 && renamed.npcs.Count == 6);
+        Eq("eski ad: romantizm vesa -> lilith", NpcIds.Lilith, renamed.romance);
     }
 }

@@ -114,8 +114,8 @@ Bütün Unity koşuları izole kopyada, kilitle ve sırayla yapıldı; ürün ad
 - **Okunurluk elle oynanarak denenmedi.** Kalp ritmi ölçüldü; oyuncunun gerçekten "kendi ritmini duyup duymadığı" bilinmiyor. Tasarımın ilk riski bu: saldırgan oyuncuyu cezalandırıyor gibi gelebilir.
 - **Performans ölçülmedi; build alınmadı.**
 
-## 6. Açık kararlar
-1. **Oranlar:** elit odası 0,5 (ilk elit hep), savaş odası 0,25. Oynanışla denetlenmeli (3E).
-2. **Okunurluk:** kalbin ritim çalması yetmezse ritim sesle de verilebilir (ses hattı).
-3. **Örs klipleri:** çekiç kalkışı, sendeleme ve faz geçişi klipleri ayrı iş olarak üretilsin mi?
-4. **Kızıl darbe hasarı ×1,3:** kaçış zorunlu darbe için düşük ya da yüksek olabilir (3E).
+## 6. Kararlar (kullanıcı, 2026-12-05)
+1. **Oranlar kalır:** elit odası 0,5 (ilk elit hep), savaş odası 0,25. Oynanışta yine denetlenir (3E).
+2. **Ritim sesle de verilir:** `AnvilHeartSound`. Kalp döngüsündeki her atış duyulur: alçak bir gümleme ve üstünde ince bir örs çınlaması. Her biriken isabet atışı bir yarım ton yükseltir; dolu sayaç kulağa ısınmış gelir. Faz 2'de kızıl darbe bekliyorsa döngü son atıştan 0,3 sn sonra uyumsuz, boğuk bir vuruşla kapanır. Zincir ve sendeleme sırasında kalp susar. Ses kodla üretilir. *Risk:* sürekli çalan kalp, uzun dövüşte kulağı yorabilir; oyunda dinlenmedi.
+3. **Örs klipleri ayrı iş:** çekiç kalkışı, sendeleme ve faz geçişi klipleri ayrı üretilecek (henüz başlamadı).
+4. **Kızıl darbe hasarı ×1,3 kalır.** Oynanışta yine denetlenir (3E).

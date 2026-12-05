@@ -5,12 +5,13 @@ using UnityEngine;
 /// boss kodu yalniz kendi olaylarini yayar, burasi onlari 3C'nin hikaye olaylarina ve yoldas listesine baglar.
 ///  - Heroine'in Dokuz Ay zinciri (Resources/Bosses/HeroineFormChain) Egitim Alani'nin formlarina (HeroineForms.Source).
 ///  - Sovalye dustu -> HikayeOlaylari.SovalyeYenildi (Silahtar "Pervaz" adim 2).
-///  - Komutan emir kagidini dusurdu -> HikayeOlaylari.EmirKagidi (Vesa "Emir" adim 1).
+///  - Komutan emir kagidini dusurdu -> HikayeOlaylari.EmirKagidi (Lilith "Emir" adim 1).
 ///  - Komutan'in "Yanindakini al!" emri odadaki hedef alinabilir yoldasi gorur (CompanionRoster.Active).
 ///  - Heroine faz 3 basladi -> HeroineFaz3Goruldu (Ayaz "Dokuzuncu" adim 2).
 ///  - Pencere sonucu: Heroine aciklikta olduruldu -> HeroinePenceredeOldu (Ayaz: "Sozunu kestin."). Ebeveyn olduruldu
-///    (aciklikta alinan ya da "oldur" dalinin obur ebeveyni) -> HeroineOldu / DemonKingOldu (Silahtar / Vesa kirginligi).
-/// Kahramanin adi (BossHeroName.Provider) bilincli olarak bagli degil: ad henuz yazilmadi (kullanici karari bekliyor).
+///    (aciklikta alinan ya da "oldur" dalinin obur ebeveyni) -> HeroineOldu / DemonKingOldu (Silahtar / Lilith kirginligi).
+///  - Kahramanin adi (HikayeAdlari.Kahraman, "Edge") saniye anina verilir (BossHeroName.Provider); ilk kez soylenince
+///    HikayeOlaylari.AdSoylendi (Ebe "Adsiz kayit" adim 2).
 /// </summary>
 public static class Dalga3Kopru
 {
@@ -30,6 +31,9 @@ public static class Dalga3Kopru
         ParentScript.Phase3Began += OnPhase3;
         ParentScript.WindowRecorded -= OnWindow;
         ParentScript.WindowRecorded += OnWindow;
+        BossHeroName.Provider = () => HikayeAdlari.Kahraman;
+        ParentScript.HeroNameSpoken -= OnHeroName;
+        ParentScript.HeroNameSpoken += OnHeroName;
     }
 
     private static void OnKnightFell() => HikayeOlaylari.Raise(HikayeOlaylari.SovalyeYenildi);
@@ -41,6 +45,8 @@ public static class Dalga3Kopru
         ICompanionTarget c = CompanionRoster.Active;
         return c is Component comp && comp != null ? comp.transform : null;
     }
+
+    private static void OnHeroName(ParentScript parent, string name) => HikayeOlaylari.Raise(HikayeOlaylari.AdSoylendi, name);
 
     private static void OnPhase3(ParentScript parent)
     {

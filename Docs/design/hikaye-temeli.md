@@ -10,7 +10,7 @@ Kaynaklar: `form-sistemi.md` (Kırık Boynuz / Kana Teslim, rota, son metinleri)
 - Romantizm: **2 aday yeterli; biri insan, biri şeytan.** Ton karakterine göre, **birbirine zıt.**
 - Yoldaş: ne zaman ve kimin olacağı belli değil; **fikir sunan biçimde** önerilsin.
 - Oda kuralları: **şimdilik yok.** "Aşırı farklı mekanik oluşmaya başladı ... en sonunda elimizde patlamasın diye şimdilik dokunmayalım kural işlerine."
-- **Kullanıcı kararları (2026-12-04, ikinci tur):** muhafız yoldaştan emin değil; "daha arkadan hasara katkı sağlayacak" bir yoldaş istiyor; "Veşa da olur"; "bir de hafif buffer"; toplam **üç yoldaş**. Diyaloglar çok ve bazıları yerinde: "normal zamanlardaki konuşmalar tekrar edenlerden oluşsun", hikâyesel diyaloglar **gümüş**, "daha da özel" diyaloglar **altın**. Koşu odaları sorun değil, düzen "bir tık" değişebilir. Ebeveyn boss'larının saldırı şemaları daha epik olsun; ilk boss "daha zayıf ama güçlü"; son boss'a kadar 4–5 boss; "İlk büyük bossun ebeveyn bossları olmamasını istiyorum."
+- **Kullanıcı kararları (2026-12-04, ikinci tur):** muhafız yoldaştan emin değil; "daha arkadan hasara katkı sağlayacak" bir yoldaş istiyor; "Lilith da olur"; "bir de hafif buffer"; toplam **üç yoldaş**. Diyaloglar çok ve bazıları yerinde: "normal zamanlardaki konuşmalar tekrar edenlerden oluşsun", hikâyesel diyaloglar **gümüş**, "daha da özel" diyaloglar **altın**. Koşu odaları sorun değil, düzen "bir tık" değişebilir. Ebeveyn boss'larının saldırı şemaları daha epik olsun; ilk boss "daha zayıf ama güçlü"; son boss'a kadar 4–5 boss; "İlk büyük bossun ebeveyn bossları olmamasını istiyorum."
 
 ## 2. Uyarlanmış çekirdek (öneri)
 
@@ -47,28 +47,28 @@ Kesin kadro, kişilikler, ilişkiler ve olaylar Dalga 2 yazı masasında yazıl�
 ## 4. Romantizm: iki zıt aday (öneri)
 Kural: iki aday, biri insan biri şeytan, tonları birbirinin zıddı. Ek fikir (riskli): **her biri kendi ırkının form temasının tersini taşır.** İnsan formu kontrol ve zamanlamaysa insan aday kaostur; İblis formu risk ve öfkeyse şeytan aday disiplindir. Form seçimine tepkileri ırklarına değil kişiliklerine bağlı olur (GDD §9.4).
 
-| | **Nare** (insan, hırsız) | **Veşa** (şeytan, suikastçı) |
+| | **Elyra** (insan, hırsız) | **Lilith** (şeytan, suikastçı) |
 |---|---|---|
 | Ton | Hafif, alaycı, sıcak, durmadan konuşan | Ağır, az konuşan, kuru, suçluluk taşıyan |
 | O saniyede | Saraydan yıldız haritasını çalıyordu | Bebeği almak üzereydi ve duraksadı |
 | İstediği | Kaybettiği yirmi yılın hesabını sormamak; ânı yaşamak | Duraksamasının ihanet mi merhamet mi olduğunu anlamak |
 | Yakınlaşma | Şakalarla; ciddi an nadir ve o yüzden vurucu | Sessizlikle; tek cümlelik itiraflar |
 | Form tepkisi | Kırık Boynuz: "Boynuz sana yakışıyordu, ama sen bilirsin." Kana Teslim: önce korkar, sonra merak eder | Kırık Boynuz: babasının kaybettiği silah olarak görür, uzaklaşır, sonra döner. Kana Teslim: "Ben duraksadım. Sen duraksama." |
-| İkisi arasında | Nare, Veşa'nın duraksamasını gördü ve kimseye söylemedi; bunu bir koz gibi taşır | Veşa, Nare'nin onu gördüğünü bilir; bu ikisinin arasındaki gerginliğin kaynağıdır |
+| İkisi arasında | Elyra, Lilith'in duraksamasını gördü ve kimseye söylemedi; bunu bir koz gibi taşır | Lilith, Elyra'nın onu gördüğünü bilir; bu ikisinin arasındaki gerginliğin kaynağıdır |
 
-İsimler yer tutucudur. Romantizm tamamen isteğe bağlıdır; ikisiyle de dostluk yolu tam hikâye verir.
+Adlar kullanıcı kararıdır (2026-12-05): insan aday Elyra, iblis aday Lilith (eski çalışma adları Nare ve Veşa; eski kayıtlar yeni kimliklere taşınır). Kahramanın adı Edge'dir; oyuncu onu ancak bir ebeveynin saniye anında duyar. Romantizm tamamen isteğe bağlıdır; ikisiyle de dostluk yolu tam hikâye verir.
 
 ## 5. Savaş yoldaşları: üç yoldaş (öneri; kullanıcı rolleri seçti)
-Roller kullanıcı kararıdır: arkadan hasar, Veşa (suikastçı), hafif destek (buffer). Kimin hangi rolü aldığı ve açılış düzeni asistanın önerisidir. Silahtar yoldaş değildir, Hub'da kalır (Demirci ya da Kılıç Ustası).
+Roller kullanıcı kararıdır: arkadan hasar, Lilith (suikastçı), hafif destek (buffer). Kimin hangi rolü aldığı ve açılış düzeni asistanın önerisidir. Silahtar yoldaş değildir, Hub'da kalır (Demirci ya da Kılıç Ustası).
 
 | Yoldaş | Rol | Savaşta | Açılış ekseni | Ne zaman |
 |---|---|---|---|---|
-| **Nare** (hırsız, insan romantizm adayı) | Arkadan hasar | Mesafede kalır, atış bıçakları; senin işaretlediğin (son vurduğun) düşmana yüklenir | **Keşif:** bir karşılaşma odasında onu bir şey çalarken yakalarsın | Ortak A–B arasında; ilk koşulardan birinde |
+| **Elyra** (hırsız, insan romantizm adayı) | Arkadan hasar | Mesafede kalır, atış bıçakları; senin işaretlediğin (son vurduğun) düşmana yüklenir | **Keşif:** bir karşılaşma odasında onu bir şey çalarken yakalarsın | Ortak A–B arasında; ilk koşulardan birinde |
 | **Ozan** (gezgin) | Hafif destek | Yakında durur, şarkı çalar: Tempo düşüşü yavaşlar; şarkı bitince kısa bir Önsezi kıpırtısı | **Zaman:** belirli bir yeniden doğuştan sonra Hub'a gelir, ilk şarkısını dinleyince açılır | Yaklaşık 5. günden sonra |
-| **Veşa** (suikastçı, şeytan romantizm adayı) | Bitirici | Gölgeden çıkar; sersemlemiş ya da gardı kırılmış düşmanı bitirir | **Karar:** form seçimi | Büyük Şeytan ve form seçiminden sonra |
+| **Lilith** (suikastçı, şeytan romantizm adayı) | Bitirici | Gölgeden çıkar; sersemlemiş ya da gardı kırılmış düşmanı bitirir | **Karar:** form seçimi | Büyük Şeytan ve form seçiminden sonra |
 
 - **Üç farklı eksen (riskli fikir):** her yoldaş başka bir şeyle açılır: keşif, zaman, karar. Oyuncu yoldaşları aynı türden bir ödül listesi gibi değil, yaşadığı üç farklı şeyin sonucu olarak alır.
-- **Yapay zekâ sırası:** Ozan en kolay (yakında dur, çal), Nare orta (mesafe, nişan, dost ateşi yok), Veşa en zor (yakın bitirici, zamanlama). 3C'de Nare ve Ozan önce, Veşa sonra yapılabilir.
+- **Yapay zekâ sırası:** Ozan en kolay (yakında dur, çal), Elyra orta (mesafe, nişan, dost ateşi yok), Lilith en zor (yakın bitirici, zamanlama). 3C'de Elyra ve Ozan önce, Lilith sonra yapılabilir.
 - **Çağırma:** savaş odasına giden kapıda "çağır" işareti; o oda için tek yoldaş seçilir. Koşu başına bir çağrı; yoldaş seviyesi yükseldikçe iki. Yoldaş odanın sonuna kadar kalır; yenilirse ölmez, iki gün yaralı kalır.
 - **Hafif destek gerçekten hafif kalmalı:** Ozan'ın etkisi Tempo'yu taşımaz, yalnız düşüşünü yavaşlatır. Önsezi kıpırtısı bir kezdir. Aksi hâlde her odada Ozan çağrılır ve öbür ikisi görünmez olur.
 - Yoldaşı bekleyen dört pasif perk (P29, H07, H11, H13) üç yoldaşa dağıtılır (3C).
@@ -100,9 +100,9 @@ Kullanıcı ilkeleri: ilk büyük boss ebeveyn değil, "daha zayıf ama güçlü
 
 | Bölüm | İçerik | Boss |
 |---|---|---|
-| Ortak A | 3 savaş odası | Mini boss (Örs Parçası; Nare bu bölümde karşılaşılabilir) |
+| Ortak A | 3 savaş odası | Mini boss (Örs Parçası; Elyra bu bölümde karşılaşılabilir) |
 | Ortak B | 2 savaş + 1 elit | **İlk büyük boss** (yeni; ebeveyn değil, daha zayıf ama tam bir boss) |
-| Ortak C | 2 savaş | **Büyük Şeytan** → form seçimi (Veşa açılır) |
+| Ortak C | 2 savaş | **Büyük Şeytan** → form seçimi (Lilith açılır) |
 | Rota I | 2 savaş | **Rota bossu** (yeni; İnsan rotasında Demon King'in komutanı, İblis rotasında Heroine'in şövalyesi) |
 | Rota II | 2 savaş + 1 elit | **Ebeveyn bossu** (epik) → ikinci seçim → [öbür ebeveyn, epik] → **Reddedilen Yarı** |
 

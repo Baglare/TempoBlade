@@ -206,7 +206,7 @@ public static partial class AstralGameplayPlaytest
             // ── 1) Ritim: uc hafif vurus, kayittan plan, darbeler oyuncunun araligiyla ──
             // Bir vurus iskalarsa (Ors o an kayarsa) iki isabet arasi 1 sn'yi asar ve sayac dogru olarak erken kapanir; bu
             // olcumu bozar, kurali degil. Ors bostayken en cok uc deneme: ilk plan en az iki darbeyse olcum o denemeden.
-            int readFrames = 0, readOk = 0, rhythmTry = 0;
+            int readFrames = 0, readOk = 0, rhythmTry = 0, beatSounds0 = AnvilHeartSound.Plays(AnvilHeartSound.Kind.Beat);
             bool shotCount = false;
             for (; rhythmTry < 3; rhythmTry++)
             {
@@ -284,6 +284,10 @@ public static partial class AstralGameplayPlaytest
             ors["okunurlukKareleri"] = readFrames;
             ors["okunurlukUyan"] = readOk;
             Check("orsOkunurluk:kalpIsiklariSayac", readFrames > 0 && readOk >= readFrames * 0.9f, readOk + "/" + readFrames);
+            int beatSounds = AnvilHeartSound.Plays(AnvilHeartSound.Kind.Beat) - beatSounds0;
+            ors["kalpSesi"] = beatSounds;
+            Check("orsOkunurluk:kalpRitmiSesli", beatSounds >= 2 && AnvilHeartSound.Peak(AnvilHeartSound.Kind.Beat) > 0.5f
+                && AnvilHeartSound.Peak(AnvilHeartSound.Kind.Crimson) > 0.5f, beatSounds);
             Check("orsRitim:sendelemedi(Perfect yok)", h3aEnds.Count > 0 && !h3aEnds[0].staggered, h3aEnds.Count > 0 ? h3aEnds[0].perfect + "/" + h3aEnds[0].parryable : "son yok");
             yield return Seconds(1.0);
 
@@ -378,6 +382,7 @@ public static partial class AstralGameplayPlaytest
                 crimsonTele.Count + " kizil uyari");
             ors["faz2Plan"] = plan2 != null ? string.Join(",", plan2.Select(b => (b.crimson ? "K" : b.heavy ? "A" : "H") + b.windup.ToString("F2"))) : "";
             ors["sayilmayan"] = h3aBoss.Anvil.Uncounted;
+            ors["kizilKalpSesi"] = AnvilHeartSound.Plays(AnvilHeartSound.Kind.Crimson);
             ors["zincirler"] = h3aEnds.Select(e => e.perfect + "/" + e.parryable + (e.staggered ? "S" : "") + (e.crimsonLanded ? "K" : "")).ToList();
         }
         finally

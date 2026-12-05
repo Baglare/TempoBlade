@@ -317,7 +317,7 @@ public static class IliskiRules
         if (all.HasFlag("romantizm-bitti:" + s.id)) return false; // bir kez bitirilen geri gelmez
         s.path = (int)BondPath.Romantizm;
         all.romance = s.id;
-        string other = s.id == NpcIds.Nare ? NpcIds.Vesa : NpcIds.Nare;
+        string other = s.id == NpcIds.Elyra ? NpcIds.Lilith : NpcIds.Elyra;
         Queue(all.Get(other), "gumus:romantizm-" + s.id);
         return true;
     }

@@ -20,7 +20,7 @@ public class CompanionField : MonoBehaviour
 
     /// <summary>Son savas satirlari (olay:satir); test icin, en fazla 32.</summary>
     public static readonly List<string> Barks = new List<string>();
-    /// <summary>Bu oturumdaki yoldas olaylari (test icin): "koruma:nare", "dustu:nare", "oda:nare"...</summary>
+    /// <summary>Bu oturumdaki yoldas olaylari (test icin): "koruma:elyra", "dustu:elyra", "oda:elyra"...</summary>
     public static readonly List<string> Events = new List<string>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -121,7 +121,7 @@ public class CompanionField : MonoBehaviour
                 Events.Add("oda:" + id);
             }
             if (standing) agent.Bark("oda-bitti", true);
-            if (id == NpcIds.Vesa) VesaRoomEnd(all, s, run);
+            if (id == NpcIds.Lilith) LilithRoomEnd(all, s, run);
         }
         int cleared = RunManager.Instance != null ? RunManager.Instance.roomsCleared : 0;
         int common = RunManager.Instance != null && RunManager.Instance.roomSequence != null ? RunManager.Instance.roomSequence.Count : 0;
@@ -131,15 +131,15 @@ public class CompanionField : MonoBehaviour
         run.activeCompanion = "";
     }
 
-    private static void VesaRoomEnd(IliskiSaveState all, NpcBondState s, CompanionRunState run)
+    private static void LilithRoomEnd(IliskiSaveState all, NpcBondState s, CompanionRunState run)
     {
-        // "Beni sus diye mi getirdin?": Vesa'yla uc oda ve hic bitirme birakmamak.
+        // "Beni sus diye mi getirdin?": Lilith'le uc oda ve hic bitirme birakmamak.
         if (run.finishesThisRoom > 0) { s.idleFinisherStreak = 0; return; }
         s.idleFinisherStreak++;
         if (s.idleFinisherStreak >= CompanionRules.StreakForGrudge)
         {
             s.idleFinisherStreak = 0;
-            if (IliskiRules.StartGrudge(s, "sus", IliskiService.DayIndex)) Events.Add("kirgin:vesa:sus");
+            if (IliskiRules.StartGrudge(s, "sus", IliskiService.DayIndex)) Events.Add("kirgin:lilith:sus");
         }
     }
 
@@ -175,7 +175,7 @@ public class CompanionField : MonoBehaviour
         IliskiRules.Remember(s, MemoryKinds.Koruma, day, enemy: enemy, context: critical ? "kritik" : "");
         AddXp(s, CompanionRules.XpGuardSurvived);
         // Yoldasin "beni koru" kirginliklari bir koruma aniyla biter.
-        if (s.Grudging && (s.grudge == "hep-one-atiyorsun" || s.grudge == "yalan" || s.grudge == "yirmi-yil-alay" || s.grudge == "vesa-sirri")
+        if (s.Grudging && (s.grudge == "hep-one-atiyorsun" || s.grudge == "yalan" || s.grudge == "yirmi-yil-alay" || s.grudge == "lilith-sirri")
             && IliskiRules.Forgive(all, s, day, out bool breakup))
             Events.Add((breakup ? "ayrilik:" : "barisma:") + a.id);
     }
@@ -224,12 +224,12 @@ public class CompanionField : MonoBehaviour
         run.finishesThisRoom++;
         Events.Add((joint ? "duraksama:" : "bitirdi:") + a.id);
         IliskiSaveState all = IliskiService.Data;
-        if (all == null || a.id != NpcIds.Vesa) return;
+        if (all == null || a.id != NpcIds.Lilith) return;
         NpcBondState s = all.Get(a.id);
-        if (run.finishesThisRoom == 1 && s.promises.Remove("vesa-bitirsin"))
+        if (run.finishesThisRoom == 1 && s.promises.Remove("lilith-bitirsin"))
         {
             IliskiRules.AddBond(s, IliskiRules.BondPromiseKept);
-            Events.Add("soz:vesa");
+            Events.Add("soz:lilith");
         }
         if (s.Grudging && s.grudge == "sus" && IliskiRules.Forgive(all, s, IliskiService.DayIndex, out bool breakup))
             Events.Add((breakup ? "ayrilik:" : "barisma:") + a.id);
@@ -268,8 +268,8 @@ public class CompanionField : MonoBehaviour
             if (all != null) AddXp(all.Get(agent.id), CompanionRules.XpKillTogether);
             Events.Add("birlikte:" + agent.id);
         }
-        // Nare: "Bu benimdi." (son darbeyi oyuncu vurdu, Nare az once vurmustu)
-        if (agent.id == NpcIds.Nare && c && p && pt >= ct && Time.time - ct < 1.2f) agent.Bark("bu-benimdi", false);
+        // Elyra: "Bu benimdi." (son darbeyi oyuncu vurdu, Elyra az once vurmustu)
+        if (agent.id == NpcIds.Elyra && c && p && pt >= ct && Time.time - ct < 1.2f) agent.Bark("bu-benimdi", false);
         playerHitAt.Remove(e);
         companionHitAt.Remove(e);
     }

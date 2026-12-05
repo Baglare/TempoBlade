@@ -32,7 +32,7 @@ Ayaz'ın yanında yerde bir halka. Etkileşim yankı düşmanı çağırır (Tem
 ## 4. Yoldaş savaşı
 
 ### 4.1 Çağrı
-Oda bitip kapılar açılınca, sıradaki oda savaş odasıysa ekranın altında **kapı kartı** çıkar: yoldaşın yüzü, adı, seviyesi; yaralılar ayrıca listelenir. Etkileşim tuşu yoldaşlar arasında döner (yok → Nare → Veşa → Ozan → yok). Kapıdan geçince seçilen yoldaş o odaya gelir; oda bitince ayrılır, sonraki odaya geçmez. Koşu başına bir çağrı, bir yoldaş 3. seviyedeyse iki. Boss ve mini boss odaları serbest. Koşunun ilk odasında yoldaş yoktur (kart yalnız bir odadan sonra çıkar).
+Oda bitip kapılar açılınca, sıradaki oda savaş odasıysa ekranın altında **kapı kartı** çıkar: yoldaşın yüzü, adı, seviyesi; yaralılar ayrıca listelenir. Etkileşim tuşu yoldaşlar arasında döner (yok → Elyra → Lilith → Ozan → yok). Kapıdan geçince seçilen yoldaş o odaya gelir; oda bitince ayrılır, sonraki odaya geçmez. Koşu başına bir çağrı, bir yoldaş 3. seviyedeyse iki. Boss ve mini boss odaları serbest. Koşunun ilk odasında yoldaş yoktur (kart yalnız bir odadan sonra çıkar).
 
 ### 4.2 Çatışma modeli (kullanıcı kararı, 2026-12-05)
 Belge §11 düşman hedeflemesine yoldaşı katmayı öneriyordu. Kullanıcı 2026-12-05'te bu öneriyi kabul etti ve §11 önerisinin yerine geçirdi: düşman zekâsına dokunulmaz; onun yerine **yoldaş saldırının alanında kalırsa darbeyi o da alır**: tehdit defterinin alan bilgisi (`InsideArea`) her karede yoldaş için de okunur, tehdit kapanınca sonuca bakılır.
@@ -43,20 +43,20 @@ Belge §11 düşman hedeflemesine yoldaşı katmayı öneriyordu. Kullanıcı 20
 Risk: oyuncu yoldaşı bilerek kalabalığa sokup koruma anı biriktirebilir; sınırlar (oda başına 3, koşu başına 6) bunu keser ama hissi oynanmadan bilinmiyor. Düşman yoldaşı hiç hedeflemediği için yoldaş "görünmez" hissedebilir; boss'lar bunu arayüzle kendisi yapar (4.5).
 
 ### 4.3 Roller
-- **Nare (arkadan hasar):** 1,5 sn'de bir oyuncunun son vurduğu düşmana bıçak (5 + 1,5 × seviye). 2. seviyede bıçak arkadaki ikinci düşmana yarım hasarla geçer. Oyuncuyu tehdit eden düşmanı öldürür ya da sersemletirse "beni kurtardı".
-- **Veşa (bitirici):** 4 sn'de bir (2. seviyede 2,5) 7 birim içindeki sersem ya da gardı kırık düşmanı bitirir; boss'tan azami canın %8'ini alır.
+- **Elyra (arkadan hasar):** 1,5 sn'de bir oyuncunun son vurduğu düşmana bıçak (5 + 1,5 × seviye). 2. seviyede bıçak arkadaki ikinci düşmana yarım hasarla geçer. Oyuncuyu tehdit eden düşmanı öldürür ya da sersemletirse "beni kurtardı".
+- **Lilith (bitirici):** 4 sn'de bir (2. seviyede 2,5) 7 birim içindeki sersem ya da gardı kırık düşmanı bitirir; boss'tan azami canın %8'ini alır.
 - **Ozan (hafif destek):** 4 sn'de bir Tempo düşüşünü 0,9 sn dondurur (2. seviyede 3 sn'de bir 1,2 sn).
 
 ### 4.4 İmzalar (5. seviye)
-- **Ödünç (Nare):** mermi hazırlayan düşmana kendi atışını geri döndürür: ×3 hasarlı, gard kıran bıçak; 20 sn bekleme.
-- **Duraksama (Veşa):** oyuncu 3 birim içindeyse bitirmeden önce 0,6 sn durur. O anda oyuncu aynı düşmana vurursa birlikte bitirirler: iki İnfaz olgusu (iki kat Tempo ödülü).
+- **Ödünç (Elyra):** mermi hazırlayan düşmana kendi atışını geri döndürür: ×3 hasarlı, gard kıran bıçak; 20 sn bekleme.
+- **Duraksama (Lilith):** oyuncu 3 birim içindeyse bitirmeden önce 0,6 sn durur. O anda oyuncu aynı düşmana vurursa birlikte bitirirler: iki İnfaz olgusu (iki kat Tempo ödülü).
 - **Son nota (Ozan):** Tempo kademesi düşmek üzereyken (kademe tabanına 2'den az) koşu başına bir kez 3 sn dondurur.
 
 ### 4.5 Boss'lara açılan arayüz
 `ICompanionTarget` (yoldaşın yüzü) ve `CompanionRoster` (odadaki yoldaşlar). Boss kodu yoldaşın davranışını bilmez:
 - `CompanionRoster.Active`, `Find(id)`, `Nearest(konum)`; olaylar `OnJoined`, `OnDowned(yoldaş, oyuncuİçin)`, `OnGuardMoment(yoldaş, saldıran, oyuncuMu)`.
 - `ICompanionTarget`: `CompanionId`, `Targetable`, `Position`, `Health`, `MaxHealth`, `Health01`, `Level`, `LastStriker`, `LastTarget`, `SecondsInRoom`, `ReceiveEnemyHit(saldıran, hasar, yoldaşaYönelik)`, `Hold(sn)`.
-- Örnek: Heroine yanındakini önce dener (`Active`, `Position`), Demon King Veşa'ya emir verir (`Hold(2)`), boss yoldaşa yönelik darbeyi kendisi kurarsa `ReceiveEnemyHit` ile teslim eder (okunur işaret şartı §5.2).
+- Örnek: Heroine yanındakini önce dener (`Active`, `Position`), Demon King Lilith'e emir verir (`Hold(2)`), boss yoldaşa yönelik darbeyi kendisi kurarsa `ReceiveEnemyHit` ile teslim eder (okunur işaret şartı §5.2).
 
 Hikâye olayları `HikayeOlaylari.Raise(ad, arg)` ile gelir; 3F'nin tetikleyeceği adlar: `sovalye-yenildi` (`SovalyeYenildi`), `heroine-faz3`, `heroine-pencerede-oldu`, `demonking-oldu`, `heroine-oldu`, `emir-kagidi`, `annenin-kilici`, `ad-soylendi`. Boss öldürme ve son görme kendiliğinden dinlenir.
 
@@ -71,9 +71,8 @@ Bu karar Eğitim'in gerçek tuşla oynanabilmesini de sağladı: önceden Hub'da
 ## 5. Yer tutucular
 
 - NPC ve yoldaş gövdeleri ilkel parçalardan (kapsül, küre, küp); MPFB modelleri ve animasyon yok.
-- Heroine'in sekiz formu yer tutucu (ad, cümle, aralık).
 - Mermiler yoldaşa değmez.
-- Nare'nin "ev odası" tanıma kuralı kurulmadı (harita adımları ev odası olmadan ilerler).
+- Elyra'nın "ev odası" tanıma kuralı kurulmadı (harita adımları ev odası olmadan ilerler).
 - Savaş satırları balonla ve kısa; ses yok.
 - Romantizm sahneleri yazılı, Hub'daki görsel karşılığı (yakın duruş, hediye) yok.
 
@@ -87,6 +86,6 @@ Bu karar Eğitim'in gerçek tuşla oynanabilmesini de sağladı: önceden Hub'da
 
 - Derleme 0 hata. Omurga 1283/1283 (3C grupları 41–48), Overhaul 5353/5353.
 - İzole Unity: `-tbIliski` 112/112 (Hub saldırı kuralı: halka dışında vurmaz, halkada vurur, çıkınca Menu'ye döner, Hub dışında vurur); hub 72, oyun 71, koşu 127, TempoPedia 66 (hepsi geçti).
-- `-tbIliski` sırası: temiz kayıtla Hub (Ebe, Silahtar, Ayaz, Eğitim; yoldaşlar yok; etkileşim alanları çakışmaz) → E ile Ebe, tanışma kademesi diske yazılır, günlük bağ bir kez, satır tekrar etmez → gün 12 ve 32'de Ebe'nin saçı, yorgunluk → Eğitim: form öğrenme, darbe seriyi sıfırlar, Ayaz kırgınlığı ve sekiz temiz formla barışma → Demirci +%5 → koşu: ilk odada yoldaş yok, kapı kartı, Nare çağrısı, bıçak, koruma anı (kırgınlığı bitirir), darbe, "senin için düştü", iki günlük yara, üç düşüşte kırgınlık → ikinci çağrı Veşa: çağrı bağı, Duraksama ile birlikte bitirme (iki İnfaz olgusu), söz, `Hold`, doğrudan darbeyle bir günlük yara → Ozan'ın Son notası → ölüm: gün ilerler, Ebe "ilk ölüm", Hub'da doğuş satırı, yaralılar yatar.
+- `-tbIliski` sırası: temiz kayıtla Hub (Ebe, Silahtar, Ayaz, Eğitim; yoldaşlar yok; etkileşim alanları çakışmaz) → E ile Ebe, tanışma kademesi diske yazılır, günlük bağ bir kez, satır tekrar etmez → gün 12 ve 32'de Ebe'nin saçı, yorgunluk → Eğitim: form öğrenme, darbe seriyi sıfırlar, Ayaz kırgınlığı ve sekiz temiz formla barışma → Demirci +%5 → koşu: ilk odada yoldaş yok, kapı kartı, Elyra çağrısı, bıçak, koruma anı (kırgınlığı bitirir), darbe, "senin için düştü", iki günlük yara, üç düşüşte kırgınlık → ikinci çağrı Lilith: çağrı bağı, Duraksama ile birlikte bitirme (iki İnfaz olgusu), söz, `Hold`, doğrudan darbeyle bir günlük yara → Ozan'ın Son notası → ölüm: gün ilerler, Ebe "ilk ölüm", Hub'da doğuş satırı, yaralılar yatar.
 - Tehditler testte deftere elle açılıp kapatılır; gerçek düşman zamanlamasıyla ve gerçek tuşla koruma anı denenmedi. Oyunda elle oynanmadı.
 - Doğuş balonu ayrı arayüz görüntüsünde çıkmıyor (balon dünya konumuna bağlı); satırın kendisi kontrolle doğrulandı.

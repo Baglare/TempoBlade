@@ -5,12 +5,12 @@ using UnityEngine;
 /// <summary>
 /// Boss'larin (3A/3F) okudugu yoldas arayuzu. Boss kodu yoldasin davranisini bilmez; yalniz bu yuzu gorur.
 /// Ornek: Heroine kahramanin yanindakini once dener (<c>CompanionRoster.Active</c>, <c>Targetable</c>, <c>Position</c>);
-/// Demon King Vesa'ya emir verir (<c>Hold(2f)</c>); boss yoldasa yonelen saldiriyi kendisi kurarsa <c>ReceiveEnemyHit</c> ile
+/// Demon King Lilith'e emir verir (<c>Hold(2f)</c>); boss yoldasa yonelen saldiriyi kendisi kurarsa <c>ReceiveEnemyHit</c> ile
 /// teslim eder (yoldasa yonelen saldiri okunur bir isaret tasimalidir: iliski-sistemi §5.2).
 /// </summary>
 public interface ICompanionTarget
 {
-    /// <summary>"nare" | "vesa" | "ozan".</summary>
+    /// <summary>"elyra" | "lilith" | "ozan".</summary>
     string CompanionId { get; }
     /// <summary>Ayakta ve odada: hedef alinabilir. Dusen yoldas odadan cekilir (kaldirma yok).</summary>
     bool Targetable { get; }
@@ -32,7 +32,7 @@ public interface ICompanionTarget
     /// yoldasti (koruma anini oyuncu Parry/Clash ile kazanabilir; kazanildiysa bu cagri yapilmamalidir). Dustuyse true.
     /// </summary>
     bool ReceiveEnemyHit(EnemyBase attacker, float damage, bool directedAtCompanion);
-    /// <summary>Yoldas verilen sure saldirmaz, yerinde durur (Demon King'in Vesa'ya emri).</summary>
+    /// <summary>Yoldas verilen sure saldirmaz, yerinde durur (Demon King'in Lilith'e emri).</summary>
     void Hold(float seconds);
 }
 

@@ -37,17 +37,17 @@ public static class CompanionRules
     public const int StreakForGrudge = 3;
 
     // Imza hamleleri (seviye 5)
-    public const float NareBorrowCooldown = 20f;
-    public const float VesaPauseSeconds = 0.6f;
-    public const float VesaPauseRadius = 3f;
+    public const float ElyraBorrowCooldown = 20f;
+    public const float LilithPauseSeconds = 0.6f;
+    public const float LilithPauseRadius = 3f;
     public const float OzanLastNoteSeconds = 3f;
 
     public static CompanionRole RoleOf(string id)
     {
         switch (id)
         {
-            case NpcIds.Nare: return CompanionRole.ArkadanHasar;
-            case NpcIds.Vesa: return CompanionRole.Bitirici;
+            case NpcIds.Elyra: return CompanionRole.ArkadanHasar;
+            case NpcIds.Lilith: return CompanionRole.Bitirici;
             default: return CompanionRole.HafifDestek;
         }
     }
@@ -111,7 +111,7 @@ public static class CompanionRules
     /// <summary>Imza hamlesi seviye 5'te.</summary>
     public static bool SignatureUnlocked(NpcBondState s) { return Level(s) >= MaxLevel; }
 
-    /// <summary>Rolun ikinci hamlesi seviye 2'de (Nare delici atis, Vesa ikinci bitirme, Ozan ikinci sarki).</summary>
+    /// <summary>Rolun ikinci hamlesi seviye 2'de (Elyra delici atis, Lilith ikinci bitirme, Ozan ikinci sarki).</summary>
     public static bool SecondMoveUnlocked(NpcBondState s) { return Level(s) >= 2; }
 
     public static bool IsSacrificialDeath(float deathTime, float lastGuardTime, bool companionCriticalAtGuard, bool killedByInterposedHit)

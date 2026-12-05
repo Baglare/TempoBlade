@@ -9,7 +9,7 @@ using UnityEngine;
 ///   dusmanlar) emir noktalarina yonelir (Hat 3D Rally). Uyari sirasinda Parry'lenir ya da gardi kirilirsa emir iptal olur ve
 ///   askerler 1,5 sn sasirir. Asker azalinca cagirir.
 /// - Faz 2 (%50): askerler muhafiz olur (Komutan'in dibine); Komutan yakin dovuse iner (yari hizli, disiplinli). Kisa faz.
-/// - Olum: muhurlu emir kagidini dusurur (Vesa'nin gorevi 3C'de; burada esya ve olay).
+/// - Olum: muhurlu emir kagidini dusurur (Lilith'in gorevi 3C'de; burada esya ve olay).
 /// </summary>
 public sealed class CommanderScript : BossScript
 {
@@ -24,7 +24,7 @@ public sealed class CommanderScript : BossScript
     public Vector2 Rear { get; private set; }
     public GameObject OrderPaper { get; private set; }
     public Action<CommanderScript> OnOrderIssued, OnOrderExecuted, OnOrderBroken;
-    /// <summary>Emir kagidi dustu (3C: Vesa'nin gorevi).</summary>
+    /// <summary>Emir kagidi dustu (3C: Lilith'in gorevi).</summary>
     public static event Action<Vector2> OrderPaperDropped;
     /// <summary>Yoldas konumu saglayicisi (3C baglar; yoksa "Yanindakini al!" verilmez).</summary>
     public static Func<Transform> CompanionProvider;
