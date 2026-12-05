@@ -115,6 +115,7 @@ public static partial class AstralGameplayPlaytest
 
         yield return OrsPart();
         yield return SealPart();
+        Check("senaryoBitti", true);
     }
 
     // ═══════════════════════════ Ors Parcasi ═══════════════════════════
@@ -203,30 +204,42 @@ public static partial class AstralGameplayPlaytest
             float minW = CombatRules.Asset.minWindup, minH = CombatRules.Asset.minHeavyWindup;
 
             // ── 1) Ritim: uc hafif vurus, kayittan plan, darbeler oyuncunun araligiyla ──
-            PlacePlayerNear(h3aBoss.transform.position, new Vector2(-1.2f, 0f));
-            int readFrames = 0, readOk = 0;
+            // Bir vurus iskalarsa (Ors o an kayarsa) iki isabet arasi 1 sn'yi asar ve sayac dogru olarak erken kapanir; bu
+            // olcumu bozar, kurali degil. Ors bostayken en cok uc deneme: ilk plan en az iki darbeyse olcum o denemeden.
+            int readFrames = 0, readOk = 0, rhythmTry = 0;
             bool shotCount = false;
-            float[] clickAt = { 0f, 0.55f, 1.1f };
-            int nextClick = 0;
-            // Kare kare: tiklar planlanan anlarda; okunurluk (kalp isiklari = sayac, bir onceki karenin gorseli) her karede.
-            for (double t0 = EditorApplication.timeSinceStartup; EditorApplication.timeSinceStartup - t0 < 4.0 && h3aPlans.Count == 0;)
+            for (; rhythmTry < 3; rhythmTry++)
             {
-                double el = EditorApplication.timeSinceStartup - t0;
-                AstralSliceInputRig.PointAtGameplay(h3aBoss.transform.position);
-                if (nextClick < clickAt.Length && el >= clickAt[nextClick]) { AstralSliceInputRig.ClickLeft(2); nextClick++; }
-                int shown = heart != null ? heart.LitPips : -1;
-                int now = h3aBoss.Anvil.Count;
-                yield return null;
-                if (now > 0 && !h3aBoss.Anvil.HasPlan && h3aBoss.Anvil.Count == now)
+                yield return Until(() => !h3aBoss.AnvilVolleyActive && !h3aBoss.Anvil.HasPlan && h3aBoss.Anvil.Count == 0
+                    && (h3aBoss.BrainState == EnemyBrainState.Observe || h3aBoss.BrainState == EnemyBrainState.Position), 6);
+                H3aClear();
+                readFrames = 0; readOk = 0;
+                PlacePlayerNear(h3aBoss.transform.position, new Vector2(-1.0f, 0f));
+                float[] clickAt = { 0f, 0.55f, 1.1f };
+                int nextClick = 0;
+                // Kare kare: tiklar planlanan anlarda; okunurluk (kalp isiklari = sayac, bir onceki karenin gorseli) her karede.
+                for (double t0 = EditorApplication.timeSinceStartup; EditorApplication.timeSinceStartup - t0 < 4.0 && h3aPlans.Count == 0;)
                 {
-                    readFrames++;
-                    if (heart != null && heart.LitPips == now) readOk++;
-                    if (!shotCount && now >= 2) { shotCount = true; Shot("h3a_ors_sayac"); }
+                    double el = EditorApplication.timeSinceStartup - t0;
+                    AstralSliceInputRig.PointAtGameplay(h3aBoss.transform.position);
+                    if (nextClick < clickAt.Length && el >= clickAt[nextClick]) { AstralSliceInputRig.ClickLeft(2); nextClick++; }
+                    int shown = heart != null ? heart.LitPips : -1;
+                    int now = h3aBoss.Anvil.Count;
+                    yield return null;
+                    if (now > 0 && !h3aBoss.Anvil.HasPlan && h3aBoss.Anvil.Count == now)
+                    {
+                        readFrames++;
+                        if (heart != null && heart.LitPips == now) readOk++;
+                        if (!shotCount && now >= 2) { shotCount = true; Shot("h3a_ors_sayac"); }
+                    }
+                    if (Vector2.Distance(Player().transform.position, h3aBoss.transform.position) > 1.8f)
+                        PlacePlayerNear(h3aBoss.transform.position, new Vector2(-1.2f, 0f));
                 }
-                if (Vector2.Distance(Player().transform.position, h3aBoss.transform.position) > 1.8f)
-                    PlacePlayerNear(h3aBoss.transform.position, new Vector2(-1.2f, 0f));
+                yield return H3aVolley(0, 0, 12);
+                if (h3aPlans.Count > 0 && h3aPlans[0].Count >= 2) break;
+                yield return Seconds(0.8);
             }
-            yield return H3aVolley(0, 0, 12);
+            ors["ritimDenemesi"] = Mathf.Min(rhythmTry + 1, 3);
             List<AnvilTally.Blow> plan = h3aPlans.Count > 0 ? h3aPlans[0] : null;
             List<AnvilTally.Hit> hits = h3aPlanHits.Count > 0 ? h3aPlanHits[0] : null;
             int countedHits = h3aHits.Count(h => h.counted);
