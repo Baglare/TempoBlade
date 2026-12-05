@@ -22,6 +22,8 @@ public static partial class AstralGameplayPlaytest
 {
     private const string Flag = "-tbGameplayLook";
     private const string SafeName = "TempoBlade_AstralTest";
+    /// <summary>Ikinci izole kopya (unity-b) ayni anda kosabilsin diye ayri test adi "TempoBlade_AstralTestB" kullanir; ikisi de guvenli.</summary>
+    private static bool IsSafeName(string n) => n == SafeName || n == SafeName + "B";
     private const string ScenePath = "Assets/_Project/Scenes/Gameplay.unity";
     private const string Rooms = "Assets/_Project/ScriptableObjects/Rooms/";
     private const string Shots = "Docs/AssetStudio/onizleme/unity/anaoyun";
@@ -51,7 +53,7 @@ public static partial class AstralGameplayPlaytest
     private static string Unsafe()
     {
         string a = typeof(SaveManager).GetField("FOLDER_NAME", Hidden)?.GetRawConstantValue() as string;
-        return a == SafeName && PlayerSettings.productName == SafeName && Application.productName == SafeName
+        return IsSafeName(a) && PlayerSettings.productName == a && Application.productName == a
             ? null : a + " | " + PlayerSettings.productName + " | " + Application.productName;
     }
 
@@ -308,7 +310,7 @@ public static partial class AstralGameplayPlaytest
             yield break;
         }
         string folder = (string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance);
-        bool isolated = Path.GetFileName(folder) == SafeName;
+        bool isolated = IsSafeName(Path.GetFileName(folder));
         Check("kayitKlasoruAyri", isolated, Path.GetFileName(folder));
         if (!isolated) yield break;
         keepAlive = true;
@@ -523,7 +525,7 @@ public static partial class AstralGameplayPlaytest
             Check("oyunAcildi", false);
             yield break;
         }
-        Check("kayitKlasoruAyri", Path.GetFileName((string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance)) == SafeName);
+        Check("kayitKlasoruAyri", IsSafeName(Path.GetFileName((string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance))));
         Check("outlineDisiKarsiOrnek", Outside(new Vector2(0f, 0f)) == 0f && Outside(new Vector2(-15f, 8f)) > 3f && Outside(new Vector2(30f, 0f)) > 10f,
             Outside(new Vector2(-15f, 8f)));
 
@@ -931,7 +933,7 @@ public static partial class AstralGameplayPlaytest
     {
         SaveManager saves = SaveManager.Instance;
         string dir = (string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(saves);
-        if (Path.GetFileName(dir) != SafeName) throw new InvalidOperationException("guvenli olmayan kayit klasoru");
+        if (!IsSafeName(Path.GetFileName(dir))) throw new InvalidOperationException("guvenli olmayan kayit klasoru");
         foreach (string f in Directory.GetFiles(dir, "save*")) File.Delete(f);
         byte[] bytes = File.ReadAllBytes(source);
         string path = Path.Combine(dir, "save.json");
@@ -1051,7 +1053,7 @@ public static partial class AstralGameplayPlaytest
             if (File.Exists(source)) SaveCopyChecks(source, rel);
         }
         string saveDir = (string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance);
-        if (Path.GetFileName(saveDir) == SafeName)
+        if (IsSafeName(Path.GetFileName(saveDir)))
             foreach (string f in Directory.GetFiles(saveDir, "save*")) File.Delete(f);
         SaveManager.Instance.Load(); // sonrasi bos test kaydiyla surer
         SaveData data = SaveManager.Instance.data;
@@ -1258,7 +1260,7 @@ public static partial class AstralGameplayPlaytest
             Check("oyunAcildi", false);
             yield break;
         }
-        Check("kayitKlasoruAyri", Path.GetFileName((string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance)) == SafeName);
+        Check("kayitKlasoruAyri", IsSafeName(Path.GetFileName((string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance))));
         foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
         yield return Seconds(1.0);
         CombatCore.AddFactListener(S3OnFact);
@@ -1469,8 +1471,8 @@ public static partial class AstralGameplayPlaytest
         }
         keepAlive = true;
         string saveDir = (string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance);
-        Check("kayitKlasoruAyri", Path.GetFileName(saveDir) == SafeName, Path.GetFileName(saveDir));
-        if (Path.GetFileName(saveDir) != SafeName) yield break;
+        Check("kayitKlasoruAyri", IsSafeName(Path.GetFileName(saveDir)), Path.GetFileName(saveDir));
+        if (!IsSafeName(Path.GetFileName(saveDir))) yield break;
         foreach (string f in Directory.GetFiles(saveDir, "save*")) File.Delete(f);
         SaveManager.Instance.Load();
         SaveData data = SaveManager.Instance.data;
@@ -1627,8 +1629,8 @@ public static partial class AstralGameplayPlaytest
         }
         keepAlive = true;
         string saveDir = (string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance);
-        Check("kayitKlasoruAyri", Path.GetFileName(saveDir) == SafeName, Path.GetFileName(saveDir));
-        if (Path.GetFileName(saveDir) != SafeName) yield break;
+        Check("kayitKlasoruAyri", IsSafeName(Path.GetFileName(saveDir)), Path.GetFileName(saveDir));
+        if (!IsSafeName(Path.GetFileName(saveDir))) yield break;
         foreach (string f in Directory.GetFiles(saveDir, "save*")) File.Delete(f);
         SaveManager.Instance.Load();
 
@@ -2931,8 +2933,8 @@ public static partial class AstralGameplayPlaytest
         }
         keepAlive = true;
         string saveDir = (string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance);
-        Check("kayitKlasoruAyri", Path.GetFileName(saveDir) == SafeName, Path.GetFileName(saveDir));
-        if (Path.GetFileName(saveDir) != SafeName) yield break;
+        Check("kayitKlasoruAyri", IsSafeName(Path.GetFileName(saveDir)), Path.GetFileName(saveDir));
+        if (!IsSafeName(Path.GetFileName(saveDir))) yield break;
         foreach (string f in Directory.GetFiles(saveDir, "save*")) File.Delete(f);
         SaveManager.Instance.Load();
 
@@ -3320,7 +3322,7 @@ public static partial class AstralGameplayPlaytest
             Check("oyunAcildi", false);
             yield break;
         }
-        Check("kayitKlasoruAyri", Path.GetFileName((string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance)) == SafeName);
+        Check("kayitKlasoruAyri", IsSafeName(Path.GetFileName((string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance))));
 
         // 1) Savas sahnesinden Hub'a (PauseManager'in hangi sahneden geldigi guncelleme sirasini degistirebilir).
         SceneManager.LoadScene("Hub");
