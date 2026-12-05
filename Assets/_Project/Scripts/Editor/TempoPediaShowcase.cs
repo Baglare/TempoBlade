@@ -152,7 +152,9 @@ public static class TempoPediaShowcase
         AstralSliceInputRig.Pair(player.gameObject);
 
         report["kayitYolu"] = SavePath();
-        Check("testKaydi", SavePath().Replace('\\', '/').Contains("/TempoBlade_AstralTest/"), SavePath());
+        // Ikinci izole kopya (unity-b) "TempoBlade_AstralTestB" kullanir; ikisi de test klasorudur.
+        string savePath = SavePath().Replace('\\', '/');
+        Check("testKaydi", savePath.Contains("/TempoBlade_AstralTest/") || savePath.Contains("/TempoBlade_AstralTestB/"), SavePath());
         Check("ayarVarligi", TempoPediaBook.Asset != null && TempoPediaBook.Asset.Echo(MeleeKey) != null && TempoPediaBook.Asset.weaponDatabase != null);
 
         yield return StationChecks(player);
