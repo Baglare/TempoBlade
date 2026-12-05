@@ -33,6 +33,7 @@ public static class AstralCharBridge
         {
             foreach (string file in Directory.GetFiles(Root, "*.char.json", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal))
             {
+                if (IsNpc(file)) continue; // NPC'ler katalogda degil: AstralNpcBridge kendi prefab'ini kurar
                 var problems = new List<string>();
                 var row = new Dictionary<string, object> { ["manifest"] = file.Replace('\\', '/') };
                 report.Add(row);
@@ -55,6 +56,17 @@ public static class AstralCharBridge
         AssetDatabase.SaveAssets();
         return catalog;
     }
+
+    /// <summary>Manifest bir NPC'nin mi (kind "npc")?</summary>
+    public static bool IsNpc(string manifestPath) =>
+        AssetStudioBridge.Json.Str(AssetStudioBridge.Json.Parse(File.ReadAllText(manifestPath)) as Dictionary<string, object>, "kind") == "npc";
+
+    /// <summary>
+    /// NPC manifesti: malzemeler, FBX ayari (Generic, avatarsiz, hiyerarsi korunur: NPC klipleri kemik yoluyla baglanir),
+    /// kumas ve kahraman iskeletiyle dinlenme uyumu. Kataloga eklenmez; hareket aktarimi yoktur (model kendi klibini oynatir).
+    /// </summary>
+    public static CharacterVisualCatalogSO.Entry ImportNpc(string manifestPath, List<string> problems, Dictionary<string, object> row) =>
+        Import(manifestPath, problems, row);
 
     private static CharacterVisualCatalogSO.Entry Import(string manifestPath, List<string> problems, Dictionary<string, object> row)
     {
@@ -115,7 +127,8 @@ public static class AstralCharBridge
             if (entry.glows.Count == 0) problems.Add("eyeGlowByTier var ama kristal malzeme yok");
         }
 
-        if (!Configure(fbx, materials, problems)) return null;
+        bool npc = AssetStudioBridge.Json.Str(data, "kind") == "npc";
+        if (!Configure(fbx, materials, problems, npc)) return null;
         entry.model = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
         if (entry.model == null)
         {
@@ -186,7 +199,7 @@ public static class AstralCharBridge
         // Dusmanlar da Hero.fbx dinlenme pozundadir (V2 sozlesmesi): uyum ona gore olculur. Eski dusman modeli baska olculerde
         // oldugu icin ada gore dogrudan BAGLANMAZ; hareketi aktarilir.
         CompareSkeleton(entry, HeroModel, problems, row);
-        if (!entry.hero)
+        if (!entry.hero && !npc)
         {
             entry.unityScale = AssetStudioBridge.Json.Float(data, "unityScale", 1f);
             BuildRetarget(entry, AssetStudioBridge.Json.Str(data, "prefab"), problems, row);
@@ -197,7 +210,7 @@ public static class AstralCharBridge
     private static IEnumerable<Dictionary<string, object>> Records(Dictionary<string, object> map, string key) =>
         AssetStudioBridge.Json.List(map, key).OfType<Dictionary<string, object>>();
 
-    private static bool Configure(string path, Dictionary<string, Material> materials, List<string> problems)
+    private static bool Configure(string path, Dictionary<string, Material> materials, List<string> problems, bool keepHierarchy)
     {
         var importer = AssetImporter.GetAtPath(path) as ModelImporter;
         if (importer == null)
@@ -215,6 +228,7 @@ public static class AstralCharBridge
         importer.animationType = ModelImporterAnimationType.Generic;
         importer.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
         importer.optimizeGameObjects = false; // kumas kemikleri hiyerarside kalmali
+        if (keepHierarchy) importer.preserveHierarchy = true; // NPC: klip yolu Human.rig/... ile ayni kalsin
         importer.skinWeights = ModelImporterSkinWeights.Standard;
         importer.meshCompression = ModelImporterMeshCompression.Off;
         importer.generateSecondaryUV = false;
