@@ -14,6 +14,9 @@ public sealed class AnvilHeart : MonoBehaviour
     [SerializeField] private Vector3 heartLocal = new Vector3(0f, 1.05f, 0.42f);
     [SerializeField] private float heartSize = 0.34f;
     [SerializeField] private float pipHeight = 2.45f;
+    [Tooltip("Govde olculunce: kalp boyun bu oraninda (gogus), isiklar tepenin bu kadar ustunde.")]
+    [SerializeField] private float heartHeight01 = 0.66f;
+    [SerializeField] private float pipAboveTop = 0.35f;
     [SerializeField] private float pipSpacing = 0.24f;
     [SerializeField] private float pipSize = 0.15f;
 
@@ -179,17 +182,76 @@ public sealed class AnvilHeart : MonoBehaviour
     private static float Spike(float dt) => dt < 0f ? 0f : Mathf.Exp(-dt / 0.09f);
 
     private Iso3DVisual visual;
+    private Animator model;
+    private Camera viewCamera;
+    private float measuredTop = -1f;
 
+    /// <summary>
+    /// Kok gorsel govdenin konumunda, donusu yok (dunya eksenleri). Kalp modelin baktigi yone (canli Animator'un ileri
+    /// yonu) gogus hizasinda; isik dizisi Visual3D kamerasinin sag yonunde, tepenin ustunde: govde donse de isiklar
+    /// kameraya yan donmez. Boy, gorunen deri agindan bir kez olculur (gorunum katalogundaki govde ya da eski model).
+    /// </summary>
     private void Follow()
     {
         if (visual == null) visual = GetComponentInChildren<Iso3DVisual>();
-        if (visual != null)
+        Transform at = visual != null ? visual.transform : transform;
+        root.SetPositionAndRotation(at.position, Quaternion.identity);
+        if (visual == null) return;
+        if (measuredTop < 0f) Measure();
+        if (model == null || !model.isActiveAndEnabled) model = ActiveModel();
+        if (viewCamera == null || !viewCamera.isActiveAndEnabled) viewCamera = VisualCamera();
+
+        float top = measuredTop > 0f ? measuredTop : pipHeight;
+        float k = top / 2.4f;
+        Vector3 fwd = model != null ? model.transform.forward : at.forward;
+        fwd.y = 0f;
+        fwd = fwd.sqrMagnitude > 1e-4f ? fwd.normalized : Vector3.forward;
+        heart.localPosition = Vector3.up * (measuredTop > 0f ? top * heartHeight01 : heartLocal.y) + fwd * (heartLocal.z * k);
+
+        Vector3 right = viewCamera != null ? viewCamera.transform.right : Vector3.right;
+        right.y = 0f;
+        right = right.sqrMagnitude > 1e-4f ? right.normalized : Vector3.right;
+        Quaternion face = viewCamera != null ? Quaternion.LookRotation(Vector3.Cross(right, Vector3.up), Vector3.up) : Quaternion.identity;
+        float pipY = measuredTop > 0f ? top + pipAboveTop : pipHeight;
+        for (int i = 0; i < pips.Count; i++)
         {
-            root.SetPositionAndRotation(visual.transform.position, visual.transform.rotation);
+            float x = (i - (pips.Count - 1) * 0.5f) * pipSpacing;
+            pips[i].localPosition = Vector3.up * pipY + right * x;
+            pips[i].localRotation = face;
         }
-        else
+    }
+
+    private void Measure()
+    {
+        float top = 0f;
+        foreach (Renderer r in visual.GetComponentsInChildren<Renderer>())
         {
-            root.SetPositionAndRotation(transform.position, Quaternion.identity);
+            if (!r.enabled || !r.gameObject.activeInHierarchy || !(r is SkinnedMeshRenderer || r is MeshRenderer)) continue;
+            if (r.transform.IsChildOf(root)) continue;
+            top = Mathf.Max(top, r.bounds.max.y - visual.transform.position.y);
         }
+        if (top < 0.5f) return;
+        measuredTop = top;
+        heartSize *= Mathf.Clamp(top / 2.4f, 0.75f, 1.5f);
+    }
+
+    private Animator ActiveModel()
+    {
+        foreach (Animator a in visual.GetComponentsInChildren<Animator>())
+        {
+            if (!a.isActiveAndEnabled) continue;
+            foreach (Renderer r in a.GetComponentsInChildren<Renderer>())
+                if (r.enabled && r.gameObject.activeInHierarchy) return a;
+        }
+        return visual.GetComponentInChildren<Animator>();
+    }
+
+    private static Camera VisualCamera()
+    {
+        int layer = Iso3DLayer.Index;
+        if (layer >= 0)
+            foreach (Camera c in Camera.allCameras)
+                if (c.isActiveAndEnabled && (c.cullingMask & (1 << layer)) != 0) return c;
+        return Camera.main;
     }
 }
