@@ -300,9 +300,9 @@ public class HubInteractable : MonoBehaviour
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Ebe'nin Defteri";
             case InteractionType.TalkNpc:
                 HubNpc npc = GetComponent<HubNpc>();
-                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] " + (npc != null ? npc.PromptLabel : "KonuÅŸ");
+                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] " + (npc != null ? npc.PromptLabel : "Konuş");
             case InteractionType.OpenTraining:
-                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] " + (TrainingArea.Running ? "EÄŸitimi BÄ±rak" : "EÄŸitim AlanÄ±");
+                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] " + (TrainingArea.Running ? "Eğitimi Bırak" : "Eğitim Alanı");
             default:
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Etkileşim";
         }

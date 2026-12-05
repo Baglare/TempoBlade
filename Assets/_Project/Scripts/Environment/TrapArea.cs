@@ -19,7 +19,7 @@ public class TrapArea : MonoBehaviour
     public float explosionRadius = 1.8f;
     public float activationDelay = 0.3f;
 
-    [Header("Debuff Settings (Patlama TuttuÄŸunda)")]
+    [Header("Debuff Settings (Patlama Tuttuğunda)")]
     [Range(0.1f, 1.0f)]
     public float speedMultiplier = 0.5f;
     public float slowDuration = 3f;
@@ -27,7 +27,7 @@ public class TrapArea : MonoBehaviour
     public int poisonTicks = 3;
     public float timeBetweenTicks = 1f;
 
-    [Header("Dodge Koruma AyarÄ±")]
+    [Header("Dodge Koruma Ayarı")]
     public float dodgeDuration = 0.22f;
 
     private bool isTriggered;

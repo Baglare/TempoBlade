@@ -3280,6 +3280,25 @@ public static partial class AstralGameplayPlaytest
 
     private static IEnumerator HubPanels(string when, List<object> rows)
     {
+        // Egitim Alani halkasinda Hub dovus durumuna gecer (3C, kullanici karari); Esc denemesi halka disinda yapilir.
+        TrainingArea ring = Find<TrainingArea>();
+        PlayerCombat pc = Player();
+        if (ring != null && pc != null)
+        {
+            Vector2 off = (Vector2)(pc.transform.position - ring.transform.position);
+            rows.Add(when + " | oyuncu-halka " + off.magnitude.ToString("0.00") + " (" + pc.transform.position + " / " + ring.transform.position + ")");
+            if (off.magnitude <= TrainingArea.AttackRadius + 0.5f)
+            {
+                Vector2 dir = off.sqrMagnitude < 0.01f ? Vector2.down : off.normalized;
+                Vector3 away = ring.transform.position + (Vector3)(dir * (TrainingArea.AttackRadius + 1.5f));
+                Rigidbody2D body = pc.GetComponent<Rigidbody2D>();
+                if (body != null) body.position = away;
+                pc.transform.position = away;
+                for (int i = 0; i < 6; i++) yield return null;
+            }
+            Check("hubMenuDenemesiHalkaDisinda:" + when, Vector2.Distance(pc.transform.position, ring.transform.position) > TrainingArea.AttackRadius
+                && (GameManager.Instance == null || GameManager.Instance.CurrentState == GameManager.GameState.Menu), MenuState(null));
+        }
         HubManager hub = Find<HubManager>();
         yield return EscCycle(when + "/magaza", () => Find<ShopUI>(), () => hub.OpenShop(), rows);
         yield return EscCycle(when + "/demirci", () => Find<BlacksmithUI>(), () => hub.OpenBlacksmith(), rows);
