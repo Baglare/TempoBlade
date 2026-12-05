@@ -1,0 +1,37 @@
+{
+  "schema": "tb.npcclip.manifest/1",
+  "clip": "Npc_Silahtar_IdleFree",
+  "character": "npc_silahtar",
+  "role": "hub-idle-free",
+  "length": 5.0,
+  "fps": 30,
+  "frames": 150,
+  "loop": true,
+  "events": {},
+  "metrics": {
+    "frames": 151,
+    "footMissMax": 0.0008,
+    "footBelowRest": -0.0,
+    "loopSeamDeg": 0.0,
+    "maxDegPerFrame60": 19.05,
+    "fastest": "RightHandThumb3@36",
+    "errors": []
+  },
+  "exportCheck": {
+    "boneCountA": 52,
+    "boneCountB": 52,
+    "missing": [],
+    "extra": [],
+    "restPosMax": 0.0,
+    "restRotMaxDeg": 0.0,
+    "hierarchyMatch": true,
+    "objectName": "Human.rig.001",
+    "animPosMax": 0.0,
+    "animRotMaxDeg": 0.0,
+    "frames": 151,
+    "ok": true
+  },
+  "identity": "Eli pervazdan cektikten sonra: kurtulan eli onunde, avucu kendine donuk; parmaklari yavasca acip kapatir, bakar, indirir.",
+  "spec": "Tools/AssetStudio/specs/npc_clips/Npc_Silahtar_IdleFree.json",
+  "ok": true
+}

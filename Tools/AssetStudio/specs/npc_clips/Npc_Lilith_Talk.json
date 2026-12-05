@@ -1,0 +1,168 @@
+{
+ "schema": "tb.npcclip/1",
+ "clip": "Npc_Lilith_Talk",
+ "character": "npc_lilith",
+ "role": "hub-talk",
+ "length": 4.0,
+ "fps": 30,
+ "loop": true,
+ "identity": "Tek kolunu cozer: sag avuc yukari, yavas ve tartili; sol kol kavusuk kalir. Bas hafif egik.",
+ "pose": {
+  "Spine2": [
+   2,
+   0,
+   0
+  ],
+  "Head": [
+   1,
+   6,
+   0
+  ]
+ },
+ "arms": {
+  "L": {
+   "hand": [
+    0.1,
+    0.16,
+    1.24
+   ],
+   "pole": [
+    -0.6,
+    -0.2,
+    -1
+   ]
+  },
+  "R": {
+   "hand": [
+    0.2,
+    0.28,
+    1.17
+   ],
+   "pole": [
+    0.6,
+    -0.6,
+    -1
+   ]
+  }
+ },
+ "aim": {
+  "L": {
+   "fingers": [
+    1,
+    0,
+    0
+   ],
+   "palm": [
+    0,
+    -1,
+    0
+   ]
+  },
+  "R": {
+   "fingers": [
+    0.1,
+    1,
+    0.1
+   ],
+   "palm": [
+    0,
+    0.15,
+    1
+   ]
+  }
+ },
+ "curl": {
+  "L": 0.7,
+  "R": 0.3
+ },
+ "keys": [
+  {
+   "at": 0.0,
+   "feet": {
+    "R": [
+     0.02,
+     0.06,
+     0
+    ]
+   },
+   "footRot": {
+    "R": [
+     0,
+     0,
+     -10
+    ]
+   }
+  },
+  {
+   "at": 0.35,
+   "arms": {
+    "R": {
+     "hand": [
+      0.24,
+      0.32,
+      1.22
+     ]
+    }
+   },
+   "bones": {
+    "Head": [
+     3,
+     0,
+     3
+    ]
+   },
+   "feet": {
+    "R": [
+     0.02,
+     0.06,
+     0
+    ]
+   },
+   "footRot": {
+    "R": [
+     0,
+     0,
+     -10
+    ]
+   }
+  },
+  {
+   "at": 0.7,
+   "arms": {
+    "R": {
+     "hand": [
+      0.17,
+      0.27,
+      1.14
+     ]
+    }
+   },
+   "bones": {
+    "Head": [
+     -2,
+     0,
+     -2
+    ]
+   },
+   "feet": {
+    "R": [
+     0.02,
+     0.06,
+     0
+    ]
+   },
+   "footRot": {
+    "R": [
+     0,
+     0,
+     -10
+    ]
+   }
+  }
+ ],
+ "life": {
+  "breath": 0.6,
+  "breaths": 2,
+  "head": 0.5
+ }
+}

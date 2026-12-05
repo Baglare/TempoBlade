@@ -1,0 +1,605 @@
+{
+  "schema": "tb.char.manifest/1",
+  "id": "npc_ebe",
+  "displayName": "Ebe - Dinleyen",
+  "kind": "npc",
+  "enemyType": null,
+  "prefab": null,
+  "faction": "npc",
+  "height": 1.87,
+  "unityScale": 1.0,
+  "fbx": "npc_ebe.fbx",
+  "skeleton": "mixamorig52",
+  "rootObject": "Human.rig",
+  "forms": [
+    "base"
+  ],
+  "modules": [
+    {
+      "name": "Body",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 10683,
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "name": "Head",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 3976,
+      "tags": [
+        "head"
+      ]
+    },
+    {
+      "name": "Hair",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 3276,
+      "tags": [
+        "head",
+        "cloth"
+      ]
+    },
+    {
+      "name": "Robe",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 788,
+      "tags": [
+        "cloth",
+        "skirt"
+      ]
+    },
+    {
+      "name": "Apron",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 136,
+      "tags": [
+        "cloth"
+      ]
+    },
+    {
+      "name": "Collar",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 834,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Horn",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 164,
+      "tags": [
+        "prop"
+      ]
+    },
+    {
+      "name": "Ledger",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 24,
+      "tags": [
+        "prop"
+      ]
+    },
+    {
+      "name": "Pen",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 136,
+      "tags": [
+        "prop",
+        "glow"
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "slot": "NP_Main",
+      "shader": "cloth",
+      "textures": {
+        "baseColor": "Textures/T_npc_ebe_main_BaseColor.png",
+        "normal": "Textures/T_npc_ebe_main_Normal.png",
+        "mra": "Textures/T_npc_ebe_main_MRA.png",
+        "emission": "Textures/T_npc_ebe_main_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.0
+      },
+      "texelsPerMeter": 621.0,
+      "size": 2048,
+      "uvFill": 0.777,
+      "bakedFill": 0.847
+    },
+    {
+      "slot": "NP_Skin",
+      "shader": "skin",
+      "textures": {
+        "baseColor": "Textures/T_npc_ebe_skin_BaseColor.png",
+        "normal": "Textures/T_npc_ebe_skin_Normal.png",
+        "mra": "Textures/T_npc_ebe_skin_MRA.png",
+        "emission": "Textures/T_npc_ebe_skin_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0,
+        "emissionByTier": [
+          0.0,
+          0.9,
+          1.8,
+          3.2,
+          4.0
+        ]
+      },
+      "texelsPerMeter": 1652.1,
+      "size": 1024,
+      "uvFill": 0.668,
+      "bakedFill": 0.727
+    }
+  ],
+  "lightSignature": {
+    "kind": "npc",
+    "color": "#22D3EE"
+  },
+  "weaponObjects": [],
+  "glowObjects": [],
+  "eyeGlowByTier": [
+    0.0,
+    0.9,
+    1.8,
+    3.2,
+    4.0
+  ],
+  "clothBones": [
+    {
+      "name": "Robe_A_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_A",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.2563,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_A_2",
+      "parent": "Robe_A_1",
+      "chain": "Robe_A",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2542,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_A_3",
+      "parent": "Robe_A_2",
+      "chain": "Robe_A",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.2588,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_A_4",
+      "parent": "Robe_A_3",
+      "chain": "Robe_A",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.2536,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_B_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_B",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.2633,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_B_2",
+      "parent": "Robe_B_1",
+      "chain": "Robe_B",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2529,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_B_3",
+      "parent": "Robe_B_2",
+      "chain": "Robe_B",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.254,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_B_4",
+      "parent": "Robe_B_3",
+      "chain": "Robe_B",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.2526,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_C_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_C",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.2505,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_C_2",
+      "parent": "Robe_C_1",
+      "chain": "Robe_C",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2599,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_C_3",
+      "parent": "Robe_C_2",
+      "chain": "Robe_C",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.2599,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_C_4",
+      "parent": "Robe_C_3",
+      "chain": "Robe_C",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.2548,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_D_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_D",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.2505,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_D_2",
+      "parent": "Robe_D_1",
+      "chain": "Robe_D",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2599,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_D_3",
+      "parent": "Robe_D_2",
+      "chain": "Robe_D",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.2599,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_D_4",
+      "parent": "Robe_D_3",
+      "chain": "Robe_D",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.2548,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_E_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_E",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.2632,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_E_2",
+      "parent": "Robe_E_1",
+      "chain": "Robe_E",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2529,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_E_3",
+      "parent": "Robe_E_2",
+      "chain": "Robe_E",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.254,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_E_4",
+      "parent": "Robe_E_3",
+      "chain": "Robe_E",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.2525,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_F_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_F",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.2563,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_F_2",
+      "parent": "Robe_F_1",
+      "chain": "Robe_F",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2542,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_F_3",
+      "parent": "Robe_F_2",
+      "chain": "Robe_F",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.2588,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_F_4",
+      "parent": "Robe_F_3",
+      "chain": "Robe_F",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.2538,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    }
+  ],
+  "extraBones": [],
+  "elite": null,
+  "t4": null,
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:LeftLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:RightLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:LeftFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:RightFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.24
+    }
+  ],
+  "shieldFrames": [],
+  "totals": {
+    "tris": 20017,
+    "visible": {
+      "base_T0": 20017,
+      "base_T3": 20017,
+      "base_T4": 20017
+    },
+    "bones": 76,
+    "materials": 2
+  },
+  "restDrift": 0.0,
+  "source": {
+    "spec": "Tools/AssetStudio/specs/characters/npc_ebe.json",
+    "base": "ArtSource/Hero/hero_base.blend"
+  }
+}

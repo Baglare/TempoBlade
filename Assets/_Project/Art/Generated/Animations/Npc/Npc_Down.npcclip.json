@@ -1,0 +1,36 @@
+{
+  "schema": "tb.npcclip.manifest/1",
+  "clip": "Npc_Down",
+  "character": "",
+  "role": "down",
+  "length": 1.2,
+  "fps": 30,
+  "frames": 36,
+  "loop": false,
+  "events": {},
+  "metrics": {
+    "frames": 37,
+    "footMissMax": 0.0008,
+    "footBelowRest": 0.0,
+    "maxDegPerFrame60": 3.69,
+    "fastest": "RightHandPinky2@5",
+    "errors": []
+  },
+  "exportCheck": {
+    "boneCountA": 52,
+    "boneCountB": 52,
+    "missing": [],
+    "extra": [],
+    "restPosMax": 0.0,
+    "restRotMaxDeg": 0.0,
+    "hierarchyMatch": true,
+    "objectName": "Human.rig.001",
+    "animPosMax": 0.0,
+    "animRotMaxDeg": 0.0,
+    "frames": 37,
+    "ok": true
+  },
+  "identity": "Dusus: sendeler, dizlerinin ustune coker, eller uyluklarda, bas onde. Son kare yarali Hub durusudur.",
+  "spec": "Tools/AssetStudio/specs/npc_clips/Npc_Down.json",
+  "ok": true
+}

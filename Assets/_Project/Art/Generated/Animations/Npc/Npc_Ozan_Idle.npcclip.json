@@ -1,0 +1,37 @@
+{
+  "schema": "tb.npcclip.manifest/1",
+  "clip": "Npc_Ozan_Idle",
+  "character": "npc_ozan",
+  "role": "hub-idle",
+  "length": 4.0,
+  "fps": 30,
+  "frames": 120,
+  "loop": true,
+  "events": {},
+  "metrics": {
+    "frames": 121,
+    "footMissMax": 0.0008,
+    "footBelowRest": 0.0,
+    "loopSeamDeg": 0.0,
+    "maxDegPerFrame60": 1.66,
+    "fastest": "LeftForeArm@4",
+    "errors": []
+  },
+  "exportCheck": {
+    "boneCountA": 52,
+    "boneCountB": 52,
+    "missing": [],
+    "extra": [],
+    "restPosMax": 0.0,
+    "restRotMaxDeg": 0.0,
+    "hierarchyMatch": true,
+    "objectName": "Human.rig.001",
+    "animPosMax": 0.0,
+    "animRotMaxDeg": 0.0,
+    "frames": 121,
+    "ok": true
+  },
+  "identity": "Sazi calar: sag el sapta, sol el gogusteki tekneye vurur; dizlerle tempo tutar, bas ritme egilir.",
+  "spec": "Tools/AssetStudio/specs/npc_clips/Npc_Ozan_Idle.json",
+  "ok": true
+}

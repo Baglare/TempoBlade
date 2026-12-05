@@ -1,0 +1,209 @@
+{
+ "schema": "tb.npcclip/1",
+ "clip": "Npc_Lilith_Idle",
+ "character": "npc_lilith",
+ "role": "hub-idle",
+ "length": 6.0,
+ "fps": 30,
+ "loop": true,
+ "identity": "Kollari gogsunun altinda kavusmus, dimdik ve neredeyse kipirtisiz. Dongude bir an sag eli hancere atilir gibi acilir, bas keskin doner; hemen kendini durdurur.",
+ "pose": {
+  "Spine2": [
+   2,
+   0,
+   0
+  ],
+  "Head": [
+   3,
+   0,
+   0
+  ]
+ },
+ "hips": [
+  -0.01,
+  0,
+  0
+ ],
+ "arms": {
+  "L": {
+   "hand": [
+    0.14,
+    0.17,
+    1.27
+   ],
+   "pole": [
+    -0.6,
+    -0.2,
+    -1
+   ]
+  },
+  "R": {
+   "hand": [
+    -0.14,
+    0.13,
+    1.3
+   ],
+   "pole": [
+    0.6,
+    -0.2,
+    -1
+   ]
+  }
+ },
+ "aim": {
+  "L": {
+   "fingers": [
+    1,
+    0,
+    0
+   ],
+   "palm": [
+    0,
+    -1,
+    0
+   ]
+  },
+  "R": {
+   "fingers": [
+    -1,
+    0,
+    0
+   ],
+   "palm": [
+    0,
+    -1,
+    0
+   ]
+  }
+ },
+ "curl": {
+  "L": 0.7,
+  "R": 0.7
+ },
+ "keys": [
+  {
+   "at": 0.0,
+   "feet": {
+    "R": [
+     0.02,
+     0.06,
+     0
+    ]
+   },
+   "footRot": {
+    "R": [
+     0,
+     0,
+     -10
+    ]
+   }
+  },
+  {
+   "at": 0.56,
+   "feet": {
+    "R": [
+     0.02,
+     0.06,
+     0
+    ]
+   },
+   "footRot": {
+    "R": [
+     0,
+     0,
+     -10
+    ]
+   }
+  },
+  {
+   "at": 0.6,
+   "curl": {
+    "R": 0.1
+   },
+   "bones": {
+    "Head": [
+     0,
+     0,
+     -14
+    ]
+   },
+   "arms": {
+    "R": {
+     "hand": [
+      -0.1,
+      0.2,
+      1.27
+     ],
+     "pole": [
+      0.6,
+      -0.2,
+      -1
+     ]
+    }
+   },
+   "feet": {
+    "R": [
+     0.02,
+     0.06,
+     0
+    ]
+   },
+   "footRot": {
+    "R": [
+     0,
+     0,
+     -10
+    ]
+   }
+  },
+  {
+   "at": 0.66,
+   "curl": {
+    "R": 0.95
+   },
+   "bones": {
+    "Head": [
+     0,
+     0,
+     -12
+    ]
+   },
+   "feet": {
+    "R": [
+     0.02,
+     0.06,
+     0
+    ]
+   },
+   "footRot": {
+    "R": [
+     0,
+     0,
+     -10
+    ]
+   }
+  },
+  {
+   "at": 0.8,
+   "feet": {
+    "R": [
+     0.02,
+     0.06,
+     0
+    ]
+   },
+   "footRot": {
+    "R": [
+     0,
+     0,
+     -10
+    ]
+   }
+  }
+ ],
+ "life": {
+  "breath": 0.6,
+  "breaths": 2,
+  "head": 0.35
+ }
+}

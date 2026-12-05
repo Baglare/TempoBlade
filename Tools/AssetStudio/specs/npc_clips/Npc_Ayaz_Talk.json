@@ -1,0 +1,131 @@
+{
+ "schema": "tb.npcclip/1",
+ "clip": "Npc_Ayaz_Talk",
+ "character": "npc_ayaz",
+ "role": "hub-talk",
+ "length": 4.0,
+ "fps": 30,
+ "loop": true,
+ "identity": "Ders verir gibi: sol el avuc yukari, olculu, kisa; kilic yerinde.",
+ "pose": {
+  "Spine2": [
+   1,
+   0,
+   0
+  ]
+ },
+ "arms": {
+  "L": {
+   "hand": [
+    -0.22,
+    0.28,
+    1.12
+   ],
+   "pole": [
+    -0.6,
+    -0.6,
+    -1
+   ]
+  },
+  "R": {
+   "hand": [
+    0.1,
+    0.32,
+    1.08
+   ],
+   "pole": [
+    1,
+    0,
+    -0.2
+   ]
+  }
+ },
+ "aim": {
+  "L": {
+   "fingers": [
+    0.1,
+    1,
+    0.1
+   ],
+   "palm": [
+    0,
+    0.2,
+    1
+   ]
+  },
+  "R": {
+   "fingers": [
+    -1,
+    0,
+    0
+   ],
+   "palm": [
+    0,
+    0.97,
+    0.25
+   ]
+  }
+ },
+ "curl": {
+  "L": 0.2,
+  "R": 0.85
+ },
+ "keys": [
+  {
+   "at": 0.0,
+   "bones": {
+    "Head": [
+     -3,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "at": 0.3,
+   "arms": {
+    "L": {
+     "hand": [
+      -0.18,
+      0.33,
+      1.2
+     ]
+    }
+   },
+   "bones": {
+    "Head": [
+     2,
+     0,
+     -3
+    ]
+   }
+  },
+  {
+   "at": 0.62,
+   "arms": {
+    "L": {
+     "hand": [
+      -0.25,
+      0.27,
+      1.1
+     ]
+    }
+   },
+   "curl": {
+    "L": 0.5
+   },
+   "bones": {
+    "Head": [
+     -4,
+     0,
+     0
+    ]
+   }
+  }
+ ],
+ "life": {
+  "breath": 0.7,
+  "breaths": 2,
+  "head": 0.6
+ }
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "tb.npcclip.manifest/1",
+  "clip": "Npc_Elyra_CombatIdle",
+  "character": "npc_elyra",
+  "role": "combat-idle",
+  "length": 1.6,
+  "fps": 30,
+  "frames": 48,
+  "loop": true,
+  "events": {},
+  "metrics": {
+    "frames": 49,
+    "footMissMax": 0.0,
+    "footBelowRest": 0.0,
+    "loopSeamDeg": 0.0,
+    "maxDegPerFrame60": 0.21,
+    "fastest": "LeftShoulder@13",
+    "errors": []
+  },
+  "exportCheck": {
+    "boneCountA": 52,
+    "boneCountB": 52,
+    "missing": [],
+    "extra": [],
+    "restPosMax": 0.0,
+    "restRotMaxDeg": 0.0,
+    "hierarchyMatch": true,
+    "objectName": "Human.rig.001",
+    "animPosMax": 0.0,
+    "animRotMaxDeg": 0.0,
+    "frames": 49,
+    "ok": true
+  },
+  "identity": "Savas: cokuk, iki hancer onde, hafif yaylanma.",
+  "spec": "Tools/AssetStudio/specs/npc_clips/Npc_Elyra_CombatIdle.json",
+  "ok": true
+}

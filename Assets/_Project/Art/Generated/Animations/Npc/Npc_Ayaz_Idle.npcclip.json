@@ -1,0 +1,37 @@
+{
+  "schema": "tb.npcclip.manifest/1",
+  "clip": "Npc_Ayaz_Idle",
+  "character": "npc_ayaz",
+  "role": "hub-idle",
+  "length": 7.2,
+  "fps": 30,
+  "frames": 216,
+  "loop": true,
+  "events": {},
+  "metrics": {
+    "frames": 217,
+    "footMissMax": 0.0008,
+    "footBelowRest": -0.0,
+    "loopSeamDeg": 0.0,
+    "maxDegPerFrame60": 16.84,
+    "fastest": "LeftHandPinky3@180",
+    "errors": []
+  },
+  "exportCheck": {
+    "boneCountA": 52,
+    "boneCountB": 52,
+    "missing": [],
+    "extra": [],
+    "restPosMax": 0.0,
+    "restRotMaxDeg": 0.0,
+    "hierarchyMatch": true,
+    "objectName": "Human.rig.001",
+    "animPosMax": 0.0,
+    "animRotMaxDeg": 0.0,
+    "frames": 217,
+    "ok": true
+  },
+  "identity": "Kilic ucu yerde, sag el kabzada. Sol eli sayar: dokuz vurusluk dongude sekiz kez kapanir, dokuzuncuda acik kalir ve basi kalkar (hic getirilmeyen dokuzuncu form).",
+  "spec": "Tools/AssetStudio/specs/npc_clips/Npc_Ayaz_Idle.json",
+  "ok": true
+}

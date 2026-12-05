@@ -1,0 +1,212 @@
+{
+ "schema": "tb.npcclip/1",
+ "clip": "Npc_Silahtar_IdleFree",
+ "character": "npc_silahtar",
+ "role": "hub-idle-free",
+ "length": 5.0,
+ "fps": 30,
+ "loop": true,
+ "identity": "Eli pervazdan cektikten sonra: kurtulan eli onunde, avucu kendine donuk; parmaklari yavasca acip kapatir, bakar, indirir.",
+ "pose": {
+  "Spine2": [
+   -3,
+   0,
+   0
+  ]
+ },
+ "arms": {
+  "L": {
+   "hand": [
+    -0.27,
+    0.06,
+    0.95
+   ],
+   "pole": [
+    -0.3,
+    -1,
+    0
+   ]
+  },
+  "R": {
+   "hand": [
+    0.24,
+    0.06,
+    0.95
+   ],
+   "pole": [
+    0.3,
+    -1,
+    0
+   ]
+  }
+ },
+ "curl": {
+  "L": 0.85,
+  "R": 0.3
+ },
+ "aim": {
+  "L": {
+   "fingers": [
+    0,
+    1,
+    0.15
+   ],
+   "palm": [
+    1,
+    0,
+    0
+   ]
+  },
+  "R": {
+   "fingers": [
+    0.05,
+    0.15,
+    -1
+   ],
+   "palm": [
+    -1,
+    0,
+    0
+   ]
+  }
+ },
+ "keys": [
+  {
+   "at": 0.0
+  },
+  {
+   "at": 0.15
+  },
+  {
+   "at": 0.32,
+   "arms": {
+    "R": {
+     "hand": [
+      0.16,
+      0.3,
+      1.24
+     ],
+     "pole": [
+      0.6,
+      -0.6,
+      -1
+     ]
+    }
+   },
+   "aim": {
+    "R": {
+     "fingers": [
+      0,
+      0.3,
+      1
+     ],
+     "palm": [
+      0,
+      -1,
+      0.2
+     ]
+    }
+   },
+   "curl": {
+    "R": 0.1
+   },
+   "bones": {
+    "Head": [
+     -16,
+     0,
+     -8
+    ]
+   }
+  },
+  {
+   "at": 0.45,
+   "arms": {
+    "R": {
+     "hand": [
+      0.16,
+      0.3,
+      1.24
+     ],
+     "pole": [
+      0.6,
+      -0.6,
+      -1
+     ]
+    }
+   },
+   "aim": {
+    "R": {
+     "fingers": [
+      0,
+      0.3,
+      1
+     ],
+     "palm": [
+      0,
+      -1,
+      0.2
+     ]
+    }
+   },
+   "curl": {
+    "R": 0.85
+   },
+   "bones": {
+    "Head": [
+     -16,
+     0,
+     -8
+    ]
+   }
+  },
+  {
+   "at": 0.58,
+   "arms": {
+    "R": {
+     "hand": [
+      0.16,
+      0.3,
+      1.24
+     ],
+     "pole": [
+      0.6,
+      -0.6,
+      -1
+     ]
+    }
+   },
+   "aim": {
+    "R": {
+     "fingers": [
+      0,
+      0.3,
+      1
+     ],
+     "palm": [
+      0,
+      -1,
+      0.2
+     ]
+    }
+   },
+   "curl": {
+    "R": 0.15
+   },
+   "bones": {
+    "Head": [
+     -15,
+     0,
+     -8
+    ]
+   }
+  },
+  {
+   "at": 0.78
+  }
+ ],
+ "life": {
+  "breath": 1.0,
+  "breaths": 2,
+  "head": 0.6
+ }
+}

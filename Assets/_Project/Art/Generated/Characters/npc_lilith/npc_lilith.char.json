@@ -1,0 +1,667 @@
+{
+  "schema": "tb.char.manifest/1",
+  "id": "npc_lilith",
+  "displayName": "Lilith",
+  "kind": "npc",
+  "enemyType": null,
+  "prefab": null,
+  "faction": "npc",
+  "height": 1.87,
+  "unityScale": 1.0,
+  "fbx": "npc_lilith.fbx",
+  "skeleton": "mixamorig52",
+  "rootObject": "Human.rig",
+  "forms": [
+    "base"
+  ],
+  "modules": [
+    {
+      "name": "Head",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 3976,
+      "tags": [
+        "head"
+      ]
+    },
+    {
+      "name": "Hair",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 5714,
+      "tags": [
+        "head",
+        "cloth"
+      ]
+    },
+    {
+      "name": "HairLong",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 2412,
+      "tags": [
+        "cloth"
+      ]
+    },
+    {
+      "name": "Horns",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 462,
+      "tags": [
+        "horn",
+        "head",
+        "glow"
+      ]
+    },
+    {
+      "name": "Earrings",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 224,
+      "tags": [
+        "head"
+      ]
+    },
+    {
+      "name": "Body",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 7175,
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "name": "Bodice",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 3138,
+      "tags": [
+        "cloth"
+      ]
+    },
+    {
+      "name": "Tattoo",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 156,
+      "tags": [
+        "glow"
+      ]
+    },
+    {
+      "name": "Sleeves",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1616,
+      "tags": [
+        "cloth"
+      ]
+    },
+    {
+      "name": "ElbowSpikes",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 448,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Belt",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 964,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Skirt",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1764,
+      "tags": [
+        "cloth",
+        "skirt"
+      ]
+    },
+    {
+      "name": "Boots",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 4196,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Weapons",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 520,
+      "tags": [
+        "weapon",
+        "glow"
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "slot": "NP_Astral",
+      "shader": "crystal",
+      "textures": {
+        "baseColor": "Textures/T_npc_lilith_astral_BaseColor.png",
+        "normal": "Textures/T_npc_lilith_astral_Normal.png",
+        "mra": "Textures/T_npc_lilith_astral_MRA.png",
+        "emission": "Textures/T_npc_lilith_astral_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 3.0
+      },
+      "texelsPerMeter": 3086.7,
+      "size": 512,
+      "uvFill": 0.339,
+      "bakedFill": 0.503
+    },
+    {
+      "slot": "NP_Main",
+      "shader": "cloth",
+      "textures": {
+        "baseColor": "Textures/T_npc_lilith_main_BaseColor.png",
+        "normal": "Textures/T_npc_lilith_main_Normal.png",
+        "mra": "Textures/T_npc_lilith_main_MRA.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0
+      },
+      "texelsPerMeter": 657.0,
+      "size": 2048,
+      "uvFill": 0.645,
+      "bakedFill": 0.753
+    },
+    {
+      "slot": "NP_Skin",
+      "shader": "skin",
+      "textures": {
+        "baseColor": "Textures/T_npc_lilith_skin_BaseColor.png",
+        "normal": "Textures/T_npc_lilith_skin_Normal.png",
+        "mra": "Textures/T_npc_lilith_skin_MRA.png",
+        "emission": "Textures/T_npc_lilith_skin_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0,
+        "emissionByTier": [
+          0.0,
+          0.9,
+          1.8,
+          3.2,
+          4.0
+        ]
+      },
+      "texelsPerMeter": 831.7,
+      "size": 1024,
+      "uvFill": 0.487,
+      "bakedFill": 0.531
+    }
+  ],
+  "lightSignature": {
+    "kind": "npc",
+    "where": "hancerler + toka + gozler",
+    "color": "#a855f7"
+  },
+  "weaponObjects": [],
+  "glowObjects": [],
+  "eyeGlowByTier": [
+    0.0,
+    0.9,
+    1.8,
+    3.2,
+    4.0
+  ],
+  "clothBones": [
+    {
+      "name": "TabardF_1",
+      "parent": "mixamorig:Hips",
+      "chain": "TabardF",
+      "group": "TabardF",
+      "index": 0,
+      "length": 0.2528,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "TabardF_2",
+      "parent": "TabardF_1",
+      "chain": "TabardF",
+      "group": "TabardF",
+      "index": 1,
+      "length": 0.3127,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "TabardF_3",
+      "parent": "TabardF_2",
+      "chain": "TabardF",
+      "group": "TabardF",
+      "index": 2,
+      "length": 0.2551,
+      "stiffness": 0.05,
+      "damping": 0.18,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SkirtL_A_1",
+      "parent": "mixamorig:Hips",
+      "chain": "SkirtL_A",
+      "group": "SkirtL",
+      "index": 0,
+      "length": 0.208,
+      "stiffness": 0.06,
+      "damping": 0.2,
+      "gravity": 0.85,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SkirtL_A_2",
+      "parent": "SkirtL_A_1",
+      "chain": "SkirtL_A",
+      "group": "SkirtL",
+      "index": 1,
+      "length": 0.206,
+      "stiffness": 0.06,
+      "damping": 0.2,
+      "gravity": 0.85,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SkirtL_B_1",
+      "parent": "mixamorig:Hips",
+      "chain": "SkirtL_B",
+      "group": "SkirtL",
+      "index": 0,
+      "length": 0.2079,
+      "stiffness": 0.06,
+      "damping": 0.2,
+      "gravity": 0.85,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "SkirtL_B_2",
+      "parent": "SkirtL_B_1",
+      "chain": "SkirtL_B",
+      "group": "SkirtL",
+      "index": 1,
+      "length": 0.206,
+      "stiffness": 0.06,
+      "damping": 0.2,
+      "gravity": 0.85,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "CoatB_A_1",
+      "parent": "mixamorig:Hips",
+      "chain": "CoatB_A",
+      "group": "CoatB",
+      "index": 0,
+      "length": 0.2649,
+      "stiffness": 0.06,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "CoatB_A_2",
+      "parent": "CoatB_A_1",
+      "chain": "CoatB_A",
+      "group": "CoatB",
+      "index": 1,
+      "length": 0.3365,
+      "stiffness": 0.06,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "CoatB_A_3",
+      "parent": "CoatB_A_2",
+      "chain": "CoatB_A",
+      "group": "CoatB",
+      "index": 2,
+      "length": 0.3269,
+      "stiffness": 0.06,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "CoatB_B_1",
+      "parent": "mixamorig:Hips",
+      "chain": "CoatB_B",
+      "group": "CoatB",
+      "index": 0,
+      "length": 0.2647,
+      "stiffness": 0.06,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "CoatB_B_2",
+      "parent": "CoatB_B_1",
+      "chain": "CoatB_B",
+      "group": "CoatB",
+      "index": 1,
+      "length": 0.3438,
+      "stiffness": 0.06,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "CoatB_B_3",
+      "parent": "CoatB_B_2",
+      "chain": "CoatB_B",
+      "group": "CoatB",
+      "index": 2,
+      "length": 0.3269,
+      "stiffness": 0.06,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "CoatB_C_1",
+      "parent": "mixamorig:Hips",
+      "chain": "CoatB_C",
+      "group": "CoatB",
+      "index": 0,
+      "length": 0.2648,
+      "stiffness": 0.06,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "CoatB_C_2",
+      "parent": "CoatB_C_1",
+      "chain": "CoatB_C",
+      "group": "CoatB",
+      "index": 1,
+      "length": 0.3367,
+      "stiffness": 0.06,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "CoatB_C_3",
+      "parent": "CoatB_C_2",
+      "chain": "CoatB_C",
+      "group": "CoatB",
+      "index": 2,
+      "length": 0.3268,
+      "stiffness": 0.06,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 60
+    },
+    {
+      "name": "HairLong_1",
+      "parent": "mixamorig:Neck",
+      "chain": "HairLong",
+      "group": "HairLong",
+      "index": 0,
+      "length": 0.1868,
+      "stiffness": 0.25,
+      "damping": 0.25,
+      "gravity": 0.6,
+      "radius": 0.03,
+      "maxAngle": 35
+    },
+    {
+      "name": "HairLong_2",
+      "parent": "HairLong_1",
+      "chain": "HairLong",
+      "group": "HairLong",
+      "index": 1,
+      "length": 0.2022,
+      "stiffness": 0.25,
+      "damping": 0.25,
+      "gravity": 0.6,
+      "radius": 0.03,
+      "maxAngle": 35
+    },
+    {
+      "name": "HairLong_3",
+      "parent": "HairLong_2",
+      "chain": "HairLong",
+      "group": "HairLong",
+      "index": 2,
+      "length": 0.2002,
+      "stiffness": 0.25,
+      "damping": 0.25,
+      "gravity": 0.6,
+      "radius": 0.03,
+      "maxAngle": 35
+    },
+    {
+      "name": "HairF_1",
+      "parent": "mixamorig:Head",
+      "chain": "HairF",
+      "group": "HairF",
+      "index": 0,
+      "length": 0.046,
+      "stiffness": 0.9,
+      "damping": 0.25,
+      "gravity": 0.1,
+      "radius": 0.01,
+      "maxAngle": 16
+    },
+    {
+      "name": "HairF_2",
+      "parent": "HairF_1",
+      "chain": "HairF",
+      "group": "HairF",
+      "index": 1,
+      "length": 0.0517,
+      "stiffness": 0.9,
+      "damping": 0.25,
+      "gravity": 0.1,
+      "radius": 0.01,
+      "maxAngle": 16
+    }
+  ],
+  "extraBones": [],
+  "elite": null,
+  "t4": null,
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.1
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.1
+    },
+    {
+      "bone": "mixamorig:LeftLeg",
+      "radius": 0.075
+    },
+    {
+      "bone": "mixamorig:RightLeg",
+      "radius": 0.075
+    },
+    {
+      "bone": "mixamorig:LeftFoot",
+      "radius": 0.07
+    },
+    {
+      "bone": "mixamorig:RightFoot",
+      "radius": 0.07
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.18
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.17
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.17
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.19
+    }
+  ],
+  "shieldFrames": [],
+  "totals": {
+    "tris": 32765,
+    "visible": {
+      "base_T0": 32765,
+      "base_T3": 32765,
+      "base_T4": 32765
+    },
+    "bones": 73,
+    "materials": 3
+  },
+  "restDrift": 0.0,
+  "source": {
+    "spec": "Tools/AssetStudio/specs/characters/npc_lilith.json",
+    "base": "ArtSource/Hero/hero_base.blend"
+  }
+}

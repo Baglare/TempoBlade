@@ -1,0 +1,145 @@
+{
+ "schema": "tb.npcclip/1",
+ "clip": "Npc_Silahtar_Idle",
+ "character": "npc_silahtar",
+ "role": "hub-idle",
+ "length": 6.0,
+ "fps": 30,
+ "loop": true,
+ "identity": "Sag eli pervazda donmus, hic kipirdamaz (kol IK'si dunyada sabit). Basi elinden kacar; dongude bir kez ona bakar, sol eli balyozu sikar, sonra yine bakmaz.",
+ "pose": {
+  "Spine": [
+   0,
+   0,
+   -6
+  ],
+  "Spine1": [
+   0,
+   0,
+   -4
+  ],
+  "Spine2": [
+   -2,
+   0,
+   0
+  ],
+  "Head": [
+   0,
+   0,
+   12
+  ]
+ },
+ "hips": [
+  0.02,
+  0,
+  -0.01
+ ],
+ "arms": {
+  "L": {
+   "hand": [
+    -0.27,
+    0.06,
+    0.95
+   ],
+   "pole": [
+    -0.3,
+    -1,
+    0
+   ]
+  },
+  "R": {
+   "hand": [
+    0.52,
+    -0.27,
+    1.38
+   ],
+   "pole": [
+    0.3,
+    0.2,
+    -1
+   ]
+  }
+ },
+ "aim": {
+  "L": {
+   "fingers": [
+    0,
+    1,
+    0.15
+   ],
+   "palm": [
+    1,
+    0,
+    0
+   ]
+  },
+  "R": {
+   "fingers": [
+    0.1,
+    -1,
+    0.2
+   ],
+   "palm": [
+    1,
+    0,
+    0
+   ]
+  }
+ },
+ "curl": {
+  "L": 0.85,
+  "R": 0.55
+ },
+ "keys": [
+  {
+   "at": 0.0
+  },
+  {
+   "at": 0.35
+  },
+  {
+   "at": 0.46,
+   "bones": {
+    "Head": [
+     -8,
+     0,
+     -48
+    ],
+    "Neck": [
+     -3,
+     0,
+     -6
+    ]
+   },
+   "curl": {
+    "L": 1.0
+   }
+  },
+  {
+   "at": 0.56,
+   "bones": {
+    "Head": [
+     -9,
+     0,
+     -50
+    ],
+    "Neck": [
+     -3,
+     0,
+     -6
+    ]
+   },
+   "curl": {
+    "L": 1.0
+   }
+  },
+  {
+   "at": 0.7
+  }
+ ],
+ "life": {
+  "breath": 1.2,
+  "breaths": 2,
+  "head": 0.6
+ }
+}
