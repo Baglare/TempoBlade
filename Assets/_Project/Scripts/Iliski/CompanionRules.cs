@@ -1,0 +1,193 @@
+using System;
+using System.Collections.Generic;
+
+/// <summary>Yoldasin rolu (hikaye-temeli §5; kullanici rolleri secti).</summary>
+public enum CompanionRole { ArkadanHasar, Bitirici, HafifDestek }
+
+/// <summary>
+/// Yoldas kurallari (saf C#; iliski-sistemi §5-§7, yazi-masasi-2 §2). Yoldasin gucu iliskiden degil yoldas seviyesinden
+/// gelir; kirginlik ve romantizm savas gucunu degistirmez. Yerden kaldirma yok (kullanici karari 2026-12-05).
+/// </summary>
+public static class CompanionRules
+{
+    /// <summary>Seviye esikleri (deneyim): 1:0, 2:4, 3:10, 4:18, 5:30.</summary>
+    public static readonly float[] LevelXp = { 0f, 4f, 10f, 18f, 30f };
+    public const int MaxLevel = 5;
+
+    public const float XpRoomTogether = 1f;
+    public const float XpKillTogether = 0.2f;
+    public const float XpGuardSurvived = 0.5f;
+
+    public const int RoomTogetherPerRun = 3;
+    public const int KillsTogetherPerRoom = 5;
+    public const float KillTogetherWindow = 3f;
+    public const int GuardsPerRoom = 3;
+    public const int GuardsPerRun = 6;
+    public const int SavesPerRoom = 1;
+    public const int SavesPerRun = 3;
+    /// <summary>Fedakar olum: olumden onceki bu kadar sn icinde koruma ani + kritik yoldas.</summary>
+    public const float SacrificeWindow = 4f;
+    /// <summary>Kritik can orani (koruma +3, fedakar olum kosulu).</summary>
+    public const float CriticalHealth01 = 0.3f;
+    /// <summary>Kurtardi: oyuncunun cani bu oranin altindayken saldirani bitirmek.</summary>
+    public const float SavedPlayerHealth01 = 0.25f;
+
+    public const int FallWindowDays = 5;
+    public const int FallsForGrudge = 3;
+    public const int StreakForGrudge = 3;
+
+    // Imza hamleleri (seviye 5)
+    public const float NareBorrowCooldown = 20f;
+    public const float VesaPauseSeconds = 0.6f;
+    public const float VesaPauseRadius = 3f;
+    public const float OzanLastNoteSeconds = 3f;
+
+    public static CompanionRole RoleOf(string id)
+    {
+        switch (id)
+        {
+            case NpcIds.Nare: return CompanionRole.ArkadanHasar;
+            case NpcIds.Vesa: return CompanionRole.Bitirici;
+            default: return CompanionRole.HafifDestek;
+        }
+    }
+
+    public static int Level(float xp)
+    {
+        int lv = 1;
+        for (int i = 1; i < LevelXp.Length; i++) if (xp + 1e-4f >= LevelXp[i]) lv = i + 1;
+        return lv;
+    }
+
+    public static int Level(NpcBondState s) { return s == null ? 1 : Level(s.companionXp); }
+
+    /// <summary>Seviye ilerledi mi: eklenen deneyimden sonraki seviye (onceki seviyeden buyukse cagiran sahne acabilir).</summary>
+    public static int AddXp(NpcBondState s, float xp)
+    {
+        if (s == null || xp <= 0f) return Level(s);
+        s.companionXp = Math.Min(LevelXp[LevelXp.Length - 1] + 100f, s.companionXp + xp);
+        return Level(s);
+    }
+
+    /// <summary>Kosu basina cagri hakki: herhangi bir yoldas seviye 3'teyse 2, degilse 1.</summary>
+    public static int CallsPerRun(IliskiSaveState all)
+    {
+        if (all == null) return 1;
+        foreach (string id in NpcIds.Companions)
+            if (Level(all.Get(id)) >= 3) return 2;
+        return 1;
+    }
+
+    /// <summary>Yara suresi: 2 gun, seviye 4'te 1 gun.</summary>
+    public static int InjuryDays(int level) { return level >= 4 ? 1 : 2; }
+
+    public static bool IsInjured(NpcBondState s, int dayIndex) { return s != null && s.injuredThroughDay >= dayIndex; }
+
+    /// <summary>Cagrilabilir: acilmis ve yarali degil (kirginlik cagriyi engellemez, ilke 2).</summary>
+    public static bool Available(NpcBondState s, int dayIndex) { return s != null && s.unlocked && !IsInjured(s, dayIndex); }
+
+    /// <summary>Yaraliysa kac gun kaldi (bugun dahil); degilse 0.</summary>
+    public static int InjuredDaysLeft(NpcBondState s, int dayIndex)
+    {
+        return s == null || s.injuredThroughDay < dayIndex ? 0 : s.injuredThroughDay - dayIndex + 1;
+    }
+
+    /// <summary>
+    /// Yoldas dustu (olmez): dusus gununden sonra InjuryDays gun daha yarali (dusus gunu kosusu zaten biter). Son 5 gunde
+    /// ucuncu dususse "Beni hep one atiyorsun" kirginligi baslar; basladiysa true.
+    /// </summary>
+    public static bool Fall(NpcBondState s, int dayIndex)
+    {
+        if (s == null) return false;
+        int days = InjuryDays(Level(s));
+        s.injuredThroughDay = Math.Max(s.injuredThroughDay, dayIndex + days);
+        s.fallDays.Add(dayIndex);
+        s.fallDays.RemoveAll(d => d <= dayIndex - FallWindowDays);
+        IliskiRules.Remember(s, MemoryKinds.Dustu, dayIndex);
+        if (s.fallDays.Count >= FallsForGrudge) return IliskiRules.StartGrudge(s, "hep-one-atiyorsun", dayIndex);
+        return false;
+    }
+
+    /// <summary>Imza hamlesi seviye 5'te.</summary>
+    public static bool SignatureUnlocked(NpcBondState s) { return Level(s) >= MaxLevel; }
+
+    /// <summary>Rolun ikinci hamlesi seviye 2'de (Nare delici atis, Vesa ikinci bitirme, Ozan ikinci sarki).</summary>
+    public static bool SecondMoveUnlocked(NpcBondState s) { return Level(s) >= 2; }
+
+    public static bool IsSacrificialDeath(float deathTime, float lastGuardTime, bool companionCriticalAtGuard, bool killedByInterposedHit)
+    {
+        if (killedByInterposedHit) return true;
+        return lastGuardTime > -1000f && deathTime - lastGuardTime <= SacrificeWindow && companionCriticalAtGuard;
+    }
+}
+
+/// <summary>
+/// Kosu ici yoldas sayaci (saf; kosu basinda yeni). Cagri hakki, oda ve kosu sinirlari, imza kullanimi.
+/// </summary>
+public class CompanionRunState
+{
+    public int callsAllowed = 1;
+    public int callsUsed;
+    /// <summary>Siradaki odaya cagrilan (kapida secilen) yoldas; bos = yok.</summary>
+    public string pendingCall = "";
+    /// <summary>Bu odadaki yoldas; bos = yok.</summary>
+    public string activeCompanion = "";
+    public readonly List<string> calledThisRun = new List<string>();
+    public int roomsTogether;
+    public int guardsThisRun;
+    public int savesThisRun;
+    public int bondThisRun;
+    public bool lastNoteUsed;
+    // oda
+    public int guardsThisRoom, savesThisRoom, killsTogetherThisRoom, finishesThisRoom;
+    public bool companionDownThisRoom;
+
+    public bool CanCall => callsUsed < callsAllowed;
+
+    public void BeginRoom()
+    {
+        guardsThisRoom = savesThisRoom = killsTogetherThisRoom = finishesThisRoom = 0;
+        companionDownThisRoom = false;
+    }
+
+    /// <summary>Kapida secilen cagriyi odaya baslatir: hak dusulur. Basladiysa yoldas kimligi.</summary>
+    public string ConsumeCall()
+    {
+        if (string.IsNullOrEmpty(pendingCall) || !CanCall) { pendingCall = ""; activeCompanion = ""; return ""; }
+        activeCompanion = pendingCall;
+        pendingCall = "";
+        callsUsed++;
+        if (!calledThisRun.Contains(activeCompanion)) calledThisRun.Add(activeCompanion);
+        return activeCompanion;
+    }
+
+    public bool TryCountGuard()
+    {
+        if (guardsThisRoom >= CompanionRules.GuardsPerRoom || guardsThisRun >= CompanionRules.GuardsPerRun) return false;
+        guardsThisRoom++;
+        guardsThisRun++;
+        return true;
+    }
+
+    public bool TryCountSave()
+    {
+        if (savesThisRoom >= CompanionRules.SavesPerRoom || savesThisRun >= CompanionRules.SavesPerRun) return false;
+        savesThisRoom++;
+        savesThisRun++;
+        return true;
+    }
+
+    public bool TryCountKillTogether()
+    {
+        if (killsTogetherThisRoom >= CompanionRules.KillsTogetherPerRoom) return false;
+        killsTogetherThisRoom++;
+        return true;
+    }
+
+    public bool TryCountRoomTogether()
+    {
+        if (roomsTogether >= CompanionRules.RoomTogetherPerRun) return false;
+        roomsTogether++;
+        return true;
+    }
+}

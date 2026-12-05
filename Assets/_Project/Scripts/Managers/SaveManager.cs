@@ -357,6 +357,10 @@ public class SaveData
     //    eski kayitta bos kurulur ve PediaRules.Backfill eski kayittan cikarilabilenleri bir kez doldurur (schema). ──
     public TempoPediaSaveState pedia = new TempoPediaSaveState();
 
+    // ── Iliski ve NPC'ler (3C; Docs/design/iliski-sistemi.md, yazi-masasi-2.md §1-§2). Eklemeli: eski kayitta bos kurulur,
+    //    her NPC Yabanci ve bag 0 baslar (surum artmaz). ──
+    public IliskiSaveState iliski = new IliskiSaveState();
+
     /// <summary>
     /// Belirtilen silahın yükseltme seviyesini döndürür (0 .. WeaponRarityRules.MaxLevel).
     /// </summary>
@@ -465,6 +469,10 @@ public class SaveData
         if (pedia == null)
             pedia = new TempoPediaSaveState();
         pedia.Ensure();
+
+        if (iliski == null)
+            iliski = new IliskiSaveState();
+        iliski.Ensure();
 
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.Gold);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.WeaponMaterial);

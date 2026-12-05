@@ -1,0 +1,140 @@
+# Silahtar — Demirci. Ses: gür, kısa, emir verir gibi; şefkatini işle gösterir, sözle değil.
+# Sağ eli hâlâ doğum odasının kapı pervazında, saniyede donmuş. Tek elle döver.
+
+[gundelik]
+- Ağır mı? Ağır olmalı.
+- Tek elle de olur. Bak.
+- Kapıya yaslanma. Hâlâ tutuyorum.
+- Demir bağırmaz. Dövülür. Sen de öyle ol.
+- Kılıcını getir. Yüzünden belli, köreltmişsin.
+- Örs soğuk. İyi. Sıcak örs aceleyi sever.
+- Bir vuruş, bir nefes. İkisini karıştırma.
+- Kim vurdu sana? Söyleme. Kılıçtan okurum.
+- Ağzımda yirmi yıllık bir küfür var. Hâlâ doğru anı bekliyor.
+- Bana bakma öyle. Elimi merak ediyorsan sor.
+- Demirci olmak için iki el gerekir derler. Derler.
+- Muhafız gibi durma. Yürü. Kapıyı ben tutuyorum.
+- Kıvılcım gözüne gelirse kırpma. Kırparsan demir kaçar.
+- Sabah yok burada. Ben yine sabah gibi kalkıyorum.
+- Ebe'yi yorma. Bana gel, beni yor.
+- Bıçak iyi ama sap çürük. Hep öyledir. Herkes bıçağa bakar.
+- O ozan yine şarkı söylüyor. Kulağımda örsten başka ses istemem. Yine de söylesin.
+- Tavlama taşını getirmişsin. Akıllısın. Bazen.
+- Kırılırsa yeniden döveriz. Kırılmayan şey öğretmez.
+- Kılıç seni değil, sen kılıcı taşıyacaksın. Unutma.
+- Ateş istiyor. Sen de bir şey iste. Konuş.
+
+[gundelik kademe=guven]
+- O gece arkamda bir kadın doğuruyordu. Önümde kırk kalkan vardı. Ben kalkanlara baktım.
+- Eşim yoktu. Kılıcım vardı. Bir de o kadının yemini.
+
+[gundelik kademe=yakinlik]
+- İki elle dövmeyi unutmuşum sanırdım. Rüyamda hâlâ iki elle dövüyorum.
+
+[gundelik durum=kirgin]
+- Demiri dinlemiyorsun. Beni de dinleme.
+- İşini yaparım. Konuşmam.
+- Örse yaklaşma. Bugün değil.
+
+# --------------------------------------------------------------- altın
+
+[altin tanidik]
+* Kristal alevli ocağın başında iri bir adam. Sağ kolu arkaya doğru gergin, eli görünmeyen bir şeye yapışık.
+Kimsin? Hayır, dur. Biliyorum. Gözlerin onun gözleri.
+Silahtar. Demirci de diyebilirsin. Kılıcın varsa getir. Yoksa da gel, bir tane bulalım.
+? Elin neden öyle? => bag+10 ani:tanisma
+= Sonra. Önce kılıç.
+? Silahını döver misin? => bag+10 ani:tanisma
+= Döverim. Tek elle. Bak, öğren, sorma.
+
+[altin guven]
+* Silahtar örsün başında duruyor; çekici indiriyor, kaldırmıyor.
+O gece kapının önündeydim. Doğum odasının kapısı.
+Arkamda o kadın vardı. Senin annen. Önümde sarayın muhafızları; taç onu istiyordu, bebeği istiyordu.
+Kapıyı tuttum. Elim pervaza değdi. Saniye durdu.
+Yirmi yıldır tutuyorum. Kapı hâlâ kapalı çünkü ben tutuyorum.
+? Bırakırsan ne olur? => bag+3
+= Oda çözülür. Neyi çözeceğini bilmiyorum. Bilmediğim kapıyı açmam.
+? Ona yemin mi ettin? => bag+3 ani:agir-an
+= Taca değil, o kadına yemin ettim. Taç başka kapılar bulur. O kadının bir kapısı vardı.
+
+[altin yakinlik]
+* Silahtar sesini alçaltıyor. Bu onda ilk.
+Bir şey soracağım. Cevabını bilmiyorsan uydurma.
+Kaçabildi mi?
+? Kaçtı. Beni o büyüttü. => bag+3
+= ... Kaçtı.
+= * Çekiç örsün üstünde duruyor. Uzun süre.
+= Kapıyı boşuna tutmamışım demek.
+? Bilmiyorum. => bag+3
+= Dürüst. İyi. Bilmediğimi taşımaya alıştım.
+
+[altin baglilik]
+* Silahtar elini sana gösteriyor. Pervazla eli arasında bir parmak boşluk yok; demir ve deri aynı soğukta.
+Şövalye yenildi. Heroine kaçabilmişti. Benim işim bitti.
+Elimi çekersem kapı çözülür. Ne olacağını sen söyle. Bu kapı bundan sonra senin.
+? Çek elini. => gorev:3 pervaz:cek
+= * Bir çatırtı. Hub'ın merkezindeki ışık bir kademe açılıyor.
+= Ah. İki el. Unutmamışım.
+= Bundan sonra örste iki elle dururum. Silahın biraz daha iyi tutar. O kadar.
+? Bırakma. Tut. => gorev:3 pervaz:birak
+= Tutarım. Yirmi yıl tuttum.
+= * Silahtar sol eliyle demir eldivenini çıkarıyor, doğduğun odaya bırakıyor.
+= O eldiven senin. Bir gün bırakmak istersen, o eldiveni giy ve kapıyı sen tut.
+
+[altin barisma]
+Kılıcı getirdin.
+* Bakıyor. Uzun süre.
+İyi. Bu demiri dinledin. Gel, otur.
+
+[altin kapinin-iki-yani]
+* Veşa Hub'ın gölgesinden çıkıyor. Silahtar çekici bırakıyor.
+Silahtar: O gece içeri giren sendin.
+Veşa: Bendim.
+Silahtar: Bebeği almadın.
+Veşa: Emir korumaktı. Bilmiyordum.
+Silahtar: Ben de bilmiyordum. Kapıyı senden tuttum.
+* Uzun bir sessizlik. Sonra Silahtar elini, donmuş elini, Veşa'ya doğru yarım uzatıyor. Veşa dokunmuyor ama geri de çekilmiyor.
+
+# --------------------------------------------------------------- gümüş
+
+[gumus pervaz-1]
+Neden hep burada durduğumu soracaksın. Yüzünden belli.
+? Neden hep burada duruyorsun? => gorev:1
+= Çünkü kapı burada. Görmüyorsun ama burada.
+= Buradan bir adım atarsam elim kopar ya da kapı açılır. İkisini de istemiyorum. Şimdilik.
+
+[gumus sovalye-yenildi]
+* Silahtar örsün başında donup kalmış.
+Kapıyı hâlâ tutuyor mu, demiş.
+O adamla birlikte büyüdük. O taca kaldı, ben o kadına.
+Heroine kaçabilmişti. Duydun mu? Kaçabilmişti.
+? Duydum. => gorev:2 ani:agir-an
+= O zaman ben de duydum.
+
+[gumus ilk-uyandirma]
+Uyandırdın. Demir konuştu. Çoğu insan duymaz, sen duydun.
+Başarısız olursa üzülme. Demir bazen hayır der.
+
+[gumus kirgin:demiri-dinlemiyorsun]
+Üçüncü kez zorladın. Bugün.
+Demiri dinlemiyorsun. Ben de seni dinlemeyeceğim bir süre.
+Yarın gel. Örs soğusun. Sen de soğu.
+
+[gumus kirgin:heroine-oldu]
+* Silahtar sana bakmıyor. Örse bakıyor.
+Kapıyı yirmi yıl onun için tuttum.
+Annesinin kılıcını getir. Ondan sonra konuşuruz. Belki.
+
+[gumus form-secimi]
+Bir kalbini seçtin. Öbürü sustu.
+Kılıç değişmez. Tutuş değişir. Getir, tutuşuna göre döverim.
+
+[gumus arasi-ebe]
+Ebe'nin saçı beyazlamış. Bu saniyede kimse yaşlanmaz. O yaşlanıyor.
+Ben elimi çekmezsem o tutmaya devam edecek. Biliyorum.
+Bırakmayı ilk kez düşünüyorum.
+
+[gumus ozan-dizesi]
+O çocuk bir dize söyledi: "Kapıyı tutan elin, yirmi yıllık kışı." Benim hakkımda.
+Kışı neyse. El doğru.

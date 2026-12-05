@@ -20,7 +20,9 @@ public class HubInteractable : MonoBehaviour
         OpenPulseRoom,
         OpenSealAltar,
         // Yeni degerler HEP sona: sahnelerde tamsayi olarak saklanir.
-        OpenTempoPedia
+        OpenTempoPedia,
+        TalkNpc,        // 3C: Hub NPC'si ile konusma (HubNpc bileseni)
+        OpenTraining    // 3C: Ayaz'in Egitim Alani (TrainingArea)
     }
 
     [Header("Settings")]
@@ -173,10 +175,24 @@ public class HubInteractable : MonoBehaviour
                 // Ebe'nin defteri (TempoPedia, 2B): istasyon calisma aninda kurulur (TempoPediaStation); ayni tus kapatir.
                 TempoPediaPanel.Toggle();
                 break;
+
+            case InteractionType.TalkNpc:
+                GetComponent<HubNpc>()?.Talk();
+                break;
+
+            case InteractionType.OpenTraining:
+                TrainingArea.Toggle();
+                break;
         }
     }
 
     private float messageUntil;
+
+    /// <summary>Varsayilan yaziyi yeniden kurar (NPC adi / bekleyen konusma isareti degisince; 3C).</summary>
+    public void RefreshPrompt()
+    {
+        if (promptTMP != null && messageUntil <= 0f) promptTMP.text = GetDefaultPromptText();
+    }
 
     /// <summary>Prompt yazisini kisa sure bir mesajla degistirir (sure dolunca varsayilan yazi geri gelir).</summary>
     private void ShowTemporaryMessage(string message, float seconds)
@@ -282,6 +298,11 @@ public class HubInteractable : MonoBehaviour
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Mühür Sunağı";
             case InteractionType.OpenTempoPedia:
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Ebe'nin Defteri";
+            case InteractionType.TalkNpc:
+                HubNpc npc = GetComponent<HubNpc>();
+                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] " + (npc != null ? npc.PromptLabel : "KonuÅŸ");
+            case InteractionType.OpenTraining:
+                return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] " + (TrainingArea.Running ? "EÄŸitimi BÄ±rak" : "EÄŸitim AlanÄ±");
             default:
                 return $"[{TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Interact))}] Etkileşim";
         }

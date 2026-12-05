@@ -1,0 +1,199 @@
+# Veşa — yoldaş (bitirici), şeytan romantizm adayı. Ses: ağır, az konuşan, kuru, suçluluk taşıyan.
+# O gece Demon King'in emriyle bebeği almak üzereydi ve duraksadı. Hançeri ne vurdu ne kınına girdi.
+# İlk günlerde gerçekten satırı yok. Savaşta tek hece: "Bitti."
+
+[gundelik]
+- ...
+- ...
+- Ayakta mısın. İyi.
+- Gölge sıcak. Sen de dene.
+- Hı.
+- Bıçağın körelmiş. Silahtar'a götür. Ben gitmem.
+- Sağ ayağın geride kalıyor. Bir gün seni öldürür.
+- Konuşmam gerekmiyor. Buradayım.
+- Nare çok konuşuyor. İkimizin yerine.
+- Uyumuyorum. Bekliyorum.
+- Bu saniyenin bir kokusu var. Demir ve süt.
+- Hançer ağır değil. Kını ağır.
+
+[gundelik kademe=guven]
+- Bugün kimseyi öldürmedim. Henüz.
+- Seni izliyorum. Kötü bir şey değil.
+- O gece de böyle sessizdi. Sonra ağladın. Bebekler ağlar. Ben duraksadım.
+- Bana bir şey sorma. Sorarsan cevap veririm. O yüzden sorma.
+- Ozan'ın şarkısında bir yer var. Orada susuyor. Orayı seviyorum.
+
+[gundelik kademe=yakinlik]
+- Bir kez daha önüme geçme. Ya da geç. Ben arkanda olurum.
+- Sen hiç duraksamıyorsun. Bazen dur. Bir saniye. Benim için.
+- Kalbinin biri benim halkım gibi atıyor. Diğeri sen.
+- Uykumda hançeri kınına sokuyorum. Uyanınca hâlâ elimde.
+
+[gundelik durum=romantik]
+- ...
+- Yaşıyorsun. İyi.
+- Buradayım. Hep buradaydım.
+
+[gundelik durum=kirgin]
+- ...
+- Hayır.
+- Bana yalan söyleme bir daha. Hiç.
+
+[gundelik durum=yarali]
+- Düştüm. Oluyor.
+- İki gün. Sonra yine gölgedeyim.
+
+# --------------------------------------------------------------- savaş (tek hece)
+
+[savas olay=cagri]
+- ...
+
+[savas olay=bitti]
+- Bitti.
+
+[savas olay=duraksama]
+- ...Şimdi.
+
+[savas olay=dustu]
+- ...
+
+[savas olay=koruma]
+- ...
+
+[savas olay=kurtardi]
+- Bitti.
+
+[savas olay=bekler]
+- ...
+
+# --------------------------------------------------------------- altın
+
+[altin tanidik]
+* Form seçiminden sonra Hub'ın gölgesinde biri var. Hep oradaymış gibi.
+...
+Seni tanıyorum. Sen beni tanımıyorsun.
+Veşa. O gece odadaydım.
+? Ne yapıyordun orada? => bag+10 ani:tanisma
+= Seni alacaktım.
+= * Hançerin kabzasına bakıyor.
+= Almadım.
+? ... => bag+10 ani:tanisma
+= İyi. Susmayı biliyorsun.
+
+[altin guven]
+* Veşa ilk kez yüzüne bakarak konuşuyor.
+Neden önüme geçtin?
+Ben senin için duraksamadım bile. Ya da duraksadım. Bilmiyorum hangisi.
+? Sen de geçerdin. => bag+3
+= Geçmezdim. Belki. Geçerdim.
+? Bilmiyorum. Geçtim işte. => bag+3 ani:agir-an
+= Bilmiyorsun. Ben de o gece bilmiyordum. Belki aynı şeyi yaptık.
+
+[altin yakinlik]
+* Veşa hançeri çıkarıyor, sana gösteriyor. Kınsız.
+Bunu yirmi yıldır böyle taşıyorum. Ne vurdum ne soktum.
+Duraksamamın nedenini söyleyeceğim. Bir kez.
+Ağladın. Ben bebeklerin ağlamasını bilmiyordum. Halkımda bebekler ağlamaz, hırlar. Sen ağladın.
+? Ben de duraksardım. => aday sonra:altin:romantizm-kal
+= * Veşa bir şey söylemiyor. Çok uzun. Sonra elini senin elinin üstüne koyuyor. Çekmiyor.
+? Sana teşekkür ederim. => dostluk ani:agir-an
+= Teşekkür etme. Duraksadım sadece. Bunu bir iyilik sanma.
+
+[altin romantizm-kal]
+* Veşa elini çekmiyor ama sıkmıyor da. Sana bırakıyor.
+Çekebilirsin. Ben duraksarım. Bunu iyi bilirim.
+? Kal. => romantizm
+= ...
+= * Başını hafifçe eğiyor. Hub'a döndüğün her seferde yapacağı gibi.
+? Elini bırak. => dostluk
+= Bıraktım.
+= * Bir adım geri çekiliyor. Yine gölgede, yine arkanda.
+
+[altin baglilik]
+* Veşa hançeri tutuyor. Emir kâğıdı yanında, açık.
+"Bebeği koru."
+Yirmi yıl ihanet ettim sandım. Emre uymuşum.
+? Artık sok onu. => gorev:3
+= * Hançer kınına giriyor. Ses çok küçük. Hub'ın gölgeleri bir an kımıldıyor.
+= Bitti.
+= * Hançeri doğduğun odaya bırakıyor.
+
+[altin fedakar]
+Neden?
+* Uzun bir sessizlik.
+Ben o gece duraksadım. Sen hiç duraksamadın.
+
+[altin barisma]
+Tamam.
+* Başını sallıyor. Bir kez.
+
+[altin ayrilik]
+İkinci kez.
+Ben ikinciyi bilirim. Duraksarım. Bu sefer geri.
+Arkanda olurum yine. Başka türlü.
+
+[altin borc]
+Düştüm. Senin için.
+Borç değil. Ama bir şey iste benden. Yaparım.
+? Bir dahaki odada önce sen bitir. => soz:vesa-bitirsin
+= Bitiririm.
+
+[altin soguk-kirik-boynuz]
+* Veşa Kırık Boynuz'u görüyor. Bir süre uzak duruyor; sonra yaklaşıyor.
+Babamızın kaybettiği silah. Sen kırdın.
+Anladım. Kırılan boynuz bir yük bırakıyor. Sen taşıyorsun.
+
+# --------------------------------------------------------------- gümüş
+
+[gumus emir-kagidi]
+* Veşa'nın elinde mühürlü bir kâğıt. Mühür kırılmamış.
+Komutanın düşürdüğü bu. O gecenin emri.
+Okumadım. Okuyamıyorum. Sen oku.
+? Okuyorum. => gorev:1 sonra:gumus:emir-okundu
+= * Kâğıdı sana uzatıyor. Elleri titremiyor; bu daha kötü.
+
+[gumus emir-okundu]
+* Kâğıtta iki satır. "Bebeği koru... ve kalbini bana getir, yıldız onunla atar."
+Ne yazıyor?
+? "Bebeği koru." Ve kalbini getir. => gorev:2 ani:agir-an bayrak:emir-okundu
+= ...Koru.
+= Ben emre uymuşum. İkinci satırı da duydum. İkisi de doğru.
+? "Bebeği getir" yazıyor. => kirgin:yalan
+= Yalan.
+= * Kâğıdı elinden alıyor. Bir şey söylemiyor.
+
+[gumus kirgin:yalan]
+Yalan söyledin.
+Herkes yalan söyler. Sen söylemezdin sanmıştım.
+Bir odada beni koru. Konuşmadan. Sonra bakarız.
+
+[gumus kirgin:sus]
+Beni süs diye mi getirdin?
+Üç oda. Hiç bitirecek biri bırakmadın. Ben bitiririm. Bırak da bitireyim.
+
+[gumus kirgin:hep-one-atiyorsun]
+Beni öne attın. Ben arkadan giderim.
+Bir kez beni koru. Sonra unuturum. Belki.
+
+[gumus kirgin:demonking-oldu]
+* Veşa sana bakmıyor.
+Onu öldürdün. O beni yarattı. Kötüydü. Halkı içindi.
+İkisi de doğru. Biri seni affetmek istemiyor.
+
+[gumus form-secimi]
+Kana teslim ettiysen: ben duraksadım. Sen duraksama.
+Boynuzu kırdıysan... bir süre uzak dururum. Sonra dönerim.
+
+[gumus romantizm-nare]
+Nare.
+İyi. O güneşte sıcak. Ben gölgede.
+Ben arkanda olurum yine.
+
+[gumus arasi-nare]
+O beni gördü. O gece. Duraksadığımı.
+Kimseye söylemedi. Bilmiyorum neden. Ona borçluyum. Söyleme ona.
+
+[gumus ozan-dizesi]
+Ozan beni şarkısına koymuş. "Kınına girmeyen bir hançer, ağlayan bir bebeğe bakar."
+...
+İyi bir dize.
