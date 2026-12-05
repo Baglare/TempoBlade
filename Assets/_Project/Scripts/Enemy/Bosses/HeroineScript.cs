@@ -145,9 +145,23 @@ public sealed class HeroineScript : ParentScript
     private int strikesDone;
     private EnemyBrainState lastState;
     private bool sawCommit;
-    private float echoAt = -1f;
+    private float echoAt = -1f; // bekleyen yankinin guvenlik suresi (yanki cozulunce -1)
+    private int echoThreat;
     private Vector2 echoPoint;
-    private LineRenderer echoRing;
+    private GameObject echoLine;
+    private static readonly Color EchoGold = new Color(1f, 0.85f, 0.6f, 0.9f);
+
+    private void OnEnable() { StrikeEcho.OnEchoResolved += EchoResolved; }
+    private void OnDisable() { StrikeEcho.OnEchoResolved -= EchoResolved; }
+
+    private void EchoResolved(EnemyBase owner, int threat, bool landed)
+    {
+        if (threat == 0 || threat != echoThreat) return;
+        echoThreat = 0;
+        echoAt = -1f;
+        EchoStrikes++;
+        if (echoLine != null) Destroy(echoLine);
+    }
 
     protected override void BuildPhase3()
     {
@@ -243,9 +257,14 @@ public sealed class HeroineScript : ParentScript
                     sawCommit = true;
                     if (Form.hasEcho && strikesDone == 1)
                     {
-                        echoAt = now + Mathf.Max(0.05f, Form.echoDelay) + m.LeadSeconds;
+                        float delay = Mathf.Max(0.05f, Form.echoDelay) + m.LeadSeconds;
                         echoPoint = Boss.Player != null ? (Vector2)Boss.Player.position : (Vector2)transform.position;
-                        ShowEcho();
+                        echoThreat = Boss.ScheduleScriptEcho(echoPoint, 1.25f, Form.move, delay, EchoGold);
+                        if (echoThreat != 0)
+                        {
+                            echoAt = now + delay + 1.5f; // StrikeEcho kendi adil tabaniyla uzatabilir; guvenlik payi
+                            ShowEcho();
+                        }
                     }
                 }
                 lastState = st;
@@ -274,11 +293,12 @@ public sealed class HeroineScript : ParentScript
         return Form.move;
     }
 
-    // 7. ay yankisi: ilk vurusun indigi yere ikinci capadan, kisa halkayla gosterilen ikinci vurus (kendi kucuk surumu).
+    // 7. ay yankisi: ilk vurusun indigi yere ikinci capadan ikinci vurus. Vurus ve yerde dolan hayalet StrikeEcho'nun (3A);
+    // burada yalniz ikinci capadan inen cizgi.
     private void ShowEcho()
     {
         GameObject g = Piece("Yanki");
-        echoRing = Ring(g.transform, echoPoint, 1.25f, new Color(1f, 0.85f, 0.6f, 0.9f), 0.08f);
+        echoLine = g;
         if (Anchors.TryGetValue(Form.echoAnchor, out Vector2 from))
         {
             LineRenderer l = g.AddComponent<LineRenderer>();
@@ -295,10 +315,9 @@ public sealed class HeroineScript : ParentScript
     private void TickEcho(float now)
     {
         if (echoAt < 0f || now < echoAt) return;
+        // Guvenlik: yanki cozulmeden sure doldu (sahip olduyse StrikeEcho zaten kapatir); zincir takilmasin.
         echoAt = -1f;
-        EchoStrikes++;
-        Boss.ScriptAreaHit(echoPoint, 1.25f, Form.move);
-        SupportPulseVisualUtility.SpawnPulse(echoPoint, 0.15f, 1.25f, 0.25f, new Color(1f, 0.85f, 0.6f, 0.9f));
-        if (echoRing != null) Destroy(echoRing.transform.parent.gameObject);
+        echoThreat = 0;
+        if (echoLine != null) Destroy(echoLine);
     }
 }

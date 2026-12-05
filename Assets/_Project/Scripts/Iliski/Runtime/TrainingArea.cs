@@ -9,8 +9,8 @@ using UnityEngine.UI;
 /// Bir yanki (Enemy_Melee'nin hasarsiz, yavaslatilmis kopyasi; TempoPediaTrials ile ayni yol) Heroine'in saldiri formlarini
 /// sirayla oynar: formun araligi yankinin saldiri araligidir. Her Parry ya da kacis (Clash kazanci dahil) siradaki formu acar
 /// ve formu kayda yazar (IliskiRules.LearnForm); vurulursan ayni form tekrarlar, temiz seri sifirlanir. Sekiz form art arda
-/// temiz giderse Ayaz'in "Sozunu kestin" kirginligi biter. Formlar IHeroineFormChain'den gelir: 3F baglayana dek YER TUTUCU
-/// (HeroineForms.Placeholder, Dokuz Ay tablosu).
+/// temiz giderse Ayaz'in "Sozunu kestin" kirginligi biter. Formlar IHeroineFormChain'den gelir: Heroine faz 3'un (3F) Dokuz Ay
+/// zinciriyle ayni veri (HeroineForms.Current).
 /// </summary>
 public class TrainingArea : MonoBehaviour
 {
@@ -356,8 +356,7 @@ public class TrainingArea : MonoBehaviour
         hudCount = HudText(box, 40f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright, new Vector2(650f, -22f), new Vector2(140f, 50f));
         hudCount.alignment = TextAlignmentOptions.TopRight;
         TMP_Text hint = HudText(box, 13f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim, new Vector2(28f, -104f), new Vector2(760f, 18f));
-        hint.text = (HeroineForms.UsingPlaceholder ? "Formlar yer tutucu (Heroine dövüşü bağlanınca gerçeği gelir). " : "")
-            + "Parry ya da kaçış formu geçirir. Bırakmak için Esc.";
+        hint.text = "Parry ya da kaçış formu geçirir. Bırakmak için Esc.";
     }
 
     private void RefreshHud()

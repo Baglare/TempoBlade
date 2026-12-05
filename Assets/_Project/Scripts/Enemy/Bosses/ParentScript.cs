@@ -35,6 +35,10 @@ public abstract class ParentScript : BossScript
     /// <summary>Test icin: zincir basladiginda, Pencere acildiginda ve kapandiginda.</summary>
     public Action<ParentScript> OnChainStarted, OnWindowOpened, OnWindowClosed;
 
+    /// <summary>Entegrasyon (3C hikaye olaylari): faz 3 basladi / Pencere sonucu yazildi. Her ebeveyn icin; dinleyen kopru.</summary>
+    public static event Action<ParentScript> Phase3Began;
+    public static event Action<ParentScript, ParentWindowOutcome> WindowRecorded;
+
     protected readonly List<GameObject> setPieces = new List<GameObject>();
     private Transform setRoot;
 
@@ -98,6 +102,7 @@ public abstract class ParentScript : BossScript
             Window.BeginChain();
             bool shifted = ShiftFor(2);
             BuildPhase3();
+            Phase3Began?.Invoke(this);
             StartCoroutine(MomentThenChain());
             return 0.6f + (shifted ? ArenaShiftRules.ShiftExtraSeconds : 0f);
         }
@@ -214,6 +219,7 @@ public abstract class ParentScript : BossScript
     {
         RouteFlow.ApplyParentWindow(FirstParent, o);
         LastWeaponGranted = ParentWeapons.Grant(WeaponId, o);
+        WindowRecorded?.Invoke(this, o);
     }
 
     // ── sahne parcalari (oda nesnesinin disinda: arena degisimi onlari silmez) ──

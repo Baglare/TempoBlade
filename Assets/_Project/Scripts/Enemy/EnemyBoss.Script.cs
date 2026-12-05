@@ -158,15 +158,20 @@ public partial class EnemyBoss
     }
 
     /// <summary>
-    /// Senaryo alan vurusu (Heroine'in 7. ay yankisi): oyuncu yaricap icindeyse alan yolundan (yalniz kacinma) hamle hasariyla.
-    /// Hamle verilmezse surenin ya da gecerli fazin ilk hamlesinin hasari kullanilir.
+    /// Senaryo yankisi (Heroine'in 7. ay yankisi): 3A'nin ortak yanki yardimcisiyla (StrikeEcho) kurulur; kendi tehdit kimligi,
+    /// adil uyari tabani ve yerde dolan hayaleti vardir. Alan yolundan (yalniz kacinma), hamle hasariyla. Hamle verilmezse
+    /// gecerli hamle. Tehdit kimligini doner (0 = kurulamadi).
     /// </summary>
-    public void ScriptAreaHit(Vector2 center, float radius, string moveId)
+    public int ScheduleScriptEcho(Vector2 center, float radius, string moveId, float delay, Color color)
     {
-        if (dead) return;
+        if (dead) return 0;
         AttackDefinition m = FindMove(moveId) ?? CurrentMove;
-        if (m == null) return;
-        StrikeArea(center, radius, m);
+        if (m == null) return 0;
+        return StrikeEcho.Schedule(this, new StrikeEcho.EchoStrike
+        {
+            shape = StrikeEcho.Shape.Circle, origin = center, reach = radius, damage = MoveDamage(m),
+            parryable = false, motion = (AttackMotion)m.motionIndex, color = color,
+        }, delay);
     }
 
     /// <summary>Hamle tanimi (gecerli fazin listesinde; yoksa null).</summary>

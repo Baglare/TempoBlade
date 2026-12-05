@@ -194,8 +194,16 @@ public static partial class Program
         Check("7 temiz form barismaz", a.Get(NpcIds.Ayaz).Grudging);
         t2.Defended(a, 2);
         Check("8 temiz form barisir", !a.Get(NpcIds.Ayaz).Grudging && a.Get(NpcIds.Ayaz).pending.Contains("altin:barisma"));
-        Eq("gecici form listesi 8 saldiri", 8, HeroineForms.AttackFormCount(HeroineForms.Current));
-        Check("dokuzuncu aciklik", HeroineForms.Current.Get(8).IsOpening && HeroineForms.UsingPlaceholder);
+        Eq("form listesi 8 saldiri", 8, HeroineForms.AttackFormCount(HeroineForms.Current));
+        Check("dokuzuncu aciklik", HeroineForms.Current.Get(8).IsOpening && HeroineForms.Current.Count == 9);
+        // Entegrasyon: Egitim Alani 3F'nin zincirini okur (tek kaynak): cumleler, yanki ve dort atlayis ayni.
+        var chain3F = HeroineFormChain.Default();
+        bool same = true;
+        for (int i = 0; i < chain3F.Count; i++) same &= HeroineForms.AttackForm(HeroineForms.Current, i).sentence == chain3F[i].line;
+        Check("egitim formlari 3F cumleleriyle ayni", same);
+        Check("7. form yanki, 8. form dort atlayis", HeroineForms.AttackForm(HeroineForms.Current, 6).kind == "yanki"
+            && HeroineForms.AttackForm(HeroineForms.Current, 7).kind == "dortlu-atlayis");
+        Check("aciklik cumlesi 3F'nin Pencere cumlesi", HeroineForms.Current.Get(8).sentence == HeroineFormChain.WindowLine);
         Check("formlar arasi bekleme 1,4 -> 0,6", Near(1.4f, HeroineForms.AttackForm(HeroineForms.Current, 0).gapSeconds)
             && Near(0.6f, HeroineForms.AttackForm(HeroineForms.Current, 7).gapSeconds));
 

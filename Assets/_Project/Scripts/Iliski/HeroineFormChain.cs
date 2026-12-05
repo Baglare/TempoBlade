@@ -14,8 +14,9 @@ public struct HeroineFormInfo
 }
 
 /// <summary>
-/// Formlarin tek kaynagi: Egitim Alani (3C) ve Heroine faz 3 (3F) ayni veriyi okur. 3F kendi varligini kurunca
-/// <see cref="HeroineForms.Source"/>'a atar; atanana kadar gecici liste (belgedeki tablo) kullanilir.
+/// Formlarin tek kaynagi: Egitim Alani (3C) ve Heroine faz 3 (3F) ayni veriyi okur: 3F'nin Dokuz Ay zinciri
+/// (HeroineFormChain; varlik Resources/Bosses/HeroineFormChain). Varlik Dalga3Kopru ile <see cref="HeroineForms.Source"/>'a
+/// atanir; atanmadiysa (saf testler) 3F'nin kod varsayilani.
 /// </summary>
 public interface IHeroineFormChain
 {
@@ -25,12 +26,11 @@ public interface IHeroineFormChain
 
 public static class HeroineForms
 {
-    /// <summary>3F'nin zinciri (entegrasyonda atanir). null iken gecici liste.</summary>
+    /// <summary>3F'nin varliktan okunan zinciri (Dalga3Kopru atar). null iken 3F'nin kod varsayilani.</summary>
     public static IHeroineFormChain Source { get; set; }
-    public static IHeroineFormChain Current => Source ?? Placeholder;
-    public static bool UsingPlaceholder => Source == null;
+    public static IHeroineFormChain Current => Source ?? Default;
 
-    public static readonly IHeroineFormChain Placeholder = new PlaceholderChain();
+    public static readonly IHeroineFormChain Default = new HeroineFormsFromChain(HeroineFormChain.Default());
 
     /// <summary>Saldiri formlari (aciklik haric) sirasiyla; Egitim Alani bunlari ogretir.</summary>
     public static int AttackFormCount(IHeroineFormChain chain)
@@ -51,25 +51,6 @@ public static class HeroineForms
             if (k++ == attackIndex) return f;
         }
         return default;
-    }
-
-    private sealed class PlaceholderChain : IHeroineFormChain
-    {
-        private static readonly HeroineFormInfo[] Forms =
-        {
-            new HeroineFormInfo { month = 1, name = "Uzaktan atılma", kind = "atilma", gapSeconds = 1.4f, sentence = "İlk ay seni bilmiyordum. Yalnız yoruluyordum." },
-            new HeroineFormInfo { month = 2, name = "Havadan iniş", kind = "inis", gapSeconds = 1.3f, sentence = "İkinci ay sabahları kılıcımı tutamadım." },
-            new HeroineFormInfo { month = 3, name = "Dönen ikili", kind = "ikili", gapSeconds = 1.2f, sentence = "Üçüncü ay kimseye söylemedim. Ona bile." },
-            new HeroineFormInfo { month = 4, name = "Üçlü zincir", kind = "uclu", gapSeconds = 1.1f, sentence = "Dördüncü ay kıpırdadın. Savaş masasında güldüm." },
-            new HeroineFormInfo { month = 5, name = "Duraklayan vuruş", kind = "gecikmeli", gapSeconds = 1.0f, sentence = "Beşinci ay sana ad aradım... hepsi silah adıydı." },
-            new HeroineFormInfo { month = 6, name = "Geniş yay", kind = "genis-yay", gapSeconds = 0.9f, sentence = "Altıncı ay zırhım kapanmadı. Ben de çıkardım." },
-            new HeroineFormInfo { month = 7, name = "Yankı", kind = "yanki", gapSeconds = 0.8f, sentence = "Yedinci ay öğrendim: ikisi de seni istiyordu." },
-            new HeroineFormInfo { month = 8, name = "Dört atlayış", kind = "dortlu-atlayis", gapSeconds = 0.6f, sentence = "Sekizinci ay... kaçacak yer aradım. Senin için. Senin için!" },
-            new HeroineFormInfo { month = 9, name = "Açıklık", kind = "aciklik", gapSeconds = 0f, sentence = "Dokuzuncu ay geldin. Ve ben seni bir kez bile..." },
-        };
-
-        public int Count => Forms.Length;
-        public HeroineFormInfo Get(int index) { return index >= 0 && index < Forms.Length ? Forms[index] : default; }
     }
 }
 

@@ -71,6 +71,7 @@ SRC=(
   "Iliski/DialogueBook.cs"
   "Iliski/DialogueEffects.cs"
   "Iliski/HeroineFormChain.cs"
+  "Iliski/HeroineFormsFromChain.cs"
   "Iliski/IliskiDirector.cs"
   "Iliski/NpcConversation.cs"
   "Enemy/Ors/AnvilTally.cs"
