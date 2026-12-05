@@ -302,6 +302,13 @@ public class TempoSettingsPanel : MonoBehaviour
             CombatCallout.ResetLearned();
             if (SaveManager.Instance != null) SaveManager.Instance.Save();
         });
+        ToggleRow(content, "Donan saniye (yeni tehditte dur)", TempoSettings.DonanSaniye, v => TempoSettings.DonanSaniye = v);
+        ActionRow(content, "Gösterilen donan saniyeler", "Yeniden göster", () =>
+        {
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.data : null;
+            DonanSaniyeRules.ResetShown(TempoPediaBook.State, d != null ? d.totalRunsPlayed : 0);
+            if (SaveManager.Instance != null) SaveManager.Instance.Save();
+        });
         ToggleRow(content, "İmleci pencerede tut", TempoSettings.ConfineCursor, v => TempoSettings.ConfineCursor = v);
         ToggleRow(content, "Odak kaybında duraklat", TempoSettings.PauseOnFocusLoss, v => TempoSettings.PauseOnFocusLoss = v);
     }

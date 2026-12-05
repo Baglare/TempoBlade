@@ -81,6 +81,7 @@ Sınır: öğrenme sayaçları en çok 20'de durduğu için geriye dönük sayı
 ## 3B'ye kalanlar
 
 - Bütün alıştırma izleri (Temel Savaş dışındakiler: silah başına, düşman başına, Önsezi, Saptırma için mermili yankı).
+  **3B durumu (2026-12-05):** "Donan Saniye" izi eklendi: yedi düşman alıştırması (Saptırma dahil, mermili yankı Atılgan) ve an notları (`PediaGate.Moment`). Ayrıntı `donan-saniye.md`. Silah başına ve Önsezi izleri hâlâ yok.
 - Yankının kendine ait görünüşü (şimdi düşmanın kendisi; "hayalet" malzemesi yok).
 - Düşman/boss sayfalarına ölüm hamlesine göre ayrışan notlar (hamle kaydı tutuluyor: `deathMoves`; metinler henüz hamleye göre ayrışmıyor).
 - Ebe NPC'si ve kürsünün yeri (3C ile).

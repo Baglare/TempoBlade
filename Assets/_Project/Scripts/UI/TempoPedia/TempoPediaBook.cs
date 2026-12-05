@@ -216,6 +216,7 @@ public class TempoPediaBook : MonoBehaviour
             case CombatFactKind.BloodAccept: key = PediaRules.KeyBloodAccept; break;
             case CombatFactKind.ProjectileReflectHit: key = PediaRules.KeyDeflect; break;
             case CombatFactKind.DoubleBreak: key = PediaRules.KeyDoubleBreak; break; // her zaman ikincil olgu
+            case CombatFactKind.BalanceBroken: key = PediaRules.KeyBalanceBreak; break; // 3B: Muhafiz alistirmasi
             case CombatFactKind.DamageTaken:
             case CombatFactKind.HeavyDamageTaken:
                 if (f.depth == 0) NoteHurt(f);
@@ -224,6 +225,14 @@ public class TempoPediaBook : MonoBehaviour
         }
         if (f.depth != 0 && f.kind != CombatFactKind.DoubleBreak) return; // yalniz birincil olgu (tek tehdit, tek sayi)
         Count(key);
+        // 3B alistirmalari: Dash'in neyden kacirdigi (kizil yakin darbe ya da alan). Ayni olgunun ikinci okunusu, yeni olay degil.
+        if ((f.kind == CombatFactKind.Dodge || f.kind == CombatFactKind.LastMomentDodge) && f.threatId != 0)
+        {
+            ThreatRecord r = CombatCore.Threats.Get(f.threatId);
+            if (r == null) return;
+            if (r.info.weight == ThreatWeight.Area) Count(PediaRules.KeyDodgeArea);
+            else if (!r.info.parryable && !r.info.isProjectile) Count(PediaRules.KeyDodgeRed);
+        }
     }
 
     /// <summary>Onsezi okumalari: sistemin kendi sayacindaki artis (sayac kosu basinda sifirlanir; dusus yeni taban olur).</summary>
@@ -306,4 +315,22 @@ public class TempoPediaBook : MonoBehaviour
 
     /// <summary>Dis kaynaklarin (panel, alistirma) degisiklik bildirimi.</summary>
     public static void NotifyChanged() => Changed?.Invoke();
+
+    /// <summary>
+    /// Dis kaynagin deftere yazmasi (3B donan saniye): yeni yazilan satir olagan yoldan duyurulur ("DEFTERE YAZILDI").
+    /// Defter calismiyorsa (kayitsiz sahne) yalniz yazar.
+    /// </summary>
+    public static void Write(Action<TempoPediaSaveState> change, bool announce = true)
+    {
+        if (change == null) return;
+        if (instance == null)
+        {
+            change(State);
+            Changed?.Invoke();
+            return;
+        }
+        instance.BeginChange();
+        change(State);
+        instance.EndChange(true, announce);
+    }
 }
