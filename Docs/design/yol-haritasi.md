@@ -152,7 +152,7 @@ NPC kadrosu ve kimlikleri (`hikaye-temeli.md` şablonuyla), ilişki olayları (t
 - **3E Denge 2. tur:** elit, mini boss, boss ve hedef koşu süresi.
 
 ## Dalga 4 — Yayın hazırlığı (eski aşama 10)
-1. Yeni görünüm build'e girer; F8 ve eski görünüm kalkar (V1 koruma kuralının sonu).
+1. Yeni görünüm build'e girer; F8 ve eski görünüm kalkar (V1 koruma kuralının sonu). **Yarısı yapıldı (2026-12-05):** yeni görünüm oyun build'inde çalışıyor ve varsayılan; F8 eski görünüme geçirir. Varlıklar build'de `AstralAssetRegistry` (Resources) üzerinden yüklenir; Astral pipeline URP ayıklamasına `AstralBuild` etiketiyle girer. Build: `work/entegre/build-a.sh ÇIKTI` (A kopyası, kayıt klasörü `TempoBlade_Studio`), duman testi `-tbSmoke DOSYA` (menü → hub → oda, gizli masaüstünde 0 hata). Kalan: F8 ve eski görünümün kaldırılması.
 2. Performans: oda açılışı, uzun oynanış, build, GPU skinning kararı.
 3. Bilinen kusurlar: büyük kılıçta kapanan kombo penceresi, köşede sıkışma, çaprazda 15° sapma, nişanı dönmeden saldıran düşman, kare sıçraması, ayak kayması, T4 okunurluğu ve diğerleri.
 4. Senin onayınla ana projeye geçiş (önce commit'siz kullanıcı değişiklikleri, ayrı kopyada birleştirme denemesi, kayıt yedeği, build).
