@@ -146,8 +146,11 @@ public class TempoPediaTrials : MonoBehaviour
         TempoPediaBook.NotifyChanged();
         PlayerCombat player = FindAnyObjectByType<PlayerCombat>();
         if (player != null) CombatCallout.Show(TempoPediaBook.CalloutTrialDone, player.transform.position + Vector3.up * 2.6f);
-        PediaTrial next = PediaRules.NextTrial(TempoPediaCatalog.Trials, s);
-        if (hudGoal != null) hudGoal.text = next != null ? "Sıradaki alıştırma deftere yazıldı: " + next.title + "." : "Temel Savaş alıştırmaları bitti.";
+        // Sira yalniz Temel Savas izinde vardir; donan saniye alistirmalari sayfalarina bagli, birbirini acmaz.
+        PediaTrial next = done.track == TempoPediaCatalog.TrackBasic ? PediaRules.NextTrial(TempoPediaCatalog.Trials, s, done.track) : null;
+        if (hudGoal != null)
+            hudGoal.text = next != null ? "Sıradaki alıştırma deftere yazıldı: " + next.title + "."
+                : done.track == TempoPediaCatalog.TrackBasic ? "Temel Savaş alıştırmaları bitti." : "Alıştırma deftere yazıldı.";
         yield return new WaitForSecondsRealtime(1.6f);
         Stop();
     }

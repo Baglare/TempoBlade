@@ -137,8 +137,10 @@ public static partial class Program
     {
         var s = new TempoPediaSaveState();
         IList<PediaTrial> trials = TempoPediaCatalog.Trials;
-        Check("2-3 ornek alistirma", trials.Count >= 2 && trials.Count <= 3, trials.Count.ToString());
-        Eq("ilk siradaki: Parry", TempoPediaCatalog.TrialParry, PediaRules.NextTrial(trials, s)?.id);
+        string basic = TempoPediaCatalog.TrackBasic;
+        int basicCount = trials.Count(t => t.track == basic);
+        Check("Temel Savas: 2-3 ornek alistirma", basicCount >= 2 && basicCount <= 3, basicCount.ToString());
+        Eq("ilk siradaki: Parry", TempoPediaCatalog.TrialParry, PediaRules.NextTrial(trials, s, basic)?.id);
         Check("Dash, Parry bitmeden kapali", !PediaRules.TrialAvailable(TempoPediaCatalog.Trial(TempoPediaCatalog.TrialDash), s));
         Check("Kusursuz da kapali (sira sira)", !PediaRules.TrialAvailable(TempoPediaCatalog.Trial(TempoPediaCatalog.TrialPerfect), s));
         PediaTrial parry = TempoPediaCatalog.Trial(TempoPediaCatalog.TrialParry);
@@ -146,11 +148,11 @@ public static partial class Program
         Check("Parry hedefine Kusursuz da sayilir", PediaRules.TrialCounts(parry, PediaRules.KeyPerfectParry));
         Check("Parry hedefine Dash sayilmaz", !PediaRules.TrialCounts(parry, PediaRules.KeyDodge));
         Check("bitti bir kez yazilir", s.MarkTrialDone(parry.id) && !s.MarkTrialDone(parry.id));
-        Eq("sonra Dash", TempoPediaCatalog.TrialDash, PediaRules.NextTrial(trials, s)?.id);
+        Eq("sonra Dash", TempoPediaCatalog.TrialDash, PediaRules.NextTrial(trials, s, basic)?.id);
         s.MarkTrialDone(TempoPediaCatalog.TrialDash);
-        Eq("sonra Kusursuz", TempoPediaCatalog.TrialPerfect, PediaRules.NextTrial(trials, s)?.id);
+        Eq("sonra Kusursuz", TempoPediaCatalog.TrialPerfect, PediaRules.NextTrial(trials, s, basic)?.id);
         s.MarkTrialDone(TempoPediaCatalog.TrialPerfect);
-        Check("hepsi bitince siradaki yok", PediaRules.NextTrial(trials, s) == null);
+        Check("hepsi bitince siradaki yok", PediaRules.NextTrial(trials, s, basic) == null);
         foreach (PediaTrial t in trials)
         {
             Check("alistirma sayfasi var: " + t.id, TempoPediaCatalog.Pages.Any(pg => pg.trialId == t.id));

@@ -13,15 +13,43 @@ public static class TempoPediaCatalog
 
     public static readonly PediaTrial[] Trials =
     {
-        new PediaTrial { id = TrialParry, track = "Temel Savaş", title = "Parry", goal = "Yankının 3 darbesini Parry'le.",
+        new PediaTrial { id = TrialParry, track = TrackBasic, title = "Parry", goal = "Yankının 3 darbesini Parry'le.",
             counter = PediaRules.KeyParry, alsoCounts = new[] { PediaRules.KeyPerfectParry }, target = 3, echoEnemy = "Enemy_Melee" },
-        new PediaTrial { id = TrialDash, track = "Temel Savaş", title = "Dash", goal = "Yankının 2 darbesinden Dash ile kaç.",
+        new PediaTrial { id = TrialDash, track = TrackBasic, title = "Dash", goal = "Yankının 2 darbesinden Dash ile kaç.",
             counter = PediaRules.KeyDodge, alsoCounts = new[] { PediaRules.KeyLastMomentDodge }, target = 2, requires = TrialParry,
             echoEnemy = "Enemy_Melee" },
-        new PediaTrial { id = TrialPerfect, track = "Temel Savaş", title = "Kusursuz Parry",
+        new PediaTrial { id = TrialPerfect, track = TrackBasic, title = "Kusursuz Parry",
             goal = "Bir darbeyi Kusursuz Parry'le (pencereyi darbenin inişinde aç).",
             counter = PediaRules.KeyPerfectParry, target = 1, requires = TrialDash, echoEnemy = "Enemy_Melee" },
+
+        // 3B "donan saniye": her anin sayfasi kendi alistirmasini tasir (sira yok; sayfa acilinca acik). Docs/design/donan-saniye.md
+        new PediaTrial { id = TrialDeflect, track = TrackMoment, title = "Saptırma", goal = "Atılgan yankısının 2 mermisini Parry'le geri yolla.",
+            counter = PediaRules.KeyDeflect, target = 2, echoEnemy = "Enemy_Dasher" },
+        new PediaTrial { id = TrialSpell, track = TrackMoment, title = "Çember", goal = "Büyücü yankısının 2 büyüsünü Parry'le geri yolla.",
+            counter = PediaRules.KeyDeflect, target = 2, echoEnemy = "Enemy_Caster" },
+        new PediaTrial { id = TrialArea, track = TrackMoment, title = "Halkadan Çık", goal = "Kor yankısının 2 patlamasından Dash ile çık.",
+            counter = PediaRules.KeyDodgeArea, target = 2, echoEnemy = "Enemy_Kamikaze" },
+        new PediaTrial { id = TrialRed, track = TrackMoment, title = "Kızıldan Çık", goal = "Düellocu yankısının 2 kızıl darbesinden Dash ile çık.",
+            counter = PediaRules.KeyDodgeRed, target = 2, echoEnemy = "Enemy_Duelist" },
+        new PediaTrial { id = TrialLine, track = TrackMoment, title = "Çizgiden Çık", goal = "Nişancı yankısının 2 atışından kaç ya da geri yolla.",
+            counter = PediaRules.KeyDodge, alsoCounts = new[] { PediaRules.KeyLastMomentDodge, PediaRules.KeyDeflect }, target = 2,
+            echoEnemy = "Enemy_Deadeye" },
+        new PediaTrial { id = TrialShadow, track = TrackMoment, title = "Siluete Dön", goal = "Suikastçı yankısının 2 atılmasını Parry'le.",
+            counter = PediaRules.KeyParry, alsoCounts = new[] { PediaRules.KeyPerfectParry }, target = 2, echoEnemy = "Enemy_Assassin" },
+        new PediaTrial { id = TrialShield, track = TrackMoment, title = "Yandan Kır",
+            goal = "Muhafız yankısının dengesini kır: yanından ya da arkasından vur.",
+            counter = PediaRules.KeyBalanceBreak, target = 1, echoEnemy = "Enemy_Warden" },
     };
+
+    public const string TrackBasic = "Temel Savaş";
+    public const string TrackMoment = "Donan Saniye";
+    public const string TrialDeflect = "an.saptirma";
+    public const string TrialSpell = "an.buyu";
+    public const string TrialArea = "an.alan";
+    public const string TrialRed = "an.kizil";
+    public const string TrialLine = "an.nisan";
+    public const string TrialShadow = "an.suikast";
+    public const string TrialShield = "an.kalkan";
 
     public static PediaTrial Trial(string id)
     {
@@ -60,8 +88,29 @@ public static class TempoPediaCatalog
         Keepers(all);
         SealedElites(all);
         World(all);
+        Moments(all);
         return all;
     }
+
+    /// <summary>
+    /// 3B: her donan saniye anı, sayfasına Ebe'nin kenar notunu yazar (an gösterilince açılır, öncesinde görünmez) ve
+    /// sayfaya kendi "Dene" alıştırmasını bağlar (sayfanın alıştırması yoksa).
+    /// </summary>
+    private static void Moments(List<PediaPage> all)
+    {
+        foreach (DonanSaniyeAn a in DonanSaniyeRules.Anlar)
+        {
+            PediaPage p = all.Find(x => x.id == a.pageId);
+            if (p == null) continue;
+            p.lines.Add(new PediaLine { gate = PediaGate.Moment, counter = DonanSaniyeRules.LineKey(a.id), voice = PediaVoice.Kenar,
+                text = "Donan saniye: " + a.line });
+            if (string.IsNullOrEmpty(p.trialId) && !string.IsNullOrEmpty(a.trialId)) p.trialId = a.trialId;
+        }
+        // Mekanik sayfaları da ilgili alıştırmayı gösterir (Saptırma sayfasının mermili yankısı 2B'den kalan işti).
+        Get(all, "mekanik.saptirma").trialId = TrialDeflect;
+    }
+
+    private static PediaPage Get(List<PediaPage> all, string id) => all.Find(x => x.id == id);
 
     // Kisa kurucular -------------------------------------------------------------------------------
     private static PediaPage Page(List<PediaPage> all, string id, PediaCategory cat, string title, string subtitle, string openFlag)

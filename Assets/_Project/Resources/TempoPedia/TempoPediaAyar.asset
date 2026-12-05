@@ -17,4 +17,11 @@ MonoBehaviour:
   deathBlameSeconds: 6
   echoEnemies:
   - {fileID: 11400000, guid: 3f788deb4bb1a8741bc5cc8299315635, type: 2}
+  - {fileID: 11400000, guid: a44d1148312093d408c4687639824975, type: 2}
+  - {fileID: 11400000, guid: 67766853c8cd9644d87feb14f5f69192, type: 2}
+  - {fileID: 11400000, guid: 8108b8c762843574cbe210f033a7ed72, type: 2}
+  - {fileID: 11400000, guid: 8c1277e0cc1cac84db3081d2cb3f1c88, type: 2}
+  - {fileID: 11400000, guid: 82a441ac95618fe478ab503461ec2339, type: 2}
+  - {fileID: 11400000, guid: 47963fe3d209ea24d8b15818c3851931, type: 2}
+  - {fileID: 11400000, guid: 1b51088c1a978d343bd0dfc6d302d3d2, type: 2}
   weaponDatabase: {fileID: 11400000, guid: a839c4e42a1a7514ea18c44c986c0e4d, type: 2}

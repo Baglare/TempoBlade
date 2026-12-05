@@ -18,6 +18,11 @@ public enum PediaGate
     Counter = 2,
     /// <summary>"Olum de ogretir": bu dusman seni n. kez oldurunce (n <= deathHintCap).</summary>
     Death = 3,
+    /// <summary>
+    /// 3B "donan saniye": Ebe'nin o anki notu. Sayac "an:&lt;id&gt;" (DonanSaniyeRules.LineKey) 1 olunca yazilir; olum ipucu
+    /// gibi yazilana kadar gorunmez (iz birakmaz: ani bekleten bir hedef olmasin).
+    /// </summary>
+    Moment = 4,
 }
 
 /// <summary>Satirin sesi: Ebe'nin kaydi, kenar notu (olumden dusen) ya da hikaye.</summary>
@@ -231,7 +236,7 @@ public sealed class PediaTrial
     public string requires;
     /// <summary>Yanki kopyasinin turu (EnemySO varlik adi).</summary>
     public string echoEnemy;
-    /// <summary>Egitim kategorisi (Temel Savas, Tempo ve Onsezi, Formlar, Muhurdarlar).</summary>
+    /// <summary>Egitim kategorisi (Temel Savas, Donan Saniye...). Siradaki alistirma ayni izde aranir.</summary>
     public string track;
 }
 
@@ -254,6 +259,10 @@ public static class PediaRules
     public const string KeyTierT3 = "tier.t3";
     public const string KeyRuns = "runs";
     public const string KeyDeaths = "deaths";
+    /// <summary>3B alistirmalari: Parry'lenmeyen (kizil) yakin darbeden ve alan tehdidinden Dash; dusman dengesini kirmak.</summary>
+    public const string KeyDodgeRed = "dodge.red";
+    public const string KeyDodgeArea = "dodge.area";
+    public const string KeyBalanceBreak = "balance";
 
     public static string KillKey(string enemyKey) => "kill:" + enemyKey;
     public static string DeathKey(string enemyKey) => "death:" + enemyKey;
@@ -294,6 +303,10 @@ public static class PediaRules
                 counter = DeathKey(page.enemyKey);
                 need = Math.Max(1, line.deathIndex);
                 break;
+            case PediaGate.Moment:
+                counter = line.counter;
+                need = 1;
+                break;
         }
     }
 
@@ -312,7 +325,7 @@ public static class PediaRules
     public static float Progress(PediaPage page, PediaLine line, TempoPediaSaveState s, PediaTuning tuning)
     {
         if (LineOpen(page, line, s, tuning)) return 1f;
-        if (line == null || line.gate == PediaGate.Open || line.gate == PediaGate.Death) return 0f;
+        if (line == null || line.gate == PediaGate.Open || line.gate == PediaGate.Death || line.gate == PediaGate.Moment) return 0f;
         Requirement(page, line, tuning, out string counter, out int need);
         if (counter == null || need <= 0 || s == null) return 0f;
         return Math.Max(0f, Math.Min(1f, s.Count(counter) / (float)need));
@@ -321,7 +334,7 @@ public static class PediaRules
     /// <summary>Kilitli satir gorunur mu (iz olarak). Olum ipucu, yazilana kadar hic gorunmez: oyuncuya olmeyi hedef yapmaz.</summary>
     public static bool LineVisibleLocked(PediaLine line, PediaTuning tuning)
     {
-        return line != null && line.gate != PediaGate.Death;
+        return line != null && line.gate != PediaGate.Death && line.gate != PediaGate.Moment;
     }
 
     /// <summary>Butun yazili satirlarin kimlikleri (yeni satir algilamasi: once/sonra farki).</summary>
@@ -379,12 +392,12 @@ public static class PediaRules
         return string.IsNullOrEmpty(t.requires) || (s != null && s.TrialDone(t.requires));
     }
 
-    /// <summary>Siradaki (acik ve bitmemis) ilk alistirma; hepsi bittiyse null.</summary>
-    public static PediaTrial NextTrial(IList<PediaTrial> trials, TempoPediaSaveState s)
+    /// <summary>Siradaki (acik ve bitmemis) ilk alistirma; hepsi bittiyse null. track verilirse yalniz o izde.</summary>
+    public static PediaTrial NextTrial(IList<PediaTrial> trials, TempoPediaSaveState s, string track = null)
     {
         if (trials == null) return null;
         foreach (PediaTrial t in trials)
-            if (TrialAvailable(t, s) && (s == null || !s.TrialDone(t.id))) return t;
+            if ((track == null || t.track == track) && TrialAvailable(t, s) && (s == null || !s.TrialDone(t.id))) return t;
         return null;
     }
 

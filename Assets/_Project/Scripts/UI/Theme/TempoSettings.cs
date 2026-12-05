@@ -36,6 +36,7 @@ public static class TempoSettings
     private const string KeyPauseFocus = "TempoBlade.PauseOnFocusLoss";
     private const string KeyShowRanges = "TempoBlade.ShowAttackRanges";
     private const string KeyOnsezi = "TempoBlade.Onsezi";
+    private const string KeyDonanSaniye = "TempoBlade.DonanSaniye";
 
     /// <summary>FPS siniri secenekleri (0 = sinirsiz).</summary>
     public static readonly int[] FpsOptions = { 30, 60, 75, 120, 144, 165, 240, 0 };
@@ -239,6 +240,13 @@ public static class TempoSettings
         set => PlayerPrefs.SetInt(KeyOnsezi, value ? 1 : 0);
     }
 
+    /// <summary>3B donan saniye: yeni tehdit ilk kez uyarinca dunya kisa bir an durur (ilk kosularda). Varsayilan acik.</summary>
+    public static bool DonanSaniye
+    {
+        get => PlayerPrefs.GetInt(KeyDonanSaniye, 1) == 1;
+        set => PlayerPrefs.SetInt(KeyDonanSaniye, value ? 1 : 0);
+    }
+
     public static bool DamageNumbers
     {
         get => PlayerPrefs.GetInt(KeyDamageNumbers, 1) == 1;
@@ -289,7 +297,7 @@ public static class TempoSettings
     public static void ResetToDefaults()
     {
         foreach (string k in new[] { KeyVolume, KeyFullscreen, KeyWindowMode, KeyResW, KeyResH, KeyVSync, KeyFps, KeyQuality,
-                     KeySfx, KeyMusic, KeyMuteBg, KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyCinematic, KeyDamageNumbers, KeyAimAssist, KeyCombatText, KeyCalloutMode, KeyConfine, KeyPauseFocus, KeyShowRanges, KeyOnsezi })
+                     KeySfx, KeyMusic, KeyMuteBg, KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyCinematic, KeyDamageNumbers, KeyAimAssist, KeyCombatText, KeyCalloutMode, KeyConfine, KeyPauseFocus, KeyShowRanges, KeyOnsezi, KeyDonanSaniye })
             PlayerPrefs.DeleteKey(k);
         foreach (AudioGroup g in System.Enum.GetValues(typeof(AudioGroup)))
             PlayerPrefs.DeleteKey(KeyGroupPrefix + g);
