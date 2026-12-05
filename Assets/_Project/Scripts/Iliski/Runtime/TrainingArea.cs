@@ -43,10 +43,15 @@ public class TrainingArea : MonoBehaviour
     }
 
     private bool combatOpened;
+    private bool gateArmed;
     private Transform playerTransform;
 
-    /// <summary>Halkada dovus girdisini acar, cikinca Hub'in Menu durumunu geri koyar (yalniz kendi actigini kapatir).</summary>
-    private void UpdateCombatGate()
+    /// <summary>
+    /// Halkada dovus girdisini acar, cikinca Hub'in Menu durumunu geri koyar (yalniz kendi actigini kapatir). Kapi yalniz
+    /// oyuncu halkaya disaridan YURUYUNCE acilir: Hub'a halkanin icinde dogmak (eski Hub dogus noktasi halkaya 1,6 birim) ya da
+    /// Ayaz yerine otururken halkanin oyuncunun ustune kaymasi dovus durumunu acmaz (entegrasyon bulgusu 2026-12-05).
+    /// </summary>
+    private void UpdateCombatGate(bool ringMoved)
     {
         GameManager gm = GameManager.Instance;
         if (gm == null) return;
@@ -57,7 +62,9 @@ public class TrainingArea : MonoBehaviour
             playerTransform = p.transform;
         }
         bool inside = Vector2.Distance(playerTransform.position, transform.position) <= AttackRadius;
-        if (inside && !combatOpened && gm.CurrentState == GameManager.GameState.Menu)
+        if (!inside) gateArmed = true;
+        else if (ringMoved && !combatOpened) gateArmed = false;
+        if (inside && gateArmed && !combatOpened && gm.CurrentState == GameManager.GameState.Menu)
         {
             gm.SetState(GameManager.GameState.Gameplay);
             combatOpened = true;
@@ -121,8 +128,9 @@ public class TrainingArea : MonoBehaviour
 
     private void Update()
     {
+        Vector3 before = transform.position;
         if (!Running) PlaceNearAyaz();
-        UpdateCombatGate();
+        UpdateCombatGate((transform.position - before).sqrMagnitude > 0.0004f);
         if (ring != null)
         {
             float pulse = Running ? 0.75f + 0.2f * Mathf.Sin(Time.unscaledTime * 6f) : 0.45f + 0.1f * Mathf.Sin(Time.unscaledTime * 1.5f);
