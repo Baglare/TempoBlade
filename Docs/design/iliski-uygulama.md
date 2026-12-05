@@ -34,8 +34,8 @@ Ayaz'ın yanında yerde bir halka. Etkileşim yankı düşmanı çağırır (Tem
 ### 4.1 Çağrı
 Oda bitip kapılar açılınca, sıradaki oda savaş odasıysa ekranın altında **kapı kartı** çıkar: yoldaşın yüzü, adı, seviyesi; yaralılar ayrıca listelenir. Etkileşim tuşu yoldaşlar arasında döner (yok → Nare → Veşa → Ozan → yok). Kapıdan geçince seçilen yoldaş o odaya gelir; oda bitince ayrılır, sonraki odaya geçmez. Koşu başına bir çağrı, bir yoldaş 3. seviyedeyse iki. Boss ve mini boss odaları serbest. Koşunun ilk odasında yoldaş yoktur (kart yalnız bir odadan sonra çıkar).
 
-### 4.2 Çatışma modeli (yorum)
-Belge §11 düşman hedeflemesine yoldaşı katmayı öneriyordu. Bu hatta düşman zekâsına dokunulmadı; onun yerine **yoldaş saldırının alanında kalırsa darbeyi o da alır**: tehdit defterinin alan bilgisi (`InsideArea`) her karede yoldaş için de okunur, tehdit kapanınca sonuca bakılır.
+### 4.2 Çatışma modeli (kullanıcı kararı, 2026-12-05)
+Belge §11 düşman hedeflemesine yoldaşı katmayı öneriyordu. Kullanıcı 2026-12-05'te bu öneriyi kabul etti ve §11 önerisinin yerine geçirdi: düşman zekâsına dokunulmaz; onun yerine **yoldaş saldırının alanında kalırsa darbeyi o da alır**: tehdit defterinin alan bilgisi (`InsideArea`) her karede yoldaş için de okunur, tehdit kapanınca sonuca bakılır.
 - Oyuncu Parry, Kusursuz Parry ya da Çarpışma ile karşıladıysa ve yoldaş alandaysa: **koruma anı** (bağ +2, kritik canda +3, anı, "beni koru" kırgınlıklarını bitirir).
 - Vuruş, kaçış, süre dolması, Gard ya da Kanlı Kabul: yoldaş darbeyi alır. Oyuncu da alandaydı ve darbe ona inmediyse: **"senin için düştü"** sayılır (düşerse borç, altın sahne).
 - Mermiler yoldaşa değmez (yer tutucu).
@@ -63,6 +63,11 @@ Hikâye olayları `HikayeOlaylari.Raise(ad, arg)` ile gelir; 3F'nin tetikleyece�
 ### 4.6 Düşme ve yara
 Yoldaş ölmez, düşer: yere çöker ve odadan çekilir. **Kaldırma yok** (kullanıcı kararı). İki gün yaralı (4. seviyede bir gün); yaralıyken çağrılamaz, Hub'da yatar. Beş günde üç düşüş "hep öne atıyorsun" kırgınlığı açar.
 
+### 4.7 Hub saldırı tuşu kuralı (kullanıcı kararı, 2026-12-05)
+Hub'da saldırı tuşu yalnız Eğitim Alanı halkasında vurur (halka merkezinden 2,4 birim: halka ve yankının doğduğu yer). Hub'ın oyun durumu `Menu`'dür ve dövüş girdisini (saldırı, Parry, Dash) zaten kapatır; oyuncu halkaya girince durum `Gameplay`'e geçer, çıkınca `Menu`'ye döner. Başka yerde tuş boş geçer; NPC'lerin ve istasyonların yanında kılıç sallanmaz. Hub dışında kural yoktur. Kod: `TrainingArea.AttackAllowed` ve `UpdateCombatGate`; ortak dosyaya dokunulmadı.
+
+Bu karar Eğitim'in gerçek tuşla oynanabilmesini de sağladı: önceden Hub'da Parry ve Dash de kapalıydı, Eğitim yalnız testte (olgu yayınıyla) ilerliyordu. TempoPedia'nın "Dene" alıştırması kürsünün yanında, halkanın dışında: orada dövüş girdisi hâlâ kapalı (2B'nin işi, ayrı takip).
+
 ## 5. Yer tutucular
 
 - NPC ve yoldaş gövdeleri ilkel parçalardan (kapsül, küre, küp); MPFB modelleri ve animasyon yok.
@@ -74,8 +79,6 @@ Yoldaş ölmez, düşer: yere çöker ve odadan çekilir. **Kaldırma yok** (kul
 
 ## 6. Açık kararlar
 
-- **Hub saldırı tuşu kuralı** (yol haritası 3C satırı) belgede tanımlı değil; bu hatta dokunulmadı. Öneri: Hub'da saldırı tuşu yalnız Eğitim halkasında vurur.
-- **Çatışma modeli** (4.2) belgedeki "düşman yoldaşı hedefler" önerisinin yerine geçiyor; oynanınca karar verilmeli.
 - **Pasif yoldaş perk'leri** (P29, H11) bu hatta açılmadı.
 - Pedia "sayfa açma" sayacı okunan satır sayısıyla ölçülüyor (yaklaşık).
 - Zorla Uyandırma: %100'ün altındaki her Uyandırma denemesi "zorlama" sayılır; aynı gün üçüncüsü Silahtar'ı kırar.
@@ -83,7 +86,7 @@ Yoldaş ölmez, düşer: yere çöker ve odadan çekilir. **Kaldırma yok** (kul
 ## 7. Durum (2026-12-05)
 
 - Derleme 0 hata. Omurga 1283/1283 (3C grupları 41–48), Overhaul 5353/5353.
-- İzole Unity: `-tbIliski` 108/108; hub 72, oyun 71, koşu 127, TempoPedia 66 (hepsi geçti).
+- İzole Unity: `-tbIliski` 112/112 (Hub saldırı kuralı: halka dışında vurmaz, halkada vurur, çıkınca Menu'ye döner, Hub dışında vurur); hub 72, oyun 71, koşu 127, TempoPedia 66 (hepsi geçti).
 - `-tbIliski` sırası: temiz kayıtla Hub (Ebe, Silahtar, Ayaz, Eğitim; yoldaşlar yok; etkileşim alanları çakışmaz) → E ile Ebe, tanışma kademesi diske yazılır, günlük bağ bir kez, satır tekrar etmez → gün 12 ve 32'de Ebe'nin saçı, yorgunluk → Eğitim: form öğrenme, darbe seriyi sıfırlar, Ayaz kırgınlığı ve sekiz temiz formla barışma → Demirci +%5 → koşu: ilk odada yoldaş yok, kapı kartı, Nare çağrısı, bıçak, koruma anı (kırgınlığı bitirir), darbe, "senin için düştü", iki günlük yara, üç düşüşte kırgınlık → ikinci çağrı Veşa: çağrı bağı, Duraksama ile birlikte bitirme (iki İnfaz olgusu), söz, `Hold`, doğrudan darbeyle bir günlük yara → Ozan'ın Son notası → ölüm: gün ilerler, Ebe "ilk ölüm", Hub'da doğuş satırı, yaralılar yatar.
 - Tehditler testte deftere elle açılıp kapatılır; gerçek düşman zamanlamasıyla ve gerçek tuşla koruma anı denenmedi. Oyunda elle oynanmadı.
 - Doğuş balonu ayrı arayüz görüntüsünde çıkmıyor (balon dünya konumuna bağlı); satırın kendisi kontrolle doğrulandı.

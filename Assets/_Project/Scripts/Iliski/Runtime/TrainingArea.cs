@@ -28,6 +28,47 @@ public class TrainingArea : MonoBehaviour
     public static HeroineFormInfo CurrentForm => instance != null && instance.session != null && !instance.session.Finished
         ? HeroineForms.AttackForm(HeroineForms.Current, instance.session.formIndex) : default;
 
+    /// <summary>Hub'da saldiri tusunun vurdugu alan: halka ve yankinin dogdugu yer (merkezden).</summary>
+    public const float AttackRadius = 2.4f;
+
+    /// <summary>
+    /// Hub saldiri tusu kurali (kullanici karari 2026-12-05): Hub'da saldiri tusu yalniz Egitim Alani halkasinda vurur.
+    /// Hub oyun durumu Menu'dur ve dovus girdisini (saldiri, Parry, Dash) zaten kapatir; oyuncu halkaya girince durum
+    /// Gameplay'e gecer, cikinca Menu'ye doner. Hub disinda her zaman serbest.
+    /// </summary>
+    public static bool AttackAllowed(Vector2 at)
+    {
+        if (SceneManager.GetActiveScene().name != IliskiService.HubScene) return true;
+        return instance != null && Vector2.Distance(at, instance.transform.position) <= AttackRadius;
+    }
+
+    private bool combatOpened;
+    private Transform playerTransform;
+
+    /// <summary>Halkada dovus girdisini acar, cikinca Hub'in Menu durumunu geri koyar (yalniz kendi actigini kapatir).</summary>
+    private void UpdateCombatGate()
+    {
+        GameManager gm = GameManager.Instance;
+        if (gm == null) return;
+        if (playerTransform == null)
+        {
+            GameObject p = GameObject.FindGameObjectWithTag("Player");
+            if (p == null) return;
+            playerTransform = p.transform;
+        }
+        bool inside = Vector2.Distance(playerTransform.position, transform.position) <= AttackRadius;
+        if (inside && !combatOpened && gm.CurrentState == GameManager.GameState.Menu)
+        {
+            gm.SetState(GameManager.GameState.Gameplay);
+            combatOpened = true;
+        }
+        else if (!inside && combatOpened)
+        {
+            combatOpened = false;
+            if (gm.CurrentState == GameManager.GameState.Gameplay) gm.SetState(GameManager.GameState.Menu);
+        }
+    }
+
     public static bool IsTrainingEcho(EnemyBase e) => e != null && e.GetComponent<TrainingEchoMark>() != null;
 
     private TrainingSession session;
@@ -81,6 +122,7 @@ public class TrainingArea : MonoBehaviour
     private void Update()
     {
         if (!Running) PlaceNearAyaz();
+        UpdateCombatGate();
         if (ring != null)
         {
             float pulse = Running ? 0.75f + 0.2f * Mathf.Sin(Time.unscaledTime * 6f) : 0.45f + 0.1f * Mathf.Sin(Time.unscaledTime * 1.5f);

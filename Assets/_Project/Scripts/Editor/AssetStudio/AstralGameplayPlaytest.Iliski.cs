@@ -159,6 +159,21 @@ public static partial class AstralGameplayPlaytest
         yield return Seconds(2.0);
         Check("zincirBitinceKapanir", !TrainingArea.Running);
 
+        // 4b) Hub saldiri tusu kurali (kullanici karari 2026-12-05): Hub'da yalniz Egitim halkasinda vurur.
+        Debug.Log("[Iliski] 4b) Hub saldiri"); report["adim"] = "4b) Hub saldiri";
+        if (ring != null && ebe != null)
+        {
+            PlacePlayer((Vector2)ebe.transform.position + new Vector2(-1.2f, -0.6f));
+            yield return AttackProbe("hubHalkaDisindaVurmaz", false);
+            PlacePlayer(ring.transform.position);
+            yield return AttackProbe("hubHalkadaVurur", true);
+            PlacePlayer((Vector2)ebe.transform.position + new Vector2(-1.2f, -0.6f));
+            for (int i = 0; i < 4; i++) yield return null;
+            Check("hubDurumuGeriDoner", GameManager.Instance == null || GameManager.Instance.CurrentState == GameManager.GameState.Menu,
+                GameManager.Instance != null ? GameManager.Instance.CurrentState.ToString() : "-");
+        }
+        else Check("hubHalkaDisindaVurmaz", false, "halka ya da Ebe yok");
+
         // 5) Demirci bonusu: Pervaz'da eli cekmek yalniz silah gelistirmeye +%5 (iliskinin tek savas gucu istisnasi).
         Debug.Log("[Iliski] 5) Demirci"); report["adim"] = "5) Demirci";
         // Ilk seviyelerde oran %100: silah seviyesi oran %100'un altina dusene dek testte yukseltilir (sonra geri konur).
@@ -229,6 +244,7 @@ public static partial class AstralGameplayPlaytest
             if (Living().Count == 0 && RunManager.Instance != null && RunManager.Instance.GetNextRoom() != null)
                 yield return StartRoom(AssetDatabase.GetAssetPath(RunManager.Instance.GetNextRoom()).Substring(Rooms.Length), null);
             Check("ilkOdadaYoldasYok", CompanionRoster.All.Count == 0 && CompanionField.Current.Agent == null);
+            yield return AttackProbe("hubDisindaVurur", true);
             yield return ClearRoom("ilkOda");
             yield return Until(() => CompanionField.DoorCardVisible, 8);
             Check("kapiKarti", CompanionField.DoorCardVisible);
@@ -404,6 +420,31 @@ public static partial class AstralGameplayPlaytest
     private static void IliskiOnFact(CombatFact f)
     {
         if (f.kind == CombatFactKind.Execution && f.enemyId == ilkExecutionTarget) ilkExecutions++;
+    }
+
+    /// <summary>Sol tik (saldiri tusu) gercek girdi yolundan basilir; saldiri basladi mi (OnAttackStarted) olay aninda sayilir.</summary>
+    private static IEnumerator AttackProbe(string name, bool expect)
+    {
+        PlayerCombat pc = Player();
+        if (pc == null) { Check(name, false, "oyuncu yok"); yield break; }
+        PlayerController ctrl = pc.GetComponent<PlayerController>();
+        if (ctrl != null) ctrl.canMove = true;
+        AstralSliceInputRig.Pair(pc.gameObject);
+        for (int i = 0; i < 20 && pc.IsAttackActionActive; i++) yield return null;
+        int started = 0;
+        Action<PlayerAttackFeedbackData> count = _ => started++;
+        pc.OnAttackStarted += count;
+        for (int i = 0; i < 4; i++) yield return null;
+        AstralSliceInputRig.PointAtGameplay((Vector2)pc.transform.position + Vector2.right * 2f);
+        AstralSliceInputRig.ClickLeft();
+        yield return GameSeconds(0.6f);
+        pc.OnAttackStarted -= count;
+        bool allowed = TrainingArea.AttackAllowed(pc.transform.position);
+        var input = pc.GetComponent<UnityEngine.InputSystem.PlayerInput>();
+        string diag = "modal " + ModalUIManager.HasOpenModal + ", durum " + (GameManager.Instance != null ? GameManager.Instance.CurrentState.ToString() : "-")
+            + ", kilit " + (pc.AttackLockedUntil - Time.time).ToString("F2") + ", girdi " + (input != null ? input.inputIsActive + "/" + (input.currentActionMap != null ? input.currentActionMap.name : "-") : "yok")
+            + ", canMove " + (ctrl != null && ctrl.canMove);
+        Check(name, (started > 0) == expect && allowed == expect, "saldiri " + started + ", kural " + allowed + ", sahne " + SceneManager.GetActiveScene().name + ", " + diag);
     }
 
     /// <summary>Konusmayi sonuna kadar oynatir (secenekte ilki).</summary>
