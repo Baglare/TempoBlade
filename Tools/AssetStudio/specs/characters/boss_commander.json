@@ -1,0 +1,349 @@
+{
+  "extends": "boss_demonking",
+  "id": "boss_commander",
+  "displayName": "Kralin Komutani",
+  "enemyType": "YerTutucu_RotaKomutan",
+  "prefab": "Enemy_Boss",
+  "bossProfile": "Boss_YerTutucu_RotaKomutan",
+  "matPrefix": "KK",
+  "seed": 61,
+  "unityScale": 1.45,
+  "previewHeight": 2.5,
+  "identity": "Emri okuyan asker. Hukumdarindan kisa ve kalin, tam kapali obsidyen zirh; yuzu dar bir vizor yarigi. Sirtina dikili uzun sancak direginde dik kesilmis kizil emir bayragi, ustunde tek muhur halkasi. Belinde muhurlu kagit tomarlari. Elinde kisa, duz kilic.",
+  "lightSignature": {
+    "kind": "seal",
+    "where": "sancak muhur halkasi + vizor yarigi",
+    "color": "#8B5CF6"
+  },
+  "removeModules": [
+    "DK_Crown",
+    "DK_Staff",
+    "DK_Heir",
+    "DK_Ribbons",
+    "DK_Cloak",
+    "DK_Head"
+  ],
+  "body": {
+    "radial": {
+      "UpLeg": [
+        0.95,
+        0.85
+      ],
+      "Leg": [
+        0.85,
+        0.88
+      ],
+      "Arm": [
+        0.92,
+        0.86
+      ],
+      "ForeArm": [
+        0.9,
+        0.84
+      ]
+    },
+    "torso": [
+      [
+        0.85,
+        1.0,
+        0.96
+      ],
+      [
+        1.0,
+        0.92,
+        0.92
+      ],
+      [
+        1.2,
+        0.9,
+        0.9
+      ],
+      [
+        1.32,
+        1.02,
+        0.96
+      ],
+      [
+        1.44,
+        1.18,
+        1.04
+      ],
+      [
+        1.6,
+        1.22,
+        1.04
+      ]
+    ]
+  },
+  "weaponObjects": [
+    "KK_Sword"
+  ],
+  "glowObjects": [
+    "KK_Banner",
+    "KK_Helm"
+  ],
+  "modules": [
+    {
+      "name": "KK_Helm",
+      "tags": [
+        "head",
+        "glow"
+      ],
+      "smooth": 20,
+      "parts": [
+        {
+          "type": "loft",
+          "rows": [
+            [
+              1.9,
+              0.02,
+              0.02,
+              0.02
+            ],
+            [
+              1.87,
+              0.085,
+              0.08,
+              0.09
+            ],
+            [
+              1.8,
+              0.11,
+              0.1,
+              0.115
+            ],
+            [
+              1.72,
+              0.108,
+              0.095,
+              0.11
+            ],
+            [
+              1.65,
+              0.09,
+              0.07,
+              0.085
+            ],
+            [
+              1.6,
+              0.07,
+              0.05,
+              0.065
+            ]
+          ],
+          "nth": 10,
+          "crease": 0.025,
+          "look": "plate_face"
+        },
+        {
+          "type": "crystal",
+          "weights": {
+            "Head": 1
+          },
+          "items": [
+            [
+              0.0,
+              -0.105,
+              1.775,
+              0.16,
+              0.012,
+              0.01,
+              0,
+              90,
+              0,
+              "glow_violet"
+            ],
+            [
+              0.0,
+              0.0,
+              1.93,
+              0.16,
+              0.025,
+              0.2,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "KK_Banner",
+      "tags": [
+        "armor",
+        "glow"
+      ],
+      "smooth": 10,
+      "parts": [
+        {
+          "type": "crystal",
+          "weights": {
+            "Spine2": 1
+          },
+          "items": [
+            [
+              0.0,
+              0.2,
+              1.75,
+              1.15,
+              0.03,
+              0.03,
+              0,
+              0,
+              0,
+              "gold"
+            ],
+            [
+              0.0,
+              0.2,
+              2.34,
+              0.08,
+              0.04,
+              0.04,
+              0,
+              0,
+              0,
+              "gold"
+            ],
+            [
+              0.0,
+              0.2,
+              2.2,
+              0.34,
+              0.03,
+              0.03,
+              0,
+              90,
+              0,
+              "gold"
+            ],
+            [
+              0.0,
+              0.21,
+              1.98,
+              0.5,
+              0.34,
+              0.012,
+              0,
+              0,
+              0,
+              "cloth_wine"
+            ],
+            [
+              0.0,
+              0.21,
+              1.71,
+              0.12,
+              0.17,
+              0.012,
+              0,
+              0,
+              0,
+              "cloth_wine"
+            ]
+          ]
+        },
+        {
+          "type": "halo",
+          "center": [
+            0.0,
+            0.2,
+            2.02
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "r": 0.085,
+          "w": 0.022,
+          "h": 0.016,
+          "look": "gold",
+          "glow": "glow_violet",
+          "weights": {
+            "Spine2": 1
+          },
+          "arcs": [
+            [
+              -180,
+              180,
+              0,
+              0
+            ]
+          ],
+          "step": 18
+        }
+      ]
+    },
+    {
+      "name": "KK_Scrolls",
+      "tags": [
+        "armor"
+      ],
+      "smooth": 10,
+      "parts": [
+        {
+          "type": "crystal",
+          "weights": {
+            "Hips": 1
+          },
+          "items": [
+            [
+              0.15,
+              -0.05,
+              1.0,
+              0.16,
+              0.04,
+              0.04,
+              90,
+              0,
+              20,
+              "cloth_bone"
+            ],
+            [
+              0.17,
+              0.02,
+              0.98,
+              0.14,
+              0.035,
+              0.035,
+              90,
+              0,
+              60,
+              "cloth_bone"
+            ],
+            [
+              0.15,
+              -0.05,
+              1.0,
+              0.03,
+              0.05,
+              0.05,
+              0,
+              0,
+              0,
+              "cloth_wine"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "KK_Sword",
+      "tags": [
+        "weapon"
+      ],
+      "parts": [
+        {
+          "type": "weapon",
+          "kind": "sword",
+          "length": 0.82,
+          "width": 0.05
+        }
+      ]
+    }
+  ],
+  "clothGroups": []
+}

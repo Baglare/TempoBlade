@@ -27,6 +27,8 @@ public class RunManager : MonoBehaviour
     private readonly List<RoomSO> routeExtension = new List<RoomSO>();
     [HideInInspector] public bool routeStarted;
     [HideInInspector] public RouteSecondChoice routeSecondChoice = RouteSecondChoice.None;
+    /// <summary>Hat 3F: ebeveyn Pencere sonuclari ve faz 2 saklanma sayisi (run'a ozgu).</summary>
+    [HideInInspector] public ParentRunRecord parentRecord = new ParentRunRecord();
 
     /// <summary>Ortak bolum (roomSequence) + bu run'da eklenen rota odalari.</summary>
     public int TotalRoomCount => (roomSequence != null ? roomSequence.Count : 0) + routeExtension.Count;
@@ -141,6 +143,7 @@ public class RunManager : MonoBehaviour
         routeExtension.Clear();
         routeStarted = false;
         routeSecondChoice = RouteSecondChoice.None;
+        parentRecord.Clear();
     }
 
     /// <summary>

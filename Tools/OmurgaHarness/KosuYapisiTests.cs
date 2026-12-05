@@ -135,10 +135,25 @@ public static partial class Program
             float hasar = float.Parse(Regex.Match(t, @"\n  damage: ([0-9.]+)").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
             bool mini = Regex.Match(t, @"\n  combatClass: (\d)").Groups[1].Value == "2";
             float vurus = can / 23.3f;
-            Check("yer tutucu adi: " + ad, ad.EndsWith("(yer tutucu)"));
+            // Hat 3F: senaryosu baglanan boss (profilde v3Script != 0) artik yer tutucu degildir; gercek adini tasir.
+            string prof = Regex.Match(t, @"\n  bossProfile: \{fileID: \d+, guid: ([0-9a-f]{32})").Groups[1].Value;
+            bool scripted = HasBossScript(p, prof);
+            Check("yer tutucu adi: " + ad, scripted ? !ad.Contains("yer tutucu") : ad.EndsWith("(yer tutucu)"));
             Check("vurus bandi: " + ad, mini ? vurus >= 25f && vurus <= 35f : vurus >= 40f && vurus <= 60f, vurus.ToString("F1"));
             Check("hasar 15-30: " + ad, hasar >= 15f && hasar <= 30f, hasar.ToString());
         }
+    }
+
+    private static bool HasBossScript(string assets, string guid)
+    {
+        if (string.IsNullOrEmpty(guid)) return false;
+        foreach (string m in Directory.GetFiles(Path.Combine(assets, "ScriptableObjects", "Bosses"), "*.asset.meta"))
+        {
+            if (!File.ReadAllText(m).Contains("guid: " + guid)) continue;
+            Match v = Regex.Match(File.ReadAllText(m.Substring(0, m.Length - 5)), @"\n  v3Script: (\d+)");
+            return v.Success && v.Groups[1].Value != "0";
+        }
+        return false;
     }
 
     private static string Kok()

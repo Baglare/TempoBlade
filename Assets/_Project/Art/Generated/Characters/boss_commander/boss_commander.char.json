@@ -1,0 +1,313 @@
+{
+  "schema": "tb.char.manifest/1",
+  "id": "boss_commander",
+  "displayName": "Kralin Komutani",
+  "kind": "enemy",
+  "enemyType": "YerTutucu_RotaKomutan",
+  "prefab": "Enemy_Boss",
+  "faction": "demon",
+  "height": 2.712,
+  "unityScale": 1.45,
+  "fbx": "boss_commander.fbx",
+  "skeleton": "mixamorig52",
+  "rootObject": "Human.rig",
+  "forms": [
+    "base"
+  ],
+  "modules": [
+    {
+      "name": "Body",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 5902,
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "name": "DK_Armor",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1864,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "DK_Faults",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 322,
+      "tags": [
+        "glow"
+      ]
+    },
+    {
+      "name": "DK_Pauldrons",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 80,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "KK_Helm",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 116,
+      "tags": [
+        "head",
+        "glow"
+      ]
+    },
+    {
+      "name": "KK_Banner",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 446,
+      "tags": [
+        "armor",
+        "glow"
+      ]
+    },
+    {
+      "name": "KK_Scrolls",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 24,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "KK_Sword",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 252,
+      "tags": [
+        "weapon"
+      ]
+    },
+    {
+      "name": "Elite_Halo",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 99,
+      "tierMax": 99,
+      "tris": 630,
+      "tags": [
+        "elite",
+        "glow"
+      ],
+      "elite": true,
+      "defaultVisible": false
+    }
+  ],
+  "materials": [
+    {
+      "slot": "KK_Astral",
+      "shader": "crystal",
+      "textures": {
+        "baseColor": "Textures/T_boss_commander_astral_BaseColor.png",
+        "normal": "Textures/T_boss_commander_astral_Normal.png",
+        "mra": "Textures/T_boss_commander_astral_MRA.png",
+        "emission": "Textures/T_boss_commander_astral_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 3.0
+      },
+      "texelsPerMeter": 1404.4,
+      "size": 1024,
+      "uvFill": 0.146,
+      "bakedFill": 0.196
+    },
+    {
+      "slot": "KK_Main",
+      "shader": "cloth",
+      "textures": {
+        "baseColor": "Textures/T_boss_commander_main_BaseColor.png",
+        "normal": "Textures/T_boss_commander_main_Normal.png",
+        "mra": "Textures/T_boss_commander_main_MRA.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0
+      },
+      "texelsPerMeter": 767.7,
+      "size": 2048,
+      "uvFill": 0.703,
+      "bakedFill": 0.796
+    }
+  ],
+  "lightSignature": {
+    "kind": "seal",
+    "where": "sancak muhur halkasi + vizor yarigi",
+    "color": "#8B5CF6"
+  },
+  "weaponObjects": [
+    "KK_Sword"
+  ],
+  "glowObjects": [
+    "KK_Banner",
+    "KK_Helm"
+  ],
+  "eyeGlowByTier": [
+    0.0,
+    0.9,
+    1.8,
+    3.2,
+    4.0
+  ],
+  "clothBones": [],
+  "extraBones": [
+    {
+      "name": "Elite_HaloSpin",
+      "parent": "mixamorig:Head",
+      "role": "spin",
+      "axis": "y",
+      "degPerSec": 28.0,
+      "module": "Elite_Halo"
+    }
+  ],
+  "elite": {
+    "defaultOn": false,
+    "modules": [
+      "Elite_Halo"
+    ],
+    "spinBone": "Elite_HaloSpin",
+    "degPerSec": 28.0,
+    "scaleMultiplier": 1.1,
+    "emissionMultiplier": 2.0,
+    "opening": 75,
+    "openingDir": 180,
+    "centerZ": 2.04
+  },
+  "t4": null,
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:LeftLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:RightLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:LeftFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:RightFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.24
+    }
+  ],
+  "shieldFrames": [],
+  "totals": {
+    "tris": 9636,
+    "visible": {
+      "base_T0": 9006,
+      "base_T3": 9006,
+      "base_T4": 9006
+    },
+    "bones": 53,
+    "materials": 2
+  },
+  "restDrift": 0.0,
+  "source": {
+    "spec": "Tools/AssetStudio/specs/characters/boss_commander.json",
+    "base": "ArtSource/Hero/hero_base.blend"
+  }
+}

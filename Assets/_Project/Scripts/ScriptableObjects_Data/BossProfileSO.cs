@@ -49,6 +49,30 @@ public class BossProfileSO : ScriptableObject
 
     /// <summary>Gecerli V3 faz listesi var mi.</summary>
     public bool HasV3Phases => v3Phases != null && v3Phases.Count > 0;
+
+    // ── Hat 3F (istege bagli; None birakilirsa boss eski yoldan calisir) ──
+    [Header("Hat 3F senaryo (istege bagli)")]
+    [Tooltip("Boss senaryosu (Enemy/Bosses): ritim, emir, cember, ebeveyn fazlari. None = eski davranis.")]
+    public BossScriptKind v3Script = BossScriptKind.None;
+    [Tooltip("Senaryo cumleleri (anahtar -> metin). Bos/eksik anahtar: senaryonun kod taslagi kullanilir.")]
+    public List<BossLine> v3Lines = new List<BossLine>();
+
+    /// <summary>Anahtarli senaryo cumlesi; yoksa taslak.</summary>
+    public string Line(string key, string fallback)
+    {
+        if (v3Lines != null)
+            foreach (BossLine l in v3Lines)
+                if (l != null && l.key == key && !string.IsNullOrEmpty(l.text)) return l.text;
+        return fallback;
+    }
+}
+
+/// <summary>Hat 3F senaryo cumlesi (saniye ani, form, yuk, emir...).</summary>
+[Serializable]
+public class BossLine
+{
+    public string key = "";
+    [TextArea(1, 3)] public string text = "";
 }
 
 /// <summary>
@@ -72,6 +96,8 @@ public class BossPhaseEntry
     [Tooltip("Saldiri sonrasi acik pencere carpani (Son Direnis: daha riskli guclu hamle, daha buyuk karsilik firsati).")]
     public float openWindowScale = 1f;
     [TextArea(1, 3)] public string line = "";
+    [Tooltip("Hat 3F: bu faza girerken arena bu sahneye doner (AstralArenaBuilder prefab adi, ör. boss_kacis_koridoru). Bos = ayni arena.")]
+    public string arena = "";
 
     public BossPhaseSpec ToSpec()
     {

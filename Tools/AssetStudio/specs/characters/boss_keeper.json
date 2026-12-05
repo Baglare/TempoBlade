@@ -1,0 +1,492 @@
+{
+  "extends": "boss_demonking",
+  "id": "boss_keeper",
+  "displayName": "Saniye Bekcisi",
+  "enemyType": "YerTutucu_IlkBuyukBoss",
+  "prefab": "Enemy_Boss",
+  "bossProfile": "Boss_YerTutucu_IlkBuyukBoss",
+  "matPrefix": "SK",
+  "seed": 53,
+  "unityScale": 1.75,
+  "previewHeight": 2.7,
+  "identity": "Yildizin saat ibresi. Basi yok: bas yerinde dikey bir kadran (12 tik, iki donuk ibre, ortada mor pim). Cok ince, uzun, obsidyen govde; sag kolunun ucu uzun altin saniye ibresi, sol elinde kisa akrep. Bacaklarin arasinda yere kadar sallanmayan bir sarkac. Yildizli bosluk pelerini.",
+  "lightSignature": {
+    "kind": "dial",
+    "where": "kadran ic halkasi + sarkac + gogus fay cizgisi",
+    "color": "#8B5CF6"
+  },
+  "removeModules": [
+    "DK_Head",
+    "DK_Crown",
+    "DK_Staff",
+    "DK_Heir",
+    "DK_Ribbons"
+  ],
+  "body": {
+    "radial": {
+      "UpLeg": [
+        0.7,
+        0.6
+      ],
+      "Leg": [
+        0.6,
+        0.64
+      ],
+      "Arm": [
+        0.66,
+        0.6
+      ],
+      "ForeArm": [
+        0.62,
+        0.56
+      ]
+    },
+    "torso": [
+      [
+        0.85,
+        0.82,
+        0.84
+      ],
+      [
+        1.0,
+        0.7,
+        0.78
+      ],
+      [
+        1.2,
+        0.64,
+        0.72
+      ],
+      [
+        1.32,
+        0.8,
+        0.8
+      ],
+      [
+        1.44,
+        1.0,
+        0.9
+      ],
+      [
+        1.6,
+        1.04,
+        0.92
+      ]
+    ]
+  },
+  "weaponObjects": [
+    "SK_Hands"
+  ],
+  "glowObjects": [
+    "DK_Faults",
+    "SK_Dial"
+  ],
+  "modules": [
+    {
+      "name": "SK_Dial",
+      "tags": [
+        "head",
+        "glow"
+      ],
+      "smooth": 14,
+      "parts": [
+        {
+          "type": "loft",
+          "rows": [
+            [
+              1.66,
+              0.05,
+              0.05,
+              0.05
+            ],
+            [
+              1.62,
+              0.06,
+              0.055,
+              0.06
+            ],
+            [
+              1.58,
+              0.055,
+              0.05,
+              0.055
+            ]
+          ],
+          "nth": 8,
+          "look": "plate_face"
+        },
+        {
+          "type": "halo",
+          "center": [
+            0.0,
+            -0.02,
+            1.76
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "r": 0.24,
+          "w": 0.04,
+          "h": 0.03,
+          "look": "gold",
+          "weights": {
+            "Head": 1
+          },
+          "arcs": [
+            [
+              -180,
+              180,
+              0,
+              0
+            ]
+          ],
+          "step": 10
+        },
+        {
+          "type": "halo",
+          "center": [
+            0.0,
+            -0.008,
+            1.76
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "r": 0.205,
+          "w": 0.012,
+          "h": 0.012,
+          "look": "glow_violet",
+          "weights": {
+            "Head": 1
+          },
+          "arcs": [
+            [
+              -180,
+              180,
+              0,
+              0
+            ]
+          ],
+          "step": 10
+        },
+        {
+          "type": "halo",
+          "center": [
+            0.0,
+            0.009999999999999998,
+            1.76
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "r": 0.1,
+          "w": 0.19,
+          "h": 0.012,
+          "look": "face_dark",
+          "weights": {
+            "Head": 1
+          },
+          "arcs": [
+            [
+              -180,
+              180,
+              0,
+              0
+            ]
+          ],
+          "step": 15,
+          "taper": false
+        },
+        {
+          "type": "crystal",
+          "weights": {
+            "Head": 1
+          },
+          "items": [
+            [
+              0.0,
+              -0.03,
+              1.585,
+              0.075,
+              0.022,
+              0.016,
+              0,
+              180,
+              0,
+              "gold"
+            ],
+            [
+              0.0875,
+              -0.03,
+              1.6084,
+              0.045,
+              0.014,
+              0.016,
+              0,
+              150,
+              0,
+              "plate_face"
+            ],
+            [
+              0.1516,
+              -0.03,
+              1.6725,
+              0.045,
+              0.014,
+              0.016,
+              0,
+              120,
+              0,
+              "plate_face"
+            ],
+            [
+              0.175,
+              -0.03,
+              1.76,
+              0.075,
+              0.022,
+              0.016,
+              0,
+              90,
+              0,
+              "gold"
+            ],
+            [
+              0.1516,
+              -0.03,
+              1.8475,
+              0.045,
+              0.014,
+              0.016,
+              0,
+              60,
+              0,
+              "plate_face"
+            ],
+            [
+              0.0875,
+              -0.03,
+              1.9116,
+              0.045,
+              0.014,
+              0.016,
+              0,
+              30,
+              0,
+              "plate_face"
+            ],
+            [
+              0.0,
+              -0.03,
+              1.935,
+              0.075,
+              0.022,
+              0.016,
+              0,
+              0,
+              0,
+              "gold"
+            ],
+            [
+              -0.0875,
+              -0.03,
+              1.9116,
+              0.045,
+              0.014,
+              0.016,
+              0,
+              -30,
+              0,
+              "plate_face"
+            ],
+            [
+              -0.1516,
+              -0.03,
+              1.8475,
+              0.045,
+              0.014,
+              0.016,
+              0,
+              -60,
+              0,
+              "plate_face"
+            ],
+            [
+              -0.175,
+              -0.03,
+              1.76,
+              0.075,
+              0.022,
+              0.016,
+              0,
+              -90,
+              0,
+              "gold"
+            ],
+            [
+              -0.1516,
+              -0.03,
+              1.6725,
+              0.045,
+              0.014,
+              0.016,
+              0,
+              -120,
+              0,
+              "plate_face"
+            ],
+            [
+              -0.0875,
+              -0.03,
+              1.6084,
+              0.045,
+              0.014,
+              0.016,
+              0,
+              -150,
+              0,
+              "plate_face"
+            ],
+            [
+              0.0,
+              -0.04,
+              1.835,
+              0.16,
+              0.022,
+              0.012,
+              0,
+              0,
+              0,
+              "gold"
+            ],
+            [
+              0.045,
+              -0.045,
+              1.73,
+              0.11,
+              0.03,
+              0.012,
+              0,
+              123,
+              0,
+              "gold"
+            ],
+            [
+              0.0,
+              -0.05500000000000001,
+              1.76,
+              0.03,
+              0.03,
+              0.03,
+              0,
+              0,
+              0,
+              "glow_violet"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SK_Pendulum",
+      "tags": [
+        "armor",
+        "glow"
+      ],
+      "smooth": 12,
+      "parts": [
+        {
+          "type": "crystal",
+          "weights": {
+            "Hips": 1
+          },
+          "items": [
+            [
+              0.0,
+              -0.13,
+              0.62,
+              0.62,
+              0.016,
+              0.016,
+              0,
+              0,
+              0,
+              "gold"
+            ],
+            [
+              0.0,
+              -0.13,
+              0.95,
+              0.05,
+              0.05,
+              0.05,
+              0,
+              0,
+              0,
+              "gold"
+            ]
+          ]
+        },
+        {
+          "type": "halo",
+          "center": [
+            0.0,
+            -0.13,
+            0.27
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "r": 0.075,
+          "w": 0.03,
+          "h": 0.022,
+          "look": "gold",
+          "glow": "glow_violet",
+          "weights": {
+            "Hips": 1
+          },
+          "arcs": [
+            [
+              -180,
+              180,
+              0,
+              0
+            ]
+          ],
+          "step": 18
+        }
+      ]
+    },
+    {
+      "name": "SK_Hands",
+      "tags": [
+        "weapon"
+      ],
+      "parts": [
+        {
+          "type": "weapon",
+          "kind": "needle",
+          "length": 1.35,
+          "width": 0.03,
+          "look": "gold"
+        },
+        {
+          "type": "weapon",
+          "kind": "needle",
+          "side": "Left",
+          "length": 0.62,
+          "width": 0.04,
+          "look": "gold"
+        }
+      ]
+    }
+  ]
+}

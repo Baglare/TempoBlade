@@ -356,6 +356,40 @@ MonoBehaviour:
     minDistance: 1
     maxDistance: 14
     cooldown: 0.1
+  - eventId: 60
+    clips:
+    - {fileID: 8300000, guid: 7fd87139bae8770fddc952c235d5914a, type: 3}
+    - {fileID: 8300000, guid: 08c61ca00c67039814128eed8d7a2bd0, type: 3}
+    volume: 0.9
+    pitch: 1
+    pitchRandomRange: 0.02
+    volumeRandomRange: 0
+    spatialBlend: 0.0
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0.05
+  - eventId: 61
+    clips:
+    - {fileID: 8300000, guid: aa7166bf34f55b2e8b09f74f6bf8d6d0, type: 3}
+    volume: 0.9
+    pitch: 1
+    pitchRandomRange: 0.02
+    volumeRandomRange: 0
+    spatialBlend: 0.0
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0.3
+  - eventId: 62
+    clips:
+    - {fileID: 8300000, guid: 1bff3b49f768e44d0bc21f6d1c4e3ba0, type: 3}
+    volume: 0.95
+    pitch: 1
+    pitchRandomRange: 0.02
+    volumeRandomRange: 0
+    spatialBlend: 0.15
+    minDistance: 1
+    maxDistance: 14
+    cooldown: 0.15
   - eventId: 100
     clips:
     - {fileID: 8300000, guid: da903572ec37bfc55f5fb271c3484f3e, type: 3}

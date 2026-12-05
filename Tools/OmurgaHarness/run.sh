@@ -76,6 +76,10 @@ SRC=(
   "Enemy/Ors/AnvilTally.cs"
   "Enemy/StrikeEchoCadence.cs"
   "Enemy/EliteSealRules.cs"
+  "Enemy/Bosses/BossSetPieceRules.cs"
+  "Enemy/Bosses/SecondKeeperRules.cs"
+  "Enemy/Bosses/ParentSetPieceRules.cs"
+  "Enemy/Bosses/RouteBossRules.cs"
 )
 RSP="$OUT/build.rsp"
 {
@@ -100,6 +104,7 @@ RSP="$OUT/build.rsp"
   echo "\"$HERE/IliskiTests.cs\""
   echo "\"$HERE/IliskiKonusmaTests.cs\""
   echo "\"$HERE/OrsMuhurTests.cs\""
+  echo "\"$HERE/BosslarTests.cs\""
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 

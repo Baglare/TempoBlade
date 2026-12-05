@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aff8e851b2932384bbe5168837929dd4, type: 3}
   m_Name: Boss_YerTutucu_RotaSovalye
   m_EditorClassIdentifier: Assembly-CSharp::BossProfileSO
-  displayName: "Heroine'in \u015e\u00f6valyesi (yer tutucu)"
-  introLine: 
+  displayName: "Heroine'in \u015e\u00f6valyesi"
+  introLine: "Bu kap\u0131dan kimse ge\u00e7medi."
   phase2Line: 
-  deathLine: 
+  deathLine: "Kap\u0131y\u0131... h\u00e2l\u00e2 tutuyor mu?"
   phase2HealthThreshold: 0.5
   phase2KeepsDistance: 0
   phase2CooldownMultiplier: 0.85
@@ -142,3 +142,182 @@ MonoBehaviour:
   mirrorForm: 0
   mirrorAdaptStrength: 2
   mirrorSidestepChance: 0.35
+  v3Script: 3
+  v3Lines: []
+  v3Phases:
+  - name: "\u00c7ember"
+    trigger: 0
+    value: 0
+    healthBelow: 0
+    moves:
+    - type: 3
+      weight: 1
+      minRange: 0
+      maxRange: 99
+      recovery: 0.6
+      moveCooldown: 0
+      windup: 0.7
+      count: 3
+      radius: 2.5
+      damageMultiplier: 1
+      duration: 1.2
+      summon: {fileID: 0}
+      heavy: 0
+    - type: 4
+      weight: 1
+      minRange: 0
+      maxRange: 99
+      recovery: 0.8
+      moveCooldown: 0
+      windup: 0.9
+      count: 1
+      radius: 5.5
+      damageMultiplier: 1
+      duration: 1.2
+      summon: {fileID: 0}
+      heavy: 0
+    - type: 3
+      weight: 1
+      minRange: 0
+      maxRange: 99
+      recovery: 0.6
+      moveCooldown: 0
+      windup: 0.6
+      count: 1
+      radius: 2.5
+      damageMultiplier: 1.3
+      duration: 1.2
+      summon: {fileID: 0}
+      heavy: 0
+    - type: 9
+      weight: 1
+      minRange: 0
+      maxRange: 99
+      recovery: 0.45
+      moveCooldown: 0
+      windup: 0.35
+      count: 2
+      radius: 2.5
+      damageMultiplier: 1.4
+      duration: 1.2
+      summon: {fileID: 0}
+      heavy: 0
+    - type: 0
+      weight: 1
+      minRange: 0
+      maxRange: 99
+      recovery: 0.5
+      moveCooldown: 0
+      windup: 0.4
+      count: 2
+      radius: 2.5
+      damageMultiplier: 1.3
+      duration: 1.2
+      summon: {fileID: 0}
+      heavy: 0
+    - type: 7
+      weight: 1
+      minRange: 0
+      maxRange: 99
+      recovery: 0.4
+      moveCooldown: 0
+      windup: 0.5
+      count: 3
+      radius: 2.5
+      damageMultiplier: 1
+      duration: 1.2
+      summon: {fileID: 0}
+      heavy: 0
+    cooldownMultiplier: 1
+    keepsDistance: 0
+    openWindowScale: 1
+    line: ""
+    arena: 
+  - name: "Kap\u0131"
+    trigger: 0
+    value: 0
+    healthBelow: 0.5
+    moves:
+    - type: 3
+      weight: 1
+      minRange: 0
+      maxRange: 99
+      recovery: 0.6
+      moveCooldown: 0
+      windup: 0.7
+      count: 3
+      radius: 2.5
+      damageMultiplier: 1
+      duration: 1.2
+      summon: {fileID: 0}
+      heavy: 0
+    - type: 4
+      weight: 1
+      minRange: 0
+      maxRange: 99
+      recovery: 0.8
+      moveCooldown: 0
+      windup: 0.9
+      count: 1
+      radius: 5.5
+      damageMultiplier: 1
+      duration: 1.2
+      summon: {fileID: 0}
+      heavy: 0
+    - type: 3
+      weight: 1
+      minRange: 0
+      maxRange: 99
+      recovery: 0.6
+      moveCooldown: 0
+      windup: 0.6
+      count: 1
+      radius: 2.5
+      damageMultiplier: 1.3
+      duration: 1.2
+      summon: {fileID: 0}
+      heavy: 0
+    - type: 9
+      weight: 1
+      minRange: 0
+      maxRange: 99
+      recovery: 0.45
+      moveCooldown: 0
+      windup: 0.35
+      count: 2
+      radius: 2.5
+      damageMultiplier: 1.4
+      duration: 1.2
+      summon: {fileID: 0}
+      heavy: 0
+    - type: 0
+      weight: 1
+      minRange: 0
+      maxRange: 99
+      recovery: 0.5
+      moveCooldown: 0
+      windup: 0.4
+      count: 2
+      radius: 2.5
+      damageMultiplier: 1.3
+      duration: 1.2
+      summon: {fileID: 0}
+      heavy: 0
+    - type: 7
+      weight: 1
+      minRange: 0
+      maxRange: 99
+      recovery: 0.4
+      moveCooldown: 0
+      windup: 0.5
+      count: 3
+      radius: 2.5
+      damageMultiplier: 1
+      duration: 1.2
+      summon: {fileID: 0}
+      heavy: 0
+    cooldownMultiplier: 0.85
+    keepsDistance: 0
+    openWindowScale: 1
+    line: "Kap\u0131 daral\u0131yor."
+    arena: 

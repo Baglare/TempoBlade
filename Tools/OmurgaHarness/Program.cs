@@ -85,6 +85,12 @@ public static partial class Program
         Group("47 3C: kayit uyumu", IliskiKayit);
         Group("48 3C: konusma akisi ve oyun kancalari", IliskiKonusma);
         Group("49 3A: Ors Parcasi sayaci, yanki ve Muhurlu elit", OrsMuhur);
+        Group("3F-1 Pencere: can kilidi, aciklik, 2-3 agir darbe", BossPencere);
+        Group("3F-2 Pencere: dal karari ve run kaydi", BossDalKarari);
+        Group("3F-3 saniye ani cumlesi ve arena degisimi", BossSaniyeAni);
+        Group("3F-4 Saniye Bekcisi: ritim ve donan alan", BossBekci);
+        Group("3F-5 ebeveynler: Dokuz Ay, Bes Yuk, donmus halk", BossEbeveyn);
+        Group("3F-6 rota bosslari: Komutan emirleri, Sovalye cemberi", BossRota);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

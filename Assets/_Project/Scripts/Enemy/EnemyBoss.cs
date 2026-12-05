@@ -134,6 +134,8 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
         scriptedUntil = Time.time + IntroSeconds;
         phaseStartedAt = scriptedUntil;
         introLinePending = true;
+        AttachScript(); // Hat 3F: profilin senaryosu (yoksa eski davranis)
+        if (script != null) script.OnBossStarted();
     }
 
     protected override List<AttackDefinition> BuildDefaultMoves()
@@ -144,6 +146,7 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
 
     protected override bool OverrideBrain(float now)
     {
+        if (script != null && !dead && script.TickBrain(now)) return true; // Hat 3F senaryosu bu kareyi tutuyor
         if (IsInScriptedPause)
         {
             Motor.Halt();
@@ -227,6 +230,7 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
             OnHitResolved(defenseResult); // gard durusu tepkisi (gard sayaci)
 
             damageAmount = defenseResult.appliedHealthDamage;
+            if (script != null && damageAmount > 0f) damageAmount = script.GateHealthDamage(damageAmount, defenseResult); // Hat 3F can kilidi
             if (damageAmount <= 0f) return;
 
             currentHealth -= damageAmount;
@@ -268,14 +272,15 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
         openUntil = float.NegativeInfinity;
         fatigue.Clear();
         RebuildMoves();                 // yeni fazin listesi
-        scriptedUntil = Time.time + PhaseTransitionSeconds;
+        float scriptExtra = script != null ? Mathf.Max(0f, script.OnPhaseEntered(phaseIndex)) : 0f; // Hat 3F: arena, saniye ani
+        scriptedUntil = Time.time + PhaseTransitionSeconds + scriptExtra;
         phaseStartedAt = scriptedUntil;
         Motor.Halt();
         if (weaponArcVisual != null && CurrentKeepsDistance) weaponArcVisual.SetVisible(false);
-        Say(PhaseLine(phaseIndex));
+        if (script == null || script.ShowsPhaseLine(phaseIndex)) Say(PhaseLine(phaseIndex));
         CombatCallout.Show(CalloutCatalog.BossPhase, transform.position + Vector3.up * 2f, (phaseIndex + 1) + ". AŞAMA");
         ImpactDirector.Moment(0.8f, transform.position, Vector2.zero, ImpactChannels.HitStop | ImpactChannels.Shake);
-        DelayNextDecision(PhaseTransitionSeconds + 1f); // hemen vurmasin
+        DelayNextDecision(PhaseTransitionSeconds + scriptExtra + 1f); // hemen vurmasin
     }
 
     /// <summary>
@@ -321,6 +326,7 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
         if (dead) return;
         phaseGuardBreaks++;
         guardActive = false;
+        if (script != null) script.OnGuardBroken(); // Hat 3F
     }
 
     protected override void OnDoubleBreak(float openingSeconds)
@@ -338,7 +344,8 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
         RestoreShadowCollisions();
         KillSummons();
         DissipateBolts(); // olen bossun ucan mermileri vurmaz
-        if (profile != null && !string.IsNullOrEmpty(profile.deathLine))
+        if (script != null && script.OnBossDying()) { } // Hat 3F: olum cumlesini senaryo soyler (Pencere)
+        else if (profile != null && !string.IsNullOrEmpty(profile.deathLine))
             Say(profile.deathLine);
         else
             CombatCallout.Show(CalloutCatalog.BossDefeated, transform.position + Vector3.up * 2f);

@@ -142,6 +142,7 @@ NPC kadrosu ve kimlikleri (`hikaye-temeli.md` şablonuyla), ilişki olayları (t
 - **3D Vahşi ve Dev:** iki düşmanın kimliği, modeli, klipleri ve hangi odada çıkacakları. (Oda kuralları 2026-12-04 kullanıcı kararıyla çıkarıldı.)
 - **3D'ye ek — Yarık ve düşman yapay zekâsı (kullanıcı isteği, 2026-12-04, ayrı iş):** düşmanların yarığı tanıması (kendiliğinden düşmemesi, kenarda dikkatli davranması, oyuncuyu kenara sıkıştırması gibi) düşman yapay zekâsı değişikliği gerektirirse 1D'de yapılmaz; burada ayrı iş olarak ele alınır.
 - **3F Yeni boss'lar ve epik ebeveynler (kullanıcı isteği, 2026-12-04):** son boss'a kadar 4–5 boss; ilk büyük boss ebeveyn değil. Koşu düzeni ve yön önerisi `hikaye-temeli.md` §8. 3A ile aynı Blender hattını paylaşır; sıralı ya da iki hatta bölünür.
+- **3F durumu (2026-12-05): hat dalında bitti, birleştirilmedi** (`hat-3f/bosslar`; ayrıntı `bosslar-3f.md`). Boss sahne altyapısı (arena değişimi, saniye anı, menüsüz Pencere), Saniye Bekçisi, Heroine (Dokuz Ay) ve Demon King (Beş Yük) ile silahları, Kralın Komutanı ve Heroine'in Şövalyesi; Bekçi, Komutan ve Şövalye kendi gövdeleriyle. Harness 997/0; izole bosslar 132, koşu 127, oyun 71, odalar 219, vahşi/dev 36. Oyunda elle denenmedi; Demon King silahının adı/türü açık karar.
 - **3E Denge 2. tur:** elit, mini boss, boss ve hedef koşu süresi.
 
 ## Dalga 4 — Yayın hazırlığı (eski aşama 10)

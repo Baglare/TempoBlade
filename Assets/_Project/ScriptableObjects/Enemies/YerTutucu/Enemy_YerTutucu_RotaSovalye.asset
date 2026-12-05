@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f74698ce1843bc347ad04868f7bb8635, type: 3}
   m_Name: Enemy_YerTutucu_RotaSovalye
   m_EditorClassIdentifier: Assembly-CSharp::EnemySO
-  enemyName: "Heroine'in \u015e\u00f6valyesi (yer tutucu)"
+  enemyName: "Heroine'in \u015e\u00f6valyesi"
   prefab: {fileID: 5293514303875967720, guid: 990a7aa8609704f41add07f3873e9e8f, type: 3}
   maxHealth: 1100
   damage: 21
@@ -52,5 +52,5 @@ MonoBehaviour:
   faction: 1
   routeCounterpart: {fileID: 0}
   bossProfile: {fileID: 11400000, guid: ea49749096504cf6370cd7cddcabacff, type: 2}
-  bodyStandIn: {fileID: 11400000, guid: d3f2b380983d30147aea4a94f27528be, type: 2}
+  bodyStandIn: {fileID: 0}
   lootTable: {fileID: 0}
