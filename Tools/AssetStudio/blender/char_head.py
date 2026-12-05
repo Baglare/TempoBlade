@@ -278,7 +278,7 @@ def paint_face(size, spec):
         blend(soft(sx * 0.054, 1.672, 0.018, 0.018), sh, 0.22)     # elmacik alti
         blend(soft(sx * 0.0135, 1.728, 0.0045, 0.016), sh, 0.40)   # burun koku yani
         blend(soft(sx * 0.0115, 1.703, 0.0050, 0.0075), sh, 0.42)  # burun kanadi
-        blend(soft(sx * 0.037, 1.712, 0.016, 0.008), warm, 0.16)   # sicak yanak
+        blend(soft(sx * 0.037, 1.712, 0.016, 0.008), warm, spec.get("blush", 0.16))   # sicak yanak
     blend(soft(0, 1.6525, 0.016, 0.0035), sh, 0.45)                # cene ustu kivrim
     blend(soft(-0.0015, 1.7040, 0.0035, 0.0050), [0.96, 0.84, 0.80], 0.55)   # burun ucu isigi
     blend(soft(0, 1.6370, 0.010, 0.0060), [0.94, 0.81, 0.77], 0.30)
@@ -313,16 +313,48 @@ def paint_face(size, spec):
         blend(hl, [1, 1, 1])
         glow += iris * (rr > 0.36) * (0.55 + 0.45 * (1 - k))
         # ust kirpik (kalin, dis uca dogru kanat), alt kirpik
-        lash = stroke(e([(0.0158, ez - 0.0040), (0.0220, ez + 0.0042), (0.0315, ez + 0.0072), (0.0415, ez + 0.0060), (0.0495, ez + 0.0016), (0.0525, ez + 0.0016)]), 0.0010, 0.0006, 0.0046)
+        lw = spec.get("lash", 1.0)                    # kirpik kalinligi (kadin yuzlerde > 1)
+        lash = stroke(e([(0.0158, ez - 0.0040), (0.0220, ez + 0.0042), (0.0315, ez + 0.0072), (0.0415, ez + 0.0060), (0.0495, ez + 0.0016),
+                         (0.0525 + 0.004 * (lw - 1), ez + 0.0016 + 0.004 * (lw - 1))]), 0.0010, 0.0006, 0.0046 * lw)
         blend(lash, dark)
         blend(stroke(e([(0.0290, ez - 0.0076), (0.0380, ez - 0.0074), (0.0465, ez - 0.0030)]), 0.0003, 0.0010, 0.0009), dark, 0.75)
         blend(stroke(e([(0.0200, ez + 0.0070), (0.0310, ez + 0.0105), (0.0430, ez + 0.0088)]), 0.0002, 0.0003, 0.0009), [0.36, 0.22, 0.30], 0.8)
         # kas: ice dogru alcalan, kararli
-        blend(stroke(e([(0.0120, ez + 0.0100), (0.0220, ez + 0.0124), (0.0380, ez + 0.0172), (0.0545, ez + 0.0150)]), 0.0060, 0.0008, 0.0084), dark, 0.95)
-    # burun cizgisi, dudaklar
+        bw = spec.get("browW", 1.0)                   # kas kalinligi (ince kas < 1)
+        blend(stroke(e([(0.0120, ez + 0.0100), (0.0220, ez + 0.0124), (0.0380, ez + 0.0172), (0.0545, ez + 0.0150)]), 0.0060 * bw, 0.0008, 0.0084 * bw), dark, 0.95)
+    if spec.get("eyeshadow"):                                       # goz kapagi boyasi (istege bagli): [renk, alfa]
+        ec, ea = spec["eyeshadow"]
+        for sx in (-1, 1):
+            blend(soft(sx * 0.036, 1.7375 + 0.010 * spec.get("eyeScale", 1.16), 0.019, 0.0065), ec, ea)
+            blend(soft(sx * 0.050, 1.7400, 0.008, 0.0050), ec, ea * 0.8)
+    if spec.get("tears"):                                           # goz altindan yanaga inen iz (iblis isareti): [renk, alfa]
+        tc, ta = spec["tears"]
+        for sx in (-1, 1):
+            blend(stroke([(sx * 0.040, 1.7270), (sx * 0.043, 1.7160), (sx * 0.047, 1.7020), (sx * 0.049, 1.6900)], 0.0016, 0.0002, 0.0024), tc, ta)
+            blend(stroke([(sx * 0.047, 1.7280), (sx * 0.052, 1.7180), (sx * 0.056, 1.7080)], 0.0012, 0.0002, 0.0016), tc, ta * 0.8)
+    if spec.get("freckles"):                                        # cil: burun koku ve elmacik ustunde tohumlu noktalar
+        rng = np.random.default_rng(7)
+        fc = spec.get("freckleColor", [0.55, 0.32, 0.24])
+        for _ in range(int(spec["freckles"])):
+            sx = rng.choice([-1, 1])
+            fx, fz = sx * abs(rng.normal(0.022, 0.012)), rng.normal(1.712, 0.007)
+            blend(soft(fx, fz, 0.0011 * rng.uniform(0.8, 1.4), 0.0011 * rng.uniform(0.8, 1.4)), fc, rng.uniform(0.35, 0.7))
+    # burun cizgisi, dudaklar (smile > 0: agiz koseleri yukari, gamze golgesi)
+    sm = spec.get("smile", 0.0) * 0.0032
     blend(stroke([(0.0005, 1.6950), (0.0030, 1.6920), (0.0058, 1.6932)], 0.0004, 0.0004, 0.0012), [0.42, 0.26, 0.32], 0.9)
-    blend(stroke([(-0.0150, 1.6695), (-0.006, 1.6708), (0, 1.6698), (0.006, 1.6708), (0.0150, 1.6695)], 0.0003, 0.0003, 0.0016), [0.30, 0.15, 0.20], 0.95)
+    blend(stroke([(-0.0150, 1.6695 + sm), (-0.006, 1.6708 - sm * 0.35), (0, 1.6698 - sm * 0.5), (0.006, 1.6708 - sm * 0.35), (0.0150, 1.6695 + sm)], 0.0003, 0.0003, 0.0016), [0.30, 0.15, 0.20], 0.95)
     blend(soft(0, 1.6655, 0.010, 0.0022), [0.76, 0.48, 0.52], 0.5)
+    if sm:
+        for sx in (-1, 1):
+            blend(soft(sx * 0.0185, 1.6705 + sm, 0.0022, 0.0030), sh, 0.55)
+    if spec.get("lip"):                                             # dolgun renkli dudak (istege bagli)
+        lc = spec["lip"]
+        up = [(-0.0165, 1.6697 + sm), (-0.009, 1.6732 - sm * 0.2), (-0.003, 1.6722 - sm * 0.4), (0, 1.6728 - sm * 0.4), (0.003, 1.6722 - sm * 0.4), (0.009, 1.6732 - sm * 0.2), (0.0165, 1.6697 + sm), (0, 1.6700 - sm * 0.5)]
+        lo = [(-0.0165, 1.6697 + sm), (-0.008, 1.6662 - sm * 0.3), (0, 1.6650 - sm * 0.5), (0.008, 1.6662 - sm * 0.3), (0.0165, 1.6697 + sm), (0, 1.6700 - sm * 0.5)]
+        blend(poly(up), [c * 0.85 for c in lc], 0.9)
+        blend(poly(lo), lc, 0.9)
+        blend(soft(0.003, 1.6668 - sm * 0.4, 0.004, 0.0012), [1, 0.9, 0.92], 0.35)
+        blend(stroke([(-0.0160, 1.6697 + sm), (-0.006, 1.6703 - sm * 0.35), (0, 1.6699 - sm * 0.5), (0.006, 1.6703 - sm * 0.35), (0.0160, 1.6697 + sm)], 0.0003, 0.0003, 0.0011), [c * 0.4 for c in lc], 0.9)
     if spec.get("scar"):                                            # yara izi: sol kastan yanaga, sarap rengi
         sc = spec["scar"] if isinstance(spec["scar"], list) else [0.50, 0.10, 0.20]
         blend(stroke([(0.022, 1.772), (0.030, 1.750), (0.037, 1.726), (0.044, 1.700), (0.048, 1.684)], 0.0012, 0.0004, 0.0030), sc, 0.9)
@@ -687,6 +719,35 @@ def make_weapon(ctx, mod, p):
         for q in (1, -1):
             P = np.array([L(-0.004 - 0.018 * (f ** 2), q * 0.0078, 0.12 + f * (s * 0.72 - 0.12)) for f in np.linspace(0, 1, 5)])
             strip(mod, P, np.repeat((y * q)[None], 5, 0), np.repeat(W[None], 5, 0), 0.007, 0.0015, "glow_violet", taper=True)
+    elif k == "talon":
+        # Kavisli hancer: kabza (hiltLook), dikenli balcak (guardLook, guardSpikes), sirta dogru kivrilan bicak (curve),
+        # istege bagli bicak ici isik (glow), halka topuz (ring) ve topuzdan sarkan kurdele (ribbon: look).
+        hl, gl = p.get("hiltLook", "leather"), p.get("guardLook", "plate")
+        rod(-0.085, 0.07, 0.0125, 0.0125, hl)
+        for zz in (-0.05, -0.01, 0.03):
+            rod(zz, zz + 0.007, 0.0145, 0.0145, gl, 8)
+        sp = p.get("guardSpikes", 0.0)
+        hull_solid(mod, [L(a * (0.045 + sp), 0, 0.074 + abs(a) * sp * 0.6) for a in (-1, 1)] + [L(a * 0.016, b, 0.066) for a in (-1, 1) for b in (-.016, .016)]
+                   + [L(0, 0, 0.092)], W, gl)
+        cv = p.get("curve", 0.05)
+        w = p.get("width", 0.034)
+        prof = []
+        for f in np.linspace(0, 1, 7):
+            zz = 0.09 + f * (s - 0.09)
+            c = cv * f ** 2
+            half = w * (0.55 + 0.45 * math.sin(math.pi * min(f * 1.15, 1.0))) * (1 - f ** 3) + 0.0008
+            prof.append((zz, c + half * 0.55, c - half * 0.45))
+        blade(prof, 0.011, p.get("look", "steel_bright"), 0.3)
+        if p.get("glow"):
+            for q in (1, -1):
+                P = np.array([L(cv * f ** 2 + 0.002, q * 0.0062, 0.11 + f * (s * 0.82 - 0.11)) for f in np.linspace(0, 1, 6)])
+                strip(mod, P, np.repeat((y * q)[None], 6, 0), np.repeat(W[None], 6, 0), 0.006, 0.0015, p["glow"], taper=True)
+        if p.get("ring"):
+            ring = np.array([L(math.cos(a) * 0.018, 0, -0.105 + math.sin(a) * 0.018) for a in np.linspace(0, 2 * math.pi, 11)])
+            strip(mod, ring, np.repeat(y[None], 11, 0), np.repeat(W[None], 11, 0), 0.006, 0.006, gl)
+        if p.get("ribbon"):
+            P = np.array([L(0.004 * f, 0, -0.12 - 0.09 * f) for f in np.linspace(0, 1, 5)])
+            strip(mod, P, np.repeat(y[None], 5, 0), np.repeat(W[None], 5, 0), 0.012, 0.002, p["ribbon"], taper=True)
     elif k == "mace":
         rod(-0.16, s - 0.12, 0.016, 0.016, "leather")
         rod(-0.20, -0.16, 0.014, 0.028, "gold", 6)
@@ -882,3 +943,50 @@ def make_shield(ctx, mod, p):
             solid_face(mod, [rp[j], rp[(j + 1) % 8], top], W, lkb, out)
         if p.get("bossCore"):
             hull_solid(mod, [at((0, 0), 0, hb + 0.022), at((0, 0), 0, hb - 0.02)] + [at((math.sin(a) * .022, math.cos(a) * .022), 0, hb - 0.002) for a in np.arange(6) * math.pi / 3], W, p["bossCore"])
+
+
+# ------------------------------------------------------------ nesne (NPC imza nesneleri)
+
+def prop_frame(ctx, frame):
+    """'world' (dinlenme pozu, ayak tabani koken), 'hand:Right|Left' (silah soketi) ya da 'bone:<Kemik>' (kemik basi, dunya eksenleri)."""
+    if frame.startswith("hand:"):
+        return hand_frame(ctx, frame[5:])
+    o = np.zeros(3)
+    if frame.startswith("bone:"):
+        o = np.array(ctx.body.head[frame[5:]], float)
+    return o, np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0])
+
+
+@part("prop")
+def make_prop(ctx, mod, p):
+    """Dis bukey ilkel parcalardan nesne (defter, def, saz, kin, pervaz). shapes: [{shape: box|cyl|ell, c, size|r/r2/h, rot, look, taper}].
+    Koordinatlar 'frame' uzayindadir (varsayilan dunya). Agirlik: weights (sozluk) ya da sekil basina 'weights'."""
+    from mathutils import Euler
+    o, x, y, z = prop_frame(ctx, p.get("frame", "world"))
+    B = np.stack([x, y, z], 1)
+    W0 = ctx.body.wrow(p.get("weights", {"Hips": 1}))
+    for s in p["shapes"]:
+        M = np.array(Euler([math.radians(a) for a in s.get("rot", [0, 0, 0])]).to_matrix())
+        kind = s.get("shape", "box")
+        if kind == "box":
+            sx, sy, sz = (np.array(s["size"], float) / 2)
+            tp = s.get("taper", 1.0)
+            loc = [[a * sx * (tp if c > 0 else 1), b * sy * (s.get("taperY", tp) if c > 0 else 1), c * sz] for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]
+        elif kind == "cyl":
+            n = s.get("n", 10)
+            r0 = s["r"]
+            r1 = s.get("r2", r0)
+            h = s["h"] / 2
+            sq = s.get("squash", 1.0)
+            loc = [[math.cos(a) * r, math.sin(a) * r * sq, zz] for zz, r in ((-h, r0), (h, r1)) for a in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+            if r1 < 1e-5:
+                loc = loc[:n] + [[0, 0, h]]
+        else:                                          # ell: elipsoid
+            rx, ry, rz = s["size"]
+            loc = [[rx * math.cos(e) * math.cos(a), ry * math.cos(e) * math.sin(a), rz * math.sin(e)]
+                   for e in np.radians([-70, -35, 0, 35, 70]) for a in np.linspace(0, 2 * math.pi, s.get("n", 10), endpoint=False)]
+            loc += [[0, 0, -rz], [0, 0, rz]]
+        loc = np.array(loc) @ M.T + np.array(s.get("c", [0, 0, 0]), float)
+        V = o + loc @ B.T
+        W = ctx.body.wrow(s["weights"]) if "weights" in s else W0
+        hull_solid(mod, V, W, s.get("look", p.get("look", "plate")))

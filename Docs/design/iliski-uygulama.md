@@ -9,7 +9,8 @@ Hat 3C'nin kurduğu sistemin kısa haritası. Tasarım kaynakları: `iliski-sist
 | Saf kurallar (Unity'siz, Omurga testli) | `Scripts/Iliski/`: `IliskiState`, `IliskiRules`, `CompanionRules`, `DialogueBook`, `DialogueEffects`, `HeroineFormChain`, `IliskiDirector`, `NpcConversation` | Bağ, anıyla açılan kademe, kırgınlık ve barışma, romantizm, Ebe'nin yaşı, Pervaz, Ayaz formları, Ozan'ın dizeleri, yoldaş seviyesi ve yara günü |
 | Kayıt | `SaveData.iliski` (tek eklemeli alan, `Ensure`) | Eski kayıt boş ilişkiyle açılır |
 | Diyalog verisi | `Resources/Iliski/<npc>.txt` | Gündelik havuz (20–30 satır), gümüş ve altın sahneler, savaş satırları; kodda satır yok |
-| Hub | `Iliski/Runtime/`: `IliskiService`, `HubNpc`, `NpcBody`, `NpcDialoguePanel`, `IliskiBubble`, `TrainingArea` | NPC'ler ve Eğitim Alanı çalışma anında kurulur (`TempoPediaStation` kalıbı) |
+| Hub | `Iliski/Runtime/`: `IliskiService`, `HubNpc`, `NpcBody`, `NpcModel`, `NpcDialoguePanel`, `IliskiBubble`, `TrainingArea` | NPC'ler ve Eğitim Alanı çalışma anında kurulur (`TempoPediaStation` kalıbı) |
+| Görünüm (Hat 3G) | `NpcModel` + `AstralSlice/Resources/Iliski/Npc/<id>.prefab` (üreten: `Editor/AssetStudio/AstralNpcBridge`) | Karakter fabrikası modeli, kendi klipleri, kumaş; bölüm 8 |
 | Savaş | `CompanionField`, `CompanionAgent`, `CompanionRoster` | Kapı kartı, çağrı, yoldaş davranışı, boss arayüzü |
 
 `HubInteractable` enum'una sonda `TalkNpc` ve `OpenTraining` eklendi. Demirci bonusu `WeaponProgressionService.BuildAttempt` içinde tek satır, Silahtar'ın zorla Uyandırma sayacı `Execute` içinde tek satır.
@@ -21,9 +22,10 @@ Hat 3C'nin kurduğu sistemin kısa haritası. Tasarım kaynakları: `iliski-sist
 - Konuşma paneli altta bir şerittir: ad, kademe, bağ çubuğu, kırgınlık notu. Romantik seçenek mor ve "— romantik" etiketli. Etkileşim, Boşluk ya da Enter ilerletir; 1–4 seçer; Esc kapatır.
 - Konuşma sırası: tanışma (kademe 0) → bekleyen altın/gümüş sahne → günlük satır. Günlük satır günde bir kez +1 bağ verir; son söylenen satır hemen tekrar etmez.
 - NPC'nin üstündeki taş: altın sahne bekliyorsa altın, gümüş bekliyorsa gümüş.
-- **Ebe:** saçı gün 1–10 koyu, 11–30 kır, 31+ beyaz; 31'den sonra hafif eğik. Yorulur (3 günde 6'dan çok ölüm: gümüş sahne), kırılmaz. Ölümden dönüşte doğuş satırı balonda; ad yazılınca bir kez "kendin doğdun" sahnesi, sonra yaşlanma durur.
-- **Silahtar:** Pervaz parçası elinde görünür; eli çekerse Pervaz kalkar ve Demirci bonusu (+%5, yalnız silah geliştirme) açılır; bırakırsa Demir Eldiven bayrağı.
-- **Yaralı yoldaş** Hub'da yatar, grileşir, etiketi "yaralı, N gün".
+- **Ebe:** saçı gün 1–10 koyu, 11–30 kır, 31+ beyaz; 31'den sonra omurgası öne eğik (14°). Yorulur (3 günde 6'dan çok ölüm: gümüş sahne), kırılmaz. Ölümden dönüşte doğuş satırı balonda; ad yazılınca bir kez "kendin doğdun" sahnesi, sonra yaşlanma durur.
+- **Silahtar:** donmuş sağ eli Pervaz'da; eli çekerse Pervaz kalkar, serbest el duruşuna geçer ve Demirci bonusu (+%5, yalnız silah geliştirme) açılır; bırakırsa Demir Eldiven bayrağı.
+- **Yaralı yoldaş** Hub'da dizlerinin üstüne çökmüş durur (düşüş klibinin son karesi), rengi solar, etiketi "yaralı, N gün".
+- Konuşulan NPC konuşma klibine geçer, panel kapanınca bekleme duruşuna döner.
 
 ## 3. Eğitim Alanı
 
@@ -70,7 +72,6 @@ Bu karar Eğitim'in gerçek tuşla oynanabilmesini de sağladı: önceden Hub'da
 
 ## 5. Yer tutucular
 
-- NPC ve yoldaş gövdeleri ilkel parçalardan (kapsül, küre, küp); MPFB modelleri ve animasyon yok.
 - Mermiler yoldaşa değmez.
 - Elyra'nın "ev odası" tanıma kuralı kurulmadı (harita adımları ev odası olmadan ilerler).
 - Savaş satırları balonla ve kısa; ses yok.
@@ -89,3 +90,26 @@ Bu karar Eğitim'in gerçek tuşla oynanabilmesini de sağladı: önceden Hub'da
 - `-tbIliski` sırası: temiz kayıtla Hub (Ebe, Silahtar, Ayaz, Eğitim; yoldaşlar yok; etkileşim alanları çakışmaz) → E ile Ebe, tanışma kademesi diske yazılır, günlük bağ bir kez, satır tekrar etmez → gün 12 ve 32'de Ebe'nin saçı, yorgunluk → Eğitim: form öğrenme, darbe seriyi sıfırlar, Ayaz kırgınlığı ve sekiz temiz formla barışma → Demirci +%5 → koşu: ilk odada yoldaş yok, kapı kartı, Elyra çağrısı, bıçak, koruma anı (kırgınlığı bitirir), darbe, "senin için düştü", iki günlük yara, üç düşüşte kırgınlık → ikinci çağrı Lilith: çağrı bağı, Duraksama ile birlikte bitirme (iki İnfaz olgusu), söz, `Hold`, doğrudan darbeyle bir günlük yara → Ozan'ın Son notası → ölüm: gün ilerler, Ebe "ilk ölüm", Hub'da doğuş satırı, yaralılar yatar.
 - Tehditler testte deftere elle açılıp kapatılır; gerçek düşman zamanlamasıyla ve gerçek tuşla koruma anı denenmedi. Oyunda elle oynanmadı.
 - Doğuş balonu ayrı arayüz görüntüsünde çıkmıyor (balon dünya konumuna bağlı); satırın kendisi kontrolle doğrulandı.
+
+## 8. Görünüm: NPC modelleri ve klipleri (Hat 3G, 2026-12-05)
+
+Yer tutucu ilkel gövdeler kaldırıldı. Altı NPC karakter fabrikasından (`Tools/AssetStudio/specs/characters/npc_*.json`) çıkan modellerle görünür; kullanıcının seçtiği tasarımlar:
+
+| NPC | Seçim | Ne anlatır |
+|---|---|---|
+| Ebe | B "Dinleyen" | ensesinden yükselip başını arkadan avuçlayan iki kemik el; boynunda ahşap dinleme borusu, kolunun altında defter, uzun örgü. Bekleme klibinde eli boruya gider, başı bir sesi duymuş gibi eğilir |
+| Silahtar | A "Yarım Muhafız" | sağ yarısı eski muhafız zırhı, sağ eli buz kristalleriyle pervaza donmuş; sol yarısı demirci (çıplak kol, deri önlük, balyoz). Başı pervazdan öteye dönük, bir kez bakar |
+| Ayaz | A "Sekiz Kın" | sırtında yelpaze gibi sekiz boş kın, tepede boş dokuzuncu yuva; kılıcını yere dayar, sol eliyle sekiz formu sayar, dokuzuncu vuruşta eli açık kalır ve başını kaldırır |
+| Elyra | kullanıcının 2. referans görseli | zeytin yeşili ve bakır hırsız; elinde hançeri çevirir, savaşta hançer atar |
+| Lilith | kullanıcının 1. referans görseli | şarap-mor iblis, boynuzlar, hançerler; kolları kavuşturur, savaşta bitirici vuruş ve Duraksama |
+| Ozan | B "Herkesin Yaması" (renkleri güncellendi) | her yaması başka bir NPC'nin renginde palto, göğsünde uzun saplı saz; savaşta tempoyla çalar |
+
+- **Klipler** (`anim_npc.py`, 22 klip, hepsi doğrulandı): her NPC'ye `Idle`, `Talk`; Silahtar'a `IdleFree`; yoldaşlara `CombatIdle` ve `Act` (Elyra `Throw`, Lilith `Finish`, Ozan `Strum`), Lilith'e `Pause`; ortak `Npc_Run` ve `Npc_Down`. Ayrıntı `ANIMASYON_FABRIKASI.md`.
+- **Hub:** NPC kameraya bakar (`Iso3DVisual.lockYaw`); konuşulunca `Talk`; Ebe'nin saç rengi modelin beyaz saçına çarpılır (koyu → kır → beyaz) ve 31. günden sonra omurga öne eğilir; yaralı yoldaş `Down` son karesinde; Silahtar eli çekilince `IdleFree` ve Pervaz gizli.
+- **Savaş:** yoldaş koşarken `Run` ve hareket yönüne, dururken `CombatIdle` ve hedefe döner. Elyra'nın bıçağı klibin bırakma anında elden çıkar (atış ~0,25 sn hazırlık; hasar o kadar gecikir). Lilith'in bitirişi kural gereği anında; klip vuruşun hemen öncesinden başlar. Ozan'ın şarkısı anında, klip görsel. Düşen yoldaş `Down` oynar; darbe kırmızı flaşla görünür.
+- Arayüz vurgu renkleri (`NpcBody.BodyColor`) modellerin baskın rengine çekildi: Elyra zeytin, Lilith şarap-mor.
+
+**Bilinen ödünler:** Lilith'in kavuşturulmuş kollarındaki hançerler yukarı/aşağı taşar; Elyra atıştan sonra elindeki hançeri görünür tutar (fırlatılan ayrı bir bıçaktır); `Down` diz çökme duruşudur, kumaş yere yakın; koşu kolları dar savrulur.
+
+**Doğrulama (2026-12-05):** derleme 0 hata (izole kopyada); Omurga 1457/1457, Overhaul 5356/5356; `AstralNpcBridge` altı NPC'yi hatasız kurdu (iskelet kahramanla 0 µm, her klip eğrisi modelde yol buluyor). İzole Unity: ilişki 135 (önceki 112 + model/portre denetimleri: her NPC'de Animator, ağ ve kumaş; Ebe eğik; yaralı Ozan `Down`; Silahtar serbest el ve gizli Pervaz), hub 72, oyun 71, menüler 122; hepsi geçti. Portreler `iliski_portre_*` (ayrı kamera, yalnız 3D katman). Oyunda elle oynanmadı.
+

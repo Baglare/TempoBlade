@@ -1,0 +1,463 @@
+{
+  "schema": "tb.char.manifest/1",
+  "id": "npc_silahtar",
+  "displayName": "Silahtar - Yarim Muhafiz",
+  "kind": "npc",
+  "enemyType": null,
+  "prefab": null,
+  "faction": "npc",
+  "height": 1.87,
+  "unityScale": 1.0,
+  "fbx": "npc_silahtar.fbx",
+  "skeleton": "mixamorig52",
+  "rootObject": "Human.rig",
+  "forms": [
+    "base"
+  ],
+  "modules": [
+    {
+      "name": "Body",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 10161,
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "name": "Head",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 3976,
+      "tags": [
+        "head"
+      ]
+    },
+    {
+      "name": "Hair",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1976,
+      "tags": [
+        "head"
+      ]
+    },
+    {
+      "name": "Guard",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 756,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "Apron",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 728,
+      "tags": [
+        "cloth",
+        "skirt"
+      ]
+    },
+    {
+      "name": "Hammer",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 86,
+      "tags": [
+        "weapon"
+      ]
+    },
+    {
+      "name": "Pervaz",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 36,
+      "tags": [
+        "prop",
+        "glow"
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "slot": "NP_Astral",
+      "shader": "crystal",
+      "textures": {
+        "baseColor": "Textures/T_npc_silahtar_astral_BaseColor.png",
+        "normal": "Textures/T_npc_silahtar_astral_Normal.png",
+        "mra": "Textures/T_npc_silahtar_astral_MRA.png",
+        "emission": "Textures/T_npc_silahtar_astral_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 3.0
+      },
+      "texelsPerMeter": 1994.6,
+      "size": 256,
+      "uvFill": 0.109,
+      "bakedFill": 0.14
+    },
+    {
+      "slot": "NP_Main",
+      "shader": "cloth",
+      "textures": {
+        "baseColor": "Textures/T_npc_silahtar_main_BaseColor.png",
+        "normal": "Textures/T_npc_silahtar_main_Normal.png",
+        "mra": "Textures/T_npc_silahtar_main_MRA.png",
+        "emission": "Textures/T_npc_silahtar_main_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 1.0
+      },
+      "texelsPerMeter": 752.6,
+      "size": 2048,
+      "uvFill": 0.756,
+      "bakedFill": 0.829
+    },
+    {
+      "slot": "NP_Skin",
+      "shader": "skin",
+      "textures": {
+        "baseColor": "Textures/T_npc_silahtar_skin_BaseColor.png",
+        "normal": "Textures/T_npc_silahtar_skin_Normal.png",
+        "mra": "Textures/T_npc_silahtar_skin_MRA.png",
+        "emission": "Textures/T_npc_silahtar_skin_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0,
+        "emissionByTier": [
+          0.0,
+          0.9,
+          1.8,
+          3.2,
+          4.0
+        ]
+      },
+      "texelsPerMeter": 1091.8,
+      "size": 1024,
+      "uvFill": 0.582,
+      "bakedFill": 0.641
+    }
+  ],
+  "lightSignature": {
+    "kind": "npc",
+    "color": "#22D3EE"
+  },
+  "weaponObjects": [],
+  "glowObjects": [],
+  "eyeGlowByTier": [
+    0.0,
+    0.9,
+    1.8,
+    3.2,
+    4.0
+  ],
+  "clothBones": [
+    {
+      "name": "Robe_A_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_A",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.2512,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_A_2",
+      "parent": "Robe_A_1",
+      "chain": "Robe_A",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2519,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_A_3",
+      "parent": "Robe_A_2",
+      "chain": "Robe_A",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.2571,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_A_4",
+      "parent": "Robe_A_3",
+      "chain": "Robe_A",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.2536,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_B_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_B",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.25,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_B_2",
+      "parent": "Robe_B_1",
+      "chain": "Robe_B",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2547,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_B_3",
+      "parent": "Robe_B_2",
+      "chain": "Robe_B",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.2617,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_B_4",
+      "parent": "Robe_B_3",
+      "chain": "Robe_B",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.2535,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_C_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_C",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.2512,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_C_2",
+      "parent": "Robe_C_1",
+      "chain": "Robe_C",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2519,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_C_3",
+      "parent": "Robe_C_2",
+      "chain": "Robe_C",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.2571,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    },
+    {
+      "name": "Robe_C_4",
+      "parent": "Robe_C_3",
+      "chain": "Robe_C",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.2535,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 45
+    }
+  ],
+  "extraBones": [],
+  "elite": null,
+  "t4": null,
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:LeftLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:RightLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:LeftFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:RightFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.24
+    }
+  ],
+  "shieldFrames": [],
+  "totals": {
+    "tris": 17719,
+    "visible": {
+      "base_T0": 17719,
+      "base_T3": 17719,
+      "base_T4": 17719
+    },
+    "bones": 64,
+    "materials": 3
+  },
+  "restDrift": 0.0,
+  "source": {
+    "spec": "Tools/AssetStudio/specs/characters/npc_silahtar.json",
+    "base": "ArtSource/Hero/hero_base.blend"
+  }
+}

@@ -22,6 +22,9 @@ public class Iso3DVisual : MonoBehaviour
     [Tooltip("Modelin ileri yonu ile oyun yonu arasindaki ek donus (derece).")]
     public float yawOffset;
 
+    [Tooltip("Acik: yon hareketten okunmaz, dogrudan yawOffset kullanilir (sahibi yonu kendisi verir; or. NPC).")]
+    public bool lockYaw;
+
     [Tooltip("Donus hizi (derece/saniye). 0 = aninda.")]
     public float turnSpeed = 900f;
 
@@ -73,12 +76,10 @@ public class Iso3DVisual : MonoBehaviour
 
         Vector2 dir = facing != null ? facing.CurrentVisualFacingDirection : (Vector2)(p - lastTargetPos);
         lastTargetPos = p;
-        if (dir.sqrMagnitude > 0.0001f)
+        if (lockYaw) currentYaw = yawOffset;
+        else if (dir.sqrMagnitude > 0.0001f)
         {
-            // Oyun yonu (x sag, y "ileri/yukari") -> modelin dikey ekseni etrafinda aci. +Y oyun yonu = model +Z.
-            // Yalniz dilimde: y zeminde 1/sin(35) uzar; gercek zemin yonu boyle bulunur (ana yonlerde fark 0, caprazda 15,2 derece).
-            float forward = AstralSlice.Active ? dir.y / Mathf.Sin(Iso3DSettings.ElevationDeg * Mathf.Deg2Rad) : dir.y;
-            float targetYaw = Mathf.Atan2(dir.x, forward) * Mathf.Rad2Deg + yawOffset;
+            float targetYaw = YawFor(dir) + yawOffset;
             currentYaw = turnSpeed <= 0f
                 ? targetYaw
                 : Mathf.MoveTowardsAngle(currentYaw, targetYaw, turnSpeed * Time.deltaTime);
@@ -92,6 +93,16 @@ public class Iso3DVisual : MonoBehaviour
             Vector3 s = transform.parent.lossyScale;
             transform.localScale = new Vector3(SafeInv(s.x), SafeInv(s.y), SafeInv(s.z));
         }
+    }
+
+    /// <summary>
+    /// Oyun yonu (x sag, y "ileri/yukari") -> modelin dikey ekseni etrafinda aci. +Y oyun yonu = model +Z.
+    /// Yalniz dilimde: y zeminde 1/sin(35) uzar; gercek zemin yonu boyle bulunur (ana yonlerde fark 0, caprazda 15,2 derece).
+    /// </summary>
+    public static float YawFor(Vector2 dir)
+    {
+        float forward = AstralSlice.Active ? dir.y / Mathf.Sin(Iso3DSettings.ElevationDeg * Mathf.Deg2Rad) : dir.y;
+        return Mathf.Atan2(dir.x, forward) * Mathf.Rad2Deg;
     }
 
     private static float SafeInv(float v) => Mathf.Abs(v) < 0.0001f ? 1f : 1f / v;

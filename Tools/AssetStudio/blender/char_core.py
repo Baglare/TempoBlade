@@ -147,6 +147,18 @@ class Body:
             cy = -0.03
             V[:, 0] *= 1 + (sx - 1) * k
             V[:, 1] = cy + (V[:, 1] - cy) * (1 + (sy - 1) * k)
+        bumps = spec.get("bumps")        # [{x, z, r, rz, amt, side: front|back, lift}] iki yana aynalanan yumusak kabarti (gogus, kalca)
+        if bumps:
+            arm = sum(self.W[:, self.bidx[b]] for b in self.bones if any(q in b for q in ("Arm", "Hand", "UpLeg", "Leg", "Foot", "Toe")))
+            k = 1 - np.clip(arm, 0, 1)
+            cy = -0.03
+            for bp in bumps:
+                sgn = -1.0 if bp.get("side", "front") == "front" else 1.0
+                face = np.clip((V[:, 1] - cy) * sgn / 0.06, 0, 1)
+                for sxs in (-1, 1):
+                    g = np.exp(-((V[:, 0] - sxs * bp["x"]) / bp["r"]) ** 2 - ((V[:, 2] - bp["z"]) / bp.get("rz", bp["r"])) ** 2) * face * k
+                    V[:, 1] += sgn * bp["amt"] * g
+                    V[:, 2] -= bp.get("lift", 0.0) * g
         self.V = V
         for S in ("Left", "Right"):                  # denetim: oran degisimi bacagi kemikten yana kaydirmasin
             for n in (S + "UpLeg", S + "Leg"):

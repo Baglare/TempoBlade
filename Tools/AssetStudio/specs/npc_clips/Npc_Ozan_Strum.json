@@ -1,0 +1,135 @@
+{
+ "schema": "tb.npcclip/1",
+ "clip": "Npc_Ozan_Strum",
+ "character": "npc_ozan",
+ "role": "combat-act",
+ "length": 0.8,
+ "fps": 30,
+ "loop": false,
+ "identity": "Sarki atimi: sol el yukari kalkar ve tek, buyuk bir vurusla iner (olay 'pulse'), bas geriye atilir.",
+ "hips": [
+  0,
+  0,
+  -0.05
+ ],
+ "pose": {
+  "Spine": [
+   -6,
+   0,
+   0
+  ]
+ },
+ "arms": {
+  "L": {
+   "hand": [
+    -0.05,
+    0.28,
+    1.14
+   ],
+   "pole": [
+    -1,
+    -0.2,
+    -0.6
+   ]
+  },
+  "R": {
+   "hand": [
+    0.25,
+    0.21,
+    1.44
+   ],
+   "pole": [
+    0.6,
+    -0.4,
+    -1
+   ]
+  }
+ },
+ "curl": {
+  "L": 0.45,
+  "R": 0.6
+ },
+ "events": {
+  "pulse": 0.35
+ },
+ "keys": [
+  {
+   "at": 0.0
+  },
+  {
+   "at": 0.22,
+   "arms": {
+    "L": {
+     "hand": [
+      -0.02,
+      0.3,
+      1.27
+     ]
+    }
+   },
+   "bones": {
+    "Spine2": [
+     3,
+     0,
+     0
+    ],
+    "Head": [
+     6,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "at": 0.35,
+   "arms": {
+    "L": {
+     "hand": [
+      -0.11,
+      0.25,
+      0.98
+     ]
+    }
+   },
+   "hips": [
+    0,
+    0,
+    -0.03
+   ],
+   "bones": {
+    "Spine2": [
+     -3,
+     0,
+     0
+    ],
+    "Head": [
+     12,
+     0,
+     4
+    ]
+   }
+  },
+  {
+   "at": 0.6,
+   "arms": {
+    "L": {
+     "hand": [
+      -0.08,
+      0.27,
+      1.06
+     ]
+    }
+   },
+   "bones": {
+    "Head": [
+     6,
+     0,
+     2
+    ]
+   }
+  },
+  {
+   "at": 1.0
+  }
+ ]
+}

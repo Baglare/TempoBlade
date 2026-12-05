@@ -1,0 +1,918 @@
+{
+ "extends": "_human_soldier",
+ "id": "npc_silahtar",
+ "displayName": "Silahtar - Yarim Muhafiz",
+ "kind": "npc",
+ "faction": "npc",
+ "matPrefix": "NP",
+ "previewClip": "Hero_Idle1",
+ "headScale": 0.84,
+ "body": {
+  "radial": {
+   "UpLeg": [
+    1.12,
+    1.08
+   ],
+   "Leg": [
+    1.08,
+    1.04
+   ],
+   "Arm": [
+    1.25,
+    1.18
+   ],
+   "ForeArm": [
+    1.28,
+    1.2
+   ]
+  },
+  "torso": [
+   [
+    0.85,
+    1.06,
+    1.06
+   ],
+   [
+    1.0,
+    1.08,
+    1.12
+   ],
+   [
+    1.2,
+    1.1,
+    1.14
+   ],
+   [
+    1.4,
+    1.16,
+    1.1
+   ],
+   [
+    1.6,
+    1.18,
+    1.08
+   ]
+  ]
+ },
+ "offScale": {
+  "arm": 0.7,
+  "leg": 0.7,
+  "torso": 0.95
+ },
+ "head": {
+  "width": 1.02,
+  "jaw": 0.08,
+  "chinWide": 0.006
+ },
+ "face": {
+  "eyeScale": 0.92,
+  "iris": [
+   0.38,
+   0.3,
+   0.24
+  ],
+  "scar": [
+   0.45,
+   0.15,
+   0.15
+  ]
+ },
+ "looks": {
+  "skin": {
+   "kind": "skin",
+   "base": "#c4957c",
+   "warm": "#9a6450"
+  },
+  "skin_face": {
+   "kind": "skin",
+   "face": true,
+   "base": "#c4957c",
+   "warm": "#9a6450"
+  },
+  "hair_s": {
+   "kind": "hair",
+   "base": "#2a2422",
+   "mid": "#5a524f",
+   "tip": "#8a8280",
+   "band": 0.12
+  },
+  "frozen": {
+   "kind": "glow",
+   "base": "#7fdcef",
+   "coreColor": "#f2feff",
+   "core": 0.6,
+   "strength": 1.1
+  },
+  "apron": {
+   "kind": "cloth",
+   "base": "#3b2a22",
+   "hi": "#8a6a55",
+   "cellTone": 0.2,
+   "tilt": 0.1,
+   "weave": 0.06,
+   "rough": 0.5,
+   "stitch": 0.5,
+   "cell": 18.0,
+   "hem": 0.0
+  },
+  "plate_g": {
+   "kind": "metal",
+   "base": "#4b4957",
+   "hi": "#c4bfd0",
+   "metal": 0.45,
+   "rough": 0.34,
+   "facet": 0.3,
+   "inset": 0.013
+  },
+  "wine": {
+   "kind": "cloth",
+   "base": "#5c1230",
+   "hi": "#a84068",
+   "hemColor": "#701c40",
+   "hem": 0.35
+  },
+  "wood": {
+   "kind": "metal",
+   "base": "#3f2a1f",
+   "hi": "#9a7155",
+   "metal": 0.0,
+   "rough": 0.62,
+   "facet": 0.18
+  }
+ },
+ "modules": [
+  {
+   "name": "Body",
+   "tags": [
+    "body"
+   ],
+   "smooth": 30,
+   "parts": [
+    {
+     "type": "bodypart",
+     "include": [
+      "Hips",
+      "Spine",
+      "LeftUpLeg",
+      "RightUpLeg"
+     ],
+     "cuts": [
+      [
+       [
+        0,
+        0,
+        1.17
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ],
+      [
+       [
+        0,
+        0,
+        0.7
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     ],
+     "off": 0.008,
+     "smooth": 2,
+     "look": "leather"
+    },
+    {
+     "type": "bodypart",
+     "include": [
+      "Hips",
+      "Spine",
+      "Spine1",
+      "Spine2",
+      "Neck",
+      "LeftShoulder",
+      "RightShoulder"
+     ],
+     "cuts": [
+      [
+       [
+        0,
+        0,
+        1.13
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ],
+      [
+       [
+        0,
+        0,
+        1.6
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ]
+     ],
+     "dropArm": 0.72,
+     "off": 0.012,
+     "smooth": 3,
+     "look": "apron"
+    },
+    {
+     "type": "bodypart",
+     "include": [
+      "*Hand"
+     ],
+     "wrist": 0.86,
+     "off": 0.0035,
+     "decimate": 0.4,
+     "look": "skin"
+    },
+    {
+     "type": "tube",
+     "chart": "leg*",
+     "t": [
+      0.76,
+      0.4
+     ],
+     "nt": 9,
+     "nth": 12,
+     "off": [
+      0.01,
+      0.013,
+      0.016,
+      0.014,
+      0.01
+     ],
+     "look": "leather"
+    },
+    {
+     "type": "tube",
+     "chart": "neck",
+     "t": [
+      1.66,
+      1.555
+     ],
+     "nt": 3,
+     "nth": 12,
+     "off": [
+      -0.004,
+      0.006,
+      0.012
+     ],
+     "look": "apron",
+     "source": "neck"
+    },
+    {
+     "type": "bodypart",
+     "include": [
+      "LeftArm",
+      "LeftForeArm"
+     ],
+     "off": 0.002,
+     "smooth": 2,
+     "look": "skin",
+     "decimate": 0.7
+    },
+    {
+     "type": "tube",
+     "chart": "armR",
+     "t": [
+      0.32,
+      1.94
+     ],
+     "nt": 11,
+     "nth": 10,
+     "off": [
+      0.015,
+      0.018,
+      0.016,
+      0.012,
+      0.008
+     ],
+     "look": "plate_dark",
+     "source": "armR"
+    },
+    {
+     "type": "tube",
+     "chart": "leg*",
+     "t": [
+      0.42,
+      0.4,
+      0.3,
+      0.2,
+      0.12,
+      0.07
+     ],
+     "exact": true,
+     "nth": 12,
+     "phase": 15,
+     "off": [
+      0.02,
+      0.012,
+      0.01,
+      0.01,
+      0.012,
+      0.012
+     ],
+     "look": "leather",
+     "inner": true,
+     "thick": 0.004
+    },
+    {
+     "type": "boot",
+     "look": "leather",
+     "soleLook": "plate_dark",
+     "sole": 0.019,
+     "nt": 14,
+     "width": 0.94,
+     "ridge": 0.006
+    }
+   ]
+  },
+  {
+   "name": "Head",
+   "tags": [
+    "head"
+   ],
+   "smooth": 60,
+   "parts": [
+    {
+     "type": "head",
+     "cols": 46,
+     "rows": 28,
+     "uvs": 1.0,
+     "neckTo": 1.555
+    }
+   ]
+  },
+  {
+   "name": "Hair",
+   "tags": [
+    "head"
+   ],
+   "smooth": 60,
+   "parts": [
+    {
+     "type": "hair",
+     "seed": 3,
+     "look": "hair_s",
+     "streakLook": "hair_s",
+     "rows": [
+      {
+       "n": 9,
+       "az": [
+        -170,
+        170
+       ],
+       "el": [
+        86,
+        40
+       ],
+       "w": 0.08,
+       "h": 0.014,
+       "seg": 7,
+       "lift": [
+        0.008,
+        0.016,
+        0.02,
+        0.024
+       ],
+       "sweep": 18,
+       "curl": 0.01,
+       "cjit": 0.008,
+       "jitter": 4,
+       "ejit": 5
+      },
+      {
+       "n": 11,
+       "az": [
+        58,
+        302
+       ],
+       "el": [
+        58,
+        6
+       ],
+       "w": 0.07,
+       "h": 0.013,
+       "seg": 7,
+       "lift": [
+        0.008,
+        0.014,
+        0.016,
+        0.02
+       ],
+       "sweep": [
+        -18,
+        18
+       ],
+       "cjit": 0.01,
+       "jitter": 4,
+       "ejit": 5
+      },
+      {
+       "n": 4,
+       "az": [
+        -60,
+        10
+       ],
+       "el": [
+        70,
+        30
+       ],
+       "w": 0.046,
+       "h": 0.012,
+       "seg": 7,
+       "lift": [
+        0.01,
+        0.02,
+        0.022,
+        0.02
+       ],
+       "sweep": [
+        -20,
+        -10
+       ],
+       "cjit": 0.006,
+       "curl": -0.01
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Guard",
+   "tags": [
+    "armor"
+   ],
+   "smooth": 22,
+   "parts": [
+    {
+     "type": "panel",
+     "chart": "armR",
+     "rows": [
+      [
+       -86,
+       -0.52,
+       86,
+       -0.52
+      ],
+      [
+       -90,
+       -0.18,
+       90,
+       -0.18
+      ],
+      [
+       -80,
+       0.2,
+       80,
+       0.2
+      ]
+     ],
+     "cols": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+     ],
+     "off": [
+      0.03,
+      0.04,
+      0.06
+     ],
+     "offgrid": [
+      [
+       0,
+       0.01,
+       0.03,
+       0.01,
+       0
+      ],
+      [
+       0,
+       0.012,
+       0.034,
+       0.012,
+       0
+      ]
+     ],
+     "look": "plate_g",
+     "thick": 0.008,
+     "bevel": 0.003,
+     "weights": {
+      "RightShoulder": 0.55,
+      "RightArm": 0.45
+     },
+     "trim": [
+      {
+       "edges": [
+        "bottom"
+       ],
+       "w": 0.012,
+       "h": 0.004,
+       "look": "gold"
+      }
+     ]
+    },
+    {
+     "type": "panel",
+     "chart": "armR",
+     "rows": [
+      [
+       -90,
+       1.1,
+       90,
+       1.1
+      ],
+      [
+       -92,
+       1.5,
+       92,
+       1.5
+      ],
+      [
+       -88,
+       1.9,
+       88,
+       1.9
+      ]
+     ],
+     "cols": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+     ],
+     "off": [
+      0.025,
+      0.03,
+      0.03
+     ],
+     "look": "plate_g",
+     "thick": 0.007,
+     "bevel": 0.003,
+     "weights": {
+      "RightForeArm": 1
+     }
+    },
+    {
+     "type": "panel",
+     "chart": "torso",
+     "rows": [
+      [
+       -170,
+       1.52,
+       -20,
+       1.52
+      ],
+      [
+       -170,
+       1.36,
+       -20,
+       1.36
+      ],
+      [
+       -165,
+       1.2,
+       -25,
+       1.2
+      ]
+     ],
+     "cols": 6,
+     "off": [
+      0.03,
+      0.035,
+      0.03
+     ],
+     "offgrid": [
+      [
+       0,
+       0.01,
+       0.02,
+       0.01,
+       0
+      ]
+     ],
+     "look": "plate_g",
+     "thick": 0.008,
+     "bevel": 0.003,
+     "weights": "plate",
+     "trim": [
+      {
+       "edges": [
+        "bottom",
+        "right"
+       ],
+       "w": 0.01,
+       "h": 0.004,
+       "look": "gold"
+      }
+     ]
+    },
+    {
+     "type": "crystal",
+     "weights": {
+      "RightHand": 0.6,
+      "RightForeArm": 0.4
+     },
+     "waist": 0.3,
+     "items": [
+      [
+       -0.52,
+       -0.21,
+       1.17,
+       0.11,
+       0.04,
+       0.03,
+       20,
+       0,
+       30,
+       "frozen"
+      ],
+      [
+       -0.47,
+       -0.17,
+       1.22,
+       0.09,
+       0.035,
+       0.025,
+       -30,
+       10,
+       -20,
+       "frozen"
+      ],
+      [
+       -0.43,
+       -0.1,
+       1.25,
+       0.07,
+       0.03,
+       0.02,
+       40,
+       0,
+       10,
+       "frozen"
+      ],
+      [
+       -0.55,
+       -0.24,
+       1.13,
+       0.08,
+       0.03,
+       0.02,
+       -10,
+       40,
+       0,
+       "frozen"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Apron",
+   "tags": [
+    "cloth",
+    "skirt"
+   ],
+   "smooth": 10,
+   "parts": [
+    {
+     "type": "panel",
+     "chart": "robe",
+     "rows": [
+      [
+       -50,
+       1.3,
+       50,
+       1.3
+      ],
+      [
+       -58,
+       1.0,
+       58,
+       1.0
+      ],
+      [
+       -60,
+       0.62,
+       60,
+       0.62
+      ],
+      [
+       -58,
+       0.42,
+       58,
+       0.42
+      ]
+     ],
+     "cols": 8,
+     "off": [
+      0.06,
+      0.08,
+      0.12,
+      0.16
+     ],
+     "look": "apron",
+     "thick": 0.006,
+     "weights": "Robe",
+     "crumple": 0.003
+    },
+    {
+     "type": "tube",
+     "chart": "torso",
+     "t": [
+      1.2,
+      1.15
+     ],
+     "nth": 20,
+     "off": [
+      0.07,
+      0.07
+     ],
+     "look": "wine"
+    }
+   ]
+  },
+  {
+   "name": "Hammer",
+   "tags": [
+    "weapon"
+   ],
+   "parts": [
+    {
+     "type": "weapon",
+     "kind": "sledge",
+     "side": "Left",
+     "length": 0.62,
+     "headWidth": 0.13
+    }
+   ]
+  },
+  {
+   "name": "Pervaz",
+   "tags": [
+    "prop",
+    "glow"
+   ],
+   "smooth": 20,
+   "parts": [
+    {
+     "type": "prop",
+     "weights": {
+      "Hips": 1
+     },
+     "shapes": [
+      {
+       "shape": "box",
+       "c": [
+        -0.62,
+        0.32,
+        1.1
+       ],
+       "size": [
+        0.13,
+        0.11,
+        2.2
+       ],
+       "look": "wood"
+      },
+      {
+       "shape": "box",
+       "c": [
+        -0.55,
+        0.32,
+        1.45
+       ],
+       "size": [
+        0.03,
+        0.06,
+        0.14
+       ],
+       "look": "gold"
+      },
+      {
+       "shape": "box",
+       "c": [
+        -0.55,
+        0.32,
+        0.6
+       ],
+       "size": [
+        0.03,
+        0.06,
+        0.14
+       ],
+       "look": "gold"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "identity": "Silahtar: sag yarisi muhafiz zirhi (donmus el, pervaza uzanir), sol yarisi demirci (ciplak kol, deri onluk, balyoz).",
+ "clothGroups": [
+  {
+   "name": "Robe",
+   "chart": "robe",
+   "thetas": [
+    -40,
+    0,
+    40
+   ],
+   "t": [
+    1.2,
+    0.95,
+    0.7,
+    0.45,
+    0.2
+   ],
+   "off": [
+    0.03,
+    0.05,
+    0.07,
+    0.09,
+    0.11
+   ],
+   "parent": "Hips",
+   "leg": [
+    0.95,
+    0.84,
+    0.6,
+    0.4
+   ],
+   "wrap": true,
+   "legRamp": [
+    0.95,
+    1.13
+   ],
+   "gravity": 0.9,
+   "stiffness": 0.08,
+   "damping": 0.2,
+   "maxAngle": 45,
+   "radius": 0.05
+  }
+ ],
+ "colliders": [
+  {
+   "bone": "mixamorig:LeftUpLeg",
+   "radius": 0.11
+  },
+  {
+   "bone": "mixamorig:RightUpLeg",
+   "radius": 0.11
+  },
+  {
+   "bone": "mixamorig:LeftLeg",
+   "radius": 0.15
+  },
+  {
+   "bone": "mixamorig:RightLeg",
+   "radius": 0.15
+  },
+  {
+   "bone": "mixamorig:LeftFoot",
+   "radius": 0.13
+  },
+  {
+   "bone": "mixamorig:RightFoot",
+   "radius": 0.13
+  },
+  {
+   "bone": "mixamorig:Hips",
+   "radius": 0.21
+  },
+  {
+   "bone": "mixamorig:Spine",
+   "radius": 0.21
+  },
+  {
+   "bone": "mixamorig:Spine1",
+   "radius": 0.21
+  },
+  {
+   "bone": "mixamorig:Spine2",
+   "radius": 0.24
+  }
+ ],
+ "lightSignature": {
+  "kind": "npc",
+  "color": "#22D3EE"
+ },
+ "weaponObjects": [],
+ "glowObjects": []
+}

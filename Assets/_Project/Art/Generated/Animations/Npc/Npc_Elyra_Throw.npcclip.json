@@ -1,0 +1,38 @@
+{
+  "schema": "tb.npcclip.manifest/1",
+  "clip": "Npc_Elyra_Throw",
+  "character": "npc_elyra",
+  "role": "combat-act",
+  "length": 0.6,
+  "fps": 30,
+  "frames": 18,
+  "loop": false,
+  "events": {
+    "release": 0.42
+  },
+  "metrics": {
+    "frames": 19,
+    "footMissMax": 0.0,
+    "footBelowRest": 0.0,
+    "maxDegPerFrame60": 51.27,
+    "fastest": "RightHandMiddle3@7",
+    "errors": []
+  },
+  "exportCheck": {
+    "boneCountA": 52,
+    "boneCountB": 52,
+    "missing": [],
+    "extra": [],
+    "restPosMax": 0.0,
+    "restRotMaxDeg": 0.0,
+    "hierarchyMatch": true,
+    "objectName": "Human.rig.001",
+    "animPosMax": 0.0,
+    "animRotMaxDeg": 0.0,
+    "frames": 19,
+    "ok": true
+  },
+  "identity": "Bicak atisi: kulak arkasina kurulus, govde burulur, kol one firlar (olay 'release'), geri doner.",
+  "spec": "Tools/AssetStudio/specs/npc_clips/Npc_Elyra_Throw.json",
+  "ok": true
+}

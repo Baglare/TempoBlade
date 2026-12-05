@@ -1,0 +1,1086 @@
+{
+ "extends": "_human_soldier",
+ "id": "npc_ayaz",
+ "displayName": "Ayaz - Sekiz Kin",
+ "kind": "npc",
+ "faction": "npc",
+ "matPrefix": "NP",
+ "previewClip": "Hero_Katana_Idle",
+ "headScale": 0.85,
+ "body": {
+  "radial": {
+   "UpLeg": [
+    0.9,
+    0.86
+   ],
+   "Leg": [
+    0.84,
+    0.86
+   ],
+   "Arm": [
+    0.88,
+    0.86
+   ],
+   "ForeArm": [
+    0.86,
+    0.84
+   ]
+  },
+  "torso": [
+   [
+    0.85,
+    0.88,
+    0.9
+   ],
+   [
+    1.0,
+    0.84,
+    0.88
+   ],
+   [
+    1.12,
+    0.78,
+    0.86
+   ],
+   [
+    1.24,
+    0.78,
+    0.88
+   ],
+   [
+    1.34,
+    0.9,
+    0.92
+   ],
+   [
+    1.43,
+    0.98,
+    0.94
+   ],
+   [
+    1.6,
+    1.0,
+    0.95
+   ]
+  ]
+ },
+ "offScale": {
+  "arm": 0.7,
+  "leg": 0.7,
+  "torso": 0.95
+ },
+ "head": {
+  "width": 0.95,
+  "jaw": 0.2
+ },
+ "face": {
+  "eyeScale": 0.96,
+  "iris": [
+   0.62,
+   0.72,
+   0.82
+  ]
+ },
+ "looks": {
+  "skin": {
+   "kind": "skin",
+   "base": "#d9c3bb",
+   "warm": "#b38d85"
+  },
+  "skin_face": {
+   "kind": "skin",
+   "face": true,
+   "base": "#d9c3bb",
+   "warm": "#b38d85"
+  },
+  "hair_a": {
+   "kind": "hair",
+   "base": "#a6adb8",
+   "mid": "#d9dee6",
+   "tip": "#f6f8fb",
+   "band": 0.12
+  },
+  "frozen": {
+   "kind": "glow",
+   "base": "#7fdcef",
+   "coreColor": "#f2feff",
+   "core": 0.6,
+   "strength": 1.1
+  },
+  "frost": {
+   "kind": "cloth",
+   "base": "#5d6f86",
+   "hi": "#c3d1e2",
+   "hemColor": "#3f4c5e",
+   "hem": 0.25,
+   "cellTone": 0.3,
+   "tilt": 0.3,
+   "cell": 8.0,
+   "stitch": 0.2
+  },
+  "frost_dark": {
+   "kind": "cloth",
+   "base": "#252b36",
+   "hi": "#76849a",
+   "cellTone": 0.3,
+   "tilt": 0.2,
+   "cell": 10.0
+  },
+  "scab": {
+   "kind": "metal",
+   "base": "#1d1b22",
+   "hi": "#77708a",
+   "metal": 0.3,
+   "rough": 0.4,
+   "facet": 0.25
+  }
+ },
+ "modules": [
+  {
+   "name": "Body",
+   "tags": [
+    "body"
+   ],
+   "smooth": 30,
+   "parts": [
+    {
+     "type": "bodypart",
+     "include": [
+      "Hips",
+      "Spine",
+      "LeftUpLeg",
+      "RightUpLeg"
+     ],
+     "cuts": [
+      [
+       [
+        0,
+        0,
+        1.17
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ],
+      [
+       [
+        0,
+        0,
+        0.7
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     ],
+     "off": 0.008,
+     "smooth": 2,
+     "look": "frost_dark"
+    },
+    {
+     "type": "bodypart",
+     "include": [
+      "Hips",
+      "Spine",
+      "Spine1",
+      "Spine2",
+      "Neck",
+      "LeftShoulder",
+      "RightShoulder",
+      "LeftArm",
+      "RightArm"
+     ],
+     "cuts": [
+      [
+       [
+        0,
+        0,
+        1.13
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ],
+      [
+       [
+        0,
+        0,
+        1.6
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ]
+     ],
+     "dropArm": 0.72,
+     "off": 0.01,
+     "smooth": 3,
+     "look": "frost_dark"
+    },
+    {
+     "type": "bodypart",
+     "include": [
+      "*Hand"
+     ],
+     "wrist": 0.86,
+     "off": 0.0035,
+     "decimate": 0.4,
+     "look": "glove_full"
+    },
+    {
+     "type": "tube",
+     "chart": "arm*",
+     "t": [
+      0.32,
+      1.94
+     ],
+     "nt": 11,
+     "nth": 10,
+     "off": [
+      0.015,
+      0.018,
+      0.016,
+      0.012,
+      0.008
+     ],
+     "look": "frost",
+     "source": "arm*"
+    },
+    {
+     "type": "tube",
+     "chart": "leg*",
+     "t": [
+      0.76,
+      0.4
+     ],
+     "nt": 9,
+     "nth": 12,
+     "off": [
+      0.01,
+      0.013,
+      0.016,
+      0.014,
+      0.01
+     ],
+     "look": "frost_dark"
+    },
+    {
+     "type": "tube",
+     "chart": "neck",
+     "t": [
+      1.66,
+      1.555
+     ],
+     "nt": 3,
+     "nth": 12,
+     "off": [
+      -0.004,
+      0.006,
+      0.012
+     ],
+     "look": "frost_dark",
+     "source": "neck"
+    },
+    {
+     "type": "tube",
+     "chart": "leg*",
+     "t": [
+      0.45,
+      0.4,
+      0.3,
+      0.2,
+      0.12,
+      0.07
+     ],
+     "exact": true,
+     "nth": 12,
+     "phase": 15,
+     "off": [
+      0.02,
+      0.012,
+      0.01,
+      0.01,
+      0.012,
+      0.012
+     ],
+     "look": "scab",
+     "inner": true,
+     "thick": 0.004
+    },
+    {
+     "type": "boot",
+     "look": "scab",
+     "soleLook": "plate_dark",
+     "sole": 0.019,
+     "nt": 14,
+     "width": 0.94,
+     "ridge": 0.006
+    }
+   ]
+  },
+  {
+   "name": "Head",
+   "tags": [
+    "head"
+   ],
+   "smooth": 60,
+   "parts": [
+    {
+     "type": "head",
+     "cols": 46,
+     "rows": 28,
+     "uvs": 1.0,
+     "neckTo": 1.555
+    }
+   ]
+  },
+  {
+   "name": "Hair",
+   "tags": [
+    "head",
+    "cloth"
+   ],
+   "smooth": 60,
+   "parts": [
+    {
+     "type": "hair",
+     "seed": 33,
+     "look": "hair_a",
+     "streakLook": "hair_a",
+     "rows": [
+      {
+       "n": 14,
+       "az": [
+        -172,
+        172
+       ],
+       "el": [
+        88,
+        34
+       ],
+       "w": 0.07,
+       "h": 0.013,
+       "seg": 8,
+       "lift": [
+        0.006,
+        0.01,
+        0.014,
+        0.018
+       ],
+       "sweep": 0,
+       "cjit": 0.004,
+       "jitter": 2,
+       "ejit": 3
+      },
+      {
+       "n": 16,
+       "az": [
+        62,
+        298
+       ],
+       "el": [
+        64,
+        -30
+       ],
+       "w": 0.068,
+       "h": 0.013,
+       "seg": 10,
+       "lift": [
+        0.008,
+        0.014,
+        0.02,
+        0.028,
+        0.036,
+        0.046
+       ],
+       "sweep": [
+        -6,
+        6
+       ],
+       "cjit": 0.006,
+       "jitter": 3,
+       "ejit": 4
+      },
+      {
+       "n": 6,
+       "az": [
+        36,
+        64
+       ],
+       "el": [
+        70,
+        -40
+       ],
+       "w": 0.05,
+       "h": 0.012,
+       "seg": 10,
+       "lift": [
+        0.008,
+        0.014,
+        0.02,
+        0.026,
+        0.034
+       ],
+       "sweep": [
+        0,
+        6
+       ],
+       "cjit": 0.004
+      },
+      {
+       "n": 6,
+       "az": [
+        -36,
+        -64
+       ],
+       "el": [
+        70,
+        -40
+       ],
+       "w": 0.05,
+       "h": 0.012,
+       "seg": 10,
+       "lift": [
+        0.008,
+        0.014,
+        0.02,
+        0.026,
+        0.034
+       ],
+       "sweep": [
+        0,
+        -6
+       ],
+       "cjit": 0.004
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Coat",
+   "tags": [
+    "cloth",
+    "skirt"
+   ],
+   "smooth": 10,
+   "parts": [
+    {
+     "type": "panel",
+     "chart": "robe",
+     "rows": [
+      [
+       16,
+       1.22,
+       344,
+       1.22
+      ],
+      [
+       18,
+       0.95,
+       342,
+       0.95
+      ],
+      [
+       22,
+       0.6,
+       338,
+       0.6
+      ],
+      [
+       26,
+       0.25,
+       334,
+       0.25
+      ]
+     ],
+     "cols": 14,
+     "sub": 2,
+     "off": [
+      0.04,
+      0.08,
+      0.13,
+      0.17
+     ],
+     "pleat": [
+      5,
+      0.012,
+      0.1,
+      0.9
+     ],
+     "look": "frost",
+     "inner": "frost_dark",
+     "thick": 0.005,
+     "weights": "Robe",
+     "hem": [
+      [
+       0,
+       0.0
+      ],
+      [
+       0.3,
+       0.06
+      ],
+      [
+       0.5,
+       0.0
+      ],
+      [
+       0.7,
+       0.06
+      ],
+      [
+       1,
+       0.0
+      ]
+     ],
+     "trim": [
+      {
+       "edges": [
+        "left",
+        "right"
+       ],
+       "w": 0.012,
+       "look": "bone_hard"
+      }
+     ]
+    },
+    {
+     "type": "tube",
+     "chart": "torso",
+     "t": [
+      1.2,
+      1.12
+     ],
+     "nth": 20,
+     "off": [
+      0.03,
+      0.03
+     ],
+     "look": "bone_hard"
+    }
+   ]
+  },
+  {
+   "name": "Scabbards",
+   "tags": [
+    "armor"
+   ],
+   "smooth": 16,
+   "parts": [
+    {
+     "type": "prop",
+     "weights": {
+      "Spine2": 1
+     },
+     "shapes": [
+      {
+       "shape": "box",
+       "c": [
+        0.23140353948715411,
+        0.2,
+        1.5957759995228322
+       ],
+       "size": [
+        0.05,
+        0.025,
+        0.42
+       ],
+       "rot": [
+        0,
+        40,
+        0
+       ],
+       "taper": 0.5,
+       "taperY": 0.8,
+       "look": "scab"
+      },
+      {
+       "shape": "box",
+       "c": [
+        0.09641814145298089,
+        0.2,
+        1.4349066664678467
+       ],
+       "size": [
+        0.06,
+        0.03,
+        0.03
+       ],
+       "rot": [
+        0,
+        40,
+        0
+       ],
+       "look": "gold"
+      },
+      {
+       "shape": "box",
+       "c": [
+        0.3545307910843949,
+        0.2,
+        1.382513343960095
+       ],
+       "size": [
+        0.05,
+        0.025,
+        0.42
+       ],
+       "rot": [
+        0,
+        80,
+        0
+       ],
+       "taper": 0.5,
+       "taperY": 0.8,
+       "look": "scab"
+      },
+      {
+       "shape": "box",
+       "c": [
+        0.1477211629518312,
+        0.2,
+        1.3460472266500396
+       ],
+       "size": [
+        0.06,
+        0.03,
+        0.03
+       ],
+       "rot": [
+        0,
+        80,
+        0
+       ],
+       "look": "gold"
+      },
+      {
+       "shape": "box",
+       "c": [
+        0.3117691453623979,
+        0.2,
+        1.1400000000000001
+       ],
+       "size": [
+        0.05,
+        0.025,
+        0.42
+       ],
+       "rot": [
+        0,
+        120,
+        0
+       ],
+       "taper": 0.5,
+       "taperY": 0.8,
+       "look": "scab"
+      },
+      {
+       "shape": "box",
+       "c": [
+        0.1299038105676658,
+        0.2,
+        1.245
+       ],
+       "size": [
+        0.06,
+        0.03,
+        0.03
+       ],
+       "rot": [
+        0,
+        120,
+        0
+       ],
+       "look": "gold"
+      },
+      {
+       "shape": "box",
+       "c": [
+        0.12312725159724079,
+        0.2,
+        0.981710656517073
+       ],
+       "size": [
+        0.05,
+        0.025,
+        0.42
+       ],
+       "rot": [
+        0,
+        160,
+        0
+       ],
+       "taper": 0.5,
+       "taperY": 0.8,
+       "look": "scab"
+      },
+      {
+       "shape": "box",
+       "c": [
+        0.05130302149885033,
+        0.2,
+        1.1790461068821139
+       ],
+       "size": [
+        0.06,
+        0.03,
+        0.03
+       ],
+       "rot": [
+        0,
+        160,
+        0
+       ],
+       "look": "gold"
+      },
+      {
+       "shape": "box",
+       "c": [
+        -0.12312725159724071,
+        0.2,
+        0.981710656517073
+       ],
+       "size": [
+        0.05,
+        0.025,
+        0.42
+       ],
+       "rot": [
+        0,
+        200,
+        0
+       ],
+       "taper": 0.5,
+       "taperY": 0.8,
+       "look": "scab"
+      },
+      {
+       "shape": "box",
+       "c": [
+        -0.0513030214988503,
+        0.2,
+        1.1790461068821139
+       ],
+       "size": [
+        0.06,
+        0.03,
+        0.03
+       ],
+       "rot": [
+        0,
+        200,
+        0
+       ],
+       "look": "gold"
+      },
+      {
+       "shape": "box",
+       "c": [
+        -0.31176914536239786,
+        0.2,
+        1.14
+       ],
+       "size": [
+        0.05,
+        0.025,
+        0.42
+       ],
+       "rot": [
+        0,
+        240,
+        0
+       ],
+       "taper": 0.5,
+       "taperY": 0.8,
+       "look": "scab"
+      },
+      {
+       "shape": "box",
+       "c": [
+        -0.12990381056766576,
+        0.2,
+        1.245
+       ],
+       "size": [
+        0.06,
+        0.03,
+        0.03
+       ],
+       "rot": [
+        0,
+        240,
+        0
+       ],
+       "look": "gold"
+      },
+      {
+       "shape": "box",
+       "c": [
+        -0.3545307910843949,
+        0.2,
+        1.382513343960095
+       ],
+       "size": [
+        0.05,
+        0.025,
+        0.42
+       ],
+       "rot": [
+        0,
+        280,
+        0
+       ],
+       "taper": 0.5,
+       "taperY": 0.8,
+       "look": "scab"
+      },
+      {
+       "shape": "box",
+       "c": [
+        -0.14772116295183121,
+        0.2,
+        1.3460472266500396
+       ],
+       "size": [
+        0.06,
+        0.03,
+        0.03
+       ],
+       "rot": [
+        0,
+        280,
+        0
+       ],
+       "look": "gold"
+      },
+      {
+       "shape": "box",
+       "c": [
+        -0.23140353948715425,
+        0.2,
+        1.595775999522832
+       ],
+       "size": [
+        0.05,
+        0.025,
+        0.42
+       ],
+       "rot": [
+        0,
+        320,
+        0
+       ],
+       "taper": 0.5,
+       "taperY": 0.8,
+       "look": "scab"
+      },
+      {
+       "shape": "box",
+       "c": [
+        -0.09641814145298093,
+        0.2,
+        1.4349066664678467
+       ],
+       "size": [
+        0.06,
+        0.03,
+        0.03
+       ],
+       "rot": [
+        0,
+        320,
+        0
+       ],
+       "look": "gold"
+      }
+     ]
+    },
+    {
+     "type": "halo",
+     "center": [
+      0,
+      0.21,
+      1.32
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "r": 0.14,
+     "w": 0.02,
+     "h": 0.02,
+     "look": "gold",
+     "weights": {
+      "Spine2": 1
+     },
+     "arcs": [
+      [
+       22,
+       338,
+       0,
+       0
+      ]
+     ],
+     "step": 14
+    }
+   ]
+  },
+  {
+   "name": "Sword",
+   "tags": [
+    "weapon"
+   ],
+   "parts": [
+    {
+     "type": "weapon",
+     "kind": "sword",
+     "length": 1.05,
+     "width": 0.038,
+     "glow": "frozen"
+    }
+   ]
+  },
+  {
+   "name": "NinthArc",
+   "tags": [
+    "glow"
+   ],
+   "smooth": 12,
+   "parts": [
+    {
+     "type": "halo",
+     "center": [
+      -0.2,
+      -0.35,
+      1.0
+     ],
+     "rot": [
+      70,
+      0,
+      30
+     ],
+     "r": 0.55,
+     "w": 0.006,
+     "h": 0.03,
+     "look": "frozen",
+     "weights": {
+      "Hips": 1
+     },
+     "arcs": [
+      [
+       200,
+       300,
+       0,
+       0
+      ]
+     ],
+     "step": 8
+    }
+   ]
+  }
+ ],
+ "identity": "Ayaz: sirtinda bos sekiz kin kirik hale gibi dizili, tepedeki dokuzuncu yuva bos; ayaz rengi yarik palto, beyaz sac.",
+ "clothGroups": [
+  {
+   "name": "Robe",
+   "chart": "robe",
+   "thetas": [
+    -150,
+    -90,
+    -30,
+    30,
+    90,
+    150
+   ],
+   "t": [
+    1.2,
+    0.95,
+    0.7,
+    0.45,
+    0.2
+   ],
+   "off": [
+    0.03,
+    0.05,
+    0.07,
+    0.09,
+    0.11
+   ],
+   "parent": "Hips",
+   "leg": [
+    0.95,
+    0.84,
+    0.6,
+    0.4
+   ],
+   "wrap": true,
+   "legRamp": [
+    0.95,
+    1.13
+   ],
+   "gravity": 0.9,
+   "stiffness": 0.08,
+   "damping": 0.2,
+   "maxAngle": 45,
+   "radius": 0.05
+  }
+ ],
+ "colliders": [
+  {
+   "bone": "mixamorig:LeftUpLeg",
+   "radius": 0.11
+  },
+  {
+   "bone": "mixamorig:RightUpLeg",
+   "radius": 0.11
+  },
+  {
+   "bone": "mixamorig:LeftLeg",
+   "radius": 0.15
+  },
+  {
+   "bone": "mixamorig:RightLeg",
+   "radius": 0.15
+  },
+  {
+   "bone": "mixamorig:LeftFoot",
+   "radius": 0.13
+  },
+  {
+   "bone": "mixamorig:RightFoot",
+   "radius": 0.13
+  },
+  {
+   "bone": "mixamorig:Hips",
+   "radius": 0.21
+  },
+  {
+   "bone": "mixamorig:Spine",
+   "radius": 0.21
+  },
+  {
+   "bone": "mixamorig:Spine1",
+   "radius": 0.21
+  },
+  {
+   "bone": "mixamorig:Spine2",
+   "radius": 0.24
+  }
+ ],
+ "lightSignature": {
+  "kind": "npc",
+  "color": "#22D3EE"
+ },
+ "weaponObjects": [],
+ "glowObjects": []
+}

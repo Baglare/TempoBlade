@@ -1,0 +1,38 @@
+{
+  "schema": "tb.npcclip.manifest/1",
+  "clip": "Npc_Ozan_Strum",
+  "character": "npc_ozan",
+  "role": "combat-act",
+  "length": 0.8,
+  "fps": 30,
+  "frames": 24,
+  "loop": false,
+  "events": {
+    "pulse": 0.35
+  },
+  "metrics": {
+    "frames": 25,
+    "footMissMax": 0.0,
+    "footBelowRest": 0.0,
+    "maxDegPerFrame60": 10.11,
+    "fastest": "LeftHandMiddle1@7",
+    "errors": []
+  },
+  "exportCheck": {
+    "boneCountA": 52,
+    "boneCountB": 52,
+    "missing": [],
+    "extra": [],
+    "restPosMax": 0.0,
+    "restRotMaxDeg": 0.0,
+    "hierarchyMatch": true,
+    "objectName": "Human.rig.001",
+    "animPosMax": 0.0,
+    "animRotMaxDeg": 0.0,
+    "frames": 25,
+    "ok": true
+  },
+  "identity": "Sarki atimi: sol el yukari kalkar ve tek, buyuk bir vurusla iner (olay 'pulse'), bas geriye atilir.",
+  "spec": "Tools/AssetStudio/specs/npc_clips/Npc_Ozan_Strum.json",
+  "ok": true
+}

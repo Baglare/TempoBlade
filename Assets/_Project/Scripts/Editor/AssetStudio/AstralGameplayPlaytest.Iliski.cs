@@ -71,6 +71,7 @@ public static partial class AstralGameplayPlaytest
         SnapHubCamera();
         yield return Seconds(1.0);
         Shot("iliski_1_hub");
+        foreach (string id in NpcIds.HubOnly) NpcPortrait(HubNpc.Find(id), "iliski_portre_" + id);
 
         // 2) E ile Ebe: tanisma kademesi oynanir, kayda yazilir; sonra gunluk bag ve tekrar etmeyen satir.
         Debug.Log("[Iliski] 2) Konusma"); report["adim"] = "2) Konusma";
@@ -119,6 +120,8 @@ public static partial class AstralGameplayPlaytest
         Check("ebeGorunum2", all.ebeLookSeen == 2 && HairOf(ebe) == NpcBody.EbeHair(2), all.ebeLookSeen);
         Check("ebeYorgun", ebeState.pending.Contains("gumus:yorgun"), string.Join(",", ebeState.pending));
         Shot("iliski_3_ebe_gun31");
+        Check("ebeEgik", ebe.Body != null && ebe.Body.stoopDeg > 5f, ebe.Body != null ? ebe.Body.stoopDeg : -1f);
+        NpcPortrait(ebe, "iliski_portre_ebe_gun31");
 
         // 4) Egitim Alani: savunma formu gecirir ve ogretir, darbe seriyi sifirlar; Heroine Pencere'de olunce Ayaz kirgin,
         //    sekiz temiz formla barisir.
@@ -226,6 +229,12 @@ public static partial class AstralGameplayPlaytest
         SnapHubCamera();
         yield return Seconds(1.0);
         Shot("iliski_5_hub_yoldaslar");
+        foreach (string id in NpcIds.Companions) NpcPortrait(HubNpc.Find(id), "iliski_portre_" + id);
+        HubNpc ozanNpc = HubNpc.Find(NpcIds.Ozan), silahtarNpc = HubNpc.Find(NpcIds.Silahtar);
+        Check("ozanYaraliCoker", ozanNpc != null && ozanNpc.Body != null && ozanNpc.Body.BaseState == "Down", ozanNpc != null && ozanNpc.Body != null ? ozanNpc.Body.BaseState : "yok");
+        Check("silahtarEliSerbest", silahtarNpc != null && silahtarNpc.Body != null && silahtarNpc.Body.BaseState == "IdleFree"
+            && silahtarNpc.Body.pervaz != null && !silahtarNpc.Body.pervaz.activeSelf, silahtarNpc != null && silahtarNpc.Body != null ? silahtarNpc.Body.BaseState : "yok");
+        NpcPortrait(silahtarNpc, "iliski_portre_silahtar_serbest");
         CheckOverlaps();
 
         // 7) Kosu: ilk odada yoldas yok; oda bitince kapi karti; Elyra cagrilir.
@@ -265,6 +274,7 @@ public static partial class AstralGameplayPlaytest
             Player().currentHealth = Player().maxHealth;
             Check("elyraBicak", agent != null && agent.KnivesThrown > 0, agent != null ? agent.KnivesThrown : -1);
             Shot("iliski_7_elyra_savas");
+            NpcPortrait(agent, "iliski_portre_elyra_savas");
 
             // Koruma ani: Elyra'yı kapsayan saldiri Parry'lenir -> bag, ani, "beni koru" kirginligi biter.
             EnemyBase striker = Living().FirstOrDefault();
@@ -377,6 +387,7 @@ public static partial class AstralGameplayPlaytest
                 yield return GameSeconds(1.5f);
                 Check("ozanSarkisi", song != null && song.SongPulses > 0, song != null ? song.SongPulses : -1);
                 Shot("iliski_10_ozan");
+                NpcPortrait(song, "iliski_portre_ozan_savas");
                 if (song != null) Object.Destroy(song.gameObject);
             }
             else Check("sonNota", false, "TempoManager yok");
@@ -508,10 +519,53 @@ public static partial class AstralGameplayPlaytest
         Check("etkilesimCakismaz:" + all.Count(h => h.interactionType >= HubInteractable.InteractionType.TalkNpc), bad.Count == 0, string.Join(", ", bad));
     }
 
-    private static Color HairOf(HubNpc npc)
+    private static Color HairOf(HubNpc npc) => npc.HairTint;
+
+    /// <summary>
+    /// NPC modelinin yakin plani (ayri kamera, yalniz 3D katman, modelin onunden) ve modelin gercekten yuklendigi denetimi:
+    /// Animator + denetleyici, aglar, kumas. Hub kamerasinda NPC kucuk kaldigi icin goruntu kontrolu bu karelerle yapilir.
+    /// </summary>
+    private static void NpcPortrait(Component owner, string name)
     {
-        var r = typeof(HubNpc).GetField("hairRenderer", Hidden)?.GetValue(npc) as Renderer;
-        return NpcBody.TintOf(r);
+        NpcModel m = owner != null ? owner.GetComponentInChildren<NpcModel>() : null;
+        Renderer[] rs = m != null ? m.renderers.Where(r => r != null && r.enabled && r.gameObject.activeInHierarchy).ToArray() : new Renderer[0];
+        Check("npcModeli:" + name, m != null && m.animator != null && m.animator.runtimeAnimatorController != null && rs.Length > 0 && m.HasCloth,
+            m == null ? "yok" : m.npcId + " durum=" + m.Playing + " ag=" + rs.Length + " kumas=" + m.HasCloth);
+        if (m == null || rs.Length == 0) return;
+        Bounds b = rs[0].bounds;
+        foreach (Renderer r in rs) b.Encapsulate(r.bounds);
+        var go = new GameObject("NpcPortre", typeof(Camera));
+        Camera cam = go.GetComponent<Camera>();
+        try
+        {
+            int idx = (int)(typeof(Iso3DCamera).GetMethod("FindUniversalRendererIndex", Hidden)?.Invoke(null, null) ?? -1);
+            var extra = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(cam);
+            if (idx >= 0) extra.SetRenderer(idx);
+            extra.renderPostProcessing = false;
+            cam.cullingMask = 1 << Iso3DLayer.Index;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.09f, 0.08f, 0.12f);
+            cam.fieldOfView = 28f;
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 60f;
+            Transform t = m.transform;
+            float h = Mathf.Max(b.size.y, 1f);
+            Vector3 at = b.center;
+            // Hafif yandan (20 derece) ve yukaridan: yuz ve govde bir arada okunur.
+            Vector3 dir = Quaternion.AngleAxis(20f, t.up) * t.forward + t.up * 0.18f;
+            float dist = h * 0.62f / Mathf.Tan(14f * Mathf.Deg2Rad);
+            go.transform.position = at + dir.normalized * dist;
+            go.transform.LookAt(at, t.up);
+            // Onune giren dusman/oyuncu kesilir: yakin duzlem modelin hemen onunde.
+            cam.nearClipPlane = Mathf.Max(0.05f, dist - Mathf.Max(b.extents.x, b.extents.z) - 0.6f);
+            report["portre:" + name] = m.npcId + " " + m.Playing + " boy=" + h.ToString("F2");
+            AssetStudioCapture.CaptureInfo i = AssetStudioCapture.CaptureCamera(cam, 900, 1200, Shots + "/" + name + ".png", 0);
+            Check("goruntu:" + name, i.ok, i.error);
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+        }
     }
 
     /// <summary>Sahne goruntusu ve (verilirse) ekran kaplamasindaki arayuzun ayri goruntusu (_ui).</summary>

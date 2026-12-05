@@ -15,8 +15,9 @@ public class HubNpc : MonoBehaviour
     private HubInteractable interactable;
     private Transform anchor;
     private Vector2 offset;
-    private Transform model, marker, pervaz;
-    private Renderer bodyRenderer, hairRenderer, markerRenderer;
+    private NpcModel body;
+    private Transform marker;
+    private Renderer markerRenderer;
     private string shownState = "";
     private float rebirthAt = -1f;
     private float nextAnchorTry;
@@ -167,19 +168,21 @@ public class HubNpc : MonoBehaviour
         return area != null ? (Vector2)area.Bounds.center : Vector2.zero;
     }
 
-    // ---------------------------------------------------------------- govde (yer tutucu, NpcBody)
+    // ---------------------------------------------------------------- govde (NpcBody -> NpcModel)
 
     private void BuildBody()
     {
-        NpcBody.Parts p = NpcBody.Build(transform, npcId);
-        model = p.model;
+        NpcBody.Parts p = NpcBody.Build(transform, npcId, true);
+        body = p.model;
         marker = p.marker;
-        pervaz = p.pervaz;
-        bodyRenderer = p.body;
-        hairRenderer = p.hair;
         markerRenderer = p.markerRenderer;
         Refresh(true);
     }
+
+    /// <summary>Gorunen govde (test ve arac okur).</summary>
+    public NpcModel Body => body;
+    /// <summary>Sac tonu (Ebe: gune gore koyu, kir, beyaz).</summary>
+    public Color HairTint => body != null ? body.HairTint : Color.clear;
 
     // ---------------------------------------------------------------- durum
 
@@ -196,7 +199,7 @@ public class HubNpc : MonoBehaviour
     public void Refresh(bool force)
     {
         IliskiSaveState all = IliskiService.Data;
-        if (all == null || model == null) return;
+        if (all == null || body == null) return;
         NpcBondState s = all.Get(npcId);
         int day = IliskiService.DayIndex;
         string pending = IliskiRules.NextPending(s);
@@ -212,34 +215,42 @@ public class HubNpc : MonoBehaviour
 
         if (npcId == NpcIds.Ebe)
         {
-            // Ebe kirilmaz, yorulur: sac koyu -> kir -> beyaz, 31. gunden sonra hafif egik.
-            NpcBody.Tint(hairRenderer, NpcBody.EbeHair(look));
-            model.localScale = new Vector3(1f, look >= 2 ? 0.9f : 1f, 1f);
-            model.localRotation = Quaternion.Euler(look >= 2 ? 10f : 0f, 180f, 0f);
+            // Ebe kirilmaz, yorulur: sac koyu -> kir -> beyaz, 31. gunden sonra one egik.
+            body.SetHairTint(NpcBody.EbeHair(look));
+            body.stoopDeg = look >= 2 ? 14f : 0f;
         }
-        else if (injured)
-        {
-            // Yarali yoldas: sargili, yerde oturur/yatar (kaldirma yok; iki gun, dorduncu seviyede bir gun).
-            model.localRotation = Quaternion.Euler(0f, 180f, 90f);
-            model.localPosition = new Vector3(0f, 0.3f, 0f);
-        }
-        else
-        {
-            model.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            model.localPosition = Vector3.zero;
-        }
-        NpcBody.Tint(bodyRenderer, injured ? Color.Lerp(NpcBody.BodyColor(npcId), Color.gray, 0.6f) : NpcBody.BodyColor(npcId));
-
-        if (pervaz != null) pervaz.gameObject.SetActive(all.doorframeChoice != 1);
+        // Yarali yoldas: dizlerinin ustune cokmus durur (kaldirma yok; iki gun, dorduncu seviyede bir gun), rengi solar.
+        freeHand = npcId == NpcIds.Silahtar && all.doorframeChoice == 1;
+        injuredNow = injured;
+        body.SetTint(injured ? new Color(0.62f, 0.62f, 0.66f) : Color.white);
+        body.SetBase(IdleState(false), force);
+        // Silahtar: pervaz, eli cekilene kadar (secim 1) yerinde; eli cekilince serbest el durusu.
+        body.SetPervaz(all.doorframeChoice != 1);
         if (interactable != null) interactable.RefreshPrompt();
+    }
+
+    private bool freeHand, injuredNow;
+
+    /// <summary>Hub durusu: yarali coker, Silahtar eli cekilmisse serbest el; konusurken Talk (serbest elde Talk yok).</summary>
+    private string IdleState(bool talking)
+    {
+        if (injuredNow) return "Down";
+        if (freeHand) return "IdleFree";
+        return talking ? "Talk" : "Idle";
     }
 
     private void Update()
     {
         UpdatePosition();
+        if (body != null)
+        {
+            NpcConversation c = NpcDialoguePanel.IsOpen ? NpcDialoguePanel.Current : null;
+            string want = IdleState(c != null && c.npc == npcId);
+            if (want != body.BaseState) body.SetBase(want);
+        }
         if (marker != null && marker.gameObject.activeSelf)
         {
-            marker.localPosition = new Vector3(0f, 2.55f + Mathf.Sin(Time.unscaledTime * 2.4f) * 0.08f, 0f);
+            marker.localPosition = new Vector3(0f, 2.35f + Mathf.Sin(Time.unscaledTime * 2.4f) * 0.08f, 0f);
             marker.localRotation = Quaternion.Euler(45f, Time.unscaledTime * 90f, 45f);
         }
         if (rebirthAt > 0f && Time.unscaledTime >= rebirthAt)

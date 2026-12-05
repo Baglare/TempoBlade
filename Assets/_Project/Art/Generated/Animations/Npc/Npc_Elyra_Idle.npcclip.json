@@ -1,0 +1,37 @@
+{
+  "schema": "tb.npcclip.manifest/1",
+  "clip": "Npc_Elyra_Idle",
+  "character": "npc_elyra",
+  "role": "hub-idle",
+  "length": 5.0,
+  "fps": 30,
+  "frames": 150,
+  "loop": true,
+  "events": {},
+  "metrics": {
+    "frames": 151,
+    "footMissMax": 0.0016,
+    "footBelowRest": -0.0,
+    "loopSeamDeg": 0.0,
+    "maxDegPerFrame60": 6.11,
+    "fastest": "RightHandIndex2@20",
+    "errors": []
+  },
+  "exportCheck": {
+    "boneCountA": 52,
+    "boneCountB": 52,
+    "missing": [],
+    "extra": [],
+    "restPosMax": 0.0,
+    "restRotMaxDeg": 0.0,
+    "hierarchyMatch": true,
+    "objectName": "Human.rig.001",
+    "animPosMax": 0.0,
+    "animRotMaxDeg": 0.0,
+    "frames": 151,
+    "ok": true
+  },
+  "identity": "Agirlik sag bacakta, sol eli kalcada (hancer arkaya bakar). Sag elinde hanceri bir tur cevirir, bakar, sonra gozunu karsidakine dikip gulumser.",
+  "spec": "Tools/AssetStudio/specs/npc_clips/Npc_Elyra_Idle.json",
+  "ok": true
+}

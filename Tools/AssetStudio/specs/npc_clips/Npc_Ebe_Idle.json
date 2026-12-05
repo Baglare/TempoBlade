@@ -1,0 +1,160 @@
+{
+ "schema": "tb.npcclip/1",
+ "clip": "Npc_Ebe_Idle",
+ "character": "npc_ebe",
+ "role": "hub-idle",
+ "length": 6.0,
+ "fps": 30,
+ "loop": true,
+ "identity": "Ebe dinler: sag eli yavasca gogsundeki dinleme borusuna gider, basi bir sesi duyar gibi yana egilir ve donar; sonra el iner.",
+ "pose": {
+  "Spine": [
+   -4,
+   0,
+   0
+  ],
+  "Spine1": [
+   -6,
+   0,
+   0
+  ],
+  "Spine2": [
+   -5,
+   0,
+   0
+  ],
+  "Neck": [
+   -3,
+   0,
+   0
+  ],
+  "Head": [
+   2,
+   5,
+   0
+  ]
+ },
+ "hips": [
+  0,
+  0,
+  -0.02
+ ],
+ "arms": {
+  "L": {
+   "hand": [
+    -0.25,
+    0.14,
+    1.04
+   ],
+   "pole": [
+    -0.4,
+    -1,
+    -0.2
+   ]
+  },
+  "R": {
+   "hand": [
+    0.22,
+    0.08,
+    0.94
+   ],
+   "pole": [
+    0.3,
+    -1,
+    0
+   ]
+  }
+ },
+ "curl": {
+  "L": 0.7,
+  "R": 0.35
+ },
+ "keys": [
+  {
+   "at": 0.0
+  },
+  {
+   "at": 0.18
+  },
+  {
+   "at": 0.34,
+   "arms": {
+    "R": {
+     "hand": [
+      0.05,
+      0.27,
+      1.24
+     ],
+     "pole": [
+      0.6,
+      -0.5,
+      -1
+     ]
+    }
+   },
+   "curl": {
+    "R": 0.2
+   },
+   "bones": {
+    "Head": [
+     6,
+     10,
+     -8
+    ],
+    "Spine2": [
+     -2,
+     0,
+     -3
+    ]
+   }
+  },
+  {
+   "at": 0.56,
+   "arms": {
+    "R": {
+     "hand": [
+      0.05,
+      0.28,
+      1.25
+     ],
+     "pole": [
+      0.6,
+      -0.5,
+      -1
+     ]
+    }
+   },
+   "curl": {
+    "R": 0.15
+   },
+   "bones": {
+    "Head": [
+     8,
+     13,
+     -12
+    ],
+    "Spine2": [
+     -3,
+     0,
+     -4
+    ]
+   }
+  },
+  {
+   "at": 0.76,
+   "bones": {
+    "Head": [
+     1,
+     2,
+     -2
+    ]
+   }
+  }
+ ],
+ "life": {
+  "breath": 1.0,
+  "breaths": 2,
+  "sway": 0.005,
+  "head": 1.0
+ }
+}

@@ -1,0 +1,38 @@
+{
+  "schema": "tb.npcclip.manifest/1",
+  "clip": "Npc_Lilith_Finish",
+  "character": "npc_lilith",
+  "role": "combat-act",
+  "length": 0.7,
+  "fps": 30,
+  "frames": 21,
+  "loop": false,
+  "events": {
+    "hit": 0.5
+  },
+  "metrics": {
+    "frames": 22,
+    "footMissMax": 0.0,
+    "footBelowRest": 0.008,
+    "maxDegPerFrame60": 54.43,
+    "fastest": "RightForeArm@4",
+    "errors": []
+  },
+  "exportCheck": {
+    "boneCountA": 52,
+    "boneCountB": 52,
+    "missing": [],
+    "extra": [],
+    "restPosMax": 0.0,
+    "restRotMaxDeg": 0.0,
+    "hierarchyMatch": true,
+    "objectName": "Human.rig.001",
+    "animPosMax": 0.0,
+    "animRotMaxDeg": 0.0,
+    "frames": 22,
+    "ok": true
+  },
+  "identity": "Bitirici: kurulus, sol ayakla bir adim, sag hanceri asagi saplama (olay 'hit'), kapanis.",
+  "spec": "Tools/AssetStudio/specs/npc_clips/Npc_Lilith_Finish.json",
+  "ok": true
+}

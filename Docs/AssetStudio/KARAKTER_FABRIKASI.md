@@ -67,10 +67,13 @@ $S $T/blender/char_deform.py -- --blend <b> --manifest <m> --out <klasor> --clip
 | `elite` | düşmanlarda otomatik kırık hale: `opening` (30–200°), `openingDir` (0 ön, 90 karakterin solu, 180 arka), `radius`, `width`, `splinters`; `false` ile kapatılır |
 | `t4` | T4 "Sessiz Tutulma" modüllerini ve kemiklerini anlatan blok |
 | `rigOps` | deneysel anatomi (bölüm 7) |
+| `kind: "npc"` | NPC (Hat 3G): elit hale ve düşman denetimleri (silah/ışık) uygulanmaz; Unity'de katalog yerine `AstralNpcBridge` prefab'ı kurar (bölüm 10) |
+| `body.bumps` | iki yana aynalanan yumuşak kabartı (göğüs, kalça): `[{x, z, r, rz, amt, side: front\|back, lift}]`; kol ve bacak ağırlığı taşıyan köşelere değmez |
+| `face` ek alanları | `blush` (yanak), `lash` (kirpik kalınlığı, kadın yüzlerde > 1), `browW` (kaş kalınlığı), `eyeshadow: [renk, alfa]`, `tears: [renk, alfa]` (gözden yanağa iz), `freckles` (çil sayısı) ve `freckleColor`, `smile` (ağız köşeleri ve gamze), `lip` (dolgun renkli dudak) |
 
 **Haritalar:** `torso`, `robe` (gövde ve etek zarfı), `neck`, `armL/R`, `legL/R`, `footL/R`. `arm*` ve `leg*` iki yana açılır. Gövde, boyun ve bacakta `t`, metre cinsinden z'dir; bacağın alt ucunda dikkat: ayak bu haritaya girmez. Kolda `t`: −0,6..0 omuz üstü, 0..1 üst kol, 1..2 ön kol. Gövdede θ=0 ön, +90 karakterin soludur. Bacakta +90 dış yandır. Kolda θ=0 dış yüz, +90 öndür.
 
-**Parça türleri:** `panel`, `tube`, `bodypart`, `chartline`, `lines`, `free`, `scarf`, `boot`, `bootplate`, `buckle`, `star`, `emblem`, `gem`, `horn`, `crystal`, `halo`, `head`, `hair`, `hood`, `eyes`, `loft`, `blade_ridge`, `weapon`, `shield`. Yeni tür: `@part("ad")` ile bir fonksiyon kaydet.
+**Parça türleri:** `panel`, `tube`, `bodypart`, `chartline`, `lines`, `free`, `scarf`, `boot`, `bootplate`, `buckle`, `star`, `emblem`, `gem`, `horn`, `crystal`, `halo`, `head`, `hair`, `hood`, `eyes`, `loft`, `blade_ridge`, `weapon` (`talon`: kavisli hançer; `hiltLook`, `guardLook`, `guardSpikes`, `curve`, `width`, `glow`, `ring`, `ribbon` dahil), `shield`. Yeni tür: `@part("ad")` ile bir fonksiyon kaydet.
 
 `panel` çekirdek parçadır: `rows: [[θSol, tSol, θSağ, tSağ], ...]` yukarıdan aşağı. `off` kalınlık payı, `offgrid` faset kabartması, `hem` etek ucu biçimi, `pleat` pli, `crumple` kırışma, `trim` bordür, `lines` nakıştır. Son satırda iki θ eşitse uç gerçekten sivri biter.
 
@@ -208,3 +211,12 @@ Raporlar: `onizleme/karakterler/<id>_temas.json` (pelerin), `<id>_temas_etek.jso
 - **Önizleme:** oyun kamerası karelerinde karakter 150 pikselden küçük çıkabilir. Piksel ölçüsü Unity'de alınmalıdır.
 - **Dört kollu deneme** bu turda yeniden üretilmedi. Önizlemesi önceki üretici sürümündendir.
 - Başkalaşım aileleri üretilmedi.
+
+## 10. NPC'ler (Hat 3G, 2026-12-05)
+
+Altı NPC (`npc_ebe`, `npc_silahtar`, `npc_ayaz`, `npc_elyra`, `npc_lilith`, `npc_ozan`) bu fabrikadan çıkar; tarifler `Tools/AssetStudio/specs/characters/npc_*.json`. Hepsi kahraman iskeletini (52 kemik, `Human.rig`) paylaşır, bu yüzden klipleri ortaktır.
+
+- Klipler `anim_npc.py` ile üretilir (`ANIMASYON_FABRIKASI.md`, "NPC klipleri"): `Art/Generated/Animations/Npc/*.fbx` + `*.npcclip.json`.
+- Unity: `TempoBlade/Asset Studio/NPC Modellerini Kur` menüsü ya da `isolated.py run --method AstralNpcBridge.BuildBatch --expect-result`. Köprü malzemeleri ve FBX ayarını `AstralCharBridge.ImportNpc` ile yapar (Generic, avatarsız, **hiyerarşi korunur**: klip yolu `Human.rig/mixamorig:...` modeldekiyle aynı kalır), klipleri Generic aktarır, NPC başına `AstralSlice/Npc/<id>.controller` ve `AstralSlice/Resources/Iliski/Npc/<id>.prefab` yazar. Model omuzlardan ölçülüp +Z'ye çevrilir. Her eğrinin modelde bir yolu olduğu denetlenir.
+- NPC'ler `CharacterVisualCatalog`'a girmez (`AstralCharBridge.Build` atlar); kumaş zinciri prefab'daki `NpcModel` içinde taşınır.
+

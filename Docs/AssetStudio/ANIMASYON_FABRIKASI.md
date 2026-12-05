@@ -208,3 +208,24 @@ Referans hareket de `mixamorig:` kemik adları ve T-poz dinlenmeyle donör olara
 6. **Kurulum kısadır.** Darbe hançerde 0,11, kılıçta 0,18 sn'de gelir. Köprüyle birlikte kurulum pozu birkaç kare görünür.
 7. **Düşman klipleri kendi V2 silah ve kalkanıyla çözülür**, ama oyunda eski modelin Humanoid iskeletinden geçer. Bu zincir yalnız benzetildi. `reachAtImpactScaled` görsel erişimdir; mekanik menzille birebir eşit değildir, hamlenin kalanını oyunun hareketi kapatır.
 8. **Köprü yalnız tanımlı zinciri kapsar.** Beklenmeyen kesintiler çalışma anındaki harmana kalır.
+
+## NPC klipleri (`anim_npc.py`, Hat 3G, 2026-12-05)
+
+`anim_factory` bıçak merkezlidir: her klip bir bıçak hedefi ister. NPC'lerin Hub duruşları ve yoldaş hareketleri (dinleme, pervazı tutan el, kılıcı yere dayayıp sekiz form sayma, saz çalma, hançer atma) bıçakla anlatılmaz. Bu yüzden ayrı, küçük bir araç vardır: `blender/anim_npc.py`, tarif `tb.npcclip/1`, tarifler `specs/npc_clips/*.json`.
+
+```
+py -3 Tools/AssetStudio/slot.py blender -- <blender.exe> -b --factory-startup ArtSource/Hero/hero_esik.blend ^
+  --python Tools/AssetStudio/blender/anim_npc.py -- build --specs "Tools/AssetStudio/specs/npc_clips/*.json" ^
+  --out-dir Assets/_Project/Art/Generated/Animations/Npc
+```
+
+`preview` kipi klibi bir NPC'nin çalışma `.blend`'inde oynatır ve kare tabakası çizer (`--clips`, `--out`, `--times`, `--views`).
+
+**Tarif alanları:** `pose` (kemik başına dönüş, derece, karakter uzayı: x sağ, y ileri, z yukarı), `hips`, `keys[]` (`at` 0..1; `bones`, `hips`, `feet{L,R}`, `footRot`, `arms{L,R: hand, pole}`, `aim{L,R: fingers, palm}`, `curl{L,R}`), taban `arms`/`aim`/`curl`, `life` (nefes, sallanma, baş), `feet` (`"plant"` ayak IK'sı, `"free"` FK), `events` (0..1, oyun anı: `release`, `hit`, `pulse`), `maxDegPerFrame60`, `loop`, `role`, `identity`.
+
+**Nasıl çözer:** anahtarlar Catmull-Rom ile örneklenir (döngüde periyodik). Kökten uçlara tek geçiş: kol ve bacak zinciri iki kemik IK ile (kol hedefi omuza 0,2 m'den yakınsa dirsek katlanır; hedefi uzak tut), el yönü parmak + avuç vektöründen, parmak bükümü başparmağa göre işaretlenen menteşe ekseniyle.
+
+**Kabul:** ayak kayması ≤ 12 mm (`plant`), döngü dikişi ≤ 1°, 60 fps eşdeğerinde kare başına en hızlı kemik dönüşü ≤ sınır (varsayılan 30°, saldırı kliplerinde 60°). Dışa aktarılan FBX geri okunur; dinlenme ve hareket sapması 0 olmalıdır. Sonuç `<klip>.npcclip.json` (`tb.npcclip.manifest/1`, `ok`).
+
+**Unity:** `AstralNpcBridge` klipleri Generic aktarır (kahramanla aynı iskelet, avatar yok) ve klip adından durumu çıkarır: `Npc_<Ad>_Idle/Talk/IdleFree/CombatIdle/Pause`, `Throw/Finish/Strum` = `Act`, ortak `Npc_Down` ve `Npc_Run`. `NpcModel` durumları oynatır; olay anı (`events`) yoldaşın bıçağı bıraktığı ya da vurduğu kareyi verir.
+

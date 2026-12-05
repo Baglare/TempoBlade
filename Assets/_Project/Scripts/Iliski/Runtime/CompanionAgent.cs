@@ -81,7 +81,8 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         a.maxHealth = 80f + 15f * (a.level - 1);
         a.health = a.maxHealth;
         a.joinedAt = Time.time;
-        a.body = NpcBody.Build(go.transform, id, 0.9f);
+        a.body = NpcBody.Build(go.transform, id, false);
+        a.body.model.SetBase("CombatIdle", true);
         CompanionRoster.Join(a);
         a.Bark("cagri", true);
         return a;
@@ -115,6 +116,7 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         ScanThreats();
         if (!standing) return;
         Move();
+        Animate();
         if (Time.time < holdUntil) return;
         switch (role)
         {
@@ -160,6 +162,39 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         Vector2 cur = transform.position;
         Vector2 next = Vector2.MoveTowards(cur, want, 5.2f * Time.deltaTime);
         transform.position = new Vector3(next.x, next.y, 0f);
+        moved = next - cur;
+    }
+
+    private Vector2 moved;
+
+    /// <summary>Govde: kosarken hareket yonune, dururken hedefe (yoksa oyuncunun baktigi yere) doner; kosu/savas durusu.</summary>
+    private void Animate()
+    {
+        if (body == null || body.model == null) return;
+        NpcModel m = body.model;
+        float speed = Time.deltaTime > 0f ? moved.magnitude / Time.deltaTime : 0f;
+        bool running = speed > 0.8f;
+        m.SetBase(running ? "Run" : "CombatIdle");
+        if (running) m.Face(moved);
+        else
+        {
+            EnemyBase look = LastTarget != null && !LastTarget.IsDying ? LastTarget : Nearest(transform.position, 9f);
+            if (look != null) m.Face(look.transform.position - transform.position);
+        }
+        moved = Vector2.zero;
+    }
+
+    /// <summary>
+    /// Tek seferlik hareket (Act/Pause), hedefe donerek. eventNow: olay (vurus) kural geregi simdi olur, klip olay aninin
+    /// hemen oncesinden baslar. Donus: olay anina kalan sure (yalniz gorunum beklemesi; Elyra'nin bicagi elden o anda cikar).
+    /// </summary>
+    private float ActAt(EnemyBase target, string state = "Act", bool eventNow = false)
+    {
+        if (body == null || body.model == null) return 0f;
+        if (target != null) body.model.Face(target.transform.position - transform.position, true);
+        float ev = state == "Act" ? body.model.actEvent : 0f;
+        float start = eventNow ? Mathf.Max(0f, ev - 0.08f) : 0f;
+        return body.model.PlayOnce(state, start) ? Mathf.Max(0f, ev - start) : 0f;
     }
 
     // ---------------------------------------------------------------- tehditler (catisma modeli)
@@ -251,11 +286,10 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
 
     private IEnumerator Flash()
     {
-        if (body == null || body.body == null) yield break;
-        Color c = NpcBody.BodyColor(id);
-        NpcBody.Tint(body.body, Color.Lerp(c, Color.red, 0.6f));
+        if (body == null || body.model == null) yield break;
+        body.model.SetTint(new Color(1f, 0.45f, 0.42f));
         yield return new WaitForSeconds(0.12f);
-        if (body != null && body.body != null) NpcBody.Tint(body.body, standing ? c : Color.Lerp(c, Color.gray, 0.6f));
+        if (body != null && body.model != null) body.model.SetTint(standing ? Color.white : new Color(0.62f, 0.62f, 0.66f));
     }
 
     /// <summary>Dusen yoldas yere coker ve odadan cekilir (kaldirma yok).</summary>
@@ -263,8 +297,8 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
     {
         if (body != null && body.model != null)
         {
-            body.model.localRotation = Quaternion.Euler(0f, 180f, 90f);
-            body.model.localPosition = new Vector3(0f, 0.3f, 0f);
+            body.model.EndOnce();
+            body.model.SetBase("Down");
         }
         yield return new WaitForSeconds(1.6f);
         CompanionRoster.Leave(this);
@@ -295,7 +329,8 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         if (level >= 2)
         {
             EnemyBase second = Nearest(target.transform.position, 2.2f, target);
-            if (second != null) StartCoroutine(Knife(second, KnifeDamage() * 0.5f, false, 0.08f));
+            float release = body != null && body.model != null ? body.model.actEvent : 0f;
+            if (second != null) StartCoroutine(Knife(second, KnifeDamage() * 0.5f, false, release + 0.08f));
         }
     }
 
@@ -305,9 +340,12 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
     {
         if (delay > 0f) yield return new WaitForSeconds(delay);
         if (target == null) yield break;
+        // Atis: el geriye gider, birakma aninda bicak cikar (klibin olay ani).
+        float release = delay > 0f ? 0f : ActAt(target);
+        if (release > 0f) yield return new WaitForSeconds(release);
+        if (target == null) yield break;
         KnivesThrown++;
-        Renderer blade = NpcBody.Part(PrimitiveType.Cube, null, Vector3.zero, new Vector3(0.08f, 0.08f, 0.35f), new Color(0.85f, 0.88f, 0.92f));
-        Transform k = blade.transform;
+        Transform k = NpcModel.MakeThrownBlade().transform;
         Vector3 from = transform.position + Vector3.up * 0.6f;
         float t = 0f;
         while (t < 0.18f && target != null)
@@ -316,6 +354,8 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
             Vector3 to = target.transform.position;
             Vector3 g = Vector3.Lerp(from, to, t / 0.18f);
             k.position = new Vector3(g.x, g.y, Iso3DSettings.DepthForY(g.y)) + new Vector3(0f, 0.8f, 0f);
+            Vector3 fly = new Vector3(to.x - from.x, to.y - from.y, Iso3DSettings.DepthForY(to.y) - Iso3DSettings.DepthForY(from.y));
+            if (fly.sqrMagnitude > 0.0001f) k.rotation = Quaternion.LookRotation(fly) * Quaternion.Euler(0f, 0f, t * 2400f);
             yield return null;
         }
         Destroy(k.gameObject);
@@ -360,6 +400,7 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
             pauseTarget = best;
             pauseUntil = Time.time + CompanionRules.LilithPauseSeconds;
             pauseJoined = false;
+            ActAt(best, "Pause");
             Bark("duraksama", true);
             return;
         }
@@ -374,6 +415,7 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
 
     private void Finish(EnemyBase e, bool joint)
     {
+        ActAt(e, "Act", true);
         bool boss = e.GetComponent<EnemyBoss>() != null || e.CombatClass == EnemyCombatClass.Boss || e.CombatClass == EnemyCombatClass.MiniBoss;
         float dmg = boss ? e.MaxHealth * 0.08f : e.CurrentHealth + 1f;
         Strike(e, dmg, true, false);
@@ -409,6 +451,7 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         actionReadyAt = Time.time + (level >= 2 ? 3f : 4f);
         tm.FreezeDecay(level >= 2 ? 1.2f : 0.9f);
         SongPulses++;
+        ActAt(null);
         if (body != null && body.marker != null) StartCoroutine(Note());
     }
 
@@ -431,7 +474,7 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         while (t < 0.6f && body != null && body.marker != null)
         {
             t += Time.deltaTime;
-            body.marker.localPosition = new Vector3(0f, 2.3f + t, 0f);
+            body.marker.localPosition = new Vector3(0f, 2.1f + t, 0f);
             yield return null;
         }
         if (body != null && body.marker != null) body.marker.gameObject.SetActive(false);

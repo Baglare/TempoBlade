@@ -1,0 +1,116 @@
+{
+ "schema": "tb.npcclip/1",
+ "clip": "Npc_Ozan_Talk",
+ "character": "npc_ozan",
+ "role": "hub-talk",
+ "length": 4.0,
+ "fps": 30,
+ "loop": true,
+ "identity": "Calmayi birakir: sag el sapta kalir, sol el tekneden kalkip anlatir.",
+ "pose": {
+  "Spine2": [
+   -2,
+   0,
+   4
+  ]
+ },
+ "arms": {
+  "L": {
+   "hand": [
+    -0.22,
+    0.3,
+    1.18
+   ],
+   "pole": [
+    -0.6,
+    -0.6,
+    -1
+   ]
+  },
+  "R": {
+   "hand": [
+    0.25,
+    0.21,
+    1.44
+   ],
+   "pole": [
+    0.6,
+    -0.4,
+    -1
+   ]
+  }
+ },
+ "aim": {
+  "L": {
+   "fingers": [
+    -0.1,
+    1,
+    0.1
+   ],
+   "palm": [
+    0,
+    0.15,
+    1
+   ]
+  }
+ },
+ "curl": {
+  "L": 0.25,
+  "R": 0.6
+ },
+ "keys": [
+  {
+   "at": 0.0,
+   "bones": {
+    "Head": [
+     -3,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "at": 0.3,
+   "arms": {
+    "L": {
+     "hand": [
+      -0.26,
+      0.34,
+      1.24
+     ]
+    }
+   },
+   "bones": {
+    "Head": [
+     3,
+     0,
+     -3
+    ]
+   }
+  },
+  {
+   "at": 0.65,
+   "arms": {
+    "L": {
+     "hand": [
+      -0.19,
+      0.29,
+      1.14
+     ]
+    }
+   },
+   "bones": {
+    "Head": [
+     -2,
+     0,
+     3
+    ]
+   }
+  }
+ ],
+ "life": {
+  "breath": 0.8,
+  "breaths": 2,
+  "head": 0.7
+ }
+}

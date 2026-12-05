@@ -1,0 +1,37 @@
+{
+  "schema": "tb.npcclip.manifest/1",
+  "clip": "Npc_Ebe_Idle",
+  "character": "npc_ebe",
+  "role": "hub-idle",
+  "length": 6.0,
+  "fps": 30,
+  "frames": 180,
+  "loop": true,
+  "events": {},
+  "metrics": {
+    "frames": 181,
+    "footMissMax": 0.0,
+    "footBelowRest": 0.0,
+    "loopSeamDeg": 0.0,
+    "maxDegPerFrame60": 1.84,
+    "fastest": "RightHandPinky3@46",
+    "errors": []
+  },
+  "exportCheck": {
+    "boneCountA": 52,
+    "boneCountB": 52,
+    "missing": [],
+    "extra": [],
+    "restPosMax": 0.0,
+    "restRotMaxDeg": 0.0,
+    "hierarchyMatch": true,
+    "objectName": "Human.rig.001",
+    "animPosMax": 0.0,
+    "animRotMaxDeg": 0.0,
+    "frames": 181,
+    "ok": true
+  },
+  "identity": "Ebe dinler: sag eli yavasca gogsundeki dinleme borusuna gider, basi bir sesi duyar gibi yana egilir ve donar; sonra el iner.",
+  "spec": "Tools/AssetStudio/specs/npc_clips/Npc_Ebe_Idle.json",
+  "ok": true
+}

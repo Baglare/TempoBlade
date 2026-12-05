@@ -1,0 +1,1211 @@
+{
+ "extends": "_human_soldier",
+ "id": "npc_ebe",
+ "displayName": "Ebe - Dinleyen",
+ "kind": "npc",
+ "faction": "npc",
+ "matPrefix": "NP",
+ "previewClip": "Hero_Idle1",
+ "headScale": 0.84,
+ "body": {
+  "radial": {
+   "UpLeg": [
+    0.8,
+    0.76
+   ],
+   "Leg": [
+    0.72,
+    0.74
+   ],
+   "Arm": [
+    0.72,
+    0.7
+   ],
+   "ForeArm": [
+    0.72,
+    0.7
+   ]
+  },
+  "torso": [
+   [
+    0.85,
+    0.9,
+    0.92
+   ],
+   [
+    1.0,
+    0.88,
+    0.92
+   ],
+   [
+    1.12,
+    0.8,
+    0.88
+   ],
+   [
+    1.24,
+    0.76,
+    0.86
+   ],
+   [
+    1.34,
+    0.8,
+    0.9
+   ],
+   [
+    1.43,
+    0.82,
+    0.92
+   ],
+   [
+    1.6,
+    0.82,
+    0.9
+   ]
+  ]
+ },
+ "offScale": {
+  "arm": 0.7,
+  "leg": 0.7,
+  "torso": 0.95
+ },
+ "head": {
+  "width": 0.9,
+  "jaw": 0.24,
+  "jawCorner": 0.0015,
+  "chinWide": 0.0015,
+  "chin": 0.0045,
+  "noseTip": 0.006,
+  "noseBridge": 0.0055,
+  "cheek": 0.001,
+  "hollow": 0.001,
+  "brow": 0.001
+ },
+ "face": {
+  "eyeScale": 1.04,
+  "lash": 1.25,
+  "blush": 0.2,
+  "browW": 0.55,
+  "iris": [
+   0.55,
+   0.42,
+   0.62
+  ],
+  "lip": [
+   0.62,
+   0.42,
+   0.44
+  ]
+ },
+ "looks": {
+  "skin": {
+   "kind": "skin",
+   "base": "#d6b8ac",
+   "warm": "#b48478"
+  },
+  "skin_face": {
+   "kind": "skin",
+   "face": true,
+   "base": "#d6b8ac",
+   "warm": "#b48478",
+   "eyeGlow": "#8B5CF6"
+  },
+  "hair_ebe": {
+   "kind": "hair",
+   "base": "#a9a3ad",
+   "mid": "#dcd8de",
+   "tip": "#f8f6f8",
+   "band": 0.12
+  },
+  "frozen": {
+   "kind": "glow",
+   "base": "#7fdcef",
+   "coreColor": "#f2feff",
+   "core": 0.6,
+   "strength": 1.1
+  },
+  "robe_bone": {
+   "kind": "cloth",
+   "base": "#cdc3c2",
+   "hi": "#f3ece8",
+   "hemColor": "#9d8f97",
+   "hem": 0.3,
+   "stitch": 0.25,
+   "cellTone": 0.16,
+   "tilt": 0.2,
+   "cell": 8.0
+  },
+  "plum": {
+   "kind": "cloth",
+   "base": "#3a2346",
+   "hi": "#8f6aa3",
+   "hemColor": "#53305f",
+   "hem": 0.25,
+   "cellTone": 0.4,
+   "tilt": 0.3,
+   "cell": 8.0
+  },
+  "ink": {
+   "kind": "cloth",
+   "base": "#141018",
+   "hi": "#4d4358",
+   "cellTone": 0.2,
+   "tilt": 0.1,
+   "cell": 14.0
+  },
+  "wood": {
+   "kind": "metal",
+   "base": "#4a3226",
+   "hi": "#a67c5e",
+   "metal": 0.0,
+   "rough": 0.6,
+   "facet": 0.2
+  }
+ },
+ "modules": [
+  {
+   "name": "Body",
+   "tags": [
+    "body"
+   ],
+   "smooth": 40,
+   "parts": [
+    {
+     "type": "bodypart",
+     "include": [
+      "Hips",
+      "Spine",
+      "LeftUpLeg",
+      "RightUpLeg"
+     ],
+     "cuts": [
+      [
+       [
+        0,
+        0,
+        1.17
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ],
+      [
+       [
+        0,
+        0,
+        0.7
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ]
+     ],
+     "off": 0.008,
+     "smooth": 2,
+     "look": "ink"
+    },
+    {
+     "type": "bodypart",
+     "include": [
+      "Hips",
+      "Spine",
+      "Spine1",
+      "Spine2",
+      "Neck",
+      "LeftShoulder",
+      "RightShoulder",
+      "LeftArm",
+      "RightArm"
+     ],
+     "cuts": [
+      [
+       [
+        0,
+        0,
+        1.13
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ],
+      [
+       [
+        0,
+        0,
+        1.6
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ]
+     ],
+     "dropArm": 0.72,
+     "off": 0.012,
+     "smooth": 3,
+     "look": "plum"
+    },
+    {
+     "type": "bodypart",
+     "include": [
+      "*Hand"
+     ],
+     "wrist": 0.86,
+     "off": 0.0035,
+     "decimate": 0.4,
+     "look": "skin"
+    },
+    {
+     "type": "tube",
+     "chart": "arm*",
+     "t": [
+      0.32,
+      1.94
+     ],
+     "nt": 11,
+     "nth": 10,
+     "off": [
+      0.015,
+      0.018,
+      0.016,
+      0.012,
+      0.008
+     ],
+     "look": "plum",
+     "source": "arm*"
+    },
+    {
+     "type": "tube",
+     "chart": "leg*",
+     "t": [
+      0.76,
+      0.4
+     ],
+     "nt": 9,
+     "nth": 12,
+     "off": [
+      0.01,
+      0.013,
+      0.016,
+      0.014,
+      0.01
+     ],
+     "look": "ink"
+    },
+    {
+     "type": "tube",
+     "chart": "neck",
+     "t": [
+      1.66,
+      1.555
+     ],
+     "nt": 3,
+     "nth": 12,
+     "off": [
+      -0.004,
+      0.006,
+      0.012
+     ],
+     "look": "ink",
+     "source": "neck"
+    },
+    {
+     "type": "tube",
+     "chart": "leg*",
+     "t": [
+      0.3,
+      0.4,
+      0.3,
+      0.2,
+      0.12,
+      0.07
+     ],
+     "exact": true,
+     "nth": 12,
+     "phase": 15,
+     "off": [
+      0.02,
+      0.012,
+      0.01,
+      0.01,
+      0.012,
+      0.012
+     ],
+     "look": "ink",
+     "inner": true,
+     "thick": 0.004
+    },
+    {
+     "type": "boot",
+     "look": "ink",
+     "soleLook": "plate_dark",
+     "sole": 0.019,
+     "nt": 14,
+     "width": 0.94,
+     "ridge": 0.006
+    }
+   ]
+  },
+  {
+   "name": "Head",
+   "tags": [
+    "head"
+   ],
+   "smooth": 60,
+   "parts": [
+    {
+     "type": "head",
+     "cols": 46,
+     "rows": 28,
+     "uvs": 1.0,
+     "neckTo": 1.555
+    }
+   ]
+  },
+  {
+   "name": "Hair",
+   "tags": [
+    "head",
+    "cloth"
+   ],
+   "smooth": 60,
+   "parts": [
+    {
+     "type": "hair",
+     "seed": 4,
+     "look": "hair_ebe",
+     "streakLook": "hair_ebe",
+     "rows": [
+      {
+       "n": 16,
+       "az": [
+        -176,
+        176
+       ],
+       "el": [
+        88,
+        30
+       ],
+       "w": 0.07,
+       "h": 0.011,
+       "seg": 8,
+       "lift": [
+        0.004,
+        0.006,
+        0.008,
+        0.008
+       ],
+       "sweep": 0,
+       "cjit": 0.003,
+       "jitter": 2,
+       "ejit": 2
+      },
+      {
+       "n": 14,
+       "az": [
+        70,
+        290
+       ],
+       "el": [
+        50,
+        4
+       ],
+       "w": 0.066,
+       "h": 0.011,
+       "seg": 8,
+       "lift": [
+        0.004,
+        0.006,
+        0.008,
+        0.008
+       ],
+       "sweep": [
+        -4,
+        4
+       ],
+       "cjit": 0.004
+      },
+      {
+       "n": 3,
+       "az": [
+        40,
+        70
+       ],
+       "el": [
+        62,
+        -10
+       ],
+       "w": 0.03,
+       "h": 0.009,
+       "seg": 8,
+       "lift": [
+        0.01,
+        0.014,
+        0.016,
+        0.02
+       ],
+       "sweep": [
+        2,
+        10
+       ],
+       "cjit": 0.004,
+       "curl": 0.01
+      },
+      {
+       "n": 3,
+       "az": [
+        -40,
+        -70
+       ],
+       "el": [
+        62,
+        -10
+       ],
+       "w": 0.03,
+       "h": 0.009,
+       "seg": 8,
+       "lift": [
+        0.01,
+        0.014,
+        0.016,
+        0.02
+       ],
+       "sweep": [
+        -2,
+        -10
+       ],
+       "cjit": 0.004,
+       "curl": -0.01
+      }
+     ]
+    },
+    {
+     "type": "chartline",
+     "pts": [
+      [
+       40,
+       1.6
+      ],
+      [
+       35,
+       1.45
+      ],
+      [
+       30,
+       1.3
+      ],
+      [
+       28,
+       1.15
+      ],
+      [
+       26,
+       1.0
+      ]
+     ],
+     "off": 0.05,
+     "w": 0.05,
+     "h": 0.03,
+     "look": "hair_ebe"
+    }
+   ]
+  },
+  {
+   "name": "Robe",
+   "tags": [
+    "cloth",
+    "skirt"
+   ],
+   "smooth": 10,
+   "parts": [
+    {
+     "type": "panel",
+     "chart": "robe",
+     "rows": [
+      [
+       -178,
+       1.2,
+       178,
+       1.2
+      ],
+      [
+       -178,
+       0.95,
+       178,
+       0.95
+      ],
+      [
+       -178,
+       0.6,
+       178,
+       0.6
+      ],
+      [
+       -178,
+       0.3,
+       178,
+       0.3
+      ],
+      [
+       -178,
+       0.04,
+       178,
+       0.04
+      ]
+     ],
+     "cols": 18,
+     "sub": 2,
+     "off": [
+      0.03,
+      0.07,
+      0.12,
+      0.17,
+      0.21
+     ],
+     "pleat": [
+      9,
+      0.012,
+      0.1,
+      0.9
+     ],
+     "crumple": 0.004,
+     "look": "plum",
+     "inner": "robe_bone",
+     "thick": 0.006,
+     "weights": "Robe",
+     "hem": [
+      [
+       0,
+       0.0
+      ],
+      [
+       0.25,
+       0.03
+      ],
+      [
+       0.5,
+       0.0
+      ],
+      [
+       0.75,
+       0.03
+      ],
+      [
+       1,
+       0.0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Apron",
+   "tags": [
+    "cloth"
+   ],
+   "smooth": 10,
+   "parts": [
+    {
+     "type": "panel",
+     "chart": "robe",
+     "rows": [
+      [
+       -40,
+       1.2,
+       40,
+       1.2
+      ],
+      [
+       -44,
+       0.8,
+       44,
+       0.8
+      ],
+      [
+       -46,
+       0.35,
+       46,
+       0.35
+      ]
+     ],
+     "cols": 6,
+     "off": [
+      0.06,
+      0.12,
+      0.2
+     ],
+     "look": "robe_bone",
+     "thick": 0.004,
+     "weights": "Robe",
+     "pleat": [
+      3,
+      0.01
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Collar",
+   "tags": [
+    "armor"
+   ],
+   "smooth": 20,
+   "parts": [
+    {
+     "type": "prop",
+     "weights": {
+      "Spine2": 0.5,
+      "Neck": 0.5
+     },
+     "shapes": [
+      {
+       "shape": "box",
+       "c": [
+        0.085,
+        0.085,
+        1.63
+       ],
+       "size": [
+        0.13,
+        0.035,
+        0.15
+       ],
+       "rot": [
+        18,
+        0,
+        -20
+       ],
+       "look": "bone_hard"
+      },
+      {
+       "shape": "box",
+       "c": [
+        -0.085,
+        0.085,
+        1.63
+       ],
+       "size": [
+        0.13,
+        0.035,
+        0.15
+       ],
+       "rot": [
+        18,
+        0,
+        20
+       ],
+       "look": "bone_hard"
+      }
+     ]
+    },
+    {
+     "type": "horn",
+     "look": "bone_hard",
+     "weights": {
+      "Neck": 0.5,
+      "Spine2": 0.5
+     },
+     "sides": 5,
+     "rings": 0.18,
+     "n": 10,
+     "pts": [
+      [
+       0.045000000000000005,
+       0.1,
+       1.68
+      ],
+      [
+       0.065,
+       0.12,
+       1.78
+      ],
+      [
+       0.065,
+       0.1,
+       1.88
+      ],
+      [
+       0.028000000000000004,
+       0.04,
+       1.98
+      ],
+      [
+       0.0175,
+       -0.04,
+       1.96
+      ]
+     ],
+     "r": [
+      0.016,
+      0.0152,
+      0.0136,
+      0.0112,
+      0.0056
+     ]
+    },
+    {
+     "type": "horn",
+     "look": "bone_hard",
+     "weights": {
+      "Neck": 0.5,
+      "Spine2": 0.5
+     },
+     "sides": 5,
+     "rings": 0.18,
+     "n": 10,
+     "pts": [
+      [
+       0.08,
+       0.1,
+       1.68
+      ],
+      [
+       0.1,
+       0.12,
+       1.78
+      ],
+      [
+       0.1,
+       0.1,
+       1.88
+      ],
+      [
+       0.05600000000000001,
+       0.04,
+       2.01
+      ],
+      [
+       0.035,
+       -0.04,
+       1.9899999999999998
+      ]
+     ],
+     "r": [
+      0.017,
+      0.01615,
+      0.014450000000000001,
+      0.0119,
+      0.00595
+     ]
+    },
+    {
+     "type": "horn",
+     "look": "bone_hard",
+     "weights": {
+      "Neck": 0.5,
+      "Spine2": 0.5
+     },
+     "sides": 5,
+     "rings": 0.18,
+     "n": 10,
+     "pts": [
+      [
+       0.11499999999999999,
+       0.1,
+       1.68
+      ],
+      [
+       0.135,
+       0.12,
+       1.78
+      ],
+      [
+       0.135,
+       0.1,
+       1.88
+      ],
+      [
+       0.084,
+       0.04,
+       1.98
+      ],
+      [
+       0.0525,
+       -0.04,
+       1.96
+      ]
+     ],
+     "r": [
+      0.016,
+      0.0152,
+      0.0136,
+      0.0112,
+      0.0056
+     ]
+    },
+    {
+     "type": "horn",
+     "look": "bone_hard",
+     "weights": {
+      "Neck": 0.5,
+      "Spine2": 0.5
+     },
+     "sides": 5,
+     "rings": 0.18,
+     "n": 10,
+     "pts": [
+      [
+       0.14500000000000002,
+       0.1,
+       1.68
+      ],
+      [
+       0.165,
+       0.12,
+       1.78
+      ],
+      [
+       0.165,
+       0.1,
+       1.88
+      ],
+      [
+       0.10800000000000001,
+       0.04,
+       1.92
+      ],
+      [
+       0.0675,
+       -0.04,
+       1.9
+      ]
+     ],
+     "r": [
+      0.014,
+      0.0133,
+      0.011899999999999999,
+      0.0098,
+      0.0049
+     ]
+    },
+    {
+     "type": "horn",
+     "look": "bone_hard",
+     "weights": {
+      "Neck": 0.5,
+      "Spine2": 0.5
+     },
+     "sides": 5,
+     "rings": 0.18,
+     "n": 8,
+     "pts": [
+      [
+       0.15,
+       0.06,
+       1.62
+      ],
+      [
+       0.2,
+       0.0,
+       1.66
+      ],
+      [
+       0.2,
+       -0.06,
+       1.72
+      ],
+      [
+       0.17,
+       -0.1,
+       1.76
+      ]
+     ],
+     "r": [
+      0.02,
+      0.018,
+      0.014,
+      0.006
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Horn",
+   "tags": [
+    "prop"
+   ],
+   "smooth": 20,
+   "parts": [
+    {
+     "type": "chartline",
+     "pts": [
+      [
+       -55,
+       1.58
+      ],
+      [
+       -20,
+       1.42
+      ],
+      [
+       0,
+       1.36
+      ],
+      [
+       20,
+       1.42
+      ],
+      [
+       55,
+       1.58
+      ]
+     ],
+     "off": 0.03,
+     "w": 0.008,
+     "h": 0.006,
+     "look": "ink"
+    },
+    {
+     "type": "prop",
+     "weights": {
+      "Spine1": 1
+     },
+     "shapes": [
+      {
+       "shape": "cyl",
+       "c": [
+        0,
+        -0.2,
+        1.3
+       ],
+       "r": 0.012,
+       "r2": 0.055,
+       "h": 0.17,
+       "rot": [
+        -20,
+        0,
+        0
+       ],
+       "look": "wood",
+       "n": 12
+      },
+      {
+       "shape": "cyl",
+       "c": [
+        0,
+        -0.215,
+        1.39
+       ],
+       "r": 0.058,
+       "r2": 0.058,
+       "h": 0.012,
+       "rot": [
+        -20,
+        0,
+        0
+       ],
+       "look": "gold",
+       "n": 12
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Ledger",
+   "tags": [
+    "prop"
+   ],
+   "smooth": 20,
+   "parts": [
+    {
+     "type": "prop",
+     "weights": {
+      "LeftForeArm": 0.5,
+      "LeftHand": 0.5
+     },
+     "shapes": [
+      {
+       "shape": "box",
+       "c": [
+        0.36,
+        -0.22,
+        1.2
+       ],
+       "size": [
+        0.07,
+        0.24,
+        0.32
+       ],
+       "rot": [
+        0,
+        0,
+        30
+       ],
+       "look": "ink"
+      },
+      {
+       "shape": "box",
+       "c": [
+        0.37,
+        -0.22,
+        1.2
+       ],
+       "size": [
+        0.06,
+        0.25,
+        0.3
+       ],
+       "rot": [
+        0,
+        0,
+        30
+       ],
+       "look": "robe_bone"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Pen",
+   "tags": [
+    "prop",
+    "glow"
+   ],
+   "smooth": 20,
+   "parts": [
+    {
+     "type": "prop",
+     "weights": {
+      "Head": 1
+     },
+     "shapes": [
+      {
+       "shape": "cyl",
+       "c": [
+        -0.07,
+        0.02,
+        1.84
+       ],
+       "r": 0.005,
+       "r2": 0.001,
+       "h": 0.2,
+       "rot": [
+        10,
+        0,
+        40
+       ],
+       "look": "ink"
+      },
+      {
+       "shape": "ell",
+       "c": [
+        -0.135,
+        0.03,
+        1.77
+       ],
+       "size": [
+        0.011,
+        0.011,
+        0.015
+       ],
+       "look": "frozen"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "identity": "Ebe: basini arkadan saran iki kemik el yakasi, boynunda ahsap dinleme borusu, kolunda defter, omzunda uzun orgu.",
+ "clothGroups": [
+  {
+   "name": "Robe",
+   "chart": "robe",
+   "thetas": [
+    -150,
+    -90,
+    -30,
+    30,
+    90,
+    150
+   ],
+   "t": [
+    1.2,
+    0.95,
+    0.7,
+    0.45,
+    0.2
+   ],
+   "off": [
+    0.03,
+    0.05,
+    0.07,
+    0.09,
+    0.11
+   ],
+   "parent": "Hips",
+   "leg": [
+    0.95,
+    0.84,
+    0.6,
+    0.4
+   ],
+   "wrap": true,
+   "legRamp": [
+    0.95,
+    1.13
+   ],
+   "gravity": 0.9,
+   "stiffness": 0.08,
+   "damping": 0.2,
+   "maxAngle": 45,
+   "radius": 0.05
+  }
+ ],
+ "colliders": [
+  {
+   "bone": "mixamorig:LeftUpLeg",
+   "radius": 0.11
+  },
+  {
+   "bone": "mixamorig:RightUpLeg",
+   "radius": 0.11
+  },
+  {
+   "bone": "mixamorig:LeftLeg",
+   "radius": 0.15
+  },
+  {
+   "bone": "mixamorig:RightLeg",
+   "radius": 0.15
+  },
+  {
+   "bone": "mixamorig:LeftFoot",
+   "radius": 0.13
+  },
+  {
+   "bone": "mixamorig:RightFoot",
+   "radius": 0.13
+  },
+  {
+   "bone": "mixamorig:Hips",
+   "radius": 0.21
+  },
+  {
+   "bone": "mixamorig:Spine",
+   "radius": 0.21
+  },
+  {
+   "bone": "mixamorig:Spine1",
+   "radius": 0.21
+  },
+  {
+   "bone": "mixamorig:Spine2",
+   "radius": 0.24
+  }
+ ],
+ "lightSignature": {
+  "kind": "npc",
+  "color": "#22D3EE"
+ },
+ "weaponObjects": [],
+ "glowObjects": []
+}

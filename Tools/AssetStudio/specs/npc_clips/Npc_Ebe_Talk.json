@@ -1,0 +1,163 @@
+{
+ "schema": "tb.npcclip/1",
+ "clip": "Npc_Ebe_Talk",
+ "character": "npc_ebe",
+ "role": "hub-talk",
+ "length": 4.0,
+ "fps": 30,
+ "loop": true,
+ "identity": "Ebe anlatir: sag avuc yukari, kisa olculu jestler; bas her cumlede bir kez eger.",
+ "pose": {
+  "Spine": [
+   -4,
+   0,
+   0
+  ],
+  "Spine1": [
+   -6,
+   0,
+   0
+  ],
+  "Spine2": [
+   -5,
+   0,
+   0
+  ],
+  "Neck": [
+   -3,
+   0,
+   0
+  ],
+  "Head": [
+   2,
+   5,
+   0
+  ]
+ },
+ "hips": [
+  0,
+  0,
+  -0.02
+ ],
+ "arms": {
+  "L": {
+   "hand": [
+    -0.25,
+    0.14,
+    1.04
+   ],
+   "pole": [
+    -0.4,
+    -1,
+    -0.2
+   ]
+  },
+  "R": {
+   "hand": [
+    0.2,
+    0.26,
+    1.08
+   ],
+   "pole": [
+    0.6,
+    -0.6,
+    -1
+   ]
+  }
+ },
+ "aim": {
+  "R": {
+   "fingers": [
+    0.15,
+    1,
+    0.1
+   ],
+   "palm": [
+    0,
+    0.15,
+    1
+   ]
+  }
+ },
+ "curl": {
+  "L": 0.7,
+  "R": 0.25
+ },
+ "keys": [
+  {
+   "at": 0.0,
+   "bones": {
+    "Head": [
+     -4,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "at": 0.25,
+   "arms": {
+    "R": {
+     "hand": [
+      0.24,
+      0.32,
+      1.16
+     ]
+    }
+   },
+   "bones": {
+    "Head": [
+     3,
+     0,
+     3
+    ]
+   }
+  },
+  {
+   "at": 0.5,
+   "arms": {
+    "R": {
+     "hand": [
+      0.15,
+      0.28,
+      1.1
+     ]
+    }
+   },
+   "bones": {
+    "Head": [
+     -5,
+     0,
+     0
+    ]
+   },
+   "curl": {
+    "R": 0.4
+   }
+  },
+  {
+   "at": 0.75,
+   "arms": {
+    "R": {
+     "hand": [
+      0.27,
+      0.31,
+      1.14
+     ]
+    }
+   },
+   "bones": {
+    "Head": [
+     2,
+     0,
+     -4
+    ]
+   }
+  }
+ ],
+ "life": {
+  "breath": 1.0,
+  "breaths": 2,
+  "head": 0.8
+ }
+}
