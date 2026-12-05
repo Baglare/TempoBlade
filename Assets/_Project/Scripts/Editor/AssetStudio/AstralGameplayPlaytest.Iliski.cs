@@ -35,8 +35,8 @@ public static partial class AstralGameplayPlaytest
         }
         keepAlive = true;
         string saveDir = (string)typeof(SaveManager).GetProperty("SaveDirectory", Hidden).GetValue(SaveManager.Instance);
-        Check("kayitKlasoruAyri", Path.GetFileName(saveDir) == SafeName, Path.GetFileName(saveDir));
-        if (Path.GetFileName(saveDir) != SafeName) yield break;
+        Check("kayitKlasoruAyri", IsSafeName(Path.GetFileName(saveDir)), Path.GetFileName(saveDir));
+        if (!IsSafeName(Path.GetFileName(saveDir))) yield break;
         foreach (string f in Directory.GetFiles(saveDir, "save*")) File.Delete(f);
         SaveManager.Instance.Load();
         CompanionField.Events.Clear();
