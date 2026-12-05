@@ -279,6 +279,70 @@ def main3():
     parent_weapons()
 
 
+# ── Asama 4: rota boss'lari (iki faz, kendi senaryolari) ──
+# Komutan: faz 1 dovusmez (emir = kendi dibine bayrak vurusu, kisa savunma kombosu, cagirma, gard); faz 2 kisa yakin dovus.
+# Sovalye: cember; disarida mesafeli (yelpaze, yer dalgasi, kalkan firlatma), iceride hizli ve olumcul (zincir, kombo, gard).
+COMMANDER_F1 = [
+    move(0, 1, 0, 99, 0.7, 0, 0.55, 2, 2.5, 0.9),                 # combo: kisa savunma kombosu
+    move(4, 1, 0, 99, 0.6, 0, 1.1, 1, 2.2, 0.8),                  # ground_slam: emir (bayrak vurusu)
+    move(7, 1, 0, 99, 0.4, 4.0, 0.6, 3, 2.5, 1.0),                # guard
+]
+COMMANDER_F2 = [
+    move(0, 2, 0, 2.8, 0.9, 0, 0.75, 3, 2.5, 1.0, heavy=1),       # Demon King kombosu, disiplinli
+    move(4, 1.2, 0, 3.2, 1.0, 4.0, 0.95, 1, 3.0, 1.1, heavy=1),   # kizil yer vurusu
+    move(9, 1.5, 0, 3.0, 0.8, 3.0, 0.65, 3, 2.5, 1.0),            # zincir
+    move(7, 1, 0, 99, 0.5, 5.0, 0.6, 3, 2.5, 1.0),                # gard
+]
+KNIGHT_F = [
+    move(3, 1, 0, 99, 0.6, 0, 0.7, 3, 2.5, 1.0),                  # fan: mermi yelpazesi
+    move(4, 1, 0, 99, 0.8, 0, 0.9, 1, 5.5, 1.0),                  # ground_slam: yer dalgasi (cemberin disina tasar)
+    move(3, 1, 0, 99, 0.6, 0, 0.6, 1, 2.5, 1.3),                  # fan#2: kalkan firlatma (tek, agir)
+    move(9, 1, 0, 99, 0.45, 0, 0.35, 2, 2.5, 1.4),                # chain: kisa ve olumcul
+    move(0, 1, 0, 99, 0.5, 0, 0.4, 2, 2.5, 1.3),                  # combo
+    move(7, 1, 0, 99, 0.4, 0, 0.5, 3, 2.5, 1.0),                  # guard ve karsilik
+]
+
+
+def route_boss(name, enemy_path, display, kind, intro, phase_line, death, phases):
+    pth = os.path.join(P, "Bosses", name + ".asset")
+    s = read(pth)
+    s = set_scalar(s, "displayName", q(display))
+    s = set_scalar(s, "introLine", q(intro))
+    s = set_scalar(s, "deathLine", q(death))
+    s = set_block(s, "v3Script", " " + str(kind))
+    s = set_block(s, "v3Lines", lines_yaml([]))
+    s = set_block(s, "v3Phases", phases_yaml(phases))
+    write(pth, s)
+    enemy(enemy_path, display)
+    print("profil:", name, "senaryo", kind, len(phases), "faz")
+
+
+def main4():
+    pth = os.path.join(P, "Bosses", "Boss_YerTutucu_RotaKomutan.asset")
+    summons = [m for m in parse_moves(read(pth), "phase1Moves") if m["type"] == 6]
+    if len(summons) < 2:
+        raise SystemExit("Komutan'in iki asker cagirmasi yok")
+    for m in summons:
+        m.update(minRange=0, maxRange=99)
+    route_boss("Boss_YerTutucu_RotaKomutan", "YerTutucu/Enemy_YerTutucu_RotaKomutan", "Kral\u0131n Komutan\u0131", 2,
+               "Saflar! Emir bende.", "Muhaf\u0131z! Bana!", "Emri ben yazmad\u0131m... yaln\u0131z okudum.",
+               [dict(name="Emir zinciri", below=0.0, moves=COMMANDER_F1 + summons[:2], arena=""),
+                dict(name="Muhaf\u0131z", below=0.5, moves=COMMANDER_F2, arena="", line="Muhaf\u0131z! Bana!")])
+    route_boss("Boss_YerTutucu_RotaSovalye", "YerTutucu/Enemy_YerTutucu_RotaSovalye", "Heroine'in \u015e\u00f6valyesi", 3,
+               "Bu kap\u0131dan kimse ge\u00e7medi.", "Kap\u0131 daral\u0131yor.", "Kap\u0131y\u0131... h\u00e2l\u00e2 tutuyor mu?",
+               [dict(name="\u00c7ember", below=0.0, moves=KNIGHT_F, arena=""),
+                dict(name="Kap\u0131", below=0.5, moves=KNIGHT_F, arena="", cd=0.85, line="Kap\u0131 daral\u0131yor.")])
+    # Kendi govdeleri (gorunum katalogu: boss_commander, boss_knight) geldi: odunc govde bagi kalkar.
+    for e in ("Enemy_YerTutucu_RotaKomutan", "Enemy_YerTutucu_RotaSovalye"):
+        ep = os.path.join(P, "Enemies", "YerTutucu", e + ".asset")
+        t = read(ep)
+        t2 = re.sub(r"(?m)^  bodyStandIn: .*$", "  bodyStandIn: {fileID: 0}", t)
+        if t2 != t:
+            write(ep, t2)
+            print("odunc govde kalkti:", e)
+
+
 if __name__ == "__main__":
     main()
     main3()
+    main4()

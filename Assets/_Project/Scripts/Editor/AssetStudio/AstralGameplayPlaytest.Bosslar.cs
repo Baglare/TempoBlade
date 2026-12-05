@@ -86,6 +86,8 @@ public static partial class AstralGameplayPlaytest
         NoPause("altyapiSonrasi");
         yield return BossBekci(rows);
         NoPause("bekciSonrasi");
+        yield return BossRota(rows);
+        NoPause("rotaSonrasi");
         yield return BossEbeveyn(rows);
 
         Check("senaryoBitti", true);
@@ -272,7 +274,14 @@ public static partial class AstralGameplayPlaytest
         // Faz 2: catlak ritim, gecikmeli vurus atlanan vurusa.
         NoPause("bekciFaz2Oncesi");
         int p2Before = k.LeadStrikes.Count(x => x.phase == 1);
-        yield return Until(() => k.LeadStrikes.Count(x => x.phase == 1) >= p2Before + 4, 30);
+        // Oyuncu donan alanin kiyisinda (uzakta) kaldi: Bekci'nin menziline geri alinir, yoksa yalniz uzak hamle secilir.
+        double p2Until = EditorApplication.timeSinceStartup + 30.0;
+        while (k.LeadStrikes.Count(x => x.phase == 1) < p2Before + 4 && EditorApplication.timeSinceStartup < p2Until)
+        {
+            if (Vector2.Distance(Player().transform.position, boss.transform.position) > 5f)
+                PlacePlayer((Vector2)boss.transform.position + Vector2.down * 3f);
+            yield return Seconds(0.5);
+        }
         var p2 = k.LeadStrikes.Where(x => x.phase == 1).ToList();
         var delayed = p2.Where(x => x.move.EndsWith("delayed")).ToList();
         int okP2 = p2.Count(x => x.move.EndsWith("delayed") ? x.beatKind == 0 || Mathf.Abs(x.offset) <= 0.1f : Mathf.Abs(x.offset) <= 0.1f);
@@ -603,5 +612,238 @@ public static partial class AstralGameplayPlaytest
         run.parentRecord.Clear();
         run.routeSecondChoice = choiceBefore;
         HeroFormState.SetForm(formBefore, false);
+    }
+
+    // ───────────────────────── Asama 4: rota boss'lari ─────────────────────────
+
+    private static int RallyCount() => EnemyFieldPoints.All.Count(p => p.kind == FieldPointKind.Rally && (p.until <= 0f || p.until >= Time.time));
+
+    private static List<EnemyBase> Soldiers(EnemyBoss boss) => Living().Where(e => e != boss && e.IsAlive).ToList();
+
+    private static IEnumerator BossRota(List<object> rows)
+    {
+        // ── Kralin Komutani ──
+        yield return StartRoom("Route/Room_Boss_Komutan.asset", null);
+        yield return ReachBoss();
+        EnemyBoss boss = LivingBoss();
+        CommanderScript c = boss != null ? boss.Script as CommanderScript : null;
+        Check("komutan:senaryoBagli", c != null && boss.Profile.displayName == "Kralın Komutanı", boss == null ? "boss yok" : boss.Profile.displayName);
+        if (c != null)
+        {
+            Rect b = BossArena.Bounds;
+            // Oyuncu uzakta: Komutan arkada durur, askerlerini cagirir, emir verir.
+            Vector2 far = new Vector2(c.Rear.x < b.center.x ? b.xMax - 2f : b.xMin + 2f, b.center.y);
+            PlacePlayer(far);
+            bool issued = false, executed = false;
+            int soldiersAtExec = 0;
+            float distBefore = -1f;
+            List<Vector2> execPoints = null;
+            List<EnemyBase> execSoldiers = null;
+            c.OnOrderIssued = s => issued = true;
+            c.OnOrderExecuted = s =>
+            {
+                executed = true;
+                execPoints = new List<Vector2>(s.OrderPoints);
+                execSoldiers = Soldiers(boss);
+                soldiersAtExec = execSoldiers.Count;
+                distBefore = execSoldiers.Count == 0 ? -1f : execSoldiers.Average(e => execPoints.Min(p => Vector2.Distance(e.transform.position, p)));
+            };
+            float maxFromRear = 0f;
+            bool atRear = false; // dogdugu yerden arka noktaya yurur; olcum vardiktan sonra
+            double until = EditorApplication.timeSinceStartup + 20.0;
+            while (!executed && EditorApplication.timeSinceStartup < until)
+            {
+                float fromRear = Vector2.Distance(boss.transform.position, c.Rear);
+                atRear |= fromRear < 0.5f;
+                if (atRear && boss.IsFree) maxFromRear = Mathf.Max(maxFromRear, fromRear);
+                PlacePlayer(far);
+                if (issued && c.Ordering && Time.frameCount % 30 == 0) BossShot("komutan_01_emir");
+                yield return null;
+            }
+            Check("komutan:arkadaDurur", atRear && maxFromRear < 1.5f, (atRear ? "" : "arkaya varmadi; ") + maxFromRear.ToString("F2") + " m (arka nokta " + c.Rear + ")");
+            Check("komutan:askerCagirir", soldiersAtExec >= 1, soldiersAtExec);
+            Check("komutan:emirYururlukte", executed && RallyCount() == (execPoints != null ? execPoints.Count : -1) && c.LastOrder.HasValue,
+                (c.LastOrder.HasValue ? CommanderOrders.Word(c.LastOrder.Value) : "-") + ", nokta " + RallyCount());
+            // Askerler emir noktalarina yonelir (oyuncu uzakta, kararlari saldiri degil).
+            yield return Seconds(1.6);
+            float distAfter = execSoldiers == null || execSoldiers.Count == 0 ? -1f
+                : execSoldiers.Where(e => e != null && e.IsAlive).DefaultIfEmpty().Average(e => e == null ? 0f : execPoints.Min(p => Vector2.Distance(e.transform.position, p)));
+            Check("komutan:askerlerEmreYonelir", distBefore > 0f && distAfter >= 0f && (distAfter < distBefore - 0.5f || distAfter < 1.2f),
+                distBefore.ToString("F2") + " -> " + distAfter.ToString("F2"));
+            BossShot("komutan_02_askerler");
+
+            // Emri kir: uyari sirasinda gard kirilir (agir darbe) -> iptal, askerler 1,5 sn sasirir.
+            int broken0 = c.OrdersBroken;
+            bool brokeSeen = false;
+            int stunned = 0;
+            c.OnOrderBroken = s =>
+            {
+                brokeSeen = true;
+                stunned = Soldiers(boss).Count(e => e.IsStunned);
+            };
+            issued = false;
+            until = EditorApplication.timeSinceStartup + 20.0;
+            while (!brokeSeen && EditorApplication.timeSinceStartup < until)
+            {
+                if (c.Ordering && boss.BrainStateNow == EnemyBrainState.Prepare)
+                    boss.TakeDamage(BossHit(1f, true));
+                PlacePlayer(far);
+                yield return null;
+            }
+            yield return null;
+            Check("komutan:gardKirilincaEmirIptal", brokeSeen && c.OrdersBroken == broken0 + 1 && RallyCount() == 0, "kirilan " + c.OrdersBroken + ", nokta " + RallyCount());
+            Check("komutan:askerlerSasirir", stunned >= 1 && c.SoldiersConfused >= 1, stunned + " sersem");
+            BossShot("komutan_03_emir_kirildi");
+
+            // Parry ile kir: emir vurusu Parry'lenir.
+            int brokenBefore = c.OrdersBroken;
+            until = EditorApplication.timeSinceStartup + 20.0;
+            bool parried = false;
+            while (c.OrdersBroken == brokenBefore && EditorApplication.timeSinceStartup < until)
+            {
+                if (!parried && c.Ordering && boss.BrainStateNow == EnemyBrainState.Commit)
+                {
+                    boss.ApplyParryReaction(new ParryReactionContext { isPerfect = false, outcome = DefenseOutcomeClass.Normal, duration = 0.4f,
+                        instigator = Player().gameObject });
+                    parried = true;
+                }
+                if (parried && !c.Ordering) break;
+                PlacePlayer(far);
+                yield return null;
+            }
+            Check("komutan:parryEmriKirar", parried && c.OrdersBroken == brokenBefore + 1, "parry " + parried + ", kirilan " + (c.OrdersBroken - brokenBefore));
+
+            // Faz 2: askerler muhafiz, yakin dovus (yari hizli), kisa.
+            yield return DropToPhase(boss, 0.45f, 1);
+            yield return Seconds(0.5);
+            bool guardRally = EnemyFieldPoints.TryNearestRally(boss.transform.position, Time.time, out Vector2 rp, out float rr) && Vector2.Distance(rp, boss.transform.position) < 1.5f;
+            Check("komutan:faz2Muhafiz", boss.PhaseIndex == 1 && !c.Ordering && guardRally, boss.PhaseIndex + ", muhafiz noktasi " + guardRally);
+            float h0 = boss.BossHealth;
+            float lostLight = -1f;
+            until = EditorApplication.timeSinceStartup + 4.0;
+            while (lostLight < 0f && EditorApplication.timeSinceStartup < until)
+            {
+                if (!boss.IsInScriptedPause && boss.BrainStateNow != EnemyBrainState.Commit)
+                {
+                    h0 = boss.BossHealth;
+                    boss.TakeDamage(BossHit(10f, false));
+                    if (boss.BossHealth < h0) lostLight = h0 - boss.BossHealth;
+                }
+                yield return Seconds(0.2);
+            }
+            Check("komutan:faz2Kisa", lostLight > 10.5f, lostLight.ToString("F1"));
+            PlacePlayer((Vector2)boss.transform.position + new Vector2(0f, -1.8f));
+            float windup = -1f;
+            until = EditorApplication.timeSinceStartup + 8.0;
+            while (windup < 0f && EditorApplication.timeSinceStartup < until)
+            {
+                if (boss.BrainStateNow == EnemyBrainState.Prepare && boss.MoveNow != null) windup = boss.MoveNow.windup;
+                yield return null;
+            }
+            Check("komutan:faz2YakinDovus", windup > 0f, windup.ToString("F2"));
+            BossShot("komutan_04_muhafiz");
+
+            // Olum: emir kagidi.
+            Vector2 paperAt = Vector2.one * 999f;
+            Action<Vector2> onPaper = p => paperAt = p;
+            CommanderScript.OrderPaperDropped += onPaper;
+            until = EditorApplication.timeSinceStartup + 6.0;
+            Vector2 diedAt = boss.transform.position;
+            while (boss != null && !boss.IsDead && EditorApplication.timeSinceStartup < until)
+            {
+                diedAt = boss.transform.position;
+                if (!boss.IsInScriptedPause) boss.TakeDamage(boss.BossMaxHealth);
+                yield return Seconds(0.2);
+            }
+            CommanderScript.OrderPaperDropped -= onPaper;
+            Check("komutan:emirKagidiDuser", (boss == null || boss.IsDead) && c.OrderPaper != null && Vector2.Distance(paperAt, diedAt) < 0.8f, paperAt + " / " + diedAt);
+            yield return Seconds(0.4);
+            BossShot("komutan_05_emir_kagidi");
+            rows.Add(new Dictionary<string, object> { ["olcu"] = "komutan", ["emir"] = c.OrdersIssued, ["yururluk"] = c.OrdersExecuted,
+                ["kirilan"] = c.OrdersBroken, ["sasiran"] = c.SoldiersConfused, ["arkadanUzak"] = Math.Round(maxFromRear, 2) });
+            c.OnOrderIssued = c.OnOrderExecuted = c.OnOrderBroken = null;
+        }
+        yield return ClearRoom("komutan");
+        NoPause("komutanSonrasi");
+
+        // ── Heroine'in Sovalyesi ──
+        yield return StartRoom("Route/Room_Boss_Sovalye.asset", null);
+        yield return ReachBoss();
+        boss = LivingBoss();
+        KnightScript k = boss != null ? boss.Script as KnightScript : null;
+        Check("sovalye:senaryoBagli", k != null && boss.Profile.displayName == "Heroine'in Şövalyesi", boss == null ? "boss yok" : boss.Profile.displayName);
+        if (k != null)
+        {
+            Vector2 cen = k.Center;
+            float maxOut = 0f;
+            // Disarida: mesafeli.
+            int ranged0 = k.RangedMoves, melee0 = k.MeleeMoves;
+            double until = EditorApplication.timeSinceStartup + 7.0;
+            Vector2 outside = cen + new Vector2(0f, -(KnightCircleRules.Radius1 + 3.5f));
+            outside = CommanderOrders.ClampInto(outside, BossArena.Bounds, 1f);
+            while (EditorApplication.timeSinceStartup < until)
+            {
+                PlacePlayer(outside);
+                maxOut = Mathf.Max(maxOut, Vector2.Distance(boss.transform.position, cen) - k.Radius);
+                yield return null;
+            }
+            Check("sovalye:disaridaMesafeli", k.RangedMoves - ranged0 >= 2 && k.MeleeMoves == melee0, (k.RangedMoves - ranged0) + " mesafeli, " + (k.MeleeMoves - melee0) + " yakin");
+            BossShot("sovalye_01_cember");
+            // Iceride: hizli ve olumcul.
+            ranged0 = k.RangedMoves;
+            melee0 = k.MeleeMoves;
+            until = EditorApplication.timeSinceStartup + 6.0;
+            while (EditorApplication.timeSinceStartup < until)
+            {
+                Vector2 to = (Vector2)boss.transform.position - cen;
+                PlacePlayer(cen + (to.sqrMagnitude > 0.01f ? -to.normalized : Vector2.down) * 1.2f);
+                maxOut = Mathf.Max(maxOut, Vector2.Distance(boss.transform.position, cen) - k.Radius);
+                yield return null;
+            }
+            Check("sovalye:icerideYakin", k.MeleeMoves - melee0 >= 2 && k.RangedMoves == ranged0, (k.MeleeMoves - melee0) + " yakin, " + (k.RangedMoves - ranged0) + " mesafeli");
+            BossShot("sovalye_02_iceride");
+            Check("sovalye:cemberdenCikmaz", maxOut <= 0.01f, maxOut.ToString("F2"));
+
+            // Faz 2: cember daralir; gard kirilinca bir adim disari tokezler.
+            yield return DropToPhase(boss, 0.45f, 1);
+            yield return Seconds(1.6);
+            Check("sovalye:faz2CemberDaralir", boss.PhaseIndex == 1 && Mathf.Abs(k.Radius - KnightCircleRules.Radius2) < 0.05f, k.Radius.ToString("F2"));
+            BossShot("sovalye_03_daralan_cember");
+            bool stumbled = false;
+            float outAtStumble = -1f;
+            k.OnStumbled = s => { stumbled = true; outAtStumble = Vector2.Distance(s.transform.position, s.Center) - s.Radius; };
+            until = EditorApplication.timeSinceStartup + 6.0;
+            while (!stumbled && EditorApplication.timeSinceStartup < until)
+            {
+                PlacePlayer(cen + new Vector2(0f, -(k.Radius + 1.5f)));
+                if (!boss.IsInScriptedPause) boss.TakeDamage(BossHit(1f, true));
+                yield return Seconds(0.15);
+            }
+            float hOpen = boss.BossHealth;
+            boss.TakeDamage(BossHit(5f, false));
+            float lostOpen = hOpen - boss.BossHealth;
+            BossShot("sovalye_04_tokezleme");
+            Check("sovalye:gardKirilincaTokezler", stumbled && outAtStumble > 0.5f && k.Stumbles == 1, "disari " + outAtStumble.ToString("F2"));
+            Check("sovalye:tekAcikAn", lostOpen > 0f, lostOpen.ToString("F1"));
+            yield return Until(() => !k.Stumbling, KnightCircleRules.OpenSeconds + 2f);
+            yield return Seconds(0.3);
+            Check("sovalye:kapiyaDoner", !k.Stumbling && Vector2.Distance(boss.transform.position, cen) <= k.Radius, Vector2.Distance(boss.transform.position, cen).ToString("F2"));
+
+            bool fell = false;
+            Action onFell = () => fell = true;
+            KnightScript.KnightFell += onFell;
+            until = EditorApplication.timeSinceStartup + 6.0;
+            while (boss != null && !boss.IsDead && EditorApplication.timeSinceStartup < until)
+            {
+                if (!boss.IsInScriptedPause) boss.TakeDamage(boss.BossMaxHealth);
+                yield return Seconds(0.2);
+            }
+            KnightScript.KnightFell -= onFell;
+            Check("sovalye:olumOlayi", (boss == null || boss.IsDead) && fell);
+            rows.Add(new Dictionary<string, object> { ["olcu"] = "sovalye", ["mesafeli"] = k.RangedMoves, ["yakin"] = k.MeleeMoves,
+                ["tokezleme"] = k.Stumbles, ["cemberDisi"] = Math.Round(maxOut, 3), ["acikHasar"] = lostOpen });
+            k.OnStumbled = null;
+        }
+        yield return ClearRoom("sovalye");
     }
 }

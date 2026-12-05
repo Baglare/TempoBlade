@@ -286,4 +286,62 @@ public static partial class Program
             Check("ebeveyn verisi: " + boss + " son faz durmus zaman", arenas.Count == 2 && arenas[1] == "boss_durmus_zaman");
         }
     }
+
+    private static void BossRota()
+    {
+        var arena = new Rect(-10f, -6f, 20f, 12f);
+        // Komutan: duruma gore emir; ayni emir art arda gelmez (Geri haric); yoldas yoksa "Yanindakini al!" yok.
+        Check("Komutan: oyuncu yakinsa Geri", CommanderOrders.Choose(3f, 0f, null, 0, false) == CommanderOrder.Back);
+        Check("Komutan: oyuncu kosuyorsa Kes", CommanderOrders.Choose(9f, 4f, null, 0, false) == CommanderOrder.Cut);
+        Check("Komutan: oyuncu duruyorsa Kusat", CommanderOrders.Choose(9f, 0f, null, 0, false) == CommanderOrder.Surround);
+        Check("Komutan: ayni emir art arda gelmez", CommanderOrders.Choose(9f, 0f, CommanderOrder.Surround, 1, false) == CommanderOrder.Cut);
+        bool noCompanion = true, withCompanion = false;
+        for (int i = 0; i < 9; i++)
+        {
+            if (CommanderOrders.Choose(9f, 0f, null, i, false) == CommanderOrder.TakeCompanion) noCompanion = false;
+            if (CommanderOrders.Choose(9f, 0f, null, i, true) == CommanderOrder.TakeCompanion) withCompanion = true;
+        }
+        Check("Komutan: Yanindakini al yalniz yoldas varken", noCompanion && withCompanion);
+        Vector2 player = new Vector2(2f, 0f), commander = new Vector2(8f, 0f);
+        List<Vector2> sur = CommanderOrders.Points(CommanderOrder.Surround, player, Vector2.zero, commander, player, arena);
+        bool ringOk = sur.Count == 3 && sur.All(p => Math.Abs(Vector2.Distance(p, player) - CommanderOrders.SurroundRadius) < 0.01f);
+        Check("Komutan: Kusat uc nokta, oyuncunun cevresinde", ringOk);
+        Check("Komutan: Kusat bir noktayla kacis yolunu tutar", sur.Any(p => p.x < player.x - 1f), string.Join(" ", sur));
+        List<Vector2> cut = CommanderOrders.Points(CommanderOrder.Cut, player, new Vector2(0f, 3f), commander, player, arena);
+        Check("Komutan: Kes oyuncunun gittigi yolun onune", cut.Count == 1 && cut[0].y > player.y + 2f, cut[0].ToString());
+        List<Vector2> back = CommanderOrders.Points(CommanderOrder.Back, player, Vector2.zero, commander, player, arena);
+        Check("Komutan: Geri Komutan'in onune", back.Count == 1 && back[0].x < commander.x && back[0].x > player.x, back[0].ToString());
+        List<Vector2> edge = CommanderOrders.Points(CommanderOrder.Cut, new Vector2(9.5f, 5.5f), new Vector2(3f, 3f), commander, player, arena);
+        Check("Komutan: emir noktasi arenada", edge.All(p => arena.Contains(p)), edge[0].ToString());
+        Vector2 rear = CommanderOrders.RearPoint(arena, new Vector2(-8f, 0f));
+        Check("Komutan: oyuncunun tersinde, arenanin gerisinde durur", rear.x > 6f && arena.Contains(rear), rear.ToString());
+        Check("Komutan: emir uyarisi Parry'ye yetisilir, sasirma 1,5 sn", CommanderOrders.OrderWindup >= 0.9f && Near(CommanderOrders.ConfusedSeconds, 1.5f));
+        Check("Komutan: faz 2 yari hizli ve kisa", CommanderOrders.Phase2WindupScale >= 1.4f && CommanderOrders.Phase2DamageScale > 1f);
+
+        // Sovalye: cember; iceri/disari hamle havuzu; faz 2 daralma; tokezleme disari.
+        Vector2 c = new Vector2(1f, -1f);
+        bool kept = true;
+        var rng = new System.Random(7);
+        for (int i = 0; i < 300; i++)
+        {
+            var p = new Vector2((float)rng.NextDouble() * 20f - 10f, (float)rng.NextDouble() * 12f - 6f);
+            Vector2 k = KnightCircleRules.Keep(p, c, KnightCircleRules.Radius1);
+            if (Vector2.Distance(k, c) > KnightCircleRules.Radius1 - KnightCircleRules.BodyMargin + 0.001f) kept = false;
+            if (KnightCircleRules.Inside(p, c, KnightCircleRules.Radius1 - KnightCircleRules.BodyMargin) && k != p) kept = false;
+        }
+        Check("Sovalye: govde cemberden cikmaz (icerideyse kipirdamaz)", kept);
+        bool outsideRanged = true, insideMelee = true;
+        for (int i = 0; i < 6; i++)
+        {
+            if (!KnightCircleRules.OutsideMoves.Contains(KnightCircleRules.Pick(false, i))) outsideRanged = false;
+            if (!KnightCircleRules.InsideMoves.Contains(KnightCircleRules.Pick(true, i))) insideMelee = false;
+        }
+        Check("Sovalye: disarida mesafeli, iceride yakin", outsideRanged && insideMelee && KnightCircleRules.Pick(false, 0) != KnightCircleRules.Pick(false, 1));
+        Check("Sovalye: faz 2 cember daralir", Near(KnightCircleRules.RadiusAt(0, 0f), KnightCircleRules.Radius1) && Near(KnightCircleRules.RadiusAt(1, 5f), KnightCircleRules.Radius2)
+            && KnightCircleRules.RadiusAt(1, 0.5f) < KnightCircleRules.Radius1 && KnightCircleRules.RadiusAt(1, 0.5f) > KnightCircleRules.Radius2);
+        Vector2 st = KnightCircleRules.StumblePoint(c + new Vector2(1f, 0f), c, KnightCircleRules.Radius2, c + new Vector2(5f, 0f));
+        Check("Sovalye: tokezleme cemberin disina bir adim", !KnightCircleRules.Inside(st, c, KnightCircleRules.Radius2) && Near(Vector2.Distance(st, c), KnightCircleRules.Radius2 + KnightCircleRules.StumbleOut, 0.01f), st.ToString());
+        Vector2 st0 = KnightCircleRules.StumblePoint(c, c, KnightCircleRules.Radius2, c + new Vector2(0f, 3f));
+        Check("Sovalye: merkezdeyken oyuncuya dogru tokezler", st0.y > c.y + KnightCircleRules.Radius2, st0.ToString());
+    }
 }

@@ -211,12 +211,13 @@ public static partial class AstralGameplayPlaytest
             && (kind != RunRoomKind.MiniBoss || (data != null && data.combatClass == EnemyCombatClass.MiniBoss)), info);
         if (data != null && PlaceholderBodies.TryGetValue(data.name, out string want))
         {
-            // Hat 3F: senaryosu baglanan boss artik yer tutucu degil (gercek adi); kendi govdesi gelince o, yoksa odunc govde.
+            // Hat 3F: senaryosu baglanan boss artik yer tutucu degil: gercek adini ve kendi govdesini (katalogda <tur>) tasir.
             bool scripted = boss is EnemyBoss sb && sb.Script != null;
             string own = data.name.StartsWith("Enemy_", StringComparison.Ordinal) ? data.name.Substring(6) : data.name;
             bool named = scripted ? !data.enemyName.Contains("yer tutucu") : data.enemyName.EndsWith("(yer tutucu)", StringComparison.Ordinal);
-            Check("yerTutucu:" + data.name, named && (body == want || body == own)
-                && Mathf.Abs(boss.MaxHealth - data.maxHealth) < 1f, info + ", beklenen govde " + want + " ya da " + own);
+            string expected = scripted ? own : want;
+            Check("yerTutucu:" + data.name, named && body == expected
+                && Mathf.Abs(boss.MaxHealth - data.maxHealth) < 1f, info + ", beklenen govde " + expected);
             Shot("k_" + room.name);
         }
         return info;

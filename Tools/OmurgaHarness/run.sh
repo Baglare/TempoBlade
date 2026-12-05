@@ -68,6 +68,7 @@ SRC=(
   "Enemy/Bosses/BossSetPieceRules.cs"
   "Enemy/Bosses/SecondKeeperRules.cs"
   "Enemy/Bosses/ParentSetPieceRules.cs"
+  "Enemy/Bosses/RouteBossRules.cs"
 )
 RSP="$OUT/build.rsp"
 {

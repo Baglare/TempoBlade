@@ -520,6 +520,7 @@ public abstract class EnemyBrain : EnemyBase
         if (now > engagedUntil)
         {
             Machine.SetPositioning(false, now);
+            if (FollowRally(now)) return; // Hat 3F: emir, oyuncu gorus disindayken de gecerli (gezinme yerine)
             TickWander(now);
             return;
         }
@@ -534,7 +535,20 @@ public abstract class EnemyBrain : EnemyBase
         }
 
         Machine.SetPositioning(true, now);
+        if (FollowRally(now)) return; // Hat 3F: emir noktasi her turun kendi konumlanmasindan once gelir
         TickPositioning(now, dist, RefusedByBudget);
+    }
+
+    /// <summary>
+    /// Hat 3D toplanma (Rally) noktasi (Kralin Komutani'nin emirleri): kayitli emir noktasi varken saldiri karari gelene
+    /// kadar oraya yonelir. Konumlanmayi ezen alt siniflar (suikastci, buyucu...) da uyar; Parry sonrasi geri cekilme once gelir.
+    /// </summary>
+    private bool FollowRally(float now)
+    {
+        if (now < parryRetreatUntil) return false;
+        if (!EnemyFieldPoints.TryNearestRally(transform.position, now, out Vector2 rally, out float rallyRadius)) return false;
+        Motor.MoveTo(rally, GetEffectiveMoveSpeed(BaseMoveSpeed), Mathf.Max(0.2f, rallyRadius));
+        return true;
     }
 
     /// <summary>Karar; hamle basladiysa true.</summary>
@@ -1037,13 +1051,6 @@ public abstract class EnemyBrain : EnemyBase
         if (now < parryRetreatUntil)
         {
             Motor.MoveDirection((Vector2)transform.position - pp, speed * 0.7f);
-            return;
-        }
-        // Hat 3D toplanma (Rally) noktasi: kayitli emir noktasi varken saldiri karari gelene kadar oraya yonelir
-        // (ileride Kralin Komutani; bugun yalniz altyapi ve test).
-        if (EnemyFieldPoints.TryNearestRally(transform.position, now, out Vector2 rally, out float rallyRadius))
-        {
-            Motor.MoveTo(rally, speed, Mathf.Max(0.2f, rallyRadius));
             return;
         }
         CombatDirector director = CombatDirector.EnsureInstance();

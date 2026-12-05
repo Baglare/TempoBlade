@@ -325,6 +325,7 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
         if (dead) return;
         phaseGuardBreaks++;
         guardActive = false;
+        if (script != null) script.OnGuardBroken(); // Hat 3F
     }
 
     protected override void OnDoubleBreak(float openingSeconds)

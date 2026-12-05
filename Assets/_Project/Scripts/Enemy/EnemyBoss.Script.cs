@@ -40,6 +40,18 @@ public partial class EnemyBoss
     /// <summary>Boss serbest mi (hamle, toparlanma, sersemlik yok).</summary>
     public bool IsFree => !dead && (BrainState == EnemyBrainState.Observe || BrainState == EnemyBrainState.Position) && !InMoveSequence;
     public EnemyBrainState BrainStateNow => BrainState;
+    /// <summary>Hamle su an kullanilabilir mi (cagirma yeri/siniri, mermi prefabi).</summary>
+    public bool CanUseMoveNow(string id)
+    {
+        AttackDefinition m = FindMove(id);
+        return m != null && CanUseMove(m, Time.time);
+    }
+
+    protected override void OnParryReactionResolved(bool perfect, EnemyParryReactionPlan plan, bool broke)
+    {
+        if (script != null && !dead) script.OnParried(perfect, broke);
+    }
+
     /// <summary>Suren hamle (yoksa null).</summary>
     public AttackDefinition MoveNow => CurrentMove;
     public IReadOnlyList<BossProjectile> LiveBolts

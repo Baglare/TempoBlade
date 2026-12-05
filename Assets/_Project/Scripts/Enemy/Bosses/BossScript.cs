@@ -54,6 +54,12 @@ public abstract class BossScript : MonoBehaviour
     /// <summary>Faz repligi gosterilsin mi (senaryo kendi cumlesini soyluyorsa false).</summary>
     public virtual bool ShowsPhaseLine(int phaseIndex) => true;
 
+    /// <summary>Oyuncu boss'un bir hamlesini Parry'ledi (tepki cozuldu). broke: gard/denge kirildi.</summary>
+    public virtual void OnParried(bool perfect, bool broke) { }
+
+    /// <summary>Boss'un gardi kirildi.</summary>
+    public virtual void OnGuardBroken() { }
+
     /// <summary>Olum (Die basinda). Olum repligini senaryo soyluyorsa true doner.</summary>
     public virtual bool OnBossDying() => false;
 
@@ -68,6 +74,8 @@ public abstract class BossScript : MonoBehaviour
         switch (kind)
         {
             case BossScriptKind.SecondKeeper: s = boss.gameObject.AddComponent<SecondKeeperScript>(); break;
+            case BossScriptKind.Commander: s = boss.gameObject.AddComponent<CommanderScript>(); break;
+            case BossScriptKind.Knight: s = boss.gameObject.AddComponent<KnightScript>(); break;
             case BossScriptKind.Heroine: s = boss.gameObject.AddComponent<HeroineScript>(); break;
             case BossScriptKind.DemonKing: s = boss.gameObject.AddComponent<DemonKingScript>(); break;
             default: break;
