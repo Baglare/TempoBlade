@@ -160,12 +160,23 @@ public static partial class Program
         Eq("Temel Savas sirasi donan saniye alistirmalarina karismaz", TempoPediaCatalog.TrialDash,
             PediaRules.NextTrial(TempoPediaCatalog.Trials, st, TempoPediaCatalog.TrackBasic)?.id);
 
-        // Kart yeri: tehdidin bos yaninda, ekranda.
-        DonanSaniyeRules.CardAnchor(0.2f, 0.5f, 0.34f, 0.16f, 0.1f, out float x1, out float y1);
-        Check("tehdit solda: kart sagda", x1 > 0.2f + 0.1f);
-        DonanSaniyeRules.CardAnchor(0.85f, 0.5f, 0.34f, 0.16f, 0.1f, out float x2, out float _);
-        Check("tehdit sagda: kart solda", x2 < 0.85f);
-        DonanSaniyeRules.CardAnchor(0.02f, 0.98f, 0.34f, 0.16f, 0.1f, out float x3, out float y3);
-        Check("kart ekrandan tasmaz", x3 + 0.17f <= 1f && y3 + 0.08f <= 1f && x3 - 0.17f >= 0f);
+        // Kart yeri: tehdidi de oyuncuyu da ortmez, ekranda kalir.
+        const float W = 0.41f, H = 0.19f, BW = 0.085f, BH = 0.15f, G = 0.04f;
+        bool Clear(float cx, float cy, float tx, float ty, float px, float py) =>
+            !(Math.Abs(cx - tx) < W / 2 + BW && Math.Abs(cy - ty) < H / 2 + BH)
+            && !(Math.Abs(cx - px) < W / 2 + BW && Math.Abs(cy - py) < H / 2 + BH);
+        bool OnScreen(float cx, float cy) => cx - W / 2 >= 0f && cx + W / 2 <= 1f && cy - H / 2 >= 0f && cy + H / 2 <= 1f;
+        DonanSaniyeRules.CardAnchor(0.3f, 0.5f, 0.2f, 0.5f, W, H, BW, BH, G, out float x1, out float y1);
+        Check("oyuncu solda: kart tehdidin saginda", x1 > 0.3f && Clear(x1, y1, 0.3f, 0.5f, 0.2f, 0.5f) && OnScreen(x1, y1));
+        // 3B ekran goruntusundeki durum: tehdit sagda, oyuncu hemen solunda; eski kural karti oyuncunun ustune koyuyordu.
+        DonanSaniyeRules.CardAnchor(0.84f, 0.53f, 0.74f, 0.55f, W, H, BW, BH, G, out float x2, out float y2);
+        Check("tehdit sag kenarda, oyuncu yaninda: kart ikisini de ortmez", Clear(x2, y2, 0.84f, 0.53f, 0.74f, 0.55f) && OnScreen(x2, y2));
+        Check("sag yan sigmazsa alta ya da uste gecer", Math.Abs(y2 - 0.53f) > H / 2);
+        DonanSaniyeRules.CardAnchor(0.5f, 0.2f, 0.42f, 0.2f, W, H, BW, BH, G, out float x3, out float y3);
+        Check("asagida yer yoksa kart yukarida ya da yanda", Clear(x3, y3, 0.5f, 0.2f, 0.42f, 0.2f) && OnScreen(x3, y3));
+        DonanSaniyeRules.CardAnchor(0.02f, 0.98f, 0.02f, 0.98f, W, H, BW, BH, G, out float x4, out float y4);
+        Check("kose: kart ekrandan tasmaz", OnScreen(x4, y4));
+        DonanSaniyeRules.CardAnchor(0.2f, 0.5f, 0.2f, 0.5f, W, H, BW, BH, G, out float x5, out float _);
+        Check("oyuncu bilinmiyor: kart genis yana acilir", x5 > 0.2f);
     }
 }

@@ -259,16 +259,46 @@ public static class DonanSaniyeRules
     }
 
     /// <summary>
-    /// Kartin ekrandaki yeri: tehdidin hangi yaninda daha cok yer varsa. Donus: kartin merkezi (ekran oraninda 0..1).
-    /// Kart tehdidi ortmez; ekranin disina tasmaz.
+    /// Kartin ekrandaki yeri (ekran oraninda 0..1, y yukari). Saldiran dusman cogu zaman oyuncunun dibindedir: kart
+    /// ikisini de ortmemeli. Sirayla denenir: tehdidin oyuncudan uzak yani, ikilinin alti, ustu, oyuncunun otesi.
+    /// Ekrana sigan ve iki kutudan birine binmeyen ilk yer secilir; hicbiri olmazsa ilki ekrana kirpilir.
+    /// Oyuncu bilinmiyorsa (px, py) tehdidin kendisi verilir; o zaman kart ekranin genis yanina acilir.
     /// </summary>
-    public static void CardAnchor(float threatX01, float threatY01, float cardW01, float cardH01, float gap01, out float x01, out float y01)
+    public static void CardAnchor(float tx, float ty, float px, float py, float cardW, float cardH, float boxW, float boxH,
+        float gap, out float x01, out float y01)
     {
-        bool right = threatX01 < 0.5f;
-        x01 = right ? threatX01 + gap01 + cardW01 * 0.5f : threatX01 - gap01 - cardW01 * 0.5f;
-        y01 = threatY01 + 0.04f;
-        float hx = cardW01 * 0.5f + 0.02f, hy = cardH01 * 0.5f + 0.03f;
-        x01 = Math.Max(hx, Math.Min(1f - hx, x01));
-        y01 = Math.Max(hy, Math.Min(1f - hy, y01));
+        float hw = cardW * 0.5f, hh = cardH * 0.5f, gapY = gap * 1.78f;
+        float mx = cardW * 0.5f + 0.02f, my = cardH * 0.5f + 0.03f;
+        float side = Math.Abs(tx - px) > 0.01f ? Math.Sign(tx - px) : (tx < 0.5f ? 1f : -1f);
+        float midX = (tx + px) * 0.5f;
+        float[] cx =
+        {
+            tx + side * (boxW + gap + hw),
+            midX,
+            midX,
+            side > 0f ? Math.Min(tx, px) - boxW - gap - hw : Math.Max(tx, px) + boxW + gap + hw,
+        };
+        float[] cy =
+        {
+            ty + 0.04f,
+            Math.Min(ty, py) - boxH - gapY - hh,
+            Math.Max(ty, py) + boxH + gapY + hh,
+            (ty + py) * 0.5f + 0.04f,
+        };
+        for (int i = 0; i < cx.Length; i++)
+        {
+            float x = Math.Max(mx, Math.Min(1f - mx, cx[i])), y = Math.Max(my, Math.Min(1f - my, cy[i]));
+            if (Covers(x, y, hw, hh, tx, ty, boxW, boxH) || Covers(x, y, hw, hh, px, py, boxW, boxH)) continue;
+            x01 = x;
+            y01 = y;
+            return;
+        }
+        x01 = Math.Max(mx, Math.Min(1f - mx, cx[0]));
+        y01 = Math.Max(my, Math.Min(1f - my, cy[0]));
+    }
+
+    private static bool Covers(float x, float y, float hw, float hh, float bx, float by, float bw, float bh)
+    {
+        return Math.Abs(x - bx) < hw + bw && Math.Abs(y - by) < hh + bh;
     }
 }

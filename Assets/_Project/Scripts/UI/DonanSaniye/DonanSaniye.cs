@@ -25,6 +25,8 @@ public class DonanSaniye : MonoBehaviour
     /// <summary>Su an bir an suruyor mu.</summary>
     public static bool Active => instance != null && instance.current != null;
     public static DonanSaniyeAn Current => instance != null ? instance.current : null;
+    /// <summary>Son karede kuralin nerede durdugu (test ve hata ayiklama icin).</summary>
+    public static string Durum { get; private set; } = "";
     /// <summary>Bu oturumda oynanan an sayisi, son an ve nasil bittigi (test okur).</summary>
     public static int PlayCount { get; private set; }
     public static string LastId { get; private set; }
@@ -32,6 +34,14 @@ public class DonanSaniye : MonoBehaviour
     public static float LastRealSeconds { get; private set; }
     /// <summary>Bu kosuda gosterilen an sayisi (kosu tavani).</summary>
     public static int ShownThisRun => instance != null ? instance.shownThisRun : 0;
+    /// <summary>Kart ve halka ekranda mi; tuval (test goruntusu kamerayla cizer).</summary>
+    public static bool ViewVisible => instance != null && instance.view != null && instance.view.Visible;
+    public static Canvas ViewCanvas => instance != null && instance.view != null ? instance.view.Canvas : null;
+    /// <summary>
+    /// Batch testleri (izole Unity) anlari yalniz -tbDonanSaniye ile gorur: diger gerileme kosularinin olculen zamanlamalari
+    /// (Parry pencereleri, Ors darbeleri) bir donmayla bozulmasin. Oyuncu derlemesi batch degildir; etkisi yok.
+    /// </summary>
+    public static bool SuppressedInBatch { get; private set; }
     /// <summary>An basladi (kimlik) / bitti (kimlik, atlandi mi).</summary>
     public static event Action<string> Started;
     public static event Action<string, bool> Finished;
@@ -41,6 +51,7 @@ public class DonanSaniye : MonoBehaviour
     private DonanSaniyeAn current;
     private EnemyBase focus;
     private Vector2 focusPoint;
+    private Transform player;
     private float startReal = -1f, lastEndReal = -1f;
     private int shownThisRun;
     private bool ticked;
@@ -62,6 +73,7 @@ public class DonanSaniye : MonoBehaviour
     private static void Bootstrap()
     {
         if (instance != null) return;
+        SuppressedInBatch = Application.isBatchMode && Array.IndexOf(Environment.GetCommandLineArgs(), "-tbDonanSaniye") < 0;
         var go = new GameObject("DonanSaniye");
         DontDestroyOnLoad(go);
         instance = go.AddComponent<DonanSaniye>();
@@ -95,14 +107,16 @@ public class DonanSaniye : MonoBehaviour
             return;
         }
         if (!CanWatch()) return;
+        Durum = "izliyor";
         TempoPediaSaveState s = TempoPediaBook.State;
         SaveData d = SaveManager.Instance != null ? SaveManager.Instance.data : null;
         float since = lastEndReal < 0f ? -1f : Time.unscaledTime - lastEndReal;
-        if (!DonanSaniyeRules.Eligible(true, s, Ayar, d != null ? d.totalRunsPlayed : 0, shownThisRun, since)) return;
+        if (!DonanSaniyeRules.Eligible(true, s, Ayar, d != null ? d.totalRunsPlayed : 0, shownThisRun, since)) { Durum = "uygun degil"; return; }
 
         open.Clear();
         CombatCore.Threats.CollectOpen(open);
-        if (open.Count == 0) return;
+        if (open.Count == 0) { Durum = "tehdit yok"; return; }
+        Durum = "tehdit " + open.Count;
         owners.Clear();
         IReadOnlyList<EnemyBase> live = EnemyBase.ActiveEnemies;
         for (int i = 0; i < live.Count; i++)
@@ -111,9 +125,9 @@ public class DonanSaniye : MonoBehaviour
         float now = CombatCore.Now;
         foreach (ThreatRecord r in open)
         {
-            if (r == null || !owners.TryGetValue(r.info.ownerId, out EnemyBase owner)) continue;
+            if (r == null || !owners.TryGetValue(r.info.ownerId, out EnemyBase owner)) { Durum += " sahipsiz"; continue; }
             string key = TempoPediaBook.KeyOf(owner);
-            if (key == null) continue; // kukla, yanki, verisiz
+            if (key == null) { Durum += " anahtarsiz"; continue; } // kukla, yanki, verisiz
             var t = new DonanSaniyeTehdit
             {
                 ownerKey = key,
@@ -132,7 +146,8 @@ public class DonanSaniye : MonoBehaviour
                 continue;
             }
             DonanSaniyeAn a = DonanSaniyeRules.Pick(DonanSaniyeRules.Anlar, t, s, Ayar);
-            if (a == null || !DonanSaniyeRules.Ready(t, Ayar)) continue;
+            if (a == null) { Durum += " " + key + (t.parryable ? "/p" : "/k") + ":an yok"; continue; }
+            if (!DonanSaniyeRules.Ready(t, Ayar)) { Durum += " " + a.id + ":erken/gec"; continue; }
             Begin(a, owner);
             return;
         }
@@ -140,10 +155,11 @@ public class DonanSaniye : MonoBehaviour
 
     private static bool CanWatch()
     {
-        if (!TempoSettings.DonanSaniye) return false;
-        if (TempoPediaBook.InHub || TempoPediaTrials.Active || SecondMoment.Active) return false;
-        if (GamePause.IsPaused || EscapeRouter.HasOpenPanel || Time.timeScale <= 0f) return false;
-        return CombatCore.Threats != null;
+        if (!TempoSettings.DonanSaniye || SuppressedInBatch) { Durum = "kapali"; return false; }
+        if (TempoPediaBook.InHub || TempoPediaTrials.Active || SecondMoment.Active) { Durum = "hub/deneme/saniye"; return false; }
+        if (GamePause.IsPaused || EscapeRouter.HasOpenPanel || Time.timeScale <= 0f) { Durum = "durakli/panel"; return false; }
+        if (CombatCore.Threats == null) { Durum = "defter yok"; return false; }
+        return true;
     }
 
     // ---------------------------------------------------------------- an
@@ -168,6 +184,8 @@ public class DonanSaniye : MonoBehaviour
         current = a;
         focus = owner;
         focusPoint = owner != null ? (Vector2)owner.transform.position : Vector2.zero;
+        PlayerCombat pc = UnityEngine.Object.FindAnyObjectByType<PlayerCombat>();
+        player = pc != null ? pc.transform : null;
         startReal = Time.unscaledTime;
         ticked = false;
         PlayCount++;
@@ -194,7 +212,9 @@ public class DonanSaniye : MonoBehaviour
             AudioManager.Play(AudioEventId.BossClockTick, gameObject, null, 0.7f);
         }
         if (focus != null) focusPoint = focus.transform.position;
-        view.Draw(Mathf.Clamp01(t / hold), t, ticked, IsoView.GameplayToScreen(focusPoint, 0.9f));
+        Vector3 threatScreen = IsoView.GameplayToScreen(focusPoint, 0.9f);
+        view.Draw(Mathf.Clamp01(t / hold), t, ticked, threatScreen,
+            player != null ? IsoView.GameplayToScreen(player.position, 0.9f) : threatScreen);
         if (t >= hold) Finish(false, false);
     }
 
@@ -257,6 +277,8 @@ public class DonanSaniye : MonoBehaviour
         private static readonly Vector2 CardSize = new Vector2(660f, 168f);
 
         private readonly GameObject root;
+        public readonly Canvas Canvas;
+        public bool Visible => root != null && root.activeSelf;
         private readonly RectTransform canvasRect, lens, ring, ring2, hand, leader, card;
         private readonly Image lensImg, ringImg, ring2Img, handImg, leaderImg, cardImg, timer;
         private readonly TMP_Text title, line, hint;
@@ -266,7 +288,7 @@ public class DonanSaniye : MonoBehaviour
         {
             var canvasGo = new GameObject("DonanSaniyeCanvas", typeof(RectTransform));
             canvasGo.transform.SetParent(parent, false);
-            Canvas canvas = canvasGo.AddComponent<Canvas>();
+            Canvas canvas = Canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 205; // saniye aninin (210) ve hikaye panelinin altinda, HUD'un ustunde
             CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
@@ -336,12 +358,15 @@ public class DonanSaniye : MonoBehaviour
 
         /// <param name="k">0..1 anin ilerlemesi.</param>
         /// <param name="t">gercek saniye.</param>
-        public void Draw(float k, float t, bool ticked, Vector3 screen)
+        public void Draw(float k, float t, bool ticked, Vector3 screen, Vector3 playerScreen)
         {
             float fadeIn = Mathf.Clamp01(t / 0.14f), fadeOut = Mathf.Clamp01((1f - k) / 0.06f);
             float a = Mathf.Min(fadeIn, fadeOut);
             Vector2 local = Vector2.zero;
-            if (screen.z >= 0f) RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screen, null, out local);
+            Camera uiCam = Canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : Canvas.worldCamera; // test goruntusu
+            if (screen.z >= 0f) RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screen, uiCam, out local);
+            Vector2 playerLocal = local;
+            if (playerScreen.z >= 0f) RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, playerScreen, uiCam, out playerLocal);
             Vector2 size = canvasRect.rect.size;
 
             lens.anchoredPosition = local;
@@ -363,13 +388,16 @@ public class DonanSaniye : MonoBehaviour
             hand.localRotation = Quaternion.Euler(0f, 0f, ticked ? -12f : -6f);
             handImg.color = new Color(Ivory.r, Ivory.g, Ivory.b, 0.85f * a);
 
-            // Kart: tehdidin bos yaninda (saf kural); cizgi halkadan karta.
-            DonanSaniyeRules.CardAnchor((local.x / size.x) + 0.5f, (local.y / size.y) + 0.5f, CardSize.x / size.x, CardSize.y / size.y,
-                (RingSize * 0.5f + 70f) / size.x, out float cx, out float cy);
+            // Kart: tehdidi de oyuncuyu da ortmeyen ilk yerde (saf kural); cizgi halkadan karta.
+            DonanSaniyeRules.CardAnchor(local.x / size.x + 0.5f, local.y / size.y + 0.5f, playerLocal.x / size.x + 0.5f,
+                playerLocal.y / size.y + 0.5f, CardSize.x / size.x, CardSize.y / size.y, (RingSize * 0.5f + 10f) / size.x,
+                (RingSize * 0.5f + 10f) / size.y, 60f / size.x, out float cx, out float cy);
             Vector2 cardPos = new Vector2((cx - 0.5f) * size.x, (cy - 0.5f) * size.y);
             card.anchoredPosition = cardPos + new Vector2(0f, (1f - fadeIn) * -14f);
             cardImg.color = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.8f * a);
-            Vector2 edge = cardPos + new Vector2(cardPos.x > local.x ? -CardSize.x * 0.5f : CardSize.x * 0.5f, 0f);
+            // Cizgi kartin halkaya en yakin noktasina gider (kart yanda, altta ya da ustte olabilir).
+            Vector2 edge = new Vector2(Mathf.Clamp(local.x, cardPos.x - CardSize.x * 0.5f, cardPos.x + CardSize.x * 0.5f),
+                Mathf.Clamp(local.y, cardPos.y - CardSize.y * 0.5f, cardPos.y + CardSize.y * 0.5f));
             Vector2 from = local + (edge - local).normalized * (RingSize * 0.5f + 6f);
             Vector2 d = edge - from;
             leader.anchoredPosition = from;
