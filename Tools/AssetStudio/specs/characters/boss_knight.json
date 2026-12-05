@@ -1,0 +1,257 @@
+{
+  "extends": "enemy_warden",
+  "id": "boss_knight",
+  "displayName": "Heroine'in Sovalyesi",
+  "enemyType": "YerTutucu_RotaSovalye",
+  "prefab": "Enemy_Boss",
+  "bossProfile": "Boss_YerTutucu_RotaSovalye",
+  "matPrefix": "HS",
+  "seed": 71,
+  "unityScale": 1.4,
+  "previewHeight": 2.6,
+  "identity": "Kapinin obur tarafindaki muhafiz. Heroine'in gumus zirhi ve altin muhur bantlari; genis, kimildamayan. Sirtinda bir kapi kasasi tasir: iki direk ve basinin ustunden gecen altin kemer, kemerin tepesinde kirik bir kilit. Sol kolunda kule kalkani, sag elinde duz kilic.",
+  "lightSignature": {
+    "kind": "door",
+    "where": "kapi kemeri kilidi + kalkan halkasi",
+    "color": "#8B5CF6"
+  },
+  "looks": {
+    "plate": {
+      "kind": "metal",
+      "base": "#a9a3b2",
+      "hi": "#ffffff",
+      "metal": 0.5,
+      "rough": 0.28,
+      "facet": 0.2,
+      "inset": 0.013
+    },
+    "plate_dark": {
+      "kind": "metal",
+      "base": "#7d7689",
+      "hi": "#e9e4ef",
+      "metal": 0.5,
+      "rough": 0.3,
+      "facet": 0.22,
+      "inset": 0.013
+    }
+  },
+  "weaponObjects": [
+    "Pal_Mace",
+    "Pal_TowerShield"
+  ],
+  "glowObjects": [
+    "Pal_Helmet",
+    "Pal_TowerShield",
+    "HS_Door"
+  ],
+  "modules": [
+    {
+      "name": "Pal_Mace",
+      "tags": [
+        "weapon"
+      ],
+      "smooth": 25,
+      "parts": [
+        {
+          "type": "weapon",
+          "kind": "sword",
+          "length": 0.95,
+          "width": 0.05
+        }
+      ]
+    },
+    {
+      "name": "HS_Door",
+      "tags": [
+        "armor",
+        "glow"
+      ],
+      "smooth": 10,
+      "parts": [
+        {
+          "type": "halo",
+          "center": [
+            0.0,
+            0.22,
+            1.62
+          ],
+          "rot": [
+            90,
+            0,
+            0
+          ],
+          "r": 0.46,
+          "w": 0.06,
+          "h": 0.045,
+          "look": "gold",
+          "weights": {
+            "Spine2": 1
+          },
+          "arcs": [
+            [
+              92,
+              268,
+              0,
+              0
+            ]
+          ],
+          "step": 10,
+          "taper": false
+        },
+        {
+          "type": "crystal",
+          "weights": {
+            "Spine2": 1
+          },
+          "items": [
+            [
+              0.46,
+              0.22,
+              1.06,
+              0.2,
+              0.085,
+              0.07,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ],
+            [
+              0.46,
+              0.22,
+              1.24,
+              0.2,
+              0.085,
+              0.07,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ],
+            [
+              0.46,
+              0.22,
+              1.42,
+              0.2,
+              0.085,
+              0.07,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ],
+            [
+              0.46,
+              0.22,
+              1.58,
+              0.2,
+              0.085,
+              0.07,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ],
+            [
+              0.46,
+              0.22,
+              0.97,
+              0.05,
+              0.12,
+              0.09,
+              0,
+              0,
+              0,
+              "gold"
+            ],
+            [
+              -0.46,
+              0.22,
+              1.06,
+              0.2,
+              0.085,
+              0.07,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ],
+            [
+              -0.46,
+              0.22,
+              1.24,
+              0.2,
+              0.085,
+              0.07,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ],
+            [
+              -0.46,
+              0.22,
+              1.42,
+              0.2,
+              0.085,
+              0.07,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ],
+            [
+              -0.46,
+              0.22,
+              1.58,
+              0.2,
+              0.085,
+              0.07,
+              0,
+              0,
+              0,
+              "plate_dark"
+            ],
+            [
+              -0.46,
+              0.22,
+              0.97,
+              0.05,
+              0.12,
+              0.09,
+              0,
+              0,
+              0,
+              "gold"
+            ],
+            [
+              0.0,
+              0.2,
+              2.1,
+              0.09,
+              0.07,
+              0.04,
+              0,
+              0,
+              0,
+              "gold"
+            ],
+            [
+              0.02,
+              0.19,
+              2.07,
+              0.05,
+              0.02,
+              0.02,
+              0,
+              0,
+              25,
+              "glow_violet"
+            ]
+          ],
+          "waist": 0.5
+        }
+      ]
+    }
+  ]
+}

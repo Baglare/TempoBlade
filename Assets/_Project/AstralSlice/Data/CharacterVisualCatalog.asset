@@ -13,6 +13,195 @@ MonoBehaviour:
   m_Name: CharacterVisualCatalog
   m_EditorClassIdentifier: Assembly-CSharp::CharacterVisualCatalogSO
   entries:
+  - id: boss_commander
+    hero: 0
+    enemyType: YerTutucu_RotaKomutan
+    unityScale: 1.45
+    hipsRatio: 0.7998059
+    retarget:
+    - name: mixamorig:Hips
+      offset: {x: 0.0029791435, y: 0.008932355, z: 0.007996085, w: 0.99992377}
+    - name: mixamorig:LeftUpLeg
+      offset: {x: -0.00000001703316, y: -0.007988392, z: -0.000000022301018, w: 0.99996823}
+    - name: mixamorig:LeftLeg
+      offset: {x: 0.00000001559663, y: -0.000047853882, z: -0.000000008306264, w: 1}
+    - name: mixamorig:LeftFoot
+      offset: {x: 0.002259009, y: -0.008758796, z: -0.0025747141, w: 0.99995583}
+    - name: mixamorig:LeftToeBase
+      offset: {x: 0.01195745, y: 0.010061779, z: 0.0002945332, w: 0.99987787}
+    - name: mixamorig:RightUpLeg
+      offset: {x: 0.000000063390374, y: 0.007984617, z: -0.0000004262755, w: 0.99996823}
+    - name: mixamorig:RightLeg
+      offset: {x: 0.00000013062353, y: 0.000044394397, z: -0.0000007922419, w: 1.0000001}
+    - name: mixamorig:RightFoot
+      offset: {x: 0.0011081786, y: 0.00875779, z: 0.0032399911, w: 0.9999558}
+    - name: mixamorig:RightToeBase
+      offset: {x: -0.011809847, y: -0.010063186, z: -0.0019140751, w: 0.9998778}
+    - name: mixamorig:Spine
+      offset: {x: -0.03381398, y: -0.0000000011976009, z: -0.00012578716, w: 0.99942815}
+    - name: mixamorig:Spine1
+      offset: {x: 0.033500664, y: -0.0000000016298679, z: 8.239801e-10, w: 0.99943876}
+    - name: mixamorig:Spine2
+      offset: {x: -0.010668278, y: -8.005663e-10, z: 0.0000000015939636, w: 0.9999431}
+    - name: mixamorig:LeftShoulder
+      offset: {x: -0.025205981, y: -0.029402021, z: -0.017527778, w: 0.9990962}
+    - name: mixamorig:LeftArm
+      offset: {x: -0.0000001697914, y: -0.0006824692, z: 0.0000004596261, w: 0.9999998}
+    - name: mixamorig:LeftForeArm
+      offset: {x: 0.000000008410712, y: -0.0009341982, z: 0.0000007397796, w: 0.99999964}
+    - name: mixamorig:LeftHand
+      offset: {x: -0.002095616, y: 0.0010400863, z: 0.0028210448, w: 0.9999933}
+    - name: mixamorig:LeftHandIndex1
+      offset: {x: -0.003985618, y: 0.0036042598, z: 0.0021003596, w: 0.99998343}
+    - name: mixamorig:LeftHandIndex2
+      offset: {x: -0.005188951, y: 0.0028004732, z: 0.0009633895, w: 0.99998224}
+    - name: mixamorig:LeftHandIndex3
+      offset: {x: -0.00939462, y: 0.012057748, z: 0.0037719407, w: 0.99987614}
+    - name: mixamorig:LeftHandMiddle1
+      offset: {x: -0.00370007, y: 0.011427224, z: 0.006832411, w: 0.9999046}
+    - name: mixamorig:LeftHandMiddle2
+      offset: {x: -0.0050302953, y: 0.006061189, z: 0.0035232063, w: 0.9999628}
+    - name: mixamorig:LeftHandMiddle3
+      offset: {x: -0.007829236, y: 0.014072387, z: 0.0073493547, w: 0.9998433}
+    - name: mixamorig:LeftHandPinky1
+      offset: {x: -0.006973931, y: 0.0008784073, z: 0.002844148, w: 0.9999712}
+    - name: mixamorig:LeftHandPinky2
+      offset: {x: -0.005212054, y: 0.0037228437, z: 0.003131306, w: 0.99997467}
+    - name: mixamorig:LeftHandPinky3
+      offset: {x: -0.00511742, y: 0.0018292251, z: 0.0019677454, w: 0.9999833}
+    - name: mixamorig:LeftHandRing1
+      offset: {x: -0.003064684, y: 0.008740405, z: 0.006673435, w: 0.9999348}
+    - name: mixamorig:LeftHandRing2
+      offset: {x: -0.0053251022, y: 0.0050659967, z: 0.0039790273, w: 0.999965}
+    - name: mixamorig:LeftHandRing3
+      offset: {x: -0.0062591243, y: 0.009868972, z: 0.006833886, w: 0.99990845}
+    - name: mixamorig:LeftHandThumb1
+      offset: {x: -0.0044352636, y: 0.0009699844, z: 0.001497114, w: 0.9999886}
+    - name: mixamorig:LeftHandThumb2
+      offset: {x: -0.0028053762, y: 0.00013753067, z: -0.00004501542, w: 0.9999961}
+    - name: mixamorig:LeftHandThumb3
+      offset: {x: -0.009229693, y: -0.018365538, z: -0.0038917356, w: 0.9997812}
+    - name: mixamorig:Neck
+      offset: {x: 0.082542785, y: -0.0000000015180337, z: 9.3659e-10, w: 0.9965875}
+    - name: mixamorig:Head
+      offset: {x: -0.009936269, y: 0.003012795, z: 0.0030704695, w: 0.9999414}
+    - name: mixamorig:RightShoulder
+      offset: {x: -0.036309894, y: 0.032923352, z: -0.014648037, w: 0.99869066}
+    - name: mixamorig:RightArm
+      offset: {x: 0.0000000030945912, y: 0.00068250066, z: 0.0000007282687, w: 0.9999998}
+    - name: mixamorig:RightForeArm
+      offset: {x: 0.0000002730456, y: 0.00093423546, z: -0.00000051289265, w: 0.9999995}
+    - name: mixamorig:RightHand
+      offset: {x: -0.0026822328, y: -0.000591702, z: -0.002192621, w: 0.99999386}
+    - name: mixamorig:RightHandIndex1
+      offset: {x: -0.0039867084, y: -0.003604142, z: -0.0020984842, w: 0.9999835}
+    - name: mixamorig:RightHandIndex2
+      offset: {x: -0.0051892805, y: -0.002800337, z: -0.0009612174, w: 0.9999822}
+    - name: mixamorig:RightHandIndex3
+      offset: {x: -0.009397072, y: -0.012057601, z: -0.0037660738, w: 0.99987614}
+    - name: mixamorig:RightHandMiddle1
+      offset: {x: -0.0037101305, y: -0.01142714, z: -0.0068269344, w: 0.9999046}
+    - name: mixamorig:RightHandMiddle2
+      offset: {x: -0.0050354768, y: -0.0060611186, z: -0.0035157653, w: 0.9999628}
+    - name: mixamorig:RightHandMiddle3
+      offset: {x: -0.007840368, y: -0.014072276, z: -0.007337836, w: 0.9998433}
+    - name: mixamorig:RightHandPinky1
+      offset: {x: -0.006974045, y: -0.00087837985, z: -0.0028435718, w: 0.99997133}
+    - name: mixamorig:RightHandPinky2
+      offset: {x: -0.005212399, y: -0.0037227718, z: -0.0031307505, w: 0.9999746}
+    - name: mixamorig:RightHandPinky3
+      offset: {x: -0.005117603, y: -0.0018290495, z: -0.001967296, w: 0.9999834}
+    - name: mixamorig:RightHandRing1
+      offset: {x: -0.0030473706, y: -0.008740306, z: -0.0066812565, w: 0.9999349}
+    - name: mixamorig:RightHandRing2
+      offset: {x: -0.0053143683, y: -0.005065821, z: -0.0039936407, w: 0.99996513}
+    - name: mixamorig:RightHandRing3
+      offset: {x: -0.0062404256, y: -0.009868794, z: -0.006850803, w: 0.9999084}
+    - name: mixamorig:RightHandThumb1
+      offset: {x: -0.0045856936, y: -0.0009701075, z: -0.00094006234, w: 0.9999886}
+    - name: mixamorig:RightHandThumb2
+      offset: {x: -0.0027740346, y: -0.00013762568, z: -0.00042051577, w: 0.99999607}
+    - name: mixamorig:RightHandThumb3
+      offset: {x: -0.009830018, y: 0.018365694, z: 0.001924163, w: 0.99978125}
+    extraBones:
+    - name: Elite_HaloSpin
+      axis: {x: 0, y: 1, z: 0}
+      degPerSec: 28
+    eliteModules:
+    - Elite_Halo
+    eliteScale: 1.1
+    eliteEmission: 2
+    model: {fileID: 919132149155446097, guid: 641ce99be0bb75549bccd770db56b548, type: 3}
+    modules:
+    - name: Body
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: DK_Armor
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: DK_Faults
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: DK_Pauldrons
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: KK_Helm
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: KK_Banner
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: KK_Scrolls
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: KK_Sword
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: Elite_Halo
+      forms: 7
+      tierMin: 99
+      tierMax: 99
+    cloth: []
+    colliders:
+    - bone: mixamorig:LeftUpLeg
+      radius: 0.11
+    - bone: mixamorig:RightUpLeg
+      radius: 0.11
+    - bone: mixamorig:LeftLeg
+      radius: 0.15
+    - bone: mixamorig:RightLeg
+      radius: 0.15
+    - bone: mixamorig:LeftFoot
+      radius: 0.13
+    - bone: mixamorig:RightFoot
+      radius: 0.13
+    - bone: mixamorig:Hips
+      radius: 0.21
+    - bone: mixamorig:Spine
+      radius: 0.21
+    - bone: mixamorig:Spine1
+      radius: 0.21
+    - bone: mixamorig:Spine2
+      radius: 0.24
+    glows:
+    - material: {fileID: 2100000, guid: af3cc2ddc74198c46832498513a4e2c3, type: 2}
+      objects:
+      - KK_Banner
+      - KK_Helm
+      strength:
+      - 0
+      - 0.9
+      - 1.8
+      - 3.2
+      - 4
   - id: boss_demonking
     hero: 0
     enemyType: DemonKing
@@ -1442,6 +1631,815 @@ MonoBehaviour:
     glows:
     - material: {fileID: 2100000, guid: 05fc669808fb921478c69b0c5b76a764, type: 2}
       objects: []
+      strength:
+      - 0
+      - 0.9
+      - 1.8
+      - 3.2
+      - 4
+  - id: boss_keeper
+    hero: 0
+    enemyType: YerTutucu_IlkBuyukBoss
+    unityScale: 1.75
+    hipsRatio: 0.7998059
+    retarget:
+    - name: mixamorig:Hips
+      offset: {x: 0.0029791435, y: 0.008932355, z: 0.007996085, w: 0.99992377}
+    - name: mixamorig:LeftUpLeg
+      offset: {x: -0.00000001703316, y: -0.007988392, z: -0.000000022301018, w: 0.99996823}
+    - name: mixamorig:LeftLeg
+      offset: {x: 0.00000001559663, y: -0.000047853882, z: -0.000000008306264, w: 1}
+    - name: mixamorig:LeftFoot
+      offset: {x: 0.002259009, y: -0.008758796, z: -0.0025747141, w: 0.99995583}
+    - name: mixamorig:LeftToeBase
+      offset: {x: 0.01195745, y: 0.010061779, z: 0.0002945332, w: 0.99987787}
+    - name: mixamorig:RightUpLeg
+      offset: {x: 0.000000063390374, y: 0.007984617, z: -0.0000004262755, w: 0.99996823}
+    - name: mixamorig:RightLeg
+      offset: {x: 0.00000013062353, y: 0.000044394397, z: -0.0000007922419, w: 1.0000001}
+    - name: mixamorig:RightFoot
+      offset: {x: 0.0011081786, y: 0.00875779, z: 0.0032399911, w: 0.9999558}
+    - name: mixamorig:RightToeBase
+      offset: {x: -0.011809847, y: -0.010063186, z: -0.0019140751, w: 0.9998778}
+    - name: mixamorig:Spine
+      offset: {x: -0.03381398, y: -0.0000000011976009, z: -0.00012578716, w: 0.99942815}
+    - name: mixamorig:Spine1
+      offset: {x: 0.033500664, y: -0.0000000016298679, z: 8.239801e-10, w: 0.99943876}
+    - name: mixamorig:Spine2
+      offset: {x: -0.010668278, y: -8.005663e-10, z: 0.0000000015939636, w: 0.9999431}
+    - name: mixamorig:LeftShoulder
+      offset: {x: -0.025205981, y: -0.029402021, z: -0.017527778, w: 0.9990962}
+    - name: mixamorig:LeftArm
+      offset: {x: -0.0000001697914, y: -0.0006824692, z: 0.0000004596261, w: 0.9999998}
+    - name: mixamorig:LeftForeArm
+      offset: {x: 0.000000008410712, y: -0.0009341982, z: 0.0000007397796, w: 0.99999964}
+    - name: mixamorig:LeftHand
+      offset: {x: -0.002095616, y: 0.0010400863, z: 0.0028210448, w: 0.9999933}
+    - name: mixamorig:LeftHandIndex1
+      offset: {x: -0.003985618, y: 0.0036042598, z: 0.0021003596, w: 0.99998343}
+    - name: mixamorig:LeftHandIndex2
+      offset: {x: -0.005188951, y: 0.0028004732, z: 0.0009633895, w: 0.99998224}
+    - name: mixamorig:LeftHandIndex3
+      offset: {x: -0.00939462, y: 0.012057748, z: 0.0037719407, w: 0.99987614}
+    - name: mixamorig:LeftHandMiddle1
+      offset: {x: -0.00370007, y: 0.011427224, z: 0.006832411, w: 0.9999046}
+    - name: mixamorig:LeftHandMiddle2
+      offset: {x: -0.0050302953, y: 0.006061189, z: 0.0035232063, w: 0.9999628}
+    - name: mixamorig:LeftHandMiddle3
+      offset: {x: -0.007829236, y: 0.014072387, z: 0.0073493547, w: 0.9998433}
+    - name: mixamorig:LeftHandPinky1
+      offset: {x: -0.006973931, y: 0.0008784073, z: 0.002844148, w: 0.9999712}
+    - name: mixamorig:LeftHandPinky2
+      offset: {x: -0.005212054, y: 0.0037228437, z: 0.003131306, w: 0.99997467}
+    - name: mixamorig:LeftHandPinky3
+      offset: {x: -0.00511742, y: 0.0018292251, z: 0.0019677454, w: 0.9999833}
+    - name: mixamorig:LeftHandRing1
+      offset: {x: -0.003064684, y: 0.008740405, z: 0.006673435, w: 0.9999348}
+    - name: mixamorig:LeftHandRing2
+      offset: {x: -0.0053251022, y: 0.0050659967, z: 0.0039790273, w: 0.999965}
+    - name: mixamorig:LeftHandRing3
+      offset: {x: -0.0062591243, y: 0.009868972, z: 0.006833886, w: 0.99990845}
+    - name: mixamorig:LeftHandThumb1
+      offset: {x: -0.0044352636, y: 0.0009699844, z: 0.001497114, w: 0.9999886}
+    - name: mixamorig:LeftHandThumb2
+      offset: {x: -0.0028053762, y: 0.00013753067, z: -0.00004501542, w: 0.9999961}
+    - name: mixamorig:LeftHandThumb3
+      offset: {x: -0.009229693, y: -0.018365538, z: -0.0038917356, w: 0.9997812}
+    - name: mixamorig:Neck
+      offset: {x: 0.082542785, y: -0.0000000015180337, z: 9.3659e-10, w: 0.9965875}
+    - name: mixamorig:Head
+      offset: {x: -0.009936269, y: 0.003012795, z: 0.0030704695, w: 0.9999414}
+    - name: mixamorig:RightShoulder
+      offset: {x: -0.036309894, y: 0.032923352, z: -0.014648037, w: 0.99869066}
+    - name: mixamorig:RightArm
+      offset: {x: 0.0000000030945912, y: 0.00068250066, z: 0.0000007282687, w: 0.9999998}
+    - name: mixamorig:RightForeArm
+      offset: {x: 0.0000002730456, y: 0.00093423546, z: -0.00000051289265, w: 0.9999995}
+    - name: mixamorig:RightHand
+      offset: {x: -0.0026822328, y: -0.000591702, z: -0.002192621, w: 0.99999386}
+    - name: mixamorig:RightHandIndex1
+      offset: {x: -0.0039867084, y: -0.003604142, z: -0.0020984842, w: 0.9999835}
+    - name: mixamorig:RightHandIndex2
+      offset: {x: -0.0051892805, y: -0.002800337, z: -0.0009612174, w: 0.9999822}
+    - name: mixamorig:RightHandIndex3
+      offset: {x: -0.009397072, y: -0.012057601, z: -0.0037660738, w: 0.99987614}
+    - name: mixamorig:RightHandMiddle1
+      offset: {x: -0.0037101305, y: -0.01142714, z: -0.0068269344, w: 0.9999046}
+    - name: mixamorig:RightHandMiddle2
+      offset: {x: -0.0050354768, y: -0.0060611186, z: -0.0035157653, w: 0.9999628}
+    - name: mixamorig:RightHandMiddle3
+      offset: {x: -0.007840368, y: -0.014072276, z: -0.007337836, w: 0.9998433}
+    - name: mixamorig:RightHandPinky1
+      offset: {x: -0.006974045, y: -0.00087837985, z: -0.0028435718, w: 0.99997133}
+    - name: mixamorig:RightHandPinky2
+      offset: {x: -0.005212399, y: -0.0037227718, z: -0.0031307505, w: 0.9999746}
+    - name: mixamorig:RightHandPinky3
+      offset: {x: -0.005117603, y: -0.0018290495, z: -0.001967296, w: 0.9999834}
+    - name: mixamorig:RightHandRing1
+      offset: {x: -0.0030473706, y: -0.008740306, z: -0.0066812565, w: 0.9999349}
+    - name: mixamorig:RightHandRing2
+      offset: {x: -0.0053143683, y: -0.005065821, z: -0.0039936407, w: 0.99996513}
+    - name: mixamorig:RightHandRing3
+      offset: {x: -0.0062404256, y: -0.009868794, z: -0.006850803, w: 0.9999084}
+    - name: mixamorig:RightHandThumb1
+      offset: {x: -0.0045856936, y: -0.0009701075, z: -0.00094006234, w: 0.9999886}
+    - name: mixamorig:RightHandThumb2
+      offset: {x: -0.0027740346, y: -0.00013762568, z: -0.00042051577, w: 0.99999607}
+    - name: mixamorig:RightHandThumb3
+      offset: {x: -0.009830018, y: 0.018365694, z: 0.001924163, w: 0.99978125}
+    extraBones:
+    - name: Elite_HaloSpin
+      axis: {x: 0, y: 1, z: 0}
+      degPerSec: 28
+    eliteModules:
+    - Elite_Halo
+    eliteScale: 1.1
+    eliteEmission: 2
+    model: {fileID: 919132149155446097, guid: 7f9ed4ef7b9c9564199d2ccc49d55867, type: 3}
+    modules:
+    - name: Body
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: DK_Armor
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: DK_Faults
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: DK_Pauldrons
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: DK_Cloak
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: SK_Dial
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: SK_Pendulum
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: SK_Hands
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: Elite_Halo
+      forms: 7
+      tierMin: 99
+      tierMax: 99
+    cloth:
+    - name: Robe_A_1
+      parent: mixamorig:Hips
+      chain: Robe_A
+      index: 0
+      length: 0.2636
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_A_2
+      parent: Robe_A_1
+      chain: Robe_A
+      index: 1
+      length: 0.2534
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_A_3
+      parent: Robe_A_2
+      chain: Robe_A
+      index: 2
+      length: 0.2531
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_A_4
+      parent: Robe_A_3
+      chain: Robe_A
+      index: 3
+      length: 0.2536
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_B_1
+      parent: mixamorig:Hips
+      chain: Robe_B
+      index: 0
+      length: 0.2621
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_B_2
+      parent: Robe_B_1
+      chain: Robe_B
+      index: 1
+      length: 0.2525
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_B_3
+      parent: Robe_B_2
+      chain: Robe_B
+      index: 2
+      length: 0.2571
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_B_4
+      parent: Robe_B_3
+      chain: Robe_B
+      index: 3
+      length: 0.2538
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_C_1
+      parent: mixamorig:Hips
+      chain: Robe_C
+      index: 0
+      length: 0.256
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_C_2
+      parent: Robe_C_1
+      chain: Robe_C
+      index: 1
+      length: 0.2588
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_C_3
+      parent: Robe_C_2
+      chain: Robe_C
+      index: 2
+      length: 0.2588
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_C_4
+      parent: Robe_C_3
+      chain: Robe_C
+      index: 3
+      length: 0.254
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_D_1
+      parent: mixamorig:Hips
+      chain: Robe_D
+      index: 0
+      length: 0.256
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_D_2
+      parent: Robe_D_1
+      chain: Robe_D
+      index: 1
+      length: 0.2588
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_D_3
+      parent: Robe_D_2
+      chain: Robe_D
+      index: 2
+      length: 0.2588
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_D_4
+      parent: Robe_D_3
+      chain: Robe_D
+      index: 3
+      length: 0.2539
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_E_1
+      parent: mixamorig:Hips
+      chain: Robe_E
+      index: 0
+      length: 0.2621
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_E_2
+      parent: Robe_E_1
+      chain: Robe_E
+      index: 1
+      length: 0.2525
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_E_3
+      parent: Robe_E_2
+      chain: Robe_E
+      index: 2
+      length: 0.2571
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_E_4
+      parent: Robe_E_3
+      chain: Robe_E
+      index: 3
+      length: 0.2538
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_F_1
+      parent: mixamorig:Hips
+      chain: Robe_F
+      index: 0
+      length: 0.2637
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_F_2
+      parent: Robe_F_1
+      chain: Robe_F
+      index: 1
+      length: 0.2533
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_F_3
+      parent: Robe_F_2
+      chain: Robe_F
+      index: 2
+      length: 0.2531
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    - name: Robe_F_4
+      parent: Robe_F_3
+      chain: Robe_F
+      index: 3
+      length: 0.2536
+      stiffness: 0.08
+      damping: 0.2
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 40
+    colliders:
+    - bone: mixamorig:LeftUpLeg
+      radius: 0.11
+    - bone: mixamorig:RightUpLeg
+      radius: 0.11
+    - bone: mixamorig:LeftLeg
+      radius: 0.15
+    - bone: mixamorig:RightLeg
+      radius: 0.15
+    - bone: mixamorig:LeftFoot
+      radius: 0.13
+    - bone: mixamorig:RightFoot
+      radius: 0.13
+    - bone: mixamorig:Hips
+      radius: 0.21
+    - bone: mixamorig:Spine
+      radius: 0.21
+    - bone: mixamorig:Spine1
+      radius: 0.21
+    - bone: mixamorig:Spine2
+      radius: 0.24
+    glows:
+    - material: {fileID: 2100000, guid: 4f57ab7018f69d44f9505ebc203abe04, type: 2}
+      objects:
+      - DK_Faults
+      - SK_Dial
+      strength:
+      - 0
+      - 0.9
+      - 1.8
+      - 3.2
+      - 4
+  - id: boss_knight
+    hero: 0
+    enemyType: YerTutucu_RotaSovalye
+    unityScale: 1.4
+    hipsRatio: 0.7998059
+    retarget:
+    - name: mixamorig:Hips
+      offset: {x: 0.0029791435, y: 0.008932355, z: 0.007996085, w: 0.99992377}
+    - name: mixamorig:LeftUpLeg
+      offset: {x: -0.00000001703316, y: -0.007988392, z: -0.000000022301018, w: 0.99996823}
+    - name: mixamorig:LeftLeg
+      offset: {x: 0.00000001559663, y: -0.000047853882, z: -0.000000008306264, w: 1}
+    - name: mixamorig:LeftFoot
+      offset: {x: 0.002259009, y: -0.008758796, z: -0.0025747141, w: 0.99995583}
+    - name: mixamorig:LeftToeBase
+      offset: {x: 0.01195745, y: 0.010061779, z: 0.0002945332, w: 0.99987787}
+    - name: mixamorig:RightUpLeg
+      offset: {x: 0.000000063390374, y: 0.007984617, z: -0.0000004262755, w: 0.99996823}
+    - name: mixamorig:RightLeg
+      offset: {x: 0.00000013062353, y: 0.000044394397, z: -0.0000007922419, w: 1.0000001}
+    - name: mixamorig:RightFoot
+      offset: {x: 0.0011081786, y: 0.00875779, z: 0.0032399911, w: 0.9999558}
+    - name: mixamorig:RightToeBase
+      offset: {x: -0.011809847, y: -0.010063186, z: -0.0019140751, w: 0.9998778}
+    - name: mixamorig:Spine
+      offset: {x: -0.03381398, y: -0.0000000011976009, z: -0.00012578716, w: 0.99942815}
+    - name: mixamorig:Spine1
+      offset: {x: 0.033500664, y: -0.0000000016298679, z: 8.239801e-10, w: 0.99943876}
+    - name: mixamorig:Spine2
+      offset: {x: -0.010668278, y: -8.005663e-10, z: 0.0000000015939636, w: 0.9999431}
+    - name: mixamorig:LeftShoulder
+      offset: {x: -0.025205981, y: -0.029402021, z: -0.017527778, w: 0.9990962}
+    - name: mixamorig:LeftArm
+      offset: {x: -0.0000001697914, y: -0.0006824692, z: 0.0000004596261, w: 0.9999998}
+    - name: mixamorig:LeftForeArm
+      offset: {x: 0.000000008410712, y: -0.0009341982, z: 0.0000007397796, w: 0.99999964}
+    - name: mixamorig:LeftHand
+      offset: {x: -0.002095616, y: 0.0010400863, z: 0.0028210448, w: 0.9999933}
+    - name: mixamorig:LeftHandIndex1
+      offset: {x: -0.003985618, y: 0.0036042598, z: 0.0021003596, w: 0.99998343}
+    - name: mixamorig:LeftHandIndex2
+      offset: {x: -0.005188951, y: 0.0028004732, z: 0.0009633895, w: 0.99998224}
+    - name: mixamorig:LeftHandIndex3
+      offset: {x: -0.00939462, y: 0.012057748, z: 0.0037719407, w: 0.99987614}
+    - name: mixamorig:LeftHandMiddle1
+      offset: {x: -0.00370007, y: 0.011427224, z: 0.006832411, w: 0.9999046}
+    - name: mixamorig:LeftHandMiddle2
+      offset: {x: -0.0050302953, y: 0.006061189, z: 0.0035232063, w: 0.9999628}
+    - name: mixamorig:LeftHandMiddle3
+      offset: {x: -0.007829236, y: 0.014072387, z: 0.0073493547, w: 0.9998433}
+    - name: mixamorig:LeftHandPinky1
+      offset: {x: -0.006973931, y: 0.0008784073, z: 0.002844148, w: 0.9999712}
+    - name: mixamorig:LeftHandPinky2
+      offset: {x: -0.005212054, y: 0.0037228437, z: 0.003131306, w: 0.99997467}
+    - name: mixamorig:LeftHandPinky3
+      offset: {x: -0.00511742, y: 0.0018292251, z: 0.0019677454, w: 0.9999833}
+    - name: mixamorig:LeftHandRing1
+      offset: {x: -0.003064684, y: 0.008740405, z: 0.006673435, w: 0.9999348}
+    - name: mixamorig:LeftHandRing2
+      offset: {x: -0.0053251022, y: 0.0050659967, z: 0.0039790273, w: 0.999965}
+    - name: mixamorig:LeftHandRing3
+      offset: {x: -0.0062591243, y: 0.009868972, z: 0.006833886, w: 0.99990845}
+    - name: mixamorig:LeftHandThumb1
+      offset: {x: -0.0044352636, y: 0.0009699844, z: 0.001497114, w: 0.9999886}
+    - name: mixamorig:LeftHandThumb2
+      offset: {x: -0.0028053762, y: 0.00013753067, z: -0.00004501542, w: 0.9999961}
+    - name: mixamorig:LeftHandThumb3
+      offset: {x: -0.009229693, y: -0.018365538, z: -0.0038917356, w: 0.9997812}
+    - name: mixamorig:Neck
+      offset: {x: 0.082542785, y: -0.0000000015180337, z: 9.3659e-10, w: 0.9965875}
+    - name: mixamorig:Head
+      offset: {x: -0.009936269, y: 0.003012795, z: 0.0030704695, w: 0.9999414}
+    - name: mixamorig:RightShoulder
+      offset: {x: -0.036309894, y: 0.032923352, z: -0.014648037, w: 0.99869066}
+    - name: mixamorig:RightArm
+      offset: {x: 0.0000000030945912, y: 0.00068250066, z: 0.0000007282687, w: 0.9999998}
+    - name: mixamorig:RightForeArm
+      offset: {x: 0.0000002730456, y: 0.00093423546, z: -0.00000051289265, w: 0.9999995}
+    - name: mixamorig:RightHand
+      offset: {x: -0.0026822328, y: -0.000591702, z: -0.002192621, w: 0.99999386}
+    - name: mixamorig:RightHandIndex1
+      offset: {x: -0.0039867084, y: -0.003604142, z: -0.0020984842, w: 0.9999835}
+    - name: mixamorig:RightHandIndex2
+      offset: {x: -0.0051892805, y: -0.002800337, z: -0.0009612174, w: 0.9999822}
+    - name: mixamorig:RightHandIndex3
+      offset: {x: -0.009397072, y: -0.012057601, z: -0.0037660738, w: 0.99987614}
+    - name: mixamorig:RightHandMiddle1
+      offset: {x: -0.0037101305, y: -0.01142714, z: -0.0068269344, w: 0.9999046}
+    - name: mixamorig:RightHandMiddle2
+      offset: {x: -0.0050354768, y: -0.0060611186, z: -0.0035157653, w: 0.9999628}
+    - name: mixamorig:RightHandMiddle3
+      offset: {x: -0.007840368, y: -0.014072276, z: -0.007337836, w: 0.9998433}
+    - name: mixamorig:RightHandPinky1
+      offset: {x: -0.006974045, y: -0.00087837985, z: -0.0028435718, w: 0.99997133}
+    - name: mixamorig:RightHandPinky2
+      offset: {x: -0.005212399, y: -0.0037227718, z: -0.0031307505, w: 0.9999746}
+    - name: mixamorig:RightHandPinky3
+      offset: {x: -0.005117603, y: -0.0018290495, z: -0.001967296, w: 0.9999834}
+    - name: mixamorig:RightHandRing1
+      offset: {x: -0.0030473706, y: -0.008740306, z: -0.0066812565, w: 0.9999349}
+    - name: mixamorig:RightHandRing2
+      offset: {x: -0.0053143683, y: -0.005065821, z: -0.0039936407, w: 0.99996513}
+    - name: mixamorig:RightHandRing3
+      offset: {x: -0.0062404256, y: -0.009868794, z: -0.006850803, w: 0.9999084}
+    - name: mixamorig:RightHandThumb1
+      offset: {x: -0.0045856936, y: -0.0009701075, z: -0.00094006234, w: 0.9999886}
+    - name: mixamorig:RightHandThumb2
+      offset: {x: -0.0027740346, y: -0.00013762568, z: -0.00042051577, w: 0.99999607}
+    - name: mixamorig:RightHandThumb3
+      offset: {x: -0.009830018, y: 0.018365694, z: 0.001924163, w: 0.99978125}
+    extraBones:
+    - name: Elite_HaloSpin
+      axis: {x: 0, y: 1, z: 0}
+      degPerSec: 28
+    eliteModules:
+    - Elite_Halo
+    eliteScale: 1.1
+    eliteEmission: 2
+    model: {fileID: 919132149155446097, guid: 561a80a0e7a7cd94a8d356a5107278c5, type: 3}
+    modules:
+    - name: Body
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: Armor
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: Tabard
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: Cape
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: Pal_Helmet
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: Pal_Mace
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: Pal_TowerShield
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: HS_Door
+      forms: 7
+      tierMin: 0
+      tierMax: 4
+    - name: Elite_Halo
+      forms: 7
+      tierMin: 99
+      tierMax: 99
+    cloth:
+    - name: Tab_1
+      parent: mixamorig:Hips
+      chain: Tab
+      index: 0
+      length: 0.2101
+      stiffness: 0.05
+      damping: 0.18
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 65
+    - name: Tab_2
+      parent: Tab_1
+      chain: Tab
+      index: 1
+      length: 0.2006
+      stiffness: 0.05
+      damping: 0.18
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 65
+    - name: Tab_3
+      parent: Tab_2
+      chain: Tab
+      index: 2
+      length: 0.2901
+      stiffness: 0.05
+      damping: 0.18
+      gravity: 0.9
+      radius: 0.05
+      maxAngle: 65
+    - name: Skirt_A_1
+      parent: mixamorig:Hips
+      chain: Skirt_A
+      index: 0
+      length: 0.2507
+      stiffness: 0.09
+      damping: 0.22
+      gravity: 0.8
+      radius: 0.06
+      maxAngle: 60
+    - name: Skirt_A_2
+      parent: Skirt_A_1
+      chain: Skirt_A
+      index: 1
+      length: 0.2527
+      stiffness: 0.09
+      damping: 0.22
+      gravity: 0.8
+      radius: 0.06
+      maxAngle: 60
+    - name: Skirt_B_1
+      parent: mixamorig:Hips
+      chain: Skirt_B
+      index: 0
+      length: 0.2443
+      stiffness: 0.09
+      damping: 0.22
+      gravity: 0.8
+      radius: 0.06
+      maxAngle: 60
+    - name: Skirt_B_2
+      parent: Skirt_B_1
+      chain: Skirt_B
+      index: 1
+      length: 0.2532
+      stiffness: 0.09
+      damping: 0.22
+      gravity: 0.8
+      radius: 0.06
+      maxAngle: 60
+    - name: Skirt_C_1
+      parent: mixamorig:Hips
+      chain: Skirt_C
+      index: 0
+      length: 0.2443
+      stiffness: 0.09
+      damping: 0.22
+      gravity: 0.8
+      radius: 0.06
+      maxAngle: 60
+    - name: Skirt_C_2
+      parent: Skirt_C_1
+      chain: Skirt_C
+      index: 1
+      length: 0.2532
+      stiffness: 0.09
+      damping: 0.22
+      gravity: 0.8
+      radius: 0.06
+      maxAngle: 60
+    - name: Skirt_D_1
+      parent: mixamorig:Hips
+      chain: Skirt_D
+      index: 0
+      length: 0.2507
+      stiffness: 0.09
+      damping: 0.22
+      gravity: 0.8
+      radius: 0.06
+      maxAngle: 60
+    - name: Skirt_D_2
+      parent: Skirt_D_1
+      chain: Skirt_D
+      index: 1
+      length: 0.2527
+      stiffness: 0.09
+      damping: 0.22
+      gravity: 0.8
+      radius: 0.06
+      maxAngle: 60
+    - name: Cape_A_1
+      parent: mixamorig:Spine
+      chain: Cape_A
+      index: 0
+      length: 0.1758
+      stiffness: 0.05
+      damping: 0.3
+      gravity: 1
+      radius: 0.07
+      maxAngle: 45
+    - name: Cape_A_2
+      parent: Cape_A_1
+      chain: Cape_A
+      index: 1
+      length: 0.1703
+      stiffness: 0.05
+      damping: 0.3
+      gravity: 1
+      radius: 0.07
+      maxAngle: 45
+    - name: Cape_A_3
+      parent: Cape_A_2
+      chain: Cape_A
+      index: 2
+      length: 0.1704
+      stiffness: 0.05
+      damping: 0.3
+      gravity: 1
+      radius: 0.07
+      maxAngle: 45
+    - name: Cape_A_4
+      parent: Cape_A_3
+      chain: Cape_A
+      index: 3
+      length: 0.1879
+      stiffness: 0.05
+      damping: 0.3
+      gravity: 1
+      radius: 0.07
+      maxAngle: 45
+    - name: Cape_B_1
+      parent: mixamorig:Spine
+      chain: Cape_B
+      index: 0
+      length: 0.1758
+      stiffness: 0.05
+      damping: 0.3
+      gravity: 1
+      radius: 0.07
+      maxAngle: 45
+    - name: Cape_B_2
+      parent: Cape_B_1
+      chain: Cape_B
+      index: 1
+      length: 0.1703
+      stiffness: 0.05
+      damping: 0.3
+      gravity: 1
+      radius: 0.07
+      maxAngle: 45
+    - name: Cape_B_3
+      parent: Cape_B_2
+      chain: Cape_B
+      index: 2
+      length: 0.1704
+      stiffness: 0.05
+      damping: 0.3
+      gravity: 1
+      radius: 0.07
+      maxAngle: 45
+    - name: Cape_B_4
+      parent: Cape_B_3
+      chain: Cape_B
+      index: 3
+      length: 0.1879
+      stiffness: 0.05
+      damping: 0.3
+      gravity: 1
+      radius: 0.07
+      maxAngle: 45
+    colliders:
+    - bone: mixamorig:Hips
+      radius: 0.26
+    - bone: mixamorig:Spine
+      radius: 0.27
+    - bone: mixamorig:Spine1
+      radius: 0.28
+    - bone: mixamorig:Spine2
+      radius: 0.3
+    - bone: mixamorig:LeftUpLeg
+      radius: 0.11
+    - bone: mixamorig:LeftLeg
+      radius: 0.15
+    - bone: mixamorig:LeftFoot
+      radius: 0.13
+    - bone: mixamorig:RightUpLeg
+      radius: 0.11
+    - bone: mixamorig:RightLeg
+      radius: 0.15
+    - bone: mixamorig:RightFoot
+      radius: 0.13
+    glows:
+    - material: {fileID: 2100000, guid: 7bc97b89ec6720e48bf67be3a70074af, type: 2}
+      objects:
+      - Pal_Helmet
+      - Pal_TowerShield
+      - HS_Door
       strength:
       - 0
       - 0.9

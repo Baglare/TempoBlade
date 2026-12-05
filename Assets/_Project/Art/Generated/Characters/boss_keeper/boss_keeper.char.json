@@ -1,0 +1,627 @@
+{
+  "schema": "tb.char.manifest/1",
+  "id": "boss_keeper",
+  "displayName": "Saniye Bekcisi",
+  "kind": "enemy",
+  "enemyType": "YerTutucu_IlkBuyukBoss",
+  "prefab": "Enemy_Boss",
+  "faction": "demon",
+  "height": 3.272,
+  "unityScale": 1.75,
+  "fbx": "boss_keeper.fbx",
+  "skeleton": "mixamorig52",
+  "rootObject": "Human.rig",
+  "forms": [
+    "base"
+  ],
+  "modules": [
+    {
+      "name": "Body",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 5902,
+      "tags": [
+        "body"
+      ]
+    },
+    {
+      "name": "DK_Armor",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1864,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "DK_Faults",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 322,
+      "tags": [
+        "glow"
+      ]
+    },
+    {
+      "name": "DK_Pauldrons",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 80,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "name": "DK_Cloak",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 788,
+      "tags": [
+        "cloth",
+        "skirt"
+      ]
+    },
+    {
+      "name": "SK_Dial",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 1304,
+      "tags": [
+        "head",
+        "glow"
+      ]
+    },
+    {
+      "name": "SK_Pendulum",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 422,
+      "tags": [
+        "armor",
+        "glow"
+      ]
+    },
+    {
+      "name": "SK_Hands",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 0,
+      "tierMax": 4,
+      "tris": 480,
+      "tags": [
+        "weapon"
+      ]
+    },
+    {
+      "name": "Elite_Halo",
+      "forms": [
+        "base"
+      ],
+      "tierMin": 99,
+      "tierMax": 99,
+      "tris": 630,
+      "tags": [
+        "elite",
+        "glow"
+      ],
+      "elite": true,
+      "defaultVisible": false
+    }
+  ],
+  "materials": [
+    {
+      "slot": "SK_Astral",
+      "shader": "crystal",
+      "textures": {
+        "baseColor": "Textures/T_boss_keeper_astral_BaseColor.png",
+        "normal": "Textures/T_boss_keeper_astral_Normal.png",
+        "mra": "Textures/T_boss_keeper_astral_MRA.png",
+        "emission": "Textures/T_boss_keeper_astral_Emission.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 3.0
+      },
+      "texelsPerMeter": 280.1,
+      "size": 1024,
+      "uvFill": 0.39,
+      "bakedFill": 0.43
+    },
+    {
+      "slot": "SK_Main",
+      "shader": "cloth",
+      "textures": {
+        "baseColor": "Textures/T_boss_keeper_main_BaseColor.png",
+        "normal": "Textures/T_boss_keeper_main_Normal.png",
+        "mra": "Textures/T_boss_keeper_main_MRA.png"
+      },
+      "params": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "smoothness": 1.0,
+        "normalStrength": 1.0,
+        "tiling": [
+          1,
+          1
+        ],
+        "rim": 0.55,
+        "rimColor": "#8B5CF6",
+        "alphaCutoff": 0.0,
+        "doubleSided": false,
+        "emissionColor": [
+          1,
+          1,
+          1
+        ],
+        "emissionStrength": 0.0
+      },
+      "texelsPerMeter": 812.0,
+      "size": 2048,
+      "uvFill": 0.695,
+      "bakedFill": 0.794
+    }
+  ],
+  "lightSignature": {
+    "kind": "dial",
+    "where": "kadran ic halkasi + sarkac + gogus fay cizgisi",
+    "color": "#8B5CF6"
+  },
+  "weaponObjects": [
+    "SK_Hands"
+  ],
+  "glowObjects": [
+    "DK_Faults",
+    "SK_Dial"
+  ],
+  "eyeGlowByTier": [
+    0.0,
+    0.9,
+    1.8,
+    3.2,
+    4.0
+  ],
+  "clothBones": [
+    {
+      "name": "Robe_A_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_A",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.2636,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_A_2",
+      "parent": "Robe_A_1",
+      "chain": "Robe_A",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2534,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_A_3",
+      "parent": "Robe_A_2",
+      "chain": "Robe_A",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.2531,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_A_4",
+      "parent": "Robe_A_3",
+      "chain": "Robe_A",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.2536,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_B_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_B",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.2621,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_B_2",
+      "parent": "Robe_B_1",
+      "chain": "Robe_B",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2525,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_B_3",
+      "parent": "Robe_B_2",
+      "chain": "Robe_B",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.2571,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_B_4",
+      "parent": "Robe_B_3",
+      "chain": "Robe_B",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.2538,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_C_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_C",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.256,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_C_2",
+      "parent": "Robe_C_1",
+      "chain": "Robe_C",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2588,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_C_3",
+      "parent": "Robe_C_2",
+      "chain": "Robe_C",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.2588,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_C_4",
+      "parent": "Robe_C_3",
+      "chain": "Robe_C",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.254,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_D_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_D",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.256,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_D_2",
+      "parent": "Robe_D_1",
+      "chain": "Robe_D",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2588,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_D_3",
+      "parent": "Robe_D_2",
+      "chain": "Robe_D",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.2588,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_D_4",
+      "parent": "Robe_D_3",
+      "chain": "Robe_D",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.2539,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_E_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_E",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.2621,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_E_2",
+      "parent": "Robe_E_1",
+      "chain": "Robe_E",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2525,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_E_3",
+      "parent": "Robe_E_2",
+      "chain": "Robe_E",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.2571,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_E_4",
+      "parent": "Robe_E_3",
+      "chain": "Robe_E",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.2538,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_F_1",
+      "parent": "mixamorig:Hips",
+      "chain": "Robe_F",
+      "group": "Robe",
+      "index": 0,
+      "length": 0.2637,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_F_2",
+      "parent": "Robe_F_1",
+      "chain": "Robe_F",
+      "group": "Robe",
+      "index": 1,
+      "length": 0.2533,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_F_3",
+      "parent": "Robe_F_2",
+      "chain": "Robe_F",
+      "group": "Robe",
+      "index": 2,
+      "length": 0.2531,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    },
+    {
+      "name": "Robe_F_4",
+      "parent": "Robe_F_3",
+      "chain": "Robe_F",
+      "group": "Robe",
+      "index": 3,
+      "length": 0.2536,
+      "stiffness": 0.08,
+      "damping": 0.2,
+      "gravity": 0.9,
+      "radius": 0.05,
+      "maxAngle": 40
+    }
+  ],
+  "extraBones": [
+    {
+      "name": "Elite_HaloSpin",
+      "parent": "mixamorig:Head",
+      "role": "spin",
+      "axis": "y",
+      "degPerSec": 28.0,
+      "module": "Elite_Halo"
+    }
+  ],
+  "elite": {
+    "defaultOn": false,
+    "modules": [
+      "Elite_Halo"
+    ],
+    "spinBone": "Elite_HaloSpin",
+    "degPerSec": 28.0,
+    "scaleMultiplier": 1.1,
+    "emissionMultiplier": 2.0,
+    "opening": 75,
+    "openingDir": 180,
+    "centerZ": 2.05
+  },
+  "t4": null,
+  "colliders": [
+    {
+      "bone": "mixamorig:LeftUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:RightUpLeg",
+      "radius": 0.11
+    },
+    {
+      "bone": "mixamorig:LeftLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:RightLeg",
+      "radius": 0.15
+    },
+    {
+      "bone": "mixamorig:LeftFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:RightFoot",
+      "radius": 0.13
+    },
+    {
+      "bone": "mixamorig:Hips",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine1",
+      "radius": 0.21
+    },
+    {
+      "bone": "mixamorig:Spine2",
+      "radius": 0.24
+    }
+  ],
+  "shieldFrames": [],
+  "totals": {
+    "tris": 11792,
+    "visible": {
+      "base_T0": 11162,
+      "base_T3": 11162,
+      "base_T4": 11162
+    },
+    "bones": 77,
+    "materials": 2
+  },
+  "restDrift": 0.0,
+  "source": {
+    "spec": "Tools/AssetStudio/specs/characters/boss_keeper.json",
+    "base": "ArtSource/Hero/hero_base.blend"
+  }
+}
