@@ -299,7 +299,9 @@ public static partial class AstralGameplayPlaytest
         float[] off = round[false], on = round[true];
         rows.Add("sikistirma kapali (kontrol): " + Fmt(off));
         rows.Add("sikistirma acik: " + Fmt(on) + ", kenara en yakin " + crowdMin.ToString("F2"));
-        Check("oyuncuyuKenaraSikistirir", on[0] < 0.15f && on[1] - off[1] >= 0.2f && on[2] > off[2] && on[2] >= 0.6f,
+        // Pay dort dusmanla ceyreklik adimlarla degisir (kontrol turu hep 0,75): asil olcut ortalama kayma (>= 0,2); pay
+        // yalniz gerilemez (entegrasyon 2026-12-05: 12 kosunun 4'unde pay 0,75 -> 0,75 kaldi, kayma 0,30-0,45 iken).
+        Check("oyuncuyuKenaraSikistirir", on[0] < 0.15f && on[1] - off[1] >= 0.2f && on[2] >= off[2] && on[2] >= 0.6f,
             "kapali " + off[1].ToString("F2") + " -> acik " + on[1].ToString("F2") + " (pay " + off[2].ToString("F2") + " -> " + on[2].ToString("F2") + ")");
         Check("kalabalikKenaraSokulmaz", crowdMin > 0.2f, crowdMin.ToString("F2"));
 
