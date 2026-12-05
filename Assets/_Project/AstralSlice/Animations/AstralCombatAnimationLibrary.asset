@@ -60,6 +60,8 @@ MonoBehaviour:
     set: {fileID: 11400000, guid: bd1febb12a8a0c94cbff462bbd2d26bc, type: 2}
   - enemyKey: Enemy_Melee
     set: {fileID: 11400000, guid: 1d10a8ba4168c5545b7981f0a29d1272, type: 2}
+  - enemyKey: Enemy_OrsParcasi
+    set: {fileID: 11400000, guid: fcfa5080a4bdea74a9a3fa17364d20e3, type: 2}
   - enemyKey: Enemy_Resonator
     set: {fileID: 11400000, guid: d33da50e4c7f4cc458295120044db29d, type: 2}
   - enemyKey: Enemy_ShadowDemon

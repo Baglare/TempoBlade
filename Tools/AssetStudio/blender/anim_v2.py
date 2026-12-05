@@ -767,7 +767,12 @@ def solve(stage, spec, weapon_override=None):
         k = (clip, wid)
         if k not in stage.solved:
             keep = list(stage.objs)
-            solve(stage, find_spec(clip), wid)
+            other = find_spec(clip)
+            # Kopru klibi kopruyu kuranin karakteriyle cozulur: oyunda o karakter ayni klibi kendi govdesiyle oynar
+            # (Ors Parcasi, Boss setindeki beklemeyi enemy_anvil govdesiyle oynar).
+            if spec.get("character") and other.get("character") and other["character"] != spec["character"]:
+                other = dict(other, character=spec["character"])
+            solve(stage, other, wid)
             for o in [o for o in stage.objs if o not in keep]:
                 bpy.data.objects.remove(o)
             stage.objs = keep

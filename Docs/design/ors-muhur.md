@@ -40,7 +40,35 @@ Yer tutucu "Kırık Kalıp" kalktı. Veri kalıcı yerinde, GUID'ler korunarak t
 - Tarif: `Tools/AssetStudio/specs/characters/enemy_anvil.json`. Fabrikaya `sledge` silah türü eklendi (`char_head.py`).
 - Tam üretim ikinci denemede denetimden geçti: 9,6 bin üçgen, 0 hata, 0 uyarı. İlk deneme yalnız "düşmanda silah nesnesi yok" denetimine takıldı; bu yüzden balyoz eklendi.
 - Önizleme: `D:/TempoBladeStudio/work/character/enemy_anvil/taslak.png`.
-- Gövde `CharacterVisualCatalog`'a `OrsParcasi` türüyle girer. Animasyon, `Enemy_Boss` prefab'ının canlı iskeletinden aktarılır. Örs'e özel klip üretilmedi (§5).
+- Gövde `CharacterVisualCatalog`'a `OrsParcasi` türüyle girer. Animasyon, `Enemy_Boss` prefab'ının canlı iskeletinden aktarılır.
+- Bu işten önce Örs, `Enemy_Boss` setini değil, varsayılan seti (`EnemySet_Default`) kullanıyordu. Kütüphanede `Enemy_OrsParcasi` bağı yoktu. Önceki sürümdeki "Boss setiyle oynar" yazısı yanlıştı.
+
+### Klipler (Asset Studio V2, 2026-12-05)
+Örs'ün kendi seti `AstralEnemySet_OrsParcasi`'dır. Yedeği Boss setidir (`setFallback: "Boss"`). Bekleme, yürüyüş, koşu ve darbe tepkisi Boss'un V2 kliplerinden gelir; aşağıdaki üç klip Örs'ündür.
+- **Çekiç kalkışı** (`Enemy_OrsParcasi_Overhead`, Overhead, 0,75 / 0,14 / 0,45 sn). Kalkış iki aşamalıdır:
+  - Önce balyoz kulak hizasına kalkar (hazırlığın %30'u).
+  - Sonra kol tam uzar, gövde geriye kemerlenir ve sol eldiven oyuncuyu gösterir. Balyoz tepede asılı bekler.
+  - Hangi darbe nereden başlar:
+    - `anvil_heavy` ve `anvil_crimson` klibi baştan oynar.
+    - `anvil_next` aynı klibin omuz aşamasından başlar (`variants`, `fromWindup: 0.3`). Kısa kalkış, hafif darbe demektir.
+  - Sürücü, kalan hazırlığı her darbenin planlı uyarı süresine sığdırır.
+- **Sendeleme** (`Enemy_OrsParcasi_Stagger`, 1,6 sn = `AnvilStaggerSeconds`). Vurulmuş örs gibi çınlar:
+  - Önce geriye sarsılır, gövde sönen kısa titremelerle sallanır.
+  - Sonra dize çöker. Üst yüz ve Fay çatlakları kameraya döner: açık olduğu buradan okunur.
+  - Balyoz yere sarkar, sol eldiven dize dayanır, son çeyrekte kalkar.
+- **Faz geçişi** (`Enemy_OrsParcasi_PhaseShift`, 2 sn, yeni `StanceKind.PhaseShift`). Kızıl darbeyi önceden çalar:
+  - Yere iki hızlı vuruş (tak, tak), tam kalkış ve askıda bekleyiş.
+  - Ardından geç gelen üçüncü, ağır vuruş: kızıl darbenin uyumsuz kapanışı.
+  - Sonra balyozun üstüne eğilip titrer ve doğrulur.
+  - `EnemyBoss.OnPhaseBegan` olayıyla oynar. Sürücü klibin hızını senaryolu aranın süresine eşitler.
+- Tarifler: `Tools/AssetStudio/specs/moves/enemies/Enemy_OrsParcasi_Overhead.json` ve `specs/stances/enemies/Enemy_OrsParcasi_{Stagger,PhaseShift}.json`. Üçü de fabrika kabulünden geçti.
+- Önizleme: `Docs/AssetStudio/onizleme/hamleler/Enemy_OrsParcasi_*/` (depoya girmez).
+- Altyapı eklentileri:
+  - `CombatAnimationSetSO.fallback`: set zinciri, en çok 4 adım.
+  - `AttackAnimationEntry.startNormalized`.
+  - Saldırı kimliğindeki `#n` eki eşleşmede yok sayılır.
+  - Köprü klibi, köprüyü kuran karakterin gövdesiyle çözülür (`anim_v2.py`).
+  - Alanların anlamı: `Docs/AssetStudio/ANIMASYON_FABRIKASI.md`, "Tarif alanları".
 
 ## 2. Mühürlü elit (§3.2 A)
 
@@ -83,6 +111,16 @@ Bütün Unity koşuları izole kopyada, kilitle ve sırayla yapıldı; ürün ad
 
 **Sonuçlar (son hâl, 2026-12-05):** derleme 0 hata. OmurgaHarness 949/949 (Örs ve Mühür testleri `Tools/OmurgaHarness/OrsMuhurTests.cs`). OverhaulHarness 5356/5356. İzole Unity: `orsmuhur` 43/43 art arda iki koşuda (`h3a-orsmuhur-7`, `-8`); `oyun` 71/71 ve `odalar` 219/219 (`h3a-oyun-2`, `h3a-odalar-2`). Örnek ölçüm (`h3a-orsmuhur-7`): darbe aralıkları plandan en çok 0,005 sn sapar; kalp ışıkları 151/151 karede sayacı gösterir; iki darbe Kusursuz Parry'lenir ve Örs sendeler, sonraki iki isabet sayılmaz; faz 2 planı `H0,55 · H0,36 · K0,60` (son darbe kızıl).
 
+**Klip işinden sonra (2026-12-05):**
+- Derleme 0 hata. OmurgaHarness 1457/1457, OverhaulHarness 5356/5356.
+- İzole Unity, katalog yeniden kurularak:
+  - `orsmuhur` 52/52, art arda iki koşuda (`orsklip-orsmuhur`, `orsklip2-orsmuhur`).
+  - `bosslar` 132/132.
+- Ölçümler (`orsklip2`):
+  - Hafif darbelerin 9/9'unda çekiç klibi 0,17'den başlar. Ağır ve kızıl darbelerin 4/4'ü baştan başlar.
+  - Sendelemenin iki ölçüm anında da `Enemy_OrsParcasi_Stagger` oynar.
+  - Faz arasının 310/341 karesinde (%91) faz geçişi klibi oynar. Geri kalanı giriş geçişi ve klibin %92'de bırakılmasıdır.
+
 **`orsmuhur` neyi ölçer** (`AstralGameplayPlaytest.OrsMuhur.cs`, `-tbOrsMuhur`). Koşu Hub'dan başlar; ilk oda temizlenir.
 - **Örs (Room_MiniBoss):**
   - Ritim: oyuncu 0/0,55/1,1 sn'de vurur.
@@ -92,6 +130,12 @@ Bütün Unity koşuları izole kopyada, kilitle ve sırayla yapıldı; ürün ad
   - Perfect Parry: bütün darbeler Kusursuz Parry'lenince Örs sendeler; sonraki iki isabet sayılmaz.
   - Ağır tek isabet tek yavaş ağır darbe verir. Yoldaş isabeti planın hedefini değiştirir.
   - Faz 2: plan +1 kızıl darbe, son sırada ve Parry'lenemez.
+  - Klipler:
+    - Set denetimi: Örs'ün kendi seti var, yedeği Boss seti; bekleme V2'den geliyor.
+    - Uyarı anında `anvil_next` çekiç klibini %10'un ötesinden başlatır; ağır ve kızıl darbe baştan başlatır.
+    - Sendelemenin başında ve 0,55 sn sonra sendeleme klibi oynar.
+    - Faz arasının en az %75'inde faz geçişi klibi oynar.
+    - Ekran görüntüleri: `h3a_ors_klip_agirKalkis`, `h3a_ors_sendeledi`, `h3a_ors_klip_fazGecisi`.
 - **Mühür (Melee elitler):**
   - Armağan yokken mühür yok. Armağan verilince doğru Mühürdar mühürlenir; son armağan değişince mühür de değişir.
   - TempoPedia bayrağı.
@@ -110,12 +154,20 @@ Bütün Unity koşuları izole kopyada, kilitle ve sırayla yapıldı; ürün ad
 - **Gerçek Gard yolu oyunda denenmedi.** Örs mührünün gard baskısı yalnız maliyet çarpanıyla ölçüldü.
 - **Kuyu çekişinin Dash muafiyeti denenmedi.**
 - **Yoldaş hedeflemesi yalnız veri.** Darbeler hâlâ oyuncuya gider; 3C bağlar.
-- **Örs'e özel klip yok.** Gövde `Enemy_Boss` setindeki kliplerle oynar. Çekiç kalkışı, sendeleme ve faz geçişi için klip üretilmedi.
+- **Örs klipleri: bilinen sınırlar ve riskler.**
+  - **Çekiç darbesi gövdeyi fazla öne eğer.** Eğiklik büyük ölçüde donör klipten (Slash1) gelir. İkinci denemede azaldı ama hâlâ belirgin. Üçüncü deneme kullanılmadı.
+  - **Tepedeki bekleyişte el balyozu 12–14 cm ıskalar.** Ölçüm Blender'da yapıldı.
+  - **Kızıl darbe, ağır darbeyle aynı kalkışı kullanır.** Farkı kırmızı uyarı ve kalp sesi taşır. Ayrı bir kızıl duruş yok.
+  - **Sendeleme klibi Örs'ün her sersemlemesinde oynar.** Yalnız kusursuz zincir sonunda değil; sürücü sersemlemeyi ayırt etmez.
+  - **Baş duruşun (`anvil`) kendi klibi yok.** Bu duruşta Boss beklemesi oynar.
+  - **Çınlama titremesi küçüktür.** İzometrik kameradan seçilmeyebilir.
+  - **Faz geçişindeki üç vuruş sesle eşlenmedi.** Klibin ritmi `AnvilHeartSound`'a bağlı değildir.
+  - **Klipler elle oynanarak izlenmedi.** Test yalnız hangi klibin hangi durumda oynadığını ölçer.
 - **Okunurluk elle oynanarak denenmedi.** Kalp ritmi ölçüldü; oyuncunun gerçekten "kendi ritmini duyup duymadığı" bilinmiyor. Tasarımın ilk riski bu: saldırgan oyuncuyu cezalandırıyor gibi gelebilir.
 - **Performans ölçülmedi; build alınmadı.**
 
 ## 6. Kararlar (kullanıcı, 2026-12-05)
 1. **Oranlar kalır:** elit odası 0,5 (ilk elit hep), savaş odası 0,25. Oynanışta yine denetlenir (3E).
 2. **Ritim sesle de verilir:** `AnvilHeartSound`. Kalp döngüsündeki her atış duyulur: alçak bir gümleme ve üstünde ince bir örs çınlaması. Her biriken isabet atışı bir yarım ton yükseltir; dolu sayaç kulağa ısınmış gelir. Faz 2'de kızıl darbe bekliyorsa döngü son atıştan 0,3 sn sonra uyumsuz, boğuk bir vuruşla kapanır. Zincir ve sendeleme sırasında kalp susar. Ses kodla üretilir. *Risk:* sürekli çalan kalp, uzun dövüşte kulağı yorabilir; oyunda dinlenmedi.
-3. **Örs klipleri ayrı iş:** çekiç kalkışı, sendeleme ve faz geçişi klipleri ayrı üretilecek (henüz başlamadı).
+3. **Örs klipleri ayrı iş:** çekiç kalkışı, sendeleme ve faz geçişi klipleri üretildi ve oyuna bağlandı (2026-12-05, §1 Klipler).
 4. **Kızıl darbe hasarı ×1,3 kalır.** Oynanışta yine denetlenir (3E).

@@ -98,6 +98,7 @@ public class EnemyAnimatorDriver : MonoBehaviour
         enemy.OnDefensePose += HandleDefensePose;
         EnemyBase.OnEnemyCombatAction += HandleCombatAction;
         BladeClash.OnClashResolved += HandleClash;
+        if (enemy is EnemyBoss boss) boss.OnPhaseBegan += HandlePhase;
         subscribed = true;
         lastPos = enemy.transform.position;
     }
@@ -113,6 +114,7 @@ public class EnemyAnimatorDriver : MonoBehaviour
         enemy.OnDefensePose -= HandleDefensePose;
         EnemyBase.OnEnemyCombatAction -= HandleCombatAction;
         BladeClash.OnClashResolved -= HandleClash;
+        if (enemy is EnemyBoss boss) boss.OnPhaseBegan -= HandlePhase;
         subscribed = false;
     }
 
@@ -267,11 +269,13 @@ public class EnemyAnimatorDriver : MonoBehaviour
         ForeseenAt = Time.time;
         if (entry != null)
         {
-            // Darbe ani (klipte impactNormalized) uyari bitisine denk gelsin.
-            float speed = Mathf.Clamp(entry.clip.length * entry.impactNormalized / until * Mathf.Max(0.1f, entry.speed), 0.35f, 4f);
+            // Darbe ani (klipte impactNormalized) uyari bitisine denk gelsin. Klip ortadan basliyorsa (startNormalized; Ors'un
+            // hafif darbesi omuz kalkisindan) yalniz kalan hazirlik uyariya sigdirilir.
+            float start = Mathf.Clamp(entry.startNormalized, 0f, entry.impactNormalized * 0.9f);
+            float speed = Mathf.Clamp(entry.clip.length * (entry.impactNormalized - start) / until * Mathf.Max(0.1f, entry.speed), 0.35f, 4f);
             bool played = HeroAnimatorDriver.StanceLayerActive
-                ? clipPlayer.PlayInertial(entry.clip, speed, Mathf.Min(0.16f, until * 0.35f), 0.22f, 0.86f)
-                : clipPlayer.Play(entry.clip, speed, 0.08f, 0.16f, 0.9f);
+                ? clipPlayer.PlayInertial(entry.clip, speed, Mathf.Min(0.16f, until * 0.35f), 0.22f, 0.86f, start)
+                : clipPlayer.Play(entry.clip, speed, 0.08f, 0.16f, 0.9f, start);
             if (played) return;
         }
 
@@ -338,6 +342,19 @@ public class EnemyAnimatorDriver : MonoBehaviour
                 clipPlayer.PlayReaction(ClashReaction.Stagger, intensity); break;
             case EnemyDefensePose.Armored: clipPlayer.PlayReaction(ClashReaction.Bind, 0.8f * intensity); break;
         }
+    }
+
+    /// <summary>
+    /// Boss faz gecisi (senaryolu ara): sette faz gecisi klibi varsa aranin suresine esitlenip oynar (Ors Parcasi). Yoksa
+    /// eski davranis (klip yok).
+    /// </summary>
+    private void HandlePhase(int phase, float seconds)
+    {
+        if (animator == null || enemy == null || enemy.IsDying || clipPlayer == null) return;
+        var entry = FindStance(StanceKind.PhaseShift);
+        if (entry == null) return;
+        float speed = Mathf.Clamp(entry.clip.length / Mathf.Max(0.1f, seconds) * Mathf.Max(0.1f, entry.speed), 0.5f, 2f);
+        clipPlayer.PlayInertial(entry.clip, speed, 0.12f, 0.3f, 0.92f);
     }
 
     private void HandleDamage(float amount)

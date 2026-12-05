@@ -67,6 +67,9 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
     private readonly ControlFatigue fatigue = new ControlFatigue();
     private BossIdentity identity = BossIdentity.Auto;
 
+    /// <summary>Faz gecisi basladi (yeni faz sirasi, senaryolu aranin suresi sn). Gorunum (faz gecisi klibi) buna baglanir.</summary>
+    public event System.Action<int, float> OnPhaseBegan;
+
     /// <summary>Giris ve faz gecisi senaryolu aradir (perk savas hedefi zamanlayicilari durur).</summary>
     public override bool IsInScriptedPause => !dead && Time.time < scriptedUntil;
     public bool AllowParryExecute => false;
@@ -276,6 +279,7 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
         scriptedUntil = Time.time + PhaseTransitionSeconds + scriptExtra;
         phaseStartedAt = scriptedUntil;
         Motor.Halt();
+        OnPhaseBegan?.Invoke(phaseIndex, PhaseTransitionSeconds + scriptExtra);
         if (weaponArcVisual != null && CurrentKeepsDistance) weaponArcVisual.SetVisible(false);
         if (script == null || script.ShowsPhaseLine(phaseIndex)) Say(PhaseLine(phaseIndex));
         CombatCallout.Show(CalloutCatalog.BossPhase, transform.position + Vector3.up * 2f, (phaseIndex + 1) + ". AŞAMA");

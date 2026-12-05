@@ -45,7 +45,9 @@ public enum StanceKind
     /// <summary>Yuruyus dongusu; kosuyla temas pencerelerinden eslenir (tb.stance/1 "walk", strideSpeed zorunlu).</summary>
     Walk = 9,
     /// <summary>Yuruyusle kosu arasi genisse hizli yuruyus (tb.stance/1 "walkFast", strideSpeed zorunlu).</summary>
-    WalkFast = 10
+    WalkFast = 10,
+    /// <summary>Boss faz gecisi (senaryolu ara; tb.stance/1 "phaseShift"). Surucu klibi aranin suresine esitler.</summary>
+    PhaseShift = 11
 }
 
 /// <summary>Bir silah turunun ya da dusmanin durus katmani klibi (yalniz dilim setlerinde dolu).</summary>
@@ -100,6 +102,8 @@ public class AttackAnimationEntry
     public float speed = 1f;
     [Tooltip("Klipte darbenin geldigi an (0-1). Saldiri suresi buna gore hizalanir.")]
     [Range(0.05f, 0.95f)] public float impactNormalized = 0.45f;
+    [Tooltip("Klibin basladigi an (0-1, darbeden once). 0 = bastan. Ayni klibin kisa kalkisli kullanimi icin (Ors: hafif darbe).")]
+    [Range(0f, 0.9f)] public float startNormalized = 0f;
 }
 
 /// <summary>Bir carpisma/kesilme tepkisinin klibi (yoksa prosedurel poz kullanilir).</summary>
@@ -130,9 +134,24 @@ public class CombatAnimationSetSO : ScriptableObject
     public List<StanceAnimationEntry> stances = new List<StanceAnimationEntry>();
     [Tooltip("Baglamsal savunma klipleri (2D). Bos = her savunmada genel Parry klibi.")]
     public List<DefenseAnimationEntry> defenses = new List<DefenseAnimationEntry>();
+    [Tooltip("Bu sette olmayan klipler icin bakilan set (or. Ors Parcasi -> Boss: govde ayni iskeleti izler). Bos = yok.")]
+    public CombatAnimationSetSO fallback;
+
+    private const int FallbackDepth = 4;
+
+    private CombatAnimationSetSO Fallback(int depth) => depth < FallbackDepth && fallback != null && fallback != this ? fallback : null;
 
     /// <summary>Savunma hareketinin klibi: once bireysel silah anahtari, sonra turun geneli. Yoksa null (genel Parry).</summary>
-    public DefenseAnimationEntry FindDefense(string move, string weaponKey = null)
+    public DefenseAnimationEntry FindDefense(string move, string weaponKey = null) => FindDefense(move, weaponKey, 0);
+
+    private DefenseAnimationEntry FindDefense(string move, string weaponKey, int depth)
+    {
+        DefenseAnimationEntry own = FindOwnDefense(move, weaponKey);
+        CombatAnimationSetSO fb = own == null ? Fallback(depth) : null;
+        return fb != null ? fb.FindDefense(move, weaponKey, depth + 1) : own;
+    }
+
+    private DefenseAnimationEntry FindOwnDefense(string move, string weaponKey)
     {
         DefenseAnimationEntry generic = null;
         if (defenses == null || string.IsNullOrEmpty(move)) return null;
@@ -147,7 +166,16 @@ public class CombatAnimationSetSO : ScriptableObject
     }
 
     /// <summary>Durus klibi: once bireysel silah anahtari, sonra turun genel klibi. Yoksa null (mevcut davranis).</summary>
-    public StanceAnimationEntry FindStance(StanceKind kind, string weaponKey = null)
+    public StanceAnimationEntry FindStance(StanceKind kind, string weaponKey = null) => FindStance(kind, weaponKey, 0);
+
+    private StanceAnimationEntry FindStance(StanceKind kind, string weaponKey, int depth)
+    {
+        StanceAnimationEntry own = FindOwnStance(kind, weaponKey);
+        CombatAnimationSetSO fb = own == null ? Fallback(depth) : null;
+        return fb != null ? fb.FindStance(kind, weaponKey, depth + 1) : own;
+    }
+
+    private StanceAnimationEntry FindOwnStance(StanceKind kind, string weaponKey)
     {
         StanceAnimationEntry generic = null;
         if (stances == null) return null;
@@ -163,9 +191,23 @@ public class CombatAnimationSetSO : ScriptableObject
 
     /// <summary>
     /// En iyi eslesen saldiri klibi. Oncelik: ayni hareket + kimlik + kombo adimi &gt; ayni hareket &gt; yakin hareket.
-    /// Ayni puanda birden cok klip varsa <paramref name="variant"/> ile sirayla secilir.
+    /// Ayni puanda birden cok klip varsa <paramref name="variant"/> ile sirayla secilir. Yedek set varsa: bu setin ayni
+    /// hareketi &gt; yedegin ayni hareketi &gt; bu setin yakin hareketi &gt; yedegin yakin hareketi.
     /// </summary>
-    public AttackAnimationEntry FindAttack(AttackMotion motion, string attackId, int comboStep, int variant = 0)
+    public AttackAnimationEntry FindAttack(AttackMotion motion, string attackId, int comboStep, int variant = 0) =>
+        FindAttack(motion, attackId, comboStep, variant, 0);
+
+    private AttackAnimationEntry FindAttack(AttackMotion motion, string attackId, int comboStep, int variant, int depth)
+    {
+        AttackAnimationEntry own = FindOwnAttack(motion, attackId, comboStep, variant);
+        CombatAnimationSetSO fb = Fallback(depth);
+        if (fb == null || (own != null && own.motion == motion)) return own;
+        AttackAnimationEntry other = fb.FindAttack(motion, attackId, comboStep, variant, depth + 1);
+        if (other != null && other.motion == motion) return other;
+        return own ?? other;
+    }
+
+    private AttackAnimationEntry FindOwnAttack(AttackMotion motion, string attackId, int comboStep, int variant)
     {
         AttackAnimationEntry best = null;
         int bestScore = int.MinValue, ties = 0;
@@ -207,7 +249,8 @@ public class CombatAnimationSetSO : ScriptableObject
 
         if (!string.IsNullOrEmpty(e.attackId))
         {
-            if (!string.Equals(e.attackId, attackId, StringComparison.OrdinalIgnoreCase)) return int.MinValue;
+            // Boss hamle kimliginin tekrar eki ("anvil_next#2") eslesmeyi bozmaz.
+            if (!string.Equals(e.attackId, StripRepeat(attackId), StringComparison.OrdinalIgnoreCase)) return int.MinValue;
             score += 50;
         }
 
@@ -252,11 +295,21 @@ public class CombatAnimationSetSO : ScriptableObject
         }
     }
 
-    public ReactionAnimationEntry FindReaction(ClashReaction reaction)
+    private static string StripRepeat(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return id;
+        int k = id.IndexOf('#');
+        return k < 0 ? id : id.Substring(0, k);
+    }
+
+    public ReactionAnimationEntry FindReaction(ClashReaction reaction) => FindReaction(reaction, 0);
+
+    private ReactionAnimationEntry FindReaction(ClashReaction reaction, int depth)
     {
         for (int i = 0; i < reactions.Count; i++)
             if (reactions[i] != null && reactions[i].reaction == reaction && reactions[i].clip != null)
                 return reactions[i];
-        return null;
+        CombatAnimationSetSO fb = Fallback(depth);
+        return fb != null ? fb.FindReaction(reaction, depth + 1) : null;
     }
 }

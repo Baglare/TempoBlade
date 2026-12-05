@@ -76,6 +76,19 @@ public class CombatAnimationPlayer : MonoBehaviour
     /// <summary>Su an veriyle gelen bir klip oynuyor mu.</summary>
     public bool IsPlayingClip => clipPlaying;
 
+    /// <summary>Oynayan eylem klibi (yoksa null). Olcum ve test icin.</summary>
+    public AnimationClip CurrentClip => clipPlaying && activeSlot >= 0 && slots[activeSlot].IsValid() ? slots[activeSlot].GetAnimationClip() : null;
+
+    /// <summary>Oynayan eylem klibinin ani (0-1; yoksa -1). Olcum ve test icin.</summary>
+    public float CurrentClipNormalized
+    {
+        get
+        {
+            AnimationClip c = CurrentClip;
+            return c != null && c.length > 0f ? (float)(slots[activeSlot].GetTime() / c.length) : -1f;
+        }
+    }
+
     private void Awake()
     {
         if (animator == null) animator = GetComponentInChildren<Animator>(true);

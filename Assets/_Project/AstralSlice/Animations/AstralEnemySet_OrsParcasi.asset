@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d6b7fc5fd644154aaa3f7f04fe998c3, type: 3}
+  m_Name: AstralEnemySet_OrsParcasi
+  m_EditorClassIdentifier: Assembly-CSharp::CombatAnimationSetSO
+  label: 'Astral dilimi: OrsParcasi'
+  attacks:
+  - motion: 3
+    attackId: 
+    comboStep: -1
+    clip: {fileID: 6311700396868855683, guid: e455acf937dc50840a9edfae7650361f, type: 3}
+    speed: 1
+    impactNormalized: 0.5625
+    startNormalized: 0
+  - motion: 3
+    attackId: anvil_next
+    comboStep: -1
+    clip: {fileID: 6311700396868855683, guid: e455acf937dc50840a9edfae7650361f, type: 3}
+    speed: 1
+    impactNormalized: 0.5625
+    startNormalized: 0.16875
+  reactions: []
+  stances:
+  - kind: 11
+    weaponKey: 
+    clip: {fileID: -3816814552052864179, guid: cd7719a6b761cc4448b19e0e5445d7f3, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  - kind: 6
+    weaponKey: 
+    clip: {fileID: -5660902078214633471, guid: c6b819f7d1ce3d4419351af317cee294, type: 3}
+    speed: 1
+    strideSpeed: 4
+    contactLeft: {x: 0, y: 0}
+    contactRight: {x: 0, y: 0}
+  defenses: []
+  fallback: {fileID: 11400000, guid: 21f31f30e4822ff41952cf20986a35c6, type: 2}

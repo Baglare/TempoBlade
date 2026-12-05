@@ -150,7 +150,10 @@ Referans hareket de `mixamorig:` kemik adları ve T-poz dinlenmeyle donör olara
 | `gait` | `{speed, contact, center, lift, ampMax}`: zemin hızı (m/sn), basma süresi (sn), basma merkezi (m), salınım kaldırması (m), adım büyütme sınırı |
 | `lead` | `off`: vuran bıçak sol eldekidir, ölçüm ondan yapılır |
 | `style` | `chain`, `carry`, `gaze`, `gazePitch`, `armLag`, `rootComp`, `breath`, `refWeight`, `edge` |
-| `tb.stance/1` | `kind` (`idle`, `run`, `walk`, `walkFast`, `sprint`, `sprintFast`, `parry`, `dash`, `hit`, `guard`, `stagger`, `clash`), `timing {length, fps, loop}`, `contactAt`, `reaction`; anahtarlarda `at` 0–1 oranıdır. Manifestte `contacts {L, R: [[ilk, son]]}` tam temas pencereleridir (döngü başına saran pencerede ilk > son); `bothFeetAirFrames` yalnız ilk 12 kareyi yazar, temas hesabında kullanılmaz |
+| `setFallback` | Düşman setinin yedeği (ör. `Boss`): sette olmayan duruş, savunma, tepki ve saldırı yedek setten gelir. Bir türün bütün tariflerinde aynı olmalı; köprü yedek seti `AstralEnemySet_<tür>`'den bağlar, bulamazsa hata verir |
+| `variants[]` | Aynı klibin ek saldırı kaydı: `{attackId, fromWindup}`. Klip, hazırlığın `fromWindup` oranından (0–0,9) başlar; sürücü kalan hazırlığı uyarıya sığdırır. Örnek: Örs'ün hafif darbesi çekiç klibinin omuz aşamasından iner |
+| `startFrom`/`endAt` karakteri | Köprü klibi, köprüyü kuran tarifin `character` gövdesiyle çözülür (oyunda o karakter aynı klibi kendi gövdesiyle oynar) |
+| `tb.stance/1` | `kind` (`idle`, `run`, `walk`, `walkFast`, `sprint`, `sprintFast`, `parry`, `dash`, `hit`, `guard`, `stagger`, `clash`, `phaseShift`), `timing {length, fps, loop}`, `contactAt`, `reaction`; anahtarlarda `at` 0–1 oranıdır. Manifestte `contacts {L, R: [[ilk, son]]}` tam temas pencereleridir (döngü başına saran pencerede ilk > son); `bothFeetAirFrames` yalnız ilk 12 kareyi yazar, temas hesabında kullanılmaz |
 
 ## Unity tarafı
 

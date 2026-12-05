@@ -49,6 +49,8 @@ public static class AstralAnimBridge
         VfxTextures.EnsureFolder(folder);
         var heroSets = new SortedDictionary<string, CombatAnimationSetSO>(StringComparer.Ordinal);
         var enemySets = new SortedDictionary<string, CombatAnimationSetSO>(StringComparer.Ordinal);
+        // Tarifteki "setFallback": bu setin olmayan kliplerine bakilan dusman turu (Ors Parcasi -> Boss).
+        var enemyFallbacks = new SortedDictionary<string, string>(StringComparer.Ordinal);
         int attacks = 0, stances = 0, reactions = 0, defenses = 0;
 
         foreach (string file in Directory.GetFiles(ClipRoot, "*.move.json", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal))
@@ -78,6 +80,14 @@ public static class AstralAnimBridge
                 ? Set(enemySets, enemyType, folder + "/AstralEnemySet_" + enemyType + ".asset")
                 : Set(heroSets, weaponType, folder + "/AstralHeroSet_" + weaponType + ".asset");
             string attackId = AssetStudioBridge.Json.Str(data, "attackId") ?? "";
+            var clipSpec = data.TryGetValue("spec", out object specValue) ? specValue as Dictionary<string, object> : null;
+            string fallbackType = AssetStudioBridge.Json.Str(clipSpec, "setFallback");
+            if (enemy && !string.IsNullOrEmpty(fallbackType))
+            {
+                if (enemyFallbacks.TryGetValue(enemyType, out string had) && had != fallbackType)
+                    errors.Add(label + ": setFallback celisiyor (" + had + " / " + fallbackType + ")");
+                else enemyFallbacks[enemyType] = fallbackType;
+            }
 
             string schema = AssetStudioBridge.Json.Str(data, "schema");
             if (schema == "tb.move.manifest/1")
@@ -94,6 +104,25 @@ public static class AstralAnimBridge
                     motion = motion, attackId = attackId, comboStep = -1, clip = clip, speed = 1f, impactNormalized = impact
                 });
                 attacks++;
+                // Tarifteki "variants": ayni klibin baska bir saldiri kimligi icin kalkisin ortasindan baslayan kullanimi
+                // (fromWindup: hazirligin orani; klipte hazirlik bastan darbeye kadardir).
+                foreach (object v in AssetStudioBridge.Json.List(clipSpec, "variants"))
+                {
+                    var variant = v as Dictionary<string, object>;
+                    string variantId = AssetStudioBridge.Json.Str(variant, "attackId");
+                    float from = AssetStudioBridge.Json.Float(variant, "fromWindup", -1f);
+                    if (string.IsNullOrEmpty(variantId) || from < 0f || from >= 0.9f)
+                    {
+                        errors.Add(label + ": variants girdisi gecersiz (attackId ve 0-0,9 fromWindup gerekir)");
+                        continue;
+                    }
+                    set.attacks.Add(new AttackAnimationEntry
+                    {
+                        motion = motion, attackId = variantId, comboStep = -1, clip = clip, speed = 1f, impactNormalized = impact,
+                        startNormalized = from * impact
+                    });
+                    attacks++;
+                }
                 continue;
             }
             if (schema != "tb.stance.manifest/1")
@@ -181,6 +210,14 @@ public static class AstralAnimBridge
             .Select(b => new EnemyAnimationBinding { enemyKey = b.enemyKey, set = b.set }).ToList();
         foreach (KeyValuePair<string, CombatAnimationSetSO> pair in enemySets)
             library.enemySets.Add(new EnemyAnimationBinding { enemyKey = "Enemy_" + pair.Key, set = pair.Value });
+        foreach (KeyValuePair<string, CombatAnimationSetSO> pair in enemySets)
+        {
+            pair.Value.fallback = null;
+            if (!enemyFallbacks.TryGetValue(pair.Key, out string fallbackType)) continue;
+            CombatAnimationSetSO fb = library.EnemySet("Enemy_" + fallbackType);
+            if (fb == null || fb == pair.Value || fb == library.defaultEnemySet) errors.Add(pair.Key + ": yedek set bulunamadi (" + fallbackType + ")");
+            else pair.Value.fallback = fb;
+        }
         // Derin kopya: ortak kurallar ve pozlar paylasilmaz.
         library.clashRules = shared.clashRules.Select(r => JsonUtility.FromJson<ClashRule>(JsonUtility.ToJson(r))).ToList();
         library.reactionPoses = shared.reactionPoses.Select(p => JsonUtility.FromJson<ReactionPose>(JsonUtility.ToJson(p))).ToList();

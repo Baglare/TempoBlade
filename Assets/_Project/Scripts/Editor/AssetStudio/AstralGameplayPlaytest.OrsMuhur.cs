@@ -33,6 +33,23 @@ public static partial class AstralGameplayPlaytest
     private static bool h3aParry;
     private static EnemyBoss h3aBoss;
     private static readonly List<AnvilTally.Hit> h3aPending = new List<AnvilTally.Hit>();
+    // Ors klipleri: uyari aninda oynayan klip ve klibin ani (surucu uyariyi testten once isler).
+    private static readonly List<(string id, string clip, float at01)> h3aClips = new List<(string, string, float)>();
+    private const string OrsHammerClip = "Enemy_OrsParcasi_Overhead";
+    private const string OrsStaggerClip = "Enemy_OrsParcasi_Stagger";
+    private const string OrsPhaseClip = "Enemy_OrsParcasi_PhaseShift";
+
+    private static CombatAnimationPlayer H3aClipPlayer()
+    {
+        EnemyAnimatorDriver d = h3aBoss != null ? h3aBoss.GetComponentInChildren<EnemyAnimatorDriver>(true) : null;
+        return d != null ? d.clipPlayer : null;
+    }
+
+    private static string H3aClipName()
+    {
+        CombatAnimationPlayer cp = H3aClipPlayer();
+        return cp != null && cp.CurrentClip != null ? cp.CurrentClip.name : "";
+    }
 
     private static void H3aOnHit(EnemyBoss b, int count, bool counted, float t)
     {
@@ -66,6 +83,8 @@ public static partial class AstralGameplayPlaytest
         if (i.source != h3aBoss) return;
         float at = Time.time + i.secondsUntilHit;
         h3aTele.Add((at, i.heavy, i.attackId));
+        CombatAnimationPlayer cp = H3aClipPlayer();
+        h3aClips.Add((i.attackId, H3aClipName(), cp != null ? cp.CurrentClipNormalized : -1f));
         // Kusursuz Parry penceresi basistan sonraki 0,08 sn. Yalniz zincir darbeleri (anvil_*): bas hamlesi "anvil" (cekic
         // kalkar) bir darbe degildir; ona basilan bos Parry'nin cezasi sonraki darbelerin basisini yutar.
         if (h3aParry && !i.heavy && i.attackId != null && i.attackId.StartsWith("anvil_")) h3aParryAt.Add(at);
@@ -90,7 +109,7 @@ public static partial class AstralGameplayPlaytest
     private static void H3aClear()
     {
         h3aHits.Clear(); h3aPlans.Clear(); h3aPlanTargets.Clear(); h3aPlanHits.Clear(); h3aBlows.Clear(); h3aEnds.Clear();
-        h3aTele.Clear(); h3aParryAt.Clear(); h3aPending.Clear(); h3aParryLog.Clear();
+        h3aTele.Clear(); h3aParryAt.Clear(); h3aPending.Clear(); h3aParryLog.Clear(); h3aClips.Clear();
     }
 
     private static IEnumerator OrsMuhurScenario()
@@ -190,6 +209,22 @@ public static partial class AstralGameplayPlaytest
         Check("orsSayaciVeKalbi", h3aBoss.Anvil != null && heart != null);
         if (h3aBoss.Anvil == null) yield break;
         ors["govde"] = h3aBoss.GetComponentInChildren<Iso3DVisual>() != null ? h3aBoss.GetComponentInChildren<Iso3DVisual>().name : "yok";
+        // Ors'un kendi seti: uc klip kendinde, gerisi (bekleme, yuruyus, darbe) Boss setinden (yedek).
+        var lib = CombatAnimationLibrarySO.Instance;
+        CombatAnimationSetSO orsSet = lib != null ? lib.EnemySet(ClashChoreography.EnemyKey(h3aBoss)) : null;
+        CombatAnimationSetSO bossSet = lib != null ? lib.EnemySet("Enemy_Boss") : null;
+        var idle = orsSet != null ? orsSet.FindStance(StanceKind.Idle) : null;
+        var stg = orsSet != null ? orsSet.FindStance(StanceKind.Stagger) : null;
+        var phs = orsSet != null ? orsSet.FindStance(StanceKind.PhaseShift) : null;
+        var hammer = orsSet != null ? orsSet.FindAttack(AttackMotion.Overhead, "anvil_heavy", -1) : null;
+        var light = orsSet != null ? orsSet.FindAttack(AttackMotion.Overhead, "anvil_next", -1) : null;
+        ors["set"] = orsSet != null ? orsSet.name + " -> " + (orsSet.fallback != null ? orsSet.fallback.name : "yedek yok") : "yok";
+        Check("orsKlip:kendiSetiBossYedekli", orsSet != null && orsSet != bossSet && bossSet != null && orsSet.fallback == bossSet
+            && idle != null && idle.clip != null && AssetDatabase.GetAssetPath(idle.clip).Contains("/AstralV2/"), ors["set"]);
+        Check("orsKlip:setteUcKlip", stg != null && stg.clip != null && stg.clip.name == OrsStaggerClip && phs != null && phs.clip != null
+            && phs.clip.name == OrsPhaseClip && hammer != null && hammer.clip != null && hammer.clip.name == OrsHammerClip
+            && hammer.startNormalized == 0f && light != null && light.clip == hammer.clip && light.startNormalized > 0.1f,
+            (light != null ? light.startNormalized.ToString("F3") : "-"));
 
         EnemyBoss.OnAnvilHit += H3aOnHit;
         EnemyBoss.OnAnvilPlanned += H3aOnPlanned;
@@ -319,6 +354,12 @@ public static partial class AstralGameplayPlaytest
             {
                 yield return Until(() => h3aBoss.BrainState == EnemyBrainState.Staggered, 1.5);
                 Check("orsPerfect:sendelemeDurumu", h3aBoss.BrainState == EnemyBrainState.Staggered, h3aBoss.BrainState);
+                // Sendeleme klibi: kusursuz zincirin sonunda Ors'un kendi klibi oynar (dize coker, ust yuzu kameraya doner).
+                string stg0 = H3aClipName();
+                yield return Seconds(0.55);
+                string stg1 = H3aClipName();
+                ors["sendelemeKlibi"] = stg0 + " / " + stg1;
+                Check("orsKlip:sendelemeOynar", stg0 == OrsStaggerClip && stg1 == OrsStaggerClip, ors["sendelemeKlibi"]);
                 Shot("h3a_ors_sendeledi");
                 int before = h3aHits.Count;
                 IEnumerator s3 = H3aStrikes(new[] { 0.5f, 0.5f, 0.5f });
@@ -336,6 +377,11 @@ public static partial class AstralGameplayPlaytest
             h3aBoss.AnvilNoteHit(playerId, true);
             yield return Until(() => h3aPlans.Count > p0, 3);
             var heavyPlan = h3aPlans.Count > p0 ? h3aPlans[p0] : null;
+            // Agir darbenin tam kalkisi: uyarinin ortasinda balyoz tepede asili (goruntu).
+            int heavyTele = h3aTele.Count;
+            yield return Until(() => h3aTele.Skip(heavyTele).Any(t => t.id != null && t.id.StartsWith("anvil_heavy")), 4);
+            yield return Seconds(0.5);
+            Shot("h3a_ors_klip_agirKalkis");
             Check("orsAgir:tekYavasAgirDarbe", heavyPlan != null && heavyPlan.Count == 1 && heavyPlan[0].heavy
                 && heavyPlan[0].windup >= h3aBoss.Anvil.Rules.firstHeavy - 1e-3f && !heavyPlan[0].crimson,
                 heavyPlan != null ? heavyPlan.Count + " " + (heavyPlan.Count > 0 ? heavyPlan[0].windup.ToString("F2") : "") : "plan yok");
@@ -355,7 +401,19 @@ public static partial class AstralGameplayPlaytest
             h3aBoss.TakeDamage(h3aBoss.MaxHealth * 0.6f);
             yield return Until(() => h3aBoss.AnvilPhase2, 3);
             Check("orsFaz2:gecti", h3aBoss.AnvilPhase2);
-            yield return Until(() => !h3aBoss.IsInScriptedPause, 5);
+            // Faz gecisi klibi senaryolu aranin cogunu kaplar (2 sn; klip %92'de birakilir).
+            int pauseFrames = 0, phaseFrames = 0;
+            bool shotPhase = false;
+            float pause0 = Time.time;
+            for (double tp = EditorApplication.timeSinceStartup; EditorApplication.timeSinceStartup - tp < 5.0 && h3aBoss.IsInScriptedPause;)
+            {
+                pauseFrames++;
+                if (H3aClipName() == OrsPhaseClip) phaseFrames++;
+                if (!shotPhase && Time.time - pause0 > 1.25f) { shotPhase = true; Shot("h3a_ors_klip_fazGecisi"); }
+                yield return null;
+            }
+            ors["fazGecisKlibi"] = phaseFrames + "/" + pauseFrames;
+            Check("orsKlip:fazGecisiOynar", pauseFrames > 0 && phaseFrames >= pauseFrames * 0.75f, ors["fazGecisKlibi"]);
             yield return Seconds(0.3);
             int p2 = h3aPlans.Count, t2 = h3aTele.Count, b2 = h3aBlows.Count;
             PlacePlayerNear(h3aBoss.transform.position, new Vector2(-1.2f, 0f));
@@ -380,6 +438,16 @@ public static partial class AstralGameplayPlaytest
             var blows2 = h3aBlows.Skip(b2).ToList();
             Check("orsFaz2:kizilSondaParrylenemez", crimsonTele.Count == 1 && crimsonTele[0].heavy && blows2.Count > 0 && blows2.Last().crimson,
                 crimsonTele.Count + " kizil uyari");
+            // Cekic kalkisi: her darbe uyarisi Ors'un cekic klibini oynatir; hafif darbe omuz kalkisindan, agir ve kizil bastan.
+            var anvilClips = h3aClips.Where(c => c.id != null && c.id.StartsWith("anvil_")).ToList();
+            var lightClips = anvilClips.Where(c => c.id.StartsWith("anvil_next")).ToList();
+            var fullClips = anvilClips.Where(c => c.id.StartsWith("anvil_heavy") || c.id.StartsWith("anvil_crimson")).ToList();
+            ors["darbeKlipleri"] = anvilClips.Select(c => c.id + "=" + c.clip + "@" + c.at01.ToString("F2")).ToList();
+            Check("orsKlip:cekicHafifOmuzdan", lightClips.Count > 0 && lightClips.All(c => c.clip == OrsHammerClip && c.at01 > 0.1f),
+                lightClips.Count(c => c.clip == OrsHammerClip && c.at01 > 0.1f) + "/" + lightClips.Count);
+            Check("orsKlip:cekicAgirVeKizilTamKalkis", fullClips.Count >= 2 && fullClips.Any(c => c.id.StartsWith("anvil_crimson"))
+                && fullClips.All(c => c.clip == OrsHammerClip && c.at01 >= 0f && c.at01 < 0.05f),
+                fullClips.Count(c => c.clip == OrsHammerClip && c.at01 < 0.05f) + "/" + fullClips.Count);
             ors["faz2Plan"] = plan2 != null ? string.Join(",", plan2.Select(b => (b.crimson ? "K" : b.heavy ? "A" : "H") + b.windup.ToString("F2"))) : "";
             ors["sayilmayan"] = h3aBoss.Anvil.Uncounted;
             ors["kizilKalpSesi"] = AnvilHeartSound.Plays(AnvilHeartSound.Kind.Crimson);
