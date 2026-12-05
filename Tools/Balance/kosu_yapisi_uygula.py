@@ -136,8 +136,6 @@ for ad in DUSMAN:
 YER_TUTUCU = [
     # dosya adi, gorunen ad, kaynak profil, govde (EnemySO adi), can, hasar, sinif (0 boss gibi, 2 mini boss), taraf,
     # faz 2 esigi, faz 2 bekleme carpani, faz 1 hamleleri, faz 2 hamleleri (None = kaynaktan)
-    dict(ad="MiniBoss", isim="Kırık Kalıp (yer tutucu)", kaynak="Boss_Yanki", govde="Enemy_BossEcho",
-         can=700, hasar=17, sinif=2, taraf=2, esik=0.5, bekleme=0.75, f1=None, f2=None),
     dict(ad="IlkBuyukBoss", isim="Saniye Bekçisi (yer tutucu)", kaynak="Boss_BuyukSeytan", govde=None,
          can=950, hasar=19, sinif=0, taraf=2, esik=0.6, bekleme=0.75,
          # Buyuk Seytan'dan ayrissin: cagirma yok, gecikmeli vurus ve sicrama ile "zayif ama guclu"
@@ -170,7 +168,9 @@ def hamle_yaml(hamleler):
 
 ECHO = os.path.join(SO, "Enemies", "Route", "Enemy_BossEcho.asset")
 klasor(os.path.join(SO, "Enemies", "YerTutucu"))
-BOSS_GUID = {}
+# Mini boss (Hat 3A): Ors Parcasi elle yazilan kalici veridir (Enemies/MiniBoss/Enemy_OrsParcasi, Bosses/Boss_OrsParcasi;
+# yer tutucu "Kirik Kalip"in GUID'leri korundu). Bu betik ona dokunmaz, yalniz mini boss odasina baglar.
+BOSS_GUID = {"MiniBoss": guid_of(os.path.join(SO, "Enemies", "MiniBoss", "Enemy_OrsParcasi.asset"))}
 for yt in YER_TUTUCU:
     # profil
     kaynak = oku(os.path.join(SO, "Bosses", yt["kaynak"] + ".asset"))

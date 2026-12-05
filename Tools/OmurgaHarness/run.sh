@@ -73,6 +73,9 @@ SRC=(
   "Iliski/HeroineFormChain.cs"
   "Iliski/IliskiDirector.cs"
   "Iliski/NpcConversation.cs"
+  "Enemy/Ors/AnvilTally.cs"
+  "Enemy/StrikeEchoCadence.cs"
+  "Enemy/EliteSealRules.cs"
 )
 RSP="$OUT/build.rsp"
 {
@@ -96,6 +99,7 @@ RSP="$OUT/build.rsp"
   echo "\"$HERE/VahsiDevTests.cs\""
   echo "\"$HERE/IliskiTests.cs\""
   echo "\"$HERE/IliskiKonusmaTests.cs\""
+  echo "\"$HERE/OrsMuhurTests.cs\""
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 

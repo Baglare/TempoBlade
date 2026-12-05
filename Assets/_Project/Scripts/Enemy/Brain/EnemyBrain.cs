@@ -38,6 +38,9 @@ public abstract class EnemyBrain : EnemyBase
     protected Vector2 Aim { get; private set; } = Vector2.right;
     protected AttackDefinition CurrentMove => Machine.Move;
     public EnemyBrainState BrainState => Machine.State;
+    /// <summary>Suren hamle ve nisan (Mühürlü elit yankisi/cekimi okur; yalniz okuma).</summary>
+    public AttackDefinition ActiveMove => Machine.Move;
+    public Vector2 AimDirection => Aim;
 
     /// <summary>
     /// Kisa tereddut (perk ikincil etkisi): yalniz gozlem/konumlanmadayken sonraki KARARI erteler. Hazirlik, taahhut ve
@@ -799,7 +802,8 @@ public abstract class EnemyBrain : EnemyBase
     protected float FairWindupFor(AttackDefinition m)
     {
         float scale = m != null ? Mathf.Max(1f, WindupScale(m)) : 1f;
-        return AttackDefinition.FairWindupSeconds(m, CombatRules.Asset.minWindup, CombatRules.Asset.minHeavyWindup) * scale;
+        float w = AttackDefinition.FairWindupSeconds(m, CombatRules.Asset.minWindup, CombatRules.Asset.minHeavyWindup) * scale;
+        return EliteSeal.WindupFor(this, m, w); // Mühürlü elit (Çatlak Saat): adil taban altina inmez
     }
 
     /// <summary>Hamleyi baslatir (alt siniflar ozel durumlarda dogrudan cagirabilir; karar kurallari yine gecerli).</summary>

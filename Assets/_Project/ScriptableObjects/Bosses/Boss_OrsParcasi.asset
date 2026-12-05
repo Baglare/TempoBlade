@@ -10,38 +10,25 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: aff8e851b2932384bbe5168837929dd4, type: 3}
-  m_Name: Boss_YerTutucu_MiniBoss
+  m_Name: Boss_OrsParcasi
   m_EditorClassIdentifier: Assembly-CSharp::BossProfileSO
-  displayName: "K\u0131r\u0131k Kal\u0131p (yer tutucu)"
+  displayName: "Örs Parçası"
   introLine: 
   phase2Line: 
   deathLine: 
   phase2HealthThreshold: 0.5
-  phase2KeepsDistance: 1
-  phase2CooldownMultiplier: 0.75
+  phase2KeepsDistance: 0
+  phase2CooldownMultiplier: 0.85
   phase1Moves:
-  - type: 0
-    weight: 3
+  - type: 13
+    weight: 20
     minRange: 0
-    maxRange: 2.5
-    recovery: 0.6
+    maxRange: 3
+    recovery: 0.5
     moveCooldown: 0
-    windup: 0.6
-    count: 3
-    radius: 2.5
-    damageMultiplier: 1
-    duration: 1.2
-    summon: {fileID: 0}
-    heavy: 0
-  - type: 1
-    weight: 2
-    minRange: 3
-    maxRange: 99
-    recovery: 0.6
-    moveCooldown: 0
-    windup: 0.6
-    count: 3
-    radius: 2.5
+    windup: 0.3
+    count: 0
+    radius: 0
     damageMultiplier: 1
     duration: 1.2
     summon: {fileID: 0}
@@ -50,39 +37,65 @@ MonoBehaviour:
     weight: 1
     minRange: 0
     maxRange: 3.3
-    recovery: 0.8
-    moveCooldown: 6
-    windup: 0.85
-    count: 3
-    radius: 2.8
-    damageMultiplier: 1.3
+    recovery: 0.9
+    moveCooldown: 7
+    windup: 0.9
+    count: 1
+    radius: 2.6
+    damageMultiplier: 1.1
     duration: 1.2
     summon: {fileID: 0}
     heavy: 1
-  phase2Moves:
-  - type: 2
-    weight: 3
-    minRange: 0
+  - type: 1
+    weight: 1
+    minRange: 3.5
     maxRange: 99
-    recovery: 0.6
-    moveCooldown: 0
-    windup: 0.6
-    count: 3
+    recovery: 0.8
+    moveCooldown: 5
+    windup: 0.7
+    count: 1
     radius: 2.5
     damageMultiplier: 1
     duration: 1.2
     summon: {fileID: 0}
     heavy: 0
-  - type: 3
-    weight: 1.5
-    minRange: 2
-    maxRange: 99
-    recovery: 0.6
+  phase2Moves:
+  - type: 13
+    weight: 20
+    minRange: 0
+    maxRange: 3
+    recovery: 0.45
     moveCooldown: 0
-    windup: 0.5
-    count: 5
-    radius: 2.5
+    windup: 0.3
+    count: 0
+    radius: 0
     damageMultiplier: 1
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 0
+  - type: 4
+    weight: 1.2
+    minRange: 0
+    maxRange: 3.3
+    recovery: 0.8
+    moveCooldown: 5
+    windup: 0.85
+    count: 1
+    radius: 2.8
+    damageMultiplier: 1.25
+    duration: 1.2
+    summon: {fileID: 0}
+    heavy: 1
+  - type: 1
+    weight: 1
+    minRange: 3.5
+    maxRange: 99
+    recovery: 0.7
+    moveCooldown: 4
+    windup: 0.65
+    count: 1
+    radius: 2.5
+    damageMultiplier: 1.1
     duration: 1.2
     summon: {fileID: 0}
     heavy: 0

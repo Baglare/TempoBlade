@@ -116,7 +116,7 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
     /// Yalniz savunmaya hazir boss aktif savunur: acik (saldiri sonrasi aciklik, kirik gard), kirik ve taahhutlu (zincir
     /// adimlari arasi dahil) boss savunmaz.
     /// </summary>
-    protected override bool ActiveDefenseLocked(float now) => !BossStateRules.CanDefend(DefenseState);
+    protected override bool ActiveDefenseLocked(float now) => AnvilBody || !BossStateRules.CanDefend(DefenseState); // Ors savunmaz, sayar
 
     /// <summary>Tekrar kontrol siniri: ard arda Parry/Clash kesmesi kisalir (can hasari degismez).</summary>
     protected override float ScaleControlSeconds(float seconds) => fatigue.Apply(seconds, Time.time, BossR);
@@ -181,6 +181,7 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
     protected override void Update()
     {
         base.Update();
+        AnvilTick(); // Ors Parcasi (EnemyBoss.Anvil)
         if (dead || weaponArcVisual == null) return;
         if (!CurrentKeepsDistance)
             weaponArcVisual.UpdateVisuals(transform.position, Aim, BrainState == EnemyBrainState.Commit, false);

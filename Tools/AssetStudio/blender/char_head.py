@@ -580,7 +580,7 @@ def arm_frame(ctx, side="Left"):
 
 @part("weapon")
 def make_weapon(ctx, mod, p):
-    """Govdeye gomulu dusman silahi. kind: axe | sword | needle | chain | staff | mace | dagger | crossbow | cleaver | shovel | cleaver | shovel. Koken el soketi, z bicak."""
+    """Govdeye gomulu dusman silahi. kind: axe | sword | needle | chain | staff | mace | dagger | crossbow | cleaver | shovel | sledge. Koken el soketi, z bicak."""
     side = p.get("side", "Right")
     o, x, y, z = hand_frame(ctx, side)
     W = ctx.body.wrow({side + "Hand": 1})
@@ -698,6 +698,18 @@ def make_weapon(ctx, mod, p):
             c0 = o + z * (s - 0.08)
             hull_solid(mod, [c0 - z * .11 + d * .02, c0 + z * .10 + d * .02, c0 + d * .105, c0 + z * .05 + d * .085, c0 - z * .05 + d * .075] + [c0 + e * b + d * .03 for b in (-.012, .012)], W, "plate")
         hull_solid(mod, [o + z * (s + .02) + (x * math.cos(a) + y * math.sin(a)) * .03 for a in np.linspace(0, 5.2, 6)] + [o + z * (s + 0.11)], W, "gold")
+    elif k == "sledge":
+        # Kisa sapli demirci balyozu (Ors Parcasi): sap z boyunca, kare bas sapa dik x yonunde; vuran yuzde (+x) isik catlagi.
+        hw, hd, hh = p.get("headWidth", 0.17), p.get("headDepth", 0.08), p.get("headHeight", 0.09)
+        rod(-0.14, s - 0.1, 0.02, 0.018, "leather", 6)
+        rod(-0.17, -0.14, 0.017, 0.026, "plate_dark", 6)
+        zc = s - 0.02
+        box = [L(sx * hw * (0.9 if sx < 0 else 1.0), sy * hd, zc + sz * hh) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+        hull_solid(mod, box, W, p.get("look", "plate_dark"))
+        face = [L(hw + 0.012, sy * hd * 0.82, zc + sz * hh * 0.82) for sy in (-1, 1) for sz in (-1, 1)] + [L(hw, sy * hd * 0.9, zc + sz * hh * 0.9) for sy in (-1, 1) for sz in (-1, 1)]
+        hull_solid(mod, face, W, "plate")
+        crack = np.array([L(hw + 0.014, b, zc + c) for b, c in ((-0.05, 0.06), (-0.01, 0.02), (0.02, 0.03), (0.05, -0.05))])
+        strip(mod, crack, np.repeat(x[None], len(crack), 0), np.repeat(W[None], len(crack), 0), 0.012, 0.003, "glow_violet", taper=True)
     elif k == "crossbow":
         # Agir arbalet (Yatay Goz): kundak bicak yonunde (z), yay kollari el duzlemine dik (y) yatay acilir.
         # Isik yalniz rayda ve kiris ortasinda; uclar altin (Insan tarafi: isik kabin icinde).

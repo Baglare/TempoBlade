@@ -164,6 +164,7 @@ public partial class EnemyBoss
 
     private void ProfileStart()
     {
+        AnvilStart(); // Ors Parcasi sayaci (EnemyBoss.Anvil)
         if (profile == null || !profile.isMirror) return;
         RefreshMirrorReport(true);
         // V3 P8: Insan golgesi oyuncunun saldiri baslangicini dinlemez (girdi okumaz); Adim ritim okumasiyla siyrilmadir.
@@ -172,6 +173,7 @@ public partial class EnemyBoss
     private void OnDestroy()
     {
         DestroyLeapAnchor();
+        AnvilStop();
     }
 
     private EnemyMoveLibrary.BossTuning Tuning => new EnemyMoveLibrary.BossTuning
@@ -242,6 +244,7 @@ public partial class EnemyBoss
             case "chain": case "chain_next": case "chain_last": case "chain_last_heavy": return BossMoveType.ChainStrike;
             case "blood_stance": case "blood_lunge": return BossMoveType.BloodStance;
             case "shadow_dash": return BossMoveType.ShadowDash;
+            case "anvil": case "anvil_next": case "anvil_heavy": case "anvil_crimson": return BossMoveType.AnvilVolley;
             default: return BossMoveType.EchoCombo; // echo, echo_next, echo_last, echo_last_heavy, echo_dash
         }
     }
@@ -311,6 +314,7 @@ public partial class EnemyBoss
             return SummonsAllowed(e) > 0 && HasSummonSpot(move.id, e.summon.prefab);
         }
         if (key == "bullets" || key == "fan") return projectilePrefab != null;
+        if (key == "anvil") return AnvilReady(); // Ors: yalniz kapanmis sayac varken
         return true;
     }
 
@@ -477,6 +481,9 @@ public partial class EnemyBoss
                 }
                 break;
             }
+            case "anvil":
+                AnvilBuildSequence(sfx);
+                break;
         }
     }
 
@@ -521,6 +528,9 @@ public partial class EnemyBoss
                 }
                 break;
             }
+            case "anvil":
+                AnvilCollectSteps(into, sfx);
+                break;
         }
     }
 
@@ -613,6 +623,7 @@ public partial class EnemyBoss
             stepThreat = CurrentThreatId;
             stepMomentum = BossMomentum(Time.time);
             stepRanged = EnemyMoveLibrary.IsRangedMotion(move.motionIndex);
+            AnvilBlowPrepared(move, windup);
         }
         if (isStep)
         {
@@ -827,6 +838,7 @@ public partial class EnemyBoss
     protected override void OnMoveFinished(AttackDefinition move)
     {
         float now = Time.time;
+        AnvilBlowFinished(move); // Ors: darbe sonucu ve zincir sonu
         if (sequence.Count > 0)
         {
             sequenceClock.Touch(now); // adim bitti: siradaki adim bu andan itibaren olculur
@@ -889,6 +901,7 @@ public partial class EnemyBoss
             DelayNextDecision(DelayedStrikePause);
             return;
         }
+        AnvilInterrupted();
         ClearSequence();
         ResetProfileMoveState();
         DelayNextDecision(0.5f); // kendine gelis

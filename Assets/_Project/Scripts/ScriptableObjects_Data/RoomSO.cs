@@ -23,7 +23,6 @@ public class RoomSO : ScriptableObject
     public bool isBossRoom;
     public EncounterType encounterType = EncounterType.Normal;
     public DifficultyTier difficulty = DifficultyTier.Normal;
-    public MiniBossEncounterSO miniBossEncounter;
     [Tooltip("V3 yogunluk turu (Teknik 3-5, Karma 6-10, Kalabalik 10-18 / dalga). Auto: normal oda Karma, elit ve boss oncesi Teknik; nadir kalabalik zari ayrica.")]
     public RoomDensityKind densityKind = RoomDensityKind.Auto;
 

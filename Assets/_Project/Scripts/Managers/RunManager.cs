@@ -5,7 +5,6 @@ public class RunManager : MonoBehaviour
 {
     public static RunManager Instance { get; private set; }
 
-    private readonly HashSet<string> clearedMiniBossEncounterIdsThisRun = new HashSet<string>();
 
     [Header("Run State")]
     public int roomsCleared = 0;
@@ -139,7 +138,6 @@ public class RunManager : MonoBehaviour
         if (EconomyManager.Instance != null)
             EconomyManager.Instance.ResetRunEndGuard(); // yeni run: bitis islemi yeniden yapilabilir
         CurrentRunModifierContext = PactContractService.BuildDefaultRunModifierContext();
-        clearedMiniBossEncounterIdsThisRun.Clear();
         routeExtension.Clear();
         routeStarted = false;
         routeSecondChoice = RouteSecondChoice.None;
@@ -244,18 +242,5 @@ public class RunManager : MonoBehaviour
     public void SetRunModifierContext(RunModifierContext context)
     {
         CurrentRunModifierContext = context ?? PactContractService.BuildDefaultRunModifierContext();
-    }
-
-    public bool HasClearedMiniBossEncounterThisRun(string encounterId)
-    {
-        return !string.IsNullOrEmpty(encounterId) && clearedMiniBossEncounterIdsThisRun.Contains(encounterId);
-    }
-
-    public void MarkMiniBossEncounterClearedThisRun(string encounterId)
-    {
-        if (string.IsNullOrEmpty(encounterId))
-            return;
-
-        clearedMiniBossEncounterIdsThisRun.Add(encounterId);
     }
 }

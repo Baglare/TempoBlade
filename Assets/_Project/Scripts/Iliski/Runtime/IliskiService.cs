@@ -185,7 +185,7 @@ public static class IliskiService
         // Olum: RunEndRules gunu zaten ilerletti; olum onceki gunde oldu.
         string killer = "";
         RoomSO room = RoomManager.Instance != null ? RoomManager.Instance.currentRoomData : null;
-        if (room != null && (room.isBossRoom || room.miniBossEncounter != null)) killer = room.name;
+        if (room != null && (room.isBossRoom || room.encounterType == EncounterType.MiniBoss)) killer = room.name;
         Record(IliskiDirector.OnDeath(all, Mathf.Max(0, DayIndex - 1), killer));
         pendingRebirth = true;
     }

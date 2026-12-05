@@ -315,7 +315,7 @@ public class CompanionField : MonoBehaviour
     {
         RoomSO next = RunManager.Instance != null ? RunManager.Instance.GetNextRoom() : null;
         if (next == null) return false;
-        return next.isBossRoom || next.miniBossEncounter != null || (next.waves != null && next.waves.Count > 0);
+        return next.isBossRoom || next.encounterType == EncounterType.MiniBoss || (next.waves != null && next.waves.Count > 0);
     }
 
     private static bool DoorsOpen()

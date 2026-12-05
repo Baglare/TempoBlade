@@ -804,11 +804,12 @@ public static class EnemyMoveLibrary
             case BossMoveType.BloodStance: return "blood_stance";
             case BossMoveType.ShadowDash: return "shadow_dash";
             case BossMoveType.EchoCombo: return "echo";
+            case BossMoveType.AnvilVolley: return "anvil";
             default: return "boss";
         }
     }
 
-    public const int BossMoveTypeCount = 13;
+    public const int BossMoveTypeCount = 14;
 
     /// <summary>Profilsiz boss (eski davranis): 1. faz yakinda kombo, uzakta atilma; 2. faz mermi halkasi.</summary>
     public static List<BossMoveSpec> LegacyBossSpecs(int phase, BossTuning t, float meleeCooldown, float burstGap)
@@ -1034,6 +1035,26 @@ public static class EnemyMoveLibrary
                 }
                 break;
             }
+            case BossMoveType.AnvilVolley:
+            {
+                // Ors Parcasi (yazi-masasi-2 3.1): bas hamle cekicin kalkisi (saldiri degil, kalp tum isiklariyla yanar); darbeler
+                // kilic zinciri adimlaridir, sayilari ve araliklari oyuncunun isabetlerinden (EnemyBoss.Anvil, AnvilTally). Her
+                // darbe Parry'lenebilir ve zinciri ne Parry ne Perfect keser (sendeleme zincir sonunda, AnvilTally.StaggersAfter).
+                // Agir isabetin karsiligi yavas ve sert ama yine Parry'lenebilir (hafif agirlik; uyari tabani agir taban). Faz 2
+                // fazlaligi kizildir: Parry'lenemez, carpisilmaz, kacilir. Adim kuyrugu (etkin + toparlanma) 0,24 sn =
+                // AnvilTally.Timing.stepTail.
+                lead = Stance("anvil" + sfx, Math.Max(0.22f, s.windup), 0.1f, 0.12f, 0f, 99f, 0f);
+                lead.tags |= AttackTag.AntiAggression;
+                AttackDefinition blow = BossParry(Step(BossAttack("anvil_next" + sfx, MotionOverhead, ThreatWeight.Light, 0.4f, 0.14f, 0.1f, 1.3f, 60f, lungeChain, 0.12f, 220f)), true, true);
+                AttackDefinition slow = BossParry(Step(BossAttack("anvil_heavy" + sfx, MotionOverhead, ThreatWeight.Light, 0.75f, 0.14f, 0.1f, 1.4f, 70f, lungeChain, 0.15f, 200f)), true, true);
+                slow.damageMultiplier = 1.5f;
+                slow.clashPower = 1.6f;
+                AttackDefinition crimson = Step(BossAttack("anvil_crimson" + sfx, MotionOverhead, ThreatWeight.Heavy, 0.6f, 0.14f, 0.1f, 1.4f, 70f, lungeChain, 0.15f, 200f));
+                crimson.parryable = false; crimson.clashable = false; crimson.dodgeable = true;
+                crimson.damageMultiplier = 1.3f;
+                list.Add(lead); list.Add(blow); list.Add(slow); list.Add(crimson);
+                break;
+            }
             case BossMoveType.BloodStance:
             {
                 lead = Stance("blood_stance" + sfx, 0.1f, Math.Max(0.3f, s.duration), 0.1f, 0f, 99f, 0f);
@@ -1138,5 +1159,6 @@ public enum BossMoveType
     ChainStrike,    // hizli kilic zinciri (son vurus kizil)
     BloodStance,    // Iblis golgesi: Kanli Kabul durusu (yari hasar alir, sonraki vurus guclenir)
     ShadowDash,     // Iblis golgesi: oyuncunun icinden gecen, temasla vuran atilma
-    EchoCombo       // Ayna: oyuncunun kaydedilmis en guclu kombosunu geri oynatir
+    EchoCombo,      // Ayna: oyuncunun kaydedilmis en guclu kombosunu geri oynatir
+    AnvilVolley     // Ors Parcasi: kendine inen ardisik isabetler kadar cekic darbesini oyuncunun ritmiyle geri verir
 }

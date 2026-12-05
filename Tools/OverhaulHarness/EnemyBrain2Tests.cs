@@ -275,10 +275,11 @@ public static partial class Program
         Check("boss profil klasoru bulundu", folder != null);
         if (folder == null) return;
         string[] files = Directory.GetFiles(folder, "*.asset");
-        // 2A kosu yapisi: mini boss, ilk buyuk boss ve iki rota bossu icin dort yer tutucu profil (Boss_YerTutucu_*).
+        // 2A kosu yapisi: ilk buyuk boss ve iki rota bossu icin yer tutucu profil (Boss_YerTutucu_*); mini boss yer tutucusu
+        // Hat 3A'da kalici Boss_OrsParcasi oldu.
         int placeholders = Array.FindAll(files, f => Path.GetFileName(f).StartsWith("Boss_YerTutucu_")).Length;
-        Eq("alti kalici boss profili", 6, files.Length - placeholders);
-        Eq("dort yer tutucu boss profili (2A)", 4, placeholders);
+        Eq("yedi kalici boss profili (Ors Parcasi dahil)", 7, files.Length - placeholders);
+        Eq("uc yer tutucu boss profili (2A; mini boss 3A'da kalici)", 3, placeholders);
         HashSet<BossMoveType> used = new HashSet<BossMoveType>();
         foreach (string f in files)
         {

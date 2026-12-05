@@ -47,10 +47,6 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     private int pendingFacingSign = 1;
     private float facingTurnCommitTime;
     private bool facingStateInitialized;
-    private float encounterHealthMultiplier = 1f;
-    private float encounterDamageMultiplier = 1f;
-    private float encounterCooldownMultiplier = 1f;
-    private float encounterMoveSpeedMultiplier = 1f;
 
     public float CurrentHealth => currentHealth;
     public float MaxHealth => GetEffectiveMaxHealth(enemyData != null ? enemyData.maxHealth : 100f);
@@ -804,12 +800,12 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
 
     protected float GetEffectiveMaxHealth(float baseHealth)
     {
-        return baseHealth * GetEliteHealthMultiplier() * encounterHealthMultiplier * densityHealthMultiplier;
+        return baseHealth * GetEliteHealthMultiplier() * densityHealthMultiplier;
     }
 
     protected float GetEffectiveDamage(float baseDamage)
     {
-        return baseDamage * GetEliteDamageMultiplier() * encounterDamageMultiplier * densityDamageMultiplier;
+        return baseDamage * GetEliteDamageMultiplier() * densityDamageMultiplier;
     }
 
     public float GetEffectiveContactDamage(float fallbackDamage)
@@ -841,7 +837,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
 
     private float MoveSpeedMultiplierWithoutSlow()
     {
-        return GetEliteMoveSpeedMultiplier() * encounterMoveSpeedMultiplier * GetSupportMoveSpeedMultiplier()
+        return GetEliteMoveSpeedMultiplier() * GetSupportMoveSpeedMultiplier()
             * CombatRules.MoveSpeedMultiplier(this); // genel savas kurallari: baski
     }
 
@@ -862,25 +858,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
 
     protected float GetEffectiveCooldownDuration(float baseDuration)
     {
-        return baseDuration * GetEliteCooldownMultiplier() * encounterCooldownMultiplier
+        return baseDuration * GetEliteCooldownMultiplier()
             * CombatRules.CooldownMultiplier(this); // genel savas kurallari: baski (uyari surelerine dokunmaz)
-    }
-
-    public void SetEncounterCombatModifiers(MiniBossCombatModifierData modifiers)
-    {
-        float oldMaxHealth = MaxHealth;
-        encounterHealthMultiplier = Mathf.Max(0.01f, modifiers != null ? modifiers.healthMultiplier : 1f);
-        encounterDamageMultiplier = Mathf.Max(0.01f, modifiers != null ? modifiers.damageMultiplier : 1f);
-        encounterCooldownMultiplier = Mathf.Max(0.01f, modifiers != null ? modifiers.cooldownMultiplier : 1f);
-        encounterMoveSpeedMultiplier = Mathf.Max(0.01f, modifiers != null ? modifiers.moveSpeedMultiplier : 1f);
-
-        if (!startInitialized)
-            return;
-
-        float healthRatio = oldMaxHealth > 0f ? currentHealth / oldMaxHealth : 1f;
-        currentHealth = Mathf.Clamp01(healthRatio) * MaxHealth;
-        if (defenseController != null)
-            defenseController.RefreshFromOwnerData(false);
     }
 
     protected void PlayEliteCue(Vector3 worldPosition, bool spawnVfx = true, bool playAudio = true)

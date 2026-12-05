@@ -26,7 +26,7 @@ Toplam: bırak dalı 19 oda, öldür dalı 20 oda. Son boss'a kadar 4 (bırak) y
 | A1 | Room_03 | Kırık Eşik | devrik (kırık) | savaş, kolay | Piyade, Kıymık Sırtlı, Başsız Kâhin; 2. dalgada Kapanan Halka |
 | A2 | Room_04 | Fay Geçidi | fay (kırık) | savaş, kolay | Piyade, Kapanan Halka, Yatay Göz; Suikastçı |
 | A3 | Room_01 | (mevcut) | meydan (kırık) | savaş | mevcut |
-| A4 | Room_MiniBoss | Boş Kalıp | boş kalıp | **mini boss** | Kırık Kalıp (yer tutucu) |
+| A4 | Room_MiniBoss | Boş Kalıp | boş kalıp | **mini boss** | Örs Parçası (3A) |
 | B1 | Room_02 | (mevcut) | devrik (kırık) | savaş | mevcut |
 | B2 | Room_05 | Yıldız Meydanı II | meydan (kırık) | savaş | Muhafız, Düellocu, Dikişçi dahil karma |
 | B3 | Room_Elite_Ortak | Fay Yarığı: Elit | fay (kırık) | **elit** | elit Düellocu; elit Kapanan Halka |
@@ -49,7 +49,7 @@ Olası elit şansı 0,3. Rota elitleri, kahramanın kendi tarafındaki düşmanl
 
 ## Yer tutucu boss'lar
 
-**Hepsi açıkça yer tutucudur:** görünen adın sonunda "(yer tutucu)" yazar, veri `Enemies/YerTutucu/` klasöründedir, profil adları `Boss_YerTutucu_*`'dır. Mevcut boss gövdelerini kendi ad, can ve hasarlarıyla kullanırlar. Gövde `EnemySO.bodyStandIn` alanından gelir: `CharacterVisualCatalogSO.EnemyFor` önce veri adını, sonra bu alanı, en son sınıf adını dener. Ganimet tablosu boş, altın can/25. Gerçekleri 3A (mini boss) ve 3F (büyük boss'lar) yapar.
+**Hepsi açıkça yer tutucudur:** görünen adın sonunda "(yer tutucu)" yazar, veri `Enemies/YerTutucu/` klasöründedir, profil adları `Boss_YerTutucu_*`'dır. Mevcut boss gövdelerini kendi ad, can ve hasarlarıyla kullanırlar. Gövde `EnemySO.bodyStandIn` alanından gelir: `CharacterVisualCatalogSO.EnemyFor` önce veri adını, sonra bu alanı, en son sınıf adını dener. Ganimet tablosu boş, altın can/25. Gerçekleri 3A (mini boss) ve 3F (büyük boss'lar) yapar. Mini boss 3A'da gerçek oldu: Örs Parçası (`ors-muhur.md`); aşağıdaki tabloda yer tutucunun ilk değerleri durur.
 
 | Rol | Ad | Gövde | Can | Kılıç vuruşu (×23,3) | Hasar | Hamleler |
 |---|---|---|---|---|---|---|
@@ -150,7 +150,7 @@ Bunlara eklenenler:
 
 1. ~~Elitler yarığa düşsün mü~~ Karar verildi: tutunarak düşer (yukarıda). Oyunda denenince tutunma süresi (1,1 sn) ayarlanabilir.
 2. Süre ölçülmedi (3E). Usta hedefini kesin tutturmak gerekirse Ortak A'yı 2 savaşa indirmek yaklaşık 1 dk kazandırır. Asıl belirleyici boss süresidir.
-3. Mini boss sistemi (`MiniBossRoomController`, `miniBossEncounter`) kullanılmıyor; mini boss odası dalgalarla oynanıyor. Sistem 3A'da kullanılacak mı, silinecek mi, 3A karar verir.
+3. ~~Mini boss sistemi kullanılacak mı~~ 3A'da kaldırıldı: kullanılmıyordu; mini boss odası dalgalarla oynanır (`ors-muhur.md` §3).
 4. İlk büyük boss varsayılan Boss gövdesinde ve bu gövde Büyük Şeytan'ınkiyle aynı. Ortak bölümde aynı görünüş iki kez çıkıyor; 3F'ye kadar bilinen bir açık.
 5. Arena tekrarları: 11 ortak odada üç oda arenası dönüyor (devrik ×3, fay ×3, meydan ×3). Yeni arena gelene kadar tekrar hissedilebilir.
 6. Elit odalarında levha az ama var; levha elite canının %45'ini vurur. Elit odasında bu bilinçli bir fırsat, ama elit ölüm süresini oynanış ölçümüyle denetlemek gerekir.
