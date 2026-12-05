@@ -1,5 +1,3 @@
-#if UNITY_EDITOR
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -24,20 +22,22 @@ public class AstralGameplayLook : MonoBehaviour
     private const string SceneName = "Gameplay";
     /// <summary>Paket 4: Hub'da da acilir; ortami AstralHub kurar (Duran Saniye).</summary>
     private const string HubScene = "Hub";
-    private const string Root = "Assets/_Project/AstralSlice/";
-    private const string RigPath = Root + "Settings/AstralRig.prefab";
-    private const string CharactersPath = Root + "Data/CharacterVisualCatalog.asset";
-    private const string WeaponsPath = Root + "Data/SliceWeaponCatalog.asset";
-    private const string AnimationsPath = Root + "Animations/AstralCombatAnimationLibrary.asset";
-    private const string TelegraphPath = Root + "Shaders/SliceTelegraph.shader";
+    internal const string Root = "Assets/_Project/AstralSlice/";
+    internal const string RigPath = Root + "Settings/AstralRig.prefab";
+    internal const string CharactersPath = Root + "Data/CharacterVisualCatalog.asset";
+    internal const string WeaponsPath = Root + "Data/SliceWeaponCatalog.asset";
+    internal const string AnimationsPath = Root + "Animations/AstralCombatAnimationLibrary.asset";
+    internal const string TelegraphPath = Root + "Shaders/SliceTelegraph.shader";
     private const float CalmSeconds = 0.8f;
     /// <summary>Eski arenalarda kontrast (dilimde 27).</summary>
     public const float OldArenaContrast = 6f;
 
     private static AstralGameplayLook instance;
 
-    /// <summary>Gorunum secili mi (F8). Her Play'de false baslar.</summary>
+    /// <summary>Gorunum secili mi (F8). Editorde her Play'de kapali, oyun derlemesinde acik baslar.</summary>
     public static bool Wanted { get; private set; }
+    /// <summary>Oyun gorunumu sahnede acik mi (derleme yoklamasi).</summary>
+    public static bool IsOpen => instance != null && instance.Open;
     /// <summary>Gorunum su an acik mi.</summary>
     public bool Open { get; private set; }
 
@@ -56,7 +56,7 @@ public class AstralGameplayLook : MonoBehaviour
     private static void ResetStatics()
     {
         instance = null;
-        Wanted = false;
+        Wanted = !Application.isEditor; // oyun derlemesi yeni gorunumle acilir; editorde F8 ile
         SceneManager.sceneLoaded -= HandleSceneLoaded;
     }
 
@@ -70,7 +70,7 @@ public class AstralGameplayLook : MonoBehaviour
     private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if ((scene.name != SceneName && scene.name != HubScene) || instance != null) return;
-        var go = new GameObject("AstralGameplayLook (editor)");
+        var go = new GameObject("AstralGameplayLook");
         SceneManager.MoveGameObjectToScene(go, scene); // sahneyle birlikte yok olur
         go.AddComponent<AstralGameplayLook>();
     }
@@ -116,11 +116,11 @@ public class AstralGameplayLook : MonoBehaviour
 
     private void Enter()
     {
-        var rig = AssetDatabase.LoadAssetAtPath<GameObject>(RigPath);
-        var characters = AssetDatabase.LoadAssetAtPath<CharacterVisualCatalogSO>(CharactersPath);
-        var weapons = AssetDatabase.LoadAssetAtPath<WeaponVisualCatalogSO>(WeaponsPath);
-        var animations = AssetDatabase.LoadAssetAtPath<CombatAnimationLibrarySO>(AnimationsPath);
-        var telegraph = AssetDatabase.LoadAssetAtPath<Shader>(TelegraphPath);
+        var rig = AstralAssets.Load<GameObject>(RigPath);
+        var characters = AstralAssets.Load<CharacterVisualCatalogSO>(CharactersPath);
+        var weapons = AstralAssets.Load<WeaponVisualCatalogSO>(WeaponsPath);
+        var animations = AstralAssets.Load<CombatAnimationLibrarySO>(AnimationsPath);
+        var telegraph = AstralAssets.Load<Shader>(TelegraphPath);
         AstralRenderScope source = rig != null ? rig.GetComponentInChildren<AstralRenderScope>(true) : null;
         if (source == null || source.settings == null || characters == null || weapons == null || animations == null || telegraph == null)
         {
@@ -255,4 +255,3 @@ public class AstralGameplayLook : MonoBehaviour
         stage.extraPitch = Iso3DSettings.ElevationDeg - angle;
     }
 }
-#endif

@@ -148,11 +148,7 @@ public class HubNpc : MonoBehaviour
             if (!moved) break;
         }
         HubPlayArea area = FindAnyObjectByType<HubPlayArea>();
-#if UNITY_EDITOR
         bool modern = AstralHub.Current != null && AstralHub.Current.Modern;
-#else
-        bool modern = false;
-#endif
         if (area != null && !modern)
         {
             Bounds b = area.Bounds;

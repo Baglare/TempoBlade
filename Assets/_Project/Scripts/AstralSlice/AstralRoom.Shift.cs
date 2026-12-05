@@ -1,6 +1,4 @@
-#if UNITY_EDITOR
 using System.Collections.Generic;
-using UnityEditor;
 using UnityEngine;
 
 /// <summary>
@@ -26,7 +24,7 @@ public partial class AstralRoom
 
     /// <summary>Arena prefab'i var mi (sahne adiyla).</summary>
     public static bool ArenaExists(string scene) =>
-        !string.IsNullOrEmpty(scene) && AssetDatabase.LoadAssetAtPath<GameObject>(ArenaPrefabFolder + scene + ".prefab") != null;
+        !string.IsNullOrEmpty(scene) && AstralAssets.Load<GameObject>(ArenaPrefabFolder + scene + ".prefab") != null;
 
     /// <summary>
     /// Odayi verilen arenaya cevirir. boss/player verilirse yeni arenanin boss ve baslangic noktasina konur.
@@ -34,13 +32,13 @@ public partial class AstralRoom
     /// </summary>
     public bool ShiftTo(string scene, Transform boss = null, Transform player = null)
     {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ArenaPrefabFolder + scene + ".prefab");
+        var prefab = AstralAssets.Load<GameObject>(ArenaPrefabFolder + scene + ".prefab");
         AstralArenaData data = prefab != null ? prefab.GetComponent<AstralArenaData>() : null;
         RoomLayout layout = GetComponent<RoomLayout>();
-        var doorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(DoorPath);
-        var mask = AssetDatabase.LoadAssetAtPath<Shader>(MaskPath);
-        var left = AssetDatabase.LoadAssetAtPath<GameObject>(Kit + "Fore_L_Bough.fbx");
-        var right = AssetDatabase.LoadAssetAtPath<GameObject>(Kit + "Fore_R_Crystal.fbx");
+        var doorPrefab = AstralAssets.Load<GameObject>(DoorPath);
+        var mask = AstralAssets.Load<Shader>(MaskPath);
+        var left = AstralAssets.Load<GameObject>(Kit + "Fore_L_Bough.fbx");
+        var right = AstralAssets.Load<GameObject>(Kit + "Fore_R_Crystal.fbx");
         if (data == null || layout == null || doorPrefab == null || mask == null || left == null || right == null)
         {
             Debug.LogWarning("[Astral] Arena degisimi yapilamadi: " + scene);
@@ -96,4 +94,3 @@ public partial class AstralRoom
         t.position = at;
     }
 }
-#endif

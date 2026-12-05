@@ -60,7 +60,6 @@ public class TempoPediaStation : MonoBehaviour
 
     private void Update()
     {
-#if UNITY_EDITOR
         // Yeni gorunum (Duran Saniye ortami, yalniz editor) istasyonlari tasir; defter dogus noktasinin yanina konur.
         AstralHub hub = AstralHub.Current;
         bool modern = hub != null && hub.Modern && hub.Data != null;
@@ -69,7 +68,6 @@ public class TempoPediaStation : MonoBehaviour
             placedModern = modern;
             transform.position = modern ? new Vector3(hub.Data.spawn.x - 2.6f, hub.Data.spawn.y - 1.4f, 0f) : LegacyPoint();
         }
-#endif
         // Nabiz gibi: iki kisa vurus, bir es (iki kalp).
         float t = Time.unscaledTime % 1.6f;
         float beat = Mathf.Exp(-t * 9f) + 0.7f * Mathf.Exp(-Mathf.Max(0f, t - 0.28f) * 9f) * (t > 0.28f ? 1f : 0f);

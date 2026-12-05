@@ -1,9 +1,8 @@
-#if UNITY_EDITOR
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Yalniz editor: F8 ile yeni gorunum secimi. Dilim disinda her sahnede (menu, Hub, Gameplay) calisir; secimi Hub'da yapan
+/// F8 ile (editor ve oyun derlemesi) yeni gorunum secimi. Dilim disinda her sahnede (menu, Hub, Gameplay) calisir; secimi Hub'da yapan
 /// oyuncu ilk odaya Astral odayla girer. Secim sonrasi birkac saniye kisa bir bilgi yazar.
 /// </summary>
 [DefaultExecutionOrder(-3200)] // AstralGameplayLook'tan (-3100) once: secim ayni karede uygulanir
@@ -20,7 +19,7 @@ public class AstralLookKey : MonoBehaviour
     private static void Bootstrap()
     {
         if (instance != null) return;
-        var go = new GameObject("AstralLookKey (editor)");
+        var go = new GameObject("AstralLookKey");
         DontDestroyOnLoad(go);
         instance = go.AddComponent<AstralLookKey>();
         instance.hint = go.AddComponent<AstralLookHint>();
@@ -44,4 +43,3 @@ public class AstralLookKey : MonoBehaviour
             + (!inRoom ? " · oyuna girince görünür" : roomMatches ? "" : " · oda sonraki kapıda değişir"));
     }
 }
-#endif

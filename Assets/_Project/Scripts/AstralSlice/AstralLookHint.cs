@@ -1,7 +1,6 @@
-#if UNITY_EDITOR
 using UnityEngine;
 
-/// <summary>Yalniz editor: F8 secimini birkac saniye yazar. Sure bitince kapanir (OnGUI calismaz, cop uretmez).</summary>
+/// <summary>F8 secimini birkac saniye yazar. Sure bitince kapanir (OnGUI calismaz, cop uretmez).</summary>
 [DisallowMultipleComponent]
 public class AstralLookHint : MonoBehaviour
 {
@@ -31,4 +30,3 @@ public class AstralLookHint : MonoBehaviour
         GUI.Box(new Rect((Screen.width - w) * 0.5f, Screen.height * 0.12f, w, h), text, style);
     }
 }
-#endif

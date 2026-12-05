@@ -1,8 +1,6 @@
-#if UNITY_EDITOR
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using UnityEditor;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -25,10 +23,10 @@ using UnityEngine.SceneManagement;
 public class AstralHub : MonoBehaviour
 {
     private const string SceneName = "Hub";
-    private const string Root = "Assets/_Project/AstralSlice/";
-    private const string EnvironmentPath = Root + "Prefabs/AstralHubEnvironment.prefab";
-    private const string MaskPath = Root + "Shaders/SliceGroundMask.shader";
-    private const string Kit = "Assets/_Project/Art/Generated/Environment/astral_gothic/Models/";
+    internal const string Root = "Assets/_Project/AstralSlice/";
+    internal const string EnvironmentPath = Root + "Prefabs/AstralHubEnvironment.prefab";
+    internal const string MaskPath = Root + "Shaders/SliceGroundMask.shader";
+    internal const string Kit = "Assets/_Project/Art/Generated/Environment/astral_gothic/Models/";
     private const float WallThickness = 3f;
 
     public const float UnfreezeSeconds = 1f;
@@ -144,10 +142,10 @@ public class AstralHub : MonoBehaviour
 
     private bool Build()
     {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(EnvironmentPath);
-        var mask = AssetDatabase.LoadAssetAtPath<Shader>(MaskPath);
-        var left = AssetDatabase.LoadAssetAtPath<GameObject>(Kit + "Fore_L_Bough.fbx");
-        var right = AssetDatabase.LoadAssetAtPath<GameObject>(Kit + "Fore_R_Crystal.fbx");
+        var prefab = AstralAssets.Load<GameObject>(EnvironmentPath);
+        var mask = AstralAssets.Load<Shader>(MaskPath);
+        var left = AstralAssets.Load<GameObject>(Kit + "Fore_L_Bough.fbx");
+        var right = AstralAssets.Load<GameObject>(Kit + "Fore_R_Crystal.fbx");
         AstralHubData data = prefab != null ? prefab.GetComponent<AstralHubData>() : null;
         if (data == null || mask == null || left == null || right == null || data.walkable == null || data.walkable.Length < 3
             || data.stations == null) return false;
@@ -481,4 +479,3 @@ public class AstralHub : MonoBehaviour
         begin?.Invoke(); // sahne gecisi: bu nesne sahneyle birlikte yok olur
     }
 }
-#endif

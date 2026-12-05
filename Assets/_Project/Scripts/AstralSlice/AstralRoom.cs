@@ -1,6 +1,4 @@
-#if UNITY_EDITOR
 using System.Collections.Generic;
-using UnityEditor;
 using UnityEngine;
 
 /// <summary>
@@ -20,13 +18,13 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public partial class AstralRoom : MonoBehaviour
 {
-    private const string Root = "Assets/_Project/AstralSlice/";
-    private const string Kit = "Assets/_Project/Art/Generated/Environment/astral_gothic/Models/";
-    private const string RoomPath = Root + "Prefabs/SliceRoom.prefab";
-    private const string EnvironmentPath = Root + "Prefabs/AstralEnvironment.prefab";
-    private const string MaskPath = Root + "Shaders/SliceGroundMask.shader";
-    private const string DoorPath = "Assets/_Project/Prefabs/Rooms/Door.prefab";
-    private const string ArenaKitPath = "Assets/_Project/Art/Models/Arena/ArenaKit.fbx";
+    internal const string Root = "Assets/_Project/AstralSlice/";
+    internal const string Kit = "Assets/_Project/Art/Generated/Environment/astral_gothic/Models/";
+    internal const string RoomPath = Root + "Prefabs/SliceRoom.prefab";
+    internal const string EnvironmentPath = Root + "Prefabs/AstralEnvironment.prefab";
+    internal const string MaskPath = Root + "Shaders/SliceGroundMask.shader";
+    internal const string DoorPath = "Assets/_Project/Prefabs/Rooms/Door.prefab";
+    internal const string ArenaKitPath = "Assets/_Project/Art/Models/Arena/ArenaKit.fbx";
     private const float WallThickness = 3f;
 
     /// <summary>Oyuncunun dogdugu yere bundan yakin dusman dogus noktasi kullanilmaz.</summary>
@@ -107,18 +105,18 @@ public partial class AstralRoom : MonoBehaviour
     {
         if (!AstralGameplayLook.Wanted || SliceRoot.Instance != null || RoomManager.Instance == null
             || RoomManager.Instance.gameObject.scene.name != "Gameplay") return null;
-        var catalog = AssetDatabase.LoadAssetAtPath<AstralArenaCatalog>(AstralArenaCatalog.AssetPath);
+        var catalog = AstralAssets.Load<AstralArenaCatalog>(AstralArenaCatalog.AssetPath);
         GameObject arenaPrefab = catalog != null ? catalog.Find(data.name) : null;
         AstralArenaData arena = arenaPrefab != null ? arenaPrefab.GetComponent<AstralArenaData>() : null;
         if (arenaPrefab != null && arena == null) Debug.LogWarning("[Astral] " + data.name + " arenasinda veri yok, dilim arenasi kullaniliyor.");
 
-        var roomPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RoomPath);
-        var environmentPrefab = arena != null ? arenaPrefab : AssetDatabase.LoadAssetAtPath<GameObject>(EnvironmentPath);
-        var doorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(DoorPath);
-        var mask = AssetDatabase.LoadAssetAtPath<Shader>(MaskPath);
-        var left = AssetDatabase.LoadAssetAtPath<GameObject>(Kit + "Fore_L_Bough.fbx");
-        var right = AssetDatabase.LoadAssetAtPath<GameObject>(Kit + "Fore_R_Crystal.fbx");
-        var arenaKit = AssetDatabase.LoadAssetAtPath<GameObject>(ArenaKitPath);
+        var roomPrefab = AstralAssets.Load<GameObject>(RoomPath);
+        var environmentPrefab = arena != null ? arenaPrefab : AstralAssets.Load<GameObject>(EnvironmentPath);
+        var doorPrefab = AstralAssets.Load<GameObject>(DoorPath);
+        var mask = AstralAssets.Load<Shader>(MaskPath);
+        var left = AstralAssets.Load<GameObject>(Kit + "Fore_L_Bough.fbx");
+        var right = AstralAssets.Load<GameObject>(Kit + "Fore_R_Crystal.fbx");
+        var arenaKit = AstralAssets.Load<GameObject>(ArenaKitPath);
         if ((arena == null && (roomPrefab == null || roomPrefab.GetComponent<RoomLayout>() == null)) || environmentPrefab == null
             || doorPrefab == null || doorPrefab.GetComponent<RewardDoor>() == null || mask == null || left == null || right == null
             || arenaKit == null)
@@ -320,7 +318,7 @@ public partial class AstralRoom : MonoBehaviour
         {
             // Etkilesim yeni gorunumle birlikte acilir (extras); dusen levhanin siperi oda kokune eklenir (carpisma gorunumle degismez).
             Props = extras.AddComponent<AstralArenaProps>();
-            var catalog = AssetDatabase.LoadAssetAtPath<AstralArenaCatalog>(AstralArenaCatalog.AssetPath);
+            var catalog = AstralAssets.Load<AstralArenaCatalog>(AstralArenaCatalog.AssetPath);
             Props.Setup(Arena, environment.GetComponent<AstralEnvironment>(), transform, catalog != null ? catalog.rift : null);
         }
     }
@@ -369,4 +367,3 @@ public partial class AstralRoom : MonoBehaviour
         if (SliceRoot.Instance == null) IsoStage.SliceGroundClip = null;
     }
 }
-#endif

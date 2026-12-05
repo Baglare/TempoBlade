@@ -1,4 +1,3 @@
-#if UNITY_EDITOR
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -480,4 +479,3 @@ public class AstralSeal : MonoBehaviour
         owned.Clear();
     }
 }
-#endif
