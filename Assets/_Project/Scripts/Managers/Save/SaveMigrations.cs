@@ -23,6 +23,15 @@ public static class SaveMigrations
         return d != null && d.saveVersion < OldestSupportedVersion;
     }
 
+    /// <summary>
+    /// Bu build'in bildiginden yeni surumle yazilmis kayit. Okunabilen alanlarla bellekte acilir ama ustune yazilmaz:
+    /// bu build bilmedigi alanlari dusururdu (SaveManager.Load yazmayi kapatir, dosya yerinde kalir).
+    /// </summary>
+    public static bool IsFromFuture(SaveData d)
+    {
+        return d != null && d.saveVersion > CurrentVersion;
+    }
+
     public static bool NeedsMigration(SaveData d)
     {
         return d != null && d.saveVersion >= OldestSupportedVersion && d.saveVersion < CurrentVersion;

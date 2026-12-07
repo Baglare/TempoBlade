@@ -130,7 +130,11 @@ public static class RunResourceBankService
         return GetRunBank().GetAmount(type);
     }
 
-    public static void DepositAllToPersistent()
+    /// <summary>
+    /// Run bankasini kalici cuzdana yatirir (run basina bir kez). saveImmediately false ise diske yazmaz: cagiran ayni
+    /// islemin sonunda tek kayit yapar (EconomyManager.EndRun; yarida kesilen bitis kismi ilerleme yazmasin).
+    /// </summary>
+    public static void DepositAllToPersistent(bool saveImmediately = true)
     {
         if (RunManager.Instance == null)
             return;
@@ -153,7 +157,7 @@ public static class RunResourceBankService
 
         bank.wasDepositedThisRun = true;
 
-        if (SaveManager.Instance != null)
+        if (saveImmediately && SaveManager.Instance != null)
             SaveManager.Instance.Save();
     }
 

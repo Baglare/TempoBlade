@@ -16,7 +16,6 @@ using UnityEngine.UI;
 public class SavasinYankilariPanel : MonoBehaviour
 {
     private static SavasinYankilariPanel instance;
-    private static List<string> lootCache = new List<string>();
 
     private Canvas canvas;
     private CanvasGroup group;
@@ -26,7 +25,6 @@ public class SavasinYankilariPanel : MonoBehaviour
     private readonly List<BarAnim> bars = new List<BarAnim>();
     private RunReportDoc ready; // biten run'in raporu; gosterilince ya da sahne degisince birakilir
     private float showTime;
-    private float nextPoll;
     private GameOverManager owner;
 
     private struct BarAnim { public RectTransform fill; public float target; }
@@ -37,7 +35,6 @@ public class SavasinYankilariPanel : MonoBehaviour
     private static void ResetStatics()
     {
         instance = null;
-        lootCache = new List<string>();
         EconomyManager.OnRunEnded -= HandleRunEnded;
     }
 
@@ -83,7 +80,7 @@ public class SavasinYankilariPanel : MonoBehaviour
     {
         try
         {
-            RunReportDoc doc = RunReportCollector.Collect(info, new List<string>(lootCache));
+            RunReportDoc doc = RunReportCollector.Collect(info, FinalLootLines());
             // Terk edilen run ana menuye aninda doner; ekran yalniz olum ve zafer icin.
             EnsureInstance().ready = info.abandoned ? null : doc;
         }
@@ -93,6 +90,14 @@ public class SavasinYankilariPanel : MonoBehaviour
         }
     }
 
+    // Biten run'in ganimet satirlari. EconomyManager.EndRun run envanterini bosaltmadan hemen once kesin goruntuyu alir
+    // (RunLootSnapshot); goruntu yeni run baslarken sifirlanir, onceki run'in ganimeti rapora sizmaz.
+    private static List<string> FinalLootLines()
+    {
+        EconomyManager eco = EconomyManager.Instance;
+        return eco != null ? RunLootSummary.GetLines(eco.RunLootSnapshot) : new List<string>();
+    }
+
     /// <summary>Run sonu ekranini acar. Rapor yoksa ya da kurulamazsa ozetsiz acilir. Hicbiri kurulamazsa false.</summary>
     public static bool ShowRunEnd(GameOverManager owner, bool completed)
     {
@@ -100,19 +105,18 @@ public class SavasinYankilariPanel : MonoBehaviour
         RunReportDoc doc = p.ready;
         p.ready = null;
         p.owner = owner;
+        // Rapor kurulduktan sonra dusen esya (odayi kapatan son dusmanin ganimeti) GameOverManager'in bu cagridan hemen
+        // onceki EndRun'inda yatirilir ve goruntuye eklenir: satirlar ekran acilirken son goruntuyle yenilenir.
+        if (doc != null)
+        {
+            try { doc.lootLines = FinalLootLines(); }
+            catch (Exception e) { Debug.LogWarning("[SavasinYankilari] Ganimet satirlari yenilenemedi: " + e.Message); }
+        }
         return doc != null && p.Show(doc) || p.Show(RunReportDoc.Unavailable(completed));
     }
 
     private void Update()
     {
-        // Run bitmeden once ganimet ozetini onbellekle: EndRun envanteri bosaltir, olaydan sonra okunamaz.
-        bool ended = EconomyManager.Instance != null && EconomyManager.Instance.RunEndCommitted;
-        if (!ended && Time.unscaledTime >= nextPoll)
-        {
-            nextPoll = Time.unscaledTime + 0.5f;
-            try { lootCache = RunLootSummary.GetLines(); } catch (Exception) { }
-        }
-
         if (root != null && root.activeSelf) Animate();
     }
 

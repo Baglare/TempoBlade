@@ -14,6 +14,16 @@ public class EconomyManager : MonoBehaviour
     public int runGold = 0;
     private bool runDepositCommitted = false;
 
+    // Bu run'da kalici envantere tasinan esyalarin goruntusu (run sonu raporu okur). Run-yerel: kayda yazilmaz,
+    // yeni run baslarken (ResetRunEndGuard / ResetRunGold) sifirlanir.
+    private readonly InventoryState runLootSnapshot = new InventoryState();
+
+    /// <summary>
+    /// Biten run'in ganimeti: run envanteri bosalmadan hemen once alinan kesin goruntu (bitisten sonra gec dusen esya
+    /// ikinci EndRun cagrisinda eklenir). Yalniz okunur; degistirme.
+    /// </summary>
+    public InventoryState RunLootSnapshot => runLootSnapshot;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -48,7 +58,8 @@ public class EconomyManager : MonoBehaviour
     /// <summary>
     /// Run bitisinin TEK giris noktasi; run basina tam bir kez calisir (tekrar cagrilar yalniz geride kalan
     /// run ganimetini yatirir). Sira: altin/kaynak yatirma, run envanterini yatirma, istatistik (terk edilmediyse),
-    /// RunEndRules.Apply, OnRunEnded, tek son Save.
+    /// RunEndRules.Apply, OnRunEnded, tek son Save. Arada diske yazilmaz: bitis ya butunuyle kaydedilir ya hic
+    /// (yarida kesilirse altin yatmis ama gun/istatistik islenmemis bir kayit kalmaz).
     /// </summary>
     public void EndRun(bool completed, bool abandoned)
     {
@@ -63,11 +74,11 @@ public class EconomyManager : MonoBehaviour
         {
             // Banka yeniden yatirilmaz: bitisten sonra eklenen kaynak bankanin "yatirildi" bayragini sifirlar ve
             // butun girdiler ikinci kez yatirilirdi. Gec dusen esya ise guvenle tasinir (envanter tasininca bosalir).
-            InventoryService.DepositRun(true);
+            DepositRunInventory(true);
             return;
         }
 
-        RunResourceBankService.DepositAllToPersistent();
+        RunResourceBankService.DepositAllToPersistent(false); // kayit asagida, bitisin butunuyle birlikte
         runGold = RunResourceBankService.GetAmount(ProgressionResourceType.Gold);
 
         // Hazne run'a aittir: rezerv ve beklemeleri bitiste temizlenir (sonraki run devralmaz).
@@ -82,15 +93,16 @@ public class EconomyManager : MonoBehaviour
         SaveData data = SaveManager.Instance.data;
         int roomsCleared = RunManager.Instance != null ? RunManager.Instance.roomsCleared : 0;
 
-        InventoryService.DepositRun(false);
+        DepositRunInventory(false);
 
         // Run istatistikleri: terk edilen run oynanmis sayilmaz.
         if (!abandoned)
         {
             data.totalRunsPlayed++;
-            int currentRoom = roomsCleared + 1; // +1: mevcut oda dahil
-            if (currentRoom > data.bestRoomReached)
-                data.bestRoomReached = currentRoom;
+            // Olumde icinde olunan oda dahildir (+1); tamamlanan run'da son oda zaten temizlenenlerin icindedir.
+            int reachedRoom = RunEndRules.RoomReached(roomsCleared, completed);
+            if (reachedRoom > data.bestRoomReached)
+                data.bestRoomReached = reachedRoom;
         }
 
         RunEndInfo info = new RunEndInfo
@@ -114,10 +126,20 @@ public class EconomyManager : MonoBehaviour
         SaveManager.Instance.Save();
     }
 
+    // Run envanterini kalici envantere tasir; bosalmadan once tasinacaklari rapor goruntusune isler.
+    private void DepositRunInventory(bool save)
+    {
+        // Tasima yapilamayacaksa (kalici envanter yok) run envanteri bosalmaz; goruntu de alinmaz ki sonraki cagri iki kez saymasin.
+        if (InventoryService.Persistent != null)
+            RunEndRules.CaptureRunLoot(runLootSnapshot, InventoryService.Run);
+        InventoryService.DepositRun(save);
+    }
+
     /// <summary>Yeni run baslarken bitis korumasini sifirlar (ResetRunGold ve RunManager.ResetRunData cagirir).</summary>
     public void ResetRunEndGuard()
     {
         runDepositCommitted = false;
+        runLootSnapshot.Clear(); // onceki run'in rapor goruntusu yeni run'a tasinmaz
     }
 
     /// <summary>
@@ -128,6 +150,6 @@ public class EconomyManager : MonoBehaviour
     {
         RunResourceBankService.ResetBank();
         runGold = 0;
-        runDepositCommitted = false;
+        ResetRunEndGuard();
     }
 }

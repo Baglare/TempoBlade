@@ -6,8 +6,13 @@ public static class RunLootSummary
     /// <summary>"Gölge Lifi ×2" bicimli satirlar; nadir olan once, sonra ada gore. Run envanteri yoksa/bossa bos liste.</summary>
     public static List<string> GetLines()
     {
+        return GetLines(InventoryService.Run);
+    }
+
+    /// <summary>Verilen envanterin (ornegin run sonu goruntusu) ayni bicimli satirlari.</summary>
+    public static List<string> GetLines(InventoryState run)
+    {
         List<string> lines = new List<string>();
-        InventoryState run = InventoryService.Run;
         if (run == null || run.entries == null) return lines;
 
         List<KeyValuePair<ItemInfo, int>> items = new List<KeyValuePair<ItemInfo, int>>();

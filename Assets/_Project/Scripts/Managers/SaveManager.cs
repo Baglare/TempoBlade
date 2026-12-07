@@ -58,15 +58,12 @@ public class SaveManager : MonoBehaviour
     {
         EnsureDataIntegrity(false);
         if (IsSandboxed || SaveSandbox.Active) return true; // yalitim: degisiklik yalniz bellekte kalir
-        if (writesBlocked)
+        // Okunamayan ve kenara alinamayan (ornegin baska bir surecin kilitledigi) ya da daha yeni bir surumle yazilmis
+        // kaydin ustune yazilmaz.
+        if (SaveFileIO.IsOverwriteBlocked(SaveFilePath, ref writesBlocked))
         {
-            // Okunamayan ve kenara alinamayan (ornegin baska bir surecin kilitledigi) kaydin ustune yazilmaz.
-            if (File.Exists(SaveFilePath))
-            {
-                Debug.LogWarning("[SaveManager] Mevcut kayit korunuyor; bu oturumda diske yazilmiyor.");
-                return false;
-            }
-            writesBlocked = false;
+            Debug.LogWarning("[SaveManager] Mevcut kayit korunuyor; bu oturumda diske yazilmiyor.");
+            return false;
         }
         string json = JsonUtility.ToJson(data, true); // prettyPrint = true
         try
@@ -82,7 +79,7 @@ public class SaveManager : MonoBehaviour
         }
     }
 
-    // Okunamayan/yedeklenemeyen bir kaydin ustune yazmayi engeller (Load ayarlar).
+    // Okunamayan/yedeklenemeyen ya da daha yeni surumlu bir kaydin ustune yazmayi engeller (Load ayarlar).
     private bool writesBlocked;
 
     // ===================== LOAD =====================
@@ -144,6 +141,14 @@ public class SaveManager : MonoBehaviour
                 loaded = null;
                 if (tooOldMovedTo == null && File.Exists(path))
                     writesBlocked = true;
+            }
+            else if (SaveMigrations.IsFromFuture(loaded))
+            {
+                // Daha yeni bir build'in kaydi: bu build bilmedigi alanlari okuyamaz, ustune yazarsa o alanlar silinirdi.
+                // Dosya yerinde birakilir; kayit okunabilen alanlarla bellekte acilir, bu oturumda diske yazilmaz.
+                Debug.LogWarning("[SaveManager] Kayit daha yeni bir surumle yazilmis (v" + loaded.saveVersion + ", bu build v"
+                    + SaveMigrations.CurrentVersion + "). Dosya korunuyor; bu oturumdaki ilerleme diske yazilmayacak.");
+                writesBlocked = true;
             }
         }
 

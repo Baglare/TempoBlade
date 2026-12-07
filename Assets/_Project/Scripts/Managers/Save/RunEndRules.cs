@@ -30,4 +30,27 @@ public static class RunEndRules
             d.shopPurchasedSlots.Clear();
         }
     }
+
+    /// <summary>
+    /// Run'in ulastigi oda (SaveData.bestRoomReached icin, 1 tabanli). Olumde icinde olunan oda sayilir (temizlenen + 1);
+    /// tamamlanan run'da son oda zaten temizlenenlere dahildir, bir sonraki oda yoktur.
+    /// </summary>
+    public static int RoomReached(int roomsCleared, bool completed)
+    {
+        if (roomsCleared < 0)
+            roomsCleared = 0;
+        return completed ? roomsCleared : roomsCleared + 1;
+    }
+
+    /// <summary>
+    /// Run sonu raporunun ganimet goruntusu: run envanteri kalici envantere tasinip bosalmadan HEMEN once cagrilir ve
+    /// tasinacak esyalari goruntuye ekler. Bitisten sonra gec dusen esya ikinci cagriyla ustune eklenir; run envanteri
+    /// her tasimada bosaldigi icin ayni esya iki kez sayilmaz. Run envanteri degismez.
+    /// </summary>
+    public static void CaptureRunLoot(InventoryState snapshot, InventoryState run)
+    {
+        if (snapshot == null || run == null || run.IsEmpty)
+            return;
+        snapshot.MergeFrom(run);
+    }
 }

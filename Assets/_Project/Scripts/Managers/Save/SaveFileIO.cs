@@ -41,6 +41,20 @@ public static class SaveFileIO
     }
 
     /// <summary>
+    /// Korunan kaydin ustune yazma kapisi (SaveManager.TrySave). Koruma aciksa ve dosya yerinde duruyorsa true doner:
+    /// yazilmaz. Dosya artik yoksa korunacak bir sey kalmamistir: koruma kalkar (blocked = false) ve false doner.
+    /// </summary>
+    public static bool IsOverwriteBlocked(string path, ref bool blocked)
+    {
+        if (!blocked)
+            return false;
+        if (File.Exists(path))
+            return true;
+        blocked = false;
+        return false;
+    }
+
+    /// <summary>
     /// Yarim kalmis bir yazmadan kurtarma: asil dosya yoksa ama ".old" ya da ".tmp" kopyasi varsa onu yerine koyar.
     /// (".old" onceki saglam kayittir; ".tmp" yalniz o da yoksa kullanilir.) Bir sey kurtarildiysa true.
     /// </summary>

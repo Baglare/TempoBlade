@@ -574,9 +574,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
         OnAnyEnemyKilled?.Invoke(this); // hissiyat (GameFeelDirector); oynanis buna bagli degil
 
         AudioManager.Play(AudioEventId.EnemyDeath, gameObject);
-        if (!suppressDeathRewards && RoomManager.Instance != null)
-            RoomManager.Instance.OnEnemyDied(gameObject);
 
+        // Odul once, oda bildirimi sonra: son dusmanin olumu odayi (son odada run'i) ayni cagrida kapatabilir.
+        // Altin run bitisinden sonra bankaya girerse yatirilmaz; bu yuzden oda/run kapanisindan once cozulur.
         // --- ALTIN DÜŞÜR ---
         // Yogunluk katmani dusman sayisini azalttiysa oda altini kalanlara dagitilmistir (GoldOnDeath).
         int gold = GoldOnDeath;
@@ -596,6 +596,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
                 Debug.LogException(e);
             }
         }
+
+        if (!suppressDeathRewards && RoomManager.Instance != null)
+            RoomManager.Instance.OnEnemyDied(gameObject);
 
         // Death VFX
         if (deathVFX != null && !SliceDeathVfx.Replaces(this))

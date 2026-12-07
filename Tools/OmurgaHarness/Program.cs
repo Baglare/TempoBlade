@@ -97,6 +97,9 @@ public static partial class Program
         Group("3B-4 donan saniye: defter notu, Dene, kart yeri", DonanDefter);
         Group("M-Nabiz K17 Insan Cakismasi: taahhutte kesinlesir, erken iptal hak tuketmez", MimariNabizCakisma);
         Group("M-Nabiz K57 HUD: ters yonde gercek adimlanan yuva", MimariNabizHudYuvasi);
+        Group("M-Kosu K09: ileri surumlu kaydin ustune yazilmaz", MimariKosuIleriSurum);
+        Group("M-Kosu K32: tamamlanan ve olunen kosuda ulasilan oda", MimariKosuUlasilanOda);
+        Group("M-Kosu K58: run sonu ganimet goruntusu", MimariKosuGanimetGoruntusu);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;
