@@ -221,6 +221,7 @@ MonoBehaviour:
   facingTurnDelay: 0.18
   facingHorizontalDeadzone: 0.28
   deathVFX: {fileID: 2576387379676683452, guid: 03b4e89c0facd9246b257ac3a92c2e15, type: 3}
+  brainLog: 0
   projectilePrefab: {fileID: 1047795383070638735, guid: da8894fe800626d43bc590c86d7c6546, type: 3}
   firePoint: {fileID: 100229480457975496}
   preferredRange: 8
@@ -229,6 +230,7 @@ MonoBehaviour:
   dodgeChance: 0.35
   dodgeSpeed: 18
   dodgeDuration: 0.28
+  evadeCooldown: 2.4
   tempoConfig:
     reactiveDodgeChanceMultiplier:
       t0: 1
@@ -396,6 +398,7 @@ MonoBehaviour:
   untelegraphedAttackSpeed: 1.3
   hideBelowAlpha: 0.5
   shadeColor: {r: 0.55, g: 0.36, b: 0.96, a: 0.16}
+  partialShadeAlpha: 0.55
   dashTrailColor: {r: 0.13, g: 0.83, b: 0.93, a: 0.7}
   dashTrailSeconds: 0.35
 --- !u!114 &665044151321671141
@@ -418,6 +421,7 @@ MonoBehaviour:
   tier1: {r: 0.26, g: 1.66, b: 1.86, a: 2}
   tier2: {r: 1.6500001, g: 1.08, b: 2.8799999, a: 3}
   tier3: {r: 3.76, g: 1.08, b: 1.08, a: 4}
+  tier4: {r: 6, g: 3.3000002, b: 2.1, a: 6}
   blendTime: 0.25
 --- !u!1 &8332543537445938589
 GameObject:

@@ -88,8 +88,6 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 
-# KnowledgeCompiler local operational state
-.knowledge-compiler/
 
 # Blender otomatik yedekleri
 *.blend1
