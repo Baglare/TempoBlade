@@ -51,6 +51,8 @@ public partial class OnseziSystem
     // Aticinin son gorulen atisinin mermisi (cikinca baglanir) ve gorulen atislarin ucan mermilerinin tehdit kimlikleri (K02).
     private static readonly Dictionary<EnemyBrain, BoundShot> shotBound = new Dictionary<EnemyBrain, BoundShot>();
     private static readonly HashSet<int> foreseenShotThreats = new HashSet<int>();
+    // Gorulen atisi planlanan andan once iptal olan aticilar: o atis mermi cikarmadi, kimligi baglanamayan mermi ona sayilmaz.
+    private static readonly HashSet<EnemyBrain> shotCancelled = new HashSet<EnemyBrain>();
 
     /// <summary>Hazirlikta kilicin icinde kalan hayalet mermi: isaret adayi (taahhutte uygulanir, K04).</summary>
     private struct ShotCandidate
@@ -81,6 +83,7 @@ public partial class OnseziSystem
         preDeflect.Clear();
         shotBound.Clear();
         foreseenShotThreats.Clear();
+        shotCancelled.Clear();
         ClearPendingSwing();
     }
 
@@ -93,6 +96,7 @@ public partial class OnseziSystem
         preDeflect.Clear();
         shotBound.Clear();
         foreseenShotThreats.Clear();
+        shotCancelled.Clear();
     }
 
     /// <summary>
@@ -110,6 +114,7 @@ public partial class OnseziSystem
             shotAt.Remove(b);
             shotRewarded.Remove(b);
             shotBound.Remove(b);
+            shotCancelled.Remove(b);
         }
         shotDrop.Clear();
         OnseziReadRules.ForgetClosedThreats(foreseenShotThreats, CombatCore.Threats, idScratch);
@@ -151,6 +156,7 @@ public partial class OnseziSystem
                 if (!b.TryForeseeShot(out Vector2 origin, out Vector2 dir, out float speed, out float left)) continue;
                 if (left <= 0f || left > window || dir.sqrMagnitude < 0.0001f) continue;
                 foreseen.Add(b);
+                shotCancelled.Remove(b); // gorulen hazirlik suruyor (ya da yeni atis goruldu)
                 shotSeenAt[b] = Time.time;
                 shotAt[b] = Time.time + left;
                 if (!shotGhosts.TryGetValue(b, out ShotGhost g))
@@ -163,6 +169,15 @@ public partial class OnseziSystem
                 }
                 g.Show(origin, dir.normalized, speed, window, left);
             }
+        }
+        // Gorulen atis planlanan andan once bittiyse (iptal, sersemleme, baska hamle) mermi cikarmaz: isaretle (K02 yedegi).
+        float nowTime = Time.time;
+        foreach (KeyValuePair<EnemyBrain, float> pair in shotAt)
+        {
+            EnemyBrain shooter = pair.Key;
+            if (shooter == null || foreseen.Contains(shooter) || nowTime >= pair.Value - OnseziReadRules.SameShotSeconds) continue;
+            bool preparing = shooter.TryForeseeShot(out _, out _, out _, out float untilShot);
+            if (!OnseziReadRules.ShotMarkAlive(pair.Value, preparing, nowTime + untilShot, nowTime)) shotCancelled.Add(shooter);
         }
         shotDrop.Clear();
         foreach (KeyValuePair<EnemyBrain, ShotGhost> pair in shotGhosts)
@@ -208,6 +223,7 @@ public partial class OnseziSystem
         if (rec != null && !rec.info.isProjectile) return false;
         float at = shotAt.TryGetValue(b, out float s) ? s : Time.time;
         bool hasBinding = shotBound.TryGetValue(b, out BoundShot bound) && OnseziReadRules.SameShot(bound.at, at);
+        if (!hasBinding && shotCancelled.Contains(b)) return false; // gorulen atis iptal oldu: bu mermi ondan cikmis olamaz
         return OnseziReadRules.ProjectileIsForeseenShot(false, hasBinding, at, Time.time);
     }
 
@@ -228,7 +244,11 @@ public partial class OnseziSystem
     private static bool RewardShotThreat(EnemyBrain b, int threatId)
     {
         if (!rewardedThreats.Add(threatId)) return false;
-        if (shotBound.TryGetValue(b, out BoundShot bound) && bound.threatId == threatId) shotRewarded[b] = bound.at;
+        // Odul kaydi atis kimligine de yazilir, ama yalniz bu mermi aticinin GUNCEL atisinin mermisiyse: havadaki eski mermi
+        // savunulurken bu arada gorulup odullendirilmis yeni atisin kaydi ezilmez (o atis ikinci kez odul almasin).
+        if (shotBound.TryGetValue(b, out BoundShot bound) && bound.threatId == threatId
+            && shotAt.TryGetValue(b, out float current) && OnseziReadRules.SameShot(bound.at, current))
+            shotRewarded[b] = bound.at;
         ShotReads++;
         GrantRead();
         return true;
@@ -361,15 +381,16 @@ public partial class OnseziSystem
         {
             ShotCandidate c = pendingMarks[i];
             EnemyBrain b = c.brain;
-            if (b == null || b.IsDying) continue;
             if (c.wasLaunched)
             {
-                // Atis hazirlik ile taahhut arasinda cikti: mermi hala ucan dusman mermisiyse simdi geri doner.
+                // Atis hazirlik ile taahhut arasinda cikti: mermi hala ucan dusman mermisiyse simdi geri doner. Atici bu
+                // arada olduyse de (ornegin ayni taahhutteki Merkez dalgasiyla) mermi ucuyor: donus aticinin sagligina bakmaz.
                 if (c.launched == null || !c.launched.IsHostile) continue;
-                MarkShotRead(b);
+                if (b != null) MarkShotRead(b);
                 DeflectShot(c.launched);
                 continue;
             }
+            if (b == null || b.IsDying) continue;
             bool preparing = b.TryForeseeShot(out _, out _, out _, out float left);
             if (!OnseziReadRules.ShotMarkAlive(c.shotAt, preparing, now + left, now)) continue;
             preDeflect[b] = c.shotAt;
