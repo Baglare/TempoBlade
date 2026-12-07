@@ -51,6 +51,7 @@ public static partial class Program
         Group("F2 cekirdek eklemeleri", F2Core);
         RunExtraGroups();
         DefenseAnimGroups();
+        Group("M-Nabiz K19 Bestekar: erken iptal C08 hakkini ve C10 ilerlemesini geri verir", MimariNabizBestekar);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

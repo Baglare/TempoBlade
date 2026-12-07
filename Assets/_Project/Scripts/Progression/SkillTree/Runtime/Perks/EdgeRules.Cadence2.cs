@@ -219,6 +219,14 @@ public sealed class ImproviseCharge
         return true;
     }
     public void Reset() { readyAt = float.NegativeInfinity; }
+
+    /// <summary>
+    /// Hakkin su anki durumu (kaynak kod incelemesi K19). Vurgu cozumu saldirinin Hazirliginda calisir; saldiri taahhutten
+    /// once iptal edilirse (AttackCancelled) Restore ile cozumden onceki hale doner: vazgecilen saldiri hakki beklemeye
+    /// sokmaz. Taahhut edilen saldirida (iska dahil) bekleme aynen kalir.
+    /// </summary>
+    public float Capture() { return readyAt; }
+    public void Restore(float captured) { readyAt = captured; }
 }
 
 /// <summary>
@@ -359,6 +367,28 @@ public sealed class SuiteTracker
         pendingRoot = 0;
         pendingFinale = false;
         lastAt = float.NegativeInfinity;
+    }
+
+    /// <summary>OnAccentStarted'in degistirdigi durum (kaynak kod incelemesi K19).</summary>
+    public struct State
+    {
+        public int progress;
+        public long pendingRoot;
+        public bool pendingFinale;
+    }
+
+    /// <summary>
+    /// OnAccentStarted'dan ONCE alinir. Vurgu saldirisi taahhutten once iptal edilirse (AttackCancelled) Restore ile geri
+    /// yuklenir: vazgecilen saldiri sirayi bozmaz, ilerlemeyi sifirlamaz. Taahhut edilen yanlis / affedilmis kalibin
+    /// sifirlamasi ve inmeyen Vurgu'nun ilerletmemesi aynen kalir.
+    /// </summary>
+    public State Capture() { return new State { progress = progress, pendingRoot = pendingRoot, pendingFinale = pendingFinale }; }
+
+    public void Restore(State s)
+    {
+        progress = Math.Max(0, Math.Min(2, s.progress));
+        pendingRoot = s.pendingRoot;
+        pendingFinale = s.pendingFinale;
     }
 }
 

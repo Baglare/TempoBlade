@@ -159,7 +159,8 @@ public class OlcuNabizHUD : MonoBehaviour
         int n = pulse != null ? pulse.GetSteps(heart).Count : 0;
         if (n <= 0) return;
         RingView v = rings[(int)heart];
-        v.flashIndex = (newHead - 1 + n) % n;
+        // Adimlanan yuva halkanin yonune baglidir: ileri yonde Head'in bir oncesi, Ters Nabiz'da (C15) bir sonrasi (K57).
+        v.flashIndex = PulseRing.SteppedSlot(newHead, pulse.GetDirection(heart), n);
         v.flashUntil = Time.unscaledTime + FlashSeconds;
     }
 

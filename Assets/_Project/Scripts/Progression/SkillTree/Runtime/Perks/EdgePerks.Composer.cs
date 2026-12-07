@@ -36,6 +36,15 @@ public sealed class EdgeComposerPerk : PerkBehaviour
     private string altSignature;
     private string suiteSignature;
 
+    // Kaynak kod incelemesi K19: Vurgu cozumu saldirinin Hazirliginda calisir. Saldiri taahhutten once iptal edilirse
+    // (AttackCancelled, ayni kok) C08 hakki ve C10 beste durumu cozumden onceki haline doner: erken vazgecme hak ya da
+    // ilerleme kaybettirmez (Olcu'nun gecici V notasiyla ayni kural). Taahhut edilen saldirinin iskasi, yanlis ya da
+    // affedilmis kalibi icin mevcut ceza aynen kalir: geri alma yalniz AttackCancelled'da.
+    private long resolvedRoot;
+    private float improviseBefore;
+    private SuiteTracker.State suiteBefore;
+    private bool suiteTouched;
+
     private bool Driver { get { return live.Count > 0 && live[0] == this; } }
     private static bool Has(string id) { return PerkHooks.IsActive(id); }
 
@@ -130,6 +139,11 @@ public sealed class EdgeComposerPerk : PerkBehaviour
     {
         if (!Driver || tracker == null) return;
 
+        // K19: bu saldirinin cozumden onceki durumu (kok 0 ise geri alma yok: iptal olgusu eslesmez).
+        resolvedRoot = res.rootId;
+        improviseBefore = improvise.Capture();
+        suiteTouched = false;
+
         // C07: secilen alternatif dizi asil kalibin Vurgusunu verir (en uzun eslesme kazanir).
         if (Has("C07"))
         {
@@ -175,6 +189,8 @@ public sealed class EdgeComposerPerk : PerkBehaviour
         if (res.pattern != null && Has("C10"))
         {
             RebuildSuite(tracker);
+            suiteBefore = suite.Capture();
+            suiteTouched = true;
             if (suite.OnAccentStarted(res.pattern.id, res.forgiven, res.rootId, now))
                 res.accent = Finale(res.accent ?? res.pattern.accent);
         }
@@ -214,7 +230,14 @@ public sealed class EdgeComposerPerk : PerkBehaviour
 
     public override void OnFact(CombatFact fact)
     {
-        if (!Driver || fact.kind != CombatFactKind.AccentLanded || !EdgeFx.Real(fact) || Ctx == null) return;
+        if (!Driver) return;
+        // K19: Hazirlikta vazgecilen (ya da kesilen) saldiri: Vurgu cozumunun C08 / C10 etkisi geri alinir.
+        if (fact.kind == CombatFactKind.AttackCancelled)
+        {
+            if (fact.IsPrimary) RevertCancelledAccent(fact.rootId);
+            return;
+        }
+        if (fact.kind != CombatFactKind.AccentLanded || !EdgeFx.Real(fact) || Ctx == null) return;
         ComboPatternTracker t = EdgeFx.Tracker(Ctx);
         if (t == null || t.LastAccentPattern == null || t.LastAccentRoot != fact.rootId) return;
         float now = fact.time;
@@ -236,6 +259,15 @@ public sealed class EdgeComposerPerk : PerkBehaviour
         }
     }
 
+    private void RevertCancelledAccent(long rootId)
+    {
+        if (rootId == 0 || rootId != resolvedRoot) return;
+        resolvedRoot = 0;
+        improvise.Restore(improviseBefore);
+        if (suiteTouched) suite.Restore(suiteBefore);
+        suiteTouched = false;
+    }
+
     public override void Tick(float now, float dt)
     {
         if (!Driver) return;
@@ -252,6 +284,8 @@ public sealed class EdgeComposerPerk : PerkBehaviour
         motif.Reset();
         suite.Reset();
         improvise.Reset();
+        resolvedRoot = 0; // onceki odanin cozumu yeni odaya geri yuklenmez
+        suiteTouched = false;
         altSignature = null;
         suiteSignature = null;
     }

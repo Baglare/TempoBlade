@@ -31,9 +31,10 @@ public class PulseRingController : MonoBehaviour
 
     // Insan: savunma ritmi ve Cakisma
     private float lastDefensiveTime = -99f;
-    private PulseTokenId pendingConflictToken;
-    private float pendingConflictUntil = -1f;
-    private bool pendingConflictUsed = true;
+    // Cakisma hakki Vurgu saldirisi baslarken AYRILIR, saldiri taahhut edilince (AttackStarted, ayni kok) tuketilir ve
+    // etkisi o anda uygulanir; taahhutten once iptal edilen saldiri (AttackCancelled) hakki tuketmez, odul birakmaz
+    // (kaynak kod incelemesi K17; Olcu'nun gecici V notasiyla ayni kural).
+    private readonly HumanConflictClaim conflictClaim = new HumanConflictClaim();
 
     // Duruş: sonraki darbeyi azalt
     private Func<float> durusModifier;
@@ -121,6 +122,19 @@ public class PulseRingController : MonoBehaviour
     private void HandleFact(CombatFact fact)
     {
         if (!fact.IsPrimary) return;
+        // K17: Insan Cakismasi saldirinin taahhudunde kesinlesir. Hazirlikta vazgecilen (ya da kesilen) Vurgu saldirisi
+        // ayirmayi birakir: hak durur, XP olgusu / iyilesme / diger etkiler uretilmez.
+        if (fact.kind == CombatFactKind.AttackStarted)
+        {
+            if (conflictClaim.Commit(fact.rootId, out PulseTokenId conflictToken))
+                ApplyHumanConflict(conflictToken, fact.rootId);
+            return;
+        }
+        if (fact.kind == CombatFactKind.AttackCancelled)
+        {
+            conflictClaim.Cancel(fact.rootId);
+            return;
+        }
         if (CombatFact.IsDefenseSuccess(fact.kind))
         {
             // V3 P9 yuklem tablosu: Kanli Kabul ve dengeli Clash adim uretmez; eylem basina bir adim (HumanHeartGate).
@@ -194,7 +208,11 @@ public class PulseRingController : MonoBehaviour
     {
         armed = true;
         armedAttackId = data.attackId;
-        if (data.isAccent) TryHumanConflict();
+        // Saldiri baslangici Hazirliktir (vazgecilebilir): Cakisma burada uygulanmaz, hak bu saldirinin kokune ayrilir.
+        // Pencere ve kalp kosulu basis aninda degerlendirilir (eski zamanlama); Vurgu degilse onceki ayirma duser.
+        bool reserve = data.isAccent && combat != null && conflictClaim.Available(Time.time)
+            && PulseRingRules.CanConflict(PulseHeart.Human);
+        conflictClaim.Reserve(reserve ? combat.CurrentAttackRoot : 0, Time.time);
     }
 
     // Son isabetin yonu (jeton gorselleri icin); adim karari olgudan gelir.
@@ -402,13 +420,11 @@ public class PulseRingController : MonoBehaviour
             CrossPulseRuntime.OnHeartFired(gameObject, PulseHeart.Human, step.token, origin.rootId, null);
             // Dogal (gecerli) Insan Kalbi tetiklemesi: H05 Kirik Boynuz gucu yalniz bu yolda (Cakisma surumu degismez).
             ApplyHumanToken(step.token, PerkStats.Get(PerkStat.HumanHeartPowerMult) * perkPower);
-            pendingConflictToken = step.token;
-            pendingConflictUntil = Time.time + PulseRingRules.HumanConflictWindow;
-            pendingConflictUsed = false;
+            conflictClaim.OnStepFired(step.token, Time.time + PulseRingRules.HumanConflictWindow);
         }
         else
         {
-            pendingConflictUntil = 0f; // Es ya da dinlenen yuva: onceki adimin Cakisma hakki tasinmaz
+            conflictClaim.OnStepQuiet(); // Es ya da dinlenen yuva: onceki adimin Cakisma hakki tasinmaz
         }
 
         OnHeartStep?.Invoke(PulseHeart.Human, humanRing.Head, step.token);
@@ -441,17 +457,15 @@ public class PulseRingController : MonoBehaviour
         }
     }
 
-    /// <summary>Insan Cakismasi: Vurgu saldirisi baslarken, son insan adiminin etkisini Cakisma surumune yukseltir (adim basina bir kez).</summary>
-    private void TryHumanConflict()
+    /// <summary>
+    /// Insan Cakismasi: Vurgu saldirisi taahhut edilince, hakki ayiran insan adiminin etkisini Cakisma surumune yukseltir
+    /// (adim basina bir kez; hak ve kosullar HumanConflictClaim'de). rootId: taahhut edilen saldirinin koku.
+    /// </summary>
+    private void ApplyHumanConflict(PulseTokenId token, long rootId)
     {
-        if (pendingConflictUsed || Time.time > pendingConflictUntil) return;
-        if (!PulseRingRules.CanConflict(PulseHeart.Human)) return;
-        pendingConflictUsed = true;
-        // Hedefsiz olgu (saldiri basinda): XP kokeni savasilan en guclu canli dusman (yoksa kalite None, XP yok).
-        PublishOrigin(CombatFactKind.PulseOverlap, combat != null && combat.CurrentAttackRoot != 0 ? combat.CurrentAttackRoot : CombatCore.Facts.NewRoot(),
-            0f, SkillFactProducers.StrongestLiveEnemy());
+        // Hedefsiz olgu (saldirinin taahhudunde): XP kokeni savasilan en guclu canli dusman (yoksa kalite None, XP yok).
+        PublishOrigin(CombatFactKind.PulseOverlap, rootId, 0f, SkillFactProducers.StrongestLiveEnemy());
 
-        PulseTokenId token = pendingConflictToken;
         PulseTokenDefinition d = PulseTokenLibrarySO.Get(token);
         switch (token)
         {

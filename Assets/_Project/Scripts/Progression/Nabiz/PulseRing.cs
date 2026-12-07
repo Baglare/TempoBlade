@@ -92,6 +92,19 @@ public class PulseRing
     private int Wrap(int i) => steps.Count > 0 ? ((i % steps.Count) + steps.Count) % steps.Count : 0;
 
     /// <summary>
+    /// Son adimlanan yuva. Adimdan sonra Head, adimlanan yuvanin yon kadar ilerisindedir (Step); bu yuzden adimlanan yuva
+    /// "Head - yon"dur: ileri yonde Head'in bir oncesi, geri yonde (C15 Ters Nabiz) bir sonrasi. Adimdan sonra yon cevrilse
+    /// de gecerlidir (Reverse, Head'i yeni yonde ayni yuvanin bir ilerisine tasir). Atlanan Es (Senkop) sonuc degistirmez:
+    /// Head adimlanan yuvaya gore ilerler. HUD parlamasi bunu kullanir (kaynak kod incelemesi K57).
+    /// </summary>
+    public static int SteppedSlot(int headAfterStep, int direction, int count)
+    {
+        if (count <= 0) return 0;
+        int back = direction < 0 ? -1 : 1;
+        return (((headAfterStep - back) % count) + count) % count;
+    }
+
+    /// <summary>
     /// Bir adim ilerler. Dinlenen yuva ates etmez ve dinlenmesi bir tur azalir; ates eden yuva tokenin restSteps kadar dinlenir.
     /// </summary>
     public PulseStep Step() => Step(false);
@@ -237,5 +250,89 @@ public sealed class HumanHeartGate
     {
         order.Clear();
         used.Clear();
+    }
+}
+
+/// <summary>
+/// Insan Cakismasi hakki (kaynak kod incelemesi K17). Ates eden her insan adimi bir hak acar: pencere icinde baslayan ilk
+/// Vurgu saldirisi adimin etkisini Cakisma surumune yukseltir (adim basina bir kez). Saldirinin baslangici Hazirliktir ve
+/// oyuncu Dash/Parry ile vazgecebilir; bu yuzden hak saldiri baslarken yalniz AYRILIR (pencere karari basis aninda
+/// verilir), saldiri taahhut edilince (AttackStarted olgusu, ayni kok) tuketilir ve etki o anda uygulanir. Taahhutten once
+/// biten saldiri (AttackCancelled, ayni kok) ayirmayi birakir: hak tuketilmez, odul ya da etki uretilmez; pencere
+/// suruyorsa sonraki Vurgu hakki yine kullanabilir. Taahhut edilen saldiri iskalasa da hak tuketilir (eski kural). Saf.
+/// </summary>
+public sealed class HumanConflictClaim
+{
+    // Son ates eden insan adiminin hakki.
+    private PulseTokenId token;
+    private float until = -1f;
+    private bool used = true;
+    private int stepSerial;
+
+    // Hakki ayiran Vurgu saldirisi (taahhut bekliyor). Ayni anda en cok bir saldiri.
+    private long reservedRoot;
+    private PulseTokenId reservedToken;
+    private int reservedStep;
+
+    /// <summary>Insan adimi ates etti: yeni hak acilir (onceki adimin kullanilmamis hakki dusmustur).</summary>
+    public void OnStepFired(PulseTokenId firedToken, float windowEnd)
+    {
+        stepSerial++;
+        token = firedToken;
+        until = windowEnd;
+        used = false;
+    }
+
+    /// <summary>Es ya da dinlenen yuva: onceki adimin Cakisma hakki tasinmaz.</summary>
+    public void OnStepQuiet()
+    {
+        stepSerial++;
+        until = 0f;
+    }
+
+    /// <summary>Kullanilmamis ve penceresi suren bir hak var mi.</summary>
+    public bool Available(float now) { return !used && now <= until; }
+
+    /// <summary>Bir saldiri taahhut bekleyen bir ayirma tutuyor mu.</summary>
+    public bool HasReservation { get { return reservedRoot != 0; } }
+
+    /// <summary>
+    /// Saldiri basladi. Onceki ayirma duser (o saldiri artik taahhut edemez). rootId 0 degilse (Vurgu saldirisi, Cakisma
+    /// uretebilen kalp) ve hak kullanilabilir durumdaysa bu saldiriya ayrilir; hak TUKETILMEZ. Donus: ayrildi.
+    /// </summary>
+    public bool Reserve(long rootId, float now)
+    {
+        reservedRoot = 0;
+        if (rootId == 0 || !Available(now)) return false;
+        reservedRoot = rootId;
+        reservedToken = token;
+        reservedStep = stepSerial;
+        return true;
+    }
+
+    /// <summary>
+    /// Saldiri taahhut edildi. Ayirma bu koke aitse hak tuketilir ve Cakisma'nin uygulanacagi jeton doner. Hazirlik
+    /// sirasinda yeni bir insan adimi geldiyse (Dash+saldiri) ayrilan adimin Cakisma'si yine uygulanir, yeni adimin hakki
+    /// oldugu gibi kalir (Cakisma saldiri basinda kesinlesirkenki sonucla ayni).
+    /// </summary>
+    public bool Commit(long rootId, out PulseTokenId conflictToken)
+    {
+        conflictToken = reservedToken;
+        if (rootId == 0 || rootId != reservedRoot) return false;
+        reservedRoot = 0;
+        if (reservedStep == stepSerial)
+        {
+            if (used) return false;
+            used = true;
+        }
+        return true;
+    }
+
+    /// <summary>Saldiri taahhutten once bitti: ayirma birakilir, hak tuketilmez. Donus: bu kokun ayirmasi vardi.</summary>
+    public bool Cancel(long rootId)
+    {
+        if (rootId == 0 || rootId != reservedRoot) return false;
+        reservedRoot = 0;
+        return true;
     }
 }
