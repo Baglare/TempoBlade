@@ -29,8 +29,11 @@ public class TempoPediaBook : MonoBehaviour
 
     /// <summary>Defterde bir sey degisti (panel yeniden cizer).</summary>
     public static event Action Changed;
-    /// <summary>Savunma/sayac olgusu (anahtar). "Dene" alistirmasi bunu dinler.</summary>
-    public static event Action<string> Counted;
+    /// <summary>
+    /// Savunma/sayac olgusu: anahtar ve sayilan olgu (Onsezi okumasinda olgu yoktur: bos). "Dene" alistirmasi bunu dinler ve
+    /// olgunun kendi yankisina ait olup olmadigina bakar.
+    /// </summary>
+    public static event Action<string, CombatFact> Counted;
 
     public static TempoPediaTuningSO Asset
     {
@@ -99,8 +102,7 @@ public class TempoPediaBook : MonoBehaviour
     private HashSet<string> openBefore;
 
     // Son hasar (olum ipucu icin). Gercek zaman: olum aninda yavas cekim olabilir.
-    private string lastHurtKey, lastHurtMove;
-    private float lastHurtAt = -999f;
+    private readonly PediaHurtMemory lastHurt = new PediaHurtMemory();
 
     private void OnEnable()
     {
@@ -121,6 +123,10 @@ public class TempoPediaBook : MonoBehaviour
     private void HandleScene(Scene from, Scene to)
     {
         idToKey.Clear();
+        // Oturum ici kimlikler sahneyle olur ve yeniden kullanilabilir: eski odanin muhurlu elitleri yeni odadakini
+        // "goruldu" saydirmasin. Kalici bilgi (bayrak, sayac) kayittadir; bu yalniz oda ici tekrar sayimi onler.
+        sealSeen.Clear();
+        lastHurt.Clear(); // eski sahnenin dusmani artik yok: darbesi sonraki olumun ipucu olamaz
         player = null;
         lastTier = -1;
     }
@@ -224,14 +230,14 @@ public class TempoPediaBook : MonoBehaviour
             default: return;
         }
         if (f.depth != 0 && f.kind != CombatFactKind.DoubleBreak) return; // yalniz birincil olgu (tek tehdit, tek sayi)
-        Count(key);
+        Count(key, f);
         // 3B alistirmalari: Dash'in neyden kacirdigi (kizil yakin darbe ya da alan). Ayni olgunun ikinci okunusu, yeni olay degil.
         if ((f.kind == CombatFactKind.Dodge || f.kind == CombatFactKind.LastMomentDodge) && f.threatId != 0)
         {
             ThreatRecord r = CombatCore.Threats.Get(f.threatId);
             if (r == null) return;
-            if (r.info.weight == ThreatWeight.Area) Count(PediaRules.KeyDodgeArea);
-            else if (!r.info.parryable && !r.info.isProjectile) Count(PediaRules.KeyDodgeRed);
+            if (r.info.weight == ThreatWeight.Area) Count(PediaRules.KeyDodgeArea, f);
+            else if (!r.info.parryable && !r.info.isProjectile) Count(PediaRules.KeyDodgeRed, f);
         }
     }
 
@@ -246,21 +252,21 @@ public class TempoPediaBook : MonoBehaviour
         }
         int gained = Mathf.Min(reads - lastReads, 50);
         lastReads = reads;
-        for (int i = 0; i < gained; i++) Count(PediaRules.KeyOnsezi);
+        for (int i = 0; i < gained; i++) Count(PediaRules.KeyOnsezi, default);
     }
 
     /// <summary>Sayaci arttirir. "Dene" sirasinda (Hub) yalniz alistirmaya gider: Hub'da defter sayaci biriktirilmez.</summary>
-    private void Count(string key)
+    private void Count(string key, CombatFact f)
     {
         if (TempoPediaTrials.Active)
         {
-            Counted?.Invoke(key);
+            Counted?.Invoke(key, f);
             return;
         }
         BeginChange();
         State.Add(key);
         EndChange(true);
-        Counted?.Invoke(key);
+        Counted?.Invoke(key, f);
     }
 
     private void NoteHurt(CombatFact f)
@@ -272,20 +278,16 @@ public class TempoPediaBook : MonoBehaviour
                 if (e != null && ThreatBridge.EntityId(e) == f.enemyId) { key = KeyOf(e); break; }
         }
         ThreatRecord r = f.threatId != 0 ? CombatCore.Threats.Get(f.threatId) : null;
-        lastHurtKey = key;
-        lastHurtMove = r != null ? r.info.attackKey : null;
-        lastHurtAt = Time.unscaledTime;
+        lastHurt.Note(key, r != null ? r.info.attackKey : null, Time.unscaledTime);
     }
 
     private void HandleRunEnded(RunEndInfo info)
     {
-        if (info.completed || info.abandoned) return;
-        BeginChange();
-        float since = lastHurtAt > -100f ? Time.unscaledTime - lastHurtAt : -1f;
-        PediaRules.RecordDeath(State, lastHurtKey, lastHurtMove, since, Tuning);
-        lastHurtKey = lastHurtMove = null;
-        lastHurtAt = -999f;
-        EndChange(true, false); // kosu sonu: duyuru yok (olum ekrani acik); Hub'da defter isaretli
+        // Tamamlanan ya da terk edilen kosu deftere olum yazmaz ama hasar baglami yine temizlenir (sonraki kosuya tasinmaz).
+        bool death = !info.completed && !info.abandoned;
+        if (death) BeginChange();
+        lastHurt.EndRun(State, death, Time.unscaledTime, Tuning);
+        if (death) EndChange(true, false); // kosu sonu: duyuru yok (olum ekrani acik); Hub'da defter isaretli
     }
 
     // ---------------------------------------------------------------- yeni satir algisi

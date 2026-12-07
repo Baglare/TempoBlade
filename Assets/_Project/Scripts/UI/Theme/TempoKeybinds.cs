@@ -8,6 +8,7 @@ using UnityEngine.SceneManagement;
 /// 1) Input System eylemleri (PlayerInputActions: Saldiri, Parry, Dash, Infaz, Hareket): yeniden atama
 ///    PerformInteractiveRebinding ile; degisiklikler PlayerPrefs'e JSON olarak yazilir, her sahnede oyuncunun PlayerInput'una uygulanir.
 /// 2) Kodda dogrudan okunan tuslar (etkilesim, istatistik, geri sicrama, ek duraklatma): ExtraKey ile atanabilir.
+/// Iki yol ayni girdiye baglanamaz, sabit tuslar (Esc, TAB) atanamaz: karar TempoKeybindRules, uyari Ayarlar panelinde.
 /// Eylem dosyasina menude (oyuncu yokken) de ulasmak icin Resources/InputActionsHolder (kurulum menusu) kullanilir.
 /// </summary>
 public static class TempoKeybinds
@@ -86,6 +87,22 @@ public static class TempoKeybinds
             return string.IsNullOrEmpty(display) ? key.ToString() : display.ToUpperInvariant();
         }
         catch (ArgumentOutOfRangeException) { return key.ToString(); }
+    }
+
+    /// <summary>
+    /// Tusun Input System yolu ("&lt;Keyboard&gt;/e"). Cakisma denetimi (TempoKeybindRules) ek tuslari InputAction baglariyla
+    /// ayni bicimde karsilastirir; kontrol adi klavyeden gelir (Key.Digit1 -> "1"), klavye yoksa enum adi.
+    /// </summary>
+    public static string KeyPath(Key key)
+    {
+        if (key == Key.None) return "";
+        Keyboard kb = Keyboard.current;
+        try
+        {
+            if (kb != null) return "<Keyboard>/" + kb[key].name;
+        }
+        catch (ArgumentOutOfRangeException) { }
+        return "<Keyboard>/" + key;
     }
 
     /// <summary>Atanmis tuslarin ozeti (duraklatma ve ana menu yardimi). Satir ayirici: '\n'.</summary>

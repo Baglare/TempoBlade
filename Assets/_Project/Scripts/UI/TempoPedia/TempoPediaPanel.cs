@@ -576,7 +576,9 @@ public class TempoPediaPanel : MonoBehaviour
         else if (!TempoPediaBook.InHub) label = "Yalnız donmuş anda";
         else label = done ? "Tekrar dene" : "Dene";
         trialLabel = label;
-        NewText(textCol, done ? "Tamamlandı. Yankı yine çağrılabilir." : "Yankı hasar vermez; ödül ve kayıt yazmaz.", 13f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+        // Alistirma XP/ganimet vermez ama tamamlanisi kayda yazilir (TempoPediaTrials.Complete -> MarkTrialDone).
+        NewText(textCol, done ? "Tamamlandı. Yankı yine çağrılabilir." : "Yankı hasar vermez. XP ve ganimet vermez; alıştırma ilerlemesi kaydedilir.", 13f,
+            TempoUITheme.FontRole.Body, TempoUITheme.TextDim).textWrappingMode = TextWrappingModes.Normal;
 
         Button b = NewButton(box, "DeneDugmesi", 52f, canRun ? look.accent : TempoUITheme.WithAlpha(TempoUITheme.Graphite, 0.8f));
         var ble = b.GetComponent<LayoutElement>();

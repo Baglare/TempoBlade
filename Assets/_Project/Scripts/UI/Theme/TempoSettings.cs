@@ -293,15 +293,66 @@ public static class TempoSettings
 
     public static void Save() => PlayerPrefs.Save();
 
-    /// <summary>Tum ayarlari varsayilana dondurur (kontroller haric; onlar TempoKeybinds.ResetAll).</summary>
-    public static void ResetToDefaults()
+    // ═══════════ Varsayilanlar ve sifirlama ═══════════
+
+    /// <summary>Fabrika pencere kipi: ProjectSettings fullscreenMode 1 (FullScreenWindow) = cercevesiz pencere.</summary>
+    public const WindowModeOption DefaultWindowMode = WindowModeOption.CercevesizPencere;
+
+    /// <summary>Fabrika grafik kalitesi: QualitySettings Standalone varsayilani 2 = "Yüksek" (Docs/design/ayarlar.md 3).</summary>
+    public const int DefaultQualityLevel = 2;
+
+    /// <summary>
+    /// Fabrika cozunurlugu: ProjectSettings defaultIsNativeResolution acik oldugu icin ekranin yerel cozunurlugu.
+    /// Okunamazsa ProjectSettings defaultScreenWidth/Height (1920 x 1080).
+    /// </summary>
+    public static Vector2Int DefaultResolution
     {
-        foreach (string k in new[] { KeyVolume, KeyFullscreen, KeyWindowMode, KeyResW, KeyResH, KeyVSync, KeyFps, KeyQuality,
-                     KeySfx, KeyMusic, KeyMuteBg, KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyCinematic, KeyDamageNumbers, KeyAimAssist, KeyCombatText, KeyCalloutMode, KeyConfine, KeyPauseFocus, KeyShowRanges, KeyOnsezi, KeyDonanSaniye })
-            PlayerPrefs.DeleteKey(k);
+        get
+        {
+            Display d = Display.main;
+            int w = d != null ? d.systemWidth : 0, h = d != null ? d.systemHeight : 0;
+            return w > 0 && h > 0 ? new Vector2Int(w, h) : new Vector2Int(1920, 1080);
+        }
+    }
+
+    private static void DeleteKeys(params string[] keys)
+    {
+        foreach (string k in keys) PlayerPrefs.DeleteKey(k);
+    }
+
+    /// <summary>
+    /// Goruntu sekmesini fabrika degerine dondurur. Kayit silmek yetmez: kayit yokken pencere kipi o anki Screen.fullScreen'e,
+    /// cozunurluk o anki ekran cozunurlugune, kalite o anki seviyeye duser (ilk acilis davranisi; ApplyAll bunu korur).
+    /// Bu yuzden pencere kipi ve cozunurluk acik fabrika degeriyle yazilir, kalite dogrudan uygulanir.
+    /// </summary>
+    public static void ResetDisplayToDefaults()
+    {
+        DeleteKeys(KeyVSync, KeyFps, KeyQuality);
+        Vector2Int res = DefaultResolution;
+        PlayerPrefs.SetInt(KeyWindowMode, (int)DefaultWindowMode);
+        PlayerPrefs.SetInt(KeyFullscreen, DefaultWindowMode != WindowModeOption.Pencere ? 1 : 0);
+        PlayerPrefs.SetInt(KeyResW, res.x);
+        PlayerPrefs.SetInt(KeyResH, res.y);
+        QualitySettings.SetQualityLevel(Mathf.Clamp(DefaultQualityLevel, 0, Mathf.Max(0, QualitySettings.names.Length - 1)), true);
+        ApplyFrameRate(); // kalite seviyesi vSync'i degistirebilir
+        ApplyDisplay();
+    }
+
+    /// <summary>Ses sekmesini varsayilana dondurur.</summary>
+    public static void ResetAudioToDefaults()
+    {
+        DeleteKeys(KeyVolume, KeySfx, KeyMusic, KeyMuteBg);
         foreach (AudioGroup g in System.Enum.GetValues(typeof(AudioGroup)))
             PlayerPrefs.DeleteKey(KeyGroupPrefix + g);
-        ApplyAll();
+        AudioListener.volume = MasterVolume;
+    }
+
+    /// <summary>Oynanis sekmesini varsayilana dondurur (TempoSettings'te saklanan satirlar).</summary>
+    public static void ResetGameplayToDefaults()
+    {
+        DeleteKeys(KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyCinematic, KeyDamageNumbers, KeyAimAssist, KeyCombatText,
+            KeyCalloutMode, KeyConfine, KeyPauseFocus, KeyShowRanges, KeyOnsezi, KeyDonanSaniye);
+        ApplyCursor();
     }
 
     public static void ApplyAll()

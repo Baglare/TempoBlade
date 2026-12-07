@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -11,7 +12,9 @@ public class TempoPediaEcho : MonoBehaviour { }
 /// <summary>
 /// "Dene" cercevesi (2B; tam icerik 3B). Yalniz Hub'da: donmus andan bir yanki kopyasi cagrilir (alistirmanin dusman turunun
 /// hasarsiz kopyasi: EnemySO klonu, hasar 0 -> egitim kuklasi sinifi, XP ve odul yok), kisa bir hedef verilir ("3 kez Parry").
-/// Sayac TempoPediaBook.Counted olgularindan; hedef dolunca alistirma kayda yazilir ve siradaki acilir (PediaRules.NextTrial).
+/// Sayac TempoPediaBook.Counted olgularindan, yalniz alistirmanin kendi yankisina ait olanlar (ayni anda Hub'da duran baska
+/// bir yankinin, ornegin Egitim Alani'nin olgusu sayilmaz); hedef dolunca alistirma kayda yazilir ve siradaki acilir
+/// (PediaRules.NextTrial).
 /// Yanki olurse donmus an onu yeniden kurar. Esc ya da sahne degisimi alistirmayi birakir. Yazilar tek duyuru servisinden.
 /// </summary>
 public class TempoPediaTrials : MonoBehaviour
@@ -31,6 +34,9 @@ public class TempoPediaTrials : MonoBehaviour
     private int progress;
     private EnemyBase echo;
     private EnemySO echoData;
+    // Bu alistirmada kurulan butun yankilarin kimlikleri (olup yeniden kurulanlar dahil: ucustaki mermisi hala onundur).
+    private readonly HashSet<int> echoIds = new HashSet<int>();
+    private readonly List<int> otherIds = new List<int>();
     private bool finishing;
     private GameObject hud;
     private TMP_Text hudTitle, hudGoal, hudCount;
@@ -69,6 +75,7 @@ public class TempoPediaTrials : MonoBehaviour
         trial = t;
         progress = 0;
         finishing = false;
+        echoIds.Clear();
         echoData = Instantiate(src);
         echoData.name = src.name; // tur adi korunur; yanki isaretiyle sayilmaz
         echoData.damage = 0f;     // egitim kuklasi sinifi (ThreatClassification.IsTrainingDummy): hasar, XP, odul yok
@@ -109,7 +116,11 @@ public class TempoPediaTrials : MonoBehaviour
         Destroy(holder);
         go.SetActive(true);
         echo = e;
-        if (echo != null) echo.SetSuppressDeathRewards(true);
+        if (echo != null)
+        {
+            echoIds.Add(ThreatBridge.EntityId(echo));
+            echo.SetSuppressDeathRewards(true);
+        }
         EnemyBase.OnAnyEnemyKilled -= HandleEchoKilled;
         EnemyBase.OnAnyEnemyKilled += HandleEchoKilled;
     }
@@ -129,12 +140,35 @@ public class TempoPediaTrials : MonoBehaviour
         if (player != null) Spawn(player.transform.position);
     }
 
-    private void HandleCounted(string key)
+    private void HandleCounted(string key, CombatFact f)
     {
-        if (trial == null || finishing || !PediaRules.TrialCounts(trial, key)) return;
+        if (trial == null || finishing || !PediaRules.TrialCounts(trial, key) || !FromOwnEcho(f)) return;
         progress++;
         RefreshHud();
         if (progress >= trial.target) StartCoroutine(Complete());
+    }
+
+    /// <summary>
+    /// Olgu bu alistirmanin yankisina mi ait (PediaRules.TrialFactCounts): olgunun dusmani ya da cozulen tehdidin sahibi.
+    /// Dene, Egitim Alani surerken de baslatilabilir; o zaman Hub'da iki yanki durur ve yalniz kendi yankimiz sayilmalidir.
+    /// </summary>
+    private bool FromOwnEcho(CombatFact f)
+    {
+        int owner = 0;
+        if (f.threatId != 0)
+        {
+            ThreatRecord r = CombatCore.Threats.Get(f.threatId);
+            if (r != null) owner = r.info.ownerId;
+        }
+        otherIds.Clear();
+        IReadOnlyList<EnemyBase> list = EnemyBase.ActiveEnemies;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i] == null) continue;
+            int id = ThreatBridge.EntityId(list[i]);
+            if (!echoIds.Contains(id)) otherIds.Add(id);
+        }
+        return PediaRules.TrialFactCounts(echoIds, otherIds, f.enemyId, owner);
     }
 
     private IEnumerator Complete()
@@ -165,6 +199,7 @@ public class TempoPediaTrials : MonoBehaviour
         echo = null;
         if (echoData != null) Destroy(echoData);
         echoData = null;
+        echoIds.Clear();
         trial = null;
         progress = 0;
         finishing = false;

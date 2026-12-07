@@ -27,6 +27,9 @@ public class TempoSettingsPanel : MonoBehaviour
     private int rebindEndedFrame = -1;
     private TempoKeybinds.ExtraKey? waitingExtra;
     private TMP_Text waitingLabel;
+    // Cakisma denetimi: Kontroller sekmesi kurulurken satirlardan toplanir (TempoKeybindRules); reddedilen atamanin uyarisi.
+    private readonly List<TempoKeybindRules.Slot> bindSlots = new List<TempoKeybindRules.Slot>();
+    private string bindWarning;
 
     public static TempoSettingsPanel Open(Canvas canvas, Action closed = null)
     {
@@ -71,6 +74,7 @@ public class TempoSettingsPanel : MonoBehaviour
     public void Close()
     {
         CancelRebind();
+        bindWarning = null;
         TempoSettings.Save();
         gameObject.SetActive(false);
         if (EventSystem.current != null && previousSelection != null && previousSelection.activeInHierarchy)
@@ -109,7 +113,14 @@ public class TempoSettingsPanel : MonoBehaviour
             foreach (var key in kb.allKeys)
             {
                 if (key == null || key.keyCode == Key.Escape || !key.wasPressedThisFrame) continue;
-                TempoKeybinds.SetExtra(waitingExtra.Value, key.keyCode);
+                // Baska bir eylemin ya da sabit tusun (TAB) girdisi: atama yapilmaz, eski atama durur.
+                if (TempoKeybindRules.TryFindConflict(bindSlots, ExtraSlotId(waitingExtra.Value), TempoKeybinds.KeyPath(key.keyCode), out var hit))
+                    bindWarning = TempoKeybindRules.ConflictText(TempoKeybinds.KeyName(key.keyCode), hit);
+                else
+                {
+                    bindWarning = null;
+                    TempoKeybinds.SetExtra(waitingExtra.Value, key.keyCode);
+                }
                 waitingExtra = null;
                 ShowTab(currentTab);
                 return;
@@ -207,7 +218,7 @@ public class TempoSettingsPanel : MonoBehaviour
 
     private void AddTab(RectTransform parent, Tab tab, string label)
     {
-        var b = ButtonControl(parent, label, TempoButtonFX.Variant.Solid, () => ShowTab(tab));
+        var b = ButtonControl(parent, label, TempoButtonFX.Variant.Solid, () => { bindWarning = null; ShowTab(tab); });
         tabButtons[tab] = b;
     }
 
@@ -233,13 +244,21 @@ public class TempoSettingsPanel : MonoBehaviour
         }
     }
 
+    /// <summary>"Varsayılana döndür": yalniz acik sekmenin ayarlari (her sekmenin satirlari kendi Build* yonteminde).</summary>
     private void ResetCurrentTab()
     {
         CancelRebind();
-        if (currentTab == Tab.Kontroller)
-            TempoKeybinds.ResetAll();
-        else
-            TempoSettings.ResetToDefaults();
+        bindWarning = null;
+        switch (currentTab)
+        {
+            case Tab.Goruntu: TempoSettings.ResetDisplayToDefaults(); break;
+            case Tab.Ses: TempoSettings.ResetAudioToDefaults(); break;
+            case Tab.Oynanis:
+                TempoSettings.ResetGameplayToDefaults();
+                IsoStage.Enabled = true; // "Derinlik kamerası" satiri TempoSettings disinda saklanir; varsayilani acik
+                break;
+            case Tab.Kontroller: TempoKeybinds.ResetAll(); break;
+        }
         ShowTab(currentTab);
     }
 
@@ -315,6 +334,7 @@ public class TempoSettingsPanel : MonoBehaviour
 
     private void BuildControls()
     {
+        bindSlots.Clear();
         InputActionAsset asset = TempoKeybinds.Actions;
         if (asset == null)
         {
@@ -334,8 +354,13 @@ public class TempoSettingsPanel : MonoBehaviour
 
         foreach (TempoKeybinds.ExtraKey k in Enum.GetValues(typeof(TempoKeybinds.ExtraKey)))
             ExtraKeyRow(k);
+        bindSlots.AddRange(TempoKeybindRules.Reserved);
+        if (!string.IsNullOrEmpty(bindWarning)) Note(bindWarning, TempoUITheme.Crimson);
         Note("Değiştirmek için düğmeye tıklayıp yeni tuşa basın. Esc iptal eder. Esc ile duraklatma sabittir.");
     }
+
+    private static string ActionSlotId(string actionName, string compositePart) => "action:" + actionName + "/" + compositePart;
+    private static string ExtraSlotId(TempoKeybinds.ExtraKey k) => "extra:" + k;
 
     // ------------------------------------------------------------ tus atama
 
@@ -357,11 +382,13 @@ public class TempoSettingsPanel : MonoBehaviour
         }
         if (index < 0) return;
 
+        string slotId = ActionSlotId(actionName, compositePart);
+        bindSlots.Add(new TempoKeybindRules.Slot(slotId, label, action.bindings[index].effectivePath));
         var row = Row(content, label, out var valueText);
         valueText.gameObject.SetActive(false);
         Button button = null;
         button = ButtonControl(row, action.GetBindingDisplayString(index), TempoButtonFX.Variant.Solid, () =>
-            StartRebind(asset, action, index, button.GetComponentInChildren<TMP_Text>()));
+            StartRebind(asset, action, index, slotId, button.GetComponentInChildren<TMP_Text>()));
         var le = button.gameObject.AddComponent<LayoutElement>();
         le.preferredWidth = 220f;
         le.preferredHeight = 40f;
@@ -369,9 +396,10 @@ public class TempoSettingsPanel : MonoBehaviour
         if (firstControl == null) firstControl = button;
     }
 
-    private void StartRebind(InputActionAsset asset, InputAction action, int index, TMP_Text label)
+    private void StartRebind(InputActionAsset asset, InputAction action, int index, string slotId, TMP_Text label)
     {
         CancelRebind();
+        bindWarning = null;
         label.text = "Tuşa basın…";
         bool wasEnabled = action.enabled;
         action.Disable();
@@ -380,6 +408,15 @@ public class TempoSettingsPanel : MonoBehaviour
             .WithControlsExcluding("<Mouse>/delta")
             .WithCancelingThrough("<Keyboard>/escape")
             .OnMatchWaitForAnother(0.1f)
+            // Secilen girdi baska bir eylemde ya da sabit tusta ise uygulanmaz (eski bag durur), uyari gosterilir.
+            .OnApplyBinding((op, path) =>
+            {
+                if (TempoKeybindRules.TryFindConflict(bindSlots, slotId, path, out var hit))
+                    bindWarning = TempoKeybindRules.ConflictText(InputControlPath.ToHumanReadableString(path,
+                        InputControlPath.HumanReadableStringOptions.OmitDevice), hit);
+                else
+                    action.ApplyBindingOverride(index, path);
+            })
             .OnComplete(op => FinishRebind(asset, action, wasEnabled, true))
             .OnCancel(op => FinishRebind(asset, action, wasEnabled, false))
             .Start();
@@ -397,12 +434,14 @@ public class TempoSettingsPanel : MonoBehaviour
 
     private void ExtraKeyRow(TempoKeybinds.ExtraKey k)
     {
+        bindSlots.Add(new TempoKeybindRules.Slot(ExtraSlotId(k), TempoKeybinds.ExtraLabel(k), TempoKeybinds.KeyPath(TempoKeybinds.GetExtra(k))));
         var row = Row(content, TempoKeybinds.ExtraLabel(k), out var valueText);
         valueText.gameObject.SetActive(false);
         Button button = null;
         button = ButtonControl(row, TempoKeybinds.KeyName(TempoKeybinds.GetExtra(k)), TempoButtonFX.Variant.Solid, () =>
         {
             CancelRebind();
+            bindWarning = null;
             waitingExtra = k;
             waitingLabel = button.GetComponentInChildren<TMP_Text>();
             waitingLabel.text = "Tuşa basın…";
@@ -549,9 +588,9 @@ public class TempoSettingsPanel : MonoBehaviour
         if (firstControl == null) firstControl = button;
     }
 
-    private void Note(string text)
+    private void Note(string text, Color? color = null)
     {
-        var t = Text(content, text, 15f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+        var t = Text(content, text, 15f, TempoUITheme.FontRole.Body, color ?? TempoUITheme.TextDim);
         t.textWrappingMode = TextWrappingModes.Normal;
         t.fontStyle = FontStyles.Italic;
         Height(t.gameObject, 40f);

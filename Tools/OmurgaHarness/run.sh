@@ -83,6 +83,7 @@ SRC=(
   "Enemy/Bosses/ParentSetPieceRules.cs"
   "Enemy/Bosses/RouteBossRules.cs"
   "Progression/SealBoons/SealBoonCatalog.cs"
+  "UI/Theme/TempoKeybindRules.cs"
 )
 RSP="$OUT/build.rsp"
 {
@@ -113,6 +114,7 @@ RSP="$OUT/build.rsp"
   echo "\"$HERE/MimariKosuTests.cs\""
   echo "\"$HERE/MimariIlerlemeTests.cs\""
   echo "\"$HERE/MimariIliskiTests.cs\""
+  echo "\"$HERE/MimariArayuzTests.cs\""
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 

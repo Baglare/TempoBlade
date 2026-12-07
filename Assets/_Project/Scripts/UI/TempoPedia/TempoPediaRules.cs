@@ -220,6 +220,47 @@ public class TempoPediaSaveState
     }
 }
 
+/// <summary>
+/// Son hasarin baglami (olum ipucu icin): kim, hangi hamleyle, ne zaman. Kayda girmez; yalniz suren kosuya aittir.
+/// Kosu NASIL biterse bitsin (olum, tamamlama, terk) ve sahne degisince temizlenir: onceki kosunun ya da odanin
+/// darbesi sonraki olumun ipucu olmasin.
+/// </summary>
+public sealed class PediaHurtMemory
+{
+    public string enemyKey { get; private set; }
+    public string attackKey { get; private set; }
+    private float at;
+    private bool has;
+
+    public void Note(string enemyKey, string attackKey, float now)
+    {
+        this.enemyKey = enemyKey;
+        this.attackKey = attackKey;
+        at = now;
+        has = true;
+    }
+
+    public void Clear()
+    {
+        enemyKey = attackKey = null;
+        has = false;
+    }
+
+    /// <summary>Son darbeden bu yana gecen sure; darbe yoksa -1 (PediaRules.RecordDeath bunu "bilinmiyor" sayar).</summary>
+    public float SecondsSince(float now) => has ? now - at : -1f;
+
+    /// <summary>
+    /// Kosu bitti. Olumse olumu deftere yazar (PediaRules.RecordDeath); her durumda baglami temizler.
+    /// Dondurur: olum bir dusmana yazildi mi.
+    /// </summary>
+    public bool EndRun(TempoPediaSaveState s, bool death, float now, PediaTuning tuning)
+    {
+        bool blamed = death && PediaRules.RecordDeath(s, enemyKey, attackKey, SecondsSince(now), tuning);
+        Clear();
+        return blamed;
+    }
+}
+
 /// <summary>"Dene" alistirmasi: Hub'da donmus andan bir yanki kopyasi cagrilir, kisa bir hedef verilir.</summary>
 public sealed class PediaTrial
 {
@@ -400,6 +441,21 @@ public static class PediaRules
             if ((track == null || t.track == track) && TrialAvailable(t, s) && (s == null || !s.TrialDone(t.id))) return t;
         return null;
     }
+
+    /// <summary>
+    /// Alistirma olgusu alistirmanin kendi yankisina mi ait. Olgunun dusmani (enemyId) ya da cozulen tehdidin sahibi
+    /// (threatOwnerId) yankilardan biriyse sayilir; ikisi de sahnedeki BASKA bir dusmani gosteriyorsa sayilmaz (Hub'da ayni
+    /// anda duran Egitim Alani yankisi gibi). Sahibi bilinmeyen olgu (kimlik 0 ya da dusman olmayan bir kaynak: kopuk
+    /// mermi/alan nesnesi) eskisi gibi sayilir: yankinin kendi tehdidini kaybetmemek icin.
+    /// </summary>
+    public static bool TrialFactCounts(ICollection<int> echoIds, ICollection<int> otherEnemyIds, int enemyId, int threatOwnerId)
+    {
+        if (HasId(echoIds, enemyId) || HasId(echoIds, threatOwnerId)) return true;
+        if (HasId(otherEnemyIds, enemyId) || HasId(otherEnemyIds, threatOwnerId)) return false;
+        return true;
+    }
+
+    private static bool HasId(ICollection<int> ids, int id) => id != 0 && ids != null && ids.Contains(id);
 
     /// <summary>Alistirma sirasinda bir olgu: hedefe sayilir mi.</summary>
     public static bool TrialCounts(PediaTrial t, string key)
