@@ -56,7 +56,9 @@ public class AstralGameplayLook : MonoBehaviour
     private static void ResetStatics()
     {
         instance = null;
-        Wanted = !Application.isEditor; // oyun derlemesi yeni gorunumle acilir; editorde F8 ile
+        // Oyuncu (editor Play ya da derleme) yeni gorunumle baslar; F8 eskisine gecirir. Otomatik testler (batchmode)
+        // eski gorunumle baslar ve gerekirse F8'e basar: senaryolari bu varsayima gore yazildi.
+        Wanted = !Application.isBatchMode;
         SceneManager.sceneLoaded -= HandleSceneLoaded;
     }
 
