@@ -271,6 +271,8 @@ public static partial class AstralGameplayPlaytest
                 && CompanionRoster.Nearest(Player().transform.position) == (ICompanionTarget)agent && agent.Targetable);
             foreach (EnemyBase e in Living()) e.Stun(30f);
             yield return GameSeconds(3.5f);
+            // Atis animasyonun birakma anina bagli (3G); yuk altinda 3,5 sn sinirda kalabiliyor.
+            yield return Until(() => agent == null || agent.KnivesThrown > 0, 4);
             Player().currentHealth = Player().maxHealth;
             Check("elyraBicak", agent != null && agent.KnivesThrown > 0, agent != null ? agent.KnivesThrown : -1);
             Shot("iliski_7_elyra_savas");
