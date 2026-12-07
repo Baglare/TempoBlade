@@ -141,6 +141,12 @@ public class PlayerStyleAnalyzer : MonoBehaviour
     public void ResetPersistent()
     {
         PersistentProfile = new PlayerStyleProfile();
+        // Kayittaki referans da yeni profile esitlenir (inceleme K21): yoksa StorePersistent icindeki AdoptReplacedSaveData,
+        // kayitta duran eski profili "yenilenmis kayit" sanip geri alir ve sifirlama hic gerceklesmez. Load/DeleteSave
+        // korumasi (kayit nesnesi degisince profili oradan alma) oldugu gibi kalir.
+        var save = SaveManager.Instance;
+        if (save != null && save.data != null)
+            save.data.playerStyle = PersistentProfile;
         StorePersistent(true);
     }
 

@@ -100,6 +100,8 @@ public static partial class Program
         Group("M-Kosu K09: ileri surumlu kaydin ustune yazilmaz", MimariKosuIleriSurum);
         Group("M-Kosu K32: tamamlanan ve olunen kosuda ulasilan oda", MimariKosuUlasilanOda);
         Group("M-Kosu K58: run sonu ganimet goruntusu", MimariKosuGanimetGoruntusu);
+        Group("M-Ilerleme K29 demirci: bonus dahil gereken tas", MimariIlerlemeTas);
+        Group("M-Ilerleme K06 armagan esitlemesi: degismeyen ornek korunur", MimariIlerlemeArmagan);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

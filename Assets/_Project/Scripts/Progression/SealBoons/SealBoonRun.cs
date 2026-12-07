@@ -56,6 +56,10 @@ public static class SealBoonRun
     private static void ResetStatics()
     {
         owned.Clear();
+        // Onceki oturumun ornekleri esitlemede "degismedi" sayilip geri gelmesin (alan yeniden yuklenmeden Play).
+        live.Clear();
+        kept.Clear();
+        extras.Clear();
         for (int i = 0; i < maturity.Length; i++) maturity[i] = 0;
         doors.Clear();
         preTempoPending = false;
@@ -117,18 +121,27 @@ public static class SealBoonRun
         SealBoonView.Ensure();
     }
 
-    private static readonly List<PerkBehaviour> live = new List<PerkBehaviour>();
+    private static readonly List<SealBoonBehaviour> live = new List<SealBoonBehaviour>();
+    private static readonly List<SealBoonBehaviour> kept = new List<SealBoonBehaviour>();
+    private static readonly List<PerkBehaviour> extras = new List<PerkBehaviour>();
 
-    /// <summary>Sahip olunan armaganlarin davranislari PerkHooks'a ek davranis olarak verilir (perk agacina dokunmaz).</summary>
+    /// <summary>
+    /// Sahip olunan armaganlarin davranislari PerkHooks'a ek davranis olarak verilir (perk agacina dokunmaz).
+    /// Esitleme (inceleme K06): yalniz degisen armagan yeniden kurulur. Grant/Deepen'de kimligi ve nadirligi ayni kalan
+    /// armaganin ornegi ve durumu (sayac, bekleyen yanki/patlama, kuyu, golge, bekleme damgasi) korunur; nadirligi
+    /// degisen armagan taze ornek alir. Tam sifirlama yalniz ResetRun'dir: sahiplik bosalir, butun ornekler kapanir.
+    /// Oda gecisindeki temizlik buradan gecmez (PerkHooks.BindPlayer sokup baglar; sahneye bagli isaretler orada silinir).
+    /// </summary>
     public static void SyncBehaviours()
     {
-        live.Clear();
-        foreach (KeyValuePair<BoonId, BoonRarity> pair in owned)
-        {
-            SealBoonBehaviour b = SealBoonBehaviour.Create(pair.Key, pair.Value);
-            if (b != null) live.Add(b);
-        }
-        PerkHooks.SetExtraBehaviours(live);
+        SealBoonSync.Reconcile(live, owned, b => b.Boon, b => (BoonRarity)b.Veins, SealBoonBehaviour.Create, kept);
+        extras.Clear();
+        for (int i = 0; i < live.Count; i++) extras.Add(live[i]);
+        // PerkHooks ek listeyi degistirirken butun davranislari sokup yeniden baglar; korunan ornek bu gecisi durumunu
+        // silmeden atlatir. Cikan ornek normal kapanir (isaretleri yok edilir), yeni ornek normal acilir.
+        for (int i = 0; i < kept.Count; i++) kept[i].Resyncing = true;
+        try { PerkHooks.SetExtraBehaviours(extras); }
+        finally { for (int i = 0; i < kept.Count; i++) kept[i].Resyncing = false; }
         SealBoonView.Ensure();
     }
 

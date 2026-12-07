@@ -76,18 +76,26 @@ public abstract class SealBoonBehaviour : PerkBehaviour
     protected float LastSwingAt { get; private set; } = -10f;
     protected PlayerAttackFeedbackData LastSwing { get; private set; }
 
+    /// <summary>
+    /// SealBoonRun.SyncBehaviours bu ornegi korurken true (inceleme K06). PerkHooks.SetExtraBehaviours ek listeyi
+    /// degistirirken butun davranislari sokup yeniden baglar; korunan armagan o sirada Disabled/Enabled calistirmaz:
+    /// suren kuyu, golge, cekim noktasi, Asili An silinmez. Oda gecisi ve oyuncu degisimi (PerkHooks.BindPlayer) bu
+    /// bayragi kullanmaz; oradaki temizlik aynen surer.
+    /// </summary>
+    internal bool Resyncing;
+
     protected override void OnEnable()
     {
         subscribed = Ctx != null ? Ctx.Combat : null;
         if (subscribed != null) subscribed.OnAttackStarted += Swing;
-        Enabled();
+        if (!Resyncing) Enabled();
     }
 
     protected override void OnDisable()
     {
         if (subscribed != null) subscribed.OnAttackStarted -= Swing;
         subscribed = null;
-        Disabled();
+        if (!Resyncing) Disabled();
     }
 
     private void Swing(PlayerAttackFeedbackData d)

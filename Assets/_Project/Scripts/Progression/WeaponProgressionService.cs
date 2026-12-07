@@ -377,6 +377,27 @@ public static class WeaponProgressionService
 
     // ===================== ON IZLEME =====================
 
+    /// <summary>
+    /// Son etkin basari sansi (saf): taban + tas katkisi (WeaponUpgradeRules.GetSuccessChance), ustune iliski bonusu
+    /// (Demirci +%5). Bonus yalniz tasli sans sifirdan buyukken eklenir. Tavan 1; kayan nokta artigi garantiyi bozmaz.
+    /// </summary>
+    public static float GetEffectiveSuccessChance(float baseChance, int stones, float relationBonus)
+    {
+        float rate = WeaponUpgradeRules.GetSuccessChance(baseChance, stones);
+        if (rate <= 0f || relationBonus <= 0f)
+            return rate;
+        return WeaponUpgradeRules.GetSuccessChance(rate + relationBonus, 0);
+    }
+
+    /// <summary>Son etkin sansi (bonus dahil) %100'e cikaran en az tas sayisi (saf). Bonus 0 ise WeaponUpgradeRules ile ayni.</summary>
+    public static int StonesNeededFor100(float baseChance, float relationBonus)
+    {
+        int stones = 0;
+        while (stones < 100 && GetEffectiveSuccessChance(baseChance, stones, relationBonus) < 1f)
+            stones++;
+        return stones;
+    }
+
     /// <summary>Siradaki islemin (seviye yukselt / uyandir) on izlemesi. stones: taahhut edilen tavlama tasi (0..gereken kadar kirpilir).</summary>
     public static WeaponUpgradeAttempt BuildAttempt(WeaponSO weapon, int stones = 0)
     {
@@ -423,13 +444,14 @@ public static class WeaponProgressionService
                 return attempt;
         }
 
-        attempt.stonesNeeded = WeaponUpgradeRules.StonesNeededFor100(attempt.baseChance);
+        // Demirci bonusu (3C, yazi-masasi-2 §1.2): Pervaz'da eli cekme karariyla yalniz silah gelistirmeye +%5.
+        // Gereken tas ve taahhut siniri bonus DAHIL son etkin sansa gore hesaplanir (inceleme K29): %75 taban +%5 ile iki
+        // tasta kapanir; ucuncu tas istenmez ve harcanmaz.
+        float smithBonus = IliskiRules.SmithSuccessBonus(data.iliski);
+        attempt.stonesNeeded = StonesNeededFor100(attempt.baseChance, smithBonus);
         attempt.stonesOwned = InventoryService.GetCount(ItemIds.TavlamaTasi);
         attempt.stonesCommitted = Mathf.Clamp(stones, 0, attempt.stonesNeeded);
-        attempt.successRate = WeaponUpgradeRules.GetSuccessChance(attempt.baseChance, attempt.stonesCommitted);
-        // Demirci bonusu (3C, yazi-masasi-2 §1.2): Pervaz'da eli cekme karariyla yalniz silah gelistirmeye +%5.
-        if (attempt.successRate > 0f && SaveManager.Instance != null && SaveManager.Instance.data != null)
-            attempt.successRate = Mathf.Min(1f, attempt.successRate + IliskiRules.SmithSuccessBonus(SaveManager.Instance.data.iliski));
+        attempt.successRate = GetEffectiveSuccessChance(attempt.baseChance, attempt.stonesCommitted, smithBonus);
         attempt.goldCost = attempt.cost.gold;
 
         attempt.totalCost = new WeaponUpgradeCost { gold = attempt.cost.gold };

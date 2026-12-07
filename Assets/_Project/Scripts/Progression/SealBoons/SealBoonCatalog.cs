@@ -166,3 +166,40 @@ public static class SealBoonCatalog
     private static BoonDef T(BoonId id, Sealkeeper a, Sealkeeper b, string name, string core) =>
         new BoonDef { id = id, keeper = a, partner = b, name = name, core = core, veins = new string[0] };
 }
+
+/// <summary>
+/// Armagan davranis orneklerini sahiplik tablosuyla esitleyen saf kural (inceleme K06; Unity'ye bagli degil, OmurgaHarness
+/// sinar). Kimligi ve nadirligi degismeyen armaganin ornegi korunur: sayaclari, bekleyen etkileri ve bekleme damgalari
+/// yasar. Yeni gelen ya da nadirligi degisen armagana taze ornek kurulur; sahiplikten cikan ornek listeden duser.
+/// </summary>
+public static class SealBoonSync
+{
+    /// <param name="live">Onceki ornekler; donuste sahiplik sirasiyla yeni liste.</param>
+    /// <param name="kept">Donuste yalniz korunan (yeniden kurulmayan) ornekler.</param>
+    public static void Reconcile<T>(List<T> live, IEnumerable<KeyValuePair<BoonId, BoonRarity>> owned,
+        System.Func<T, BoonId> idOf, System.Func<T, BoonRarity> rarityOf, System.Func<BoonId, BoonRarity, T> create,
+        List<T> kept) where T : class
+    {
+        kept.Clear();
+        var next = new List<T>();
+        foreach (KeyValuePair<BoonId, BoonRarity> pair in owned)
+        {
+            T same = null;
+            for (int i = 0; i < live.Count; i++)
+            {
+                T old = live[i];
+                if (old != null && idOf(old) == pair.Key && rarityOf(old) == pair.Value) { same = old; break; }
+            }
+            if (same != null)
+            {
+                kept.Add(same);
+                next.Add(same);
+                continue;
+            }
+            T fresh = create(pair.Key, pair.Value);
+            if (fresh != null) next.Add(fresh);
+        }
+        live.Clear();
+        live.AddRange(next);
+    }
+}
