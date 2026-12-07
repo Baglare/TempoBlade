@@ -158,9 +158,10 @@ public sealed class PlayerBuildSmoke : MonoBehaviour
         string after = Fingerprint(saveDir);
         string real = saveBefore == null || after == null ? "olculemedi" : after == saveBefore ? "degismedi" : "DEGISTI";
         checks["gercekKayit"] = real;
-        if (real == "DEGISTI") steps["gercekKayit"] = PlayerBuildSmokeRules.StepResult.Kaldi;
+        // Parmak izi okunamadiysa yoklama "basarili" sayilmaz (olculemedi); gercek kayit degistiyse yalitim tutmamistir.
+        steps["gercekKayit"] = PlayerBuildSmokeRules.Grade(real != "olculemedi", real == "degismedi");
 
-        PlayerBuildSmokeRules.Verdict verdict = PlayerBuildSmokeRules.Decide(steps, errors.Count, Isolated());
+        PlayerBuildSmokeRules.Verdict verdict = PlayerBuildSmokeRules.Decide(steps, errors.Count, Isolated() && real != "DEGISTI");
         int code = PlayerBuildSmokeRules.ExitCode(verdict);
         List<string> lines = PlayerBuildSmokeRules.Header(verdict, steps);
         foreach (var kv in checks) lines.Add(kv.Key + "=" + kv.Value);
