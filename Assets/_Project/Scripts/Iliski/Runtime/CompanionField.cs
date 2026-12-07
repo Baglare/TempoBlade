@@ -29,8 +29,8 @@ public class CompanionField : MonoBehaviour
     private bool roomRunning;
     private bool roomStartedOnce;
     private CompanionAgent agent;
-    private readonly Dictionary<EnemyBase, float> playerHitAt = new Dictionary<EnemyBase, float>();
-    private readonly Dictionary<EnemyBase, float> companionHitAt = new Dictionary<EnemyBase, float>();
+    private readonly KillTogetherLedger<EnemyBase> kills = new KillTogetherLedger<EnemyBase>();
+    private readonly List<EnemyBase> killScratch = new List<EnemyBase>();
     private bool songSawYouThisRoom;
     private CombatFactBus bus;
 
@@ -83,6 +83,9 @@ public class CompanionField : MonoBehaviour
         UpdateDoorCard(rm);
     }
 
+    /// <summary>Kare sonu: oldurucu darbe olayi gelmeyen (ya da olumden once gelmis olan) bekleyen olumleri coz.</summary>
+    private void LateUpdate() { FlushKills(); }
+
     // ---------------------------------------------------------------- oda
 
     private void BeginRoom()
@@ -107,6 +110,7 @@ public class CompanionField : MonoBehaviour
     private void EndRoom()
     {
         roomRunning = false;
+        FlushKills(); // odanin son olumu yoldas ayrilmadan cozulsun
         CompanionRunState run = IliskiService.Run;
         IliskiSaveState all = IliskiService.Data;
         string id = run.activeCompanion;
@@ -175,8 +179,7 @@ public class CompanionField : MonoBehaviour
         IliskiRules.Remember(s, MemoryKinds.Koruma, day, enemy: enemy, context: critical ? "kritik" : "");
         AddXp(s, CompanionRules.XpGuardSurvived);
         // Yoldasin "beni koru" kirginliklari bir koruma aniyla biter.
-        if (s.Grudging && (s.grudge == "hep-one-atiyorsun" || s.grudge == "yalan" || s.grudge == "yirmi-yil-alay" || s.grudge == "lilith-sirri")
-            && IliskiRules.Forgive(all, s, day, out bool breakup))
+        if (s.Grudging && CompanionRules.GuardForgives(s.grudge) && IliskiRules.Forgive(all, s, day, out bool breakup))
             Events.Add((breakup ? "ayrilik:" : "barisma:") + a.id);
     }
 
@@ -235,7 +238,7 @@ public class CompanionField : MonoBehaviour
             Events.Add((breakup ? "ayrilik:" : "barisma:") + a.id);
     }
 
-    public void NoteCompanionHit(EnemyBase e) { if (e != null) companionHitAt[e] = Time.time; }
+    public void NoteCompanionHit(EnemyBase e) { if (e != null) kills.NoteCompanionHit(e, Time.time); }
 
     public void NoteBark(string id, string battleEvent, string line)
     {
@@ -251,27 +254,44 @@ public class CompanionField : MonoBehaviour
         GameObject inst = r.payload.instigator;
         bool byPlayer = inst != null ? inst.CompareTag("Player") || inst.GetComponentInParent<PlayerCombat>() != null
             : r.payload.damageSource == EnemyDamageSource.PlayerAttack || r.payload.damageSource == EnemyDamageSource.PlayerFinisher;
-        if (!byPlayer) return;
-        PlayerLastHit = e;
-        playerHitAt[e] = Time.time;
-        if (agent != null) agent.OnPlayerHit(e);
+        if (byPlayer)
+        {
+            PlayerLastHit = e;
+            kills.NotePlayerHit(e, Time.time);
+            if (agent != null) agent.OnPlayerHit(e);
+        }
+        // Olum olayi oldurucu darbenin olayindan ONCE gelebilir: son temas yazildiktan sonra coz.
+        if (r.killed) ResolveKill(e);
     }
 
     private void HandleKilled(EnemyBase e)
     {
         if (e == null || agent == null || !agent.Standing) return;
-        bool p = playerHitAt.TryGetValue(e, out float pt) && Time.time - pt <= CompanionRules.KillTogetherWindow;
-        bool c = companionHitAt.TryGetValue(e, out float ct) && Time.time - ct <= CompanionRules.KillTogetherWindow;
-        if (p && c && IliskiService.Run.TryCountKillTogether())
+        // Karar burada verilmez: oyuncunun oldurucu darbesinin olayi (son oyuncu temasi) bu olaydan sonra gelebilir.
+        // Oldurucu darbenin olayi gelince (HandleDamage), gelmezse kare sonunda (LateUpdate) cozulur.
+        kills.NoteKilled(e, Time.time);
+    }
+
+    private void FlushKills()
+    {
+        if (kills.PendingCount == 0) return;
+        killScratch.Clear();
+        kills.CollectPending(killScratch);
+        for (int i = 0; i < killScratch.Count; i++) ResolveKill(killScratch[i]);
+        killScratch.Clear();
+    }
+
+    private void ResolveKill(EnemyBase e)
+    {
+        if (!kills.TryResolve(e, out bool together, out bool playerStole) || agent == null) return;
+        if (together && IliskiService.Run.TryCountKillTogether())
         {
             IliskiSaveState all = IliskiService.Data;
             if (all != null) AddXp(all.Get(agent.id), CompanionRules.XpKillTogether);
             Events.Add("birlikte:" + agent.id);
         }
         // Elyra: "Bu benimdi." (son darbeyi oyuncu vurdu, Elyra az once vurmustu)
-        if (agent.id == NpcIds.Elyra && c && p && pt >= ct && Time.time - ct < 1.2f) agent.Bark("bu-benimdi", false);
-        playerHitAt.Remove(e);
-        companionHitAt.Remove(e);
+        if (agent.id == NpcIds.Elyra && playerStole) agent.Bark("bu-benimdi", false);
     }
 
     private void HandleFact(CombatFact f)

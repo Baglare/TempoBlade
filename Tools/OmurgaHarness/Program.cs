@@ -102,6 +102,11 @@ public static partial class Program
         Group("M-Kosu K58: run sonu ganimet goruntusu", MimariKosuGanimetGoruntusu);
         Group("M-Ilerleme K29 demirci: bonus dahil gereken tas", MimariIlerlemeTas);
         Group("M-Ilerleme K06 armagan esitlemesi: degismeyen ornek korunur", MimariIlerlemeArmagan);
+        Group("M-Iliski K36: yarida kapatilan konusma", MimariIliskiYaridaKapatma);
+        Group("M-Iliski K37: secilemeyen romantik secenek", MimariIliskiRomantikSecenek);
+        Group("M-Iliski K39: Ozan'in koruma barismasi", MimariIliskiOzanBarisma);
+        Group("M-Iliski K40: ortak oldurmede olay sirasi", MimariIliskiOrtakOldurme);
+        Group("M-Iliski K41: kapi anisi budanmaz", MimariIliskiKapiAnisi);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

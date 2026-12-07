@@ -21,6 +21,8 @@ public static class CompanionRules
     public const int RoomTogetherPerRun = 3;
     public const int KillsTogetherPerRoom = 5;
     public const float KillTogetherWindow = 3f;
+    /// <summary>Elyra "Bu benimdi.": oyuncu son darbeyi, Elyra'nin vurusundan en cok bu kadar sn sonra vurdu.</summary>
+    public const float StolenKillWindow = 1.2f;
     public const int GuardsPerRoom = 3;
     public const int GuardsPerRun = 6;
     public const int SavesPerRoom = 1;
@@ -118,6 +120,72 @@ public static class CompanionRules
     {
         if (killedByInterposedHit) return true;
         return lastGuardTime > -1000f && deathTime - lastGuardTime <= SacrificeWindow && companionCriticalAtGuard;
+    }
+
+    /// <summary>
+    /// Bir koruma aniyla biten kirginlik nedenleri (iliski-sistemi §7: barisma istegi "onu bir odada korumak"). Yalniz
+    /// gumus konusmasi korunmayi isteyen ya da baska barisma yolu olmayan yoldas kirginliklari; "sus" bitirmeyle,
+    /// "demonking-oldu" hikayeyle ilgilidir ve burada yoktur.
+    /// </summary>
+    public static bool GuardForgives(string grudge)
+    {
+        switch (grudge)
+        {
+            case "hep-one-atiyorsun":
+            case "yalan":
+            case "yirmi-yil-alay":
+            case "lilith-sirri":
+            case "sarkimi-dinlemedin": // Ozan: "Bir kosuda beni koru. Belki sonra calarim."
+                return true;
+            default:
+                return false;
+        }
+    }
+}
+
+/// <summary>
+/// Ortak oldurme penceresinin defteri (saf; CompanionField kullanir). Oyuncunun oldurucu darbesinde olum olayi
+/// (EnemyBase.OnAnyEnemyKilled) darbenin kendi olayindan (OnAnyDamageResolved) once gelebilir; karar olum aninda
+/// verilirse son oyuncu temasi henuz yazilmamis olur. Bu yuzden olum yalniz kaydedilir, karar oldurucu darbenin olayi
+/// geldiginde ya da kare sonunda (darbesiz olum) verilir. Iki olay sirasinda da ayni sonucu verir.
+/// </summary>
+public class KillTogetherLedger<T>
+{
+    private readonly Dictionary<T, float> playerHitAt = new Dictionary<T, float>();
+    private readonly Dictionary<T, float> companionHitAt = new Dictionary<T, float>();
+    private readonly Dictionary<T, float> killedAt = new Dictionary<T, float>();
+
+    /// <summary>Karari bekleyen olum sayisi.</summary>
+    public int PendingCount => killedAt.Count;
+
+    public void NotePlayerHit(T enemy, float now) { playerHitAt[enemy] = now; }
+    public void NoteCompanionHit(T enemy, float now) { companionHitAt[enemy] = now; }
+
+    /// <summary>Dusman oldu: karar ertelenir (ilk olum ani gecerlidir).</summary>
+    public void NoteKilled(T enemy, float now) { if (!killedAt.ContainsKey(enemy)) killedAt[enemy] = now; }
+
+    /// <summary>
+    /// Bekleyen olumu cozer ve dusmanin kayitlarini siler. together: oyuncu ve yoldas olumden onceki pencerede vurdu.
+    /// playerStole: son darbe oyuncunun, yoldas hemen once vurmustu. Bekleyen olum yoksa false (kayitlara dokunmaz).
+    /// </summary>
+    public bool TryResolve(T enemy, out bool together, out bool playerStole)
+    {
+        together = playerStole = false;
+        if (!killedAt.TryGetValue(enemy, out float at)) return false;
+        bool p = playerHitAt.TryGetValue(enemy, out float pt) && at - pt <= CompanionRules.KillTogetherWindow;
+        bool c = companionHitAt.TryGetValue(enemy, out float ct) && at - ct <= CompanionRules.KillTogetherWindow;
+        together = p && c;
+        playerStole = p && c && pt >= ct && at - ct < CompanionRules.StolenKillWindow;
+        killedAt.Remove(enemy);
+        playerHitAt.Remove(enemy);
+        companionHitAt.Remove(enemy);
+        return true;
+    }
+
+    /// <summary>Bekleyen olumleri listeye ekler (kare sonu cozumu icin).</summary>
+    public void CollectPending(List<T> into)
+    {
+        foreach (KeyValuePair<T, float> kv in killedAt) into.Add(kv.Key);
     }
 }
 

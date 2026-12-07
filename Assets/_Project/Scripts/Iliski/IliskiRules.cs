@@ -112,15 +112,30 @@ public static class IliskiRules
         if (s == null || string.IsNullOrEmpty(kind)) return null;
         var m = new NpcMemory { kind = kind, day = day, enemy = enemy ?? "", room = room ?? "", context = context ?? "", permanent = permanent };
         s.memories.Add(m);
-        // Son 24 kalici olmayan ani tutulur; kademe anilari hep kalir.
-        int transient = 0;
+        // Son 24 kalici olmayan ani tutulur; kademe anilari hep kalir. Kapi anilarinin (GateKinds) her turunden en yenisi
+        // siniri assa da dusmez: kapiyi acacak ani, kademe sahnesi oynanip kalici olana dek budanmamali (K41).
+        int transient = 0, keptGates = 0;
         for (int i = s.memories.Count - 1; i >= 0; i--)
         {
             if (s.memories[i].permanent) continue;
-            if (++transient > MemoryCap) s.memories.RemoveAt(i);
+            transient++;
+            int gate = Array.IndexOf(GateKinds, s.memories[i].kind);
+            bool newestOfGate = gate >= 0 && (keptGates & (1 << gate)) == 0;
+            if (newestOfGate) keptGates |= 1 << gate;
+            if (transient > MemoryCap && !newestOfGate) s.memories.RemoveAt(i);
         }
         return m;
     }
+
+    /// <summary>
+    /// Kademe kapilarinin baktigi (GateMet) ya da kademe sahnesinde kalicilastirilan (Pin) gecici ani turleri. Fedakar
+    /// zaten kalici yazilir. Budama bunlarin her turunden en yeni kaydi korur; kayit bicimi degismez.
+    /// </summary>
+    public static readonly string[] GateKinds =
+    {
+        MemoryKinds.Tanisma, MemoryKinds.Koruma, MemoryKinds.Kurtardi, MemoryKinds.SeninIcinDustu, MemoryKinds.AgirAn,
+        MemoryKinds.Gorev1, MemoryKinds.Gorev2,
+    };
 
     public static bool HasMemory(NpcBondState s, string kind)
     {
@@ -308,13 +323,22 @@ public static class IliskiRules
 
     // ---------------------------------------------------------------- romantizm (§3, §3.1)
 
-    /// <summary>Romantizm yalniz iki adayda, Yakinlik'ta ve ayni anda tek. Secildiyse true; obur adaya gumus siraya girer.</summary>
-    public static bool ChooseRomance(IliskiSaveState all, NpcBondState s)
+    /// <summary>
+    /// Bu NPC ile romantizm su an secilebilir mi (ChooseRomance'in kurali; durumu degistirmez). Konusma, secilemeyecek
+    /// romantik secenegi bununla gizler: basari cevabi gosterilip iliski kurulmamis olmasin (K37).
+    /// </summary>
+    public static bool CanChooseRomance(IliskiSaveState all, NpcBondState s)
     {
         if (all == null || s == null || !NpcIds.IsRomanceCandidate(s.id)) return false;
         if (s.tier < (int)BondTier.Guven) return false; // Yakinlik altin sahnesinde (Guven -> Yakinlik) sorulur
         if (!string.IsNullOrEmpty(all.romance) && all.romance != s.id) return false;
-        if (all.HasFlag("romantizm-bitti:" + s.id)) return false; // bir kez bitirilen geri gelmez
+        return !all.HasFlag("romantizm-bitti:" + s.id); // bir kez bitirilen geri gelmez
+    }
+
+    /// <summary>Romantizm yalniz iki adayda, Yakinlik'ta ve ayni anda tek. Secildiyse true; obur adaya gumus siraya girer.</summary>
+    public static bool ChooseRomance(IliskiSaveState all, NpcBondState s)
+    {
+        if (!CanChooseRomance(all, s)) return false;
         s.path = (int)BondPath.Romantizm;
         all.romance = s.id;
         string other = s.id == NpcIds.Elyra ? NpcIds.Lilith : NpcIds.Elyra;

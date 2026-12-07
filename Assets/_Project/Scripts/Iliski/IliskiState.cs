@@ -51,7 +51,10 @@ public enum BondTier { Yabanci = 0, Tanidik = 1, Guven = 2, Yakinlik = 3, Baglil
 /// <summary>Yakinlik'ta secilen yol (yalniz iki aday).</summary>
 public enum BondPath { Belirsiz = 0, Dostluk = 1, Romantizm = 2 }
 
-/// <summary>NPC'nin hafizasindaki tek kayit (iliski-sistemi.md ilke 3). Kademe anilari kalici, digerleri son 24.</summary>
+/// <summary>
+/// NPC'nin hafizasindaki tek kayit (iliski-sistemi.md ilke 3). Kademe anilari kalici, digerleri son 24; kapi anisi
+/// turlerinin (IliskiRules.GateKinds) en yenisi budanmaz.
+/// </summary>
 [Serializable]
 public class NpcMemory
 {

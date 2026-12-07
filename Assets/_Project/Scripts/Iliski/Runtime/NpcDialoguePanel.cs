@@ -10,7 +10,8 @@ using UnityEngine.UI;
 /// <summary>
 /// Hub NPC konusma seridi (3C). Ekranin altinda; solda konusanin adi, kademesi ve bag cubugu (kirginsa nedeni), sagda satir
 /// ya da secenekler. Romantik secenek mor ve "romantik" etiketli (iliski-sistemi §3.1). Ilerleme: Etkilesim tusu, Bosluk,
-/// Enter ya da tiklama; secenek: tiklama ya da 1-4. Esc kapatir (sahne bitmediyse bekleyen kalir).
+/// Enter ya da tiklama; secenek: tiklama ya da 1-4. Esc kapatir: secim yapilmadiysa sahne bekleyen kalir, yapildiysa
+/// sahne tamamlanmis sayilir ve zincir sahnesi sonraki konusmaya kalir (NpcConversation.Abandon).
 /// Akis saf NpcConversation'dadir; panel yalniz gosterir. Konusma bitince kayit yazilir ve NPC isaretleri yenilenir.
 /// </summary>
 public class NpcDialoguePanel : MonoBehaviour
@@ -95,6 +96,8 @@ public class NpcDialoguePanel : MonoBehaviour
     private void Hide()
     {
         if (conversation == null) return;
+        // Yarida kapatma (Esc, sahne degisimi): secimi yapilmis sahne kesinlesir, zincir bekleyenlere yazilir (K36).
+        conversation.Abandon();
         Last = conversation;
         conversation = null;
         closedFrame = Time.frameCount;

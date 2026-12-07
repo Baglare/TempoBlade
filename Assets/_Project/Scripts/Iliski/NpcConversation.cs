@@ -5,6 +5,8 @@ using System.Collections.Generic;
 /// Bir NPC ile tek konusma (saf C#; panel bunu gosterir, Omurga test eder). Sira: hic tanismadiysa tanisma altini;
 /// yoksa bekleyen konusma (once altin, sonra gumus); yoksa gundelik havuzdan bir satir. Secenek etkileri hemen uygulanir;
 /// sahne bitince gorulmus sayilir, kademe sahnesiyse kademe ilerler, "sonra:" ile zincirlenen sahne ardindan oynar.
+/// Konusma yarida kapatilirsa (Abandon) secimi yapilmis sahne yine gorulmus sayilir ve zincir bekleyenlere yazilir:
+/// secim etkileri tam bir kez uygulanir. Su an secilemeyecek romantik secenek gosterilmez (tek iliski kurali).
 /// </summary>
 public class NpcConversation
 {
@@ -28,6 +30,10 @@ public class NpcConversation
     private readonly List<DialogueStep> steps = new List<DialogueStep>();
     private readonly Queue<string> chained = new Queue<string>();
     private int index;
+    /// <summary>Oynayan sahnede bir secim yapildi (etkileri canli veriye uygulandi).</summary>
+    private bool choiceMade;
+    /// <summary>Oynayan sahne "sonra:" zinciriyle acildi (bekleyenlerde kaydi yok).</summary>
+    private bool sceneFromChain;
 
     public DialogueStep Current => !Done && index < steps.Count ? steps[index] : null;
 
@@ -67,20 +73,45 @@ public class NpcConversation
         return null;
     }
 
-    private void LoadScene(string id)
+    private void LoadScene(string id, bool fromChain = false)
     {
         SceneId = id;
         steps.Clear();
         index = 0;
+        choiceMade = false;
+        sceneFromChain = fromChain;
         DialogueScene scene = book.Scene(id);
         if (scene != null)
             foreach (DialogueStep s in scene.steps)
             {
-                if (s.IsChoice) { steps.Add(s); continue; }
+                if (s.IsChoice)
+                {
+                    DialogueStep open = OpenChoices(s);
+                    if (open != null) steps.Add(open);
+                    continue;
+                }
                 string text = DialoguePicker.Fill(s.text, state, all, day);
                 if (text != null) steps.Add(new DialogueStep { text = text, narration = s.narration });
             }
         if (steps.Count == 0) FinishScene();
+    }
+
+    /// <summary>
+    /// Secenek grubunun su an secilebilir hali. Romantik secenek ("aday", "romantizm") romantizm kurulamayacaksa
+    /// (baska adayla suruyor ya da bu NPC ile bitmis) gizlenir; yoksa basari cevabi gosterilip iliski kurulmazdi (K37).
+    /// Hepsi aciksa ayni adim doner; hic secenek kalmazsa null (adim atlanir).
+    /// </summary>
+    private DialogueStep OpenChoices(DialogueStep group)
+    {
+        if (IliskiRules.CanChooseRomance(all, state)) return group;
+        List<DialogueChoice> open = null;
+        for (int i = 0; i < group.choices.Count; i++)
+        {
+            if (!group.choices[i].Romantic) { if (open != null) open.Add(group.choices[i]); continue; }
+            if (open == null) open = group.choices.GetRange(0, i);
+        }
+        if (open == null) return group;
+        return open.Count > 0 ? new DialogueStep { choices = open } : null;
     }
 
     private void LoadCasual(int seed, bool injured)
@@ -88,6 +119,8 @@ public class NpcConversation
         SceneId = "";
         steps.Clear();
         index = 0;
+        choiceMade = false;
+        sceneFromChain = false;
         DailyBondGiven = IliskiRules.TryDailyTalk(state, day);
         string mood = DialoguePicker.CasualState(state, injured, IliskiRules.EbeTired(all.deathDays, day), seed);
         string line = DialoguePicker.PickCasual(book, state, all, mood, seed, day) ?? "...";
@@ -112,6 +145,7 @@ public class NpcConversation
         if (cur == null || !cur.IsChoice || choice < 0 || choice >= cur.choices.Count) return !Done;
         DialogueChoice c = cur.choices[choice];
         foreach (string next in DialogueEffects.Apply(all, state, c.effects, day)) chained.Enqueue(next);
+        choiceMade = true;
         var replies = new List<DialogueStep>();
         foreach (string r in c.replies)
         {
@@ -127,23 +161,53 @@ public class NpcConversation
 
     private void FinishScene()
     {
-        if (SceneId != "")
-        {
-            IliskiRules.MarkSeen(state, SceneId);
-            Played.Add(SceneId);
-            if (SceneId.StartsWith("altin:", StringComparison.Ordinal)
-                && IliskiRules.TryParseTier(SceneId.Substring(6), out BondTier t) && (int)t == state.tier + 1
-                && IliskiRules.CompleteTierScene(state, day))
-                TiersGained.Add(state.Tier);
-        }
+        CommitScene();
         while (chained.Count > 0)
         {
             string next = ResolveChain(chained.Dequeue());
             if (next == null || book.Scene(next) == null || state.seen.Contains(next)) continue;
             state.pending.Remove(next);
-            LoadScene(next);
+            LoadScene(next, true);
             if (!Done && steps.Count > 0) return;
         }
+        Done = true;
+    }
+
+    /// <summary>Oynayan sahne gorulmus sayilir; kademe sahnesiyse kademe ilerler.</summary>
+    private void CommitScene()
+    {
+        if (SceneId == "") return;
+        IliskiRules.MarkSeen(state, SceneId);
+        Played.Add(SceneId);
+        if (SceneId.StartsWith("altin:", StringComparison.Ordinal)
+            && IliskiRules.TryParseTier(SceneId.Substring(6), out BondTier t) && (int)t == state.tier + 1
+            && IliskiRules.CompleteTierScene(state, day))
+            TiersGained.Add(state.Tier);
+    }
+
+    /// <summary>
+    /// Konusma bitmeden kapatildi (Esc, sahne degisimi). Secim etkileri Choose aninda canli veriye yazildigi icin secimi
+    /// yapilmis sahne tamamlanmis sayilir (gorulur, kademe sahnesiyse kademe ilerler): yeniden acilinca bastan oynayip
+    /// bag/ani/tercihi ikinci kez uygulamaz. Henuz oynamamis zincir sahneleri ("sonra:") bekleyenlere yazilir ve sonraki
+    /// konusmada ayni sirayla oynar. Secimi yapilmamis sahne eskisi gibi bekler; zincirle acildiysa bekleyenlere geri konur
+    /// (yoksa kaydi hicbir yerde kalmazdi). Bitmis konusmada bir sey yapmaz.
+    /// </summary>
+    public void Abandon()
+    {
+        if (Done) return;
+        var later = new List<string>();
+        if (SceneId != "")
+        {
+            if (choiceMade) CommitScene();
+            else if (sceneFromChain) later.Add(SceneId);
+        }
+        while (chained.Count > 0)
+        {
+            string next = ResolveChain(chained.Dequeue());
+            if (next != null && book.Scene(next) != null) later.Add(next);
+        }
+        // NextPending en yeni kaydi once verir: oynama sirasi korunsun diye sondan basa yazilir (Queue gorulmusu atlar).
+        for (int i = later.Count - 1; i >= 0; i--) IliskiRules.Queue(state, later[i]);
         Done = true;
     }
 
