@@ -459,6 +459,13 @@ public class AstralArenaProps : MonoBehaviour
 
     // ------------------------------------------------------------------ uyari halkasi (oyun duzleminde elips degil: oyun duzlemi daire)
 
+    // Butun uyari halkalari tek malzemeyi paylasir: renk ve kalinlik LineRenderer'in kendi alanlarindadir, malzemede halkaya
+    // ozgu deger yoktur. Halka basina olusturulan Material halkayla birlikte yok edilmedigi icin birikiyordu
+    // (ayni kalip: ParentScript.LineMat). Yok edilmisse (Play'den cikis) yeniden kurulur.
+    private static Material ringMaterial;
+    private static Material RingMaterial =>
+        ringMaterial != null ? ringMaterial : (ringMaterial = new Material(Shader.Find("Sprites/Default")) { name = "ArenaRing" });
+
     private LineRenderer Ring(string name, Vector2 center, float radius, Color color)
     {
         var go = new GameObject(name);
@@ -476,7 +483,7 @@ public class AstralArenaProps : MonoBehaviour
             line.SetPosition(i, new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius * AstralArenaData.SinElevation, 0f));
         }
         line.widthMultiplier = 0.05f;
-        line.material = new Material(Shader.Find("Sprites/Default"));
+        line.sharedMaterial = RingMaterial;
         line.startColor = line.endColor = color;
         line.sortingOrder = 20;
         return line;

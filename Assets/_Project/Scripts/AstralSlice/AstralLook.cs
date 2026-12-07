@@ -55,6 +55,7 @@ public sealed class AstralLook
     /// </summary>
     public void DressEnemies(bool onlyCovered)
     {
+        PruneGone();
         if (characters == null) return;
         IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
         for (int i = 0; i < enemies.Count; i++)
@@ -77,6 +78,7 @@ public sealed class AstralLook
             RestoreSweeps();
             return;
         }
+        PruneGone();
         IReadOnlyList<BladeSweep> sweeps = BladeSweep.ActiveSweeps;
         for (int i = 0; i < sweeps.Count; i++)
         {
@@ -88,6 +90,29 @@ public sealed class AstralLook
             s.trailInnerColor = new Color(c.r, c.g, c.b, 0.05f);
             s.trailOuterColor = new Color(c.r, c.g, c.b, 0.28f);
         }
+    }
+
+    private const int PruneEveryFrames = 120;
+    private static readonly System.Predicate<EnemyBase> EnemyGone = e => e == null;
+    private readonly List<BladeSweep> goneSweeps = new List<BladeSweep>();
+    private int nextPruneFrame;
+
+    /// <summary>
+    /// Yok edilmis (Unity-null) dusman ve savurus kayitlarini birakir: uzun dalgalarda ve boss cagrilarinda koleksiyonlar
+    /// olu referans biriktirmesin. Seyrek calisir (karede en cok bir kez, PruneEveryFrames arayla) ve tahsis yapmaz.
+    /// Yasayan kayitlara dokunmaz: giydirme ve renk yumusatma yine nesne basina bir kez yapilir.
+    /// </summary>
+    private void PruneGone()
+    {
+        int frame = Time.frameCount;
+        if (frame < nextPruneFrame) return;
+        nextPruneFrame = frame + PruneEveryFrames;
+        if (dressed.Count > 0) dressed.RemoveWhere(EnemyGone);
+        if (softened.Count == 0) return;
+        foreach (KeyValuePair<BladeSweep, (Color inner, Color outer)> pair in softened)
+            if (pair.Key == null) goneSweeps.Add(pair.Key);
+        for (int i = 0; i < goneSweeps.Count; i++) softened.Remove(goneSweeps[i]);
+        goneSweeps.Clear();
     }
 
     private const int CrowdSize = 6;
