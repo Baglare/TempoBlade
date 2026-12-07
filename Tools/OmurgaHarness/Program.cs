@@ -110,6 +110,8 @@ public static partial class Program
         Group("M-Arayuz K56: tus atama cakismasi", MimariTusCakismasi);
         Group("M-Arayuz K62: olum ipucunun hasar baglami", MimariOlumBaglami);
         Group("M-Arayuz K63: Dene alistirmasinin olgu sahibi", MimariDeneOlguSahibi);
+        Group("M-Gorsel K45 derleme yoklamasi: basari sozlesmesi ve cikis kodu", MimariGorselSmokeKarar);
+        Group("M-Gorsel K44 derleme yoklamasi: cikti kayit klasorune yazilmaz", MimariGorselSmokeCikti);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

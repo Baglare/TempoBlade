@@ -4,6 +4,9 @@
 ///
 /// Bilerek KALICIDIR: bir kez acilinca Play oturumu bitene kadar kapatilamaz. SaveManager sahneler arasinda yasar;
 /// yalitim sahneden cikinca kapansaydi bellekteki deneme profili oyuncunun gercek kaydinin ustune yazilabilirdi.
+///
+/// Acanlar: dilimin koku (SliceRoot.Awake) ve derleme yoklamasi (PlayerBuildSmoke, "-tbSmoke": ilk sahneden once,
+/// BeforeSceneLoad). Sifirlama SubsystemRegistration'dadir; ondan once acilan yalitim silinir.
 /// </summary>
 public static class SaveSandbox
 {
