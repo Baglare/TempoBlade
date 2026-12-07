@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -81,6 +82,10 @@ public class TrainingArea : MonoBehaviour
     private TrainingSession session;
     private EnemyBase echo;
     private EnemySO echoData;
+    // Bu egitimde kurulan butun yankilarin kimlikleri (olup yeniden kurulanlar dahil). Dene alistirmasi egitim surerken
+    // baslatilabildigi icin Hub'da iki yanki durabilir: yalniz kendi yankimizin olgulari formu ilerletir (K63'un aynasi).
+    private readonly HashSet<int> echoIds = new HashSet<int>();
+    private readonly List<int> otherIds = new List<int>();
     private CombatFactBus bus;
     private SpriteRenderer ring;
     private GameObject hud;
@@ -171,6 +176,7 @@ public class TrainingArea : MonoBehaviour
         int count = HeroineForms.AttackFormCount(HeroineForms.Current);
         session = new TrainingSession(0, count);
         finishing = false;
+        echoIds.Clear();
         echoData = Instantiate(src);
         echoData.name = src.name;
         echoData.damage = 0f;
@@ -217,7 +223,11 @@ public class TrainingArea : MonoBehaviour
         Destroy(holder);
         go.SetActive(true);
         echo = e;
-        if (echo != null) echo.SetSuppressDeathRewards(true);
+        if (echo != null)
+        {
+            echoIds.Add(ThreatBridge.EntityId(echo));
+            echo.SetSuppressDeathRewards(true);
+        }
         EnemyBase.OnAnyEnemyKilled -= HandleEchoKilled;
         EnemyBase.OnAnyEnemyKilled += HandleEchoKilled;
     }
@@ -240,7 +250,7 @@ public class TrainingArea : MonoBehaviour
     /// <summary>Savunma olgusu formu gecirir, hata olgusu formu tekrarlatir (olay aninda islenir).</summary>
     private void HandleFact(CombatFact f)
     {
-        if (session == null || finishing || !f.IsPrimary) return;
+        if (session == null || finishing || !f.IsPrimary || !FromOwnEcho(f)) return;
         switch (f.kind)
         {
             case CombatFactKind.Parry:
@@ -260,6 +270,30 @@ public class TrainingArea : MonoBehaviour
                 RefreshHud();
                 break;
         }
+    }
+
+    /// <summary>
+    /// Olgu bu egitimin yankisina mi ait (TempoPediaTrials.FromOwnEcho ile ayni kural, PediaRules.TrialFactCounts):
+    /// olgunun dusmani ya da cozulen tehdidin sahibi sahnedeki BASKA bir dusmansa (Dene yankisi) sayilmaz; sahibi
+    /// bilinmeyen olgu eskisi gibi sayilir.
+    /// </summary>
+    private bool FromOwnEcho(CombatFact f)
+    {
+        int owner = 0;
+        if (f.threatId != 0)
+        {
+            ThreatRecord r = CombatCore.Threats.Get(f.threatId);
+            if (r != null) owner = r.info.ownerId;
+        }
+        otherIds.Clear();
+        IReadOnlyList<EnemyBase> list = EnemyBase.ActiveEnemies;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i] == null) continue;
+            int id = ThreatBridge.EntityId(list[i]);
+            if (!echoIds.Contains(id)) otherIds.Add(id);
+        }
+        return PediaRules.TrialFactCounts(echoIds, otherIds, f.enemyId, owner);
     }
 
     /// <summary>Form savunuldu (test de cagirabilir).</summary>
@@ -314,6 +348,7 @@ public class TrainingArea : MonoBehaviour
         echo = null;
         if (echoData != null) Destroy(echoData);
         echoData = null;
+        echoIds.Clear();
         bool hadSession = session != null;
         session = null;
         finishing = false;

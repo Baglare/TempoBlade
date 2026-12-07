@@ -18,7 +18,9 @@ public class SaveManager : MonoBehaviour
     public SaveData data = new SaveData();
 
     // Kayit dosyasini "Belgelerim/TempoBlade/save.json" yapalim ki bulmasi kolay olsun
-    private string SaveDirectory => Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyDocuments), FOLDER_NAME);
+    /// <summary>Oyunun gercek kayit klasoru (ornek gerektirmez; derleme yoklamasi yalitimi dogrularken okur, yazmaz).</summary>
+    public static string RealSaveDirectory => Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyDocuments), FOLDER_NAME);
+    private string SaveDirectory => RealSaveDirectory;
     private string SaveFilePath => Path.Combine(SaveDirectory, SAVE_FILE_NAME);
 
     /// <summary>Bu nesne sabit deneme profiliyle mi acildi (SaveSandbox).</summary>
@@ -95,6 +97,7 @@ public class SaveManager : MonoBehaviour
         string path = SaveFilePath;
         int tooOldVersion = -1;
         string tooOldMovedTo = null;
+        int futureVersion = -1;
         writesBlocked = false;
         SaveFileIO.RecoverInterruptedWrite(path);
 
@@ -148,6 +151,7 @@ public class SaveManager : MonoBehaviour
                 // Dosya yerinde birakilir; kayit okunabilen alanlarla bellekte acilir, bu oturumda diske yazilmaz.
                 Debug.LogWarning("[SaveManager] Kayit daha yeni bir surumle yazilmis (v" + loaded.saveVersion + ", bu build v"
                     + SaveMigrations.CurrentVersion + "). Dosya korunuyor; bu oturumdaki ilerleme diske yazilmayacak.");
+                futureVersion = loaded.saveVersion;
                 writesBlocked = true;
             }
         }
@@ -183,6 +187,12 @@ public class SaveManager : MonoBehaviour
         if (tooOldVersion >= 0)
             data.pendingNotices.Add("Eski kaydın (v" + tooOldVersion + ") bu sürümde açılamıyor; yeni bir kayıt başladı. "
                 + (tooOldMovedTo != null ? "Eski dosya silinmedi: " + Path.GetFileName(tooOldMovedTo) : "Eski dosyaya dokunulmadı."));
+
+        // Ileri surumlu kayit: oyuncu bu oturumun yazilmadigini yalniz logdan ogrenmesin (bildirim bellekte kalir,
+        // dosyaya yazilmaz; Hub'da HubNoticeUI gosterir).
+        if (futureVersion >= 0)
+            data.pendingNotices.Add("Bu kayıt oyunun daha yeni bir sürümüyle yazılmış (v" + futureVersion
+                + "). Dosyana dokunulmadı; bu oturumdaki ilerleme kaydedilmeyecek. Oyunu güncelleyince kaldığın yerden sürer.");
 
         if (needsMigration)
         {

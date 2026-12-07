@@ -59,17 +59,40 @@ public static class PerkHooks
 
     /// <summary>
     /// Ek davranislari degistirir (SealBoonRun). Perk ornekleri yeniden kurulmaz: yalniz eski ekler cikar, yeniler girer.
+    /// Listede kalan ek de yerinde kalir: sokulup yeniden baglanmaz, durumu (sayac, bekleyen etki, isaret) surer
+    /// (kaynak kod incelemesi K06). Eskiden butun davranislar sokulup baglaniyor, her muhur odulunde perk'lerin de
+    /// OnDisable/OnEnable'i calisiyordu.
     /// </summary>
     public static void SetExtraBehaviours(IList<PerkBehaviour> list)
     {
         EnsureListening();
-        DetachBehaviours();
+        // Cikan ek: sok. Kalan ve perk ornekleri: dokunma.
+        for (int i = 0; i < extras.Count; i++)
+        {
+            PerkBehaviour old = extras[i];
+            if (list != null && list.Contains(old)) continue;
+            try { old.Detach(); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        // Sira korunur: perk'ler once, ekler listenin sirasiyla sonda.
         for (int i = 0; i < extras.Count; i++) behaviours.Remove(extras[i]);
+        extraScratch.Clear();
+        extraScratch.AddRange(extras);
         extras.Clear();
-        if (list != null) extras.AddRange(list);
+        if (list != null)
+            for (int i = 0; i < list.Count; i++)
+                if (list[i] != null && !extras.Contains(list[i])) extras.Add(list[i]);
         behaviours.AddRange(extras);
-        AttachBehaviours();
+        // Yeni giren ek: bagla.
+        for (int i = 0; i < extras.Count; i++)
+        {
+            if (extraScratch.Contains(extras[i])) continue;
+            try { extras[i].Attach(Context); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        extraScratch.Clear();
     }
+    private static readonly List<PerkBehaviour> extraScratch = new List<PerkBehaviour>();
     private static readonly Dictionary<ActionKind, float> pendingRefund = new Dictionary<ActionKind, float>();
     private static readonly Dictionary<ActionKind, float> pendingRefundUntil = new Dictionary<ActionKind, float>();
     private static bool listening;

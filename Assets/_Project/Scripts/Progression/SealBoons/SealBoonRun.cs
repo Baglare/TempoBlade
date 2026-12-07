@@ -137,11 +137,9 @@ public static class SealBoonRun
         SealBoonSync.Reconcile(live, owned, b => b.Boon, b => (BoonRarity)b.Veins, SealBoonBehaviour.Create, kept);
         extras.Clear();
         for (int i = 0; i < live.Count; i++) extras.Add(live[i]);
-        // PerkHooks ek listeyi degistirirken butun davranislari sokup yeniden baglar; korunan ornek bu gecisi durumunu
-        // silmeden atlatir. Cikan ornek normal kapanir (isaretleri yok edilir), yeni ornek normal acilir.
-        for (int i = 0; i < kept.Count; i++) kept[i].Resyncing = true;
-        try { PerkHooks.SetExtraBehaviours(extras); }
-        finally { for (int i = 0; i < kept.Count; i++) kept[i].Resyncing = false; }
+        // PerkHooks yalniz listeden cikan eki soker, yalniz yeni gireni baglar: korunan ornek (ve perk'ler) dokunulmadan
+        // surer. Cikan ornek normal kapanir (isaretleri yok edilir), yeni ornek normal acilir.
+        PerkHooks.SetExtraBehaviours(extras);
         SealBoonView.Ensure();
     }
 

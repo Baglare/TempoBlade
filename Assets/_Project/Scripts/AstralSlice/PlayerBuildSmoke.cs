@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using System.Text;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -209,22 +208,8 @@ public sealed class PlayerBuildSmoke : MonoBehaviour
         while (Time.realtimeSinceStartup < end) yield return null;
     }
 
-    /// <summary>
-    /// Oyunun gercek kayit klasoru (SaveManager ile ayni kural: Belgelerim + FOLDER_NAME). Ad sabitten okunur ki izole
-    /// kopyalarin degistirdigi ad da izlensin; okunamazsa oyuncunun varsayilan klasorune bakilir.
-    /// </summary>
-    private static string RealSaveDirectory()
-    {
-        string folder = null;
-        try
-        {
-            FieldInfo field = typeof(SaveManager).GetField("FOLDER_NAME", BindingFlags.Static | BindingFlags.NonPublic);
-            folder = field != null ? field.GetRawConstantValue() as string : null;
-        }
-        catch (Exception) { }
-        if (string.IsNullOrEmpty(folder)) folder = "TempoBlade";
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), folder);
-    }
+    /// <summary>Oyunun gercek kayit klasoru (SaveManager'in kendi kurali; izole kopyalarin degistirdigi ad da izlenir).</summary>
+    private static string RealSaveDirectory() => SaveManager.RealSaveDirectory;
 
     /// <summary>Klasordeki dosyalarin adi, boyu ve son yazilma ani; klasor yoksa "yok", okunamazsa null. Yalniz okur.</summary>
     private static string Fingerprint(string directory)
