@@ -16,6 +16,25 @@ düzeltmeler dar ve davranışı koruyan türden. "Açık tasarım" maddeleri ku
   bu yüzden açık iştir. `PerkHooks.SetExtraBehaviours` ve `AstralGameplayPlaytest` denetimleri harness
   kapsamında değildir.
 
+## Bağımsız ikinci inceleme
+
+Düzeltmelerin diff'i Gemini Neon'a salt okunur olarak iki parça hâlinde incelettirildi (altı hat + birleştirme; Önsezi).
+On bulgudan beşi kodla doğrulanıp düzeltildi, beşi kodla çelişti ya da kapsam dışı kaldı.
+
+Düzeltilenler:
+- K40: birlikte öldürme kararı son odanın son ölümünde koşu bitişinin tek kaydından sonra veriliyordu; bu durumda XP ayrıca kaydedilir (`CompanionField.ResolveKill`).
+- K17: `HumanConflictClaim.OnStepQuiet` pencereyi 0 yerine -1'e çeker.
+- Önsezi: iptal edilen görülen atış işaretlenir, kimliği bağlanamayan başka mermi o atışa sayılmaz.
+- Önsezi: havadaki eski merminin savunması yeni atışın ödül kaydını ezmez.
+- Önsezi: hazırlık ile taahhüt arasında çıkmış mermi, atıcı o arada ölse de geri döner.
+
+Reddedilenler (gerekçe):
+- "Kapanan tehditte yedek eşleşme her şeyi kabul eder": `ThreatLedger.IsLive` yalnız `Expired` kayıtta false döner; isabet ya da savunmayla kapanan tehdit 6 sn canlı sayılır. Yedek yol yalnız sersemleme/iptal durumunda çalışır (bilinçli).
+- "Ödül kümesi erken budanır": defter çözülmüş kaydı 6 sn tutar, okuma penceresi 0,25 sn.
+- "`EndRoom` eşzamanlı çağrılıyorsa": `EndRoom` yalnız `Update` içinden yoklanır.
+- "Bağlam yokken ek bağlanır": `PerkHooks.Context` her zaman vardır, eski yol da korumasız bağlıyordu.
+- Pedia/Eğitim Alanı'nda ölü yabancı yankının uçan mermisi: iki alıştırmanın aynı anda açık olmasını gerektirir; önceki davranıştan (her olguyu sayma) daha dar. Dokunulmadı.
+
 ## Kodda düzeltilenler
 
 | Bulgu | Ne yapıldı | Ana dosyalar |
