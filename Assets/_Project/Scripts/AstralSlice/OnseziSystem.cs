@@ -72,8 +72,17 @@ public partial class OnseziSystem : MonoBehaviour
 
     private static readonly HashSet<EnemyAttackTelegraph> revealed = new HashSet<EnemyAttackTelegraph>();
     private static readonly Dictionary<EnemyAttackTelegraph, Ghost> ghosts = new Dictionary<EnemyAttackTelegraph, Ghost>();
+    // Kimliksiz uyarinin (eski yol; tehdit kimligi 0) odul kaydi: yaklasik darbe ani. Kimligi olan saldiri rewardedThreats'te.
     private static readonly Dictionary<EnemyAttackTelegraph, float> rewarded = new Dictionary<EnemyAttackTelegraph, float>();
-    private static readonly Dictionary<EnemyAttackTelegraph, float> seenAt = new Dictionary<EnemyAttackTelegraph, float>();
+    /// <summary>Hayaleti gorulen yakin dovus saldirisi: son gorulme ani ve saldirinin uyarida verilen tehdit kimligi (yoksa 0).</summary>
+    private struct SeenAttack
+    {
+        public float at;
+        public int threatId;
+    }
+    private static readonly Dictionary<EnemyAttackTelegraph, SeenAttack> seenAt = new Dictionary<EnemyAttackTelegraph, SeenAttack>();
+    // Okumasi odullendirilmis tehditler (yakin dovus saldirisi ve gorulen atisin mermisi): tek tehdit tek okuma odulu.
+    private static readonly HashSet<int> rewardedThreats = new HashSet<int>();
     private static OnseziSystem instance;
     private static Material ghostMaterial;
 
@@ -126,6 +135,8 @@ public partial class OnseziSystem : MonoBehaviour
         revealed.Clear();
         ghosts.Clear();
         rewarded.Clear();
+        rewardedThreats.Clear();
+        nextPruneAt = 0f;
         instance = null;
     }
 
@@ -138,6 +149,54 @@ public partial class OnseziSystem : MonoBehaviour
         instance = go.AddComponent<OnseziSystem>();
         instance.hint = go.AddComponent<OnseziHintView>();
         instance.hint.enabled = false;
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    /// <summary>Okuma gecmisinin (gorulme, odul, isaret kayitlari) en uzun okuma penceresinden sonra tutuldugu pay (sn).</summary>
+    private const float HistorySlackSeconds = 0.5f;
+    private const float PruneInterval = 1f;
+    private static float nextPruneAt;
+    private static readonly List<EnemyAttackTelegraph> telegraphScratch = new List<EnemyAttackTelegraph>();
+    private static readonly List<int> idScratch = new List<int>();
+
+    /// <summary>
+    /// Yeni oda / sahne (Gameplay her oda icin yeniden yuklenir): onceki karsilasmanin okuma gecmisi atilir. Tehdit defteri
+    /// de ayni anda temizlenir (CombatCore.ResetEncounter); kimlikler oturum boyunca yeniden kullanilmaz. Yalniz gecici
+    /// calisma kayitlari: sayaclar (test/olcum) ve hayalet gorselleri kendi yasam dongusunde kalir; hicbiri kayda yazilmaz.
+    /// </summary>
+    private static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+    {
+        if (mode != UnityEngine.SceneManagement.LoadSceneMode.Single) return;
+        seenAt.Clear();
+        rewarded.Clear();
+        rewardedThreats.Clear();
+        ClearRangedHistory();
+        ClearAreaHistory();
+        ClearPendingSwing();
+    }
+
+    /// <summary>
+    /// Kapanan tehditlerin ve okuma penceresi gecmis kayitlarin temizligi (uzun oturumda birikmesin): yok olan dusmanin
+    /// anahtari, RecentSeconds'i coktan gecmis gorulme ve tehdit defterinden silinmis kimlikler. Hicbir okuma kurali bu
+    /// kayitlara penceresi kapandiktan sonra bakmaz.
+    /// </summary>
+    private static void PruneHistory(float now)
+    {
+        if (now < nextPruneAt) return;
+        nextPruneAt = now + PruneInterval;
+        telegraphScratch.Clear();
+        foreach (KeyValuePair<EnemyAttackTelegraph, SeenAttack> pair in seenAt)
+            if (pair.Key == null || now - pair.Value.at > RecentSeconds + HistorySlackSeconds) telegraphScratch.Add(pair.Key);
+        foreach (EnemyAttackTelegraph t in telegraphScratch) seenAt.Remove(t);
+        telegraphScratch.Clear();
+        // rewarded degeri darbe anidir (gelecekte olabilir): darbe + okuma penceresi gectiyse ayni saldiri artik okunamaz.
+        foreach (KeyValuePair<EnemyAttackTelegraph, float> pair in rewarded)
+            if (pair.Key == null || now - pair.Value > RecentSeconds + HistorySlackSeconds) telegraphScratch.Add(pair.Key);
+        foreach (EnemyAttackTelegraph t in telegraphScratch) rewarded.Remove(t);
+        telegraphScratch.Clear();
+        OnseziReadRules.ForgetClosedThreats(rewardedThreats, CombatCore.Threats, idScratch);
+        PruneRangedHistory(now);
+        PruneAreaHistory();
     }
 
     private void Update()
@@ -157,7 +216,7 @@ public partial class OnseziSystem : MonoBehaviour
                 float left = t.SecondsUntilHit;
                 if (left <= 0f || left > window) continue;
                 revealed.Add(t);
-                seenAt[t] = Time.time;
+                seenAt[t] = new SeenAttack { at = Time.time, threatId = e.CurrentThreatId };
                 if (!ghosts.ContainsKey(t))
                 {
                     bool chain = tier >= 3 && e is EnemyBrain b && !string.IsNullOrEmpty(b.NextMoveId);
@@ -172,6 +231,7 @@ public partial class OnseziSystem : MonoBehaviour
         }
         UpdateRanged(Enabled ? tier : 0);
         UpdateArea(Enabled ? tier : 0);
+        PruneHistory(Time.time);
         HintTarget = Enabled && tier >= SealBoonRun.SealMinTier && (revealed.Count > 0 || foreseen.Count > 0 || areaOwners.Count > 0) && SealReady ? SealCandidate() : null;
         if (HintTarget != null && TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Interact))
             TrySeal();
@@ -274,12 +334,20 @@ public partial class OnseziSystem : MonoBehaviour
         if (threatId == 0 || !Enabled || Tier == 0 || seenAt.Count == 0 && shotSeenAt.Count == 0) return 0f;
         ThreatRecord rec = CombatCore.Threats.Get(threatId);
         if (rec == null || rec.info.ownerId == 0) return 0f;
-        if (rec.info.isProjectile && ShotForeseenBy(rec.info.ownerId)) { ParryAssists++; return ReadPerfectBonus; }
-        foreach (KeyValuePair<EnemyAttackTelegraph, float> pair in seenAt)
+        // Mermi yalniz gorulen atisin mermisiyse, yakin dovus tehdidi yalniz hayaleti gorulen saldirinin tehdidiyse (K02):
+        // ayni sahibin baska tehdidi (zincirin oteki adimi, govde temasi, baska mermi) pencere eki almaz.
+        if (rec.info.isProjectile)
+        {
+            if (!ShotForeseenBy(rec.info.ownerId, threatId)) return 0f;
+            ParryAssists++;
+            return ReadPerfectBonus;
+        }
+        foreach (KeyValuePair<EnemyAttackTelegraph, SeenAttack> pair in seenAt)
         {
             EnemyAttackTelegraph t = pair.Key;
             if (t == null || !RecentlySeen(t)) continue;
             if (ThreatBridge.EntityId(t.GetComponent<EnemyBase>()) != rec.info.ownerId) continue;
+            if (!IsSeenAttackThreat(threatId, pair.Value)) return 0f;
             ParryAssists++;
             return ReadPerfectBonus;
         }
@@ -308,15 +376,49 @@ public partial class OnseziSystem : MonoBehaviour
         if (hooked != null) hooked.OnDodgeStarted -= OnDash;
         if (hookedCombat != null) hookedCombat.OnAttackStarted -= OnPlayerSwing;
         if (factsHooked) CombatCore.RemoveFactListener(OnFact);
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
     private static bool RecentlySeen(EnemyAttackTelegraph t) =>
-        t != null && (revealed.Contains(t) || seenAt.TryGetValue(t, out float at) && Time.time - at <= RecentSeconds);
+        t != null && (revealed.Contains(t) || seenAt.TryGetValue(t, out SeenAttack seen) && Time.time - seen.at <= RecentSeconds);
+
+    /// <summary>Tehdit, hayaleti gorulen saldirinin tehdidi mi (kimlik yoksa ya da gorulen kimlik dolduysa eski eslesme).</summary>
+    private static bool IsSeenAttackThreat(int threatId, SeenAttack seen)
+    {
+        return OnseziReadRules.MeleeFactIsSeenAttack(threatId, seen.threatId,
+            seen.threatId != 0 && CombatCore.Threats.IsLive(seen.threatId));
+    }
+
+    /// <summary>
+    /// Savunma olgusu hayaleti gorulen yakin dovus saldirisina mi ait (K02): olgunun tehdit kimligi gorulen saldirininkiyle
+    /// ayni olmali. Mermi savunmasi yakin dovus hayaletinin okumasi degildir (atis okumasi OnShotFact'te).
+    /// </summary>
+    private static bool DefenseFactIsSeenAttack(CombatFact f, EnemyAttackTelegraph t)
+    {
+        if (f.threatId == 0) return true;
+        ThreatRecord rec = CombatCore.Threats.Get(f.threatId);
+        if (rec != null && rec.info.isProjectile) return false;
+        seenAt.TryGetValue(t, out SeenAttack seen);
+        return IsSeenAttackThreat(f.threatId, seen);
+    }
 
     /// <summary>Saldiri ve savunma okumalari: olgulardan (oyuncunun isabeti, Parry, Kanli Kabul).</summary>
     private static void OnFact(CombatFact f)
     {
-        if (!f.IsPrimary || !Enabled || Tier == 0) return;
+        if (!f.IsPrimary) return;
+        // K04: oyuncu savurusunun mekanik sonucu taahhutte (AttackStarted, ayni kok); taahhutten once iptal edilen
+        // saldirinin (AttackCancelled) adaylari hic uygulanmaz.
+        if (f.kind == CombatFactKind.AttackStarted)
+        {
+            if (swingGate.TryCommit(f.rootId)) CommitSwing();
+            return;
+        }
+        if (f.kind == CombatFactKind.AttackCancelled)
+        {
+            if (swingGate.Cancel(f.rootId)) ClearPendingSwing();
+            return;
+        }
+        if (!Enabled || Tier == 0) return;
         if (OnShotFact(f)) return;
         if (!(f.subject is EnemyBase enemy) || enemy == null || !enemy.TryGetComponent(out EnemyAttackTelegraph t) || !RecentlySeen(t)) return;
         switch (f.kind)
@@ -332,6 +434,7 @@ public partial class OnseziSystem : MonoBehaviour
             case CombatFactKind.Parry:
             case CombatFactKind.PerfectParry:
             case CombatFactKind.BloodAccept:
+                if (!DefenseFactIsSeenAttack(f, t)) return; // ayni dusmanin baska tehdidi: bu hayaletin okumasi degil
                 if (Reward(t)) { DefenseReads++; Popup(enemy, "ÖNSEZİ"); OnseziSound.Play(OnseziSound.Kind.Guard); }
                 break;
         }
@@ -375,9 +478,20 @@ public partial class OnseziSystem : MonoBehaviour
     /// <summary>Saldiri basina bir kez can; ilk okuma true doner.</summary>
     private static bool Reward(EnemyAttackTelegraph t)
     {
-        float hitAt = t.SecondsUntilHit > -0.5f ? Time.time + t.SecondsUntilHit : (seenAt.TryGetValue(t, out float s) ? s : Time.time);
-        if (rewarded.TryGetValue(t, out float last) && Mathf.Abs(last - hitAt) < 0.05f) return false; // ayni saldiri: bir kez
-        rewarded[t] = hitAt;
+        bool known = seenAt.TryGetValue(t, out SeenAttack seen);
+        if (known && seen.threatId != 0)
+        {
+            // Saldirinin kimligi belli (uyarida verilen tehdit): ayni tehdit bir kez (K02; darbe ani kaysa da, zincirin
+            // sonraki adimi yakin zamanda gelse de karismaz).
+            if (!rewardedThreats.Add(seen.threatId)) return false;
+        }
+        else
+        {
+            // Kimliksiz uyari (eski yol): yaklasik darbe aniyla eslesme korunur.
+            float hitAt = t.SecondsUntilHit > -0.5f ? Time.time + t.SecondsUntilHit : (known ? seen.at : Time.time);
+            if (rewarded.TryGetValue(t, out float last) && Mathf.Abs(last - hitAt) < 0.05f) return false; // ayni saldiri: bir kez
+            rewarded[t] = hitAt;
+        }
         GrantRead();
         return true;
     }

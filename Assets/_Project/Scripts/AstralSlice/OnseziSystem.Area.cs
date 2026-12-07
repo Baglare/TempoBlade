@@ -73,6 +73,8 @@ public partial class OnseziSystem
     private static readonly List<EnemyBoss> gapDrop = new List<EnemyBoss>();
     private static readonly HashSet<EnemyBoss> gapSeen = new HashSet<EnemyBoss>();
     private static readonly List<Vector2> volleyDirs = new List<Vector2>();
+    // Hazirlikta zamani tutan gedik adaylari (alan tehdidi kimlikleri); darbe taahhutte kesilir (K04).
+    private static readonly List<int> pendingCuts = new List<int>();
     private static Ghost selfGhost;
     private static Vector2 selfGhostAt;
     private static float selfGhostBakedAt;
@@ -92,6 +94,18 @@ public partial class OnseziSystem
         lastDashTime = -10f;
         waveCharge = 0f;
         waveUntil = 0f;
+    }
+
+    /// <summary>Oda / sahne degisti: alan okuma odulu kayitlari atilir (kraterler kendi suresiyle duser).</summary>
+    private static void ClearAreaHistory()
+    {
+        areaRewarded.Clear();
+    }
+
+    /// <summary>Tehdit defterinden silinmis alan tehditlerinin odul kaydi atilir (K03): o tehdit artik okunamaz.</summary>
+    private static void PruneAreaHistory()
+    {
+        OnseziReadRules.ForgetClosedThreats(areaRewarded, CombatCore.Threats, idScratch);
     }
 
     /// <summary>Dusmanin suren hamlesi alan dairesi ya da mermi halkasi/yelpazesi mi (yakin dovus hayaleti almaz).</summary>
@@ -215,10 +229,34 @@ public partial class OnseziSystem
         OnseziSound.Play(OnseziSound.Kind.Center);
     }
 
-    /// <summary>Savurus: merkez dalgasi (hazirsa) ve gedik denemesi.</summary>
-    private void AreaSwing(PlayerAttackFeedbackData data)
+    /// <summary>
+    /// Savurus hazirligi: gedik denemesi. Krater basina tek deneme hakki burada harcanir (iptal edilen savurus geri vermez:
+    /// basla-iptal-yeniden dene ile zaman yoklanamaz); zamani tutan krater aday olur, darbe taahhutte kesilir (CommitAreaSwing).
+    /// </summary>
+    private static void CollectAreaCuts(PlayerAttackFeedbackData data)
     {
+        if (Tier < CutMinTier) return;
         Vector2 p = data.origin;
+        float impact = Time.time + Mathf.Max(0f, data.impactTime);
+        foreach (KeyValuePair<int, AreaInfo> pair in areas)
+        {
+            AreaInfo a = pair.Value;
+            if (a.tried || a.cut || a.hitAt <= Time.time || Vector2.Distance(p, a.center) > a.radius) continue;
+            a.tried = true; // tek deneme
+            CutTries++;
+            if (Mathf.Abs(impact - a.hitAt) > CutWindow) continue;
+            pendingCuts.Add(pair.Key);
+        }
+    }
+
+    /// <summary>
+    /// Savurus taahhut edildi: merkez dalgasi (hazirsa) cikar ve aday kraterlerin darbesi kesilir (gedik). Taahhutten once
+    /// iptal edilen savurus buraya hic gelmez: dalga yuku harcanmaz, alan tehdidi savunulmus sayilmaz, can verilmez.
+    /// </summary>
+    private static void CommitAreaSwing(PlayerAttackFeedbackData data)
+    {
+        // Etki taahhut anindaki yerde (Hazirlikta sinirli yurume olabilir); saldiran yoksa hazirlik anindaki yer.
+        Vector2 p = data.attacker != null ? (Vector2)data.attacker.transform.position : (Vector2)data.origin;
         if (WaveReady)
         {
             float dmg = waveCharge;
@@ -232,22 +270,17 @@ public partial class OnseziSystem
             }
             PopupAt(p, "DALGA");
         }
-        if (Tier < CutMinTier) return;
-        float impact = Time.time + Mathf.Max(0f, data.impactTime);
-        foreach (KeyValuePair<int, AreaInfo> pair in areas)
+        for (int i = 0; i < pendingCuts.Count; i++)
         {
-            AreaInfo a = pair.Value;
-            if (a.tried || a.cut || a.hitAt <= Time.time || Vector2.Distance(p, a.center) > a.radius) continue;
-            a.tried = true; // tek deneme
-            CutTries++;
-            if (Mathf.Abs(impact - a.hitAt) > CutWindow) continue;
-            ThreatRecord r = CombatCore.Threats.Get(pair.Key);
-            if (r == null || !r.IsOpen) continue;
-            CombatCore.Threats.Defend(pair.Key, ThreatOutcome.Dodged, CombatCore.Now);
+            int id = pendingCuts[i];
+            if (!areas.TryGetValue(id, out AreaInfo a) || a.cut) continue;
+            ThreatRecord r = CombatCore.Threats.Get(id);
+            if (r == null || !r.IsOpen) continue; // darbe taahhutten once indi ya da tehdit kapandi
+            CombatCore.Threats.Defend(id, ThreatOutcome.Dodged, CombatCore.Now);
             a.cut = true;
             a.cutDir = data.direction.sqrMagnitude > 0.0001f ? data.direction.normalized : Vector2.right;
             Cuts++;
-            RewardArea(pair.Key);
+            RewardArea(id);
             PopupAt(p, "GEDİK");
             OnseziSound.Play(OnseziSound.Kind.Cut);
         }

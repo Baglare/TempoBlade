@@ -71,6 +71,7 @@ SRC=(
   "Progression/Nabiz/CrossPulseRules.cs"
   "Progression/SkillTree/HiddenSynergies.cs"
   "VFX/Visual3D/DefenseAnimationMatch.cs"
+  "AstralSlice/OnseziReadRules.cs"
 )
 RSP="$OUT/build.rsp"
 {

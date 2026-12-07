@@ -52,6 +52,10 @@ public static partial class Program
         RunExtraGroups();
         DefenseAnimGroups();
         Group("M-Nabiz K19 Bestekar: erken iptal C08 hakkini ve C10 ilerlemesini geri verir", MimariNabizBestekar);
+        Group("M-Onsezi K01 on saptirma isareti atisin kimligine bagli", MimariOnseziShotMark);
+        Group("M-Onsezi K02 okuma tehdit kimligiyle eslesir", MimariOnseziThreatMatch);
+        Group("M-Onsezi K03 kapanan tehdidin okuma kaydi birikmez", MimariOnseziHistory);
+        Group("M-Onsezi K04 savurus etkisi taahhutte, iptalde yok", MimariOnseziSwingGate);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;
