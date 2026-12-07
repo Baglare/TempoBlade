@@ -287,7 +287,7 @@ public sealed class HumanConflictClaim
     public void OnStepQuiet()
     {
         stepSerial++;
-        until = 0f;
+        until = -1f; // baslangic degeriyle ayni: now == 0 aninda da hak acik gorunmez
     }
 
     /// <summary>Kullanilmamis ve penceresi suren bir hak var mi.</summary>

@@ -289,6 +289,10 @@ public class CompanionField : MonoBehaviour
             IliskiSaveState all = IliskiService.Data;
             if (all != null) AddXp(all.Get(agent.id), CompanionRules.XpKillTogether);
             Events.Add("birlikte:" + agent.id);
+            // Son odanin son olumu: karar oldurucu darbenin olayini bekledigi icin kosu bitisinin tek kaydindan SONRA
+            // verilir (EnemyBase.Die -> RoomManager.OnEnemyDied -> EndRun). Bu XP de diske girsin.
+            if (all != null && EconomyManager.Instance != null && EconomyManager.Instance.RunEndCommitted)
+                SaveManager.Instance?.Save();
         }
         // Elyra: "Bu benimdi." (son darbeyi oyuncu vurdu, Elyra az once vurmustu)
         if (agent.id == NpcIds.Elyra && playerStole) agent.Bark("bu-benimdi", false);
