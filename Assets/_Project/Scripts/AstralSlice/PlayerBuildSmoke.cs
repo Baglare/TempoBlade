@@ -1,3 +1,7 @@
+// K51: derleme yoklamasi Developer Mode test altyapisinin parcasidir; yalniz editorde, development build'de ve
+// TB_SMOKE simgeli test build'inde derlenir (PlayerBuildSmokeRules.BuildDefine). Normal yayin build'inde bu dosya
+// derlenmez: "-tbSmoke" bayragini okuyan kod yoktur, oyun normal acilir.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || TB_SMOKE
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -7,7 +11,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Oyun derlemesi yoklamasi: yalniz "-tbSmoke DOSYA" komut satiri bayragiyla calisir (normal oyunda hic kurulmaz).
+/// Oyun derlemesi yoklamasi: yalniz test build'inde derlenir (dosyanin basindaki kosul) ve yalniz "-tbSmoke DOSYA" komut
+/// satiri bayragiyla calisir; arayuz acmadan, komut satirindan surulur (normal oyunda hic kurulmaz).
 /// Menu -> Hub (Duran Saniye) -> Gameplay (Astral oda) gecer, yeni gorunumun derlemede acildigini, hatalari ve kareleri
 /// yazar, oyundan cikar.
 ///
@@ -49,6 +54,7 @@ public sealed class PlayerBuildSmoke : MonoBehaviour
         int i = Array.IndexOf(args, Flag);
         if (i < 0 || i + 1 >= args.Length) return;
         requested = args[i + 1];
+        Debug.Log("[Smoke] Yoklama acik (test build'i): " + requested); // Player.log'da test build'inin izi
         SaveSandbox.Enter();
         saveDir = RealSaveDirectory();
         saveBefore = Fingerprint(saveDir);
@@ -234,3 +240,4 @@ public sealed class PlayerBuildSmoke : MonoBehaviour
         }
     }
 }
+#endif

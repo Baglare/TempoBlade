@@ -116,6 +116,8 @@ public static partial class Program
         Group("K-Teklif K07: tekrar verilen armagan yukselmez, sahip olunan teklif edilmez", KararTeklifTekrar);
         Group("K-Teklif K26: kapida kazanma kosulu", KararTeklifKazanim);
         Group("K-Teklif K28: garantili Muhur kapisinin yeri", KararTeklifKapiYeri);
+        Group("K-Arayuz K51 derleme yoklamasi: build'e ozel simge", KararArayuzSmokeSimge);
+        Group("K-Arayuz K51 derleme yoklamasi: yayin build'inden ayrilan kaynak yapisi", KararArayuzSmokeKaynak);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

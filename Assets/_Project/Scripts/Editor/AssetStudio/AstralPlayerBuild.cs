@@ -2,11 +2,17 @@ using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 
 /// <summary>
 /// Windows oyun derlemesi (yalniz batchmode; izole kopyada). Cikti klasoru "-tbBuildOut KLASOR". Sahneler Build Settings'ten;
 /// AstralAssetRegistryBuilder derleme oncesi yeni gorunumun varliklarini Resources'a baglar. Son satir TB_RESULT.
+///
+/// YAYIN / TEST (K51): bayraksiz build yayin build'idir; derleme yoklamasi (PlayerBuildSmoke) icine DERLENMEZ, "-tbSmoke"
+/// hicbir sey yapmaz. "-tbTestBuild" verilirse test build'i alinir: TB_SMOKE simgesi YALNIZ bu build'e eklenir
+/// (extraScriptingDefines); kalici simge listesi ve proje ayarlari degismez. Sonuc satirindaki "smoke" hangisinin
+/// alindigini soyler. Kalici listede TB_SMOKE varsa yayin build'i alinmaz (yoklama sizardi).
 /// </summary>
 public static class AstralPlayerBuild
 {
@@ -17,9 +23,13 @@ public static class AstralPlayerBuild
         string outDir = i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
         string error = null;
         BuildReport report = null;
+        string[] defines = PlayerBuildSmokeRules.BuildDefines(args); // bos: yayin build'i
         try
         {
             if (string.IsNullOrEmpty(outDir)) throw new ArgumentException("-tbBuildOut yok");
+            if (defines.Length == 0 && PlayerBuildSmokeRules.HasBuildDefine(PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Standalone)))
+                throw new InvalidOperationException("kalici simge listesinde " + PlayerBuildSmokeRules.BuildDefine
+                    + " var: yayin build'ine derleme yoklamasi girerdi (test build'i icin " + PlayerBuildSmokeRules.BuildFlag + ")");
             Directory.CreateDirectory(outDir);
             // Dilim pipeline'i calisirken QualitySettings'e takilir; URP derlemede yalniz kalite seviyelerini gorur. Etiket
             // (UniversalRenderPipelineGlobalSettings: IncludeAdditionalRPAssets) olmazsa SSAO vb. kaynaklari ayiklanir.
@@ -50,6 +60,7 @@ public static class AstralPlayerBuild
                 target = BuildTarget.StandaloneWindows64,
                 targetGroup = BuildTargetGroup.Standalone,
                 options = BuildOptions.None,
+                extraScriptingDefines = defines,
             });
             if (report.summary.result != BuildResult.Succeeded) error = "sonuc " + report.summary.result + ", hata " + report.summary.totalErrors;
         }
@@ -59,6 +70,7 @@ public static class AstralPlayerBuild
                       + ",\"bytes\":" + (report != null ? report.summary.totalSize : 0)
                       + ",\"seconds\":" + (report != null ? (int)report.summary.totalTime.TotalSeconds : 0)
                       + ",\"kayit\":" + (reg != null ? reg.entries.Count : 0)
+                      + ",\"smoke\":" + (defines.Length > 0 ? "true" : "false")
                       + ",\"error\":\"" + (error ?? "").Replace("\\", "/").Replace("\"", "'") + "\"}";
         AssetStudioCapture.Result(json);
         EditorApplication.Exit(error == null ? 0 : 3);

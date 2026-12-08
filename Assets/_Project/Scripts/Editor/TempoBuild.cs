@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -22,6 +23,9 @@ using UnityEngine.Rendering.Universal;
 ///     4) Builds/TempoBlade_vX.Y klasorune Windows 64 build alir.
 ///   Sahne kaydetmez, paket degistirmez. Yaptigi her degisiklik onay penceresinde yazilidir.
 /// - Komut satiri: Unity -batchmode -quit -projectPath . -executeMethod TempoBuild.BuildFromCommandLine
+///
+/// Bu arac YAYIN build'i alir (K51): build'e ozel simge vermez, derleme yoklamasi (PlayerBuildSmoke, "-tbSmoke") icine
+/// derlenmez. Test build'i yalniz otomasyon yolundan alinir (AstralPlayerBuild.BuildWindows, "-tbTestBuild").
 /// </summary>
 public static class TempoBuild
 {
@@ -350,6 +354,7 @@ public static class TempoBuild
         CheckFonts(report);
         CheckLayersAndRenderer(report);
         CheckShaderKeeps(report);
+        CheckReleaseDefines(report);
         return report;
     }
 
@@ -542,6 +547,19 @@ public static class TempoBuild
         else
             report.warnings.Add($"{missing} shader koruma malzemesi eksik; 'Oyunu Derle' bunlari olusturur. " +
                                 "Olmadan build'de arena emisyonu, saydam golge ve atilma izi kaybolabilir.");
+    }
+
+    /// <summary>
+    /// Yayin build'ine test kodu sizmasin (K51): derleme yoklamasinin simgesi kalici listedeyse build alinmaz. Yalniz okur;
+    /// simge listesini degistirmez.
+    /// </summary>
+    private static void CheckReleaseDefines(Report report)
+    {
+        if (PlayerBuildSmokeRules.HasBuildDefine(PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Standalone)))
+            report.errors.Add("Kalici derleme simgelerinde " + PlayerBuildSmokeRules.BuildDefine + " var: yayin build'ine derleme yoklamasi girer. " +
+                              "Player Settings > Scripting Define Symbols'tan cikar (test build'i simgeyi kendisi verir).");
+        else
+            report.ok.Add("Yayin build'i: derleme yoklamasi (" + PlayerBuildSmokeRules.BuildDefine + ") derlenmez");
     }
 
     private static string Shorten(string text, int max = 1400) =>

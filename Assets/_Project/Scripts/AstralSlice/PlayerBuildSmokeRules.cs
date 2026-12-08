@@ -4,6 +4,7 @@ using System.IO;
 
 /// <summary>
 /// Derleme yoklamasinin (PlayerBuildSmoke) basari sozlesmesi. Saf mantik: Unity'ye dokunmaz, harness sinar.
+/// Yoklamanin kendisi yalniz test build'inde derlenir (BuildDefine); bu kurallar girisi olmayan saf koddur, her build'de kalir.
 ///
 /// Her adim uc sonuctan birini alir: Gecti, Kaldi (olculdu ve yanlis) ya da Olculemedi (beklenen kosul suresinde olusmadi,
 /// adim hic gorulmedi). Karar ve cikis kodu:
@@ -90,6 +91,30 @@ public static class PlayerBuildSmokeRules
             "kalan=" + string.Join(",", Failed(steps)),
             "olculemeyen=" + string.Join(",", Unmeasured(steps))
         };
+    }
+
+    // ---- test / yayin build ayrimi (K51) ----
+
+    /// <summary>
+    /// Yoklamanin (PlayerBuildSmoke) derlendigi simge. Kalici proje ayarlarina YAZILMAZ: yalniz test build'ine, o build'e ozel
+    /// verilir (AstralPlayerBuild, BuildPlayerOptions.extraScriptingDefines). PlayerBuildSmoke.cs'in basindaki kosul bu adi kullanir.
+    /// </summary>
+    public const string BuildDefine = "TB_SMOKE";
+
+    /// <summary>Otomasyon build'inin (AstralPlayerBuild.BuildWindows) test build'i bayragi. Yoksa build yayin build'idir.</summary>
+    public const string BuildFlag = "-tbTestBuild";
+
+    /// <summary>Build'e ozel ek simgeler: yalniz test build'i bayragi verildiyse yoklama simgesi; yoksa bos (yayin build'i).</summary>
+    public static string[] BuildDefines(string[] commandLine) =>
+        commandLine != null && Array.IndexOf(commandLine, BuildFlag) >= 0 ? new[] { BuildDefine } : new string[0];
+
+    /// <summary>Noktali virgulle ayrilmis simge listesinde yoklama simgesi var mi (kalici listede olmasi yayin build'ine sizdirir).</summary>
+    public static bool HasBuildDefine(string defineList)
+    {
+        if (string.IsNullOrEmpty(defineList)) return false;
+        foreach (string part in defineList.Split(';', ','))
+            if (part.Trim() == BuildDefine) return true;
+        return false;
     }
 
     /// <summary>Yol verilen klasorun kendisi ya da icinde mi (yoklama ciktisi kayit klasorune yazilmasin).</summary>
