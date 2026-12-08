@@ -303,6 +303,8 @@ public static partial class AstralGameplayPlaytest
         DonanSaniye.Started -= DsOnStart;
         DonanSaniye.Finished -= DsOnFinish;
         DsRestoreAuto();
+        // Cozum durumu belgesindeki acik Play Mode grubu (AstralGameplayPlaytest.AcikGruplar.cs).
+        yield return Acik8Pedia();
         Check("senaryoBitti", true);
     }
 

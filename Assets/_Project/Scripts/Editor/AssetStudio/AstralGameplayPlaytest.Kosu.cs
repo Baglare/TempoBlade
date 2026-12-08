@@ -159,6 +159,12 @@ public static partial class AstralGameplayPlaytest
         RunLayout.Estimate(RunLayout.FullRun(false), false, out float vMin, out float vMax);
         RunLayout.Estimate(RunLayout.FullRun(true), true, out float nMin, out float nMax);
         report["sureTahmini"] = "usta (birak) " + vMin.ToString("F1") + "-" + vMax.ToString("F1") + " dk, ilk oynayis (oldur) " + nMin.ToString("F1") + "-" + nMax.ToString("F1") + " dk";
+        // Cozum durumu belgesindeki acik Play Mode gruplari (AstralGameplayPlaytest.AcikGruplar.cs): Nabiz, Yoldas, Ayarlar,
+        // kosu sonu. Kosu sonu grubu bitis korumasini geri acar; asil bitis (K31) en sonda kalir.
+        yield return Acik3Nabiz();
+        yield return Acik6Yoldas();
+        yield return Acik7Ayarlar();
+        yield return Acik4KosuSonu();
         keepAlive = false;
         Check("bossMermisi:yarikDenendi", riftTested);
 

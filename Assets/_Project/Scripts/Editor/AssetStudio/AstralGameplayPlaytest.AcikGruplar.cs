@@ -304,8 +304,7 @@ public static partial class AstralGameplayPlaytest
         }
         finally
         {
-            ring.Restore(dir0 < 0 ? head0 + 2 : head0, rest0, visited0, laps0);
-            if (dir0 < 0) ring.Reverse();
+            ring.Restore(head0, rest0, visited0, laps0, dir0); // K18: yon de geri yuklenir
             flashF.SetValue(view, flash0);
         }
         Check(G + ":geriYuklendi", ring.Head == head0 && ring.Direction == dir0 && ring.Laps == laps0 && ring.VisitedMask == visited0,

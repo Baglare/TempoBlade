@@ -2533,6 +2533,8 @@ public static partial class AstralGameplayPlaytest
         if (OnseziSystem.GapGhosts > gaps0) { yield return null; Shot("onsezi_bosluk"); gapShot = true; }
         Check("bosHalkaBosluklari", gapShot, OnseziSystem.GapGhosts - gaps0);
         report["boss"] = "bosluk " + (OnseziSystem.GapGhosts - gaps0) + ", krater " + (OnseziSystem.Craters - bossCraters0);
+        // Cozum durumu belgesindeki acik Play Mode grubu (AstralGameplayPlaytest.AcikGruplar.cs).
+        yield return Acik2Onsezi();
         OnseziSystem.Override = null;
         AttackRangeDisplay.Override = null;
         foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
@@ -2960,6 +2962,8 @@ public static partial class AstralGameplayPlaytest
         // 6) Yeni kosu armaganlari siler.
         RunManager.Instance.ResetRunData();
         Check("yeniKosuSifirlar", SealBoonRun.Owned.Count == 0);
+        // Cozum durumu belgesindeki acik Play Mode grubu (AstralGameplayPlaytest.AcikGruplar.cs).
+        yield return Acik1Muhurdar();
         OnseziSystem.Override = null;
         AttackRangeDisplay.Override = null;
         foreach (EnemyBase e in Living()) e.TakeDamage(100000f);

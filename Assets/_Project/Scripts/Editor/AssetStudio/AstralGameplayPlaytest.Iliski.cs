@@ -440,6 +440,8 @@ public static partial class AstralGameplayPlaytest
             CompanionRoster.OnDowned -= IliskiOnDowned;
             if (CombatCore.Facts != null) CombatCore.Facts.OnFact -= IliskiOnFact;
         }
+        // Cozum durumu belgesindeki acik Play Mode grubu (AstralGameplayPlaytest.AcikGruplar.cs).
+        yield return Acik5Diyalog();
         keepAlive = false;
         Check("senaryoBitti", true);
     }
