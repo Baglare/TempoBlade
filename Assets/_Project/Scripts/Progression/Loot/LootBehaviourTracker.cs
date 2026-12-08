@@ -134,6 +134,16 @@ public static class LootBehaviourTracker
         scratch.Clear();
     }
 
+    /// <summary>
+    /// Test ve olcum: oyuncu bu dusmana dokunmus sayiliyor mu (ganimet sahipligi; inceleme K34). Dokunma, oyuncuya
+    /// atfedilen hasardan (birincil ya da ikincil; yukun kaynagi ya da instigator'i oyuncu), carpismadan ya da
+    /// savusturmadan gelir. Kaynaksiz hasar (dusmanin kendini patlatmasi, cevre) dokunma sayilmaz.
+    /// </summary>
+    public static bool IsTouched(EnemyBase enemy)
+    {
+        return enemy != null && flagsByEnemy.TryGetValue(enemy, out EnemyFlags f) && f.touched;
+    }
+
     // ── Olaylar ────────────────────────────────────────────────────────────────
 
     private static void HandleDamageResolved(EnemyBase enemy, EnemyDamageResult result)

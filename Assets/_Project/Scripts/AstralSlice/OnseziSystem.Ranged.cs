@@ -264,6 +264,8 @@ public partial class OnseziSystem
                 if (!ShotSeenRecently(b, RecentSeconds) || !RewardShot(b)) return false;
                 Interrupts++;
                 if (!b.IsDying) b.Stun(ReadHitStun);
+                // K08: okuma vurusunun ek hasari oyuncunun birincil darbesinin ayni hedefteki buyutmesidir
+                // (EffectDamageId.OnseziOkumaVurusu): birincil yolda kalir. Yakin dovus ikizi OnseziSystem.OnFact'te.
                 if (!b.IsDying && f.magnitude > 0f) b.TakeDamage(f.magnitude * ReadHitBonus);
                 Popup(b, "ÖNSEZİ");
                 OnseziSound.Play(OnseziSound.Kind.Strike);

@@ -2580,6 +2580,74 @@ public static partial class AstralGameplayPlaytest
         }
         Check("K05:ayarKapaliGoruntuKapaliKuralAcik", !k05View && k05Rule, "goruntu " + k05View + ", kural " + k05Rule);
         Check("K05:ayarKapaliykenPasifCanYok", k05Pc != null && k05Gain <= 0.01f, "+" + k05Gain.ToString("F1"));
+        // K-hasar (K08, K34; kullanici karari 2026-12-08): Merkez dalgasi ikincil yoldan gider. Dalga test kancasiyla
+        // yuklenir (kraterin ortasinda Dash zamanlamasi burada yeniden aranmaz); kukla oyuncunun ARKASINDA durur: savurus
+        // degmez, dalga (2,4 m) deger. Olcum: EnemyBase.OnAnyDamageResolved, kirilma olgulari, ganimet sahipligi.
+        {
+            keepAlive = true;
+            OnseziSystem.Override = true;
+            PlayerCombat khPc = Player();
+            EnemyBase khProbe = null;
+            int khSec = 0, khSecOwned = 0, khPrim = 0, khBreaks = 0;
+            float khSecDamage = 0f;
+            Action<EnemyBase, EnemyDamageResult> khOnDamage = (khEnemy, khResult) =>
+            {
+                if (khEnemy != khProbe || khResult.ignored) return;
+                if (!khResult.isSecondary) { khPrim++; return; }
+                khSec++;
+                khSecDamage += khResult.healthDamageDealt;
+                if (khPc != null && khResult.payload.instigator == khPc.gameObject) khSecOwned++;
+            };
+            Action<CombatFact> khOnFact = khFact =>
+            {
+                if (khFact.IsPrimary && (khFact.kind == CombatFactKind.GuardBroken || khFact.kind == CombatFactKind.BalanceBroken)
+                    && ReferenceEquals(khFact.subject, khProbe)) khBreaks++;
+            };
+            EnemyBase.OnAnyDamageResolved += khOnDamage;
+            CombatCore.AddFactListener(khOnFact);
+            bool khWave = false, khUntouched = false, khTouched = false, khBroken = true;
+            string khDetail = "denenmedi";
+            for (int khTry = 0; khTry < 3 && !khWave && khPc != null; khTry++)
+            {
+                foreach (EnemyBase khOld in Living()) khOld.TakeDamage(100000f);
+                yield return Seconds(0.5);
+                khProbe = SpawnDummy((Vector2)khPc.transform.position + new Vector2(-1.6f, 0f));
+                yield return Seconds(0.3);
+                if (khProbe == null) { khDetail = "kukla yok"; break; }
+                khProbe.Stun(20f);
+                // Denge kirilma esiginin hemen ustune indirilir (kaynaksiz ikincil hasar: dokunma sayilmaz): birincil yoldan
+                // gelen dalga bu durumda dengeyi kirar ve BalanceBroken yayimlardi.
+                khProbe.TakeSecondaryDamage(0f, khProbe.Defense.MaxStability * 2f, null);
+                TempoManager.Instance.SetTempoImmediate(97f, true);
+                yield return null;
+                khUntouched = !LootBehaviourTracker.IsTouched(khProbe);
+                khSec = khSecOwned = khPrim = khBreaks = 0;
+                khSecDamage = 0f;
+                int khWaves0 = OnseziSystem.Waves;
+                float khHp = khProbe.CurrentHealth;
+                OnseziSystem.ChargeWaveForTest(khHp * 0.4f);
+                AstralSliceInputRig.PointAtGameplay((Vector2)khPc.transform.position + Vector2.right * 3f);
+                yield return null;
+                AstralSliceInputRig.ClickLeft();
+                yield return Until(() => OnseziSystem.Waves > khWaves0, 2);
+                yield return Seconds(0.4);
+                khWave = OnseziSystem.Waves > khWaves0;
+                bool khAlive = khProbe != null && !khProbe.IsDying;
+                khTouched = khAlive && LootBehaviourTracker.IsTouched(khProbe);
+                khBroken = !khAlive || khProbe.Defense.IsBroken;
+                khDetail = "deneme " + (khTry + 1) + ", dalga " + (OnseziSystem.Waves - khWaves0) + ", ikincil " + khSec + " (oyuncunun "
+                    + khSecOwned + "), birincil " + khPrim + ", kirilma olgusu " + khBreaks + ", can " + khHp.ToString("F0") + "->"
+                    + (khAlive ? khProbe.CurrentHealth : 0f).ToString("F0");
+            }
+            Check("kHasar:dalgaIkincil", khWave && khSec > 0 && khSecOwned == khSec && khPrim == 0 && khSecDamage > 0f, khDetail);
+            Check("kHasar:dalgaKirilmaOlgusuYok", khWave && khSec > 0 && khBreaks == 0 && !khBroken, khDetail);
+            Check("kHasar:dalgaSahiplikVerir", khWave && khUntouched && khTouched, "once dokunulmamis " + khUntouched + ", sonra dokunulmus " + khTouched);
+            EnemyBase.OnAnyDamageResolved -= khOnDamage;
+            CombatCore.RemoveFactListener(khOnFact);
+            OnseziSystem.Override = null;
+            foreach (EnemyBase khOld in Living()) khOld.TakeDamage(100000f);
+            yield return Seconds(0.5);
+        }
         Check("senaryoBitti", true);
     }
 
@@ -3004,6 +3072,179 @@ public static partial class AstralGameplayPlaytest
         }
         else Check("K26:onTempoGiristeBirKez", kDoors.Length < 2, "On-Tempo kapisi cikmadi, " + kDoors.Length + " kapi");
         RunManager.Instance.ResetRunData();
+        // K-hasar (K08, K04, K34; kullanici kararlari 2026-12-08): armagan ek hasarlarinin yolu ve savurus kancasi.
+        // Olcum: EnemyBase.OnAnyDamageResolved (yol + kaynak), kirilma olgulari ve ganimet sahipligi (LootBehaviourTracker).
+        {
+            keepAlive = true;
+            SealBoonRun.ResetRun();
+            foreach (EnemyBase khOld in Living()) khOld.TakeDamage(100000f);
+            yield return Until(() => Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None).Length == 0, 5);
+            EnemyBase khProbe = null;
+            int khSec = 0, khSecOwned = 0, khPrim = 0, khPrimOwned = 0, khBreaks = 0;
+            float khSecDamage = 0f;
+            long khStarted = 0, khCancelled = 0;
+            Action<EnemyBase, EnemyDamageResult> khOnDamage = (khEnemy, khResult) =>
+            {
+                if (khEnemy != khProbe || khResult.ignored) return;
+                bool khMine = khResult.payload.instigator == pc.gameObject;
+                if (khResult.isSecondary) { khSec++; khSecDamage += khResult.healthDamageDealt; if (khMine) khSecOwned++; }
+                else { khPrim++; if (khMine) khPrimOwned++; }
+            };
+            Action<CombatFact> khOnFact = khFact =>
+            {
+                if (!khFact.IsPrimary) return;
+                if (khFact.kind == CombatFactKind.AttackStarted) khStarted = khFact.rootId;
+                else if (khFact.kind == CombatFactKind.AttackCancelled) khCancelled = khFact.rootId;
+                else if ((khFact.kind == CombatFactKind.GuardBroken || khFact.kind == CombatFactKind.BalanceBroken)
+                         && ReferenceEquals(khFact.subject, khProbe)) khBreaks++;
+            };
+            void KhReset() { khSec = khSecOwned = khPrim = khPrimOwned = khBreaks = 0; khSecDamage = 0f; }
+            string KhCounts() => "ikincil " + khSec + " (oyuncunun " + khSecOwned + "), birincil " + khPrim + " (oyuncunun " + khPrimOwned
+                + "), kirilma olgusu " + khBreaks;
+            EnemyBase.OnAnyDamageResolved += khOnDamage;
+            CombatCore.AddFactListener(khOnFact);
+
+            // 1) Kivilcim (savunma urununun alan hasari): ikincil yol, kaynak oyuncu, kirilma olgusu yok, sahiplik var.
+            Grant(BoonId.Kivilcim);
+            khProbe = SpawnDummy(P() + new Vector2(3f, 0f));
+            yield return Seconds(0.3);
+            if (khProbe != null)
+            {
+                khProbe.Stun(20f);
+                // Denge kirilma esiginin hemen ustune indirilir (kaynaksiz ikincil hasar: dokunma sayilmaz). Birincil yoldan
+                // gelen ek hasar bu durumda dengeyi kirar ve BalanceBroken yayimlardi.
+                khProbe.TakeSecondaryDamage(0f, khProbe.Defense.MaxStability * 2f, null);
+            }
+            yield return null;
+            bool khUntouched = khProbe != null && !LootBehaviourTracker.IsTouched(khProbe);
+            float khHp = khProbe != null ? khProbe.CurrentHealth : 0f;
+            KhReset();
+            if (khProbe != null) PerkHooks.ClashResolved(pc.gameObject, khProbe, ClashBand.Won);
+            yield return null;
+            Check("kHasar:kivilcimIkincil", khProbe != null && khSec > 0 && khSecOwned == khSec && khPrim == 0 && khProbe.CurrentHealth < khHp,
+                KhCounts() + ", can " + khHp.ToString("F0") + "->" + (khProbe != null ? khProbe.CurrentHealth : 0f).ToString("F0"));
+            Check("kHasar:kivilcimKirilmaOlgusuYok", khProbe != null && khSec > 0 && khBreaks == 0 && !khProbe.Defense.IsBroken, KhCounts());
+            Check("kHasar:ikincilHasarSahiplikVerir", khUntouched && khProbe != null && LootBehaviourTracker.IsTouched(khProbe),
+                "once dokunulmamis " + khUntouched);
+
+            // 2) Kutle 3. damar (can tamken her kare isleyen alan): butun vuruslar ikincil ve oyuncunun, kirilma olgusu yok.
+            if (khProbe != null) khProbe.TakeDamage(100000f);
+            yield return Until(() => Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None).Length == 0, 5);
+            SealBoonRun.ResetRun();
+            Grant(BoonId.Kutle);
+            khProbe = SpawnDummy(P() + new Vector2(1.1f, 0f));
+            yield return Seconds(0.3);
+            if (khProbe != null)
+            {
+                khProbe.Stun(20f);
+                khProbe.TakeSecondaryDamage(0f, khProbe.Defense.MaxStability * 2f, null);
+            }
+            // 3. damar yalniz can tamken isler (senaryonun onceki adimlari cani dusurdu); sonunda eski can geri konur.
+            float khPlayerHp = pc.currentHealth;
+            pc.currentHealth = pc.maxHealth;
+            yield return null;
+            KhReset();
+            yield return Seconds(0.8);
+            pc.currentHealth = khPlayerHp;
+            Check("kHasar:kutleHerKareIkincil", khProbe != null && khSec >= 3 && khSecOwned == khSec && khPrim == 0 && khSecDamage > 0f,
+                KhCounts() + ", hasar " + khSecDamage.ToString("F1"));
+            Check("kHasar:kutleKirilmaOlgusuYok", khProbe != null && khSec >= 3 && khBreaks == 0 && !khProbe.Defense.IsBroken, KhCounts());
+
+            // 3) Kum Tasmasi hedefi (bitiricinin ana darbesinin buyutmesi): birincil yolda kalir, kaynagi oyuncudur.
+            if (khProbe != null) khProbe.TakeDamage(100000f);
+            yield return Until(() => Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None).Length == 0, 5);
+            SealBoonRun.ResetRun();
+            Grant(BoonId.KumTasmasi);
+            khProbe = SpawnDummy(P() + new Vector2(3f, 0f));
+            yield return Seconds(0.3);
+            if (khProbe != null) khProbe.Stun(20f);
+            PerkHooks.TempoOverflow(30f);
+            KhReset();
+            if (khProbe != null) CombatCore.Publish(CombatFactKind.Execution, CombatCore.Facts.NewRoot(), 10f, 0, 0, ThreatQuality.None, khProbe);
+            yield return null;
+            Check("kHasar:kumHedefBirincilVeOyuncunun", khProbe != null && khPrim == 1 && khPrimOwned == 1 && khSec == 0, KhCounts());
+
+            // 4) K04: Ikinci Golge hazirlikta degil taahhutte vurur. Golge kancayla oyuncunun yerine birakilir; saldiri gercek
+            // girdiyle baslar, taahhutten once PlayerActionDriver.InterruptAll ile kesilir (AttackCancelled): golge vurmamali.
+            if (khProbe != null) khProbe.TakeDamage(100000f);
+            yield return Until(() => Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None).Length == 0, 5);
+            SealBoonRun.ResetRun();
+            SealBoonRun.Grant(BoonId.IkinciGolge, BoonRarity.Siradan);
+            khProbe = SpawnDummy(P() + new Vector2(1.1f, 0f));
+            yield return Seconds(0.3);
+            if (khProbe != null) khProbe.Stun(20f);
+            bool khCancelMeasured = false, khCancelClean = false;
+            string khCancelDetail = "denenmedi";
+            for (int khTry = 0; khTry < 4 && !khCancelMeasured && khProbe != null; khTry++)
+            {
+                yield return Seconds(0.7); // onceki denemenin eylemi kapansin
+                PerkHooks.DashStarted(Vector2.right);
+                PerkHooks.DashEnded();
+                yield return null;
+                if (BoonIkinciGolge.LiveShades == 0) { khCancelDetail = "golge kurulmadi"; continue; }
+                AstralSliceInputRig.PointAtGameplay(khProbe.transform.position);
+                yield return null;
+                int khFired = F(BoonId.IkinciGolge);
+                long khRootBefore = pc.CurrentAttackRoot, khRun = 0;
+                KhReset();
+                khStarted = khCancelled = 0;
+                AstralSliceInputRig.ClickLeft();
+                for (int khWait = 0; khWait < 30 && khRun == 0; khWait++)
+                {
+                    yield return null;
+                    long khNow = pc.CurrentAttackRoot;
+                    if (khNow != 0 && khNow != khRootBefore) khRun = khNow;
+                }
+                if (khRun == 0) { khCancelDetail = "saldiri baslamadi"; continue; }
+                if (khStarted == khRun) { khCancelDetail = "adim gorulmeden taahhut edildi (hazirlik kesilemedi)"; continue; }
+                int khFiredPrep = F(BoonId.IkinciGolge) - khFired, khHitsPrep = khSec + khPrim;
+                PlayerActionDriver.InterruptAll(pc.gameObject);
+                yield return Seconds(0.4);
+                khCancelMeasured = khCancelled == khRun && khStarted != khRun;
+                khCancelClean = khFiredPrep == 0 && khHitsPrep == 0 && F(BoonId.IkinciGolge) == khFired && khSec + khPrim == 0;
+                khCancelDetail = "deneme " + (khTry + 1) + ", iptal " + (khCancelled == khRun) + ", hazirlikta calisma " + khFiredPrep
+                    + " / hasar " + khHitsPrep + ", sonra calisma " + (F(BoonId.IkinciGolge) - khFired) + " / hasar " + (khSec + khPrim);
+            }
+            Check("kHasar:golgeIptaldeVurmaz", khCancelMeasured && khCancelClean, khCancelDetail);
+
+            // Kontrol: ayni duzende kesilmeyen saldiri taahhut edilince golgeden bir kez vurur (ikincil, kaynak oyuncu).
+            bool khCommitOk = false;
+            string khCommitDetail = "denenmedi";
+            for (int khTry = 0; khTry < 3 && !khCommitOk; khTry++)
+            {
+                yield return Seconds(0.8);
+                if (khProbe == null || khProbe.IsDying)
+                {
+                    khProbe = SpawnDummy(P() + new Vector2(1.1f, 0f));
+                    yield return Seconds(0.3);
+                    if (khProbe == null) { khCommitDetail = "kukla yok"; break; }
+                    khProbe.Stun(20f);
+                }
+                PerkHooks.DashStarted(Vector2.right);
+                PerkHooks.DashEnded();
+                yield return null;
+                AstralSliceInputRig.PointAtGameplay(khProbe.transform.position);
+                yield return null;
+                int khFired = F(BoonId.IkinciGolge);
+                KhReset();
+                khStarted = khCancelled = 0;
+                AstralSliceInputRig.ClickLeft();
+                yield return Until(() => khStarted != 0 || khCancelled != 0, 2);
+                int khFiredAtCommit = F(BoonId.IkinciGolge) - khFired, khSecAtCommit = khSec, khOwnedAtCommit = khSecOwned;
+                yield return Seconds(0.5);
+                khCommitOk = khStarted != 0 && khFiredAtCommit == 1 && F(BoonId.IkinciGolge) - khFired == 1
+                    && khSecAtCommit >= 1 && khOwnedAtCommit == khSecAtCommit;
+                khCommitDetail = "deneme " + (khTry + 1) + ", taahhut " + (khStarted != 0) + ", taahhutte calisma " + khFiredAtCommit
+                    + " / ikincil hasar " + khSecAtCommit + " (oyuncunun " + khOwnedAtCommit + "), toplam calisma " + (F(BoonId.IkinciGolge) - khFired);
+            }
+            Check("kHasar:golgeTaahhutteVurur", khCommitOk, khCommitDetail);
+
+            EnemyBase.OnAnyDamageResolved -= khOnDamage;
+            CombatCore.RemoveFactListener(khOnFact);
+            SealBoonRun.ResetRun();
+            foreach (EnemyBase khOld in Living()) khOld.TakeDamage(100000f);
+            yield return Seconds(0.5);
+        }
         Check("senaryoBitti", true);
     }
 

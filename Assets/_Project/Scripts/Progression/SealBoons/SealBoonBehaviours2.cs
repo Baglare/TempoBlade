@@ -11,7 +11,7 @@ public sealed class BoonGecikmisSes : SealBoonBehaviour
     private readonly List<Echo> echoes = new List<Echo>();
     private long lastRoot;
 
-    public override void OnFact(CombatFact f)
+    protected override void OnBoonFact(CombatFact f)
     {
         if (f.kind != CombatFactKind.HitLanded || !f.IsPrimary || !(f.subject is EnemyBase e) || f.rootId == lastRoot) return;
         if (ComboStep != 0 || Time.time - LastSwingAt > 1f) return;
@@ -29,8 +29,8 @@ public sealed class BoonGecikmisSes : SealBoonBehaviour
             if (x.e == null || x.e.IsDying) continue;
             float d = x.dmg * (V(2) && Stunned(x.e) ? 1f : 0.4f);
             Vector2 at = x.e.transform.position;
-            Hurt(x.e, d);
-            if (V(1)) foreach (EnemyBase o in Near(at, 1.2f, x.e).ToArray()) Hurt(o, d);
+            Hurt(x.e, d, EffectDamageId.GecikmisSes);
+            if (V(1)) foreach (EnemyBase o in Near(at, 1.2f, x.e).ToArray()) Hurt(o, d, EffectDamageId.GecikmisSes);
             if (V(3)) Tempo(3f);
             SealFx.Ring(at, 1.2f, Tint, 0.25f);
             Mark();
@@ -38,7 +38,10 @@ public sealed class BoonGecikmisSes : SealBoonBehaviour
     }
 }
 
-/// <summary>Ikinci Golge: Dash'in basladigi yerde bir golge kalir; sonraki saldiri golgeden de vurur.</summary>
+/// <summary>
+/// Ikinci Golge: Dash'in basladigi yerde bir golge kalir; sonraki saldiri golgeden de vurur. Golge vurusu saldiri
+/// taahhut edilince cikar (OnSwing); hazirlikta Dash/Parry ile iptal edilen saldiri golgeden vurmaz (K04).
+/// </summary>
 public sealed class BoonIkinciGolge : SealBoonBehaviour
 {
     private sealed class Shade { public Vector2 at; public float born; public GameObject mark; }
@@ -71,7 +74,7 @@ public sealed class BoonIkinciGolge : SealBoonBehaviour
             {
                 Vector2 rel = (Vector2)e.transform.position - s.at;
                 if (rel.sqrMagnitude > 0.0001f && Vector2.Angle(rel, aim) > half) continue;
-                Hurt(e, BaseHit * 0.6f);
+                Hurt(e, BaseHit * 0.6f, EffectDamageId.IkinciGolge);
             }
             SealFx.Ring(s.at, reach, Tint, 0.2f);
         }
@@ -87,7 +90,7 @@ public sealed class BoonIkinciGolge : SealBoonBehaviour
         return false;
     }
 
-    public override void OnFact(CombatFact f)
+    protected override void OnBoonFact(CombatFact f)
     {
         if (!V(2) || !f.IsPrimary || f.kind != CombatFactKind.Parry && f.kind != CombatFactKind.PerfectParry) return;
         foreach (Shade s in shades) foreach (EnemyBase e in Near(s.at, 1.5f).ToArray()) Stun(e, 0.5f);
@@ -107,7 +110,7 @@ public sealed class BoonKoroKalkani : SealBoonBehaviour
     public static int Rings { get; private set; }
     private GameObject halo;
 
-    public override void OnFact(CombatFact f)
+    protected override void OnBoonFact(CombatFact f)
     {
         if (!f.IsPrimary || f.kind != CombatFactKind.Parry && f.kind != CombatFactKind.PerfectParry) return;
         Rings = Mathf.Min(V(1) ? 3 : 1, Rings + 1);
@@ -118,7 +121,7 @@ public sealed class BoonKoroKalkani : SealBoonBehaviour
         if (Rings <= 0 || info.amount <= 0f) return;
         info.AddReduction(0.5f);
         Rings--;
-        if (V(2)) foreach (EnemyBase e in Near(PlayerPos, 2f).ToArray()) Hurt(e, BaseHit * 0.6f);
+        if (V(2)) foreach (EnemyBase e in Near(PlayerPos, 2f).ToArray()) Hurt(e, BaseHit * 0.6f, EffectDamageId.KoroKalkani);
         SealFx.Ring(PlayerPos, 2f, Tint, 0.3f);
         Mark();
     }
@@ -155,7 +158,7 @@ public sealed class BoonSonSoz : SealBoonBehaviour
     private sealed class Blast { public Vector2 at; public float when; public int depth; }
     private readonly List<Blast> blasts = new List<Blast>();
 
-    public override void OnFact(CombatFact f)
+    protected override void OnBoonFact(CombatFact f)
     {
         if (f.kind != CombatFactKind.Kill || !(f.subject is EnemyBase e)) return;
         Vector2 at = e.transform.position;
@@ -172,7 +175,7 @@ public sealed class BoonSonSoz : SealBoonBehaviour
             blasts.RemoveAt(i);
             foreach (EnemyBase e in Near(b.at, 2f).ToArray())
             {
-                Hurt(e, BaseHit * 0.6f);
+                Hurt(e, BaseHit * 0.6f, EffectDamageId.SonSoz);
                 if (V(3) && e.IsDying && b.depth < 3) blasts.Add(new Blast { at = e.transform.position, when = Time.time + 0.3f, depth = b.depth + 1 });
             }
             if (V(2)) Tempo(4f);
@@ -204,8 +207,10 @@ public sealed class BoonAgirlasma : SealBoonBehaviour
                 pulled = true;
                 if (V(1) && ((Vector2)o.transform.position - at).sqrMagnitude <= 0.8f * 0.8f)
                 {
-                    o.TakeDamage(BaseHit * 0.3f * dt);
-                    c.TakeDamage(BaseHit * 0.3f * dt);
+                    // Her kare isleyen hasar ikincildir (K08): birincil yolda isabet sendelemesi ve denge kirilmasi uretiyor,
+                    // sendeleyen dusman yeni cekim merkezi oluyor, merkezin sersemligi de kendi kendini uzatabiliyordu.
+                    Hurt(o, BaseHit * 0.3f * dt, EffectDamageId.AgirlasmaEzilme, false);
+                    Hurt(c, BaseHit * 0.3f * dt, EffectDamageId.AgirlasmaEzilme, false);
                 }
             }
             if (V(2))
@@ -222,7 +227,7 @@ public sealed class BoonAgirlasma : SealBoonBehaviour
     public override void ModifyHit(ref PerkHitInfo info)
     {
         if (!V(3) || info.enemy == null || !Stunned(info.enemy)) return;
-        foreach (EnemyBase o in Near(info.enemy.transform.position, 3f, info.enemy).ToArray()) Hurt(o, BaseHit * 0.4f);
+        foreach (EnemyBase o in Near(info.enemy.transform.position, 3f, info.enemy).ToArray()) Hurt(o, BaseHit * 0.4f, EffectDamageId.AgirlasmaYayilim);
     }
 }
 
@@ -233,7 +238,7 @@ public sealed class BoonKuyuAgzi : SealBoonBehaviour
     private readonly List<Well> wells = new List<Well>();
     public static int LiveWells { get; private set; }
 
-    public override void OnFact(CombatFact f)
+    protected override void OnBoonFact(CombatFact f)
     {
         if (f.kind != CombatFactKind.BloodAccept || !f.IsPrimary || !HasPlayer) return;
         wells.Add(new Well { at = PlayerPos, until = Time.time + 2.5f, mark = SealFx.Mark(PlayerPos, 3f, Tint) });
@@ -247,7 +252,7 @@ public sealed class BoonKuyuAgzi : SealBoonBehaviour
             Well w = wells[i];
             if (Time.time >= w.until)
             {
-                if (V(1)) foreach (EnemyBase e in Near(w.at, 3f).ToArray()) Hurt(e, BaseHit * 0.8f);
+                if (V(1)) foreach (EnemyBase e in Near(w.at, 3f).ToArray()) Hurt(e, BaseHit * 0.8f, EffectDamageId.KuyuAgzi);
                 SealFx.Ring(w.at, 3f, Tint, 0.35f);
                 Object.Destroy(w.mark);
                 wells.RemoveAt(i);
@@ -309,8 +314,10 @@ public sealed class BoonKutle : SealBoonBehaviour
             if (bent.Add(s)) Mark();
         }
         bent.RemoveWhere(x => x == null);
+        // Her kare isleyen alan hasari ikincildir (K08): birincil yolda alandaki dusmanlari sendeletiyor, dengelerini
+        // kiriyor ve her kirilmada birincil olgu (XP, Savunma Butcesi ilerlemesi) uretiyordu.
         if (V(3) && Ctx.Health01 >= 0.999f)
-            foreach (EnemyBase e in Near(p, r).ToArray()) e.TakeDamage(BaseHit * 0.25f * dt);
+            foreach (EnemyBase e in Near(p, r).ToArray()) Hurt(e, BaseHit * 0.25f * dt, EffectDamageId.KutleAlan, false);
     }
 }
 
@@ -321,7 +328,7 @@ public sealed class BoonUfuk : SealBoonBehaviour
     private readonly List<Point> points = new List<Point>();
     private readonly Dictionary<long, float> executions = new Dictionary<long, float>();
 
-    public override void OnFact(CombatFact f)
+    protected override void OnBoonFact(CombatFact f)
     {
         if (f.kind == CombatFactKind.Execution) { executions[f.rootId] = Time.time; return; }
         if (f.kind != CombatFactKind.Kill || !(f.subject is EnemyBase e)) return;
@@ -345,7 +352,7 @@ public sealed class BoonUfuk : SealBoonBehaviour
                 if (V(1))
                     foreach (EnemyBase e in Near(p.at, 3f).ToArray())
                     {
-                        Hurt(e, BaseHit * 0.8f);
+                        Hurt(e, BaseHit * 0.8f, EffectDamageId.Ufuk);
                         if (V(2) && e.IsDying && p.depth < 3) Open(e.transform.position, p.depth + 1);
                     }
                 SealFx.Ring(p.at, 3f, Tint, 0.35f);
@@ -389,7 +396,7 @@ public sealed class BoonDun : SealBoonBehaviour
         return PlayerPos;
     }
 
-    public override void OnFact(CombatFact f)
+    protected override void OnBoonFact(CombatFact f)
     {
         if (f.kind != CombatFactKind.HitLanded || !f.IsPrimary || f.rootId == lastRoot || ComboStep != 0 || Time.time - LastSwingAt > 1f) return;
         lastRoot = f.rootId;
@@ -399,7 +406,7 @@ public sealed class BoonDun : SealBoonBehaviour
         {
             Vector2 rel = (Vector2)e.transform.position - from;
             if (rel.sqrMagnitude > 0.0001f && Vector2.Angle(rel, aim) > 70f) continue;
-            Hurt(e, BaseHit * 0.5f);
+            Hurt(e, BaseHit * 0.5f, EffectDamageId.Dun);
         }
         SealFx.Ring(from, 1.8f, Tint, 0.3f);
         Mark();
@@ -412,7 +419,7 @@ public sealed class BoonAgirKuyu : SealBoonBehaviour
     private readonly Dictionary<EnemyBase, (float until, GameObject mark)> centers = new Dictionary<EnemyBase, (float, GameObject)>();
     private readonly List<EnemyBase> drop = new List<EnemyBase>();
 
-    public override void OnFact(CombatFact f)
+    protected override void OnBoonFact(CombatFact f)
     {
         if (f.kind != CombatFactKind.GuardBroken || !(f.subject is EnemyBase e) || e.IsDying) return;
         if (centers.TryGetValue(e, out var old) && old.mark != null) Object.Destroy(old.mark);

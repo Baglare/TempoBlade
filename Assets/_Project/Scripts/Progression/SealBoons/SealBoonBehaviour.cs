@@ -5,6 +5,8 @@ using UnityEngine;
 /// <summary>
 /// Muhurdar armaganlarinin davranis tabani: perk kancalarina (PerkHooks) ek davranis olarak baglanir; perk agacina
 /// dokunmaz. Veins = acik damar sayisi (0 Siradan .. 3 Efsane). Hasarlar oyuncunun temel vurusuna (silah hasari) gore.
+/// Dusmana verilen her ek hasar Hurt'ten gecer; yolu (birincil / ikincil) etkinin kimligi belirler (EffectDamagePolicy,
+/// kaynak kod incelemesi K08). Savurus kancasi (OnSwing, ComboStep, LastSwing) hazirlikta degil taahhutte calisir (K04).
 /// </summary>
 public abstract class SealBoonBehaviour : PerkBehaviour
 {
@@ -71,14 +73,21 @@ public abstract class SealBoonBehaviour : PerkBehaviour
 
     // ── oyuncu ──
 
+    /// <summary>Hazirlikta alinan savurus kaydi: tusa basilan an ve o andaki saldiri bilgisi.</summary>
+    private struct SwingMark { public PlayerAttackFeedbackData data; public float at; }
+
     private PlayerCombat subscribed;
+    private SwingCommit<SwingMark> swingGate;
+    /// <summary>Son TAAHHUT edilen savurusun kombo adimi (hazirlikta iptal edilen savurus yazmaz).</summary>
     protected int ComboStep { get; private set; } = -1;
+    /// <summary>Son taahhut edilen savurusa basilan an (pencereler basisa gore olculur; iptal edilen savurus yazmaz).</summary>
     protected float LastSwingAt { get; private set; } = -10f;
     protected PlayerAttackFeedbackData LastSwing { get; private set; }
 
     protected override void OnEnable()
     {
         subscribed = Ctx != null ? Ctx.Combat : null;
+        swingGate.Clear();
         if (subscribed != null) subscribed.OnAttackStarted += Swing;
         Enabled();
     }
@@ -87,20 +96,55 @@ public abstract class SealBoonBehaviour : PerkBehaviour
     {
         if (subscribed != null) subscribed.OnAttackStarted -= Swing;
         subscribed = null;
+        swingGate.Clear();
         Disabled();
     }
 
+    /// <summary>Oda degisti: onceki odada hazirlikta kalan savurus kaydi tasinmaz (kokler tekil; bu yalniz temizliktir).</summary>
+    public override void OnRoomStarted() => swingGate.Clear();
+
+    /// <summary>
+    /// PlayerCombat.OnAttackStarted HAZIRLIK aninda gelir; saldiri taahhutten once Dash/Parry ile iptal edilebilir. Burada
+    /// yalniz kayit alinir; kombo adimi, savurus ani ve OnSwing ayni kokte AttackStarted olgusu gelince (taahhut) islenir,
+    /// AttackCancelled gelirse hic islenmez (K04; Onsezi'deki OnPlayerSwing / CommitSwing ile ayni kalip). Taahhutlu adimda
+    /// olgu ayni cagrida gelir.
+    /// </summary>
     private void Swing(PlayerAttackFeedbackData d)
     {
-        ComboStep = d.comboStep;
-        LastSwingAt = Time.time;
-        LastSwing = d;
-        OnSwing(d);
+        var mark = new SwingMark { data = d, at = Time.time };
+        long root = subscribed != null ? subscribed.CurrentAttackRoot : 0;
+        // Koku olmayan savurus (beklenmez) taahhut olgusuyla eslesemez: eski davranis, hemen.
+        if (root == 0) { swingGate.Clear(); CommitSwing(mark); return; }
+        swingGate.Arm(root, mark);
+    }
+
+    private void CommitSwing(SwingMark mark)
+    {
+        ComboStep = mark.data.comboStep;
+        LastSwingAt = mark.at;
+        LastSwing = mark.data;
+        OnSwing(mark.data);
+    }
+
+    /// <summary>Savurus kapisi olgulari burada islenir; armaganlar olgulari OnBoonFact ile dinler.</summary>
+    public sealed override void OnFact(CombatFact f)
+    {
+        if (f.IsPrimary)
+        {
+            if (f.kind == CombatFactKind.AttackStarted)
+            {
+                if (swingGate.TryCommit(f.rootId, out SwingMark mark)) CommitSwing(mark);
+            }
+            else if (f.kind == CombatFactKind.AttackCancelled) swingGate.Cancel(f.rootId);
+        }
+        OnBoonFact(f);
     }
 
     protected virtual void Enabled() { }
     protected virtual void Disabled() { }
+    /// <summary>Oyuncunun savurusu TAAHHUT edildi (iptal edilen hazirlik buraya gelmez). d: basis anindaki saldiri bilgisi.</summary>
     protected virtual void OnSwing(PlayerAttackFeedbackData d) { }
+    protected virtual void OnBoonFact(CombatFact f) { }
 
     protected bool HasPlayer => Ctx != null && Ctx.Player != null;
     protected Vector2 PlayerPos => HasPlayer ? (Vector2)Ctx.Player.transform.position : Vector2.zero;
@@ -132,11 +176,21 @@ public abstract class SealBoonBehaviour : PerkBehaviour
     protected static bool Stunned(EnemyBase e) =>
         e != null && !e.IsDying && (e.IsStunned || e is EnemyBrain b && (b.BrainState == EnemyBrainState.Staggered || b.BrainState == EnemyBrainState.Broken));
 
-    protected static void Hurt(EnemyBase e, float dmg)
+    /// <summary>
+    /// Armaganin dusmana verdigi ek hasar; miktar degismez, yolu etki belirler (EffectDamagePolicy, K08). Ikincil etki
+    /// (tetiklenen, yankilanan, zamanla isleyen) EnemyBase.TakeSecondaryDamage ile gider: gard ve denge kirmaz, saldiriyi
+    /// kesmez, kirilma olgusu ve dusman tepkisi uretmez; denge baskisi birincil yolun ortuk payi kadardir. Ana darbenin
+    /// ayni hedefteki buyutmesi birincil yolda kalir. Iki yolda da kaynak oyuncudur: yalniz bu hasarla olen dusman da
+    /// oyuncunun dokundugu dusman sayilir (ganimet sahipligi, K34). popup: armaganin kendi hasar yazisi (her kare isleyen
+    /// etkide kapali).
+    /// </summary>
+    protected void Hurt(EnemyBase e, float dmg, EffectDamageId effect, bool popup = true)
     {
         if (e == null || e.IsDying || dmg <= 0f) return;
-        e.TakeDamage(dmg);
-        if (DamagePopupManager.Instance != null) DamagePopupManager.Instance.Create(e.transform.position, Mathf.RoundToInt(dmg), false);
+        GameObject player = Ctx != null ? Ctx.Player : null;
+        if (EffectDamagePolicy.IsSecondary(effect)) e.TakeSecondaryDamage(dmg, EffectDamagePolicy.SecondaryBalance(dmg), player);
+        else e.TakeDamage(EnemyDamagePayload.FromHealthDamage(dmg, player));
+        if (popup && DamagePopupManager.Instance != null) DamagePopupManager.Instance.Create(e.transform.position, Mathf.RoundToInt(dmg), false);
     }
 
     protected static void Stun(EnemyBase e, float s)
@@ -299,7 +353,7 @@ public sealed class BoonGeriSarma : SealBoonBehaviour
         SealFx.Ring(PlayerPos, 2f, Tint, 0.5f);
     }
 
-    public override void OnFact(CombatFact f)
+    protected override void OnBoonFact(CombatFact f)
     {
         if (f.kind != CombatFactKind.HitLanded || !f.IsPrimary || pending <= 0f || Time.time - hurtAt > 0.6f || Ctx?.Combat == null) return;
         float heal = pending * 0.5f;
@@ -352,13 +406,14 @@ public sealed class BoonKumTasmasi : SealBoonBehaviour
         }
     }
 
-    public override void OnFact(CombatFact f)
+    protected override void OnBoonFact(CombatFact f)
     {
         if (f.kind != CombatFactKind.Execution || Sand <= 0f || !(f.subject is EnemyBase target)) return;
         float sand = Sand;
         Vector2 at = target.transform.position;
-        Hurt(target, sand);
-        if (V(1)) foreach (EnemyBase e in Near(at, 2.5f, target).ToArray()) Hurt(e, sand * 0.5f);
+        // Hedefteki ek hasar bitiricinin ana darbesinin buyutmesidir (birincil); cevreye sicrayan pay ikincildir.
+        Hurt(target, sand, EffectDamageId.KumTasmasiHedef);
+        if (V(1)) foreach (EnemyBase e in Near(at, 2.5f, target).ToArray()) Hurt(e, sand * 0.5f, EffectDamageId.KumTasmasiCevre);
         Sand = V(2) ? sand * 0.5f : 0f;
         SealFx.Ring(at, 2.5f, Tint, 0.4f);
         Mark();
@@ -404,7 +459,7 @@ public sealed class BoonOrsDonusu : SealBoonBehaviour
     private readonly List<Push> pushes = new List<Push>();
     private float guardUntil;
 
-    public override void OnFact(CombatFact f)
+    protected override void OnBoonFact(CombatFact f)
     {
         if (f.kind != CombatFactKind.PerfectParry || !f.IsPrimary || !(f.subject is EnemyBase e) || e.IsDying || !HasPlayer) return;
         Vector2 dir = ((Vector2)e.transform.position - PlayerPos);
@@ -431,7 +486,7 @@ public sealed class BoonOrsDonusu : SealBoonBehaviour
             if (Time.time - p.at < 0.28f) continue;
             if (V(2) && Vector2.Distance(p.from, p.e.transform.position) < 1.6f && p.e.CombatClass != EnemyCombatClass.Boss)
             {
-                Hurt(p.e, BaseHit * 1.5f);
+                Hurt(p.e, BaseHit * 1.5f, EffectDamageId.OrsDonusuDuvar);
                 Popup(p.e.transform.position, "DUVAR");
             }
             pushes.RemoveAt(i);
@@ -459,7 +514,7 @@ public sealed class BoonKivilcim : SealBoonBehaviour
         lastWin = Time.time;
         float mult = V(3) ? Mathf.Min(3f, 1f + 0.5f * streak) : 1f;
         Vector2 at = enemy.transform.position;
-        foreach (EnemyBase e in Near(at, 2f).ToArray()) Hurt(e, BaseHit * 0.5f * mult);
+        foreach (EnemyBase e in Near(at, 2f).ToArray()) Hurt(e, BaseHit * 0.5f * mult, EffectDamageId.Kivilcim);
         if (V(1)) foreach (Projectile s in HostileShots(PlayerPos, 2f)) s.Fizzle();
         if (V(2)) Tempo(5f);
         SealFx.Ring(at, 2f, Tint, 0.3f);
@@ -478,7 +533,7 @@ public sealed class BoonSertAdim : SealBoonBehaviour
         Vector2 p = PlayerPos;
         foreach (EnemyBase e in Near(p, 1.6f).ToArray())
         {
-            Hurt(e, BaseHit * 0.4f);
+            Hurt(e, BaseHit * 0.4f, EffectDamageId.SertAdim);
             if (V(2)) Stun(e, 0.4f);
         }
         if (V(1)) foreach (Projectile s in HostileShots(p, 1.6f)) s.Deflect(DeflectContext.Default(Ctx.Player));

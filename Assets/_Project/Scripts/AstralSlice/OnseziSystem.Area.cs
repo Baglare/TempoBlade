@@ -10,7 +10,8 @@ using UnityEngine;
 ///  - Gedik (saldiri, T2+): darbe inerken kraterin icinden savurursan darbe sana islemez; kraterde kilic yonunde bosluk
 ///    acilir. Krater basina tek deneme (savurusu surekli tekrarlamak ise yaramaz).
 ///  - Merkez (Dash): darbe aninda Dash'le kraterin ortasindaysan darbeye "binersin": hasar yok, siradaki savurusun
-///    cevrende kucuk bir alan dalgasi olur.
+///    cevrende kucuk bir alan dalgasi olur. Dalga ikincil hasardir (K08): gard ve denge kirmaz, saldiri kesmez, olgu ve
+///    odul uretmez; kaynagi oyuncudur.
 ///  - Yutma (Kanli Kabul): gorulen alan darbesini Kanli Kabul penceresiyle karsilarsan hasarin yarisi Tempo'ya doner.
 ///  - Muhur (T3): boss sicramasinin inis noktasi oldugu yere civilenir (krater seni izlemez).
 ///  - Bosluk izleri: boss mermi halkasi ve yelpazesinde mermiler degil, aralarindaki guvenli bosluklar mor cizgi olur.
@@ -80,6 +81,13 @@ public partial class OnseziSystem
     private static float selfGhostBakedAt;
     private static float lastDashTime = -10f;
     private static float waveCharge, waveUntil;
+
+    /// <summary>Yalniz test: Merkez dalgasini kraterin ortasinda Dash yapmadan yukler (sonraki taahhutlu savurus birakir).</summary>
+    public static void ChargeWaveForTest(float damage)
+    {
+        waveCharge = Mathf.Max(0f, damage);
+        waveUntil = Time.time + WaveSeconds;
+    }
 
     private static void ResetArea()
     {
@@ -262,11 +270,20 @@ public partial class OnseziSystem
             float dmg = waveCharge;
             waveCharge = 0f;
             Waves++;
+            // K08 (kullanici karari C): dalga oyuncunun kilic darbesi degil, savurusla birakilan alan etkisidir: ikincil yol.
+            // Miktar ayni; denge baskisi birincil yolun ortuk payi kadar surer ama dalga dengeyi kiramaz, gard sayacina
+            // islemez, saldiriyi kesmez, kirilma olgusu (XP, Savunma Butcesi ilerlemesi) ve dusman tepkisi uretmez. Kaynak
+            // oyuncudur: yalniz dalgayla olen dusman da oyuncunun dokundugu dusman sayilir (ganimet sahipligi, K34).
+            GameObject source = data.attacker != null ? data.attacker
+                : (instance != null && instance.hookedCombat != null ? instance.hookedCombat.gameObject : null);
+            float balance = EffectDamagePolicy.SecondaryBalance(dmg);
             IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
             for (int i = enemies.Count - 1; i >= 0; i--)
             {
+                if (i >= enemies.Count) continue; // olen dusman listeden duser
                 EnemyBase e = enemies[i];
-                if (e != null && !e.IsDying && Vector2.Distance(e.transform.position, p) <= WaveRadius) e.TakeDamage(dmg);
+                if (e != null && !e.IsDying && Vector2.Distance(e.transform.position, p) <= WaveRadius)
+                    e.TakeSecondaryDamage(dmg, balance, source);
             }
             PopupAt(p, "DALGA");
         }

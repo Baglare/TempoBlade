@@ -8,6 +8,8 @@ using System.Collections.Generic;
 ///  - Menzilli: tek mermili hazirlik tehdit ACMAZ (mermi kimligini namludan cikarken alir); mermi cikana kadar atisin
 ///    kimligi "atici + planlanan atis ani"dir, cikinca merminin tehdit kimligi.
 ///  - Oyuncu savurusu: mekanik sonuc (Gedik, Merkez dalgasi, onceden saptirma) saldirinin kokuyle taahhutte uygulanir.
+/// Dosyanin sonunda ayni savurus kapisinin kayitli hali (SwingCommit: Muhurdar armaganlari, K04) ve Onsezi ile Muhurdar
+/// ek hasarlarinin yol politikasi (EffectDamagePolicy, K08) durur: ikisi de saftir, OverhaulHarness sinar.
 /// </summary>
 public static class OnseziReadRules
 {
@@ -123,5 +125,172 @@ public struct OnseziSwingGate
     {
         root = 0;
         armed = false;
+    }
+}
+
+/// <summary>
+/// Hazirlikta toplanan savurus kaydini taahhude tasiyan kapi (K04 kalan kisim: Muhurdar armaganlari). OnseziSwingGate ile
+/// ayni kural, kayitla birlikte: hazirlikta Arm (kok + kayit); ayni kokte AttackStarted gelince TryCommit kaydi bir kez
+/// verir; AttackCancelled gelince Cancel kaydi dusurur. Taahhut edilmeden yerini yenisine birakan savurusun kaydi hic
+/// verilmez.
+/// </summary>
+public struct SwingCommit<T>
+{
+    private OnseziSwingGate gate;
+    private T pending;
+
+    public bool Armed { get { return gate.Armed; } }
+
+    public void Arm(long rootId, T data)
+    {
+        gate.Arm(rootId);
+        pending = data;
+    }
+
+    public bool TryCommit(long rootId, out T data)
+    {
+        if (!gate.TryCommit(rootId)) { data = default(T); return false; }
+        data = pending;
+        pending = default(T);
+        return true;
+    }
+
+    public bool Cancel(long rootId)
+    {
+        if (!gate.Cancel(rootId)) return false;
+        pending = default(T);
+        return true;
+    }
+
+    public void Clear()
+    {
+        gate.Clear();
+        pending = default(T);
+    }
+}
+
+/// <summary>Ek hasarin dusmana gittigi yol (kaynak kod incelemesi K08; kullanici karari C, 2026-12-08).</summary>
+public enum EffectDamageRoute
+{
+    /// <summary>
+    /// EnemyBase.TakeDamage: gard sayacina isler, dengeyi kirabilir (kirilma olgusu birincil yayimlanir), isabet
+    /// sendelemesi ve dusman tepkisi uretir. Yalniz oyuncunun kendi ana darbesi ve onun ayni hedefteki buyutmesi.
+    /// </summary>
+    Primary = 0,
+    /// <summary>
+    /// EnemyBase.TakeSecondaryDamage: can ve denge duser, oldurebilir; gard sayacina islemez, dengeyi kirmaz, saldiriyi
+    /// kesmez, dusman tepkisi ve olgu uretmez, yeni bir oyuncu saldirisi sayilmaz. Kaynak oyuncudur (ganimet sahipligi).
+    /// </summary>
+    Secondary = 1,
+}
+
+/// <summary>Ek hasarin dogus bicimi; yolu bu belirler (EffectDamagePolicy.RouteOf).</summary>
+public enum EffectDamageKind
+{
+    /// <summary>Oyuncunun birincil darbesinin AYNI hedefteki buyutmesi (darbe indigi anda, darbe basina bir kez).</summary>
+    MainBlowBonus = 0,
+    /// <summary>Tetiklenen tek seferlik etki: alan, cevre ya da baska hedef (dalga, patlama, sarsinti, kivilcim, golge, duvar).</summary>
+    Triggered = 1,
+    /// <summary>Gecikmeli ya da baska yerden gelen tekrar (yanki).</summary>
+    Echo = 2,
+    /// <summary>Sure boyunca her kare isleyen alan hasari.</summary>
+    OverTime = 3,
+}
+
+/// <summary>Onsezi ve Muhurdar armaganlarinin dusmana hasar veren etkileri (her hasar cagrisi bir kimlik).</summary>
+public enum EffectDamageId
+{
+    // Onsezi
+    /// <summary>Merkez dalgasi: kraterin ortasinda Dash'ten sonraki savurusun cevre dalgasi.</summary>
+    OnseziMerkezDalgasi = 0,
+    /// <summary>Okuma vurusu: hayaleti gorulen dusmana inen darbenin ek hasari (saldirisini keser).</summary>
+    OnseziOkumaVurusu = 1,
+
+    // Catlak Saat
+    /// <summary>Kum Tasmasi: bitiricinin hedefine kum kadar ek hasar.</summary>
+    KumTasmasiHedef = 10,
+    /// <summary>Kum Tasmasi (1. damar): 2,5 m icindekilere kumun yarisi.</summary>
+    KumTasmasiCevre = 11,
+
+    // Kizil Ors
+    /// <summary>Ors Donusu (2. damar): itilen dusman duvara carpti.</summary>
+    OrsDonusuDuvar = 20,
+    /// <summary>Kivilcim: kazanilan carpismanin 2 m'lik kivilcimi.</summary>
+    Kivilcim = 21,
+    /// <summary>Sert Adim: Dash sonu sarsintisi.</summary>
+    SertAdim = 22,
+
+    // Yanki Korosu
+    /// <summary>Gecikmis Ses: 0,5 sn sonraki yanki (1. damarda cevresine de).</summary>
+    GecikmisSes = 30,
+    /// <summary>Ikinci Golge: saldirinin golgeden de vurmasi.</summary>
+    IkinciGolge = 31,
+    /// <summary>Koro Kalkani (2. damar): halka kirilinca cevreye hasar.</summary>
+    KoroKalkani = 32,
+    /// <summary>Son Soz: olen dusmanin patlamasi.</summary>
+    SonSoz = 33,
+
+    // Dipsiz Kuyu
+    /// <summary>Agirlasma (1. damar): merkeze degenlerin her kare aldigi hasar.</summary>
+    AgirlasmaEzilme = 40,
+    /// <summary>Agirlasma (3. damar): merkezdeki dusmana vurusun cekilenlere yayilmasi.</summary>
+    AgirlasmaYayilim = 41,
+    /// <summary>Kuyu Agzi (1. damar): kuyu kapanirken patlama.</summary>
+    KuyuAgzi = 42,
+    /// <summary>Kutle (3. damar): can tamken alan icindekilerin her kare aldigi hasar.</summary>
+    KutleAlan = 43,
+    /// <summary>Ufuk (1. damar): cekim noktasi kapanirken patlama.</summary>
+    Ufuk = 44,
+
+    // Ikiz muhurler
+    /// <summary>Dun: 1 sn onceki konumdan gelen yanki.</summary>
+    Dun = 50,
+}
+
+/// <summary>
+/// Ek hasar etkilerinin yol politikasi (K08 C: "etki bazinda siniflandirma; butun ek hasarlar korlemesine ikincil
+/// yapilmaz"). Tek kural: yalniz oyuncunun kendi birincil darbesinin ayni hedefteki buyutmesi birincil yoldan gider;
+/// tetiklenen, yankilanan ve zamanla isleyen her etki ikincildir. Yeni bir etki kimligi acikca siniflandirilmazsa
+/// tetiklenen etki (ikincil) sayilir: birincil yol acik karar ister. Hasar miktarlari bu politikadan etkilenmez.
+/// </summary>
+public static class EffectDamagePolicy
+{
+    /// <summary>
+    /// Birincil yolun ortuk denge payi (EnemyDefenseController: acik denge hasari verilmemisse can hasari x 0,65). Ikincil
+    /// yola alinan etki ayni payi acikca tasir: denge baskisi ayni kalir, yalniz kirilmayi ikincil hasar yapamaz.
+    /// </summary>
+    public const float ImplicitBalanceShare = 0.65f;
+
+    public static EffectDamageKind KindOf(EffectDamageId id)
+    {
+        switch (id)
+        {
+            case EffectDamageId.OnseziOkumaVurusu:
+            case EffectDamageId.KumTasmasiHedef:
+                return EffectDamageKind.MainBlowBonus;
+            case EffectDamageId.GecikmisSes:
+            case EffectDamageId.Dun:
+                return EffectDamageKind.Echo;
+            case EffectDamageId.AgirlasmaEzilme:
+            case EffectDamageId.KutleAlan:
+                return EffectDamageKind.OverTime;
+            default:
+                return EffectDamageKind.Triggered;
+        }
+    }
+
+    public static EffectDamageRoute RouteOf(EffectDamageKind kind)
+    {
+        return kind == EffectDamageKind.MainBlowBonus ? EffectDamageRoute.Primary : EffectDamageRoute.Secondary;
+    }
+
+    public static EffectDamageRoute RouteOf(EffectDamageId id) { return RouteOf(KindOf(id)); }
+
+    public static bool IsSecondary(EffectDamageId id) { return RouteOf(id) == EffectDamageRoute.Secondary; }
+
+    /// <summary>Ikincil yola verilecek denge hasari: birincil yolun ortuk payi kadar.</summary>
+    public static float SecondaryBalance(float healthDamage)
+    {
+        return healthDamage > 0f ? healthDamage * ImplicitBalanceShare : 0f;
     }
 }
