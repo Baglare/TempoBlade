@@ -344,9 +344,14 @@ public static partial class AstralGameplayPlaytest
         EnemyBase.OnAnyDamageResolved += onResolved;
         try
         {
-            double until = EditorApplication.timeSinceStartup + 60.0;
+            // Dogum surerken olen dusman dalgayi ilerletmez (RoomManager.TryAdvanceWave): oda o zaman dogum bitince, vurusun
+            // DISINDA kapanir ve olculecek sira (son vurus kosuyu ayni cagrida bitirir) hic olusmaz. Dogum bitene kadar beklenir.
+            FieldInfo spawning = typeof(RoomManager).GetField("isSpawningWave", Hidden);
+            double until = EditorApplication.timeSinceStartup + 90.0;
             while (!eco.RunEndCommitted && EditorApplication.timeSinceStartup < until)
             {
+                RoomManager rm = RoomManager.Instance;
+                if (spawning != null && rm != null && (bool)spawning.GetValue(rm)) { yield return null; continue; }
                 foreach (EnemyBase e in Living())
                 {
                     int bank = RunResourceBankService.GetAmount(Gold);
