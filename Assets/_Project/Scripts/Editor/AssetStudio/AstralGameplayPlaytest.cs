@@ -2610,7 +2610,7 @@ public static partial class AstralGameplayPlaytest
         TempoManager.Instance.SetTempoImmediate(97f, true);
         SealBoonRun.AssignDoors(RoomManagerDoors(), PossibleRewards(), true);
         var t3 = SealBoonRun.Doors.FirstOrDefault(i => i.Value.offer == SealBoonRun.Offer.Seal);
-        Check("t3NadirlikVeElit", t3.Key != null && SealBoonRun.VisionTier == 3 && SealBoonView.FarText(t3.Value).Contains(SealBoonCatalog.RarityNames[(int)t3.Value.rarity])
+        Check("t3NadirlikVeElit", t3.Key != null && SealBoonRun.VisionTier == 3 && SealBoonView.FarText(t3.Value).Contains(SealBoonCatalog.RarityLabel(SealBoonCatalog.Get(t3.Value.boon), t3.Value.rarity))
             && SealBoonView.FarText(t3.Value).Contains("elit"), t3.Key != null ? SealBoonView.FarText(t3.Value) : "yok");
         if (t3.Key != null) Check("t1MuhurdarIsareti", t3.Value.reward.icon == SealSigils.Keeper(SealBoonCatalog.Get(t3.Value.boon).keeper));
         yield return null;

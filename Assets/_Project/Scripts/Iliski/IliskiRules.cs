@@ -52,7 +52,9 @@ public static class IliskiRules
     public const int BondFellForYou = 5;
 
     // Ebe (yazi-masasi-2 §1.1)
-    public const int EbeTiredWindowDays = 3;
+    // Pencere 10 gun (kaynak kod incelemesi K38; kullanici karari 2026-12-08): gun basina en cok bir olum kaydedildigi
+    // icin 3 gunluk pencerede 6'dan cok olum mumkun degildi, yorgunluk sahnesi hic tetiklenmiyordu.
+    public const int EbeTiredWindowDays = 10;
     public const int EbeTiredDeaths = 6;
 
     public static int Threshold(BondTier t)
@@ -375,7 +377,7 @@ public static class IliskiRules
         return day <= 10 ? 0 : day <= 30 ? 1 : 2;
     }
 
-    /// <summary>Ebe yorgun: son 3 gunde (bugun dahil) 6'dan cok olum.</summary>
+    /// <summary>Ebe yorgun: son EbeTiredWindowDays gunde (bugun dahil) EbeTiredDeaths'ten cok olum.</summary>
     public static bool EbeTired(IList<int> deathDays, int dayIndex)
     {
         if (deathDays == null) return false;

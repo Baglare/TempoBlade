@@ -146,12 +146,21 @@ public static partial class Program
         Eq("gun 30 -> 1", 1, IliskiRules.EbeLook(29, -1));
         Eq("gun 31 -> 2", 2, IliskiRules.EbeLook(30, -1));
         Eq("ad gun 15'te yazildi: gun 50 yine 1", 1, IliskiRules.EbeLook(49, 14));
-        // Yorgunluk: son 3 gunde 6'dan cok olum.
+        // Yorgunluk: son 10 gunde 6'dan cok olum (K38: pencere 3 gunden 10'a cikti).
         var days = new List<int> { 3, 3, 4, 4, 5, 5 };
         Check("6 olum yorgun degil", !IliskiRules.EbeTired(days, 5));
         days.Add(5);
         Check("7 olum yorgun", IliskiRules.EbeTired(days, 5));
-        Check("pencere kayar: 3 gun sonra yorgun degil", !IliskiRules.EbeTired(days, 8));
+        Check("pencere icinde kalir: 3 gun sonra hala yorgun", IliskiRules.EbeTired(days, 8));
+        Check("pencere kayar: 10 gun sonra yorgun degil", !IliskiRules.EbeTired(days, 15));
+        // Gercek akis: kosu basina bir gun, gun basina en cok bir olum; olum bir onceki gune yazilir.
+        var daily = new List<int> { 1, 2, 3, 4, 5, 6 };
+        Check("ust uste 6 kosuda olum: yorgun degil", !IliskiRules.EbeTired(daily, 7));
+        daily.Add(7);
+        Check("ust uste 7 kosuda olum: yorgun (normal akista ulasilir)", IliskiRules.EbeTired(daily, 8));
+        var mixed = new List<int> { 1, 2, 4, 5, 7, 8, 9 };
+        Check("son 9 kosunun 7'sinde olum: yorgun", IliskiRules.EbeTired(mixed, 10));
+        Check("en eski olum pencereden cikinca yorgun degil", !IliskiRules.EbeTired(mixed, 11));
 
         var all = FreshIliski();
         Eq("dogus sahnesi tutuldu", "tutuldu", IliskiRules.RebirthScene(all));

@@ -131,5 +131,13 @@ public static partial class Program
         var none = new List<FakeBoon>();
         SealBoonSync.Reconcile(none, owned, b => b.id, b => b.rarity, (id, r) => null, kept);
         Check("ornek kurulamayan armagan listeye girmez", none.Count == 0 && kept.Count == 0);
+
+        // K27: ikiz muhur nadirlik basamaginda gosterilmez; teklifteki (Destansi) ve verilen (Siradan) deger ayni etiketi verir.
+        BoonDef twin = SealBoonCatalog.Get(BoonId.Dun);
+        BoonDef single = SealBoonCatalog.Get(BoonId.Kutle);
+        Check("Dun ikiz, Kutle tek muhur", twin != null && twin.IsTwin && single != null && !single.IsTwin);
+        Check("ikiz: teklif ve odul ayni etiket", SealBoonCatalog.RarityLabel(twin, BoonRarity.Destansi) == SealBoonCatalog.TwinLabel
+            && SealBoonCatalog.RarityLabel(twin, BoonRarity.Siradan) == SealBoonCatalog.TwinLabel);
+        Check("tek muhur: nadirlik adi", SealBoonCatalog.RarityLabel(single, BoonRarity.Destansi) == SealBoonCatalog.RarityNames[(int)BoonRarity.Destansi]);
     }
 }

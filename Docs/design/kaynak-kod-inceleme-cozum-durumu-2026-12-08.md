@@ -10,7 +10,7 @@ düzeltmeler dar ve davranışı koruyan türden. "Açık tasarım" maddeleri ku
 ## Doğrulama
 
 - `bash Tools/compile-check.sh`: Assembly-CSharp 0 hata, Assembly-CSharp-Editor 0 hata.
-- `bash Tools/OmurgaHarness/run.sh`: PASS=1972 FAIL=0.
+- `bash Tools/OmurgaHarness/run.sh`: PASS=1980 FAIL=0.
 - `bash Tools/OverhaulHarness/run.sh`: PASS=5423 FAIL=0.
 - **Unity açılmadı, Play Mode ve build denemesi yapılmadı.** Aşağıdaki "Play Mode'da bakılacaklar" listesi
   bu yüzden açık iştir. `PerkHooks.SetExtraBehaviours` ve `AstralGameplayPlaytest` denetimleri harness
@@ -52,11 +52,13 @@ Reddedilenler (gerekçe):
 | K17 | İnsan çakışması hazırlıkta ayrılır, taahhütte uygulanır, iptalde bırakılır. | `Progression/Nabiz/PulseRing.cs`, `PulseRingController.cs` |
 | K19 | Bestekâr C08 Doğaçlama hakkı ve C10 Süit ilerlemesi iptal edilen vurguda geri alınır. | `EdgePerks.Composer.cs`, `EdgeRules.Cadence2.cs` |
 | K21 | Analiz sıfırlama yeni profili kayda yazar; eski profil geri gelmez. | `PlayerStyleAnalyzer` |
+| K27 | İkiz mühür nadirlik basamağında gösterilmiyor: teklifte, ödül bildiriminde ve sahiplik listesinde nadirlik adı yerine "İkiz mühür" etiketi çıkar. Güçler ve iç değerler değişmedi. Kullanıcı kararı (2026-12-08, seçenek A). | `SealBoons/SealBoonCatalog.cs`, `SealBoonView.cs` |
 | K29 | Uyandırma taş sayısı ilişki bonusu dahil edilerek hesaplanır (%75+5 → 2 taş, %45+5 → 5). | `WeaponProgressionService` |
 | K31 | `EnemyBase.Die` önce altın ve ganimet olayını, sonra `RoomManager.OnEnemyDied`'ı çağırır. | `Enemy/EnemyBase.cs` |
 | K32 | Tamamlanan koşuda "ulaşılan oda" bir fazla yazılmıyor. | `RunEndRules`, `EconomyManager` |
 | K36 | Bitmemiş diyalog sahnesi Esc ile kapanınca seçim etkileri geri alınır. | `NpcConversation`, `NpcDialoguePanel` |
 | K37 | Seçilemeyen romantik seçenek gösterilmez. | `NpcConversation`, `IliskiRules` |
+| K38 | `EbeTired` penceresi 3 günden 10 güne çıktı, eşik aynı (6'dan çok ölüm): son 9 koşunun 7'sinde ölünce yorgunluk sahnesi tetiklenir. Kullanıcı kararı (2026-12-08, seçenek A). | `Iliski/IliskiRules.cs` |
 | K39 | Ozan'ın `sarkimi-dinlemedin` kırgınlığı koruma anında affedilir. | `CompanionRules`, `CompanionField` |
 | K40 | "Birlikte öldürme" kararı öldürücü darbenin olgusu geldikten sonra verilir. | `CompanionField`, `CompanionRules` |
 | K41 | Kademe kapısı anılarının en yenisi 24'lük budamadan muaf. | `IliskiRules` |
@@ -87,10 +89,8 @@ Ayrıca manuel bulgu M01'in metni düzeltildi: "Yankı hasar vermez. XP ve ganim
 | K24 | Skill Tree değişikliklerinde "kaydetmeden önce geri al" isteniyor mu (M22)? |
 | K25 | Koşu başına tohum yok: `EncounterDensityLayer` tohumuna kayıt tohumu ve gün katılırsa aynı oda her koşuda farklı kurulur. Tek satırlık değişiklik, denge etkisi var. |
 | K26 | Kapı ödüllerinin oda temizlenince verilmesi (Ön-Tempo girişte) kasıtlı mı? |
-| K27 | İkiz mühür teklifte Destansı, verilince Sıradan. Seçenekler: (A) teklifte "İkiz mühür" etiketi, (B) verilince Destansı kalsın, (C) Sıradan teklif edilsin. Öneri: A. |
 | K28 | Mühür kapısının hep ilk kapı konumunda olması değişecek mi? |
 | K35 | Elyra'nın mahalle görevi hiç tetiklenmiyor: "mahalle" hangi oda? Adaylar `Route_Demon_01`–`04`. Rota yalnız İblis formunda; İnsan formundaki oyuncu bu göreve ulaşamaz. |
-| K38 | `EbeTired` normal akışta ulaşılamıyor. Seçenekler: (A) pencere 10 gün, eşik aynı, (B) art arda ölüm serisi, (C) pencere 3 gün, eşik düşük. Öneri: A. |
 | K42 | Romantizm öncesi kırgınlıklar ayrılık sayacına dahil mi kalacak? |
 | K43 | Ozan görevi "son boss'a kadar götür" diyor, kod herhangi bir odada çağrılmış olmayı yeterli sayıyor. |
 | K51 | Smoke testi yayın build'inde kalacak mı? (a) zorunlu izolasyonla kalsın (şu anki durum), (b) `TB_SMOKE` tanımı arkasına, (c) Developer Mode'a taşınsın. |

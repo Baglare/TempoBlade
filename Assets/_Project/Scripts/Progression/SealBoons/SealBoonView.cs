@@ -52,7 +52,7 @@ public class SealBoonView : MonoBehaviour
                 if (v <= 0) return "Mühür";
                 if (v == 1) return "Mühür · " + keeper;
                 if (v == 2) return b.name + " · " + keeper;
-                return b.name + " · " + SealBoonCatalog.RarityNames[(int)d.rarity] + (d.nextElite ? " · elit olası" : "");
+                return b.name + " · " + SealBoonCatalog.RarityLabel(b, d.rarity) + (d.nextElite ? " · elit olası" : "");
             }
             case SealBoonRun.Offer.Deepen:
             {
@@ -76,10 +76,10 @@ public class SealBoonView : MonoBehaviour
             {
                 BoonDef b = SealBoonCatalog.Get(d.boon);
                 if (b == null) return "";
-                string keeper = b.IsTwin ? "İkiz mühür: " + SealBoonCatalog.KeeperNames[(int)b.keeper] + " + " + SealBoonCatalog.KeeperNames[(int)b.partner]
+                string keeper = b.IsTwin ? SealBoonCatalog.TwinLabel + ": " + SealBoonCatalog.KeeperNames[(int)b.keeper] + " + " + SealBoonCatalog.KeeperNames[(int)b.partner]
                                          : SealBoonCatalog.KeeperNames[(int)b.keeper];
                 bool owned = SealBoonRun.Has(d.boon);
-                return b.name + "\n" + keeper + " · " + SealBoonCatalog.RarityNames[(int)d.rarity] + (owned ? " (sahipsin: güçlenir)" : "")
+                return b.name + "\n" + keeper + (b.IsTwin ? "" : " · " + SealBoonCatalog.RarityNames[(int)d.rarity]) + (owned ? " (sahipsin: güçlenir)" : "")
                        + "\n" + SealBoonCatalog.Describe(b, d.rarity);
             }
             case SealBoonRun.Offer.Deepen:
@@ -160,8 +160,8 @@ public class SealBoonView : MonoBehaviour
         else if (b != null)
         {
             tint = SealBoonCatalog.KeeperColors[(int)b.keeper];
-            string head = (SealBoonRun.LastNotice ?? (b.IsTwin ? "İkiz mühür" : SealBoonCatalog.KeeperNames[(int)b.keeper] + " armağanı"))
-                          + " · " + SealBoonCatalog.RarityNames[(int)SealBoonRun.LastGrantedRarity];
+            string head = (SealBoonRun.LastNotice ?? (b.IsTwin ? SealBoonCatalog.TwinLabel : SealBoonCatalog.KeeperNames[(int)b.keeper] + " armağanı"))
+                          + (b.IsTwin ? "" : " · " + SealBoonCatalog.RarityNames[(int)SealBoonRun.LastGrantedRarity]); // ikiz: sinif zaten yazili (K27)
             text = b.name + "\n" + head + "\n" + SealBoonCatalog.Describe(b, SealBoonRun.LastGrantedRarity);
         }
         else return;
@@ -175,7 +175,7 @@ public class SealBoonView : MonoBehaviour
         {
             BoonDef b = SealBoonCatalog.Get(pair.Key);
             if (b == null) continue;
-            sb.Append("• ").Append(b.name).Append(" · ").Append(SealBoonCatalog.RarityNames[(int)pair.Value]).Append(" (")
+            sb.Append("• ").Append(b.name).Append(" · ").Append(SealBoonCatalog.RarityLabel(b, pair.Value)).Append(" (")
               .Append(SealBoonCatalog.KeeperNames[(int)b.keeper]).Append(")\n");
         }
         sb.Append("\nOlgunluk: ");

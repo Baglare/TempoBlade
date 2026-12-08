@@ -46,6 +46,14 @@ public static class SealBoonCatalog
         new Color(1f, 0.78f, 0.35f), new Color(0.95f, 0.36f, 0.3f), new Color(0.86f, 0.56f, 1f), new Color(0.35f, 0.9f, 0.8f),
     };
     public static readonly string[] RarityNames = { "Sıradan", "Nadir", "Destansı", "Efsane" };
+    /// <summary>Ikiz muhurun sinifi (kaynak kod incelemesi K27; kullanici karari 2026-12-08).</summary>
+    public const string TwinLabel = "İkiz mühür";
+
+    /// <summary>
+    /// Armaganin oyuncuya gosterilen sinifi. Ikiz muhur nadirlik basamaginda degildir (tek parca, damarsiz): teklifte
+    /// Destansi, verilince Siradan tutulur; ikisi de oyuncuya gosterilmez, her yerde ayni etiket cikar. Digerleri nadirlik adi.
+    /// </summary>
+    public static string RarityLabel(BoonDef d, BoonRarity r) => d != null && d.IsTwin ? TwinLabel : RarityNames[(int)r];
     public static readonly Color[] RarityColors =
     {
         new Color(0.85f, 0.85f, 0.85f), new Color(0.45f, 0.8f, 1f), new Color(0.8f, 0.5f, 1f), new Color(1f, 0.72f, 0.28f),
