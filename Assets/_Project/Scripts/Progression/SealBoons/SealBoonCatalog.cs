@@ -190,7 +190,7 @@ public static class SealOfferRules
     /// </summary>
     public static bool OnseziRules(bool? testOverride) => testOverride ?? true;
 
-    /// <summary>Onsezi goruntusu acik mi: oyuncunun ayari; test anahtari varsa o.</summary>
+    /// <summary>Onsezi goruntusu (yalniz hayalet ve iz cizimi) acik mi: oyuncunun ayari; test anahtari varsa o.</summary>
     public static bool OnseziVisible(bool? testOverride, bool setting) => testOverride ?? setting;
 
     // ── K07: sahip olunan armagan yeniden teklif edilmez, yeniden verilince yukselmez ──

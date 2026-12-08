@@ -31,7 +31,7 @@ public class EnemyAttackTelegraph : MonoBehaviour
     private bool heavy;
     private Color CurrentColor => heavy ? heavyColor : warnColor;
     /// <summary>Yay yalniz Onsezi ile gorunuyorsa hayalet rengi (mor), yoksa tehdit rengi.</summary>
-    private Color WedgeColor => !AttackRangeDisplay.Visible && OnseziSystem.Reveals(this) ? OnseziSystem.GhostColor : CurrentColor;
+    private Color WedgeColor => !AttackRangeDisplay.Visible && OnseziSystem.Draws(this) ? OnseziSystem.GhostColor : CurrentColor;
 
     /// <summary>Bu karede cizilen yer yayinin durumu (salt okunur; yay neyse odur).</summary>
     public struct WedgeState

@@ -328,7 +328,7 @@ public partial class OnseziSystem
     private void OnPlayerSwing(PlayerAttackFeedbackData data)
     {
         ClearPendingSwing(); // taahhut edilmeden yerini yenisine birakan savurusun adaylari uygulanmaz
-        if (!Enabled || Tier == 0) return;
+        if (!RulesActive || Tier == 0) return;
         long root = hookedCombat != null ? hookedCombat.CurrentAttackRoot : 0;
         swingGate.Arm(root);
         pendingSwing = data;
@@ -359,7 +359,7 @@ public partial class OnseziSystem
     /// <summary>Taahhut: savurusun Onsezi sonuclari bir kez uygulanir (Merkez dalgasi, Gedik, onceden saptirma).</summary>
     private static void CommitSwing()
     {
-        if (Enabled && Tier > 0)
+        if (RulesActive && Tier > 0)
         {
             CommitAreaSwing(pendingSwing);
             CommitShotMarks();
@@ -466,6 +466,7 @@ public partial class OnseziSystem
         {
             var g = new ShotGhost { block = new MaterialPropertyBlock() };
             g.root = new GameObject("OnseziShotGhost_" + owner);
+            g.root.transform.SetParent(VisualRoot(), false);
             GameObject b = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             Object.Destroy(b.GetComponent<Collider>());
             b.name = "Ball";

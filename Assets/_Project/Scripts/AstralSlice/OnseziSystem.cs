@@ -52,16 +52,41 @@ public partial class OnseziSystem : MonoBehaviour
     /// <summary>Yalniz test: kalici ayara dokunmadan acar/kapatir (goruntuyu de kurali da). null = oyun: goruntu ayardan, kural acik.</summary>
     public static bool? Override;
     /// <summary>
-    /// Goruntu tercihi (Ayarlar > Oynanis): hayaletler ve onlarin gorulmesine bagli okumalar. Oyun kurali degildir (K05):
-    /// pasif can yenilemesi ve Muhurdar teklif havuzu buna degil RulesActive'e bakar.
+    /// Goruntu tercihi (Ayarlar > Oynanis): YALNIZ hayaletlerin cizimi (dusman hayaleti, mor vurus izi, mermi hayaleti,
+    /// krater, bosluk izleri, kendi hayaletin). Oyun kurali degildir (K05): kapaliyken de saldirilar "gorulur", okuma odulleri (can, saldiri
+    /// kesme, ek hasar, pencere eki, Gedik, Merkez, Yutma, onceden saptirma, Kehanet) aynen isler; yalniz cizilmez.
     /// </summary>
     public static bool Enabled => SealOfferRules.OnseziVisible(Override, TempoSettings.Onsezi);
     /// <summary>
-    /// Onsezi oyun kurali (K05, kullanici karari 2026-12-08: goruntu tercihi ile kural ayri, ayri oyun modu yok): oyunda her
-    /// zaman acik; ayar degistirmez. Tempo'nun kendiliginden can doldurmamasi (TempoManager) ve Onsezi isteyen armaganlarin
-    /// teklif havuzunda olmasi (SealBoonRun) buna baglidir. Yalniz test Override'i kapatir.
+    /// Onsezi oyun kurali (K05, kullanici kararlari 2026-12-08 ve 2026-12-09: goruntu tercihi ile kural ayri, ayri oyun modu
+    /// yok): oyunda her zaman acik; ayar degistirmez. Butun okuma kurallari, Tempo'nun kendiliginden can doldurmamasi
+    /// (TempoManager) ve Onsezi isteyen armaganlarin teklif havuzunda olmasi (SealBoonRun) buna baglidir. Yalniz test
+    /// Override'i kapatir.
     /// </summary>
     public static bool RulesActive => SealOfferRules.OnseziRules(Override);
+
+    private static GameObject visualRoot;
+
+    /// <summary>
+    /// Hayalet gorsellerinin ortak koku (sahne nesnesi; sahneyle birlikte yok olur, gerekince yeniden kurulur). Goruntu
+    /// tercihi kapaliyken kok kapatilir: hayaletler kurulur ve kurallar onlarla calisir, yalniz cizilmezler (K05).
+    /// </summary>
+    internal static Transform VisualRoot()
+    {
+        if (visualRoot == null)
+        {
+            visualRoot = new GameObject("OnseziGorseller");
+            visualRoot.SetActive(Enabled);
+        }
+        return visualRoot.transform;
+    }
+
+    /// <summary>Test ve olcum: hayaletler su an ciziliyor mu (gorsel kok acik ve altinda en az bir hayalet var).</summary>
+    public static bool GhostsDrawn => visualRoot != null && visualRoot.activeInHierarchy && visualRoot.transform.childCount > 0;
+    /// <summary>Test ve olcum: kurulu hayalet gorseli sayisi (cizilsin ya da cizilmesin).</summary>
+    public static int GhostObjects => visualRoot != null ? visualRoot.transform.childCount : 0;
+    /// <summary>Test ve olcum: gorsel kok kurulu ve acik mi (goruntu tercihini bir guncelleme gecikmeyle izler).</summary>
+    public static bool VisualsActive => visualRoot != null && visualRoot.activeSelf;
 
     /// <summary>Test ve olcum: bu oturumda arkaya gecen Dash sayisi ve verilen toplam can.</summary>
     public static int PhaseDashes { get; private set; }
@@ -102,6 +127,11 @@ public partial class OnseziSystem : MonoBehaviour
     private readonly List<EnemyAttackTelegraph> drop = new List<EnemyAttackTelegraph>();
 
     public static bool Reveals(EnemyAttackTelegraph telegraph) => telegraph != null && revealed.Contains(telegraph);
+    /// <summary>
+    /// Bu saldirinin Onsezi GORUNTUSU ciziliyor mu (mor vurus izi ve menzil): kural "goruyor" ve goruntu tercihi acik.
+    /// Cizim kodu buna, kural kodu Reveals'a bakar (K05).
+    /// </summary>
+    public static bool Draws(EnemyAttackTelegraph telegraph) => Enabled && Reveals(telegraph);
     public static int RevealedCount => revealed.Count;
     public static int GhostCount => ghosts.Count;
 
@@ -214,7 +244,10 @@ public partial class OnseziSystem : MonoBehaviour
         HookPlayer();
         revealed.Clear();
         int tier = Tier;
-        if (Enabled && tier > 0)
+        // K05: kurallar RulesActive ile calisir; goruntu tercihi yalniz hayalet kokunu acip kapatir.
+        bool rules = RulesActive;
+        if (visualRoot != null && visualRoot.activeSelf != Enabled) visualRoot.SetActive(Enabled);
+        if (rules && tier > 0)
         {
             float window = WindowFor(tier);
             IReadOnlyList<EnemyBase> enemies = EnemyBase.ActiveEnemies;
@@ -239,10 +272,10 @@ public partial class OnseziSystem : MonoBehaviour
                 ghosts[t].LastLeft = left;
             }
         }
-        UpdateRanged(Enabled ? tier : 0);
-        UpdateArea(Enabled ? tier : 0);
+        UpdateRanged(rules ? tier : 0);
+        UpdateArea(rules ? tier : 0);
         PruneHistory(Time.time);
-        HintTarget = Enabled && tier >= SealBoonRun.SealMinTier && (revealed.Count > 0 || foreseen.Count > 0 || areaOwners.Count > 0) && SealReady ? SealCandidate() : null;
+        HintTarget = rules && tier >= SealBoonRun.SealMinTier && (revealed.Count > 0 || foreseen.Count > 0 || areaOwners.Count > 0) && SealReady ? SealCandidate() : null;
         if (HintTarget != null && TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Interact))
             TrySeal();
         if (hint != null) hint.enabled = HintTarget != null; // kapaliyken OnGUI cagrilmaz
@@ -341,7 +374,7 @@ public partial class OnseziSystem : MonoBehaviour
     /// </summary>
     public static float PerfectBonus(int threatId)
     {
-        if (threatId == 0 || !Enabled || Tier == 0 || seenAt.Count == 0 && shotSeenAt.Count == 0) return 0f;
+        if (threatId == 0 || !RulesActive || Tier == 0 || seenAt.Count == 0 && shotSeenAt.Count == 0) return 0f;
         ThreatRecord rec = CombatCore.Threats.Get(threatId);
         if (rec == null || rec.info.ownerId == 0) return 0f;
         // Mermi yalniz gorulen atisin mermisiyse, yakin dovus tehdidi yalniz hayaleti gorulen saldirinin tehdidiyse (K02):
@@ -428,7 +461,7 @@ public partial class OnseziSystem : MonoBehaviour
             if (swingGate.Cancel(f.rootId)) ClearPendingSwing();
             return;
         }
-        if (!Enabled || Tier == 0) return;
+        if (!RulesActive || Tier == 0) return;
         if (OnShotFact(f)) return;
         if (!(f.subject is EnemyBase enemy) || enemy == null || !enemy.TryGetComponent(out EnemyAttackTelegraph t) || !RecentlySeen(t)) return;
         switch (f.kind)
@@ -541,6 +574,7 @@ public partial class OnseziSystem : MonoBehaviour
         {
             var g = new Ghost { block = new MaterialPropertyBlock() };
             g.root = new GameObject("OnseziGhost_" + enemy.name);
+            g.root.transform.SetParent(VisualRoot(), false);
             Vector2 from = enemy.transform.position;
             Vector2 to = from + t.WedgeDirection.normalized * Mathf.Min(1.0f, t.WedgeReach * 0.4f);
             Vector3 shift = World(to) - World(from);
@@ -612,6 +646,7 @@ public partial class OnseziSystem : MonoBehaviour
             var g = new Ghost { block = new MaterialPropertyBlock() };
             Vector3 pivot = World(player.transform.position);
             g.root = new GameObject("OnseziSelfGhost");
+            g.root.transform.SetParent(VisualRoot(), false);
             g.root.transform.position = pivot;
             g.Copy(player, Vector3.zero, 1f);
             Camera cam = IsoStage.ActiveCamera != null ? IsoStage.ActiveCamera : Camera.main;

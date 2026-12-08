@@ -235,9 +235,9 @@ public static class TempoSettings
     }
 
     /// <summary>
-    /// Onsezi goruntusu (asama 6): Tempo T1+ hayaletleri ve onlarin gorulmesine bagli okumalar (arkaya gecen Dash dahil).
-    /// Varsayilan acik (deneme). Yalniz goruntu tercihidir (K05): pasif can yenilemesi ve Muhurdar teklif havuzu bu ayara
-    /// bakmaz (OnseziSystem.RulesActive).
+    /// Onsezi goruntusu (asama 6): Tempo T1+ hayaletlerinin ve mor vurus izinin cizimi. Varsayilan acik. Yalniz goruntu
+    /// tercihidir (K05): okuma kurallari (arkaya gecen Dash dahil), pasif can yenilemesi ve Muhurdar teklif havuzu bu
+    /// ayara bakmaz (OnseziSystem.RulesActive); kapaliyken hayaletler cizilmez ama okumalar aynen odullenir.
     /// </summary>
     public static bool Onsezi
     {

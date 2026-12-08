@@ -310,7 +310,7 @@ public class TempoSettingsPanel : MonoBehaviour
         SliderRow(content, "Sinematik yoğunluk", TempoSettings.CinematicIntensity, v => TempoSettings.CinematicIntensity = v);
         ToggleRow(content, "Hasar sayıları", TempoSettings.DamageNumbers, v => TempoSettings.DamageNumbers = v);
         ToggleRow(content, "Saldırı menzillerini göster", TempoSettings.ShowAttackRanges, v => TempoSettings.ShowAttackRanges = v);
-        ToggleRow(content, "Önsezi (Tempo, deneme)", TempoSettings.Onsezi, v => TempoSettings.Onsezi = v);
+        ToggleRow(content, "Önsezi hayaletlerini göster", TempoSettings.Onsezi, v => TempoSettings.Onsezi = v);
         ToggleRow(content, "Nişan yardımı", TempoSettings.AimAssist, v => TempoSettings.AimAssist = v);
         ToggleRow(content, "Derinlik kamerası (perspektif)", IsoStage.Enabled, v => IsoStage.Enabled = v);
         CalloutMode[] calloutModes = { CalloutMode.Full, CalloutMode.Learn, CalloutMode.Off };

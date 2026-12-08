@@ -306,7 +306,7 @@ public partial class OnseziSystem
     /// <summary>ThreatBridge.ApplyHit: gorulen alan darbesi Kanli Kabul penceresine geldiyse yarisi Tempo'ya doner.</summary>
     public static float AbsorbArea(GameObject playerObject, int threatId, float damage)
     {
-        if (damage <= 0f || threatId == 0 || areas.Count == 0 || !Enabled || Tier == 0 || !areas.ContainsKey(threatId)) return damage;
+        if (damage <= 0f || threatId == 0 || areas.Count == 0 || !RulesActive || Tier == 0 || !areas.ContainsKey(threatId)) return damage;
         HeroFormController form = playerObject.GetComponent<HeroFormController>();
         if (form == null || !form.IsBloodAcceptActive) return damage;
         float take = damage * AbsorbShare;
@@ -386,6 +386,7 @@ public partial class OnseziSystem
         {
             var c = new Crater { block = new MaterialPropertyBlock() };
             c.root = new GameObject("OnseziCrater_" + seed);
+            c.root.transform.SetParent(VisualRoot(), false);
             var rng = new System.Random(seed);
             for (int i = 0; i < Segments; i++) c.jag[i] = 0.9f + (float)rng.NextDouble() * 0.16f;
             for (int i = 0; i < c.crackAngles.Length; i++) c.crackAngles[i] = (i + (float)rng.NextDouble() * 0.6f) * 360f / c.crackAngles.Length;
@@ -482,7 +483,7 @@ public partial class OnseziSystem
         private readonly GameObject root;
         private readonly List<LineRenderer> lines = new List<LineRenderer>();
 
-        public GapGhost(string owner) { root = new GameObject("OnseziGaps_" + owner); }
+        public GapGhost(string owner) { root = new GameObject("OnseziGaps_" + owner); root.transform.SetParent(VisualRoot(), false); }
 
         public void Show(Vector2 origin, List<Vector2> dirs, float left01)
         {

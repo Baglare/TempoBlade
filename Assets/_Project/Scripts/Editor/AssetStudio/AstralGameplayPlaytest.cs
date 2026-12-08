@@ -2162,16 +2162,18 @@ public static partial class AstralGameplayPlaytest
         // 2) T3: vurustan once hayalet ve mor iz.
         EnemyAttackTelegraph seen = null;
         int ghostsAtSeen = 0;
+        bool drawnAtSeen = false;
         until = EditorApplication.timeSinceStartup + 15.0;
         while (seen == null && EditorApplication.timeSinceStartup < until)
         {
             TempoManager.Instance.SetTempoImmediate(97f, true);
             foreach (EnemyBase e in Living())
-                if (e.TryGetComponent(out EnemyAttackTelegraph t) && OnseziSystem.Reveals(t)) { seen = t; ghostsAtSeen = OnseziSystem.GhostCount; break; }
+                if (e.TryGetComponent(out EnemyAttackTelegraph t) && OnseziSystem.Reveals(t)) { seen = t; ghostsAtSeen = OnseziSystem.GhostCount; drawnAtSeen = OnseziSystem.GhostsDrawn; break; }
             yield return null; // mor iz bir sonraki karede cizilir
         }
         // Sayim bulundugu karede: bir kare sonra darbe inip hayalet kapanmis olabilir (olcum yarisi).
         Check("t3Hayalet", seen != null && ghostsAtSeen > 0, ghostsAtSeen);
+        Check("t3HayaletCiziliyor", drawnAtSeen, "gorsel " + OnseziSystem.GhostObjects);
         Check("hayaletBelirinceYavaslar", GameFeel.HitStopMultiplier <= 0f || OnseziSystem.Glimpses > 0, OnseziSystem.Glimpses);
         Check("darbePozu", OnseziSystem.ImpactPoses > 0 && OnseziSystem.LastPoseShift > 0.02f,
             "poz " + OnseziSystem.ImpactPoses + ", kayma " + OnseziSystem.LastPoseShift.ToString("F3") + " m");
@@ -2554,11 +2556,15 @@ public static partial class AstralGameplayPlaytest
 
         // K-teklif K05: Ayarlar'daki Onsezi goruntu tercihi kapaliyken (test anahtari yok) goruntu kapanir ama oyun kurali
         // surer: Tempo yine kendiliginden can doldurmaz (eski kodda ayar kapaninca doldururdu; bkz. pasifCanYok'taki +5).
+        // K05-A (kullanici karari 2026-12-09): okuma kurallari da ayardan bagimsizdir. Ayar kapaliyken hayalet KURULUR ama
+        // CIZILMEZ; hayaleti "gorulen" dusmana vurmak yine saldirisini keser ve okuma sayilir. Ayar acilinca cizim doner.
         // Kalici ayar ve keepAlive denetimden sonra eski degerine doner.
         bool k05Setting = TempoSettings.Onsezi;
         PlayerCombat k05Pc = Player();
         bool k05View = true, k05Rule = false;
         float k05Gain = 999f;
+        int k05Seen = 0, k05Built = 0, k05Reads = 0, k05Cuts = 0;
+        bool k05Drawn = false, k05RootOff = false, k05RootOn = false, k05Wedge = false;
         try
         {
             OnseziSystem.Override = null;
@@ -2573,6 +2579,39 @@ public static partial class AstralGameplayPlaytest
                 float k05Hp = k05Pc.currentHealth;
                 yield return HoldTempo(97f, 1.6);
                 k05Gain = k05Pc.currentHealth - k05Hp;
+
+                keepAlive = true;
+                int k05Reads0 = OnseziSystem.Reads, k05Cuts0 = OnseziSystem.Interrupts;
+                EnemyBase k05Foe = null;
+                double k05Until = EditorApplication.timeSinceStartup + 60.0;
+                while (OnseziSystem.Interrupts == k05Cuts0 && EditorApplication.timeSinceStartup < k05Until)
+                {
+                    TempoManager.Instance.SetTempoImmediate(97f, true);
+                    k05Pc.currentHealth = k05Pc.maxHealth;
+                    if (k05Foe == null || k05Foe.IsDying)
+                    {
+                        k05Foe = SpawnDummy((Vector2)k05Pc.transform.position + new Vector2(1.6f, 0f), "Enemy_Melee");
+                        yield return Seconds(0.3);
+                        continue;
+                    }
+                    if (!k05Foe.TryGetComponent(out EnemyAttackTelegraph k05T) || !OnseziSystem.Reveals(k05T)) { yield return null; continue; }
+                    k05Seen++;
+                    k05Built = Mathf.Max(k05Built, OnseziSystem.GhostObjects);
+                    k05Drawn |= OnseziSystem.GhostsDrawn;
+                    k05RootOff |= !OnseziSystem.VisualsActive;
+                    k05Wedge |= AttackRangeDisplay.VisibleFor(k05T) || OnseziSystem.Draws(k05T);
+                    if (Vector2.Distance(k05Foe.transform.position, k05Pc.transform.position) >= 2.2f) { yield return null; continue; }
+                    AstralSliceInputRig.PointAtGameplay(k05Foe.transform.position);
+                    yield return null;
+                    AstralSliceInputRig.ClickLeft();
+                    yield return Seconds(0.5);
+                }
+                k05Reads = OnseziSystem.Reads - k05Reads0;
+                k05Cuts = OnseziSystem.Interrupts - k05Cuts0;
+                // Ayar oyun icinde acilinca cizim bir sonraki guncellemede doner (yeniden baslatma gerekmez).
+                TempoSettings.Onsezi = true;
+                yield return Seconds(0.3);
+                k05RootOn = OnseziSystem.Enabled && OnseziSystem.VisualsActive;
             }
         }
         finally
@@ -2582,6 +2621,10 @@ public static partial class AstralGameplayPlaytest
         }
         Check("K05:ayarKapaliGoruntuKapaliKuralAcik", !k05View && k05Rule, "goruntu " + k05View + ", kural " + k05Rule);
         Check("K05:ayarKapaliykenPasifCanYok", k05Pc != null && k05Gain <= 0.01f, "+" + k05Gain.ToString("F1"));
+        Check("K05:ayarKapaliykenHayaletKurulurCizilmez", k05Seen > 0 && k05Built > 0 && !k05Drawn && k05RootOff && !k05Wedge,
+            "gorulen kare " + k05Seen + ", kurulu gorsel " + k05Built + ", cizildi " + k05Drawn + ", kok kapali " + k05RootOff + ", mor iz " + k05Wedge);
+        Check("K05:ayarKapaliykenOkumaOdulVerir", k05Cuts > 0 && k05Reads > 0, "kesme " + k05Cuts + ", okuma " + k05Reads);
+        Check("K05:ayarAcilincaCizimDoner", k05RootOn, k05RootOn);
         // K-hasar (K08, K34; kullanici karari 2026-12-08): Merkez dalgasi ikincil yoldan gider. Dalga test kancasiyla
         // yuklenir (kraterin ortasinda Dash zamanlamasi burada yeniden aranmaz); kukla oyuncunun ARKASINDA durur: savurus
         // degmez, dalga (2,4 m) deger. Olcum: EnemyBase.OnAnyDamageResolved, kirilma olgulari, ganimet sahipligi.
