@@ -10,7 +10,7 @@ using UnityEngine;
 ///  - Saldiri: hayaleti gorunen dusmana vurmak saldirisini keser (zirh kurallariyla), ek hasar verir (pusu / erken carpisma).
 ///  - Parry / Kanli Kabul: hayaleti gorunen saldiriyi karsilamak okuma sayilir.
 ///  - Can: hayaleti dogru okumak (her yolla) az can verir; ayni saldiri en cok bir kez (asama 3'teki tek odul kurali).
-///    Onsezi acikken Tempo'nun kendiliginden can doldurmasi yoktur (TempoManager).
+///    Tempo'nun kendiliginden can doldurmasi yoktur (TempoManager); bu oyun kuralidir, goruntu ayarina bagli degildir (K05).
 ///  - T3 Kehanet: zincirin sonraki hamlesi soluk ikinci hayalet olarak gorunur. Etkilesim tusu fareye en yakin gorunen
 ///    hayaleti muhurler: dusman o hamleyi yapmak zorunda kalir (hedef izlemez, sahte hamle yapmaz); hayalet altina doner.
 ///    Muhur Tempo harcar (SealTempoCost): T3'un sinirindaysan seni T2'ye dusurur. Muhur hazirken hedef hayaletin
@@ -49,9 +49,19 @@ public partial class OnseziSystem : MonoBehaviour
     public const float GlimpseGap = 0.6f;
     private const int GlimpseTag = 0x0A5E21;
 
-    /// <summary>Yalniz test: kalici ayara dokunmadan acar/kapatir. null = ayar.</summary>
+    /// <summary>Yalniz test: kalici ayara dokunmadan acar/kapatir (goruntuyu de kurali da). null = oyun: goruntu ayardan, kural acik.</summary>
     public static bool? Override;
-    public static bool Enabled => Override ?? TempoSettings.Onsezi;
+    /// <summary>
+    /// Goruntu tercihi (Ayarlar > Oynanis): hayaletler ve onlarin gorulmesine bagli okumalar. Oyun kurali degildir (K05):
+    /// pasif can yenilemesi ve Muhurdar teklif havuzu buna degil RulesActive'e bakar.
+    /// </summary>
+    public static bool Enabled => SealOfferRules.OnseziVisible(Override, TempoSettings.Onsezi);
+    /// <summary>
+    /// Onsezi oyun kurali (K05, kullanici karari 2026-12-08: goruntu tercihi ile kural ayri, ayri oyun modu yok): oyunda her
+    /// zaman acik; ayar degistirmez. Tempo'nun kendiliginden can doldurmamasi (TempoManager) ve Onsezi isteyen armaganlarin
+    /// teklif havuzunda olmasi (SealBoonRun) buna baglidir. Yalniz test Override'i kapatir.
+    /// </summary>
+    public static bool RulesActive => SealOfferRules.OnseziRules(Override);
 
     /// <summary>Test ve olcum: bu oturumda arkaya gecen Dash sayisi ve verilen toplam can.</summary>
     public static int PhaseDashes { get; private set; }

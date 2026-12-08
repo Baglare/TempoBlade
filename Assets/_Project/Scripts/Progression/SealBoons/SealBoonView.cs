@@ -4,7 +4,8 @@ using UnityEngine;
 /// <summary>
 /// Muhurdar arayuzu (OnGUI; yalniz gosterilecek bir sey varken cizer):
 ///  - Kapi yazisi: oda bittigindeki Tempo kademesi kadar (T0 tur, T1 Muhurdar, T2 armagan, T3 nadirlik ve elit).
-///  - Kapiya yaklasinca (2,6 m) tam kart: ad, Muhurdar, nadirlik ve acik damarlar; secim her zaman okunarak yapilir.
+///  - Kapiya yaklasinca (2,6 m) tam kart: ad, Muhurdar, nadirlik, acik damarlar ve odulun ne zaman kazanildigi (K26);
+///    secim her zaman okunarak yapilir.
 ///  - Armagan alininca ustte kart (4 sn). Oyun durunca sagda sahip olunan armaganlar ve olgunluk.
 /// </summary>
 public class SealBoonView : MonoBehaviour
@@ -67,8 +68,14 @@ public class SealBoonView : MonoBehaviour
         return "";
     }
 
-    /// <summary>Yakin kart: her zaman tam bilgi.</summary>
+    /// <summary>Yakin kart: her zaman tam bilgi; son satir odulun ne zaman kazanildigi (K26, kullanici karari 2026-12-08).</summary>
     public static string NearText(SealBoonRun.DoorInfo d)
+    {
+        string card = NearCard(d);
+        return card.Length == 0 ? card : card + "\n" + SealOfferRules.EarnLine(d.offer == SealBoonRun.Offer.PreTempo);
+    }
+
+    private static string NearCard(SealBoonRun.DoorInfo d)
     {
         switch (d.offer)
         {
@@ -78,8 +85,8 @@ public class SealBoonView : MonoBehaviour
                 if (b == null) return "";
                 string keeper = b.IsTwin ? SealBoonCatalog.TwinLabel + ": " + SealBoonCatalog.KeeperNames[(int)b.keeper] + " + " + SealBoonCatalog.KeeperNames[(int)b.partner]
                                          : SealBoonCatalog.KeeperNames[(int)b.keeper];
-                bool owned = SealBoonRun.Has(d.boon);
-                return b.name + "\n" + keeper + (b.IsTwin ? "" : " · " + SealBoonCatalog.RarityNames[(int)d.rarity]) + (owned ? " (sahipsin: güçlenir)" : "")
+                // Sahip olunan armagan Muhur kapisina cikmaz, yeniden verilince de yukselmez (K07): "sahipsin: guclenir" notu kalkti.
+                return b.name + "\n" + keeper + (b.IsTwin ? "" : " · " + SealBoonCatalog.RarityNames[(int)d.rarity])
                        + "\n" + SealBoonCatalog.Describe(b, d.rarity);
             }
             case SealBoonRun.Offer.Deepen:
@@ -137,7 +144,7 @@ public class SealBoonView : MonoBehaviour
             if (Vector2.Distance(p, door.transform.position) > NearDistance) continue;
             string near = NearText(pair.Value);
             LastNear[door] = near;
-            Box(new Rect(s.x - 230f, Screen.height - s.y + 4f, 460f, 150f), near, tint);
+            Box(new Rect(s.x - 230f, Screen.height - s.y + 4f, 460f, CardHeight(near, 460f, 150f)), near, tint);
         }
     }
 
@@ -183,6 +190,14 @@ public class SealBoonView : MonoBehaviour
             sb.Append(SealBoonCatalog.KeeperNames[k]).Append(' ').Append(SealBoonRun.Maturity((Sealkeeper)k)).Append(k < 3 ? " · " : "");
         float h = 60f + 24f * SealBoonRun.Owned.Count + 40f;
         Box(new Rect(Screen.width - 470f, Screen.height * 0.18f, 450f, h), sb.ToString(), new Color(0.9f, 0.85f, 1f));
+    }
+
+    /// <summary>Kartin govdesi sigacak yukseklik (en az min): uzun kartta son satir (kazanim, K26) kirpilmasin. Olculer Box ile ayni.</summary>
+    private float CardHeight(string text, float width, float min)
+    {
+        int nl = text.IndexOf('\n');
+        if (nl < 0) return min;
+        return Mathf.Max(min, 44f + body.CalcHeight(new GUIContent(text.Substring(nl + 1)), width - 28f) + 6f);
     }
 
     private void Box(Rect r, string text, Color tint)

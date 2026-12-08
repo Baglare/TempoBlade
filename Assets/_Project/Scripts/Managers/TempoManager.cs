@@ -560,8 +560,9 @@ public class TempoManager : MonoBehaviour
         if (regenConfigs != null && regenConfigs.Length > (int)CurrentTier)
         {
             TempoRegenConfig currentConfig = regenConfigs[(int)CurrentTier];
-            // Onsezi (asama 6, kullanici karari): Tempo kendiliginden can doldurmaz; can hayaleti okumaktan gelir.
-            if (currentConfig.healInterval > 0f && currentConfig.healAmount > 0f && !OnseziSystem.Enabled)
+            // Onsezi (asama 6, kullanici karari): Tempo kendiliginden can doldurmaz; can hayaleti okumaktan gelir. Bu oyun
+            // kuralidir (K05): Ayarlar'daki Onsezi goruntu tercihi degistirmez; yalniz test Override'i kapatir.
+            if (currentConfig.healInterval > 0f && currentConfig.healAmount > 0f && !OnseziSystem.RulesActive)
             {
                 regenTimer -= Time.deltaTime;
                 if (regenTimer <= 0f)

@@ -176,6 +176,67 @@ public static class SealBoonCatalog
 }
 
 /// <summary>
+/// Kapi tekliflerinin saf kurallari (kaynak kod incelemesi; kullanici kararlari 2026-12-08: K05 B, K07 A, K26 A, K28 B).
+/// Unity'ye bagli degil, OmurgaHarness sinar; SealBoonRun, SealBoonView ve OnseziSystem bu kurallari uygular.
+/// </summary>
+public static class SealOfferRules
+{
+    // ── K05: Onsezi goruntu tercihi ile oyun kurali ayridir ──
+
+    /// <summary>
+    /// Onsezi oyun kurali acik mi: Tempo'nun kendiliginden can doldurmamasi ve Muhurdar teklif havuzu buna bakar. Ayarlardaki
+    /// Onsezi tercihi bu sonucu degistirmez (parametre olarak bile alinmaz); ayri oyun modu yoktur. Yalniz test anahtari
+    /// (OnseziSystem.Override) kurali da kapatabilir: prototip ve olcum senaryolari icin.
+    /// </summary>
+    public static bool OnseziRules(bool? testOverride) => testOverride ?? true;
+
+    /// <summary>Onsezi goruntusu acik mi: oyuncunun ayari; test anahtari varsa o.</summary>
+    public static bool OnseziVisible(bool? testOverride, bool setting) => testOverride ?? setting;
+
+    // ── K07: sahip olunan armagan yeniden teklif edilmez, yeniden verilince yukselmez ──
+
+    /// <summary>Armagan bir Muhurdar'in tekli Muhur havuzunda mi: ikiz degil, sahip olunmuyor, Onsezi isteyen armagan kural acikken.</summary>
+    public static bool InSealPool(BoonDef d, bool owned, bool onseziRules) =>
+        d != null && !d.IsTwin && !owned && (onseziRules || !d.needsOnsezi);
+
+    /// <summary>
+    /// Armagan verme: sahip olunan armaganin yeniden verilmesi hicbir seyi degistirmez (false doner; nadirlik artisinin
+    /// yolu Derinlestirme'dir). Yeni armagan istenen nadirlikle girer; ikiz muhur tek parcadir (Siradan tutulur).
+    /// </summary>
+    public static bool GrantsNew(BoonDef d, bool alreadyOwned, BoonRarity requested, out BoonRarity rarity)
+    {
+        rarity = d != null && d.IsTwin ? BoonRarity.Siradan : requested;
+        return d != null && !alreadyOwned;
+    }
+
+    /// <summary>Derinlestirilebilir mi: ikiz muhur tek parca kalir, Efsane tavandir.</summary>
+    public static bool CanDeepen(BoonDef d, BoonRarity current) => d != null && !d.IsTwin && current < BoonRarity.Efsane;
+
+    // ── K26: kapida kazanma kosulu ──
+
+    /// <summary>Muhur, Derinlestirme, Altin ve Nefes: kapidan girilen oda temizlenince verilir.</summary>
+    public const string EarnOnClear = "Kazanım: sonraki oda temizlenince";
+    /// <summary>On-Tempo: kapidan girilen oda baslarken uygulanir.</summary>
+    public const string EarnOnEntry = "Kazanım: sonraki odaya girince";
+
+    public static string EarnLine(bool onEntry) => onEntry ? EarnOnEntry : EarnOnClear;
+
+    // ── K28: garantili Muhur kapisinin yeri ──
+
+    /// <summary>
+    /// Garantili Muhur teklifinin kapi sirasi: iki ve daha cok kapida esit olasilikla herhangi biri (tek zar), tek kapida
+    /// zar atilmadan o kapi.
+    /// </summary>
+    public static int GuaranteedSlot(int doorCount, System.Random rng) => doorCount >= 2 ? rng.Next(doorCount) : 0;
+
+    /// <summary>
+    /// Kapi sirasindaki kapinin aldigi teklifin kurulus sirasi (0 = garantili teklif). Garantili teklif <paramref name="slot"/>
+    /// kapisina gider; digerleri kendi aralarindaki sirayi korur.
+    /// </summary>
+    public static int OfferAt(int position, int slot) => position == slot ? 0 : position < slot ? position + 1 : position;
+}
+
+/// <summary>
 /// Armagan davranis orneklerini sahiplik tablosuyla esitleyen saf kural (inceleme K06; Unity'ye bagli degil, OmurgaHarness
 /// sinar). Kimligi ve nadirligi degismeyen armaganin ornegi korunur: sayaclari, bekleyen etkileri ve bekleme damgalari
 /// yasar. Yeni gelen ya da nadirligi degisen armagana taze ornek kurulur; sahiplikten cikan ornek listeden duser.

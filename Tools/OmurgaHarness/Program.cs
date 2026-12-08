@@ -112,6 +112,10 @@ public static partial class Program
         Group("M-Arayuz K63: Dene alistirmasinin olgu sahibi", MimariDeneOlguSahibi);
         Group("M-Gorsel K45 derleme yoklamasi: basari sozlesmesi ve cikis kodu", MimariGorselSmokeKarar);
         Group("M-Gorsel K44 derleme yoklamasi: cikti kayit klasorune yazilmaz", MimariGorselSmokeCikti);
+        Group("K-Teklif K05: Onsezi goruntu tercihi kurali degistirmez", KararTeklifOnsezi);
+        Group("K-Teklif K07: tekrar verilen armagan yukselmez, sahip olunan teklif edilmez", KararTeklifTekrar);
+        Group("K-Teklif K26: kapida kazanma kosulu", KararTeklifKazanim);
+        Group("K-Teklif K28: garantili Muhur kapisinin yeri", KararTeklifKapiYeri);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

@@ -233,7 +233,11 @@ public static class TempoSettings
         set => PlayerPrefs.SetInt(KeyShowRanges, value ? 1 : 0);
     }
 
-    /// <summary>Onsezi prototipi (asama 6): Tempo T1+ hayaletleri ve arkaya gecen Dash. Varsayilan acik (deneme).</summary>
+    /// <summary>
+    /// Onsezi goruntusu (asama 6): Tempo T1+ hayaletleri ve onlarin gorulmesine bagli okumalar (arkaya gecen Dash dahil).
+    /// Varsayilan acik (deneme). Yalniz goruntu tercihidir (K05): pasif can yenilemesi ve Muhurdar teklif havuzu bu ayara
+    /// bakmaz (OnseziSystem.RulesActive).
+    /// </summary>
     public static bool Onsezi
     {
         get => PlayerPrefs.GetInt(KeyOnsezi, 1) == 1;

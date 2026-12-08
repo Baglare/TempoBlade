@@ -2549,6 +2549,37 @@ public static partial class AstralGameplayPlaytest
             "dash " + OnseziSound.Plays(OnseziSound.Kind.Dash) + ", kesme " + OnseziSound.Plays(OnseziSound.Kind.Strike) + ", savunma " + OnseziSound.Plays(OnseziSound.Kind.Guard)
             + ", saptirma " + OnseziSound.Plays(OnseziSound.Kind.Reverse) + ", gedik " + OnseziSound.Plays(OnseziSound.Kind.Cut) + ", merkez " + OnseziSound.Plays(OnseziSound.Kind.Center)
             + ", muhur " + OnseziSound.Plays(OnseziSound.Kind.Seal));
+
+        // K-teklif K05: Ayarlar'daki Onsezi goruntu tercihi kapaliyken (test anahtari yok) goruntu kapanir ama oyun kurali
+        // surer: Tempo yine kendiliginden can doldurmaz (eski kodda ayar kapaninca doldururdu; bkz. pasifCanYok'taki +5).
+        // Kalici ayar ve keepAlive denetimden sonra eski degerine doner.
+        bool k05Setting = TempoSettings.Onsezi;
+        PlayerCombat k05Pc = Player();
+        bool k05View = true, k05Rule = false;
+        float k05Gain = 999f;
+        try
+        {
+            OnseziSystem.Override = null;
+            TempoSettings.Onsezi = false;
+            k05View = OnseziSystem.Enabled;
+            k05Rule = OnseziSystem.RulesActive;
+            if (k05Pc != null)
+            {
+                keepAlive = false;
+                foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
+                k05Pc.currentHealth = k05Pc.maxHealth * 0.5f;
+                float k05Hp = k05Pc.currentHealth;
+                yield return HoldTempo(97f, 1.6);
+                k05Gain = k05Pc.currentHealth - k05Hp;
+            }
+        }
+        finally
+        {
+            TempoSettings.Onsezi = k05Setting;
+            keepAlive = true;
+        }
+        Check("K05:ayarKapaliGoruntuKapaliKuralAcik", !k05View && k05Rule, "goruntu " + k05View + ", kural " + k05Rule);
+        Check("K05:ayarKapaliykenPasifCanYok", k05Pc != null && k05Gain <= 0.01f, "+" + k05Gain.ToString("F1"));
         Check("senaryoBitti", true);
     }
 
@@ -2590,7 +2621,7 @@ public static partial class AstralGameplayPlaytest
         Check("nadirlikDamar", Lines(BoonRarity.Siradan) == 0 && Lines(BoonRarity.Nadir) == 1 && Lines(BoonRarity.Destansi) == 2 && Lines(BoonRarity.Efsane) == 3,
             Lines(BoonRarity.Siradan) + "/" + Lines(BoonRarity.Nadir) + "/" + Lines(BoonRarity.Destansi) + "/" + Lines(BoonRarity.Efsane));
 
-        // 2) Kapilar: oda temizlenince teklif, ilk kapi Muhur; T0 gorusu yalniz tur, T3 nadirlik.
+        // 2) Kapilar: oda temizlenince teklif, en az bir kapi Muhur (yeri rastgele, K28); T0 gorusu yalniz tur, T3 nadirlik.
         RewardDoor[] doors = Object.FindObjectsByType<RewardDoor>(FindObjectsSortMode.None);
         TempoManager.Instance.SetTempoImmediate(0f, true);
         yield return ClearRoom("muhur");
@@ -2865,6 +2896,114 @@ public static partial class AstralGameplayPlaytest
         AttackRangeDisplay.Override = null;
         foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
         yield return Seconds(0.5);
+
+        // K-teklif (K05, K07, K26, K28). Giris durumu: kosu bos (ResetRunData), test anahtari yok. Zarlar tohumludur; kalici
+        // Onsezi ayari eski degerine doner; sonunda kosu yeniden sifirlanir (armagan, olgunluk, kapi teklifi, oda sayaci).
+        RewardDoor[] kDoors = RoomManagerDoors();
+        string KSig() => string.Join("|", kDoors.Select(kx =>
+            SealBoonRun.Doors.TryGetValue(kx, out SealBoonRun.DoorInfo kv) ? kv.offer + ":" + kv.boon + ":" + kv.rarity : "-"));
+        bool kSetting = TempoSettings.Onsezi;
+        bool kOnseziBoon = false, kAlwaysSeal = true, kMoved = false, kRepeat = true, kEarn = true, kPreCard = false;
+        try
+        {
+            OnseziSystem.Override = null;
+            TempoSettings.Onsezi = false; // K05: goruntu tercihi kapali; teklif havuzu degismemeli
+            SealBoonRun.ResetRun();
+            for (int ki = 0; ki < 300; ki++)
+            {
+                SealBoonRun.SeedForTest(5000 + ki);
+                SealBoonRun.AssignDoors(kDoors, PossibleRewards(), false);
+                string kFirst = KSig();
+                bool kHasSeal = false;
+                foreach (KeyValuePair<RewardDoor, SealBoonRun.DoorInfo> kd in SealBoonRun.Doors)
+                {
+                    // K26: yakin kartin son satiri kazanma kosulu (On-Tempo giriste, digerleri oda temizlenince).
+                    bool kEntry = kd.Value.offer == SealBoonRun.Offer.PreTempo;
+                    if (!SealBoonView.NearText(kd.Value).EndsWith("\n" + (kEntry ? SealOfferRules.EarnOnEntry : SealOfferRules.EarnOnClear))) kEarn = false;
+                    if (kEntry) kPreCard = true;
+                    if (kd.Value.offer != SealBoonRun.Offer.Seal) continue;
+                    kHasSeal = true;
+                    BoonDef kb = SealBoonCatalog.Get(kd.Value.boon);
+                    if (kb != null && kb.needsOnsezi) kOnseziBoon = true;
+                }
+                if (!kHasSeal) kAlwaysSeal = false;
+                // K28: garantili Muhur artik hep ilk kapida degil (ilk kapi baska bir teklif alabiliyor).
+                if (kDoors.Length >= 2 && SealBoonRun.Doors.TryGetValue(kDoors[0], out SealBoonRun.DoorInfo kHead) && kHead.offer != SealBoonRun.Offer.Seal) kMoved = true;
+                SealBoonRun.SeedForTest(5000 + ki);
+                SealBoonRun.AssignDoors(kDoors, PossibleRewards(), false);
+                if (KSig() != kFirst) kRepeat = false;
+            }
+        }
+        finally
+        {
+            TempoSettings.Onsezi = kSetting;
+        }
+        Check("K05:ayarKapaliykenOnseziArmaganiHavuzda", kOnseziBoon, kDoors.Length + " kapi");
+        Check("K28:garantiliMuhur", kDoors.Length > 0 && kAlwaysSeal, kDoors.Length + " kapi");
+        Check("K28:muhurKapisiYerDegistirir", kDoors.Length < 2 || kMoved, kDoors.Length + " kapi");
+        Check("K28:tohumTekrarlanir", kRepeat);
+        Check("K26:kartKazanimSatiri", kEarn && (kDoors.Length < 2 || kPreCard), "On-Tempo karti " + kPreCard);
+
+        // K07: tekrar verilen armagan yukselmez; nadirlik Derinlestirme ile artar; ikiz tek parca; sahip olunan teklif edilmez.
+        SealBoonRun.ResetRun();
+        bool kNew = SealBoonRun.Grant(BoonId.GecikmisSes, BoonRarity.Nadir);
+        bool kSame = SealBoonRun.Grant(BoonId.GecikmisSes, BoonRarity.Nadir);
+        bool kHigher = SealBoonRun.Grant(BoonId.GecikmisSes, BoonRarity.Efsane);
+        Check("K07:tekrarGrantYukseltmez", kNew && !kSame && !kHigher && SealBoonRun.Veins(BoonId.GecikmisSes) == 1, SealBoonRun.Veins(BoonId.GecikmisSes));
+        SealBoonRun.Deepen(BoonId.GecikmisSes);
+        Check("K07:derinlestirmeYukseltir", SealBoonRun.Veins(BoonId.GecikmisSes) == 2, SealBoonRun.Veins(BoonId.GecikmisSes));
+        SealBoonRun.Grant(BoonId.Dun, BoonRarity.Destansi);
+        SealBoonRun.Grant(BoonId.Dun, BoonRarity.Destansi);
+        SealBoonRun.Deepen(BoonId.Dun);
+        Check("K07:ikizTekParca", SealBoonRun.Veins(BoonId.Dun) == 0, SealBoonRun.Veins(BoonId.Dun));
+        SealBoonRun.Grant(BoonId.AsiliAn, BoonRarity.Siradan);
+        bool kOwnedOffered = false;
+        for (int ki = 0; ki < 200; ki++)
+        {
+            SealBoonRun.SeedForTest(6000 + ki);
+            SealBoonRun.AssignDoors(kDoors, PossibleRewards(), false);
+            foreach (KeyValuePair<RewardDoor, SealBoonRun.DoorInfo> kd in SealBoonRun.Doors)
+                if (kd.Value.offer == SealBoonRun.Offer.Seal && SealBoonRun.Has(kd.Value.boon)) kOwnedOffered = true;
+        }
+        Check("K07:sahipOlunanTeklifEdilmez", !kOwnedOffered);
+
+        // K26: kapidan gecmek odulu vermez, oda temizlenince bir kez verilir (ikinci cagri bos; Derinlestirme iki kez islemez).
+        SealBoonRun.ResetRun();
+        var kSeal = ScriptableObject.CreateInstance<SealBoonRewardSO>();
+        kSeal.Setup(BoonId.Kutle, BoonRarity.Siradan, 0);
+        RunManager.Instance.SetNextRewardContext(kSeal);
+        bool kEarly = SealBoonRun.Has(BoonId.Kutle);
+        RunManager.Instance.GrantPendingReward();
+        Check("K26:odulOdaTemizlenince", !kEarly && SealBoonRun.Has(BoonId.Kutle) && SealBoonRun.Veins(BoonId.Kutle) == 0, "erken " + kEarly);
+        var kDeepen = ScriptableObject.CreateInstance<SealDeepenRewardSO>();
+        kDeepen.Setup(BoonId.Kutle);
+        RunManager.Instance.SetNextRewardContext(kDeepen);
+        RunManager.Instance.GrantPendingReward();
+        RunManager.Instance.GrantPendingReward();
+        Check("K26:odulCiftVerilmez", RunManager.Instance.pendingReward == null && SealBoonRun.Veins(BoonId.Kutle) == 1, SealBoonRun.Veins(BoonId.Kutle));
+
+        // K26: On-Tempo kapida degil, oda baslarken ve bir kez uygulanir.
+        RewardDoor kPre = null;
+        for (int ki = 0; ki < 300 && kPre == null; ki++)
+        {
+            SealBoonRun.SeedForTest(7000 + ki);
+            SealBoonRun.AssignDoors(kDoors, PossibleRewards(), false);
+            foreach (KeyValuePair<RewardDoor, SealBoonRun.DoorInfo> kd in SealBoonRun.Doors)
+                if (kd.Value.offer == SealBoonRun.Offer.PreTempo) { kPre = kd.Key; break; }
+        }
+        if (kPre != null)
+        {
+            int kPre0 = SealBoonRun.PreTempoApplied;
+            SealBoonRun.OnDoorChosen(kPre);
+            bool kAtDoor = SealBoonRun.PreTempoApplied != kPre0;
+            SealBoonRun.OnRoomStarting(RoomManager.Instance);
+            yield return Until(() => SealBoonRun.PreTempoApplied > kPre0, 5);
+            SealBoonRun.OnRoomStarting(RoomManager.Instance); // bekleyen On-Tempo kalmadi: ikinci oda baslangici uygulamaz
+            yield return Seconds(1.0);
+            Check("K26:onTempoGiristeBirKez", !kAtDoor && SealBoonRun.PreTempoApplied == kPre0 + 1, SealBoonRun.PreTempoApplied - kPre0);
+        }
+        else Check("K26:onTempoGiristeBirKez", kDoors.Length < 2, "On-Tempo kapisi cikmadi, " + kDoors.Length + " kapi");
+        RunManager.Instance.ResetRunData();
         Check("senaryoBitti", true);
     }
 

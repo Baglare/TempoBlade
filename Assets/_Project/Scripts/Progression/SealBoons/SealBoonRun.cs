@@ -89,22 +89,30 @@ public static class SealBoonRun
 
     // ───────────────────────── armagan ─────────────────────────
 
-    public static void Grant(BoonId id, BoonRarity rarity)
+    /// <summary>
+    /// Yeni armagan verir. Sahip olunan armagan icin hicbir sey degismez ve false doner (K07, kullanici karari 2026-12-08):
+    /// tekrar cagri ortuk yukseltme degildir, nadirlik yalniz Deepen ile artar. Normal akista bu duruma dusulmez (bekleyen
+    /// odul kapilar dagitilmadan once verilir, havuz sahip olunani dislar). Kurulumda baska nadirlik isteyen once ResetRun cagirir.
+    /// </summary>
+    public static bool Grant(BoonId id, BoonRarity rarity)
     {
         BoonDef d = SealBoonCatalog.Get(id);
-        if (d == null) return;
-        if (d.IsTwin) rarity = BoonRarity.Siradan; // ikiz muhur tek parcadir
-        if (owned.TryGetValue(id, out BoonRarity had) && had >= rarity) rarity = (BoonRarity)Mathf.Min((int)had + 1, 3);
+        if (!SealOfferRules.GrantsNew(d, owned.ContainsKey(id), rarity, out rarity))
+        {
+            if (d != null) Debug.LogWarning("[Muhurdar] " + d.name + " zaten var: yeniden verilmedi (nadirlik Derinlestirme ile artar).");
+            return false;
+        }
         owned[id] = rarity;
         maturity[(int)d.keeper] = 0;
         Announce(id, rarity, null);
         SyncBehaviours();
+        return true;
     }
 
-    /// <summary>Derinlestirme: armaganin nadirligi bir kademe artar (yeni damar).</summary>
+    /// <summary>Derinlestirme: armaganin nadirligi bir kademe artar (yeni damar). Ikiz muhur tek parcadir, derinlesmez.</summary>
     public static void Deepen(BoonId id)
     {
-        if (!owned.TryGetValue(id, out BoonRarity r) || r >= BoonRarity.Efsane) return;
+        if (!owned.TryGetValue(id, out BoonRarity r) || !SealOfferRules.CanDeepen(SealBoonCatalog.Get(id), r)) return;
         owned[id] = r + 1;
         Announce(id, r + 1, "Derinleşti");
         SyncBehaviours();
@@ -183,8 +191,11 @@ public static class SealBoonRun
     // ───────────────────────── kapilar ─────────────────────────
 
     /// <summary>
-    /// Oda bitti: kapilara teklif dagitilir. Kapi basina bir tur; Muhurdar tekrar etmez; iki ve daha cok kapida en az bir
-    /// Muhur. legacy: sahnedeki eski odul listesi (Altin ve Nefes varliklari ordan alinir).
+    /// Oda bitti: kapilara teklif dagitilir. Kapi basina bir tur; Muhurdar tekrar etmez; en az bir Muhur (verilecek armagan
+    /// kalmadiysa Altin, o da yoksa Nefes). legacy: sahnedeki eski odul listesi (Altin ve Nefes varliklari ordan alinir).
+    /// Garantili Muhur'un kapisi rastgeledir (K28, kullanici karari 2026-12-08): teklifler eskisi gibi ayni sirayla ve ayni
+    /// zarlarla kurulur (ilki garantili, digerleri zar), kapi yeri hepsinden sonra tek zarla secilir. Boylece teklif ve
+    /// nadirlik olasiliklari degismez; yalniz garantili teklifin hangi kapida durdugu degisir.
     /// </summary>
     public static void AssignDoors(RewardDoor[] roomDoors, RewardDefinitionSO[] legacy, bool nextElite)
     {
@@ -195,21 +206,33 @@ public static class SealBoonRun
         var usedOffers = new HashSet<Offer>();
         int n = 0;
         foreach (RewardDoor door in roomDoors) if (door != null) n++;
-        int index = 0;
-        foreach (RewardDoor door in roomDoors)
+        var offers = new DoorInfo[n];
+        for (int i = 0; i < n; i++)
         {
-            if (door == null) continue;
-            Offer offer = index == 0 && n >= 1 ? Offer.Seal : RollOffer(usedOffers);
+            Offer offer = i == 0 ? Offer.Seal : RollOffer(usedOffers);
             DoorInfo info = BuildOffer(offer, usedKeepers, legacy);
             if (info == null) info = BuildOffer(Offer.Gold, usedKeepers, legacy) ?? BuildOffer(Offer.Breath, usedKeepers, legacy);
-            if (info == null) { index++; continue; }
+            if (info == null) continue;
             info.vision = VisionTier;
             info.nextElite = nextElite;
             usedOffers.Add(info.offer);
-            doors[door] = info;
-            door.Initialize(info.reward, index);
-            door.Unlock();
-            index++;
+            offers[i] = info;
+        }
+        // Yalniz gercek bir Muhur yer degistirir: armagan bulunamadiysa (Altin/Nefes'e dusus ya da bos kapi) eski dizilis kalir.
+        bool sealFirst = n > 0 && offers[0] != null && offers[0].offer == Offer.Seal;
+        int slot = sealFirst ? SealOfferRules.GuaranteedSlot(n, rng) : 0;
+        int position = 0;
+        foreach (RewardDoor door in roomDoors)
+        {
+            if (door == null) continue;
+            DoorInfo info = offers[SealOfferRules.OfferAt(position, slot)];
+            if (info != null)
+            {
+                doors[door] = info;
+                door.Initialize(info.reward, position);
+                door.Unlock();
+            }
+            position++;
         }
     }
 
@@ -233,7 +256,7 @@ public static class SealBoonRun
             {
                 var options = new List<BoonId>();
                 foreach (KeyValuePair<BoonId, BoonRarity> p in owned)
-                    if (p.Value < BoonRarity.Efsane && !SealBoonCatalog.Get(p.Key).IsTwin) options.Add(p.Key);
+                    if (SealOfferRules.CanDeepen(SealBoonCatalog.Get(p.Key), p.Value)) options.Add(p.Key);
                 if (options.Count == 0) return BuildSeal(usedKeepers);
                 BoonId pick = options[rng.Next(options.Count)];
                 var so = ScriptableObject.CreateInstance<SealDeepenRewardSO>();
@@ -271,7 +294,8 @@ public static class SealBoonRun
 
     private static DoorInfo BuildSeal(HashSet<Sealkeeper> usedKeepers)
     {
-        bool onsezi = OnseziSystem.Enabled;
+        // K05: havuz Onsezi oyun kuralina bakar, Ayarlar'daki goruntu tercihine degil.
+        bool onsezi = OnseziSystem.RulesActive;
         // Ikiz muhur: iki Muhurdar'dan da armagan varsa ve ikiz alinmamissa.
         foreach (BoonDef d in SealBoonCatalog.All)
         {
@@ -288,7 +312,7 @@ public static class SealBoonRun
             keepers.Remove(k);
             var boons = new List<BoonId>();
             foreach (BoonDef d in SealBoonCatalog.All)
-                if (!d.IsTwin && d.keeper == k && !owned.ContainsKey(d.id) && (onsezi || !d.needsOnsezi)) boons.Add(d.id);
+                if (d.keeper == k && SealOfferRules.InSealPool(d, owned.ContainsKey(d.id), onsezi)) boons.Add(d.id);
             if (boons.Count == 0) continue;
             usedKeepers.Add(k);
             return SealInfo(boons[rng.Next(boons.Count)], RollRarity(k));
