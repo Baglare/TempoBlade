@@ -119,6 +119,7 @@ RSP="$OUT/build.rsp"
   echo "\"$HERE/MimariGorselTests.cs\""
   echo "\"$HERE/KararTeklifTests.cs\""
   echo "\"$HERE/KararArayuzTests.cs\""
+  echo "\"$HERE/KararIliskiTests.cs\""
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 

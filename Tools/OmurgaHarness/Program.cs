@@ -118,6 +118,11 @@ public static partial class Program
         Group("K-Teklif K28: garantili Muhur kapisinin yeri", KararTeklifKapiYeri);
         Group("K-Arayuz K51 derleme yoklamasi: build'e ozel simge", KararArayuzSmokeSimge);
         Group("K-Arayuz K51 derleme yoklamasi: yayin build'inden ayrilan kaynak yapisi", KararArayuzSmokeKaynak);
+        Group("K-Iliski K42: romantik ayrilik sayaci romantizm oncesinden ayri", KararIliskiAyrilikSayaci);
+        Group("K-Iliski K42: eski kayit gocu (kanitli gecmis, bitmis romantizm acilmaz)", KararIliskiAyrilikGocu);
+        Group("K-Iliski K43: Ozan son boss odasinda ve gecerli son", KararIliskiOzanSonBoss);
+        Group("K-Iliski K43.2: ilk gorev sonu kalici (dizeler once/sonra, eski kayit)", KararIliskiIlkGorevSonu);
+        Group("K-Iliski K40: ortak oldurme deneyimi bir kez, kosu sonuna etkisiz", KararIliskiOrtakOldurmeKaydi);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

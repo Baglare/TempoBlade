@@ -16,6 +16,8 @@ using Object = UnityEngine.Object;
 /// satir; Ebe'nin gun esikleri ve yorgunlugu; Egitim'de form ilerlemesi, "Sozunu kestin" kirginligi ve sekiz temiz
 /// formla barisma; Demirci bonusu; kosuda kapi karti ve cagri, carpisma modeliyle koruma ani, darbe, "senin icin dustu",
 /// yara suresi, Lilith'in Duraksama'si ve Hold emri, Ozan'in Son nota'si; olum ve Ebe'nin yeniden dogus satiri.
+/// Kararlar (2026-12-08): K42 romantik ayrilik sayaci ve eski kayit gocu (5b, kaydin kopyasinda), K43 yoldasin odada
+/// bulunma kaydi ve Ozan'in son boss odasi kosulu, K43.2 ilk gorev sonunun kaliciligi (8b, kaydin kopyasinda).
 /// Olay anindaki durum dinleyicide yazilir. Tehditler deftere test tarafindan acilir (dusman zamanlamasi olculmez).
 /// </summary>
 public static partial class AstralGameplayPlaytest
@@ -205,6 +207,10 @@ public static partial class AstralGameplayPlaytest
         }
         else Check("demirciBonusu", false, "basari orani 0-0.95 arasinda silah seviyesi yok");
 
+        // 5b) Kararlar K42 / K43.2: kurallar ve eski kayit gocu Unity'nin kendi serilestiricisiyle, kaydin kopyasinda.
+        Debug.Log("[Iliski] 5b) Kararlar (kayit)"); report["adim"] = "5b) Kararlar (kayit)";
+        IliskiKararKayit(all);
+
         // 6) Yoldaslar Hub'da: kilit, kirgin Elyra, yarali Ozan (yatar), seviye 5 Lilith (iki cagri hakki).
         Debug.Log("[Iliski] 6) Yoldaslar"); report["adim"] = "6) Yoldaslar";
         NpcBondState elyra = all.Get(NpcIds.Elyra), lilith = all.Get(NpcIds.Lilith), ozan = all.Get(NpcIds.Ozan);
@@ -266,6 +272,7 @@ public static partial class AstralGameplayPlaytest
             Check("elyraGeldi", agent != null && agent.id == NpcIds.Elyra && agent.Level == 1);
             if (agent == null) yield break;
             Check("cagriHarcandi", IliskiService.Run.callsUsed == 1 && IliskiService.Run.pendingCall == "" && CompanionField.Events.Contains("cagri:elyra"));
+            Check("k43:odadakiYoldas:elyra", IliskiService.Run.roomCompanion == NpcIds.Elyra, IliskiService.Run.roomCompanion);
             Check("kirginkenCagriBagYok", elyra.bond == elyraBond0, elyraBond0 + " -> " + elyra.bond); // kirginlik artisi durdurur
             Check("bossArayuzu", CompanionRoster.Active == (ICompanionTarget)agent && CompanionRoster.Find(NpcIds.Elyra) == (ICompanionTarget)agent
                 && CompanionRoster.Nearest(Player().transform.position) == (ICompanionTarget)agent && agent.Targetable);
@@ -305,6 +312,10 @@ public static partial class AstralGameplayPlaytest
             Check("dusenCekildi", CompanionRoster.All.Count == 0 && agent == null);
             yield return ClearRoom("elyraOdasi");
             Check("dusenOdaSaymaz", !CompanionField.Events.Contains("oda:elyra"));
+            // K43: oda kapaninca yoldas ayrilir ama "bu odadaydi" kaydi durur; o odada dusmus olmasi kaydi silmez.
+            yield return Until(() => IliskiService.Run.activeCompanion == "", 3);
+            Check("k43:odaBitinceKayitDurur:elyra", IliskiService.Run.activeCompanion == "" && IliskiService.Run.roomCompanion == NpcIds.Elyra,
+                "etkin '" + IliskiService.Run.activeCompanion + "', odadaki '" + IliskiService.Run.roomCompanion + "'");
 
             // 8) Ikinci cagri: Lilith (Elyra yarali, Ozan yarali). Duraksama, Hold, dusus.
             Debug.Log("[Iliski] 8) Lilith"); report["adim"] = "8) Lilith";
@@ -319,6 +330,10 @@ public static partial class AstralGameplayPlaytest
             if (agent == null) yield break;
             Check("cagriBitti", !IliskiService.Run.CanCall);
             Check("cagriBagi", lilith.bond == lilithBond0 + IliskiRules.BondCall, lilithBond0 + " -> " + lilith.bond);
+            // K43: onceki odada cagrilan Elyra bu odada sayilmaz; bu odaya cagrilan Lilith sayilir (boss odasiysa).
+            Check("k43:odadakiYoldas:lilith", IliskiService.Run.roomCompanion == NpcIds.Lilith, IliskiService.Run.roomCompanion);
+            Check("k43:baskaOdadaCagrilanSayilmaz", !CompanionRules.InFinalBossRoom(IliskiService.Run, NpcIds.Elyra, true)
+                && CompanionRules.InFinalBossRoom(IliskiService.Run, NpcIds.Lilith, true) && !CompanionRules.InFinalBossRoom(IliskiService.Run, NpcIds.Lilith, false));
             yield return Until(() => Living().Count(e => !(e is EnemyBoss)) >= 2, 10);
             EnemyBase target = Living().FirstOrDefault(e => !(e is EnemyBoss));
             if (target != null)
@@ -397,6 +412,11 @@ public static partial class AstralGameplayPlaytest
             report["olaylar"] = string.Join(" | ", CompanionField.Events);
             report["savasSatirlari"] = string.Join(" | ", CompanionField.Barks);
 
+            // 8b) Kararlar K43 / K43.2: kosu sonu koprusu (IliskiService.RunCompleted) kaydin kopyasinda; canli kayit degismez.
+            Debug.Log("[Iliski] 8b) Kararlar (kosu sonu)"); report["adim"] = "8b) Kararlar (kosu sonu)";
+            yield return Until(() => IliskiService.Run.activeCompanion == "", 3);
+            IliskiKararKosu(all);
+
             // 9) Olum: gun ilerler, Ebe "ilk olum" gumusu; Hub'da Ebe dogus satirini soyler, yarali yoldaslar yatar.
             Debug.Log("[Iliski] 9) Olum"); report["adim"] = "9) Olum";
             int dayBefore = data.dayIndex;
@@ -422,6 +442,231 @@ public static partial class AstralGameplayPlaytest
         }
         keepAlive = false;
         Check("senaryoBitti", true);
+    }
+
+    private static IliskiSaveState IliskiKopya(IliskiSaveState source)
+    {
+        IliskiSaveState copy = JsonUtility.FromJson<IliskiSaveState>(JsonUtility.ToJson(source));
+        copy.Ensure();
+        return copy;
+    }
+
+    /// <summary>Kirginlik baslatir ve hemen baristirir; ayrilik olduysa true.</summary>
+    private static bool IliskiKirginlikTuru(IliskiSaveState all, NpcBondState s, string reason, int day)
+    {
+        IliskiRules.StartGrudge(s, reason, day);
+        IliskiRules.Forgive(all, s, day, out bool breakup);
+        return breakup;
+    }
+
+    /// <summary>Adayi romantizmsiz, kirginliksiz baslangica getirir (kopyada).</summary>
+    private static NpcBondState IliskiTemizAday(IliskiSaveState all, string id, BondTier tier)
+    {
+        NpcBondState s = all.Get(id);
+        s.unlocked = true;
+        s.tier = (int)tier;
+        s.path = (int)BondPath.Belirsiz;
+        s.grudge = "";
+        s.grudgeCount = 0;
+        s.romanceGrudgeCount = 0;
+        s.pending.Clear();
+        s.memories.RemoveAll(m => m.kind == MemoryKinds.Kirginlik || m.kind == MemoryKinds.Barisma || m.kind == MemoryKinds.Kademe);
+        return s;
+    }
+
+    /// <summary>
+    /// K42 (romantik ayrilik sayaci, eski kayit gocu) ve K43.2 (eski kayitta yazilmis son dize) denetimleri. Hepsi kaydin
+    /// JsonUtility kopyalarinda calisir: canli kayit degismez (son denetim bunu dogrular).
+    /// </summary>
+    private static void IliskiKararKayit(IliskiSaveState live)
+    {
+        string liveJson = JsonUtility.ToJson(live);
+        string endedFlag = IliskiRules.RomanceEndedFlag;
+
+        // K42: romantizm oncesi iki kirginlik + romantizm + bir kirginlik -> ayrilik yok.
+        IliskiSaveState c = IliskiKopya(live);
+        c.romance = "";
+        c.flags.RemoveAll(f => f.StartsWith(endedFlag, StringComparison.Ordinal));
+        IliskiTemizAday(c, NpcIds.Lilith, BondTier.Guven);
+        NpcBondState e = IliskiTemizAday(c, NpcIds.Elyra, BondTier.Guven);
+        bool p1 = IliskiKirginlikTuru(c, e, "hep-one-atiyorsun", 1);
+        bool p2 = IliskiKirginlikTuru(c, e, "yirmi-yil-alay", 2);
+        bool chosen = IliskiRules.ChooseRomance(c, e);
+        bool r1 = IliskiKirginlikTuru(c, e, "hep-one-atiyorsun", 3);
+        Check("k42:romantizmOncesiKirginlikAyirmaz", !p1 && !p2 && chosen && !r1 && e.path == (int)BondPath.Romantizm && c.romance == NpcIds.Elyra
+            && !e.pending.Contains("altin:ayrilik"), "ayrilik " + p1 + "/" + p2 + "/" + r1 + ", romantizm '" + c.romance + "'");
+        Check("k42:sayaclarAyri", e.grudgeCount == 3 && e.romanceGrudgeCount == 1 && IliskiRules.CountMemories(e, MemoryKinds.Kirginlik) == 3,
+            "omur boyu " + e.grudgeCount + ", romantik " + e.romanceGrudgeCount + ", ani " + IliskiRules.CountMemories(e, MemoryKinds.Kirginlik));
+
+        // Sayac kayitta tasinir (gercek serilestirici); romantizm sirasinda ikinci kirginlik -> kalici ayrilik.
+        IliskiSaveState rt = IliskiKopya(c);
+        NpcBondState re = rt.Get(NpcIds.Elyra);
+        Check("k42:sayacKayittaTasinir", re.romanceGrudgeCount == 1 && re.grudgeCount == 3 && rt.schema == IliskiSaveState.CurrentSchema && rt.romance == NpcIds.Elyra,
+            "romantik " + re.romanceGrudgeCount + ", surum " + rt.schema);
+        bool r2 = IliskiKirginlikTuru(rt, re, "yirmi-yil-alay", 4);
+        Check("k42:romantizmdeIkinciKirginlikAyirir", r2 && re.path == (int)BondPath.Dostluk && rt.romance == "" && rt.HasFlag(endedFlag + NpcIds.Elyra)
+            && re.pending.Contains("altin:ayrilik") && !IliskiRules.CanChooseRomance(rt, re), "ayrilik " + r2 + ", yol " + re.path);
+
+        // Eski kayit: surum 1 ve sayac alani dosyada yok. Lilith ile suren romantizm; Yakinlik sahnesi gun 10, kirginliklar
+        // gun 4 (romantizm oncesi) ve gun 12 (romantizm sirasinda, barismis).
+        IliskiSaveState o = IliskiKopya(live);
+        o.flags.RemoveAll(f => f.StartsWith(endedFlag, StringComparison.Ordinal));
+        IliskiTemizAday(o, NpcIds.Elyra, BondTier.Guven);
+        NpcBondState ol = IliskiTemizAday(o, NpcIds.Lilith, BondTier.Yakinlik);
+        ol.path = (int)BondPath.Romantizm;
+        o.romance = NpcIds.Lilith;
+        IliskiRules.Remember(ol, MemoryKinds.Kirginlik, 4, context: "yalan", permanent: true);
+        IliskiRules.Remember(ol, MemoryKinds.Kademe, 10, context: IliskiRules.TierKey(BondTier.Yakinlik), permanent: true);
+        IliskiRules.Remember(ol, MemoryKinds.Kirginlik, 12, context: "sus", permanent: true);
+        ol.grudgeCount = 2;
+        o.schema = 1;
+        string oldJson = System.Text.RegularExpressions.Regex.Replace(JsonUtility.ToJson(o), "\"romanceGrudgeCount\":-?\\d+,", "");
+        bool oldShape = !oldJson.Contains("romanceGrudgeCount") && oldJson.Contains("\"schema\":1") && oldJson.Contains("\"grudgeCount\":2");
+        IliskiSaveState m = JsonUtility.FromJson<IliskiSaveState>(oldJson);
+        NpcBondState ml = m != null && m.npcs != null ? m.npcs.FirstOrDefault(n => n != null && n.id == NpcIds.Lilith) : null;
+        int rawCount = ml != null ? ml.romanceGrudgeCount : -1, rawSchema = m != null ? m.schema : -1;
+        if (m != null) m.Ensure();
+        Check("k42:eskiKayitGocu", oldShape && rawSchema == 1 && rawCount == 0 && ml != null && m.schema == IliskiSaveState.CurrentSchema
+            && ml.romanceGrudgeCount == 1 && ml.grudgeCount == 2 && ml.path == (int)BondPath.Romantizm && m.romance == NpcIds.Lilith,
+            "dosya " + oldShape + ", ham surum " + rawSchema + ", ham sayac " + rawCount + ", goc sonrasi " + (ml != null ? ml.romanceGrudgeCount : -1));
+        if (ml != null)
+        {
+            m.Ensure();
+            bool mb = IliskiKirginlikTuru(m, ml, "yalan", 14);
+            Check("k42:eskiKayittaKuralKorunur", mb && ml.romanceGrudgeCount == 2 && ml.path == (int)BondPath.Dostluk && m.HasFlag(endedFlag + NpcIds.Lilith),
+                "ayrilik " + mb + ", romantik " + ml.romanceGrudgeCount);
+        }
+        else Check("k42:eskiKayittaKuralKorunur", false, "eski kayit okunamadi");
+
+        // Eski kayitta zaten bitmis romantizm geri acilmaz; sayac turetilmez.
+        IliskiSaveState d = JsonUtility.FromJson<IliskiSaveState>(oldJson);
+        NpcBondState dl = d != null && d.npcs != null ? d.npcs.FirstOrDefault(n => n != null && n.id == NpcIds.Lilith) : null;
+        if (dl != null)
+        {
+            dl.path = (int)BondPath.Dostluk;
+            d.romance = "";
+            d.flags.Add(endedFlag + NpcIds.Lilith);
+            d = JsonUtility.FromJson<IliskiSaveState>(JsonUtility.ToJson(d));
+            d.Ensure();
+            dl = d.Get(NpcIds.Lilith);
+            Check("k42:bitmisRomantizmAcilmaz", dl.path == (int)BondPath.Dostluk && d.romance == "" && d.HasFlag(endedFlag + NpcIds.Lilith)
+                && !IliskiRules.CanChooseRomance(d, dl) && dl.romanceGrudgeCount == 0 && d.schema == IliskiSaveState.CurrentSchema,
+                "yol " + dl.path + ", romantizm '" + d.romance + "', sayac " + dl.romanceGrudgeCount);
+        }
+        else Check("k42:bitmisRomantizmAcilmaz", false, "eski kayit okunamadi");
+
+        // K43.2: eski kayitta yazilmis son dize kayit turunda ve sonraki sonlarda bozulmaz.
+        IliskiSaveState z = IliskiKopya(live);
+        NpcBondState zo = z.Get(NpcIds.Ozan);
+        z.versesRecovered = IliskiRules.VerseCount;
+        z.ozanReachedFinal = true;
+        z.finalVerse = "Demon|KillOther";
+        z.endingsSeen = new List<string> { "Demon|KillOther" };
+        zo.questStep = 3;
+        zo.finaleReady = true;
+        z.schema = 1;
+        z = JsonUtility.FromJson<IliskiSaveState>(JsonUtility.ToJson(z));
+        z.Ensure();
+        zo = z.Get(NpcIds.Ozan);
+        bool kept = z.ozanReachedFinal && z.finalVerse == "Demon|KillOther" && zo.questStep == 3 && zo.finaleReady;
+        IliskiRules.SeeEnding(z, "Human|SpareOther", true);
+        IliskiRules.SeeEnding(z, "Human|KillOther", false);
+        Check("k43_2:eskiKayitBozulmaz", kept && z.finalVerse == "Demon|KillOther" && z.endingsSeen.Count == 3 && zo.questStep == 3,
+            "korundu " + kept + ", dize '" + z.finalVerse + "', son " + z.endingsSeen.Count);
+
+        Check("kararlar:kayitDenetimiCanliKaydiDegistirmedi", JsonUtility.ToJson(live) == liveJson);
+    }
+
+    /// <summary>
+    /// K43 / K43.2: kosu sonu koprusu (IliskiService.RunCompleted) gercek kosu durumuyla, kaydin kopyalarinda. Lilith'in
+    /// odasi kapandiktan sonra cagrilir: kosu sayacinda "odadaki yoldas" Lilith'tir, Ozan bu odaya cagrilmamistir. Ozan'in
+    /// odada bulundugu durum icin sayacin tek alani gecici olarak degistirilir ve geri konur; ikinci son icin kosunun
+    /// ikinci secimi gecici olarak cevrilir ve geri konur. Canli kayit degismez.
+    /// </summary>
+    private static void IliskiKararKosu(IliskiSaveState live)
+    {
+        CompanionRunState run = IliskiService.Run;
+        RunManager rm = RunManager.Instance;
+        string keepRoom = run.roomCompanion;
+        RouteSecondChoice keepChoice = rm != null ? rm.routeSecondChoice : RouteSecondChoice.None;
+        string liveJson = JsonUtility.ToJson(live);
+        int logBefore = IliskiService.Log.Count;
+        RoomSO boss = ScriptableObject.CreateInstance<RoomSO>();
+        RoomSO plain = ScriptableObject.CreateInstance<RoomSO>();
+        boss.isBossRoom = true;
+        plain.isBossRoom = false;
+        try
+        {
+            // Lilith o odada dustu: sag kalma sarti yok, kayit durur.
+            Check("k43:odaBitinceKayitDurur:lilith", run.activeCompanion == "" && keepRoom == NpcIds.Lilith, "etkin '" + run.activeCompanion + "', odadaki '" + keepRoom + "'");
+
+            string form = HeroFormState.IsDemon ? "Demon" : "Human";
+            string key1 = IliskiRules.EndingKey(form, keepChoice.ToString());
+            IliskiSaveState k = IliskiKopya(live);
+            NpcBondState ko = k.Get(NpcIds.Ozan);
+            k.versesRecovered = IliskiRules.VerseCount;
+            k.ozanReachedFinal = false;
+            k.finalVerse = "";
+            k.endingsSeen.Clear();
+            ko.questStep = 1;
+            ko.finaleReady = false;
+
+            // 1) Ozan kosunun bu odasinda yok (baska yoldas cagrildi): gecerli son gorulur, gorev sonu sayilmaz.
+            IliskiService.RunCompleted(k, boss);
+            Check("k43:sonBossOdasindaYoksaSayilmaz", !k.ozanReachedFinal && k.finalVerse == "" && ko.questStep == 1 && !ko.finaleReady
+                && k.endingsSeen.Count == 1 && k.endingsSeen[0] == key1, "dize '" + k.finalVerse + "', adim " + ko.questStep + ", son " + string.Join(",", k.endingsSeen));
+
+            // 2) Ozan odada ama kosuyu bitiren oda boss odasi degil: sayilmaz.
+            run.roomCompanion = NpcIds.Ozan;
+            IliskiService.RunCompleted(k, plain);
+            IliskiService.RunCompleted(k, null);
+            Check("k43:bossOdasiDegilseSayilmaz", !k.ozanReachedFinal && k.finalVerse == "" && ko.questStep == 1, "dize '" + k.finalVerse + "'");
+
+            // 3) Ozan son boss odasinda ve kosu gecerli sonla bitti: sayilir.
+            IliskiService.RunCompleted(k, boss);
+            Check("k43:sonBossOdasindaSayilir", k.ozanReachedFinal && k.finalVerse == key1 && ko.questStep == 3 && ko.finaleReady,
+                "dize '" + k.finalVerse + "' (beklenen " + key1 + "), adim " + ko.questStep);
+
+            // 4) K43.2: ikinci (farkli) son ilk kaydi degistirmez; gorulen sonlara eklenir. Ozan olsa da olmasa da.
+            if (rm != null)
+            {
+                rm.routeSecondChoice = keepChoice == RouteSecondChoice.KillOther ? RouteSecondChoice.SpareOther : RouteSecondChoice.KillOther;
+                string key2 = IliskiRules.EndingKey(form, rm.routeSecondChoice.ToString());
+                IliskiService.RunCompleted(k, boss);
+                run.roomCompanion = "";
+                IliskiService.RunCompleted(k, boss);
+                Check("k43_2:ikinciSonIlkKaydiDegistirmez", key2 != key1 && k.finalVerse == key1 && k.endingsSeen.Count == 2 && k.endingsSeen.Contains(key2)
+                    && ko.questStep == 3, "dize '" + k.finalVerse + "', ilk " + key1 + ", ikinci " + key2 + ", son " + string.Join(",", k.endingsSeen));
+                rm.routeSecondChoice = keepChoice;
+            }
+            else Check("k43_2:ikinciSonIlkKaydiDegistirmez", false, "RunManager yok");
+
+            // 5) K43.2: gorev sonu once (dort dize), besinci dize sonra: anahtar gorev sonunda yazilir, dize gelince hazir olur.
+            IliskiSaveState b = IliskiKopya(live);
+            NpcBondState bo = b.Get(NpcIds.Ozan);
+            b.versesRecovered = IliskiRules.VerseCount - 1;
+            b.verseBosses = new List<string> { "k43-a", "k43-b", "k43-c", "k43-d" };
+            b.ozanReachedFinal = false;
+            b.finalVerse = "";
+            b.endingsSeen.Clear();
+            bo.questStep = 1;
+            bo.finaleReady = false;
+            run.roomCompanion = NpcIds.Ozan;
+            IliskiService.RunCompleted(b, boss);
+            bool early = b.ozanReachedFinal && b.finalVerse == key1 && bo.questStep == 2 && !bo.finaleReady;
+            IliskiDirector.OnBossDefeated(b, "k43-e");
+            Check("k43_2:dizeSonraGelirse", early && b.versesRecovered == IliskiRules.VerseCount && b.finalVerse == key1 && bo.questStep == 3 && bo.finaleReady,
+                "once " + early + ", dize '" + b.finalVerse + "', adim " + bo.questStep + ", hazir " + bo.finaleReady);
+        }
+        finally
+        {
+            run.roomCompanion = keepRoom;
+            if (rm != null) rm.routeSecondChoice = keepChoice;
+            Object.DestroyImmediate(boss);
+            Object.DestroyImmediate(plain);
+        }
+        Check("kararlar:kosuDenetimiDurumuGeriKoydu", JsonUtility.ToJson(live) == liveJson && IliskiService.Log.Count == logBefore
+            && IliskiService.Run.roomCompanion == keepRoom && (rm == null || rm.routeSecondChoice == keepChoice));
     }
 
     private static void IliskiOnDowned(ICompanionTarget c, bool forPlayer)
