@@ -64,7 +64,8 @@ public class PulseRingController : MonoBehaviour
 
     /// <summary>
     /// Halka yonunu cevirir (perk ikincil etkisi; olgu uretmez, odul vermez). Kalp etkin degilse bir sey yapmaz.
-    /// Oda gecisinde halka hafizasi yonu tasimaz (ileri yonle surer).
+    /// Yon halka hafizasina yazilir: kosu icindeki oda gecislerinde korunur, yeni kosu ileri yonle baslar (K18).
+    /// Iki kalbin yonu birbirinden bagimsizdir.
     /// </summary>
     public bool ReverseDirection(PulseHeart heart)
     {
@@ -159,7 +160,7 @@ public class PulseRingController : MonoBehaviour
     }
 
     // ================================================================ yukleme / kayit
-    /// <summary>Iki halkayi da kayittan yeniden kurar (oda gecisinde konum korunur, duzenlemede sifirlanir).</summary>
+    /// <summary>Iki halkayi da kayittan yeniden kurar (oda gecisinde konum ve yon korunur, duzenlemede sifirlanir).</summary>
     public void ReloadFromSave()
     {
         LoadHeart(PulseHeart.Demon);
@@ -173,7 +174,7 @@ public class PulseRingController : MonoBehaviour
 
         PulseHeartCommit.RingMemory mem = PulseHeartCommit.GetMemory(heart);
         if (mem.signature != null && mem.signature == Signature(ring))
-            ring.Restore(mem.head, mem.rest, mem.visited, mem.laps);
+            ring.Restore(mem.head, mem.rest, mem.visited, mem.laps, mem.direction);
     }
 
     private static string Signature(PulseRing ring) => string.Join(",", ring.Steps);
@@ -187,6 +188,7 @@ public class PulseRingController : MonoBehaviour
         mem.rest = ring.CopyRest();
         mem.visited = ring.VisitedMask;
         mem.laps = ring.Laps;
+        mem.direction = ring.Direction;
     }
 
     /// <summary>Iblis halkasini gunceller, kayda yazar ve kaydeder (editor araci / eski cagrilar).</summary>

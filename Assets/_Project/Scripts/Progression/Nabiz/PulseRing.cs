@@ -158,7 +158,10 @@ public class PulseRing
         Reset();
     }
 
-    /// <summary>Oda gecisinde kaldigi yerden surdurmek icin Head ve dinlenmeleri geri yukler.</summary>
+    /// <summary>
+    /// Yalniz Head ve dinlenmeleri geri yukler; yon bilgisi tasimaz (ileri yon, ziyaret maskesi Head'den turetilir).
+    /// Oda gecisi tam durumu asagidaki asiri yuklemeyle tasir.
+    /// </summary>
     public void Restore(int head, int[] restState)
     {
         Head = steps.Count > 0 ? ((head % steps.Count) + steps.Count) % steps.Count : 0;
@@ -170,12 +173,16 @@ public class PulseRing
     }
 
     /// <summary>
-    /// Oda gecisi: Head, dinlenmeler, GERCEK ziyaret maskesi ve tur sayaci geri yuklenir (inceleme 4, madde 8). Yon ileriye
-    /// doner ama ters yonde ziyaret edilmemis yuvalar ziyaret edilmis sayilmaz (Head'den tureyen maske kullanilmaz).
+    /// Oda gecisi: Head, dinlenmeler, GERCEK ziyaret maskesi, tur sayaci ve YON geri yuklenir (inceleme 4, madde 8;
+    /// kaynak kod incelemesi K18). Ters Nabiz (C15) yonu kosu icindeki oda gecislerinde korunur: Head o yondeki "siradaki
+    /// yuva" oldugu icin halka gecisten sonra ayni yuvadan, ayni yonde surer. Ters yonde ziyaret edilmemis yuvalar ziyaret
+    /// edilmis sayilmaz (Head'den tureyen maske kullanilmaz). direction: negatifse geri, degilse ileri (bilinmeyen deger
+    /// ileri sayilir). Yeni kosu bu yuklemeyi yapmaz: halka SetSteps/Reset ile ileri yonde bastan baslar.
     /// </summary>
-    public void Restore(int head, int[] restState, int visited, int laps)
+    public void Restore(int head, int[] restState, int visited, int laps, int direction)
     {
         Restore(head, restState);
+        Direction = direction < 0 ? -1 : 1;
         int full = steps.Count > 0 ? (1 << steps.Count) - 1 : 0;
         visitedMask = visited & full;
         if (visitedMask == full) visitedMask = 0; // dolu maske kaydedilmez (tur zaten kapandi)

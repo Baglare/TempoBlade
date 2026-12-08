@@ -2,7 +2,9 @@ using UnityEngine;
 
 /// <summary>
 /// Insan Kalbi run sayaclarini (RunManager.runHumanHeartEvents / runHumanHeartAwakened) run sonunda kalici kayda aktarir
-/// ve oda gecislerinde halka konumunu (Head + dinlenmeler) tasir. EconomyManager.OnRunEnded kaydi son Save'den once degistirebilir.
+/// ve oda gecislerinde halka konumunu (Head, dinlenmeler, ziyaret maskesi, tur, yon) tasir. Hafiza kosuya aittir: kosu
+/// bitince (OnRunEnded) ve yeni kosu baslarken (RunManager.ResetRunData) silinir; yeni kosunun halkalari ileri yonde bastan
+/// baslar (K18). EconomyManager.OnRunEnded kaydi son Save'den once degistirebilir.
 /// </summary>
 public static class PulseHeartCommit
 {
@@ -15,6 +17,8 @@ public static class PulseHeartCommit
         /// <summary>Son tam turdan beri gercekten ziyaret edilen yuvalar (ters yonde ilerlemis halka icin dogru tur sayimi).</summary>
         public int visited;
         public int laps;
+        /// <summary>Adim yonu (+1 ileri, -1 geri; C15 Ters Nabiz). Kalp basina ayri; oda gecisinde korunur (K18).</summary>
+        public int direction = 1;
     }
 
     private static readonly RingMemory[] memory = { new RingMemory(), new RingMemory() };
@@ -30,6 +34,7 @@ public static class PulseHeartCommit
             memory[i].rest = null;
             memory[i].visited = 0;
             memory[i].laps = 0;
+            memory[i].direction = 1;
         }
     }
 

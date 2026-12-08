@@ -161,17 +161,18 @@ public static partial class Program
         PulseStep normal = plain.Step();
         Check("atlamasiz turda kapanis adimin kendisinde", normal.turnCompleted && !normal.lapClosedBeforeStep);
 
-        // Ters yonde ilerlemis halka: oda gecisi gercek ziyaret maskesini tasir (Head'den maske turetilmez).
+        // Ters yonde ilerlemis halka: oda gecisi gercek ziyaret maskesini ve yonu tasir (Head'den maske turetilmez; K18).
         PulseRing rev = new PulseRing(new[] { PulseTokenId.Kivilcim, PulseTokenId.Yarik, PulseTokenId.Patlama, PulseTokenId.Yanki });
         rev.Reverse();
         PulseStep first = rev.Step(); // ters yonde yuva 2
         Eq("ters yonde ilk adim yuva 2", 2, first.slot);
         PulseRing next = new PulseRing(rev.Steps);
-        next.Restore(rev.Head, rev.CopyRest(), rev.VisitedMask, rev.Laps);
+        next.Restore(rev.Head, rev.CopyRest(), rev.VisitedMask, rev.Laps, rev.Direction);
         Eq("geri yukleme: yalniz gercekten ziyaret edilen yuva", 1 << 2, next.VisitedMask);
+        Eq("geri yukleme: ters yon korunur", -1, next.Direction);
         bool early = false;
-        for (int i = 0; i < 3; i++) early |= next.Step().turnCompleted; // yuva 1, 2, 3
-        Check("ziyaret edilmemis yuva sayilmaz: 3 adimda tur yok", !early);
-        Check("eksik yuva (0) adimlaninca tur tamam", next.Step().turnCompleted);
+        for (int i = 0; i < 2; i++) early |= next.Step().turnCompleted; // ters yonde yuva 1, 0
+        Check("ziyaret edilmemis yuva sayilmaz: 2 adimda tur yok", !early);
+        Check("eksik yuva (3) adimlaninca tur tamam", next.Step().turnCompleted);
     }
 }
