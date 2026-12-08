@@ -61,6 +61,7 @@ public class DonanSaniye : MonoBehaviour
     private float startReal = -1f, lastEndReal = -1f;
     private int shownThisRun;
     private bool ticked;
+    private bool menuWasOpen; // duraklatma menusu onceki karede acikti
     private bool autoAdvance;
     private readonly DonanSaniyeAkis akis = new DonanSaniyeAkis();
     private View view;
@@ -197,6 +198,7 @@ public class DonanSaniye : MonoBehaviour
         player = pc != null ? pc.transform : null;
         startReal = Time.unscaledTime;
         ticked = false;
+        menuWasOpen = false;
         autoAdvance = TempoSettings.DonanSaniyeOtomatik;
         akis.Reset();
         PlayCount++;
@@ -212,14 +214,18 @@ public class DonanSaniye : MonoBehaviour
 
     private void Tick()
     {
+        // Duraklatma menusu anin ustune acildiysa (odak kaybi) anin saati durur: yazi ve otomatik sure menunun arkasinda
+        // ilerlemez (K59: otomatik kipte okunabilir sure korunur).
+        bool menuOpen = PauseManager.Instance != null && PauseManager.Instance.IsMenuOpen;
+        if (menuOpen) startReal += Time.unscaledDeltaTime;
         float t = Time.unscaledTime - startReal;
         float hold = DonanSaniyeRules.AutoHold(Ayar);
         // Saniye anina (boss) yol ver: iki donma ust uste binmez.
         if (SecondMoment.Active) { Finish(false, true); return; }
         // K59: ilk bilincli girdi yaziyi tamamlar, sonraki ayri girdi kapatir; sure yalniz otomatik ilerlemede dolar.
-        // Duraklatma menusu anin ustune acildiysa (odak kaybi) menudeki tiklama anin devam girdisi sayilmaz.
-        bool menuOpen = PauseManager.Instance != null && PauseManager.Instance.IsMenuOpen;
-        DonanSaniyeAdim adim = akis.Step(t, !menuOpen && AnyPress(), autoAdvance, Ayar);
+        // Menudeki tiklama ve menuyu kapatan basis (ayni karede gelir) anin devam girdisi sayilmaz.
+        DonanSaniyeAdim adim = akis.Step(t, !menuOpen && !menuWasOpen && AnyPress(), autoAdvance, Ayar);
+        menuWasOpen = menuOpen;
         if (adim == DonanSaniyeAdim.Kapat) { Finish(true, false); return; }
         if (autoAdvance && !ticked && t >= hold - 0.25f)
         {
