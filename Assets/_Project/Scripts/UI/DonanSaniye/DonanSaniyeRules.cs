@@ -58,30 +58,146 @@ public struct DonanSaniyeAyar
     public int perRunCap;
     /// <summary>Iki an arasinda en az bu kadar gercek saniye (ayni odada ust uste durmasin).</summary>
     public float minGapSeconds;
-    /// <summary>Bu turden bu kadar oldurmus oyuncu (eski kayit) o tehdidi biliyor sayilir; an gosterilmez.</summary>
-    public int knownKills;
     /// <summary>Uyari en az bu kadar acik olmali (isaret ekranda gorunsun).</summary>
     public float minAge;
     /// <summary>Darbeye en az bu kadar kalmali (zaman donunce oyuncunun tepki payi olsun).</summary>
     public float minTimeLeft;
-    /// <summary>An kendiliginden bu kadar gercek saniye surer.</summary>
+    /// <summary>Otomatik ilerlemede (K59; Ayarlar) an kendiliginden bu kadar gercek saniye surer. Elle ilerlemede sure yok.</summary>
     public float holdSeconds;
-    /// <summary>Atlama bu kadar gercek saniyeden sonra kabul edilir (basili tus ani yutmasin).</summary>
+    /// <summary>
+    /// Devam girdisi korumasi (gercek saniye): an acildiktan (ya da dovusten tasan son yeni basistan) sonra bu kadar
+    /// sessizlik olmadan basis sayilmaz; metni tamamlayan basisla kapatan basis arasinda da en az bu kadar olmali.
+    /// </summary>
     public float skipAfter;
+    /// <summary>Not bu kadar gercek saniye sonra yazilmaya baslar ve bu kadar surede harf harf yazilir.</summary>
+    public float typeStart;
+    public float typeSeconds;
 
     public static DonanSaniyeAyar Default => new DonanSaniyeAyar
     {
-        maxMoments = 10, maxRuns = 5, perRunCap = 4, minGapSeconds = 25f, knownKills = 8,
-        minAge = 0.12f, minTimeLeft = 0.18f, holdSeconds = 2.8f, skipAfter = 0.35f
+        maxMoments = 10, maxRuns = 5, perRunCap = 4, minGapSeconds = 25f,
+        minAge = 0.12f, minTimeLeft = 0.18f, holdSeconds = 2.8f, skipAfter = 0.35f, typeStart = 0.3f, typeSeconds = 0.55f
     };
+}
+
+/// <summary>Bir karede anin ilerleme karari (K59).</summary>
+public enum DonanSaniyeAdim
+{
+    Yok = 0,
+    /// <summary>Not yazilirken gelen ilk bilincli girdi: yazi tamamlanir, an surer.</summary>
+    MetniTamamla = 1,
+    /// <summary>Yazi tamamken gelen ayri bilincli girdi: an kapanir.</summary>
+    Kapat = 2,
+    /// <summary>Yalniz otomatik ilerleme: okuma suresi doldu, an kendiliginden kapanir.</summary>
+    SureDoldu = 3,
+}
+
+/// <summary>
+/// K59 (kullanici karari 2026-12-08): anin ilerlemesi. Varsayilan ELLE: an sure dolunca kapanmaz; not yazilirken ilk
+/// bilincli devam girdisi yaziyi tamamlar, sonraki AYRI bilincli girdi kapatir. Otomatik ilerleme istege baglidir
+/// (Ayarlar): ayni girdi kurali gecerlidir, ayrica okuma suresi (holdSeconds) dolunca an kendiliginden kapanir.
+/// "Bilincli" girdi: YENI bir basis (basili tutulan tus saymaz; cagiran tus bazinda basis kenari verir) ve dovusten tasan
+/// basislarin devami degil: an acildiktan sonra skipAfter kadar hic yeni basis olmamissa an "silahlanir"; o zamana kadar
+/// gelen her basis (saldiri tusuna art arda basan oyuncu) sayilmaz ve sessizligi yeniden baslatir. Saf: Unity cagrisi yok.
+/// </summary>
+public sealed class DonanSaniyeAkis
+{
+    /// <summary>Dovusten tasan basislar bitti: bundan sonraki yeni basis bilincli sayilir.</summary>
+    public bool Armed { get; private set; }
+    /// <summary>Oyuncu yaziyi girdiyle tamamladi (yazi suresi beklenmez).</summary>
+    public bool TextForced { get; private set; }
+    private float lastEdge;
+    private float lastAccepted = -1f;
+
+    public void Reset()
+    {
+        Armed = false;
+        TextForced = false;
+        lastEdge = 0f;
+        lastAccepted = -1f;
+    }
+
+    /// <summary>Not su an tamamen yazili mi (kendi suresinde ya da girdiyle).</summary>
+    public bool TextComplete(float t, DonanSaniyeAyar ayar) => TextForced || DonanSaniyeRules.TypeProgress(t, ayar) >= 1f;
+
+    /// <param name="t">An baslayali gecen gercek saniye.</param>
+    /// <param name="pressed">Bu karede YENI basilan bir devam girdisi var mi (basili tutulan tus false).</param>
+    /// <param name="auto">Otomatik ilerleme acik mi.</param>
+    public DonanSaniyeAdim Step(float t, bool pressed, bool auto, DonanSaniyeAyar ayar)
+    {
+        float guard = Math.Max(0f, ayar.skipAfter);
+        if (!Armed && t - lastEdge >= guard) Armed = true;
+        if (pressed)
+        {
+            if (!Armed) lastEdge = t; // dovusten tasan basis: sayilmaz, sessizlik yeniden baslar
+            else if (lastAccepted < 0f || t - lastAccepted >= guard)
+            {
+                if (TextComplete(t, ayar)) return DonanSaniyeAdim.Kapat;
+                TextForced = true;
+                lastAccepted = t;
+                return DonanSaniyeAdim.MetniTamamla;
+            }
+        }
+        return auto && t >= DonanSaniyeRules.AutoHold(ayar) ? DonanSaniyeAdim.SureDoldu : DonanSaniyeAdim.Yok;
+    }
+}
+
+/// <summary>
+/// K60: "ogrenildi" esikleri, an basina: o anin tehdidine karsi dovuste verilen dogru karsilik sayisi (hangi olgunun
+/// sayildigi anin kendi "Dene" alistirmasindan gelir: DonanSaniyeRules.SuccessCounts). KULLANICI ONAYI BEKLIYOR: karar
+/// (2026-12-08) kesin sayilari secmedi. Buradaki degerler guvenli oneridir: ayni mekanigin "Dene" hedefiyle ayni sayi.
+/// Tek yer burasidir; 0 = bu anin basari olgusu yok (ogrenildi sayilamaz).
+/// </summary>
+public static class DonanSaniyeOgrenmeEsik
+{
+    public const int Er = 3;        // Er'in darbesini Parry / Kusursuz Parry
+    public const int Atilgan = 2;   // Atilganin mermisini saptirip isabet ettirme
+    public const int Buyucu = 2;    // Buyucunun buyusunu saptirip isabet ettirme
+    public const int Kor = 2;       // Kor'un patlamasindan Dash ile cikma
+    public const int Kizil = 2;     // Parry'lenmez yakin darbeden Dash
+    public const int Nisanci = 2;   // Nisancinin atisindan kacma ya da saptirma
+    public const int Suikastci = 2; // Suikastcinin atilmasini Parry
+    public const int Ors = 2;       // Ors'un kizil darbesinden Dash
+    public const int Muhafiz = 1;   // Muhafizin dengesini kirma
+    public const int Muhurlu = 0;   // bilgi ani: basari olgusu yok
+
+    public static int Of(string id)
+    {
+        switch (id)
+        {
+            case DonanSaniyeRules.Er: return Er;
+            case DonanSaniyeRules.Atilgan: return Atilgan;
+            case DonanSaniyeRules.Buyucu: return Buyucu;
+            case DonanSaniyeRules.Kor: return Kor;
+            case DonanSaniyeRules.Kizil: return Kizil;
+            case DonanSaniyeRules.Nisanci: return Nisanci;
+            case DonanSaniyeRules.Suikastci: return Suikastci;
+            case DonanSaniyeRules.Ors: return Ors;
+            case DonanSaniyeRules.Muhafiz: return Muhafiz;
+            default: return 0;
+        }
+    }
 }
 
 public static class DonanSaniyeRules
 {
     /// <summary>Gosterilen anin bayragi (yeniden gostermeyi engeller; "Yeniden goster" bunu siler).</summary>
     public static string ShownFlag(string id) => "an.gosterildi:" + id;
-    /// <summary>Bilinen tehdit (eski kayit): an gosterilmeden gecildi; sayilmaz, defter satiri yazilmaz.</summary>
+    /// <summary>
+    /// An gosterilmeden kapandi; tavana sayilmaz, defter notu sessizce yazilir. Bugun yalniz ogrenilmis tehdit icin yazilir
+    /// (K60: LearnedCloses). Eski kayitta ayni bayrak "turden 8 oldurme" ile yazilmisti: o kayitlarda an kapali KALIR
+    /// (surpriz donma yok) ama ne "gosterildi" ne "ogrenildi" okunur; basari sayaci yoksa basari uydurulmaz.
+    /// </summary>
     public static string KnownFlag(string id) => "an.bilinen:" + id;
+    /// <summary>K60 "karsilasildi": bu anin tehdidi oyuncuya karsi gercekten cozuldu (savunuldu ya da isabet etti).</summary>
+    public static string EncounterFlag(string id) => "an.karsilasildi:" + id;
+    /// <summary>K60 "ogrenildi" sayaci: bu anin tehdidine karsi dovuste verilen dogru karsilik (DonanSaniyeOgrenmeEsik).</summary>
+    public static string SuccessKey(string id) => "an.basari:" + id;
+    /// <summary>
+    /// Oyuncu "Yeniden goster" dedi: ogrenilmis tehdidin ani da yeniden gosterilir (ogrenme ani sessizce kapatmaz).
+    /// "Ogrenildi" bilgisi silinmez; yalniz otomatik kapatma durur.
+    /// </summary>
+    public const string ReteachFlag = "an.yeniden";
     /// <summary>Defterdeki kenar notunun sayaci (PediaGate.Moment). Silinmez: yazilan satir defterde kalir.</summary>
     public static string LineKey(string id) => "an:" + id;
     /// <summary>Gosterilen an sayisi (tavan).</summary>
@@ -169,17 +285,160 @@ public static class DonanSaniyeRules
         return t.age >= ayar.minAge && t.timeToHit >= ayar.minTimeLeft;
     }
 
-    /// <summary>Bu an artik gosterilmez mi (gosterildi ya da bilinen sayildi).</summary>
+    /// <summary>Bu an artik kendiliginden gosterilmez mi (gosterildi ya da gosterilmeden kapandi).</summary>
     public static bool Done(DonanSaniyeAn a, TempoPediaSaveState s)
     {
         return a == null || (s != null && (s.HasFlag(ShownFlag(a.id)) || s.HasFlag(KnownFlag(a.id))));
     }
 
-    /// <summary>Eski kayit: bu turden yeterince olduren oyuncu tehdidi zaten biliyor.</summary>
-    public static bool Known(DonanSaniyeAn a, TempoPediaSaveState s, DonanSaniyeAyar ayar)
+    // ---------------------------------------------------------------- K60: karsilasildi / gosterildi / ogrenildi
+
+    /// <summary>Sayfasi bu olan an (her sayfada en cok bir an vardir); yoksa null.</summary>
+    public static DonanSaniyeAn ForPage(string pageId)
     {
-        if (a == null || s == null || string.IsNullOrEmpty(a.enemyKey) || ayar.knownKills <= 0) return false;
-        return s.Count(PediaRules.KillKey(a.enemyKey)) >= ayar.knownKills;
+        if (string.IsNullOrEmpty(pageId)) return null;
+        foreach (DonanSaniyeAn a in Anlar)
+            if (a.pageId == pageId) return a;
+        return null;
+    }
+
+    /// <summary>
+    /// "Karsilasildi": oyuncu bu tehdidi gordu. Kanit: tehdidin cozulmesi (EncounterFlag), anin gosterilmesi ya da
+    /// gosterilmeden kapanmasi, turun defterde gorulmus ya da oldurulmus olmasi (eski kayit dahil; oldurme yalniz bunu
+    /// kanitlar), Muhurlu elit icin ilk muhurlu elitin gorulmesi. Ogrenmeyi GOSTERMEZ.
+    /// </summary>
+    public static bool Encountered(DonanSaniyeAn a, TempoPediaSaveState s)
+    {
+        if (a == null || s == null) return false;
+        if (s.HasFlag(EncounterFlag(a.id)) || s.HasFlag(ShownFlag(a.id)) || s.HasFlag(KnownFlag(a.id))) return true;
+        if (a.needSealed) return s.HasFlag(PediaRules.SealedEliteFlag);
+        return !string.IsNullOrEmpty(a.enemyKey)
+               && (s.HasFlag(PediaRules.SeenFlag(a.enemyKey)) || s.Count(PediaRules.KillKey(a.enemyKey)) > 0);
+    }
+
+    /// <summary>"Gosterildi": an dovuste oyuncunun onunde oynadi (atlanmis olsa da). Ogrenmeyi GOSTERMEZ.</summary>
+    public static bool Shown(DonanSaniyeAn a, TempoPediaSaveState s)
+    {
+        return a != null && s != null && s.HasFlag(ShownFlag(a.id));
+    }
+
+    /// <summary>Bu anin tehdidine karsi dovuste verilen dogru karsilik sayisi.</summary>
+    public static int Successes(DonanSaniyeAn a, TempoPediaSaveState s)
+    {
+        return a != null && s != null ? s.Count(SuccessKey(a.id)) : 0;
+    }
+
+    /// <summary>Anin "ogrenildi" esigi; basari olgusu tanimli degilse (Dene'siz an) 0.</summary>
+    public static int LearnThreshold(DonanSaniyeAn a)
+    {
+        if (a == null || TempoPediaCatalog.Trial(a.trialId) == null) return 0;
+        return Math.Max(0, DonanSaniyeOgrenmeEsik.Of(a.id));
+    }
+
+    /// <summary>
+    /// "Ogrenildi": oyuncu bu tehdide karsi dogru karsiligi dovuste esik kadar verdi. Oldurme sayisi, anin gosterilmesi
+    /// ya da "Dene"nin bitirilmesi tek basina ogrenildi URETMEZ.
+    /// </summary>
+    public static bool Learned(DonanSaniyeAn a, TempoPediaSaveState s)
+    {
+        int need = LearnThreshold(a);
+        return need > 0 && Successes(a, s) >= need;
+    }
+
+    /// <summary>
+    /// Sayac anahtari (PediaRules.Key*) bu anin dogru karsiligi mi: anin kendi "Dene" alistirmasinin saydigi olgular
+    /// (tek tanim; Er: Parry/Kusursuz, Kor: alandan Dash, Kizil ve Ors: kizildan Dash, Muhafiz: denge kirma...).
+    /// </summary>
+    public static bool SuccessCounts(DonanSaniyeAn a, string key)
+    {
+        return a != null && !string.IsNullOrEmpty(key) && PediaRules.TrialCounts(TempoPediaCatalog.Trial(a.trialId), key);
+    }
+
+    /// <summary>
+    /// Gosterilmemis an ogrenme yuzunden sessizce kapanir mi: tehdit ogrenilmis ve oyuncu "Yeniden goster" dememis.
+    /// (Eski "turden 8 oldurme" kuralinin yerine: oldurmek dogru savunmayi ogrenmek degildir.)
+    /// </summary>
+    public static bool LearnedCloses(DonanSaniyeAn a, TempoPediaSaveState s)
+    {
+        return Learned(a, s) && !s.HasFlag(ReteachFlag);
+    }
+
+    /// <summary>Tehdit bilgisi olmayan olgu (denge kirma gibi) yalniz tehdit sekli sarti olmayan, turu belli ana islenir.</summary>
+    private static bool MatchesOwnerOnly(DonanSaniyeAn a, DonanSaniyeTehdit t)
+    {
+        return a != null && !string.IsNullOrEmpty(a.enemyKey) && a.enemyKey == t.ownerKey && !a.needUnparryable
+               && !a.needParryable && !a.needProjectile && !a.needArea && !a.needSealed;
+    }
+
+    /// <summary>
+    /// Dovuste cozulen gercek bir olgunun anlara islenmesi (TempoPediaBook cagirir; ilerlemeye sayilan gercek dusman,
+    /// kukla ve yanki degil). Tehdide uyan HER an "karsilasildi" olur; olgunun sayac anahtari (key / key2: ayni olgunun
+    /// ikinci okunusu, ornegin dodge + dodge.red) anin dogru karsiligiysa basari sayaci BIR artar. autoClosed: otomatik
+    /// egitim bu oyuncu icin artik calismiyor (tavanlar doldu ya da ayar kapali): o zaman sonradan karsilasilan tehdidin
+    /// notu deftere yazilir (istege bagli yardim: sayfa ve "Dene"); an gosterilmis sayilmaz, tavana sayilmaz.
+    /// Dondurur: kayitta bir sey degisti mi.
+    /// </summary>
+    public static bool NoteFact(TempoPediaSaveState s, IList<DonanSaniyeAn> anlar, DonanSaniyeTehdit t, bool hasThreat,
+        string key, string key2, bool autoClosed)
+    {
+        if (s == null || anlar == null || string.IsNullOrEmpty(t.ownerKey)) return false;
+        bool changed = false;
+        foreach (DonanSaniyeAn a in anlar)
+        {
+            if (!(hasThreat ? Matches(a, t) : MatchesOwnerOnly(a, t))) continue;
+            changed |= s.SetFlag(EncounterFlag(a.id));
+            if (SuccessCounts(a, key) || SuccessCounts(a, key2))
+            {
+                s.Add(SuccessKey(a.id));
+                changed = true;
+            }
+            if (autoClosed && s.Count(LineKey(a.id)) < 1)
+            {
+                s.Raise(LineKey(a.id), 1);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /// <summary>Defter sayfasinda uc durum satiri gorunur mu: not yazildiysa, an gosterildiyse ya da tehdit ogrenildiyse.</summary>
+    public static bool StatusVisible(DonanSaniyeAn a, TempoPediaSaveState s)
+    {
+        return a != null && s != null && (s.Count(LineKey(a.id)) >= 1 || Shown(a, s) || Learned(a, s));
+    }
+
+    /// <summary>Defter sayfasindaki durum satiri: uc bilgi ayri okunur (oyuncuya gorunen metin).</summary>
+    public static string StatusLine(DonanSaniyeAn a, TempoPediaSaveState s)
+    {
+        if (a == null) return string.Empty;
+        string text = "Donan saniye: " + (Encountered(a, s) ? "karşılaşıldı" : "karşılaşılmadı")
+                      + " · " + (Shown(a, s) ? "gösterildi" : "gösterilmedi");
+        int need = LearnThreshold(a);
+        if (need <= 0) return text;
+        return text + " · " + (Learned(a, s) ? "öğrenildi" : "öğrenilmedi")
+               + "  (dövüşte doğru karşılık " + Math.Min(Successes(a, s), need) + " / " + need + ")";
+    }
+
+    // ---------------------------------------------------------------- K59: yazi ve otomatik sure
+
+    /// <summary>Notun yazilan orani 0..1 (harf harf; ayni sayilar: 0,3 sn sonra baslar, 0,55 sn surer).</summary>
+    public static float TypeProgress(float t, DonanSaniyeAyar ayar)
+    {
+        if (ayar.typeSeconds <= 0f) return t >= ayar.typeStart ? 1f : 0f;
+        return Math.Max(0f, Math.Min(1f, (t - ayar.typeStart) / ayar.typeSeconds));
+    }
+
+    /// <summary>Otomatik ilerlemede anin suresi (gercek saniye): mevcut kural, en az 0,6.</summary>
+    public static float AutoHold(DonanSaniyeAyar ayar) => Math.Max(0.6f, ayar.holdSeconds);
+
+    /// <summary>
+    /// Otomatik egitim bu oyuncu icin bitti mi (kalici tavanlar): "ilk kosular" gecti ya da toplam an tavani doldu.
+    /// Kosu tavani ve iki an arasi sure gecicidir, buraya girmez.
+    /// </summary>
+    public static bool AutoExhausted(TempoPediaSaveState s, DonanSaniyeAyar ayar, int runsPlayed)
+    {
+        if (s == null) return false;
+        return RunsCounted(s, runsPlayed) >= Math.Max(1, ayar.maxRuns) || s.Count(ShownCount) >= Math.Max(0, ayar.maxMoments);
     }
 
     /// <summary>
@@ -190,14 +449,13 @@ public static class DonanSaniyeRules
         float secondsSinceLast)
     {
         if (!enabled || s == null) return false;
-        if (RunsCounted(s, runsPlayed) >= Math.Max(1, ayar.maxRuns)) return false;
-        if (s.Count(ShownCount) >= Math.Max(0, ayar.maxMoments)) return false;
+        if (AutoExhausted(s, ayar, runsPlayed)) return false;
         if (shownThisRun >= Math.Max(0, ayar.perRunCap)) return false;
         return secondsSinceLast < 0f || secondsSinceLast >= ayar.minGapSeconds;
     }
 
     /// <summary>
-    /// Tehdide uyan, henuz gosterilmemis en ozel an (esitse listedeki sira). Bilinen tehdit (eski kayit) null doner;
+    /// Tehdide uyan, henuz gosterilmemis en ozel an (esitse listedeki sira). Ogrenilmis tehdit (K60) null doner;
     /// cagiran onu MarkKnown ile kapatir (KnownMatch).
     /// </summary>
     public static DonanSaniyeAn Pick(IList<DonanSaniyeAn> anlar, DonanSaniyeTehdit t, TempoPediaSaveState s, DonanSaniyeAyar ayar)
@@ -211,18 +469,18 @@ public static class DonanSaniyeRules
         }
         // En ozel an zaten gosterildiyse daha genel olana dusulmez: Muhurlu elitin kizil darbesi, Muhurlu ani bittikten
         // sonra da kizil anini tetiklemez (uyan tek an en ozel olandir; tehdit onun konusudur).
-        if (best == null || Done(best, s) || Known(best, s, ayar)) return null;
+        if (best == null || Done(best, s) || LearnedCloses(best, s)) return null;
         return best;
     }
 
-    /// <summary>Tehdide uyan en ozel an bilinen (eski kayit) ve henuz kapanmamissa onu dondurur.</summary>
+    /// <summary>Tehdide uyan en ozel an ogrenilmis (K60) ve henuz kapanmamissa onu dondurur.</summary>
     public static DonanSaniyeAn KnownMatch(IList<DonanSaniyeAn> anlar, DonanSaniyeTehdit t, TempoPediaSaveState s, DonanSaniyeAyar ayar)
     {
         DonanSaniyeAn best = null;
         if (anlar == null) return null;
         foreach (DonanSaniyeAn a in anlar)
             if (Matches(a, t) && (best == null || a.Specificity > best.Specificity)) best = a;
-        return best != null && !Done(best, s) && Known(best, s, ayar) ? best : null;
+        return best != null && !Done(best, s) && LearnedCloses(best, s) ? best : null;
     }
 
     /// <summary>Gosterilen ani yazar: bayrak, tavan sayaci, defterdeki kenar notu. Ikinci cagri bir sey degistirmez.</summary>
@@ -234,7 +492,7 @@ public static class DonanSaniyeRules
         return true;
     }
 
-    /// <summary>Bilinen tehdit: an kapanir, tavana sayilmaz; defter satiri yine yazilir (oyuncu onu biliyor).</summary>
+    /// <summary>Ogrenilmis tehdit: an gosterilmeden kapanir, tavana sayilmaz; defter satiri yine yazilir.</summary>
     public static bool MarkKnown(TempoPediaSaveState s, DonanSaniyeAn a)
     {
         if (s == null || a == null || Done(a, s)) return false;
@@ -244,8 +502,10 @@ public static class DonanSaniyeRules
     }
 
     /// <summary>
-    /// "Yeniden goster" (Ayarlar): gosterilen ve bilinen bayraklari ile tavan sayaci silinir, "ilk kosular" yeniden baslar
-    /// (taban o anki kosu sayisi olur). Defterdeki kenar notlari kalir (yazilmis satir silinmez). Silinen an sayisini dondurur.
+    /// "Yeniden goster" (Ayarlar): gosterilen ve gosterilmeden kapanan bayraklari ile tavan sayaci silinir, "ilk kosular"
+    /// yeniden baslar (taban o anki kosu sayisi olur). Defterdeki kenar notlari, "karsilasildi" bilgisi ve basari sayaclari
+    /// kalir (yasanmis sey silinmez); ogrenilmis tehdidin ani da yeniden gosterilsin diye ReteachFlag yazilir.
+    /// Silinen an sayisini dondurur.
     /// </summary>
     public static int ResetShown(TempoPediaSaveState s, int runsPlayed)
     {
@@ -255,6 +515,7 @@ public static class DonanSaniyeRules
                                                      || f.StartsWith("an.bilinen:", StringComparison.Ordinal)));
         s.counts.RemoveAll(c => c != null && (c.id == ShownCount || c.id == RunBase));
         if (runsPlayed > 0) s.Add(RunBase, runsPlayed);
+        s.SetFlag(ReteachFlag);
         return n;
     }
 

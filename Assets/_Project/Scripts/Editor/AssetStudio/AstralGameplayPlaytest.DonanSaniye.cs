@@ -11,10 +11,13 @@ using Object = UnityEngine.Object;
 
 /// <summary>
 /// Hat 3B (-tbDonanSaniye; Docs/design/donan-saniye.md): donan saniye oyunda. Hub'da an yok; kosunun ilk odasinda gercek bir
-/// tehdit ilk uyarisini verince an kendiliginden baslar, oyun zamani durur (Time.time ilerlemez), kart ve halka ekranda;
-/// sure dolunca kendiliginden biter, zaman cozulerek doner, an deftere yazilir ve bir daha gelmez. Bir tus ve Esc ani atlar
-/// (Esc duraklatma menusunu acmaz). Ayardan kapaliyken tehditler gelir ama an gelmez; acilinca yine gelir. Hub'da defter
-/// sayfasinda kenar notu yazili, "Dene" acik; butun yeni alistirmalarin yankisi dogar. Goruntuler: anaoyun/donan_saniye_*.
+/// tehdit ilk uyarisini verince an kendiliginden baslar, oyun zamani durur (Time.time ilerlemez), kart ve halka ekranda.
+/// K59 (2026-12-08): ilerleme varsayilan ELLE: an sure dolunca kapanmaz; yazi surerken ilk girdi yaziyi tamamlar, sonraki
+/// ayri girdi kapatir; an acilirken basili duran girdi saymaz. Otomatik ilerleme (ayar) secilince sure dolunca kendiliginden
+/// biter. Kapaninca zaman cozulerek doner, an deftere yazilir ve bir daha gelmez. Esc ani hemen kapatir (duraklatma menusunu
+/// acmaz). Ayardan kapaliyken tehditler gelir ama an gelmez; acilinca yine gelir. K60: oldurme sayisi "ogrenildi" uretmez,
+/// gercek tehdide karsi dogru karsilik uretir; uc bilgi ayri okunur. Hub'da defter sayfasinda kenar notu ve durum satiri
+/// yazili, "Dene" acik; butun yeni alistirmalarin yankisi dogar. Goruntuler: anaoyun/donan_saniye_*.
 /// </summary>
 public static partial class AstralGameplayPlaytest
 {
@@ -32,6 +35,24 @@ public static partial class AstralGameplayPlaytest
         dsThaw.Add(GamePause.IsPaused ? 0f : Time.timeScale);
     }
 
+    private const string DsAutoKey = "TempoBlade.DonanSaniyeOtomatik";
+    private static bool dsAutoHad, dsAutoWas;
+
+    /// <summary>K59 ayarini senaryodan onceki haline dondurur (editorun PlayerPrefs'i oyuncununkiyle ortak olabilir).</summary>
+    private static void DsRestoreAuto()
+    {
+        if (dsAutoHad) TempoSettings.DonanSaniyeOtomatik = dsAutoWas;
+        else PlayerPrefs.DeleteKey(DsAutoKey);
+    }
+
+    /// <summary>En az bu kadar gercek saniye VE bu kadar kare bekler (yuklu makinede sanal tusun birakildigindan emin olmak icin).</summary>
+    private static IEnumerator DsWait(double seconds, int frames)
+    {
+        double until = EditorApplication.timeSinceStartup + seconds;
+        int frame = Time.frameCount + frames;
+        while (EditorApplication.timeSinceStartup < until || Time.frameCount < frame) yield return null;
+    }
+
     private static IEnumerator DonanSaniyeScenario()
     {
         report["schema"] = "tb.donan-saniye/1";
@@ -46,6 +67,12 @@ public static partial class AstralGameplayPlaytest
         report["ds:ayarOnceden"] = PlayerPrefs.HasKey("TempoBlade.DonanSaniye") ? (object)TempoSettings.DonanSaniye : "yok (varsayilan)";
         Check("ds:ayarVarsayilanAcik", PlayerPrefs.HasKey("TempoBlade.DonanSaniye") || TempoSettings.DonanSaniye);
         TempoSettings.DonanSaniye = true;
+        // K59: ilerleme ayari hic yazilmamissa varsayilan ELLE'dir. Onceki deger sonda geri yuklenir.
+        dsAutoHad = PlayerPrefs.HasKey(DsAutoKey);
+        dsAutoWas = TempoSettings.DonanSaniyeOtomatik;
+        report["ds:ilerlemeOnceden"] = dsAutoHad ? (dsAutoWas ? "otomatik" : "elle") : "yok (varsayilan)";
+        PlayerPrefs.DeleteKey(DsAutoKey);
+        Check("ds:ilerlemeVarsayilanElle", !TempoSettings.DonanSaniyeOtomatik);
         DonanSaniye.Started -= DsOnStart;
         DonanSaniye.Started += DsOnStart;
         DonanSaniye.Finished -= DsOnFinish;
@@ -76,7 +103,12 @@ public static partial class AstralGameplayPlaytest
         report["ds:durumlar"] = string.Join(" | ", durumlar);
         Check("ds:dogalTetik", DonanSaniye.Active, DonanSaniye.Active ? DonanSaniye.LastId
             : "dusman " + EnemyBase.ActiveEnemies.Count + ", tehdit " + OpenThreatCount() + ", durum " + DonanSaniye.Durum);
-        if (!DonanSaniye.Active) yield break;
+        if (!DonanSaniye.Active)
+        {
+            DsRestoreAuto();
+            yield break;
+        }
+        Check("ds:elle:varsayilanIleAcildi", !DonanSaniye.AutoAdvance);
         string first = DonanSaniye.Current.id;
         report["ds:ilkAn"] = first;
         Check("ds:ilkAnIlkOdadan", new[] { DonanSaniyeRules.Er, DonanSaniyeRules.Atilgan, DonanSaniyeRules.Buyucu, DonanSaniyeRules.Kor,
@@ -89,11 +121,14 @@ public static partial class AstralGameplayPlaytest
         Check("ds:kartVeHalkaGorunur", DonanSaniye.ViewVisible);
         Check("ds:tehditAcik", OpenThreatCount() > 0, OpenThreatCount());
         yield return DsShot("donan_saniye_01_" + first);
-        yield return Until(() => !DonanSaniye.Active, 8);
-        Check("ds:kendiligindenBiter", !DonanSaniye.Active && dsFinished.Count == 1 && !dsFinished[0].skipped,
+        // K59 elle ilerleme: otomatik sure (2,8 sn) coktan dolsa da an kapanmaz, oyun durmus kalir; yazi tamamdir.
+        yield return Seconds(DonanSaniye.Ayar.holdSeconds + 0.8);
+        Check("ds:elle:sureDolsaDaKapanmaz", DonanSaniye.Active && dsFinished.Count == 0 && GamePause.IsPaused && DonanSaniye.ViewVisible);
+        Check("ds:elle:yaziKendiSuresindeTamam", DonanSaniye.TextComplete);
+        AstralSliceInputRig.Tap(Key.Space);
+        yield return Until(() => !DonanSaniye.Active, 3);
+        Check("ds:elle:yaziTamamkenTekGirdiKapatir", !DonanSaniye.Active && dsFinished.Count == 1 && dsFinished[0].skipped,
             DonanSaniye.LastRealSeconds.ToString("F2"));
-        Check("ds:sureYaklasikTutar", DonanSaniye.LastRealSeconds >= DonanSaniye.Ayar.holdSeconds - 0.1f
-            && DonanSaniye.LastRealSeconds <= DonanSaniye.Ayar.holdSeconds + 2.0f, DonanSaniye.LastRealSeconds.ToString("F2"));
         float thaw = dsThaw.Count > 0 ? dsThaw[0] : -1f;
         report["ds:cozulmeHizi"] = thaw;
         Check("ds:zamanCozulerekDoner", thaw > 0f && thaw < 1f, thaw);
@@ -112,17 +147,50 @@ public static partial class AstralGameplayPlaytest
         DonanSaniye.Ayar.minGapSeconds = 0f;
         DonanSaniye.Ayar.perRunCap = 99;
 
-        // 2) Tusla atlama: siradaki an (dogal; gelmezse elle) yarim saniye sonra Bosluk ile atlanir.
+        // 2) K59 iki adim: siradaki an (dogal; gelmezse elle). Yazi suresi uzatilir ki "yazi suruyor" durumu kare hizindan
+        // bagimsiz olsun: ilk Bosluk yaziyi tamamlar (an surer), sonraki AYRI Bosluk kapatir.
+        DonanSaniye.Ayar.typeSeconds = 600f;
         yield return DsWaitMoment(20f, null);
         if (!DonanSaniye.Active) ForceMoment(DonanSaniyeRules.Kizil);
         Check("ds:ikinciAnFarkli", DonanSaniye.Active && DonanSaniye.Current.id != first, DonanSaniye.Current?.id);
         report["ds:ikinciAn"] = DonanSaniye.Current?.id;
-        yield return Seconds(0.6);
+        yield return DsWait(0.8, 8);
+        Check("ds:elle:yaziSuruyor", DonanSaniye.Active && !DonanSaniye.TextComplete);
         AstralSliceInputRig.Tap(Key.Space);
-        yield return Until(() => !DonanSaniye.Active, 2);
-        Check("ds:tuslaAtlanir", !DonanSaniye.Active && DonanSaniye.LastSkipped && DonanSaniye.LastRealSeconds < 1.5f,
-            DonanSaniye.LastRealSeconds.ToString("F2"));
+        yield return Until(() => DonanSaniye.TextComplete || !DonanSaniye.Active, 3);
+        Check("ds:elle:ilkGirdiYaziyiTamamlar", DonanSaniye.Active && DonanSaniye.TextComplete);
+        yield return DsWait(0.8, 8);
+        Check("ds:elle:ilkGirdiKapatmaz", DonanSaniye.Active && GamePause.IsPaused);
+        AstralSliceInputRig.Tap(Key.Space);
+        yield return Until(() => !DonanSaniye.Active, 3);
+        Check("ds:elle:ikinciAyriGirdiKapatir", !DonanSaniye.Active && DonanSaniye.LastSkipped, DonanSaniye.LastRealSeconds.ToString("F2"));
         Check("ds:atlayincaOyunSurer", !GamePause.IsPaused);
+
+        // 2b) K59 basili girdi: saldiri tusu (sol fare) an ACILIRKEN basiliysa o basis ne tamamlar ne kapatir; birakilip
+        // yeniden basilmasi gerekir. Araya dogal an girmesin diye ayar kapatilir (elle baslatma ayara bakmaz).
+        TempoSettings.DonanSaniye = false;
+        yield return DsWait(0.5, 8);
+        if (DonanSaniye.Active) DonanSaniye.Skip();
+        yield return DsWait(0.2, 4);
+        AstralSliceInputRig.ClickLeft(1000000);
+        yield return DsWait(0.3, 6); // basis kenari an acilmadan once gecsin
+        ForceMoment(DonanSaniyeRules.Suikastci);
+        bool heldAtOpen = DonanSaniye.Active;
+        yield return DsWait(1.2, 10);
+        Check("ds:elle:basiliGirdiTamamlamazKapatmaz", heldAtOpen && DonanSaniye.Active && !DonanSaniye.TextComplete);
+        AstralSliceInputRig.ReleaseAll();
+        yield return DsWait(0.4, 8);
+        Check("ds:elle:birakmakIlerletmez", DonanSaniye.Active && !DonanSaniye.TextComplete);
+        AstralSliceInputRig.ClickLeft();
+        yield return Until(() => DonanSaniye.TextComplete || !DonanSaniye.Active, 3);
+        Check("ds:elle:birakipBasincaTamamlar", DonanSaniye.Active && DonanSaniye.TextComplete);
+        yield return DsWait(0.8, 8);
+        AstralSliceInputRig.ClickLeft();
+        yield return Until(() => !DonanSaniye.Active, 3);
+        Check("ds:elle:yenidenBasincaKapatir", !DonanSaniye.Active && DonanSaniye.LastSkipped);
+        AstralSliceInputRig.ReleaseAll();
+        DonanSaniye.Ayar.typeSeconds = DonanSaniyeAyar.Default.typeSeconds;
+        TempoSettings.DonanSaniye = true;
 
         // 3) Esc atlar, duraklatma menusu acilmaz.
         yield return Seconds(0.5);
@@ -162,9 +230,28 @@ public static partial class AstralGameplayPlaytest
         }
         yield return Seconds(0.3);
 
-        // 5) Bir tehdit turu icin butun anlar elle: her biri gorunur, biter, deftere yazilir (gorunum her konumda kurulur).
-        DonanSaniye.Ayar.holdSeconds = 0.8f;
+        // 4b) K59 otomatik ilerleme (istege bagli ayar): an okuma suresi dolunca kendiliginden biter; sure ayni (2,8 sn).
         TempoSettings.DonanSaniye = false; // elle baslatilan anlarin arasina dogal an girmesin (PlayForTest ayara bakmaz)
+        yield return DsWait(0.4, 6);
+        if (DonanSaniye.Active) DonanSaniye.Skip();
+        yield return DsWait(0.2, 4);
+        TempoSettings.DonanSaniyeOtomatik = true;
+        int finishedBefore = dsFinished.Count;
+        ForceMoment(DonanSaniyeRules.Kizil);
+        Check("ds:otomatik:ayarlaAcildi", DonanSaniye.Active && DonanSaniye.AutoAdvance);
+        yield return Until(() => !DonanSaniye.Active, 8);
+        Check("ds:otomatik:kendiligindenBiter", !DonanSaniye.Active && dsFinished.Count == finishedBefore + 1
+            && !dsFinished[dsFinished.Count - 1].skipped, DonanSaniye.LastRealSeconds.ToString("F2"));
+        Check("ds:otomatik:sureYaklasikTutar", DonanSaniye.LastRealSeconds >= DonanSaniye.Ayar.holdSeconds - 0.1f
+            && DonanSaniye.LastRealSeconds <= DonanSaniye.Ayar.holdSeconds + 2.0f, DonanSaniye.LastRealSeconds.ToString("F2"));
+        yield return Seconds(0.8);
+
+        // 4c) K60: oldurme ogretmez, gercek tehdide karsi dogru karsilik ogretir; uc bilgi ayri okunur.
+        yield return DsOgrenme(s);
+
+        // 5) Bir tehdit turu icin butun anlar elle: her biri gorunur, biter, deftere yazilir (gorunum her konumda kurulur).
+        // Otomatik ilerleme acik kalir: on an da kendi suresinde kapanir.
+        DonanSaniye.Ayar.holdSeconds = 0.8f;
         foreach (DonanSaniyeAn a in DonanSaniyeRules.Anlar)
         {
             ForceMoment(a.id);
@@ -175,6 +262,7 @@ public static partial class AstralGameplayPlaytest
         }
         DonanSaniye.Ayar = DonanSaniyeAyar.Default;
         TempoSettings.DonanSaniye = true;
+        TempoSettings.DonanSaniyeOtomatik = false;
         keepAlive = false;
 
         // 6) Hub: defter sayfasi kenar notunu gosterir, "Dene" acik; yeni alistirmalarin yankisi dogar.
@@ -187,6 +275,9 @@ public static partial class AstralGameplayPlaytest
         int openLines = page1.lines.Count(l => PediaRules.LineOpen(page1, l, s, TempoPediaBook.Tuning));
         Check("ds:panelNotuCizer", TempoPediaPanel.ShownLines == openLines && openLines >= 2, TempoPediaPanel.ShownLines + "/" + openLines);
         Check("ds:panelDeneVar", !string.IsNullOrEmpty(TempoPediaPanel.TrialButtonLabel), TempoPediaPanel.TrialButtonLabel);
+        // K60: sayfa uc bilgiyi ayri yazar; bu an gosterildi (5. adimda), satir kurallarin urettigiyle ayni.
+        Check("ds:k60:panelDurumSatiri", TempoPediaPanel.MomentStatus != null && TempoPediaPanel.MomentStatus == DonanSaniyeRules.StatusLine(a1, s)
+            && TempoPediaPanel.MomentStatus.Contains("gösterildi"), TempoPediaPanel.MomentStatus);
         GameObject panelRoot = TempoPediaPanel.Root;
         yield return DsShotCanvas(panelRoot != null ? panelRoot.GetComponent<Canvas>() : null, "donan_saniye_03_defter_" + first);
         TempoPediaPanel.Close();
@@ -211,7 +302,62 @@ public static partial class AstralGameplayPlaytest
         report["ds:anlar"] = dsStarted.ToList();
         DonanSaniye.Started -= DsOnStart;
         DonanSaniye.Finished -= DsOnFinish;
+        DsRestoreAuto();
         Check("senaryoBitti", true);
+    }
+
+    /// <summary>
+    /// K60: sahnedeki gercek bir Er uzerinde. Oldurme sayaci ne kadar yuksek olursa olsun an "ogrenildi" olmaz ve kapanmaz;
+    /// Er'in (sentetik, hemen cozulen) Parry'lenir tehdidine Parry olgusu esik kadar gelince "ogrenildi" olur, "gosterildi"
+    /// olmadan. Tehditsiz Parry olgusu sayilmaz. Defter durumu (sayac ve bayraklar) sonda aynen geri yuklenir.
+    /// </summary>
+    private static IEnumerator DsOgrenme(TempoPediaSaveState s)
+    {
+        DonanSaniyeAn er = DonanSaniyeRules.Get(DonanSaniyeRules.Er);
+        EnemyBase owner = Living().FirstOrDefault(e => e.IsAlive && TempoPediaBook.KeyOf(e) == er.enemyKey);
+        Check("ds:k60:erSahnede", owner != null, string.Join(",", Living().Select(e => TempoPediaBook.KeyOf(e) ?? "?")));
+        if (owner == null) yield break;
+        string snapshot = JsonUtility.ToJson(s);
+        var tehdit = new DonanSaniyeTehdit { ownerKey = er.enemyKey, parryable = true, age = 1f, timeToHit = 1f };
+
+        // Temiz zemin: bu anin bayraklari ve basari sayaci yok, "Yeniden goster" isareti yok; yalniz cok oldurme var.
+        s.flags.RemoveAll(f => f == DonanSaniyeRules.ShownFlag(er.id) || f == DonanSaniyeRules.KnownFlag(er.id)
+                               || f == DonanSaniyeRules.EncounterFlag(er.id) || f == DonanSaniyeRules.ReteachFlag);
+        s.counts.RemoveAll(c => c != null && c.id == DonanSaniyeRules.SuccessKey(er.id));
+        s.Raise(PediaRules.KillKey(er.enemyKey), 200);
+        Check("ds:k60:oldurmeOgretmez", !DonanSaniyeRules.Learned(er, s) && DonanSaniyeRules.Encountered(er, s) && !DonanSaniyeRules.Shown(er, s),
+            s.Count(PediaRules.KillKey(er.enemyKey)));
+        Check("ds:k60:oldurmeAniKapatmaz", DonanSaniyeRules.Pick(DonanSaniyeRules.Anlar, tehdit, s, DonanSaniye.Ayar)?.id == er.id
+            && DonanSaniyeRules.KnownMatch(DonanSaniyeRules.Anlar, tehdit, s, DonanSaniye.Ayar) == null);
+
+        int ownerId = ThreatBridge.EntityId(owner);
+        ThreatQuality quality = ThreatBridge.QualityOf(owner);
+        CombatCore.Publish(CombatFactKind.Parry, CombatCore.Facts.NewRoot(), 0f, 0, ownerId, quality, owner);
+        Check("ds:k60:tehditsizParrySayilmaz", DonanSaniyeRules.Successes(er, s) == 0, DonanSaniyeRules.Successes(er, s));
+
+        int need = DonanSaniyeRules.LearnThreshold(er);
+        report["ds:k60:erEsigi"] = need;
+        for (int i = 0; i < need; i++)
+        {
+            float now = CombatCore.Now;
+            int id = CombatCore.Threats.Issue(ThreatInfo.Melee(ownerId, ThreatWeight.Light, quality, "ds.k60"), now, now + 0.4f);
+            CombatCore.Threats.Defend(id, ThreatOutcome.Parried, now);
+            CombatCore.Publish(CombatFactKind.Parry, CombatCore.Facts.NewRoot(), 0f, id, ownerId, quality, owner);
+            if (i == 0)
+                Check("ds:k60:basariOlgusuSayilir", DonanSaniyeRules.Successes(er, s) == 1 && (need == 1 || !DonanSaniyeRules.Learned(er, s)),
+                    DonanSaniyeRules.Successes(er, s));
+            yield return null;
+        }
+        Check("ds:k60:mekanikBasariOgretir", need > 0 && DonanSaniyeRules.Learned(er, s), DonanSaniyeRules.Successes(er, s) + "/" + need);
+        Check("ds:k60:ucDurumAyri", DonanSaniyeRules.Encountered(er, s) && !DonanSaniyeRules.Shown(er, s) && DonanSaniyeRules.Learned(er, s),
+            DonanSaniyeRules.StatusLine(er, s));
+        Check("ds:k60:ogrenilenAnSessizKapanir", DonanSaniyeRules.Pick(DonanSaniyeRules.Anlar, tehdit, s, DonanSaniye.Ayar) == null
+            && DonanSaniyeRules.KnownMatch(DonanSaniyeRules.Anlar, tehdit, s, DonanSaniye.Ayar)?.id == er.id);
+
+        JsonUtility.FromJsonOverwrite(snapshot, s);
+        s.Ensure();
+        TempoPediaBook.NotifyChanged();
+        yield return Seconds(0.6); // sentetik Parry'nin darbe hissi (yavas akis) sonsun
     }
 
     private static int OpenThreatCount()

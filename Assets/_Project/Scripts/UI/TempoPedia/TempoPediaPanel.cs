@@ -25,6 +25,8 @@ public class TempoPediaPanel : MonoBehaviour
     public static int ShownLines => instance != null ? instance.shownLines : 0;
     public static int ShownTraces => instance != null ? instance.shownTraces : 0;
     public static string TrialButtonLabel => instance != null ? instance.trialLabel : null;
+    /// <summary>Son cizimde sayfanin donan saniye durum satiri (K60: karsilasildi / gosterildi / ogrenildi); yoksa null.</summary>
+    public static string MomentStatus => instance != null ? instance.momentStatus : null;
 
     private static readonly string[] CategoryNames = { "Düşmanlar", "Boss'lar", "Silahlar", "Mühürdarlar", "Mekanikler", "Dünya" };
 
@@ -81,6 +83,7 @@ public class TempoPediaPanel : MonoBehaviour
     private PediaPage page;
     private int shownLines, shownTraces;
     private string trialLabel;
+    private string momentStatus;
     private List<PediaPage> weaponPages;
     private readonly List<PediaPage> scratchList = new List<PediaPage>();
 
@@ -394,6 +397,7 @@ public class TempoPediaPanel : MonoBehaviour
         Clear(pageContent);
         shownLines = shownTraces = 0;
         trialLabel = null;
+        momentStatus = null;
         if (page == null || !PediaRules.PageOpen(page, S))
         {
             Para(pageContent, "Bu bölümde henüz yaşanmış bir şey yok. Ebe yalnız gördüğünü yazar.", 18f, TempoUITheme.TextDim, FontStyles.Italic);
@@ -441,7 +445,21 @@ public class TempoPediaPanel : MonoBehaviour
 
         if (page.keeper >= 0) DrawBoons(page.keeper, look);
         if (page.category == PediaCategory.Silahlar) DrawWeapon(page, look);
+        DrawMomentStatus(page);
         if (!string.IsNullOrEmpty(page.trialId)) DrawTrial(page, look);
+    }
+
+    /// <summary>
+    /// K60: sayfanin donan saniye ani icin uc ayri bilgi (karsilasildi / gosterildi / ogrenildi). Not yazilana, an
+    /// gosterilene ya da tehdit ogrenilene kadar gorunmez (ani bekleten bir hedef olmasin). Ogrenilmemis tehdidin yardimi
+    /// ayni sayfadadir: Ebe'nin notu ve altindaki "Dene".
+    /// </summary>
+    private void DrawMomentStatus(PediaPage p)
+    {
+        DonanSaniyeAn an = DonanSaniyeRules.ForPage(p.id);
+        if (an == null || !DonanSaniyeRules.StatusVisible(an, S)) return;
+        momentStatus = DonanSaniyeRules.StatusLine(an, S);
+        Para(pageContent, momentStatus, 14f, TempoUITheme.TextDim, FontStyles.Italic);
     }
 
     private string StatLine(PediaPage p)

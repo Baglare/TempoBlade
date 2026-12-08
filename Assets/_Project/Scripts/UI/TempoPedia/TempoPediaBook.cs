@@ -11,6 +11,8 @@ using UnityEngine.SceneManagement;
 ///    carpisma, Kanli Kabul, saptirma isabeti, cifte kirilma. Onsezi okumasi: OnseziSystem.Reads artisi (duyuru ayarindan bagimsiz).
 ///  - Olum: son hasar olgusunun sahibi ve hamlesi tutulur; kosu olumle bitince (EconomyManager.OnRunEnded) PediaRules.RecordDeath.
 ///  - Muhurdar ve armagan: SealBoonRun.Owned taranir. T3: TempoManager kademesi.
+///  - Donan saniye anlari (K60): cozulen gercek tehdit anini "karsilasildi" yapar; tehdide karsi dogru karsilik (anin
+///    "Dene"sinin saydigi olgu) anin basari sayacini arttirir ("ogrenildi" bundan okunur, oldurme sayisindan degil).
 /// Yeni satir yazilinca "DEFTERE YAZILDI" anı tek duyuru servisinden (CombatCallout) gecer; ayni yazi butcesi.
 /// Kayit SaveManager'in olagan kaydiyla diske gider (SaveData.pedia).
 /// </summary>
@@ -225,20 +227,62 @@ public class TempoPediaBook : MonoBehaviour
             case CombatFactKind.BalanceBroken: key = PediaRules.KeyBalanceBreak; break; // 3B: Muhafiz alistirmasi
             case CombatFactKind.DamageTaken:
             case CombatFactKind.HeavyDamageTaken:
-                if (f.depth == 0) NoteHurt(f);
+                if (f.depth == 0)
+                {
+                    NoteHurt(f);
+                    NoteMoment(f, null, null); // isabet eden tehdit de "karsilasildi" (basari degil)
+                }
                 return;
             default: return;
         }
         if (f.depth != 0 && f.kind != CombatFactKind.DoubleBreak) return; // yalniz birincil olgu (tek tehdit, tek sayi)
         Count(key, f);
         // 3B alistirmalari: Dash'in neyden kacirdigi (kizil yakin darbe ya da alan). Ayni olgunun ikinci okunusu, yeni olay degil.
+        string derived = null;
         if ((f.kind == CombatFactKind.Dodge || f.kind == CombatFactKind.LastMomentDodge) && f.threatId != 0)
         {
             ThreatRecord r = CombatCore.Threats.Get(f.threatId);
             if (r == null) return;
-            if (r.info.weight == ThreatWeight.Area) Count(PediaRules.KeyDodgeArea, f);
-            else if (!r.info.parryable && !r.info.isProjectile) Count(PediaRules.KeyDodgeRed, f);
+            if (r.info.weight == ThreatWeight.Area) derived = PediaRules.KeyDodgeArea;
+            else if (!r.info.parryable && !r.info.isProjectile) derived = PediaRules.KeyDodgeRed;
+            if (derived != null) Count(derived, f);
         }
+        if (f.depth == 0) NoteMoment(f, key, derived);
+    }
+
+    /// <summary>
+    /// K60: olguyu donan saniye anlarina isler (DonanSaniyeRules.NoteFact). Yalniz ilerlemeye sayilan gercek dusmanin
+    /// tehdidi/olgusu (kukla ve yanki KeyOf ile elenir; "Dene" surerken hic). Tehdit kimligi verilmis ama kaydi defterden
+    /// dusmusse sahip bilinmez: bir sey yazilmaz (tahmin yok). Batch gerileme kosularinda donan saniye kapaliyken
+    /// (DonanSaniye.SuppressedInBatch) defter de anlara dokunmaz: o kosularin olctugu defter durumu degismesin.
+    /// </summary>
+    private void NoteMoment(CombatFact f, string key, string key2)
+    {
+        if (DonanSaniye.SuppressedInBatch || TempoPediaTrials.Active) return;
+        ThreatRecord r = f.threatId != 0 && CombatCore.Threats != null ? CombatCore.Threats.Get(f.threatId) : null;
+        if (f.threatId != 0 && r == null) return;
+        int ownerId = r != null ? r.info.ownerId : f.enemyId;
+        if (ownerId == 0) return;
+        EnemyBase owner = null;
+        IReadOnlyList<EnemyBase> list = EnemyBase.ActiveEnemies;
+        for (int i = 0; i < list.Count; i++)
+            if (list[i] != null && ThreatBridge.EntityId(list[i]) == ownerId) { owner = list[i]; break; }
+        string ownerKey = owner != null ? KeyOf(owner) : null;
+        if (owner == null) idToKey.TryGetValue(ownerId, out ownerKey); // olen sahibin (patlayan Kor) son bilinen turu
+        if (ownerKey == null) return;
+        var t = new DonanSaniyeTehdit
+        {
+            ownerKey = ownerKey,
+            parryable = r != null && r.info.parryable,
+            projectile = r != null && r.info.isProjectile,
+            area = r != null && r.info.weight == ThreatWeight.Area,
+            sealedElite = owner != null && EliteSeal.Of(owner) != null,
+        };
+        SaveData d = SaveManager.Instance != null ? SaveManager.Instance.data : null;
+        bool autoClosed = !TempoSettings.DonanSaniye
+                          || DonanSaniyeRules.AutoExhausted(State, DonanSaniye.Ayar, d != null ? d.totalRunsPlayed : 0);
+        BeginChange();
+        EndChange(DonanSaniyeRules.NoteFact(State, DonanSaniyeRules.Anlar, t, r != null, key, key2, autoClosed));
     }
 
     /// <summary>Onsezi okumalari: sistemin kendi sayacindaki artis (sayac kosu basinda sifirlanir; dusus yeni taban olur).</summary>

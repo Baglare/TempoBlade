@@ -89,24 +89,35 @@ public static partial class Program
     }
 
     // ───────────────────────── 3B-3 ─────────────────────────
+    // K60 (kullanici karari 2026-12-08): "turden 8 oldurme = biliniyor" kurali kalkti. Oldurme yalniz "karsilasildi"
+    // kanitidir. Eski kayitta oldurmeyle kapanmis an (an.bilinen bayragi) kapali KALIR ama gosterildi/ogrenildi okunmaz.
+    // Ogrenmeyle (mekanik basari) kapanma: KararEgitimTests.
     private static void DonanBilinen()
     {
         DonanSaniyeAyar ay = DonanSaniyeAyar.Default;
+        DonanSaniyeAn er = DonanSaniyeRules.Get(DonanSaniyeRules.Er);
         var s = new TempoPediaSaveState();
-        s.Add(PediaRules.KillKey("Enemy_Melee"), ay.knownKills);
-        Check("eski kayit: Er'i bilen oyuncuya Er ani yok", DonanSaniyeRules.Pick(DonanSaniyeRules.Anlar, Tehdit("Enemy_Melee"), s, ay) == null);
-        DonanSaniyeAn known = DonanSaniyeRules.KnownMatch(DonanSaniyeRules.Anlar, Tehdit("Enemy_Melee"), s, ay);
-        Eq("bilinen eslesme Er", DonanSaniyeRules.Er, known?.id);
-        Check("bilinen kapanir", DonanSaniyeRules.MarkKnown(s, known));
-        Eq("tavana sayilmaz", 0, s.Count(DonanSaniyeRules.ShownCount));
-        Eq("defter notu yine yazilir", 1, s.Count(DonanSaniyeRules.LineKey(DonanSaniyeRules.Er)));
-        Check("ikinci kez kapanmaz", !DonanSaniyeRules.MarkKnown(s, known));
-        Check("kapanan bir daha eslesmez", DonanSaniyeRules.KnownMatch(DonanSaniyeRules.Anlar, Tehdit("Enemy_Melee"), s, ay) == null);
-        Check("turu olmayan an (kizil) hic bilinen sayilmaz",
+        s.Add(PediaRules.KillKey("Enemy_Melee"), 500);
+        Eq("cok olduren de Er anini gorur (oldurme ogrenme degil)", DonanSaniyeRules.Er,
+            DonanSaniyeRules.Pick(DonanSaniyeRules.Anlar, Tehdit("Enemy_Melee"), s, ay)?.id);
+        Check("oldurmeyle sessiz kapanma yok", DonanSaniyeRules.KnownMatch(DonanSaniyeRules.Anlar, Tehdit("Enemy_Melee"), s, ay) == null);
+
+        // Eski kayit: bayrak ve defter notu eski kuralla (oldurme) yazilmis.
+        var old = new TempoPediaSaveState();
+        old.Add(PediaRules.KillKey("Enemy_Melee"), 8);
+        old.SetFlag(DonanSaniyeRules.KnownFlag(DonanSaniyeRules.Er));
+        old.Raise(DonanSaniyeRules.LineKey(DonanSaniyeRules.Er), 1);
+        Check("eski kayitta kapanmis an kapali kalir (surpriz donma yok)", DonanSaniyeRules.Done(er, old)
+            && DonanSaniyeRules.Pick(DonanSaniyeRules.Anlar, Tehdit("Enemy_Melee"), old, ay) == null);
+        Check("eski kapanis karsilasildi okunur", DonanSaniyeRules.Encountered(er, old));
+        Check("eski kapanis gosterildi okunmaz", !DonanSaniyeRules.Shown(er, old));
+        Check("eski kapanis ogrenildi okunmaz (basari uydurulmaz)", !DonanSaniyeRules.Learned(er, old));
+        Eq("tavana sayilmamis", 0, old.Count(DonanSaniyeRules.ShownCount));
+        Eq("defter notu yazili kalir", 1, old.Count(DonanSaniyeRules.LineKey(DonanSaniyeRules.Er)));
+        Check("kapanan ikinci kez kapanmaz", !DonanSaniyeRules.MarkKnown(old, er));
+        Check("kapanan bir daha eslesmez", DonanSaniyeRules.KnownMatch(DonanSaniyeRules.Anlar, Tehdit("Enemy_Melee"), old, ay) == null);
+        Check("turu olmayan an (kizil) oldurmeyle kapanmaz",
             DonanSaniyeRules.KnownMatch(DonanSaniyeRules.Anlar, Tehdit("Enemy_Duelist", false), s, ay) == null);
-        var few = new TempoPediaSaveState();
-        few.Add(PediaRules.KillKey("Enemy_Melee"), ay.knownKills - 1);
-        Eq("az olduren hala gorur", DonanSaniyeRules.Er, DonanSaniyeRules.Pick(DonanSaniyeRules.Anlar, Tehdit("Enemy_Melee"), few, ay)?.id);
     }
 
     // ───────────────────────── 3B-4 ─────────────────────────

@@ -10,7 +10,9 @@ using UnityEngine.UI;
 /// 3B "donan saniye" (Docs/design/donan-saniye.md). Tehdit defterini (CombatCore.Threats) izler; yeni bir tehdit ilk kez
 /// uyarisini verdiginde ve isaret ekranda okunur oldugunda dunya durur (GamePause; Hub'in donmus aninin ve 3F saniye aninin
 /// mor tonu). Ekran tehdidin cevresi disinda kararir; Ebe tehdidin cevresine murekkeple halka cizer, ustune durmus bir ibre
-/// iner ve tek satirlik notu kartta yazilir. Sure dolunca ya da bir tusa basilinca ibre bir kez tik atar ve saniye
+/// iner ve tek satirlik notu kartta yazilir. Ilerleme varsayilan ELLE (K59, kullanici karari 2026-12-08): an kendiliginden
+/// kapanmaz; not yazilirken ilk bilincli girdi yaziyi tamamlar, sonraki ayri girdi kapatir (DonanSaniyeAkis). Ayarlardan
+/// otomatik ilerleme secilirse okuma suresi dolunca da kapanir. Kapanirken ibre bir kez tik atar ve saniye
 /// "cozulur": zaman kisa bir yavas akisla geri gelir (uyarinin adil suresinden bir sey eksilmedi; donus yalniz yumusar).
 /// Not ayni anda defterdeki sayfaya Ebe'nin kenar notu olarak yazilir ("DEFTERE YAZILDI"), sayfa kendi "Dene"sini tasir.
 /// Kurallar saf: DonanSaniyeRules. Hub'da, alistirmada, saniye aninda ve duraklatilmis oyunda calismaz.
@@ -27,11 +29,15 @@ public class DonanSaniye : MonoBehaviour
     public static DonanSaniyeAn Current => instance != null ? instance.current : null;
     /// <summary>Son karede kuralin nerede durdugu (test ve hata ayiklama icin).</summary>
     public static string Durum { get; private set; } = "";
-    /// <summary>Bu oturumda oynanan an sayisi, son an ve nasil bittigi (test okur).</summary>
+    /// <summary>Bu oturumda oynanan an sayisi, son an ve nasil bittigi (test okur). LastSkipped: oyuncu girdiyle kapatti.</summary>
     public static int PlayCount { get; private set; }
     public static string LastId { get; private set; }
     public static bool LastSkipped { get; private set; }
     public static float LastRealSeconds { get; private set; }
+    /// <summary>Suren anin notu tamamen yazili mi ve an otomatik ilerlemeyle mi acildi (test okur).</summary>
+    public static bool TextComplete => instance != null && instance.current != null
+                                       && instance.akis.TextComplete(Time.unscaledTime - instance.startReal, Ayar);
+    public static bool AutoAdvance => instance != null && instance.current != null && instance.autoAdvance;
     /// <summary>Bu kosuda gosterilen an sayisi (kosu tavani).</summary>
     public static int ShownThisRun => instance != null ? instance.shownThisRun : 0;
     /// <summary>Kart ve halka ekranda mi; tuval (test goruntusu kamerayla cizer).</summary>
@@ -55,6 +61,8 @@ public class DonanSaniye : MonoBehaviour
     private float startReal = -1f, lastEndReal = -1f;
     private int shownThisRun;
     private bool ticked;
+    private bool autoAdvance;
+    private readonly DonanSaniyeAkis akis = new DonanSaniyeAkis();
     private View view;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -141,7 +149,8 @@ public class DonanSaniye : MonoBehaviour
             DonanSaniyeAn known = DonanSaniyeRules.KnownMatch(DonanSaniyeRules.Anlar, t, s, Ayar);
             if (known != null)
             {
-                // Eski kayit: bu turu yeterince olduren oyuncu onu biliyor. An kapanir, defter notu sessizce yazilir.
+                // K60: oyuncu bu tehdide dogru karsiligi dovuste zaten verdi (oldurme sayisi degil). An gosterilmeden
+                // kapanir, defter notu sessizce yazilir.
                 TempoPediaBook.Write(st => DonanSaniyeRules.MarkKnown(st, known), false);
                 continue;
             }
@@ -173,7 +182,7 @@ public class DonanSaniye : MonoBehaviour
         return true;
     }
 
-    /// <summary>Suren ani atlar (tus ile ayni yol).</summary>
+    /// <summary>Suren ani hemen kapatir (Esc ile ayni yol; yazinin tamamlanmasi beklenmez).</summary>
     public static void Skip()
     {
         if (instance != null && instance.current != null) instance.Finish(true, false);
@@ -188,6 +197,8 @@ public class DonanSaniye : MonoBehaviour
         player = pc != null ? pc.transform : null;
         startReal = Time.unscaledTime;
         ticked = false;
+        autoAdvance = TempoSettings.DonanSaniyeOtomatik;
+        akis.Reset();
         PlayCount++;
         LastId = a.id;
         GamePause.Hold(this);
@@ -202,26 +213,41 @@ public class DonanSaniye : MonoBehaviour
     private void Tick()
     {
         float t = Time.unscaledTime - startReal;
-        float hold = Mathf.Max(0.6f, Ayar.holdSeconds);
+        float hold = DonanSaniyeRules.AutoHold(Ayar);
         // Saniye anina (boss) yol ver: iki donma ust uste binmez.
         if (SecondMoment.Active) { Finish(false, true); return; }
-        if (t >= Ayar.skipAfter && AnyPress()) { Finish(true, false); return; }
-        if (!ticked && t >= hold - 0.25f)
+        // K59: ilk bilincli girdi yaziyi tamamlar, sonraki ayri girdi kapatir; sure yalniz otomatik ilerlemede dolar.
+        // Duraklatma menusu anin ustune acildiysa (odak kaybi) menudeki tiklama anin devam girdisi sayilmaz.
+        bool menuOpen = PauseManager.Instance != null && PauseManager.Instance.IsMenuOpen;
+        DonanSaniyeAdim adim = akis.Step(t, !menuOpen && AnyPress(), autoAdvance, Ayar);
+        if (adim == DonanSaniyeAdim.Kapat) { Finish(true, false); return; }
+        if (autoAdvance && !ticked && t >= hold - 0.25f)
         {
             ticked = true;
             AudioManager.Play(AudioEventId.BossClockTick, gameObject, null, 0.7f);
         }
         if (focus != null) focusPoint = focus.transform.position;
         Vector3 threatScreen = IsoView.GameplayToScreen(focusPoint, 0.9f);
-        view.Draw(Mathf.Clamp01(t / hold), t, ticked, threatScreen,
-            player != null ? IsoView.GameplayToScreen(player.position, 0.9f) : threatScreen);
-        if (t >= hold) Finish(false, false);
+        bool textDone = akis.TextComplete(t, Ayar);
+        view.Draw(autoAdvance ? Mathf.Clamp01(t / hold) : 0f, t, ticked, threatScreen,
+            player != null ? IsoView.GameplayToScreen(player.position, 0.9f) : threatScreen,
+            textDone ? 1f : DonanSaniyeRules.TypeProgress(t, Ayar), autoAdvance, textDone);
+        if (adim == DonanSaniyeAdim.SureDoldu) Finish(false, false);
     }
 
+    /// <summary>
+    /// Bu karede YENI basilan bir devam girdisi var mi. Tus bazinda bakilir: basili tutulan tus (an acilirken basili
+    /// saldiri ya da yurume tusu) sayilmaz, birakilip yeniden basilmasi gerekir; baska bir tus basiliyken gelen yeni basis
+    /// sayilir. Esc buraya girmez (EscapeRouter ani hemen kapatir).
+    /// </summary>
     private static bool AnyPress()
     {
         Keyboard kb = Keyboard.current;
-        if (kb != null && kb.anyKey.wasPressedThisFrame && !kb.escapeKey.wasPressedThisFrame) return true; // Esc EscapeRouter'dan
+        if (kb != null)
+        {
+            foreach (UnityEngine.InputSystem.Controls.KeyControl k in kb.allKeys)
+                if (k != null && k.keyCode != Key.Escape && k.wasPressedThisFrame) return true;
+        }
         Mouse m = Mouse.current;
         if (m != null && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame)) return true;
         Gamepad g = Gamepad.current;
@@ -230,7 +256,7 @@ public class DonanSaniye : MonoBehaviour
         return false;
     }
 
-    /// <param name="skipped">Oyuncu atladi (tus ya da Esc).</param>
+    /// <param name="skipped">Oyuncu girdiyle kapatti (devam girdisi ya da Esc); false: otomatik sure doldu ya da sessiz kapanis.</param>
     /// <param name="silent">Sahne degisti / boss ani geldi: cozulme yok, duyuru yok (an yine yazilir).</param>
     private void Finish(bool skipped, bool silent)
     {
@@ -356,9 +382,12 @@ public class DonanSaniye : MonoBehaviour
 
         public void Hide() => root.SetActive(false);
 
-        /// <param name="k">0..1 anin ilerlemesi.</param>
+        /// <param name="k">0..1 otomatik surenin ilerlemesi (elle ilerlemede hep 0: an kendiliginden sonmez).</param>
         /// <param name="t">gercek saniye.</param>
-        public void Draw(float k, float t, bool ticked, Vector3 screen, Vector3 playerScreen)
+        /// <param name="typed">0..1 notun yazilan orani (girdiyle tamamlandiysa 1).</param>
+        /// <param name="auto">Otomatik ilerleme: sure cizgisi gorunur.</param>
+        /// <param name="textDone">Not tamamen yazili: elle ilerlemede ipucu satiri nabiz gibi atar (an oyuncuyu bekliyor).</param>
+        public void Draw(float k, float t, bool ticked, Vector3 screen, Vector3 playerScreen, float typed, bool auto, bool textDone)
         {
             float fadeIn = Mathf.Clamp01(t / 0.14f), fadeOut = Mathf.Clamp01((1f - k) / 0.06f);
             float a = Mathf.Min(fadeIn, fadeOut);
@@ -406,11 +435,13 @@ public class DonanSaniye : MonoBehaviour
             leaderImg.color = new Color(Ink.r, Ink.g, Ink.b, 0.8f * a);
 
             title.alpha = a;
-            hint.alpha = 0.85f * a * Mathf.Clamp01((t - 0.6f) / 0.3f);
+            // Elle ilerlemede sure cizgisi yok; an oyuncuyu beklerken ipucu hafifce atar ki donmus ekran "takildi" sanilmasin.
+            float wait = !auto && textDone ? 0.72f + 0.28f * Mathf.Sin(t * 4f) : 0.85f;
+            hint.alpha = wait * a * Mathf.Clamp01((t - 0.6f) / 0.3f);
             line.alpha = a;
-            // Not murekkeple yazilir gibi harf harf (0,55 sn).
-            line.maxVisibleCharacters = Mathf.CeilToInt(line.text.Length * Mathf.Clamp01((t - 0.3f) / 0.55f));
-            timer.fillAmount = 1f - k;
+            // Not murekkeple yazilir gibi harf harf (0,55 sn); ilk bilincli girdi yaziyi tamamlar (K59).
+            line.maxVisibleCharacters = Mathf.CeilToInt(line.text.Length * Mathf.Clamp01(typed));
+            timer.fillAmount = auto ? 1f - k : 0f;
             timer.color = new Color(Ink.r, Ink.g, Ink.b, 0.55f * a);
         }
 

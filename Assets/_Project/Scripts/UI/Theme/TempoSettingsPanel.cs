@@ -322,6 +322,9 @@ public class TempoSettingsPanel : MonoBehaviour
             if (SaveManager.Instance != null) SaveManager.Instance.Save();
         });
         ToggleRow(content, "Donan saniye (yeni tehditte dur)", TempoSettings.DonanSaniye, v => TempoSettings.DonanSaniye = v);
+        // K59: varsayilan elle (tusla devam); otomatik secilirse an okuma suresi dolunca kendiliginden kapanir.
+        CycleRow(content, "Donan saniye ilerlemesi", TempoSettings.DonanSaniyeOtomatik ? 1 : 0, 2,
+            i => i == 1 ? "Otomatik" : "Elle", i => TempoSettings.DonanSaniyeOtomatik = i == 1);
         ActionRow(content, "Gösterilen donan saniyeler", "Yeniden göster", () =>
         {
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.data : null;

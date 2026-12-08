@@ -37,6 +37,7 @@ public static class TempoSettings
     private const string KeyShowRanges = "TempoBlade.ShowAttackRanges";
     private const string KeyOnsezi = "TempoBlade.Onsezi";
     private const string KeyDonanSaniye = "TempoBlade.DonanSaniye";
+    private const string KeyDonanSaniyeAuto = "TempoBlade.DonanSaniyeOtomatik";
 
     /// <summary>FPS siniri secenekleri (0 = sinirsiz).</summary>
     public static readonly int[] FpsOptions = { 30, 60, 75, 120, 144, 165, 240, 0 };
@@ -251,6 +252,17 @@ public static class TempoSettings
         set => PlayerPrefs.SetInt(KeyDonanSaniye, value ? 1 : 0);
     }
 
+    /// <summary>
+    /// Donan saniye ilerlemesi (K59, kullanici karari 2026-12-08). Varsayilan ELLE (false): an kendiliginden kapanmaz, oyuncu
+    /// devam girdisiyle gecer. true: okuma suresi dolunca kendiliginden kapanir (eski davranis, istege bagli).
+    /// Ayari hic yazilmamis eski oyuncu da yeni varsayilani (elle) alir.
+    /// </summary>
+    public static bool DonanSaniyeOtomatik
+    {
+        get => PlayerPrefs.GetInt(KeyDonanSaniyeAuto, 0) == 1;
+        set => PlayerPrefs.SetInt(KeyDonanSaniyeAuto, value ? 1 : 0);
+    }
+
     public static bool DamageNumbers
     {
         get => PlayerPrefs.GetInt(KeyDamageNumbers, 1) == 1;
@@ -357,6 +369,7 @@ public static class TempoSettings
         DeleteKeys(KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyCinematic, KeyDamageNumbers, KeyAimAssist, KeyCombatText,
             KeyCalloutMode, KeyConfine, KeyPauseFocus, KeyShowRanges, KeyOnsezi, KeyDonanSaniye);
         ApplyCursor();
+        DeleteKeys(KeyDonanSaniyeAuto);
     }
 
     public static void ApplyAll()

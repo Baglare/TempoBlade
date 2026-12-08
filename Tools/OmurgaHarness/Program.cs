@@ -123,6 +123,10 @@ public static partial class Program
         Group("K-Iliski K43: Ozan son boss odasinda ve gecerli son", KararIliskiOzanSonBoss);
         Group("K-Iliski K43.2: ilk gorev sonu kalici (dizeler once/sonra, eski kayit)", KararIliskiIlkGorevSonu);
         Group("K-Iliski K40: ortak oldurme deneyimi bir kez, kosu sonuna etkisiz", KararIliskiOrtakOldurmeKaydi);
+        Group("K-Egitim K59 donan saniye: elle/otomatik ilerleme, iki adimli bilincli girdi", KararEgitimIlerleme);
+        Group("K-Egitim K60 karsilasildi / gosterildi / ogrenildi ayri", KararEgitimUcDurum);
+        Group("K-Egitim K60 ogrenme mekanik basari olgusundan", KararEgitimBasariOlgusu);
+        Group("K-Egitim K60 sonradan karsilasilan tehdide defter yardimi", KararEgitimSonradanYardim);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;
