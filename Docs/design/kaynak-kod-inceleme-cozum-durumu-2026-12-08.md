@@ -4,11 +4,13 @@
 `kaynak-kod-inceleme-2026-12-07.md` ve `-2-` … `-6-` belgelerindedir; kullanıcının beş turda verdiği kararlar
 `kaynak-kod-inceleme-acik-kararlar-2026-12-08.md` belgesindedir. Burada yalnız durum vardır.
 
-İki tur yapıldı:
+İki tur ve bir ek karar yapıldı:
 
 1. **Düzeltme turu** (`8c7ed331` ve öncesi): kullanıcı kararı gerektirmeyen bulgular kodda düzeltildi.
 2. **Karar turu** (`8c7ed331` sonrası, bu belgenin güncellendiği tur): beş turda onaylanan kararlar uygulandı,
    önceki turun açık bıraktığı Unity doğrulaması yapıldı.
+3. **K05 ek kararı** (2026-12-09, `3540ce10` sonrası): karar turunun açık bıraktığı "okuma ödülleri" sorusuna
+   kullanıcı A dedi; Önsezi okuma kuralları ayardan bağımsız oldu, ayar yalnız hayalet çizimini gizliyor.
 
 Sınırlar iki turda da aynı: yeni mekanik yok, geniş refactoring yok, sayısal denge değişikliği yok, dar ve
 davranışı koruyan düzeltmeler. Kararın açık bıraktığı noktalar kodlanmadı; "Yeni karar ya da onay bekleyenler"
@@ -32,7 +34,7 @@ bölümünde durur.
   | Senaryo | Denetim | Sonuç |
   |---|---|---|
   | `-tbMuhur` (Mühürdar; K05, K07, K26, K28, K08, K04 ve açık grup 1) | 65 | hepsi geçti |
-  | `-tbOnsezi` (Önsezi; K05, K08 ve açık grup 2) | 50 | hepsi geçti |
+  | `-tbOnsezi` (Önsezi; K05, K08 ve açık grup 2) | 54 | hepsi geçti |
   | `-tbKosu` (koşu yapısı; K18, K25, K10, K31 ve açık grup 3, 4, 6, 7) | 169 | hepsi geçti |
   | `-tbIliski` (ilişki; K42, K43, K43.2, K40 ve açık grup 5) | 162 | hepsi geçti |
   | `-tbMenus` (menüler; K24) | 133 | hepsi geçti |
@@ -42,6 +44,12 @@ bölümünde durur.
   Karar turundan önceki kodla aynı altı senaryo da koşuldu (taban ölçümü): hepsi geçti. Bir ara koşuda yeni
   `k31KosuSonDusmanlaBitti` denetimi kaldı; neden oyun değil denetimdi (düşmanlar dalga doğumu bitmeden
   öldürülünce oda vuruşun dışında kapanıyor), denetim düzeltildi.
+
+  K05 ek kararından sonra derleme ve iki harness ile `-tbOnsezi` (54), `-tbMuhur` (65), `-tbMenus` (133) ve
+  oyun (71) yeniden koşuldu: hepsi geçti, gerçek kayıt "aynı". Önsezi'ye dört denetim eklendi
+  (`t3HayaletCiziliyor`, `K05:ayarKapaliykenHayaletKurulurCizilmez`, `K05:ayarKapaliykenOkumaOdulVerir`,
+  `K05:ayarAcilincaCizimDoner`). Tablonun öbür satırları ve build/smoke `3540ce10` kodundandır; ek karar o
+  senaryoların ölçtüğü koda dokunmadı.
 
 - Build ve smoke (K51), izole kopyadan, ürün ve kayıt adı `TempoBlade_Studio`, ayrı Windows masaüstünde:
   - Test build'i (`-tbTestBuild`): build sonucu `"smoke":true`; `-tbSmoke` ile kendiliğinden 0 koduyla çıktı;
@@ -95,7 +103,7 @@ Reddedilenler (gerekçe):
 
 | Bulgu | Karar | Ne yapıldı | Kod | Harness | Unity | Manuel kabul |
 |---|---|---|---|---|---|---|
-| K05 | B: görsel tercih ile oyun kuralı ayrı | `OnseziSystem.Enabled` yalnız görüntü tercihi; yeni `RulesActive` oyun kuralı. Pasif can yenilemesi ve Mühürdar havuzu `RulesActive`'e bakar; ayar kapalıyken de Tempo kendiliğinden can doldurmaz, Önsezi armağanları havuzda kalır. **Okuma ödülleri hâlâ görüntüye bağlı: yeni karar gerekiyor (aşağıda).** | Kısmen | Var | `-tbOnsezi`, `-tbMuhur`: `K05:*` geçti | Bekliyor |
+| K05 | B: görsel tercih ile oyun kuralı ayrı; ek karar (2026-12-09) A: okuma kuralları da kurala bağlı | `OnseziSystem.Enabled` yalnız görüntü tercihi, `RulesActive` oyun kuralı (oyunda hep açık). Pasif can yenilemesi, Mühürdar havuzu **ve bütün okuma kuralları** (hayaletin "görülmesi", arkaya geçen Dash, saldırı kesme, ek hasar, pencere eki, Gedik, Merkez, Yutma, önceden saptırma, Kehanet, Mühür adayı) `RulesActive`'e bakar. Ayar kapalıyken hayaletler kurulur ama çizilmez: bütün hayalet görselleri tek kök nesnenin (`OnseziGorseller`) altındadır, kök ayarla açılıp kapanır; mor vuruş izi ve Önsezi'den gelen menzil çizimi de ayara bakar (`OnseziSystem.Draws`). Ayar oyun içinde değişince bir sonraki güncellemede geçerli olur. Ayar satırının adı "Önsezi hayaletlerini göster" oldu. | Tamam | Var (kural ayrımı; çizim Unity'de) | `-tbOnsezi`, `-tbMuhur`: `K05:*` geçti | Bekliyor |
 | K07 | A: tekrar verme yükseltmez | `SealBoonRun.Grant` sahip olunan armağanı yükseltmez (false döner, uyarı yazar); yükseltme yalnız `Deepen`. İkiz mühür derinleşmez. Sahip olunan armağan Mühür teklifinde çıkmaz. Çağıranlar denetlendi; test/kurulum yolları çalışıyor. | Tamam | Var | `-tbMuhur`: `K07:*` geçti | Bekliyor |
 | K08 | C: etki bazında sınıflandırma | On yedi ek hasar etkisine kimlik verildi (`EffectDamagePolicy`). Yalnız ana darbenin aynı hedefteki büyütmesi birincil yolda kaldı; tetiklenen, yankılanan ve her kare işleyen etkiler ikincil yola geçti. Hasar miktarları aynı. Tablo aşağıda. | Tamam | Var | `-tbOnsezi`, `-tbMuhur`: `kHasar:*` geçti | Bekliyor (his) |
 | K18 | B: yön oda geçişinde korunur | Halka hafızası yönü de taşır; yeni koşu ileri yönle başlar. Head, dinlenme, ziyaret maskesi, tur ve iki kalbin bağımsızlığı korunur. | Tamam | Var | `-tbKosu`: `k18*` geçti | Bekliyor |
@@ -152,20 +160,15 @@ hasar vermeyen armağan etkileri (Ağır Ağız'ın gard kırma bayrağı, açı
 
 **Karar gerekenler**
 
-1. **K05, okuma ödülleri.** Önsezi ayarı kapalıyken hayalet çizilmediği gibi okuma ödülleri de (can, saldırı kesme,
-   ek hasar, Kehanet) çalışmıyor; oyuncunun can kaynağı kalmıyor ve Önsezi armağanları teklif edilip işlemiyor.
-   Seçenekler: (A, önerilen) okuma kuralları `RulesActive`'e bağlansın, ayar yalnız hayalet çizimini gizlesin;
-   (B) böyle kalsın, ayarın adı ve açıklaması bunu söylesin; (C) ayar kaldırılsın. A, görme ile kural hesabının iç içe
-   olduğu `OnseziSystem` güncelleme döngüsüne dokunur; bu yüzden karar olmadan yapılmadı.
-2. **K08, Örs Dönüşü duvarı.** Birincil yolda isabet sendelemesi veriyordu, ikincil yolda vermiyor; katalog metni
+1. **K08, Örs Dönüşü duvarı.** Birincil yolda isabet sendelemesi veriyordu, ikincil yolda vermiyor; katalog metni
    yalnız "hasar alır" diyor. (a) ikincil kalsın (uygulanan); (b) birincile dönsün; (c) ikincil kalsın, açık kısa bir
    sersemletme eklensin (yeni değer ister).
-3. **K08/K34, öldürme olgusu.** Armağan ya da dalga hasarıyla ölen düşman için öldürme olgusu yok (yalnız
+2. **K08/K34, öldürme olgusu.** Armağan ya da dalga hasarıyla ölen düşman için öldürme olgusu yok (yalnız
    `PlayerCombat` yayımlıyor): öldürme XP'si, öldürme Tempo'su ve Son Söz tetiği çıkmıyor. Eskiden de böyleydi,
    değiştirilmedi. Altın ve ganimet veriliyor.
-4. **K34, arena nesneleri.** `AstralArenaProps` hasarının kaynağı nesnenin kendisi; yalnız onunla ölen düşman ganimet
+3. **K34, arena nesneleri.** `AstralArenaProps` hasarının kaynağı nesnenin kendisi; yalnız onunla ölen düşman ganimet
    vermez. Çevre ve yoldaş sahipliği politikası açık.
-5. **K35.** Özel görev odasının tasarımı (yukarıda).
+4. **K35.** Özel görev odasının tasarımı (yukarıda).
 
 **Onay bekleyen değerler ve kurallar**
 
@@ -177,6 +180,9 @@ hasar vermeyen armağan etkileri (Ağır Ağız'ın gard kırma bayrağı, açı
   (yalnız sonraki günler).
 - K43.2: görev sonu beş dize toplanmadan da kilitlenir; bu durumda `gumus:dize-5` metni sıra dışı okunabilir.
 - K25: tohum kayıt dosyasına yazılmaz ve arayüzde görünmez; günlükte durur, `EncounterSeedPin` ile verilir.
+- K05 (ek karar): ayar kapalıyken çizilmeyenler düşman hayaleti, mor vuruş izi, mermi hayaleti, krater, boşluk izi ve
+  kendi hayaletindir. Açık kalanlar: hayalet belirince kısa yavaşlama, Önsezi sesleri, ödül yazıları ("ÖNSEZİ",
+  "MERKEZ", "DALGA", "GEDİK", "YUTMA", "MÜHÜR") ve Mühür adayı işareti. Bu ayrım uygulayanın yorumudur.
 
 **Oyuncuya görünen yeni metinler**
 
@@ -184,6 +190,7 @@ hasar vermeyen armağan etkileri (Ağır Ağız'ın gard kırma bayrağı, açı
 - Ayarlar: "Donan saniye ilerlemesi" satırı, "Elle" / "Otomatik".
 - Pedia: anın durum satırı (karşılaşıldı / gösterildi / öğrenildi).
 - Skill Tree ipucu: "· çift tık: satın al".
+- Ayarlar: "Önsezi (Tempo, deneme)" satırı "Önsezi hayaletlerini göster" oldu.
 
 **İsteğe bağlı sertleştirme (yapılmadı)**
 
@@ -262,7 +269,8 @@ Otomatik denetimler davranışı ölçer; his, okunabilirlik ve gerçek giriş z
 - K60: Pedia'daki durum satırının okunabilirliği; eşikler.
 - K24: çift tıkın hızı ve yanlışlıkla satın alma riski.
 - K26, K28: kapı kartındaki kazanım satırı; Mühür kapısının yer değiştirmesi.
-- K05: Önsezi ayarı kapalıyken oyunun oynanabilirliği (yukarıdaki karar).
+- K05: Önsezi hayaletleri kapalıyken oyunun hissi: hayalet ve mor iz yokken okumalar yine ödül veriyor (can, kesme,
+  arkaya geçen Dash); görünmeyen bir şeyin ödüllendirilmesi ve nedeni görünmeyen kısa yavaşlama rahatsız ediyor mu?
 - K18, K57: Ters Nabız'da yönün oda geçişinde sürmesi ve parlamanın doğru yuvada görünmesi.
 - K42, K43, K43.2: ilişki ve Ozan görevi akışı, gerçek bir koşuda.
 - K55: gerçek pencere kipi ve çözünürlük değişimi (editörde ölçülemez; yalnız kayıt değerleri ölçüldü).
