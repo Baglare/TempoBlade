@@ -282,12 +282,15 @@ public static class IliskiRules
 
     /// <summary>
     /// Kirginlik baslatir. Ebe kirilmaz (yorulur). Zaten kirginsa yeni kirginlik baslamaz. Gumus konusma siraya girer.
+    /// Her kirginlik ani olarak kalir ve omur boyu sayilir; romantik ayrilik sayaci yalniz romantizm surerken baslayan
+    /// kirginlikla artar (K42, kullanici karari 2026-12-08): romantizm oncesinin kirginliklari ayriliga sayilmaz.
     /// </summary>
     public static bool StartGrudge(NpcBondState s, string reason, int day)
     {
         if (s == null || string.IsNullOrEmpty(reason) || s.id == NpcIds.Ebe || s.Grudging) return false;
         s.grudge = reason;
         s.grudgeCount++;
+        if (s.path == (int)BondPath.Romantizm) s.romanceGrudgeCount++;
         s.grudgeDay = day;
         Remember(s, MemoryKinds.Kirginlik, day, context: reason, permanent: true);
         s.seen.Remove(GrudgeSilverPrefix + reason);
@@ -297,8 +300,9 @@ public static class IliskiRules
     }
 
     /// <summary>
-    /// Barisma istegi yerine geldi: kirginlik biter, ani kalir, barisma altin sahnesi siraya girer. Romantizm surerken ikinci
-    /// barisma ayrilik olur (iliski-sistemi §3.1 madde 8): romantizm kapanir, dostluk surer. Ayrilik olduysa true doner (out).
+    /// Barisma istegi yerine geldi: kirginlik biter, ani kalir, barisma altin sahnesi siraya girer. Romantizm surerken
+    /// yasanan ikinci kirginligin barismasi ayrilik olur (iliski-sistemi §3.1 madde 8): romantizm kapanir, dostluk surer.
+    /// Sayilan romantizm surerken BASLAYAN kirginliklardir (romanceGrudgeCount; K42). Ayrilik olduysa true doner (out).
     /// </summary>
     public static bool Forgive(IliskiSaveState all, NpcBondState s, int day, out bool breakup)
     {
@@ -308,7 +312,7 @@ public static class IliskiRules
         s.grudge = "";
         s.pending.Remove(GrudgeSilverPrefix + reason);
         Remember(s, MemoryKinds.Barisma, day, context: reason, permanent: true);
-        if (s.path == (int)BondPath.Romantizm && s.grudgeCount >= 2)
+        if (s.path == (int)BondPath.Romantizm && s.romanceGrudgeCount >= 2)
         {
             breakup = true;
             EndRomance(all, s);
@@ -323,7 +327,31 @@ public static class IliskiRules
         return true;
     }
 
+    /// <summary>
+    /// Eski kayit gocu (K42): romantizm SIRASINDA basladigi kayittaki anilardan kanitlanabilen kirginlik sayisi. Romantizm
+    /// yalniz Yakinlik altin sahnesinin ardindan kurulur; o sahnenin kalici kademe anisinin gunu romantizmin baslamis
+    /// olabilecegi en erken gundur. O gunden SONRAKI gunlerde baslayan kirginliklar (kalici ani, gunuyle) sayilir. Ayni
+    /// gunun kirginligi sahneden once de yasanmis olabilir: kanit sayilmaz. Kademe anisi yoksa baslangic bilinmez: 0.
+    /// Omur boyu sayaci asmaz (eski kuralin ayiracagindan erken ayirmaz). Durumu degistirmez.
+    /// </summary>
+    public static int ProvenRomanceGrudges(NpcBondState s)
+    {
+        if (s == null || s.memories == null) return 0;
+        string yakinlik = TierKey(BondTier.Yakinlik);
+        int since = int.MaxValue;
+        for (int i = 0; i < s.memories.Count; i++)
+            if (s.memories[i].kind == MemoryKinds.Kademe && s.memories[i].context == yakinlik) since = Math.Min(since, s.memories[i].day);
+        if (since == int.MaxValue) return 0;
+        int proven = 0;
+        for (int i = 0; i < s.memories.Count; i++)
+            if (s.memories[i].kind == MemoryKinds.Kirginlik && s.memories[i].day > since) proven++;
+        return Math.Min(proven, Math.Max(0, s.grudgeCount));
+    }
+
     // ---------------------------------------------------------------- romantizm (§3, §3.1)
+
+    /// <summary>Bitmis romantizmin bayrak on eki ("romantizm-bitti:elyra"): bir kez biten geri gelmez.</summary>
+    public const string RomanceEndedFlag = "romantizm-bitti:";
 
     /// <summary>
     /// Bu NPC ile romantizm su an secilebilir mi (ChooseRomance'in kurali; durumu degistirmez). Konusma, secilemeyecek
@@ -334,7 +362,7 @@ public static class IliskiRules
         if (all == null || s == null || !NpcIds.IsRomanceCandidate(s.id)) return false;
         if (s.tier < (int)BondTier.Guven) return false; // Yakinlik altin sahnesinde (Guven -> Yakinlik) sorulur
         if (!string.IsNullOrEmpty(all.romance) && all.romance != s.id) return false;
-        return !all.HasFlag("romantizm-bitti:" + s.id); // bir kez bitirilen geri gelmez
+        return !all.HasFlag(RomanceEndedFlag + s.id); // bir kez bitirilen geri gelmez
     }
 
     /// <summary>Romantizm yalniz iki adayda, Yakinlik'ta ve ayni anda tek. Secildiyse true; obur adaya gumus siraya girer.</summary>
@@ -359,7 +387,7 @@ public static class IliskiRules
         if (all == null || s == null) return;
         if (s.path == (int)BondPath.Romantizm) s.path = (int)BondPath.Dostluk;
         if (all.romance == s.id) all.romance = "";
-        all.SetFlag("romantizm-bitti:" + s.id);
+        all.SetFlag(RomanceEndedFlag + s.id);
     }
 
     // ---------------------------------------------------------------- Ebe

@@ -83,7 +83,13 @@ public class NpcBondState
     public List<string> seen = new List<string>();
     /// <summary>Etkin kirginlik nedeni; bos = yok.</summary>
     public string grudge = "";
+    /// <summary>Omur boyu kirginlik sayisi (romantizm oncesi dahil; ani olarak kalir, ayrilik hesabina girmez).</summary>
     public int grudgeCount;
+    /// <summary>
+    /// Romantik ayrilik sayaci (K42): yalniz bu NPC ile romantizm SURERKEN baslayan kirginliklar. Ikincisinin barismasi
+    /// ayriliktir (IliskiRules.Forgive). Eski kayitta alan yoktur: 0 gelir, IliskiSaveState.Ensure kanittan bir kez turetir.
+    /// </summary>
+    public int romanceGrudgeCount;
     public int grudgeDay = -1;
     /// <summary>Son gundelik bag gunu (gunde bir).</summary>
     public int lastDailyDay = -1;
@@ -132,6 +138,7 @@ public class NpcBondState
         path = Math.Max(0, Math.Min((int)BondPath.Romantizm, path));
         bond = Math.Max(0, Math.Min(IliskiRules.Threshold(BondTier.Baglilik), bond));
         questStep = Math.Max(0, Math.Min(3, questStep));
+        romanceGrudgeCount = Math.Max(0, romanceGrudgeCount);
         if (companionXp < 0f || float.IsNaN(companionXp)) companionXp = 0f;
     }
 }
@@ -142,7 +149,12 @@ public class NpcBondState
 [Serializable]
 public class IliskiSaveState
 {
-    public int schema = 1;
+    /// <summary>
+    /// 2: NpcBondState.romanceGrudgeCount tutulur (K42). Kayitta 1 gorulurse Ensure sayaci kayittaki kanittan bir kez
+    /// turetir. Yeni kayit dogrudan guncel surumle kurulur (turetilecek gecmisi yoktur).
+    /// </summary>
+    public const int CurrentSchema = 2;
+    public int schema = CurrentSchema;
     public List<NpcBondState> npcs = new List<NpcBondState>();
     /// <summary>Olum gunleri (Ebe'nin yorgunlugu: son 3 gunde 6'dan cok olum).</summary>
     public List<int> deathDays = new List<int>();
@@ -177,11 +189,17 @@ public class IliskiSaveState
     /// <summary>Geri gelen dize sayisi (0-5); her farkli boss yenilgisinde bir.</summary>
     public int versesRecovered;
     public List<string> verseBosses = new List<string>();
-    /// <summary>Ozan son boss'a kadar ayni kosuda cagrildi (gorev adim 2).</summary>
+    /// <summary>
+    /// Ozan gecerli sonla biten bir kosunun son boss odasinda bulundu (gorev adim 2; K43). Eski kayitta "kosunun herhangi
+    /// bir odasinda cagrildi" anlamiyla true olabilir: hak korunur (IliskiRules.SeeEnding).
+    /// </summary>
     public bool ozanReachedFinal;
     /// <summary>Gorulen sonlar ("Human|KillOther"...).</summary>
     public List<string> endingsSeen = new List<string>();
-    /// <summary>Ozan'in son dizesinin anahtari (gorulen son); bos = yok.</summary>
+    /// <summary>
+    /// Ozan'in son dizesinin anahtari: ilk gecerli gorev sonu (Ozan'in son boss odasinda bulundugu son); bos = yok. Bir kez
+    /// yazilir, sonraki sonlar degistirmez (K43.2). Son dize, bes dize de geldiginde hazirdir (IliskiRules.FinalVerseReady).
+    /// </summary>
     public string finalVerse = "";
 
     /// <summary>Etkin romantizm NPC kimligi (ayni anda tek); bos = yok.</summary>
@@ -211,6 +229,16 @@ public class IliskiSaveState
         doorframeChoice = Math.Max(0, Math.Min(2, doorframeChoice));
         if (deathDays.Count > 64) deathDays.RemoveRange(0, deathDays.Count - 64);
         if (!string.IsNullOrEmpty(romance) && !NpcIds.IsRomanceCandidate(romance)) romance = "";
+        if (schema < CurrentSchema)
+        {
+            // K42: eski kayit romantik kirginlik sayacini tutmuyordu. Suren romantizmde sayac yalniz kayittaki kanittan
+            // (kalici kirginlik ve kademe anilari) turetilir; kanitlanamayan gecmis sayilmaz. Bitmis romantizme, yola ve
+            // ayrilik bayragina dokunulmaz.
+            foreach (NpcBondState n in npcs)
+                if (n.path == (int)BondPath.Romantizm && !HasFlag(IliskiRules.RomanceEndedFlag + n.id))
+                    n.romanceGrudgeCount = Math.Max(n.romanceGrudgeCount, IliskiRules.ProvenRomanceGrudges(n));
+            schema = CurrentSchema;
+        }
     }
 
     public NpcBondState Get(string id)
