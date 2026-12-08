@@ -127,6 +127,9 @@ public static partial class Program
         Group("K-Egitim K60 karsilasildi / gosterildi / ogrenildi ayri", KararEgitimUcDurum);
         Group("K-Egitim K60 ogrenme mekanik basari olgusundan", KararEgitimBasariOlgusu);
         Group("K-Egitim K60 sonradan karsilasilan tehdide defter yardimi", KararEgitimSonradanYardim);
+        Group("K-Kosu K18: Ters Nabiz yonu oda gecisinde korunur", KararKosuTersNabiz);
+        Group("K-Kosu K09: korunan kayit silinmez", KararKosuKayitSilme);
+        Group("K-Kosu K10/K31: run bitisinde banka bir kez yatar", KararKosuBitisSirasi);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

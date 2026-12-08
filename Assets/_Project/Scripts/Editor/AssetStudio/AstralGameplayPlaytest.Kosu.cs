@@ -14,6 +14,9 @@ using Object = UnityEngine.Object;
 /// sonrasi acilmaz); secim rotayi ekler (kalip + ebeveyn); iki rotanin odalari oynanir; yer tutucu bosslar kendi ad ve
 /// canlariyla, dogru odunc govdeyle dogar; elit odalarinda zorunlu elitler gelir; boss mermisi arena duvarinda soner,
 /// yariktan gecer. Oda temizleme testten verilen hasarla yapilir (dovus dengesi olculmez).
+/// Onaylanan kararlar (2026-12-08): K25 karsilasma tohumu (ayni tohum ayni plan, baska tohum baska plan, oda sirasi ve
+/// dalga secimi tohumdan bagimsiz; otomasyon sabit tohumla kosar), K18 Ters Nabiz yonu (yeni kosu ileri baslar, oda
+/// gecisinde korunur), K10/K31 son odanin son dusmaninin altini ve ganimeti (rapor, kayit; iki kez sayilmaz).
 /// </summary>
 public static partial class AstralGameplayPlaytest
 {
@@ -60,6 +63,14 @@ public static partial class AstralGameplayPlaytest
         Check("formSecimiOdasiSonda", common.Count > 0 && common[common.Count - 1] == chapter.formChoiceBossRoom);
         Check("formSecilmemis", !HeroFormState.HasChosen, HeroFormState.Current);
 
+        // K25: karsilasma tohumu (oda kurmadan, plan uzerinden). K18 (1/2): bu ilk kosuda Iblis halkasi ters cevrilir;
+        // asagida Hub'dan baslayan YENI kosu ileri yonle baslamali.
+        KosuSeedChecks(run, common.Count);
+        PulseRingController firstRing = Player().GetComponent<PulseRingController>();
+        bool firstReversed = firstRing != null && firstRing.ReverseDirection(PulseHeart.Demon);
+        Check("k18IlkKosudaTersCevrildi", firstReversed && firstRing.GetDirection(PulseHeart.Demon) == -1,
+            firstRing != null ? "yon " + firstRing.GetDirection(PulseHeart.Demon) + ", durum " + firstRing.GetStatus(PulseHeart.Demon) : "halka yok");
+
         // 2) Hub'dan Astral gorunumle kosu.
         SceneManager.LoadScene("Hub");
         yield return Until(() => Object.FindAnyObjectByType<HubManager>() != null, 15);
@@ -72,6 +83,9 @@ public static partial class AstralGameplayPlaytest
         Check("kosuAstral", AstralRoom.Current != null && RunManager.Instance == run, AstralRoom.Current != null ? AstralRoom.Current.name : "yok");
         Check("ilkOdaOrtakBolumden", RoomManager.Instance.currentRoomData == common[0],
             RoomManager.Instance.currentRoomData != null ? RoomManager.Instance.currentRoomData.name : "yok");
+
+        // K18 (2/2): yeni kosu ileri baslar; kosu icindeki oda gecisinde (sahne yeniden yuklenir) ters yon korunur.
+        yield return KosuPulseDirection();
 
         var catalog = AssetDatabase.LoadAssetAtPath<CharacterVisualCatalogSO>(AssetDatabase.GUIDToAssetPath(
             AssetDatabase.FindAssets("t:CharacterVisualCatalogSO").FirstOrDefault() ?? ""));
@@ -147,7 +161,252 @@ public static partial class AstralGameplayPlaytest
         report["sureTahmini"] = "usta (birak) " + vMin.ToString("F1") + "-" + vMax.ToString("F1") + " dk, ilk oynayis (oldur) " + nMin.ToString("F1") + "-" + nMax.ToString("F1") + " dk";
         keepAlive = false;
         Check("bossMermisi:yarikDenendi", riftTested);
+
+        // 7) K10/K31: son odanin son dusmani (kosuyu bitirir; senaryonun son adimi, sonrasinda oda oynanmaz).
+        yield return KosuRunEnd(run, common[0]);
         Check("senaryoBitti", true);
+    }
+
+    // ───────────────────────── K25: karsilasma tohumu ─────────────────────────
+
+    /// <summary>
+    /// Verilen tohumla kosunun ilk <paramref name="count"/> odasinin yogunluk plani, oda kurmadan: RoomManager'in plan
+    /// adimlari (EncounterDensityLayer.BuildRoomPlan + dalga basina ApplyToWave) asset'teki dalgalara uygulanir. Elit
+    /// donusumu ve rota ikamesi (kendi zarlari) katilmaz. seed null: sabitleme yok (kosunun kendi tohumu).
+    /// Cagiran RunManager.roomsCleared ve EncounterSeedPin'i geri koyar.
+    /// </summary>
+    private static List<string> KosuDensityPlan(RunManager run, int count, int? seed, List<RoomSO> order, List<string> keptWaves)
+    {
+        var plan = new List<string>();
+        RunManager.EncounterSeedPin = seed;
+        for (int i = 0; i < count; i++)
+        {
+            run.roomsCleared = i;
+            RoomSO room = run.GetNextRoom();
+            order.Add(room);
+            if (room == null || room.waves == null)
+            {
+                plan.Add("-");
+                keptWaves.Add("-");
+                continue;
+            }
+            EncounterDensityLayer.RoomPlan p = EncounterDensityLayer.BuildRoomPlan(room);
+            keptWaves.Add(room.name + ":" + string.Join(",", p.waves));
+            var sb = new System.Text.StringBuilder(room.name);
+            for (int k = 0; k < p.waves.Count; k++)
+            {
+                int w = p.waves[k];
+                RoomWave wave = room.waves[w];
+                var spawn = new List<EliteSpawnPlanEntry>();
+                if (wave != null && wave.enemyGroups != null)
+                    for (int g = 0; g < wave.enemyGroups.Count; g++)
+                    {
+                        EnemySpawn group = wave.enemyGroups[g];
+                        if (group == null || group.enemyType == null || group.count <= 0) continue;
+                        for (int n = 0; n < group.count; n++) spawn.Add(new EliteSpawnPlanEntry(group, g, n));
+                    }
+                if (spawn.Count == 0) EncounterDensityLayer.NoteWaveSkipped(p, w);
+                else EncounterDensityLayer.ApplyToWave(spawn, room, p, k, w, out bool _);
+                sb.Append(" | d").Append(w).Append(' ').Append(p.enabled && spawn.Count > 0 ? p.waveKind.ToString() : "-").Append(' ').Append(spawn.Count)
+                    .Append(" [").Append(string.Join(",", spawn.GroupBy(e => e.enemyType.name + (e.isElite ? "*" : ""))
+                        .OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key + "x" + x.Count()))).Append(']');
+            }
+            plan.Add(sb.ToString());
+        }
+        return plan;
+    }
+
+    private static void KosuSeedChecks(RunManager run, int count)
+    {
+        int cleared = run.roomsCleared;
+        int? pin = RunManager.EncounterSeedPin;
+        try
+        {
+            // Otomasyon (batchmode) sabit tohumla kosar: oda tohumu K25 oncesindeki oda adi + sira tohumunun aynisidir.
+            RunManager.EncounterSeedPin = null;
+            int own = run.EncounterSeed;
+            var orderOwn = new List<RoomSO>();
+            KosuDensityPlan(run, count, null, orderOwn, new List<string>());
+            run.roomsCleared = 0;
+            RoomSO first = orderOwn.Count > 0 ? orderOwn[0] : null;
+            Check("k25OtomasyonSabitTohum", own == EncounterDensity.FixedRunSeed && first != null
+                && EncounterDensityLayer.BuildRoomPlan(first).seed == EncounterDensity.StableHash(first.name), "kosu tohumu " + own);
+
+            const int seedA = 20261208;
+            var orderA = new List<RoomSO>();
+            var wavesA = new List<string>();
+            List<string> planA = KosuDensityPlan(run, count, seedA, orderA, wavesA);
+            List<string> planA2 = KosuDensityPlan(run, count, seedA, new List<RoomSO>(), new List<string>());
+            Check("k25AyniTohumAyniPlan", planA.Count == count && planA.SequenceEqual(planA2), string.Join(" || ", planA));
+
+            int seedB = 0;
+            List<string> planB = null;
+            var orderB = new List<RoomSO>();
+            var wavesB = new List<string>();
+            for (int s = 1; s <= 400 && planB == null; s++)
+            {
+                var o = new List<RoomSO>();
+                var w = new List<string>();
+                List<string> p = KosuDensityPlan(run, count, s, o, w);
+                if (p.SequenceEqual(planA)) continue;
+                seedB = s;
+                planB = p;
+                orderB = o;
+                wavesB = w;
+            }
+            Check("k25FarkliTohumFarkliPlan", planB != null, planB == null ? "400 tohumda fark yok" : "tohum " + seedB + ": "
+                + string.Join(" || ", Enumerable.Range(0, planA.Count).Where(i => planA[i] != planB[i]).Select(i => planA[i] + "  =>  " + planB[i])));
+            // Oda (ve boss) sirasi tohumdan etkilenmez; hangi dalgalarin kalacagi da (boss / zorunlu elit dalgasi kalir).
+            Check("k25OdaSirasiDegismedi", orderA.Count == count && orderA.All(r => r != null) && orderA.SequenceEqual(orderOwn)
+                && (planB == null || orderB.SequenceEqual(orderOwn)), string.Join(",", orderA.Select(r => r != null ? r.name : "-")));
+            Check("k25DalgaSecimiTohumdanBagimsiz", planB == null || wavesA.SequenceEqual(wavesB), string.Join(" ", wavesA));
+            report["k25Tohumlar"] = "A " + seedA + ", B " + seedB + ", otomasyon " + own;
+        }
+        finally
+        {
+            RunManager.EncounterSeedPin = pin;
+            run.roomsCleared = cleared;
+        }
+    }
+
+    // ───────────────────────── K18: Ters Nabiz yonu ─────────────────────────
+
+    /// <summary>
+    /// Yeni kosunun ilk odasinda cagrilir (onceki kosuda Iblis halkasi ters birakildi). Yeni kosu ileri baslamali; sonra
+    /// halka ters cevrilir ve kapinin yaptigi gibi sahne yeniden yuklenir (LevelManager.LoadNextLevel): yeni odanin
+    /// halkasi ayni yuvada, ters yonde surmeli; Insan Kalbi'nin yonu etkilenmemeli. Sonunda yon ileriye geri cevrilir.
+    /// </summary>
+    private static IEnumerator KosuPulseDirection()
+    {
+        PulseRingController ring = Player() != null ? Player().GetComponent<PulseRingController>() : null;
+        Check("k18YeniKosuIleri", ring != null && ring.GetDirection(PulseHeart.Demon) == 1 && ring.GetHead(PulseHeart.Demon) == 0
+            && ring.GetDirection(PulseHeart.Human) == 1,
+            ring != null ? "iblis yon " + ring.GetDirection(PulseHeart.Demon) + " head " + ring.GetHead(PulseHeart.Demon) + ", insan yon " + ring.GetDirection(PulseHeart.Human) : "halka yok");
+        if (ring == null || LevelManager.Instance == null) yield break;
+
+        int headForward = ring.GetHead(PulseHeart.Demon);
+        bool reversed = ring.ReverseDirection(PulseHeart.Demon);
+        int head = ring.GetHead(PulseHeart.Demon);
+        PlayerCombat oldPlayer = Player();
+        LevelManager.Instance.LoadNextLevel();
+        yield return Until(() => oldPlayer == null && Player() != null && RoomManager.Instance != null && Look() != null && Look().Open
+            && AstralRoom.Current != null, 20);
+        yield return Seconds(1.0);
+        PulseRingController next = Player() != null ? Player().GetComponent<PulseRingController>() : null;
+        Check("k18OdaGecisindeYonKorundu", reversed && next != null && next != ring && next.GetDirection(PulseHeart.Demon) == -1
+            && next.GetHead(PulseHeart.Demon) == head && next.GetDirection(PulseHeart.Human) == 1,
+            next != null ? "cevrildi " + reversed + ", iblis yon " + next.GetDirection(PulseHeart.Demon) + " head " + next.GetHead(PulseHeart.Demon)
+                + " (beklenen " + head + "), insan yon " + next.GetDirection(PulseHeart.Human) : "halka yok");
+        // Eski hale: yon ileri (iki cevirme Head'i eski yerine getirir).
+        if (next != null && next.GetDirection(PulseHeart.Demon) == -1) next.ReverseDirection(PulseHeart.Demon);
+        Check("k18DurumGeriAlindi", next != null && next.GetDirection(PulseHeart.Demon) == 1 && next.GetHead(PulseHeart.Demon) == headForward,
+            next != null ? "yon " + next.GetDirection(PulseHeart.Demon) + " head " + next.GetHead(PulseHeart.Demon) : "halka yok");
+    }
+
+    // ───────────────────────── K10 / K31: son dusmanin altini ve ganimeti ─────────────────────────
+
+    /// <summary>
+    /// Kosunun son odasi olarak hikaye paneli acmayan bir oda oynanir; son dusman olunce kosu AYNI cagrida biter
+    /// (RoomManager.FinishRoomCleared -> EconomyManager.EndRun). Son dusmanin altini o bitisle yatmis ve diske yazilmis
+    /// olmali. Esya ganimeti oldurucu darbenin olayinda (Die'dan, yani bitisten SONRA) cozulur: ayni anda run envanterine
+    /// bir esya eklenir (LootBehaviourTracker.Resolve'un yaptigi; testin verdigi hasar oyuncu hasari sayilmadigi icin
+    /// gercek tablo dusurmez). Esya run sonu ekraniyla birlikte kalici envantere, rapor goruntusune ve diske TAM BIR KEZ
+    /// girmeli; altin ikinci bitis cagrisinda yeniden yatmamali. Eklenen deneme esyasi sonunda kayittan geri alinir.
+    /// </summary>
+    private static IEnumerator KosuRunEnd(RunManager run, RoomSO room)
+    {
+        EconomyManager eco = EconomyManager.Instance;
+        SaveData data = SaveManager.Instance != null ? SaveManager.Instance.data : null;
+        bool ready = eco != null && data != null && !eco.RunEndCommitted && room != null && InventoryService.Run != null;
+        Check("k31Kurulum", ready, eco == null ? "EconomyManager yok" : "bitis zaten islenmis: " + eco.RunEndCommitted);
+        if (!ready) yield break;
+
+        const ProgressionResourceType Gold = ProgressionResourceType.Gold;
+        string item = ItemIds.TavlamaTasi;
+        string saveFile = System.IO.Path.Combine(SaveManager.RealSaveDirectory, "save.json");
+        SaveData Disk() => System.IO.File.Exists(saveFile) ? JsonUtility.FromJson<SaveData>(System.IO.File.ReadAllText(saveFile)) : null;
+
+        keepAlive = true;
+        run.roomsCleared = run.TotalRoomCount - 1; // bu oda temizlenince kosu tamamlanir
+        yield return StartRoom(AssetDatabase.GetAssetPath(room).Substring(Rooms.Length), null);
+
+        int walletBefore = data.persistentResourceWallet.GetAmount(Gold);
+        int runsBefore = data.totalRunsPlayed;
+        int lastGold = -1, bankBeforeLast = -1, bankAtEnd = -1, walletAtEnd = -1, runItemAtEnd = -1, itemAtEnd = -1, snapshotAtEnd = -1;
+        bool lateLoot = false, diskAtEnd = false;
+        EnemyBase last = null;
+        Action<EnemyBase, EnemyDamageResult> onResolved = (e, r) =>
+        {
+            if (lateLoot || !r.killed || e != last || !eco.RunEndCommitted) return;
+            lateLoot = true;
+            InventoryService.AddToRun(item, 1);
+        };
+        EnemyBase.OnAnyDamageResolved += onResolved;
+        try
+        {
+            double until = EditorApplication.timeSinceStartup + 60.0;
+            while (!eco.RunEndCommitted && EditorApplication.timeSinceStartup < until)
+            {
+                foreach (EnemyBase e in Living())
+                {
+                    int bank = RunResourceBankService.GetAmount(Gold);
+                    int gold = e.GoldOnDeath;
+                    last = e;
+                    e.TakeDamage(100000f);
+                    if (!eco.RunEndCommitted) continue;
+                    // Kosu bu vurusun icinde bitti: degerler ayni karede, baska hicbir sey calismadan okunur.
+                    lastGold = gold;
+                    bankBeforeLast = bank;
+                    bankAtEnd = RunResourceBankService.GetAmount(Gold);
+                    walletAtEnd = data.persistentResourceWallet.GetAmount(Gold);
+                    runItemAtEnd = InventoryService.Run.GetCount(item); // bitisten sonra run envanterine giren (gec) esya
+                    itemAtEnd = InventoryService.GetCount(item);        // ilk bitisin yatirdigi kalici adet
+                    snapshotAtEnd = eco.RunLootSnapshot.GetCount(item);
+                    SaveData disk = Disk();
+                    diskAtEnd = disk != null && disk.totalGold == data.totalGold && disk.totalRunsPlayed == runsBefore + 1
+                        && disk.persistentResourceWallet.GetAmount(Gold) == walletAtEnd;
+                    break;
+                }
+                yield return null;
+            }
+        }
+        finally
+        {
+            EnemyBase.OnAnyDamageResolved -= onResolved;
+        }
+
+        string endInfo = "son altin " + lastGold + ", banka " + bankBeforeLast + " -> " + bankAtEnd + ", cuzdan " + walletBefore + " -> " + walletAtEnd;
+        Check("k31KosuSonDusmanlaBitti", eco.RunEndCommitted && lastGold >= 0 && run.IsRunComplete()
+            && GameManager.Instance != null && GameManager.Instance.CurrentState == GameManager.GameState.GameOver, endInfo);
+        if (lastGold < 0) yield break;
+        Check("k31SonAltinBitistenOnceBankada", bankAtEnd == bankBeforeLast + lastGold && bankAtEnd > 0, endInfo);
+        Check("k31AltinBitisleYatti", walletAtEnd == walletBefore + bankAtEnd, endInfo);
+        Check("k10BitisTekKayittaDiskte", diskAtEnd && data.totalRunsPlayed == runsBefore + 1, "kosu " + runsBefore + " -> " + data.totalRunsPlayed);
+        Check("k31GanimetBitistenSonraCozuldu", lateLoot && runItemAtEnd >= 1, "eklendi " + lateLoot + ", run envanteri " + runItemAtEnd);
+
+        // Run sonu ekrani (GameOverManager, ~2 sn gercek sure) ikinci bitis cagrisiyla gec esyayi yatirir: tam bir kez.
+        int itemWant = itemAtEnd + runItemAtEnd, snapshotWant = snapshotAtEnd + runItemAtEnd;
+        yield return Until(() => InventoryService.GetCount(item) >= itemWant && Time.timeScale == 0f, 10);
+        for (int i = 0; i < 3; i++) yield return null;
+        SaveData after = Disk();
+        Check("k31SonGanimetKaydaGirdi", InventoryService.GetCount(item) == itemWant && InventoryService.Run.GetCount(item) == 0
+            && after != null && after.inventory != null && after.inventory.GetCount(item) == itemWant,
+            "kalici " + itemAtEnd + " -> " + InventoryService.GetCount(item) + " (beklenen " + itemWant + "), run " + InventoryService.Run.GetCount(item)
+            + ", disk " + (after != null && after.inventory != null ? after.inventory.GetCount(item).ToString() : "yok"));
+        Check("k31SonGanimetRaporGoruntusunde", eco.RunLootSnapshot.GetCount(item) == snapshotWant,
+            snapshotAtEnd + " -> " + eco.RunLootSnapshot.GetCount(item) + " (beklenen " + snapshotWant + ")");
+        GameObject canvas = GameObject.Find("SavasinYankilariCanvas");
+        string[] texts = canvas != null ? canvas.GetComponentsInChildren<TMPro.TMP_Text>(true).Select(x => x.text).ToArray() : new string[0];
+        string lootLine = ItemDatabaseSO.GetInfo(item).displayName + " ×" + snapshotWant;
+        Check("k31SonGanimetRaporEkraninda", texts.Any(x => x != null && x.StartsWith("Ganimet", StringComparison.Ordinal) && x.Contains(lootLine)),
+            canvas == null ? "ekran yok" : lootLine + " | " + string.Join(" | ", texts.Where(x => x != null && x.StartsWith("Ganimet", StringComparison.Ordinal))));
+        Check("k31AltinIkiKezYatmadi", data.persistentResourceWallet.GetAmount(Gold) == walletBefore + bankAtEnd
+            && after != null && after.persistentResourceWallet.GetAmount(Gold) == walletBefore + bankAtEnd && data.totalRunsPlayed == runsBefore + 1,
+            "cuzdan " + data.persistentResourceWallet.GetAmount(Gold) + ", beklenen " + (walletBefore + bankAtEnd));
+
+        // Deneme esyasi kayittan geri alinir (yalitilmis test kaydi; kosu sonu istatistikleri gercek bitisin sonucudur).
+        if (lateLoot && InventoryService.GetCount(item) >= itemWant) InventoryService.TrySpend(item, 1, true);
+        keepAlive = false;
     }
 
     /// <summary>Odayi kurar, dusmanlari kaydederek temizler; boss/elit/yer tutucu denetimleri.</summary>
