@@ -134,6 +134,10 @@ public class CompanionField : MonoBehaviour
         if (agent != null) StartCoroutine(Leave(agent));
         agent = null;
         run.activeCompanion = "";
+        // Kosuyu bitiren oda son paneli olmadan kapandiysa (rota verisi olmayan duzen) kosu bitisinin tek kaydi bu
+        // odanin kapanisindan ONCE yazilmistir: birlikte bitirilen odanin bagi ve deneyimi de diske girsin (K40).
+        if (all != null && EconomyManager.Instance != null && EconomyManager.Instance.RunEndCommitted)
+            SaveManager.Instance?.Save();
     }
 
     private static void LilithRoomEnd(IliskiSaveState all, NpcBondState s, CompanionRunState run)
