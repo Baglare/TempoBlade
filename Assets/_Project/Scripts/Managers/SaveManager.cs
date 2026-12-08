@@ -218,20 +218,27 @@ public class SaveManager : MonoBehaviour
     }
 
     // ===================== DELETE =====================
-    public void DeleteSave()
+    /// <summary>
+    /// Kaydi siler ve bellekte yeni kayit acar. Donus: silindi mi. Bu oturumda ustune yazilamayan dosya (daha yeni bir
+    /// surumun kaydi; okunamayip kenara alinamayan ya da yedegi alinamayan kayit) SILINMEZ: dosyaya ve bellekteki veriye
+    /// dokunulmaz, false doner (K09; yazma korumasiyla ayni kapi). Cagiran oyuncuya silinmedigini kendisi soyler.
+    /// </summary>
+    public bool DeleteSave()
     {
         if (IsSandboxed || SaveSandbox.Active)
         {
             LoadSandboxProfile();
-            return;
+            return true;
         }
-        if (File.Exists(SaveFilePath))
+        if (!SaveFileIO.TryDelete(SaveFilePath, ref writesBlocked))
         {
-            File.Delete(SaveFilePath);
+            Debug.LogWarning("[SaveManager] Mevcut kayit korunuyor; silinmedi.");
+            return false;
         }
         data = CreateNewSaveData();
         EnsureDataIntegrity(false);
         HeroFormState.SyncFromSave();
+        return true;
     }
 
     /// <summary>Yepyeni kayit: guncel surum, tohum, baslangic tokenlari.</summary>

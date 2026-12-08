@@ -55,6 +55,20 @@ public static class SaveFileIO
     }
 
     /// <summary>
+    /// Korunan kaydin silinme kapisi (SaveManager.DeleteSave; kaynak kod incelemesi K09). Ustune yazilmasi yasak olan
+    /// dosya silinemez de: koruma aciksa ve dosya yerinde duruyorsa dokunulmaz, false doner. Koruma yoksa dosya (varsa)
+    /// silinir ve true doner; dosya zaten yoksa da true (silinecek bir sey yok, koruma kalkar).
+    /// </summary>
+    public static bool TryDelete(string path, ref bool blocked)
+    {
+        if (IsOverwriteBlocked(path, ref blocked))
+            return false;
+        if (File.Exists(path))
+            File.Delete(path);
+        return true;
+    }
+
+    /// <summary>
     /// Yarim kalmis bir yazmadan kurtarma: asil dosya yoksa ama ".old" ya da ".tmp" kopyasi varsa onu yerine koyar.
     /// (".old" onceki saglam kayittir; ".tmp" yalniz o da yoksa kullanilir.) Bir sey kurtarildiysa true.
     /// </summary>
