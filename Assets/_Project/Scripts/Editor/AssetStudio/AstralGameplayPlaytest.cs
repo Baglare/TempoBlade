@@ -3601,6 +3601,135 @@ public static partial class AstralGameplayPlaytest
         yield return Until(() => SceneManager.GetActiveScene().name == "MainMenu", 15);
         yield return Seconds(1.0);
         Check("ozetsizEkranDugmesiCalisti", menuButton != null && SceneManager.GetActiveScene().name == "MainMenu" && Time.timeScale == 1f && !GamePause.IsPaused);
+        // K-arayuz K24 (M22): Skill Tree'de cift tiklama bugunku "Satin al" yolundan gecer (SkillTreePanel.Buy ->
+        // SkillTreeManager.Unlock); tek tik yalniz secer; acilamayan dugumde, plan kipinde ve yalniz inceleme kipinde durum
+        // degismez. Tiklamalar dugumun kendi isaretci olayindan verilir (ayni karede iki tik: sure olcumu kareye bagli kalmaz).
+        // Blok agacin durumunu geri yukler ve senaryoyu buldugu sahnede (MainMenu) birakir.
+        SceneManager.LoadScene("Hub");
+        yield return Until(() => SceneManager.GetActiveScene().name == "Hub" && Find<HubManager>() != null && SkillTreeManager.Instance != null, 15);
+        yield return Seconds(1.5);
+        SkillTreeManager k24Trees = SkillTreeManager.Instance;
+        SkillTreePanel k24Panel = Find<SkillTreePanel>();
+        string k24Tree = null;
+        List<PerkDef> k24Free = null;
+        if (k24Trees != null)
+        {
+            k24Trees.State.Ensure();
+            foreach (string k24Candidate in SkillTreeIds.BaseTrees)
+            {
+                // Alinmamis, bu dalgada etkin iki Temel perk ve iki puanlik seviye payi olan ilk temel agac.
+                List<PerkDef> k24Open = PerkCatalog.Select(k24Candidate, PerkKind.Temel).Where(k24d => k24Trees.IsPerkLive(k24d.id) && !k24Trees.Has(k24d.id)).ToList();
+                if (k24Open.Count < 2 || k24Trees.GetSpentPoints(k24Candidate) + 2 > SkillXpCurve.MaxLevel) continue;
+                k24Tree = k24Candidate;
+                k24Free = k24Open;
+                break;
+            }
+        }
+        Check("k24:hazirlik", k24Panel != null && k24Tree != null, "panel " + (k24Panel != null) + ", agac " + (k24Tree ?? "yok"));
+        if (k24Panel != null && k24Tree != null)
+        {
+            SkillTreeEntry k24Entry = k24Trees.State.BaseEntry(k24Tree);
+            int k24Level = k24Entry.level, k24Xp = k24Entry.xp;
+            string k24Spec = k24Entry.activeSpecId;
+            var k24Perks = new List<string>(k24Entry.unlockedPerkIds);
+            string k24A = k24Free[0].id, k24B = k24Free[1].id;
+            MethodInfo k24OpenSeal = typeof(SkillTreePanel).GetMethod("OpenSeal", Hidden);
+            // Bos puan: seviye = harcanan + istenen (puan saklanmaz, seviyeden turetilir). Sonda eski seviye geri yazilir.
+            void K24Points(int k24Wanted)
+            {
+                k24Entry.level = k24Trees.GetSpentPoints(k24Tree) + k24Wanted;
+                k24Entry.xp = SkillXpCurve.XpForLevel(k24Entry.level);
+            }
+            string K24State() => string.Join(",", k24Entry.unlockedPerkIds) + " | bos puan " + k24Trees.GetAvailablePoints(k24Tree);
+            string K24Status() => Read(k24Panel, "status") as string ?? string.Empty;
+            void K24Click(PerkNodeView k24Target) => k24Target.OnPointerClick(
+                new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current)
+                    { button = UnityEngine.EventSystems.PointerEventData.InputButton.Left });
+
+            SkillTreePanel.OpenPanel(true);
+            for (int k24i = 0; k24i < 8; k24i++) yield return null;
+            k24OpenSeal.Invoke(k24Panel, new object[] { Array.IndexOf(SkillTreeIds.AllTrees, k24Tree) });
+            for (int k24i = 0; k24i < 4; k24i++) yield return null;
+            PerkNodeView[] k24Nodes = Object.FindObjectsByType<PerkNodeView>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            PerkNodeView k24NodeA = k24Nodes.FirstOrDefault(k24n => k24n.PerkId == k24A), k24NodeB = k24Nodes.FirstOrDefault(k24n => k24n.PerkId == k24B);
+            bool k24Ready = Equals(Read(k24Panel, "isOpen"), true) && Equals(Read(k24Panel, "editable"), true) && k24NodeA != null && k24NodeB != null;
+            Check("k24:panelDuzenlemeAcik", k24Ready, MenuState(k24Panel) + ", dugum " + (k24NodeA != null) + "/" + (k24NodeB != null));
+            if (k24Ready)
+            {
+                K24Points(2);
+                string k24Before = K24State();
+
+                K24Click(k24NodeA);
+                float k24At = Time.unscaledTime;
+                yield return Until(() => Time.unscaledTime - k24At > PerkDoubleClick.WindowSeconds + 0.1f, 10);
+                Check("k24:tekTikAcmaz", K24State() == k24Before && (Read(k24Panel, "ctx") as SealContext)?.selectedId == k24A, K24State());
+
+                // Onceki tikin suresi doldu: bu tik yeniden ilk tiktir; ikincisi baska dugume denk gelir.
+                K24Click(k24NodeA);
+                K24Click(k24NodeB);
+                yield return null;
+                Check("k24:ikinciTikBaskaDugumdeAcmaz", K24State() == k24Before, K24State());
+
+                K24Click(k24NodeA);
+                K24Click(k24NodeA);
+                yield return null;
+                yield return null;
+                Check("k24:ciftTikAcar", k24Trees.Has(k24A) && !k24Trees.Has(k24B), K24State() + " | " + K24Status());
+                Check("k24:ciftTikPuanDuser", k24Trees.GetAvailablePoints(k24Tree) == 2 - SkillTreeRules.Cost(PerkKind.Temel), K24State());
+
+                string k24Owned = K24State();
+                K24Click(k24NodeA);
+                K24Click(k24NodeA);
+                yield return null;
+                Check("k24:acikDugumdeCiftTikDegistirmez",
+                    K24State() == k24Owned && K24Status().EndsWith(SkillTreeUiText.ReasonText(UnlockReason.AlreadyUnlocked)), K24State() + " | " + K24Status());
+
+                K24Points(0);
+                string k24Poor = K24State();
+                K24Click(k24NodeB);
+                K24Click(k24NodeB);
+                yield return null;
+                Check("k24:puaniYetmeyenDugumdeCiftTikDegistirmez",
+                    K24State() == k24Poor && K24Status().EndsWith(SkillTreeUiText.ReasonText(UnlockReason.NotEnoughPoints)), K24State() + " | " + K24Status());
+
+                K24Points(1);
+                string k24Rich = K24State();
+                Call(k24Panel, "TogglePlanMode"); // plan kipi: tik plana ekler/cikarir, puan harcanmaz (iki tik plani eski haline getirir)
+                K24Click(k24NodeB);
+                K24Click(k24NodeB);
+                yield return null;
+                Call(k24Panel, "TogglePlanMode");
+                Check("k24:planKipindeCiftTikAcmaz", K24State() == k24Rich, K24State() + " | " + K24Status());
+
+                Call(k24Panel, "Close");
+                for (int k24i = 0; k24i < 6; k24i++) yield return null;
+                SkillTreePanel.OpenPanel(false); // yalniz inceleme: Hub disindaki panelle ayni kip
+                for (int k24i = 0; k24i < 8; k24i++) yield return null;
+                k24OpenSeal.Invoke(k24Panel, new object[] { Array.IndexOf(SkillTreeIds.AllTrees, k24Tree) });
+                for (int k24i = 0; k24i < 4; k24i++) yield return null;
+                bool k24ReadOnly = Equals(Read(k24Panel, "isOpen"), true) && Equals(Read(k24Panel, "editable"), false);
+                K24Click(k24NodeB);
+                K24Click(k24NodeB);
+                yield return null;
+                Check("k24:incelemeKipindeCiftTikAcmaz", k24ReadOnly && K24State() == k24Rich, K24State() + " | " + K24Status());
+            }
+
+            if (Equals(Read(k24Panel, "isOpen"), true)) Call(k24Panel, "Close");
+            for (int k24i = 0; k24i < 6; k24i++) yield return null;
+            k24Entry.unlockedPerkIds.Clear();
+            k24Entry.unlockedPerkIds.AddRange(k24Perks);
+            k24Entry.activeSpecId = k24Spec;
+            k24Entry.level = k24Level;
+            k24Entry.xp = k24Xp;
+            k24Trees.MarkDirty();
+            bool k24Saved = k24Trees.SaveIfDirty();
+            k24Trees.RefreshActivePerks();
+            Check("k24:durumGeriYuklendi", k24Saved && !k24Trees.Has(k24A) && !k24Trees.Has(k24B) && k24Trees.GetLevel(k24Tree) == k24Level
+                && !ModalUIManager.HasOpenModal && !GamePause.IsPaused && Time.timeScale == 1f, K24State() + " | " + MenuState(k24Panel));
+        }
+        SceneManager.LoadScene("MainMenu");
+        yield return Until(() => SceneManager.GetActiveScene().name == "MainMenu", 15);
+        yield return Seconds(1.0);
         Check("senaryoBitti", true);
     }
 

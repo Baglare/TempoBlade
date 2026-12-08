@@ -56,6 +56,8 @@ public static partial class Program
         Group("M-Onsezi K02 okuma tehdit kimligiyle eslesir", MimariOnseziThreatMatch);
         Group("M-Onsezi K03 kapanan tehdidin okuma kaydi birikmez", MimariOnseziHistory);
         Group("M-Onsezi K04 savurus etkisi taahhutte, iptalde yok", MimariOnseziSwingGate);
+        Group("K-Arayuz K24 cift tiklama karari", KararArayuzCiftTik);
+        Group("K-Arayuz K24 cift tiklama mevcut satin alma kuralindan gecer", KararArayuzCiftTikSatinAlma);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

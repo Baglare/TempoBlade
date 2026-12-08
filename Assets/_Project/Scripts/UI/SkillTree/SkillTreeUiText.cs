@@ -231,3 +231,38 @@ public static class SkillTreeUiText
         return res;
     }
 }
+
+/// <summary>
+/// Perk dugumunde cift tiklama karari (K24 / M22). Saf mantik: Unity'ye dokunmaz, harness sinar.
+/// Yalniz "ayni dugume, sure icinde gelen ikinci sol tik mi" sorusunu yanitlar. Satin alma kurali burada YOKTUR: panel
+/// true gorunce bugunku "Satin al" eylemini (SkillTreePanel.Buy -> SkillTreeManager.Unlock) cagirir; ret nedenleri,
+/// yalniz Hub'da duzenleme ve durum yazisi o yoldan aynen gelir.
+/// Ikinci tik baska dugume denk gelirse o tik yeni bir ilk tiktir. Karar verilince sayac sifirlanir (ucuncu tik ikinci bir
+/// satin alma degildir). Araya giren her baska hareket (surukleme, tekerlek, sag tik, bos alan, agac degisimi) Reset cagirir.
+/// </summary>
+public sealed class PerkDoubleClick
+{
+    /// <summary>Iki tik arasindaki en uzun sure (saniye, olceksiz zaman). Projede baska cift tik sabiti yok; tek yer burasi.</summary>
+    public const float WindowSeconds = 0.35f;
+
+    private string lastId;
+    private float lastTime;
+
+    /// <summary>Sol tiki kaydeder. Bu tik, ayni dugume sure icinde gelen ikinci tiksa true doner.</summary>
+    public bool Register(string perkId, float now)
+    {
+        if (string.IsNullOrEmpty(perkId)) { lastId = null; return false; }
+        float gap = now - lastTime;
+        if (perkId == lastId && gap >= 0f && gap <= WindowSeconds)
+        {
+            lastId = null;
+            return true;
+        }
+        lastId = perkId;
+        lastTime = now;
+        return false;
+    }
+
+    /// <summary>Bekleyen ilk tiki unutur.</summary>
+    public void Reset() { lastId = null; }
+}

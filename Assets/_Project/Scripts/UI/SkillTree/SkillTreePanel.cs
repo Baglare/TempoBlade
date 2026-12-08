@@ -62,6 +62,8 @@ public class SkillTreePanel : MonoBehaviour
     private float statusUntil;
     private SkillTreeManager subscribed;
     private readonly SealContext ctx = new SealContext();
+    // Cift tiklama (K24 / M22): karar saf yardimcida, satin alma bugunku Buy yolunda.
+    private readonly PerkDoubleClick doubleClick = new PerkDoubleClick();
     private readonly Dictionary<string, HashSet<string>> plans = new Dictionary<string, HashSet<string>>();
     private readonly Dictionary<string, HashSet<string>> seen = new Dictionary<string, HashSet<string>>();
     private readonly HashSet<string> favourites = new HashSet<string>();
@@ -215,6 +217,7 @@ public class SkillTreePanel : MonoBehaviour
         planMode = false;
         ctx.selectedId = null;
         ctx.hoverId = null;
+        doubleClick.Reset();
         // Ilk acilista aktif formun agacina, sonra son bakilan agaca odaklan.
         page = Page.Selector;
         selectorFocus = treeIndex;
@@ -626,6 +629,7 @@ public class SkillTreePanel : MonoBehaviour
         page = Page.Seal;
         ctx.selectedId = null;
         ctx.hoverId = null;
+        doubleClick.Reset();
         compareA = 0; compareB = 1;
         pendingFit = 2;
         SafeRefresh();
@@ -645,14 +649,29 @@ public class SkillTreePanel : MonoBehaviour
         RefreshFocus();
     }
 
+    /// <summary>
+    /// Sol tik secer (plan kipinde plana ekler/cikarir), sag tik favori. Ayni dugume ust uste iki sol tik (K24 / M22) Enter
+    /// ve "Satin al" dugmesiyle AYNI yoldan gecer (Buy): ayri kural, onay penceresi ya da satin alma yolu yoktur. Plan kipinde
+    /// cift tiklama satin almaz (o kipte puan harcanmaz); sag tik ve surukleme bekleyen ilk tiki unutturur.
+    /// </summary>
     private void OnNodeClick(PerkNodeView n, PointerEventData.InputButton button)
     {
-        if (viewportInput != null && viewportInput.IsDragging) return;
-        if (button == PointerEventData.InputButton.Right) { ToggleFavourite(n.PerkId); return; }
-        if (button != PointerEventData.InputButton.Left) return;
+        if (viewportInput != null && viewportInput.IsDragging) { doubleClick.Reset(); return; }
+        if (button != PointerEventData.InputButton.Left)
+        {
+            doubleClick.Reset();
+            if (button == PointerEventData.InputButton.Right) ToggleFavourite(n.PerkId);
+            return;
+        }
         ctx.selectedId = n.PerkId;
-        if (planMode) TogglePlan(n.PerkId);
-        else RefreshFocus();
+        if (planMode)
+        {
+            doubleClick.Reset();
+            TogglePlan(n.PerkId);
+            return;
+        }
+        RefreshFocus();
+        if (doubleClick.Register(n.PerkId, Time.unscaledTime)) Buy(n.PerkId);
     }
 
     private void NavigateNode(Vector2 dir)
@@ -804,12 +823,14 @@ public class SkillTreePanel : MonoBehaviour
 
     private void OnViewportDrag(Vector2 screenDelta)
     {
+        doubleClick.Reset(); // surukleme iki tikin arasina girdiyse cift tik sayilmaz
         float s = canvas != null ? canvas.scaleFactor : 1f;
         SetPan(pan + screenDelta / Mathf.Max(0.01f, s));
     }
 
     private void OnViewportScroll(Vector2 screenPos, float sign)
     {
+        doubleClick.Reset();
         Vector2 local;
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(viewport, screenPos, null, out local)) local = Vector2.zero;
         local -= viewport.rect.center;
@@ -1429,7 +1450,7 @@ public class SkillTreePanel : MonoBehaviour
         viewportInput = viewport.gameObject.AddComponent<SealViewportInput>();
         viewportInput.Dragged = OnViewportDrag;
         viewportInput.Scrolled = OnViewportScroll;
-        viewportInput.BackgroundClicked = () => { ctx.selectedId = null; RefreshFocus(); };
+        viewportInput.BackgroundClicked = () => { ctx.selectedId = null; doubleClick.Reset(); RefreshFocus(); };
         content = NewRect("Content", viewport);
         content.anchorMin = content.anchorMax = new Vector2(0.5f, 0.5f);
         content.pivot = new Vector2(0.5f, 0.5f);
@@ -1446,7 +1467,7 @@ public class SkillTreePanel : MonoBehaviour
         hintText = NewText(page, 14f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
         hintText.richText = true;
         hintText.textWrappingMode = TextWrappingModes.Normal;
-        hintText.text = "<b>Fare</b> sürükle: kaydır · tekerlek: yakınlaştır · sol tık: seç · sağ tık: favori     " +
+        hintText.text = "<b>Fare</b> sürükle: kaydır · tekerlek: yakınlaştır · sol tık: seç · çift tık: satın al · sağ tık: favori     " +
                         "<b>Ok</b>: düğüm gez · <b>Shift+Ok</b>: kaydır · <b>+ / -</b>: yakınlaştır · <b>F</b>: sığdır · <b>Enter</b>: satın al · " +
                         "<b>Boşluk</b>: plana ekle · <b>Y</b>: favori · <b>S</b>: ara · <b>P</b>: plan kipi · <b>C</b>: karşılaştır · <b>R</b>: sıfırla · " +
                         "<b>1-6 / PgUp-PgDn</b>: ağaç · <b>Geri</b>: mühürler · <b>Tab / Esc</b>: kapat";
