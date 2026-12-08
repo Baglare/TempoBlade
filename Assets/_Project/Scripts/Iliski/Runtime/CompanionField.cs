@@ -104,6 +104,7 @@ public class CompanionField : MonoBehaviour
         GameObject p = GameObject.FindGameObjectWithTag("Player");
         Vector3 at = p != null ? p.transform.position + new Vector3(-1.5f, -0.8f, 0f) : Vector3.zero;
         agent = CompanionAgent.Spawn(id, this, at);
+        run.roomCompanion = id; // bu odada gercekten sahada (K43: Ozan'in son boss odasinda bulunmasi buradan okunur)
         Events.Add("cagri:" + id);
     }
 

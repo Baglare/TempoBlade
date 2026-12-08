@@ -511,7 +511,10 @@ public static class IliskiRules
 
     // ---------------------------------------------------------------- Ozan
 
-    /// <summary>Her farkli boss yenilgisinde bir dize geri gelir (en cok 5). Yeni dize sirasi (1-5) ya da 0.</summary>
+    /// <summary>
+    /// Her farkli boss yenilgisinde bir dize geri gelir (en cok 5). Yeni dize sirasi (1-5) ya da 0. Besinci dize gorev
+    /// sonundan SONRA geldiyse son dize o anda hazir olur (gorev adim 3); anahtar gorev sonunda yazilan anahtardir.
+    /// </summary>
     public static int RecoverVerse(IliskiSaveState all, string bossKey)
     {
         if (all == null || string.IsNullOrEmpty(bossKey) || all.versesRecovered >= VerseCount) return 0;
@@ -520,6 +523,7 @@ public static class IliskiRules
         all.versesRecovered++;
         NpcBondState o = all.Get(NpcIds.Ozan);
         if (o.questStep < 1) o.questStep = 1;
+        if (FinalVerseReady(all)) o.questStep = 3;
         return all.versesRecovered;
     }
 
@@ -533,16 +537,39 @@ public static class IliskiRules
 
     public static readonly string[] EndingKeys = { "Human|KillOther", "Human|SpareOther", "Demon|KillOther", "Demon|SpareOther" };
 
-    /// <summary>Son goruldu. Ozan son boss'a kadar ayni kosuda cagrildiysa son dize bu sonla yazilir (gorev adim 3).</summary>
-    public static bool SeeEnding(IliskiSaveState all, string endingKey, bool ozanThisRun)
+    /// <summary>Son dize hazir: gorev sonunun anahtari yazildi ve bes dize geri geldi (hangisi once olursa olsun).</summary>
+    public static bool FinalVerseReady(IliskiSaveState all)
+    {
+        return all != null && !string.IsNullOrEmpty(all.finalVerse) && all.versesRecovered >= VerseCount;
+    }
+
+    /// <summary>
+    /// Kosu gecerli bir sonla bitti; gorulen son her zaman kaydedilir. Ozan'in gorevi (kullanici karari 2026-12-08):
+    /// - K43: gorev sonu, Ozan'in o kosunun SON BOSS odasinda gercekten bulundugu sondur (ozanInFinalBossRoom); kosunun
+    ///   baska bir odasinda cagrilmis olmasi yetmez. Savasta dusmesi sarti bozmaz (sag kalma sarti kararlastirilmadi).
+    /// - K43.2: ilk gecerli gorev sonu son dizenin anahtarini yazar ve kalicidir; sonraki sonlar (Ozan olsun olmasin)
+    ///   degistirmez. Dizeler gorev sonundan once ya da sonra tamamlanabilir; son dize ikisi de oldugunda hazirdir.
+    /// - Eski kayit: ozanReachedFinal eski kuralla kazanilmis ve anahtar yazilmamissa hak korunur; eski kuraldaki gibi
+    ///   dizeler tamamken gorulen ilk son anahtari yazar (bir kez, kalici).
+    /// Son dize hazirsa (gorev adim 3) true.
+    /// </summary>
+    public static bool SeeEnding(IliskiSaveState all, string endingKey, bool ozanInFinalBossRoom)
     {
         if (all == null || Array.IndexOf(EndingKeys, endingKey) < 0) return false;
         if (!all.endingsSeen.Contains(endingKey)) all.endingsSeen.Add(endingKey);
-        if (ozanThisRun) all.ozanReachedFinal = true;
+        if (string.IsNullOrEmpty(all.finalVerse))
+        {
+            if (ozanInFinalBossRoom)
+            {
+                all.ozanReachedFinal = true;
+                all.finalVerse = endingKey;
+            }
+            else if (all.ozanReachedFinal && all.versesRecovered >= VerseCount)
+                all.finalVerse = endingKey;
+        }
         NpcBondState o = all.Get(NpcIds.Ozan);
         if (all.ozanReachedFinal && o.questStep < 2) o.questStep = 2;
-        if (!all.ozanReachedFinal || all.versesRecovered < VerseCount) return false;
-        all.finalVerse = endingKey; // en son gorulen son yazar: sarkinin sonu oyunun sonuyla yazilir
+        if (!FinalVerseReady(all)) return false;
         o.questStep = 3;
         return true;
     }

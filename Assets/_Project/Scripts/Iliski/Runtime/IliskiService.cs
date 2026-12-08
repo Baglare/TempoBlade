@@ -130,6 +130,7 @@ public static class IliskiService
             if (IliskiDirector.OnRunStart(all, DayIndex)) Record(new List<string> { NpcIds.Ozan + ":kirgin" });
             Run = new CompanionRunState { callsAllowed = CompanionRules.CallsPerRun(all) };
         }
+        Run.roomCompanion = ""; // yeni oda sahnesi: yoldas ancak bu oda baslayinca dogarsa "odada" sayilir (K43)
         CompanionField.EnsureInScene(scene);
     }
 
@@ -173,21 +174,31 @@ public static class IliskiService
     {
         IliskiSaveState all = Data;
         if (all == null || info.abandoned) return;
+        RoomSO room = RoomManager.Instance != null ? RoomManager.Instance.currentRoomData : null;
         if (info.completed)
         {
-            // Son: form x ikinci secim. Ozan bu kosuda cagrildiysa son dize bu sonla yazilir.
-            string form = HeroFormState.IsDemon ? "Demon" : "Human";
-            string second = RunManager.Instance != null ? RunManager.Instance.routeSecondChoice.ToString() : "";
-            bool ozan = Run.calledThisRun.Contains(NpcIds.Ozan);
-            Record(IliskiDirector.OnStoryEvent(all, HikayeOlaylari.SonGoruldu, IliskiRules.EndingKey(form, second), DayIndex, ozan));
+            RunCompleted(all, room);
             return;
         }
         // Olum: RunEndRules gunu zaten ilerletti; olum onceki gunde oldu.
         string killer = "";
-        RoomSO room = RoomManager.Instance != null ? RoomManager.Instance.currentRoomData : null;
         if (room != null && (room.isBossRoom || room.encounterType == EncounterType.MiniBoss)) killer = room.name;
         Record(IliskiDirector.OnDeath(all, Mathf.Max(0, DayIndex - 1), killer));
         pendingRebirth = true;
+    }
+
+    /// <summary>
+    /// Kosu gecerli sonla bitti (form x ikinci secim): son kaydedilir. Ozan o kosunun son boss odasinda (finalRoom:
+    /// kosuyu bitiren oda) gercekten bulunduysa bu son gorevinin sonudur (K43); baska bir odada cagrilmis olmasi yetmez.
+    /// HandleRunEnded cagirir; test de cagirir.
+    /// </summary>
+    public static void RunCompleted(IliskiSaveState all, RoomSO finalRoom)
+    {
+        if (all == null) return;
+        string form = HeroFormState.IsDemon ? "Demon" : "Human";
+        string second = RunManager.Instance != null ? RunManager.Instance.routeSecondChoice.ToString() : "";
+        bool ozan = CompanionRules.InFinalBossRoom(Run, NpcIds.Ozan, finalRoom != null && finalRoom.isBossRoom);
+        Record(IliskiDirector.OnStoryEvent(all, HikayeOlaylari.SonGoruldu, IliskiRules.EndingKey(form, second), DayIndex, ozan));
     }
 
     private static void HandleEnemyKilled(EnemyBase e)
@@ -204,7 +215,8 @@ public static class IliskiService
     {
         IliskiSaveState all = Data;
         if (all == null) return;
-        Record(IliskiDirector.OnStoryEvent(all, id, arg, DayIndex, Run.calledThisRun.Contains(NpcIds.Ozan)));
+        // Olay yolu kosu sonunun olgularini tasimaz: Ozan'in son boss odasinda bulundugu yalniz RunCompleted'da bilinir.
+        Record(IliskiDirector.OnStoryEvent(all, id, arg, DayIndex));
     }
 
     private static void HandleFormChanged(TempoBladeForm from, TempoBladeForm to)

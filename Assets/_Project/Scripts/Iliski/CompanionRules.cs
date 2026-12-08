@@ -123,6 +123,17 @@ public static class CompanionRules
     }
 
     /// <summary>
+    /// Yoldas, gecerli sonla biten kosunun SON BOSS odasinda gercekten bulundu mu (K43, kullanici karari 2026-12-08).
+    /// Kosu son odanin temizlenmesiyle tamamlandigi icin son baslayan oda (run.roomCompanion) son odadir; o oda boss odasi
+    /// degilse (rota verisi olmayan eski duzen) sayilmaz. Kosunun baska bir odasinda cagrilmis olmak yetmez; yoldasin o
+    /// odada dusmus olmasi sonucu degistirmez (sag kalma sarti kararlastirilmadi).
+    /// </summary>
+    public static bool InFinalBossRoom(CompanionRunState run, string id, bool lastRoomIsBoss)
+    {
+        return run != null && lastRoomIsBoss && !string.IsNullOrEmpty(id) && run.roomCompanion == id;
+    }
+
+    /// <summary>
     /// Bir koruma aniyla biten kirginlik nedenleri (iliski-sistemi §7: barisma istegi "onu bir odada korumak"). Yalniz
     /// gumus konusmasi korunmayi isteyen ya da baska barisma yolu olmayan yoldas kirginliklari; "sus" bitirmeyle,
     /// "demonking-oldu" hikayeyle ilgilidir ve burada yoktur.
@@ -200,7 +211,12 @@ public class CompanionRunState
     public string pendingCall = "";
     /// <summary>Bu odadaki yoldas; bos = yok.</summary>
     public string activeCompanion = "";
-    public readonly List<string> calledThisRun = new List<string>();
+    /// <summary>
+    /// Son baslayan odada gercekten sahaya cikan (dogan) yoldas; bos = yok. Oda bitince silinmez: kosu sonu, yoldas odadan
+    /// ayrildiktan sonra (son paneli kapaninca) islenir ve Ozan'in son boss odasinda bulunup bulunmadigi buradan okunur
+    /// (K43). Sonraki oda baslarken ve yeni oda sahnesi yuklenirken temizlenir.
+    /// </summary>
+    public string roomCompanion = "";
     public int roomsTogether;
     public int guardsThisRun;
     public int savesThisRun;
@@ -216,6 +232,7 @@ public class CompanionRunState
     {
         guardsThisRoom = savesThisRoom = killsTogetherThisRoom = finishesThisRoom = 0;
         companionDownThisRoom = false;
+        roomCompanion = "";
     }
 
     /// <summary>Kapida secilen cagriyi odaya baslatir: hak dusulur. Basladiysa yoldas kimligi.</summary>
@@ -225,7 +242,6 @@ public class CompanionRunState
         activeCompanion = pendingCall;
         pendingCall = "";
         callsUsed++;
-        if (!calledThisRun.Contains(activeCompanion)) calledThisRun.Add(activeCompanion);
         return activeCompanion;
     }
 

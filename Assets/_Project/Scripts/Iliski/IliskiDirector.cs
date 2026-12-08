@@ -129,12 +129,18 @@ public static class IliskiDirector
         NpcBondState ozan = all.Get(NpcIds.Ozan);
         Add(queued, ozan, "gumus:dize-" + verse);
         Add(queued, all.Get(VerseOwners[verse - 1]), "gumus:ozan-dizesi");
+        // Besinci dize gorev sonundan sonra geldiyse son dize simdi hazir (K43.2: anahtar gorev sonunda yazilan).
+        if (IliskiRules.FinalVerseReady(all)) ozan.finaleReady = true;
         return queued;
     }
 
     // ---------------------------------------------------------------- hikaye olaylari (3A/3F)
 
-    public static List<string> OnStoryEvent(IliskiSaveState all, string id, string arg, int dayIndex, bool ozanCalledThisRun = false)
+    /// <summary>
+    /// ozanInFinalBossRoom yalniz SonGoruldu icin anlamlidir: Ozan o kosunun son boss odasinda bulundu (K43; kosu sonunu
+    /// isleyen IliskiService.RunCompleted verir). Olay yolundan gelen cagri bu bilgiyi tasimaz: false.
+    /// </summary>
+    public static List<string> OnStoryEvent(IliskiSaveState all, string id, string arg, int dayIndex, bool ozanInFinalBossRoom = false)
     {
         var queued = new List<string>();
         if (all == null || string.IsNullOrEmpty(id)) return queued;
@@ -187,7 +193,7 @@ public static class IliskiDirector
                 queued.AddRange(OnBossDefeated(all, arg));
                 break;
             case HikayeOlaylari.SonGoruldu:
-                if (IliskiRules.SeeEnding(all, arg, ozanCalledThisRun)) all.Get(NpcIds.Ozan).finaleReady = true;
+                if (IliskiRules.SeeEnding(all, arg, ozanInFinalBossRoom)) all.Get(NpcIds.Ozan).finaleReady = true;
                 break;
         }
         return queued;
