@@ -58,6 +58,7 @@ public static partial class Program
         Group("M-Onsezi K04 savurus etkisi taahhutte, iptalde yok", MimariOnseziSwingGate);
         Group("K-Arayuz K24 cift tiklama karari", KararArayuzCiftTik);
         Group("K-Arayuz K24 cift tiklama mevcut satin alma kuralindan gecer", KararArayuzCiftTikSatinAlma);
+        Group("K-Kosu K25: karsilasma plani kosu tohumundan", KararKosuKarsilasmaTohumu);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

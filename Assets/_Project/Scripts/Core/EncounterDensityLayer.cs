@@ -9,6 +9,8 @@ using UnityEngine;
 ///  - Dalga ust siniri: ilk ve son dalga (ve boss dalgasi) kalir, aradakiler esit aralikla (maxWavesV3).
 ///  - Dalga ici secim: elit/boss/mini boss her zaman kalir; cesitlilik icin once her turden biri (EncounterDensity.Select).
 ///  - Duello: normal odanin ilk dalgasi, katilan oda ya da tohumlu kucuk olasilikla tek Elit duellocu (CombatRulesSO.duel).
+///  - Tohum: kalabalik ve duello zarlari oda adi + kosu sirasi + kosu tohumundan (RunManager.EncounterSeed) gelir. Ayni
+///    kosu tohumu ayni plani verir, baska kosu baska kurabilir; oda sirasi, boss ve rota etkilenmez (K25).
 ///  - Sinif carpanlari: normal dusman taban (kucultme telafisi yok), kalabaliktaki normal dusman zayif (CombatRulesSO.classTuning).
 ///  - Altin: oda toplam altini (asset'teki butun dalgalar) kalan dusmanlara dagitilir; oda geliri ayni kalir.
 ///  - Olum odulu (XP): asset'teki planli dusman sayisi kalan dalgalara paylastirilir; kucultulen dalgada dusman basi olum
@@ -111,8 +113,10 @@ public static class EncounterDensityLayer
         if (room == null || room.waves == null) return plan;
         int n = room.waves.Count;
         plan.enabled = Enabled;
-        int cleared = RunManager.Instance != null ? RunManager.Instance.roomsCleared : 0;
-        plan.seed = EncounterDensity.StableHash(room.name) ^ (cleared * 7919);
+        RunManager run = RunManager.Instance;
+        int cleared = run != null ? run.roomsCleared : 0;
+        // K25: kalabalik / duello zarlari kosu tohumundan beslenir (ayni tohum + ayni oda + ayni sira = ayni plan).
+        plan.seed = EncounterDensity.RoomSeed(room.name, cleared, run != null ? run.EncounterSeed : EncounterDensity.FixedRunSeed);
 
         if (!plan.enabled)
         {

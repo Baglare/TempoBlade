@@ -103,6 +103,44 @@ public class RunManager : MonoBehaviour
 
     public RunModifierContext CurrentRunModifierContext { get; private set; } = PactContractService.BuildDefaultRunModifierContext();
 
+    // ── Karsilasma tohumu (K25; run'a ozgu, kalici kayda yazilmaz) ──
+    private int encounterSeed;
+    private bool encounterSeedReady;
+
+    /// <summary>
+    /// Test / tekrar uretim: doluysa butun kosular bu karsilasma tohumuyla kosar (EncounterSeed bunu dondurur); null = her
+    /// kosu kendi tohumunu uretir. Kalici degildir; Play oturumu basinda temizlenir.
+    /// </summary>
+    public static int? EncounterSeedPin;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetEncounterSeedPin() { EncounterSeedPin = null; }
+
+    /// <summary>
+    /// Bu kosunun karsilasma tohumu: oda yogunluk planinin (nadir kalabalik, duello, duellocu secimi) zarlarini besler
+    /// (EncounterDensityLayer.BuildRoomPlan). Kosunun ilk odasinda uretilir, kosu boyunca sabittir, ResetRunData ile
+    /// dusurulur (sonraki kosu yenisini uretir). Ayni tohum + ayni oda + ayni sira ayni plani verir; oda sirasi, boss ve
+    /// rota tohumdan etkilenmez. Uretilen deger loga yazilir; ayni kosuyu yeniden kurmak icin EncounterSeedPin'e verilir.
+    /// Otomasyon (batchmode Play denemeleri) ve kayit yalitimi (SaveSandbox: dilim, derleme yoklamasi) sabit tohumla
+    /// (EncounterDensity.FixedRunSeed) kosar: oralarda oda kurulumu kosudan kosuya degismez. UnityEngine.Random kullanilmaz.
+    /// </summary>
+    public int EncounterSeed
+    {
+        get
+        {
+            if (EncounterSeedPin.HasValue)
+                return EncounterSeedPin.Value;
+            if (!encounterSeedReady)
+            {
+                bool automation = Application.isBatchMode || SaveSandbox.Active;
+                encounterSeed = EncounterDensity.NewRunSeed(automation, SaveMigrations.CreateRandomSeed());
+                encounterSeedReady = true;
+                Debug.Log("[RunManager] Karsilasma tohumu: " + encounterSeed + (automation ? " (sabit: otomasyon / yalitim)" : ""));
+            }
+            return encounterSeed;
+        }
+    }
+
     // Sahne arasinda oyunculari kaydetmek icin cagrilir
     public void SavePlayerState(PlayerCombat player, TempoManager tempoMgr)
     {
@@ -125,6 +163,7 @@ public class RunManager : MonoBehaviour
     public void ResetRunData()
     {
         SealBoonRun.ResetRun(); // Muhurdar armaganlari yalniz kosu ici
+        PulseHeartCommit.ClearMemory(); // Nabiz halka hafizasi (konum, yon) kosuya aittir: yeni kosu ileri yonde bastan baslar (K18)
         isNewRun = true;
         savedTempo = 0f;
         roomsCleared = 0;
@@ -137,6 +176,7 @@ public class RunManager : MonoBehaviour
         runReserve.Clear();
         runEdge.Clear();
         runLastBastionSpent = false;
+        encounterSeedReady = false; // yeni kosu kendi karsilasma tohumunu ilk odasinda uretir (K25)
         if (EconomyManager.Instance != null)
             EconomyManager.Instance.ResetRunEndGuard(); // yeni run: bitis islemi yeniden yapilabilir
         CurrentRunModifierContext = PactContractService.BuildDefaultRunModifierContext();

@@ -469,7 +469,7 @@ public static class EncounterDensity
         return gold;
     }
 
-    /// <summary>Nadir kalabalik: tohum (oda adi + run sirasi) ile deterministik.</summary>
+    /// <summary>Nadir kalabalik: oda tohumu (RoomSeed: oda adi + run sirasi + kosu tohumu) ile deterministik.</summary>
     public static bool IsCrowd(EncounterDensityRules r, DensityEncounter e, int seed, bool isLastWave, int plannedCount)
     {
         if (r == null || e != DensityEncounter.Normal || !isLastWave || plannedCount < r.crowdMinPlannedV3) return false;
@@ -524,6 +524,50 @@ public static class EncounterDensity
         for (int i = 0; i < mustKeep.Count; i++)
             if (i != pick && mustKeep[i]) return true;
         return false;
+    }
+
+    // ───────────────────────── kosu tohumu (kaynak kod incelemesi K25) ─────────────────────────
+
+    /// <summary>
+    /// Sabit kosu tohumu: otomasyon ve kayit yalitimi bu tohumla kosar. Oda plani yalniz oda adi + kosu icindeki siraya
+    /// baglidir (K25 oncesindeki planin aynisi), boylece otomatik senaryolarin oda kurulumu kosudan kosuya degismez.
+    /// </summary>
+    public const int FixedRunSeed = 0;
+
+    /// <summary>
+    /// Odanin yogunluk plani tohumu: oda adi + kosu icindeki sira + kosu tohumu. Ayni uclu her zaman ayni tohumu (ayni
+    /// kalabalik / duello zarlarini) verir; kosu tohumu degisince ayni oda ayni sirada baska kurulabilir. Oda sirasi,
+    /// boss ve rota buradan etkilenmez (yalniz yogunluk katmaninin zarlari).
+    /// </summary>
+    public static int RoomSeed(string roomName, int roomsCleared, int runSeed)
+    {
+        unchecked { return StableHash(roomName) ^ (roomsCleared * 7919) ^ MixRunSeed(runSeed); }
+    }
+
+    /// <summary>
+    /// Kosu tohumunu oda tohumuna katmadan once dagitir: ardisik ya da yakin kosu tohumlari benzer zar vermesin.
+    /// Bire birdir ve 0'i 0'a goturur (sabit tohum plani degistirmez).
+    /// </summary>
+    public static int MixRunSeed(int runSeed)
+    {
+        unchecked
+        {
+            uint h = (uint)runSeed;
+            h ^= h >> 16; h *= 0x85EBCA6Bu;
+            h ^= h >> 13; h *= 0xC2B2AE35u;
+            h ^= h >> 16;
+            return (int)h;
+        }
+    }
+
+    /// <summary>
+    /// Yeni kosunun tohumu: otomasyon ve yalitim FixedRunSeed ile kosar; gercek kosu cagiranin urettigi yeni tohumu alir
+    /// (0 sabit tohuma ayrildigi icin 1 olur).
+    /// </summary>
+    public static int NewRunSeed(bool fixedForAutomation, int fresh)
+    {
+        if (fixedForAutomation) return FixedRunSeed;
+        return fresh != FixedRunSeed ? fresh : 1;
     }
 
     /// <summary>Kararli 0..1 (xorshift).</summary>
