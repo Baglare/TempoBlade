@@ -138,6 +138,14 @@ public static partial class Program
         Group("K22-4 silah kimligi: gorunen ad degisimi ve kimlikle okuma", KararK22GorunenAd);
         Group("K22-5 silah kimligi: taninmayan anahtar ve cakisma kurali", KararK22CakismaVeBilinmeyen);
         Group("K22-6 silah kimligi: ileri surum korumasi ve surum zinciri", KararK22IleriSurum);
+        Group("K35 Elyra'nin mahallesi: ortak bolumde gorev yuvasi", KararK35Yuva);
+        Group("K35 Elyra'nin mahallesi: gorev kapisinin cikma kosulu", KararK35Kapi);
+        Group("K35 Elyra'nin mahallesi: bayragin uc kosulu ve eksik kombinasyonlar", KararK35Bayrak);
+        Group("K35 Elyra'nin mahallesi: tek seferlik basari", KararK35TekSefer);
+        Group("K35 Elyra'nin mahallesi: basarisizlik, terk ve tekrar", KararK35BasarisizlikTekrar);
+        Group("K35 Elyra'nin mahallesi: iki formdan bagimsiz", KararK35Formlar);
+        Group("K35 Elyra'nin mahallesi: cagri butcesi", KararK35CagriButcesi);
+        Group("K35 Elyra'nin mahallesi: normal kosuda bayrak yok", KararK35NormalKosu);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

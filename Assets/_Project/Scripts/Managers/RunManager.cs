@@ -48,8 +48,24 @@ public class RunManager : MonoBehaviour
         return index < routeExtension.Count ? routeExtension[index] : null;
     }
 
+    // ── K35: run'a ozgu oda yerine gecme (Elyra'nin mahallesi). Yalniz ayni siradaki odanin yerine oynar; toplam oda sayisi
+    // ve diger odalar degismez. ElyraMahalle gorev kapisi secilince yazar, ResetRunData temizler; kalici kayda yazilmaz.
+    private int detourIndex = -1;
+    private RoomSO detourRoom;
+    public int DetourIndex => detourIndex;
+    public RoomSO DetourRoom => detourRoom;
+
+    public void SetDetour(int index, RoomSO room)
+    {
+        if (room == null || index < roomsCleared || index >= TotalRoomCount) return;
+        detourIndex = index;
+        detourRoom = room;
+    }
+
     public RoomSO GetNextRoom()
     {
+        if (detourRoom != null && roomsCleared == detourIndex && roomsCleared < TotalRoomCount)
+            return detourRoom;
         if (roomsCleared < TotalRoomCount)
             return RouteFlow.ResolveRoom(GetRoomAt(roomsCleared));
         return null;
@@ -181,6 +197,8 @@ public class RunManager : MonoBehaviour
             EconomyManager.Instance.ResetRunEndGuard(); // yeni run: bitis islemi yeniden yapilabilir
         CurrentRunModifierContext = PactContractService.BuildDefaultRunModifierContext();
         routeExtension.Clear();
+        detourIndex = -1; // K35: gorev odasi secimi kosuya aittir
+        detourRoom = null;
         routeStarted = false;
         routeSecondChoice = RouteSecondChoice.None;
         parentRecord.Clear();

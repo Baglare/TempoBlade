@@ -479,6 +479,7 @@ public static partial class AstralGameplayPlaytest
         }
         // Cozum durumu belgesindeki acik Play Mode grubu (AstralGameplayPlaytest.AcikGruplar.cs).
         yield return Acik5Diyalog();
+        yield return K35Checks(); // K35 Elyra'nin mahallesi (AstralGameplayPlaytest.K35.cs)
         keepAlive = false;
         Check("senaryoBitti", true);
     }

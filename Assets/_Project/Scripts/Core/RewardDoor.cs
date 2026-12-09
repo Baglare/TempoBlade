@@ -220,6 +220,8 @@ public class RewardDoor : MonoBehaviour
 
         // Muhurdar olgunlugu ve On-Tempo (kapi teklifleri temizlenmeden once)
         SealBoonRun.OnDoorChosen(this);
+        // K35: isaretli gorev kapisiysa siradaki oda Elyra'nin mahallesi olur ve Elyra cagrilir (odul ayni kalir).
+        ElyraMahalle.OnDoorChosen(this);
 
         // RunManager'a seçimi ve kapı yönünü bildir
         if (RunManager.Instance != null)

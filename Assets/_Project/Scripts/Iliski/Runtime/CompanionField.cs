@@ -13,6 +13,7 @@ using UnityEngine.UI;
 /// - Oda: yoldas odanin sonuna kadar kalir, sonraki odaya gecmez. Ayakta bitirdiyse birlikte bitirilen oda (bag +1, deneyim +1).
 /// - Bag/ani: cagri +1, koruma +2 (kritik +3), kurtardi +3, senin icin dustu +5 (borc), fedakar olum +10 (kademe basina bir).
 ///   Sinirlar CompanionRunState'tedir (oda 3 / kosu 6 koruma...). Koruma ani yoldasin "beni koru" kirginligini bitirir.
+/// - K35: oda Elyra'nin evi ise (ElyraMahalle, gorev kapisindan) dekor kurulur ve oda kapanisi isNareHomeRoom = true verir.
 /// </summary>
 public class CompanionField : MonoBehaviour
 {
@@ -33,6 +34,9 @@ public class CompanionField : MonoBehaviour
     private readonly List<EnemyBase> killScratch = new List<EnemyBase>();
     private bool songSawYouThisRoom;
     private CombatFactBus bus;
+    /// <summary>K35: bu oda Elyra'nin evi (gorev kapisindan secildi). Oda baslarken yazilir, kapaninca OnRoomCleared'a gider.</summary>
+    private bool homeRoom;
+    public bool HomeRoom => homeRoom;
 
     public CompanionAgent Agent => agent;
     public EnemyBase PlayerLastHit { get; private set; }
@@ -93,6 +97,13 @@ public class CompanionField : MonoBehaviour
         roomRunning = true;
         roomStartedOnce = true;
         songSawYouThisRoom = false;
+        // K35: odanin kararli kimligi, kosunun gorev kapisi secimi ve sirasi birlikte (ElyraMahalleRules.IsHomeRoom).
+        homeRoom = ElyraMahalle.IsHomeRoom(RoomManager.Instance != null ? RoomManager.Instance.currentRoomData : null);
+        if (homeRoom)
+        {
+            ElyraMahalle.Dress(gameObject.scene);
+            ElyraMahalle.Events.Add("ev:" + (RunManager.Instance != null ? RunManager.Instance.roomsCleared : -1));
+        }
         CompanionRunState run = IliskiService.Run;
         run.BeginRoom();
         string id = run.ConsumeCall();
@@ -130,7 +141,9 @@ public class CompanionField : MonoBehaviour
         }
         int cleared = RunManager.Instance != null ? RunManager.Instance.roomsCleared : 0;
         int common = RunManager.Instance != null && RunManager.Instance.roomSequence != null ? RunManager.Instance.roomSequence.Count : 0;
-        IliskiService.RoomCleared(cleared, id, standing, false, cleared <= common);
+        // K35: evde temizlenen oda mahalle bayragini acar (kosullar IliskiDirector'da: gorev adimi, Elyra ayakta, oda bitti).
+        IliskiService.RoomCleared(cleared, id, standing, homeRoom, cleared <= common);
+        homeRoom = false;
         if (agent != null) StartCoroutine(Leave(agent));
         agent = null;
         run.activeCompanion = "";

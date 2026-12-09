@@ -405,7 +405,11 @@ public class RoomManager : MonoBehaviour
         // sahnedeki eski odul listesinden alinir; eski gecici hasar/Tempo odulleri kapiya cikmaz.
         RewardDoor[] doors = (currentRoomLayout != null) ? currentRoomLayout.rewardDoors : null;
         if (doors != null && doors.Length > 0)
+        {
             SealBoonRun.AssignDoors(doors, possibleRewards, NextRoomHasElite());
+            // K35: teklifler ve zarlar degismeden, ayri ve zarsiz karar: gorev yuvasindaysa son kapi Elyra'nin mahallesine de acilir.
+            ElyraMahalle.OfferDoor(doors);
+        }
         else
             Debug.LogWarning("RoomManager: RoomLayout'ta RewardDoor atanmamış! Kapı açılamıyor.");
     }
