@@ -1,0 +1,8340 @@
+{
+ "anomalies": [
+  "Assets/_Project/ScriptableObjects/Weapons/Weapon_Dagger.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i",
+  "Assets/_Project/ScriptableObjects/Weapons/Weapon_Starter.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i",
+  "Assets/_Project/ScriptableObjects/Weapons/Ebeveyn/Weapon_Ebeveyn_AnneninKilici_Alinan.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i",
+  "Assets/_Project/ScriptableObjects/Weapons/Ebeveyn/Weapon_Ebeveyn_AnneninKilici_Verilen.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i",
+  "Assets/_Project/ScriptableObjects/Weapons/Ebeveyn/Weapon_Ebeveyn_BabaninBoynuzu_Alinan.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i",
+  "Assets/_Project/ScriptableObjects/Weapons/Ebeveyn/Weapon_Ebeveyn_BabaninBoynuzu_Verilen.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i",
+  "Assets/_Project/ScriptableObjects/Weapons/Generated/Weapon_Gen_dualblades_ikiz_kiymik.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i",
+  "Assets/_Project/ScriptableObjects/Weapons/Generated/Weapon_Gen_greatsword_dikilitas.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000c5090000i",
+  "Assets/_Project/ScriptableObjects/Weapons/Generated/Weapon_Gen_sword_fay_hatti.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i",
+  "Assets/_Project/ScriptableObjects/Weapons/Generated/Weapon_Gen_sword_kirik_akor.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i",
+  "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2/Weapon_Gen_demonhand_dogum_pencesi.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i",
+  "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2/Weapon_Gen_dualswords_birbirini_arayan.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i",
+  "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2/Weapon_Gen_katana_son_cinlama.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i",
+  "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2/Weapon_Gen_scythe_kalan_iplik.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i",
+  "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2/Weapon_Gen_spear_onden_giden.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i",
+  "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2/Weapon_Gen_warhammer_coken_yildiz.asset upgradeCosts: int[] hex dizgisinde onaltilik olmayan karakter atildi: ...000ac0d0000i"
+ ],
+ "chapter": {
+  "commonRooms": [
+   "Room_03",
+   "Room_04",
+   "Room_01",
+   "Room_MiniBoss",
+   "Room_02",
+   "Room_05",
+   "Room_Elite_Ortak",
+   "Room_Boss_Ilk",
+   "Room_06",
+   "Room_07",
+   "Room_Boss"
+  ],
+  "demon": {
+   "finalBossRoom": "Room_Final_ShadowHuman",
+   "otherParentBossRoom": "Room_Boss_DemonKing",
+   "parentBossRoom": "Room_Boss_Heroine",
+   "rooms": [
+    "Route_Demon_01",
+    "Route_Demon_02",
+    "Room_Boss_Sovalye",
+    "Route_Demon_03",
+    "Route_Demon_04",
+    "Route_Demon_Elite"
+   ]
+  },
+  "echoBossRoom": "Room_BossEcho",
+  "formChoiceBossRoom": "Room_Boss",
+  "human": {
+   "finalBossRoom": "Room_Final_ShadowDemon",
+   "otherParentBossRoom": "Room_Boss_Heroine",
+   "parentBossRoom": "Room_Boss_DemonKing",
+   "rooms": [
+    "Route_Human_01",
+    "Route_Human_02",
+    "Room_Boss_Komutan",
+    "Route_Human_03",
+    "Route_Human_04",
+    "Route_Human_Elite"
+   ]
+  }
+ },
+ "eliteProfiles": {
+  "Elite_Assassin_Default": {
+   "eliteMechanicType": 4
+  },
+  "Elite_Caster_Default": {
+   "eliteMechanicType": 1
+  },
+  "Elite_Dasher_Default": {
+   "eliteMechanicType": 3
+  },
+  "Elite_Deadeye_Default": {
+   "eliteMechanicType": 7
+  },
+  "Elite_Duelist_Default": {
+   "eliteMechanicType": 6
+  },
+  "Elite_Kamikaze_Default": {
+   "eliteMechanicType": 8
+  },
+  "Elite_Melee_Default": {
+   "eliteMechanicType": 2
+  },
+  "Elite_Resonator_Default": {
+   "eliteMechanicType": 10
+  },
+  "Elite_Trapper_Default": {
+   "eliteMechanicType": 5
+  },
+  "Elite_WardenLinker_Default": {
+   "eliteMechanicType": 11
+  },
+  "Elite_Warden_Default": {
+   "eliteMechanicType": 9
+  }
+ },
+ "enemies": {
+  "Enemy_Assassin": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 12.0,
+   "duelCapable": true,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Assassin Enemy",
+   "faction": 2,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_Assassin.asset",
+   "goldDrop": 17,
+   "hasBossProfile": false,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 60.0,
+   "moveSpeed": 3.5,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": false,
+   "routeCounterpart": "Enemy_Melee"
+  },
+  "Enemy_Berserker": {
+   "attackRange": 2.2,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 18.0,
+   "duelCapable": true,
+   "eliteCostMultiplier": 1.3,
+   "eliteEligible": true,
+   "enemyName": "Zemberek",
+   "faction": 1,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_Berserker.asset",
+   "goldDrop": 12,
+   "hasBossProfile": false,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 150.0,
+   "moveSpeed": 3.8,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": false,
+   "routeCounterpart": null
+  },
+  "Enemy_Boss": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 20.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "The Tempo Warden",
+   "faction": 2,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_Boss.asset",
+   "goldDrop": 75,
+   "hasBossProfile": true,
+   "hasPrefab": true,
+   "lootTable": "Loot_Enemy_Boss",
+   "maxHealth": 1100.0,
+   "moveSpeed": 6.0,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": true,
+   "routeCounterpart": null
+  },
+  "Enemy_BossEcho": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 19.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Büyük Şeytanın Yankısı",
+   "faction": 2,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Route/Enemy_BossEcho.asset",
+   "goldDrop": 38,
+   "hasBossProfile": true,
+   "hasPrefab": true,
+   "lootTable": "Loot_Enemy_BossEcho",
+   "maxHealth": 950.0,
+   "moveSpeed": 6.0,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": true,
+   "routeCounterpart": null
+  },
+  "Enemy_Caster": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 14.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Caster Enemy",
+   "faction": 2,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_Caster.asset",
+   "goldDrop": 7,
+   "hasBossProfile": false,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 95.0,
+   "moveSpeed": 4.0,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": false,
+   "routeCounterpart": "Enemy_Deadeye"
+  },
+  "Enemy_Colossus": {
+   "attackRange": 2.6,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 14.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.8,
+   "eliteEligible": true,
+   "enemyName": "Kıyıcı",
+   "faction": 2,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_Colossus.asset",
+   "goldDrop": 25,
+   "hasBossProfile": false,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 320.0,
+   "moveSpeed": 2.4,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": true,
+   "routeCounterpart": null
+  },
+  "Enemy_Dasher": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 12.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Dasher Enemy",
+   "faction": 2,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_Dasher.asset",
+   "goldDrop": 6,
+   "hasBossProfile": false,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 70.0,
+   "moveSpeed": 3.5,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": false,
+   "routeCounterpart": "Enemy_Duelist"
+  },
+  "Enemy_Deadeye": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 12.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Deadeye Enemy",
+   "faction": 1,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_Deadeye.asset",
+   "goldDrop": 5,
+   "hasBossProfile": false,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 85.0,
+   "moveSpeed": 3.5,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": false,
+   "routeCounterpart": "Enemy_Caster"
+  },
+  "Enemy_DemonKing": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 22.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Demon King",
+   "faction": 2,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Route/Enemy_DemonKing.asset",
+   "goldDrop": 150,
+   "hasBossProfile": true,
+   "hasPrefab": true,
+   "lootTable": "Loot_Enemy_DemonKing",
+   "maxHealth": 1250.0,
+   "moveSpeed": 6.0,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": true,
+   "routeCounterpart": null
+  },
+  "Enemy_Duelist": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 12.0,
+   "duelCapable": true,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Duelist Enemy",
+   "faction": 1,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_Duelist.asset",
+   "goldDrop": 15,
+   "hasBossProfile": false,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 145.0,
+   "moveSpeed": 4.5,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": false,
+   "routeCounterpart": "Enemy_Dasher"
+  },
+  "Enemy_Dummy": {
+   "attackRange": 3.0,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 0.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Dummy Enemy",
+   "faction": 0,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_Dummy.asset",
+   "goldDrop": 0,
+   "hasBossProfile": false,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 1000.0,
+   "moveSpeed": 0.0,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": false,
+   "routeCounterpart": null
+  },
+  "Enemy_Heroine": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 21.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Heroine",
+   "faction": 1,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Route/Enemy_Heroine.asset",
+   "goldDrop": 150,
+   "hasBossProfile": true,
+   "hasPrefab": true,
+   "lootTable": "Loot_Enemy_Heroine",
+   "maxHealth": 1150.0,
+   "moveSpeed": 6.6000004,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": true,
+   "routeCounterpart": null
+  },
+  "Enemy_Kamikaze": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 10.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Kamikaze Enemy",
+   "faction": 2,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_Kamikaze.asset",
+   "goldDrop": 0,
+   "hasBossProfile": false,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 70.0,
+   "moveSpeed": 4.2,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": false,
+   "routeCounterpart": "Enemy_Melee"
+  },
+  "Enemy_Melee": {
+   "attackRange": 2.1,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 11.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Melee Enemy",
+   "faction": 1,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_Melee.asset",
+   "goldDrop": 3,
+   "hasBossProfile": false,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 100.0,
+   "moveSpeed": 3.5,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": false,
+   "routeCounterpart": "Enemy_Assassin"
+  },
+  "Enemy_OrsParcasi": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 2,
+   "countsForProgression": true,
+   "damage": 17.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Örs Parçası",
+   "faction": 2,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/MiniBoss/Enemy_OrsParcasi.asset",
+   "goldDrop": 28,
+   "hasBossProfile": true,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 700.0,
+   "moveSpeed": 6.0,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": true,
+   "routeCounterpart": null
+  },
+  "Enemy_Resonator": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 10.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Resonator Enemy",
+   "faction": 2,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_Resonator.asset",
+   "goldDrop": 5,
+   "hasBossProfile": false,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 80.0,
+   "moveSpeed": 3.5,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": false,
+   "routeCounterpart": "Enemy_Trapper"
+  },
+  "Enemy_ShadowDemon": {
+   "attackRange": 1.5,
+   "bossIsMirror": true,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 23.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Reddedilen Yarı: İblis",
+   "faction": 2,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Route/Enemy_ShadowDemon.asset",
+   "goldDrop": 225,
+   "hasBossProfile": true,
+   "hasPrefab": true,
+   "lootTable": "Loot_Enemy_ShadowDemon",
+   "maxHealth": 1350.0,
+   "moveSpeed": 6.8999996,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": true,
+   "routeCounterpart": null
+  },
+  "Enemy_ShadowHuman": {
+   "attackRange": 1.5,
+   "bossIsMirror": true,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 23.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Reddedilen Yarı: İnsan",
+   "faction": 1,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Route/Enemy_ShadowHuman.asset",
+   "goldDrop": 225,
+   "hasBossProfile": true,
+   "hasPrefab": true,
+   "lootTable": "Loot_Enemy_ShadowHuman",
+   "maxHealth": 1350.0,
+   "moveSpeed": 6.6000004,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": true,
+   "routeCounterpart": null
+  },
+  "Enemy_Trapper": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 10.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Trapper Enemy",
+   "faction": 1,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_Trapper.asset",
+   "goldDrop": 3,
+   "hasBossProfile": false,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 100.0,
+   "moveSpeed": 3.5,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": false,
+   "routeCounterpart": "Enemy_Resonator"
+  },
+  "Enemy_Warden": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 15.0,
+   "duelCapable": true,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Warden Enemy",
+   "faction": 1,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_Warden.asset",
+   "goldDrop": 5,
+   "hasBossProfile": false,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 150.0,
+   "moveSpeed": 3.5,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": false,
+   "routeCounterpart": null
+  },
+  "Enemy_WardenLinker": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 10.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Warden Linker Enemy",
+   "faction": 1,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/Normal/Enemy_WardenLinker.asset",
+   "goldDrop": 5,
+   "hasBossProfile": false,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 85.0,
+   "moveSpeed": 3.5,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": false,
+   "routeCounterpart": null
+  },
+  "Enemy_YerTutucu_IlkBuyukBoss": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 19.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Saniye Bekçisi",
+   "faction": 2,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/YerTutucu/Enemy_YerTutucu_IlkBuyukBoss.asset",
+   "goldDrop": 38,
+   "hasBossProfile": true,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 950.0,
+   "moveSpeed": 6.0,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": true,
+   "routeCounterpart": null
+  },
+  "Enemy_YerTutucu_RotaKomutan": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 21.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Kralın Komutanı",
+   "faction": 2,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/YerTutucu/Enemy_YerTutucu_RotaKomutan.asset",
+   "goldDrop": 46,
+   "hasBossProfile": true,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 1150.0,
+   "moveSpeed": 6.0,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": true,
+   "routeCounterpart": null
+  },
+  "Enemy_YerTutucu_RotaSovalye": {
+   "attackRange": 1.5,
+   "bossIsMirror": false,
+   "combatClass": 0,
+   "countsForProgression": true,
+   "damage": 21.0,
+   "duelCapable": false,
+   "eliteCostMultiplier": 1.0,
+   "eliteEligible": true,
+   "enemyName": "Heroine'in Şövalyesi",
+   "faction": 1,
+   "file": "Assets/_Project/ScriptableObjects/Enemies/YerTutucu/Enemy_YerTutucu_RotaSovalye.asset",
+   "goldDrop": 44,
+   "hasBossProfile": true,
+   "hasPrefab": true,
+   "lootTable": null,
+   "maxHealth": 1100.0,
+   "moveSpeed": 6.0,
+   "prefabHasEnemyBase": true,
+   "prefabHasEnemyBoss": true,
+   "routeCounterpart": null
+  }
+ },
+ "goldRewardDefaultAmount": 0,
+ "itemDatabase": [
+  "Item_ham_demir",
+  "Item_kivilcim_celigi",
+  "Item_golge_lifi",
+  "Item_yanki_cami",
+  "Item_kizil_cevher",
+  "Item_ruh_ipligi",
+  "Item_delici_kristal",
+  "Item_yogun_demir",
+  "Item_ikiz_oz",
+  "Item_tavlama_tasi",
+  "Item_uyanis_ozu",
+  "Item_ors_parcasi",
+  "Item_buyuk_seytan_boynuzu",
+  "Item_ebeveynin_muhru",
+  "Item_plak_kivilcim",
+  "Item_plak_yarik",
+  "Item_plak_patlama",
+  "Item_plak_kanatma",
+  "Item_plak_yanki",
+  "Item_plak_aclik",
+  "Item_plak_nefes",
+  "Item_plak_durus",
+  "Item_plak_okuma",
+  "Item_plak_sogukkanlilik"
+ ],
+ "items": {
+  "buyuk_seytan_boynuzu": {
+   "buyPrice": 0,
+   "isUnique": true,
+   "sellPrice": 0
+  },
+  "delici_kristal": {
+   "buyPrice": 120,
+   "isUnique": false,
+   "sellPrice": 45
+  },
+  "ebeveynin_muhru": {
+   "buyPrice": 0,
+   "isUnique": true,
+   "sellPrice": 0
+  },
+  "golge_lifi": {
+   "buyPrice": 120,
+   "isUnique": false,
+   "sellPrice": 45
+  },
+  "ham_demir": {
+   "buyPrice": 40,
+   "isUnique": false,
+   "sellPrice": 15
+  },
+  "ikiz_oz": {
+   "buyPrice": 120,
+   "isUnique": false,
+   "sellPrice": 45
+  },
+  "kivilcim_celigi": {
+   "buyPrice": 120,
+   "isUnique": false,
+   "sellPrice": 45
+  },
+  "kizil_cevher": {
+   "buyPrice": 120,
+   "isUnique": false,
+   "sellPrice": 45
+  },
+  "ors_parcasi": {
+   "buyPrice": 0,
+   "isUnique": true,
+   "sellPrice": 0
+  },
+  "plak_aclik": {
+   "buyPrice": 700,
+   "isUnique": false,
+   "sellPrice": 175
+  },
+  "plak_durus": {
+   "buyPrice": 380,
+   "isUnique": false,
+   "sellPrice": 95
+  },
+  "plak_kanatma": {
+   "buyPrice": 400,
+   "isUnique": false,
+   "sellPrice": 100
+  },
+  "plak_kivilcim": {
+   "buyPrice": 200,
+   "isUnique": false,
+   "sellPrice": 50
+  },
+  "plak_nefes": {
+   "buyPrice": 380,
+   "isUnique": false,
+   "sellPrice": 95
+  },
+  "plak_okuma": {
+   "buyPrice": 650,
+   "isUnique": false,
+   "sellPrice": 162
+  },
+  "plak_patlama": {
+   "buyPrice": 220,
+   "isUnique": false,
+   "sellPrice": 55
+  },
+  "plak_sogukkanlilik": {
+   "buyPrice": 700,
+   "isUnique": false,
+   "sellPrice": 175
+  },
+  "plak_yanki": {
+   "buyPrice": 420,
+   "isUnique": false,
+   "sellPrice": 105
+  },
+  "plak_yarik": {
+   "buyPrice": 200,
+   "isUnique": false,
+   "sellPrice": 50
+  },
+  "ruh_ipligi": {
+   "buyPrice": 120,
+   "isUnique": false,
+   "sellPrice": 45
+  },
+  "tavlama_tasi": {
+   "buyPrice": 150,
+   "isUnique": false,
+   "sellPrice": 50
+  },
+  "uyanis_ozu": {
+   "buyPrice": 600,
+   "isUnique": false,
+   "sellPrice": 200
+  },
+  "yanki_cami": {
+   "buyPrice": 120,
+   "isUnique": false,
+   "sellPrice": 45
+  },
+  "yogun_demir": {
+   "buyPrice": 120,
+   "isUnique": false,
+   "sellPrice": 45
+  }
+ },
+ "kaynak": "Tools/EkonomiOlcum/veri_cevir.py (salt okunur YAML cevirisi)",
+ "lootTables": {
+  "Loot_Enemy_Assassin": {
+   "dropChance": 0.08,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.15
+    }
+   ],
+   "guaranteed": [],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 1
+  },
+  "Loot_Enemy_Boss": {
+   "dropChance": 1.0,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 4,
+     "minCount": 2,
+     "weight": 4.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_kanatma",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_yanki",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_aclik",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_nefes",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_durus",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_okuma",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_sogukkanlilik",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    }
+   ],
+   "guaranteed": [
+    {
+     "count": 1,
+     "itemId": "buyuk_seytan_boynuzu",
+     "onlyIfNotOwned": true
+    }
+   ],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 3
+  },
+  "Loot_Enemy_BossEcho": {
+   "dropChance": 1.0,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 4,
+     "minCount": 2,
+     "weight": 4.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_kanatma",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_yanki",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_aclik",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_nefes",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_durus",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_okuma",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_sogukkanlilik",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    }
+   ],
+   "guaranteed": [
+    {
+     "count": 1,
+     "itemId": "buyuk_seytan_boynuzu",
+     "onlyIfNotOwned": true
+    }
+   ],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 3
+  },
+  "Loot_Enemy_Caster": {
+   "dropChance": 0.08,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.15
+    }
+   ],
+   "guaranteed": [],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 1
+  },
+  "Loot_Enemy_Dasher": {
+   "dropChance": 0.08,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.15
+    }
+   ],
+   "guaranteed": [],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 1
+  },
+  "Loot_Enemy_Deadeye": {
+   "dropChance": 0.08,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.15
+    }
+   ],
+   "guaranteed": [],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 1
+  },
+  "Loot_Enemy_DemonKing": {
+   "dropChance": 1.0,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 4,
+     "minCount": 2,
+     "weight": 4.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_kanatma",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_yanki",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_aclik",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_nefes",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_durus",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_okuma",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_sogukkanlilik",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    }
+   ],
+   "guaranteed": [
+    {
+     "count": 1,
+     "itemId": "ebeveynin_muhru",
+     "onlyIfNotOwned": true
+    }
+   ],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 3
+  },
+  "Loot_Enemy_Duelist": {
+   "dropChance": 0.08,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.15
+    }
+   ],
+   "guaranteed": [],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 1
+  },
+  "Loot_Enemy_Dummy": {
+   "dropChance": 0.08,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.15
+    }
+   ],
+   "guaranteed": [],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 1
+  },
+  "Loot_Enemy_Heroine": {
+   "dropChance": 1.0,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 4,
+     "minCount": 2,
+     "weight": 4.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_kanatma",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_yanki",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_aclik",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_nefes",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_durus",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_okuma",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_sogukkanlilik",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    }
+   ],
+   "guaranteed": [
+    {
+     "count": 1,
+     "itemId": "ebeveynin_muhru",
+     "onlyIfNotOwned": true
+    }
+   ],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 3
+  },
+  "Loot_Enemy_Kamikaze": {
+   "dropChance": 0.08,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.15
+    }
+   ],
+   "guaranteed": [],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 1
+  },
+  "Loot_Enemy_Melee": {
+   "dropChance": 0.08,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.15
+    }
+   ],
+   "guaranteed": [],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 1
+  },
+  "Loot_Enemy_Resonator": {
+   "dropChance": 0.08,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.15
+    }
+   ],
+   "guaranteed": [],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 1
+  },
+  "Loot_Enemy_ShadowDemon": {
+   "dropChance": 1.0,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 4,
+     "minCount": 2,
+     "weight": 4.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_kanatma",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_yanki",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_aclik",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_nefes",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_durus",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_okuma",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_sogukkanlilik",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    }
+   ],
+   "guaranteed": [],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 3
+  },
+  "Loot_Enemy_ShadowHuman": {
+   "dropChance": 1.0,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 4,
+     "minCount": 2,
+     "weight": 4.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 2.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_kanatma",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_yanki",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_aclik",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_nefes",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_durus",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_okuma",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    },
+    {
+     "biases": [
+      {
+       "key": 5,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "plak_sogukkanlilik",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.90000004
+    }
+   ],
+   "guaranteed": [],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 3
+  },
+  "Loot_Enemy_Trapper": {
+   "dropChance": 0.08,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.15
+    }
+   ],
+   "guaranteed": [],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 1
+  },
+  "Loot_Enemy_Warden": {
+   "dropChance": 0.08,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.15
+    }
+   ],
+   "guaranteed": [],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 1
+  },
+  "Loot_Enemy_WardenLinker": {
+   "dropChance": 0.08,
+   "entries": [
+    {
+     "biases": [],
+     "itemId": "ham_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 3.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 1
+      }
+     ],
+     "itemId": "kivilcim_celigi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 2
+      }
+     ],
+     "itemId": "golge_lifi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 5
+      }
+     ],
+     "itemId": "yanki_cami",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 3
+      }
+     ],
+     "itemId": "kizil_cevher",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 6
+      }
+     ],
+     "itemId": "ruh_ipligi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 4
+      }
+     ],
+     "itemId": "delici_kristal",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 8
+      }
+     ],
+     "itemId": "yogun_demir",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 0,
+       "multiplier": 4.0,
+       "weaponType": 9
+      }
+     ],
+     "itemId": "ikiz_oz",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 1.0
+    },
+    {
+     "biases": [
+      {
+       "key": 2,
+       "multiplier": 2.0,
+       "weaponType": 0
+      },
+      {
+       "key": 3,
+       "multiplier": 2.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "tavlama_tasi",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.6
+    },
+    {
+     "biases": [
+      {
+       "key": 4,
+       "multiplier": 3.0,
+       "weaponType": 0
+      },
+      {
+       "key": 6,
+       "multiplier": 3.0,
+       "weaponType": 0
+      }
+     ],
+     "itemId": "uyanis_ozu",
+     "maxCount": 1,
+     "minCount": 1,
+     "weight": 0.15
+    }
+   ],
+   "guaranteed": [],
+   "maxBiasMultiplier": 4.0,
+   "rolls": 1
+  }
+ },
+ "possibleRewards": [
+  "GoldReward",
+  "HealReward",
+  "MaxHealthReward"
+ ],
+ "rooms": {
+  "Room_01": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 3,
+   "eliteSpawnConfig": null,
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Room_01.asset",
+   "goldReward": 50,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_01_Arena.prefab",
+   "roomName": "Room 1",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 6,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.2
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.2
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 6,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.21
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.21
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.21
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 7,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.15
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.15
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.15
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.15
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 8,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 5,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.15
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.15
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.15
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Trapper",
+       "isElite": false,
+       "spawnDelay": 0.15
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.15
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_02": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 3,
+   "eliteSpawnConfig": null,
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Room_02.asset",
+   "goldReward": 100,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_02_Arena.prefab",
+   "roomName": "Room 2",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 6,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Warden",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.1
+      }
+     ],
+     "waveDelay": 0.2
+    },
+    {
+     "groups": [
+      {
+       "count": 6,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Trapper",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.1
+      }
+     ],
+     "waveDelay": 0.2
+    },
+    {
+     "groups": [
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Trapper",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.2
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 6,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_WardenLinker",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Warden",
+       "isElite": false,
+       "spawnDelay": 0.1
+      }
+     ],
+     "waveDelay": 0.2
+    },
+    {
+     "groups": [
+      {
+       "count": 5,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.2
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Trapper",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Resonator",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 6,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.1
+      }
+     ],
+     "waveDelay": 0.2
+    },
+    {
+     "groups": [
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Warden",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_WardenLinker",
+       "isElite": false,
+       "spawnDelay": 0.2
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Duelist",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 5,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.1
+      },
+      {
+       "count": 5,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.1
+      }
+     ],
+     "waveDelay": 0.2
+    }
+   ]
+  },
+  "Room_03": {
+   "densityKind": 0,
+   "difficulty": 0,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Room_03.asset",
+   "goldReward": 50,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_02_Arena.prefab",
+   "roomName": "Kırık Eşik",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 6,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 5,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_04": {
+   "densityKind": 0,
+   "difficulty": 0,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Room_04.asset",
+   "goldReward": 50,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_02_Arena.prefab",
+   "roomName": "Fay Geçidi",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 5,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_05": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Room_05.asset",
+   "goldReward": 75,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_01_Arena.prefab",
+   "roomName": "Yıldız Meydanı II",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 5,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Warden",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Duelist",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Trapper",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_06": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Room_06.asset",
+   "goldReward": 75,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_02_Arena.prefab",
+   "roomName": "Devrik Avlu",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 5,
+       "eliteChance": 0.3,
+       "eliteProfile": "Elite_Melee_Default",
+       "eliteSpawnMode": 3,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Resonator",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Warden",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_WardenLinker",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_07": {
+   "densityKind": 0,
+   "difficulty": 2,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Room_07.asset",
+   "goldReward": 100,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_02_Arena.prefab",
+   "roomName": "Fay Kıyısı",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 2,
+       "eliteChance": 0.3,
+       "eliteProfile": "Elite_Duelist_Default",
+       "eliteSpawnMode": 3,
+       "enemy": "Enemy_Duelist",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Trapper",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Berserker",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Resonator",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_Boss": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 0,
+   "eliteSpawnConfig": null,
+   "encounterType": 3,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Room_Boss.asset",
+   "goldReward": 250,
+   "isBossRoom": true,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_Boss.prefab",
+   "roomName": "The Tempo Warden Boss Room",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.0
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.0
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.0
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.0
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.0
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Boss",
+       "isElite": false,
+       "spawnDelay": 0.0
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_BossEcho": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 0,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 3,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Room_BossEcho.asset",
+   "goldReward": 125,
+   "isBossRoom": true,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_Boss.prefab",
+   "roomName": "Büyük Şeytanın Yankısı",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_BossEcho",
+       "isElite": false,
+       "spawnDelay": 0.0
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_Boss_DemonKing": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 0,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 3,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Room_Boss_DemonKing.asset",
+   "goldReward": 375,
+   "isBossRoom": true,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_Boss.prefab",
+   "roomName": "Şeytan Kalesi: Taht Salonu",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_DemonKing",
+       "isElite": false,
+       "spawnDelay": 0.0
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_Boss_Heroine": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 0,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 3,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Room_Boss_Heroine.asset",
+   "goldReward": 375,
+   "isBossRoom": true,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_Boss.prefab",
+   "roomName": "İnsan Krallığı: Saray",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Duelist",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Heroine",
+       "isElite": false,
+       "spawnDelay": 0.0
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_Boss_Ilk": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 0,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 3,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Room_Boss_Ilk.asset",
+   "goldReward": 200,
+   "isBossRoom": true,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_Boss.prefab",
+   "roomName": "Yıldız Meydanı: Saniye Bekçisi",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_YerTutucu_IlkBuyukBoss",
+       "isElite": false,
+       "spawnDelay": 0.0
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_Boss_Komutan": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 0,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 3,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Room_Boss_Komutan.asset",
+   "goldReward": 300,
+   "isBossRoom": true,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_Boss.prefab",
+   "roomName": "Şeytan Kalesi: Taht Kapısı",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_YerTutucu_RotaKomutan",
+       "isElite": false,
+       "spawnDelay": 0.0
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_Boss_Sovalye": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 0,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 3,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Room_Boss_Sovalye.asset",
+   "goldReward": 300,
+   "isBossRoom": true,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_Boss.prefab",
+   "roomName": "İnsan Krallığı: Saray Kapısı",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Duelist",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_YerTutucu_RotaSovalye",
+       "isElite": false,
+       "spawnDelay": 0.0
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_Elite_Ortak": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 1,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Room_Elite_Ortak.asset",
+   "goldReward": 150,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_02_Arena.prefab",
+   "roomName": "Fay Yarığı: Elit",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": "Elite_Duelist_Default",
+       "eliteSpawnMode": 2,
+       "enemy": "Enemy_Duelist",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": "Elite_Kamikaze_Default",
+       "eliteSpawnMode": 2,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_Final_ShadowDemon": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 0,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 3,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Room_Final_ShadowDemon.asset",
+   "goldReward": 500,
+   "isBossRoom": true,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_Boss.prefab",
+   "roomName": "Durmuş Zaman",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_ShadowDemon",
+       "isElite": false,
+       "spawnDelay": 0.0
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_Final_ShadowHuman": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 0,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 3,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Room_Final_ShadowHuman.asset",
+   "goldReward": 500,
+   "isBossRoom": true,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_Boss.prefab",
+   "roomName": "Durmuş Zaman",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_ShadowHuman",
+       "isElite": false,
+       "spawnDelay": 0.0
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Room_MiniBoss": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 0,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 2,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Room_MiniBoss.asset",
+   "goldReward": 125,
+   "isBossRoom": true,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_Boss.prefab",
+   "roomName": "Boş Kalıp",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_OrsParcasi",
+       "isElite": false,
+       "spawnDelay": 0.0
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Route_Demon_01": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Route_Demon_01.asset",
+   "goldReward": 100,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_02_Arena.prefab",
+   "roomName": "İnsan Krallığı I",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Duelist",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Duelist",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Trapper",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Berserker",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Route_Demon_02": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Route_Demon_02.asset",
+   "goldReward": 50,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_01_Arena.prefab",
+   "roomName": "İnsan Krallığı II",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 3,
+       "eliteChance": 0.3,
+       "eliteProfile": "Elite_Deadeye_Default",
+       "eliteSpawnMode": 3,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Trapper",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Warden",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Trapper",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Warden",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_WardenLinker",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Warden",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_WardenLinker",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Route_Demon_03": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Route_Demon_03.asset",
+   "goldReward": 100,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_02_Arena.prefab",
+   "roomName": "İnsan Krallığı III",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Warden",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_WardenLinker",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Berserker",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_WardenLinker",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Duelist",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Duelist",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 5,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Duelist",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 5,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Trapper",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Colossus",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Route_Demon_04": {
+   "densityKind": 0,
+   "difficulty": 2,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Route_Demon_04.asset",
+   "goldReward": 100,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_02_Arena.prefab",
+   "roomName": "İnsan Krallığı IV",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Duelist",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.3,
+       "eliteProfile": "Elite_Deadeye_Default",
+       "eliteSpawnMode": 3,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Warden",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_WardenLinker",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Trapper",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Route_Demon_Elite": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 1,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Route_Demon_Elite.asset",
+   "goldReward": 150,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_02_Arena.prefab",
+   "roomName": "İnsan Krallığı: Elit",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": "Elite_Trapper_Default",
+       "eliteSpawnMode": 2,
+       "enemy": "Enemy_Trapper",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Deadeye",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": "Elite_Warden_Default",
+       "eliteSpawnMode": 2,
+       "enemy": "Enemy_Warden",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Duelist",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Melee",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_WardenLinker",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Route_Human_01": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Route_Human_01.asset",
+   "goldReward": 100,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_02_Arena.prefab",
+   "roomName": "Şeytan Kalesi I",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Colossus",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Route_Human_02": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Route_Human_02.asset",
+   "goldReward": 50,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_01_Arena.prefab",
+   "roomName": "Şeytan Kalesi II",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 3,
+       "eliteChance": 0.3,
+       "eliteProfile": "Elite_Dasher_Default",
+       "eliteSpawnMode": 3,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Resonator",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Resonator",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Resonator",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Route_Human_03": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Route_Human_03.asset",
+   "goldReward": 100,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_02_Arena.prefab",
+   "roomName": "Şeytan Kalesi III",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Resonator",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Berserker",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Colossus",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 5,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 5,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.4
+      },
+      {
+       "count": 5,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Resonator",
+       "isElite": false,
+       "spawnDelay": 0.4
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Route_Human_04": {
+   "densityKind": 0,
+   "difficulty": 2,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 0,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Route_Human_04.asset",
+   "goldReward": 100,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_02_Arena.prefab",
+   "roomName": "Şeytan Kalesi IV",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.3,
+       "eliteProfile": "Elite_Caster_Default",
+       "eliteSpawnMode": 3,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Resonator",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 4,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  },
+  "Route_Human_Elite": {
+   "densityKind": 0,
+   "difficulty": 1,
+   "doorCount": 3,
+   "eliteSpawnConfig": {
+    "adaptivePressureMagnitude": 0.18,
+    "baseEliteBudget": 0.85,
+    "basePressure": 0.18,
+    "bossEncounterModifier": 0.2,
+    "budgetPerPressure": 1.75,
+    "candidateScanBase": 0.45,
+    "candidateScanPressureScale": 0.28,
+    "conversionChanceBase": 0.12,
+    "conversionChancePerPressure": 0.26,
+    "easyDifficultyModifier": -0.08,
+    "eliteEncounterModifier": 0.1,
+    "enableAdaptiveModifier": 1.0,
+    "enableEliteConversion": 1.0,
+    "hardDifficultyModifier": 0.14,
+    "maxConversionChance": 0.9,
+    "miniBossEncounterModifier": 0.16,
+    "minimumRepeatWeight": 0.55,
+    "normalDifficultyModifier": 0.0,
+    "repeatDampingPerOccurrence": 0.12,
+    "repeatHistoryDepth": 8.0,
+    "runProgressPressureStep": 0.24,
+    "waveIndexPressureStep": 0.12
+   },
+   "encounterType": 1,
+   "extraKillGold": 0,
+   "file": "Assets/_Project/ScriptableObjects/Rooms/Route/Route_Human_Elite.asset",
+   "goldReward": 150,
+   "isBossRoom": false,
+   "prefab": "Assets/_Project/Prefabs/Rooms/Room_02_Arena.prefab",
+   "roomName": "Şeytan Kalesi: Elit",
+   "waves": [
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": "Elite_Caster_Default",
+       "eliteSpawnMode": 2,
+       "enemy": "Enemy_Caster",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Dasher",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    },
+    {
+     "groups": [
+      {
+       "count": 1,
+       "eliteChance": 0.15,
+       "eliteProfile": "Elite_Assassin_Default",
+       "eliteSpawnMode": 2,
+       "enemy": "Enemy_Assassin",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 2,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Resonator",
+       "isElite": false,
+       "spawnDelay": 0.3
+      },
+      {
+       "count": 3,
+       "eliteChance": 0.15,
+       "eliteProfile": null,
+       "eliteSpawnMode": 0,
+       "enemy": "Enemy_Kamikaze",
+       "isElite": false,
+       "spawnDelay": 0.3
+      }
+     ],
+     "waveDelay": 1.0
+    }
+   ]
+  }
+ },
+ "routeEnemySwapChance": 0.75,
+ "shop": {
+  "baseEntries": [
+   {
+    "itemId": "ham_demir",
+    "priceOverride": 0
+   }
+  ],
+  "dailyPool": [
+   {
+    "itemId": "kivilcim_celigi",
+    "maxQuantity": 3,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 10.0
+   },
+   {
+    "itemId": "golge_lifi",
+    "maxQuantity": 3,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 10.0
+   },
+   {
+    "itemId": "yanki_cami",
+    "maxQuantity": 3,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 10.0
+   },
+   {
+    "itemId": "kizil_cevher",
+    "maxQuantity": 3,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 10.0
+   },
+   {
+    "itemId": "ruh_ipligi",
+    "maxQuantity": 3,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 10.0
+   },
+   {
+    "itemId": "delici_kristal",
+    "maxQuantity": 3,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 10.0
+   },
+   {
+    "itemId": "yogun_demir",
+    "maxQuantity": 3,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 10.0
+   },
+   {
+    "itemId": "ikiz_oz",
+    "maxQuantity": 3,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 10.0
+   },
+   {
+    "itemId": "tavlama_tasi",
+    "maxQuantity": 2,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 6.0
+   },
+   {
+    "itemId": "uyanis_ozu",
+    "maxQuantity": 1,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 1.0
+   },
+   {
+    "itemId": "plak_kanatma",
+    "maxQuantity": 1,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 1.5
+   },
+   {
+    "itemId": "plak_yanki",
+    "maxQuantity": 1,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 1.5
+   },
+   {
+    "itemId": "plak_aclik",
+    "maxQuantity": 1,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 1.5
+   },
+   {
+    "itemId": "plak_nefes",
+    "maxQuantity": 1,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 1.5
+   },
+   {
+    "itemId": "plak_durus",
+    "maxQuantity": 1,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 1.5
+   },
+   {
+    "itemId": "plak_okuma",
+    "maxQuantity": 1,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 1.5
+   },
+   {
+    "itemId": "plak_sogukkanlilik",
+    "maxQuantity": 1,
+    "minQuantity": 1,
+    "priceOverride": 0,
+    "weight": 1.5
+   }
+  ],
+  "dailySlotCount": 3,
+  "specials": [
+   {
+    "dayOffset": 2,
+    "everyNDays": 3,
+    "itemId": "uyanis_ozu",
+    "priceOverride": 0,
+    "quantity": 2
+   }
+  ]
+ },
+ "weapons": [
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/Weapon_Dagger.asset",
+   "hasKit": true,
+   "hasKitAssetField": true,
+   "name": "Weapon_Dagger",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 10,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_igne",
+   "weaponName": "Combo Dagger",
+   "weaponType": 2
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/Weapon_Starter.asset",
+   "hasKit": true,
+   "hasKitAssetField": true,
+   "name": "Weapon_Starter",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 0,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_yetim_celik",
+   "weaponName": "Starting Weapon",
+   "weaponType": 1
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/Ebeveyn/Weapon_Ebeveyn_AnneninKilici_Alinan.asset",
+   "hasKit": true,
+   "hasKitAssetField": false,
+   "name": "Weapon_Ebeveyn_AnneninKilici_Alinan",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 0,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_annenin_kilici_alinan",
+   "weaponName": "Annenin Kilici (Alinan)",
+   "weaponType": 1
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/Ebeveyn/Weapon_Ebeveyn_AnneninKilici_Verilen.asset",
+   "hasKit": true,
+   "hasKitAssetField": false,
+   "name": "Weapon_Ebeveyn_AnneninKilici_Verilen",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 0,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_annenin_kilici_verilen",
+   "weaponName": "Annenin Kilici (Verilen)",
+   "weaponType": 1
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/Ebeveyn/Weapon_Ebeveyn_BabaninBoynuzu_Alinan.asset",
+   "hasKit": true,
+   "hasKitAssetField": false,
+   "name": "Weapon_Ebeveyn_BabaninBoynuzu_Alinan",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 1,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_babanin_boynuzu_alinan",
+   "weaponName": "Babanin Boynuzu (Alinan)",
+   "weaponType": 8
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/Ebeveyn/Weapon_Ebeveyn_BabaninBoynuzu_Verilen.asset",
+   "hasKit": true,
+   "hasKitAssetField": false,
+   "name": "Weapon_Ebeveyn_BabaninBoynuzu_Verilen",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 1,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_babanin_boynuzu_verilen",
+   "weaponName": "Babanin Boynuzu (Verilen)",
+   "weaponType": 8
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/Generated/Weapon_Gen_dualblades_ikiz_kiymik.asset",
+   "hasKit": true,
+   "hasKitAssetField": false,
+   "name": "Weapon_Gen_dualblades_ikiz_kiymik",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 10,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_ikiz_kiymik",
+   "weaponName": "İkiz Kıymık",
+   "weaponType": 2
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/Generated/Weapon_Gen_greatsword_dikilitas.asset",
+   "hasKit": true,
+   "hasKitAssetField": false,
+   "name": "Weapon_Gen_greatsword_dikilitas",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 250,
+   "successRates": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.98,
+    0.98,
+    0.98,
+    0.98,
+    0.98
+   ],
+   "upgradeCosts": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    501,
+    1001,
+    1501,
+    2001,
+    2501
+   ],
+   "weaponId": "w_dikilitas",
+   "weaponName": "Dikilitaş",
+   "weaponType": 3
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/Generated/Weapon_Gen_sword_fay_hatti.asset",
+   "hasKit": true,
+   "hasKitAssetField": false,
+   "name": "Weapon_Gen_sword_fay_hatti",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 0,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_fay_hatti",
+   "weaponName": "Fay Hattı",
+   "weaponType": 1
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/Generated/Weapon_Gen_sword_kirik_akor.asset",
+   "hasKit": true,
+   "hasKitAssetField": false,
+   "name": "Weapon_Gen_sword_kirik_akor",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 0,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_kirik_akor",
+   "weaponName": "Kırık Akor",
+   "weaponType": 1
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2/Weapon_Gen_demonhand_dogum_pencesi.asset",
+   "hasKit": true,
+   "hasKitAssetField": false,
+   "name": "Weapon_Gen_demonhand_dogum_pencesi",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 1,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_dogum_pencesi",
+   "weaponName": "Doğum Pençesi",
+   "weaponType": 7
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2/Weapon_Gen_dualswords_birbirini_arayan.asset",
+   "hasKit": true,
+   "hasKitAssetField": false,
+   "name": "Weapon_Gen_dualswords_birbirini_arayan",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 1,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_birbirini_arayan",
+   "weaponName": "Birbirini Arayan",
+   "weaponType": 9
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2/Weapon_Gen_katana_son_cinlama.asset",
+   "hasKit": true,
+   "hasKitAssetField": false,
+   "name": "Weapon_Gen_katana_son_cinlama",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 1,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_son_cinlama",
+   "weaponName": "Son Çınlama",
+   "weaponType": 5
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2/Weapon_Gen_scythe_kalan_iplik.asset",
+   "hasKit": true,
+   "hasKitAssetField": false,
+   "name": "Weapon_Gen_scythe_kalan_iplik",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 1,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_kalan_iplik",
+   "weaponName": "Kalan İplik",
+   "weaponType": 6
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2/Weapon_Gen_spear_onden_giden.asset",
+   "hasKit": true,
+   "hasKitAssetField": false,
+   "name": "Weapon_Gen_spear_onden_giden",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 1,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_onden_giden",
+   "weaponName": "Önden Giden",
+   "weaponType": 4
+  },
+  {
+   "file": "Assets/_Project/ScriptableObjects/Weapons/GeneratedV2/Weapon_Gen_warhammer_coken_yildiz.asset",
+   "hasKit": true,
+   "hasKitAssetField": false,
+   "name": "Weapon_Gen_warhammer_coken_yildiz",
+   "overrideSuccessRates": [],
+   "overrideUpgradeCosts": null,
+   "overrideUseArrays": false,
+   "price": 1,
+   "successRates": [
+    1.0,
+    0.95,
+    0.85,
+    0.7,
+    0.55,
+    0.4,
+    0.25,
+    0.15,
+    0.05,
+    0.05,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001,
+    0.030000001
+   ],
+   "upgradeCosts": [
+    50,
+    75,
+    100,
+    150,
+    200,
+    300,
+    500,
+    750,
+    1000,
+    1000,
+    1500,
+    2000,
+    2500,
+    3000,
+    3500
+   ],
+   "weaponId": "w_coken_yildiz",
+   "weaponName": "Çöken Yıldız",
+   "weaponType": 8
+  }
+ ]
+}
