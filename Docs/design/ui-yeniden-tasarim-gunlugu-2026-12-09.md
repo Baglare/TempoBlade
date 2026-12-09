@@ -1,6 +1,8 @@
 # TempoBlade — UI yeniden tasarım günlüğü ve devam noktası
 **Tarih:** 2026-12-09  
-**Durum:** Faz 1 — 12/12 ana ekran konsepti tasarımsal kabul gördü; üç ek Can varyantı da kabul edildi. Faz 2 sırada. Uygulama emri değildir.  
+**Durum (2026-12-10):** Faz 1 — 12/12 ana ekran ve üç ek Can varyantı; Faz 2 — 8/8 tasarım grubu tamamlandı. Faz 3 sırada. Uygulama emri değildir.
+
+**Güncel devam belgesi:** [Faz 2 kapanışı ve uygulama şartnamesi](ui-faz-2-kapanis-ve-uygulama-sartnamesi-2026-12-10.md). Faz 2 için aşağıdaki tarihsel ön kararlar yerine bu kapanış şartnamesi esas alınır.  
 **Hedef dal:** feature/combat-v3
 
 Bu belge, TempoBlade Plan 2 sohbetinde yapılan UI görüşmelerinin kalıcı devam kaydıdır. Kullanıcının açık kararları, tasarımsal kabul edilen konseptler, öneriler ve bekleyen işler ayrıdır. Görsellerden çıkan temsili değerler kanon veya yeni mekanik değildir. Mevcut kaynak kodu ve onaylı tasarım belgeleri mekaniklerin doğruluk kaynağıdır.
@@ -118,7 +120,9 @@ Kaçınılacaklar: genel ortaçağ kahverengi-altın RPG görünümü, neon bili
 - **İstatistikler — 165206:** sol Silahlar ile aynı gerçek zamanlı karakter önizlemesi (görünüm/duruş/kuşanılan gerçek silah ve mümkünse dönüş açısı sekme geçişinde korunur). Konseptlerdeki saç/yüz/kıyafet farkları kanon değil; aynı bileşen ve gerçek model. Orta gerçek nihai nitelikler: Can, Hasar, Menzil, Saldırı Aralığı, Hasar Çarpanı; öneri mevcut veri destekliyorsa katlanabilir Temel/Saldırı/Savunma (Parry/Clash dahil)/Hareket (Dash dahil)/Koşullu Etkiler grupları. Her niteliğin açılır kaynak ayrıntısı yalnız gerçek hesaplama zinciri ayrıştırılabildiği ölçüde; temel karakter, silah, perk, form, Yemin, armağan ve diğer gerçek etkiler, toplamsal/çarpımsal/koşullu ayrımı. Sürekli katkı, etkin koşullu katkı ve etkin olmayan koşul ayrı; geçici etkileri sürekli bonus sayma. +16 temel/+6 silah=22 görseldeki örnek dağılım, gerçek formül değil; önceki oyun örneğinde silah katkısı +22 idi, son veriyi doğrula. Sırf UI uğruna yeni hesaplama veya sahte katkı üretme; ayrıştırılamayan bilgi açıkça belirtilir.
 - İstatistikler sağ üstte 2×3 Altı Mühür özeti; her ağacın kendi seviyesi/XP ilerlemesi, kullanılabilir puanı ve varsa uzmanlaşması, gerçek kilit/açılma durumu. Global “Kullanılabilir Perk Puanı: 3” yok. İnsan formu ile İnsan ağacı kilit gösterimi gibi konsept çelişkilerini gerçek form/erişim verisiyle gider. İkinci bir perk ağacı değil, özet. Sağ alt Savaş Kimliği: kuşanılan silah, mevcut form, gerçek Yemin, uzmanlaşmalar ve etkin etkiler; öneri uygun bağlamda kısa Nabız düzeni ve aktif Mühürdar armağan özeti. Ayrıntılar kendi ekranlarında kalır. Gerçek build dışında güç puanı/uydurma stat yok.
 
-## 4. Faz 2 — diğer oyun içi ekranlar (sıradaki çalışma; ön kararlar, nihai konsept yok)
+## 4. Faz 2 — diğer oyun içi ekranlar (tarihsel ön kararlar; tamamlandı)
+
+**2026-12-10 güncellemesi:** 8/8 tasarım grubu tamamlandı. Nihai tasarım yönü, düzeltmeler, animasyonlar, varlık/ses listesi ve açık öneriler: [Faz 2 kapanışı ve uygulama şartnamesi](ui-faz-2-kapanis-ve-uygulama-sartnamesi-2026-12-10.md).
 
 **Üretim sırası:** 1. Mühürdar kapıları ve seçim kartları; 2. Armağan kazanımı ve Olgunluk; 3. Kalıp Defteri; 4. TempoPedia; 5. Donan Saniye (gerçek savaş freeze'i ve Hub DENE ayrımı); 6. Savaşın Yankıları; 7. Nabız Odası; 8. Form seçimi. Sekiz tasarım grubu, gerekirse durum başına ayrı görsel. Her biri kullanıcıyla tek tek değerlendirilecek; Faz 1 bitmesi kodlama izni değildir.
 
@@ -214,6 +218,8 @@ Hareketin anlamı olmalı: seçim = odak/ince ışık; erişim = mühürde damar
 
 ### 10.3 Faz 2/3 — ön animasyon önerileri
 
+Faz 2 nihai hareket ve ses tasarımı için [Faz 2 kapanışı ve uygulama şartnamesi](ui-faz-2-kapanis-ve-uygulama-sartnamesi-2026-12-10.md) önceliklidir.
+
 | Ekran / tetik | Hareket | Sınır |
 |---|---|---|
 | Mühürdar kapısı | Yaklaşılan gerçek kapıda simge/bağlantı ve bilgi kartı yumuşak belirir; uzaklaşınca kaybolur. Seçim/ödül gerçek olayda kısa ışık. | Mevcut Tempo bilgi eşikleri ve oda sonu verme kuralları, HUD çakışması yok. |
@@ -275,3 +281,12 @@ Görseller bu doküman güncellemesine ikili dosya olarak eklenmedi. Kullanıcı
 - Ortak: görünmeyen karakter/particle/tween güncellemeleri durur, hızlı seçimde eski callback güncel durumu değiştirmez, animasyon atlama/azaltılmış efekt altında aynı işlevsel sonuç, oyun içi okunabilirlik ve p50/p95 ölçümü. Animasyon süreleri bölüm 10'da başlangıç önerisi olarak kalır.
 
 **Güncel devam noktası:** Faz 2, sıra 1 — Mühürdar kapıları ve seçim kartları. Mevcut gerçek üç kapılı dünya içi ekranı referans al; Kıvılcım/Kütle/Son Söz örnekleri, gerçek Mühürdar ve armağan verileri, yakınlık ve Tempo kademesine bağlı bilgi katmanları, ayrı Ölçü/Nabız/Yoldaş HUD bölgeleri. Tam ekran seçim menüsü icat etme; kapı ödülü sonraki oda temizliğinde verilir. Kalan yedi grup bölüm 4 sırasıyla. Faz 3 ve bütünleşik M/UI uygulaması daha sonra. Bu güncelleme yalnız dokümantasyondur.
+
+
+## 13. Faz 2 kapanışı — 2026-12-10
+
+Faz 2 tasarım grupları 8/8 tamamlandı. Ayrıntılı kararlar ve uygulama şartnamesi: [Faz 2 kapanışı ve uygulama şartnamesi](ui-faz-2-kapanis-ve-uygulama-sartnamesi-2026-12-10.md). İlk kayıt commit'i: `7726951bcd2016716f647ef3447b1561f76ce1fa`.
+
+Faz 1 kararları korunur; bu belgedeki daha eski devam noktaları tarihsel kayıttır. K turu 5c21e4de ile GitHub'a taşındı; manuel insan kabulü yapılmadı, rebase öncesi 8dba9761 eski kimliktir. Uygulama, asset üretimi ve M01–M23 bütünleşik planı için ayrı karar gerekir.
+
+**Güncel devam noktası:** Faz 3.1 — Ana Menü (epik gerçek Edge illüstrasyonu, astral glitch, müzik; mevcut menü işlevleri). Faz 3 sırası yeni şartnamenin 12. bölümünde. Görseller bu dokümantasyon commit'ine eklenmedi; oyun kodu değiştirilmedi.
