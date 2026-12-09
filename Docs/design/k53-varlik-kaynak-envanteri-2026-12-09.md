@@ -139,3 +139,46 @@ Diğer: `LISANSLAR.json` (V2_SOZLESMESI.md:92) hiç üretilmemiş; Unity paket l
 - Görsel/işitsel içerik incelenmedi; "kodla üretildi" beyanları belgelerden alındı, yeniden üretim denenmedi.
 - Git geçmişinde kullanıcı hesaplarının gerçek yazarlığı (kimin ne indirdiği) doğrulanamaz.
 - `ProjectSettings.asset` ikonunun hangi dosyaya işaret ettiği GUID düzeyinde kontrol edilmedi.
+
+## Temizlik turu (2026-12-09, commit `ffe905cd`)
+
+Kullanıcı kararı: ticari lisansı olmayan ya da artık kullanılmayan eski 2D prototip varlıkları kaldırılır; yerlerine
+yeni görsel çizilmez ("onları asla kullanmayacağız, direkt sil").
+
+### Kaldırılanlar (meta dosyalarıyla, 206 git girdisi, yaklaşık 3,0 MB)
+
+| Kaldırılan | Dosya | Neden |
+|---|---|---|
+| `Art/Assets/Modern tiles_Free/` | 66 | LICENSE.txt ticari kullanımı yasaklıyor. Tek etkin bağımlılık `Door.prefab > LockIcon` idi. |
+| `Art/Assets/2D Pixel Art Icon/` | 3 | Lisans metni yok. Yalnız `WeaponSO.icon` alanı ve `Enemy_Dummy.prefab` sprite'ı bakıyordu. |
+| `Art/Assets/2D Pixel Spaceship - Two Small Ships/` | 16 | Lisans metni yok. Yalnız üç mermi prefab'ının gizlenen sprite'ı bakıyordu. |
+| `Art/Assets/RewardIcons/dmguppng.png`, `tempopng.png` | 2 | Hiçbir varlık, sahne ya da kod bakmıyor. |
+| `Assets/Screenshots/` | 4 | Eski Hub kamera denemesi görüntüleri; oyunda kullanılmıyor. |
+| `Prefabs/UI/BuyWeaponButton.prefab` (ve boş klasör) | 1 | Hiçbir sahne, prefab ya da kod bakmıyor (eski dükkân arayüzü). |
+| Boş klasörler: `Assets/_Recovery`, `Assets/_Project/UI`, `Assets/_Project/VFX` | — | İçleri boştu; yalnız meta dosyaları vardı. |
+
+### Boşaltılan bağımlılıklar (yerine görsel konmadı)
+
+| Bağımlılık | Eski değer | Yeni değer | Oyundaki etkisi |
+|---|---|---|---|
+| `Prefabs/Rooms/Door.prefab > LockIcon` SpriteRenderer | `Interiors_free_48x48_240` (Modern tiles_Free) | boş | Kilitli kapıda 2D kilit simgesi çizilmez. `RewardDoor.lockIcon` nesnesi durur, açılıp kapanması sürer. Astral kapı görünümü (`AstralSeal`) ayrı çizilir. |
+| 16 silah varlığında `WeaponSO.icon` | Pixel Art Icon dilimleri | boş | Yok: alanı çalışma zamanında okuyan kod bulunmuyor (yalnız `RewardDoor` ve `AstralSeal` ödül ikonunu okur, silah ikonunu değil). |
+| `Prefabs/Enemies/Enemy_Dummy.prefab` SpriteRenderer | Pixel Art Icon dilimi | boş | Kukla 3D modelle çizilir; 2D gövde sprite'ı kullanılmıyordu. |
+| `Projectile_Caster`, `_Dasher`, `_Deadeye` SpriteRenderer | Pixel Spaceship dilimleri | boş | Yok: `ProjectileVisual3D` mermi sprite'larını zaten gizliyor. `Projectile` sektirme rengini yine SpriteRenderer'a yazar, çizilen bir şey olmaz. |
+
+### Kullanıldığı doğrulanıp bırakılanlar
+
+`RewardIcons/goldpng`, `healpng`, `healthuppng` (ödül varlıkları bakıyor), `tempobladeicon` (uygulama ikonu),
+`Scripts/VFX/Astral/ShaderLibrary/*.hlsl` (shader `#include` ile), `ScriptableObjects/Loot/Loot_Enemy_*.asset`,
+`ScriptableObjects/Enemies/Elite/*`, `AstralSlice/Materials/M_EnvMist.mat`, `M_EnvShaft.mat` ve
+`AstralSlice/Textures/T_AstralMist.png`: erişilebilirlik taraması bunlara GUID ile bakan varlık bulamadı, ama adla ya da
+editör aracıyla yüklenip yüklenmedikleri kesin kanıtlanmadı. **Silinmediler.** Kaynağı belgelenmemiş olarak kalanlar
+(RewardIcons'un kalan dört görseli, BGM, Parry sesi, Mixamo, MPFB) yukarıdaki NOT_VERIFIED listesinde durur.
+
+### Eksik referans denetimi
+
+`MissingRefAudit.RunBatch` (yalnız okur) izole Unity kopyasında temizlikten sonra çalıştı: 68 prefab, 863
+ScriptableObject / Material varlığı, üç build sahnesi, 19 099 bileşen, 37 177 nesne referansı tarandı.
+Kırık referans (Missing Sprite / Material / Mesh / prefab) 0, kayıp betik (Missing Script) 0.
+Bilinçli boşaltılan alanlar "boş"tur, "kırık" değildir. Sınır: çalışma anında adla yüklenen kaynaklar
+(`Resources.Load`, `Shader.Find`) bu denetimin değil build ve smoke testinin konusudur.
