@@ -46,7 +46,26 @@ public static partial class AstralGameplayPlaytest
         yield return K35RunToSlot("normal");
         if (RunManager.Instance == null) yield break;
         int slot = ElyraMahalle.Slot(RunManager.Instance);
-        Check("k35:yuva", slot == ElyraMahalleRules.PreferredSlot, slot);
+        // Senaryo kayit yalitiminda kisa test akisiyla kosar (RouteFlow ortak bolumu uygulamaz): burada yuva o akisin ilk
+        // uygun odasidir. Gercek rotanin yuvasi ayrica RouteChapter verisinden okunur (ortak bolum indeks 4).
+        Check("k35:yuva", slot >= 1 && slot < RunManager.Instance.TotalRoomCount, slot);
+        RouteChapterSO chapter = Resources.Load<RouteChapterSO>("RouteChapter");
+        int realSlot = -1;
+        string realInfo = "RouteChapter yok";
+        if (chapter != null && chapter.commonRooms != null)
+        {
+            var kinds = new System.Collections.Generic.List<RunRoomKind>();
+            foreach (RoomSO r in chapter.commonRooms)
+            {
+                RunRoomKind k = r == null ? RunRoomKind.Boss : RunLayout.KindOf((int)r.encounterType, r.isBossRoom);
+                if (k == RunRoomKind.Combat && (r.waves == null || r.waves.Count == 0)) k = RunRoomKind.Boss;
+                kinds.Add(k);
+            }
+            realSlot = ElyraMahalleRules.PickSlot(kinds);
+            realInfo = "yuva " + realSlot + " / " + kinds.Count + " oda: " + string.Join(",", kinds)
+                + (realSlot >= 0 && realSlot < chapter.commonRooms.Count && chapter.commonRooms[realSlot] != null ? " (" + chapter.commonRooms[realSlot].name + ")" : "");
+        }
+        Check("k35:gercekRotaYuvasi", realSlot == ElyraMahalleRules.PreferredSlot, realInfo);
         Check("k35:gorevYokkenKapiYok", ElyraMahalle.OfferedDoor == null && ElyraMahalle.LastBlock == ElyraMahalleRules.Block.NoQuest, ElyraMahalle.LastBlock);
         yield return Until(() => CompanionField.DoorCardVisible, 8);
         for (int i = 0; i < 5 && IliskiService.Run.pendingCall != NpcIds.Elyra; i++) CompanionField.CycleCall();

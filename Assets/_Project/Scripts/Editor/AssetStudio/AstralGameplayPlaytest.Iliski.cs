@@ -278,8 +278,17 @@ public static partial class AstralGameplayPlaytest
                 && CompanionRoster.Nearest(Player().transform.position) == (ICompanionTarget)agent && agent.Targetable);
             foreach (EnemyBase e in Living()) e.Stun(30f);
             yield return GameSeconds(3.5f);
-            // Atis animasyonun birakma anina bagli (3G); yuk altinda 3,5 sn sinirda kalabiliyor.
-            yield return Until(() => agent == null || agent.KnivesThrown > 0, 4);
+            // Atis animasyonun birakma anina bagli (3G) ve OYUN saatiyle ilerler. Eski bekleme gercek saatle (4 sn) sinirliydi:
+            // makine yukluyken oyun saati geride kaldigi icin atis henuz gelmeden sure doluyordu (yuke duyarli sonuc).
+            // Bekleme oyun saatine baglandi (en cok 8 oyun saniyesi; gercek saatle 90 sn bekci): sonuc yuke bagli degil.
+            float knifeGameEnd = Time.time + 8f;
+            double knifeRealEnd = EditorApplication.timeSinceStartup + 90;
+            while (agent != null && agent.KnivesThrown == 0 && Time.time < knifeGameEnd && EditorApplication.timeSinceStartup < knifeRealEnd)
+            {
+                foreach (EnemyBase e in Living()) if (!e.IsStunned) e.Stun(30f);
+                Player().currentHealth = Player().maxHealth;
+                yield return null;
+            }
             Player().currentHealth = Player().maxHealth;
             Check("elyraBicak", agent != null && agent.KnivesThrown > 0, agent != null ? agent.KnivesThrown : -1);
             Shot("iliski_7_elyra_savas");
