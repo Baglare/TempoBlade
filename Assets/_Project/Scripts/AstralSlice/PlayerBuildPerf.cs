@@ -132,6 +132,15 @@ public sealed class PlayerBuildPerf : MonoBehaviour
         yield return null;
         float menuAt = Time.realtimeSinceStartup;
         string menuMem = Memory();
+        // Ekran orani olcumu ("-tbPerfPencere G Y"): oyun acilista kendi ekran ayarini uyguladigi icin Unity'nin
+        // -screen-width bayraklari etkisiz kaliyor. Yalniz olcum sondasinda, ayar yazmadan pencere boyutu zorlanir.
+        string[] perfArgs = Environment.GetCommandLineArgs();
+        int wi = Array.IndexOf(perfArgs, "-tbPerfPencere");
+        if (wi >= 0 && wi + 2 < perfArgs.Length && int.TryParse(perfArgs[wi + 1], out int pw) && int.TryParse(perfArgs[wi + 2], out int ph))
+        {
+            Screen.SetResolution(pw, ph, FullScreenMode.Windowed);
+            for (int i = 0; i < 30; i++) yield return null;
+        }
         if (!reached) unmeasured.Add("menu");
 
         float t0 = Time.realtimeSinceStartup;
