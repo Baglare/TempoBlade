@@ -277,6 +277,18 @@ public static partial class AstralGameplayPlaytest
             Check("bossArayuzu", CompanionRoster.Active == (ICompanionTarget)agent && CompanionRoster.Find(NpcIds.Elyra) == (ICompanionTarget)agent
                 && CompanionRoster.Nearest(Player().transform.position) == (ICompanionTarget)agent && agent.Targetable);
             foreach (EnemyBase e in Living()) e.Stun(30f);
+            // Kok neden (2026-12-09): Elyra yalniz 11 birim icindeki rakibe atar. Dusmanlar rastgele noktada dogup hemen
+            // sersemletildigi icin, hepsi menzil disinda dogan kosuda hic atis olmuyordu (yuk degil, dogus zari). Bir rakip
+            // Elyra'nin yanina alinir: denetim artik dogus konumuna bagli degil. En yakin mesafe degere yazilir.
+            float knifeNearest0 = Living().Select(e => Vector2.Distance(e.transform.position, agent.transform.position)).DefaultIfEmpty(-1f).Min();
+            EnemyBase knifeTarget = Living().OrderBy(e => Vector2.Distance(e.transform.position, agent.transform.position)).FirstOrDefault();
+            if (knifeTarget != null)
+            {
+                Vector3 near = agent.transform.position + new Vector3(3f, 0f, 0f);
+                knifeTarget.transform.position = new Vector3(near.x, near.y, knifeTarget.transform.position.z);
+                var krb = knifeTarget.GetComponent<Rigidbody2D>();
+                if (krb != null) { krb.position = near; krb.linearVelocity = Vector2.zero; }
+            }
             yield return GameSeconds(3.5f);
             // Atis animasyonun birakma anina bagli (3G) ve OYUN saatiyle ilerler. Eski bekleme gercek saatle (4 sn) sinirliydi:
             // makine yukluyken oyun saati geride kaldigi icin atis henuz gelmeden sure doluyordu (yuke duyarli sonuc).
@@ -290,7 +302,7 @@ public static partial class AstralGameplayPlaytest
                 yield return null;
             }
             Player().currentHealth = Player().maxHealth;
-            Check("elyraBicak", agent != null && agent.KnivesThrown > 0, agent != null ? agent.KnivesThrown : -1);
+            Check("elyraBicak", agent != null && agent.KnivesThrown > 0, (agent != null ? agent.KnivesThrown : -1) + " atis; baslangicta en yakin rakip " + knifeNearest0.ToString("F1") + " birim, canli " + Living().Count());
             Shot("iliski_7_elyra_savas");
             NpcPortrait(agent, "iliski_portre_elyra_savas");
 

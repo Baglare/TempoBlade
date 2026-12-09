@@ -4,6 +4,10 @@
 `kaynak-kod-inceleme-2026-12-07.md` ve `-2-` … `-6-` belgelerindedir; kullanıcının beş turda verdiği kararlar
 `kaynak-kod-inceleme-acik-kararlar-2026-12-08.md` belgesindedir. Burada yalnız durum vardır.
 
+> **Güncel durum (2026-12-09, bütünleşik K turu):** K20, K22, K35 uygulandı; kalan ölçüm, performans, yayın ve varlık
+> maddeleri tamamlandı. Her K numarasının son hâli `kaynak-kod-inceleme-nihai-durum-2026-12-09.md` belgesindedir.
+> Aşağıdaki "Uygulanmadı", "ertelendi" ve "dokunulmadı" ifadeleri önceki turların kaydıdır.
+
 Üç tur ve bir ek karar yapıldı:
 
 1. **Düzeltme turu** (`8c7ed331` ve öncesi): kullanıcı kararı gerektirmeyen bulgular kodda düzeltildi.
