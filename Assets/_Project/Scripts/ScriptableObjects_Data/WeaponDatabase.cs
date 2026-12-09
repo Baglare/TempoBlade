@@ -18,7 +18,7 @@ public class WeaponDatabase : ScriptableObject
     public WeaponSO[] weapons;
 
     /// <summary>
-    /// Silah adina gore WeaponSO bulur. Yoksa null doner.
+    /// Silah adina gore WeaponSO bulur; ad eslesmezse kayit anahtari (kimlik ya da eski ad, K22) olarak dener. Yoksa null.
     /// </summary>
     public WeaponSO GetWeaponByName(string weaponName)
     {
@@ -28,6 +28,27 @@ public class WeaponDatabase : ScriptableObject
             if (wpn != null && wpn.weaponName == weaponName)
                 return wpn;
         }
+        return GetWeaponByKey(weaponName);
+    }
+
+    /// <summary>K22: kayit anahtarina (weaponId; eski kayitta ic ad ya da tarihi ad) gore WeaponSO. Yoksa null.</summary>
+    public WeaponSO GetWeaponByKey(string key)
+    {
+        if (weapons == null || string.IsNullOrEmpty(key)) return null;
+        string id = WeaponKeyResolver.Resolve(key);
+        foreach (var wpn in weapons)
+        {
+            if (wpn != null && WeaponKeyResolver.KeyOf(wpn) == id)
+                return wpn;
+        }
         return null;
+    }
+
+    private void OnEnable()
+    {
+        // Tabloda olmayan (yeni) silahlar da ic adla sorulunca kimligine cozulsun (WeaponKeyResolver.Register).
+        if (weapons == null) return;
+        foreach (var wpn in weapons)
+            if (wpn != null) WeaponKeyResolver.KeyOf(wpn);
     }
 }

@@ -104,7 +104,7 @@ public static class WeaponUpgradeResolver
     /// </summary>
     private static void ApplyMilestoneBonuses(WeaponSO weapon, int level, string specializationId, ref WeaponResolvedStats stats)
     {
-        string legacy = WeaponProgressionService.GetLegacyOathId(weapon.weaponName);
+        string legacy = WeaponProgressionService.GetLegacyOathId(weapon);
         WeaponSpecializationChoiceData selected = null;
         if (!string.IsNullOrWhiteSpace(legacy))
         {
@@ -115,7 +115,7 @@ public static class WeaponUpgradeResolver
         if (selected != null)
             ApplySpecialization(selected, ref stats);
 
-        WeaponRarity rarity = WeaponProgressionService.GetWeaponRarity(weapon.weaponName);
+        WeaponRarity rarity = WeaponProgressionService.GetWeaponRarity(weapon);
         stats.specializationId = selected != null ? selected.choiceId : string.Empty;
         stats.specializationName = selected != null ? selected.displayName : string.Empty;
     }

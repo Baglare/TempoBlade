@@ -358,9 +358,10 @@ public static class ParentWeapons
         SaveManager save = SaveManager.Instance;
         if (save != null && save.data != null)
         {
-            if (!save.data.unlockedWeapons.Contains(w.weaponName))
+            string key = WeaponKeyResolver.KeyOf(w); // K22: sahiplik kimlikle (Alinan/Verilen ayri kimlik)
+            if (!save.data.OwnsWeapon(key))
             {
-                save.data.unlockedWeapons.Add(w.weaponName);
+                save.data.unlockedWeapons.Add(key);
                 save.data.pendingNotices.Add(w.DisplayName + " artık senin.");
                 save.Save();
             }

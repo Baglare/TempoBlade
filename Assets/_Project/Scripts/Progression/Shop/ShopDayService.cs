@@ -52,7 +52,20 @@ public static class ShopDayService
         if (d == null) return new List<ShopOffer>();
 
         ShopStockData stock = GetStockData(out ShopStockSO asset);
-        return ShopStockResolver.Resolve(stock, d.saveSeed, d.shopStockDay, d.shopPurchasedSlots, d.unlockedWeapons, BuildLookups(asset));
+        return ShopStockResolver.Resolve(stock, d.saveSeed, d.shopStockDay, d.shopPurchasedSlots, OwnedOfferNames(d, asset), BuildLookups(asset));
+    }
+
+    /// <summary>
+    /// K22: teklifler silahi ic adla (stok verisi) anar, sahiplik kayitta kimlikle tutulur. Cozucuye rafta sahip olunan
+    /// silahlarin teklif adlari verilir; stok assetindeki silahlar disindaki sahiplik teklifleri etkilemez.
+    /// </summary>
+    private static List<string> OwnedOfferNames(SaveData d, ShopStockSO asset)
+    {
+        var owned = new List<string>();
+        if (asset == null || asset.weapons == null) return owned;
+        foreach (WeaponSO w in asset.weapons)
+            if (w != null && d.OwnsWeapon(WeaponKeyResolver.KeyOf(w))) owned.Add(w.weaponName);
+        return owned;
     }
 
     /// <summary>Dukkanda satilan silah; listede yoksa null.</summary>
@@ -112,8 +125,9 @@ public static class ShopDayService
         string label;
         if (offer.kind == ShopOfferKind.Weapon)
         {
-            d.unlockedWeapons.Add(offer.weaponName);
-            label = FindWeapon(offer.weaponName).DisplayName; // teklif ancak silah bulunursa vardir
+            WeaponSO bought = FindWeapon(offer.weaponName); // teklif ancak silah bulunursa vardir
+            d.unlockedWeapons.Add(WeaponKeyResolver.KeyOf(bought)); // K22: sahiplik kimlikle
+            label = bought.DisplayName;
         }
         else
         {

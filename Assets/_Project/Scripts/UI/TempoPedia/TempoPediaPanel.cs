@@ -167,7 +167,7 @@ public class TempoPediaPanel : MonoBehaviour
                 category = PediaCategory.Silahlar,
                 title = w.DisplayName,
                 subtitle = LootPopup.WeaponLabel(w.weaponType),
-                openFlag = PediaRules.WeaponFlag(w.weaponName),
+                openFlag = PediaRules.WeaponFlag(WeaponKeyResolver.KeyOf(w)), // K22: bayrak kayittaki sahiplik anahtariyla (kimlik)
                 weaponKey = w.weaponName,
             };
             if (!string.IsNullOrWhiteSpace(w.description))

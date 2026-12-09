@@ -97,7 +97,7 @@ public class BlacksmithUI : MonoBehaviour
         List<WeaponSO> list = new List<WeaponSO>();
         if (weaponDatabase == null || SaveManager.Instance == null) return list;
         foreach (WeaponSO w in weaponDatabase.weapons)
-            if (w != null && SaveManager.Instance.IsWeaponUnlocked(w.weaponName)) list.Add(w);
+            if (w != null && SaveManager.Instance.IsWeaponUnlocked(w)) list.Add(w);
         return list;
     }
 
@@ -214,9 +214,10 @@ public class BlacksmithUI : MonoBehaviour
             attempt = WeaponProgressionService.BuildAttempt(weapon, attempt.stonesOwned);
         committedStones = attempt.stonesCommitted;
 
-        int level = SaveManager.Instance.data.GetWeaponLevel(weapon.weaponName);
-        WeaponRarity rarity = WeaponProgressionService.GetWeaponRarity(weapon.weaponName);
-        string spec = SaveManager.Instance.data.GetWeaponSpecializationChoice(weapon.weaponName);
+        string weaponKey = WeaponKeyResolver.KeyOf(weapon); // K22
+        int level = SaveManager.Instance.data.GetWeaponLevel(weaponKey);
+        WeaponRarity rarity = WeaponProgressionService.GetWeaponRarity(weaponKey);
+        string spec = SaveManager.Instance.data.GetWeaponSpecializationChoice(weaponKey);
         WeaponResolvedStats current = WeaponUpgradeResolver.Resolve(weapon, level, spec);
         bool maxed = attempt.action == WeaponNextAction.Maxed;
         bool awaken = attempt.action == WeaponNextAction.Awaken;
@@ -273,9 +274,9 @@ public class BlacksmithUI : MonoBehaviour
         if (owned.Count == 0) AtelierKit.Text(listBox, "Henüz silahın yok.", 14f, AtelierKit.Dim);
         foreach (WeaponSO w in owned)
         {
-            int lvl = SaveManager.Instance.data.GetWeaponLevel(w.weaponName);
-            WeaponRarity r = WeaponProgressionService.GetWeaponRarity(w.weaponName);
-            int cap = WeaponProgressionService.GetWeaponLevelCap(w.weaponName);
+            int lvl = SaveManager.Instance.data.GetWeaponLevel(WeaponKeyResolver.KeyOf(w));
+            WeaponRarity r = WeaponProgressionService.GetWeaponRarity(w);
+            int cap = WeaponProgressionService.GetWeaponLevelCap(w);
             WeaponSO cached = w;
             AtelierKit.Chip(listBox, w.DisplayName, WeaponRarityRules.GetDisplayName(r) + " · +" + lvl + " / +" + cap + (lvl >= cap ? " · tavanda" : string.Empty),
                 AtelierKit.WeaponColor(r), w == selectedWeapon, true, () => SelectWeapon(cached));
@@ -291,7 +292,7 @@ public class BlacksmithUI : MonoBehaviour
         AtelierKit.Text(oathBox, "YEMİN · KILICIN YÜZÜNE KAZINIR", 13f, AtelierKit.Dim, true).characterSpacing = 8f;
         if (legacy) AtelierKit.Text(oathBox, "Eski uzmanlaşma (korunuyor): " + current.specializationName, 14f, AtelierKit.Dim);
         if (!available) return;
-        string currentOath = WeaponProgressionService.GetOathId(weapon.weaponName);
+        string currentOath = WeaponProgressionService.GetOathId(weapon);
         AtelierKit.Text(oathBox, string.IsNullOrEmpty(currentOath) ? "Bir yemin seç (ilk seçim ücretsiz)."
             : "Değiştirme bedeli: " + WeaponUpgradeRules.OathChangeGold + " altın", 14f, AtelierKit.Fore);
         foreach (OathOption o in WeaponProgressionService.GetOathOptions(weapon))
@@ -332,7 +333,7 @@ public class BlacksmithUI : MonoBehaviour
         AtelierKit.Diamond(rightPart, rightX + 6f, cy + 4f, 12f, AtelierKit.Steel, "Shard");
         AtelierKit.Diamond(rightPart, 585f, cy, 18.4f, AtelierKit.Steel, "Tip");
         AtelierKit.Rect(rightPart, rightX + 16f, cy - 1f, Mathf.Max(0f, 575f - rightX - 16f), 2f, TempoUITheme.Hex(0x8F8BA0), "Fuller");
-        string oathId = WeaponProgressionService.GetOathId(weapon.weaponName);
+        string oathId = WeaponProgressionService.GetOathId(weapon);
         if (!string.IsNullOrEmpty(oathId))
         {
             OathOption o = WeaponProgressionService.GetOathOptions(weapon).Find(x => x != null && x.id == oathId);

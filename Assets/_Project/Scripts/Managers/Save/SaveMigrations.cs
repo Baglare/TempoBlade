@@ -8,7 +8,8 @@ using System.Collections.Generic;
 /// </summary>
 public static class SaveMigrations
 {
-    public const int CurrentVersion = 3;
+    /// <summary>v4 (K22): silah kayit anahtarlari ic addan kalici silah kimligine (WeaponIds) tasindi.</summary>
+    public const int CurrentVersion = 4;
 
     /// <summary>v3: kaldirilan deneme silahi ve yerine gelen buyuk kilic (kayit anahtarlari; WeaponSO.weaponName).</summary>
     public const string RetiredGreatsword = "Test Weapon";
@@ -61,20 +62,36 @@ public static class SaveMigrations
         return seed != 0 ? seed : 1357911;
     }
 
-    /// <summary>Adim adim surum gecisi (v2 -> v3). Surum guncelse ya da cok eskiyse bos liste doner ve kayda dokunmaz.</summary>
+    /// <summary>Adim adim surum gecisi (v2 -> v3 -> v4). Surum guncelse ya da cok eskiyse bos liste doner ve kayda dokunmaz.</summary>
     public static List<string> Apply(SaveData d)
+    {
+        return ApplyUpTo(d, CurrentVersion);
+    }
+
+    /// <summary>
+    /// Gecisi en cok targetVersion'a kadar yapar (adimlar tek tek sinanabilsin diye; oyun hep Apply ile tum yolu yurur).
+    /// Hedef CurrentVersion'dan buyukse CurrentVersion'da durur.
+    /// </summary>
+    public static List<string> ApplyUpTo(SaveData d, int targetVersion)
     {
         List<string> notices = new List<string>();
         if (!NeedsMigration(d))
             return notices;
+        int target = Math.Min(targetVersion, CurrentVersion);
 
-        if (d.saveVersion < 3)
+        if (d.saveVersion < 3 && target >= 3)
         {
             d.EnsureProgressionState();
             if (RenameWeapon(d, RetiredGreatsword, ReplacementGreatsword))
                 notices.Add("Test Weapon artık Dikilitaş: seviyesi, nadirliği ve seçimlerin korundu.");
             ShiftSpecialSlots(d);
             d.saveVersion = 3;
+        }
+
+        if (d.saveVersion < 4 && target >= 4)
+        {
+            notices.AddRange(WeaponKeyMigration.Migrate(d));
+            d.saveVersion = 4;
         }
 
         return notices;
@@ -116,10 +133,11 @@ public static class SaveMigrations
             d.weaponSpecializations.RemoveAll(e => e != null && e.weaponName == from);
         }
 
-        WeaponProgressionEntry old = d.weaponProgressionState.FindEntry(from);
+        // Birebir ad eslesmesi: FindEntry K22'den beri iki adi da ayni kimlige cozer, burada eski ve yeni satir ayrilmali.
+        WeaponProgressionEntry old = d.weaponProgressionState.entries.Find(e => e != null && e.weaponName == from);
         if (old != null)
         {
-            WeaponProgressionEntry target = d.weaponProgressionState.FindEntry(to);
+            WeaponProgressionEntry target = d.weaponProgressionState.entries.Find(e => e != null && e.weaponName == to);
             if (target == null) old.weaponName = to;
             else
             {

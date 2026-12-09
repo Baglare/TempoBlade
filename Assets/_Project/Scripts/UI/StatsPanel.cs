@@ -136,7 +136,7 @@ public class StatsPanel : MonoBehaviour
         int lvlA = combat.CurrentWeaponLevel;
         WeaponSO before = combat.currentWeapon;
         float dA = before != null ? before.GetUpgradedDamage(lvlA) : 0f, rA = before != null ? before.GetUpgradedRange(lvlA) : 0f, aA = before != null ? before.GetUpgradedAttackRate(lvlA) : 0f;
-        int lvlB = SaveManager.Instance != null ? SaveManager.Instance.data.GetWeaponLevel(ghost.weaponName) : 0;
+        int lvlB = SaveManager.Instance != null ? SaveManager.Instance.data.GetWeaponLevel(WeaponKeyResolver.KeyOf(ghost)) : 0;
         glow.Clear();
         if (!Mathf.Approximately(dA, ghost.GetUpgradedDamage(lvlB))) glow.Add("dmg");
         if (!Mathf.Approximately(rA, ghost.GetUpgradedRange(lvlB))) glow.Add("range");
@@ -217,11 +217,11 @@ public class StatsPanel : MonoBehaviour
         WeaponSO weapon = combat.currentWeapon;
         int level = combat.CurrentWeaponLevel;
         float damage = combat.GetEffectiveDamage(), rate = combat.GetEffectiveAttackRate(), range = combat.GetEffectiveRange();
-        int ghostLevel = ghost != null && SaveManager.Instance != null ? SaveManager.Instance.data.GetWeaponLevel(ghost.weaponName) : 0;
+        int ghostLevel = ghost != null && SaveManager.Instance != null ? SaveManager.Instance.data.GetWeaponLevel(WeaponKeyResolver.KeyOf(ghost)) : 0;
 
         // Olcek: rafin en uzun silahi da sahneye sigsin (en cok 150 birim / menzil birimi).
         float longest = range;
-        foreach (WeaponSO w in RackWeapons()) longest = Mathf.Max(longest, w.GetUpgradedRange(SaveManager.Instance != null ? SaveManager.Instance.data.GetWeaponLevel(w.weaponName) : 0));
+        foreach (WeaponSO w in RackWeapons()) longest = Mathf.Max(longest, w.GetUpgradedRange(SaveManager.Instance != null ? SaveManager.Instance.data.GetWeaponLevel(WeaponKeyResolver.KeyOf(w)) : 0));
         float scale = Mathf.Min(150f, 215f / Mathf.Max(0.1f, longest));
 
         float len = range * scale;
@@ -314,7 +314,7 @@ public class StatsPanel : MonoBehaviour
         List<WeaponSO> list = new List<WeaponSO>();
         if (!isHub || weaponDatabase == null || SaveManager.Instance == null) return list;
         foreach (WeaponSO w in weaponDatabase.weapons)
-            if (w != null && SaveManager.Instance.IsWeaponUnlocked(w.weaponName)) list.Add(w);
+            if (w != null && SaveManager.Instance.IsWeaponUnlocked(w)) list.Add(w);
         return list;
     }
 
@@ -329,10 +329,10 @@ public class StatsPanel : MonoBehaviour
         foreach (WeaponSO w in RackWeapons())
         {
             bool inHand = combat != null && combat.currentWeapon != null && combat.currentWeapon.weaponName == w.weaponName;
-            int lvl = SaveManager.Instance.data.GetWeaponLevel(w.weaponName);
+            int lvl = SaveManager.Instance.data.GetWeaponLevel(WeaponKeyResolver.KeyOf(w));
             WeaponSO cached = w;
-            AtelierKit.Chip(rackBox, w.GetDisplayName(lvl), inHand ? "elinde" : WeaponRarityRules.GetDisplayName(WeaponProgressionService.GetWeaponRarity(w.weaponName)),
-                AtelierKit.WeaponColor(WeaponProgressionService.GetWeaponRarity(w.weaponName)), w == ghost, !inHand, () => ShowGhost(cached));
+            AtelierKit.Chip(rackBox, w.GetDisplayName(lvl), inHand ? "elinde" : WeaponRarityRules.GetDisplayName(WeaponProgressionService.GetWeaponRarity(w)),
+                AtelierKit.WeaponColor(WeaponProgressionService.GetWeaponRarity(w)), w == ghost, !inHand, () => ShowGhost(cached));
         }
         diffText.transform.SetParent(rackBox, false);
         equipButton.transform.SetParent(rackBox, false);

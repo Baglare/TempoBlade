@@ -200,6 +200,8 @@ public class SaveManager : MonoBehaviour
             if (notices.Count > 0)
                 data.pendingNotices.AddRange(notices);
             Debug.Log("[SaveManager] Kayit v" + oldVersion + " -> v" + SaveMigrations.CurrentVersion + " tasindi.");
+            if (data.weaponKeyMigration != null && data.weaponKeyMigration.report.Count > 0)
+                Debug.Log("[SaveManager] Silah kimligi gocu (K22):\n" + string.Join("\n", data.weaponKeyMigration.report));
             Save();
         }
 
@@ -269,9 +271,15 @@ public class SaveManager : MonoBehaviour
         return spent;
     }
 
+    /// <summary>Silah acik mi. Anahtar kimlik ya da eski ad olabilir (K22: WeaponKeyResolver ile cozulur).</summary>
     public bool IsWeaponUnlocked(string weaponName)
     {
-        return data.unlockedWeapons.Contains(weaponName);
+        return data != null && data.OwnsWeapon(weaponName);
+    }
+
+    public bool IsWeaponUnlocked(WeaponSO weapon)
+    {
+        return data != null && data.OwnsWeapon(WeaponKeyResolver.KeyOf(weapon));
     }
 
     private void EnsureDataIntegrity(bool logFallbacks)
@@ -296,7 +304,8 @@ public class SaveManager : MonoBehaviour
 }
 
 /// <summary>
-/// Silah yukseltme verisi (silah adi + seviye).
+/// Silah yukseltme verisi (silah anahtari + seviye). Alan adi eski kayitlarla uyum icin weaponName kalir; v4'ten beri
+/// degeri silah kimligidir (WeaponIds; K22). Eski kayitta ic ad olabilir, okuyan WeaponKeyResolver ile cozer.
 /// </summary>
 [System.Serializable]
 public class WeaponUpgradeEntry
@@ -327,11 +336,11 @@ public class SaveData
     public int totalRunsPlayed = 0;
     public int bestRoomReached = 0;
 
-    // Acilmis silahlar
-    public List<string> unlockedWeapons = new List<string> { "Starting Weapon" };
+    // Acilmis silahlar. v4'ten beri silah kimlikleri (WeaponIds); eski kayitta ic adlar (SaveMigrations v4 tasir).
+    public List<string> unlockedWeapons = new List<string> { WeaponIds.YetimCelik };
 
-    // Kusanilan silah
-    public string equippedWeaponName = "Starting Weapon";
+    // Kusanilan silah (v4'ten beri kimlik; alan adi eski kayit uyumu icin ayni)
+    public string equippedWeaponName = WeaponIds.YetimCelik;
 
     // Silah yukseltme seviyeleri (her silah icin ayri)
     public List<WeaponUpgradeEntry> weaponUpgrades = new List<WeaponUpgradeEntry>();
@@ -383,17 +392,29 @@ public class SaveData
     //    her NPC Yabanci ve bag 0 baslar (surum artmaz). ──
     public IliskiSaveState iliski = new IliskiSaveState();
 
+    // ── K22 silah kimligi gocu (surum 4): rapor satirlari, tanınmayan anahtarlar ve cakismada kenara alinan eski satirlar.
+    //    Eklemeli: eski kayitta bos kurulur. Kenara alinan satirlar silinmez, okuma yollari onlari gormez. ──
+    public WeaponKeyMigrationState weaponKeyMigration = new WeaponKeyMigrationState();
+
+    // Silah anahtarli okuma/yazmalar (K22): verilen anahtar ve kayittaki anahtar ayni silaha cozuluyorsa eslesir. Boylece
+    // kimlikle, ic adla ya da tarihi adla sorulsa da ayni satir bulunur; yeni satir her zaman kimlikle yazilir.
+
+    /// <summary>Silah acik mi (anahtar kimlik ya da eski ad olabilir).</summary>
+    public bool OwnsWeapon(string weaponKey)
+    {
+        if (unlockedWeapons == null || string.IsNullOrEmpty(weaponKey)) return false;
+        for (int i = 0; i < unlockedWeapons.Count; i++)
+            if (WeaponKeyResolver.SameWeapon(unlockedWeapons[i], weaponKey)) return true;
+        return false;
+    }
+
     /// <summary>
     /// Belirtilen silahın yükseltme seviyesini döndürür (0 .. WeaponRarityRules.MaxLevel).
     /// </summary>
     public int GetWeaponLevel(string weaponName)
     {
-        foreach (var entry in weaponUpgrades)
-        {
-            if (entry.weaponName == weaponName)
-                return entry.upgradeLevel;
-        }
-        return 0;
+        WeaponUpgradeEntry entry = FindUpgradeEntry(weaponName);
+        return entry != null ? entry.upgradeLevel : 0;
     }
 
     /// <summary>
@@ -401,33 +422,43 @@ public class SaveData
     /// </summary>
     public void SetWeaponLevel(string weaponName, int level)
     {
-        foreach (var entry in weaponUpgrades)
+        WeaponUpgradeEntry entry = FindUpgradeEntry(weaponName);
+        if (entry != null)
         {
-            if (entry.weaponName == weaponName)
-            {
-                entry.upgradeLevel = level;
-                return;
-            }
+            entry.upgradeLevel = level;
+            return;
         }
-        // Yeni entry olustur
-        weaponUpgrades.Add(new WeaponUpgradeEntry { weaponName = weaponName, upgradeLevel = level });
+        // Yeni entry olustur (kimlikle)
+        weaponUpgrades.Add(new WeaponUpgradeEntry { weaponName = WeaponKeyResolver.Resolve(weaponName), upgradeLevel = level });
     }
 
     public string GetWeaponSpecializationChoice(string weaponName)
     {
+        if (weaponSpecializations == null || string.IsNullOrEmpty(weaponName)) return string.Empty;
         foreach (var entry in weaponSpecializations)
         {
-            if (entry.weaponName == weaponName)
+            if (entry != null && WeaponKeyResolver.SameWeapon(entry.weaponName, weaponName))
                 return entry.specializationChoiceId;
         }
 
         return string.Empty;
     }
 
+    private WeaponUpgradeEntry FindUpgradeEntry(string weaponKey)
+    {
+        if (weaponUpgrades == null || string.IsNullOrEmpty(weaponKey)) return null;
+        foreach (var entry in weaponUpgrades)
+        {
+            if (entry != null && WeaponKeyResolver.SameWeapon(entry.weaponName, weaponKey))
+                return entry;
+        }
+        return null;
+    }
+
     public void EnsureProgressionState()
     {
         if (unlockedWeapons == null)
-            unlockedWeapons = new List<string> { "Starting Weapon" };
+            unlockedWeapons = new List<string> { WeaponIds.YetimCelik };
 
         if (weaponUpgrades == null)
             weaponUpgrades = new List<WeaponUpgradeEntry>();
@@ -495,6 +526,10 @@ public class SaveData
         if (iliski == null)
             iliski = new IliskiSaveState();
         iliski.Ensure();
+
+        if (weaponKeyMigration == null)
+            weaponKeyMigration = new WeaponKeyMigrationState();
+        weaponKeyMigration.Ensure();
 
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.Gold);
         persistentResourceWallet.EnsureEntryExists(ProgressionResourceType.WeaponMaterial);

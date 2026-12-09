@@ -16,7 +16,7 @@ public sealed class PlayerWeaponRuntime
             if (SaveManager.Instance == null || owner.currentWeapon == null)
                 return 0;
 
-            return SaveManager.Instance.data.GetWeaponLevel(owner.currentWeapon.weaponName);
+            return SaveManager.Instance.data.GetWeaponLevel(WeaponKeyResolver.KeyOf(owner.currentWeapon));
         }
     }
 
@@ -28,11 +28,11 @@ public sealed class PlayerWeaponRuntime
             if (SaveManager.Instance == null || owner.currentWeapon == null)
                 return string.Empty;
 
-            string weaponName = owner.currentWeapon.weaponName;
-            if (string.IsNullOrWhiteSpace(WeaponProgressionService.GetLegacyOathId(weaponName)))
+            string weaponKey = WeaponKeyResolver.KeyOf(owner.currentWeapon);
+            if (string.IsNullOrWhiteSpace(WeaponProgressionService.GetLegacyOathId(weaponKey)))
                 return string.Empty;
 
-            return SaveManager.Instance.data.GetWeaponSpecializationChoice(weaponName);
+            return SaveManager.Instance.data.GetWeaponSpecializationChoice(weaponKey);
         }
     }
 
@@ -43,7 +43,7 @@ public sealed class PlayerWeaponRuntime
         {
             return owner.currentWeapon == null
                 ? WeaponRarity.Normal
-                : WeaponProgressionService.GetWeaponRarity(owner.currentWeapon.weaponName);
+                : WeaponProgressionService.GetWeaponRarity(owner.currentWeapon);
         }
     }
 
@@ -54,7 +54,7 @@ public sealed class PlayerWeaponRuntime
         {
             return owner.currentWeapon == null
                 ? string.Empty
-                : WeaponProgressionService.GetOathId(owner.currentWeapon.weaponName);
+                : WeaponProgressionService.GetOathId(owner.currentWeapon);
         }
     }
 
@@ -78,11 +78,12 @@ public sealed class PlayerWeaponRuntime
         if (SaveManager.Instance == null || owner.weaponDatabase == null)
             return;
 
-        string savedName = SaveManager.Instance.data.equippedWeaponName;
-        if (string.IsNullOrEmpty(savedName))
+        // K22: kayitta kimlik (eski kayitta ic ad; ikisi de cozulur).
+        string savedKey = SaveManager.Instance.data.equippedWeaponName;
+        if (string.IsNullOrEmpty(savedKey))
             return;
 
-        WeaponSO found = owner.weaponDatabase.GetWeaponByName(savedName);
+        WeaponSO found = owner.weaponDatabase.GetWeaponByKey(savedKey);
         if (found != null)
             EquipWeapon(found);
     }
@@ -96,7 +97,7 @@ public sealed class PlayerWeaponRuntime
 
         if (SaveManager.Instance != null)
         {
-            SaveManager.Instance.data.equippedWeaponName = weapon.weaponName;
+            SaveManager.Instance.data.equippedWeaponName = WeaponKeyResolver.KeyOf(weapon);
             SaveManager.Instance.Save();
         }
 

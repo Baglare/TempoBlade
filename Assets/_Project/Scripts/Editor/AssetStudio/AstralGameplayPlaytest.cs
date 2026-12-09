@@ -1016,9 +1016,9 @@ public static partial class AstralGameplayPlaytest
                 + ", altin farki " + (after.totalGold - gold) + ", bildirim " + after.pendingNotices.Count + "/" + before.pendingNotices.Count);
             return;
         }
-        Check("kayitSurumu:" + id, version < 3 && after.saveVersion == 3, "v" + version + " -> v" + after.saveVersion);
+        Check("kayitSurumu:" + id, version < SaveMigrations.CurrentVersion && after.saveVersion == SaveMigrations.CurrentVersion, "v" + version + " -> v" + after.saveVersion);
         Check("kayitYedegiAyni:" + id, File.Exists(backup) && File.ReadAllBytes(backup).SequenceEqual(bytes));
-        Check("sahiplikTasindi:" + id, after.unlockedWeapons.Contains(Greatsword) == owned && after.unlockedWeapons.Count == weapons, "sahipti " + owned);
+        Check("sahiplikTasindi:" + id, after.OwnsWeapon(Greatsword) == owned && after.unlockedWeapons.Count == weapons, "sahipti " + owned);
         Check("seviyeVeSecimTasindi:" + id, after.GetWeaponLevel(Greatsword) == level && after.GetWeaponSpecializationChoice(Greatsword) == spec);
         WeaponProgressionEntry moved = after.weaponProgressionState.FindEntry(Greatsword);
         Check("nadirlikVeYeminTasindi:" + id, entry == null || moved != null && (version < 1 || moved.rarity == entry.rarity)
@@ -1107,7 +1107,7 @@ public static partial class AstralGameplayPlaytest
             foreach (string f in Directory.GetFiles(saveDir, "save*")) File.Delete(f);
         SaveManager.Instance.Load(); // sonrasi bos test kaydiyla surer
         SaveData data = SaveManager.Instance.data;
-        Check("yeniKayitTemiz", data.saveVersion == 3 && data.totalGold == 0 && data.unlockedWeapons.Count == 1);
+        Check("yeniKayitTemiz", data.saveVersion == SaveMigrations.CurrentVersion && data.totalGold == 0 && data.unlockedWeapons.Count == 1);
 
         // 2) Dukkan: gercek pencere dugmeleri
         SceneManager.LoadScene("Hub");
@@ -1131,7 +1131,7 @@ public static partial class AstralGameplayPlaytest
         Check("altinYokkenTeraziEgik", !shop.DealButton.interactable && shop.TiltTarget > 3f, shop.TiltTarget);
         shop.DealButton.onClick.Invoke(); // kapali dugme yine de cagrilirsa servis reddeder
         yield return null;
-        Check("altinYokkenAlinmaz", !data.unlockedWeapons.Contains(Greatsword) && data.totalGold == 0
+        Check("altinYokkenAlinmaz", !data.OwnsWeapon(Greatsword) && data.totalGold == 0
             && shop.LastMessage == "Yeterli altın yok.", shop.LastMessage);
         SaveManager.Instance.AddGold(300);
         shop.RefreshUI();
@@ -1139,7 +1139,7 @@ public static partial class AstralGameplayPlaytest
         Check("altinVarkenTeraziDenk", shop.DealButton.interactable && shop.TiltTarget == 0f, shop.TiltTarget);
         shop.DealButton.onClick.Invoke();
         yield return null;
-        Check("birKezAlindi", data.unlockedWeapons.Count(x => x == Greatsword) == 1 && data.totalGold == 50
+        Check("birKezAlindi", data.unlockedWeapons.Count(x => WeaponKeyResolver.SameWeapon(x, Greatsword)) == 1 && data.totalGold == 50
             && data.persistentResourceWallet.GetAmount(ProgressionResourceType.Gold) == 50, data.totalGold + " | " + shop.LastMessage);
         shop.PickOffer("w:" + Greatsword);
         yield return null;
@@ -1210,7 +1210,7 @@ public static partial class AstralGameplayPlaytest
         // 4) Dikilitas kusanilip kosuya girilir; dusman boyu Tempo ile degismez.
         PlayerCombat hubPlayer = Player();
         if (hubPlayer != null) hubPlayer.EquipWeapon(ShopDayService.FindWeapon(Greatsword));
-        Check("kusanildi", hubPlayer != null && data.equippedWeaponName == Greatsword);
+        Check("kusanildi", hubPlayer != null && WeaponKeyResolver.SameWeapon(data.equippedWeaponName, Greatsword));
         Find<HubManager>().StartRun();
         yield return Until(() => RoomManager.Instance != null && Player() != null, 20);
         yield return Until(() => Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None).Length >= 3, 20);
@@ -1534,7 +1534,7 @@ public static partial class AstralGameplayPlaytest
         foreach (string id in new[] { "ham_demir", "kivilcim_celigi", "kizil_cevher", "golge_lifi", "ikiz_oz", "yogun_demir", "yanki_cami", "delici_kristal", "ruh_ipligi" })
             InventoryService.AddPersistent(id, 12, false);
         InventoryService.AddPersistent("tavlama_tasi", 3, false);
-        if (!data.unlockedWeapons.Contains("Combo Dagger")) data.unlockedWeapons.Add("Combo Dagger");
+        if (!data.OwnsWeapon("Combo Dagger")) data.unlockedWeapons.Add(WeaponIds.Igne);
         SaveManager.Instance.Save();
         string[] Texts(Component root) => root.GetComponentsInChildren<TMPro.TMP_Text>(false).Select(x => x.text).ToArray();
 
@@ -1718,7 +1718,7 @@ public static partial class AstralGameplayPlaytest
             if (w == weapons[0]) yield return ShotPanel(shop, "asama8c_dukkan");
             shop.DealButton.onClick.Invoke();
             yield return null;
-            Check("satinAlindi:" + w.weaponName, data.unlockedWeapons.Contains(w.weaponName), shop.LastMessage);
+            Check("satinAlindi:" + w.weaponName, data.OwnsWeapon(w.weaponName), shop.LastMessage);
         }
         Check("besAltinGitti", data.totalGold == gold0 - 5, gold0 + " -> " + data.totalGold);
         Check("ikinciKezSatilmaz", ShopDayService.GetOffers().Where(x => x.kind == ShopOfferKind.Weapon && weapons.Any(w => w.weaponName == x.weaponName)).All(x => x.SoldOut));
@@ -1748,7 +1748,7 @@ public static partial class AstralGameplayPlaytest
                 ["silah"] = w.weaponName, ["elde"] = pc != null && pc.currentWeapon != null ? pc.currentWeapon.weaponName : null,
                 ["kayit"] = data.equippedWeaponName
             });
-            Check("kusanildi:" + w.weaponName, pc != null && pc.currentWeapon == w && data.equippedWeaponName == w.weaponName);
+            Check("kusanildi:" + w.weaponName, pc != null && pc.currentWeapon == w && WeaponKeyResolver.SameWeapon(data.equippedWeaponName, w.weaponName));
             if (i == 0) yield return ShotPanel(stats, "asama8c_raf");
         }
         Call(stats, "ClosePanel");
@@ -1758,8 +1758,8 @@ public static partial class AstralGameplayPlaytest
         WeaponSO last = weapons[weapons.Count - 1];
         SaveManager.Instance.Load();
         data = SaveManager.Instance.data;
-        Check("kayittanSahiplik", weapons.All(w => data.unlockedWeapons.Contains(w.weaponName)), string.Join(", ", data.unlockedWeapons));
-        Check("kayittanKusanilan", data.equippedWeaponName == last.weaponName, data.equippedWeaponName);
+        Check("kayittanSahiplik", weapons.All(w => data.OwnsWeapon(w.weaponName)), string.Join(", ", data.unlockedWeapons));
+        Check("kayittanKusanilan", WeaponKeyResolver.SameWeapon(data.equippedWeaponName, last.weaponName), data.equippedWeaponName);
         SceneManager.LoadScene("Hub");
         yield return Until(() => Find<HubManager>() != null && Player() != null, 15);
         yield return Seconds(1.0);

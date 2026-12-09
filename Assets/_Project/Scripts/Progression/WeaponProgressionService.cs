@@ -43,6 +43,7 @@ public class WeaponUpgradeProgressionData
 [Serializable]
 public class WeaponProgressionEntry
 {
+    /// <summary>Silah anahtari. Alan adi eski kayit uyumu icin ayni; v4'ten beri degeri silah kimligidir (WeaponIds, K22).</summary>
     public string weaponName = string.Empty;
     public int highestUpgradeLevel = 0;
     public int highestMilestoneLevel = 0;
@@ -68,15 +69,14 @@ public class WeaponProgressionState
         if (string.IsNullOrWhiteSpace(weaponName))
             weaponName = "Unknown Weapon";
 
-        for (int i = 0; i < entries.Count; i++)
-        {
-            if (entries[i].weaponName == weaponName)
-                return entries[i];
-        }
+        // K22: kimlik ya da eski adla sorulsa da ayni silahin satiri bulunur; yeni satir kimlikle yazilir.
+        WeaponProgressionEntry found = FindEntry(weaponName);
+        if (found != null)
+            return found;
 
         WeaponProgressionEntry created = new WeaponProgressionEntry
         {
-            weaponName = weaponName
+            weaponName = WeaponKeyResolver.Resolve(weaponName)
         };
         entries.Add(created);
         return created;
@@ -90,7 +90,7 @@ public class WeaponProgressionState
 
         for (int i = 0; i < entries.Count; i++)
         {
-            if (entries[i] != null && entries[i].weaponName == weaponName)
+            if (entries[i] != null && WeaponKeyResolver.SameWeapon(entries[i].weaponName, weaponName))
                 return entries[i];
         }
 
@@ -166,6 +166,29 @@ public static class WeaponProgressionService
 
     // ===================== NADIRLIK VE YEMIN =====================
 
+    // K22: string alan yontemler kimlik ya da eski ic adla cagrilabilir (WeaponKeyResolver cozer); WeaponSO alan asiri
+    // yuklemeler silahin kalici kimligini (weaponId) kullanir ve tercih edilir.
+
+    public static WeaponRarity GetWeaponRarity(WeaponSO weapon)
+    {
+        return GetWeaponRarity(WeaponKeyResolver.KeyOf(weapon));
+    }
+
+    public static int GetWeaponLevelCap(WeaponSO weapon)
+    {
+        return GetWeaponLevelCap(WeaponKeyResolver.KeyOf(weapon));
+    }
+
+    public static string GetOathId(WeaponSO weapon)
+    {
+        return GetOathId(WeaponKeyResolver.KeyOf(weapon));
+    }
+
+    public static string GetLegacyOathId(WeaponSO weapon)
+    {
+        return GetLegacyOathId(WeaponKeyResolver.KeyOf(weapon));
+    }
+
     /// <summary>Silahin nadirligi: kayitli deger, yoksa (eski kayit) seviyeden turetilir.</summary>
     public static WeaponRarity GetWeaponRarity(string weaponName)
     {
@@ -230,7 +253,7 @@ public static class WeaponProgressionService
             for (int i = 0; i < data.weaponSpecializations.Count; i++)
             {
                 WeaponSpecializationEntry spec = data.weaponSpecializations[i];
-                if (spec != null && spec.weaponName == weaponName && !string.IsNullOrEmpty(spec.specializationChoiceId))
+                if (spec != null && WeaponKeyResolver.SameWeapon(spec.weaponName, weaponName) && !string.IsNullOrEmpty(spec.specializationChoiceId))
                     return spec.specializationChoiceId;
             }
         }
@@ -250,7 +273,7 @@ public static class WeaponProgressionService
     {
         if (weapon == null)
             return false;
-        return GetWeaponRarity(weapon.weaponName) >= WeaponRarity.Efsanevi && HasValidOath(GetOathOptions(weapon));
+        return GetWeaponRarity(weapon) >= WeaponRarity.Efsanevi && HasValidOath(GetOathOptions(weapon));
     }
 
     /// <summary>Yemini bu kimlige cevirmenin altin bedeli: ilk secim ya da ayni yemin 0, degistirme WeaponUpgradeRules.OathChangeGold.</summary>
@@ -259,7 +282,7 @@ public static class WeaponProgressionService
         if (weapon == null)
             return 0;
 
-        string current = GetOathId(weapon.weaponName);
+        string current = GetOathId(weapon);
         if (string.IsNullOrEmpty(current) || current == newOathId)
             return 0;
         return WeaponUpgradeRules.OathChangeGold;
@@ -298,7 +321,7 @@ public static class WeaponProgressionService
             return false;
         }
 
-        if (GetOathId(weapon.weaponName) == oathId)
+        if (GetOathId(weapon) == oathId)
         {
             message = "Bu yemin zaten seçili.";
             return false;
@@ -314,7 +337,7 @@ public static class WeaponProgressionService
         if (gold > 0)
             ProgressionResourceWalletService.SpendPersistentResource(ProgressionResourceType.Gold, gold, false);
 
-        SetOathId(weapon.weaponName, oathId, false);
+        SetOathId(WeaponKeyResolver.KeyOf(weapon), oathId, false);
         SaveManager.Instance.Save();
         message = "Yemin seçildi: " + (string.IsNullOrEmpty(chosen.displayName) ? chosen.id : chosen.displayName);
         return true;
@@ -409,8 +432,9 @@ public static class WeaponProgressionService
             return attempt;
         }
 
-        int level = data.GetWeaponLevel(weapon.weaponName);
-        WeaponRarity rarity = GetWeaponRarity(weapon.weaponName);
+        string key = WeaponKeyResolver.KeyOf(weapon);
+        int level = data.GetWeaponLevel(key);
+        WeaponRarity rarity = GetWeaponRarity(key);
         attempt.currentLevel = level;
         attempt.targetLevel = level;
         attempt.rarity = rarity;
@@ -533,7 +557,8 @@ public static class WeaponProgressionService
 
         SaveData data = SaveManager.Instance.data;
         data.EnsureProgressionState();
-        WeaponProgressionEntry entry = data.weaponProgressionState.GetOrCreateEntry(weapon.weaponName);
+        string weaponKey = WeaponKeyResolver.KeyOf(weapon);
+        WeaponProgressionEntry entry = data.weaponProgressionState.GetOrCreateEntry(weaponKey);
 
         if (expected == WeaponNextAction.LevelUp)
         {
@@ -543,7 +568,7 @@ public static class WeaponProgressionService
             result.levelDowngraded = res.outcome == WeaponAttemptOutcome.FailedLevelDropped;
 
             if (res.newLevel != attempt.currentLevel)
-                data.SetWeaponLevel(weapon.weaponName, res.newLevel);
+                data.SetWeaponLevel(weaponKey, res.newLevel);
 
             if (result.succeeded)
                 result.message = "Yükseltme başarılı! +" + res.newLevel;

@@ -57,10 +57,16 @@ public class ShopStockSO : ScriptableObject
         return d;
     }
 
-    /// <summary>Kayit adi verilen satilik silah; yoksa null.</summary>
+    /// <summary>
+    /// Satilik silah: teklif adi (ic ad; ShopOffer.weaponName) ile, bulunamazsa kayit anahtari (kimlik, K22) ile. Yoksa null.
+    /// </summary>
     public WeaponSO FindWeapon(string weaponName)
     {
-        return weapons != null ? weapons.Find(w => w != null && w.weaponName == weaponName) : null;
+        if (weapons == null || string.IsNullOrEmpty(weaponName)) return null;
+        WeaponSO byName = weapons.Find(w => w != null && w.weaponName == weaponName);
+        if (byName != null) return byName;
+        string id = WeaponKeyResolver.Resolve(weaponName);
+        return weapons.Find(w => w != null && WeaponKeyResolver.KeyOf(w) == id);
     }
 }
 

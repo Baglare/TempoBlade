@@ -50,8 +50,9 @@ public static class WeaponIdentity
     {
         if (weapon == null) return default;
         SaveData data = SaveManager.Instance != null ? SaveManager.Instance.data : null;
-        int level = data != null ? data.GetWeaponLevel(weapon.weaponName) : 0;
-        string spec = data != null ? data.GetWeaponSpecializationChoice(weapon.weaponName) : null;
+        string key = WeaponKeyResolver.KeyOf(weapon); // K22
+        int level = data != null ? data.GetWeaponLevel(key) : 0;
+        string spec = data != null ? data.GetWeaponSpecializationChoice(key) : null;
         return Compute(weapon, level, spec);
     }
 

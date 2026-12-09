@@ -481,7 +481,7 @@ public static partial class AstralGameplayPlaytest
         Check("heroine:pencereGecti", h.Window.Outcome == ParentWindowOutcome.Given && run.parentRecord.firstParent == ParentWindowOutcome.Given
             && run.routeSecondChoice == RouteSecondChoice.None && boss.LastSaidLine == HeroineFormChain.WindowLineGiven,
             h.Window.Outcome + " / " + windowSeconds.ToString("F2") + " sn / " + boss.LastSaidLine);
-        Check("heroine:verilenKilic", h.LastWeaponGranted == "Annenin Kilici (Verilen)" && save.unlockedWeapons.Contains("Annenin Kilici (Verilen)"), h.LastWeaponGranted);
+        Check("heroine:verilenKilic", h.LastWeaponGranted == "Annenin Kilici (Verilen)" && save.OwnsWeapon("Annenin Kilici (Verilen)"), h.LastWeaponGranted);
         yield return Until(() => boss == null || boss.IsDead, 5);
         Check("heroine:cekilir", boss == null || boss.IsDead);
         rows.Add(new Dictionary<string, object> { ["olcu"] = "heroine", ["zincirSn"] = Math.Round(chainSeconds, 2), ["tekrar"] = h.Months.TotalRepeats,
@@ -577,7 +577,7 @@ public static partial class AstralGameplayPlaytest
         }
         Check("dk:pencereAgirDarbe", heavyHits >= 2 && heavyHits <= 6 && d.Window.Outcome == ParentWindowOutcome.Taken, heavyHits + " darbe, " + d.Window.Outcome);
         Check("dk:yarigaDuser", d.FellIntoRift);
-        Check("dk:alinanSilah", d.LastWeaponGranted == "Babanin Boynuzu (Alinan)" && save.unlockedWeapons.Contains("Babanin Boynuzu (Alinan)"), d.LastWeaponGranted);
+        Check("dk:alinanSilah", d.LastWeaponGranted == "Babanin Boynuzu (Alinan)" && save.OwnsWeapon("Babanin Boynuzu (Alinan)"), d.LastWeaponGranted);
         Check("dk:menusuzOldur", run.routeSecondChoice == RouteSecondChoice.KillOther && run.parentRecord.firstParent == ParentWindowOutcome.Taken, run.routeSecondChoice.ToString());
         rows.Add(new Dictionary<string, object> { ["olcu"] = "demonKing", ["saklanis"] = d.Hides.Count, ["tutulan"] = d.HeldForPeople,
             ["yuk"] = d.BurdensDropped, ["itilen"] = d.PlayerPushedOut, ["agirDarbe"] = heavyHits, ["dovusSn"] = Math.Round(Time.time - fightStart, 1) });
