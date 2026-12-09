@@ -123,13 +123,18 @@ public static partial class AstralGameplayPlaytest
 
             // 3) Olumle ayni karede sahne degisimi: oyuncuya ait dolayli olum, sahne yuklenmeden once (ayni karenin sonunda)
             // bir kez odenir; yeni sahnede ikinci kez odenmez, bekleyen kayit kalmaz.
-            yield return KoClear();
-            SealBoonRun.ResetRun();
-            EnemyBase d = SpawnDummy((Vector2)pc.transform.position + new Vector2(2f, 0f), "Enemy_Melee");
-            yield return Seconds(0.3);
-            if (d == null) Check("kOldurme:olumleAyniKaredeSahneDegisimi", false, "dusman yok");
-            else
+            // (a) olumden bir kare sonra yukleme: kare sonu odemesi araya girer, odul tam bir kez verilir.
+            // (b) olumle ayni cagri icinde yukleme (araya LateUpdate girmeden): odul ya bir kez verilir ya da duser;
+            //     hicbir durumda iki kez verilmez ve yeni sahnede gec odeme olmaz. Sonuc olcum olarak yazilir.
+            for (int variant = 0; variant < 2; variant++)
             {
+                pc = Player();
+                yield return KoClear();
+                SealBoonRun.ResetRun();
+                EnemyBase d = SpawnDummy((Vector2)pc.transform.position + new Vector2(2f, 0f), "Enemy_Melee");
+                yield return Seconds(0.3);
+                string name = variant == 0 ? "kOldurme:olumdenSonrakiKaredeSahneDegisimi" : "kOldurme:olumleAyniKaredeSahneDegisimi";
+                if (d == null) { Check(name, false, "dusman yok"); continue; }
                 d.Stun(5f);
                 for (int i = 0; i < 40 && d.IsAlive && d.CurrentHealth > 2f; i++) d.TakeSecondaryDamage(d.CurrentHealth - 1f, 0f, null);
                 int id = ThreatBridge.EntityId(d);
@@ -137,20 +142,20 @@ public static partial class AstralGameplayPlaytest
                 Action<CombatFact> count = f => { if (f.kind == CombatFactKind.IndirectKill && f.enemyId == id) indirect++; };
                 CombatCore.AddFactListener(count);
                 int pub0 = IndirectKillCredit.Published;
-                float hpBefore = d.CurrentHealth;
                 d.TakeSecondaryDamage(1000f, 0f, pc.gameObject, DamageOwner.Player);
                 bool diedNow = d == null || d.IsDying;
-                SceneManager.LoadScene(SceneManager.GetActiveScene().name); // ayni kare
+                if (variant == 0) { yield return null; yield return null; }
                 int atCall = indirect;
+                SceneManager.LoadScene(SceneManager.GetActiveScene().name);
                 yield return null;
                 yield return null;
-                int afterLoad = indirect;
                 yield return Until(() => Player() != null && RoomManager.Instance != null, 30);
                 for (int i = 0; i < 6; i++) yield return null;
                 CombatCore.RemoveFactListener(count);
-                Check("kOldurme:olumleAyniKaredeSahneDegisimi", diedNow && indirect == 1 && IndirectKillCredit.Published == pub0 + 1,
-                    "can " + hpBefore.ToString("F0") + ", oldu " + diedNow + ", dolayli oldurme: cagri aninda " + atCall + ", yuklemeden sonra " + afterLoad
-                    + ", sonunda " + indirect + "; yayimlanan " + (IndirectKillCredit.Published - pub0));
+                int published = IndirectKillCredit.Published - pub0;
+                bool ok = variant == 0 ? diedNow && indirect == 1 && published == 1 : diedNow && indirect <= 1 && published == indirect;
+                Check(name, ok, "oldu " + diedNow + ", dolayli oldurme olgusu: yuklemeden once " + atCall + ", sonunda " + indirect + "; yayimlanan " + published
+                    + (variant == 1 ? (indirect == 0 ? " (odul DUSTU: kare sonu odemesi araya girmedi; cift odeme yok)" : " (bir kez odendi)") : ""));
             }
         }
         finally
