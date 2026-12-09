@@ -84,7 +84,7 @@ Sütunlar:
 
 ## 2. Doğrulama
 
-Son durum (commit `8e9ed371` ve sonrası yalnız ölçüm sondası değişikliği):
+Son durum (commit `3dbeb62c` ve sonrası yalnız ölçüm sondası değişikliği):
 
 | Denetim | Sonuç |
 |---|---|

@@ -2,7 +2,7 @@
 
 Durum: salt okunur envanter. Bu bir refactoring planı ya da hata düzeltmesi değildir; geniş refactoring önerilmez. Kod değiştirilmedi, Unity ve harness çalıştırılmadı.
 
-Dayanak: depo HEAD `d72a6a62`. Satır sayıları `wc -l` (git'te izlenen `Assets/_Project/Scripts/**/*.cs`). "Public üye" = satır başı `public` ile başlayan satır sayısı (grep, yaklaşık; iç içe tür, alan ve özellikler dahil, yorumlar hariç değil). "Kullanan dosya" = `git grep -lw <ad>` (tür adı, kendi dosyaları hariç; ad sözcüğü geçen her dosya, yorum dahil: üst sınır). "Saf test" = `Tools/OverhaulHarness/run.sh` ya da `Tools/OmurgaHarness/run.sh` `SRC` listesinde dosya adı var mı.
+Dayanak: depo HEAD `31a93f23`. Satır sayıları `wc -l` (git'te izlenen `Assets/_Project/Scripts/**/*.cs`). "Public üye" = satır başı `public` ile başlayan satır sayısı (grep, yaklaşık; iç içe tür, alan ve özellikler dahil, yorumlar hariç değil). "Kullanan dosya" = `git grep -lw <ad>` (tür adı, kendi dosyaları hariç; ad sözcüğü geçen her dosya, yorum dahil: üst sınır). "Saf test" = `Tools/OverhaulHarness/run.sh` ya da `Tools/OmurgaHarness/run.sh` `SRC` listesinde dosya adı var mı.
 
 Etiket: KANIT = dosya:satır. "şüphe (doğrulanmadı)" = hata iddiası değil, bakılması gereken yer.
 

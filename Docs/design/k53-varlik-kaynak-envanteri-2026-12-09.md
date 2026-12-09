@@ -2,7 +2,7 @@
 
 Durum: salt okunur envanter. Hiçbir varlık silinmedi, değiştirilmedi, taşınmadı. Bu belge hukuki garanti vermez, hukuki görüş değildir; yalnız depoda bulunan kanıtı listeler.
 
-Dayanak: depo HEAD `d72a6a62` (2026-12-09). Ekleme tarihleri `git log --diff-filter=A` ile alındı. "Lisans kanıtı" sütunu yalnız depoda dosya olarak bulunan kanıtı sayar. Kullanıcının sözlü beyanı (ör. "AI ile üretildi", "lisansını ben onaylıyorum") kayıtlı olsa bile tek başına üçüncü taraf kaynak izni kanıtı sayılmadı; beyan olarak ayrıca belirtildi.
+Dayanak: depo HEAD `31a93f23` (2026-12-09). Ekleme tarihleri `git log --diff-filter=A` ile alındı. "Lisans kanıtı" sütunu yalnız depoda dosya olarak bulunan kanıtı sayar. Kullanıcının sözlü beyanı (ör. "AI ile üretildi", "lisansını ben onaylıyorum") kayıtlı olsa bile tek başına üçüncü taraf kaynak izni kanıtı sayılmadı; beyan olarak ayrıca belirtildi.
 
 Etiketler: KANIT = dosya yolu verilen bulgu. NOT_VERIFIED = depoda kanıt yok. "Build" sütunu: evet = Resources altında ya da koddan/prefabdan referanslı (kanıt yolu yazılı), belirsiz = emin olunamadı.
 
@@ -140,7 +140,7 @@ Diğer: `LISANSLAR.json` (V2_SOZLESMESI.md:92) hiç üretilmemiş; Unity paket l
 - Git geçmişinde kullanıcı hesaplarının gerçek yazarlığı (kimin ne indirdiği) doğrulanamaz.
 - `ProjectSettings.asset` ikonunun hangi dosyaya işaret ettiği GUID düzeyinde kontrol edilmedi.
 
-## Temizlik turu (2026-12-09, commit `ffe905cd`)
+## Temizlik turu (2026-12-09, commit `601389e0`)
 
 Kullanıcı kararı: ticari lisansı olmayan ya da artık kullanılmayan eski 2D prototip varlıkları kaldırılır; yerlerine
 yeni görsel çizilmez ("onları asla kullanmayacağız, direkt sil").
