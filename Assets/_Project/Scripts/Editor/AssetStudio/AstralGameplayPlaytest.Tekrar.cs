@@ -35,7 +35,8 @@ public static partial class AstralGameplayPlaytest
         {
             foreach (EnemyBase old in Living()) old.TakeDamage(100000f);
             yield return Seconds(0.3);
-            run.roomsCleared = i;
+            // Test akisinda kosu uc odadir: son odanin temizligi kosuyu bitirir (zafer ekrani). Sayac son odaya vardirilmaz.
+            run.roomsCleared = i % 2;
             if (TempoManager.Instance != null) TempoManager.Instance.SetTempoImmediate(100f, true); // T3 gorusu: kapi teklifi tam okunur
             yield return StartRoom(rooms[i], null);
             Player().currentHealth = Player().maxHealth;
@@ -55,6 +56,7 @@ public static partial class AstralGameplayPlaytest
             names.Sort(StringComparer.Ordinal);
             sig.composition.Add(rooms[i] + ":" + names.Count + ":" + string.Join(",", names));
             yield return Seconds(1.0);
+            NoPause("tekrar:" + label + ":" + i);
             sig.doors.Add(rooms[i] + ":" + string.Join("|", SealBoonRun.Doors.OrderBy(d => d.Key != null ? d.Key.name : "")
                 .Select(d => (d.Key != null ? d.Key.name : "?") + "=" + d.Value.offer + "/" + SealBoonView.FarText(d.Value))));
         }
