@@ -30,6 +30,105 @@ public static class WeaponKitDefaults
     public const float SwordAbilityCooldown = 14f;
     public const float DaggerAbilityCooldown = 12f;
 
+    // ───────────── K20: silaha gore okuma (arayuz bunlari kullanir) ─────────────
+    // Kit, silahin kalici kimliginden gelir (WeaponKitCatalog). Tur tabanli eski yontemler yalniz mevcut iki kitin
+    // metin yolu ve editor kurulum araci icin durur; yeni kod silah alan asiri yuklemeleri cagirir.
+
+    /// <summary>Silahin kit kimligi (kit yoksa bos).</summary>
+    public static string KitIdOf(WeaponSO weapon)
+    {
+        return weapon != null ? WeaponKitCatalog.KitIdForWeapon(weapon.weaponId) : string.Empty;
+    }
+
+    /// <summary>Silaha bagli kit verisi, yalniz bu silahin kitine aitse (yanlis baglanmis veri yok sayilir).</summary>
+    public static WeaponKitSO DataOf(WeaponSO weapon)
+    {
+        if (weapon == null || weapon.kit == null) return null;
+        return weapon.kit.kitId == KitIdOf(weapon) ? weapon.kit : null;
+    }
+
+    private static WeaponType LegacyType(string kitId)
+    {
+        return kitId == SwordKitId ? WeaponType.Sword : (kitId == DaggerKitId ? WeaponType.DualBlades : WeaponType.Unknown);
+    }
+
+    public static string GetAbilityName(WeaponSO weapon)
+    {
+        WeaponKitSO so = DataOf(weapon);
+        if (so != null && !string.IsNullOrEmpty(so.abilityName)) return so.abilityName;
+        WeaponKitDef def = WeaponKitCatalog.Get(KitIdOf(weapon));
+        return def != null ? def.abilityName : string.Empty;
+    }
+
+    public static float GetAbilityCooldown(WeaponSO weapon)
+    {
+        WeaponKitSO so = DataOf(weapon);
+        if (so != null && so.abilityCooldown > 0f) return so.abilityCooldown;
+        WeaponKitDef def = WeaponKitCatalog.Get(KitIdOf(weapon));
+        return def != null ? def.abilityCooldown : 0f;
+    }
+
+    /// <summary>Silahin Yemin secenekleri: kit verisinde varsa o, yoksa kit tanimi. Kitsiz silahta bos liste.</summary>
+    public static List<OathOption> GetOaths(WeaponSO weapon)
+    {
+        string id = KitIdOf(weapon);
+        WeaponKitDef def = WeaponKitCatalog.Get(id);
+        if (def == null) return new List<OathOption>();
+        WeaponKitSO so = DataOf(weapon);
+        if (def.legacyTexts) return GetOaths(so, LegacyType(id));
+        if (so != null && so.oaths != null && so.oaths.Count > 0) return new List<OathOption>(so.oaths);
+        var list = new List<OathOption>(def.oaths.Length);
+        for (int i = 0; i < def.oaths.Length; i++)
+        {
+            KitOathDef o = def.oaths[i];
+            list.Add(new OathOption { id = o.id, displayName = o.displayName, description = o.description, axisId = o.axisId });
+        }
+        return list;
+    }
+
+    /// <summary>Silahin, verilen nadirligin actigi katman metni. Kitsiz silahta yalniz katman adi dolar.</summary>
+    public static KitLayerText GetLayerText(WeaponSO weapon, WeaponRarity rarity)
+    {
+        string id = KitIdOf(weapon);
+        WeaponKitDef def = WeaponKitCatalog.Get(id);
+        WeaponKitSO so = DataOf(weapon);
+        if (def != null && def.legacyTexts) return GetLayerText(so, LegacyType(id), rarity);
+
+        var t = new KitLayerText
+        {
+            layerName = WeaponRarityRules.GetLayerName(rarity),
+            title = string.Empty, description = string.Empty, abilityName = string.Empty, abilityDescription = string.Empty
+        };
+        if (def == null) return t;
+        switch (rarity)
+        {
+            case WeaponRarity.Nadir:
+                t.title = Pick(so != null ? so.akortName : null, def.akortName);
+                t.description = Pick(so != null ? so.akortDescription : null, def.akortDescription);
+                break;
+            case WeaponRarity.Destansi:
+                t.title = Pick(so != null ? so.sesName : null, def.sesName);
+                t.description = Pick(so != null ? so.sesDescription : null, def.sesDescription);
+                break;
+            case WeaponRarity.Efsanevi:
+                t.title = "Yemin";
+                t.description = "Silaha özgü bir Yemin seç.";
+                t.abilityName = Pick(so != null ? so.abilityName : null, def.abilityName);
+                t.abilityDescription = Pick(so != null ? so.abilityDescription : null, def.abilityDescription);
+                break;
+            case WeaponRarity.Mitik:
+                t.title = Pick(so != null ? so.mythicName : null, def.mythicName);
+                t.description = Pick(so != null ? so.mythicDescription : null, def.mythicDescription);
+                break;
+        }
+        return t;
+    }
+
+    private static string Pick(string overrideText, string fallback)
+    {
+        return !string.IsNullOrEmpty(overrideText) ? overrideText : (fallback ?? string.Empty);
+    }
+
     /// <summary>Silah turunun varsayilan kiti: Sword -> sword_rhythm, DualBlades/DualSwords -> dagger_seam, digerleri bos.</summary>
     public static string GetKitId(WeaponType type)
     {

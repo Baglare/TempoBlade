@@ -221,4 +221,4 @@ MonoBehaviour:
     maxGap: 1.1
     restOpen: 0.15
     restWindow: 0.6
-  kit: {fileID: 11400000, guid: 522f96a1d904ad04083f50abe2499205, type: 2}
+  kit: {fileID: 0}

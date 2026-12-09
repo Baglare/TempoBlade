@@ -62,6 +62,7 @@ public static partial class Program
         Group("K-Hasar K08 ek hasar etki bazinda siniflanir", KararHasarPolicy);
         Group("K-Hasar K04 armagan savurus kaydi taahhutte islenir", KararHasarSwingCommit);
         KararOldurmeGroups();
+        KitGroups();
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

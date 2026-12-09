@@ -80,6 +80,10 @@ RSP="$OUT/build.rsp"
   echo "-out:\"$OUT/OverhaulHarness.dll\""
   for f in "$REF"/*.dll; do echo "-r:\"$f\""; done
   for f in "${SRC[@]}"; do echo "\"$S/$f\""; done
+  # K20: kit tanimlari ve saf kit kurallari klasorden alinir (her kit kendi dosyasini ekler; bu liste degismez).
+  echo "\"$S/ScriptableObjects_Data/WeaponIds.cs\""
+  echo "\"$S/Player/Kits/WeaponKitCatalog.cs\""
+  for f in "$S"/Player/Kits/Defs/*.cs "$S"/Player/Kits/Rules/*.cs; do [ -f "$f" ] && echo "\"$f\""; done
   for f in "$HERE"/*.cs; do echo "\"$f\""; done
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"

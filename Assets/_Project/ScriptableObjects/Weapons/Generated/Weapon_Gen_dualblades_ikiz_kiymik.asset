@@ -313,4 +313,4 @@ MonoBehaviour:
     maxGap: 0.9
     restOpen: 0.12
     restWindow: 0.45
-  kit: {fileID: 11400000, guid: 5126719e5ee5501488a5f3b177dc91ad, type: 2}
+  kit: {fileID: 0}

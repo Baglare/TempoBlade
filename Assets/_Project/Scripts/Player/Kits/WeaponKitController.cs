@@ -28,6 +28,20 @@ public class WeaponKitController : MonoBehaviour
     private float abilityReadyTime;
     private float abilityTotal;
     private bool subscribed;
+    private string warnedKey;
+
+    /// <summary>Test ve arayuz: kusanilan silahin kit kimligi (kit yoksa bos).</summary>
+    public string ActiveKitId => kit != null ? kit.KitId : string.Empty;
+    /// <summary>Test: yetenek beklemesinden kalan sure (sn).</summary>
+    public float AbilityRemaining => Mathf.Max(0f, abilityReadyTime - Time.time);
+    /// <summary>Test: yetenek tusuna basilmis gibi dener (ayni kosullar; modal ve oyun durumu haric).</summary>
+    public bool TryAbilityForTest()
+    {
+        if (kit == null || !AbilityUnlocked || combat == null || !combat.IsAlive || Time.time < abilityReadyTime) return false;
+        return ActivateAbility(Time.time);
+    }
+    /// <summary>Test: silah, nadirlik ya da Yemin degisikligini beklemeden simdi cozer.</summary>
+    public void ResolveNow() { Resolve(); }
 
     /// <summary>Yetenek tusu girisi yerine UI bu olayi dinler: durum satiri degisti.</summary>
     public event Action OnStatusChanged;
@@ -88,8 +102,13 @@ public class WeaponKitController : MonoBehaviour
             combat.OnAttackHit += HandleAttackHit;
             combat.OnSwingFinished += HandleSwingFinished;
         }
-        if (movement != null) movement.OnDodgeEnded += HandleDodgeEnded;
+        if (movement != null)
+        {
+            movement.OnDodgeStarted += HandleDodgeStarted;
+            movement.OnDodgeEnded += HandleDodgeEnded;
+        }
         if (parry != null) parry.OnParrySuccess += HandleParrySuccess;
+        CombatCore.AddFactListener(HandleFact);
         subscribed = true;
     }
 
@@ -102,15 +121,23 @@ public class WeaponKitController : MonoBehaviour
             combat.OnAttackHit -= HandleAttackHit;
             combat.OnSwingFinished -= HandleSwingFinished;
         }
-        if (movement != null) movement.OnDodgeEnded -= HandleDodgeEnded;
+        if (movement != null)
+        {
+            movement.OnDodgeStarted -= HandleDodgeStarted;
+            movement.OnDodgeEnded -= HandleDodgeEnded;
+        }
         if (parry != null) parry.OnParrySuccess -= HandleParrySuccess;
+        CombatCore.RemoveFactListener(HandleFact);
         subscribed = false;
     }
 
     private void HandleAttackStarted(PlayerAttackFeedbackData d) { if (kit != null) kit.HandleAttackStarted(d); }
     private void HandleAttackHit(PlayerAttackHitFeedbackData d) { if (kit != null) kit.HandleAttackHit(d); }
     private void HandleSwingFinished(PlayerSwingResult r) { if (kit != null) kit.HandleSwingFinished(r); }
+    private void HandleDodgeStarted(Vector2 direction) { if (kit != null) kit.NotifyDodgeStarted(direction); }
     private void HandleDodgeEnded() { if (kit != null) kit.HandleDodgeEnded(); }
+    // Yalniz birincil olgular: ikincil (Child) olgular kit kosulu sayilmaz (K08: ikincil etki kendini beslemez).
+    private void HandleFact(CombatFact fact) { if (kit != null && fact.depth == 0) kit.HandleFact(fact); }
     private void HandleParrySuccess(bool isRanged) { if (kit != null) kit.HandleParrySuccess(isRanged); }
 
     private void Update()
@@ -126,18 +153,23 @@ public class WeaponKitController : MonoBehaviour
         if (kit == null) return;
 
         float now = Time.time;
+        kit.RunPending(now);
         kit.Tick(now);
 
         if (AbilityUnlocked && combat.IsAlive && CanUseAbilityNow() && now >= abilityReadyTime
             && TempoKeybinds.WasPressed(TempoKeybinds.ExtraKey.Ability))
         {
-            if (kit.TryActivateAbility(now))
-            {
-                abilityTotal = ResolveAbilityCooldown();
-                abilityReadyTime = now + abilityTotal;
-                NotifyStatusChanged();
-            }
+            ActivateAbility(now);
         }
+    }
+
+    private bool ActivateAbility(float now)
+    {
+        if (!kit.TryActivateAbility(now)) return false;
+        abilityTotal = ResolveAbilityCooldown();
+        abilityReadyTime = now + abilityTotal;
+        NotifyStatusChanged();
+        return true;
     }
 
     private static bool CanUseAbilityNow()
@@ -149,9 +181,7 @@ public class WeaponKitController : MonoBehaviour
 
     private float ResolveAbilityCooldown()
     {
-        WeaponSO w = combat.EquippedWeapon;
-        WeaponKitSO so = w != null ? w.kit : null;
-        if (so != null && so.abilityCooldown > 0f) return so.abilityCooldown;
+        if (shownKitData != null && shownKitData.abilityCooldown > 0f) return shownKitData.abilityCooldown;
         return kit != null ? kit.DefaultAbilityCooldown : 12f;
     }
 
@@ -164,10 +194,17 @@ public class WeaponKitController : MonoBehaviour
         string oath = weapon != null ? WeaponProgressionService.GetOathId(weapon.weaponName) : string.Empty;
         if (oath == null) oath = string.Empty;
 
-        string kitId = string.Empty;
-        if (weapon != null)
+        // K20: kit, silahin kalici kimliginden secilir (WeaponKitCatalog). Silah turu ya da gorunen ad kit secmez;
+        // bilinmeyen silah ya da kit sessizce kilica dusmez (kit yok + bir kez uyari). Silaha bagli kit verisi yalniz
+        // ayni kite aitse kullanilir (yanlis baglanmis veri baska kitin sayilarini ezemez).
+        string kitId = weapon != null ? WeaponKitCatalog.KitIdForWeapon(weapon.weaponId) : string.Empty;
+        if (weapon != null && string.IsNullOrEmpty(kitId))
+            WarnOnce("kit-yok:" + weapon.weaponId, "[Kit] Silahin kiti yok (kimlik '" + weapon.weaponId + "', ad '" + weapon.weaponName + "'); kit kurulmadi.");
+        if (kitData != null && kitData.kitId != kitId)
         {
-            kitId = kitData != null && !string.IsNullOrEmpty(kitData.kitId) ? kitData.kitId : WeaponKitDefaults.GetKitId(weapon.weaponType);
+            WarnOnce("kit-veri:" + (weapon != null ? weapon.weaponId : "") + ":" + kitData.kitId,
+                "[Kit] Silaha bagli kit verisi '" + kitData.kitId + "' bu silahin kiti '" + kitId + "' degil; veri yok sayildi.");
+            kitData = null;
         }
 
         bool rebuild = weapon != shownWeapon || kitData != shownKitData || kitId != shownKitId;
@@ -179,6 +216,8 @@ public class WeaponKitController : MonoBehaviour
         {
             DisposeKit();
             kit = CreateKit(kitId);
+            if (kit == null && !string.IsNullOrEmpty(kitId))
+                WarnOnce("kit-kod:" + kitId, "[Kit] Kit kimligi '" + kitId + "' icin davranis sinifi yok; kit kurulmadi.");
             if (kit != null)
             {
                 EnsureFxRoot();
@@ -206,10 +245,29 @@ public class WeaponKitController : MonoBehaviour
     {
         switch (kitId)
         {
-            case WeaponKitDefaults.SwordKitId: return new SwordRhythmKit();
-            case WeaponKitDefaults.DaggerKitId: return new DaggerSeamKit();
+            case WeaponKitCatalog.SwordRhythm: return new SwordRhythmKit();
+            case WeaponKitCatalog.DaggerSeam: return new DaggerSeamKit();
+            case WeaponKitCatalog.FayHatti: return new FayHattiKit();
+            case WeaponKitCatalog.KirikAkor: return new KirikAkorKit();
+            case WeaponKitCatalog.IkizKiymik: return new IkizKiymikKit();
+            case WeaponKitCatalog.SonCinlama: return new SonCinlamaKit();
+            case WeaponKitCatalog.Dikilitas: return new DikilitasKit();
+            case WeaponKitCatalog.OndenGiden: return new OndenGidenKit();
+            case WeaponKitCatalog.KalanIplik: return new KalanIplikKit();
+            case WeaponKitCatalog.CokenYildiz: return new CokenYildizKit();
+            case WeaponKitCatalog.BirbiriniArayan: return new BirbiriniArayanKit();
+            case WeaponKitCatalog.DogumPencesi: return new DogumPencesiKit();
+            case WeaponKitCatalog.AnneninKilici: return new AnneninKiliciKit();
+            case WeaponKitCatalog.BabaninBoynuzu: return new BabaninBoynuzuKit();
             default: return null;
         }
+    }
+
+    private void WarnOnce(string key, string message)
+    {
+        if (warnedKey == key) return;
+        warnedKey = key;
+        Debug.LogWarning(message);
     }
 
     private void EnsureFxRoot()
@@ -226,7 +284,7 @@ public class WeaponKitController : MonoBehaviour
     {
         if (kit != null)
         {
-            try { kit.Dispose(); }
+            try { kit.DisposeInternal(); }
             catch (Exception e) { Debug.LogException(e); }
             kit = null;
         }
