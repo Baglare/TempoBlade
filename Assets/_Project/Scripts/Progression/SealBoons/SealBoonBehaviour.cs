@@ -484,14 +484,14 @@ public sealed class BoonOrsDonusu : SealBoonBehaviour
                     break;
                 }
             if (Time.time - p.at < 0.28f) continue;
-            if (V(2) && Vector2.Distance(p.from, p.e.transform.position) < 1.6f && p.e.CombatClass != EnemyCombatClass.Boss)
+            // Itilemeyen govde (Boss, MiniBoss) yerinden oynamaz: duvara carpmamistir, duvar hasari ve sersemletmesi almaz.
+            bool immovable = p.e.CombatClass == EnemyCombatClass.Boss || p.e.CombatClass == EnemyCombatClass.MiniBoss;
+            if (V(2) && EffectDamagePolicy.OrsWallApplies(Vector2.Distance(p.from, p.e.transform.position), immovable))
             {
                 Hurt(p.e, BaseHit * 1.5f, EffectDamageId.OrsDonusuDuvar);
                 Popup(p.e.transform.position, "DUVAR");
                 // K08.1 C: hasar ikincil kalir (kirilma olgusu, yeni saldiri ya da tetik yok); carpma kisa sersemletir.
-                // Itilemeyen govde (MiniBoss) yerinden oynamadigi icin bu kola girer ama duvara carpmamistir: sersemlemez.
-                Stun(p.e, EffectDamagePolicy.OrsWallStun(!p.e.IsDying,
-                    p.e.CombatClass == EnemyCombatClass.Boss || p.e.CombatClass == EnemyCombatClass.MiniBoss));
+                Stun(p.e, EffectDamagePolicy.OrsWallStun(!p.e.IsDying, immovable));
             }
             pushes.RemoveAt(i);
         }

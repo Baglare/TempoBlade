@@ -259,5 +259,11 @@ public static partial class Program
         NearEq("duvarda olen dusmana sersemletme yok", 0f, EffectDamagePolicy.OrsWallStun(false, false));
         NearEq("itilemeyen govde (Boss, MiniBoss) sersemlemez", 0f, EffectDamagePolicy.OrsWallStun(true, true));
         NearEq("itilemeyen ve olen: yine yok", 0f, EffectDamagePolicy.OrsWallStun(false, true));
+        // Mantik acigi (2026-12-09): itilemeyen govde yerinden oynamadigi icin "duvara carpti" sayiliyordu.
+        Check("itilen ve yolu kesilen dusman duvar hasari alir", EffectDamagePolicy.OrsWallApplies(0.4f, false));
+        Check("itilen ve yolu acik dusman duvar hasari almaz", !EffectDamagePolicy.OrsWallApplies(2.5f, false));
+        Check("esik: tam 1,6 m yol acik sayilir", !EffectDamagePolicy.OrsWallApplies(EffectDamagePolicy.OrsWallBlockedMeters, false));
+        Check("itilemeyen govde (Boss, MiniBoss) duvarsiz duvar hasari almaz", !EffectDamagePolicy.OrsWallApplies(0f, true));
+        Check("itilemeyen govde hic ilerlemese de almaz", !EffectDamagePolicy.OrsWallApplies(0.05f, true));
     }
 }

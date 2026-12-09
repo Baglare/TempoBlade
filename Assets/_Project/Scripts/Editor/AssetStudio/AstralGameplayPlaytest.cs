@@ -3344,6 +3344,8 @@ public static partial class AstralGameplayPlaytest
         }
         // K08.1, K08.2, K34 (kullanici kararlari 2026-12-09): dolayli oldurme odulu, sahiplik, zincir, Ors Donusu duvari.
         yield return OldurmeChecks(pc);
+        // Son teslimden kalan kabul noktalari (sahneyi yeniden yukler: en son adim).
+        yield return AcikNoktaChecks(pc);
         Check("senaryoBitti", true);
     }
 

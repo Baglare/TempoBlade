@@ -274,6 +274,20 @@ public static class EffectDamagePolicy
     /// </summary>
     public const float OrsWallStunSeconds = 0.4f;
 
+    /// <summary>
+    /// Ors Donusu duvar hasari uygulanir mi (son teslimden kalan mantik acigi, 2026-12-09): "duvara carpti" kosulu itilen
+    /// govdenin beklenen mesafeyi gidememesinden okunur. Itilemeyen govde (Boss, MiniBoss) hic itilmedigi icin her
+    /// Perfect Parry'de bu kosulu saglar ve ortada duvar yokken duvar hasari alirdi. Duvar hasari yalniz GERCEKTEN itilen
+    /// ve yolu kesilen dusmana verilir. Boss direncleri, itme ve armaganin oteki damarlari degismez.
+    /// </summary>
+    public static bool OrsWallApplies(float movedMeters, bool immovable)
+    {
+        return !immovable && movedMeters < OrsWallBlockedMeters;
+    }
+
+    /// <summary>Itme 2,5 m'dir; 0,28 sn sonra bundan azi (1,6 m alti) yolun kesildigini gosterir (mevcut esik).</summary>
+    public const float OrsWallBlockedMeters = 1.6f;
+
     /// <summary>Duvar carpmasi sersemletir mi: yalniz hasardan sag cikan ve gercekten itilebilen dusman.</summary>
     public static float OrsWallStun(bool survived, bool immovable)
     {
