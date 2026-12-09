@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Weapon_Ebeveyn_BabaninBoynuzu_Alinan
   m_EditorClassIdentifier: Assembly-CSharp::WeaponSO
   weaponName: "Babanin Boynuzu (Alinan)"
+  weaponId: w_babanin_boynuzu_alinan
   displayNameTr: "Baban\u0131n Boynuzu"
   description: "Demon King'in kendi k\u0131rd\u0131\u011f\u0131 boynuz. Yar\u0131\u011f\u0131n k\u0131y\u0131s\u0131ndan sen ald\u0131n."
   icon: {fileID: -267587109, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}

@@ -7,8 +7,11 @@ public class WeaponSO : ScriptableObject
     public const int MaxUpgradeLevel = 15;
 
     [Header("Identity")]
-    [Tooltip("Kayit anahtari; degistirme. Oyuncuya gorunen ad icin displayNameTr kullan.")]
+    [Tooltip("Eski kayit anahtari ve ic ad; degistirme. Yeni kayitlar weaponId kullanir (K22).")]
     public string weaponName;
+    [Tooltip("K22: kalici, gorunen addan ve asset GUID'sinden bagimsiz silah kimligi (ornek w_dikilitas). Atandiktan sonra DEGISTIRME; " +
+             "ad degisecekse displayNameTr degisir. Listesi: WeaponIds.")]
+    public string weaponId;
     [Tooltip("Oyuncuya gorunen Turkce ad. Bos ise weaponName gosterilir.")]
     public string displayNameTr;
     [TextArea] public string description;

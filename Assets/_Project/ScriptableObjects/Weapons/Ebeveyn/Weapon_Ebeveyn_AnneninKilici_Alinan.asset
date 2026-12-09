@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Weapon_Ebeveyn_AnneninKilici_Alinan
   m_EditorClassIdentifier: Assembly-CSharp::WeaponSO
   weaponName: "Annenin Kilici (Alinan)"
+  weaponId: w_annenin_kilici_alinan
   displayNameTr: "Annenin K\u0131l\u0131c\u0131"
   description: "Heroine'in k\u0131l\u0131c\u0131. Kabzas\u0131nda \u015ferit yok; c\u00fcmlesi yar\u0131m kald\u0131."
   icon: {fileID: -267587109, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Weapon_Gen_sword_fay_hatti
   m_EditorClassIdentifier: Assembly-CSharp::WeaponSO
   weaponName: "Fay Hatt\u0131"
+  weaponId: w_fay_hatti
   displayNameTr: "Fay Hatt\u0131"
   description: "Ba\u015Flang\u0131\xE7 silah\u0131."
   icon: {fileID: -267587109, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}

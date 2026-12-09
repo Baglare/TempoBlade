@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Weapon_Gen_dualblades_ikiz_kiymik
   m_EditorClassIdentifier: Assembly-CSharp::WeaponSO
   weaponName: "\u0130kiz K\u0131ym\u0131k"
+  weaponId: w_ikiz_kiymik
   displayNameTr: "\u0130kiz K\u0131ym\u0131k"
   description: "Han\xE7er. \u0130lk kombolu silah."
   icon: {fileID: 1936746835, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}

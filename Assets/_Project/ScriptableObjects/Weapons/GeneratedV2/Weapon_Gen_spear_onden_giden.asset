@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Weapon_Gen_spear_onden_giden
   m_EditorClassIdentifier: Assembly-CSharp::WeaponSO
   weaponName: "\xD6nden Giden"
+  weaponId: w_onden_giden
   displayNameTr: "\xD6nden Giden"
   description: "Ba\u015Flang\u0131\xE7 silah\u0131."
   icon: {fileID: -267587109, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}
