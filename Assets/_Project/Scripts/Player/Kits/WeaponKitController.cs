@@ -191,7 +191,7 @@ public class WeaponKitController : MonoBehaviour
         WeaponSO weapon = combat.EquippedWeapon;
         WeaponKitSO kitData = weapon != null ? weapon.kit : null;
         WeaponRarity rarity = weapon != null ? combat.CurrentWeaponRarity : WeaponRarity.Normal;
-        string oath = weapon != null ? WeaponProgressionService.GetOathId(weapon.weaponName) : string.Empty;
+        string oath = weapon != null ? WeaponProgressionService.GetActiveOathId(weapon) : string.Empty;
         if (oath == null) oath = string.Empty;
 
         // K20: kit, silahin kalici kimliginden secilir (WeaponKitCatalog). Silah turu ya da gorunen ad kit secmez;

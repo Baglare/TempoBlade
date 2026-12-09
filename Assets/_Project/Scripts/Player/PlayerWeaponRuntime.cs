@@ -54,7 +54,7 @@ public sealed class PlayerWeaponRuntime
         {
             return owner.currentWeapon == null
                 ? string.Empty
-                : WeaponProgressionService.GetOathId(owner.currentWeapon);
+                : WeaponProgressionService.GetActiveOathId(owner.currentWeapon);
         }
     }
 

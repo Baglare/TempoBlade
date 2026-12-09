@@ -292,7 +292,9 @@ public class BlacksmithUI : MonoBehaviour
         AtelierKit.Text(oathBox, "YEMİN · KILICIN YÜZÜNE KAZINIR", 13f, AtelierKit.Dim, true).characterSpacing = 8f;
         if (legacy) AtelierKit.Text(oathBox, "Eski uzmanlaşma (korunuyor): " + current.specializationName, 14f, AtelierKit.Dim);
         if (!available) return;
-        string currentOath = WeaponProgressionService.GetOathId(weapon);
+        string currentOath = WeaponProgressionService.GetActiveOathId(weapon);
+        if (WeaponProgressionService.HasRetiredOath(weapon))
+            AtelierKit.Text(oathBox, "Bu silahın kiti yenilendi: eski yeminin kayıtta duruyor ama artık geçerli değil. Yenisini seç.", 14f, AtelierKit.Dim);
         AtelierKit.Text(oathBox, string.IsNullOrEmpty(currentOath) ? "Bir yemin seç (ilk seçim ücretsiz)."
             : "Değiştirme bedeli: " + WeaponUpgradeRules.OathChangeGold + " altın", 14f, AtelierKit.Fore);
         foreach (OathOption o in WeaponProgressionService.GetOathOptions(weapon))
@@ -333,7 +335,7 @@ public class BlacksmithUI : MonoBehaviour
         AtelierKit.Diamond(rightPart, rightX + 6f, cy + 4f, 12f, AtelierKit.Steel, "Shard");
         AtelierKit.Diamond(rightPart, 585f, cy, 18.4f, AtelierKit.Steel, "Tip");
         AtelierKit.Rect(rightPart, rightX + 16f, cy - 1f, Mathf.Max(0f, 575f - rightX - 16f), 2f, TempoUITheme.Hex(0x8F8BA0), "Fuller");
-        string oathId = WeaponProgressionService.GetOathId(weapon);
+        string oathId = WeaponProgressionService.GetActiveOathId(weapon);
         if (!string.IsNullOrEmpty(oathId))
         {
             OathOption o = WeaponProgressionService.GetOathOptions(weapon).Find(x => x != null && x.id == oathId);
@@ -407,18 +409,9 @@ public class BlacksmithUI : MonoBehaviour
 
     private static string LayerInfo(WeaponSO weapon, WeaponRarity rarity)
     {
-        WeaponKitSO kit = weapon != null ? weapon.kit : null;
-        string name = string.Empty;
-        if (kit != null)
-        {
-            switch (rarity)
-            {
-                case WeaponRarity.Nadir: name = kit.akortName; break;
-                case WeaponRarity.Destansi: name = kit.sesName; break;
-                case WeaponRarity.Efsanevi: name = kit.abilityName; break;
-                case WeaponRarity.Mitik: name = kit.mythicName; break;
-            }
-        }
+        // K20: katman adi silahin kendi kitinden (kalici kimlik -> kit); yanlis baglanmis kit verisi kullanilmaz.
+        KitLayerText text = WeaponKitDefaults.GetLayerText(weapon, rarity);
+        string name = rarity == WeaponRarity.Efsanevi ? text.abilityName : (rarity == WeaponRarity.Normal ? string.Empty : text.title);
         if (!string.IsNullOrWhiteSpace(name)) return name + " açılır";
         return rarity == WeaponRarity.Efsanevi ? "yemin seçimi açılır" : WeaponRarityRules.GetLayerName(rarity) + " katmanı açılır";
     }

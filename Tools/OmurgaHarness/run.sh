@@ -100,6 +100,10 @@ RSP="$OUT/build.rsp"
   echo "-r:\"$U/Managed/UnityEngine/UnityEngine.JSONSerializeModule.dll\""
   echo "-r:\"$U/Managed/UnityEngine/UnityEngine.ScriptingModule.dll\""
   for f in "${SRC[@]}"; do echo "\"$S/$f\""; done
+  # K20: Yeminler silahin kitinden okunur (WeaponProgressionService -> WeaponKitDefaults -> katalog ve kit tanimlari).
+  echo "\"$S/Player/Kits/WeaponKitDefaults.cs\""
+  echo "\"$S/Player/Kits/WeaponKitCatalog.cs\""
+  for f in "$S"/Player/Kits/Defs/*.cs; do echo "\"$f\""; done
   echo "\"$HERE/Stubs.cs\""
   echo "\"$HERE/Program.cs\""
   echo "\"$HERE/SkillTreeMigrationTests.cs\""

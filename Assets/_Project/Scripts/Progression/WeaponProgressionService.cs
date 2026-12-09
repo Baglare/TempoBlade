@@ -263,9 +263,29 @@ public static class WeaponProgressionService
     /// <summary>Silahin kitindeki yemin secenekleri; kit yoksa bos liste (null donmez).</summary>
     public static List<OathOption> GetOathOptions(WeaponSO weapon)
     {
-        if (weapon == null || weapon.kit == null || weapon.kit.oaths == null)
-            return NoOaths;
-        return weapon.kit.oaths;
+        // K20: Yeminler silahin kendi kitinden gelir (kalici kimlik -> kit); silaha bagli veri yalniz ayni kitinse ezer.
+        return weapon == null ? NoOaths : WeaponKitDefaults.GetOaths(weapon);
+    }
+
+    /// <summary>
+    /// Silahin GECERLI yemini: kayitli yemin bu silahin kitindeki seceneklerden biriyse o, degilse bos. Kit degisen
+    /// silahlarda (K20) eski yemin kimligi kayitta aynen durur ama uygulanmaz ve yerine sessizce yenisi atanmaz; oyuncu
+    /// yeniden secer (gecerli yemin olmadigi icin ilk secim gibi ucretsiz).
+    /// </summary>
+    public static string GetActiveOathId(WeaponSO weapon)
+    {
+        string stored = GetOathId(weapon);
+        if (string.IsNullOrEmpty(stored)) return string.Empty;
+        List<OathOption> options = GetOathOptions(weapon);
+        for (int i = 0; i < options.Count; i++)
+            if (options[i] != null && options[i].id == stored) return stored;
+        return string.Empty;
+    }
+
+    /// <summary>Kayitta, bu silahin kitinde artik bulunmayan bir yemin kimligi duruyor mu (korunur, uygulanmaz).</summary>
+    public static bool HasRetiredOath(WeaponSO weapon)
+    {
+        return !string.IsNullOrEmpty(GetOathId(weapon)) && string.IsNullOrEmpty(GetActiveOathId(weapon));
     }
 
     /// <summary>Yemin secimi acik mi: silah Efsanevi ya da ustu ve kitte en az bir yemin var.</summary>
@@ -282,7 +302,7 @@ public static class WeaponProgressionService
         if (weapon == null)
             return 0;
 
-        string current = GetOathId(weapon);
+        string current = GetActiveOathId(weapon);
         if (string.IsNullOrEmpty(current) || current == newOathId)
             return 0;
         return WeaponUpgradeRules.OathChangeGold;
@@ -321,7 +341,7 @@ public static class WeaponProgressionService
             return false;
         }
 
-        if (GetOathId(weapon) == oathId)
+        if (GetActiveOathId(weapon) == oathId)
         {
             message = "Bu yemin zaten seçili.";
             return false;
