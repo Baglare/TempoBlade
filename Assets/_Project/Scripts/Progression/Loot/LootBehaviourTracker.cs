@@ -34,6 +34,7 @@ public static class LootBehaviourTracker
     private static readonly Dictionary<EnemyBase, PendingDeath> pending = new Dictionary<EnemyBase, PendingDeath>();
     private static readonly List<EnemyBase> scratch = new List<EnemyBase>();
     private static System.Random random = new System.Random();
+    private static bool randomSeeded;
     private static ParrySystem parry;
     private static PlayerCombat player;
     private static GameObject runner;
@@ -54,7 +55,8 @@ public static class LootBehaviourTracker
     /// <summary>K23: yeni kosu. Yeniden oynatma tohumu verildiyse ganimet zarlari ondan turetilir; yoksa kaynak degismez.</summary>
     public static void OnRunReset()
     {
-        if (RunRng.ReplaySeed.HasValue) random = RunRng.Stream("ganimet");
+        if (RunRng.ReplaySeed.HasValue) { random = RunRng.Stream("ganimet"); randomSeeded = true; }
+        else if (randomSeeded) { random = new System.Random(); randomSeeded = false; } // tohum kalkinca tohumlu akis sonraki kosuya sizmaz
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

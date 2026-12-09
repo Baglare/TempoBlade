@@ -116,6 +116,9 @@ public sealed class IndirectKillCredit : MonoBehaviour
         runner = go.AddComponent<IndirectKillCredit>();
     }
 
+    /// <summary>Olcum: son sahne yuklemesinde bekleyen kayit karari (test okur).</summary>
+    public static string LastSceneDecision = "";
+
     private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (mode == LoadSceneMode.Additive) return;
@@ -126,7 +129,8 @@ public sealed class IndirectKillCredit : MonoBehaviour
         // verilmez ve hafiza silinir. Tasinan kayitlar yok olmus dusman nesnesini tasimaz.
         RunManager run = RunManager.Instance;
         bool sameRun = ledger.PendingCount > 0 && scene.name == "Gameplay" && run != null && !run.isNewRun;
-        if (!sameRun) { ledger.Reset(); return; }
+        LastSceneDecision = "bekleyen " + ledger.PendingCount + ", sahne " + scene.name + ", kosu " + (run != null) + ", yeniKosu " + (run != null && run.isNewRun);
+        if (!sameRun) { ledger.Reset(); carryWaitFrames = 0; return; }
         scratch.Clear();
         ledger.Drain(scratch);
         ledger.Reset();

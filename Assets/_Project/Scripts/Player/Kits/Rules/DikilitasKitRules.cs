@@ -52,6 +52,7 @@ public sealed class DikilitasVerdict
     public bool Offer(int lastStartedAttackId, float power, float now, float window)
     {
         if (power <= 0f) return false;
+        if (Armed && !Bound && now > ExpireAt) Clear(); // suresi dolmus hukum, yeni gecerli hukmu engellemez
         if (Armed && (Bound || Power > power)) return false;
         Arm(lastStartedAttackId, power, now, window);
         return true;

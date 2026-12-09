@@ -121,7 +121,7 @@ public sealed class BabaninBoynuzuKit : WeaponKitBehaviour
     /// <summary>Yuk ekler; Ses acik ve Tempo yuksekse dolan yuk gecikmeli Boynuz Darbesi'ne doner (kok basina bir).</summary>
     private void AddPressure(EnemyBase enemy, int amount, long root, Vector2 dir)
     {
-        if (enemy == null || amount <= 0) return;
+        if (enemy == null || enemy.IsDying || amount <= 0) return; // olen rakip baski biriktirmez, kok basina Boynuz hakkini da harcamaz
         float now = Time.time;
         int id = ThreatBridge.EntityId(enemy);
         int cap = Cap;

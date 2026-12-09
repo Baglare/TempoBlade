@@ -66,7 +66,8 @@ public sealed class FayHattiKit : WeaponKitBehaviour
     // ───────────────────────── Akort / Ses / Aclik ─────────────────────────
     public override void HandleAttackHit(PlayerAttackHitFeedbackData d)
     {
-        if (!layers.akort || d.enemy == null) return;
+        // Gardin yuttugu darbe (can hasari yok) gercek isabet degildir: baski biriktirmez, Artci'yi harcamaz.
+        if (!layers.akort || d.enemy == null || d.healthDamage <= 0f) return;
         float now = Time.time;
         if (firstHitAttackId != d.attackId)
         {
@@ -142,9 +143,12 @@ public sealed class FayHattiKit : WeaponKitBehaviour
         if (!layers.akort || !OathIs(FayHattiKitDef.OathParry)) return;
         if (fact.kind != CombatFactKind.Parry && fact.kind != CombatFactKind.PerfectParry) return;
         if (!Once(fact.rootId, "fayBekcisi")) return;
-        if (fault.AddDefensePressure(fact.enemyId, Time.time, Window, MaxPressureNow, Mathf.RoundToInt(P("oath_parry_gain"))))
+        int parriedId = fact.enemyId;
+        if (parriedId == 0 && fact.subject is EnemyBase parried) parriedId = ThreatBridge.EntityId(parried);
+        if (parriedId == 0) return; // kimin savusturuldugu bilinmiyorsa baska rakibin fayi beslenmez
+        if (fault.AddDefensePressure(parriedId, Time.time, Window, MaxPressureNow, Mathf.RoundToInt(P("oath_parry_gain"))))
         {
-            KitFx.Text(PlayerObject.transform.position + Vector3.up * 1.4f, "FAY BEKÇİSİ", KitFx.Cyan, 5.5f);
+            if (PlayerObject != null) KitFx.Text(PlayerObject.transform.position + Vector3.up * 1.4f, "FAY BEKÇİSİ", KitFx.Cyan, 5.5f);
             UpdateMythic();
             RefreshStatus();
         }

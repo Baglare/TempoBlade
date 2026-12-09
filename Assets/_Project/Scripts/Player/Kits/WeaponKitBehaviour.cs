@@ -231,15 +231,18 @@ public abstract class WeaponKitBehaviour
     protected void CancelPending() { pending.Clear(); }
 
     /// <summary>Denetleyici cagirir (Tick'ten once): zamani gelen gecikmeli etkileri calistirir.</summary>
+    /// <summary>Olcum: son dusen gecikmeli etkinin nedeni (test okur).</summary>
+    public string LastPendingCancel { get; private set; } = "";
+
     internal void RunPending(float now)
     {
         if (pending.Count == 0) return;
-        if (!PlayerAlive) { pending.Clear(); return; }
+        if (!PlayerAlive) { LastPendingCancel = "oyuncu olu"; pending.Clear(); return; }
         for (int i = 0; i < pending.Count; i++)
         {
             Pending p = pending[i];
             bool hurt = p.cancelOnHurt && combat != null && combat.currentHealth < p.healthAtStart - 0.001f;
-            if (hurt) { pending.RemoveAt(i--); OnPendingCancelled(); continue; }
+            if (hurt) { LastPendingCancel = "hasar " + p.healthAtStart.ToString("F2") + " -> " + combat.currentHealth.ToString("F2"); pending.RemoveAt(i--); OnPendingCancelled(); continue; }
             if (now < p.at) continue;
             pending.RemoveAt(i--);
             try { p.fire(); }
@@ -253,6 +256,7 @@ public abstract class WeaponKitBehaviour
         for (int i = pending.Count - 1; i >= 0; i--)
         {
             if (!pending[i].cancelOnDodge) continue;
+            LastPendingCancel = "dash";
             pending.RemoveAt(i);
             OnPendingCancelled();
         }

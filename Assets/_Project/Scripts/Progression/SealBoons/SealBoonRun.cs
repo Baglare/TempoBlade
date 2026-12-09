@@ -34,6 +34,7 @@ public static class SealBoonRun
     private static readonly int[] maturity = new int[4];
     private static readonly Dictionary<RewardDoor, DoorInfo> doors = new Dictionary<RewardDoor, DoorInfo>();
     private static System.Random rng = new System.Random();
+    private static bool rngSeeded;
     private static bool preTempoPending;
     private static float preTempoUntil = -1f;
 
@@ -82,7 +83,8 @@ public static class SealBoonRun
         preTempoUntil = -1f;
         LastKeeper = -1;
         // K23: yeniden oynatma tohumu verildiyse kapi teklifleri ondan turetilir; normal oyunda kaynak degismez.
-        if (RunRng.ReplaySeed.HasValue) rng = RunRng.Stream("muhurdar");
+        if (RunRng.ReplaySeed.HasValue) { rng = RunRng.Stream("muhurdar"); rngSeeded = true; }
+        else if (rngSeeded) { rng = new System.Random(); rngSeeded = false; } // tohum kalkinca tohumlu akis sonraki kosuya sizmaz
         SyncBehaviours();
     }
 

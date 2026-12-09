@@ -95,13 +95,19 @@ public sealed class AnneninKiliciKit : WeaponKitBehaviour
     }
 
     // ───────────────────────── karsilik isabeti ─────────────────────────
+    private long lastCounterRoot;
+
     public override void HandleAttackHit(PlayerAttackHitFeedbackData d)
     {
-        if (!layers.akort || d.enemy == null) return;
+        // Gardin yuttugu darbe (can hasari yok) gercek karsilik isabeti degildir: pencereyi harcamaz, zinciri ilerletmez.
+        if (!layers.akort || d.enemy == null || d.healthDamage <= 0f) return;
         float now = Time.time;
+        long root = combat != null ? combat.CurrentAttackRoot : 0;
+        // Ayni saldiri koku ikinci bir pencereyi tuketemez (kok basina tek karsilik): once kok, sonra pencere.
+        if (root != 0 && root == lastCounterRoot) return;
         bool perfect, fromDodge;
         if (!karsilik.TryConsume(ThreatBridge.EntityId(d.enemy), now, out perfect, out fromDodge)) return;
-        long root = combat != null ? combat.CurrentAttackRoot : 0;
+        lastCounterRoot = root;
         UpdateMythic();
         if (!Once(root, "karsilik")) { RefreshStatus(); return; }
 

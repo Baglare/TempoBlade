@@ -164,7 +164,7 @@ public static partial class AstralGameplayPlaytest
                 int published = IndirectKillCredit.Published - pub0;
                 bool ok = diedNow && indirect == 1 && published == 1; // iki varyantta da tam bir kez (ayni cagrida: yeni sahnede odenir)
                 Check(name, ok, "oldu " + diedNow + ", dolayli oldurme olgusu: yuklemeden once " + atCall + ", sonunda " + indirect + "; yayimlanan " + published
-                    + ", sahneyi asan kayit " + IndirectKillCredit.CarriedAcrossScene);
+                    + ", sahneyi asan kayit " + IndirectKillCredit.CarriedAcrossScene + " (" + IndirectKillCredit.LastSceneDecision + ")");
             }
         }
         finally

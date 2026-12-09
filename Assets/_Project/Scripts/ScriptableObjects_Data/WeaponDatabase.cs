@@ -35,6 +35,9 @@ public class WeaponDatabase : ScriptableObject
     public WeaponSO GetWeaponByKey(string key)
     {
         if (weapons == null || string.IsNullOrEmpty(key)) return null;
+        // Once kaydet, sonra coz: OnEnable'dan sonra eklenen (tabloda olmayan) silah ilk soruda da bulunur.
+        foreach (var wpn in weapons)
+            if (wpn != null) WeaponKeyResolver.KeyOf(wpn);
         string id = WeaponKeyResolver.Resolve(key);
         foreach (var wpn in weapons)
         {

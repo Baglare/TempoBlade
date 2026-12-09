@@ -182,7 +182,7 @@ public static partial class AstralGameplayPlaytest
         Check("kit:" + FhId + ":yetenekBeklemeBaslar", used && ctl.AbilityRemaining > 0f && k.AbilityPending, ctl.AbilityRemaining);
         yield return GameSeconds((float)(FhP("ability_windup") + 0.3f));
         Check("kit:" + FhId + ":yetenekBaskiyiBosaltir", k.LastRiftReleased == 2 && k.Pressure == 0 && a.CurrentHealth < hpA,
-            "bosalan " + k.LastRiftReleased + ", can " + hpA + " -> " + a.CurrentHealth);
+            "bosalan " + k.LastRiftReleased + ", can " + hpA + " -> " + a.CurrentHealth + ", bekleyen " + k.AbilityPending + ", dusme '" + k.LastPendingCancel + "', zaman " + Time.time.ToString("F2") + " ts " + Time.timeScale.ToString("F2"));
         Check("kit:" + FhId + ":yetenekCokluHedef", k.LastRiftHits == 2 && b.CurrentHealth < hpB, k.LastRiftHits);
 
         // Taahhut: hazirlikta hasar alinirsa kesik duser (bekleme harcanmis kalir).

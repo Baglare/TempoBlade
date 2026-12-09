@@ -105,11 +105,13 @@ public static class WeaponKeyResolver
     public static bool Register(string weaponId, string weaponName)
     {
         if (string.IsNullOrEmpty(weaponId)) return false;
+        // Once butun ret kosullari, sonra yazma: reddedilen kayit tabloda iz birakmaz.
+        if (Registered.TryGetValue(weaponId, out string idOwner) && idOwner != weaponId) return false; // kimlik, baska silahin adi olarak kayitli
+        bool hasName = !string.IsNullOrEmpty(weaponName) && weaponName != weaponId;
+        if (hasName && Fixed.TryGetValue(weaponName, out string fixedId)) return fixedId == weaponId;
+        if (hasName && Registered.TryGetValue(weaponName, out string known) && known != weaponId) return false; // ilk kayit kazanir
         if (!Fixed.ContainsKey(weaponId)) Registered[weaponId] = weaponId;
-        if (string.IsNullOrEmpty(weaponName) || weaponName == weaponId) return true;
-        if (Fixed.TryGetValue(weaponName, out string fixedId)) return fixedId == weaponId;
-        if (Registered.TryGetValue(weaponName, out string known) && known != weaponId) return false; // ilk kayit kazanir
-        Registered[weaponName] = weaponId;
+        if (hasName) Registered[weaponName] = weaponId;
         return true;
     }
 
