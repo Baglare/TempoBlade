@@ -180,7 +180,7 @@ public static partial class AstralGameplayPlaytest
         float hpA = a.CurrentHealth, hpB = b.CurrentHealth;
         used = ctl.TryAbilityForTest();
         Check("kit:" + FhId + ":yetenekBeklemeBaslar", used && ctl.AbilityRemaining > 0f && k.AbilityPending, ctl.AbilityRemaining);
-        yield return Seconds(FhP("ability_windup") + 0.3f);
+        yield return GameSeconds((float)(FhP("ability_windup") + 0.3f));
         Check("kit:" + FhId + ":yetenekBaskiyiBosaltir", k.LastRiftReleased == 2 && k.Pressure == 0 && a.CurrentHealth < hpA,
             "bosalan " + k.LastRiftReleased + ", can " + hpA + " -> " + a.CurrentHealth);
         Check("kit:" + FhId + ":yetenekCokluHedef", k.LastRiftHits == 2 && b.CurrentHealth < hpB, k.LastRiftHits);
@@ -196,7 +196,7 @@ public static partial class AstralGameplayPlaytest
         used = ctl.TryAbilityForTest();
         yield return null;
         pc.currentHealth -= 1f; // keepAlive sonraki karede doldurur; kit hazirlik basindaki candan dusus gorur
-        yield return Seconds(FhP("ability_windup") + 0.3f);
+        yield return GameSeconds((float)(FhP("ability_windup") + 0.3f));
         Check("kit:" + FhId + ":yetenekHasarlaDuser", used && !k.AbilityPending && Mathf.Approximately(a.CurrentHealth, hpA) && ctl.AbilityRemaining > 0f,
             "can " + hpA + " -> " + a.CurrentHealth);
 

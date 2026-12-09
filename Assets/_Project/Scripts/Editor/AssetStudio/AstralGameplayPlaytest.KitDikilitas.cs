@@ -226,14 +226,14 @@ public static partial class AstralGameplayPlaytest
         K().TestResetCounters();
         bool fired = ctl.TryAbilityForTest();
         Check(P + "yetenekBeklemeBaslar", fired && ctl.AbilityRemaining > 0f && K().TestAbilityPending, "kalan " + ctl.AbilityRemaining.ToString("F1"));
-        yield return Seconds(def.Require("gok_windup") + 0.35f);
+        yield return GameSeconds((float)(def.Require("gok_windup") + 0.35f));
         Check(P + "yetenekGenisYay", !K().TestAbilityPending && K().TestDealtCount >= 1, "vurulan " + K().TestDealtCount);
         KitCReequip(pc, W, WeaponRarity.Efsanevi);
         K().TestResetCounters();
         bool fired2 = ctl.TryAbilityForTest();
         float hp = pc.currentHealth;
         pc.currentHealth = Mathf.Max(1f, hp - 1f);
-        yield return Seconds(def.Require("gok_windup") + 0.35f);
+        yield return GameSeconds((float)(def.Require("gok_windup") + 0.35f));
         pc.currentHealth = hp;
         Check(P + "yetenekHasarlaBozulur", fired2 && !K().TestAbilityPending && K().TestDealtCount == 0);
         // Bekleyen hukmu yutar.
@@ -241,7 +241,7 @@ public static partial class AstralGameplayPlaytest
         KitCFact(CombatFactKind.ClashWon, KitCLiving(Me()).FirstOrDefault());
         K().TestResetCounters();
         ctl.TryAbilityForTest();
-        yield return Seconds(def.Require("gok_windup") + 0.35f);
+        yield return GameSeconds((float)(def.Require("gok_windup") + 0.35f));
         Check(P + "yetenekHukmuYutar", !K().TestVerdictArmed && K().TestDealtCount >= 1);
 
         // 6) Yeminler: her biri olculebilir fark.

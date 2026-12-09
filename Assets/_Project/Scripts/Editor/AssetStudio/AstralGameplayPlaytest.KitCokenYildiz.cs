@@ -102,14 +102,14 @@ public static partial class AstralGameplayPlaytest
         bool fired = ctl.TryAbilityForTest();
         Check(P + "yetenekBeklemeBaslar", fired && ctl.AbilityRemaining > 0f && K().TestAbilityPending);
         float hpOpen = fall.ElementAtOrDefault(0) != null ? fall[0].CurrentHealth : 0f;
-        yield return Seconds(def.Require("ability_windup") + 0.35f);
+        yield return GameSeconds((float)(def.Require("ability_windup") + 0.35f));
         Check(P + "yetenekAlanDarbesi", !K().TestAbilityPending && K().TestDealtCount == 2, "vurulan " + K().TestDealtCount + ", kirik " + fallBroken);
         KitCReequip(pc, W, WeaponRarity.Efsanevi);
         K().TestResetCounters();
         bool fired2 = ctl.TryAbilityForTest();
         float hp = pc.currentHealth;
         pc.currentHealth = Mathf.Max(1f, hp - 1f);
-        yield return Seconds(def.Require("ability_windup") + 0.35f);
+        yield return GameSeconds((float)(def.Require("ability_windup") + 0.35f));
         pc.currentHealth = hp;
         Check(P + "yetenekHasarlaBozulur", fired2 && !K().TestAbilityPending && K().TestDealtCount == 0);
 
@@ -162,10 +162,10 @@ public static partial class AstralGameplayPlaytest
         K().TestResetCounters();
         KitCBreak(pc, wreck.ElementAtOrDefault(1));
         bool opened = K().TestHungerActive;
-        yield return Seconds(def.Require("enkaz_delay") + 0.3f);
+        yield return GameSeconds((float)(def.Require("enkaz_delay") + 0.3f));
         int wavesAfterFirst = K().TestEnkazWaves;
         KitCBreak(pc, wreck.ElementAtOrDefault(2));
-        yield return Seconds(def.Require("enkaz_delay") + 0.3f);
+        yield return GameSeconds((float)(def.Require("enkaz_delay") + 0.3f));
         Check(P + "aclikAcilir", !legendHunger && opened && wavesAfterFirst == 0 && K().TestEnkazWaves == 1 && K().TestDealtCount >= 1,
             "Efsanevi " + legendHunger + ", acildi " + opened + ", dalga " + K().TestEnkazWaves + ", vurulan " + K().TestDealtCount);
         K().Tick(Time.time + def.Require("enkaz_window") + 1f);

@@ -236,7 +236,7 @@ public static partial class AstralGameplayPlaytest
             bool fired = ctl.TryAbilityForTest();
             Check(K + "yetenekBeklemeBaslar", fired && ctl.AbilityRemaining > 0f, "nisan " + pc.CurrentAimDirection + ", kalan " + ctl.AbilityRemaining);
             Check(K + "yetenekHazirliktaHasarYok", probe.TotalHp == 0f);
-            yield return Seconds(D("ability_windup") + 0.25);
+            yield return GameSeconds((float)(D("ability_windup") + 0.25));
             Check(K + "yetenekCokHedef", kit.TestLanceHits == 2 && kit.TestLanceTipHits == 1, "isabet " + kit.TestLanceHits + ", uc " + kit.TestLanceTipHits);
             Check(K + "yetenekUcCarpani", probe.Hp(es[1]) > probe.Hp(es[0]) * 1.4f && probe.Hp(es[0]) > 0f,
                 "yakin " + probe.Hp(es[0]) + ", uc " + probe.Hp(es[1]));
@@ -253,7 +253,7 @@ public static partial class AstralGameplayPlaytest
             int cancel0 = kit.TestLanceCancelled;
             bool fired2 = ctl.TryAbilityForTest();
             KitDDodge(kit, Vector2.up);
-            yield return Seconds(D("ability_windup") + 0.25);
+            yield return GameSeconds((float)(D("ability_windup") + 0.25));
             Check(K + "yetenekDashIleDuser", fired2 && kit.TestLanceCancelled == cancel0 + 1 && probe.TotalHp == 0f,
                 "iptal " + (kit.TestLanceCancelled - cancel0) + ", hasar " + probe.TotalHp);
 

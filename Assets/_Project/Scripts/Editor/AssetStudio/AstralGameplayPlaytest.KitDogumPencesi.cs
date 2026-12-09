@@ -131,7 +131,7 @@ public static partial class AstralGameplayPlaytest
                 probe.Reset();
                 bool ok = c.TryAbilityForTest() && c.AbilityRemaining > 0f;
                 firstOk &= ok;
-                yield return Seconds(D("ability_windup") + 0.25);
+                yield return GameSeconds((float)(D("ability_windup") + 0.25));
                 mults[f] = kit.TestKoparisFired > 0 ? kit.TestLastKoparisMult : -1f;
                 splashes[f] = probe.Hp(es[1]);
                 Check(K + "yetenekZinciriTuketir:" + f, kit.TestChain == 0 && probe.St(es[0]) > 0f, "zincir " + kit.TestChain);
@@ -163,7 +163,7 @@ public static partial class AstralGameplayPlaytest
             probe.Reset();
             bool fired = ctl.TryAbilityForTest();
             pc.currentHealth -= 1f;
-            yield return Seconds(D("ability_windup") + 0.25);
+            yield return GameSeconds((float)(D("ability_windup") + 0.25));
             pc.currentHealth += 1f;
             Check(K + "yetenekHasarlaDuser", fired && kit.TestKoparisCancelled == 1 && kit.TestKoparisFired == 0 && probe.TotalHp == 0f,
                 "iptal " + kit.TestKoparisCancelled + ", ates " + kit.TestKoparisFired);

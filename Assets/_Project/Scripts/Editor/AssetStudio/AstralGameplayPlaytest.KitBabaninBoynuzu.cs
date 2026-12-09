@@ -65,7 +65,7 @@ public static partial class AstralGameplayPlaytest
         KitEquip(pc, W, WeaponRarity.Destansi);
         KitCTempo(0);
         for (int i = 0; i < 3; i++) KitCHit(K(), pc, t, KitCNextAttack(), 10f, heavy: true);
-        yield return Seconds(def.Require("ses_delay") + 0.3f);
+        yield return GameSeconds((float)(def.Require("ses_delay") + 0.3f));
         bool lowNoBurst = K().TestBursts == 0 && K().TestStacks(t) == 3;
         K().Tick(Time.time + def.Require("akort_life") + 1f);
         KitCTempo(2);
@@ -76,7 +76,7 @@ public static partial class AstralGameplayPlaytest
             for (int i = 0; i < 3; i++) KitCHit(K(), pc, t, KitCNextAttack(), 10f, heavy: true);
             factsDuring = probe.primary;
         }
-        yield return Seconds(def.Require("ses_delay") + 0.3f);
+        yield return GameSeconds((float)(def.Require("ses_delay") + 0.3f));
         Check(P + "sesBoynuzDarbesi", lowNoBurst && K().TestBursts == 1 && K().TestStacks(t) == 0, "T0 " + lowNoBurst + ", darbe " + K().TestBursts);
         Check(P + "ikincilHasarKendiniTetiklemez", factsDuring == 0 && K().TestStacks(t) == 0, "birincil olgu " + factsDuring);
         KitCTempo(0);
@@ -101,7 +101,7 @@ public static partial class AstralGameplayPlaytest
         Check(P + "yetenekBeklemeBaslar", fired && ctl.AbilityRemaining > 0f && K().TestAbilityPending);
         float hp = pc.currentHealth;
         pc.currentHealth = Mathf.Max(1f, hp - 1f);
-        yield return Seconds(def.Require("ability_windup") + 0.35f);
+        yield return GameSeconds((float)(def.Require("ability_windup") + 0.35f));
         pc.currentHealth = hp;
         Check(P + "yetenekHasarlaBozulmaz", !K().TestAbilityPending && K().TestDealtCount == near.Count && near.All(e => K().TestStacks(e) == 1),
             "vurulan " + K().TestDealtCount + "/" + near.Count);

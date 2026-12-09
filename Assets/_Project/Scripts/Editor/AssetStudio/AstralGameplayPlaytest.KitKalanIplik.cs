@@ -82,7 +82,7 @@ public static partial class AstralGameplayPlaytest
             int fired0 = kit.TestRingFired;
             KitKiSwing(pc, kit, es, Dmg);
             float afterHarvest = probe.Hp(es[0]);
-            yield return Seconds(D("ses_delay") + 0.2);
+            yield return GameSeconds((float)(D("ses_delay") + 0.2));
             Check(K + "sesOlumCemberi", kit.TestRingScheduled == ring0 + 1 && kit.TestRingFired == fired0 + 1
                 && probe.Hp(es[0]) > afterHarvest + 0.01f && KitDNear(D("ses_radius"), kit.TestLastRingRadius) < 1e-4f,
                 "hasat " + afterHarvest + " -> " + probe.Hp(es[0]));
@@ -102,7 +102,7 @@ public static partial class AstralGameplayPlaytest
             probe.Reset();
             bool fired = ctl.TryAbilityForTest();
             Check(K + "yetenekBeklemeBaslar", fired && ctl.AbilityRemaining > 0f, "kalan " + ctl.AbilityRemaining);
-            yield return Seconds(D("ability_windup") + D("ability_gap") + 0.3);
+            yield return GameSeconds((float)(D("ability_windup") + D("ability_gap") + 0.3));
             float mult = KalanIplikKitRules.ScissorMultiplier(2, D("ability_damage"), D("ability_per_extra"), Mathf.RoundToInt(D("ability_extra_cap")));
             Check(K + "yetenekIkiAgiz", kit.TestScissorHits == 2 && probe.Hp(es[0]) > 0f && probe.Hp(es[1]) > 0f && KitDNear(mult, kit.TestLastScissorMult) < 1e-4f,
                 "isabet " + kit.TestScissorHits + ", on " + probe.Hp(es[0]) + ", arka " + probe.Hp(es[1]));
@@ -114,7 +114,7 @@ public static partial class AstralGameplayPlaytest
             probe.Reset();
             bool fired2 = ctl.TryAbilityForTest();
             KitDDodge(kit, Vector2.up);
-            yield return Seconds(D("ability_windup") + D("ability_gap") + 0.3);
+            yield return GameSeconds((float)(D("ability_windup") + D("ability_gap") + 0.3));
             Check(K + "yetenekDashIleDuser", fired2 && kit.TestScissorCancelled >= 2 && probe.TotalHp == 0f,
                 "iptal " + kit.TestScissorCancelled + ", hasar " + probe.TotalHp);
 
@@ -157,7 +157,7 @@ public static partial class AstralGameplayPlaytest
             Check(K + "yeminKaraTirpanFarki", t2None && kit.TestRingScheduled == r0 + 1
                 && KitDNear(D("ses_radius") * D("oath_overdrive_radius_mult"), kit.TestLastRingRadius) < 1e-4f,
                 "T2 cember yok " + t2None + ", yaricap " + kit.TestLastRingRadius);
-            yield return Seconds(D("ses_delay") + 0.2);
+            yield return GameSeconds((float)(D("ses_delay") + 0.2));
             KitDTempo(0);
 
             // 6) Mitik / Kacinilmaz Son: coklu savurus zinciri acar, iplikler kurulur; silah oldurmesi ipligi koparir;
