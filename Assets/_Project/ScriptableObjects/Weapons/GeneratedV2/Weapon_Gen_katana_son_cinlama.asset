@@ -16,7 +16,7 @@ MonoBehaviour:
   weaponId: w_son_cinlama
   displayNameTr: "Son \xC7\u0131nlama"
   description: "Ba\u015Flang\u0131\xE7 silah\u0131."
-  icon: {fileID: -267587109, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}
+  icon: {fileID: 0}
   weaponType: 5
   damage: 20
   attackRate: 0.54

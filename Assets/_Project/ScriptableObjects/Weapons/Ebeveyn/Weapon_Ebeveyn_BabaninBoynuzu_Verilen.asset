@@ -16,7 +16,7 @@ MonoBehaviour:
   weaponId: w_babanin_boynuzu_verilen
   displayNameTr: "Baban\u0131n Boynuzu"
   description: "Demon King'in kendi k\u0131rd\u0131\u011f\u0131 boynuz. Kendisi uzatt\u0131: \"Y\u00fck\u00fc b\u0131rakmay\u0131 bilmiyordum. Sen bil.\""
-  icon: {fileID: -267587109, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}
+  icon: {fileID: 0}
   weaponType: 8
   damage: 44
   attackRate: 1.24

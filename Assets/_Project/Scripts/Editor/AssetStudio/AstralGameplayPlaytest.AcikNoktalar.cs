@@ -95,12 +95,21 @@ public static partial class AstralGameplayPlaytest
                     float hp0 = b.CurrentHealth;
                     int sec0 = probe.Secondary(id);
                     CombatCore.Publish(CombatFactKind.PerfectParry, CombatCore.Facts.NewRoot(), 0f, 0, 0, ThreatQuality.None, b);
-                    bool stunnedEver = false;
+                    // Kural (EnemyBrain.AcceptStun): kisa sersemletme YALNIZ zirhli taahhut surerken reddedilir. Duvar denetimi
+                    // itisten 0,28 sn sonra yapilir; o ana kadar hamle bitmisse (toparlanma) sersemletme kurala uygundur.
+                    bool stunnedEver = false, stunnedWhileArmored = false, armoredPrev = true;
+                    string stateAtStun = "-";
                     float until = Time.time + 0.7f;
                     while (Time.time < until && b != null && !b.IsDying)
                     {
                         pc.currentHealth = max;
-                        stunnedEver |= b.IsStunned;
+                        if (b.IsStunned && !stunnedEver)
+                        {
+                            stunnedEver = true;
+                            stunnedWhileArmored = armoredPrev;
+                            stateAtStun = armoredPrev ? "zirhli taahhut" : "taahhut bitmis";
+                        }
+                        armoredPrev = brain.BrainState == EnemyBrainState.Commit && brain.ActiveMove != null && brain.ActiveMove.superArmor;
                         yield return null;
                     }
                     measured = b != null;
@@ -110,9 +119,9 @@ public static partial class AstralGameplayPlaytest
                         int sec = probe.Secondary(id) - sec0;
                         bool blocked = EffectDamagePolicy.OrsWallApplies(moved, false);
                         // Kural: yol kesildiyse tam bir ikincil hasar; kesilmediyse hasar yok. Sersemletme zirhli taahhutte reddedilir.
-                        conforms = (blocked ? sec == 1 && b.CurrentHealth < hp0 : sec == 0) && !stunnedEver;
+                        conforms = (blocked ? sec == 1 && b.CurrentHealth < hp0 : sec == 0) && !stunnedWhileArmored;
                         armorInfo = "hamle " + move + ", ilerleme " + moved.ToString("F2") + " m, yol kesildi " + blocked + ", ikincil hasar " + sec
-                            + ", can " + hp0.ToString("F0") + " -> " + b.CurrentHealth.ToString("F0") + ", sersemledi " + stunnedEver;
+                            + ", can " + hp0.ToString("F0") + " -> " + b.CurrentHealth.ToString("F0") + ", sersemledi " + stunnedEver + " (" + stateAtStun + ")";
                     }
                 }
                 else armorInfo = "20 sn icinde super zirhli taahhut olusmadi (durum " + (brain != null ? brain.BrainState.ToString() : "-") + ")";
@@ -150,12 +159,12 @@ public static partial class AstralGameplayPlaytest
                 yield return null;
                 yield return null;
                 yield return Until(() => Player() != null && RoomManager.Instance != null, 30);
-                for (int i = 0; i < 6; i++) yield return null;
+                for (int i = 0; i < 90; i++) yield return null;
                 CombatCore.RemoveFactListener(count);
                 int published = IndirectKillCredit.Published - pub0;
-                bool ok = variant == 0 ? diedNow && indirect == 1 && published == 1 : diedNow && indirect <= 1 && published == indirect;
+                bool ok = diedNow && indirect == 1 && published == 1; // iki varyantta da tam bir kez (ayni cagrida: yeni sahnede odenir)
                 Check(name, ok, "oldu " + diedNow + ", dolayli oldurme olgusu: yuklemeden once " + atCall + ", sonunda " + indirect + "; yayimlanan " + published
-                    + (variant == 1 ? (indirect == 0 ? " (odul DUSTU: kare sonu odemesi araya girmedi; cift odeme yok)" : " (bir kez odendi)") : ""));
+                    + ", sahneyi asan kayit " + IndirectKillCredit.CarriedAcrossScene);
             }
         }
         finally

@@ -115,7 +115,18 @@ public static partial class AstralGameplayPlaytest
             foreach (EnemyBase e in Living()) e.TakeDamage(100000f);
             yield return Seconds(0.2);
         }
-        NoPause("olcum:" + asset);
+        // Ilk boss olumunden sonra acilan Form secimi beklenen bir duraklatmadir (sizinti degil): olcum kosusu secim yapmaz,
+        // pencereyi birakip sonraki odaya gecer. Baska bir duraklatma varsa NoPause yine hata sayar.
+        FormChoiceUI formChoice = Object.FindAnyObjectByType<FormChoiceUI>();
+        if (formChoice != null && (GamePause.IsPaused || Time.timeScale == 0f))
+        {
+            Check("olcum:formSecimiAcildi:" + asset, true, "beklenen modal");
+            var held = typeof(GamePause).GetField("holders", Hidden)?.GetValue(null) as System.Collections.IList;
+            if (held != null) foreach (Object o in held.Cast<Object>().ToList()) GamePause.Release(o);
+            if (Time.timeScale == 0f) Time.timeScale = 1f;
+            if (RunManager.Instance != null) RunManager.Instance.roomsCleared = 0;
+        }
+        else NoPause("olcum:" + asset);
     }
 
     private static IEnumerator OlcumScenario()

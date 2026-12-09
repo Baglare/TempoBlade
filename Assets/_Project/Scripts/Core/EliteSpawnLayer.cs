@@ -285,7 +285,7 @@ public static class EliteSpawnLayer
                 conversionChance = Mathf.Max(conversionChance, candidate.legacyChanceBias);
             conversionChance = Mathf.Min(config.maxConversionChance, conversionChance * repeatWeight);
 
-            if (UnityEngine.Random.value > conversionChance)
+            if (RoomRng.Value > conversionChance)
                 continue;
 
             ApplyConversion(candidate.entry, candidate.profile, candidate.cost, false, metrics, config, history);
@@ -481,7 +481,7 @@ public static class EliteSpawnLayer
 
         for (int i = 0; i < candidates.Count - 1; i++)
         {
-            int swapIndex = UnityEngine.Random.Range(i, candidates.Count);
+            int swapIndex = RoomRng.Range(i, candidates.Count);
             Candidate temp = candidates[i];
             candidates[i] = candidates[swapIndex];
             candidates[swapIndex] = temp;

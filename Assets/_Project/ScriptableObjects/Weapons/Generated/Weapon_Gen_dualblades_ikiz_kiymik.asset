@@ -16,7 +16,7 @@ MonoBehaviour:
   weaponId: w_ikiz_kiymik
   displayNameTr: "\u0130kiz K\u0131ym\u0131k"
   description: "Han\xE7er. \u0130lk kombolu silah."
-  icon: {fileID: 1936746835, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}
+  icon: {fileID: 0}
   weaponType: 2
   damage: 20
   attackRate: 0.6

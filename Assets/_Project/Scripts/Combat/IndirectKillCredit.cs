@@ -61,11 +61,14 @@ public sealed class IndirectKillCredit : MonoBehaviour
     private static readonly Dictionary<long, long> frameRoots = new Dictionary<long, long>();
     private static int frameRootFrame = -1;
     private static bool subscribed;
+    private static int carryWaitFrames;
 
     /// <summary>Test ve olcum: bu oturumda yayimlanan dolayli oldurme olgusu sayisi.</summary>
     public static int Published { get; private set; }
     /// <summary>Test ve olcum: Kill olgusu geldigi icin iptal edilen dolayli odul sayisi.</summary>
     public static int CancelledByDirect { get; private set; }
+    /// <summary>Test ve olcum: sahne degisimini asip yeni sahnede odenmek uzere tasinan kayit sayisi.</summary>
+    public static int CarriedAcrossScene { get; private set; }
     /// <summary>Test ve olcum: son yayimlanan dolayli oldurmenin turu.</summary>
     public static KillCreditKind LastCredit { get; private set; }
 
@@ -81,6 +84,8 @@ public sealed class IndirectKillCredit : MonoBehaviour
         frameRoots.Clear();
         Published = 0;
         CancelledByDirect = 0;
+        CarriedAcrossScene = 0;
+        carryWaitFrames = 0;
         LastCredit = KillCreditKind.None;
     }
 
@@ -114,9 +119,26 @@ public sealed class IndirectKillCredit : MonoBehaviour
     private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (mode == LoadSceneMode.Additive) return;
-        // Eski sahnenin dusmanlari yok oldu: bekleyen odul verilmez (oda/kosu zaten kapandi), hafiza silinir.
-        ledger.Reset();
         player = null;
+        // Olumle ayni cagri icinde sahne degisirse kare sonu odemesi araya giremez. Kosu suruyorsa (ayni kosunun bir
+        // sonraki Gameplay yuklemesi) bekleyen odul DUSMEZ: yeni sahnenin ilk kare sonunda bir kez odenir (defter her kaydi
+        // bir kez bosaltir, cift odeme olmaz). Kosu bittiyse ya da yeni kosu basladiysa (menu, Hub, yeniden deneme) odul
+        // verilmez ve hafiza silinir. Tasinan kayitlar yok olmus dusman nesnesini tasimaz.
+        RunManager run = RunManager.Instance;
+        bool sameRun = ledger.PendingCount > 0 && scene.name == "Gameplay" && run != null && !run.isNewRun;
+        if (!sameRun) { ledger.Reset(); return; }
+        scratch.Clear();
+        ledger.Drain(scratch);
+        ledger.Reset();
+        for (int i = 0; i < scratch.Count; i++)
+        {
+            PendingIndirectKill k = scratch[i];
+            k.subject = null;
+            ledger.Note(k);
+        }
+        CarriedAcrossScene += scratch.Count;
+        carryWaitFrames = 60;
+        scratch.Clear();
     }
 
     private static bool PlayerAlive()
@@ -157,6 +179,14 @@ public sealed class IndirectKillCredit : MonoBehaviour
     internal static void Flush()
     {
         if (ledger.PendingCount == 0 || CombatCore.Facts == null) return;
+        // Sahne degisimini asan kayit: yeni sahnenin oyuncusu dogana kadar (en cok carryWaitFrames kare) beklenir.
+        if (carryWaitFrames > 0)
+        {
+            carryWaitFrames--;
+            if (player == null) player = FindAnyObjectByType<PlayerCombat>();
+            if (player == null && carryWaitFrames > 0) return;
+            carryWaitFrames = 0;
+        }
         scratch.Clear();
         ledger.Drain(scratch);
         bool alive = PlayerAlive();

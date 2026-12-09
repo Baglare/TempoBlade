@@ -77,6 +77,8 @@ public class CombatAnimationPlayer : MonoBehaviour
     public bool IsPlayingClip => clipPlaying;
 
     /// <summary>Oynayan eylem klibi (yoksa null). Olcum ve test icin.</summary>
+    /// <summary>Olcum (K49): oynayan klibin o anki oynatma hizi; klip yoksa 0.</summary>
+    public float CurrentClipSpeed => clipPlaying && activeSlot >= 0 && slots[activeSlot].IsValid() ? (float)slots[activeSlot].GetSpeed() : 0f;
     public AnimationClip CurrentClip => clipPlaying && activeSlot >= 0 && slots[activeSlot].IsValid() ? slots[activeSlot].GetAnimationClip() : null;
 
     /// <summary>Oynayan eylem klibinin ani (0-1; yoksa -1). Olcum ve test icin.</summary>

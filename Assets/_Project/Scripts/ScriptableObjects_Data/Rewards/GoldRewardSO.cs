@@ -24,5 +24,21 @@ public class GoldRewardSO : RewardDefinitionSO
         EconomyManager.Instance.AddRunGold(goldAmount);
     }
 
-    public override string GetDescription() => $"+{defaultGoldAmount} Altın";
+    /// <summary>Bir odanin temizliginde odenecek miktar: odanin goldReward degeri, yoksa varsayilan.</summary>
+    public int AmountFor(RoomSO room) => room != null && room.goldReward > 0 ? room.goldReward : defaultGoldAmount;
+
+    /// <summary>
+    /// Kapi aciklamasi odenecek gercek miktari yazar. Odul, kapidan girilen odanin temizliginde o odanin goldReward
+    /// degeriyle odenir (GrantReward); kapilar gorunurken o oda kosunun siradaki odasidir.
+    /// </summary>
+    public override string GetDescription()
+    {
+        RoomSO room = null;
+        if (RunManager.Instance != null)
+        {
+            bool doorsOpen = RoomManager.Instance == null || !RoomManager.Instance.isRoomActive;
+            room = doorsOpen ? RunManager.Instance.GetNextRoom() : RunManager.Instance.GetCurrentRoomData();
+        }
+        return $"+{AmountFor(room)} Altın";
+    }
 }

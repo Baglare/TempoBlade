@@ -29,7 +29,7 @@ public static class RouteEnemySubstitution
             EnemySO type = entry?.enemyType;
             if (type == null || type.faction != ownSide || type.routeCounterpart == null || type.routeCounterpart.prefab == null)
                 continue;
-            if (Random.value > chance)
+            if (RoomRng.Value > chance)
                 continue;
 
             entry.enemyType = type.routeCounterpart;

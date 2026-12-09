@@ -118,8 +118,7 @@ public class RoomManager : MonoBehaviour
         // --- RESET STATE FOR NEW ROOM ---
         // K23: yeniden oynatma tohumu verildiyse oda kurulumunun UnityEngine.Random zarlari (dogus noktasi, elit donusumu,
         // rota dusmani) oda ve siradan turetilir; normal oyunda dokunulmaz. Kosunun kimlik satiri her odada yazilir.
-        if (RunRng.ReplaySeed.HasValue)
-            Random.InitState(RunRng.Mix(RunRng.ReplaySeed.Value, currentRoomData.name, RunManager.Instance != null ? RunManager.Instance.roomsCleared : 0));
+        RoomRng.Begin(currentRoomData.name, RunManager.Instance != null ? RunManager.Instance.roomsCleared : 0);
         RunReplayLog.NoteRoomStart(currentRoomData);
         SealBoonRun.OnRoomStarting(this); // Muhurdar: bekleyen On-Tempo, eski kapi teklifleri
         activeEnemies.Clear();
@@ -259,7 +258,7 @@ public class RoomManager : MonoBehaviour
             if (planEntry == null || planEntry.enemyType == null || planEntry.enemyType.prefab == null)
                 continue;
 
-            Transform sp = validSpawnPoints[Random.Range(0, validSpawnPoints.Count)];
+            Transform sp = validSpawnPoints[RoomRng.Range(0, validSpawnPoints.Count)];
             if (planEntry.enemyType.prefab != null)
             {
                 GameObject enemy = Instantiate(planEntry.enemyType.prefab, sp.position, Quaternion.identity);
@@ -454,5 +453,31 @@ public class RoomManager : MonoBehaviour
         if (planEntry != null && planEntry.isElite && planEntry.eliteProfile != null)
             enemyBase.ApplyEliteProfile(planEntry.eliteProfile);
         EliteSeal.TryAttachForRoom(enemyBase, currentRoomData); // Mühürlü elit katmani (muhursuzsa kaldirir)
+    }
+}
+
+/// <summary>
+/// K23: oda kurulumunun oynanisi etkileyen zarlari (dogus noktasi, elit donusumu, rota dusmani degisimi). Yeniden oynatma
+/// tohumu YOKKEN UnityEngine.Random'a aynen devreder (normal oyunda davranis degismez). Tohum varken oda ve siradan turetilen
+/// kendi akisindan ceker: dalgalar karelere yayildigi icin UnityEngine.Random'i tuketen gorsel / ses kodu sirayi bozamaz.
+/// </summary>
+public static class RoomRng
+{
+    private static System.Random stream;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() { stream = null; }
+
+    public static void Begin(string roomName, int roomIndex)
+    {
+        stream = RunRng.ReplaySeed.HasValue ? new System.Random(RunRng.Mix(RunRng.ReplaySeed.Value, roomName, roomIndex)) : null;
+    }
+
+    public static float Value => stream != null && RunRng.ReplaySeed.HasValue ? (float)stream.NextDouble() : Random.value;
+
+    /// <summary>[min, max) tam sayi (UnityEngine.Random.Range(int, int) ile ayni sinirlar).</summary>
+    public static int Range(int min, int max)
+    {
+        return stream != null && RunRng.ReplaySeed.HasValue ? (max > min ? stream.Next(min, max) : min) : Random.Range(min, max);
     }
 }

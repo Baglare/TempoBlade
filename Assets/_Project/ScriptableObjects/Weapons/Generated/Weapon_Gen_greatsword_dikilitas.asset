@@ -16,7 +16,7 @@ MonoBehaviour:
   weaponId: w_dikilitas
   displayNameTr: "Dikilita\u015F"
   description: "Yere dikilen bir an\u0131t gibi iner. Yava\u015Ft\u0131r; indi\u011Fi yerde kal\u0131r."
-  icon: {fileID: 1008709038, guid: 6eb16e372762d6b4cb708c44ebfab931, type: 3}
+  icon: {fileID: 0}
   weaponType: 3
   damage: 30
   attackRate: 0.8
@@ -124,23 +124,23 @@ MonoBehaviour:
   - 0.1
   - 0.1
   - 0.1
-  upgradeCosts: 01000000010000000100000001000000010000000100000001000000010000000100000001000000f5010000e9030000dd050000d1070000c5090000i
+  upgradeCosts: 320000004b0000006400000096000000c80000002c010000f4010000ee020000e8030000e8030000dc050000d0070000c4090000b80b0000ac0d0000i
   successRates:
   - 1
-  - 1
-  - 1
-  - 1
-  - 1
-  - 1
-  - 1
-  - 1
-  - 1
-  - 1
-  - 0.98
-  - 0.98
-  - 0.98
-  - 0.98
-  - 0.98
+  - 0.95
+  - 0.85
+  - 0.7
+  - 0.55
+  - 0.4
+  - 0.25
+  - 0.15
+  - 0.05
+  - 0.05
+  - 0.030000001
+  - 0.030000001
+  - 0.030000001
+  - 0.030000001
+  - 0.030000001
   upgradeScalingData:
     useOverrideArrays: 0
     damagePerLevel: []
