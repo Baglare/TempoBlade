@@ -44,6 +44,8 @@ public class WeaponKitController : MonoBehaviour
     public WeaponKitBehaviour ActiveKit => kit;
     /// <summary>Test: Dash baslamis gibi kite bildirir (Dash'le iptal olan hazirliklari olcmek icin).</summary>
     public void NotifyDodgeStartedForTest(Vector2 direction) { HandleDodgeStarted(direction); }
+    /// <summary>Test: oyuncu hasar almis gibi kite bildirir (hasarla iptal olan hazirliklari kare yarisi olmadan olcmek icin).</summary>
+    public void NotifyHurtForTest() { if (kit != null) kit.NotifyHurt(); }
     /// <summary>Test: silah, nadirlik ya da Yemin degisikligini beklemeden simdi cozer.</summary>
     public void ResolveNow() { Resolve(); }
 

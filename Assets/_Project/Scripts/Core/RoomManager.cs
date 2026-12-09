@@ -466,10 +466,14 @@ public static class RoomRng
     private static System.Random stream;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { stream = null; }
+    private static void ResetStatics() { stream = null; Picks.Clear(); }
+
+    /// <summary>Olcum: tohumlu odada cekilen dogus noktasi sirasi (yalniz tohum varken dolar; test okur).</summary>
+    public static readonly System.Collections.Generic.List<int> Picks = new System.Collections.Generic.List<int>();
 
     public static void Begin(string roomName, int roomIndex)
     {
+        Picks.Clear();
         stream = RunRng.ReplaySeed.HasValue ? new System.Random(RunRng.Mix(RunRng.ReplaySeed.Value, roomName, roomIndex)) : null;
     }
 
@@ -478,6 +482,9 @@ public static class RoomRng
     /// <summary>[min, max) tam sayi (UnityEngine.Random.Range(int, int) ile ayni sinirlar).</summary>
     public static int Range(int min, int max)
     {
-        return stream != null && RunRng.ReplaySeed.HasValue ? (max > min ? stream.Next(min, max) : min) : Random.Range(min, max);
+        if (stream == null || !RunRng.ReplaySeed.HasValue) return Random.Range(min, max);
+        int pick = max > min ? stream.Next(min, max) : min;
+        if (Picks.Count < 256) Picks.Add(pick);
+        return pick;
     }
 }

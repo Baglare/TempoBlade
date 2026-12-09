@@ -141,7 +141,7 @@ public static partial class AstralGameplayPlaytest
         used = ctl.TryAbilityForTest();
         Check("kit:" + KaId + ":yetenekBesteyleBuyur", used && k.LastBestePlanned == KirikAkorKitDef.AbilityMaxCuts, k.LastBestePlanned);
         yield return null;
-        pc.currentHealth -= 1f; // keepAlive sonraki karede doldurur; kit hazirlik basindaki candan dusus gorur
+        pc.currentHealth -= 1f; KitCtl(pc).NotifyHurtForTest(); // keepAlive sonraki karede doldurur; kit hazirlik basindaki candan dusus gorur
         yield return Seconds(2.2);
         Check("kit:" + KaId + ":yetenekHasarlaKesilir", k.BesteCutsFired < k.LastBestePlanned && !k.AbilityPending, "kesik " + k.BesteCutsFired + "/" + k.LastBestePlanned);
 

@@ -123,7 +123,7 @@ public static partial class AstralGameplayPlaytest
         hpA = a.CurrentHealth;
         used = ctl.TryAbilityForTest();
         yield return null;
-        pc.currentHealth -= 1f; // keepAlive sonraki karede doldurur; kit hazirlik basindaki candan dusus gorur
+        pc.currentHealth -= 1f; KitCtl(pc).NotifyHurtForTest(); // keepAlive sonraki karede doldurur; kit hazirlik basindaki candan dusus gorur
         yield return GameSeconds((float)(AkP("ability_windup") + AkP("ability_arc_delay") + 0.3f));
         Check("kit:" + AkId + ":yetenekHasarlaDuser", used && !k.AbilityPending && Mathf.Approximately(a.CurrentHealth, hpA), "can " + hpA + " -> " + a.CurrentHealth);
 

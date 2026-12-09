@@ -179,6 +179,7 @@ public class RunManager : MonoBehaviour
     public void ResetRunData()
     {
         SealBoonRun.ResetRun(); // Muhurdar armaganlari yalniz kosu ici
+        IndirectKillCredit.OnRunReset(); // onceki kosunun bekleyen dolayli oldurme odulu yeni kosuya tasinmaz
         LootBehaviourTracker.OnRunReset(); // K23: yeniden oynatma tohumu varsa ganimet akisi ondan
         PulseHeartCommit.ClearMemory(); // Nabiz halka hafizasi (konum, yon) kosuya aittir: yeni kosu ileri yonde bastan baslar (K18)
         isNewRun = true;

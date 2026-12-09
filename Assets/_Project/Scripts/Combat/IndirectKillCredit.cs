@@ -116,6 +116,9 @@ public sealed class IndirectKillCredit : MonoBehaviour
         runner = go.AddComponent<IndirectKillCredit>();
     }
 
+    /// <summary>Yeni kosu / yeniden deneme (RunManager.ResetRunData): onceki kosunun bekleyen odulu yeni kosuya tasinmaz.</summary>
+    public static void OnRunReset() { ledger.Reset(); carryWaitFrames = 0; }
+
     /// <summary>Olcum: son sahne yuklemesinde bekleyen kayit karari (test okur).</summary>
     public static string LastSceneDecision = "";
 
@@ -128,7 +131,7 @@ public sealed class IndirectKillCredit : MonoBehaviour
         // bir kez bosaltir, cift odeme olmaz). Kosu bittiyse ya da yeni kosu basladiysa (menu, Hub, yeniden deneme) odul
         // verilmez ve hafiza silinir. Tasinan kayitlar yok olmus dusman nesnesini tasimaz.
         RunManager run = RunManager.Instance;
-        bool sameRun = ledger.PendingCount > 0 && scene.name == "Gameplay" && run != null && !run.isNewRun;
+        bool sameRun = ledger.PendingCount > 0 && scene.name == "Gameplay" && run != null;
         LastSceneDecision = "bekleyen " + ledger.PendingCount + ", sahne " + scene.name + ", kosu " + (run != null) + ", yeniKosu " + (run != null && run.isNewRun);
         if (!sameRun) { ledger.Reset(); carryWaitFrames = 0; return; }
         scratch.Clear();

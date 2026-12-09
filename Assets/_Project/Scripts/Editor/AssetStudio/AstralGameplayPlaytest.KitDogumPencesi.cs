@@ -162,7 +162,7 @@ public static partial class AstralGameplayPlaytest
             yield return Seconds(0.2);
             probe.Reset();
             bool fired = ctl.TryAbilityForTest();
-            pc.currentHealth -= 1f;
+            pc.currentHealth -= 1f; KitCtl(pc).NotifyHurtForTest();
             yield return GameSeconds((float)(D("ability_windup") + 0.25));
             pc.currentHealth += 1f;
             Check(K + "yetenekHasarlaDuser", fired && kit.TestKoparisCancelled == 1 && kit.TestKoparisFired == 0 && probe.TotalHp == 0f,

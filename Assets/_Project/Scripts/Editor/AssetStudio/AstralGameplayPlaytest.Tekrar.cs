@@ -17,7 +17,7 @@ public static partial class AstralGameplayPlaytest
 {
     private sealed class TekrarSig
     {
-        public readonly List<string> composition = new List<string>(), positions = new List<string>(), doors = new List<string>();
+        public readonly List<string> composition = new List<string>(), positions = new List<string>(), doors = new List<string>(), picks = new List<string>();
         public string loot = "", log = "";
     }
 
@@ -55,6 +55,7 @@ public static partial class AstralGameplayPlaytest
             }
             names.Sort(StringComparer.Ordinal);
             sig.composition.Add(rooms[i] + ":" + names.Count + ":" + string.Join(",", names));
+            sig.picks.Add(rooms[i] + ":" + string.Join(",", RoomRng.Picks));
             yield return Seconds(1.0);
             NoPause("tekrar:" + label + ":" + i);
             sig.doors.Add(rooms[i] + ":" + string.Join("|", SealBoonRun.Doors.OrderBy(d => d.Key != null ? d.Key.name : "")
@@ -102,6 +103,11 @@ public static partial class AstralGameplayPlaytest
         Check("k23:kosuKaydiYazildi", a1.log.Contains("karsilasmaTohumu=481516") && a1.log.Contains("tekrarTohumu=481516") && a1.log.Contains("silah=")
             && a1.log.Contains("form=") && a1.log.Contains("build="), a1.log);
         // Olcum (kabul kosulu degil): rapora deger olarak yazilir.
+        // Dogus noktasi SECIMI (tohumlu oda akisindan cekilen sira). Anlik konum ayri olculur: dusmanlar dogar dogmaz yurudugu
+        // icin ornek alinan kare konumlari kosudan kosuya oynar; secim ise ayni tohumda ayni olmalidir.
+        Check("k23:ayniTohumAyniDogusSecimi", a1.picks.Count == 3 && a1.picks.SequenceEqual(a2.picks) && a1.picks.Any(p => p.Contains(",")),
+            TkSame(a1.picks, a2.picks) + " :: " + string.Join(" // ", a1.picks));
+        Check("k23:olcum:farkliTohumDogusSecimi", true, TkSame(a1.picks, b.picks));
         Check("k23:olcum:ayniTohumKonum", true, TkSame(a1.positions, a2.positions));
         Check("k23:olcum:ayniTohumGanimet", true, (a1.loot == a2.loot ? "ayni" : "farkli") + " :: " + a1.loot + " <> " + a2.loot);
         Check("k23:olcum:farkliTohum", true, "bilesim " + TkSame(a1.composition, b.composition) + ", kapi " + TkSame(a1.doors, b.doors) + ", konum " + TkSame(a1.positions, b.positions));
