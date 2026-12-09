@@ -40,6 +40,10 @@ public class WeaponKitController : MonoBehaviour
         if (kit == null || !AbilityUnlocked || combat == null || !combat.IsAlive || Time.time < abilityReadyTime) return false;
         return ActivateAbility(Time.time);
     }
+    /// <summary>Test: etkin kit davranisi (yoksa null).</summary>
+    public WeaponKitBehaviour ActiveKit => kit;
+    /// <summary>Test: Dash baslamis gibi kite bildirir (Dash'le iptal olan hazirliklari olcmek icin).</summary>
+    public void NotifyDodgeStartedForTest(Vector2 direction) { HandleDodgeStarted(direction); }
     /// <summary>Test: silah, nadirlik ya da Yemin degisikligini beklemeden simdi cozer.</summary>
     public void ResolveNow() { Resolve(); }
 
