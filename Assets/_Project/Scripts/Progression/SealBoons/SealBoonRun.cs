@@ -81,6 +81,8 @@ public static class SealBoonRun
         preTempoPending = false;
         preTempoUntil = -1f;
         LastKeeper = -1;
+        // K23: yeniden oynatma tohumu verildiyse kapi teklifleri ondan turetilir; normal oyunda kaynak degismez.
+        if (RunRng.ReplaySeed.HasValue) rng = RunRng.Stream("muhurdar");
         SyncBehaviours();
     }
 

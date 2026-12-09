@@ -51,6 +51,12 @@ public static class LootBehaviourTracker
         random = new System.Random();
     }
 
+    /// <summary>K23: yeni kosu. Yeniden oynatma tohumu verildiyse ganimet zarlari ondan turetilir; yoksa kaynak degismez.</summary>
+    public static void OnRunReset()
+    {
+        if (RunRng.ReplaySeed.HasValue) random = RunRng.Stream("ganimet");
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
     {

@@ -130,7 +130,7 @@ public class RunManager : MonoBehaviour
     public static int? EncounterSeedPin;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetEncounterSeedPin() { EncounterSeedPin = null; }
+    private static void ResetEncounterSeedPin() { EncounterSeedPin = null; RunRng.ReplaySeed = null; }
 
     /// <summary>
     /// Bu kosunun karsilasma tohumu: oda yogunluk planinin (nadir kalabalik, duello, duellocu secimi) zarlarini besler
@@ -179,6 +179,7 @@ public class RunManager : MonoBehaviour
     public void ResetRunData()
     {
         SealBoonRun.ResetRun(); // Muhurdar armaganlari yalniz kosu ici
+        LootBehaviourTracker.OnRunReset(); // K23: yeniden oynatma tohumu varsa ganimet akisi ondan
         PulseHeartCommit.ClearMemory(); // Nabiz halka hafizasi (konum, yon) kosuya aittir: yeni kosu ileri yonde bastan baslar (K18)
         isNewRun = true;
         savedTempo = 0f;

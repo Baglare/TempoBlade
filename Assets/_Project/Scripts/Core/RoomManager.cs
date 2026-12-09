@@ -116,6 +116,11 @@ public class RoomManager : MonoBehaviour
         }
 
         // --- RESET STATE FOR NEW ROOM ---
+        // K23: yeniden oynatma tohumu verildiyse oda kurulumunun UnityEngine.Random zarlari (dogus noktasi, elit donusumu,
+        // rota dusmani) oda ve siradan turetilir; normal oyunda dokunulmaz. Kosunun kimlik satiri her odada yazilir.
+        if (RunRng.ReplaySeed.HasValue)
+            Random.InitState(RunRng.Mix(RunRng.ReplaySeed.Value, currentRoomData.name, RunManager.Instance != null ? RunManager.Instance.roomsCleared : 0));
+        RunReplayLog.NoteRoomStart(currentRoomData);
         SealBoonRun.OnRoomStarting(this); // Muhurdar: bekleyen On-Tempo, eski kapi teklifleri
         activeEnemies.Clear();
         if (RunManager.Instance != null && RunManager.Instance.roomsCleared <= 0)
