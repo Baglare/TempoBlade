@@ -250,6 +250,18 @@ public abstract class WeaponKitBehaviour
         }
     }
 
+    /// <summary>Denetleyici cagirir: oyuncu hasar aldi; hasarla iptal olan gecikmeli etkiler duser.</summary>
+    internal void NotifyHurt()
+    {
+        for (int i = pending.Count - 1; i >= 0; i--)
+        {
+            if (!pending[i].cancelOnHurt) continue;
+            LastPendingCancel = "hasar olgusu";
+            pending.RemoveAt(i);
+            OnPendingCancelled();
+        }
+    }
+
     /// <summary>Denetleyici cagirir: Dash basladi; Dash'le iptal olan gecikmeli etkiler duser.</summary>
     internal void NotifyDodgeStarted(Vector2 direction)
     {

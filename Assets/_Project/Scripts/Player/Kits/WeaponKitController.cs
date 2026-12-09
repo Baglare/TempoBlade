@@ -28,7 +28,7 @@ public class WeaponKitController : MonoBehaviour
     private float abilityReadyTime;
     private float abilityTotal;
     private bool subscribed;
-    private string warnedKey;
+    private readonly System.Collections.Generic.HashSet<string> warnedKeys = new System.Collections.Generic.HashSet<string>();
 
     /// <summary>Test ve arayuz: kusanilan silahin kit kimligi (kit yoksa bos).</summary>
     public string ActiveKitId => kit != null ? kit.KitId : string.Empty;
@@ -141,7 +141,13 @@ public class WeaponKitController : MonoBehaviour
     private void HandleDodgeStarted(Vector2 direction) { if (kit != null) kit.NotifyDodgeStarted(direction); }
     private void HandleDodgeEnded() { if (kit != null) kit.HandleDodgeEnded(); }
     // Yalniz birincil olgular: ikincil (Child) olgular kit kosulu sayilmaz (K08: ikincil etki kendini beslemez).
-    private void HandleFact(CombatFact fact) { if (kit != null && fact.depth == 0) kit.HandleFact(fact); }
+    private void HandleFact(CombatFact fact)
+    {
+        if (kit == null || fact.depth != 0) return;
+        // Hasar alindi: hazirligi hasarla dusen gecikmeli etkiler, can bu arada iyilesse de duser.
+        if (fact.kind == CombatFactKind.DamageTaken || fact.kind == CombatFactKind.HeavyDamageTaken) kit.NotifyHurt();
+        kit.HandleFact(fact);
+    }
     private void HandleParrySuccess(bool isRanged) { if (kit != null) kit.HandleParrySuccess(isRanged); }
 
     private void Update()
@@ -269,8 +275,7 @@ public class WeaponKitController : MonoBehaviour
 
     private void WarnOnce(string key, string message)
     {
-        if (warnedKey == key) return;
-        warnedKey = key;
+        if (!warnedKeys.Add(key)) return;
         Debug.LogWarning(message);
     }
 

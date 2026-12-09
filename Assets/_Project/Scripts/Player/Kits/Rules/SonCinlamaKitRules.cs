@@ -61,6 +61,16 @@ public sealed class SonCinlamaKitRules
     /// Gercek isabet: dusman cinliyor ve isabet isaretin kokunden degilse karsilik isabetidir; isaret bir hak harcar,
     /// zincir ilerler, true doner.
     /// </summary>
+    /// <summary>Bu isabet karsilik sayilir mi (durum degistirmez): isaret gecerli ve isareti acan kokten degil.</summary>
+    public bool CanCounter(int enemyId, long hitRoot, float now)
+    {
+        Mark m;
+        return IsMarked(enemyId, now) && marks.TryGetValue(enemyId, out m) && !(hitRoot != 0 && hitRoot == m.root);
+    }
+
+    /// <summary>Aclik su an gecerli mi (zincir suresi dolduysa Tick beklenmeden hayir).</summary>
+    public bool MythicActiveAt(float now) { return MythicActive && now - LastCounterTime <= mythicGap; }
+
     public bool TryCounter(int enemyId, long hitRoot, float now)
     {
         Mark m;

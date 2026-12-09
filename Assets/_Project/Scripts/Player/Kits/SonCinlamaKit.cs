@@ -68,7 +68,7 @@ public sealed class SonCinlamaKit : WeaponKitBehaviour
         }
 
         bool perfect = k == CombatFactKind.PerfectParry || k == CombatFactKind.ClashWon || k == CombatFactKind.ClashOverwhelm;
-        bool plainParry = k == CombatFactKind.Parry && rules.MythicActive;
+        bool plainParry = k == CombatFactKind.Parry && rules.MythicActiveAt(Time.time);
         bool pattern = k == CombatFactKind.PatternCompleted && OathIs(SonCinlamaKitDef.OathCadence);
         if (!perfect && !plainParry && !pattern) return;
 
@@ -101,9 +101,9 @@ public sealed class SonCinlamaKit : WeaponKitBehaviour
         if (d.attackId == lastCounterAttackId) return; // bir saldiri en cok bir karsilik
         float now = Time.time;
         int id = IdOf(d.enemy);
-        if (!rules.IsMarked(id, now)) return;
+        if (!rules.CanCounter(id, rootId, now)) return; // once uygunluk: kendi kokunun isareti kok hakkini harcamaz
         if (!Once(rootId, "counter")) return;
-        bool mythicBefore = rules.MythicActive;
+        bool mythicBefore = rules.MythicActiveAt(now);
         if (!rules.TryCounter(id, rootId, now)) return;
         lastCounterAttackId = d.attackId;
 

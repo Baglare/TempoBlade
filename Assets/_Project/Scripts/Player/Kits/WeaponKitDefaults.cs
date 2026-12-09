@@ -44,7 +44,8 @@ public static class WeaponKitDefaults
     public static WeaponKitSO DataOf(WeaponSO weapon)
     {
         if (weapon == null || weapon.kit == null) return null;
-        return weapon.kit.kitId == KitIdOf(weapon) ? weapon.kit : null;
+        string kitId = KitIdOf(weapon);
+        return !string.IsNullOrEmpty(kitId) && weapon.kit.kitId == kitId ? weapon.kit : null; // kitsiz silah, bos kimlikli veriyle eslesmez
     }
 
     private static WeaponType LegacyType(string kitId)
