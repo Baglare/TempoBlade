@@ -104,6 +104,11 @@ public struct EnemyDamagePayload
     public EnemyDamageSource damageSource;
     public Vector2 hitDirection;
     public GameObject instigator;
+    /// <summary>
+    /// Hasarin acikca bildirilen sahibi (K34). None = kaynaktan okunur (KillOwnership.OwnerOf: oyuncu ya da yoldas
+    /// nesnesi). Kaynagi oyuncu olmayan ama oyuncunun tetikledigi hasar (arena nesnesi) sahibini burada tasir.
+    /// </summary>
+    public DamageOwner owner;
     public bool isFinisher;
     public bool isParryCounter;
     public bool isDashAttack;

@@ -24,6 +24,7 @@ public class SavasinYankilariPanel : MonoBehaviour
     private GameObject root;
     private readonly List<BarAnim> bars = new List<BarAnim>();
     private RunReportDoc ready; // biten run'in raporu; gosterilince ya da sahne degisince birakilir
+    private RunReportInput readyInput; // ayni raporun girdisi: ekran acilirken XP bolumu yenilenir (K34 D)
     private float showTime;
     private GameOverManager owner;
 
@@ -72,6 +73,7 @@ public class SavasinYankilariPanel : MonoBehaviour
     {
         // Sahne degisti: rapor ekrani kapanir, gosterilmemis rapor birakilir.
         ready = null;
+        readyInput = null;
         owner = null;
         Hide();
     }
@@ -80,9 +82,12 @@ public class SavasinYankilariPanel : MonoBehaviour
     {
         try
         {
-            RunReportDoc doc = RunReportCollector.Collect(info, FinalLootLines());
+            RunReportInput input = RunReportCollector.CollectInput(info, FinalLootLines());
+            RunReportDoc doc = input != null ? RunReportBuilder.Build(input) : null;
             // Terk edilen run ana menuye aninda doner; ekran yalniz olum ve zafer icin.
-            EnsureInstance().ready = info.abandoned ? null : doc;
+            SavasinYankilariPanel p = EnsureInstance();
+            p.ready = info.abandoned ? null : doc;
+            p.readyInput = info.abandoned ? null : input;
         }
         catch (Exception e)
         {
@@ -103,8 +108,21 @@ public class SavasinYankilariPanel : MonoBehaviour
     {
         SavasinYankilariPanel p = EnsureInstance();
         RunReportDoc doc = p.ready;
+        RunReportInput input = p.readyInput;
         p.ready = null;
+        p.readyInput = null;
         p.owner = owner;
+        // Kosuyu bitiren son dusmanin oldurme XP'si bitis cagrisindan sonra deftere girer: XP bolumu ekran acilirken
+        // yenilenir. Yenileme basarisizsa bitiste kurulan rapor gosterilir.
+        if (doc != null && input != null)
+        {
+            try
+            {
+                RunReportCollector.RefreshXp(input);
+                doc = RunReportBuilder.Build(input) ?? doc;
+            }
+            catch (Exception e) { Debug.LogWarning("[SavasinYankilari] XP bolumu yenilenemedi: " + e.Message); }
+        }
         // Rapor kurulduktan sonra dusen esya (odayi kapatan son dusmanin ganimeti) GameOverManager'in bu cagridan hemen
         // onceki EndRun'inda yatirilir ve goruntuye eklenir: satirlar ekran acilirken son goruntuyle yenilenir.
         if (doc != null)

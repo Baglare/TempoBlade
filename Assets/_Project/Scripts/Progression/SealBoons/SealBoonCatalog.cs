@@ -91,7 +91,7 @@ public static class SealBoonCatalog
         B(BoonId.OrsDonusu, Sealkeeper.Ors, "Örs Dönüşü",
             "Perfect Parry'de saldıran düşman 2,5 m geri itilir.",
             "İtilen düşman başka bir düşmana çarparsa ikisi de 0,8 sn sersemler.",
-            "İtilen düşman duvara çarparsa temel vuruşunun 1,5 katı hasar alır.",
+            "İtilen düşman duvara çarparsa temel vuruşunun 1,5 katı hasar alır ve kısa süre sersemler.",
             "Perfect Parry'den sonraki 1 sn gelen ilk darbe yarıya iner."),
         B(BoonId.Kivilcim, Sealkeeper.Ors, "Kıvılcım",
             "Çarpışmayı kazanınca kıvılcım saçılır: 2 m içindeki düşmanlar temel vuruşunun %50'si kadar hasar alır.",

@@ -371,6 +371,13 @@ public static partial class AstralGameplayPlaytest
             EnemyBase held = Living().FirstOrDefault(e => !(e is EnemyBoss));
             if (held != null)
             {
+                // K34 A: yoldasin oldurmesi yoldas destekli oyuncu oduludur (tam bir dolayli oldurme; Kill olgusu ve
+                // oyuncunun yapmadigi saldirinin olgulari yok). Baglilik kaydi (ortak oldurme) ayri ve degismedi.
+                var allyProbe = new KillProbe(Player().gameObject);
+                int allyPub0 = IndirectKillCredit.Published;
+                int heldId = ThreatBridge.EntityId(held);
+                string heldClass = held.CombatClass.ToString();
+                bool heldFresh = !LootBehaviourTracker.IsTouched(held);
                 int f0 = agent.Finishes;
                 agent.Hold(2f);
                 held.Stun(6f);
@@ -378,6 +385,36 @@ public static partial class AstralGameplayPlaytest
                 Check("holdBekletir", agent.Finishes == f0, agent.Finishes);
                 yield return Until(() => agent.Finishes > f0, 5);
                 Check("holdBitinceBitirir", agent.Finishes > f0, agent.Finishes);
+                // Yoldasin vurusu sahiplik verir (ganimet): oldurmese de dusman oyuncunun tarafinin dokundugu dusmandir.
+                bool heldHit = allyProbe.Secondary(heldId) + allyProbe.Primary(heldId) > 0;
+                Check("k34:yoldasVurusuSahiplikVerir", heldHit && (held == null || !held.IsAlive || LootBehaviourTracker.IsTouched(held)),
+                    "vurus " + heldHit + ", onceden dokunulmamis " + heldFresh + ", canli " + (held != null && held.IsAlive));
+                // Bitirme vurusu dusmanin hasar sekillendirmesi yuzunden oldurmeyebilir (hedef sag kalir). Olcum icin hedef
+                // sahipsiz hasarla 2 canin altina indirilir ve sersem tutulur: yoldasin sonraki vurusu oldurur.
+                EnemyBase prey = held != null && held.IsAlive ? held
+                    : Living().FirstOrDefault(e => !(e is EnemyBoss) && e.CombatClass == EnemyCombatClass.Normal);
+                int preyId = ThreatBridge.EntityId(prey);
+                string preyClass = prey != null ? prey.CombatClass.ToString() : "yok";
+                if (prey != null)
+                {
+                    for (int step = 0; step < 16 && prey.IsAlive && prey.CurrentHealth > 2f; step++)
+                        prey.TakeSecondaryDamage(Mathf.Max(0f, prey.CurrentHealth - 1f), 0f, null);
+                    for (double until = EditorApplication.timeSinceStartup + 14.0; prey != null && prey.IsAlive && EditorApplication.timeSinceStartup < until;)
+                    {
+                        if (!prey.IsStunned) prey.Stun(3f);
+                        Player().currentHealth = Player().maxHealth;
+                        yield return null;
+                    }
+                }
+                yield return KoSettle(() => preyId != 0 && allyProbe.Indirect(preyId) > 0);
+                Check("k34:yoldasOldurmesiOyuncuOdulu", prey != null && !prey.IsAlive && allyProbe.Indirect(preyId) == 1 && allyProbe.Kills(preyId) == 0
+                    && allyProbe.Credit(preyId) == KillCreditKind.Companion && allyProbe.Deaths(preyId) == 1
+                    && allyProbe.MaxIndirect == 1 && allyProbe.DoublePaid == 0,
+                    "hedef " + preyClass + " [" + allyProbe.Row(preyId) + ", ikincil " + allyProbe.Secondary(preyId) + ", birincil "
+                    + allyProbe.Primary(preyId) + "], canli " + (prey != null && prey.IsAlive) + ", yayim " + (IndirectKillCredit.Published - allyPub0)
+                    + ", dusman basina en cok " + allyProbe.MaxIndirect + ", cift odenen " + allyProbe.DoublePaid + ", ilk bitirme hedefi " + heldClass
+                    + " sag kaldi " + (held != null && held.IsAlive));
+                allyProbe.Dispose();
             }
             else report["hold"] = "ikinci dusman kalmadi; denenmedi";
             day = IliskiService.DayIndex;

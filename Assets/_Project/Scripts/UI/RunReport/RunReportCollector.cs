@@ -9,6 +9,36 @@ public static class RunReportCollector
 {
     public static RunReportDoc Collect(RunEndInfo info, List<string> lootLines)
     {
+        RunReportInput input = CollectInput(info, lootLines);
+        return input != null ? RunReportBuilder.Build(input) : null;
+    }
+
+    /// <summary>
+    /// K34 D: XP bolumunu ekran acilirken yeniler. Kosuyu bitiren son dusmanin oldurme odulu (silahin Kill olgusu da, kare
+    /// sonunda gelen dolayli oldurme de) bitis cagrisindan SONRA deftere girer; rapor bitiste kuruldugu icin o XP kayda
+    /// girer ama ekranda gorunmezdi. Altin, sonuc ve savas tarzi bitisteki goruntudur, degismez.
+    /// </summary>
+    public static void RefreshXp(RunReportInput input)
+    {
+        SkillTreeManager stm = SkillTreeManager.Instance;
+        if (input == null || stm == null) return;
+        input.report = stm.BuildRunReport();
+        input.progress = Progress(stm);
+    }
+
+    private static Dictionary<string, TreeProgressInput> Progress(SkillTreeManager stm)
+    {
+        var progress = new Dictionary<string, TreeProgressInput>();
+        for (int i = 0; i < SkillTreeIds.AllTrees.Length; i++)
+        {
+            string id = SkillTreeIds.AllTrees[i];
+            progress[id] = new TreeProgressInput { level = stm.GetLevel(id), xp = stm.GetXp(id) };
+        }
+        return progress;
+    }
+
+    public static RunReportInput CollectInput(RunEndInfo info, List<string> lootLines)
+    {
         SkillTreeManager stm = SkillTreeManager.Instance;
         if (stm == null) return null;
 
@@ -22,12 +52,7 @@ public static class RunReportCollector
         TempoBladeForm form = HeroFormState.Current;
         input.formTreeId = form == TempoBladeForm.Human ? SkillTreeIds.Human : form == TempoBladeForm.Demon ? SkillTreeIds.Demon : null;
 
-        input.progress = new Dictionary<string, TreeProgressInput>();
-        for (int i = 0; i < SkillTreeIds.AllTrees.Length; i++)
-        {
-            string id = SkillTreeIds.AllTrees[i];
-            input.progress[id] = new TreeProgressInput { level = stm.GetLevel(id), xp = stm.GetXp(id) };
-        }
+        input.progress = Progress(stm);
 
         try
         {
@@ -51,6 +76,6 @@ public static class RunReportCollector
             Debug.LogWarning("[SavasinYankilari] Savas tarzi okunamadi: " + e.Message);
         }
 
-        return RunReportBuilder.Build(input);
+        return input;
     }
 }

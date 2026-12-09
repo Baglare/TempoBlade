@@ -643,12 +643,18 @@ public static partial class AstralGameplayPlaytest
             props != null ? props.Count + " nesne, " + propRoom.Arena.rifts.Length + " yarik" : "yok");
         if (props != null)
         {
+            // K34 A: arena nesnesinin hasari oyuncunun tetikledigi cevre hasaridir (kaynak nesne, sahip oyuncu).
+            var envProbe = new KillProbe(Player().gameObject);
+            int slabVictims = 0, slabOwned = 0, slabFresh = 0;
             for (int k = 0; k < propRoom.Arena.interactables.Length; k++)
             {
                 AstralArenaData.Interactable it = propRoom.Arena.interactables[k];
                 bool slab = it.kind == AstralArenaData.InteractableKind.HangSlab;
-                EnemyBase victim = slab ? Living().FirstOrDefault(e => e.CombatClass == EnemyCombatClass.Normal) : null;
+                EnemyBase victim = slab ? Living().FirstOrDefault(e => e.CombatClass == EnemyCombatClass.Normal && !LootBehaviourTracker.IsTouched(e)) : null;
+                if (slab && victim == null) victim = Living().FirstOrDefault(e => e.CombatClass == EnemyCombatClass.Normal);
                 float before = victim != null ? victim.CurrentHealth : 0f;
+                int victimId = ThreatBridge.EntityId(victim);
+                bool victimFresh = victim != null && !LootBehaviourTracker.IsTouched(victim);
                 int swings = slab ? 1 : Mathf.Max(1, it.hits);
                 for (int h = 0; h < swings; h++)
                 {
@@ -666,15 +672,28 @@ public static partial class AstralGameplayPlaytest
                     yield return null;
                 }
                 bool hurt = victim == null || !victim.IsAlive || victim.CurrentHealth < before;
+                if (slab && victim != null && hurt)
+                {
+                    slabVictims++;
+                    if (victimFresh) slabFresh++;
+                    // Sag kaldiysa ganimet sahipligi yazildi; olduyse cevre oldurmesi olarak bir kez odullendi.
+                    yield return KoSettle();
+                    if (victim.IsAlive ? LootBehaviourTracker.IsTouched(victim)
+                        : envProbe.Indirect(victimId) == 1 && envProbe.Credit(victimId) == KillCreditKind.Environment && envProbe.Kills(victimId) == 0)
+                        slabOwned++;
+                }
                 Check("etkilesim:" + k + ":" + it.kind, props.IsSpent(k) && hurt,
                     "harcandi " + props.IsSpent(k) + (slab ? ", dusman " + (victim != null ? before.ToString("F0") + " -> " + (victim.IsAlive ? victim.CurrentHealth.ToString("F0") : "oldu") : "yok") : ""));
                 if (k == 0) Shot("h_levha_dustu");
             }
+            Check("k34:levhaOyuncununCevreHasari", slabVictims > 0 && slabFresh > 0 && slabOwned == slabVictims,
+                "levha altinda " + slabVictims + " dusman (onceden dokunulmamis " + slabFresh + "), oyuncuya yazilan " + slabOwned);
             if (propRoom.Arena.rifts.Length > 0)
             {
                 AstralArenaData.Rift rift = propRoom.Arena.rifts[0];
                 yield return Until(() => Living().Any(e => e.CombatClass == EnemyCombatClass.Normal), 10);
                 EnemyBase faller = Living().FirstOrDefault(e => e.CombatClass == EnemyCombatClass.Normal);
+                int fallerId = ThreatBridge.EntityId(faller);
                 int fallsBefore = props.RiftFalls;
                 bool lightFell = false, killEvent = false;
                 System.Action<EnemyBase> onKilled = e => killEvent |= e == faller;
@@ -708,6 +727,37 @@ public static partial class AstralGameplayPlaytest
                 EnemyBase.OnAnyEnemyKilled -= onKilled;
                 Check("yarigaDustu", faller != null && !lightFell && props.RiftFalls == fallsBefore + 1 && (faller == null || !faller.IsAlive) && killEvent,
                     "hafif darbe dusurdu " + lightFell + ", dusus " + (props.RiftFalls - fallsBefore) + ", canli " + (faller != null && faller.IsAlive) + ", olum olayi " + killEvent);
+                // K34 A: oyuncunun darbesiyle yariga dusen dusman oyuncunun cevre oldurmesidir: tam bir odul, Kill olgusu yok.
+                yield return KoSettle(() => envProbe.Indirect(fallerId) > 0);
+                Check("k34:yarikOyuncuItinceCevreOdulu", faller != null && envProbe.Indirect(fallerId) == 1 && envProbe.Kills(fallerId) == 0
+                    && envProbe.Credit(fallerId) == KillCreditKind.Environment && envProbe.Deaths(fallerId) == 1, envProbe.Row(fallerId));
+                // Oyuncuya ait olmayan darbe dusurduyse olum sahipsizdir: gecmis temas ya da nesnenin kendisi odul yazdirmaz.
+                {
+                    Vector2 strayEdge = AstralArenaData.ToGameplay(rift.center.x - rift.radius - 0.5f, rift.center.y);
+                    EnemyBase stray = SpawnDummy(strayEdge, "Enemy_Melee");
+                    yield return Seconds(0.3);
+                    int strayId = ThreatBridge.EntityId(stray), strayFalls = props.RiftFalls;
+                    if (stray != null)
+                    {
+                        Rigidbody2D strayBody = stray.GetComponent<Rigidbody2D>();
+                        if (strayBody != null) strayBody.position = strayEdge;
+                        stray.transform.position = strayEdge;
+                        yield return null;
+                        EnemyDamagePayload shove = EnemyDamagePayload.FromHealthDamage(1f, null);
+                        shove.stabilityDamage = 100000f;
+                        shove.hasExplicitStabilityDamage = true;
+                        shove.hitDirection = Vector2.right;
+                        stray.TakeDamage(shove);
+                        yield return Seconds(0.8);
+                    }
+                    yield return KoSettle();
+                    Check("k34:yarikSahipsizItmeOdulVermez", stray != null && props.RiftFalls == strayFalls + 1 && !stray.IsAlive
+                        && envProbe.Indirect(strayId) == 0 && envProbe.Kills(strayId) == 0 && envProbe.Deaths(strayId) == 1,
+                        "dusus " + (props.RiftFalls - strayFalls) + ", " + envProbe.Row(strayId));
+                }
+                Check("k34:cevreOlumuTekOdul", envProbe.MaxIndirect <= 1 && envProbe.DoublePaid == 0,
+                    "dusman basina en cok " + envProbe.MaxIndirect + " dolayli odul, cift odenen " + envProbe.DoublePaid);
+                envProbe.Dispose();
                 var catalog = AssetDatabase.LoadAssetAtPath<AstralArenaCatalog>(AstralArenaCatalog.AssetPath);
                 Check("yarikMuafiyet", catalog != null && catalog.rift.normalFalls && catalog.rift.eliteFalls && catalog.rift.eliteTeeterSeconds > 0f
                     && Living().Where(e => e.CombatClass == EnemyCombatClass.Boss || e.CombatClass == EnemyCombatClass.MiniBoss).All(e => !props.CanFall(e)),
@@ -3292,6 +3342,8 @@ public static partial class AstralGameplayPlaytest
             foreach (EnemyBase khOld in Living()) khOld.TakeDamage(100000f);
             yield return Seconds(0.5);
         }
+        // K08.1, K08.2, K34 (kullanici kararlari 2026-12-09): dolayli oldurme odulu, sahiplik, zincir, Ors Donusu duvari.
+        yield return OldurmeChecks(pc);
         Check("senaryoBitti", true);
     }
 

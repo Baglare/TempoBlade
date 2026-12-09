@@ -330,6 +330,8 @@ public sealed class SkillXpLedger
         kindCounts[fact.kind] = c + 1;
 
         int touched = 0;
+        // K08.2: dolayli oldurme XP tablosunda Kill satirlarini kullanir (ayni tutar, ayni kademe sarti; yeni satir yok).
+        CombatFactKind sourceKind = KillCreditRules.XpSourceKind(fact.kind);
 
         // ── oduller ──
         float qmul = xpRules.QualityMultiplier(fact.quality);
@@ -352,7 +354,7 @@ public sealed class SkillXpLedger
             for (int i = 0; i < xpRules.sources.Length; i++)
             {
                 SkillXpSource src = xpRules.sources[i];
-                if (src.kind != fact.kind || src.xp <= 0) continue;
+                if (src.kind != sourceKind || src.xp <= 0) continue;
                 if (tempoTier < src.minTier) continue;
                 if (!FormAllows(src.treeId, activeForm)) continue;
 
@@ -360,7 +362,7 @@ public sealed class SkillXpLedger
                 if (!exempt && fact.enemyId != 0) ordinal = OrdinalFor(fact);
                 float dim = Math.Min(exempt ? 1f : xpRules.DiminishFactor(ordinal), repFactor);
                 // V3 P7 yogunluk: kucultulen dalganin dusman basi olum odulu (oda toplami korunur).
-                float density = fact.kind == CombatFactKind.Kill && KillXpScale != null ? Math.Max(1f, KillXpScale(fact)) : 1f;
+                float density = sourceKind == CombatFactKind.Kill && KillXpScale != null ? Math.Max(1f, KillXpScale(fact)) : 1f;
                 int amount = (int)Math.Round(src.xp * qmul * dim * density, MidpointRounding.AwayFromZero);
                 if (amount < 1) amount = 1;
 

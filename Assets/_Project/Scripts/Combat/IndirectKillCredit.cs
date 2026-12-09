@@ -1,0 +1,190 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// Hasar yukunun sahibi (K34): sahiplik tek yerden okunur; ganimet (LootBehaviourTracker) ve dolayli oldurme odulu
+/// (IndirectKillCredit) ayni cevabi kullanir. Kural saf siniftadir (KillCreditRules.OwnerOf); burasi yalniz Unity
+/// nesnesinden "kaynak oyuncu mu / yoldas mi" bilgisini cikarir.
+/// </summary>
+public static class KillOwnership
+{
+    public static DamageOwner OwnerOf(EnemyDamagePayload payload)
+    {
+        bool playerSource = false;
+        switch (payload.damageSource)
+        {
+            case EnemyDamageSource.PlayerAttack:
+            case EnemyDamageSource.PlayerFinisher:
+            case EnemyDamageSource.ParryCounter:
+            case EnemyDamageSource.DashAttack:
+            case EnemyDamageSource.ProjectileDeflect:
+                playerSource = true;
+                break;
+        }
+        bool fromPlayer = false, fromCompanion = false;
+        GameObject src = payload.instigator;
+        if (payload.owner == DamageOwner.None && !playerSource && src != null)
+        {
+            fromPlayer = src.GetComponentInParent<PlayerCombat>() != null;
+            if (!fromPlayer) fromCompanion = src.GetComponentInParent<CompanionAgent>() != null;
+        }
+        return KillCreditRules.OwnerOf(payload.owner, playerSource, fromPlayer, fromCompanion);
+    }
+}
+
+/// <summary>
+/// Dolayli oldurme odulu (kaynak kod incelemesi K08.2 C ve K34 A; kullanici karari 2026-12-09). Oyuncuya yazilan ama
+/// oyuncunun kendi Kill olgusu olmayan olum (armagan, Onsezi, Nabiz, kit ve perk ikincil hasari; oyuncunun tetikledigi
+/// arena nesnesi; cagrilmis yoldas; Kill olgusu olmayan birincil yol: yansitilan mermi, form darbesi, ana darbenin
+/// armagan buyutmesi) CombatFactKind.IndirectKill olgusunu uretir. O olgu yalniz mevcut oldurme odullerini
+/// verir (TempoManager: Savunma Butcesi ilerlemesi; SkillXpLedger: oldurme XP'si, ayni tutar ve ayni kademe sarti); Kill
+/// olgusunu dinleyen perk ve armagan tetikleri onu GORMEZ.
+///
+/// Tekillik: olum aninda karar verilmez. Oyuncunun birincil darbesinin dinleyicisinde ikincil hasar oldurduyse o
+/// dusmanin Kill olgusu ayni cagri yigininda gelir; o zaman olum dogrudandir ve dolayli odul iptal olur. Kalanlar kare
+/// sonunda (LateUpdate) birer kez yayimlanir (IndirectKillLedger). Kok: olumu doguran olgunun koku (olgu islenirken
+/// geldiyse; XP defteri ayni kokte ayni agaca en yuksek odulu bir kez verir, yani tek oyuncu eyleminin zinciri oldurme
+/// XP'sini katlamaz); yoksa ayni kaynagin o karedeki ortak koku (KillCreditRules.FrameEventKey).
+///
+/// Sira: kare sonu yayimi diger LateUpdate'lerden sonra calisir (yurutme sirasi). Son dusmanda koşu bitisi ve ilk kayit
+/// olum cagrisinin icinde olur; odul ondan SONRA gelir (silahin kendi Kill olgusu da oyle), XP run sonu ekraninin
+/// kaydiyla diske girer. Olumden sonra, kare sonu gelmeden sahne degisirse bekleyen odul dusurulur (dusmanlar yok oldu).
+/// </summary>
+[DefaultExecutionOrder(10000)]
+public sealed class IndirectKillCredit : MonoBehaviour
+{
+    private static IndirectKillCredit runner;
+    private static readonly IndirectKillLedger ledger = new IndirectKillLedger();
+    private static readonly List<PendingIndirectKill> scratch = new List<PendingIndirectKill>();
+    private static PlayerCombat player;
+    private static readonly Dictionary<long, long> frameRoots = new Dictionary<long, long>();
+    private static int frameRootFrame = -1;
+    private static bool subscribed;
+
+    /// <summary>Test ve olcum: bu oturumda yayimlanan dolayli oldurme olgusu sayisi.</summary>
+    public static int Published { get; private set; }
+    /// <summary>Test ve olcum: Kill olgusu geldigi icin iptal edilen dolayli odul sayisi.</summary>
+    public static int CancelledByDirect { get; private set; }
+    /// <summary>Test ve olcum: son yayimlanan dolayli oldurmenin turu.</summary>
+    public static KillCreditKind LastCredit { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        Unsubscribe();
+        ledger.Reset();
+        scratch.Clear();
+        runner = null;
+        player = null;
+        frameRootFrame = -1;
+        frameRoots.Clear();
+        Published = 0;
+        CancelledByDirect = 0;
+        LastCredit = KillCreditKind.None;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Bootstrap()
+    {
+        Unsubscribe();
+        EnemyBase.OnAnyDamageResolved += HandleDamageResolved;
+        CombatCore.AddFactListener(HandleFact);
+        SceneManager.sceneLoaded += HandleSceneLoaded;
+        subscribed = true;
+        EnsureRunner();
+    }
+
+    private static void Unsubscribe()
+    {
+        EnemyBase.OnAnyDamageResolved -= HandleDamageResolved;
+        CombatCore.RemoveFactListener(HandleFact);
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+        subscribed = false;
+    }
+
+    private static void EnsureRunner()
+    {
+        if (runner != null || !Application.isPlaying) return;
+        var go = new GameObject("IndirectKillCredit") { hideFlags = HideFlags.HideInHierarchy };
+        DontDestroyOnLoad(go);
+        runner = go.AddComponent<IndirectKillCredit>();
+    }
+
+    private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode == LoadSceneMode.Additive) return;
+        // Eski sahnenin dusmanlari yok oldu: bekleyen odul verilmez (oda/kosu zaten kapandi), hafiza silinir.
+        ledger.Reset();
+        player = null;
+    }
+
+    private static bool PlayerAlive()
+    {
+        if (player == null) player = FindAnyObjectByType<PlayerCombat>();
+        return player != null && !player.IsDead;
+    }
+
+    private static void HandleDamageResolved(EnemyBase enemy, EnemyDamageResult result)
+    {
+        if (!subscribed || enemy == null || !result.killed || result.ignored) return;
+        KillCreditKind credit = KillCreditRules.CreditOf(KillOwnership.OwnerOf(result.payload), result.isSecondary);
+        if (!KillCreditRules.PendsKillReward(credit, PlayerAlive())) return;
+        ledger.Note(new PendingIndirectKill
+        {
+            enemyId = ThreatBridge.EntityId(enemy),
+            quality = ThreatBridge.QualityOf(enemy),
+            credit = credit,
+            rootId = CombatCore.Facts != null ? CombatCore.Facts.DispatchRoot : 0,
+            sourceId = ThreatBridge.EntityId(result.payload.instigator),
+            magnitude = result.healthDamageDealt,
+            subject = enemy
+        });
+        EnsureRunner();
+    }
+
+    private static void HandleFact(CombatFact f)
+    {
+        if (f.kind != CombatFactKind.Kill || !f.IsPrimary || f.enemyId == 0) return;
+        int before = ledger.PendingCount;
+        ledger.NoteDirectKill(f.enemyId);
+        if (ledger.PendingCount < before) CancelledByDirect++;
+    }
+
+    private void LateUpdate() { Flush(); }
+
+    /// <summary>Kare sonu: bekleyen dolayli olumleri birer kez yayimlar. Olu oyuncuya odul yazilmaz.</summary>
+    internal static void Flush()
+    {
+        if (ledger.PendingCount == 0 || CombatCore.Facts == null) return;
+        scratch.Clear();
+        ledger.Drain(scratch);
+        bool alive = PlayerAlive();
+        for (int i = 0; i < scratch.Count && alive; i++)
+        {
+            PendingIndirectKill k = scratch[i];
+            long root = k.rootId != 0 ? k.rootId : FrameRoot(k.sourceId, k.credit);
+            LastCredit = k.credit;
+            Published++;
+            CombatCore.Publish(CombatFactKind.IndirectKill, root, k.magnitude, 0, k.enemyId, k.quality, k.subject);
+        }
+        scratch.Clear();
+    }
+
+    /// <summary>Ayni karede ayni kaynagin kendi koku olmayan olumlerinin ortak koku (tek alan etkisi = tek olay).</summary>
+    private static long FrameRoot(int sourceId, KillCreditKind credit)
+    {
+        if (frameRootFrame != Time.frameCount)
+        {
+            frameRootFrame = Time.frameCount;
+            frameRoots.Clear();
+        }
+        long key = KillCreditRules.FrameEventKey(sourceId, credit);
+        if (!frameRoots.TryGetValue(key, out long root))
+        {
+            root = CombatCore.Facts.NewRoot();
+            frameRoots[key] = root;
+        }
+        return root;
+    }
+}

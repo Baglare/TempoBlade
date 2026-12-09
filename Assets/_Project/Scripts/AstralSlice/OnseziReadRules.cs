@@ -213,7 +213,7 @@ public enum EffectDamageId
     KumTasmasiCevre = 11,
 
     // Kizil Ors
-    /// <summary>Ors Donusu (2. damar): itilen dusman duvara carpti.</summary>
+    /// <summary>Ors Donusu (2. damar): itilen dusman duvara carpti (ikincil hasar + kisa sersemletme, OrsWallStun).</summary>
     OrsDonusuDuvar = 20,
     /// <summary>Kivilcim: kazanilan carpismanin 2 m'lik kivilcimi.</summary>
     Kivilcim = 21,
@@ -260,6 +260,25 @@ public static class EffectDamagePolicy
     /// yola alinan etki ayni payi acikca tasir: denge baskisi ayni kalir, yalniz kirilmayi ikincil hasar yapamaz.
     /// </summary>
     public const float ImplicitBalanceShare = 0.65f;
+
+    /// <summary>
+    /// Ors Donusu duvar carpmasinin sersemletmesi (sn; K08.1 C, 2026-12-09). Duvar hasari ikincil kalir; birincil yolda
+    /// gelen isabet sendelemesinin yerine acik, kisa bir sersemletme verilir. Olcu mevcut tepki surelerinden: isabet
+    /// sendelemesi 0,2 sn (agir darbe 0,28 sn) x denge carpani; ayni armaganin dusmana carpma sersemletmesi 0,8 sn;
+    /// Ikinci Golge 0,5 sn. 0,4 sn bunlarin arasindadir: agir isabet sendelemesinden uzun (duvar okunur), en kisa armagan
+    /// sersemletmesinden kisa. EnemyBase.Stun yolundan gider: 0,25 sn ustu gercek sersemlemedir (acik tehdidi kapatir),
+    /// 0,9 sn alti oldugu icin taahhut edilmis super zirhli hamle ve zirhli hazirlik onu reddeder, destek tamponu
+    /// kisaltabilir ya da yok sayabilir; calisan daha uzun sersemlemeyi kisaltmaz. Itilemeyen govde (Boss, MiniBoss:
+    /// EnemyKnockback onlari itmez) duvara carpmis sayilmaz ve sersemlemez.
+    /// ONERI: kesin denge degeri oynanis degerlendirmesinden sonra kullanici karariyla kesinlesir.
+    /// </summary>
+    public const float OrsWallStunSeconds = 0.4f;
+
+    /// <summary>Duvar carpmasi sersemletir mi: yalniz hasardan sag cikan ve gercekten itilebilen dusman.</summary>
+    public static float OrsWallStun(bool survived, bool immovable)
+    {
+        return survived && !immovable ? OrsWallStunSeconds : 0f;
+    }
 
     public static EffectDamageKind KindOf(EffectDamageId id)
     {

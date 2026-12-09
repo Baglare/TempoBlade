@@ -163,6 +163,11 @@ Dördüncü. "Kınına girmeyen bir hançer, ağlayan bir bebeğe bakar." Lilith
 Beşinci. "Sekiz ayın sayısı, dokuzuncunun sesi yok." Ayaz.
 Geriye bir dize kaldı. Son. Onu ben bulamam. Sen bulacaksın; ama beni son boss'a kadar götürmen lazım. Bir kez.
 
+# K43.2: beşinci dize görev sonundan SONRA geldiyse (Ozan son boss odasında zaten bulundu) bu hali oynar.
+[gumus dize-5-son]
+Beşinci. "Sekiz ayın sayısı, dokuzuncunun sesi yok." Ayaz.
+Geriye bir dize kalmıştı. Son. Onu ben bulamazdım; beni son boss'a götürdüğün gün sen buldun. Gel, söyleyeyim.
+
 [gumus sarkim-seni-gordu]
 Şarkı bitti, sen döndün, kılıç geçti. Şarkım seni gördü!
 Bu koruma değil, biliyorum. Ama hoşuma gitti.

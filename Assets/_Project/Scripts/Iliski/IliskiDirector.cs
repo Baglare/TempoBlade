@@ -120,6 +120,15 @@ public static class IliskiDirector
         return queued;
     }
 
+    /// <summary>
+    /// Dizenin Ozan gumusu. Son dize (5) gorev sonu yazildiktan sonra geldiyse "gumus:dize-5-son": ayni dize, gorevin
+    /// kalan adimini (son boss'a goturme) istemeyen kapanisla. Diger butun durumlarda "gumus:dize-N".
+    /// </summary>
+    public static string VerseScene(int verse, bool finalVerseReady)
+    {
+        return verse == IliskiRules.VerseCount && finalVerseReady ? "gumus:dize-5-son" : "gumus:dize-" + verse;
+    }
+
     /// <summary>Boss yenildi: Ozan'in dizesi geri gelir; o dizenin sahibi NPC'nin gumusu acilir.</summary>
     public static List<string> OnBossDefeated(IliskiSaveState all, string bossKey)
     {
@@ -127,10 +136,13 @@ public static class IliskiDirector
         int verse = IliskiRules.RecoverVerse(all, bossKey);
         if (verse <= 0) return queued;
         NpcBondState ozan = all.Get(NpcIds.Ozan);
-        Add(queued, ozan, "gumus:dize-" + verse);
+        // K43.2 (2026-12-09): besinci dize gorev sonundan SONRA geldiyse sahnenin gorev sirasina uyan hali oynar
+        // ("beni son boss'a gotur" istegi zaten yerine gelmistir). Ilk gecerli sonun kilidi degismez.
+        bool afterEnding = IliskiRules.FinalVerseReady(all);
+        Add(queued, ozan, VerseScene(verse, afterEnding));
         Add(queued, all.Get(VerseOwners[verse - 1]), "gumus:ozan-dizesi");
         // Besinci dize gorev sonundan sonra geldiyse son dize simdi hazir (K43.2: anahtar gorev sonunda yazilan).
-        if (IliskiRules.FinalVerseReady(all)) ozan.finaleReady = true;
+        if (afterEnding) ozan.finaleReady = true;
         return queued;
     }
 

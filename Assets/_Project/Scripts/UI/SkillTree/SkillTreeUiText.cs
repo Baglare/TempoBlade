@@ -200,6 +200,7 @@ public static class SkillTreeUiText
             case CombatFactKind.ClashEven: return "berabere Clash";
             case CombatFactKind.BloodAccept: return "kan kabulü";
             case CombatFactKind.Kill: return "öldürme";
+            case CombatFactKind.IndirectKill: return "dolaylı öldürme";
             case CombatFactKind.HitLanded: return "isabet";
             case CombatFactKind.TierUp: return "kademe yükselişi";
             default: return "savaş olayı";

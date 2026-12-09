@@ -15,7 +15,11 @@ using UnityEngine;
 ///   sersem). Bu sure icinde gelen ikinci bir birincil vurus (agir olmasi ya da yariga bakmasi gerekmez) onu dusurur;
 ///   gelmezse elit toparlanir ve yariktan geri itilir. Dusurmek kisa yol degil, kazanilan bir andir.
 ///   Dusen dusman normal olum yolundan olur (TakeSecondaryDamage -> Die: OnAnyEnemyKilled, RoomManager.OnEnemyDied,
-///   OnEnemyRewardDeath); ikincil hasar oldugu icin Tempo ve birincil odul yoktur. Yarik oyuncuya ve Dash'e kati engeldir,
+///   OnEnemyRewardDeath); ikincil hasar oldugu icin isabet/kirilma olgusu ve birincil odul yoktur.
+///   Sahiplik (K34 A): uc nesneyi de oyuncunun kendi eylemi tetikler (civiye savurus, kristale savurus, yariga iten
+///   birincil darbe); hasarin kaynagi nesnedir, sahibi oyuncudur (DamageOwner.PlayerEnvironment): bu hasarla olen dusman
+///   ganimet ve dolayli oldurme odulu verir. Yarikta sahiplik dususu baslatan darbeden okunur; oyuncuya ait olmayan bir
+///   darbe dusurduyse olum sahipsizdir. Gecmisteki bir oyuncu temasi buraya sayilmaz. Yarik oyuncuya ve Dash'e kati engeldir,
 ///   mermiye degil (ProjectilePassThrough).
 ///
 /// Kilic temasi oyuncunun savurus olayindan (PlayerCombat.OnAttackStarted: koken, yon, erisim, yay) okunur; nesneler
@@ -262,7 +266,7 @@ public class AstralArenaProps : MonoBehaviour
             EnemyBase enemy = buffer[i] != null ? buffer[i].GetComponentInParent<EnemyBase>() : null;
             if (enemy == null || !enemy.IsAlive || !done.Add(enemy)) continue;
             bool big = IsBig(enemy);
-            enemy.TakeSecondaryDamage(enemy.MaxHealth * (big ? SlabDamageBoss : SlabDamage), 0f, gameObject);
+            enemy.TakeSecondaryDamage(enemy.MaxHealth * (big ? SlabDamageBoss : SlabDamage), 0f, gameObject, DamageOwner.PlayerEnvironment);
             if (!big && enemy.IsAlive) enemy.Stun(SlabStun);
         }
         SupportPulseVisualUtility.SpawnPulse(p.data.point, 0.3f, radius * 1.2f, 0.32f, Violet);
@@ -314,7 +318,7 @@ public class AstralArenaProps : MonoBehaviour
             EnemyBase enemy = buffer[i] != null ? buffer[i].GetComponentInParent<EnemyBase>() : null;
             if (enemy == null || !enemy.IsAlive || !done.Add(enemy)) continue;
             bool big = IsBig(enemy);
-            enemy.TakeSecondaryDamage(enemy.MaxHealth * (big ? BurstDamageBoss : BurstDamage), 0f, gameObject);
+            enemy.TakeSecondaryDamage(enemy.MaxHealth * (big ? BurstDamageBoss : BurstDamage), 0f, gameObject, DamageOwner.PlayerEnvironment);
             Vector2 away = (Vector2)enemy.transform.position - p.data.point;
             if (enemy.IsAlive) EnemyKnockback.Push(enemy, away.sqrMagnitude > 0.0001f ? away : from, BurstPush, 0.14f);
         }
@@ -327,12 +331,14 @@ public class AstralArenaProps : MonoBehaviour
     {
         if (!isActiveAndEnabled || arena == null || arena.rifts == null || arena.rifts.Length == 0) return;
         if (enemy == null || !enemy.IsAlive || !CanFall(enemy) || result.ignored || result.payload.isSecondary || falling.Contains(enemy)) return;
+        // K34 A: dususun sahibi onu baslatan darbenin sahibidir (olay koku); nesne hasar kaynagi olarak kalir.
+        DamageOwner pusher = RiftOwner(KillOwnership.OwnerOf(result.payload));
         if (teetering.TryGetValue(enemy, out Teeter hold))
         {
             // Tutunan elite ikinci birincil vurus: dusurur. Ayni savurusun ilk isabetleri sayilmaz.
             if (Time.time - hold.start < TeeterGrace) return;
             teetering.Remove(enemy);
-            StartCoroutine(Fall(enemy, hold.rift));
+            StartCoroutine(Fall(enemy, hold.rift, pusher));
             return;
         }
         EnemyDamagePayload hit = result.payload;
@@ -349,12 +355,27 @@ public class AstralArenaProps : MonoBehaviour
             float edge = to.magnitude - rift.radius;
             if (edge > RiftEdge || Vector2.Dot(aim, to.normalized) < RiftAim) continue;
             if (Teeters(enemy)) StartTeeter(enemy, rift);
-            else StartCoroutine(Fall(enemy, rift));
+            else StartCoroutine(Fall(enemy, rift, pusher));
             return;
         }
     }
 
-    private System.Collections.IEnumerator Fall(EnemyBase enemy, AstralArenaData.Rift rift)
+    /// <summary>
+    /// Yariga dusurmenin sahibi: iten darbe oyuncununsa oyuncunun cevre oldurmesi, yoldasinsa yoldas destekli, degilse
+    /// sahipsiz (dusman ya da kaynaksiz darbe).
+    /// </summary>
+    public static DamageOwner RiftOwner(DamageOwner pusher)
+    {
+        switch (pusher)
+        {
+            case DamageOwner.Player:
+            case DamageOwner.PlayerEnvironment: return DamageOwner.PlayerEnvironment;
+            case DamageOwner.Companion: return DamageOwner.Companion;
+            default: return DamageOwner.None;
+        }
+    }
+
+    private System.Collections.IEnumerator Fall(EnemyBase enemy, AstralArenaData.Rift rift, DamageOwner owner)
     {
         falling.Add(enemy);
         RiftFalls++;
@@ -373,7 +394,7 @@ public class AstralArenaProps : MonoBehaviour
         if (enemy != null && enemy.IsAlive)
         {
             SupportPulseVisualUtility.SpawnPulse(enemy.transform.position, 0.2f, 1.6f, 0.3f, Violet);
-            enemy.TakeSecondaryDamage(enemy.CurrentHealth + enemy.MaxHealth, 0f, gameObject);
+            enemy.TakeSecondaryDamage(enemy.CurrentHealth + enemy.MaxHealth, 0f, gameObject, owner);
         }
         falling.Remove(enemy);
     }

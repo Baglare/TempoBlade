@@ -317,8 +317,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
     /// Ikincil hasar: silah kiti, yanki gibi yan etkiler. Saglik/dengesizlik dusurur, hasar sayisi gosterir, oldurebilir ve
     /// OnAnyDamageResolved yayinlar (isSecondary = true); ama dusman tepkisi tetiklemez (Duelist blogu, Dasher kacisi,
     /// Warden on cezasi, Boss gardi/adimi), mevcut saldiri/sersemlemeyi kesmez ve PlayerCombat.OnAttackHit yayinlamaz.
+    /// owner: hasarin sahibi kaynaktan farkliysa (oyuncunun tetikledigi arena nesnesi) acikca verilir (K34).
     /// </summary>
-    public void TakeSecondaryDamage(float healthDamage, float stabilityDamage = 0f, GameObject source = null)
+    public void TakeSecondaryDamage(float healthDamage, float stabilityDamage = 0f, GameObject source = null,
+        DamageOwner owner = DamageOwner.None)
     {
         if (hasDied)
             return;
@@ -335,6 +337,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, ICombatTarget
             damageSource = EnemyDamageSource.Skill,
             hitDirection = Vector2.zero,
             instigator = source,
+            owner = owner,
             isSecondary = true
         };
 

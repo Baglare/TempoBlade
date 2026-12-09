@@ -4,15 +4,18 @@
 `kaynak-kod-inceleme-2026-12-07.md` ve `-2-` … `-6-` belgelerindedir; kullanıcının beş turda verdiği kararlar
 `kaynak-kod-inceleme-acik-kararlar-2026-12-08.md` belgesindedir. Burada yalnız durum vardır.
 
-İki tur ve bir ek karar yapıldı:
+Üç tur ve bir ek karar yapıldı:
 
 1. **Düzeltme turu** (`8c7ed331` ve öncesi): kullanıcı kararı gerektirmeyen bulgular kodda düzeltildi.
 2. **Karar turu** (`8c7ed331` sonrası, bu belgenin güncellendiği tur): beş turda onaylanan kararlar uygulandı,
    önceki turun açık bıraktığı Unity doğrulaması yapıldı.
 3. **K05 ek kararı** (2026-12-09, `3540ce10` sonrası): karar turunun açık bıraktığı "okuma ödülleri" sorusuna
    kullanıcı A dedi; Önsezi okuma kuralları ayardan bağımsız oldu, ayar yalnız hayalet çizimini gizliyor.
+4. **Son kararlar turu** (2026-12-09, `e5d9f9a7` sonrası): K08.1, K08.2 ve K34 kararları uygulandı, K60 Mühürlü
+   eşiği doğrulandı, K43.2 diyalog sırası düzeltildi. Ayrıntı hemen aşağıdaki "Son kararlar turu" bölümünde;
+   eski bölümlerdeki K08, K34, K43.2 ve K60 satırları o turun durumunu gösterir.
 
-Sınırlar iki turda da aynı: yeni mekanik yok, geniş refactoring yok, sayısal denge değişikliği yok, dar ve
+Sınırlar bütün turlarda aynı: yeni mekanik yok, geniş refactoring yok, sayısal denge değişikliği yok, dar ve
 davranışı koruyan düzeltmeler. Kararın açık bıraktığı noktalar kodlanmadı; "Yeni karar ya da onay bekleyenler"
 bölümünde durur.
 
@@ -21,8 +24,163 @@ bölümünde durur.
 - **Kod**: değişiklik depoda.
 - **Harness**: Unity'siz saf mantık testi (`Tools/OmurgaHarness`, `Tools/OverhaulHarness`).
 - **Unity**: izole Unity kopyasında, batchmode Play Mode senaryosunda (`AstralGameplayPlaytest`) otomatik denetim.
-- **Manuel kabul**: insan gözüyle oynayarak onay. **Bu turda hiçbir madde için yapılmadı**; aşağıdaki
+- **Manuel kabul**: insan gözüyle oynayarak onay. **Hiçbir turda, hiçbir madde için yapılmadı**; aşağıdaki
   "Manuel kabulde bakılacaklar" listesi kullanıcıdadır.
+
+## Son kararlar turu (2026-12-09)
+
+Kaynak: `kaynak-kod-inceleme-son-kararlar-2026-12-09.md` (`e5d9f9a7`). Kapsam: K08.1, K08.2, K34, K60 doğrulaması,
+K43.2 diyalog sırası. K35, K20, K22 ve Developer Mode'un geri kalanı açılmadı. Yeni mekanik, geniş refactoring ve
+onaysız denge değişikliği yok; tek yeni sayı K08.1'in sersemletme süresidir ve **öneridir**.
+
+| Bulgu | Karar | Ne yapıldı | Kod | Harness | Unity | Manuel kabul |
+|---|---|---|---|---|---|---|
+| K08.1 | Duvar ikincil hasar kalır, kısa ve açık tanımlı sersemletme eklenir | Duvar hasarı ikincil yolda (`TakeSecondaryDamage`) kaldı. Ardından `EnemyBase.Stun(0,4 sn)` (`EffectDamagePolicy.OrsWallStunSeconds`). Yalnız duvara çarpıp sağ kalan ve itilebilen düşmana: Boss ve MiniBoss itilmediği için sersemlemez. Yeni saldırı, kırılma olgusu ya da ödül yok. Katalog metnine "ve kısa süre sersemler" eklendi. | Tamam | Var | `-tbMuhur`: `kOrs:*` geçti | Bekliyor (süre ve his) |
+| K08.2 | Oyuncuya ait dolaylı öldürme mevcut öldürme XP'sini ve Tempo ödülünü verir; tetikler ayrı | Yeni birincil olgu `IndirectKill`. Yalnız iki abone katılır: `TempoManager` (öldürmeyle aynı Savunma Bütçesi ilerlemesi) ve `SkillXpLedger` (öldürmenin XP satırları, aynı tutar, aynı T2 koşulu, aynı yoğunluk ölçeği). `Kill` dinleyen perk ve armağanlar (Son Söz, Ufuk, O04 ve ötekiler) bu olguyu görmez. Her ölüm bir kez çözülür (`IndirectKillLedger`). Altın ve ganimet yolu aynı. | Tamam | Var | `-tbMuhur`: `kOldurme:*` geçti | Bekliyor |
+| K34 | Oyuncu, çevre ve yoldaş sahipliği | Sahiplik tek yerden okunur (`KillOwnership.OwnerOf`); ödül (`KillCreditRules.PendsKillReward`) ve tetik yetkisi (`AuthorizesKillTriggers`) ayrı kurallardır. Tablo aşağıda. | Tamam | Var | `-tbOdalar`, `-tbIliski`, `-tbKosu`: `k34:*` geçti | Bekliyor |
+| K60 | Eşikler başlangıç değeri; Mühürlü 0 ayrıca doğrulanır | Kod değişmedi. Mühürlü 0 "bilgi anı"dır: boş kayıtta, gerçek olgulardan sonra ve sayaç elle doldurulmuş kayıtta bile "öğrenildi" olmaz, an sessizce kapanmaz; durum satırı öğrenme taşımaz. Öteki bütün eşikler pozitiftir. Pedia "Dene" öğrenilmiş saymaz (önceki turdan). | Değişmedi | Var (`KararSonMuhurluEsik`) | `-tbDonanSaniye`: `ds:k60:*` geçti | Bekliyor |
+| K43.2 | İlk geçerli son kalır; beşinci dize sonradan gelirse metin görev sırasına uyar | `IliskiDirector.VerseScene`: görev sonu yazılmışken gelen beşinci dize `gumus:dize-5` yerine `gumus:dize-5-son` sahnesini sıraya koyar (Ozan artık yapılmış işi yeniden istemez). İlk sonun kilidi, `finaleReady` ve öteki dizeler aynı. | Tamam | Var (`KararSonDizeSirasi`, K43.2 B) | `-tbIliski`: `k43_2:*` geçti | Bekliyor (metin) |
+
+### K08.1: süre önerisinin dayanağı
+
+Mevcut tepki süreleri: isabet sendelemesi 0,2 sn (kritikte 0,28 sn); 0,25 sn ve üstü sersemletme düşmanın açık
+tehdidini düşürür; öteki armağan sersemletmeleri 0,5 ve 0,8 sn; levha 1,4 sn; taahhütlü süper zırhlı hamle 0,9 sn
+altını reddeder. **Öneri 0,4 sn:** eski birincil yolun sendelemesinden (0,2–0,28) uzun, yani eskisinden zayıf değil;
+en kısa armağan sersemletmesinden (0,5) kısa, yani savunmadan gelen bir ödül saldırı armağanını geçmiyor; 0,9 sn
+eşiğinin altında, yani taahhütlü ağır hamle bölünmüyor. Destek büyüsünün kısaltması ve süren daha uzun
+sersemletmeyi kısaltmama kuralı `EnemyBase.Stun` içinde aynen geçerli.
+
+Ölçüm (`-tbMuhur`): duvara itilen düşman can 100 → 78, ikincil vuruş 1, birincil 0, kırılma olgusu yok, tek
+sersemletme 0,40 sn; açık alanda (2,5 m itilen) sersemletme yok. Süper zırh reddi yalnız kural düzeyinde
+denetlendi (Play Mode'da taahhütlü hamle anına denk getirilmedi).
+
+Bilinen eski davranış (dokunulmadı): Boss ve MiniBoss itilmediği için "duvar" dalına her zaman girer ve duvar
+hasarını alır. Sersemletme onlara bilerek verilmedi; hasarın kendisi ayrı karar ister.
+
+### K08.2 ve K34: sahiplik, ödül, tetik
+
+| Ölümün kaynağı | Sahip | Öldürme XP'si ve Bütçe ilerlemesi | Öldürme tetikleri (Son Söz, Ufuk, O04…) | Ganimet "dokunuldu" |
+|---|---|---|---|---|
+| Oyuncunun silah darbesi, bitirici | Oyuncu | `Kill` olgusu (değişmedi) | Evet (değişmedi) | Evet |
+| Oyuncunun `Kill` olgusu yayımlamayan birincil darbesi (yansıtılan mermi, form darbesi, ana darbenin eki) | Oyuncu | `IndirectKill` (yeni) | Hayır | Evet |
+| Armağan, Önsezi dalgası, Nabız, silah kiti, perk ikincil hasarı | Oyuncu | `IndirectKill` (yeni) | Hayır | Evet |
+| Levha, kristal (oyuncunun saldırısı tetikler) | Oyuncunun çevre hasarı; hasar kaynağı nesne | `IndirectKill` (yeni) | Hayır | Evet (yeni) |
+| Yarık: düşüşü başlatan darbe oyuncunun | Oyuncunun çevre hasarı | `IndirectKill` (yeni) | Hayır | Evet (yeni) |
+| Yarık: düşüşü başlatan darbe yoldaşın | Yoldaş destekli | `IndirectKill` (yeni) | Hayır | Evet (yeni) |
+| Yarık: düşüşü başlatan darbe başka düşmanın ya da kaynaksız | Yok | Yok | Hayır | Hayır |
+| Çağrılmış yoldaşın öldürmesi | Yoldaş destekli | `IndirectKill` (yeni) | Hayır | Evet (yeni) |
+| Düşmanın kendi patlaması, bağ kopması, düşmandan düşmana hasar, kaynaksız hasar | Yok | Yok | Hayır | Hayır |
+
+Akış: öldürücü hasar çözülünce (`EnemyBase.OnAnyDamageResolved`) sahibi olan ölüm deftere "bekliyor" yazılır.
+Aynı düşman için silahın `Kill` olgusu gelirse bekleyen kayıt silinir (ödülü o olgu verir). Kalanlar kare sonunda
+(`IndirectKillCredit.LateUpdate`, öteki `LateUpdate`'lerden sonra) birer `IndirectKill` olgusu olur. Oyuncu ölüyse
+ödül yazılmaz. Dolaylı hasar saldırı, isabet, kombo, savunma başarısı ya da kırılma olgusu üretmez (ölçüldü).
+
+Olay kökü (XP defteri aynı kökte aynı ağaca en yüksek ödülü bir kez verir): ölüm bir olgu işlenirken geldiyse o
+olgunun kökü; yoksa aynı kaynağın o karedeki ortak kökü. Sonuç: tek alan etkisi üç düşmanı öldürürse öldürme XP'si
+bir kez gelir (çoklu öldüren savuruşla aynı kural); aynı karede ayrı kaynaklar (yoldaş ve levha) birbirinin
+ödülünü ezmez. Bütçe ilerlemesi her ölüm için ayrıdır (çoklu öldüren savuruşta da öyle).
+
+Koşunun son düşmanı: koşu bitişi ve ilk kayıt ölüm çağrısının içinde olur; öldürme ödülü ondan sonra gelir
+(silahın `Kill` olgusu da öyleydi). XP koşu sonu ekranının kaydıyla diske girer (bellek = disk ölçüldü). Rapor
+bitişte kurulduğu için bu XP kayda giriyor ama ekranda görünmüyordu; rapor ekranı açılırken XP bölümünü yeniler
+(`RunReportCollector.RefreshXp`). Bu düzeltme silah öldürmesindeki aynı eksikliği de kapatır.
+
+Yoldaş: ödül, öldürme XP'si ve Bütçe ilerlemesiyle sınırlı. Oyuncunun yapmadığı Parry, Ölçü ya da silah saldırısı
+için olgu ve XP çıkmaz. `CompanionField` içindeki ortak / çalınan öldürme ayrımına dokunulmadı.
+
+Ganimet (`LootBehaviourTracker`): "dokunuldu" bayrağı aynı sahiplik cevabından okunur; atılış, vurgu, karşılık ve
+infaz bayrakları yalnız oyuncunun kendi birincil darbesinden gelir.
+
+### Belirsiz kalan sahiplik ve XP kuralları (uygulayanın yorumu, onay ister)
+
+1. **`Kill` olgusu olmayan birincil oyuncu darbeleri.** Yansıtılan mermi, form darbesi ve ana darbenin ekiyle gelen
+   ölüm eskiden öldürme ödülü vermiyordu; karar "oyuncuya ait dolaylı hasar" dediği için bunlar da ödüllendirildi.
+   Tetik yetkisi verilmedi.
+2. **Yoldaşın payı.** Karar oran vermediği için keyfi oran konmadı: yoldaşın öldürmesi tam öldürme XP'si (T2 ve
+   üstünde) ve tam Bütçe ilerlemesi verir. Azaltılmış pay istenirse yeni değer gerekir.
+3. **Tek olay, tek XP.** Bir armağan patlamasının aynı karede öldürdüğü düşmanlar öldürme XP'sini bir kez verir.
+   Ölüm başına XP istenirse kural değişmeli.
+4. **Tetiklenmeyenler.** Dolaylı öldürme şunları çalıştırmaz: Son Söz, Ufuk, O04 öldürme Tempo'su, kenar ve gard
+   perk'lerinin öldürme kancaları, öldürme darbe hissi, Clash momentumunun öldürmede silinmesi. Son Söz'ün 3. damar
+   zinciri kendi derinlik sınırıyla sürer (ölçüldü: üç ölüm, patlama üç kez, yeniden tetikleme yok).
+5. **Geçmiş temas.** Yarıkta yalnız düşüşü başlatan darbenin sahibi sayılır. Ganimetteki "bir kez dokunulan düşman
+   dokunulmuş kalır" kuralı eskisi gibidir: oyuncunun vurup başka düşmanın öldürdüğü düşman ganimet verir, XP vermez.
+6. **Sahne değişimi.** Ölümden sonra kare bitmeden sahne değişirse bekleyen ödül düşer. Oyunda bu yol yok (kapıdan
+   geçiş ayrı karededir); denetlenmedi.
+7. **Hub.** Eğitim alanındaki ölümler eskisi gibi kalıcı XP vermez.
+
+### Bu turda oyuncuya görünen yeni metinler (onay ister)
+
+- Mühür kataloğu, Örs Dönüşü 2. damar: "İtilen düşman duvara çarparsa temel vuruşunun 1,5 katı hasar alır ve kısa
+  süre sersemler."
+- Ozan, `gumus:dize-5-son`: "Beşinci. "Sekiz ayın sayısı, dokuzuncunun sesi yok." Ayaz." / "Geriye bir dize
+  kalmıştı. Son. Onu ben bulamazdım; beni son boss'a götürdüğün gün sen buldun. Gel, söyleyeyim."
+- Koşu sonu raporu: "Dolaylı öldürme" satırı (yalnız sayı sıfırdan büyükse) ve XP kaynağı adı.
+
+Eski kayıt notu: `ozanReachedFinal` hakkı olup yeni anahtarı olmayan kayıtta beşinci dize eski metinle gelir.
+
+### Doğrulama (son kararlar turu)
+
+- `bash Tools/compile-check.sh`: Assembly-CSharp 0 hata, Assembly-CSharp-Editor 0 hata.
+- `bash Tools/OmurgaHarness/run.sh`: PASS=2399 FAIL=0 (önceki tur 2366). Yeni: `KararSonMuhurluEsik`, `KararSonDizeSirasi`.
+- `bash Tools/OverhaulHarness/run.sh`: PASS=5590 FAIL=0 (önceki tur 5501). Yeni: `KararOldurmeTests.cs` (sahiplik, ödül
+  ve tetik ayrımı, tek çözüm defteri, XP tutarı ve T2 koşulu, aynı kökte katlanmama, `Kill` + `IndirectKill` aynı
+  kökte tek ödül, yoğunluk ölçeği, rapor sayaçları, olay kökü, Örs sersemletme kuralı).
+- Unity 6000.6.5f1, izole kopya, batchmode Play Mode, kayıt klasörü `TempoBlade_AstralTest`. **Hepsi bu turun son
+  koduyla, boş makinede yeniden koşuldu** (taşınan kanıt yok):
+
+  | Senaryo | Denetim | Sonuç |
+  |---|---|---|
+  | `-tbMuhur` (dolaylı ölüm, tek çözüm, sahipsiz ölüm, Son Söz zinciri, Örs duvarı) | 81 | hepsi geçti |
+  | `-tbOdalar` (levha, kristal, yarık: çevre sahipliği) | 223 | hepsi geçti |
+  | `-tbIliski` (yoldaş vuruşu ve öldürmesi, K43.2) | 164 | hepsi geçti (aşağıdaki nota bak) |
+  | `-tbKosu` (son düşmanın ödül, kayıt ve rapor sırası) | 173 | hepsi geçti |
+  | `-tbOnsezi` | 54 | hepsi geçti |
+  | `-tbDonanSaniye` (K60) | 74 | hepsi geçti |
+  | Geniş gerileme: oyun 71, Örs mühür 52, boss'lar 133, menüler 133, hub 72, pedia 66 | 527 | hepsi geçti |
+
+  Yeni denetimler: `kOldurme:*` (13), `kOrs:*` (3), `k34:levhaOyuncununCevreHasari`, `k34:yarikOyuncuItinceCevreOdulu`,
+  `k34:yarikSahipsizItmeOdulVermez`, `k34:cevreOlumuTekOdul`, `k34:yoldasVurusuSahiplikVerir`,
+  `k34:yoldasOldurmesiOyuncuOdulu`, `k34:sonDusmanOdulBitistenSonraTekKez`, `k34:sonDusmanXpBitistenSonraGeldi`,
+  `k34:sonDusmanXpKayitta`, `k34:sonDusmanOduluRaporEkraninda`.
+
+  Ölçülen örnekler: dolaylı ölüm `Kill` 0, `IndirectKill` 1, Overdrive +10 XP (silah öldürmesiyle aynı), Bütçe
+  0,00 → 7,20; silah darbesiyle ölen düşman yalnız `Kill` alır (bekleyen kayıt iptal 1); sahipsiz ölüm 0 olgu;
+  Son Söz zinciri üç ölüm, patlama 3, komşular birer `IndirectKill`, toplam +20 XP; yoldaşın öldürdüğü düşman
+  `IndirectKill` 1 (yoldaş destekli), `Kill` 0; koşunun son düşmanları ödülü bitişten sonra birer kez aldı, XP
+  bellek 38 = disk 38, rapor ekranında "Dolaylı öldürme" satırı var.
+
+  Koşu notları: (1) İlk yazımda iki denetim kaldı, nedeni oyun değil denetimdi: zincir testinde komşular tek vuruşla
+  1 cana inmiyordu (düşmanın hasar şekillendirmesi), yoldaş testinde bitirme vuruşu hedefi öldürmüyordu. İkisi de
+  hedefi sahipsiz hasarla 2 canın altına indirecek biçimde düzeltildi. (2) Tam turda `-tbIliski` içindeki eski
+  `elyraBicak` denetimi bir kez kaldı (atış animasyonun bırakma anına bağlı, denetimin kendi notuna göre yüke
+  duyarlı; bu turun koduyla ilgisi yok); hemen ardından tek başına yeniden koşuda 164/164 geçti. Tablodaki sayı
+  o koşudandır. (3) Boss senaryosu ara koşuda 140, son koşuda 133 denetim üretti (koşullu denetimler); ikisinde
+  de kalan yok.
+- Gerçek oyuncu kaydı: on üç koşunun her birinden önce ve sonra `Belgelerim/TempoBlade`, `Belgelerim/TempoBlade_Izole`
+  ve ayarlar karşılaştırıldı: hepsinde 8/8 "aynı", "değişti" yok.
+- Build ve smoke (izole kopya, ürün ve kayıt adı `TempoBlade_Studio`, ayrı Windows masaüstü): test build'i
+  (`-tbTestBuild`) bu turun koduyla yeniden derlendi, build sonucu `"smoke":true`; `-tbSmoke` 0 koduyla çıktı,
+  `ok=True`, `kayitYalitimi=True`, `gercekKayit=degismedi`, `hata=0`; öncesi ve sonrası gerçek kayıt klasörlerinin
+  içerik özeti aynı. **Taşınan kanıt:** yayın build'inde yoklamanın çalışmaması (K51) `3540ce10` kodundandır; bu
+  tur K51 koduna dokunmadı, yayın build'i yeniden alınmadı.
+- Yapılmayanlar: manuel (insan gözüyle) kabul; süper zırhlı taahhütlü hamle anında duvar sersemletmesinin Play Mode
+  ölçümü; ölümle aynı karede sahne değişimi.
+
+### Bağımsız ikinci inceleme (Gemini Neon, salt okunur)
+
+Çalışma zamanı kodunun yaması (16 dosya, kişisel veri yok) plan kipinde ve sandbox'ta incelendi. Altı bulgu geldi;
+her biri koda karşı denetlendi.
+
+| Bulgu | Sonuç |
+|---|---|
+| Son düşmanın ödülü koşu bitişinden sonra geliyor; kayıt ve rapor kaçırır (kritik) | **Kısmen doğrulandı.** Kayıt kaçmıyor (bellek = disk ölçüldü). Rapor ekranı kaçırıyordu: düzeltildi (`RefreshXp`), denetim eklendi (`k34:sonDusmanOduluRaporEkraninda`). Yürütme sırası eklendi. |
+| Yoldaşın yarığa düşürdüğü düşman sahipsiz kalıyor (orta) | **Doğrulandı, düzeltildi** (`RiftOwner`). |
+| Aynı karede ayrı kaynakların ölümleri tek kökte birleşip XP'yi eziyor (orta) | **Doğrulandı, düzeltildi** (`KillCreditRules.FrameEventKey`: kaynak + tür). |
+| Olgu veri yolu yokken boşaltma `null` hatası verir (düşük) | **Doğrulandı, düzeltildi** (erken dönüş). |
+| `ozan.txt` içindeki `#` satırı oyuncuya gösterilebilir (şüphe) | **Çürütüldü.** `DialogueBook` `#` satırlarını atlar; öteki diyalog dosyalarında da var. |
+| XP sıra ve yoğunluk yardımcıları `Kill` varsayabilir (şüphe) | **Çürütüldü.** Yardımcılar türe bakmıyor; yoğunluk ölçeği düşmandan okunuyor. |
 
 ## Doğrulama (karar turu sonu)
 
@@ -114,14 +272,14 @@ Reddedilenler (gerekçe):
 | K35 | D: özel görev odası | **Uygulanmadı, açık.** Oda, mimari, erişim, karşılaşma ve rota entegrasyonu ayrı tasarım işi; mevcut odaya geçici bağlama yapılmadı. Görev hâlâ tetiklenmiyor. | Açık | — | — | — |
 | K42 | B: romantik ayrılık sayacı ayrı | `romanceGrudgeCount` yalnız romantizm sürerken başlayan kırgınlıkta artar; ayrılık bu sayaçla. Önceki kırgınlıklar anı olarak durur. Eski kayıt (şema 1) bir kez, anı günlerinden kanıtlanabilen kadarıyla göçer; bitmiş romantizm geri açılmaz. | Tamam | Var | `-tbIliski`: `k42:*` geçti | Bekliyor |
 | K43 | B: Ozan son boss odasında olmalı | Görev koşulu "koşuda bir kez çağrıldı" yerine "son boss odasında yoldaştı ve koşu geçerli sonla bitti". Bir odalık çağrı sistemi aynı. | Tamam | Var | `-tbIliski`: `k43:*` geçti | Bekliyor |
-| K43.2 | B: ilk geçerli görev sonu kalıcı | `finalVerse` ilk geçerli görev sonunda bir kez yazılır; sonraki sonlar değiştirmez, son görülme kaydı sürer. Beşinci dize sonradan gelirse final hazırlanır. Eski `ozanReachedFinal` hakkı korunur. | Tamam | Var | `-tbIliski`: `k43_2:*` geçti | Bekliyor |
+| K43.2 | B: ilk geçerli görev sonu kalıcı | `finalVerse` ilk geçerli görev sonunda bir kez yazılır; sonraki sonlar değiştirmez, son görülme kaydı sürer. Beşinci dize sonradan gelirse final hazırlanır (metin sırası: son kararlar turu). Eski `ozanReachedFinal` hakkı korunur. | Tamam | Var | `-tbIliski`: `k43_2:*` geçti | Bekliyor |
 | K51 | C: smoke test altyapısında, yayından ayrı | `PlayerBuildSmoke` yalnız editör, development ve `TB_SMOKE` tanımlı build'de derlenir. Build aracı tanımı yalnız `-tbTestBuild` ile verir; kalıcı tanım listesinde `TB_SMOKE` varsa yayın build'i reddedilir. Sandbox, parmak izi ve çıkış kodu sözleşmesi aynı. Developer Mode'un geri kalanı geliştirilmedi. | Tamam | Var | Build + smoke: yukarıda | Gerekmez |
 | K59 | C: elle ilerleme varsayılan, otomatik isteğe bağlı | İlk bilinçli basış yazıyı tamamlar, ayrı ikinci basış kapatır; an açılırken basılı tuş ve 0,35 sn içindeki taşan basışlar sayılmaz. Ayarlar'da "Donan saniye ilerlemesi: Elle / Otomatik". Otomatikte süre eski süredir. "Yeniden göster" duruyor. | Tamam | Var | `-tbDonanSaniye`: `ds:elle:*`, `ds:otomatik:*` geçti | Bekliyor (his) |
-| K60 | C: karşılaşıldı / gösterildi / öğrenildi ayrı | Öğrenme, o anın tehdidine dövüşte verilen doğru karşılığın sayısına bağlı; öldürme sayısı kuralı kalktı. Pedia'da anın durumu satır olarak görünür. **Eşikler öneridir, onay bekliyor (aşağıda).** | Tamam | Var | `-tbDonanSaniye`: `ds:k60:*` geçti | Bekliyor |
+| K60 | C: karşılaşıldı / gösterildi / öğrenildi ayrı | Öğrenme, o anın tehdidine dövüşte verilen doğru karşılığın sayısına bağlı; öldürme sayısı kuralı kalktı. Pedia'da anın durumu satır olarak görünür. Eşikler başlangıç değeri olarak kabul edildi; Mühürlü 0 son kararlar turunda doğrulandı. | Tamam | Var | `-tbDonanSaniye`: `ds:k60:*` geçti | Bekliyor |
 | K04 (teknik) | Hazırlıkta çalışan armağanlar | `SealBoonBehaviour` savuruş kaydını hazırlıkta alır, taahhütte (`AttackStarted`) işler, `AttackCancelled` gelince düşürür. İkinci Gölge iptal edilen hazırlıkta vurmaz; kombo adımı ve savuruş anı iptalde yazılmaz. | Tamam | Var | `-tbMuhur`: `kHasar:golge*` geçti | Bekliyor |
 | K09 (teknik) | İleri sürüm kaydı silinmez | `DeleteSave` yazma ile aynı korumadan geçer, sonucu `bool` döner. | Tamam | Var | — (çağıranı yok) | Gerekmez |
 | K10, K31, K40 (teknik) | Bitiş sırası doğrulaması | K10/K31: kod değişikliği gerekmedi; son düşmanın altını bitişle yatıyor, geç çözülen eşya ikinci `EndRun` ile tam bir kez giriyor. K40: son panelsiz koşu sonunda oda kapanışının bağ ve deneyimi de kaydedilir (kanıtlı eksik, düzeltildi). | Tamam | Var | `-tbKosu`: `k10*`, `k31*`; `-tbIliski`: `kararlar:*` geçti | Bekliyor |
-| K34 | (K08 içinde) sahiplik | Armağan ve dalga hasarının kaynağı artık oyuncu: yalnız bu hasarla ölen düşman da oyuncunun dokunduğu düşman sayılır, ganimet düşürür. | Tamam | Var | `kHasar:*SahiplikVerir` geçti | Bekliyor |
+| K34 | (K08 içinde) sahiplik | Armağan ve dalga hasarının kaynağı artık oyuncu: yalnız bu hasarla ölen düşman da oyuncunun dokunduğu düşman sayılır, ganimet düşürür. Çevre ve yoldaş sahipliği ile ödül: son kararlar turu. | Tamam | Var | `kHasar:*SahiplikVerir` geçti | Bekliyor |
 | K32, K41, K55, K56 | Karar: değişiklik yok | K32 eski istatistiklere göç yok; K41 kanıtsız anı onarımı yok; K55 yerel çözünürlük; K56 çakışmada ret. | — | — | K55/K56: `acik7:*` | — |
 | `.meta` | Üç eksik dosya | Unity'nin ürettiği `.meta` dosyaları izole kopyadan alınıp commit edildi; bu turda eklenen yeni dosyanın `.meta`'sı da. | Tamam | — | — | — |
 
@@ -139,7 +297,7 @@ yolun örtük payıyla aynıdır (can × 0,65; mevcut değer). İki yolda da kay
 | Önsezi okuma vuruşu (yakın ve menzilli) | Görülen saldırıyı kesme; aynı hedefe ek hasar | birincil (değişmedi) | Oyuncu isabeti | Birincil; açık sersemletme duruyor | Değişmedi |
 | Kum Taşması, hedef | Bitiricinin ana darbesine ek | birincil; kaynak artık oyuncu | Bitirici olgusu | Birincil | Değişmedi |
 | Kum Taşması, çevre (1. damar) | 2,5 m içine kumun yarısı | birincil → ikincil | Bitirici | Kırmaz | Çevreden kırılma olgusu yok |
-| Örs Dönüşü, duvar (2. damar) | İtilen düşman duvara çarpınca 1,5× | birincil → ikincil | Perfect Parry'den 0,28 sn sonra | Kırmaz; isabet sendelemesi kalktı | Savunmadan kırılma zinciri kapandı |
+| Örs Dönüşü, duvar (2. damar) | İtilen düşman duvara çarpınca 1,5× | birincil → ikincil | Perfect Parry'den 0,28 sn sonra | Kırmaz; isabet sendelemesi kalktı, yerine açık 0,4 sn sersemletme (K08.1, öneri) | Savunmadan kırılma zinciri kapandı |
 | Kıvılcım | Kazanılan çarpışmada 2 m alan | birincil → ikincil | Clash kazanımı | Kırmaz, tepki yok | Savunma ürünü kendini beslemez |
 | Sert Adım | Dash sonu sarsıntı | birincil → ikincil | Dash bitişi | Kırmaz; 2. damardaki açık sersemletme duruyor | Dash saldırı sayılmaz |
 | Gecikmiş Ses (hedef ve çevre) | 0,5 sn sonra yankı | birincil → ikincil | Kombonun ilk isabeti (taahhütlü) | Kırmaz | Yankı yeni saldırı üretmez |
@@ -160,25 +318,29 @@ hasar vermeyen armağan etkileri (Ağır Ağız'ın gard kırma bayrağı, açı
 
 **Karar gerekenler**
 
-1. **K08, Örs Dönüşü duvarı.** Birincil yolda isabet sendelemesi veriyordu, ikincil yolda vermiyor; katalog metni
+1. **K08, Örs Dönüşü duvarı (karar verildi: K08.1, yukarıda).** Birincil yolda isabet sendelemesi veriyordu, ikincil yolda vermiyor; katalog metni
    yalnız "hasar alır" diyor. (a) ikincil kalsın (uygulanan); (b) birincile dönsün; (c) ikincil kalsın, açık kısa bir
    sersemletme eklensin (yeni değer ister).
-2. **K08/K34, öldürme olgusu.** Armağan ya da dalga hasarıyla ölen düşman için öldürme olgusu yok (yalnız
+2. **K08/K34, öldürme olgusu (karar verildi: K08.2, yukarıda).** Armağan ya da dalga hasarıyla ölen düşman için öldürme olgusu yok (yalnız
    `PlayerCombat` yayımlıyor): öldürme XP'si, öldürme Tempo'su ve Son Söz tetiği çıkmıyor. Eskiden de böyleydi,
    değiştirilmedi. Altın ve ganimet veriliyor.
-3. **K34, arena nesneleri.** `AstralArenaProps` hasarının kaynağı nesnenin kendisi; yalnız onunla ölen düşman ganimet
+3. **K34, arena nesneleri (karar verildi: K34, yukarıda).** `AstralArenaProps` hasarının kaynağı nesnenin kendisi; yalnız onunla ölen düşman ganimet
    vermez. Çevre ve yoldaş sahipliği politikası açık.
 4. **K35.** Özel görev odasının tasarımı (yukarıda).
 
 **Onay bekleyen değerler ve kurallar**
 
-- K60 öğrenme eşikleri (doğru karşılık sayısı): Er 3; Atılgan, Büyücü, Kor, Kızıl, Nişancı, Suikastçı, Örs 2;
+- K08.1: duvar sersemletmesi 0,4 sn (`EffectDamagePolicy.OrsWallStunSeconds`). Oynanış değerlendirmesinden önce
+  kullanıcı kararı sayılmaz.
+- K08.2 ve K34: "Belirsiz kalan sahiplik ve XP kuralları" listesindeki yedi madde (yukarıda).
+- K60 öğrenme eşikleri (başlangıç değeri olarak kabul edildi; doğru karşılık sayısı): Er 3; Atılgan, Büyücü, Kor, Kızıl, Nişancı, Suikastçı, Örs 2;
   Muhafız 1; Mühürlü 0 (`DonanSaniyeOgrenmeEsik`). Pedia "Dene" alıştırmasını tamamlamak öğrenilmiş saymaz.
 - K59: sessizlik ve iki basış arası 0,35 sn; Esc anı hemen kapatır; 0,35 sn'den sık aralıksız basış hiç sayılmaz.
 - K24: çift tık penceresi 0,35 sn (`PerkDoubleClick.WindowSeconds`); plan kipinde çift tık satın almaz.
 - K42 göçü: Yakınlık kademesinin anı günüyle **aynı gün** başlayan kırgınlık romantizm kırgınlığı sayılmaz
   (yalnız sonraki günler).
-- K43.2: görev sonu beş dize toplanmadan da kilitlenir; bu durumda `gumus:dize-5` metni sıra dışı okunabilir.
+- K43.2: görev sonu beş dize toplanmadan da kilitlenir; bu durumda beşinci dize `gumus:dize-5-son` metniyle gelir
+  (son kararlar turu). Yeni metin onay ister.
 - K25: tohum kayıt dosyasına yazılmaz ve arayüzde görünmez; günlükte durur, `EncounterSeedPin` ile verilir.
 - K05 (ek karar): ayar kapalıyken çizilmeyenler düşman hayaleti, mor vuruş izi, mermi hayaleti, krater, boşluk izi ve
   kendi hayaletindir. Açık kalanlar: hayalet belirince kısa yavaşlama, Önsezi sesleri, ödül yazıları ("ÖNSEZİ",
@@ -260,11 +422,18 @@ sahne Esc ile kapanınca tamamlanmış sayılır ve yeniden oynamaz; etki bir ke
 
 Otomatik denetimler davranışı ölçer; his, okunabilirlik ve gerçek giriş zamanlaması insan gözü ister.
 
-- K08: Örs Dönüşü duvarı ve Kıvılcım düşmanı artık sendeletmiyor; Ağırlaşma ve Kütle alanındaki düşmanlar titreyip
-  kırılmıyor. Bu his kabul edilebilir mi?
+- K08: Kıvılcım düşmanı artık sendeletmiyor; Ağırlaşma ve Kütle alanındaki düşmanlar titreyip kırılmıyor. Bu his
+  kabul edilebilir mi?
+- K08.1: Örs Dönüşü ile duvara çarpan düşmanın 0,4 sn sersemlemesi: süre az mı, çok mu; Perfect Parry'nin ödülü
+  olarak okunuyor mu; elite ve boss karşısında (sersemletme yok ya da reddedilir) tutarsız görünüyor mu?
+- K08.2: armağan, dalga ya da Nabız ile ölen düşmanın XP ve Bütçe vermesi fark ediliyor mu; koşu sonu raporundaki
+  "Dolaylı öldürme" satırı anlaşılır mı; Son Söz zincirinin yeniden tetiklenmemesi doğru his mi?
+- K34: levha, kristal ve yarıkla ölen düşmandan ganimet ve ödül; yoldaşın bitirdiği düşmanın tam öldürme ödülü
+  vermesi fazla mı?
+- K43.2: beş dizeden önce görev sonu alınmış bir kayıtta Ozan'ın beşinci dize konuşması.
 - K04: saldırıya basıp hazırlıkta Dash ile iptal edince gölge vuruşu, Gedik, dalga ve önceden saptırma çıkmamalı
   (otomatik denetim olgu yoluyla ölçüyor, gerçek tuş zamanlamasıyla değil).
-- K34: yalnız Son Söz, Kıvılcım ya da dalga ile ölen düşmandan ganimet düşmeli.
+- K34 (önceki tur): yalnız Son Söz, Kıvılcım ya da dalga ile ölen düşmandan ganimet düşmeli.
 - K59: elle ilerlemenin hissi; dövüş ortasında tuşa basılıyken açılan anın yanlışlıkla atlanmaması; otomatik kip.
 - K60: Pedia'daki durum satırının okunabilirliği; eşikler.
 - K24: çift tıkın hızı ve yanlışlıkla satın alma riski.
@@ -281,7 +450,8 @@ Otomatik denetimler davranışı ölçer; his, okunabilirlik ve gerçek giriş z
 
 K11–K16, K23, K30, K33, K48–K50, K52, K53: ölçüm, izleme ya da fırsat maddeleri; kod düzeltmesi değil.
 K20 (silah ritim kitleri): içerik işi. K22 (silah kimliğinin görünen adla eşleşmesi): geniş veri değişikliği,
-"şimdi geniş refactoring yok" ilkesiyle ertelendi. K34'ün ölçüm kısmı açık; sahiplik kısmı K08 ile yapıldı.
+"şimdi geniş refactoring yok" ilkesiyle ertelendi. K34'ün ölçüm kısmı açık; sahiplik kısmı K08 ile başladı, son
+kararlar turunda çevre ve yoldaşla tamamlandı.
 
 ## Düzeltmelerde açık kalan küçük noktalar
 
@@ -300,4 +470,8 @@ K20 (silah ritim kitleri): içerik işi. K22 (silah kimliğinin görünen adla e
 - `OnseziSystem.Area.cs` içinde doğrudan `AddTempo` çağrısı var (omurga kuralına aykırı).
 - `demiri-dinlemiyorsun` ve `demonking-oldu` kırgınlıklarının af yolu yok; `yirmi-yil-alay` ve `lilith-sirri` hiç başlatılmıyor.
 - Nesne başına `new Material` adayları: `EnemyKamikaze.cs:227`, `TrapArea.cs:65`, `CombatFeedbackDirector.cs:303`, `SecondKeeperScript.cs:275`.
+- Boss ve MiniBoss itilmediği için Örs Dönüşü'nün "duvar" hasarını duvara çarpmadan alır (eski davranış; son
+  kararlar turunda yalnız sersemletme onlara verilmedi).
+- Koşu bitişinden sonra gelen öldürme olguları (silahın `Kill` olgusu dahil) rapor bitişte kurulduğu için ekranda
+  eksikti; XP bölümü ekran açılırken yenilenerek kapatıldı, öteki bölümler (altın, savaş tarzı) bitişteki görüntüdür.
 - Doğrulanmamış şüphe: Hub'da dövüş girdisi kapalıysa Pedia "Dene" alıştırması Eğitim halkası dışında tamamlanamayabilir.

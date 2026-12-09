@@ -298,6 +298,8 @@ public class TempoManager : MonoBehaviour
                 lastSuccessTime = fact.time;
                 break;
             case CombatFactKind.Kill:
+            // K08.2: oyuncuya yazilan dolayli olum ayni oldurme odulunu verir (ayni ilerleme; yeni carpan yok).
+            case CombatFactKind.IndirectKill:
                 Progress(CombatCore.Budget.KillProgress);
                 lastSuccessTime = fact.time;
                 break;

@@ -123,6 +123,8 @@ public static partial class Program
         Group("K-Iliski K43: Ozan son boss odasinda ve gecerli son", KararIliskiOzanSonBoss);
         Group("K-Iliski K43.2: ilk gorev sonu kalici (dizeler once/sonra, eski kayit)", KararIliskiIlkGorevSonu);
         Group("K-Iliski K40: ortak oldurme deneyimi bir kez, kosu sonuna etkisiz", KararIliskiOrtakOldurmeKaydi);
+        Group("K-Son K43.2: besinci dize gorev sonundan sonra gelirse sahne siraya uyar", KararSonDizeSirasi);
+        Group("K-Son K60: Muhurlu esik 0 bilgi anidir, ogrenildi olamaz", KararSonMuhurluEsik);
         Group("K-Egitim K59 donan saniye: elle/otomatik ilerleme, iki adimli bilincli girdi", KararEgitimIlerleme);
         Group("K-Egitim K60 karsilasildi / gosterildi / ogrenildi ayri", KararEgitimUcDurum);
         Group("K-Egitim K60 ogrenme mekanik basari olgusundan", KararEgitimBasariOlgusu);

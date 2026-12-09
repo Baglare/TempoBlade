@@ -26,6 +26,14 @@ public enum CombatFactKind
     /// kokteki AttackStarted'in gecici etkilerini (Olcu V, Karsilik Gucu tuketimi) geri almak icin.
     /// </summary>
     AttackCancelled = 22,
+    /// <summary>
+    /// Dolayli oldurme (K08.2 C, K34 A; 2026-12-09): oyuncuya yazilan ama oyuncunun kendi oldurucu darbesi olmayan olum
+    /// (armagan, Onsezi, Nabiz, kit ve perk ikincil hasari; oyuncunun tetikledigi cevre tehlikesi; cagrilmis yoldas).
+    /// YALNIZ mevcut oldurme odullerini tasir (Savunma Butcesi ilerlemesi, oldurme XP'si; Kill ile ayni tutar). Yeni
+    /// saldiri, isabet, kombo, savunma basarisi ya da kirilma DEGILDIR; Kill dinleyen perk ve armagan tetikleri bunu
+    /// gormez (KillCreditRules). Dusman basina en cok bir kez, kare sonunda yayimlanir (IndirectKillCredit).
+    /// </summary>
+    IndirectKill = 23,
 
     // Savunma (her tehdit en cok bir tanesini uretir)
     Parry = 30,
@@ -228,6 +236,11 @@ public sealed class CombatFactBus
 
     public int PublishedCount { get; private set; }
     public int DroppedCount { get; private set; }
+    /// <summary>
+    /// Su an abonelere iletilen olgunun koku; iletim disinda 0. Bir olgunun isleyicisinde dogan yan etki (ikincil hasarla
+    /// olum) hangi oyuncu eyleminden geldigini buradan okur (IndirectKillCredit).
+    /// </summary>
+    public long DispatchRoot { get; private set; }
 
     public long NewRoot()
     {
@@ -277,7 +290,11 @@ public sealed class CombatFactBus
     {
         PublishedCount++;
         Action<CombatFact> h = OnFact;
-        if (h != null) h(fact);
+        if (h == null) return;
+        long outer = DispatchRoot;
+        DispatchRoot = fact.rootId;
+        try { h(fact); }
+        finally { DispatchRoot = outer; }
     }
 
     /// <summary>Bu kok icin "tag" etiketi en cok "max" kez tuketilebilir. Tuketildiyse true.</summary>

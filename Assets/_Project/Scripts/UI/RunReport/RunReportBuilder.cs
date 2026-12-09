@@ -119,6 +119,7 @@ public static class RunReportBuilder
             case CombatFactKind.GuardBroken: return "Gard kırma";
             case CombatFactKind.BalanceBroken: return "Denge kırma";
             case CombatFactKind.Kill: return "Öldürme";
+            case CombatFactKind.IndirectKill: return "Dolaylı öldürme";
             case CombatFactKind.Execution: return "İnfaz";
             case CombatFactKind.ProjectileReflectHit: return "Yansıtılan mermiyle isabet";
             case CombatFactKind.OpeningUsed: return "Açılan boşluğu kullanma";
@@ -473,6 +474,9 @@ public static class RunReportBuilder
         AddStat(sec, "Gardla karşılama", CountOf(rep, CombatFactKind.Guarded));
         AddStat(sec, "Vurgu (tamamlanan ölçü kalıbı)", patterns);
         AddStat(sec, "Öldürme", CountOf(rep, CombatFactKind.Kill));
+        // K08.2: armagan, Onsezi, Nabiz, cevre ya da yoldasla gelen olum ayri sayilir (silah darbesiyle karismaz).
+        int indirectKills = CountOf(rep, CombatFactKind.IndirectKill);
+        if (indirectKills > 0) AddStat(sec, "Dolaylı öldürme", indirectKills);
         AddStat(sec, "İnfaz", CountOf(rep, CombatFactKind.Execution));
         AddStat(sec, "Gard kırma", CountOf(rep, CombatFactKind.GuardBroken));
         AddStat(sec, "Zirvede kalma (T3)", CountOf(rep, CombatFactKind.PeakHeld));

@@ -488,6 +488,10 @@ public sealed class BoonOrsDonusu : SealBoonBehaviour
             {
                 Hurt(p.e, BaseHit * 1.5f, EffectDamageId.OrsDonusuDuvar);
                 Popup(p.e.transform.position, "DUVAR");
+                // K08.1 C: hasar ikincil kalir (kirilma olgusu, yeni saldiri ya da tetik yok); carpma kisa sersemletir.
+                // Itilemeyen govde (MiniBoss) yerinden oynamadigi icin bu kola girer ama duvara carpmamistir: sersemlemez.
+                Stun(p.e, EffectDamagePolicy.OrsWallStun(!p.e.IsDying,
+                    p.e.CombatClass == EnemyCombatClass.Boss || p.e.CombatClass == EnemyCombatClass.MiniBoss));
             }
             pushes.RemoveAt(i);
         }

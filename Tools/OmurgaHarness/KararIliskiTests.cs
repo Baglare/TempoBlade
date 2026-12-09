@@ -350,7 +350,7 @@ public static partial class Program
         Check("K43.2 B: aradaki sonlar anahtari degistirmez", b.finalVerse == second && ob.questStep == 2 && !ob.finaleReady && b.endingsSeen.Count == 3);
         q = IliskiDirector.OnBossDefeated(b, "Boss_son");
         Check("K43.2 B: besinci dize gelince son dize hazir", b.versesRecovered == IliskiRules.VerseCount && ob.questStep == 3 && ob.finaleReady
-            && IliskiRules.FinalVerseReady(b) && q.Contains("ozan:gumus:dize-5"), string.Join(",", q));
+            && IliskiRules.FinalVerseReady(b) && q.Contains("ozan:gumus:dize-5-son"), string.Join(",", q));
         Check("K43.2 B: anahtar ilk gorev sonunun anahtari", b.finalVerse == second);
         IliskiDirector.OnStoryEvent(b, HikayeOlaylari.SonGoruldu, first, 8, true);
         Check("K43.2 B: hazir olduktan sonra da degismez", b.finalVerse == second);

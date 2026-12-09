@@ -315,8 +315,10 @@ public static partial class AstralGameplayPlaytest
     /// Kosunun son odasi olarak hikaye paneli acmayan bir oda oynanir; son dusman olunce kosu AYNI cagrida biter
     /// (RoomManager.FinishRoomCleared -> EconomyManager.EndRun). Son dusmanin altini o bitisle yatmis ve diske yazilmis
     /// olmali. Esya ganimeti oldurucu darbenin olayinda (Die'dan, yani bitisten SONRA) cozulur: ayni anda run envanterine
-    /// bir esya eklenir (LootBehaviourTracker.Resolve'un yaptigi; testin verdigi hasar oyuncu hasari sayilmadigi icin
-    /// gercek tablo dusurmez). Esya run sonu ekraniyla birlikte kalici envantere, rapor goruntusune ve diske TAM BIR KEZ
+    /// bir esya eklenir (LootBehaviourTracker.Resolve'un yaptigi). K34 (2026-12-09): dusmanlar oyuncuya ait dolayli
+    /// hasarla oldurulur; son dusmanin oldurme odulu (IndirectKill) kosu bitisinden SONRA, kare sonunda ve tam bir kez
+    /// gelir, XP'si run sonu ekraninin kaydiyla diske girer. Gercek ganimet tablosu da ayni karenin sonunda cozulur; gec
+    /// esya sayisi bu yuzden bitis karesinden sonra yeniden okunur. Esya run sonu ekraniyla birlikte kalici envantere, rapor goruntusune ve diske TAM BIR KEZ
     /// girmeli; altin ikinci bitis cagrisinda yeniden yatmamali. Eklenen deneme esyasi sonunda kayittan geri alinir.
     /// </summary>
     private static IEnumerator KosuRunEnd(RunManager run, RoomSO room)
@@ -338,6 +340,9 @@ public static partial class AstralGameplayPlaytest
 
         int walletBefore = data.persistentResourceWallet.GetAmount(Gold);
         int runsBefore = data.totalRunsPlayed;
+        var endProbe = new KillProbe(Player().gameObject);
+        TempoManager endTempo = TempoManager.Instance;
+        int lastId = 0, lastInCall = -1, xpAtEnd = 0, publishedAtEnd = 0;
         int lastGold = -1, bankBeforeLast = -1, bankAtEnd = -1, walletAtEnd = -1, runItemAtEnd = -1, itemAtEnd = -1, snapshotAtEnd = -1;
         bool lateLoot = false, diskAtEnd = false;
         EnemyBase last = null;
@@ -363,9 +368,16 @@ public static partial class AstralGameplayPlaytest
                     int bank = RunResourceBankService.GetAmount(Gold);
                     int gold = e.GoldOnDeath;
                     last = e;
-                    e.TakeDamage(100000f);
+                    int id = ThreatBridge.EntityId(e);
+                    // Oldurme XP'sinin kademe sarti (T2) saglansin; hasar oyuncuya ait dolayli (ikincil) hasardir.
+                    if (endTempo != null) endTempo.SetTempoImmediate(endTempo.tier2Start + 8f, true);
+                    e.TakeSecondaryDamage(100000f, 0f, Player().gameObject);
                     if (!eco.RunEndCommitted) continue;
                     // Kosu bu vurusun icinde bitti: degerler ayni karede, baska hicbir sey calismadan okunur.
+                    lastId = id;
+                    lastInCall = endProbe.Indirect(id);
+                    xpAtEnd = endProbe.overdriveXp;
+                    publishedAtEnd = IndirectKillCredit.Published;
                     lastGold = gold;
                     bankBeforeLast = bank;
                     bankAtEnd = RunResourceBankService.GetAmount(Gold);
@@ -385,6 +397,17 @@ public static partial class AstralGameplayPlaytest
         {
             EnemyBase.OnAnyDamageResolved -= onResolved;
         }
+        // Bitis karesinin sonu: son dusmanin oldurme odulu ve gercek ganimeti cozulur (run sonu ekrani ~2 sn sonra).
+        yield return KoSettle(() => lastId != 0 && endProbe.Indirect(lastId) > 0);
+        if (lastGold >= 0) runItemAtEnd = Math.Max(runItemAtEnd, InventoryService.Run.GetCount(item));
+        int xpLate = endProbe.overdriveXp - xpAtEnd;
+        Check("k34:sonDusmanOdulBitistenSonraTekKez", lastId != 0 && lastInCall == 0 && endProbe.Indirect(lastId) == 1 && endProbe.Kills(lastId) == 0
+            && endProbe.Deaths(lastId) == 1 && endProbe.Credit(lastId) == KillCreditKind.Indirect && endProbe.MaxIndirect == 1 && endProbe.DoublePaid == 0,
+            "son dusman [" + endProbe.Row(lastId) + "], olum cagrisinin icinde " + lastInCall + ", bitisten sonra yayim "
+            + (IndirectKillCredit.Published - publishedAtEnd) + ", dusman basina en cok " + endProbe.MaxIndirect);
+        Check("k34:sonDusmanXpBitistenSonraGeldi", xpLate > 0, "Overdrive XP bitisten sonra +" + xpLate);
+        int xpMemory = SkillTreeManager.Instance != null ? SkillTreeManager.Instance.GetXp(SkillTreeIds.Overdrive) : -1;
+        endProbe.Dispose();
 
         string endInfo = "son altin " + lastGold + ", banka " + bankBeforeLast + " -> " + bankAtEnd + ", cuzdan " + walletBefore + " -> " + walletAtEnd;
         Check("k31KosuSonDusmanlaBitti", eco.RunEndCommitted && lastGold >= 0 && run.IsRunComplete()
@@ -404,10 +427,19 @@ public static partial class AstralGameplayPlaytest
             && after != null && after.inventory != null && after.inventory.GetCount(item) == itemWant,
             "kalici " + itemAtEnd + " -> " + InventoryService.GetCount(item) + " (beklenen " + itemWant + "), run " + InventoryService.Run.GetCount(item)
             + ", disk " + (after != null && after.inventory != null ? after.inventory.GetCount(item).ToString() : "yok"));
+        // Son dusmanin XP'si bitis kaydindan sonra geldi; run sonu ekraninin kaydiyla diske girer (kaybolmaz, iki kez yazilmaz).
+        int xpDisk = after != null && after.skillTrees != null && SkillTreeManager.Instance != null
+            ? SkillTreeManager.Instance.Rules.GetXp(after.skillTrees, SkillTreeIds.Overdrive) : -2;
+        Check("k34:sonDusmanXpKayitta", xpMemory >= 0 && xpDisk == xpMemory && SkillTreeManager.Instance.GetXp(SkillTreeIds.Overdrive) == xpMemory,
+            "bellek " + xpMemory + ", disk " + xpDisk);
         Check("k31SonGanimetRaporGoruntusunde", eco.RunLootSnapshot.GetCount(item) == snapshotWant,
             snapshotAtEnd + " -> " + eco.RunLootSnapshot.GetCount(item) + " (beklenen " + snapshotWant + ")");
         GameObject canvas = GameObject.Find("SavasinYankilariCanvas");
         string[] texts = canvas != null ? canvas.GetComponentsInChildren<TMPro.TMP_Text>(true).Select(x => x.text).ToArray() : new string[0];
+        // K34 D: kosuyu bitiren dusmanlarin oldurme odulu bitisten sonra geldi; rapor ekrani acilirken XP bolumunu yeniler.
+        string[] indirectTexts = texts.Where(x => x != null && x.IndexOf("Dolaylı öldürme", StringComparison.Ordinal) >= 0).ToArray();
+        Check("k34:sonDusmanOduluRaporEkraninda", indirectTexts.Length > 0,
+            "ekranda 'Dolaylı öldürme' gecen yazi " + indirectTexts.Length + (indirectTexts.Length > 0 ? ": " + indirectTexts[0].Replace('\n', ' ') : string.Empty));
         string lootLine = ItemDatabaseSO.GetInfo(item).displayName + " ×" + snapshotWant;
         Check("k31SonGanimetRaporEkraninda", texts.Any(x => x != null && x.StartsWith("Ganimet", StringComparison.Ordinal) && x.Contains(lootLine)),
             canvas == null ? "ekran yok" : lootLine + " | " + string.Join(" | ", texts.Where(x => x != null && x.StartsWith("Ganimet", StringComparison.Ordinal))));

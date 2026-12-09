@@ -135,9 +135,10 @@ public static class LootBehaviourTracker
     }
 
     /// <summary>
-    /// Test ve olcum: oyuncu bu dusmana dokunmus sayiliyor mu (ganimet sahipligi; inceleme K34). Dokunma, oyuncuya
-    /// atfedilen hasardan (birincil ya da ikincil; yukun kaynagi ya da instigator'i oyuncu), carpismadan ya da
-    /// savusturmadan gelir. Kaynaksiz hasar (dusmanin kendini patlatmasi, cevre) dokunma sayilmaz.
+    /// Test ve olcum: oyuncu bu dusmana dokunmus sayiliyor mu (ganimet sahipligi; inceleme K34). Dokunma, sahibi olan
+    /// hasardan (KillOwnership.OwnerOf: oyuncunun birincil ya da ikincil hasari, oyuncunun tetikledigi arena nesnesi,
+    /// cagrilmis yoldas), carpismadan ya da savusturmadan gelir. Sahipsiz hasar (dusmanin kendini patlatmasi, bag
+    /// kopmasi) dokunma sayilmaz.
     /// </summary>
     public static bool IsTouched(EnemyBase enemy)
     {
@@ -150,11 +151,14 @@ public static class LootBehaviourTracker
     {
         if (enemy == null) return;
 
-        if (IsPlayerCaused(result) && !result.ignored)
+        // K34 A: sahiplik tek yerden (KillOwnership). Oyuncu, oyuncunun tetikledigi cevre tehlikesi ve cagrilmis yoldas
+        // dokunma sayilir; darbe bayraklari (atilis, vurgu, karsilik, infaz) yalniz oyuncunun kendi birincil darbesinden.
+        DamageOwner owner = result.ignored ? DamageOwner.None : KillOwnership.OwnerOf(result.payload);
+        if (KillCreditRules.OwnerTouches(owner))
         {
             EnemyFlags f = GetFlags(enemy);
             f.touched = true;
-            if (!result.isSecondary)
+            if (!result.isSecondary && owner == DamageOwner.Player)
             {
                 if (result.isDashAttack || result.payload.damageSource == EnemyDamageSource.DashAttack) f.dashHit = true;
                 if (result.isAccent) f.accentHit = true;
@@ -249,21 +253,6 @@ public static class LootBehaviourTracker
             flagsByEnemy[enemy] = f;
         }
         return f;
-    }
-
-    private static bool IsPlayerCaused(EnemyDamageResult result)
-    {
-        switch (result.payload.damageSource)
-        {
-            case EnemyDamageSource.PlayerAttack:
-            case EnemyDamageSource.PlayerFinisher:
-            case EnemyDamageSource.ParryCounter:
-            case EnemyDamageSource.DashAttack:
-            case EnemyDamageSource.ProjectileDeflect:
-                return true;
-        }
-        GameObject src = result.payload.instigator;
-        return src != null && src.GetComponentInParent<PlayerCombat>() != null;
     }
 
     private static WeaponType CurrentWeaponType()
