@@ -280,15 +280,8 @@ public static partial class AstralGameplayPlaytest
             // Kok neden (2026-12-09): Elyra yalniz 11 birim icindeki rakibe atar. Dusmanlar rastgele noktada dogup hemen
             // sersemletildigi icin, hepsi menzil disinda dogan kosuda hic atis olmuyordu (yuk degil, dogus zari). Bir rakip
             // Elyra'nin yanina alinir: denetim artik dogus konumuna bagli degil. En yakin mesafe degere yazilir.
-            float knifeNearest0 = Living().Select(e => Vector2.Distance(e.transform.position, agent.transform.position)).DefaultIfEmpty(-1f).Min();
-            EnemyBase knifeTarget = Living().OrderBy(e => Vector2.Distance(e.transform.position, agent.transform.position)).FirstOrDefault();
-            if (knifeTarget != null)
-            {
-                Vector3 near = agent.transform.position + new Vector3(3f, 0f, 0f);
-                knifeTarget.transform.position = new Vector3(near.x, near.y, knifeTarget.transform.position.z);
-                var krb = knifeTarget.GetComponent<Rigidbody2D>();
-                if (krb != null) { krb.position = near; krb.linearVelocity = Vector2.zero; }
-            }
+            float knifeNearest0 = -1f; // ilk gorulen en yakin rakip mesafesi (dalga gec dogabilir)
+            bool knifeMoved = false;
             yield return GameSeconds(3.5f);
             // Atis animasyonun birakma anina bagli (3G) ve OYUN saatiyle ilerler. Eski bekleme gercek saatle (4 sn) sinirliydi:
             // makine yukluyken oyun saati geride kaldigi icin atis henuz gelmeden sure doluyordu (yuke duyarli sonuc).
@@ -298,11 +291,25 @@ public static partial class AstralGameplayPlaytest
             while (agent != null && agent.KnivesThrown == 0 && Time.time < knifeGameEnd && EditorApplication.timeSinceStartup < knifeRealEnd)
             {
                 foreach (EnemyBase e in Living()) if (!e.IsStunned) e.Stun(30f);
+                // Dalga beklerken dogabilir: ilk gorulen rakiplerin en yakini menzil (11) disindaysa Elyra'nin yanina alinir.
+                EnemyBase knifeTarget = Living().OrderBy(e => Vector2.Distance(e.transform.position, agent.transform.position)).FirstOrDefault();
+                if (knifeTarget != null && knifeNearest0 < 0f)
+                {
+                    knifeNearest0 = Vector2.Distance(knifeTarget.transform.position, agent.transform.position);
+                    if (knifeNearest0 > 9f)
+                    {
+                        Vector3 near = agent.transform.position + new Vector3(3f, 0f, 0f);
+                        knifeTarget.transform.position = new Vector3(near.x, near.y, knifeTarget.transform.position.z);
+                        var krb = knifeTarget.GetComponent<Rigidbody2D>();
+                        if (krb != null) { krb.position = near; krb.linearVelocity = Vector2.zero; }
+                        knifeMoved = true;
+                    }
+                }
                 Player().currentHealth = Player().maxHealth;
                 yield return null;
             }
             Player().currentHealth = Player().maxHealth;
-            Check("elyraBicak", agent != null && agent.KnivesThrown > 0, (agent != null ? agent.KnivesThrown : -1) + " atis; baslangicta en yakin rakip " + knifeNearest0.ToString("F1") + " birim, canli " + Living().Count());
+            Check("elyraBicak", agent != null && agent.KnivesThrown > 0, (agent != null ? agent.KnivesThrown : -1) + " atis; ilk gorulen en yakin rakip " + knifeNearest0.ToString("F1") + " birim, yanina alindi " + knifeMoved + ", canli " + Living().Count());
             Shot("iliski_7_elyra_savas");
             NpcPortrait(agent, "iliski_portre_elyra_savas");
 
