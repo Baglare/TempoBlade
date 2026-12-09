@@ -5,7 +5,7 @@ using UnityEngine;
 public enum WeaponType { Unknown, Sword, DualBlades, Greatsword, Spear, Katana, Scythe, DemonHand, WarHammer, DualSwords }
 
 // Yalniz derleme icin bos vekiller (bu tipleri kullanan kod yollari calistirilmaz).
-public class WeaponSO : ScriptableObject { public string weaponName; public WeaponKitSO kit; public int GetUpgradeCost(int l) { return 0; } public float GetSuccessRate(int l) { return 1f; } }
+public class WeaponSO : ScriptableObject { public string weaponName; public string weaponId; public WeaponKitSO kit; public int GetUpgradeCost(int l) { return 0; } public float GetSuccessRate(int l) { return 1f; } }
 public class EnemyBase : MonoBehaviour { }
 public class RunManager : MonoBehaviour
 {

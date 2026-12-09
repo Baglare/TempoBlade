@@ -132,6 +132,12 @@ public static partial class Program
         Group("K-Kosu K18: Ters Nabiz yonu oda gecisinde korunur", KararKosuTersNabiz);
         Group("K-Kosu K09: korunan kayit silinmez", KararKosuKayitSilme);
         Group("K-Kosu K10/K31: run bitisinde banka bir kez yatar", KararKosuBitisSirasi);
+        Group("K22-1 silah kimligi: 16 kimlik, eski ad ve alias tablosu", KararK22Kimlikler);
+        Group("K22-2 silah kimligi: gercekci eski kayit gocu (+15, Yemin, ebeveyn, dukkan, defter)", KararK22GercekciGoc);
+        Group("K22-3 silah kimligi: tekrar calisma, JSON gidis-donus ve hash", KararK22TekrarVeGidisDonus);
+        Group("K22-4 silah kimligi: gorunen ad degisimi ve kimlikle okuma", KararK22GorunenAd);
+        Group("K22-5 silah kimligi: taninmayan anahtar ve cakisma kurali", KararK22CakismaVeBilinmeyen);
+        Group("K22-6 silah kimligi: ileri surum korumasi ve surum zinciri", KararK22IleriSurum);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;
@@ -859,7 +865,7 @@ public static partial class Program
         d.weaponUpgrades.Add(new WeaponUpgradeEntry { weaponName = "Combo Dagger", upgradeLevel = 2 });
         d.weaponUpgrades.Add(new WeaponUpgradeEntry { weaponName = "Test Weapon", upgradeLevel = 7 });
         d.weaponSpecializations.Add(new WeaponSpecializationEntry { weaponName = "Test Weapon", specializationChoiceId = "secim" });
-        WeaponProgressionEntry e = d.weaponProgressionState.GetOrCreateEntry("Test Weapon");
+        WeaponProgressionEntry e = new WeaponProgressionEntry { weaponName = "Test Weapon" }; d.weaponProgressionState.entries.Add(e); // K22: GetOrCreateEntry kimlikle yazar; v2 satiri ham adla kurulur
         e.highestUpgradeLevel = 8; e.highestMilestoneLevel = 6; e.failureCount = 3;
         e.rarity = "Destansi"; e.oathId = "yemin"; e.legacyOathId = "eski";
         d.shopPurchasedSlots.AddRange(new[] { "d1:2", "s0:1", "s1:2" });
@@ -884,7 +890,7 @@ public static partial class Program
         const string N = "Dikilita\u015F";
         SaveData d = V2Greatsword();
         string expected = FullSnapshot(d).Replace("Test Weapon", N).Replace("v=2;", "v=3;").Replace("s0:1,s1:2", "s0:2");
-        List<string> notices = SaveMigrations.Apply(d);
+        List<string> notices = SaveMigrations.ApplyUpTo(d, 3);
         Eq("v2 -> v3: yalniz silah adi, surum ve ozel yuva degisir", expected, FullSnapshot(d));
         Check("sahiplik sirasi ve kusanma tasinir", d.unlockedWeapons.Count == 3 && d.unlockedWeapons[1] == N && d.equippedWeaponName == N);
         Eq("seviye tasinir", 7, d.GetWeaponLevel(N));
@@ -894,23 +900,23 @@ public static partial class Program
             && e.highestUpgradeLevel == 8 && e.highestMilestoneLevel == 6 && e.failureCount == 3);
         Eq("tek bildirim", 1, notices.Count);
         string once = FullSnapshot(d);
-        Check("ikinci Apply degistirmez", SaveMigrations.Apply(d).Count == 0 && once == FullSnapshot(d));
+        Check("ikinci Apply degistirmez", SaveMigrations.ApplyUpTo(d, 3).Count == 0 && once == FullSnapshot(d));
 
         SaveData none = new SaveData(); SaveMigrations.InitializeNewSave(none); none.saveVersion = 2;
         string before = FullSnapshot(none).Replace("v=2;", "v=3;");
-        Check("silahi olmayan kayit: bildirim yok, yalniz surum", SaveMigrations.Apply(none).Count == 0 && FullSnapshot(none) == before);
+        Check("silahi olmayan kayit: bildirim yok, yalniz surum", SaveMigrations.ApplyUpTo(none, 3).Count == 0 && FullSnapshot(none) == before);
 
         // Sahip degil ama dovulmus (kayit satiri var): ilerleme yine tasinir, sahiplik uydurulmaz.
         SaveData forged = V2Greatsword(); forged.unlockedWeapons.Remove("Test Weapon"); forged.equippedWeaponName = "Starting Weapon";
-        Check("sahiplik uydurulmaz", SaveMigrations.Apply(forged).Count == 0 && !forged.unlockedWeapons.Contains(N) && forged.GetWeaponLevel(N) == 7);
+        Check("sahiplik uydurulmaz", SaveMigrations.ApplyUpTo(forged, 3).Count == 0 && !forged.unlockedWeapons.Contains(N) && forged.GetWeaponLevel(N) == 7);
 
         // Yeni silah zaten kayitliysa satirlar birlesir, yuksek olan kalir.
         SaveData both = V2Greatsword();
         both.unlockedWeapons.Add(N);
         both.weaponUpgrades.Add(new WeaponUpgradeEntry { weaponName = N, upgradeLevel = 9 });
-        WeaponProgressionEntry t = both.weaponProgressionState.GetOrCreateEntry(N);
+        WeaponProgressionEntry t = new WeaponProgressionEntry { weaponName = N }; both.weaponProgressionState.entries.Add(t); // K22: GetOrCreateEntry iki adi tek satira cozer
         t.highestUpgradeLevel = 9; t.rarity = "Nadir"; t.oathId = "yeni";
-        SaveMigrations.Apply(both);
+        SaveMigrations.ApplyUpTo(both, 3);
         WeaponProgressionEntry m = both.weaponProgressionState.FindEntry(N);
         Check("birlesme: tek satir, yuksek ilerleme, var olan yemin", both.unlockedWeapons.FindAll(x => x == N).Count == 1
             && both.weaponUpgrades.FindAll(x => x.weaponName == N).Count == 1 && both.GetWeaponLevel(N) == 9

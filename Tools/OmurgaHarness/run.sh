@@ -86,6 +86,9 @@ SRC=(
   "Progression/SealBoons/SealBoonCatalog.cs"
   "UI/Theme/TempoKeybindRules.cs"
   "AstralSlice/PlayerBuildSmokeRules.cs"
+  "ScriptableObjects_Data/WeaponIds.cs"
+  "ScriptableObjects_Data/WeaponKeyResolver.cs"
+  "Managers/Save/WeaponKeyMigration.cs"
 )
 RSP="$OUT/build.rsp"
 {
@@ -124,6 +127,7 @@ RSP="$OUT/build.rsp"
   echo "\"$HERE/KararEgitimTests.cs\""
   echo "\"$HERE/KararKosuTests.cs\""
   echo "\"$HERE/KararSonTests.cs\""
+  echo "\"$HERE/KararK22Tests.cs\""
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 
