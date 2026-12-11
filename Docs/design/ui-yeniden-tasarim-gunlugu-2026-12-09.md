@@ -1,4 +1,7 @@
 # TempoBlade — UI yeniden tasarım günlüğü ve devam noktası
+
+**2026-12-12 — Güncel durum:** Faz 1–3 konsept çalışması tamamlandı (70 konsept, 3 yardımcı referans, 14 eski oyun ekranı). [Bütünleşik UI şartnamesi](ui-faz-1-3-butunlesik-sartname-2026-12-12.md) güncel tasarım başvurusudur; önceki devam noktaları tarihseldir. Yeni hedef henüz seçilmedi; şartnamenin sonundaki gap analizi dahil önerilen Faz 4, onaylanmış veya başlatılmış bir uygulama planı değildir. K01–K63 teknik raporu ve M01–M23 manuel kayıtları ayrı korunur. Önceden kararlaştırılan M/UI bütünleşik görev için ayrıca kullanıcı yetkisi gerekir. Bu güncelleme yalnız dokümantasyondur; görsel arşiv, Unity uygulaması, test veya merge içermez.
+
 **Tarih:** 2026-12-09  
 **Durum (2026-12-10):** Faz 1 — 12/12 ana ekran ve üç ek Can varyantı; Faz 2 — 8/8 tasarım grubu tamamlandı. Faz 3 sırada. Uygulama emri değildir.
 
