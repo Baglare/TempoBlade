@@ -15,7 +15,17 @@ public static class SaveSandbox
     public static bool Active { get; private set; }
 
     [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { Active = false; }
+    private static void ResetStatics() { Active = false; DevSession = false; }
+
+    /// <summary>Developer Mode test oturumu yalitimi actiysa true (dilim ve derleme yoklamasindan ayirmak icin).</summary>
+    public static bool DevSession { get; private set; }
+
+    /// <summary>
+    /// Developer Mode: SaveManager uyandiktan SONRA, guvenli noktada yalitimi acar. Ayni kalicilik sozlesmesi gecerlidir:
+    /// surec bitene kadar kapanmaz. Cagiran, ardindan SaveManager.EnterDevProfile ile bellekteki profili degistirir.
+    /// Normal oyuna donus bayragi kapatarak degil, sureci (editorde Play oturumunu) yeniden baslatarak yapilir.
+    /// </summary>
+    public static void EnterDevSession() { Active = true; DevSession = true; }
 
     /// <summary>SaveManager.Awake'ten once cagrilmalidir.</summary>
     public static void Enter() { Active = true; }

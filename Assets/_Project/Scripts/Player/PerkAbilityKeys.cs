@@ -42,7 +42,7 @@ public class PerkAbilityKeys : MonoBehaviour
     private bool CanAct()
     {
         if (combat == null || combat.IsDead || combat.IsFinisherExecuting) return false;
-        if (ModalUIManager.HasOpenModal || SkillTreePanel.IsOpenNow) return false;
+        if (ModalUIManager.HasOpenModal || GameplayInputBlock.Blocked || SkillTreePanel.IsOpenNow) return false;
         if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameManager.GameState.Gameplay) return false;
         return true;
     }

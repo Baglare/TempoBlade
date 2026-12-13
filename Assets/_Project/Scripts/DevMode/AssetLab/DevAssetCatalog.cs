@@ -1,0 +1,220 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || TB_SMOKE
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Asset Lab kataloglari: yalniz mevcut veriden okunur (hicbir asset yazilmaz).
+/// - Karakter / dusman modelleri: CharacterVisualCatalogSO (AstralAssets: editorde AssetDatabase, build'de kayit), NPC
+///   prefablari (Resources/Iliski/Npc).
+/// - Silahlar: WeaponVisualCatalogSO (Resources/AssetStudio ve dilimin katalogu) ana / ikinci el prefablari.
+/// - Malzemeler: katalogdaki modellerin ve silah prefablarinin paylasilan malzemeleri.
+/// - Animasyonlar: CombatAnimationLibrarySO (Resources ve dilimin kutuphanesi) setlerinin saldiri / tepki / durus / savunma
+///   klipleri, carpisma kurali klipleri, silah katalogunun studyo klipleri ve secili modelin Animator Controller klipleri.
+/// - Silah verisi (zamanlama icin): ShopStock'taki ve bellekte yuklu WeaponSO'lar.
+/// </summary>
+public static class DevAssetCatalog
+{
+    public enum ModelKind { Kahraman, Dusman, Npc, Silah }
+
+    public sealed class ModelItem
+    {
+        public string name;
+        public string source;
+        public ModelKind kind;
+        public GameObject prefab;
+        public CharacterVisualCatalogSO.Entry entry;      // karakterler
+        public WeaponVisualCatalogSO.Entry weapon;        // silahlar
+        public WeaponVisualCatalogSO weaponCatalog;
+    }
+
+    public sealed class ClipItem
+    {
+        public AnimationClip clip;
+        public string source;     // kutuphane / katalog / controller
+        public string set;        // set etiketi
+        public string role;       // Saldiri / Tepki / Durus / Savunma / Carpisma / Studyo / Controller
+        public bool heroSet;
+        public WeaponType weaponType = WeaponType.Unknown;
+        public string enemyKey = "";
+        public AttackAnimationEntry attack;
+        public StanceAnimationEntry stance;
+        public DefenseAnimationEntry defense;
+        public ReactionAnimationEntry reaction;
+        public string Label => (clip != null ? clip.name : "(klip yok)") + " · " + role + " · " + set;
+    }
+
+    public sealed class MaterialItem
+    {
+        public Material material;
+        public string usedBy;
+    }
+
+    public static readonly List<ModelItem> Models = new List<ModelItem>();
+    public static readonly List<ClipItem> Clips = new List<ClipItem>();
+    public static readonly List<MaterialItem> Materials = new List<MaterialItem>();
+    public static readonly List<WeaponSO> Weapons = new List<WeaponSO>();
+    public static readonly List<string> Missing = new List<string>();
+    public static bool Built { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        Models.Clear(); Clips.Clear(); Materials.Clear(); Weapons.Clear(); Missing.Clear();
+        Built = false;
+    }
+
+    public static void EnsureBuilt() { if (!Built) Rebuild(); }
+
+    public static void Rebuild()
+    {
+        Models.Clear(); Clips.Clear(); Materials.Clear(); Weapons.Clear(); Missing.Clear();
+        Built = true;
+
+        // Karakterler
+        var chars = AstralAssets.Load<CharacterVisualCatalogSO>(AstralGameplayLook.CharactersPath);
+        if (chars == null) Missing.Add("Karakter görsel kataloğu yüklenemedi (" + AstralGameplayLook.CharactersPath + ")");
+        else
+            foreach (CharacterVisualCatalogSO.Entry e in chars.entries)
+                if (e != null && e.model != null)
+                    Models.Add(new ModelItem
+                    {
+                        name = (e.hero ? "Kahraman" : e.enemyType) + " · " + e.id, source = "CharacterVisualCatalog",
+                        kind = e.hero ? ModelKind.Kahraman : ModelKind.Dusman, prefab = e.model, entry = e
+                    });
+
+        // NPC'ler (Resources)
+        foreach (GameObject npc in Resources.LoadAll<GameObject>("Iliski/Npc"))
+            Models.Add(new ModelItem { name = "NPC · " + npc.name, source = "Resources/Iliski/Npc", kind = ModelKind.Npc, prefab = npc });
+
+        // Silahlar
+        var seen = new HashSet<GameObject>();
+        AddWeapons(Resources.Load<WeaponVisualCatalogSO>(WeaponVisualCatalogSO.ResourcePath), "Resources/" + WeaponVisualCatalogSO.ResourcePath, seen);
+        AddWeapons(AstralAssets.Load<WeaponVisualCatalogSO>(AstralGameplayLook.WeaponsPath), "Dilim silah kataloğu", seen);
+
+        // Animasyonlar
+        var clipSeen = new HashSet<string>();
+        AddLibrary(Resources.Load<CombatAnimationLibrarySO>(CombatAnimationLibrarySO.ResourcePath), "Resources/CombatAnimationLibrary", clipSeen);
+        AddLibrary(AstralAssets.Load<CombatAnimationLibrarySO>(AstralGameplayLook.AnimationsPath), "Dilim kütüphanesi", clipSeen);
+
+        // Malzemeler
+        var matSeen = new Dictionary<Material, MaterialItem>();
+        foreach (ModelItem m in Models)
+        {
+            if (m.prefab == null) continue;
+            foreach (Renderer r in m.prefab.GetComponentsInChildren<Renderer>(true))
+                foreach (Material mat in r.sharedMaterials)
+                {
+                    if (mat == null) continue;
+                    if (matSeen.TryGetValue(mat, out MaterialItem it)) { if (it.usedBy.Length < 160) it.usedBy += ", " + m.name; continue; }
+                    it = new MaterialItem { material = mat, usedBy = m.name };
+                    matSeen[mat] = it;
+                    Materials.Add(it);
+                }
+        }
+        Materials.Sort((a, b) => string.CompareOrdinal(a.material.name, b.material.name));
+
+        // Silah verisi
+        var weaponSeen = new HashSet<WeaponSO>();
+        ShopStockSO stock = ShopStockSO.Load();
+        if (stock != null && stock.weapons != null)
+            foreach (WeaponSO w in stock.weapons) if (w != null && weaponSeen.Add(w)) Weapons.Add(w);
+        foreach (WeaponSO w in Resources.FindObjectsOfTypeAll<WeaponSO>()) if (w != null && weaponSeen.Add(w)) Weapons.Add(w);
+        Weapons.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+    }
+
+    private static void AddWeapons(WeaponVisualCatalogSO cat, string source, HashSet<GameObject> seen)
+    {
+        if (cat == null) { Missing.Add("Silah görsel kataloğu yok: " + source); return; }
+        foreach (WeaponVisualCatalogSO.Entry e in cat.entries)
+        {
+            if (e == null || e.mainPrefab == null || !seen.Add(e.mainPrefab)) continue;
+            Models.Add(new ModelItem
+            {
+                name = "Silah · " + (string.IsNullOrEmpty(e.displayName) ? e.weaponId : e.displayName) + " (" + e.weaponType + ")",
+                source = source, kind = ModelKind.Silah, prefab = e.mainPrefab, weapon = e, weaponCatalog = cat
+            });
+        }
+        if (cat.studioClips != null)
+            foreach (AnimationClip c in cat.studioClips)
+                if (c != null) Clips.Add(new ClipItem { clip = c, source = source, set = "stüdyo klibi", role = "Stüdyo", heroSet = true });
+    }
+
+    private static void AddLibrary(CombatAnimationLibrarySO lib, string source, HashSet<string> seen)
+    {
+        if (lib == null) { Missing.Add("Animasyon kütüphanesi yok: " + source); return; }
+        var sets = new List<(CombatAnimationSetSO set, bool hero, WeaponType type, string enemy)>();
+        if (lib.defaultHeroSet != null) sets.Add((lib.defaultHeroSet, true, WeaponType.Unknown, ""));
+        foreach (WeaponAnimationBinding b in lib.heroSets) if (b != null && b.set != null) sets.Add((b.set, true, b.weaponType, ""));
+        if (lib.defaultEnemySet != null) sets.Add((lib.defaultEnemySet, false, WeaponType.Unknown, ""));
+        foreach (EnemyAnimationBinding b in lib.enemySets) if (b != null && b.set != null) sets.Add((b.set, false, WeaponType.Unknown, b.enemyKey));
+        foreach (var s in sets)
+        {
+            string label = (string.IsNullOrEmpty(s.set.label) ? s.set.name : s.set.label)
+                           + (s.hero ? (s.type != WeaponType.Unknown ? " [" + s.type + "]" : " [varsayılan kahraman]") : (s.enemy.Length > 0 ? " [" + s.enemy + "]" : " [varsayılan düşman]"));
+            AddSet(s.set, label, source, s.hero, s.type, s.enemy, seen);
+        }
+        foreach (ClashRule r in lib.clashRules)
+        {
+            if (r == null) continue;
+            if (r.playerClip != null && seen.Add(source + "|clash|" + r.playerClip.name))
+                Clips.Add(new ClipItem { clip = r.playerClip, source = source, set = "çarpışma kuralı " + r.note, role = "Çarpışma (oyuncu)", heroSet = true });
+            if (r.enemyClip != null && seen.Add(source + "|clash|" + r.enemyClip.name))
+                Clips.Add(new ClipItem { clip = r.enemyClip, source = source, set = "çarpışma kuralı " + r.note, role = "Çarpışma (düşman)" });
+        }
+    }
+
+    private static void AddSet(CombatAnimationSetSO set, string label, string source, bool hero, WeaponType type, string enemy, HashSet<string> seen)
+    {
+        string key = source + "|" + set.GetEntityId() + "|" + label;
+        if (!seen.Add(key)) return;
+        if (set.attacks != null)
+        foreach (AttackAnimationEntry e in set.attacks)
+            if (e != null && e.clip != null)
+                Clips.Add(new ClipItem { clip = e.clip, source = source, set = label, role = "Saldırı " + e.motion + (e.comboStep >= 0 ? " adım " + e.comboStep : ""), heroSet = hero, weaponType = type, enemyKey = enemy, attack = e });
+        if (set.reactions != null)
+        foreach (ReactionAnimationEntry e in set.reactions)
+            if (e != null && e.clip != null)
+                Clips.Add(new ClipItem { clip = e.clip, source = source, set = label, role = "Tepki " + e.reaction, heroSet = hero, weaponType = type, enemyKey = enemy, reaction = e });
+        if (set.stances != null)
+            foreach (StanceAnimationEntry e in set.stances)
+                if (e != null && e.clip != null)
+                    Clips.Add(new ClipItem { clip = e.clip, source = source, set = label, role = "Duruş " + e.kind, heroSet = hero, weaponType = type, enemyKey = enemy, stance = e });
+        if (set.defenses != null)
+            foreach (DefenseAnimationEntry e in set.defenses)
+                if (e != null && e.clip != null)
+                    Clips.Add(new ClipItem { clip = e.clip, source = source, set = label, role = "Savunma " + e.move, heroSet = hero, weaponType = type, enemyKey = enemy, defense = e });
+        if (set.fallback != null && set.fallback != set) AddSet(set.fallback, label + " → yedek " + set.fallback.name, source, hero, type, enemy, seen);
+    }
+
+    /// <summary>Secili modelin Animator Controller klipleri (kahraman klipleri dahil) listeye eklenir; yinelenmez.</summary>
+    public static int AddControllerClips(Animator animator, string modelName)
+    {
+        if (animator == null || animator.runtimeAnimatorController == null) return 0;
+        int added = 0;
+        foreach (AnimationClip c in animator.runtimeAnimatorController.animationClips)
+        {
+            if (c == null || Clips.Exists(x => x.clip == c && x.role == "Controller")) continue;
+            Clips.Add(new ClipItem { clip = c, source = "Animator Controller", set = modelName + " / " + animator.runtimeAnimatorController.name, role = "Controller", heroSet = true });
+            added++;
+        }
+        return added;
+    }
+
+    /// <summary>Gorunur deneme: model, malzeme ve klip sayilari ile eksik kaynaklar.</summary>
+    public static string Summary()
+    {
+        int chars = 0, npc = 0, weap = 0;
+        foreach (ModelItem m in Models)
+        {
+            if (m.kind == ModelKind.Npc) npc++;
+            else if (m.kind == ModelKind.Silah) weap++;
+            else chars++;
+        }
+        return chars + " karakter / düşman, " + npc + " NPC, " + weap + " silah, " + Materials.Count + " malzeme, " + Clips.Count + " klip, " + Weapons.Count + " silah verisi"
+               + (Missing.Count > 0 ? " · eksik: " + string.Join("; ", Missing) : "");
+    }
+
+    public static string KindLabel(ModelKind k) => k == ModelKind.Kahraman ? "Kahraman" : k == ModelKind.Dusman ? "Düşman" : k == ModelKind.Npc ? "NPC" : "Silah";
+}
+#endif

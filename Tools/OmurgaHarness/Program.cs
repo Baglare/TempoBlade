@@ -146,6 +146,14 @@ public static partial class Program
         Group("K35 Elyra'nin mahallesi: iki formdan bagimsiz", KararK35Formlar);
         Group("K35 Elyra'nin mahallesi: cagri butcesi", KararK35CagriButcesi);
         Group("K35 Elyra'nin mahallesi: normal kosuda bayrak yok", KararK35NormalKosu);
+        Group("DevMode guvenli nokta", DevModeGuvenliNokta);
+        Group("DevMode gecici denge defteri", DevModeDengeDefteri);
+        Group("DevMode kare istatistigi", DevModeKareIstatistigi);
+        Group("DevMode kosu saatleri", DevModeKosuSaati);
+        Group("DevMode tekrar sapma raporu", DevModeTekrarSapmasi);
+        Group("DevMode kayit parmak izi", DevModeParmakIzi);
+        Group("DevMode Demirci zari ve onizleme", DevModeDemirciZari);
+        Group("DevMode olculen kosu ekonomisi", DevModeOlculenEkonomi);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

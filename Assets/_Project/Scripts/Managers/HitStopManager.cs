@@ -32,6 +32,15 @@ public class HitStopManager : MonoBehaviour
     private float lastWritten = 1f;
     private bool owning;
 
+    /// <summary>
+    /// Developer Mode zaman tabani (yavaslatma/hizlandirma). Normal oyunda hep 1'dir; yalniz Developer Mode test oturumu
+    /// degistirir. Duraklama istekleri bunun ustune carpilir (TimeScaleRules.Decide).
+    /// </summary>
+    public static float DevBaseScale = 1f;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetDevBase() { DevBaseScale = 1f; }
+
     /// <summary>Aktif bir duraklama/yavas cekim var mi?</summary>
     public bool IsActive => requests.Count > 0;
 
@@ -133,7 +142,7 @@ public class HitStopManager : MonoBehaviour
 
         // Karar saf kuralda (TimeScaleRules): duraklatmaya saygi, sahiplik duraklatma boyunca korunur (modal eski
         // yavaslatmayi geri yuklerse istek kalmadiysa 1'e doner), yalniz kendi yazdigi deger geri alinir.
-        TimeScaleRules.Decision d = TimeScaleRules.Decide(Time.timeScale, owning, lastWritten, requests.Count > 0, target);
+        TimeScaleRules.Decision d = TimeScaleRules.Decide(Time.timeScale, owning, lastWritten, requests.Count > 0, target, DevBaseScale);
         if (d.write) Time.timeScale = d.scale;
         owning = d.owning;
         lastWritten = d.lastWritten;

@@ -90,6 +90,8 @@ SRC=(
   "ScriptableObjects_Data/WeaponKeyResolver.cs"
   "Managers/Save/WeaponKeyMigration.cs"
   "Iliski/ElyraMahalleRules.cs"
+  "DevMode/Rules/DevModeRules.cs"
+  "DevMode/Progression/DevProgressionRules.cs"
 )
 RSP="$OUT/build.rsp"
 {
@@ -134,6 +136,8 @@ RSP="$OUT/build.rsp"
   echo "\"$HERE/KararSonTests.cs\""
   echo "\"$HERE/KararK22Tests.cs\""
   echo "\"$HERE/KararK35Tests.cs\""
+  echo "\"$HERE/DevModeTests.cs\""
+  echo "\"$HERE/DevModeIlerlemeTests.cs\""
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 

@@ -754,8 +754,8 @@ public class SkillTreePanel : MonoBehaviour
     private void ToggleFavourite(string id)
     {
         if (!favourites.Remove(id)) favourites.Add(id);
-        PlayerPrefs.SetString(PrefFav, SkillTreeUiText.EncodeIds(favourites));
-        PlayerPrefs.Save();
+        TbPrefs.SetString(PrefFav, SkillTreeUiText.EncodeIds(favourites));
+        TbPrefs.Save();
         dirty = true;
     }
 
@@ -1211,22 +1211,22 @@ public class SkillTreePanel : MonoBehaviour
     {
         HashSet<string> s;
         if (plans.TryGetValue(tree, out s)) return s;
-        s = new HashSet<string>(SkillTreeUiText.DecodeIds(PlayerPrefs.GetString(PrefPlan + tree, string.Empty)));
+        s = new HashSet<string>(SkillTreeUiText.DecodeIds(TbPrefs.GetString(PrefPlan + tree, string.Empty)));
         plans[tree] = s;
         return s;
     }
 
     private void SavePlan(string tree)
     {
-        PlayerPrefs.SetString(PrefPlan + tree, SkillTreeUiText.EncodeIds(PlanOf(tree)));
-        PlayerPrefs.Save();
+        TbPrefs.SetString(PrefPlan + tree, SkillTreeUiText.EncodeIds(PlanOf(tree)));
+        TbPrefs.Save();
     }
 
     private HashSet<string> SeenOf(string tree)
     {
         HashSet<string> s;
         if (seen.TryGetValue(tree, out s)) return s;
-        s = new HashSet<string>(SkillTreeUiText.DecodeIds(PlayerPrefs.GetString(PrefSeen + tree, string.Empty)));
+        s = new HashSet<string>(SkillTreeUiText.DecodeIds(TbPrefs.GetString(PrefSeen + tree, string.Empty)));
         seen[tree] = s;
         return s;
     }
@@ -1241,14 +1241,14 @@ public class SkillTreePanel : MonoBehaviour
         for (int i = 0; i < perks.Count; i++)
             if (SkillTreeUiText.Resolve(ctx.rules, ctx.state, perks[i], ctx.form) == SealNodeState.Purchasable) s.Add(perks[i].id);
         if (s.Count == before) return;
-        PlayerPrefs.SetString(PrefSeen + tree, SkillTreeUiText.EncodeIds(s));
-        PlayerPrefs.Save();
+        TbPrefs.SetString(PrefSeen + tree, SkillTreeUiText.EncodeIds(s));
+        TbPrefs.Save();
     }
 
     private void LoadFavourites()
     {
         favourites.Clear();
-        foreach (string id in SkillTreeUiText.DecodeIds(PlayerPrefs.GetString(PrefFav, string.Empty))) favourites.Add(id);
+        foreach (string id in SkillTreeUiText.DecodeIds(TbPrefs.GetString(PrefFav, string.Empty))) favourites.Add(id);
     }
 
     // ================================================================ kurulum

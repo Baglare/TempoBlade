@@ -33,13 +33,13 @@ public static class RouteFlow
 
     /// <summary>
     /// Ana kosunun ortak bolumu RouteChapterSO.commonRooms'tan gelir (Gameplay sahnesindeki liste yerine). Yalniz sahne
-    /// listesi buyuk seytan odasini iceriyorsa (ana kosu) ve dilim/kum havuzu disinda uygulanir; dilimin oda sirasi degismez.
+    /// listesi buyuk seytan odasini iceriyorsa (ana kosu) ve dilim/kum havuzu disinda uygulanir (Developer Mode test oturumu dahil); dilimin oda sirasi degismez.
     /// </summary>
     public static void ApplyCommonSection(RunManager run)
     {
         RouteChapterSO chapter = Chapter;
         if (run == null || chapter == null || chapter.commonRooms == null || chapter.commonRooms.Count == 0) return;
-        if (SaveSandbox.Active || run.roomSequence == null || !run.roomSequence.Contains(chapter.formChoiceBossRoom)) return;
+        if ((SaveSandbox.Active && !SaveSandbox.DevSession) || run.roomSequence == null || !run.roomSequence.Contains(chapter.formChoiceBossRoom)) return;
 
         var rooms = new List<RoomSO>(chapter.commonRooms.Count);
         foreach (RoomSO room in chapter.commonRooms)
@@ -147,8 +147,8 @@ public static class RouteFlow
         return false;
     }
 
-    /// <summary>Ikinci secim yazilir ve kalan odalar eklenir (panel ya da Pencere; ayni yol).</summary>
-    private static void Decide(RunManager run, RouteDefinition route, bool kill)
+    /// <summary>Ikinci secim yazilir ve kalan odalar eklenir (panel ya da Pencere; ayni yol). internal: Developer Mode ayni yolu cagirir.</summary>
+    internal static void Decide(RunManager run, RouteDefinition route, bool kill)
     {
         run.routeSecondChoice = kill ? RouteSecondChoice.KillOther : RouteSecondChoice.SpareOther;
         if (route == null) return;

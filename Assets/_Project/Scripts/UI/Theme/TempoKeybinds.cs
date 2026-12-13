@@ -36,12 +36,12 @@ public static class TempoKeybinds
     // ═══════════ Ek tuslar ═══════════
 
     public static Key GetExtra(ExtraKey k) =>
-        (Key)PlayerPrefs.GetInt(KeyExtraPrefix + k, (int)ExtraDefaults[(int)k]);
+        (Key)TbPrefs.GetInt(KeyExtraPrefix + k, (int)ExtraDefaults[(int)k]);
 
     public static void SetExtra(ExtraKey k, Key key)
     {
-        PlayerPrefs.SetInt(KeyExtraPrefix + k, (int)key);
-        PlayerPrefs.Save();
+        TbPrefs.SetInt(KeyExtraPrefix + k, (int)key);
+        TbPrefs.Save();
     }
 
     /// <summary>Atanmis ek tusa bu karede basildi mi?</summary>
@@ -139,14 +139,14 @@ public static class TempoKeybinds
     public static void SaveOverrides(InputActionAsset asset)
     {
         if (asset == null) return;
-        PlayerPrefs.SetString(KeyOverrides, asset.SaveBindingOverridesAsJson());
-        PlayerPrefs.Save();
+        TbPrefs.SetString(KeyOverrides, asset.SaveBindingOverridesAsJson());
+        TbPrefs.Save();
     }
 
     public static void LoadOverrides(InputActionAsset asset)
     {
         if (asset == null) return;
-        string json = PlayerPrefs.GetString(KeyOverrides, "");
+        string json = TbPrefs.GetString(KeyOverrides, "");
         asset.RemoveAllBindingOverrides();
         if (!string.IsNullOrEmpty(json))
             asset.LoadBindingOverridesFromJson(json);
@@ -155,10 +155,10 @@ public static class TempoKeybinds
     /// <summary>Butun tuslari varsayilana dondurur.</summary>
     public static void ResetAll()
     {
-        PlayerPrefs.DeleteKey(KeyOverrides);
+        TbPrefs.DeleteKey(KeyOverrides);
         foreach (ExtraKey k in Enum.GetValues(typeof(ExtraKey)))
-            PlayerPrefs.DeleteKey(KeyExtraPrefix + k);
-        PlayerPrefs.Save();
+            TbPrefs.DeleteKey(KeyExtraPrefix + k);
+        TbPrefs.Save();
         Actions?.RemoveAllBindingOverrides();
         lastAppliedId = 0;
     }

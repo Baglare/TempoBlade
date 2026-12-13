@@ -39,7 +39,8 @@ public class RunManager : MonoBehaviour
             routeExtension.Add(room);
     }
 
-    private RoomSO GetRoomAt(int index)
+    /// <summary>Plandaki oda (ortak bolum + rota uzantisi); yoksa null. internal: Developer Mode plani salt okur.</summary>
+    internal RoomSO GetRoomAt(int index)
     {
         int baseCount = roomSequence != null ? roomSequence.Count : 0;
         if (index < baseCount)
@@ -148,7 +149,7 @@ public class RunManager : MonoBehaviour
                 return EncounterSeedPin.Value;
             if (!encounterSeedReady)
             {
-                bool automation = Application.isBatchMode || SaveSandbox.Active;
+                bool automation = Application.isBatchMode || (SaveSandbox.Active && !SaveSandbox.DevSession); // Developer Mode oturumu normal zar kullanir (S17: RNG denetimi ayrica)
                 encounterSeed = EncounterDensity.NewRunSeed(automation, SaveMigrations.CreateRandomSeed());
                 encounterSeedReady = true;
                 Debug.Log("[RunManager] Karsilasma tohumu: " + encounterSeed + (automation ? " (sabit: otomasyon / yalitim)" : ""));

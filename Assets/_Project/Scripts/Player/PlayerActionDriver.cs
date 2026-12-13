@@ -388,7 +388,7 @@ public class PlayerActionDriver : MonoBehaviour
     {
         if (combat != null && (combat.IsDead || combat.IsFinisherExecuting))
             return false;
-        if (ModalUIManager.HasOpenModal)
+        if (ModalUIManager.HasOpenModal || GameplayInputBlock.Blocked)
             return false;
         if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameManager.GameState.Gameplay)
             return false;

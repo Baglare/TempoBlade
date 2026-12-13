@@ -25,6 +25,10 @@ public sealed class EnemyLocomotion
 
     public Vector2 Velocity => velocity;
 
+    /// <summary>Olcum (Developer Mode): son MoveTo hedefi ve cagrildigi kare. Yalniz kayit; hareketi etkilemez.</summary>
+    public Vector2 LastGoal { get; private set; }
+    public int LastGoalFrame { get; private set; } = -1;
+
     private static Collider2D[] probeBuffer = new Collider2D[24];
 
     /// <summary>Yalniz sabit engeller (duvar, dekor) yolu keser; oyuncu ve dusman govdeleri fizikle itisir.</summary>
@@ -52,6 +56,8 @@ public sealed class EnemyLocomotion
     /// <summary>Bu kare hedefe dogru (speed birim/sn) yuru. stopDistance icindeyse durur.</summary>
     public void MoveTo(Vector2 target, float speed, float stopDistance = 0.1f)
     {
+        LastGoal = target;
+        LastGoalFrame = Time.frameCount;
         Vector2 pos = owner.transform.position;
         Vector2 to = target - pos;
         float d = to.magnitude;

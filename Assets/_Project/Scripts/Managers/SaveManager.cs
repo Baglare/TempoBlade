@@ -219,6 +219,22 @@ public class SaveManager : MonoBehaviour
         HeroFormState.SyncFromSave();
     }
 
+    /// <summary>
+    /// Developer Mode test profili (gecici kopya ya da bagimsiz profil). Yalniz SaveSandbox acikken calisir; acik degilse
+    /// hicbir sey yapmaz ve false doner (gercek kaydin bellekteki verisi yalitimsiz degistirilemez). Bu cagridan sonra bu
+    /// nesne diske hic yazmaz (TrySave/DeleteSave yalitim kolundan doner). profile null ise sabit deneme profili kurulur.
+    /// </summary>
+    public bool EnterDevProfile(SaveData profile)
+    {
+        if (!SaveSandbox.Active) return false;
+        if (profile == null) { LoadSandboxProfile(); return true; }
+        IsSandboxed = true;
+        data = profile;
+        EnsureDataIntegrity(false);
+        HeroFormState.SyncFromSave();
+        return true;
+    }
+
     // ===================== DELETE =====================
     /// <summary>
     /// Kaydi siler ve bellekte yeni kayit acar. Donus: silindi mi. Bu oturumda ustune yazilamayan dosya (daha yeni bir

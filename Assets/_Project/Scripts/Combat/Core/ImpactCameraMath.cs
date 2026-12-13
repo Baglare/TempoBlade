@@ -256,15 +256,34 @@ public static class TimeScaleRules
 
     public static Decision Decide(float current, bool owning, float lastWritten, bool hasRequests, float slowestRequest)
     {
+        return Decide(current, owning, lastWritten, hasRequests, slowestRequest, 1f);
+    }
+
+    /// <summary>
+    /// Taban hizli karar (Developer Mode zaman kontrolu: yavaslatma/hizlandirma). baseScale 1 iken eski kuralla birebir
+    /// aynidir. Degilse istek yokken hiz baseScale olur (sahiplik alinir), istek varken en yavas istek baseScale ile carpilir.
+    /// Duraklatma (0) yine dokunulmazdir; taban 1'e donunce yalniz kendi yazdigi deger 1'e doner.
+    /// </summary>
+    public static Decision Decide(float current, bool owning, float lastWritten, bool hasRequests, float slowestRequest, float baseScale)
+    {
         Decision d = new Decision { write = false, scale = current, owning = owning, lastWritten = lastWritten };
         if (current == 0f) return d; // duraklatma: sahiplik ve son yazilan deger korunur
+        float bs = Math.Max(0.01f, Math.Min(8f, baseScale));
         if (!hasRequests)
         {
+            if (!Approximately(bs, 1f))
+            {
+                d.write = !Approximately(current, bs);
+                d.scale = bs;
+                d.owning = true;
+                d.lastWritten = bs;
+                return d;
+            }
             if (owning && Approximately(current, lastWritten)) { d.write = !Approximately(current, 1f); d.scale = 1f; }
             d.owning = false;
             return d;
         }
-        float target = Math.Max(0.01f, Math.Min(1f, slowestRequest));
+        float target = Math.Max(0.01f, Math.Min(1f, slowestRequest)) * bs;
         d.write = !Approximately(current, target);
         d.scale = target;
         d.owning = true;

@@ -61,6 +61,7 @@ public static partial class Program
         Group("K-Kosu K25: karsilasma plani kosu tohumundan", KararKosuKarsilasmaTohumu);
         Group("K-Hasar K08 ek hasar etki bazinda siniflanir", KararHasarPolicy);
         Group("K-Hasar K04 armagan savurus kaydi taahhutte islenir", KararHasarSwingCommit);
+        Group("DevMode zaman tabani", DevZamanTabani);
         KararOldurmeGroups();
         KitGroups();
         Console.WriteLine();

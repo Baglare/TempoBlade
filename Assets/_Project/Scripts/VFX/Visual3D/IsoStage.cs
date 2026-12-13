@@ -99,7 +99,7 @@ public class IsoStage : MonoBehaviour
         {
             if (!enabledLoaded)
             {
-                stageEnabled = SaveSandbox.Active || PlayerPrefs.GetInt(PrefsKey, 1) != 0;
+                stageEnabled = SaveSandbox.Active || TbPrefs.GetInt(PrefsKey, 1) != 0;
                 enabledLoaded = true;
             }
             return stageEnabled;
@@ -108,7 +108,7 @@ public class IsoStage : MonoBehaviour
         {
             stageEnabled = value;
             enabledLoaded = true;
-            if (!SaveSandbox.Active) PlayerPrefs.SetInt(PrefsKey, value ? 1 : 0);
+            if (!SaveSandbox.Active) TbPrefs.SetInt(PrefsKey, value ? 1 : 0);
         }
     }
 

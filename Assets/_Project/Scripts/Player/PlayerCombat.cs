@@ -2133,7 +2133,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         if (IsDead)
             return false;
 
-        if (ModalUIManager.HasOpenModal)
+        if (ModalUIManager.HasOpenModal || GameplayInputBlock.Blocked)
             return false;
 
         if (finisherController != null && finisherController.IsExecuting)

@@ -570,7 +570,7 @@ public static class WeaponProgressionService
             return result;
         }
 
-        float roll = Mathf.Min(UnityEngine.Random.value, 0.9999999f);
+        float roll = Mathf.Min(NextRoll(), 0.9999999f);
         result.executed = true;
         result.rolledValue = roll;
         result.stonesUsed = attempt.stonesCommitted;
@@ -620,6 +620,28 @@ public static class WeaponProgressionService
 
         SaveManager.Instance.Save();
         return result;
+    }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || TB_SMOKE
+    /// <summary>
+    /// Developer Mode sabit zar (yalniz editor/development/test build; yayin build'inde yok). Doluysa siradaki Demirci
+    /// zari bu degerdir ve tek kullanimda bosalir. Bos (normal oyun) iken zar UnityEngine.Random'dan gelir, davranis ayni.
+    /// Yalniz DevSmith yazar (test oturumunda, cagridan hemen once; finally ile bosaltir).
+    /// </summary>
+    public static float? DevNextRoll;
+#endif
+
+    private static float NextRoll()
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || TB_SMOKE
+        if (DevNextRoll.HasValue)
+        {
+            float v = DevNextRoll.Value;
+            DevNextRoll = null;
+            return v;
+        }
+#endif
+        return UnityEngine.Random.value;
     }
 
     /// <summary>Hepsi ya da hicbiri: once yeterlilik, sonra harcama; kayit cagirana birakilir.</summary>

@@ -494,7 +494,7 @@ public class PlayerController : MonoBehaviour
         if (!canMove)
             return false;
 
-        if (ModalUIManager.HasOpenModal)
+        if (ModalUIManager.HasOpenModal || GameplayInputBlock.Blocked)
             return false;
 
         if (GameManager.Instance != null)
@@ -509,7 +509,7 @@ public class PlayerController : MonoBehaviour
 
     private bool CanProcessCombatInput()
     {
-        if (ModalUIManager.HasOpenModal)
+        if (ModalUIManager.HasOpenModal || GameplayInputBlock.Blocked)
             return false;
 
         if (GameManager.Instance == null)
