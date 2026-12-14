@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -152,6 +153,36 @@ public static class KnightCircleRules
     }
 
     public static bool Inside(Vector2 p, Vector2 center, float radius) => (p - center).sqrMagnitude <= radius * radius;
+
+    /// <summary>
+    /// S24: faz 2 cemberi ilk cemberin (kapinin izi) icinde kalarak daralir. shrinkDir sifirsa ayni merkezde; birim yonse
+    /// cember ilk cembere ic teget kalacak sekilde o yone kayarak daralir (Sovalye ilk cemberin disina hicbir zaman cikmaz).
+    /// </summary>
+    public static Vector2 CenterAt(Vector2 origin, Vector2 shrinkDir, float radius)
+    {
+        return origin + shrinkDir * Mathf.Max(0f, Radius1 - radius);
+    }
+
+    /// <summary>
+    /// S24: daralma yonu. Ayni merkezli son cemberden oyuncuya atis hatti varsa sifir (eski davranis). Yoksa oyuncu yonune en
+    /// yakin adaydan baslayarak (0, +1, -1, +2 ... adim) son cemberinden hat veren ilk yon. Hicbiri vermezse sifir.
+    /// finalHasLine: verilen son cember merkezinden oyuncuya atis noktasi var mi.
+    /// </summary>
+    public static Vector2 PickShrinkDir(Vector2 origin, Vector2 player, int angles, Func<Vector2, bool> finalHasLine)
+    {
+        if (finalHasLine == null || angles <= 0 || finalHasLine(origin)) return Vector2.zero;
+        Vector2 to = player - origin;
+        float baseAngle = to.sqrMagnitude > 0.0001f ? Mathf.Atan2(to.y, to.x) : -Mathf.PI * 0.5f;
+        float offset = Radius1 - Radius2;
+        for (int i = 0; i < angles; i++)
+        {
+            int k = (i + 1) / 2 * (i % 2 == 1 ? 1 : -1);
+            float a = baseAngle + k * Mathf.PI * 2f / angles;
+            Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            if (finalHasLine(origin + dir * offset)) return dir;
+        }
+        return Vector2.zero;
+    }
 
     /// <summary>Sovalyenin govdesi cemberin icinde kalir.</summary>
     public static Vector2 Keep(Vector2 p, Vector2 center, float radius)

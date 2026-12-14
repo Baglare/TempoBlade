@@ -29,8 +29,8 @@ public static class DevDummy
     private static GameObject FindPrefab(out string source, out bool isDummy)
     {
         isDummy = true;
-        // Editor ve build ayni gercek kuklayi kullansin: Resources/TestBuildAssets kaydi (build'de proje varligi yok).
-        TestBuildAssetRegistrySO reg = Resources.Load<TestBuildAssetRegistrySO>(TestBuildAssetRegistrySO.ResourcePath);
+        // Editor ve test build ayni gercek kuklayi kullansin: TestBuildAssets kaydi (S31: yalniz test build'inde Resources'ta).
+        TestBuildAssetRegistrySO reg = TestBuildAssetRegistrySO.Load();
         if (reg != null && reg.trainingDummy != null && reg.trainingDummy.prefab != null)
         {
             source = reg.trainingDummy.name + " (test kaydı, editör ve build ortak)";

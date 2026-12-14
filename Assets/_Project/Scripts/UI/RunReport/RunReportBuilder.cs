@@ -467,7 +467,10 @@ public static class RunReportBuilder
         AddStat(sec, "Parry", CountOf(rep, CombatFactKind.Parry));
         sec.rows.Add(Row("Çarpışma (kazanılan / berabere / kaybedilen)", won + " / " + even + " / " + lost,
             won + even + lost > 0 ? RunReportTone.Neutral : RunReportTone.Muted));
-        AddStat(sec, "Kaçınma", CountOf(rep, CombatFactKind.Dodge));
+        // S27: Ikiz Gecis'in yer degistirmesiyle gelen kacinma Dash kacinmasindan ayri satirda (ayni olgu, ayni butce).
+        int relocationDodges = Math.Min(rep.relocationDodges, CountOf(rep, CombatFactKind.Dodge));
+        AddStat(sec, "Kaçınma", CountOf(rep, CombatFactKind.Dodge) - relocationDodges);
+        if (relocationDodges > 0) AddStat(sec, "İkiz Geçiş ile kaçınma", relocationDodges);
         AddStat(sec, "Son anda kaçınma", CountOf(rep, CombatFactKind.LastMomentDodge));
         // V3 P9: manuel karsilik ve odulsuz Gard ayri sayilir.
         AddStat(sec, "Manuel karşılık (Riposte)", CountOf(rep, CombatFactKind.Riposte));

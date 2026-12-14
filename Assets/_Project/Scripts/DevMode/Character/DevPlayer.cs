@@ -130,8 +130,8 @@ public static class DevWeaponCatalog
                 Add(p.taken, "Ebeveyn silahları");
             }
         // Build'de yalniz yuklu WeaponSO gorunurdu (dilim sahnesine bagli silahlar yuklu degil): Resources kaydi hepsini getirir.
-        TestBuildAssetRegistrySO reg = Resources.Load<TestBuildAssetRegistrySO>(TestBuildAssetRegistrySO.ResourcePath);
-        if (reg != null && reg.extraWeapons != null) foreach (WeaponSO w in reg.extraWeapons) Add(w, "test kaydı (Resources/TestBuildAssets)");
+        TestBuildAssetRegistrySO reg = TestBuildAssetRegistrySO.Load();
+        if (reg != null && reg.extraWeapons != null) foreach (WeaponSO w in reg.extraWeapons) Add(w, "test kaydı (TestBuildAssets)");
         foreach (WeaponSO w in Resources.FindObjectsOfTypeAll<WeaponSO>()) Add(w, "bellekte yüklü");
 #if UNITY_EDITOR
         foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:WeaponSO"))

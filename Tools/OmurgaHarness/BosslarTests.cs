@@ -343,5 +343,51 @@ public static partial class Program
         Check("Sovalye: tokezleme cemberin disina bir adim", !KnightCircleRules.Inside(st, c, KnightCircleRules.Radius2) && Near(Vector2.Distance(st, c), KnightCircleRules.Radius2 + KnightCircleRules.StumbleOut, 0.01f), st.ToString());
         Vector2 st0 = KnightCircleRules.StumblePoint(c, c, KnightCircleRules.Radius2, c + new Vector2(0f, 3f));
         Check("Sovalye: merkezdeyken oyuncuya dogru tokezler", st0.y > c.y + KnightCircleRules.Radius2, st0.ToString());
+        KnightShrinkTowardLine();
+    }
+
+    // S24: saray avlusu olcusu (cesme engeli 2,1 x 2,1·sin35 + mermi 0,5; cember merkezi 0.5,2; giris 0,-6.5).
+    private static bool SaraySegmentClear(Vector2 a, Vector2 b)
+    {
+        Vector2 f = new Vector2(0f, -0.574f);
+        float rx = 2.1f + 0.5f, ry = 2.1f * 0.574f + 0.5f;
+        for (int i = 0; i <= 64; i++)
+        {
+            Vector2 q = Vector2.Lerp(a, b, i / 64f) - f;
+            if ((q.x * q.x) / (rx * rx) + (q.y * q.y) / (ry * ry) <= 1f) return false;
+        }
+        return true;
+    }
+
+    private static bool SarayDiskHasLine(Vector2 center, float keep, Vector2 player)
+    {
+        float[] scales = { 1f, 0.75f, 0.5f, 0.25f, 0f };
+        foreach (float s in scales)
+            for (int k = 0; k < 24; k++)
+            {
+                float a = k * Mathf.PI * 2f / 24f;
+                Vector2 at = center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * keep * s;
+                if (SaraySegmentClear(at, player)) return true;
+            }
+        return false;
+    }
+
+    private static void KnightShrinkTowardLine()
+    {
+        Vector2 origin = new Vector2(0.5f, 2f), player = new Vector2(0f, -6.5f);
+        float keep1 = KnightCircleRules.Radius1 - KnightCircleRules.BodyMargin, keep2 = KnightCircleRules.Radius2 - KnightCircleRules.BodyMargin;
+        Func<Vector2, bool> has = c => SarayDiskHasLine(c, keep2, player);
+        Check("Sovalye S24: faz 1 cemberinden giristeki oyuncuya hat var", SarayDiskHasLine(origin, keep1, player));
+        Check("Sovalye S24: ayni merkezli faz 2 cemberinden hat yok (kok neden)", !has(origin));
+        Vector2 dir = KnightCircleRules.PickShrinkDir(origin, player, 24, has);
+        Vector2 c2 = KnightCircleRules.CenterAt(origin, dir, KnightCircleRules.Radius2);
+        Check("Sovalye S24: daralan cember hat veren tarafa kayar", dir.sqrMagnitude > 0.5f && has(c2), dir + " " + c2);
+        Check("Sovalye S24: kayan cember ilk cemberin icinde kalir",
+            Vector2.Distance(c2, origin) + KnightCircleRules.Radius2 <= KnightCircleRules.Radius1 + 0.001f, c2.ToString());
+        Check("Sovalye S24: daralma basinda merkez yerinde",
+            KnightCircleRules.CenterAt(origin, dir, KnightCircleRules.Radius1) == origin);
+        Vector2 open = new Vector2(6f, 2f);
+        Check("Sovalye S24: hat zaten varsa ayni merkezde daralir",
+            KnightCircleRules.PickShrinkDir(origin, open, 24, c => SarayDiskHasLine(c, keep2, open)) == Vector2.zero);
     }
 }

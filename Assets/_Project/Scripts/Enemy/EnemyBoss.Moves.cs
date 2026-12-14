@@ -63,6 +63,8 @@ public partial class EnemyBoss
 
     // Sicrayip ezme: hedef noktasi yalniz izleme penceresinde (taahhut noktasina kadar) oyuncuyu sinirli hizla izler.
     private Vector2 leapTarget;
+    // S33: izlenen ham nisan noktasi; leapTarget bunun govdenin acik yolla ulasabildigi kismidir (LeapReachable).
+    private Vector2 leapTrack;
     private Vector2 leapFrom;
     private bool leapAirborne;
     private Transform leapAnchor;
@@ -581,7 +583,8 @@ public partial class EnemyBoss
         }
         if (key == "leap")
         {
-            leapTarget = LeapAimPoint();
+            leapTrack = LeapAimPoint();
+            leapTarget = LeapReachable(leapTrack);
             leapAirborne = false;
             Vector2 to = leapTarget - (Vector2)transform.position;
             TelegraphMove(move, windup, to, to.magnitude + move.reach, 30f);
@@ -604,6 +607,34 @@ public partial class EnemyBoss
             return;
         }
         base.TelegraphAttackMove(move, windup);
+    }
+
+    // S33: sicrama engeli asmaz. Govde MovePosition ile tasinirken sabit engelde durur; eskiden darbe yine isaretli noktaya
+    // iniyordu (govde baska yerde). Inis noktasi, govdenin bu andaki konumundan acik yolla ulasabildigi yere kisaltilir;
+    // isaret, tehdit dairesi, govdenin indigi yer ve darbe ayni noktadir.
+    private Vector2 LeapReachable(Vector2 target)
+    {
+        Vector2 from = transform.position;
+        Vector2 to = target - from;
+        float len = to.magnitude;
+        if (len < 0.0001f) return target;
+        Vector2 dir = to / len;
+        float r = LeapBodyRadius;
+        Transform self = transform;
+        float d = LeapReachRules.Reach(len, 0f, 0.15f, s => EnemyLineOfSightUtility.IsClearOfFixedObstacles(from + dir * s, r, self));
+        return from + dir * d;
+    }
+
+    private float leapBodyRadius = -1f;
+    private float LeapBodyRadius
+    {
+        get
+        {
+            if (leapBodyRadius >= 0f) return leapBodyRadius;
+            Collider2D c = GetComponent<Collider2D>();
+            leapBodyRadius = c != null ? Mathf.Clamp(Mathf.Min(c.bounds.extents.x, c.bounds.extents.y), 0.2f, 1.2f) : 0.5f;
+            return leapBodyRadius;
+        }
     }
 
     // Sicrama hedefi: oyuncu (+ ayna: kacis yonu egilimine gore biraz onde).
@@ -723,7 +754,8 @@ public partial class EnemyBoss
         if (Machine.CanTrack(now) && !IsSealed)
         {
             Vector2 aim = LeapAimPoint();
-            leapTarget = Vector2.MoveTowards(leapTarget, aim, LeapTrackSpeed * Time.deltaTime);
+            leapTrack = Vector2.MoveTowards(leapTrack, aim, LeapTrackSpeed * Time.deltaTime);
+            leapTarget = LeapReachable(leapTrack);
             if (leapAnchor != null) leapAnchor.position = leapTarget;
             ThreatBridge.SetAreaCircle(CurrentThreatId, leapTarget, move.reach);
         }

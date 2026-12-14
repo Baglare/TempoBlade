@@ -14,6 +14,10 @@ public sealed class KnightScript : BossScript
 {
     // ── test okur ──
     public Vector2 Center { get; private set; }
+    /// <summary>Ilk cemberin (kapinin izi) merkezi: boss dogusu.</summary>
+    public Vector2 Origin { get; private set; }
+    /// <summary>S24: faz 2 daralma yonu (sifir: ayni merkez). KnightCircleRules.PickShrinkDir.</summary>
+    public Vector2 ShrinkDir { get; private set; }
     public float Radius { get; private set; } = KnightCircleRules.Radius1;
     public float MaxOutside { get; private set; }
     public int RangedMoves { get; private set; }
@@ -35,7 +39,7 @@ public sealed class KnightScript : BossScript
 
     public override void OnBossStarted()
     {
-        Center = transform.position;
+        Center = Origin = transform.position;
         GameObject g = new GameObject("SovalyeCemberi");
         g.transform.SetParent(transform.parent, true);
         ring = Ring(g.transform, Center, Radius, new Color(0.95f, 0.8f, 0.4f, 0.95f), 0.1f);
@@ -59,6 +63,7 @@ public sealed class KnightScript : BossScript
             if (Mathf.Abs(r - Radius) > 0.001f)
             {
                 Radius = r;
+                Center = KnightCircleRules.CenterAt(Origin, ShrinkDir, r);
                 Redraw();
             }
         }
@@ -75,6 +80,8 @@ public sealed class KnightScript : BossScript
     // duran oyuncuya 0 isabet. Zorunlu hamle UtilityBrain'in "mermi acik gorus ister" kuralindan gecmedigi icin kural burada:
     // yelpaze yalniz acik atis hattindan atilir; hat yoksa Sovalye CEMBERIN ICINDE hatti olan en yakin noktaya yurur
     // (faz 2'de merkeze en yakin: "daha az kipirdar"). Cemberin hicbir yerinden hat yoksa yelpaze atlanir.
+    // S24: faz 2'de ayni merkezli kucuk cemberin hicbir noktasindan hat yoktu (cesme cemberi 2,1 + mermi 0,5; disk 1,95);
+    // cember artik hat veren tarafa kayarak daralir (OnPhaseEntered, KnightCircleRules.PickShrinkDir).
     public int VolleysSkippedNoLine { get; private set; }
     public int FiringWalks { get; private set; }
     private bool walking;
@@ -101,6 +108,17 @@ public sealed class KnightScript : BossScript
             }, out float sx, out float sy);
         spot = new Vector2(sx, sy);
         return found;
+    }
+
+    private bool FinalCircleHasLine(Vector2 center, Vector2 player)
+    {
+        Transform self = transform;
+        return CircleSpotRules.Nearest(center.x, center.y, KnightCircleRules.Radius2 - KnightCircleRules.BodyMargin, center.x, center.y,
+            true, 24, (x, y) =>
+            {
+                Vector2 at = new Vector2(x, y);
+                return EnemyLineOfSightUtility.IsClearOfFixedObstacles(at, 0.5f, self) && LineFrom(at, player);
+            }, out _, out _);
     }
 
     public override bool TickBrain(float now)
@@ -180,7 +198,15 @@ public sealed class KnightScript : BossScript
 
     public override float OnPhaseEntered(int phaseIndex)
     {
-        if (phaseIndex == 1) phase2At = Time.time;
+        if (phaseIndex == 1)
+        {
+            phase2At = Time.time;
+            // S24: ayni merkezli kucuk cemberden giristeki oyuncuya hat yoksa (saray avlusu: cesme), cember ilk cemberin icinde
+            // hat veren tarafa kayarak daralir. Oyuncu cekilmez; Sovalye yine yalniz yurur ve ilk cemberin disina cikmaz.
+            Transform p = Boss.Player;
+            ShrinkDir = p == null ? Vector2.zero
+                : KnightCircleRules.PickShrinkDir(Origin, p.position, 24, c => FinalCircleHasLine(c, p.position));
+        }
         return 0f;
     }
 

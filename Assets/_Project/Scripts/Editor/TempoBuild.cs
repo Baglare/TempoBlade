@@ -355,6 +355,7 @@ public static class TempoBuild
         CheckLayersAndRenderer(report);
         CheckShaderKeeps(report);
         CheckReleaseDefines(report);
+        CheckTestRegistry(report);
         return report;
     }
 
@@ -560,6 +561,16 @@ public static class TempoBuild
                               "Player Settings > Scripting Define Symbols'tan cikar (test build'i simgeyi kendisi verir).");
         else
             report.ok.Add("Yayin build'i: derleme yoklamasi (" + PlayerBuildSmokeRules.BuildDefine + ") derlenmez");
+    }
+
+    // S31: test kaydi (kukla, ek silahlar) yayin build'ine girmez: Resources disinda olmali.
+    private static void CheckTestRegistry(Report report)
+    {
+        if (AssetDatabase.LoadMainAssetAtPath(TestBuildAssetRegistrySO.StagedPath) != null)
+            report.errors.Add("Test kaydi Resources icinde (" + TestBuildAssetRegistrySO.StagedPath + "): yayin build'ine girer. "
+                              + TestBuildAssetRegistrySO.EditorPath + " yoluna geri tasi.");
+        else
+            report.ok.Add("Test kaydi yayin build'inin disinda (" + TestBuildAssetRegistrySO.EditorPath + ")");
     }
 
     private static string Shorten(string text, int max = 1400) =>

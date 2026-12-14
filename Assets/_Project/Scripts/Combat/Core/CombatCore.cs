@@ -131,9 +131,10 @@ public static class CombatCore
 
     /// <summary>Kisa yol: birincil olgu yayimla.</summary>
     public static void Publish(CombatFactKind kind, long rootId, float magnitude = 0f, int threatId = 0, int enemyId = 0,
-        ThreatQuality quality = ThreatQuality.None, object subject = null)
+        ThreatQuality quality = ThreatQuality.None, object subject = null, bool relocationDodge = false)
     {
         CombatFact f = Facts.Primary(kind, rootId, Now);
+        f.relocationDodge = relocationDodge;
         f.magnitude = magnitude;
         f.threatId = threatId;
         f.enemyId = enemyId;

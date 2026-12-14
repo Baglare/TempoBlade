@@ -404,7 +404,7 @@ public static class ThreatBridge
     }
 
     /// <summary>Bir tehdide bagli birincil olgu yayimlar (kok, kimlik, dusman, kalite tehditten gelir).</summary>
-    public static void Publish(CombatFactKind kind, int threatId, float magnitude = 0f, object subject = null)
+    public static void Publish(CombatFactKind kind, int threatId, float magnitude = 0f, object subject = null, bool relocationDodge = false)
     {
         ThreatRecord r = CombatCore.Threats.Get(threatId);
         long root = r != null && r.rootId != 0 ? r.rootId : CombatCore.Facts.NewRoot();
@@ -421,6 +421,7 @@ public static class ThreatBridge
             CombatFact f = CombatCore.Facts.Primary(kind, root, CombatCore.Now);
             f.depth = 1;
             f.defenseOutcome = true;
+            f.relocationDodge = relocationDodge;
             f.magnitude = magnitude;
             f.threatId = threatId;
             f.enemyId = enemyId;
@@ -429,7 +430,7 @@ public static class ThreatBridge
             CombatCore.Facts.Publish(f);
             return;
         }
-        CombatCore.Publish(kind, root, magnitude, threatId, enemyId, q, subject);
+        CombatCore.Publish(kind, root, magnitude, threatId, enemyId, q, subject, relocationDodge);
     }
 
     /// <summary>
@@ -496,7 +497,11 @@ public static class ThreatBridge
     {
         if (pc == null || !pc.IsInvulnerable) return false;
         float now = CombatCore.Now;
-        ThreatOutcome outcome = ThreatLedger.DashContactOutcome(pc.DashInvulnerableFrom, pc.DashInvulnerableUntil, now);
+        // S27: kitin yer degistirmesi (Ikiz Gecis) Dash ile ayni savunma sonucunu ve butceyi kullanir ama Dash zamanlamasi
+        // degildir: son an sayilmaz (onceki Dash'in penceresinden sahte "SON AN" odulu dogmaz), olgu ayri isaretlenir.
+        bool relocation = pc.IsRelocating && !pc.IsDashInvulnerable; // gercek Dash penceresi suruyorsa kacinma Dash'indir
+        ThreatOutcome outcome = relocation ? ThreatOutcome.Dodged
+            : ThreatLedger.DashContactOutcome(pc.DashInvulnerableFrom, pc.DashInvulnerableUntil, now);
         ThreatResolution res = CombatCore.Threats.Defend(threatId, outcome, now);
         if (!res.defended) return false;
         if (res.first)
@@ -504,7 +509,7 @@ public static class ThreatBridge
             EnemyBase enemy = source as EnemyBase;
             if (enemy == null && source is Component c) enemy = c.GetComponentInParent<EnemyBase>();
             // Kacinma odulu olgu yolundan (Dash perk'leri olgu abonesi).
-            Publish(FactOf(res.outcome), threatId, 0f, enemy);
+            Publish(FactOf(res.outcome), threatId, 0f, enemy, relocation);
             if (res.outcome == ThreatOutcome.LastMomentDodged) Popup(pc.transform.position, "SON AN!");
         }
         return true;

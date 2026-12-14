@@ -97,6 +97,8 @@ public class EnemyBerserker : EnemyBrain, IVisualSpinRate
         Vector2 to = target - self;
         // Sicrama en cok atilma mesafesi kadar: inis dairesi gercek inis noktasinda (isaretle ayni merkez).
         if (to.magnitude > move.lungeDistance) to = to.normalized * move.lungeDistance;
+        // S33: atilma (DashFixed) engelin onunde durur; inis noktasi ve isaret de orada (engel asilmaz, isaret yalan soylemez).
+        if (to.sqrMagnitude > 0.0001f) to = to.normalized * Motor.DashReach(self, to, to.magnitude);
         leapTarget = self + to;
         Vector2 aim = to.sqrMagnitude > 0.0001f ? to.normalized : Aim;
         TelegraphMove(move, windup, aim, to.magnitude + move.reach, 30f);

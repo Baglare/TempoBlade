@@ -234,6 +234,8 @@ public sealed class SkillRunReport
     public List<FactKindXp> kindXp = new List<FactKindXp>();
     public int secondaryFacts;
     public int totalLevelsGained;
+    /// <summary>S27: Dodge sayisinin icinden kit yer degistirmesiyle (Ikiz Gecis) gelenler (birincil).</summary>
+    public int relocationDodges;
 }
 
 /// <summary>
@@ -275,6 +277,7 @@ public sealed class SkillXpLedger
     private readonly Dictionary<CombatFactKind, int> kindGained = new Dictionary<CombatFactKind, int>();
     private readonly Dictionary<CombatFactKind, int> kindPenalty = new Dictionary<CombatFactKind, int>();
     private int secondaryFacts;
+    private int relocationDodges;
 
     // Karsilasma
     private readonly Dictionary<long, int> granted = new Dictionary<long, int>();        // (kok, agac, isaret) -> verilen miktar
@@ -304,6 +307,7 @@ public sealed class SkillXpLedger
         kindGained.Clear();
         kindPenalty.Clear();
         secondaryFacts = 0;
+        relocationDodges = 0;
         ResetEncounter();
     }
 
@@ -328,6 +332,7 @@ public sealed class SkillXpLedger
         int c;
         kindCounts.TryGetValue(fact.kind, out c);
         kindCounts[fact.kind] = c + 1;
+        if (fact.relocationDodge) relocationDodges++;
 
         int touched = 0;
         // K08.2: dolayli oldurme XP tablosunda Kill satirlarini kullanir (ayni tutar, ayni kademe sarti; yeni satir yok).
@@ -448,6 +453,7 @@ public sealed class SkillXpLedger
         }
         rep.kindXp.Sort(delegate (FactKindXp a, FactKindXp b) { return ((int)a.kind).CompareTo((int)b.kind); });
         rep.secondaryFacts = secondaryFacts;
+        rep.relocationDodges = relocationDodges;
         return rep;
     }
 

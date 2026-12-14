@@ -32,6 +32,17 @@ public sealed class EnemyLocomotion
     private static Collider2D[] probeBuffer = new Collider2D[24];
 
     /// <summary>Yalniz sabit engeller (duvar, dekor) yolu keser; oyuncu ve dusman govdeleri fizikle itisir.</summary>
+    /// <summary>
+    /// S33: DashFixed bu yonde en cok ne kadar ilerler (ileri yoklamasi engelin onunde durdurur; engeli asmaz).
+    /// Sicrayip ezmenin inis noktasi uyari aninda buna gore kisaltilir (LeapReachRules).
+    /// </summary>
+    public float DashReach(Vector2 from, Vector2 direction, float length)
+    {
+        if (direction.sqrMagnitude < 0.0001f || length <= 0f) return 0f;
+        Vector2 dir = direction.normalized;
+        return LeapReachRules.Reach(length, 0.3f, 0.1f, s => IsOpen(from + dir * s));
+    }
+
     private bool IsOpen(Vector2 point)
     {
         int n = CombatPhysicsQueryUtility.OverlapCircleAllLayers(point, ProbeRadius, ref probeBuffer, 24);

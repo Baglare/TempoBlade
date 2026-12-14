@@ -157,6 +157,11 @@ public struct CombatFact
     /// (KillCreditRules.GrantsKillTempo) ve olcum bunu okur; diger olgularda None.
     /// </summary>
     public KillCreditKind killCredit;
+    /// <summary>
+    /// S27: Dodge olgusu kitin gercek yer degistirmesindeki dokunulmazliktan (Ikiz Gecis) geldi. Dash ile ayni olgu turu ve
+    /// ayni Savunma Butcesi; yalniz telemetri ve savas analizi ayri sayar. Son an kacinmasi sayilmaz (ThreatBridge.TryDodge).
+    /// </summary>
+    public bool relocationDodge;
 
     public bool IsPrimary { get { return depth == 0; } }
 

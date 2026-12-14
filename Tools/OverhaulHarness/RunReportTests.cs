@@ -7,6 +7,36 @@ public static partial class Program
     static void RunReportGroups()
     {
         Group("F7 Savasin Yankilari metni", RrAll);
+        Group("S27 Ikiz Gecis kacinmasi ayri sayilir", RrRelocationDodge);
+    }
+
+    // S27: Ikiz Gecis'in yer degistirmesiyle gelen Dodge ayni olgu ve ayni XP'dir; yalniz telemetri ayri sayar.
+    private static void RrRelocationDodge()
+    {
+        SkillTreeSaveState s = new SkillTreeSaveState();
+        SkillXpLedger ledger = new SkillXpLedger(s);
+        ledger.ResetRun();
+        ledger.Handle(new CombatFact { kind = CombatFactKind.Dodge, rootId = 901, enemyId = 3, quality = ThreatQuality.Normal }, SkillFormKind.None, 0);
+        int dashXp = new SkillTreeRules().GetXp(s, SkillTreeIds.Dash);
+        ledger.Handle(new CombatFact { kind = CombatFactKind.Dodge, rootId = 902, enemyId = 4, quality = ThreatQuality.Normal, relocationDodge = true }, SkillFormKind.None, 0);
+        int bothXp = new SkillTreeRules().GetXp(s, SkillTreeIds.Dash);
+        ledger.Handle(new CombatFact { kind = CombatFactKind.Dodge, rootId = 902, depth = 1, relocationDodge = true }, SkillFormKind.None, 0);
+        SkillRunReport rep = ledger.BuildReport();
+        int dodges = 0;
+        foreach (FactKindCount c in rep.kindCounts) if (c.kind == CombatFactKind.Dodge) dodges = c.count;
+        Eq("Dodge toplami degismez (2 birincil)", 2, dodges);
+        Eq("yer degistirme kacinmasi ayri sayilir (ikincil sayilmaz)", 1, rep.relocationDodges);
+        Eq("Ikiz Gecis kacinmasi Dash ile ayni XP'yi verir (cift odul yok)", dashXp * 2, bothXp);
+        RunReportDoc doc = RunReportBuilder.Build(RrInput(rep));
+        string dash = null, twin = null;
+        foreach (RunReportSection sec in doc.sections)
+            foreach (RunReportRow row in sec.rows)
+            {
+                if (row.label == "Kaçınma") dash = row.value;
+                if (row.label == "İkiz Geçiş ile kaçınma") twin = row.value;
+            }
+        Eq("raporda Dash kacinmasi", "1", dash);
+        Eq("raporda Ikiz Gecis kacinmasi ayri satir", "1", twin);
     }
 
     private static SkillRunReport RrReport()

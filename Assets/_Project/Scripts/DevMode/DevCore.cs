@@ -140,7 +140,7 @@ public static class DevEventLog
         string who = f.enemyId != 0 ? " düşman#" + f.enemyId : "";
         string threat = f.threatId != 0 ? " tehdit#" + f.threatId : "";
         string mag = f.magnitude != 0f ? " " + f.magnitude.ToString("0.##") : "";
-        Add(Cat.Savas, (f.IsPrimary ? "" : "  └ ") + f.kind + mag + who + threat + (f.subject != null ? " · " + SubjectName(f.subject) : ""));
+        Add(Cat.Savas, (f.IsPrimary ? "" : "  └ ") + f.kind + (f.relocationDodge ? " (İkiz Geçiş)" : "") + mag + who + threat + (f.subject != null ? " · " + SubjectName(f.subject) : ""));
     }
 
     private static string SubjectName(object o)

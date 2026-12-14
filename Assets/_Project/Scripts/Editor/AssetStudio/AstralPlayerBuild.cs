@@ -14,6 +14,46 @@ using UnityEditor.Build.Reporting;
 /// (extraScriptingDefines); kalici simge listesi ve proje ayarlari degismez. Sonuc satirindaki "smoke" hangisinin
 /// alindigini soyler. Kalici listede TB_SMOKE varsa yayin build'i alinmaz (yoklama sizardi).
 /// </summary>
+/// <summary>
+/// S31: test kaydinin (TestBuildAssetRegistrySO) build'e girisi. Kalici yeri Resources disidir; test build'i derleme
+/// suresince StagedPath'e tasinir ve finally ile geri konur (MoveAsset GUID'i korur, referanslar bozulmaz). Yayin build'inden
+/// once kayit Resources'ta kalmissa (yarim kalan test build'i) geri tasinir.
+/// </summary>
+public static class TestBuildAssetStaging
+{
+    /// <summary>test: true ise kaydi Resources'a tasir ve true doner (geri konmali). Yayin: kaydin Resources disinda oldugunu garanti eder.</summary>
+    public static bool Prepare(bool test)
+    {
+        bool atStage = AssetDatabase.LoadMainAssetAtPath(TestBuildAssetRegistrySO.StagedPath) != null;
+        bool atHome = AssetDatabase.LoadMainAssetAtPath(TestBuildAssetRegistrySO.EditorPath) != null;
+        // Iki kopya (eski kopya/senkron artigi): hangisinin gecerli oldugu belli degil; build durur, sessizce sizdirmaz.
+        if (atStage && atHome) throw new InvalidOperationException("test kaydi iki yerde: " + TestBuildAssetRegistrySO.StagedPath
+                                                                   + " silinmeli (gecerli kayit " + TestBuildAssetRegistrySO.EditorPath + ")");
+        if (!test)
+        {
+            if (atStage) Move(TestBuildAssetRegistrySO.StagedPath, TestBuildAssetRegistrySO.EditorPath); // yarim kalan test build'i
+            return false;
+        }
+        if (atStage) return true; // onceki yarim kosudan yerinde; bitince geri konur
+        if (!atHome) throw new InvalidOperationException("test kaydi yok: " + TestBuildAssetRegistrySO.EditorPath);
+        Move(TestBuildAssetRegistrySO.EditorPath, TestBuildAssetRegistrySO.StagedPath);
+        return true;
+    }
+
+    public static void Restore()
+    {
+        if (AssetDatabase.LoadMainAssetAtPath(TestBuildAssetRegistrySO.StagedPath) != null)
+            Move(TestBuildAssetRegistrySO.StagedPath, TestBuildAssetRegistrySO.EditorPath);
+    }
+
+    private static void Move(string from, string to)
+    {
+        string err = AssetDatabase.MoveAsset(from, to);
+        if (!string.IsNullOrEmpty(err)) throw new InvalidOperationException("test kaydi tasinamadi: " + err);
+        AssetDatabase.SaveAssets();
+    }
+}
+
 public static class AstralPlayerBuild
 {
     public static void BuildWindows()
@@ -24,6 +64,7 @@ public static class AstralPlayerBuild
         string error = null;
         BuildReport report = null;
         string[] defines = PlayerBuildSmokeRules.BuildDefines(args); // bos: yayin build'i
+        bool staged = false;
         try
         {
             if (string.IsNullOrEmpty(outDir)) throw new ArgumentException("-tbBuildOut yok");
@@ -53,6 +94,8 @@ public static class AstralPlayerBuild
                 AssetDatabase.ImportAsset("Assets/_Project/Resources/BuildInfo.txt", ImportAssetOptions.ForceUpdate);
             }
             string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+            // S31: test kaydi (kukla, ek silahlar) yalniz test build'inde Resources'a girer; yayin build'inde Resources disinda.
+            staged = TestBuildAssetStaging.Prepare(defines.Length > 0);
             report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = scenes,
@@ -65,6 +108,7 @@ public static class AstralPlayerBuild
             if (report.summary.result != BuildResult.Succeeded) error = "sonuc " + report.summary.result + ", hata " + report.summary.totalErrors;
         }
         catch (Exception e) { error = e.GetType().Name + ": " + e.Message; }
+        finally { if (staged) TestBuildAssetStaging.Restore(); }
         var reg = AssetDatabase.LoadAssetAtPath<AstralAssetRegistry>(AstralAssetRegistryBuilder.AssetPath);
         string json = "{\"step\":\"player-build\",\"ok\":" + (error == null ? "true" : "false")
                       + ",\"bytes\":" + (report != null ? report.summary.totalSize : 0)

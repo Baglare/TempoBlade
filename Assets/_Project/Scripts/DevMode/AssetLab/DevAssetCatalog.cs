@@ -119,7 +119,7 @@ public static class DevAssetCatalog
         ShopStockSO stock = ShopStockSO.Load();
         if (stock != null && stock.weapons != null)
             foreach (WeaponSO w in stock.weapons) if (w != null && weaponSeen.Add(w)) Weapons.Add(w);
-        TestBuildAssetRegistrySO reg = Resources.Load<TestBuildAssetRegistrySO>(TestBuildAssetRegistrySO.ResourcePath);
+        TestBuildAssetRegistrySO reg = TestBuildAssetRegistrySO.Load();
         if (reg != null && reg.extraWeapons != null)
             foreach (WeaponSO w in reg.extraWeapons) if (w != null && weaponSeen.Add(w)) Weapons.Add(w);
         foreach (WeaponSO w in Resources.FindObjectsOfTypeAll<WeaponSO>()) if (w != null && weaponSeen.Add(w)) Weapons.Add(w);

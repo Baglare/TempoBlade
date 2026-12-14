@@ -50,7 +50,7 @@ public static partial class AstralGameplayPlaytest
     // ───────── 1. Test build'i varlik kaydi: build'de editor taramasi olmadan her silah ve kukla erisilebilir.
     private static void MkDevRegistryChecks()
     {
-        TestBuildAssetRegistrySO reg = Resources.Load<TestBuildAssetRegistrySO>(TestBuildAssetRegistrySO.ResourcePath);
+        TestBuildAssetRegistrySO reg = TestBuildAssetRegistrySO.Load();
         Check("mkdev:kayitVar", reg != null && reg.extraWeapons != null && reg.extraWeapons.Length >= 3, reg != null ? reg.extraWeapons?.Length.ToString() : "yok");
         if (reg == null) return;
         // Build yolu: WeaponDatabase (oyuncu prefab'i) + ebeveyn silahlari + Resources kaydi (AssetDatabase TARAMASI OLMADAN).

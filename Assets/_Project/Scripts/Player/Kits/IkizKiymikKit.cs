@@ -66,7 +66,7 @@ public sealed class IkizKiymikKit : WeaponKitBehaviour
                 // Gercek tehdit: olgu bir tehdide ya da dusmana bagli (bos Dash olgu uretmez).
                 if (fact.threatId == 0 && fact.enemyId == 0) return;
                 // S19: Ikiz Gecis'in kendi dokunulmazligi "kacinma" sayilmaz (yetenek kendi Kiymik hakkini beslemez).
-                if (movement != null && movement.IsRelocating) return;
+                if (fact.relocationDodge || (movement != null && movement.IsRelocating)) return;
                 if (!Once(fact.rootId, "dodge")) return;
                 bool longStep = OathIs(IkizKiymikKitDef.OathDash);
                 rules.OnRealDodge(Time.time, fact.kind == CombatFactKind.LastMomentDodge,

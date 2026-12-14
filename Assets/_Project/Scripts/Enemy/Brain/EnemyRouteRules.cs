@@ -118,3 +118,25 @@ public static class CircleSpotRules
         return found;
     }
 }
+
+/// <summary>
+/// S33: sicrayip ezmenin gercek inis mesafesi. Sicrama engeli asmaz; govdenin o hareket kuraliyla duracagi noktaya kadar
+/// kisalir ve uyari (yer isareti + tehdit dairesi) bu noktaya konur: gosterilen alan = gercek inis/darbe alani.
+/// openAt(s): yol boyunca s uzakliktaki nokta acik mi. look: hareketin ileri yoklamasi (atilma engelin bu kadar onunde durur).
+/// </summary>
+public static class LeapReachRules
+{
+    public static float Reach(float length, float look, float step, Func<float, bool> openAt)
+    {
+        if (length <= 0f) return 0f;
+        if (openAt == null) return length;
+        step = Math.Max(0.02f, step);
+        look = Math.Max(0f, look);
+        for (float s = Math.Max(step, look); ; s += step)
+        {
+            if (s > length + look) s = length + look;
+            if (!openAt(s)) return Math.Max(0f, Math.Min(length, s - look - step));
+            if (s >= length + look) return length;
+        }
+    }
+}
