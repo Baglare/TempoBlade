@@ -114,6 +114,8 @@ public class TempoSettingsPanel : MonoBehaviour
 
     /// <summary>Paneli Kontroller sekmesinde gosterir.</summary>
     public void ShowControlsTab() => tabs.Select((int)Tab.Kontroller);
+    /// <summary>0 Goruntu, 1 Ses, 2 Oynanis, 3 Kontroller (kabul ortami).</summary>
+    public void ShowTab(int i) => tabs.Select(Mathf.Clamp(i, 0, 3));
 
     public void Close()
     {

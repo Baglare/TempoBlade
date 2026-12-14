@@ -1,3 +1,4 @@
+
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -29,7 +30,7 @@ public sealed class TempoMeterV2Layer : ITempoMeterLayer
         { "tempo_c_inlay", new[] { 432, 154, 114, 78 } }, { "tempo_c_wing", new[] { 10, 128, 1170, 119 } },
         { "tempo_corona_mask", new[] { 175, 91, 934, 98 } }, { "tempo_eclipse_mask", new[] { 158, 75, 914, 82 } },
         { "tempo_energy", new[] { 424, 172, 116, 184 } }, { "tempo_veins", new[] { 424, 172, 116, 184 } },
-        { "tempo_light_mask", new[] { 677, 238, 631, 146 } }, { "tempo_notch", new[] { 424, 140, 876, 290 } },
+        { "tempo_light_mask", new[] { 677, 238, 631, 146 } }, { "tempo_notch", new[] { 424, 140, 876, 290 } }, { "tempo_notch_p19", new[] { 424, 140, 876, 290 } },
         { "tempo_overflow_frame", new[] { 1207, 178, 14, 190 } }, { "tempo_overflow_mask", new[] { 1212, 184, 19, 196 } },
         { "tempo_point", new[] { 682, 240, 637, 148 } }, { "tempo_stump", new[] { 205, 78, 1104, 297 } },
     };
@@ -46,6 +47,33 @@ public sealed class TempoMeterV2Layer : ITempoMeterLayer
         public char direction; // 0 = ortak
         public float alpha;
         public bool wing;
+    }
+
+    // UI-03B: P19 metal centik alternatifi (Astra, CleanAssets v02) eskiyle yan yana karsilastirilabilsin diye
+    // yalniz calisma aninda secilir; kayda yazilmaz, varsayilan eski centiktir. Ayni tuval, ayni kirpma.
+    public const string NotchOriginal = "tempo_notch", NotchP19 = "tempo_notch_p19";
+    private static string notchFile = NotchOriginal;
+    private static event System.Action NotchVariantChanged;
+    public static bool P19Notch => notchFile == NotchP19;
+
+    /// <summary>Acik tum Tempo sayaclarinda centik gorselini degistirir (Developer Mode / kabul galerisi).</summary>
+    public static void SetP19Notch(bool on)
+    {
+        string next = on ? NotchP19 : NotchOriginal;
+        if (next == notchFile) return;
+        notchFile = next;
+        NotchVariantChanged?.Invoke();
+    }
+
+    private void ApplyNotchVariant()
+    {
+        if (notches.Length == 0 || notches[0] == null) { NotchVariantChanged -= ApplyNotchVariant; return; } // sayac yok edildi
+        var tex = Texture(notchFile);
+        if (tex == null) return;
+        int[] c = Crops[notchFile];
+        var s = Sprite.Create(tex, new Rect(c[0], c[3], tex.width - c[0] - c[2], tex.height - c[1] - c[3]), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+        s.hideFlags = HideFlags.DontSave;
+        foreach (Image n in notches) if (n != null) n.sprite = s;
     }
 
     private readonly List<Part> parts = new List<Part>();
@@ -148,9 +176,10 @@ public sealed class TempoMeterV2Layer : ITempoMeterLayer
         for (int i = 0; i < 3; i++) upperLights[i] = Template("tempo_light_mask", root, "LightUpper" + i);
         for (int i = 0; i < notches.Length; i++)
         {
-            notches[i] = Template("tempo_notch", root, "Notch" + i);
+            notches[i] = Template(notchFile, root, "Notch" + i);
             Move(notches[i], TempoMeterV2Rules.NotchXAt(i) - TempoMeterV2Rules.NotchX, 0f);
         }
+        NotchVariantChanged += ApplyNotchVariant;
 
         overflowClip = TempoCanvasFactory.Rect("OverflowClip", root);
         TempoCanvasFactory.Place(overflowClip, TempoMeterV2Rules.OverflowInnerX, TempoMeterV2Rules.OverflowInnerY - 2f, 0f, TempoMeterV2Rules.OverflowInnerH + 4f);

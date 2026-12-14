@@ -67,6 +67,7 @@ public sealed class DevModeRoot : MonoBehaviour
         Categories.Add(new DevWorldCategory());
         Categories.Add(new DevAssetLabCategory());
         Categories.Add(new DevTelemetryCategory());
+        Categories.Add(new DevUIAcceptanceCategory());
         SceneManager.sceneLoaded += OnSceneLoaded;
         DevEventLog.Add(DevEventLog.Cat.Sistem, "Developer Mode hazır (F12). Build " + BuildInfo.Label + ".");
         Debug.Log("[DevMode] Hazir (F12). Oturum: " + DevSession.State + ", yalitim: " + SaveSandbox.Active);

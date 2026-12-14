@@ -32,6 +32,13 @@ public class ShopUI : MonoBehaviour
 
     // Yan sutun
     private RectTransform stockBox, bagBox;
+    // UI-03B: konsept 05/06 hiyerarsisi. Sahne: vitrin (malzeme ikonu ya da 3B silah) + kantar; liste: sekmeli tezgah; sag: ayrinti.
+    private AtelierShell shell;
+    private TempoWidgets.Tabs tabs;
+    private int shopTab; // 0 Malzemeler, 1 Silahlar, 2 Sat
+    private UIModelPreview weaponPreview;
+    private Image showIcon;
+    private TextMeshProUGUI showName, showSub, detailTitle, detailSub;
     private WeaponIdentityBox identityBox;
     private TextMeshProUGUI goldText, messageText, quantityText, dealText;
     private GameObject quantityRow;
@@ -100,6 +107,8 @@ public class ShopUI : MonoBehaviour
     /// <summary>Tezgahtan bir yuvayi sag kefeye koyar ("b0", "d1", "s0", "w:Dikilitas").</summary>
     public void PickOffer(string slotId)
     {
+        ShopOffer o = ShopDayService.GetOffers().Find(x => x.slotId == slotId);
+        if (o != null && tabs != null) { shopTab = o.kind == ShopOfferKind.Weapon ? 1 : 0; tabs.Select(shopTab); }
         pickSlot = slotId;
         pickItem = null;
         quantity = 1;
@@ -110,6 +119,7 @@ public class ShopUI : MonoBehaviour
     /// <summary>Heybeden bir esyayi sol kefeye koyar.</summary>
     public void PickSellable(string itemId)
     {
+        if (tabs != null) { shopTab = 2; tabs.Select(2); }
         pickItem = itemId;
         pickSlot = null;
         quantity = 1;
@@ -221,7 +231,11 @@ public class ShopUI : MonoBehaviour
 
         RebuildStock(gold);
         RebuildBag();
+        stockBox.gameObject.SetActive(shopTab != 2);
+        bagBox.gameObject.SetActive(shopTab == 2);
         goldText.text = gold + " altın";
+        shell.Gold.text = AtelierKit.Purse(gold);
+        RefreshShowcase(offer, sell);
 
         // Terazi durumu
         int cost = 0, shortBy = 0, gain = 0;
@@ -283,11 +297,13 @@ public class ShopUI : MonoBehaviour
         PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
         WeaponSO held = combat != null ? combat.currentWeapon : null;
         WeaponSO weapon = offer != null && offer.kind == ShopOfferKind.Weapon ? ShopDayService.FindWeapon(offer.weaponName) : null;
+        // UI-03B: secili (aday, mor) ve kusanilmis (camgobegi) ayri adla; malzeme sekmesinde kutu gizli.
+        if (shopTab != 1) { identityBox.Hide(); return; }
         if (weapon != null)
-            identityBox.ShowCompare(weapon, weapon.DisplayName, AtelierKit.VioletSoft,
-                held, held != null ? "elindeki: " + held.DisplayName : null, AtelierKit.Cyan, false);
+            identityBox.ShowCompare(weapon, "seçili: " + weapon.DisplayName, AtelierKit.VioletSoft,
+                held, held != null ? "kuşanılmış: " + held.DisplayName : null, AtelierKit.Cyan, false);
         else if (held != null)
-            identityBox.ShowCompare(held, "elindeki: " + held.DisplayName, AtelierKit.Cyan, null, null, default, false);
+            identityBox.ShowCompare(held, "kuşanılmış: " + held.DisplayName, AtelierKit.Cyan, null, null, default, false);
         else
             identityBox.Hide();
     }
@@ -309,10 +325,14 @@ public class ShopUI : MonoBehaviour
             AtelierKit.Text(stockBox, "Tüccar yeni mal getirmedi.", 14f, AtelierKit.Crimson);
 
         List<ShopOffer> offers = ShopDayService.GetOffers();
+        if (shopTab == 1)
+        {
+            AddLayer(offers, ShopLayer.Weapon, "Silah rafı", gold);
+            return;
+        }
         AddLayer(offers, ShopLayer.Base, "Her gün", gold);
         AddLayer(offers, ShopLayer.Daily, "Bugün", gold);
         AddLayer(offers, ShopLayer.Special, "Özel", gold);
-        AddLayer(offers, ShopLayer.Weapon, "Silah rafı", gold);
     }
 
     private void AddLayer(List<ShopOffer> offers, ShopLayer layer, string title, int gold)
@@ -327,14 +347,71 @@ public class ShopUI : MonoBehaviour
                 : o.Unlimited ? "sınırsız" : o.SoldOut ? "tükendi" : o.remainingQuantity + " adet";
             string price = o.SoldOut ? string.Empty : "<color=" + AtelierKit.Hex(gold >= o.unitPrice ? AtelierKit.Gold : AtelierKit.Crimson) + ">" + o.unitPrice + " altın</color> · ";
             string slot = o.slotId;
-            AtelierKit.Chip(stockBox, OfferName(o), price + qty, OfferColor(o), slot == pickSlot, !o.SoldOut, () => PickOffer(slot),
+            Button chip = AtelierKit.Chip(stockBox, OfferName(o), price + qty, OfferColor(o), slot == pickSlot, !o.SoldOut, () => PickOffer(slot),
                 OfferIcon(o), TempoWidgets.Initials(OfferName(o)));
+            if (o.kind == ShopOfferKind.Weapon)
+            {
+                WeaponSO w = ShopDayService.FindWeapon(o.weaponName);
+                if (w != null && w == EquippedWeapon()) AtelierKit.Badge(chip, "Kuşanılmış", AtelierKit.Cyan);
+                else if (slot == pickSlot) AtelierKit.Badge(chip, "Seçili", AtelierKit.VioletSoft);
+                else if (o.SoldOut) AtelierKit.Badge(chip, "Sende", AtelierKit.Dim);
+            }
+            else if (slot == pickSlot) AtelierKit.Badge(chip, "Seçili", AtelierKit.Gold);
         }
         if (!any && layer == ShopLayer.Special)
         {
             AtelierKit.Text(stockBox, title, 13f, AtelierKit.Dim);
             AtelierKit.Text(stockBox, "Bugün özel bir mal yok.", 14f, AtelierKit.Dim);
         }
+    }
+
+    private static WeaponSO EquippedWeapon()
+    {
+        PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
+        return combat != null ? combat.currentWeapon : null;
+    }
+
+    /// <summary>Vitrin: secilen malin buyuk ikonu ya da 3B silahi; ayrinti basligi ayni secimden.</summary>
+    private void RefreshShowcase(ShopOffer offer, SellableEntry sell)
+    {
+        WeaponSO weapon = offer != null && offer.kind == ShopOfferKind.Weapon ? ShopDayService.FindWeapon(offer.weaponName) : null;
+        bool weaponTab = shopTab == 1;
+        WeaponSO shown = weapon != null ? weapon : weaponTab ? EquippedWeapon() : null;
+        weaponPreview.gameObject.SetActive(shown != null);
+        if (shown != null) weaponPreview.Show(UIPreviewSources.Weapon(shown));
+
+        string title, sub;
+        Sprite icon = null;
+        if (offer != null)
+        {
+            title = OfferName(offer);
+            if (offer.kind == ShopOfferKind.Weapon)
+                sub = weapon != null ? WeaponRarityRules.GetDisplayName(WeaponProgressionService.GetWeaponRarity(weapon)) + " · seçili aday" : "Silah";
+            else
+            {
+                ItemInfo info = ItemDatabaseSO.GetInfo(offer.itemId);
+                sub = info.rarity + " · " + (offer.Unlimited ? "sınırsız stok" : offer.remainingQuantity + " kaldı");
+                icon = OfferIcon(offer);
+            }
+        }
+        else if (sell != null)
+        {
+            title = sell.info.displayName;
+            sub = "Heybende ×" + sell.count;
+            icon = UIIconCatalog.Item(ItemDatabaseSO.Find(sell.info.itemId));
+        }
+        else
+        {
+            title = weaponTab ? (shown != null ? shown.DisplayName : "Silah rafı") : shopTab == 2 ? "Heybeden sat" : "Tezgâh";
+            sub = weaponTab ? (shown != null ? "kuşanılmış · rafta bir silaha dokun" : "rafta bir silaha dokun") : "listeden bir mal seç";
+        }
+        showIcon.gameObject.SetActive(icon != null && shown == null);
+        if (icon != null) showIcon.sprite = icon;
+        showName.text = title;
+        showSub.text = sub;
+        detailTitle.text = title;
+        detailSub.text = sub;
+        if (!string.IsNullOrEmpty(weaponPreview.Status) && shown != null) showSub.text = sub + "\n<size=80%>" + weaponPreview.Status + "</size>";
     }
 
     private void RebuildBag()
@@ -419,8 +496,29 @@ public class ShopUI : MonoBehaviour
         if (cachedCanvas == null) cachedCanvas = GetComponentInParent<Canvas>();
         ModalUIRuntimeUtility.Stretch(GetComponent<RectTransform>());
 
-        AtelierStage stage = AtelierKit.BuildShell(transform, cachedCanvas, "DÜKKÂN", CloseShop, StageSize, out RectTransform aside, out RectTransform overlay);
-        origin = stage.Origin;
+        shell = AtelierKit.BuildShell(transform, cachedCanvas, "Dükkân", CloseShop, StageSize, AtelierColumns.SceneListDetail);
+        RectTransform aside = shell.Aside, overlay = shell.Overlay;
+        origin = shell.Stage.Origin;
+        tabs = AtelierKit.Tabs(shell, new[] { "Malzemeler", "Silahlar", "Sat" });
+        tabs.OnChanged += i => { if (i == shopTab) return; shopTab = i; ClearPick(); lastMessage = string.Empty; RefreshUI(); };
+
+        // Sahne: ustte vitrin, altta kantar (konseptteki satici gorselinin yeri; terazi alisverisin dengesini gosterir).
+        var pad = (RectTransform)shell.Scene.Find("StagePad");
+        pad.anchorMax = new Vector2(1f, 0.46f);
+        var vitrin = TempoCanvasFactory.Rect("Vitrin", shell.Scene);
+        vitrin.anchorMin = new Vector2(0f, 0.46f); vitrin.anchorMax = Vector2.one;
+        vitrin.offsetMin = new Vector2(16f, 0f); vitrin.offsetMax = new Vector2(-16f, -16f);
+        weaponPreview = UIModelPreview.Create(vitrin, "WeaponPreview");
+        TempoCanvasFactory.Stretch((RectTransform)weaponPreview.transform);
+        ((RectTransform)weaponPreview.transform).offsetMin = new Vector2(0f, 64f);
+        weaponPreview.SetRim(TempoUITheme.VioletSoft);
+        showIcon = TempoCanvasFactory.Image(vitrin, "ShowIcon", null, Color.white);
+        showIcon.preserveAspect = true;
+        TempoCanvasFactory.Anchor(showIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(220f, 220f));
+        showName = TempoCanvasFactory.Text(vitrin, string.Empty, TempoUITheme.FontRole.Title, 30f, TempoUITheme.Ivory, TextAlignmentOptions.Bottom, "ShowName");
+        TempoCanvasFactory.Anchor(showName.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(520f, 40f));
+        showSub = TempoCanvasFactory.Text(vitrin, string.Empty, TempoUITheme.FontRole.Text, 16f, AtelierKit.Dim, TextAlignmentOptions.Top, "ShowSub");
+        TempoCanvasFactory.Anchor(showSub.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 0f), new Vector2(520f, 32f));
 
         // Direk, taban, mil
         AtelierKit.Rect(origin, 300f, 338f, 40f, 14f, AtelierKit.Shadow, "Base");
@@ -437,9 +535,12 @@ public class ShopUI : MonoBehaviour
 
         // Yan sutun: islem kutusu en ustte (liste uzayinca dugme asagida kaybolmasin)
         RectTransform deal = AtelierKit.Box(aside, null, out _);
+        detailTitle = AtelierKit.Text(deal, string.Empty, 26f, TempoUITheme.Ivory, true);
+        detailTitle.font = TempoUITheme.GetFont(TempoUITheme.FontRole.Title);
+        detailSub = AtelierKit.Text(deal, string.Empty, 14f, AtelierKit.Dim);
         identityBox = WeaponIdentityBox.Create(aside);
-        stockBox = AtelierKit.Box(aside, null, out _);
-        bagBox = AtelierKit.Box(aside, null, out _);
+        stockBox = AtelierKit.Box(shell.List, null, out _);
+        bagBox = AtelierKit.Box(shell.List, null, out _);
         AtelierKit.Pair(deal, "Kesen", string.Empty, out _, out goldText);
         goldText.color = AtelierKit.Gold;
         AtelierKit.Stepper(deal, "Adet", () => ChangeQuantity(-1), () => ChangeQuantity(1), out quantityText, out quantityMinus, out quantityPlus, out quantityRow);

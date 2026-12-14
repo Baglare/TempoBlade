@@ -1,0 +1,240 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+
+/// <summary>
+/// UI-03B ortak 3B onizleme: bir RawImage, ona ozel RenderTexture, ayri kamera ve menzilli isiklar. Model dunyadan cok uzakta,
+/// ozel bir "sahne" kokunde kurulur; ana kameralar onu gormez, onizleme isiklari da dunyayi aydinlatmaz.
+///
+/// - Kaynak (IUIPreviewSource) ne cizilecegini soyler; ayni anahtar yeniden istenirse model yeniden kurulmaz.
+/// - Surukleyince doner; azaltilmis hareket kapaliyken birakilinca yavasca kendiliginden doner.
+/// - Kaynak omru: RawImage pasif olunca (panel kapandi, sekme degisti) kamera, model, isiklar ve RenderTexture YOK EDILIR;
+///   yeniden gorunur olunca son kaynaktan yeniden kurulur. Panel acik degilken hicbir sey cizilmez ve bellekte tutulmaz.
+/// </summary>
+[RequireComponent(typeof(RawImage))]
+public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHandler, IEndDragHandler
+{
+    private static int stageCounter;
+
+    public RawImage Image { get; private set; }
+    public string Status { get; private set; } = string.Empty;
+    public bool HasModel => model != null;
+    /// <summary>Testler icin: canli onizleme kaynaklarinin toplam sayisi (kamera + RenderTexture).</summary>
+    public static int LiveResources { get; private set; }
+
+    private IUIPreviewSource source;
+    private string builtKey;
+    private GameObject stageRoot, model;
+    private Transform pivot;
+    private Camera cam;
+    private RenderTexture rt;
+    private Light rim;
+    private Color rimColor = new Color(0.55f, 0.36f, 0.96f);
+    private float yaw = 200f, idleAt;
+    private bool dragging;
+    private int fitFrames;
+    private Vector3 stageOrigin;
+    private readonly List<KeyValuePair<Light, Vector3>> lights = new List<KeyValuePair<Light, Vector3>>();
+
+    public static UIModelPreview Create(RectTransform parent, string name = "ModelPreview")
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+        go.transform.SetParent(parent, false);
+        var raw = go.GetComponent<RawImage>();
+        raw.color = new Color(1f, 1f, 1f, 0f); // ilk kare cizilene kadar bos
+        raw.raycastTarget = true;
+        var p = go.AddComponent<UIModelPreview>();
+        p.Image = raw;
+        return p;
+    }
+
+    /// <summary>Cizilecek modeli secer. Gorunur degilse yalniz hatirlanir; gorunur olunca kurulur.</summary>
+    public void Show(IUIPreviewSource s)
+    {
+        source = s;
+        if (!isActiveAndEnabled) return;
+        if (s != null && s.Key == builtKey && stageRoot != null) return;
+        Rebuild();
+    }
+
+    /// <summary>Arka kenar isigi (form rengi).</summary>
+    public void SetRim(Color c)
+    {
+        rimColor = c;
+        if (rim != null) rim.color = c;
+    }
+
+    private void Awake()
+    {
+        if (Image == null) Image = GetComponent<RawImage>();
+    }
+
+    private void OnEnable()
+    {
+        if (source != null) Rebuild();
+    }
+
+    private void OnDisable() => Release();
+    private void OnDestroy() => Release();
+
+    /// <summary>Butun kaynaklari birakir: kamera, isiklar, model ve RenderTexture.</summary>
+    public void Release()
+    {
+        if (stageRoot != null)
+        {
+            if (Application.isPlaying) Destroy(stageRoot); else DestroyImmediate(stageRoot);
+            stageRoot = null;
+            LiveResources--;
+        }
+        if (rt != null)
+        {
+            if (cam != null) cam.targetTexture = null;
+            rt.Release();
+            if (Application.isPlaying) Destroy(rt); else DestroyImmediate(rt);
+            rt = null;
+            LiveResources--;
+        }
+        cam = null;
+        rim = null;
+        lights.Clear();
+        model = null;
+        pivot = null;
+        builtKey = null;
+        if (Image != null) { Image.texture = null; Image.color = new Color(1f, 1f, 1f, 0f); }
+    }
+
+    private void Rebuild()
+    {
+        Release();
+        if (source == null) return;
+        EnsureStage();
+        model = source.Build(pivot, out string reason);
+        Status = reason ?? string.Empty;
+        builtKey = source.Key;
+        if (model == null) return;
+        if (source.IsWeapon) model.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f); // bicak (+z) yukari
+        fitFrames = 3;
+        Fit();
+    }
+
+    private void EnsureStage()
+    {
+        stageCounter++;
+        stageOrigin = new Vector3(20000f + 80f * (stageCounter % 64), -20000f, 0f);
+        stageRoot = new GameObject("UIPreviewStage");
+        stageRoot.hideFlags = HideFlags.DontSave;
+        stageRoot.transform.position = stageOrigin;
+        LiveResources++;
+
+        var pv = new GameObject("Pivot");
+        pv.transform.SetParent(stageRoot.transform, false);
+        pivot = pv.transform;
+        pivot.localRotation = Quaternion.Euler(0f, yaw, 0f);
+
+        var rect = (RectTransform)transform;
+        Canvas canvas = GetComponentInParent<Canvas>();
+        float scale = canvas != null ? Mathf.Max(0.5f, canvas.scaleFactor) : 1f;
+        int w = Mathf.Clamp(Mathf.RoundToInt(rect.rect.width * scale), 128, 1400);
+        int h = Mathf.Clamp(Mathf.RoundToInt(rect.rect.height * scale), 128, 1400);
+        rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { name = "UIPreviewRT", antiAliasing = 4, hideFlags = HideFlags.DontSave };
+        rt.Create();
+        LiveResources++;
+
+        var camGo = new GameObject("PreviewCamera");
+        camGo.transform.SetParent(stageRoot.transform, false);
+        cam = camGo.AddComponent<Camera>();
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
+        cam.fieldOfView = 24f;
+        cam.allowHDR = false;
+        cam.allowMSAA = true;
+        cam.targetTexture = rt;
+        int layer = Iso3DLayer.Index;
+        cam.cullingMask = layer >= 0 ? 1 << layer : ~0;
+        cam.depth = -50f;
+        var data = cam.GetUniversalAdditionalCameraData();
+        int universal = UniversalRendererIndex();
+        if (universal >= 0) data.SetRenderer(universal);
+        data.renderPostProcessing = false;
+        data.renderShadows = false;
+
+        // Menzilli isiklar: anahtar (fildisi), dolgu (soguk) ve form rengi kenar isigi. Dunyaya ulasmazlar.
+        AddLight("Key", new Vector3(-1.6f, 2.2f, 2.4f), new Color(1f, 0.95f, 0.88f), 3.2f);
+        AddLight("Fill", new Vector3(1.8f, 0.8f, 1.6f), new Color(0.55f, 0.62f, 0.9f), 1.4f);
+        rim = AddLight("Rim", new Vector3(0.4f, 2.0f, -2.4f), rimColor, 4.5f);
+
+        Image.texture = rt;
+        Image.color = Color.white;
+    }
+
+    private Light AddLight(string name, Vector3 local, Color color, float intensity)
+    {
+        var go = new GameObject(name + "Light");
+        go.transform.SetParent(stageRoot.transform, false);
+        go.transform.localPosition = local;
+        var l = go.AddComponent<Light>();
+        l.type = LightType.Point;
+        l.range = 12f;
+        l.color = color;
+        l.intensity = intensity;
+        l.shadows = LightShadows.None;
+        int layer = Iso3DLayer.Index;
+        if (layer >= 0) l.cullingMask = 1 << layer;
+        lights.Add(new KeyValuePair<Light, Vector3>(l, local.normalized));
+        return l;
+    }
+
+    /// <summary>Modelin sinirlarina gore kamerayi ve isiklari yerlestirir (animasyon ilk karelerde sinirlari degistirir).</summary>
+    private void Fit()
+    {
+        if (model == null || cam == null) return;
+        var renderers = model.GetComponentsInChildren<Renderer>(false);
+        if (renderers.Length == 0) return;
+        Bounds b = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+        // Pivot modelin merkezine: donus yerinde olsun.
+        Vector3 center = b.center;
+        model.transform.position += pivot.position - new Vector3(center.x, center.y, center.z);
+        float radius = Mathf.Max(0.05f, b.extents.magnitude);
+        float aspect = rt != null ? (float)rt.width / rt.height : 1f;
+        float half = Mathf.Deg2Rad * cam.fieldOfView * 0.5f;
+        float fitV = radius / Mathf.Sin(half);
+        float fitH = radius / Mathf.Sin(Mathf.Atan(Mathf.Tan(half) * aspect));
+        float dist = Mathf.Max(fitV, fitH) * 0.92f;
+        cam.transform.position = pivot.position + new Vector3(0f, radius * 0.08f, dist);
+        cam.transform.LookAt(pivot.position);
+        cam.nearClipPlane = Mathf.Max(0.01f, dist - radius * 2f);
+        cam.farClipPlane = dist + radius * 3f;
+        foreach (var l in lights)
+        {
+            if (l.Key == null) continue;
+            l.Key.transform.position = pivot.position + l.Value * (radius * 2.2f);
+            l.Key.range = radius * 6f;
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (pivot == null) return;
+        if (fitFrames > 0) { fitFrames--; Fit(); }
+        if (!dragging && !UIFractureDirector.ReducedMotion && Time.unscaledTime > idleAt)
+            yaw += 14f * Time.unscaledDeltaTime;
+        pivot.localRotation = Quaternion.Euler(0f, yaw, 0f);
+    }
+
+    public void OnBeginDrag(PointerEventData e) { dragging = true; }
+    public void OnDrag(PointerEventData e) { yaw -= e.delta.x * 0.45f; }
+    public void OnEndDrag(PointerEventData e) { dragging = false; idleAt = Time.unscaledTime + 2.5f; }
+
+    private static int UniversalRendererIndex()
+    {
+        if (GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset urp) return -1;
+        var list = urp.rendererDataList;
+        for (int i = 0; i < list.Length; i++)
+            if (list[i] is UniversalRendererData) return i;
+        return -1;
+    }
+}

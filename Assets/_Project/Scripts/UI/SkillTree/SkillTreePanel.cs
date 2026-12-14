@@ -119,7 +119,9 @@ public class SkillTreePanel : MonoBehaviour
         public Image frame;
         public RectTransform[] arcs = new RectTransform[3];
         public SealArcGraphic[] arcGraphics = new SealArcGraphic[3];
-        public TMP_Text level, name, line1, line2, line3, newTag;
+        public TMP_Text level, name, line1, line2, line3, newTag, specLabel;
+        public Image tagPill;
+        public RectTransform mini;
     }
 
     private string TreeId { get { return SkillTreeIds.AllTrees[Mathf.Clamp(treeIndex, 0, 5)]; } }
@@ -187,6 +189,12 @@ public class SkillTreePanel : MonoBehaviour
     {
         if (instance == null) Bootstrap();
         if (instance != null && !instance.isOpen) instance.Open(wantEditable);
+    }
+
+    /// <summary>Acik paneldeki muhur sayfasini (Perk Agaci) acar; 0-5 AllTrees sirasi (kabul ortami).</summary>
+    public static void ShowSeal(int index)
+    {
+        if (instance != null && instance.isOpen) instance.OpenSeal(Mathf.Clamp(index, 0, 5));
     }
 
     private void Open(bool wantEditable)
@@ -524,18 +532,26 @@ public class SkillTreePanel : MonoBehaviour
             string spec = book != null ? book.activeSpecId : string.Empty;
             int level = ctx.rules.GetLevel(ctx.state, tree);
             int points = ctx.rules.AvailablePoints(ctx.state, tree);
+            string hex = "#" + ColorUtility.ToHtmlStringRGB(PerkGlyphFactory.TreeColor(tree));
             md.level.text = level.ToString();
-            md.line1.text = "Seviye " + level + " / 25  ·  " + (points > 0 ? "<color=#FACC15>◆</color> <color=#F5F5F5>" + points + " Beceri Puanı</color>" : "0 Beceri Puanı");
-            md.line2.text = string.IsNullOrEmpty(spec) ? "Uzmanlaşma seçilmedi" : "Uzmanlaşma: <color=#F5F5F5>" + SkillTreeIds.SpecDisplayName(spec) + "</color>"
-                + (HiddenSynergyCatalog.SpecInDiscovered(spec, HiddenSynergyRuntime.IsDiscovered) ? "  <color=#C4B5FD>· sinerji</color>" : string.Empty);
+            md.line1.text = "Seviye <color=#F5F5F5>" + level + "</color> / 25";
+            md.line2.text = "<color=" + hex + ">◆</color> " + (points > 0 ? "<color=" + hex + ">" + points + " Beceri Puanı</color>" : "0 Beceri Puanı");
+            bool locked = false;
             if (SkillTreeIds.IsFormTree(tree))
             {
                 SkillFormKind f = SkillTreeIds.FormOfTree(tree);
-                if (ctx.form == SkillFormKind.None) md.line3.text = "<color=#EF4444>Mühürlü</color>: henüz form seçilmedi";
-                else if (ctx.form != f) md.line3.text = "<color=#EF4444>Mühürlü</color>: aktif form " + (ctx.form == SkillFormKind.Human ? "İnsan" : "İblis");
-                else md.line3.text = "<color=#22D3EE>Aktif form</color>  ·  form puanları ortak";
+                locked = ctx.form != f;
+                md.specLabel.text = locked ? (ctx.form == SkillFormKind.None ? "Henüz form seçilmedi" : "Aktif form " + (ctx.form == SkillFormKind.Human ? "İnsan" : "İblis")) : "Aktif form · puanlar ortak";
             }
-            else md.line3.text = "Mühür aşaması: " + StageWord(SealLayout.Stage(level));
+            else md.specLabel.text = "Uzmanlaşma";
+            md.line3.text = locked ? string.Empty
+                : string.IsNullOrEmpty(spec) ? "<color=#8A8A93>seçilmedi · " + StageWord(SealLayout.Stage(level)) + "</color>"
+                : SkillTreeIds.SpecDisplayName(spec) + (HiddenSynergyCatalog.SpecInDiscovered(spec, HiddenSynergyRuntime.IsDiscovered) ? "  <color=#C4B5FD><size=80%>· sinerji</size></color>" : string.Empty);
+            bool fresh = editable && CountNew(tree) > 0;
+            md.tagPill.gameObject.SetActive(locked || fresh);
+            md.newTag.text = locked ? "KİLİTLİ" : "◆  YENİ ERİŞİM";
+            md.newTag.color = locked ? TempoUITheme.TextDim : TempoUITheme.Hex(0xFACC15);
+            md.tagPill.color = locked ? TempoUITheme.WithAlpha(TempoUITheme.TextDim, 0.5f) : TempoUITheme.WithAlpha(TempoUITheme.Hex(0xFACC15), 0.7f);
 
             string[] specs = SkillTreeIds.SpecsOf(tree);
             for (int s = 0; s < 3; s++)
@@ -546,9 +562,10 @@ public class SkillTreePanel : MonoBehaviour
                 md.arcs[s].localRotation = Quaternion.Euler(0f, 0f, p.rotationDeg * 1.5f);
                 md.arcGraphics[s].color = chosen ? Color.white : new Color(1f, 1f, 1f, string.IsNullOrEmpty(spec) ? 0.85f : 0.45f);
             }
-            md.newTag.gameObject.SetActive(editable && CountNew(tree) > 0);
             bool focus = i == selectorFocus;
-            md.frame.color = focus ? PerkGlyphFactory.TreeColor(tree) : Color.clear;
+            // Odak: konseptteki altin kenar; kilitli muhur soluk kalir.
+            md.frame.color = focus ? TempoUITheme.GoldBright : Color.clear;
+            md.level.color = locked ? TempoUITheme.TextDim : TempoUITheme.TextBright;
         }
         RefreshSynergyList();
     }
@@ -1462,7 +1479,10 @@ public class SkillTreePanel : MonoBehaviour
             // kucuk kirik muhur
             RectTransform mini = NewRect("MiniSeal", card);
             mini.anchorMin = mini.anchorMax = new Vector2(0f, 0.5f);
-            mini.anchoredPosition = new Vector2(150f, 0f);
+            // UI-03B (konsept 01): muhur kartin sol yarisini doldurur; numara merkezde, P12 simgesi ust parcada.
+            mini.anchoredPosition = new Vector2(150f, -6f);
+            mini.localScale = Vector3.one * 1.32f;
+            md.mini = mini;
             var halo = NewRect("Halo", mini).gameObject.AddComponent<Image>();
             halo.sprite = TempoUITheme.SoftGlow; halo.color = TempoUITheme.WithAlpha(c, 0.18f); halo.raycastTarget = false;
             halo.rectTransform.sizeDelta = new Vector2(MiniR * 3.4f, MiniR * 3.4f);
@@ -1490,33 +1510,48 @@ public class SkillTreePanel : MonoBehaviour
             Sprite p12 = UIIconCatalog.Get(UIIconIds.Seal(tree));
             em.texture = p12 != null ? p12.texture : PerkGlyphFactory.Emblem(tree);
             em.color = p12 != null ? Color.white : TempoUITheme.WithAlpha(c, 0.35f); em.raycastTarget = false;
-            em.rectTransform.sizeDelta = new Vector2(MiniR * 0.9f, MiniR * 0.9f);
+            em.rectTransform.sizeDelta = new Vector2(MiniR * 0.62f, MiniR * 0.62f);
+            em.rectTransform.anchoredPosition = new Vector2(0f, MiniR * 0.94f);
             md.level = NewText(mini, 34f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
             md.level.alignment = TextAlignmentOptions.Center;
             md.level.rectTransform.anchorMin = md.level.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             md.level.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             md.level.rectTransform.sizeDelta = new Vector2(100f, 44f);
 
-            md.name = NewText(card, 32f, TempoUITheme.FontRole.Display, c);
+            // Sag yari: ad / ayirici / seviye + puan / ayirici / uzmanlasma etiketi + deger / rozet (konsept 01 hiyerarsisi).
+            md.name = NewText(card, 34f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
             md.name.text = SkillTreeUiText.TrUpper(SkillTreeIds.TreeDisplayName(tree));
-            Place(md.name.rectTransform, 280f, -40f, 270f, 40f);
-            TMP_Text key = NewText(card, 15f, TempoUITheme.FontRole.Heading, TempoUITheme.TextDim);
-            key.text = "[" + (i + 1) + "]";
-            key.alignment = TextAlignmentOptions.TopRight;
-            Place(key.rectTransform, 460f, -16f, 84f, 20f);
-            md.line1 = NewText(card, 18f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
+            Place(md.name.rectTransform, 300f, -30f, 250f, 44f);
+            Divider(card, 300f, -78f, c);
+            // Numara kutusu sol ustte (klavye kisayolu).
+            var keyBox = NewRect("Key", card).gameObject.AddComponent<Image>();
+            keyBox.sprite = TempoUITheme.RoundedFrame; keyBox.type = Image.Type.Sliced;
+            keyBox.color = TempoUITheme.WithAlpha(TempoUITheme.TextDim, 0.8f); keyBox.raycastTarget = false;
+            Place(keyBox.rectTransform, 14f, -14f, 30f, 30f);
+            TMP_Text key = NewText(keyBox.rectTransform, 16f, TempoUITheme.FontRole.Heading, TempoUITheme.TextBright);
+            key.text = (i + 1).ToString();
+            key.alignment = TextAlignmentOptions.Center;
+            Stretch(key.rectTransform);
+            md.line1 = NewText(card, 19f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
             md.line1.richText = true;
-            Place(md.line1.rectTransform, 280f, -100f, 270f, 26f);
-            md.line2 = NewText(card, 18f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
+            Place(md.line1.rectTransform, 300f, -88f, 250f, 28f);
+            md.line2 = NewText(card, 19f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
             md.line2.richText = true;
-            Place(md.line2.rectTransform, 280f, -134f, 270f, 26f);
-            md.line3 = NewText(card, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+            Place(md.line2.rectTransform, 300f, -120f, 250f, 28f);
+            Divider(card, 300f, -156f, c);
+            md.specLabel = NewText(card, 14f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+            md.specLabel.text = "Uzmanlaşma";
+            Place(md.specLabel.rectTransform, 300f, -166f, 250f, 20f);
+            md.line3 = NewText(card, 19f, TempoUITheme.FontRole.Body, TempoUITheme.TextBright);
             md.line3.richText = true;
             md.line3.textWrappingMode = TextWrappingModes.Normal;
-            Place(md.line3.rectTransform, 280f, -168f, 270f, 52f);
-            md.newTag = NewText(card, 15f, TempoUITheme.FontRole.Heading, TempoUITheme.Hex(0xFACC15));
-            md.newTag.text = "YENİ ERİŞİM";
-            Place(md.newTag.rectTransform, 280f, -240f, 270f, 22f);
+            Place(md.line3.rectTransform, 300f, -188f, 250f, 46f);
+            md.tagPill = NewRect("TagPill", card).gameObject.AddComponent<Image>();
+            md.tagPill.sprite = TempoUITheme.RoundedFrame; md.tagPill.type = Image.Type.Sliced; md.tagPill.raycastTarget = false;
+            Place(md.tagPill.rectTransform, 300f, -244f, 200f, 34f);
+            md.newTag = NewText(md.tagPill.rectTransform, 16f, TempoUITheme.FontRole.Heading, TempoUITheme.Hex(0xFACC15));
+            md.newTag.alignment = TextAlignmentOptions.Center;
+            Stretch(md.newTag.rectTransform);
             medallions[i] = md;
         }
 
@@ -1531,14 +1566,30 @@ public class SkillTreePanel : MonoBehaviour
         sl.pivot = new Vector2(0.5f, 0f);
         sl.offsetMin = new Vector2(80f, 52f); sl.offsetMax = new Vector2(-80f, 150f);
 
+        // Alt serit: tus kapaklari (konsept 01 altbilgisi). Metin tek TMP; kapaklar <mark> ile.
         TMP_Text hint = NewText(page, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
         hint.richText = true;
         hint.alignment = TextAlignmentOptions.Center;
-        hint.text = "Mühre tıkla ya da <b>1-6</b>  ·  Ok tuşları + <b>Enter</b>  ·  Kapat: <b>Esc</b> / <b>Tab</b>";
+        var keys = new StringBuilder("<color=#C9A227>Ağaç seçimi</color>   ");
+        for (int k = 0; k < 6; k++)
+            keys.Append(Cap((k + 1).ToString())).Append(' ').Append(SkillTreeIds.TreeDisplayName(SkillTreeIds.AllTrees[k])).Append("   ");
+        keys.Append("   │   ").Append(Cap("Enter")).Append(" Ağaç aç   ").Append(Cap("Esc / Tab")).Append(" Geri");
+        hint.text = keys.ToString();
         var hr = hint.rectTransform;
         hr.anchorMin = new Vector2(0f, 0f); hr.anchorMax = new Vector2(1f, 0f);
         hr.pivot = new Vector2(0.5f, 0f);
         hr.offsetMin = new Vector2(40f, 24f); hr.offsetMax = new Vector2(-40f, 50f);
+    }
+
+    private static string Cap(string key) => "<mark=#FFFFFF1A padding=\"6,6,2,2\"><color=#F5F5F5>" + key + "</color></mark>";
+
+    /// <summary>Kartin sag yarisindaki ince ayirici (agac renginde, saydam).</summary>
+    private static void Divider(RectTransform card, float x, float y, Color c)
+    {
+        var d = NewRect("Divider", card).gameObject.AddComponent<Image>();
+        d.color = TempoUITheme.WithAlpha(c, 0.35f);
+        d.raycastTarget = false;
+        Place(d.rectTransform, x, y, 240f, 1f);
     }
 
     private void BuildSealPage()

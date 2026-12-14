@@ -22,12 +22,15 @@ public static class InventoryListRules
 
     public static Sort Next(Sort s) => (Sort)(((int)s + 1) % 4);
 
-    public static List<Entry> Apply(IEnumerable<Entry> all, string query, Sort sort)
+    public static List<Entry> Apply(IEnumerable<Entry> all, string query, Sort sort) => Apply(all, query, sort, -1);
+
+    /// <summary>category &lt; 0: hepsi; aksi halde yalniz o kategori (ItemCategory).</summary>
+    public static List<Entry> Apply(IEnumerable<Entry> all, string query, Sort sort, int category)
     {
         string q = Fold(query);
         var list = new List<Entry>();
         foreach (Entry e in all)
-            if (e.count > 0 && (q.Length == 0 || Fold(e.name).Contains(q))) list.Add(e);
+            if (e.count > 0 && (category < 0 || e.category == category) && (q.Length == 0 || Fold(e.name).Contains(q))) list.Add(e);
         list.Sort((a, b) =>
         {
             int c;

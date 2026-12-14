@@ -18,7 +18,8 @@ public class BlacksmithUI : MonoBehaviour
     public WeaponDatabase weaponDatabase;
 
     private const string ModalId = "blacksmith";
-    private static readonly Vector2 StageSize = new Vector2(640f, 360f);
+    private static readonly Vector2 StageSize = new Vector2(640f, 250f); // UI-03B: kirik hat sahnenin alt bandinda; ust bant 3B silah
+    private const float StageLift = 110f;
     private const float BladeY = 170f, Mid = 360f, MaxGap = 150f;
 
     private WeaponSO selectedWeapon;
@@ -38,6 +39,24 @@ public class BlacksmithUI : MonoBehaviour
     private TextMeshProUGUI goldText, messageText, strikeText, stoneValue;
     private Button strikeButton, stoneMinus, stonePlus;
     private GameObject stoneRow;
+    // UI-03B (konsept 07/08/09): sekmeler Dov / Uyandir / Yemin; liste | 3B silah + kirik hat | ayrinti.
+    private AtelierShell shell;
+    private TempoWidgets.Tabs tabs;
+    private int smithTab; // 0 Dov, 1 Uyandir, 2 Yemin
+    private bool tabByHand;
+    private UIModelPreview weaponPreview;
+    private RectTransform headBox, actBox;
+    private TextMeshProUGUI detailTitle, detailSub, detailStats, chanceText, tabNote;
+    public int SmithTab => smithTab;
+
+    /// <summary>Sekmeyi elle secer (kabul ortami ve testler ayni yolu kullanir).</summary>
+    public void SelectTab(int tab)
+    {
+        smithTab = Mathf.Clamp(tab, 0, 2);
+        tabByHand = true;
+        if (tabs != null && tabs.Index != smithTab) tabs.Select(smithTab);
+        RefreshAll();
+    }
 
     public bool IsOpen => isOpen;
     public WeaponSO SelectedWeapon => selectedWeapon;
@@ -81,6 +100,7 @@ public class BlacksmithUI : MonoBehaviour
         EscapeRouter.Push(this, CloseBlacksmith);
         HubInteractable.HideAllPrompts();
         resultMessage = string.Empty;
+        tabByHand = false;
         if (selectedWeapon == null || !IsOwned(selectedWeapon)) selectedWeapon = FirstOwned();
         RefreshAll();
     }
@@ -111,6 +131,7 @@ public class BlacksmithUI : MonoBehaviour
         if (striking || weapon == null) return;
         selectedWeapon = weapon;
         resultMessage = string.Empty;
+        if (smithTab != 2) tabByHand = false; // Dov/Uyandir sekmesi silahin gercek sonraki adimina gore acilir
         RefreshAll();
     }
 
@@ -206,6 +227,9 @@ public class BlacksmithUI : MonoBehaviour
             oathBox.gameObject.SetActive(false);
             costBox.gameObject.SetActive(false);
             identityBox.Hide();
+            weaponPreview.gameObject.SetActive(false);
+            detailTitle.text = "Silah yok";
+            detailSub.text = detailStats.text = chanceText.text = tabNote.text = string.Empty;
             strikeText.text = "Döv";
             strikeButton.interactable = false;
             messageText.text = resultMessage;
@@ -227,29 +251,55 @@ public class BlacksmithUI : MonoBehaviour
         bool maxed = attempt.action == WeaponNextAction.Maxed;
         bool awaken = attempt.action == WeaponNextAction.Awaken;
 
+        if (!tabByHand) smithTab = awaken ? 1 : 0;
+        if (tabs != null && tabs.Index != smithTab) tabs.Select(smithTab);
+        bool forgeTab = smithTab == 0 && !awaken, wakeTab = smithTab == 1 && awaken, oathTab = smithTab == 2;
+        bool actionHere = (forgeTab || wakeTab) && !maxed;
+
+        shell.Gold.text = AtelierKit.Purse(ProgressionResourceWalletService.GetPersistentAmount(ProgressionResourceType.Gold));
+        weaponPreview.gameObject.SetActive(true);
+        weaponPreview.SetRim(AtelierKit.WeaponColor(rarity));
+        weaponPreview.Show(UIPreviewSources.Weapon(weapon));
+        detailTitle.text = weapon.DisplayName + " +" + level + (maxed ? string.Empty : awaken ? "  → " + WeaponRarityRules.GetDisplayName(attempt.targetRarity) : "  → +" + attempt.targetLevel);
+        detailSub.text = "<color=" + AtelierKit.Hex(AtelierKit.WeaponColor(rarity)) + ">◆ " + WeaponRarityRules.GetDisplayName(rarity) + "</color>"
+            + "   ·   Seviye sınırı +" + attempt.levelCap;
+        detailStats.text = NextLine(weapon, attempt, spec, current, maxed, awaken);
+        chanceText.text = maxed || oathTab ? string.Empty
+            : "Başarı olasılığı   <color=" + AtelierKit.Hex(AtelierKit.Dim) + ">temel %" + Mathf.RoundToInt(attempt.baseChance * 100f)
+              + " + taş %" + attempt.stonesCommitted * WeaponUpgradeRules.StoneBonusPercent + " =</color>  <size=130%><color="
+              + AtelierKit.Hex(TempoUITheme.GoldBright) + ">%" + Mathf.RoundToInt(Mathf.Clamp01(attempt.successRate) * 100f) + "</color></size>";
+        tabNote.text = maxed ? "Silah en yüksek gelişimde."
+            : smithTab == 0 && awaken ? "Seviye sınırında: bu silah artık dövülmez, uyandırılır. <b>Uyandır</b> sekmesine geç."
+            : smithTab == 1 && !awaken ? "Uyandırma yalnız seviye sınırında (+" + attempt.levelCap + ") açılır. Önce dövmeye devam et."
+            : string.Empty;
+        tabNote.gameObject.SetActive(tabNote.text.Length > 0 && !oathTab);
+        actBox.gameObject.SetActive(!oathTab);
+        strikeButton.gameObject.SetActive(actionHere);
+        chanceText.gameObject.SetActive(actionHere);
+
         DrawForge(weapon, attempt, rarity, level, current, spec, maxed, awaken);
 
-        // Bedel ve tas
-        costBox.gameObject.SetActive(!maxed);
-        if (!maxed)
+        // Bedel ve tas (yalniz islemin sekmesinde)
+        costBox.gameObject.SetActive(actionHere);
+        if (actionHere)
         {
             AtelierKit.Text(costBox, "BEDEL", 13f, AtelierKit.Dim, true).characterSpacing = 8f;
             int ownedGold = ProgressionResourceWalletService.GetPersistentAmount(ProgressionResourceType.Gold);
             CostLine("Altın", attempt.totalCost.gold, ownedGold);
             foreach (ItemCostLine line in attempt.totalCost.items)
-                CostLine(ItemDatabaseSO.GetInfo(line.itemId).displayName, line.count, InventoryService.GetCount(line.itemId));
+                CostLine(ItemDatabaseSO.GetInfo(line.itemId).displayName, line.count, InventoryService.GetCount(line.itemId), line.itemId);
             if (awaken)
-                AtelierKit.Pair(costBox, ItemDatabaseSO.GetInfo(ItemIds.OrsParcasi).displayName,
-                    attempt.hasAnvilKey ? "var (harcanmaz)" : "<color=" + AtelierKit.Hex(AtelierKit.Crimson) + ">yok</color>", out _, out _);
+                AtelierKit.IconPair(costBox, UIIconCatalog.Item(ItemDatabaseSO.Find(ItemIds.OrsParcasi)), TempoWidgets.Initials(ItemDatabaseSO.GetInfo(ItemIds.OrsParcasi).displayName), ItemDatabaseSO.GetInfo(ItemIds.OrsParcasi).displayName,
+                    attempt.hasAnvilKey ? "var (harcanmaz)" : "<color=" + AtelierKit.Hex(AtelierKit.Crimson) + ">yok</color>", out _);
         }
         int maxStones = Mathf.Min(attempt.stonesNeeded, attempt.stonesOwned);
-        stoneRow.SetActive(!maxed && attempt.stonesNeeded > 0);
+        stoneRow.SetActive(actionHere && attempt.stonesNeeded > 0);
         stoneRow.transform.SetParent(costBox, false);
         stoneValue.text = attempt.stonesCommitted + " / " + attempt.stonesOwned;
         stoneMinus.interactable = attempt.stonesCommitted > 0;
         stonePlus.interactable = attempt.stonesCommitted < maxStones;
 
-        RebuildOath(weapon, current);
+        if (oathTab) RebuildOath(weapon, current); else oathBox.gameObject.SetActive(false);
         // Uyandirma seviyeyi degil nadirligi degistirir; yalniz seviye dovusu cokgeni buyutur.
         identityBox.ShowGrowth(weapon, level, maxed || awaken ? level : attempt.targetLevel, spec);
 
@@ -263,12 +313,13 @@ public class BlacksmithUI : MonoBehaviour
             : block.Length > 0 ? "<color=" + AtelierKit.Hex(AtelierKit.Crimson) + ">" + block + "</color>" : string.Empty;
     }
 
-    private void CostLine(string label, int needed, int owned)
+    private void CostLine(string label, int needed, int owned, string itemId = null)
     {
         if (needed <= 0) return;
         string value = (owned >= needed ? needed.ToString() : "<color=" + AtelierKit.Hex(AtelierKit.Crimson) + ">" + needed + "</color>")
             + " <color=" + AtelierKit.Hex(AtelierKit.Dim) + ">/ " + owned + "</color>";
-        AtelierKit.Pair(costBox, label, value, out _, out _);
+        if (itemId == null) { AtelierKit.Pair(costBox, label, value, out _, out _); return; }
+        AtelierKit.IconPair(costBox, UIIconCatalog.Item(ItemDatabaseSO.Find(itemId)), TempoWidgets.Initials(label), label, value, out _);
     }
 
     private void RebuildList()
@@ -338,10 +389,7 @@ public class BlacksmithUI : MonoBehaviour
         Color crack = awaken ? AtelierKit.Gold : AtelierKit.VioletSoft;
         float cy = BladeY;
 
-        AtelierKit.Label(drawing, 320f, 30f, weapon.GetDisplayName(level), 26f, AtelierKit.Fore, 0, true, TempoUITheme.FontRole.Display, 520f);
-        AtelierKit.Label(drawing, 320f, 58f, WeaponRarityRules.GetDisplayName(rarity) + " · " + WeaponRarityRules.GetLayerName(rarity)
-            + " · Seviye +" + level + (maxed || awaken ? string.Empty : " → hedef +" + attempt.targetLevel) + " / +" + attempt.levelCap + (awaken ? " · uyandırma kırığı daha derin" : string.Empty), 14f, AtelierKit.Dim, 0, false, TempoUITheme.FontRole.Body, 600f);
-        AtelierKit.Label(drawing, 96f, 106f, NextLine(weapon, attempt, spec, current, maxed, awaken), 14f, AtelierKit.Dim, -1, false, TempoUITheme.FontRole.Body, 520f);
+        // UI-03B: ad, nadirlik ve sonraki degerler ayrinti paneline tasindi (konsept 07); sahnede yalniz kirik hat ve olasilik.
 
         // Sol parca: sap, siper, govde, kesik ucu
         AtelierKit.Rect(leftPart, 70f, cy - 7f, 70f, 14f, TempoUITheme.Hex(0x5B4A3A), "Grip");
@@ -443,19 +491,45 @@ public class BlacksmithUI : MonoBehaviour
         if (cachedCanvas == null) cachedCanvas = GetComponentInParent<Canvas>();
         ModalUIRuntimeUtility.Stretch(GetComponent<RectTransform>());
 
-        AtelierStage stage = AtelierKit.BuildShell(transform, cachedCanvas, "DEMİRCİ", CloseBlacksmith, StageSize, out RectTransform aside, out RectTransform overlay);
-        origin = stage.Origin;
+        shell = AtelierKit.BuildShell(transform, cachedCanvas, "Dövümhane", CloseBlacksmith, StageSize, AtelierColumns.ListSceneDetail);
+        RectTransform aside = shell.Aside, overlay = shell.Overlay;
+        origin = shell.Stage.Origin;
+        origin.anchoredPosition = new Vector2(0f, StageLift);
+        tabs = AtelierKit.Tabs(shell, new[] { "Döv", "Uyandır", "Yemin" });
+        tabs.OnChanged += i => { if (i != smithTab || !tabByHand) SelectTab(i); };
+        var pad = (RectTransform)shell.Scene.Find("StagePad");
+        pad.anchorMax = new Vector2(1f, 0.36f);
+        var showcase = TempoCanvasFactory.Rect("Showcase", shell.Scene);
+        showcase.anchorMin = new Vector2(0f, 0.36f); showcase.anchorMax = Vector2.one;
+        showcase.offsetMin = new Vector2(16f, 0f); showcase.offsetMax = new Vector2(-16f, -16f);
+        // Ors tabani: 3B silahin altinda parlayan halka (UI cizimi; yeni gorsel uretilmedi).
+        var plinth = TempoCanvasFactory.Image(showcase, "Plinth", AtelierKit.Ring, TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.55f));
+        TempoCanvasFactory.Anchor(plinth.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(360f, 64f));
+        weaponPreview = UIModelPreview.Create(showcase, "WeaponPreview");
+        TempoCanvasFactory.Stretch((RectTransform)weaponPreview.transform);
+        TempoCanvasFactory.Text(showcase, "sürükle · döndür", TempoUITheme.FontRole.Text, 13f, AtelierKit.Dim, TextAlignmentOptions.BottomRight, "Hint")
+            .rectTransform.anchorMin = new Vector2(1f, 0f);
         leftPart = AtelierKit.Node(origin, "LeftPart", 0f, 0f);
         rightPart = AtelierKit.Node(origin, "RightPart", 0f, 0f);
         drawing = AtelierKit.Node(origin, "Drawing", 0f, 0f);
 
-        listBox = AtelierKit.Box(aside, null, out _);
+        listBox = AtelierKit.Box(shell.List, null, out _);
+        headBox = AtelierKit.Box(aside, null, out _);
+        detailTitle = AtelierKit.Text(headBox, string.Empty, 26f, TempoUITheme.Ivory, true);
+        detailTitle.font = TempoUITheme.GetFont(TempoUITheme.FontRole.Title);
+        detailSub = AtelierKit.Text(headBox, string.Empty, 14f, AtelierKit.Dim);
+        detailStats = AtelierKit.Text(headBox, string.Empty, 14f, AtelierKit.Dim);
+        tabNote = AtelierKit.Text(headBox, string.Empty, 15f, AtelierKit.Gold);
         costBox = AtelierKit.Box(aside, null, out _);
         AtelierKit.Stepper(costBox, ItemDatabaseSO.GetInfo(ItemIds.TavlamaTasi).displayName + " (+%" + WeaponUpgradeRules.StoneBonusPercent + ")",
             () => ChangeStones(-1), () => ChangeStones(1), out stoneValue, out stoneMinus, out stonePlus, out stoneRow);
         stoneRow.transform.SetParent(transform, false); // her yenilemede bedel kutusunun sonuna takilir
+        AtelierKit.PrependIcon((RectTransform)stoneRow.transform, UIIconCatalog.Item(ItemDatabaseSO.Find(ItemIds.TavlamaTasi)),
+            TempoWidgets.Initials(ItemDatabaseSO.GetInfo(ItemIds.TavlamaTasi).displayName), 30f);
         oathBox = AtelierKit.Box(aside, null, out _);
         RectTransform act = AtelierKit.Box(aside, null, out _);
+        actBox = act;
+        chanceText = AtelierKit.Text(act, string.Empty, 16f, AtelierKit.Fore);
         AtelierKit.Pair(act, "Kesen", string.Empty, out _, out goldText);
         goldText.color = AtelierKit.Gold;
         messageText = AtelierKit.Text(act, string.Empty, 15f, AtelierKit.Fore);
