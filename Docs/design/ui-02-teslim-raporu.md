@@ -61,6 +61,8 @@ Görüntüler `Docs/design/ui-02-galeri/` (izole kopyada batchmode yakalama: `UI
 | P19 Tempo kılıcı premium adayları | onaya bağlı; mevcut varlıklar korunur | aday |
 | P5 9-slice çerçeve | yalnız shader iskeleti reddedilirse | 6 stil |
 
+Paralel görsel pilot (yerel, git dışı): `Docs/UIReferences/Production/Pilot_P1-P4/` (Katalog.html). Pilotun 16 dosyası yuva adlarıyla eşleşiyor; onaydan sonra `Resources/UI/Kit/` altına kopyalanınca galeri ve HUD yer tutucu yerine onları gösterir. Adaylar bu pakette Unity'ye alınmadı.
+
 ## 3. Doğrulama
 
 | Kontrol | Sonuç | Süre |

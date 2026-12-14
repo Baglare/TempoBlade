@@ -20,7 +20,7 @@ Shader iskeleti görsel kabulde steril bulunursa `TempoFrame.UseNineSliceFallbac
 
 | Aşama | Yer | Not |
 |---|---|---|
-| Aday (onaysız) | `ArtSource/UI/<Pxx>/adaylar/<slot>__v<NN>.png` | `Assets` dışında; Unity görmez, oyuna girmez |
+| Aday (onaysız) | `ArtSource/UI/<Pxx>/adaylar/<slot>__v<NN>.png` | `Assets` dışında; Unity görmez, oyuna girmez. 2026-12-14 ilk pilot paketi yerel ve git dışı `Docs/UIReferences/Production/Pilot_P1-P4/` altındadır |
 | Kaynak (katmanlı, isteğe bağlı) | `ArtSource/UI/<Pxx>/kaynak/` | PSD/KRA vb. |
 | Onaylı oyun varlığı | `Assets/_Project/Resources/UI/Kit/<slot>.png` | Dosya adı = yuva adı; uzantı `.png` |
 | P19 onaylı Tempo katmanları | `Assets/_Project/Resources/UI/TempoMeterV2/<katman>.png` | Mevcut `Resources/UI/TempoMeter/` **dokunulmaz** |
