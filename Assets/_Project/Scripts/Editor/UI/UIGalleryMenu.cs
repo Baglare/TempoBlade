@@ -11,8 +11,9 @@ using UnityEngine.Rendering.Universal;
 /// UI-02 galeri ve pilot menuleri.
 ///  - TempoBlade/UI/Bilesen Galerisi: degismis sahneleri kaydetmeyi SORAR, kayitsiz yeni bir sahne acar, galeri nesnesini
 ///    koyar ve Play'e girer. Uretim sahneleri, prefab'lar ve oyun kaydi degismez; gecici sahne kaydedilmez.
-///  - TempoBlade/UI/HUD Olcegi A|B: pilot Can-Tempo olcegini yalniz bu bilgisayarin EditorPrefs'ine yazar.
-///  - CaptureGalleryBatch: izole kopyada batchmode goruntu yakalama (-tbOut &lt;klasor&gt;).
+///  - TempoBlade/UI/HUD Olcegi A|B: pilot Can-Tempo olcegini yalniz bu bilgisayarin EditorPrefs'ine yazar (G02: A).
+///  - TempoBlade/UI/Tempo HUD/Yeni (P19) | Eski: kilic sayacinin gorunumu; eski 17 sprite guvenli geri donus (EditorPrefs).
+///  - CaptureGalleryBatch: izole kopyada batchmode goruntu yakalama (-tbOut &lt;klasor&gt;; -tbCinzel once statik TMP uretir).
 /// </summary>
 public static class UIGalleryMenu
 {
@@ -53,6 +54,25 @@ public static class UIGalleryMenu
         Debug.Log("[UI-02] Pilot HUD ölçeği: " + HudScalePreset.ById(id).label + " (sonraki oda/sahne yüklemesinde uygulanır).");
     }
 
+    [MenuItem(Root + "Tempo HUD/Yeni (P19 · forma bağlı)", priority = 40)]
+    private static void TempoNew() => SetTempoLook(false);
+
+    [MenuItem(Root + "Tempo HUD/Eski (güvenli geri dönüş)", priority = 41)]
+    private static void TempoOld() => SetTempoLook(true);
+
+    [MenuItem(Root + "Tempo HUD/Yeni (P19 · forma bağlı)", true)]
+    private static bool TempoNewValidate() { Menu.SetChecked(Root + "Tempo HUD/Yeni (P19 · forma bağlı)", !EditorPrefs.GetBool(HudCoreInstaller.LegacyTempoPrefKey, false)); return true; }
+
+    [MenuItem(Root + "Tempo HUD/Eski (güvenli geri dönüş)", true)]
+    private static bool TempoOldValidate() { Menu.SetChecked(Root + "Tempo HUD/Eski (güvenli geri dönüş)", EditorPrefs.GetBool(HudCoreInstaller.LegacyTempoPrefKey, false)); return true; }
+
+    private static void SetTempoLook(bool legacy)
+    {
+        EditorPrefs.SetBool(HudCoreInstaller.LegacyTempoPrefKey, legacy);
+        HudCoreInstaller.LegacyTempoOverride = legacy;
+        Debug.Log("[UI-02B] Tempo HUD: " + (legacy ? "eski görünüm (17 sprite)" : "yeni P19 forma bağlı görünüm") + " (sonraki oda/sahne yüklemesinde uygulanır).");
+    }
+
     // ---------------------------------------------------------------- batch yakalama
 
     private struct Shot
@@ -60,7 +80,6 @@ public static class UIGalleryMenu
         public string file;
         public UIComponentGallery.Page page;
         public bool nineSlice;
-        public TempoUITheme.TitleFontCandidate font;
     }
 
     /// <summary>
@@ -73,15 +92,18 @@ public static class UIGalleryMenu
         Directory.CreateDirectory(outDir);
         var shots = new List<Shot>();
         foreach (UIComponentGallery.Page p in Enum.GetValues(typeof(UIComponentGallery.Page)))
-            shots.Add(new Shot { file = $"{(int)p + 1:00}-{p}", page = p, font = TempoUITheme.TitleFontCandidate.Cinzel });
-        shots.Add(new Shot { file = "01-Paneller-grenze", page = UIComponentGallery.Page.Paneller, font = TempoUITheme.TitleFontCandidate.GrenzeGotisch });
-        shots.Add(new Shot { file = "02-Dugmeler-9slice", page = UIComponentGallery.Page.Dugmeler, nineSlice = true, font = TempoUITheme.TitleFontCandidate.Cinzel });
-        shots.Add(new Shot { file = "06-Hud-9slice", page = UIComponentGallery.Page.Hud, nineSlice = true, font = TempoUITheme.TitleFontCandidate.Cinzel });
+            shots.Add(new Shot { file = $"{(int)p + 1:00}-{p}", page = p });
+        shots.Add(new Shot { file = "01-Paneller-9slice", page = UIComponentGallery.Page.Paneller, nineSlice = true });
 
         var written = new List<string>();
-        string error = null;
+        string error = null, cinzelMissing = "", cinzelGlyphs = "";
         try
         {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-tbCinzel") >= 0)
+            {
+                cinzelMissing = CinzelFontAssetBuilder.Build(out int g);
+                cinzelGlyphs = g.ToString();
+            }
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             UIFractureDirector.SettingOverride = 1f;
             UITween.FrozenTime = 2.35f;
@@ -92,21 +114,23 @@ public static class UIGalleryMenu
         finally
         {
             TempoFrame.UseNineSliceFallback = false;
-            TempoUITheme.TitleFont = TempoUITheme.TitleFontCandidate.Cinzel;
             UIFractureDirector.SettingOverride = float.NaN;
             UITween.FrozenTime = float.NaN;
         }
-        Debug.Log("TB_RESULT " + JsonUtility.ToJson(new Result { ok = error == null, files = written.ToArray(), error = error ?? "" }));
+        Debug.Log("TB_RESULT " + JsonUtility.ToJson(new Result
+        {
+            ok = error == null, files = written.ToArray(), error = error ?? "", cinzelGlyphs = cinzelGlyphs, cinzelMissing = cinzelMissing,
+            cinzelStatic = Resources.Load<TMPro.TMP_FontAsset>("Fonts/SDF/Cinzel SDF") != null
+        }));
         EditorApplication.Exit(error == null ? 0 : 1);
     }
 
     [Serializable]
-    private class Result { public bool ok; public string[] files; public string error; }
+    private class Result { public bool ok; public string[] files; public string error; public string cinzelGlyphs, cinzelMissing; public bool cinzelStatic; }
 
     private static string CaptureOne(Shot s, string outDir)
     {
         TempoFrame.UseNineSliceFallback = s.nineSlice;
-        TempoUITheme.TitleFont = s.font;
 
         var camGo = new GameObject("GalleryCaptureCamera");
         var cam = camGo.AddComponent<Camera>();

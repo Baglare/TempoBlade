@@ -64,26 +64,12 @@ public static class TempoUITheme
     // ---------------------------------------------------------------- fontlar
     /// <summary>
     /// Display/Heading/Body eski roller (Chakra Petch + Inter; 74 dosya kullanir, degismez). UI-K03 yeni kit rolleri:
-    /// Title = gotik karakterli serif baslik, Text = Inter govde. Kesin serif secimi pilottadir (<see cref="TitleFont"/>).
+    /// Title = Cinzel serif baslik (G01 karari, 2026-12-14), Text = Inter govde. Cinzel statik TMP varligi
+    /// Resources/Fonts/SDF/Cinzel SDF (TempoBlade/UI/Cinzel Statik TMP Uret); yoksa dinamik atlas.
     /// </summary>
     public enum FontRole { Display, Heading, Body, Title, Text }
 
-    /// <summary>UI-K03 serif baslik adaylari (ikisi de OFL, Turkce glif tam; bkz. Docs/design/ui-font-lisanslari.md).</summary>
-    public enum TitleFontCandidate { Cinzel, GrenzeGotisch }
-
-    private static TitleFontCandidate titleFont = TitleFontCandidate.Cinzel;
-
-    /// <summary>Etkin serif baslik adayi. Degisince Title rolunun onbellegi yenilenir (yalniz yeni stillenen metinler).</summary>
-    public static TitleFontCandidate TitleFont
-    {
-        get => titleFont;
-        set
-        {
-            if (titleFont == value) return;
-            titleFont = value;
-            fonts.Remove(FontRole.Title);
-        }
-    }
+    public const string TitleFontName = "Cinzel";
 
     private static readonly Dictionary<FontRole, TMP_FontAsset> fonts = new Dictionary<FontRole, TMP_FontAsset>();
     private static readonly Dictionary<string, TMP_FontAsset> byFile = new Dictionary<string, TMP_FontAsset>();
@@ -92,11 +78,10 @@ public static class TempoUITheme
     {
         FontRole.Display => "ChakraPetch-Bold",
         FontRole.Heading => "ChakraPetch-Medium",
-        FontRole.Title => TitleFontFile(titleFont),
+        FontRole.Title => TitleFontName,
         _ => "Inter"
     };
 
-    public static string TitleFontFile(TitleFontCandidate c) => c == TitleFontCandidate.GrenzeGotisch ? "GrenzeGotisch" : "Cinzel";
 
     /// <summary>Rolun font varligi; ilk istekte olusturulur. Bulunamazsa null (cagiran mevcut fontu korur).</summary>
     public static TMP_FontAsset GetFont(FontRole role)
@@ -164,7 +149,7 @@ public static class TempoUITheme
             case FontRole.Title:
                 // Buyuk harf TMP'nin UpperCase stiliyle degil TurkishCase.Upper ile yazilir (i → İ); stil yalniz aralik.
                 text.fontStyle = FontStyles.Normal;
-                text.characterSpacing = titleFont == TitleFontCandidate.Cinzel ? 4f : 1f;
+                text.characterSpacing = 4f;
                 break;
             default:
                 text.fontStyle &= ~FontStyles.UpperCase;

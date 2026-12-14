@@ -6,18 +6,20 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// UI-02 bilesen galerisi. Kayitsiz gecici sahnede calisir (TempoBlade/UI/Bilesen Galerisi menusu); oyun kaydina, uretim
+/// UI-02/02B bilesen galerisi. Kayitsiz gecici sahnede calisir (TempoBlade/UI/Bilesen Galerisi menusu); oyun kaydina, uretim
 /// sahnelerine ve prefab'lara dokunmaz: HUD parcalari gercek oyuncu/TempoManager yerine elle verilen degerlerle cizilir,
-/// form kayittan okunmaz. Sayfalar 3.7'nin alti paftasini, Can-Tempo olceklerini, boss barini ve dort ekran oranini gosterir.
-/// Yer tutucular "GEÇİCİ" etiketiyle isaretlidir; nihai gorsel kabul degildir.
-/// Klavye: 1-7 sayfa, F serif aday, N 9-slice karsilastirmasi, R azaltilmis hareket, Esc cikis yok (editor Play'i durdurur).
+/// form kayittan okunmaz. Sayfalar 3.7'nin alti paftasini, Can-Tempo olceklerini, boss barini, dort ekran oranini ve P19
+/// forma bagli Tempo HUD'unu (3 form × T0–T4, canli deneme, eski↔yeni) gosterir. Astra varligi olmayan yuva "GEÇİCİ"
+/// etiketiyle cizilir. Gorsel kabul kullaniciya aittir; galeri otomatik kabul degildir.
+/// Klavye: 1-8 sayfa, N 9-slice karsilastirmasi, R azaltilmis hareket. HUD/Tempo sayfalarinda canli deneme tuslari altta.
 /// </summary>
 public sealed class UIComponentGallery : MonoBehaviour
 {
-    public enum Page { Paneller, Dugmeler, Bilgi, Modal, Kirilma, Hud, Yerlesim }
+    public enum Page { Paneller, Dugmeler, Bilgi, Modal, Kirilma, Hud, Yerlesim, Tempo }
 
     public static readonly string[] PageTitles =
-        { "Panel ve Çerçeve", "Düğmeler ve Durumlar", "Tooltip, Bildirim, İlerleme", "Modal ve Onay", "Astral Kırılma", "HUD Çekirdeği", "Ekran Oranları" };
+        { "Panel ve Çerçeve", "Düğmeler ve Durumlar", "Tooltip, Bildirim, İlerleme", "Modal ve Onay", "Astral Kırılma", "Can ve Boss HUD", "Ekran Oranları",
+          "Tempo HUD · P19 Forma Bağlı" };
 
     private Camera captureCamera;
     private Canvas canvas;
@@ -54,14 +56,15 @@ public sealed class UIComponentGallery : MonoBehaviour
 
         var tabRow = TempoCanvasFactory.Rect("PageTabs", canvas.transform);
         TempoCanvasFactory.Anchor(tabRow, new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(1820f, 40f));
-        tabs = TempoWidgets.TabGroup(tabRow, new[] { "1 Paneller", "2 Düğmeler", "3 Bilgi", "4 Modal", "5 Kırılma", "6 HUD", "7 Oranlar" }, 250f, 38f, 10f);
+        tabs = TempoWidgets.TabGroup(tabRow, new[] { "1 Paneller", "2 Düğmeler", "3 Bilgi", "4 Modal", "5 Kırılma", "6 Can · Boss", "7 Oranlar", "8 Tempo" }, 218f, 38f, 10f);
         TempoCanvasFactory.Place(tabs.items[0].transform.parent as RectTransform, 5f, 1f, 1810f, 38f);
         tabs.items.ForEach(t => t.Label.fontSize = 18f);
         tabs.Select((int)page);
         tabs.OnChanged += i => Show((Page)i);
 
         var foot = TempoCanvasFactory.Text(canvas.transform,
-            "1–7 sayfa · F serif aday · N 9-slice karşılaştırması · R azaltılmış hareket · Yer tutucular GEÇİCİ'dir (Astra P1–P4 bekleniyor)",
+            "1–8 sayfa · N 9-slice karşılaştırması · R azaltılmış hareket" + (UIFractureDirector.ReducedMotion ? " (açık)" : "") +
+            " · Astra P1–P4 ve P19 entegre · Görsel kabul kullanıcıya aittir",
             TempoUITheme.FontRole.Text, 15f, TempoUITheme.TextDim, TextAlignmentOptions.Center, "Footer");
         TempoCanvasFactory.Anchor(foot.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(1800f, 22f));
 
@@ -72,6 +75,10 @@ public sealed class UIComponentGallery : MonoBehaviour
     {
         page = p;
         fractureDemo.Clear();
+        liveMeter = compareNew = null;
+        liveHeart = null;
+        liveBoss = null;
+        liveLayer = null;
         if (pageRoot != null) DestroySafe(pageRoot.gameObject);
         pageRoot = TempoCanvasFactory.Rect("Page " + p, canvas.transform);
         TempoCanvasFactory.Place(pageRoot, 0f, 150f, 1920f, 900f);
@@ -86,6 +93,7 @@ public sealed class UIComponentGallery : MonoBehaviour
             case Page.Kirilma: BuildFracture(); break;
             case Page.Hud: BuildHud(); break;
             case Page.Yerlesim: BuildLayouts(); break;
+            case Page.Tempo: BuildTempo(); break;
         }
         Canvas.ForceUpdateCanvases();
         TempoFrame.RefreshAll();
@@ -153,26 +161,33 @@ public sealed class UIComponentGallery : MonoBehaviour
         Placed(nine, 1585f, 320f, 280f, 150f);
         Caption(pageRoot, "9-slice yedeği (tek anahtar)", 1585f, 476f, 280f, 14f);
 
-        Section("Başlık fontu adayları (UI-K03)", 1250f, 520f, 630f);
-        string sample = "İki Yarı, Tek Kader · Kırık Taç Muhafızı · ŞĞÜÇÖİ";
-        var cands = new[] { TempoUITheme.TitleFontCandidate.Cinzel, TempoUITheme.TitleFontCandidate.GrenzeGotisch };
-        for (int i = 0; i < cands.Length; i++)
-        {
-            var t = TempoCanvasFactory.Text(pageRoot, "", TempoUITheme.FontRole.Text, 26f, TempoUITheme.Ivory, TextAlignmentOptions.Left, "FontSample");
-            t.font = TempoUITheme.GetFontByFile(TempoUITheme.TitleFontFile(cands[i]));
-            t.text = sample;
-            TempoCanvasFactory.Place(t.rectTransform, 1270f, 580f + i * 96f, 610f, 36f);
-            Caption(pageRoot, (i == 0 ? "A · Cinzel (klasik oyma serif, OFL)" : "B · Grenze Gotisch (gotik-roma melezi, OFL)") +
-                (TempoUITheme.TitleFont == cands[i] ? "  ← etkin" : ""), 1270f, 620f + i * 96f, 610f, 14f, TempoUITheme.TextDim, TextAlignmentOptions.Left);
-        }
+        Section("Tipografi (G01): Cinzel başlık · Inter gövde", 1250f, 520f, 630f);
+        var title = TempoCanvasFactory.Text(pageRoot, TurkishCase.Upper("İki Yarı, Tek Kader · Kırık Taç Muhafızı"), TempoUITheme.FontRole.Title, 26f,
+            TempoUITheme.Ivory, TextAlignmentOptions.Left, "TitleSample");
+        TempoCanvasFactory.Place(title.rectTransform, 1270f, 576f, 610f, 36f);
+        var glyphs = TempoCanvasFactory.Text(pageRoot, "ŞĞÜÇÖİ · şğüçöı · 0123456789 — ·×", TempoUITheme.FontRole.Title, 22f, TempoUITheme.GoldBright,
+            TextAlignmentOptions.Left, "GlyphSample");
+        TempoCanvasFactory.Place(glyphs.rectTransform, 1270f, 618f, 610f, 32f);
+        bool staticTmp = Resources.Load<TMP_FontAsset>("Fonts/SDF/Cinzel SDF") != null;
+        Caption(pageRoot, staticTmp ? "Cinzel statik TMP varlığı (Fonts/SDF) · OFL 1.1" : "Cinzel dinamik atlas (statik varlık üretilmedi) · OFL 1.1",
+            1270f, 656f, 610f, 14f, TempoUITheme.TextDim, TextAlignmentOptions.Left);
         var body = TempoCanvasFactory.Text(pageRoot, "Gövde metni Inter: Kusursuz Savuşturma, Tempo'yu korur; ığüşöç İĞÜŞÖÇ 0123456789.",
             TempoUITheme.FontRole.Text, 17f, TempoUITheme.Text, TextAlignmentOptions.TopLeft, "BodySample");
         body.textWrappingMode = TextWrappingModes.Normal;
-        TempoCanvasFactory.Place(body.rectTransform, 1270f, 790f, 610f, 52f);
+        TempoCanvasFactory.Place(body.rectTransform, 1270f, 700f, 610f, 52f);
 
-        PlaceholderTag(pageRoot, 60f, 560f);
-        Caption(pageRoot, "Köşe, tepe ve elmas süsleri ile doku: P1/P2 yer tutucusu. İskelet ve kırılma shader'dır.", 140f, 558f, 1000f, 14f,
-            TempoUITheme.TextDim, TextAlignmentOptions.Left);
+        Section("Kompakt köşeler (22 px · tooltip ve küçük paneller)", 40f, 540f, 1180f);
+        var ctones = new[] { (FrameTone.Default, "Altın"), (FrameTone.Karma, "Karma · mor"), (FrameTone.Human, "İnsan · gümüş"), (FrameTone.Demon, "İblis · kızıl") };
+        for (int i = 0; i < ctones.Length; i++)
+        {
+            float x = 60f + i * 290f;
+            var f = TempoFrame.Create(pageRoot, "Compact " + ctones[i].Item2, FrameStyle.Compact, ctones[i].Item1);
+            Placed(f, x, 600f, 260f, 110f);
+            Caption(f.transform, ctones[i].Item2, 0f, 44f, 260f, 16f, TempoUITheme.Ivory);
+        }
+        Caption(pageRoot, "Köşe, tepe, elmas, doku: Astra P1/P2 · iskelet, ışıma ve kırılma: shader (hibrit) · normal ışıma ~%50 kısıldı, güçlü ışık seçim ve olaya ayrıldı.",
+            60f, 740f, 1160f, 14f, TempoUITheme.TextDim, TextAlignmentOptions.Left);
+        if (UIArtSlots.IsPlaceholder(UIArtSlots.CornerCompact(UIArtSlots.CornerGold))) PlaceholderTag(pageRoot, 60f, 770f);
     }
 
     // ---------------------------------------------------------------- 2 dugmeler
@@ -433,55 +448,84 @@ public sealed class UIComponentGallery : MonoBehaviour
 
     // ---------------------------------------------------------------- 6 HUD
 
+    private TempoBladeMeterUI liveMeter, compareNew;
+    private TempoMeterV2Layer liveLayer;
+    private HeartHealthView liveHeart;
+    private BossHealthBar liveBoss;
+    private float liveHealth = 78f;
+
+    /// <summary>Galeride sayac kurar (kayittan form okumaz, TempoManager'a baglanmaz). v2 = P19 forma bagli gorunum.</summary>
+    private static TempoBladeMeterUI Meter(Transform parent, string name, float x, float y, float scale, bool v2, out TempoMeterV2Layer layer)
+    {
+        var meterRt = TempoCanvasFactory.Rect(name, parent);
+        meterRt.anchorMin = meterRt.anchorMax = meterRt.pivot = new Vector2(0f, 1f);
+        meterRt.anchoredPosition = new Vector2(x, -y);
+        var meter = meterRt.gameObject.AddComponent<TempoBladeMeterUI>();
+        meter.FollowHeroForm = false;
+        meter.EnsureBuilt();
+        meter.SetMeterScale(scale);
+        meter.SetHealthStripVisible(false);
+        layer = v2 ? TempoMeterV2Layer.Install(meter) : null;
+        return meter;
+    }
+
     private void BuildHud()
     {
-        Section("Can–Tempo ölçek alternatifleri (gerçek ekran ölçeği, 1080p)", 40f, 0f, 1180f);
+        Section("Can–Tempo ölçeği (G02: A · Denge seçildi; B karşılaştırma için)", 40f, 0f, 1180f);
         var presets = new[] { HudScalePreset.Balanced, HudScalePreset.HealthForward };
         for (int i = 0; i < presets.Length; i++)
         {
             float x = 60f + i * 580f;
-            Caption(pageRoot, presets[i].label, x, 46f, 560f, 17f, TempoUITheme.GoldBright, TextAlignmentOptions.Left);
+            Caption(pageRoot, presets[i].label + (i == 0 ? "  ← seçili" : ""), x, 46f, 560f, 17f, i == 0 ? TempoUITheme.GoldBright : TempoUITheme.TextMuted, TextAlignmentOptions.Left);
             var block = TempoCanvasFactory.Rect("HudBlock" + presets[i].id, pageRoot);
             Placed(block, x, 84f, 560f, 330f);
             var heart = HeartHealthView.Create(block, presets[i], false, false);
             heart.Root.anchoredPosition = Vector2.zero;
             heart.SetVariant(HeartVariant.KarmaDual, true);
-            heart.SetValues(78f, 100f);
-            var meterRt = TempoCanvasFactory.Rect("TempoBladeMeter", block);
-            meterRt.anchorMin = meterRt.anchorMax = meterRt.pivot = new Vector2(0f, 1f);
-            meterRt.anchoredPosition = new Vector2(0f, -heart.BlockHeight);
-            var meter = meterRt.gameObject.AddComponent<TempoBladeMeterUI>();
-            meter.FollowHeroForm = false;
-            meter.EnsureBuilt();
-            meter.SetMeterScale(presets[i].tempoScale);
+            heart.SetValues(liveHealth, 100f);
+            var meter = Meter(block, "TempoBladeMeter", 0f, heart.BlockHeight, presets[i].tempoScale, true, out _);
             meter.SetForm(TempoBladeForm.None);
-            meter.PreviewState(0.62f, TempoManager.TempoTier.T1);
-            meter.SetHealthStripVisible(false);
+            meter.PreviewState(0.62f, TempoManager.TempoTier.T1, 1f, 0f, false, 0.08f, 0.75f);
+            if (i == 0) { liveHeart = heart; }
             Caption(pageRoot, "kalp/madalyon ≈ %" + Mathf.RoundToInt(presets[i].HeartToMedalRatio * 100f) + " · Tempo ölçeği " + presets[i].tempoScale.ToString("0.00"),
                 x, 420f, 560f, 14f, TempoUITheme.TextDim, TextAlignmentOptions.Left);
         }
 
-        Section("Form varyantları · tek HP havuzu", 40f, 470f, 1180f);
-        var forms = new[] { (HeartVariant.KarmaDual, TempoBladeForm.None, 78f), (HeartVariant.HumanBlack, TempoBladeForm.Human, 78f), (HeartVariant.DemonCrimson, TempoBladeForm.Demon, 24f) };
+        Section("Üç form · tek HP havuzu · durum katmanları", 40f, 470f, 1180f);
+        var forms = new[] { (HeartVariant.KarmaDual, 78f, HeartOverlay.None, ""), (HeartVariant.HumanBlack, 78f, HeartOverlay.None, ""),
+            (HeartVariant.DemonCrimson, 24f, HeartOverlay.None, " · düşük can") };
         for (int i = 0; i < forms.Length; i++)
         {
             float y = 520f + i * 100f;
-            Caption(pageRoot, HeartHealthRules.VariantLabel(forms[i].Item1) + (forms[i].Item3 < 30f ? " · düşük can" : ""), 60f, y + 22f, 150f, 18f, TempoUITheme.Ivory, TextAlignmentOptions.Left);
+            Caption(pageRoot, HeartHealthRules.VariantLabel(forms[i].Item1) + forms[i].Item4, 60f, y + 22f, 150f, 18f, TempoUITheme.Ivory, TextAlignmentOptions.Left);
             var h = HeartHealthView.Create(pageRoot, HudScalePreset.Balanced, false, false);
             TempoCanvasFactory.Place(h.Root, 220f, y, h.Root.sizeDelta.x, h.Root.sizeDelta.y);
             h.SetVariant(forms[i].Item1, true);
-            h.SetValues(forms[i].Item3, 100f);
+            h.SetValues(forms[i].Item2, 100f);
         }
-        PlaceholderTag(pageRoot, 640f, 528f);
-        Caption(pageRoot, "Kalp ve bar parçaları P3/P4 yer tutucusu (düz siluet). Can kılıçtan ayrıldı; kılıcın eski can şeridi gizli, sprite korunuyor.",
-            640f, 548f, 560f, 14f, TempoUITheme.TextDim, TextAlignmentOptions.TopLeft).textWrappingMode = TextWrappingModes.Normal;
+        var overlays = new[] { (HeartOverlay.Sleep, "Uyku"), (HeartOverlay.Sealed, "Mühür") };
+        for (int i = 0; i < overlays.Length; i++)
+        {
+            var h = HeartHealthView.Create(pageRoot, HudScalePreset.HealthForward, false, false);
+            TempoCanvasFactory.Place(h.Root, 700f + i * 120f, 530f, 80f, 80f);
+            h.SetVariant(HeartVariant.HumanBlack, true);
+            h.SetValues(60f, 100f);
+            h.SetOverlay(overlays[i].Item1);
+            foreach (Transform c in h.Root) if (c.name != "Medal") c.gameObject.SetActive(false);
+            Caption(pageRoot, overlays[i].Item2, 690f + i * 120f, 616f, 100f, 14f, TempoUITheme.TextDim);
+        }
+        Caption(pageRoot, "İnsan kalbi koyu zeminde #0C0A10 disk + yuvanın gümüş konturuyla ayrışır. Can dolgusu Astra'nın gri damar dokusu, kızıl ton haritasıyla.",
+            660f, 660f, 560f, 14f, TempoUITheme.TextDim, TextAlignmentOptions.TopLeft).textWrappingMode = TextWrappingModes.Normal;
+        if (captureCamera == null)
+            Caption(pageRoot, "Canlı: D hasar · H iyileş (A bloğu) · P boss fazı · B boss hasarı", 660f, 730f, 560f, 15f, TempoUITheme.GoldBright, TextAlignmentOptions.Left);
 
-        Section("Boss barı · gerçek savaşta", 1250f, 0f, 630f);
+        Section("Boss barı · yalnız gerçek boss savaşında", 1250f, 0f, 630f);
         var bossHolder = TempoCanvasFactory.Rect("BossDemo", pageRoot);
         Placed(bossHolder, 1150f, 60f, 840f, 190f);
         var boss = BossHealthBar.Create(bossHolder, false);
-        boss.SetDemo("Kırık Taç Muhafızı", 0.64f, 1, 2, true);
+        boss.SetDemo("Kırık Taç Muhafızı", 0.64f, 1, 3, true);
         boss.transform.localScale = new Vector3(0.82f, 0.82f, 1f);
+        liveBoss = boss;
 
         Section("Normal savaş: boss barı yok", 1250f, 300f, 630f);
         var normal = TempoFrame.Create(pageRoot, "NormalCombat", FrameStyle.Sub, FrameTone.Default, false);
@@ -490,7 +534,7 @@ public sealed class UIComponentGallery : MonoBehaviour
         rule.textWrappingMode = TextWrappingModes.Normal;
         TempoCanvasFactory.Place(rule.rectTransform, 20f, 30f, 530f, 60f);
 
-        Section("Faz elmasları", 1250f, 520f, 630f);
+        Section("Faz elmasları (P1)", 1250f, 520f, 630f);
         for (int p = 0; p < 3; p++)
         {
             var row = TempoCanvasFactory.Rect("PhaseRow" + p, pageRoot);
@@ -498,15 +542,86 @@ public sealed class UIComponentGallery : MonoBehaviour
             for (int d = 0; d < 3; d++)
             {
                 PhaseDiamond st = BossBarRules.Diamond(d, p);
-                var img = TempoCanvasFactory.Image(row, "D", UIGlyphs.Get(UIGlyphs.Kind.Diamond), st == PhaseDiamond.Active ? TempoUITheme.BloodBright
-                    : st == PhaseDiamond.Cleared ? TempoUITheme.Gold : TempoUITheme.SteelDark);
-                TempoCanvasFactory.Place(img.rectTransform, d * 30f, 8f, 20f, 20f);
+                string slot = st == PhaseDiamond.Active ? UIArtSlots.DiamondCrimson : st == PhaseDiamond.Cleared ? UIArtSlots.DiamondGold : UIArtSlots.DiamondViolet;
+                var img = TempoCanvasFactory.Image(row, "D", UIArtSlots.Get(slot), st == PhaseDiamond.Pending ? new Color(0.45f, 0.42f, 0.5f, 0.85f) : Color.white);
+                float sz = st == PhaseDiamond.Active ? 26f : 20f;
+                TempoCanvasFactory.Place(img.rectTransform, d * 34f - (sz - 20f) * 0.5f, 8f - (sz - 20f) * 0.5f, sz, sz);
             }
-            Caption(row, BossBarRules.PhaseLabel(p, 3), 110f, 6f, 300f, 16f, TempoUITheme.TextMuted, TextAlignmentOptions.Left);
+            Caption(row, BossBarRules.PhaseLabel(p, 3), 120f, 6f, 300f, 16f, TempoUITheme.TextMuted, TextAlignmentOptions.Left);
         }
     }
 
-    // ---------------------------------------------------------------- 7 ekran oranlari
+    // ---------------------------------------------------------------- 8 Tempo (P19)
+
+    private static readonly (TempoBladeForm form, string name)[] TempoForms =
+        { (TempoBladeForm.None, "Karma"), (TempoBladeForm.Human, "İnsan"), (TempoBladeForm.Demon, "İblis") };
+
+    // Galeri onizlemesi: kademe ve doluluk BAGIMSIZ secilir (esik tanimlanmaz; oyunda TempoManager belirler).
+    private static readonly (float tempo, TempoManager.TempoTier tier, bool t4, float overflow, float alacak, float budget)[] TierSamples =
+    {
+        (0.24f, TempoManager.TempoTier.T0, false, 0f, 0f, 1f),
+        (0.52f, TempoManager.TempoTier.T1, false, 0f, 0.1f, 0.75f),
+        (0.80f, TempoManager.TempoTier.T2, false, 0f, 0f, 0.5f),
+        (0.96f, TempoManager.TempoTier.T3, false, 0.3f, 0f, 0.2f),
+        (1.00f, TempoManager.TempoTier.T3, true, 0.7f, 0f, 1f),
+    };
+
+    private int liveForm, liveTier = 2;
+    private float liveTempo = 0.8f, liveOverflow, liveAlacak;
+    private bool liveT4;
+
+    private void BuildTempo()
+    {
+        Section("Üç form × T0–T4 (Karma A Restorasyon · İnsan B Astral İhtişam · İblis C Yaşayan Kılıç)", 40f, 0f, 1840f);
+        string[] tierNames = { "T0", "T1 · alacak", "T2", "T3 · taşkın %30 · bütçe düşük", "T4 Sessiz Tutulma · taşkın %70" };
+        for (int c = 0; c < 5; c++) Caption(pageRoot, tierNames[c], 230f + c * 335f, 44f, 320f, 15f, TempoUITheme.GoldBright, TextAlignmentOptions.Left);
+        for (int r = 0; r < TempoForms.Length; r++)
+        {
+            float y = 72f + r * 120f;
+            Caption(pageRoot, TempoForms[r].name, 50f, y + 18f, 170f, 20f, TempoUITheme.Ivory, TextAlignmentOptions.Left);
+            Caption(pageRoot, TempoMeterV2Rules.DirectionLabel((int)TempoForms[r].form), 50f, y + 48f, 170f, 14f, TempoUITheme.TextDim, TextAlignmentOptions.Left);
+            for (int c = 0; c < 5; c++)
+            {
+                var sm = TierSamples[c];
+                var m = Meter(pageRoot, "Grid " + r + c, 230f + c * 335f, y, 0.44f, true, out _);
+                m.SetForm(TempoForms[r].form);
+                m.PreviewState(sm.tempo, sm.tier, 1f, sm.overflow, sm.t4, sm.alacak, sm.budget);
+            }
+        }
+
+        Section("Canlı deneme · bağımsız Tempo, kademe ve Taşkın", 40f, 450f, 1060f);
+        liveHeart = HeartHealthView.Create(pageRoot, HudScalePreset.Balanced, false, false);
+        TempoCanvasFactory.Place(liveHeart.Root, 60f, 506f, liveHeart.Root.sizeDelta.x, liveHeart.Root.sizeDelta.y);
+        liveHeart.SetVariant(HeartHealthRules.VariantFor(liveForm), true);
+        liveHeart.SetValues(liveHealth, 100f);
+        liveMeter = Meter(pageRoot, "LiveMeter", 60f, 506f + liveHeart.BlockHeight, 0.82f, true, out liveLayer);
+        ApplyLive(true);
+        var keys = Caption(pageRoot, captureCamera != null ? "Canlı tuşlar Play'de çalışır (galeri menüsü)."
+            : "Q/E form geçişi · ↑/↓ kademe · ←/→ Tempo · T Taşkın · A alacak · D hasar · H iyileş · L eski/yeni · R azaltılmış hareket",
+            60f, 790f, 1040f, 15f, TempoUITheme.GoldBright, TextAlignmentOptions.Left);
+        keys.textWrappingMode = TextWrappingModes.Normal;
+        TempoCanvasFactory.Place(keys.rectTransform, 60f, 790f, 1040f, 44f);
+
+        Section("Eski ↔ yeni (aynı veri: Karma T2, %80, alacak)", 1140f, 450f, 740f);
+        Caption(pageRoot, "Eski · 17 sprite (güvenli geri dönüş)", 1160f, 500f, 700f, 15f, TempoUITheme.TextMuted, TextAlignmentOptions.Left);
+        var old = Meter(pageRoot, "CompareOld", 1160f, 528f, 0.6f, false, out _);
+        old.SetForm(TempoBladeForm.None);
+        old.PreviewState(0.8f, TempoManager.TempoTier.T2, 1f, 0f, false, 0.08f, 0.75f);
+        Caption(pageRoot, "Yeni · P19 A Restorasyon", 1160f, 680f, 700f, 15f, TempoUITheme.GoldBright, TextAlignmentOptions.Left);
+        compareNew = Meter(pageRoot, "CompareNew", 1160f, 708f, 0.6f, true, out _);
+        compareNew.SetForm(TempoBladeForm.None);
+        compareNew.PreviewState(0.8f, TempoManager.TempoTier.T2, 1f, 0f, false, 0.08f, 0.75f);
+    }
+
+    private void ApplyLive(bool instant)
+    {
+        if (liveMeter == null) return;
+        liveMeter.SetForm(TempoForms[liveForm].form);
+        var tier = (TempoManager.TempoTier)Mathf.Min(liveTier, 3);
+        liveMeter.PreviewState(liveTempo, tier, 1f, liveOverflow, liveTier == 4, liveAlacak, 0.75f, instant);
+    }
+
+        // ---------------------------------------------------------------- 7 ekran oranlari
 
     private void BuildLayouts()
     {
@@ -590,17 +705,12 @@ public sealed class UIComponentGallery : MonoBehaviour
     {
         if (captureCamera != null || Keyboard.current == null) return;
         var k = Keyboard.current;
-        Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7 };
+        Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8 };
         for (int i = 0; i < keys.Length; i++)
             if (k[keys[i]].wasPressedThisFrame) tabs.Select(i);
-        if (k.fKey.wasPressedThisFrame)
-        {
-            TempoUITheme.TitleFont = TempoUITheme.TitleFont == TempoUITheme.TitleFontCandidate.Cinzel
-                ? TempoUITheme.TitleFontCandidate.GrenzeGotisch : TempoUITheme.TitleFontCandidate.Cinzel;
-            Rebuild();
-        }
         if (k.nKey.wasPressedThisFrame) { TempoFrame.UseNineSliceFallback = !TempoFrame.UseNineSliceFallback; Rebuild(); }
-        if (k.rKey.wasPressedThisFrame) { UIFractureDirector.ReducedMotion = !UIFractureDirector.ReducedMotion; Show(page); }
+        if (k.rKey.wasPressedThisFrame) { UIFractureDirector.ReducedMotion = !UIFractureDirector.ReducedMotion; Rebuild(); return; }
+        LiveKeys(k);
 
         // Kirilma sayfasi: aileler kendiliginden tekrar oynar (Etkilesim seviyesi)
         if (page == Page.Kirilma && UITween.Now >= nextAuto)
@@ -608,6 +718,45 @@ public sealed class UIComponentGallery : MonoBehaviour
             nextAuto = UITween.Now + 2.4f;
             for (int i = 4; i < fractureDemo.Count; i++) UIFractureDirector.Play(fractureDemo[i], FractureLevel.Interaction, FractureFamily.Displacement);
         }
+    }
+
+    /// <summary>HUD ve Tempo sayfalarinin canli deneme tuslari (yalniz galeri; oyun durumuna yazmaz).</summary>
+    private void LiveKeys(Keyboard k)
+    {
+        if (liveHeart != null && k.dKey.wasPressedThisFrame)
+        {
+            liveHealth = Mathf.Max(0f, liveHealth - 17f);
+            liveHeart.SetValuesAnimated(liveHealth, 100f);
+            liveHeart.Flash(TempoUITheme.BloodBright, 0.35f, 0f);
+        }
+        if (liveHeart != null && k.hKey.wasPressedThisFrame)
+        {
+            liveHealth = Mathf.Min(100f, liveHealth + 20f);
+            liveHeart.SetValuesAnimated(liveHealth, 100f);
+            liveHeart.Flash(TempoUITheme.Hex(0xF7D9C4), 0.4f, 0f);
+        }
+        if (liveBoss != null && k.pKey.wasPressedThisFrame) liveBoss.DemoNextPhase();
+        if (liveBoss != null && k.bKey.wasPressedThisFrame) liveBoss.DemoHit(0.08f);
+        if (liveMeter == null) return;
+
+        bool changed = false;
+        if (k.qKey.wasPressedThisFrame) { liveForm = (liveForm + 2) % 3; changed = true; }
+        if (k.eKey.wasPressedThisFrame) { liveForm = (liveForm + 1) % 3; changed = true; }
+        if (k.upArrowKey.wasPressedThisFrame) { liveTier = Mathf.Min(4, liveTier + 1); changed = true; }
+        if (k.downArrowKey.wasPressedThisFrame) { liveTier = Mathf.Max(0, liveTier - 1); changed = true; }
+        if (k.rightArrowKey.wasPressedThisFrame) { liveTempo = Mathf.Min(1f, liveTempo + 0.1f); changed = true; }
+        if (k.leftArrowKey.wasPressedThisFrame) { liveTempo = Mathf.Max(0f, liveTempo - 0.1f); changed = true; }
+        if (k.tKey.wasPressedThisFrame) { liveOverflow = liveOverflow >= 0.95f ? 0f : liveOverflow + 0.25f; changed = true; }
+        if (k.aKey.wasPressedThisFrame) { liveAlacak = liveAlacak > 0f ? 0f : 0.12f; changed = true; }
+        if (k.lKey.wasPressedThisFrame)
+        {
+            if (liveLayer != null) { TempoMeterV2Layer.Uninstall(liveMeter, liveLayer); liveLayer = null; }
+            else liveLayer = TempoMeterV2Layer.Install(liveMeter);
+            changed = true;
+        }
+        if (!changed) return;
+        if (k.qKey.wasPressedThisFrame || k.eKey.wasPressedThisFrame) liveHeart?.SetVariant(HeartHealthRules.VariantFor(liveForm), false);
+        ApplyLive(false);
     }
 
     private void Rebuild()

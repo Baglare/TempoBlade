@@ -118,17 +118,37 @@ public class TempoBladeMeterUI : MonoBehaviour
     /// Galeri onizlemesi: TempoManager yokken gosterilecek doluluk ve kademe. Oyunda (TempoManager varken) etkisizdir;
     /// esik tanimlamaz, yalniz verilen kademeyi cizer.
     /// </summary>
-    public void PreviewState(float tempo01, TempoManager.TempoTier previewTier, float health01 = 1f)
+    public void PreviewState(float tempo01, TempoManager.TempoTier previewTier, float health01 = 1f,
+        float overflow01 = 0f, bool tier4 = false, float alacak01 = 0f, float budget01 = 1f, bool instant = true)
     {
         if (tempoManager != null) return;
         if (!built) Build();
+        previewActive = true;
         tier = previewTier;
-        targetTempo01 = shownTempo01 = Mathf.Clamp01(tempo01);
+        previewOverflow01 = Mathf.Clamp01(overflow01);
+        previewEffectiveTier = tier4 && previewTier == TempoManager.TempoTier.T3 ? 4 : (int)previewTier;
+        previewAlacak01 = Mathf.Clamp01(alacak01);
+        previewBudget01 = Mathf.Clamp01(budget01);
+        targetTempo01 = Mathf.Clamp01(tempo01);
         targetHealth01 = Mathf.Clamp01(health01);
-        health.fillAmount = targetHealth01;
         ApplyVisuals();
+        if (!instant) return;
+        shownTempo01 = targetTempo01;
+        health.fillAmount = targetHealth01;
+        shownAlacak01 = lastAlacakTarget = previewAlacak01;
+        shownBudget01 = previewBudget01;
+        appliedBudget01 = -1f;
+        shownOverflow01 = previewOverflow01;
         ApplyFill(shownTempo01);
+        UpdateAlacakAndBudget(0f);
+        UpdateOverflow(0f);
+        TickExtraLayers(true);
     }
+
+    // Galeri onizlemesi (TempoManager yokken); oyunda kullanilmaz.
+    private bool previewActive;
+    private float previewOverflow01, previewAlacak01, previewBudget01 = 1f;
+    private int previewEffectiveTier;
 
     /// <summary>Astra P19 katmani ekler (bkz. ITempoMeterLayer). Ayni katman iki kez eklenmez.</summary>
     public void RegisterLayer(ITempoMeterLayer layer)
@@ -160,20 +180,28 @@ public class TempoBladeMeterUI : MonoBehaviour
             {
                 if (perkStrip != null && child == perkStrip.transform) continue;
                 if (child.name.StartsWith("Ext:")) continue;
+                // Alacak bos parcasi ve odeme parlamasi mekanik geri bildirimidir (sanat degil): her iki gorunumde de kalir.
+                if (alacakRoot != null && (child == alacakRoot || child == alacakFlashRt)) continue;
                 child.gameObject.SetActive(value);
             }
             if (value) SetHealthStripVisible(healthStripVisible);
         }
     }
 
-    private void TickExtraLayers()
+    private void TickExtraLayers(bool instant = false)
     {
         if (extraLayers.Count == 0) return;
+        float max = tempoManager != null && tempoManager.maxTempo > 0f ? tempoManager.maxTempo : 100f;
         var s = new TempoMeterState
         {
             shown01 = shownTempo01, target01 = targetTempo01, alacak01 = shownAlacak01, budget01 = shownBudget01,
-            overflow01 = shownOverflow01, tier = (int)tier, effectiveTier = tempoManager != null ? tempoManager.EffectiveTierIndex : (int)tier,
-            form = form, unscaledTime = Time.unscaledTime
+            overflow01 = shownOverflow01, tier = (int)tier,
+            effectiveTier = tempoManager != null ? tempoManager.EffectiveTierIndex : previewActive ? previewEffectiveTier : (int)tier,
+            form = form, unscaledTime = UITween.Now, instant = instant,
+            // Esikler TempoManager'dan; yoksa (galeri) katman kendi onizleme varsayilanini kullanir (0 = bilinmiyor).
+            tier1At = tempoManager != null ? tempoManager.tier1Start / max : 0f,
+            tier2At = tempoManager != null ? tempoManager.tier2Start / max : 0f,
+            tier3At = tempoManager != null ? tempoManager.tier3Start / max : 0f,
         };
         for (int i = 0; i < extraLayers.Count; i++) extraLayers[i].Tick(s);
     }
@@ -339,8 +367,8 @@ public class TempoBladeMeterUI : MonoBehaviour
         float max = tempoManager != null && tempoManager.maxTempo > 0f ? tempoManager.maxTempo : 100f;
 
         // --- Alacak
-        bool alacakOn = tempoManager != null && CombatCore.Rules.tempo.alacakEnabled;
-        float target = alacakOn ? Mathf.Clamp01(tempoManager.Alacak / max) : 0f;
+        bool alacakOn = tempoManager != null ? CombatCore.Rules.tempo.alacakEnabled : previewActive && previewAlacak01 > 0f;
+        float target = !alacakOn ? 0f : tempoManager != null ? Mathf.Clamp01(tempoManager.Alacak / max) : previewAlacak01;
         if (target < lastAlacakTarget - 0.0005f && now - lastTempoRise < 0.1f)
         {
             // tahsil edildi (tempo ayni karede yukseldi): odenen aralik dolu parlar. Odeme sifirlanmasi (oda) parlamaz.
@@ -380,7 +408,7 @@ public class TempoBladeMeterUI : MonoBehaviour
         }
 
         // --- Savunma butcesi centikleri
-        float budget = tempoManager != null ? tempoManager.DefenseBudget01 : 0f;
+        float budget = tempoManager != null ? tempoManager.DefenseBudget01 : previewActive ? previewBudget01 : 0f;
         shownBudget01 = Mathf.MoveTowards(shownBudget01, budget, 3f * dt);
         if (Mathf.Abs(shownBudget01 - appliedBudget01) > 0.001f)
         {
@@ -572,10 +600,11 @@ public class TempoBladeMeterUI : MonoBehaviour
     private void UpdateOverflow(float dt)
     {
         if (overflowRoot == null) return;
-        float target = tempoManager != null ? tempoManager.Overflow01 : 0f;
-        bool t4 = tempoManager != null && tempoManager.EffectiveTierIndex >= 4;
+        float target = tempoManager != null ? tempoManager.Overflow01 : previewActive ? previewOverflow01 : 0f;
+        bool t4 = tempoManager != null ? tempoManager.EffectiveTierIndex >= 4 : previewActive && previewEffectiveTier >= 4;
         shownOverflow01 = Mathf.MoveTowards(shownOverflow01, target, Mathf.Max(0.02f, Mathf.Abs(target - shownOverflow01)) * fillLerpSpeed * dt);
-        bool show = shownOverflow01 > 0.005f || t4;
+        // Yeni (P19) gorunumde taskin ucunu P19 katmani cizer; eski parca gizli kalir.
+        bool show = legacyLayersVisible && (shownOverflow01 > 0.005f || t4);
         if (overflowRoot.gameObject.activeSelf != show) overflowRoot.gameObject.SetActive(show);
         if (!show) return;
         Color hot = new Color(1f, 0.55f, 0.25f);

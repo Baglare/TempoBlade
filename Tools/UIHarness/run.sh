@@ -17,6 +17,7 @@ mkdir -p "$OUT"
 SRC=(
   "UI/Kit/UIKitRules.cs"
   "UI/Hud/HudCoreRules.cs"
+  "UI/Hud/TempoMeterV2Rules.cs"
   "UI/TempoPedia/TempoPediaRules.cs"
   "UI/TempoPedia/TempoPediaCatalog.cs"
   "UI/DonanSaniye/DonanSaniyeRules.cs"

@@ -13,6 +13,10 @@ public struct TempoMeterState
     public int tier, effectiveTier;
     public TempoBladeForm form;
     public float unscaledTime;
+    /// <summary>Kademe esikleri 0..1 (TempoManager.tier1Start/2/3 ÷ maxTempo). Katman esik tanimlamaz, yalniz konum icin okur.</summary>
+    public float tier1At, tier2At, tier3At;
+    /// <summary>Gecis animasyonu olmadan hemen uygula (galeri onizlemesi ve yakalama).</summary>
+    public bool instant;
 }
 
 /// <summary>

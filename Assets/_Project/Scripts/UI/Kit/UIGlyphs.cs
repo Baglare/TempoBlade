@@ -7,7 +7,7 @@ using UnityEngine;
 /// </summary>
 public static class UIGlyphs
 {
-    public enum Kind { Lock, Check, Cross, Warning, ArrowLeft, ArrowRight, Diamond, Ring, Info }
+    public enum Kind { Lock, Check, Cross, Warning, ArrowLeft, ArrowRight, Diamond, Ring, Info, Disc }
 
     private static readonly Dictionary<Kind, Sprite> cache = new Dictionary<Kind, Sprite>();
 
@@ -76,6 +76,7 @@ public static class UIGlyphs
             case Kind.ArrowRight: return Mathf.Max(Seg(u, v, -0.25f, 0.55f, 0.3f, 0f, w), Seg(u, v, 0.3f, 0f, -0.25f, -0.55f, w));
             case Kind.Diamond: return 0.62f - (Mathf.Abs(u) + Mathf.Abs(v));
             case Kind.Ring: return w - Mathf.Abs(Mathf.Sqrt(u * u + v * v) - 0.7f);
+            case Kind.Disc: return 0.94f - Mathf.Sqrt(u * u + v * v);
             case Kind.Info:
             {
                 float ring = w * 0.8f - Mathf.Abs(Mathf.Sqrt(u * u + v * v) - 0.78f);

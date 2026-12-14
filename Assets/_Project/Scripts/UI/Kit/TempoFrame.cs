@@ -121,11 +121,14 @@ public class TempoFrame : MonoBehaviour
         string corner = CornerSlot();
         if (corner != null && style != FrameStyle.Button && style != FrameStyle.Bar)
         {
-            float s = style == FrameStyle.Compact ? 22f : 34f;
-            cornerTL = Ornament("CornerTL", corner, new Vector2(0, 1), new Vector2(-6, 6), s, Vector3.one);
-            cornerTR = Ornament("CornerTR", corner, new Vector2(1, 1), new Vector2(6, 6), s, new Vector3(-1, 1, 1));
-            cornerBL = Ornament("CornerBL", corner, new Vector2(0, 0), new Vector2(-6, -6), s, new Vector3(1, -1, 1));
-            cornerBR = Ornament("CornerBR", corner, new Vector2(1, 0), new Vector2(6, -6), s, new Vector3(-1, -1, 1));
+            float s = style == FrameStyle.Compact ? 22f : 34f; // 22 px'de Astra'nin sade kompakt kosesi (CornerSlot)
+            // Sus sol ust kose icin cizilir; digerleri X/Y aynalanir. Pivot merkezde: aynalama susu yerinde cevirir
+            // (kose pivotunda negatif olcek susu cercevenin disina tasiyordu). Dis kenar koseden 6 px tasar.
+            float c = s * 0.5f - 6f;
+            cornerTL = Ornament("CornerTL", corner, new Vector2(0, 1), new Vector2(c, -c), s, Vector3.one, true);
+            cornerTR = Ornament("CornerTR", corner, new Vector2(1, 1), new Vector2(-c, -c), s, new Vector3(-1, 1, 1), true);
+            cornerBL = Ornament("CornerBL", corner, new Vector2(0, 0), new Vector2(c, c), s, new Vector3(1, -1, 1), true);
+            cornerBR = Ornament("CornerBR", corner, new Vector2(1, 0), new Vector2(-c, c), s, new Vector3(-1, -1, 1), true);
         }
         string crestSlot = CrestSlot();
         if (crestSlot != null)
@@ -138,12 +141,12 @@ public class TempoFrame : MonoBehaviour
         }
     }
 
-    private Image Ornament(string name, string slot, Vector2 anchor, Vector2 offset, float size, Vector3 scale)
+    private Image Ornament(string name, string slot, Vector2 anchor, Vector2 offset, float size, Vector3 scale, bool centerPivot = false)
     {
         var img = TempoCanvasFactory.Image(rt, name, UIArtSlots.Get(slot), Color.white);
         var r = img.rectTransform;
         r.anchorMin = r.anchorMax = anchor;
-        r.pivot = new Vector2(anchor.x, anchor.y);
+        r.pivot = centerPivot ? new Vector2(0.5f, 0.5f) : new Vector2(anchor.x, anchor.y);
         r.anchoredPosition = offset;
         if (size > 0f) r.sizeDelta = new Vector2(size, size);
         r.localScale = scale;
@@ -159,11 +162,16 @@ public class TempoFrame : MonoBehaviour
             case FrameStyle.Sub: return UIArtSlots.CornerSilver;
             case FrameStyle.Narrative:
             case FrameStyle.Success: return UIArtSlots.CornerGold;
-            case FrameStyle.Compact: return UIArtSlots.CornerGold;
+            case FrameStyle.Compact: return UIArtSlots.CornerCompact(CompactCornerBase());
             case FrameStyle.Critical: return UIArtSlots.CornerCrimson;
             default: return null;
         }
     }
+
+    /// <summary>Kompakt kose rengi forma gore: varsayilan altin, Karma mor, Insan gumus, Iblis kizil.</summary>
+    private string CompactCornerBase() =>
+        tone == FrameTone.Karma ? UIArtSlots.CornerViolet : tone == FrameTone.Human ? UIArtSlots.CornerSilver
+        : tone == FrameTone.Demon ? UIArtSlots.CornerCrimson : UIArtSlots.CornerGold;
 
     private string ToneCorner(string fallback) =>
         tone == FrameTone.Demon ? UIArtSlots.CornerCrimson : tone == FrameTone.Human ? UIArtSlots.CornerSilver : fallback;
@@ -200,31 +208,31 @@ public class TempoFrame : MonoBehaviour
             fillBottom = TempoUITheme.WithAlpha(TempoUITheme.Obsidian, 0.97f),
             border = steel, inner = TempoUITheme.WithAlpha(steel, 0.3f), glow = TempoUITheme.WithAlpha(violet, 0.5f),
             vein = toneColor, crack = TempoUITheme.VioletSoft,
-            glowAmount = 0.35f, cut = 14f, borderPx = 2f, insetPx = 6f, innerPx = 1f, veinAmount = 0f, fillVein = 0f
+            glowAmount = 0.18f, cut = 14f, borderPx = 2f, insetPx = 6f, innerPx = 1f, veinAmount = 0f, fillVein = 0f
         };
         switch (style)
         {
             case FrameStyle.Main:
-                p.border = Color.Lerp(steel, toneColor, 0.55f); p.glow = TempoUITheme.WithAlpha(toneColor, 0.7f); p.glowAmount = 0.8f;
-                p.veinAmount = 0.6f; p.fillVein = 0.25f; p.cut = 18f; break;
+                p.border = Color.Lerp(steel, toneColor, 0.55f); p.glow = TempoUITheme.WithAlpha(toneColor, 0.7f); p.glowAmount = 0.4f;
+                p.veinAmount = 0.35f; p.fillVein = 0f; p.cut = 18f; p.borderPx = 3f; break; // ic Voronoi iplikleri kaldirildi: icerik sakin
             case FrameStyle.Sub:
-                p.glowAmount = 0.1f; p.cut = 10f; break;
+                p.glowAmount = 0.05f; p.cut = 10f; break;
             case FrameStyle.Narrative:
                 p.border = gold; p.inner = TempoUITheme.WithAlpha(gold, 0.35f); p.glow = TempoUITheme.WithAlpha(gold, 0.45f);
                 p.fillTop = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x15110C), 0.95f); p.fillBottom = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x0B0907), 0.96f);
-                p.glowAmount = 0.55f; p.cut = 22f; p.vein = gold; break;
+                p.glowAmount = 0.28f; p.cut = 22f; p.vein = gold; p.borderPx = 3f; break;
             case FrameStyle.Compact:
-                p.border = Color.Lerp(violet, steel, 0.4f); p.inner = TempoUITheme.WithAlpha(gold, 0.25f); p.cut = 10f; p.insetPx = 4f; p.glowAmount = 0.3f; break;
+                p.border = Color.Lerp(violet, steel, 0.4f); p.inner = TempoUITheme.WithAlpha(gold, 0.25f); p.cut = 10f; p.insetPx = 4f; p.glowAmount = 0.15f; break;
             case FrameStyle.Success:
                 p.border = TempoUITheme.GoldBright; p.inner = TempoUITheme.WithAlpha(gold, 0.45f); p.glow = TempoUITheme.WithAlpha(gold, 0.75f);
-                p.glowAmount = 0.9f; p.veinAmount = 0.5f; p.vein = TempoUITheme.GoldBright; p.cut = 16f; break;
+                p.glowAmount = 0.9f; p.veinAmount = 0.5f; p.vein = TempoUITheme.GoldBright; p.cut = 16f; p.borderPx = 3f; break;
             case FrameStyle.Critical:
                 p.border = crimson; p.inner = TempoUITheme.WithAlpha(crimson, 0.3f); p.glow = TempoUITheme.WithAlpha(crimson, 0.6f);
-                p.fillTop = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x170A0C), 0.96f); p.glowAmount = 0.7f; p.cut = 16f; p.vein = crimson; break;
+                p.fillTop = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x170A0C), 0.96f); p.glowAmount = 0.7f; p.cut = 16f; p.vein = crimson; p.borderPx = 3f; break;
             case FrameStyle.Button:
-                p.cut = 12f; p.insetPx = 4f; p.glowAmount = 0.15f; p.innerPx = 1f; break;
+                p.cut = 12f; p.insetPx = 4f; p.glowAmount = 0.08f; p.innerPx = 1f; break;
             case FrameStyle.Bar:
-                p.cut = 6f; p.insetPx = 3f; p.innerPx = 0f; p.glowAmount = 0.2f; break;
+                p.cut = 6f; p.insetPx = 3f; p.innerPx = 0f; p.glowAmount = 0.1f; break;
         }
         return p;
     }
@@ -291,7 +299,14 @@ public class TempoFrame : MonoBehaviour
         material.SetVector("_Fracture", new Vector4(fracture, displacement, chroma, (GetHashCode() & 255) * 0.37f));
         material.SetColor("_CrackColor", p.crack);
         material.SetTexture("_DetailTex", UIArtSlots.Texture(style == FrameStyle.Narrative ? UIArtSlots.TexParchment : UIArtSlots.TexObsidian));
-        material.SetVector("_Detail", new Vector4(0.35f, 256f, 0.05f, desaturate));
+        material.SetVector("_Detail", new Vector4(0.6f, 320f, 0.04f, desaturate));
+        // Malzeme: kenarda P2 metal + egik isik; catlaklar P2 kirilma maskesinden (yoksa Voronoi yedegi)
+        material.SetTexture("_MetalTex", UIArtSlots.Texture(UIArtSlots.TexMetal));
+        material.SetVector("_Metal", new Vector4(UIArtSlots.IsPlaceholder(UIArtSlots.TexMetal) ? 0.2f : 0.85f, 140f, 0.55f, 0f));
+        Texture2D crackTex = UIArtSlots.Texture(UIArtSlots.TexFractureMask);
+        bool crackReal = !UIArtSlots.IsPlaceholder(UIArtSlots.TexFractureMask);
+        material.SetTexture("_CrackTex", crackTex);
+        material.SetVector("_Crack", new Vector4(crackReal ? 1f : 0f, 420f, 0f, 0f));
 
         float ornamentAlpha = 1f - desaturate * 0.6f;
         foreach (var o in new[] { cornerTL, cornerTR, cornerBL, cornerBR, crest, footer })

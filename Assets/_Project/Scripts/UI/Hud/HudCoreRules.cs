@@ -99,6 +99,31 @@ public static class HeartHealthRules
     }
 }
 
+/// <summary>
+/// Can bari dolgusu ton haritasi (Astra teslimi, P4): gri doku tonlari 0/94/156/190/225/255 sirasiyla #1F060F, #480813,
+/// #870B1B, #AF111F, #CD2B31, #E66559 olur; arasi dogrusal. Can miktari soldan kirpilir, gorsele gomulu deger yok.
+/// </summary>
+public static class HealthFillRamp
+{
+    private static readonly int[] Stops = { 0, 94, 156, 190, 225, 255 };
+    private static readonly int[] Colors = { 0x1F060F, 0x480813, 0x870B1B, 0xAF111F, 0xCD2B31, 0xE66559 };
+
+    public static void Evaluate(int gray, out float r, out float g, out float b)
+    {
+        int v = gray < 0 ? 0 : (gray > 255 ? 255 : gray);
+        int i = 0;
+        while (i < Stops.Length - 2 && v > Stops[i + 1]) i++;
+        float t = (v - Stops[i]) / (float)(Stops[i + 1] - Stops[i]);
+        if (t < 0f) t = 0f; else if (t > 1f) t = 1f;
+        int a = Colors[i], c = Colors[i + 1];
+        r = Lerp((a >> 16) & 255, (c >> 16) & 255, t) / 255f;
+        g = Lerp((a >> 8) & 255, (c >> 8) & 255, t) / 255f;
+        b = Lerp(a & 255, c & 255, t) / 255f;
+    }
+
+    private static float Lerp(int a, int b, float t) => a + (b - a) * t;
+}
+
 // ---------------------------------------------------------------- Can-Tempo olcegi
 
 /// <summary>

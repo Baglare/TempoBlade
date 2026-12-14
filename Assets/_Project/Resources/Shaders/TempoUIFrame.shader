@@ -3,6 +3,8 @@
 // akisi (damar), Astral Kirilma (Voronoi catlak), Displacement (catlak hucrelerinde kenar kaymasi + kromatik ayrisma).
 // Ressamca sus ve dokular Astra'dan gelir: _DetailTex (gri tonlu doku, P2) dolguyu ve kenari grenler; kose/tepe susleri
 // ayri sprite olarak cercevenin ustune iliştirilir. Doku yoksa prosedurel gren kullanilir.
+// UI-02B: kenar metal dokusu (P2 metal) ve egik isik (bevel) ile malzeme gorunur; catlaklar Astra kirilma maskesinden
+// (P2 fracture mask) ince ve dogal, kirilma arttikca dallar acilir. Maske yoksa Voronoi catlak yolu kalir.
 // Zaman: _TempoUITime (UITween surucusu her kare yazar; olcekten bagimsiz, duraklatmada da akar, yakalamada sabitlenir).
 // uGUI uyumu: stencil (Mask), RectMask2D kirpmasi, CanvasGroup alfasi (vertex rengi) UI/Default ile ayni yoldan.
 Shader "TempoBlade/UI/Frame"
@@ -30,6 +32,10 @@ Shader "TempoBlade/UI/Frame"
 
         _DetailTex ("Doku (P2, gri ton)", 2D) = "gray" {}
         _Detail ("Doku gucu (x), olcek px (y), prosedurel gren (z), desat (w)", Vector) = (0, 256, 0.06, 0)
+        _MetalTex ("Kenar metali (P2)", 2D) = "gray" {}
+        _Metal ("Metal gucu (x), olcek px (y), egik isik (z)", Vector) = (0, 160, 0, 0)
+        _CrackTex ("Kirilma maskesi (P2, dogrusal)", 2D) = "black" {}
+        _Crack ("Maske var (x), olcek px (y)", Vector) = (0, 420, 0, 0)
 
         [HideInInspector] _StencilComp ("Stencil Comparison", Float) = 8
         [HideInInspector] _Stencil ("Stencil ID", Float) = 0
@@ -91,9 +97,9 @@ Shader "TempoBlade/UI/Frame"
 
             fixed4 _Color;
             float4 _ClipRect;
-            float4 _RectSize, _Shape, _Glow, _Vein, _Fracture, _Detail;
+            float4 _RectSize, _Shape, _Glow, _Vein, _Fracture, _Detail, _Metal, _Crack;
             float4 _FillTop, _FillBottom, _BorderColor, _InnerColor, _GlowColor, _VeinColor, _CrackColor;
-            sampler2D _DetailTex;
+            sampler2D _DetailTex, _MetalTex, _CrackTex;
             float _TempoUITime;
 
             v2f vert(appdata_t v)
@@ -213,7 +219,12 @@ Shader "TempoBlade/UI/Frame"
                 float flow = smoothstep(_Vein.z, 0.0, flowPos) + smoothstep(1.0 - _Vein.z * 0.35, 1.0, flowPos) * 0.6;
                 float veinAmt = _Vein.x * flow;
 
-                float3 edgeRgb = _BorderColor.rgb * (1.0 + _Glow.z * 0.6) + _VeinColor.rgb * veinAmt * 1.4;
+                float3 edgeRgb = _BorderColor.rgb * (1.0 + _Glow.z * 0.6);
+                // Metal: P2 metal dokusu kenari grenler; egik isik ust kenari aydinlatir, alt kenari karartir.
+                float metal = tex2D(_MetalTex, p / max(_Metal.y, 1.0)).r;
+                edgeRgb *= lerp(1.0, 0.5 + metal * 1.05, saturate(_Metal.x));
+                edgeRgb *= 1.0 + _Metal.z * (gy - 0.45) * 0.9;
+                edgeRgb += _VeinColor.rgb * veinAmt * 1.4;
                 // Kromatik: kirmizi/camgobegi kenarda ayri cizgi
                 float3 chromaRgb = float3(ringR, 0, 0) * 0.0 + (ringR - edge) * float3(0.55, 0.36, 0.96) + (ringB - edge) * float3(0.13, 0.83, 0.93);
 
@@ -225,8 +236,21 @@ Shader "TempoBlade/UI/Frame"
                 float glowAmt = (1.0 - outside) * (1.0 - outside) * step(0.0, d) * (_Glow.x + _Glow.z * 0.8) * (1.0 + _Glow.y * sin(t * 6.0) * 0.35);
 
                 // --- Catlaklar
-                float crackLine = (1.0 - smoothstep(0.0, 0.045 + 0.02 * frac01, vor.y)) * cracked * step(d, 1.5);
-                float crackGlow = (1.0 - smoothstep(0.0, 0.18, vor.y)) * cracked * step(d, 1.5) * 0.35;
+                float crackLine, crackGlow;
+                if (_Crack.x > 0.5)
+                {
+                    // Dogal catlak: maskenin parlak ana hatlari once, dallar kirilma arttikca. Yalniz kenar bandinda.
+                    float m = tex2D(_CrackTex, (p + seed * 37.0) / max(_Crack.y, 1.0)).r;
+                    float th = 1.0 - 0.8 * frac01;
+                    float band = edgeNear * step(0.001, frac01) * step(d, 1.5);
+                    crackLine = saturate((m - th) / 0.14) * band;
+                    crackGlow = saturate((m - th + 0.12) / 0.3) * band * 0.12;
+                }
+                else
+                {
+                    crackLine = (1.0 - smoothstep(0.0, 0.03 + 0.015 * frac01, vor.y)) * cracked * step(d, 1.5);
+                    crackGlow = (1.0 - smoothstep(0.0, 0.12, vor.y)) * cracked * step(d, 1.5) * 0.18;
+                }
 
                 // --- Birlestir (onden arkaya: kenar > ic hat > dolgu; isima sekil disinda)
                 float4 col = float4(0, 0, 0, 0);

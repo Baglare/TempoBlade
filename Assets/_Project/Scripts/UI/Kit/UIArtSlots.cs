@@ -27,6 +27,12 @@ public static class UIArtSlots
     public const string CrystalViolet = "ui_p1_crystal_violet";
     public const string DividerGold = "ui_p1_divider_gold";
 
+    /// <summary>22 px kompakt kose (Astra onerisi; sade, okunur). 34 px standart kose degismez.</summary>
+    public static string CornerCompact(string corner) => corner + "_compact";
+
+    /// <summary>Boss bari susu: BossHealthBar'in 840x120 kutusunun 2x surumu (altin uclar dahil).</summary>
+    public const string BossOrnament = "boss_ornament";
+
     // P2 dokular (gri ton, dosenebilir)
     public const string TexObsidian = "ui_p2_obsidian";
     public const string TexMetal = "ui_p2_metal";
@@ -59,12 +65,48 @@ public static class UIArtSlots
 
     private static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
     private static readonly HashSet<string> placeholders = new HashSet<string>();
+    private static Sprite healthFill;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { cache.Clear(); placeholders.Clear(); }
+    private static void ResetStatics() { cache.Clear(); placeholders.Clear(); healthFill = null; }
+
+    /// <summary>
+    /// Can dolgusu: P4 gri damar dokusu (1024x32) Astra'nin ton haritasiyla kizila eslenir (HealthFillRamp). Doku
+    /// okunamazsa ya da yoksa gri dokuya kizil carpan, o da yoksa yer tutucu. Sonuc bir kez uretilir.
+    /// </summary>
+    public static Sprite HealthFill(out bool tintedByRamp)
+    {
+        tintedByRamp = false;
+        if (healthFill != null) { tintedByRamp = healthFill.name.EndsWith("(ramp)"); return healthFill; }
+        var src = Resources.Load<Texture2D>(Folder + BarFillVeins);
+        if (src != null && src.isReadable)
+        {
+            Color32[] px = src.GetPixels32();
+            for (int i = 0; i < px.Length; i++)
+            {
+                HealthFillRamp.Evaluate(px[i].r, out float r, out float g, out float b);
+                px[i] = new Color32((byte)(r * 255f + 0.5f), (byte)(g * 255f + 0.5f), (byte)(b * 255f + 0.5f), 255);
+            }
+            var tex = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false)
+            { name = BarFillVeins + " (ramp)", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            healthFill = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            healthFill.name = BarFillVeins + " (ramp)";
+            healthFill.hideFlags = HideFlags.DontSave;
+            tintedByRamp = true;
+            return healthFill;
+        }
+        healthFill = Get(BarFillVeins);
+        return healthFill;
+    }
 
     /// <summary>Yuva onaylanmis Astra varligi yerine yer tutucuyla mi cizildi.</summary>
-    public static bool IsPlaceholder(string slot) { Get(slot); return placeholders.Contains(slot); }
+    public static bool IsPlaceholder(string slot)
+    {
+        if (slot.StartsWith("ui_p2_")) Texture(slot); else Get(slot);
+        return placeholders.Contains(slot);
+    }
 
     public static Sprite Get(string slot)
     {
@@ -92,7 +134,7 @@ public static class UIArtSlots
     public static Texture2D Texture(string slot)
     {
         var tex = Resources.Load<Texture2D>(Folder + slot);
-        if (tex != null) return tex;
+        if (tex != null) { placeholders.Remove(slot); return tex; }
         placeholders.Add(slot);
         return UIPlaceholderArt.Grain;
     }
@@ -122,8 +164,9 @@ public static class UIPlaceholderArt
         return null;
     }
 
-    private static Color ToneOf(string slot)
+    private static Color ToneOf(string slot0)
     {
+        string slot = slot0.Replace("_compact", "");
         if (slot.EndsWith("gold")) return TempoUITheme.Gold;
         if (slot.EndsWith("silver")) return TempoUITheme.Steel;
         if (slot.EndsWith("crimson")) return TempoUITheme.Crimson;
