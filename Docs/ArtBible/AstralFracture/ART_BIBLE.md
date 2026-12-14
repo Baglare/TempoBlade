@@ -432,6 +432,8 @@ Ekran kaplama sınırı: normal dövüşte efektler ekranın %25'ini, kalabalık
 
 [KARAR] Mevcut Claude Design UI/HUD korunur: stil panosu, kılıç Tempo sayacı, sekiz ekran, ikon seti, Kırık Mühür ağacı, Chakra Petch + Inter.
 
+[GÜNCELLEME 2026-12-14 · UI-K01, UI-K03, UI-K13] Yukarıdaki karar ve bu bölümdeki "arayüzün yeniden tasarımı önerilmez" cümlesi UI için aşıldı: arayüz 3.7 konseptleriyle yeniden kurulur ([UI kararları](../../design/ui-uretim-kararlari-2026-12-14.md)). Tipografi: başlıkta gotik karakterli serif (adaylar Cinzel ve Grenze Gotisch, kesin seçim UI-02 galerisinin görsel kabulünde), gövdede Inter; Chakra Petch mevcut ekranlarda UI-03 geçişine kadar kalır ([font lisansları](../../design/ui-font-lisanslari.md)). Kılıç Tempo sayacının fikri, mekaniği, mavi dolumu, kademe noktaları ve form kimliği korunur; görselleri nihai değildir (Astra P19 adayları, [varlık sözleşmesi](../../design/ui-asset-sozlesmesi.md)). Can, sayaçtan ayrı kalp göstergesidir.
+
 3D sanatın arayüze borcu:
 - HUD düşman uyarılarını örtmez; 3D sahne HUD'un arkasında sol üst bölgeyi sakin bırakır.
 - Sayacın biçimi (kılıç, boynuz, kanat) dünyadaki kahramanla aynı okunmalıdır; sayaç kahramanın özetidir.

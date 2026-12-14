@@ -1,0 +1,202 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+/// <summary>Buton turleri (3.7-02): Birincil (altin), Ikincil (celik), Kritik (kizil), Ikonlu (mor), Menu (elmas imlecli).</summary>
+public enum ButtonKind { Primary, Secondary, Critical, Icon, Menu }
+
+/// <summary>Etkilesim durumlari (3.7-02): yedisi gorsel olarak ayri okunur.</summary>
+public enum InteractionState { Normal, Hover, Focus, Selected, Pressed, Disabled, Locked }
+
+/// <summary>
+/// Tek durum makinesi (UI-01 §3.3; TempoButtonFX ve ButtonJuice'in kit karsiligi). Unity Selectable gecislerini kullanmaz
+/// (transition None); durumu TempoFrame shader katmanlarina ve susler/metne yazar. Odak (altin cizgi) ve hover (mor isik)
+/// gorsel olarak ayridir; kilitli durum metin + kilit simgesi tasir, yalniz renge dayanmaz.
+/// Eski TempoButtonFX/ButtonJuice, bagli ekranlar UI-03..05'te bu bilesene gecince kaldirilir (karsiligi hazir olmadan degil).
+/// </summary>
+[RequireComponent(typeof(RectTransform))]
+public class TempoSelectableVisual : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler,
+    ISelectHandler, IDeselectHandler
+{
+    private ButtonKind kind;
+    private TempoFrame frame;
+    private TextMeshProUGUI label;
+    private Image lockIcon, leftDiamond, rightDiamond, menuCursor;
+    private Selectable selectable;
+
+    private bool hovered, focused, pressed, selected, locked;
+    private InteractionState? forced;
+    private InteractionState shown = (InteractionState)(-1);
+    private float hover01, focus01;
+
+    public InteractionState State => forced ?? Compute();
+    public ButtonKind Kind => kind;
+    public TextMeshProUGUI Label => label;
+    public TempoFrame Frame => frame;
+
+    /// <summary>Kalici secim (sekme/secenek: "Secili").</summary>
+    public bool Selected { get => selected; set { selected = value; Refresh(); } }
+
+    /// <summary>Kilitli: kosul saglanmadi. Tiklanamaz, kilit simgesi gorunur.</summary>
+    public bool Locked
+    {
+        get => locked;
+        set
+        {
+            locked = value;
+            if (selectable != null) selectable.interactable = !value && selectable.interactable;
+            Refresh();
+        }
+    }
+
+    /// <summary>Galeri: durumu sabitler (null = gercek etkilesim).</summary>
+    public void Force(InteractionState? state) { forced = state; Refresh(true); }
+
+    public void Init(ButtonKind k, TempoFrame f, TextMeshProUGUI l, Selectable s)
+    {
+        kind = k;
+        frame = f;
+        label = l;
+        selectable = s;
+        if (selectable != null) selectable.transition = Selectable.Transition.None;
+
+        lockIcon = Glyph("Lock", UIGlyphs.Kind.Lock, new Vector2(0f, 0.5f), new Vector2(18f, 0f), 18f);
+        leftDiamond = Glyph("SelL", UIGlyphs.Kind.Diamond, new Vector2(0f, 0.5f), new Vector2(14f, 0f), 10f);
+        rightDiamond = Glyph("SelR", UIGlyphs.Kind.Diamond, new Vector2(1f, 0.5f), new Vector2(-14f, 0f), 10f);
+        if (kind == ButtonKind.Menu)
+            menuCursor = Glyph("MenuCursor", UIGlyphs.Kind.Diamond, new Vector2(0f, 0.5f), new Vector2(-16f, 0f), 12f);
+        Refresh(true);
+    }
+
+    private Image Glyph(string name, UIGlyphs.Kind g, Vector2 anchor, Vector2 pos, float size)
+    {
+        var img = TempoCanvasFactory.Image(transform, name, UIGlyphs.Get(g), TempoUITheme.Gold);
+        TempoCanvasFactory.Anchor(img.rectTransform, anchor, pos, new Vector2(size, size));
+        img.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        img.enabled = false;
+        return img;
+    }
+
+    private InteractionState Compute()
+    {
+        if (locked) return InteractionState.Locked;
+        if (selectable != null && !selectable.IsInteractable()) return InteractionState.Disabled;
+        if (pressed) return InteractionState.Pressed;
+        if (focused) return InteractionState.Focus;
+        if (hovered) return InteractionState.Hover;
+        if (selected) return InteractionState.Selected;
+        return InteractionState.Normal;
+    }
+
+    private void OnEnable() => Refresh(true);
+
+    private void OnDisable()
+    {
+        hovered = pressed = false;
+        UITween.CancelAll(this);
+    }
+
+    public void OnPointerEnter(PointerEventData e) { hovered = true; Refresh(); }
+    public void OnPointerExit(PointerEventData e) { hovered = false; pressed = false; Refresh(); }
+    public void OnPointerDown(PointerEventData e) { pressed = true; Refresh(); }
+    public void OnPointerUp(PointerEventData e) { pressed = false; Refresh(); }
+    public void OnSelect(BaseEventData e) { focused = e is not PointerEventData; Refresh(); }
+    public void OnDeselect(BaseEventData e) { focused = false; Refresh(); }
+
+    private void Refresh(bool instant = false)
+    {
+        if (frame == null) return;
+        InteractionState s = State;
+        if (s == shown && !instant) return;
+        shown = s;
+
+        float targetHover = s == InteractionState.Hover || s == InteractionState.Pressed ? 1f : 0f;
+        float targetFocus = s == InteractionState.Focus ? 1f : 0f;
+        if (instant || !Application.isPlaying)
+        {
+            hover01 = targetHover; focus01 = targetFocus;
+            ApplyVisual(s);
+        }
+        else
+        {
+            float h0 = hover01, f0 = focus01;
+            UITween.To(this, "state", 0f, 1f, UITokens.DurHover, k =>
+            {
+                hover01 = Mathf.Lerp(h0, targetHover, k);
+                focus01 = Mathf.Lerp(f0, targetFocus, k);
+                ApplyVisual(s);
+            });
+        }
+    }
+
+    private Color KindBorder()
+    {
+        switch (kind)
+        {
+            case ButtonKind.Primary: return TempoUITheme.Gold;
+            case ButtonKind.Critical: return TempoUITheme.Crimson;
+            case ButtonKind.Icon: return TempoUITheme.Violet;
+            default: return TempoUITheme.Steel;
+        }
+    }
+
+    private void ApplyVisual(InteractionState s)
+    {
+        Color border = KindBorder();
+        Color glow = TempoUITheme.WithAlpha(border, 0.45f);
+        Color? fillTop = null;
+        float desat = 0f, pulse = 0f;
+        Color text = TempoUITheme.Ivory;
+
+        switch (s)
+        {
+            case InteractionState.Hover:
+                border = Color.Lerp(border, TempoUITheme.VioletSoft, kind == ButtonKind.Critical ? 0.3f : 0.75f);
+                glow = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.8f);
+                break;
+            case InteractionState.Focus:
+                border = TempoUITheme.GoldBright;
+                glow = TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.85f);
+                pulse = 0.5f;
+                break;
+            case InteractionState.Selected:
+                border = TempoUITheme.Gold;
+                glow = TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.55f);
+                text = TempoUITheme.GoldBright;
+                break;
+            case InteractionState.Pressed:
+                border = TempoUITheme.VioletSoft;
+                glow = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.9f);
+                fillTop = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x3A1F6B), 0.95f);
+                break;
+            case InteractionState.Disabled:
+                border = TempoUITheme.SteelDark;
+                glow = Color.clear;
+                desat = 1f;
+                text = TempoUITheme.Disabled;
+                break;
+            case InteractionState.Locked:
+                border = TempoUITheme.SteelDark;
+                glow = Color.clear;
+                desat = 0.7f;
+                text = TempoUITheme.TextDim;
+                break;
+        }
+
+        frame.SetStateLayers(hover01, focus01, pulse, desat, border, glow, fillTop);
+        if (label != null) label.color = text;
+        if (lockIcon != null) { lockIcon.enabled = s == InteractionState.Locked; lockIcon.color = TempoUITheme.TextDim; }
+        bool sel = s == InteractionState.Selected;
+        if (leftDiamond != null) leftDiamond.enabled = sel;
+        if (rightDiamond != null) rightDiamond.enabled = sel;
+        if (menuCursor != null)
+        {
+            menuCursor.enabled = s == InteractionState.Hover || s == InteractionState.Focus || sel;
+            menuCursor.color = s == InteractionState.Focus ? TempoUITheme.GoldBright : TempoUITheme.VioletSoft;
+        }
+
+        // Basili: hafif cokme (yalniz gorunus; tiklama alanini degistirmez)
+        transform.localScale = s == InteractionState.Pressed ? new Vector3(0.97f, 0.97f, 1f) : Vector3.one;
+    }
+}

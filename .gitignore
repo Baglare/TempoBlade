@@ -95,3 +95,6 @@ crashlytics-build.properties
 # Asset Studio
 __pycache__/
 *.pyc
+
+# UI-K12: yerel UI referans arsivi (ZIP ve cikarilmis gorseller) commit edilmez
+Docs/UIReferences/

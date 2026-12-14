@@ -80,6 +80,104 @@ public class TempoBladeMeterUI : MonoBehaviour
         if (built) ApplyVisuals();
     }
 
+    // ── UI-02 genisleme noktalari (mevcut gorunus ve davranis degismez) ──
+    private readonly System.Collections.Generic.List<ITempoMeterLayer> extraLayers = new System.Collections.Generic.List<ITempoMeterLayer>();
+    private bool legacyLayersVisible = true;
+    private bool healthStripVisible = true;
+
+    /// <summary>Hasar/iyilesme parlamasi ayri Can gostergesine de iletilir (UI-02: Can kilictan ayri bilesene tasindi).</summary>
+    public System.Action<Color, float, float> HealthFlashForward;
+
+    /// <summary>Kilicin alt seridindeki eski Can dolumu. Ayri Can gostergesi (HeartHealthView) kurulunca gizlenir; sprite silinmez.</summary>
+    public void SetHealthStripVisible(bool visible)
+    {
+        healthStripVisible = visible;
+        if (health != null) health.enabled = visible;
+    }
+
+    /// <summary>Tempo sayacinin olcegi (1 = 680x220). Can-Tempo olcek alternatifleri icin; perk seridi birlikte tasinir.</summary>
+    public void SetMeterScale(float scale)
+    {
+        meterScale = Mathf.Clamp(scale, 0.3f, 1.2f);
+        if (!built) return;
+        var root = (RectTransform)transform;
+        root.sizeDelta = new Vector2(DesignWidth * meterScale, DesignHeight * meterScale);
+        content.localScale = new Vector3(meterScale, meterScale, 1f);
+        if (perkStrip != null) ((RectTransform)perkStrip.transform).anchoredPosition = new Vector2(0f, -(DesignHeight * meterScale + 4f));
+    }
+
+    public float MeterScale => meterScale;
+
+    /// <summary>Galeri/yakalama: Awake calismadan (editor) hiyerarsiyi kurar. Oyunda Awake zaten kurar.</summary>
+    public void EnsureBuilt() => Build();
+
+    /// <summary>Galeri: kalici formu (kayit) okumasin; form elle verilir. Start'tan once cagrilmali.</summary>
+    public bool FollowHeroForm { get => followHeroForm; set => followHeroForm = value; }
+
+    /// <summary>
+    /// Galeri onizlemesi: TempoManager yokken gosterilecek doluluk ve kademe. Oyunda (TempoManager varken) etkisizdir;
+    /// esik tanimlamaz, yalniz verilen kademeyi cizer.
+    /// </summary>
+    public void PreviewState(float tempo01, TempoManager.TempoTier previewTier, float health01 = 1f)
+    {
+        if (tempoManager != null) return;
+        if (!built) Build();
+        tier = previewTier;
+        targetTempo01 = shownTempo01 = Mathf.Clamp01(tempo01);
+        targetHealth01 = Mathf.Clamp01(health01);
+        health.fillAmount = targetHealth01;
+        ApplyVisuals();
+        ApplyFill(shownTempo01);
+    }
+
+    /// <summary>Astra P19 katmani ekler (bkz. ITempoMeterLayer). Ayni katman iki kez eklenmez.</summary>
+    public void RegisterLayer(ITempoMeterLayer layer)
+    {
+        if (layer == null || extraLayers.Contains(layer)) return;
+        if (!built) Build();
+        extraLayers.Add(layer);
+        extraLayers.Sort((a, b) => a.Order.CompareTo(b.Order));
+        layer.Attach(content);
+    }
+
+    public void UnregisterLayer(ITempoMeterLayer layer)
+    {
+        if (layer != null && extraLayers.Remove(layer)) layer.Detach();
+    }
+
+    /// <summary>
+    /// Mevcut 17 sprite katmani gorunur mu. Yalniz kullanici yeni Tempo HUD tasarimini onayladiktan sonra kapatilir;
+    /// varsayilan acik ve varliklar silinmez.
+    /// </summary>
+    public bool LegacyLayersVisible
+    {
+        get => legacyLayersVisible;
+        set
+        {
+            legacyLayersVisible = value;
+            if (content == null) return;
+            foreach (Transform child in content)
+            {
+                if (perkStrip != null && child == perkStrip.transform) continue;
+                if (child.name.StartsWith("Ext:")) continue;
+                child.gameObject.SetActive(value);
+            }
+            if (value) SetHealthStripVisible(healthStripVisible);
+        }
+    }
+
+    private void TickExtraLayers()
+    {
+        if (extraLayers.Count == 0) return;
+        var s = new TempoMeterState
+        {
+            shown01 = shownTempo01, target01 = targetTempo01, alacak01 = shownAlacak01, budget01 = shownBudget01,
+            overflow01 = shownOverflow01, tier = (int)tier, effectiveTier = tempoManager != null ? tempoManager.EffectiveTierIndex : (int)tier,
+            form = form, unscaledTime = Time.unscaledTime
+        };
+        for (int i = 0; i < extraLayers.Count; i++) extraLayers[i].Tick(s);
+    }
+
     private void Awake()
     {
         Build();
@@ -159,6 +257,7 @@ public class TempoBladeMeterUI : MonoBehaviour
 
         health.fillAmount = Mathf.MoveTowards(health.fillAmount, targetHealth01, 2f * dt);
         UpdateHealthFeel();
+        TickExtraLayers();
 
         if (pulseAtTier3 && tier == TempoManager.TempoTier.T3)
         {
@@ -180,6 +279,7 @@ public class TempoBladeMeterUI : MonoBehaviour
     /// <summary>Can seridini kisa sure renklendirir ve sayaci sarsar (hasar: kizil, iyilesme: yesil-cyan).</summary>
     public void FlashHealth(Color color, float seconds, float shake)
     {
+        HealthFlashForward?.Invoke(color, seconds, shake);
         healthFlashColor = color;
         healthFlashStart = Time.unscaledTime;
         healthFlashEnd = Time.unscaledTime + Mathf.Max(0.05f, seconds);

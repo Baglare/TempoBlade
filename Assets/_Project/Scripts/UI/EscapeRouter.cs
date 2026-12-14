@@ -44,10 +44,16 @@ public class EscapeRouter : MonoBehaviour
 
     public static void Pop(UnityEngine.Object owner) => entries.RemoveAll(e => e.owner == owner);
 
+    /// <summary>
+    /// "Tuket ama kapatma" kaydi (UI-01 §3.10): geri alinamaz karar ekranlari (Form Secimi, hikaye karari, Savasin Yankilari)
+    /// Esc'yi yutar, hicbir sey yapmaz; alttaki duraklatma yanlislikla acilmaz. Kapanista Pop ile birakilir.
+    /// </summary>
+    public static void PushBlocking(UnityEngine.Object owner) => Push(owner, null);
+
     private void Update()
     {
         if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
-        if (HasOpenPanel) entries[entries.Count - 1].onEscape();
+        if (HasOpenPanel) entries[entries.Count - 1].onEscape?.Invoke();
         else if (PauseManager.Instance != null) PauseManager.Instance.TogglePause();
     }
 }

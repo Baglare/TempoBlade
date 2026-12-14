@@ -30,47 +30,117 @@ public static class TempoUITheme
     public static readonly Color TextMuted = Hex(0xC4C4C4);
     public static readonly Color TextDim = Hex(0xA3A3A3);
 
+    // ---------------------------------------------------------------- semantik renkler (UI-02, UI-01 §3.1)
+    // Art Bible tabani (#0A0A0A #292929 #8B5CF6 #22D3EE #EF4444) korunur; altin, fildisi ve celik eklenir.
+    // Yeni kod renk literali yazmaz; bu adlari kullanir.
+    public static readonly Color Gold = Hex(0xC9A24A);          // odak, odul, birincil eylem
+    public static readonly Color GoldBright = Hex(0xF0CF7A);
+    public static readonly Color Ivory = Hex(0xEDE6D6);         // Insan, anlati metni
+    public static readonly Color Steel = Hex(0x8C8794);         // ikincil kenar
+    public static readonly Color SteelDark = Hex(0x4A4652);
+    public static readonly Color Obsidian = Hex(0x0D0B11);      // panel govdesi (mor-siyah)
+    public static readonly Color ObsidianHigh = Hex(0x17131E);
+    public static readonly Color Blood = Hex(0x9E1B24);         // kalp, Can bari govdesi
+    public static readonly Color BloodBright = Hex(0xE23A3A);
+    public static readonly Color Warning = Hex(0xE8A93A);
+    public static readonly Color Disabled = Hex(0x55525B);
+
+    public static Color Info => Cyan;
+    public static Color Focus => Gold;
+    public static Color Danger => Crimson;
+    public static Color Astral => Violet;
+    public static Color Success => Gold;
+    public static Color Human => Ivory;
+    public static Color Demon => Crimson;
+
+    /// <summary>Form enerji rengi (0 Karma, 1 Insan, 2 Iblis).</summary>
+    public static Color FormEnergy(int formIndex) => formIndex == 1 ? Cyan : formIndex == 2 ? Crimson : Violet;
+
     public static Color WithAlpha(Color c, float a) => new Color(c.r, c.g, c.b, a);
 
     public static Color Hex(int rgb, float alpha = 1f) =>
         new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, alpha);
 
     // ---------------------------------------------------------------- fontlar
-    public enum FontRole { Display, Heading, Body }
+    /// <summary>
+    /// Display/Heading/Body eski roller (Chakra Petch + Inter; 74 dosya kullanir, degismez). UI-K03 yeni kit rolleri:
+    /// Title = gotik karakterli serif baslik, Text = Inter govde. Kesin serif secimi pilottadir (<see cref="TitleFont"/>).
+    /// </summary>
+    public enum FontRole { Display, Heading, Body, Title, Text }
+
+    /// <summary>UI-K03 serif baslik adaylari (ikisi de OFL, Turkce glif tam; bkz. Docs/design/ui-font-lisanslari.md).</summary>
+    public enum TitleFontCandidate { Cinzel, GrenzeGotisch }
+
+    private static TitleFontCandidate titleFont = TitleFontCandidate.Cinzel;
+
+    /// <summary>Etkin serif baslik adayi. Degisince Title rolunun onbellegi yenilenir (yalniz yeni stillenen metinler).</summary>
+    public static TitleFontCandidate TitleFont
+    {
+        get => titleFont;
+        set
+        {
+            if (titleFont == value) return;
+            titleFont = value;
+            fonts.Remove(FontRole.Title);
+        }
+    }
 
     private static readonly Dictionary<FontRole, TMP_FontAsset> fonts = new Dictionary<FontRole, TMP_FontAsset>();
+    private static readonly Dictionary<string, TMP_FontAsset> byFile = new Dictionary<string, TMP_FontAsset>();
+
+    public static string FontFile(FontRole role) => role switch
+    {
+        FontRole.Display => "ChakraPetch-Bold",
+        FontRole.Heading => "ChakraPetch-Medium",
+        FontRole.Title => TitleFontFile(titleFont),
+        _ => "Inter"
+    };
+
+    public static string TitleFontFile(TitleFontCandidate c) => c == TitleFontCandidate.GrenzeGotisch ? "GrenzeGotisch" : "Cinzel";
 
     /// <summary>Rolun font varligi; ilk istekte olusturulur. Bulunamazsa null (cagiran mevcut fontu korur).</summary>
     public static TMP_FontAsset GetFont(FontRole role)
     {
         if (fonts.TryGetValue(role, out var cached) && cached != null) return cached;
+        var asset = GetFontByFile(FontFile(role));
+        fonts[role] = asset;
+        return asset;
+    }
 
-        string file = role switch
-        {
-            FontRole.Display => "Fonts/ChakraPetch-Bold",
-            FontRole.Heading => "Fonts/ChakraPetch-Medium",
-            _ => "Fonts/Inter"
-        };
+    /// <summary>
+    /// Resources/Fonts altindaki dosyanin font varligi. Once editorde uretilmis statik SDF varligi (Fonts/SDF/&lt;ad&gt; SDF)
+    /// aranir; yoksa TTF'den dinamik atlas kurulur ve Turkce glif seti hemen yazilir (ilk "İ/ş/ğ" kullaniminda takilma yok).
+    /// </summary>
+    public static TMP_FontAsset GetFontByFile(string file)
+    {
+        if (string.IsNullOrEmpty(file)) return null;
+        if (byFile.TryGetValue(file, out var cached) && cached != null) return cached;
 
-        TMP_FontAsset asset = null;
-        Font font = Resources.Load<Font>(file);
-        if (font != null)
+        TMP_FontAsset asset = Resources.Load<TMP_FontAsset>("Fonts/SDF/" + file + " SDF");
+        if (asset == null)
         {
-            asset = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic);
-            if (asset != null)
+            Font font = Resources.Load<Font>("Fonts/" + file);
+            if (font != null)
             {
-                asset.name = $"Tempo {role} (runtime)";
-                // Fontta olmayan bir karakter cikarsa TMP'nin varsayilan fontuna dus.
-                if (TMP_Settings.defaultFontAsset != null)
-                    asset.fallbackFontAssetTable = new List<TMP_FontAsset> { TMP_Settings.defaultFontAsset };
+                asset = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic);
+                if (asset != null)
+                {
+                    asset.name = $"Tempo {file} (runtime)";
+                    asset.TryAddCharacters(TurkishCase.GlyphSet);
+                }
+            }
+            else
+            {
+                Debug.LogWarning($"TempoUITheme: 'Fonts/{file}' fontu Resources'ta bulunamadi; varsayilan font kullaniliyor.");
             }
         }
-        else
-        {
-            Debug.LogWarning($"TempoUITheme: '{file}' fontu Resources'ta bulunamadi; varsayilan font kullaniliyor.");
-        }
 
-        fonts[role] = asset;
+        // Fontta olmayan bir karakter cikarsa TMP'nin varsayilan fontuna dus.
+        if (asset != null && TMP_Settings.defaultFontAsset != null && asset != TMP_Settings.defaultFontAsset &&
+            (asset.fallbackFontAssetTable == null || asset.fallbackFontAssetTable.Count == 0))
+            asset.fallbackFontAssetTable = new List<TMP_FontAsset> { TMP_Settings.defaultFontAsset };
+
+        byFile[file] = asset;
         return asset;
     }
 
@@ -91,13 +161,18 @@ public static class TempoUITheme
                 text.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
                 text.characterSpacing = 3f;
                 break;
+            case FontRole.Title:
+                // Buyuk harf TMP'nin UpperCase stiliyle degil TurkishCase.Upper ile yazilir (i → İ); stil yalniz aralik.
+                text.fontStyle = FontStyles.Normal;
+                text.characterSpacing = titleFont == TitleFontCandidate.Cinzel ? 4f : 1f;
+                break;
             default:
                 text.fontStyle &= ~FontStyles.UpperCase;
                 text.characterSpacing = 0f;
                 break;
         }
 
-        text.color = color ?? (role == FontRole.Body ? Text : TextBright);
+        text.color = color ?? (role == FontRole.Body || role == FontRole.Text ? Text : TextBright);
     }
 
     // ---------------------------------------------------------------- dokular
