@@ -39,11 +39,13 @@ public static class DevContactTiming
         if (weapon == null) { r.why = "Silah verisi seç."; return r; }
         WeaponResolvedStats stats = WeaponUpgradeResolver.Resolve(weapon, 0, null);
         ComboStepData[] steps = weapon.comboSteps;
+        if (steps == null || steps.Length == 0) steps = WeaponComboDefaults.For(stats.weaponType); // cogu silah varsayilan diziyi kullanir
         ComboStepData step = steps != null && steps.Length > 0 ? steps[Mathf.Clamp(comboStep, 0, steps.Length - 1)] : null;
         bool dash = step != null && step.type == ComboStepType.DashStrike;
         float windup = step != null ? Mathf.Max(0f, step.windupTime * stats.windupMultiplier) : 0f;
         r.prep = windup + (dash ? Mathf.Max(0f, step.dashDuration) : stats.impactLead);
-        r.mechanical = r.prep + Mathf.Max(0.02f, sweepDuration) * 0.5f;
+        // Oyunun bildirdigi temas ani (PlayerCombat ile ayni formul; K49 2026-12-14)
+        r.mechanical = WeaponContactTiming.ExpectedContact(r.prep, Mathf.Max(0.02f, sweepDuration), Mathf.Max(10f, stats.arcDegrees), dash);
         Fill(ref r, e);
         float impactAtNormal = r.clipLength * r.impactNormalized;
         r.target = Mathf.Clamp(r.mechanical, 0.04f, stanceLayer ? 0.7f : 0.4f);

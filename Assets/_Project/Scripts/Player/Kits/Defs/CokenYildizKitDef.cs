@@ -19,7 +19,7 @@ public static class CokenYildizKitDef
             akortName = "Çatlak",
             akortDescription = "Gardı ya da dengesi kırılmış rakibe indirdiğin isabet ek hasar verir. Savunmayı kıran darbenin kendisi sayılmaz; açıklığı değerlendiren sonraki darbe ödüllenir.",
             sesName = "Sarsıntı",
-            sesDescription = "Tempo 2. kademe ve üstündeyken ağır vuruşun çevresindeki rakiplerin dengesine baskı yapar (en çok 4 rakip; denge kırmaz).",
+            sesDescription = "Tempo 2. kademe ve üstündeyken ağır vuruşun çevresindeki rakiplerin dengesine baskı yapar; vuruş gardına insen de (en çok 4 rakip; denge kırmaz).",
             abilityName = "Yıldız Düşüşü",
             abilityDescription = "Kısa bir hazırlıktan sonra önündeki noktaya ağır bir alan darbesi indirir; savunması kırık rakiplere daha sert vurur. Hazırlıkta Dash atar ya da hasar alırsan darbe düşer.",
             abilityCooldown = 14f,

@@ -53,6 +53,13 @@ public static partial class Program
         Check("Sarsinti: dusuk Tempo tetiklemez", !CokenYildizRules.SarsintiTriggers(true, 1, 2, true, false, false));
         Check("Sarsinti: Ses katmani yoksa tetiklemez", !CokenYildizRules.SarsintiTriggers(false, 3, 2, true, false, false));
         Check("Sarsinti: hafif vurus tetiklemez", !CokenYildizRules.SarsintiTriggers(true, 3, 2, false, false, false));
+        // ── S14: garda inen agir vurus ──
+        NearEq("S14: gercek isabette taban can hasari", 30f, CokenYildizRules.SarsintiBasis(30f, false, 50f));
+        NearEq("S14: gardin yuttugu isabette taban savunmadan onceki hasar", 50f, CokenYildizRules.SarsintiBasis(0f, true, 50f));
+        NearEq("S14: sizintili gard isabetinde buyuk olan", 50f, CokenYildizRules.SarsintiBasis(8f, true, 50f));
+        NearEq("S14: gard disinda can hasari 0 ise taban 0", 0f, CokenYildizRules.SarsintiBasis(0f, false, 50f));
+        NearEq("S14: negatif girdi 0", 0f, CokenYildizRules.SarsintiBasis(-3f, true, -5f));
+        Check("S14: metin garda inen vurusu soyler", d.sesDescription.Contains("gardına"));
         Check("Sarsinti: vurgu Dovum'suz tetiklemez", !CokenYildizRules.SarsintiTriggers(true, 3, 2, false, true, false));
         Check("Sarsinti: Dovum ile vurgu tetikler (Yemin farki)", CokenYildizRules.SarsintiTriggers(true, 3, 2, false, true, true));
 

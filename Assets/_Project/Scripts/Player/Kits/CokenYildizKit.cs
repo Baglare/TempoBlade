@@ -6,6 +6,7 @@ using UnityEngine;
 ///  - Akort "Catlak": savunmasi KIRIK rakibe (denge kirik, gard kirik ya da cifte kirilma acikligi; dusmandan okunur)
 ///    gercek isabet ek ikincil hasar verir. Savunmayi kiran saldiri (ayni kok) Catlak almaz.
 ///  - Ses "Sarsinti": yuksek Tempoda agir vurus cevredeki rakiplerin dengesine sinirli ikincil baski yapar (kirmaz).
+///    S14: garda inen agir vurus da tetikler (kalkik gardin yuttugu isabet ve aktif blok); taban, savunmadan onceki hasar.
 ///  - Aktif "Yildiz Dususu": taahhutlu hazirliktan sonra onde alan darbesi; kirik rakibe daha sert.
 ///  - Aclik "Enkaz": oyuncunun kirdigi savunma acligi acar; acikken her yeni kirilma sinirli sok dalgasi dogurur.
 /// Kit kirik savunma URETMEZ; kirilma anlari birincil GuardBroken / BalanceBroken olgularindan okunur.
@@ -33,13 +34,16 @@ public sealed class CokenYildizKit : WeaponKitBehaviour
     public bool TestAbilityPending => abilityPending;
     public int TestCatlakCount { get; private set; }
     public int TestSarsintiCount { get; private set; }
+    /// <summary>S14 test: garda inen (yutulan ya da bloklanan) agir vurusun Sarsinti sayisi ve son Sarsinti tabani.</summary>
+    public int TestSarsintiGuardCount { get; private set; }
+    public float TestLastSarsintiBasis { get; private set; }
     public int TestEnkazWaves { get; private set; }
     public int TestDealtCount { get; private set; }
     public float TestLastDealt { get; private set; }
     public float TestLastCatlak { get; private set; }
     public void TestResetCounters()
     {
-        TestCatlakCount = 0; TestSarsintiCount = 0; TestEnkazWaves = 0; TestDealtCount = 0; TestLastDealt = 0f; TestLastCatlak = 0f;
+        TestCatlakCount = 0; TestSarsintiCount = 0; TestSarsintiGuardCount = 0; TestLastSarsintiBasis = 0f; TestEnkazWaves = 0; TestDealtCount = 0; TestLastDealt = 0f; TestLastCatlak = 0f;
     }
     /// <summary>Test: hedefin savunmasi kitin gozunde kirik mi.</summary>
     public static bool TestIsOpen(EnemyBase e) => IsOpen(e);
@@ -68,6 +72,14 @@ public sealed class CokenYildizKit : WeaponKitBehaviour
     // ───────────────────────── olgular: kirilma anlari ─────────────────────────
     public override void HandleFact(CombatFact fact)
     {
+        // S14: aktif blok isabet olayi (OnAttackHit) uretmez; agir vurus bloga inse de Sarsinti dogar.
+        if (fact.kind == CombatFactKind.AttackBlocked)
+        {
+            if (layers.akort && fact.subject is EnemyBase blocker && !blocker.IsDying && combat != null
+                && combat.TryGetLiveStrike(out bool heavy, out float preDefense))
+                TrySarsinti(blocker, heavy, false, CokenYildizRules.SarsintiBasis(0f, true, preDefense), fact.rootId, true);
+            return;
+        }
         if (fact.kind != CombatFactKind.GuardBroken && fact.kind != CombatFactKind.BalanceBroken) return;
         var enemy = fact.subject as EnemyBase;
         if (enemy == null) return;
@@ -141,24 +153,35 @@ public sealed class CokenYildizKit : WeaponKitBehaviour
             }
         }
 
-        // Sarsinti: agir vurusun cevresel denge baskisi (saldiri basina bir).
-        bool dovum = OathIs(CokenYildizKitDef.OathCadence);
-        if (d.attackId != sarsintiAttackId
-            && CokenYildizRules.SarsintiTriggers(layers.ses, TierIndex, Mathf.RoundToInt(P("ses_min_tier")), d.isHeavyHit, d.isAccent, dovum)
-            && Once(root, "sarsinti"))
+        // Sarsinti: agir vurusun cevresel denge baskisi (saldiri basina bir). S14: gardin yuttugu isabette taban, savunmadan
+        // onceki hasardir (eskiden can hasari 0 oldugu icin tetiklenip etkisiz kaliyordu).
+        if (d.attackId != sarsintiAttackId)
         {
-            sarsintiAttackId = d.attackId;
-            Vector2 at = d.enemy.transform.position;
-            work.Clear();
-            work.AddRange(InCircle(at, P("ses_radius"), d.enemy));
-            SortByDistance(work, at);
-            int max = Mathf.RoundToInt(P("ses_max_targets"));
-            float hp = Mathf.Max(0f, d.healthDamage) * P("ses_health");
-            float stab = Mathf.Max(0f, d.healthDamage) * P("ses_stability");
-            for (int i = 0; i < work.Count && i < max; i++) Deal(work[i], hp, stab);
-            TestSarsintiCount++;
-            KitArcFlash.Spawn(fxRoot, at, Vector2.right, P("ses_radius"), 360f, KitFx.Cyan, 0.22f, 0.55f);
+            float pre = combat != null ? Mathf.Max(0f, d.damageMultiplier) * combat.GetEffectiveDamage() : 0f;
+            if (TrySarsinti(d.enemy, d.isHeavyHit, d.isAccent, CokenYildizRules.SarsintiBasis(d.healthDamage, d.guardAbsorbed, pre), root, d.guardAbsorbed))
+                sarsintiAttackId = d.attackId;
         }
+    }
+
+    private bool TrySarsinti(EnemyBase center, bool heavy, bool accent, float basis, long root, bool onGuard)
+    {
+        bool dovum = OathIs(CokenYildizKitDef.OathCadence);
+        if (!CokenYildizRules.SarsintiTriggers(layers.ses, TierIndex, Mathf.RoundToInt(P("ses_min_tier")), heavy, accent, dovum))
+            return false;
+        if (basis <= 0f || !Once(root, "sarsinti")) return false;
+        Vector2 at = center.transform.position;
+        work.Clear();
+        work.AddRange(InCircle(at, P("ses_radius"), center));
+        SortByDistance(work, at);
+        int max = Mathf.RoundToInt(P("ses_max_targets"));
+        float hp = basis * P("ses_health");
+        float stab = basis * P("ses_stability");
+        for (int i = 0; i < work.Count && i < max; i++) Deal(work[i], hp, stab);
+        TestSarsintiCount++;
+        if (onGuard) TestSarsintiGuardCount++;
+        TestLastSarsintiBasis = basis;
+        KitArcFlash.Spawn(fxRoot, at, Vector2.right, P("ses_radius"), 360f, KitFx.Cyan, 0.22f, 0.55f);
+        return true;
     }
 
     public override void Tick(float now)

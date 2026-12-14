@@ -40,6 +40,8 @@ public static class DevScenarios
         Scenario s = Find(id);
         if (s == null) return "Senaryo yok: " + id;
         if (!DevSession.Mutable(out string why)) return why;
+        DevScenarioBaseline.Begin(id); // onceki senaryonun gecici durumu geri alinir, taban cizgisi alinir
+        DevScenarioGuard.Watch(id, 180f);
         string r;
         try { r = s.run(); }
         catch (Exception e) { r = "Hata: " + e.Message; UnityEngine.Debug.LogException(e); }
@@ -47,6 +49,9 @@ public static class DevScenarios
         lastResult = s.id + ": " + r;
         return r;
     }
+
+    /// <summary>Son senaryonun biraktigi gecici durumu geri alir (silah, kademe, bagisiklik, hiz, denge, tohum, kukla, abonelikler).</summary>
+    public static void Teardown(string why = "elle") => DevScenarioBaseline.Restore(why);
 
     internal static void Draw()
     {

@@ -15,9 +15,22 @@ public static class DevCharacterOps
     /// <summary>Test: oyuncu hasar almaz (PlayerController.IsInvulnerable bayragi; dash/form bagisikligindan ayri).</summary>
     public static bool Invulnerable { get; private set; }
     private static PlayerController invulnApplied;
+    /// <summary>Dusman senaryolari: oyuncu dokunulur (mermi / vurus isler) ama can her karede doldurulur (olum ekrani olcumu durdurmasin).</summary>
+    public static bool KeepHealthy { get; private set; }
+
+    public static void SetEnemyScenarioPlayer(bool on)
+    {
+        KeepHealthy = on;
+        if (!on) return;
+        if (invulnApplied != null) invulnApplied.IsInvulnerable = false;
+        Invulnerable = false;
+        invulnApplied = null;
+        PlayerController c = DevPlayer.Controller;
+        if (c != null) c.IsInvulnerable = false;
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { HoldTier = -1; Invulnerable = false; invulnApplied = null; }
+    private static void ResetStatics() { HoldTier = -1; Invulnerable = false; invulnApplied = null; KeepHealthy = false; }
 
     private static bool Gate(out string reason, out PlayerCombat pc)
     {
@@ -38,6 +51,11 @@ public static class DevCharacterOps
             if (HoldTier >= 0 || Invulnerable) EndSession();
             return;
         }
+        if (KeepHealthy)
+        {
+            PlayerCombat hp = DevPlayer.Combat;
+            if (hp != null && !hp.IsDead && hp.currentHealth < hp.maxHealth * 0.7f) { hp.currentHealth = hp.maxHealth; hp.UpdateHealthUI(); }
+        }
         TempoManager tm = TempoManager.Instance;
         if (HoldTier >= 0 && tm != null && (int)tm.CurrentTier != HoldTier)
             tm.SetTempoImmediate(TierValue(tm, HoldTier), true);
@@ -48,6 +66,7 @@ public static class DevCharacterOps
     public static void EndSession()
     {
         HoldTier = -1;
+        KeepHealthy = false;
         if (Invulnerable && invulnApplied != null) invulnApplied.IsInvulnerable = false;
         Invulnerable = false;
         invulnApplied = null;
@@ -207,6 +226,7 @@ public static class DevCharacterOps
     {
         if (!SaveGate(out reason)) return false;
         if (w == null) { reason = "Silah yok."; return false; }
+        DevScenarioBaseline.NoteWeaponWrite(w);
         string key = WeaponKeyResolver.KeyOf(w);
         WeaponProgressionService.SetWeaponRarity(key, rarity, false);
         SaveData data = SaveManager.Instance.data;
@@ -227,6 +247,7 @@ public static class DevCharacterOps
         WeaponRarity r = WeaponProgressionService.GetWeaponRarity(w);
         int lo = WeaponRarityRules.GetLevelFloor(r), hi = WeaponRarityRules.GetLevelCap(r);
         if (level < lo || level > hi) { reason = WeaponRarityRules.GetDisplayName(r) + " bandı " + lo + "-" + hi + "; önce nadirliği değiştir."; return false; }
+        DevScenarioBaseline.NoteWeaponWrite(w);
         SaveManager.Instance.data.SetWeaponLevel(key, level);
         AfterWeaponChange(w);
         Log("Seviye: " + w.DisplayName + " = " + level);

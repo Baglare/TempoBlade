@@ -119,11 +119,7 @@ public static class DevCombatScenarios
             {
                 if (!DevSession.IsTest) { DevEventLog.Add(DevEventLog.Cat.Dev, "Senaryo durdu: test oturumu kapalı."); break; }
                 // Donan saniye oyuncu girdisi bekleyerek oyunu durdurur; senaryo girdiyi kendisi surdugu icin ani Esc yoluyla kapatir.
-                if (DonanSaniye.Active)
-                {
-                    DonanSaniye.Skip();
-                    DevEventLog.Add(DevEventLog.Cat.Dev, "Senaryo sırasında donan saniye açıldı; Esc yoluyla kapatıldı (" + RunningId + ").");
-                }
+                DevScenarioGuard.Handle(RunningId);
                 if (!body.MoveNext()) break;
                 cur = body.Current;
             }
@@ -349,12 +345,20 @@ public static class DevCombatScenarios
                + (noHit > 0 ? ", temassız " + noHit : "") + (noVis > 0 ? ", görsel Ölçülemedi " + noVis : "");
     }
 
+    /// <summary>Satirlarin hedef turu (kukla / yedek-yakin; ayri seri: birbirine karistirilmaz).</summary>
+    public static string TargetOf(List<DevAttackRecorder.Rec> rows) => rows.Count > 0 && !string.IsNullOrEmpty(rows[0].target) ? rows[0].target : "?";
+    public static string SetOf(List<DevAttackRecorder.Rec> rows)
+    {
+        foreach (DevAttackRecorder.Rec r in rows) if (!string.IsNullOrEmpty(r.entrySet)) return r.entrySet;
+        return "—";
+    }
+
     private static string WeaponSummary(string label, string weaponId)
     {
         List<DevAttackRecorder.Rec> rows = RowsOf(weaponId);
         if (!firstRecOf.ContainsKey(weaponId)) return label + ": ölçülmedi";
         if (rows.Count == 0) return label + ": saldırı kaydı yok";
-        return label + " · " + StepLine(rows, 2) + " · " + StepLine(rows, 3);
+        return label + " [hedef " + TargetOf(rows) + "; klip seti " + SetOf(rows) + "] · " + StepLine(rows, 2) + " · " + StepLine(rows, 3);
     }
 
     public static string StatusIgneIkiz()

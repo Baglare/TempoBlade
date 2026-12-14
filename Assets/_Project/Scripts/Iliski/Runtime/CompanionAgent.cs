@@ -7,8 +7,11 @@ using UnityEngine;
 /// Roller: Elyra arka hattan bicak atar (oyuncunun son vurdugu dusmana; seviye 2 delici), Lilith sersemlemis ya da gardi kirik
 /// dusmani bitirir (seviye 2 daha sik), Ozan sarkisiyla Tempo dususunu kisa kisa durdurur (seviye 2 daha sik).
 /// Imzalar (seviye 5): Elyra "Odunc" (mermili hazirlanan dusmana kendi atisini geri doner, 20 sn), Lilith "Duraksama"
-/// (bitirmeden once 0,6 sn durur; o anda senin vurusun gelirse birlikte bitirirsiniz: iki Execution olgusu), Ozan "Son nota"
-/// (kademe dusmek uzereyken kosu basina bir kez 3 sn).
+/// (bitirmeden once 0,6 sn durur; o anda senin vurusun gelirse birlikte bitirirsiniz: senin payin icin bir Execution olgusu),
+/// Ozan "Son nota" (kademe dusmek uzereyken kosu basina bir kez 3 sn).
+/// Konum (M19, S04): rol bazli yer secimi CompanionPositioning'de (Elyra oyuncunun gerisinde atis yeri, Lilith dusmanin
+/// kanadinda kiskac, Ozan oyuncunun gerisinde yanda); yer araliklarla degisir, varis yumusaktir, duvara yer secilmez.
+/// Odul (K34, M/K S09): yoldasin oldurmesi IndirectKill (yoldas destekli) olur; oyuncunun yapmadigi eylem olgusu yok.
 /// Hasar (catisma modeli): oyuncuya yonelen bir tehdidin alani yoldasi da kapsiyorsa, oyuncu savunmazsa darbe yoldasa da iner.
 /// Oyuncu yoldas alanin icindeyken Parry/Clash ile savunursa koruma anidir. Dost atesi yok. Can biterse duser, olmez,
 /// odadan cekilir (kaldirma yok, kullanici karari 2026-12-05).
@@ -67,6 +70,11 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
     public int Finishes { get; private set; }
     public int KnivesThrown { get; private set; }
     public int SongPulses { get; private set; }
+    /// <summary>Katki olcumu (M19): darbe sayisi, indirilen can, kendi darbesiyle olen dusman, birlikte bitirme olgusu.</summary>
+    public int Strikes { get; private set; }
+    public float DamageDealt { get; private set; }
+    public int Kills { get; private set; }
+    public int JointExecutions { get; private set; }
 
     public static CompanionAgent Spawn(string id, CompanionField field, Vector3 near)
     {
@@ -141,29 +149,98 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
 
     private IEnumerable<EnemyBase> Enemies() => enemiesById.Values;
 
-    private void Move()
+    // M19 (S04): rol bazli yer (CompanionPositioning). Yer araliklarla ve esikle degisir; varis yumusak.
+    private Vector2 post;
+    private bool hasPost;
+    private float postedAt;
+    private int side = 1;
+    /// <summary>Olcum: yer degistirme sayisi ve son odak (test ve Developer Mode okur).</summary>
+    public int Reposts { get; private set; }
+    public EnemyBase Focus { get; private set; }
+    public Vector2 Post => post;
+
+    private static CompanionPoint P(Vector2 v) => new CompanionPoint(v.x, v.y);
+    private static Vector2 V(CompanionPoint p) => new Vector2(p.x, p.y);
+
+    /// <summary>Rolun odagi: Elyra/Lilith hedef dusman, Ozan icin tehdidin agirlik merkezi (yoksa null / false).</summary>
+    private bool FocusPoint(Vector2 p, out Vector2 focus)
     {
-        if (player == null) return;
-        Vector2 p = player.position;
-        Vector2 want;
+        focus = p;
+        Focus = null;
         switch (role)
         {
             case CompanionRole.Bitirici:
-                want = LastTarget != null && !LastTarget.IsDying ? (Vector2)LastTarget.transform.position + new Vector2(-1.1f, 0.3f) : p + new Vector2(-1.4f, -0.9f);
-                break;
+            {
+                EnemyBase f = Alive(LastTarget) ? LastTarget : field != null && Alive(field.PlayerLastHit) ? field.PlayerLastHit : Nearest(p, 7f);
+                if (f == null) return false;
+                Focus = f;
+                focus = f.transform.position;
+                return true;
+            }
             case CompanionRole.HafifDestek:
-                want = p + new Vector2(-1.6f, 1.2f);
-                break;
+            {
+                Vector2 sum = Vector2.zero;
+                int n = 0;
+                foreach (EnemyBase e in Enemies())
+                {
+                    if (e == null || e.IsDying || ((Vector2)e.transform.position - p).sqrMagnitude > 64f) continue;
+                    sum += (Vector2)e.transform.position;
+                    n++;
+                }
+                if (n == 0) return false;
+                focus = sum / n;
+                return true;
+            }
             default:
-                want = p + new Vector2(1.8f, 1.6f);
-                break;
+            {
+                // Yer, oyuncunun vurdugu dusmana gore secilir (menzil disindaysa atis yeri onu menzile alir).
+                EnemyBase f = field != null && Alive(field.PlayerLastHit) ? field.PlayerLastHit : Nearest(p, 9f);
+                if (f == null) return false;
+                Focus = f;
+                focus = f.transform.position;
+                return true;
+            }
         }
+    }
+
+    private bool Alive(EnemyBase e) => e != null && !e.IsDying && enemiesById.ContainsValue(e);
+
+    private void Move()
+    {
+        if (player == null) return;
         if (Time.time < pauseUntil) return; // Duraksama: kipirdamaz
+        Vector2 p = player.position;
         Vector2 cur = transform.position;
-        Vector2 next = Vector2.MoveTowards(cur, want, 5.2f * Time.deltaTime);
+        bool hasFocus = FocusPoint(p, out Vector2 focus);
+        if (hasFocus)
+        {
+            // Kanat: Lilith dusmanin, digerleri oyuncunun ekseninde bulundugu yanda kalir (icinden gecmez).
+            side = role == CompanionRole.Bitirici ? CompanionPositioning.SideOf(P(p), P(focus), P(cur))
+                                                   : CompanionPositioning.SideOf(P(focus), P(p), P(cur));
+        }
+        Vector2 want = V(CompanionPositioning.Post(role, P(p), hasFocus, P(focus), side));
+        if (!Walkable(want))
+        {
+            // Yer duvarda: obur kanat, o da olmazsa dinlenme yeri; hicbiri yoksa eski yer kalir.
+            Vector2 other = V(CompanionPositioning.Post(role, P(p), hasFocus, P(focus), -side));
+            Vector2 idle = V(CompanionPositioning.Post(role, P(p), false, P(focus), side));
+            want = Walkable(other) ? other : Walkable(idle) ? idle : (hasPost ? post : cur);
+        }
+        if (CompanionPositioning.ShouldRepost(hasPost, Time.time, postedAt, P(post), P(want)))
+        {
+            if (hasPost) Reposts++;
+            post = want;
+            postedAt = Time.time;
+            hasPost = true;
+        }
+        float speed = CompanionPositioning.ArriveSpeed(Vector2.Distance(cur, post), CompanionPositioning.MaxSpeed(role));
+        Vector2 next = Vector2.MoveTowards(cur, post, speed * Time.deltaTime);
         transform.position = new Vector3(next.x, next.y, 0f);
         moved = next - cur;
     }
+
+    /// <summary>Yer sabit engelde (duvar, dekor) degil; dusman ve oyuncu govdeleri engel sayilmaz (yer onlarin yaninda).</summary>
+    private static bool Walkable(Vector2 at) => EnemyLineOfSightUtility.IsClearOfFixedObstacles(at, 0.3f);
 
     private Vector2 moved;
 
@@ -173,7 +250,7 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         if (body == null || body.model == null) return;
         NpcModel m = body.model;
         float speed = Time.deltaTime > 0f ? moved.magnitude / Time.deltaTime : 0f;
-        bool running = speed > 0.8f;
+        bool running = speed > 1.2f; // varis yavaslamasi (CompanionPositioning.ArriveSpeed) kosu/durus arasinda titremesin
         m.SetBase(running ? "Run" : "CombatIdle");
         if (running) m.Face(moved);
         else
@@ -320,8 +397,8 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
                 return;
             }
         if (Time.time < actionReadyAt) return;
-        EnemyBase target = field != null ? field.PlayerLastHit : null;
-        if (target == null || target.IsDying || !enemiesById.ContainsValue(target)) target = Nearest(transform.position, 11f);
+        EnemyBase target = ElyraTarget();
+        if (target == null) target = Nearest(transform.position, ElyraRange);
         if (target == null) return;
         actionReadyAt = Time.time + 1.5f;
         StartCoroutine(Knife(target, KnifeDamage(), false));
@@ -335,6 +412,20 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
     }
 
     private float KnifeDamage() => 5f + 1.5f * level;
+
+    /// <summary>Elyra'nin bicak menzili (eski Nearest(…, 11f) ile ayni).</summary>
+    public const float ElyraRange = 11f;
+
+    /// <summary>
+    /// Elyra oyuncunun son vurdugu dusmana atar; ama yalniz menzili icindeyse. Eskiden menzil yalniz yedek secimde
+    /// sorulurdu: oyuncu odanin obur ucundaki dusmana vurdugunda bicak 11 birimden uzaga da gidiyordu (ucus suresi sabit).
+    /// </summary>
+    private EnemyBase ElyraTarget()
+    {
+        EnemyBase t = field != null ? field.PlayerLastHit : null;
+        if (!Alive(t)) return null;
+        return ((Vector2)(t.transform.position - transform.position)).sqrMagnitude <= ElyraRange * ElyraRange ? t : null;
+    }
 
     private IEnumerator Knife(EnemyBase target, float damage, bool guardBreak, float delay = 0f)
     {
@@ -392,7 +483,15 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         if (best == null) return;
         actionReadyAt = Time.time + (level >= 2 ? 2.5f : 4f);
         LastTarget = best;
-        transform.position = best.transform.position + new Vector3(-0.9f, 0.2f, 0f);
+        // Dusmanin oyuncuya gore kanadina varir (kiskac); duvardaysa obur kanat, o da olmazsa eski sabit nokta.
+        Vector2 bp = best.transform.position;
+        Vector2 pp = player != null ? (Vector2)player.position : bp + Vector2.left;
+        int s = CompanionPositioning.SideOf(P(pp), P(bp), P(transform.position));
+        Vector2 spot = V(CompanionPositioning.StrikeSpot(P(bp), P(pp), s));
+        if (!Walkable(spot)) spot = V(CompanionPositioning.StrikeSpot(P(bp), P(pp), -s));
+        if (!Walkable(spot)) spot = bp + new Vector2(-0.9f, 0.2f);
+        transform.position = new Vector3(spot.x, spot.y, 0f);
+        post = spot; postedAt = Time.time; hasPost = true; // varis yeri bitirme noktasi: geri cekilmesin
         // Imza "Duraksama": oyuncu yakinsa bir an durur; o anda oyuncunun vurusu gelirse birlikte bitirirler.
         if (level >= CompanionRules.MaxLevel && player != null
             && Vector2.Distance(player.position, best.transform.position) <= CompanionRules.LilithPauseRadius)
@@ -418,16 +517,29 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         ActAt(e, "Act", true);
         bool boss = e.GetComponent<EnemyBoss>() != null || e.CombatClass == EnemyCombatClass.Boss || e.CombatClass == EnemyCombatClass.MiniBoss;
         float dmg = boss ? e.MaxHealth * 0.08f : e.CurrentHealth + 1f;
+        float hp0 = e.CurrentHealth;
         Strike(e, dmg, true, false);
+        // Bitirme boss disinda olumculdur. "Can + 1" hasar indirimini (kalkik gard, zirh, destek) hesaba katmiyordu: Play
+        // (M/K -tbMKYoldas) 100 canli sersem Enemy_Melee 101 hasarla olmedi, bitirme sayildi, olum/odul yok. Kalan can, ayni
+        // darbenin olculen indirim oraniyla tek ek darbede tamamlanir (bagisik hedefte, oran ~0, ek darbe yok).
+        if (!boss && e != null && !e.IsDying && e.CurrentHealth > 0f)
+        {
+            float ratio = dmg > 0f ? (hp0 - e.CurrentHealth) / dmg : 0f;
+            if (ratio > 0.05f) Strike(e, (e.CurrentHealth + 1f) / ratio, true, false);
+        }
         Finishes++;
         if (field != null) field.OnFinisher(this, e, joint);
         if (joint)
         {
-            // Cift bitirici: iki Execution olgusu (iki kat Tempo). Olgu yolu odulu kendi dagitir.
+            // Birlikte bitirme: oyuncunun Duraksama penceresindeki vurusu bitirmenin OYUNCU payidir; onun icin TEK Execution
+            // olgusu. Eskiden iki olgu yayimlaniyordu (yorum: "iki kat Tempo"; V3'te Execution Tempo vermez): ikincisi
+            // Lilith'in kendi infazini oyuncunun eylemi gibi yaziyordu (cift Infaz XP'si, iki kez Infaz armagani). M/K S09:
+            // yoldasin yaptigi eylem oyuncuya sahte eylem odulu olmaz. Lilith'in oldurmesi ayrica IndirectKill (yoldas
+            // destekli) olarak odullenir.
             int enemyId = ThreatBridge.EntityId(e);
             ThreatQuality q = ThreatBridge.QualityOf(e);
             CombatCore.Publish(CombatFactKind.Execution, CombatCore.Facts.NewRoot(), dmg, 0, enemyId, q, e);
-            CombatCore.Publish(CombatFactKind.Execution, CombatCore.Facts.NewRoot(), dmg, 0, enemyId, q, e);
+            JointExecutions++;
         }
         Bark("bitti", joint);
     }
@@ -487,6 +599,8 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         if (e == null || e.IsDying || damage <= 0f) return;
         LastTarget = e;
         if (field != null) field.NoteCompanionHit(e);
+        float hp0 = e.CurrentHealth;
+        Strikes++;
         e.TakeDamage(new EnemyDamagePayload
         {
             healthDamage = damage,
@@ -497,6 +611,9 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
             isSecondary = true,
             breaksGuard = guardBreak
         });
+        // Katki (M19 geri bildirim ve olcum): yoldasin indirdigi can ve kendi darbesiyle olen dusman.
+        DamageDealt += Mathf.Max(0f, hp0 - Mathf.Max(0f, e.CurrentHealth));
+        if (e.IsDying) Kills++;
     }
 
     private bool PlayerThreatenedBy(EnemyBase e)

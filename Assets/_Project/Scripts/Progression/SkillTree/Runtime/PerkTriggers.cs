@@ -62,6 +62,13 @@ public sealed class PerkTriggerGate
     private readonly RepeatLimiter limiter = new RepeatLimiter();
     private int counter;
     private long lastRoot;
+    /// <summary>
+    /// Son sayilan koklerin kisa hafizasi. Kare sonunda gelen IndirectKill, ayni koke ait Kill'den sonra baska koklerin
+    /// olgulari araya girdiginde de ikinci kez sayilmasin ("oldurme bonusu ikincil efektle cogaltilmaz").
+    /// </summary>
+    private const int RootMemory = 8;
+    private readonly long[] recentRoots = new long[RootMemory];
+    private int recentNext;
 
     public PerkTriggerGate(PerkTriggerDef def)
     {
@@ -77,9 +84,16 @@ public sealed class PerkTriggerGate
         if (!fact.IsPrimary) return false;
         if (!def.Matches(fact.kind)) return false;
         if (def.requireThreat && fact.quality == ThreatQuality.None) return false;
+        // IndirectKill yalniz oldurme odulu olarak gecer (M/K S08/S09): sahibi oyuncuya yazilmamis olum tetik vermez.
+        if (fact.kind == CombatFactKind.IndirectKill && !KillCreditRules.GrantsKillTempo(fact.kind, fact.killCredit)) return false;
         if (tempoTier < def.minTier) return false;
-        if (fact.rootId != 0 && fact.rootId == lastRoot) return false;
+        if (fact.rootId != 0 && (fact.rootId == lastRoot || SeenRoot(fact.rootId))) return false;
         lastRoot = fact.rootId;
+        if (fact.rootId != 0)
+        {
+            recentRoots[recentNext] = fact.rootId;
+            recentNext = (recentNext + 1) % RootMemory;
+        }
 
         counter++;
         int n = def.everyN < 1 ? 1 : def.everyN;
@@ -93,11 +107,19 @@ public sealed class PerkTriggerGate
         return true;
     }
 
+    private bool SeenRoot(long root)
+    {
+        for (int i = 0; i < RootMemory; i++) if (recentRoots[i] == root) return true;
+        return false;
+    }
+
     /// <summary>Oda/karsilasma degisimi.</summary>
     public void Reset()
     {
         counter = 0;
         lastRoot = 0;
+        System.Array.Clear(recentRoots, 0, RootMemory);
+        recentNext = 0;
         limiter.Reset();
     }
 }

@@ -11,7 +11,7 @@ DN="$U/DotNetSdk"
 DOTNET="$DN/dotnet.exe"
 CSC="$DN/sdk/8.0.318/Roslyn/bincore/csc.dll"
 REF="$DN/packs/Microsoft.NETCore.App.Ref/8.0.21/ref/net8.0"
-OUT="$HERE/out"
+OUT="$HERE/${HARNESS_OUT:-out}"  # paralel kosu: HARNESS_OUT=out-ad (yalniz klasor adi; kok yolu buna gore cozulur)
 mkdir -p "$OUT"
 
 # Gercek kaynak dosyalar (kopyalanmaz, yoluyla derlenir). Yeni saf sinif eklenince buraya yaz.
@@ -42,6 +42,7 @@ SRC=(
   "Enemy/Brain/EncounterRoles.cs"
   "Enemy/Brain/EnemyMoveLibrary.cs"
   "Enemy/Brain/EncounterDensity.cs"
+  "Enemy/Brain/EnemyRouteRules.cs"
   "Progression/SkillTree/SkillTreeIds.cs"
   "Progression/SkillTree/PerkCatalogData.cs"
   "Progression/SkillTree/PerkCatalog.cs"
@@ -73,6 +74,7 @@ SRC=(
   "Progression/SkillTree/HiddenSynergies.cs"
   "VFX/Visual3D/DefenseAnimationMatch.cs"
   "AstralSlice/OnseziReadRules.cs"
+  "ScriptableObjects_Data/WeaponContactTiming.cs"
 )
 RSP="$OUT/build.rsp"
 {

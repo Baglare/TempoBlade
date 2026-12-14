@@ -126,6 +126,9 @@ public static partial class Program
             && d.abilityDescription.Contains(IkzTr(d.Require("ability_behind")) + " m")
             && d.abilityDescription.Contains("%" + IkzTr(d.Require("ability_damage") * 100f))
             && d.abilityDescription.Contains(IkzTr(d.Require("ability_second_delay")) + " sn"));
+        Check("S13/S19: gecis suresi kisa ve metinde (dokunulmazlik yalniz gecis)", d.Require("ability_travel_time") > 0f
+            && d.Require("ability_travel_time") <= 0.2f && d.abilityDescription.Contains(IkzTr(d.Require("ability_travel_time")) + " sn")
+            && d.abilityDescription.Contains("dokunulmaz"));
         Check("Aclik metni", d.mythicDescription.Contains(IkzTr(gap) + " sn") && d.mythicDescription.Contains(pairs + " kaçınma"));
         Check("Uzun Adim metni", d.oaths[0].description.Contains(IkzTr(wm) + " kat") && d.oaths[0].description.Contains(IkzTr(rm) + " kat")
             && d.oaths[0].description.Contains(IkzTr(win * wm) + " sn"));

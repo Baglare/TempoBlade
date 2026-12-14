@@ -118,7 +118,9 @@ public static partial class PerkRegistry
         Stat("O03",
             new PerkStatMod(PerkStat.StaggerDurationMult, O03Stagger, PerkCondition.HighTempo),
             new PerkStatMod(PerkStat.StaggerKnockbackMult, O03Stagger, PerkCondition.HighTempo));
-        Trig("O04", new PerkTriggerDef(PerkTriggerEffect.OffenseTempo, O04KillTempo, CombatFactKind.Kill) { minTier = O04MinTier });
+        // O04 oldurme Tempo'su bir oldurme odulu (M/K S08/S09): oyuncuya yazilan IndirectKill de verir (sahibi
+        // KillCreditRules.GrantsKillTempo), ayni kok bir kez (PerkTriggerGate kok hafizasi).
+        Trig("O04", new PerkTriggerDef(PerkTriggerEffect.OffenseTempo, O04KillTempo, CombatFactKind.Kill, CombatFactKind.IndirectKill) { minTier = O04MinTier });
         Get("O05").behaviour = BehaviourClimb;
 
         // ── Insan ──

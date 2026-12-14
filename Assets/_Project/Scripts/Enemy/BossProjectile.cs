@@ -300,12 +300,20 @@ public class BossProjectile : MonoBehaviour, IDeflectable, IThreatCarrier
     /// Yarik (ProjectilePassThrough) gecirir; tetikler, oyuncu, dusmanlar, hasar alanlar ve diger mermiler engel degildir.
     /// Warden'in yasayan duvari yalniz sektirilmis mermiyi keser (Projectile ile ayni).
     /// </summary>
-    private bool IsSolidEnvironmentHit(Collider2D other)
+    private bool IsSolidEnvironmentHit(Collider2D other) => IsSolidFor(other, hasBeenDeflected);
+
+    /// <summary>
+    /// M/K (K13): sahibinden yeni cikan (sektirilmemis) mermiyi bu carpistirici durdurur mu. Atis hatti denetimi (EnemyBoss
+    /// VolleyClear) merminin kendi kuraliyla ayni karari okur.
+    /// </summary>
+    public static bool BlocksVolley(Collider2D other) => IsSolidFor(other, false);
+
+    private static bool IsSolidFor(Collider2D other, bool deflected)
     {
         if (other == null || ProjectilePassThrough.Lets(other))
             return false;
         if (other.GetComponent<WardenLivingWallSegment>() != null)
-            return hasBeenDeflected;
+            return deflected;
         if (other.gameObject.layer == LayerMask.NameToLayer("Environment"))
             return true;
         if (other.isTrigger || other.CompareTag("Player") || other.CompareTag("Enemy"))

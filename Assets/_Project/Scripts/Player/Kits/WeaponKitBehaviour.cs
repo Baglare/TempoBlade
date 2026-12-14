@@ -141,6 +141,8 @@ public abstract class WeaponKitBehaviour
     public virtual void HandleFact(CombatFact fact) { }
 
     public virtual void Tick(float now) { }
+    /// <summary>Saldiri baslarken toparlanma carpani (1 = yok). Yalniz kit kurali kullanir (S11 Dikilitas).</summary>
+    public virtual float AttackRecoveryMultiplier(float now, bool heavyStep) { return 1f; }
 
     /// <summary>Yetenek tusu. True donerse denetleyici bekleme suresini baslatir.</summary>
     public virtual bool TryActivateAbility(float now) { return false; }

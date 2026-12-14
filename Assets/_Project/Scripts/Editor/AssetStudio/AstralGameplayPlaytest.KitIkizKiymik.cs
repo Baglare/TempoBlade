@@ -161,7 +161,13 @@ public static partial class AstralGameplayPlaytest
         aim = KitBAim(pc);
         start = P();
         float h1 = t1 != null ? t1.CurrentHealth : 0f, h2 = t2 != null ? t2.CurrentHealth : 0f;
+        PlayerController mover = pc.GetComponent<PlayerController>();
         bool used = ctl != null && ctl.TryAbilityForTest();
+        // S13/S19: gecis gercek bir yer degistirmedir; dokunulmazlik yalniz bu surede, kesikler varista.
+        bool invulnTravel = mover != null && mover.IsRelocating && mover.IsInvulnerable;
+        yield return GameSeconds(Pm("ability_travel_time") + 0.06f);
+        bool invulnAfter = mover != null && (mover.IsRelocating || mover.IsInvulnerable);
+        Check(K + "yetenekDokunulmazlikYalnizGecis", used && invulnTravel && !invulnAfter, "gecis " + invulnTravel + ", varis sonrasi " + invulnAfter);
         Vector2 after = P();
         float passed = t1 != null ? Vector2.Dot(after - (Vector2)t1.transform.position, aim) : -1f;
         Check(K + "yetenekBeklemeBaslar", used && ctl.AbilityRemaining > 0f, ctl != null ? ctl.AbilityRemaining : -1f);

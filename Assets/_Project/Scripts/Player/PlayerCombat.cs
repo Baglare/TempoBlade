@@ -160,6 +160,7 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
     }
 
     private AttackRun currentRun;
+    private WeaponKitController kitController;
     // Acik BladeSweep'i baslatan saldiri: kesilme o saldirinin savurusunu kapatir, temaslar bu saldiriyla dogrulanir.
     private AttackRun sweepRun;
 
@@ -537,6 +538,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         bool heavyStep = step.damageMultiplier >= stats.heavyHitThreshold || step.isUninterruptible || step.committed;
         PerkAttackInfo perkAttack = PerkHooks.ModifyAttack(rootId, combined, dashStrike, heavyStep);
         recoveryMultiplier *= perkAttack.recoveryMult;
+        // Kit kancasi (S11 Dikilitas Boyun Egmez): toparlanma avantaji. ActionSpec.Scaled taban siniri burada da gecerli.
+        if (kitController == null) kitController = GetComponent<WeaponKitController>();
+        if (kitController != null)
+            recoveryMultiplier *= kitController.AttackRecoveryMultiplier(heavyStep);
 
         ActionSpec spec = ActionSpec.Make(ActionKind.Attack, windup, active, recovery).Scaled(perkAttack.windupMult, recoveryMultiplier, rules);
         spec.committedFromStart = step.isUninterruptible || step.committed;
@@ -887,7 +892,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
         ComboStepData step = run.step;
         if (!run.isLastStep)
         {
-            comboWindowTimer = step.comboWindow * run.stats.comboWindowMultiplier;
+            // M18/K49: pencere darbede acilir; agir silahta sonraki saldirinin yasal ani adimin penceresinden sonra
+            // geliyordu (kombo hic ilerlemiyordu). Pencere yasal andan sonra en az girdi tamponu kadar acik kalir.
+            comboWindowTimer = WeaponContactTiming.ComboWindow(step.comboWindow * run.stats.comboWindowMultiplier,
+                UntilNextAttackLegal(run), CombatCore.Actions.Rules.inputBufferSeconds);
             lastComboWindowDuration = comboWindowTimer;
         }
         else if (HeroFormTuning.Active.endlessCombo)
@@ -903,6 +911,37 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             OnComboChanged?.Invoke(0, ComboLength);
         }
     }
+
+    /// <summary>Bu saldirinin seridinde sonraki saldirinin yasal anina kalan sure (sn); serit bittiyse 0.</summary>
+    private float UntilNextAttackLegal(AttackRun run)
+    {
+        ActionTimeline lane = CombatCore.Actions.Hand;
+        if (run == null || !lane.Running || lane.Kind != ActionKind.Attack || lane.Serial != run.serial)
+            return 0f;
+        return Mathf.Max(0f, lane.RecoveryLegalAt(ActionKind.Attack, CombatCore.Actions.Rules) - CombatCore.Now);
+    }
+
+    /// <summary>
+    /// S14: canli saldirinin su anki vurusu agir mi ve savunmadan onceki taban hasari (silah x kalici yukseltme x Tempo x
+    /// adim). Aktif blokta OnAttackHit gelmez; kit kurallari AttackBlocked olgusunda bunu okur. Canli saldiri yoksa false.
+    /// </summary>
+    public bool TryGetLiveStrike(out bool heavy, out float preDefenseDamage)
+    {
+        heavy = false;
+        preDefenseDamage = 0f;
+        AttackRun run = LiveRun();
+        if (run == null || run.step == null) return false;
+        float mult = run.step.type == ComboStepType.MultiHit
+            ? run.step.damageMultiplier / Mathf.Max(1, run.hitsPlanned)
+            : run.step.damageMultiplier;
+        heavy = mult >= run.stats.heavyHitThreshold;
+        preDefenseDamage = GetFormBaseHitDamage() * mult;
+        return true;
+    }
+
+    /// <summary>Test/olcum: kombo penceresinden kalan sure (sn) ve suradaki adim (0 tabanli).</summary>
+    public float ComboWindowRemaining => Mathf.Max(0f, comboWindowTimer);
+    public int NextComboIndex => comboIndex;
 
     /// <summary>Oyuncunun carpisma gucu (BladeClash): silah agirligi, adim, Tempo, Vurgu, tuketilen Karsilik Gucu, form, zamanlama.</summary>
     public float ComputeClashPower(float timing01)
@@ -1256,7 +1295,8 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
                         isAccent = swing.isAccent && !guardAbsorbed,
                         stepType = stepType,
                         weaponType = swing.weaponType,
-                        damageMultiplier = stats.damage > 0.0001f ? targetDamage / stats.damage : multiplier
+                        damageMultiplier = stats.damage > 0.0001f ? targetDamage / stats.damage : multiplier,
+                        guardAbsorbed = guardAbsorbed
                     });
 
                     if (enemy != null && !damageResult.blockedByEnemy)
@@ -1789,7 +1829,10 @@ public class PlayerCombat : MonoBehaviour, IDamageable, ICombatTarget
             WeaponResolvedStats aimStats = GetResolvedWeaponStats();
             float reach = currentWeapon != null ? aimStats.attackOffset + aimStats.range : 1.5f;
             float lead = Mathf.Max(0f, impactLead);
-            currentImpactTime = lead + Mathf.Max(0.02f, sweepDuration) * 0.5f;
+            // K49: animasyonun hizalandigi an beklenen ILK temastir (eskiden savurusun yarisi: dar yayda ve atilma
+            // vurusunda gorsel darbe gercek temastan ~0,07 sn sonra geliyordu). Mekanik saat degismez.
+            currentImpactTime = WeaponContactTiming.ExpectedContact(lead, sweepDuration, GetAttackArcDegrees(),
+                stepType == ComboStepType.DashStrike);
             currentAimDir = ApplyAimAssist(currentAimDir, reach, GetAttackArcDegrees());
             lockedAttackAim = currentAimDir;
             // Hazirlikta yon fareye sinirli hizla doner (SteerPrepAim); taahhut kilidi takip sonuna uzatir (CommitAttack).
@@ -2388,4 +2431,6 @@ public struct PlayerAttackHitFeedbackData
     public WeaponType weaponType;
     /// <summary>Bu vurusun dusman savunmasindan ONCE toplam hasari / silahin taban hasari.</summary>
     public float damageMultiplier;
+    /// <summary>Dusmanin gardi darbeyi emdi ve kirilmadi (can hasari 0 ya da sizinti). Isabet odulu yok; kit kurallari okur (S14).</summary>
+    public bool guardAbsorbed;
 }

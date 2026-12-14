@@ -200,14 +200,61 @@ public partial class EnemyBoss : EnemyBrain, IParryReactive
         if (PlayerTransform == null) { Motor.Stop(); return; }
         Vector2 pp = PlayerTransform.position;
         float speed = GetEffectiveMoveSpeed(moveSpeed);
+        if (script != null && script.HoldsPosition) { Motor.Stop(); return; } // M/K (K13): senaryo yerinde tutuyor
         if (CurrentKeepsDistance)
         {
             if (dist < 4f) Motor.MoveDirection((Vector2)transform.position - pp, speed * 1.5f);
             else Motor.Stop();
             return;
         }
-        if (dist > meleeAttackRange) Motor.MoveTo(pp, speed, meleeAttackRange * 0.9f);
+        if (dist > meleeAttackRange)
+        {
+            float stop = meleeAttackRange * 0.9f;
+            Vector2 goal = ApproachGoal(pp, stop, now);
+            Motor.MoveTo(goal, speed, goal == pp ? stop : 0.3f);
+        }
         else Motor.Stop();
+    }
+
+    // ── M/K (K13): sabit engelin arkasindaki oyuncuya dolasarak yaklasma ──
+    // Saray avlusunda (Room_Boss_Heroine / Room_Boss_Sovalye) donmus cesme boss dogus noktasi (0.5, 2) ile oyuncu girisi
+    // (0, -6.7) arasindadir. Yerel yan kaydirma (EnemyLocomotion: +-45 derece, yoksa dur) 4,2 birim genis disbukey engelin
+    // onunde (~0.7, 1.0) duruyordu: oyuncuya 7,5-8,3 birim, gorus yok, menzilde hamle yok (Heroine 30 sn / 0 eylem).
+    // Govde genisliginde yol kapaliysa halka uzerinde hedefi goren ara nokta secilir (DetourRules); acilinca dogrudan.
+    private static readonly float[] DetourRadii = { 2f, 3.5f, 5f };
+    private const float DetourBodyRadius = 0.5f;
+    private const float DetourStandClearance = 1f; // motorun ileri yoklamasi (0,75 + 0,24) ara noktada engele degmesin
+    private bool detourActive, directPathClear = true;
+    private Vector2 detourPoint;
+    private float detourUntil, nextDetourCheck;
+
+    /// <summary>Olcum (Developer Mode / MKDusman): son karede dolasma ara noktasina mi yuruyordu.</summary>
+    public bool DetouringNow => detourActive && !directPathClear;
+
+    private Vector2 ApproachGoal(Vector2 target, float stop, float now)
+    {
+        Vector2 pos = transform.position;
+        if (now >= nextDetourCheck)
+        {
+            nextDetourCheck = now + 0.15f;
+            Vector2 to = target - pos;
+            float d = to.magnitude;
+            // Hedefin durma payinin onune kadar: oyuncunun yanindaki duvar yolu kapali gostermesin.
+            directPathClear = d <= stop + 0.05f
+                || EnemyLineOfSightUtility.HasClearBodyPath(pos, pos + to / d * (d - stop), DetourBodyRadius, transform);
+        }
+        if (directPathClear) { detourActive = false; return target; }
+        if (!detourActive || now > detourUntil || Vector2.Distance(pos, detourPoint) < 0.4f)
+        {
+            Transform self = transform;
+            detourActive = DetourRules.Choose(pos.x, pos.y, target.x, target.y, DetourRadii, 16,
+                (x, y) => EnemyLineOfSightUtility.IsClearOfFixedObstacles(new Vector2(x, y), DetourStandClearance, self),
+                (ax, ay, bx, by) => EnemyLineOfSightUtility.HasClearBodyPath(new Vector2(ax, ay), new Vector2(bx, by), DetourBodyRadius, self),
+                out float wx, out float wy);
+            detourPoint = new Vector2(wx, wy);
+            detourUntil = now + 2f;
+        }
+        return detourActive ? detourPoint : target;
     }
 
     // ───────────────────────── hasar, faz, kesinti ─────────────────────────

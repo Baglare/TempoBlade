@@ -64,6 +64,9 @@ public static partial class Program
         Group("DevMode zaman tabani", DevZamanTabani);
         KararOldurmeGroups();
         KitGroups();
+        MKYoldasGroups();
+        MKSilahGroups();
+        MKDusmanGroups();
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

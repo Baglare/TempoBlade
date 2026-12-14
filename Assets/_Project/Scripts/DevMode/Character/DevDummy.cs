@@ -15,9 +15,11 @@ public static class DevDummy
 
     /// <summary>Son dogurmada kullanilan kaynak (panelde gosterilir).</summary>
     public static string LastSource { get; private set; } = "";
+    /// <summary>Son dogurmadaki hedef turu: "kukla" (Enemy_Dummy) ya da "yedek-yakin" (x1000 can, sersemletilmis yakin dovuscu). Olcum satirlari bununla etiketlenir; iki tur ayri seri sayilir.</summary>
+    public static string TargetType { get; private set; } = "kukla";
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { spawned.Clear(); LastSource = ""; }
+    private static void ResetStatics() { spawned.Clear(); LastSource = ""; TargetType = "kukla"; }
 
     public static IReadOnlyList<EnemyBase> Spawned
     {
@@ -27,6 +29,13 @@ public static class DevDummy
     private static GameObject FindPrefab(out string source, out bool isDummy)
     {
         isDummy = true;
+        // Editor ve build ayni gercek kuklayi kullansin: Resources/TestBuildAssets kaydi (build'de proje varligi yok).
+        TestBuildAssetRegistrySO reg = Resources.Load<TestBuildAssetRegistrySO>(TestBuildAssetRegistrySO.ResourcePath);
+        if (reg != null && reg.trainingDummy != null && reg.trainingDummy.prefab != null)
+        {
+            source = reg.trainingDummy.name + " (test kaydı, editör ve build ortak)";
+            return reg.trainingDummy.prefab;
+        }
 #if UNITY_EDITOR
         GameObject pf = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(DummyPrefabPath);
         if (pf != null) { source = "Enemy_Dummy (proje varlığı, editör)"; return pf; }
@@ -54,6 +63,7 @@ public static class DevDummy
         if (!DevSession.Mutable(out reason)) return null;
         GameObject pf = FindPrefab(out string source, out bool isDummy);
         LastSource = source;
+        TargetType = isDummy ? "kukla" : "yedek-yakin";
         if (pf == null) { reason = "Kukla doğurulamadı: " + source; return null; }
         EnemyBase e = Object.Instantiate(pf, new Vector3(at.x, at.y, 0f), Quaternion.identity).GetComponent<EnemyBase>();
         if (e == null) { reason = "Prefab'da EnemyBase yok: " + pf.name; return null; }

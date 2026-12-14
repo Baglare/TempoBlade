@@ -23,7 +23,7 @@ public static class DikilitasKitDef
             abilityDescription = "Kısa bir hazırlıktan sonra önündeki geniş yayı yarar. Hazırlıkta Dash atar ya da hasar alırsan yarık düşer. Bekleyen hükmü yutarak daha sert iner.",
             abilityCooldown = 14f,
             mythicName = "Boyun Eğmez",
-            mythicDescription = "Art arda kazanılan Clash'ler (aralarında en çok 6 sn) zincir kurar. Zincir 2 ve üstündeyken hüküm daha güçlüdür ve bir ıskayı bir kez affeder. Clash kaybedersen ya da hasar alırsan zincir kopar.",
+            mythicDescription = "Art arda kazanılan Clash'ler (aralarında en çok 6 sn) zincir kurar. Zincir 2 ve üstündeyken hüküm daha güçlüdür ve saldırılarının toparlanması kısalır. Clash kaybedersen ya da hasar alırsan zincir kopar.",
             oaths = new[]
             {
                 new KitOathDef(OathParry, "Göğüs Geren", SkillTreeIds.Parry,
@@ -59,6 +59,7 @@ public static class DikilitasKitDef
         d.Param("mythic_chain", 2f, "Boyun Egmez icin gereken ardisik kazanilan Clash sayisi. Clash nadir oldugu icin 2. Ilk deger.");
         d.Param("mythic_chain_window", 6f, "Iki Clash zaferi arasindaki en uzun sure (sn); asilirsa zincir kopar. Ilk deger.");
         d.Param("mythic_power", 1.3f, "Boyun Egmez acikken hukum gucu carpani. Ilk deger.");
+        d.Param("mythic_recovery_mult", 0.8f, "S11: Boyun Egmez acikken saldiri toparlanma carpani (1 = yok). 0,8: Dikilitas'ta sonraki saldiri 1,02 yerine ~0,90 sn'de yasal (~%12 hizli ritim), hafif silah seviyesine inmez. [0,5; 1] icine kirpilir; ACIK denge sayisi, olculecek.");
 
         // ── Yeminler ──
         d.Param("oath_parry_power", 1f, "Goguste Geren: Kusursuz Parry'nin kurdugu hukmun gucu (Clash zaferine esit; zincire girmez).");

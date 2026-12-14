@@ -35,6 +35,8 @@ public static class DevAttackRecorder
         public float clipSpeed = float.NaN, visualImpact = float.NaN;
         public bool clipSampled;
         public string kitAtStart = "";
+        /// <summary>Olcum hedefi turu (DevDummy.TargetType: "kukla" ya da "yedek-yakin" ayri seri) ve klip girdisinin geldigi set.</summary>
+        public string target = "", entrySet = "";
 
         /// <summary>Gorsel darbe - ilk mekanik temas (sn); olculemediyse NaN.</summary>
         public float Deviation => visualImpact - firstHitAt;
@@ -45,8 +47,7 @@ public static class DevAttackRecorder
     private static PlayerCombat bound;
     private static int counter;
     private static bool factHooked;
-    private static Dictionary<AnimationClip, AttackAnimationEntry> entryOf;
-
+    
     public static IReadOnlyList<Rec> Records => recs;
     /// <summary>Nabiz Cakismasi olgulari (CombatFactKind.PulseOverlap) bu oturumda; cakisma hakki ozel oldugu icin yalniz olgular sayilir.</summary>
     public static int PulseOverlapCount { get; private set; }
@@ -59,7 +60,7 @@ public static class DevAttackRecorder
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
-        recs.Clear(); bound = null; counter = 0; factHooked = false; entryOf = null; Version = 0; Started = null;
+        recs.Clear(); bound = null; counter = 0; factHooked = false; Version = 0; Started = null;
         PulseOverlapCount = 0; LastPulseOverlapAt = float.NaN; LastPulseOverlapMagnitude = float.NaN;
     }
 
@@ -129,6 +130,7 @@ public static class DevAttackRecorder
         else { r.windup = r.active = r.recovery = float.NaN; r.laneOpen = false; }
         WeaponKitController kit = DevPlayer.Kit;
         r.kitAtStart = kit != null ? kit.StatusLine : "";
+        r.target = DevDummy.TargetType;
         if (recs.Count >= Capacity) recs.RemoveAt(0);
         recs.Add(r);
         Version++;
@@ -231,7 +233,7 @@ public static class DevAttackRecorder
             {
                 r.clip = clip.name;
                 r.clipSpeed = drv.clipPlayer.CurrentClipSpeed;
-                AttackAnimationEntry e = EntryOf(clip);
+                AttackAnimationEntry e = EntryOf(clip, r.weaponType, out r.entrySet);
                 if (e != null && r.clipSpeed > 0.01f)
                 {
                     r.visualImpact = clip.length * e.impactNormalized / r.clipSpeed;
@@ -254,37 +256,42 @@ public static class DevAttackRecorder
         }
     }
 
-    /// <summary>Klibin kutuphanedeki saldiri girdisi (ilk eslesen; K49 harness ile ayni secim).</summary>
-    public static AttackAnimationEntry EntryOf(AnimationClip clip)
+    /// <summary>
+    /// Klibin saldiri girdisi: HeroAnimatorDriver'in kullandigi setten (kutuphane -> silah turu seti, sonra varsayilan set ve
+    /// yedekleri). Editor ve build AYNI sirayi kullanir; proje taramasi (AssetDatabase) yalniz kutuphanede bulunmazsa son
+    /// care. (Eski surum editorde tum proje setlerinden "ilk eslesen"i aliyordu: ayni klip baska sette baska darbe noktasiyla
+    /// kayitliysa editor ve build ayni klip icin farkli gorsel darbe uretirdi.)
+    /// </summary>
+    public static AttackAnimationEntry EntryOf(AnimationClip clip, WeaponType weaponType, out string setName)
     {
+        setName = "";
         if (clip == null) return null;
-        if (entryOf == null)
+        var sets = new List<CombatAnimationSetSO>();
+        CombatAnimationLibrarySO lib = CombatAnimationLibrarySO.Instance;
+        if (lib != null)
         {
-            entryOf = new Dictionary<AnimationClip, AttackAnimationEntry>();
-            var sets = new List<CombatAnimationSetSO>();
-#if UNITY_EDITOR
-            // Editorde K49 harness ile ayni sira (proje varliklari once).
-            foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:CombatAnimationSetSO"))
-                sets.Add(UnityEditor.AssetDatabase.LoadAssetAtPath<CombatAnimationSetSO>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid)));
-#endif
-            CombatAnimationLibrarySO lib = CombatAnimationLibrarySO.Instance;
-            if (lib != null)
-            {
-                sets.Add(lib.defaultHeroSet);
-                foreach (WeaponAnimationBinding b in lib.heroSets) if (b != null) sets.Add(b.set);
-            }
-            for (int i = 0; i < sets.Count; i++)
-            {
-                CombatAnimationSetSO s = sets[i];
-                if (s == null) continue;
-                if (s.fallback != null && !sets.Contains(s.fallback)) sets.Add(s.fallback);
-                if (s.attacks == null) continue;
-                foreach (AttackAnimationEntry e in s.attacks)
-                    if (e != null && e.clip != null && !entryOf.ContainsKey(e.clip)) entryOf[e.clip] = e;
-            }
+            sets.Add(lib.HeroSet(weaponType));
+            sets.Add(lib.defaultHeroSet);
+            foreach (WeaponAnimationBinding b in lib.heroSets) if (b != null) sets.Add(b.set);
         }
-        return entryOf.TryGetValue(clip, out AttackAnimationEntry found) ? found : null;
+#if UNITY_EDITOR
+        foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:CombatAnimationSetSO"))
+            sets.Add(UnityEditor.AssetDatabase.LoadAssetAtPath<CombatAnimationSetSO>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid)));
+#endif
+        for (int i = 0; i < sets.Count; i++)
+        {
+            CombatAnimationSetSO s = sets[i];
+            if (s == null) continue;
+            if (s.fallback != null && !sets.Contains(s.fallback)) sets.Add(s.fallback);
+            if (s.attacks == null) continue;
+            foreach (AttackAnimationEntry e in s.attacks)
+                if (e != null && e.clip == clip) { setName = s.name; return e; }
+        }
+        return null;
     }
+
+    /// <summary>Geri uyumluluk: silah turu bilinmeden (Asset Lab).</summary>
+    public static AttackAnimationEntry EntryOf(AnimationClip clip) => EntryOf(clip, WeaponType.Unknown, out _);
 
     public static string Ms(float seconds) => float.IsNaN(seconds) ? "—" : Mathf.RoundToInt(seconds * 1000f).ToString();
 }

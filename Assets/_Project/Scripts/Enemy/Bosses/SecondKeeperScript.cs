@@ -151,6 +151,38 @@ public sealed class SecondKeeperScript : BossScript
         return 0.5f + r / Mathf.Max(1f, speed) + FrozenFieldRules.FreezeSeconds + 0.8f;
     }
 
+    /// <summary>
+    /// M/K (M05): durus noktasi sabit engelin (yarik, dekor) icinde olamaz. Room_Boss_Ilk'te (oda_meydan_kirik) alan merkezi
+    /// (0,0) kati yarik cokgeninin icindeydi: Bekci PlaceAt ile yarigin icine kaydiriliyor, fizik govdeyi bir kenara itiyordu
+    /// (halka merkezi ile govde ayrisiyor, oyuncu Bekci'ye ulasamiyordu). Engelliyse en yakin acik nokta; once oraya yolu acik
+    /// olan (kayis yarigin ustunden gecmesin), yoksa yalniz acik; hic yoksa yerinde kalir.
+    /// </summary>
+    private Vector2 SolidStand(Vector2 stand, Vector2 from)
+    {
+        Transform self = transform;
+        if (EnemyLineOfSightUtility.IsClearOfFixedObstacles(stand, StandClearance, self)) return stand;
+        Rect b = BossArena.Bounds;
+        bool InBounds(float x, float y) => x > b.xMin + 1.2f && x < b.xMax - 1.2f && y > b.yMin + 1.2f && y < b.yMax - 1.2f;
+        bool Clear(float x, float y) => InBounds(x, y) && EnemyLineOfSightUtility.IsClearOfFixedObstacles(new Vector2(x, y), StandClearance, self);
+        // StandPoint'in kurali korunur: halka oyuncunun iceresinde kalsin diye oyuncudan en az CenterStandOff x 0,7 uzakta.
+        Transform p = Boss.Player;
+        float minToPlayer = FrozenFieldRules.CenterStandOff * 0.7f;
+        bool Far(float x, float y) => p == null || Vector2.Distance(new Vector2(x, y), p.position) >= minToPlayer;
+        if (CircleSpotRules.Nearest(stand.x, stand.y, StandSearch, stand.x, stand.y, false, 24,
+                (x, y) => Far(x, y) && Clear(x, y) && EnemyLineOfSightUtility.HasClearBodyPath(from, new Vector2(x, y), 0.5f, self), out float sx, out float sy)
+            || CircleSpotRules.Nearest(stand.x, stand.y, StandSearch, stand.x, stand.y, false, 24, (x, y) => Far(x, y) && Clear(x, y), out sx, out sy)
+            || CircleSpotRules.Nearest(stand.x, stand.y, StandSearch, stand.x, stand.y, false, 24, Clear, out sx, out sy))
+        {
+            StandMoved++;
+            return new Vector2(sx, sy);
+        }
+        return from;
+    }
+
+    private const float StandClearance = 0.6f, StandSearch = 6f;
+    /// <summary>Olcum (MKDusman): durus noktasi engelden kaydirildi.</summary>
+    public int StandMoved { get; private set; }
+
     private IEnumerator FrozenField()
     {
         FieldsPlayed++;
@@ -159,6 +191,7 @@ public sealed class SecondKeeperScript : BossScript
         Transform player = Boss.Player;
         Vector2 from = transform.position;
         Vector2 stand = FrozenFieldRules.StandPoint(BossArena.Bounds.center, player != null ? (Vector2)player.position : from, BossArena.Bounds);
+        stand = SolidStand(stand, from);
         for (float e = 0f; e < 0.5f; e += Time.deltaTime)
         {
             if (Boss == null || Boss.IsDead) yield break;
@@ -171,7 +204,7 @@ public sealed class SecondKeeperScript : BossScript
         Vector2 c = transform.position;
         Vector2 toPlayer = player != null ? (Vector2)player.position - c : Vector2.right * 6f;
         int playerHour = FrozenFieldRules.HourOf(Mathf.Atan2(toPlayer.y, toPlayer.x) * Mathf.Rad2Deg);
-        int[] gaps = FrozenFieldRules.GapHours(playerHour, Random.Range(0, 1000));
+        int[] gaps = FrozenFieldRules.GapHours(playerHour, Mathf.Min(999, (int)(Boss.ScriptRoll01() * 1000f))) /* M/K: tohumlu */;
         FieldGaps = gaps;
         FieldPlayerHour = playerHour;
 

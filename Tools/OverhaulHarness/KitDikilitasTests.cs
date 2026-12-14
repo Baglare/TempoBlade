@@ -26,7 +26,7 @@ public static partial class Program
         {
             "hukum_window", "hukum_damage", "hukum_overwhelm_power", "hukum_bound_max", "hukum_max_targets", "ses_min_tier",
             "ses_stability", "ses_heavy_mult", "gok_windup", "gok_range", "gok_arc", "gok_damage", "gok_max_targets",
-            "gok_verdict_mult", "mythic_chain", "mythic_chain_window", "mythic_power", "oath_parry_power", "oath_hukumdar_tier",
+            "gok_verdict_mult", "mythic_chain", "mythic_chain_window", "mythic_power", "mythic_recovery_mult", "oath_parry_power", "oath_hukumdar_tier",
             "oath_hukumdar_share", "oath_hukumdar_length", "oath_hukumdar_width", "oath_hukumdar_max", "oath_ferman_power"
         };
         foreach (string k in keys) Check("Dikilitas: parametre tanimli " + k, d.Has(k));
@@ -51,15 +51,15 @@ public static partial class Program
         Check("Hukum: sonraki saldiri (6) tasir", v.OnAttackStarted(6, 10.5f) && v.BoundAttackId == 6 && v.AppliesTo(6));
         Check("Hukum: bagliyken baska saldiri tasimaz", !v.OnAttackStarted(7, 10.6f) && v.BoundAttackId == 6);
         Check("Hukum: baska saldiriya uygulanmaz", !v.AppliesTo(7));
-        Eq("Hukum: isabetle harcanir", DikilitasVerdictSwing.Consumed, v.OnSwingFinished(6, true, false, 11f, 2.5f));
+        Eq("Hukum: isabetle harcanir", DikilitasVerdictSwing.Consumed, v.OnSwingFinished(6, true));
         Check("Hukum: harcandiktan sonra yok", !v.Armed && !v.AppliesTo(6));
 
         // ── Hukum: iska yanar (agir taahhut bedeli) ──
         v.Arm(1, 1f, 0f, 2.5f);
         v.OnAttackStarted(2, 0.5f);
-        Eq("Hukum: iska hukmu yakar", DikilitasVerdictSwing.Lost, v.OnSwingFinished(2, false, false, 1f, 2.5f));
+        Eq("Hukum: iska hukmu yakar", DikilitasVerdictSwing.Lost, v.OnSwingFinished(2, false));
         Check("Hukum: yanan hukum sonraki saldiriya gecmez", !v.Armed && !v.OnAttackStarted(3, 1.1f));
-        Eq("Hukum: ilgisiz savurus etkisiz", DikilitasVerdictSwing.None, v.OnSwingFinished(9, false, true, 1f, 2.5f));
+        Eq("Hukum: ilgisiz savurus etkisiz", DikilitasVerdictSwing.None, v.OnSwingFinished(9, false));
 
         // ── Hukum: pencere ──
         v.Arm(1, 1f, 0f, 2.5f);
@@ -81,19 +81,23 @@ public static partial class Program
         Check("Offer: bagli hukum ayni saldirinin olgusuyla silinmez", !v.Offer(4, 2f, 0.6f, 2.5f) && v.BoundAttackId == 4);
         Check("Offer: sifir guc teklif edilmez", !new DikilitasVerdict().Offer(1, 0f, 0f, 1f));
 
-        // ── Boyun Egmez: iska bir kez affedilir ──
+        // ── S11 Boyun Egmez: iska artik affedilmez; avantaj toparlanmada ──
         v.Clear();
         v.Arm(1, 1f, 0f, 2.5f);
         v.OnAttackStarted(2, 0.5f);
-        Eq("Boyun Egmez: ilk iska affedilir", DikilitasVerdictSwing.Spared, v.OnSwingFinished(2, false, true, 1f, 2.5f));
-        Check("Boyun Egmez: affedilen hukum sonraki saldiriya kalir", v.Armed && !v.Bound && v.OnAttackStarted(3, 1.2f));
-        Eq("Boyun Egmez: ikinci iska affedilmez (sonsuz toparlanma yok)", DikilitasVerdictSwing.Lost, v.OnSwingFinished(3, false, true, 1.5f, 2.5f));
+        Eq("S11: Boyun Egmez iskayi affetmez (hukum yanar)", DikilitasVerdictSwing.Lost, v.OnSwingFinished(2, false));
+        Check("S11: yanan hukum sonraki saldiriya kalmaz", !v.Armed && !v.OnAttackStarted(3, 1.2f));
         v.Arm(1, 1f, 0f, 2.5f);
-        v.OnAttackStarted(2, 0.5f);
-        v.OnSwingFinished(2, false, true, 1f, 2.5f);
-        Check("Boyun Egmez: affetme penceresi yeniler", Math.Abs(v.ExpireAt - 3.5f) < 1e-4f);
-        Check("Boyun Egmez: aktif yetenege harcanir (Take)", Math.Abs(v.Take() - 1f) < 1e-4f && !v.Armed);
-        Check("Boyun Egmez: bos hukum Take 0", Math.Abs(v.Take()) < 1e-6f);
+        Check("Hukum: aktif yetenege harcanir (Take)", Math.Abs(v.Take() - 1f) < 1e-4f && !v.Armed);
+        Check("Hukum: bos hukum Take 0", Math.Abs(v.Take()) < 1e-6f);
+        float rm = d.Require("mythic_recovery_mult");
+        Check("S11: toparlanma avantaji gercek ama olculu (0,5 < carpan < 1)", rm > 0.5f && rm < 1f, "carpan=" + rm);
+        NearEq("S11: zincir kapaliyken toparlanma degismez", 1f, DikilitasRules.RecoveryMultiplier(false, rm));
+        NearEq("S11: zincir acikken toparlanma carpani", rm, DikilitasRules.RecoveryMultiplier(true, rm));
+        NearEq("S11: carpan yariyi asamaz", 0.5f, DikilitasRules.RecoveryMultiplier(true, 0.1f));
+        NearEq("S11: carpan yavaslatamaz", 1f, DikilitasRules.RecoveryMultiplier(true, 1.4f));
+        Check("S11: metin toparlanmayi soyler, iska affetmeyi soylemez",
+            d.mythicDescription.Contains("toparlanma") && !d.mythicDescription.Contains("affeder"));
 
         // ── Clash zinciri ──
         var c = new DikilitasClashChain();

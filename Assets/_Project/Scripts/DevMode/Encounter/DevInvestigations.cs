@@ -21,44 +21,65 @@ public static class DevInvestigations
             id = "M03-tuzakci",
             title = "M03 · Tuzakçı kendi tuzağında takılıyor",
             what = "Room_01 (tuzakçılı gerçek oda) tohum 303 ile kurulur; tuzakçılar 0,2 sn'de bir izlenir: 2 sn pencerede yol / net yer değiştirme, hedef ve tuzak konumları. Tuzakçı 6 sn'de doğmazsa oyuncunun yanına doğurulur.",
-            run = Trapper.Run,
-            status = Trapper.Status
+            run = () => { DevCharacterOps.SetEnemyScenarioPlayer(true); return Trapper.Run(); },
+            status = () => Trapper.Status() + PlayerLine()
         });
         DevScenarios.Register(new DevScenarios.Scenario
         {
             id = "K13-sovalye",
             title = "K13 · Şövalye boss'u vuramıyor",
             what = "Room_Boss_Sovalye tohum 1313 ile kurulur; ilk dalga ödülsüz kaldırılır. Boss'un başlattığı / taahhüt ettiği hamleler, tehdit defteri sonuçları (isabet, savunma, kimseye değmedi), taahhütteki mesafe / erişim ve StrikeFairness ertelemeleri sayılır.",
-            run = Knight.Run,
-            status = Knight.Status
+            run = () => { DevCharacterOps.SetEnemyScenarioPlayer(true); return Knight.Run(); },
+            status = () => Knight.Status() + PlayerLine()
         });
         DevScenarios.Register(new DevScenarios.Scenario
         {
             id = "K13-heroine",
             title = "K13 · Heroine saldırı başlatmıyor",
             what = "Room_Boss_Heroine tohum 1314 ile kurulur; ilk dalga ödülsüz kaldırılır. Boss serbestken her örnek bir nedene ayrılır (senaryolu ara, Pencere/zincir, karar gecikmesi, hamleler beklemede, menzilde hamle yok, adalet çizelgesi, bilinmeyen) ve hazırlık başlangıçları sayılır.",
-            run = Heroine.Run,
-            status = Heroine.Status
+            run = () => { DevCharacterOps.SetEnemyScenarioPlayer(true); return Heroine.Run(); },
+            status = () => Heroine.Status() + PlayerLine()
         });
         DevScenarios.Register(new DevScenarios.Scenario
         {
             id = "M19-elyra-bicak",
             title = "M19 · Elyra'nın bıçağı",
             what = "Gameplay odası yoksa Room_01 tohum 1319 ile kurulur. Elyra doğrudan sahaya çıkarılır (kapı çağrısı kullanılmaz), yanına bir hedef doğurulur. Bırakılan bıçak, isabet (hasar olayı, kaynak Elyra) ve ölümlerin KillOwnership sahibi sayılır.",
-            run = Elyra.Run,
-            status = Elyra.Status
+            run = () => { DevCharacterOps.SetEnemyScenarioPlayer(true); return Elyra.Run(); },
+            status = () => Elyra.Status() + PlayerLine()
         });
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { Trapper.Active = false; Knight.Active = false; Heroine.Active = false; Elyra.Active = false; }
 
+    /// <summary>Durum satirina: olcum dokunulur oyuncuyla mi yapildi (dokunulmaz oyuncuda mermi / vurus isler).</summary>
+    private static string PlayerLine() => "\n[oyuncu dokunulmaz: " + (DevCharacterOps.Invulnerable ? "evet" : "hayır") + (DevCharacterOps.KeepHealthy ? "; can her karede doldurulur" : "") + "]";
+
+    /// <summary>Calisan olcumleri durdurur ve abonelikleri birakir (senaryo yalitimi; durum satirlari son degerleriyle kalir).</summary>
+    public static void StopAll()
+    {
+        Trapper.Stop(); Knight.Stop(); Heroine.Stop(); Elyra.Stop();
+    }
+
+    // ---- M03 taramasi (DevScenarioApi.TrapperSweep) icin giris noktalari
+    internal static bool TrapperStart(RoomSO room, int seed, out string why) => Trapper.Start(room, seed, out why);
+    internal static bool TrapperRoomReady => Ready;
+    internal static void TrapperSnapshot(ref DevTrapperSweepResult r) => Trapper.Snapshot(ref r);
+    internal static void TrapperTick() => Trapper.TickExternal();
+    internal static bool TrapperHasLiving() => Trapper.HasLiving();
+    internal static int TrapperMaxSamples() => Trapper.MaxSamples();
+    internal static int TrapperClearOthers() => Trapper.ClearOthers();
+    internal static bool TrapperForceIfNone() => Trapper.ForceIfNone();
+    internal static string TrapperDiag() => Trapper.Diag();
+
     /// <summary>
     /// Senaryonun sabit tohumu. Yalniz ayni oda bilerek baska bir tohumla kurulmussa (kullanicinin igneledigi) o korunur;
     /// baska bir senaryonun / odanin tohumu devralinmaz, yoksa sonuc senaryolarin calistirilma sirasina bagli olurdu.
     /// </summary>
     private static int? SeedOr(int fallback, string roomName)
-        => DevEncounter.Current != null && DevEncounter.Current.seed.HasValue && DevEncounter.Current.room != null
+        => DevScenarioOverrides.Seed.HasValue ? DevScenarioOverrides.Seed
+           : DevEncounter.Current != null && DevEncounter.Current.seed.HasValue && DevEncounter.Current.room != null
            && DevEncounter.Current.room.name == roomName ? DevEncounter.Current.seed : fallback;
 
     private static bool Ready => !DevEncounter.Busy && DevEncounter.InGameplayRoom && RoomManager.Instance.isRoomActive;
@@ -79,12 +100,22 @@ public static class DevInvestigations
             public bool hasGoal;
             public bool inEpisode;
             public int samples, goalChanges, trapsSeen;
+            public int stuckSamples, run, maxRun, idleIntent;
+            public string name = "";
+            public Vector2 lastPos;
+            public float born;
+            public bool deathLogged;
+            public Vector2 prev;
+            public bool hasPrev;
         }
 
         private static bool active;
         public static bool Active { set => active = value; }
         private static float startedAt, nextSample;
-        private static bool spawnedExtra;
+        private static bool spawnedExtra, forcedSpawn;
+        private static int respawns;
+        private static float lastDeathAt = -1f;
+        private static string deathNote = "";
         private static readonly List<Track> tracks = new List<Track>();
         private static int episodes, oscillations, still, nearTrap;
         private static string last = "";
@@ -92,11 +123,94 @@ public static class DevInvestigations
 
         public static string Run()
         {
-            RoomSO room = DevCatalog.FindRoom("Room_01");
-            if (room == null) return "Ölçülemedi: Room_01 katalogda yok.";
-            if (!DevEncounter.StartRoom(room, SeedOr(303, "Room_01"), 0, out string why)) return why;
+            string roomName = string.IsNullOrEmpty(DevScenarioOverrides.Room) ? "Room_01" : DevScenarioOverrides.Room;
+            RoomSO room = DevCatalog.FindRoom(roomName);
+            if (room == null) return "Ölçülemedi: " + roomName + " katalogda yok.";
+            int seed = SeedOr(303, roomName) ?? 303;
+            if (!Start(room, seed, out string why)) return why;
+            return roomName + " kuruluyor (tohum " + seed + "); tuzakçılar izleniyor.";
+        }
+
+        public static bool Start(RoomSO room, int seed, out string why)
+        {
+            if (!DevEncounter.StartRoom(room, seed, 0, out why)) return false;
             Begin();
-            return "Room_01 kuruluyor (tohum " + SeedOr(303, "Room_01") + "); tuzakçılar izleniyor.";
+            return true;
+        }
+
+        public static void Stop()
+        {
+            active = false;
+            DevEncounter.Runner.Ticked -= Tick;
+            EnemyBase.OnAnyDamageResolved -= OnTrapperDamage;
+        }
+
+        /// <summary>Tuzakcinin olumunu kimin / neyin yaptigi (olum nedeni iz surme).</summary>
+        private static void OnTrapperDamage(EnemyBase e, EnemyDamageResult r)
+        {
+            if (!active || !(e is EnemyTrapper) || !r.killed) return;
+            GameObject inst = r.payload.instigator;
+            deathNote = "öldüren: " + (inst != null ? inst.name : "sahipsiz") + ", sahip " + KillOwnership.OwnerOf(r.payload) + ", hasar " + r.appliedHealthDamage.ToString("0");
+        }
+
+        /// <summary>Sweep her karede de cagirir (Runner aboneligi dusse bile izleme surer; ornekleme araligi nextSample ile sinirli).</summary>
+        public static void TickExternal() { if (active) Tick(); }
+
+        /// <summary>Sahnede tuzakci yoksa oyuncunun yanina bir tane doguran (ZORLANMIS doğum; forcedSpawn isaretlenir). true = dogurdu.</summary>
+        public static bool ForceIfNone()
+        {
+            if (!active || spawnedExtra || !Ready) return false;
+            if (Object.FindObjectsByType<EnemyTrapper>(FindObjectsSortMode.None).Length > 0) return false;
+            spawnedExtra = true; forcedSpawn = true;
+            EnemyBase eb = DevEncounter.SpawnByName("Enemy_Trapper", null);
+            Log("M03", eb != null ? "odada doğal tuzakçı yok; oyuncunun yanına doğuruldu (ZORLANMIŞ doğum)" : "tuzakçı doğurulamadı: " + DevEncounter.LastResult);
+            return eb != null;
+        }
+
+        public static bool HasLiving() => tracks.Exists(t => t.e != null && !t.e.IsDying);
+
+        public static int MaxSamples()
+        {
+            int m = 0;
+            foreach (Track t in tracks) m = Mathf.Max(m, t.samples);
+            return m;
+        }
+
+        /// <summary>Tuzakci disindaki dusmanlari odulsuz kaldirir (dalga bekcisi ilerler: sonraki dalga, varsa dogal tuzakci gelir).</summary>
+        public static int ClearOthers()
+        {
+            int removed = 0;
+            foreach (EnemyBase e in new List<EnemyBase>(EnemyBase.ActiveEnemies))
+                if (e != null && !(e is EnemyTrapper) && !(e is EnemyBoss) && !e.IsDying && DevEncounter.Remove(e, out _)) removed++;
+            return removed;
+        }
+
+        public static string Diag()
+            => "aktif=" + active + ", hazır=" + Ready + ", izlenen=" + tracks.Count + ", sahnedeTuzakçı=" + Object.FindObjectsByType<EnemyTrapper>(FindObjectsSortMode.None).Length
+               + ", başlangıç=" + (startedAt < 0f ? "yok" : (Time.time - startedAt).ToString("0.0") + " sn önce") + ", son sonuç=" + DevEncounter.LastResult;
+
+        /// <summary>Tuzakci olcumunun ozeti (sweep sonucu): sayaclar ve her tuzakcinin son konum izi.</summary>
+        public static void Snapshot(ref DevTrapperSweepResult r)
+        {
+            r.trappers = tracks.Count;
+            r.alive = tracks.FindAll(t => t.e != null && !t.e.IsDying).Count;
+            r.episodes = episodes; r.oscillations = oscillations; r.still = still; r.nearOwnTrap = nearTrap;
+            r.forcedSpawn = forcedSpawn;
+            r.lastEpisode = last;
+            int stuck = 0, maxRun = 0, idle = 0, goals = 0, samples = 0;
+            var sb = new StringBuilder();
+            foreach (Track t in tracks)
+            {
+                stuck += t.stuckSamples; maxRun = Mathf.Max(maxRun, t.maxRun); idle += t.idleIntent; goals += t.goalChanges; samples += t.samples;
+                sb.Append(t.e != null ? DevEnemyProbe.Name(t.e) : t.name + " (yok, son " + t.lastPos.ToString("F1") + ")").Append(": ");
+                for (int i = Mathf.Max(0, t.pos.Count - 10); i < t.pos.Count; i++) sb.Append(t.pos[i].ToString("F1")).Append(' ');
+                sb.Append("| ");
+            }
+            r.stuckSeconds = stuck * SampleEvery; r.maxStuckRunSeconds = maxRun * SampleEvery; r.idleIntentSeconds = idle * SampleEvery;
+            r.goalChanges = goals; r.samples = samples;
+            if (sb.Length > 0) r.lastPositions = sb.ToString();
+            r.ready = tracks.Count > 0;
+            if (deathNote.Length > 0) r.note = ((r.note ?? "") + " | " + deathNote + (respawns > 0 ? " · yeniden doğum " + respawns : "")).Trim(' ', '|');
         }
 
         private static void Begin()
@@ -105,25 +219,50 @@ public static class DevInvestigations
             episodes = oscillations = still = nearTrap = 0;
             last = "";
             spawnedExtra = false;
+            forcedSpawn = false;
+            respawns = 0; lastDeathAt = -1f; deathNote = "";
+            EnemyBase.OnAnyDamageResolved -= OnTrapperDamage; EnemyBase.OnAnyDamageResolved += OnTrapperDamage;
             startedAt = -1f;
             active = true; DevEncounter.Runner.Ticked -= Tick; DevEncounter.Runner.Ticked += Tick; // alan yeniden yuklemesiz Play'de cift abone olmasin
         }
 
         private static void Tick()
         {
-            if (!Ready) return;
+            if (!active || !Ready) return;
             if (startedAt < 0f) startedAt = Time.time;
             foreach (EnemyTrapper t in Object.FindObjectsByType<EnemyTrapper>(FindObjectsSortMode.None))
             {
                 if (t == null || t.IsDying || tracks.Exists(x => x.e == t)) continue;
-                tracks.Add(new Track { e = t, id = DevEnemyProbe.Id(t) });
+                tracks.Add(new Track { e = t, id = DevEnemyProbe.Id(t), name = DevEnemyProbe.Name(t), lastPos = t.transform.position, born = Time.time });
                 Log("M03", "izlemeye alındı: " + DevEnemyProbe.Name(t) + " " + ((Vector2)t.transform.position).ToString("F1"));
             }
             if (tracks.Count == 0 && !spawnedExtra && Time.time - startedAt > 6f)
             {
                 spawnedExtra = true;
+                forcedSpawn = true;
                 EnemyBase eb = DevEncounter.SpawnByName("Enemy_Trapper", null);
                 Log("M03", eb != null ? "6 sn'de doğal tuzakçı doğmadı; oyuncunun yanına doğuruldu (ZORLANMIŞ doğum)" : "tuzakçı doğurulamadı: " + DevEncounter.LastResult);
+            }
+            // Izlenen tuzakci yok olduysa nedenini yaz (olum olgusu mu, sessiz yok edilme mi) ve gerekirse yenisini doguR (en cok 3).
+            foreach (Track tr in tracks)
+            {
+                if (tr.e != null && !tr.e.IsDying) { tr.lastPos = tr.e.transform.position; continue; }
+                if (tr.deathLogged) continue;
+                tr.deathLogged = true;
+                lastDeathAt = Time.time;
+                string how = tr.e == null ? "yok edildi (nesne silindi)" : "öldü (IsDying)";
+                string line = tr.name + " " + (Time.time - tr.born).ToString("0.0") + " sn sonra " + how + " @" + tr.lastPos.ToString("F1") + (deathNote.Length > 0 ? " · " + deathNote : " · ölüm olgusu/hasar kaydı yok");
+                deathNote = line;
+                Log("M03", "İZLENEN TUZAKÇI GİTTİ: " + line);
+            }
+            if (forcedSpawn && tracks.Count > 0 && respawns < 3 && lastDeathAt > 0f && Time.time - lastDeathAt > 0.5f
+                && tracks.TrueForAll(x => x.e == null || x.e.IsDying))
+            {
+                respawns++;
+                lastDeathAt = -1f;
+                Vector2 at;
+                EnemyBase eb = DevEncounter.NearPlayer(3f + respawns * 1.5f, out at) ? DevEncounter.SpawnByName("Enemy_Trapper", at) : null;
+                Log("M03", eb != null ? "tuzakçı yeniden doğuruldu (" + respawns + "/3, ZORLANMIŞ)" : "tuzakçı yeniden doğurulamadı: " + DevEncounter.LastResult);
             }
             if (Time.time < nextSample) return;
             nextSample = Time.time + SampleEvery;
@@ -137,6 +276,8 @@ public static class DevInvestigations
                 tr.hasGoal = hasGoal;
                 EnemyBrainState s = tr.e.BrainState;
                 bool wantsToMove = (s == EnemyBrainState.Observe || s == EnemyBrainState.Position) && hasGoal && Vector2.Distance(p, goal) > 0.5f;
+                if (tr.hasPrev && wantsToMove && Vector2.Distance(p, tr.prev) < 0.02f) tr.idleIntent++;
+                tr.prev = p; tr.hasPrev = true;
                 tr.pos.Add(p); tr.intent.Add(wantsToMove);
                 if (tr.pos.Count > n) { tr.pos.RemoveAt(0); tr.intent.RemoveAt(0); }
                 tr.samples++;
@@ -153,6 +294,7 @@ public static class DevInvestigations
                 for (int i = 1; i < tr.pos.Count; i++) path += Vector2.Distance(tr.pos[i - 1], tr.pos[i]);
                 float net = Vector2.Distance(tr.pos[0], tr.pos[tr.pos.Count - 1]);
                 bool stuck = allIntent && net < 0.3f;
+                if (stuck) { tr.stuckSamples++; tr.run++; if (tr.run > tr.maxRun) tr.maxRun = tr.run; } else tr.run = 0;
                 if (stuck && !tr.inEpisode)
                 {
                     tr.inEpisode = true;
@@ -210,6 +352,13 @@ public static class DevInvestigations
     {
         private static bool active;
         public static bool Active { set => active = value; }
+        /// <summary>Olcumu durdurur: abonelikler birakilir (aksi halde sonraki odalarda ClearToBoss butun dusmanlari silerdi).</summary>
+        public static void Stop()
+        {
+            active = false;
+            DevEncounter.Runner.Ticked -= Tick;
+            CombatCore.Facts.OnFact -= OnFact;
+        }
         private static EnemyBoss boss;
         private static bool bossSeen;
         private static EnemyBrainState lastState;
@@ -217,6 +366,9 @@ public static class DevInvestigations
         private static bool committedThisMove;
         private static int started, committed, cancelled, helpersRemoved;
         private static int hits, defended, expired, expiredOutOfReach, guarded;
+        // Oyuncuya gelen gercek hasar olgulari (mermiler dahil): sovalyenin yelpaze mermileri kendi turetilmis tehdidini tasir,
+        // CurrentThreatId yalniz yakin dovus hamlesini izler (MK 2026-12-14).
+        private static int factHits; private static float factDamage;
         private static float commitDistSum, commitReachSum;
         private static int fairEpisodes;
         private static float fairSeconds, fairSince = -1f;
@@ -231,15 +383,23 @@ public static class DevInvestigations
             if (room == null) return "Ölçülemedi: Room_Boss_Sovalye katalogda yok.";
             if (!DevEncounter.StartRoom(room, SeedOr(1313, "Room_Boss_Sovalye"), 0, out string why)) return why;
             boss = null; bossSeen = false; started = committed = cancelled = helpersRemoved = hits = defended = expired = expiredOutOfReach = guarded = fairEpisodes = 0;
-            commitDistSum = commitReachSum = fairSeconds = 0f; fairSince = -1f;
+            commitDistSum = commitReachSum = fairSeconds = 0f; fairSince = -1f; factHits = 0; factDamage = 0f;
+            CombatCore.Facts.OnFact -= OnFact; CombatCore.Facts.OnFact += OnFact;
             threatReach.Clear(); resolved.Clear(); perMove.Clear();
             active = true; DevEncounter.Runner.Ticked -= Tick; DevEncounter.Runner.Ticked += Tick; // alan yeniden yuklemesiz Play'de cift abone olmasin
             return "Room_Boss_Sovalye kuruluyor (tohum " + SeedOr(1313, "Room_Boss_Sovalye") + ").";
         }
 
+        private static void OnFact(CombatFact f)
+        {
+            if (!active || !bossSeen || boss == null || boss.IsDead) return;
+            if (f.kind != CombatFactKind.DamageTaken && f.kind != CombatFactKind.HeavyDamageTaken) return;
+            factHits++; factDamage += f.magnitude;
+        }
+
         private static void Tick()
         {
-            if (!Ready) return;
+            if (!active || !Ready) return;
             if (bossSeen && (boss == null || boss.IsDead)) return; // boss oldu: olcum dondu
             if (boss == null)
             {
@@ -310,7 +470,7 @@ public static class DevInvestigations
             var sb = new StringBuilder();
             sb.Append(boss == null || boss.IsDead ? "boss öldü (ölçüm durdu) · " : "").Append((Time.time - startedAt).ToString("0")).Append(" sn · başlayan ").Append(started)
               .Append(" · taahhüt ").Append(committed).Append(" · iptal ").Append(cancelled)
-              .Append(" · İSABET ").Append(hits).Append(" · savunulan ").Append(defended).Append(" · gard ").Append(guarded)
+              .Append(" · İSABET ").Append(hits).Append(" · oyuncuya hasar olgusu ").Append(factHits).Append(" (").Append(factDamage.ToString("0")).Append(", mermiler dahil)").Append(" · savunulan ").Append(defended).Append(" · gard ").Append(guarded)
               .Append(" · kimseye değmedi ").Append(expired).Append(" (taahhütte menzil dışı ").Append(expiredOutOfReach).Append(")")
               .Append(" · açık ").Append(threatReach.Count);
             if (committed > 0) sb.Append(" · ort. taahhüt mesafesi ").Append((commitDistSum / committed).ToString("0.00")).Append(" / erişim ").Append((commitReachSum / committed).ToString("0.00"));
@@ -332,6 +492,11 @@ public static class DevInvestigations
     {
         private static bool active;
         public static bool Active { set => active = value; }
+        public static void Stop()
+        {
+            active = false;
+            DevEncounter.Runner.Ticked -= Tick;
+        }
         private static EnemyBoss boss;
         private static bool bossSeen;
         private static float startedAt;
@@ -388,7 +553,7 @@ public static class DevInvestigations
 
         private static void Tick()
         {
-            if (!Ready) return;
+            if (!active || !Ready) return;
             if (bossSeen && boss == null) return; // boss oldu ve yok edildi: olcum dondu
             if (boss == null)
             {
@@ -458,25 +623,41 @@ public static class DevInvestigations
         private static float startedAt;
         private static string note = "";
 
+        private static int respawns;
+
+        public static void Stop()
+        {
+            active = false;
+            DevEncounter.Runner.Ticked -= Tick;
+            EnemyBase.OnAnyDamageResolved -= OnDamage;
+        }
+
+        /// <summary>
+        /// BAGIMSIZ: her calistirmada temiz bir oda kurulur (onceki oda / boss senaryosu ya da yeniden baslatma devralinmaz;
+        /// boss odasinda yeniden baslatmadan hemen sonra Elyra tutulamiyordu). Oda her seferinde ayni sabit tohumla yuklenir,
+        /// onceki olcum durumu sifirlanir.
+        /// </summary>
         public static string Run()
         {
-            bool needRoom = !DevEncounter.InGameplayRoom || !RoomManager.Instance.isRoomActive;
-            if (needRoom)
-            {
-                RoomSO room = DevCatalog.FindRoom("Room_01");
-                if (room == null) return "Ölçülemedi: Room_01 katalogda yok.";
-                if (!DevEncounter.StartRoom(room, SeedOr(1319, "Room_01"), 0, out string why)) return why;
-            }
-            agent = null; setupDone = false; targetSpawned = false; hits = kills = killedAfterElyraHit = 0; damage = 0f;
+            string roomName = string.IsNullOrEmpty(DevScenarioOverrides.Room) ? "Room_01" : DevScenarioOverrides.Room;
+            RoomSO room = DevCatalog.FindRoom(roomName);
+            if (room == null) return "Ölçülemedi: " + roomName + " katalogda yok.";
+            int seed = SeedOr(1319, roomName) ?? 1319;
+            Stop();
+            if (!DevEncounter.StartRoom(room, seed, 0, out string why)) return why;
+            agent = null; setupDone = false; targetSpawned = false; hits = kills = killedAfterElyraHit = 0; damage = 0f; respawns = 0;
+            knives0 = 0; indirect0 = 0; startedAt = 0f;
             killOwners.Clear(); hitByElyra.Clear(); note = "";
             EnemyBase.OnAnyDamageResolved -= OnDamage; EnemyBase.OnAnyDamageResolved += OnDamage;
             active = true; DevEncounter.Runner.Ticked -= Tick; DevEncounter.Runner.Ticked += Tick; // alan yeniden yuklemesiz Play'de cift abone olmasin
-            return needRoom ? "Room_01 kuruluyor (tohum " + SeedOr(1319, "Room_01") + "); Elyra oda hazır olunca çıkarılacak." : "Mevcut odada Elyra çıkarılıyor.";
+            return roomName + " kuruluyor (tohum " + seed + "); Elyra oda hazır olunca çıkarılacak.";
         }
 
         private static void Tick()
         {
-            if (!Ready) return;
+            if (!active || !Ready) return;
+            // Oda yeniden kurulurken (sahne degisimi) Elyra yok olursa: en cok iki kez yeniden cikar, sessizce kaybolmasin.
+            if (setupDone && agent == null && respawns < 2) { respawns++; setupDone = false; Log("M19", "Elyra sahadan düştü; yeniden çıkarılıyor (" + respawns + "/2)"); }
             if (!setupDone)
             {
                 setupDone = true;

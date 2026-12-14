@@ -20,7 +20,7 @@ public static class IkizKiymikKitDef
             sesName = "Takip",
             sesDescription = "T2 ve üstünde ikizlenen isabetten 0,18 sn sonra ikinci bıçak aynı düşmana iner: vuruş hasarının %35'i.",
             abilityName = "İkiz Geçiş",
-            abilityDescription = "Nişan yönünde 4 m içindeki en yakın düşmanın içinden geçip 1,2 m arkasına çıkarsın. Geçtiğin yoldaki düşmanlar iki kesik yer (her biri silah hasarının %60'ı; ikincisi 0,15 sn sonra, bu arada hasar alırsan düşer). Önünde düşman yoksa bekleme harcanmaz.",
+            abilityDescription = "Nişan yönünde 4 m içindeki en yakın düşmanın içinden geçip 1,2 m arkasına çıkarsın; yalnız geçiş sırasında (0,12 sn) dokunulmazsın. Geçtiğin yoldaki düşmanlar iki kesik yer (her biri silah hasarının %60'ı; ikincisi 0,15 sn sonra, bu arada hasar alırsan düşer). Önünde düşman yoksa bekleme harcanmaz.",
             abilityCooldown = 12f,
             mythicName = "Kesintisiz Kıymık",
             mythicDescription = "Arası 3 sn'yi geçmeyen 2 kaçınma-isabet çifti Açlığı açar: her gerçek kaçınma iki isabeti ikizler. Hasar alırsan, Dash'in isabetsiz kalırsa ya da 3 sn yeni çift kurmazsan yalnız bu güç kapanır.",
@@ -50,6 +50,7 @@ public static class IkizKiymikKitDef
          .Param("ability_behind", 1.2f, "Hedefin arkasina cikis mesafesi (m); duvara carparsa kisalir.")
          .Param("ability_line_half_width", 0.6f, "Gecis yolundaki kesigin yari genisligi (m): yol uzerindeki dusmanlar.")
          .Param("ability_damage", 0.6f, "Kesik basina silah hasari orani. Yetim Celik Kanon tekrari 0,6; iki kesik toplam 1,2.")
+         .Param("ability_travel_time", 0.12f, "S13/S19: gecis suresi (sn); dokunulmazlik YALNIZ bu surede, kesikler varista. Dash hareketi (~0,14-0,18 sn) altinda: gorunur gecis, uzun koruma degil. ACIK denge sayisi.")
          .Param("ability_second_delay", 0.15f, "Ikinci kesigin gecikmesi; bu arada hasar alinirsa duser (taahhut riski).")
          // Aclik: Kesintisiz Kiymik
          .Param("mythic_pairs", 2f, "Aclik icin art arda kacinma-isabet cifti: iki basarili okuma.")

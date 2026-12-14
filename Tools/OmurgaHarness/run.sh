@@ -11,7 +11,7 @@ DN="$U/DotNetSdk"
 DOTNET="$DN/dotnet.exe"
 CSC="$DN/sdk/8.0.318/Roslyn/bincore/csc.dll"
 REF="$DN/packs/Microsoft.NETCore.App.Ref/8.0.21/ref/net8.0"
-OUT="$HERE/out"
+OUT="$HERE/${HARNESS_OUT:-out}"  # paralel kosu: HARNESS_OUT=out-ad (yalniz klasor adi; kok yolu buna gore cozulur)
 mkdir -p "$OUT"
 
 # Gercek kaynak dosyalar (kopyalanmaz, yoluyla derlenir)
@@ -90,6 +90,7 @@ SRC=(
   "ScriptableObjects_Data/WeaponKeyResolver.cs"
   "Managers/Save/WeaponKeyMigration.cs"
   "Iliski/ElyraMahalleRules.cs"
+  "Iliski/CompanionPositioning.cs"
   "DevMode/Rules/DevModeRules.cs"
   "DevMode/Progression/DevProgressionRules.cs"
 )
@@ -138,6 +139,7 @@ RSP="$OUT/build.rsp"
   echo "\"$HERE/KararK35Tests.cs\""
   echo "\"$HERE/DevModeTests.cs\""
   echo "\"$HERE/DevModeIlerlemeTests.cs\""
+  echo "\"$HERE/MKYoldasKonumTests.cs\""
 } > "$RSP"
 "$DOTNET" exec "$CSC" "@$RSP"
 

@@ -25,6 +25,8 @@ public sealed class IkizKiymikKit : WeaponKitBehaviour
     public int SplashCount { get; private set; }
     public float LastSplashDamage { get; private set; }
     public int LastAbilityVictims { get; private set; }
+    /// <summary>Son Ikiz Gecis yolculuk suresi (sn; test/olcum).</summary>
+    public float LastAbilityTravel { get; private set; }
     public int AbilitySecondCuts { get; private set; }
 
     /// <summary>Test: gercek isabet yolunu verilen saldiri kokuyle calistirir (HandleAttackHit ile ayni kod).</summary>
@@ -63,6 +65,8 @@ public sealed class IkizKiymikKit : WeaponKitBehaviour
             case CombatFactKind.LastMomentDodge:
                 // Gercek tehdit: olgu bir tehdide ya da dusmana bagli (bos Dash olgu uretmez).
                 if (fact.threatId == 0 && fact.enemyId == 0) return;
+                // S19: Ikiz Gecis'in kendi dokunulmazligi "kacinma" sayilmaz (yetenek kendi Kiymik hakkini beslemez).
+                if (movement != null && movement.IsRelocating) return;
                 if (!Once(fact.rootId, "dodge")) return;
                 bool longStep = OathIs(IkizKiymikKitDef.OathDash);
                 rules.OnRealDodge(Time.time, fact.kind == CombatFactKind.LastMomentDodge,
@@ -165,24 +169,34 @@ public sealed class IkizKiymikKit : WeaponKitBehaviour
         if (!victims.Contains(target)) victims.Add(target);
         var struck = new List<EnemyBase>(victims);
 
-        Relocate(end);
-        float damage = BaseHit * P("ability_damage");
-        int hit = 0;
-        for (int i = 0; i < struck.Count; i++) if (Hurt(struck[i], damage)) hit++;
-        LastAbilityVictims = hit;
-        KitArcFlash.Spawn(fxRoot, origin, dir, offset.magnitude, 2f, KitFx.Cyan, 0.25f, 0.9f);
+        // S13/S19: gercek yer degistirme (ability_travel_time); dokunulmazlik yalniz bu hareket suresince (PlayerController).
+        // Kesikler varista iner; duvar siniri yukarida (ClampToWalls) korunur.
+        float travel = Mathf.Max(0f, P("ability_travel_time"));
+        LastAbilityTravel = travel;
+        LastAbilityVictims = 0;
+        if (movement != null) movement.BeginRelocation(end, travel);
+        else Relocate(end);
+        KitArcFlash.Spawn(fxRoot, origin, dir, offset.magnitude, 2f, KitFx.Cyan, Mathf.Max(0.25f, travel), 0.9f);
         Say("İKİZ GEÇİŞ", KitFx.Cyan);
         KitFx.PlayNote(12, 0.3f);
 
-        // Ikinci kesik: ayni yol geri; bu arada hasar alinirsa duser.
-        Schedule(P("ability_second_delay"), () =>
+        float damage = BaseHit * P("ability_damage");
+        Schedule(travel, () =>
         {
-            int n = 0;
-            for (int i = 0; i < struck.Count; i++) if (struck[i] != null && Hurt(struck[i], damage)) n++;
-            if (n > 0) AbilitySecondCuts++;
-            KitArcFlash.Spawn(fxRoot, end, -dir, offset.magnitude, 2f, KitFx.Violet, 0.25f, 0.9f);
-            KitFx.PlayNote(17, 0.3f);
-        }, false, true);
+            int hit = 0;
+            for (int i = 0; i < struck.Count; i++) if (struck[i] != null && Hurt(struck[i], damage)) hit++;
+            LastAbilityVictims = hit;
+
+            // Ikinci kesik: ayni yol geri; bu arada hasar alinirsa duser (varistan sonra dokunulmazlik yok).
+            Schedule(P("ability_second_delay"), () =>
+            {
+                int n = 0;
+                for (int i = 0; i < struck.Count; i++) if (struck[i] != null && Hurt(struck[i], damage)) n++;
+                if (n > 0) AbilitySecondCuts++;
+                KitArcFlash.Spawn(fxRoot, end, -dir, offset.magnitude, 2f, KitFx.Violet, 0.25f, 0.9f);
+                KitFx.PlayNote(17, 0.3f);
+            }, false, true);
+        });
         return true;
     }
 

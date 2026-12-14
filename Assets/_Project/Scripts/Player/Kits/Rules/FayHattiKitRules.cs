@@ -5,7 +5,8 @@ using System;
 /// gercek isabetlerle baski biriktirdigi TEK rakip. Kurallar:
 ///  - Baski saldiri basina en cok bir kez artar (ayni saldirinin sonraki vuruslari ve MultiHit tikleri sayilmaz).
 ///  - Uzun ara (pencere) baskiyi siler; iska ve fay hedefini vurmayan saldiri faya son verir (cagiran karar verir).
-///  - Baski ust siniri vardir; Ses'in "agir vurus hazirligi" yalniz kurulan saldiridan SONRAKI bir saldiriyla harcanir.
+///  - Baski ust siniri vardir. Ses (S12): T2+ ve baski esikteyken fay hedefine inen HER uygun agir isabet artci dogurur
+///    (eski tek seferlik "hazirla / sonraki agir isabette harca" kurali kaldirildi; bkz. ArtciTriggers).
 /// </summary>
 public sealed class FayHattiFault
 {
@@ -20,15 +21,12 @@ public sealed class FayHattiFault
     }
 
     private int lastAttackId = int.MinValue;
-    private int armAttackId = int.MinValue;
 
     /// <summary>Fay hedefinin kimligi (0 = fay yok).</summary>
     public int TargetId { get; private set; }
     public int Pressure { get; private set; }
     /// <summary>Baskinin son arttigi an.</summary>
     public float LastTime { get; private set; }
-    /// <summary>Ses: bir sonraki agir isabet icin hazirlik.</summary>
-    public bool HeavyArmed { get; private set; }
     /// <summary>Fay hedefini bu saldiri vurdu mu (saldiri kimligi bazinda).</summary>
     public bool HitThisAttack(int attackId) { return TargetId != 0 && lastAttackId == attackId; }
 
@@ -37,9 +35,7 @@ public sealed class FayHattiFault
         TargetId = 0;
         Pressure = 0;
         LastTime = 0f;
-        HeavyArmed = false;
         lastAttackId = int.MinValue;
-        armAttackId = int.MinValue;
     }
 
     /// <summary>Uzun ara: son artistan bu yana pencere gectiyse fay kapanir. Degisiklik olduysa true.</summary>
@@ -98,26 +94,20 @@ public sealed class FayHattiFault
         return true;
     }
 
-    /// <summary>Ses: hazirligi kurar (bu saldiri harcayamaz).</summary>
-    public void ArmHeavy(int attackId)
+    /// <summary>
+    /// S12 Ses "Artci": bu isabet artci dogurur mu. Uygun isabet = fay hedefine inen, saldirinin sayilan (ilk) gercek
+    /// isabeti (counted; gardin yuttugu darbe buraya gelmez), agir, Tempo kademesi esikte ve bu isabetle baski esige ulasti
+    /// (tek acilis vurusu artci dogurmaz). Her uygun agir isabet artci dogurur; saldiri basina en cok bir (cagiran Once ile).
+    /// </summary>
+    public static bool ArtciTriggers(bool sesLayer, int tier, int minTier, bool heavy, bool counted, int pressureAfter, int minPressure)
     {
-        if (HeavyArmed) return;
-        HeavyArmed = true;
-        armAttackId = attackId;
+        return sesLayer && heavy && counted && tier >= minTier && pressureAfter >= Math.Max(1, minPressure);
     }
 
-    public void DisarmHeavy()
+    /// <summary>S12: fay hedefine inecek sonraki sayilan agir isabet artci dogurur mu (arayuz/olcum; baski +1 varsayilir).</summary>
+    public bool ArtciReady(bool sesLayer, int tier, int minTier, int minPressure)
     {
-        HeavyArmed = false;
-        armAttackId = int.MinValue;
-    }
-
-    /// <summary>Ses: hazirlik kuran saldiridan sonraki bir agir isabet hazirligi harcar.</summary>
-    public bool TryConsumeHeavy(int attackId)
-    {
-        if (!HeavyArmed || attackId == armAttackId) return false;
-        DisarmHeavy();
-        return true;
+        return TargetId != 0 && ArtciTriggers(sesLayer, tier, minTier, true, true, Pressure + 1, minPressure);
     }
 
     /// <summary>Fay Kirilmasi: biriken baskiyi bosaltir (fay kapanir), bosaltilan baskiyi dondurur.</summary>

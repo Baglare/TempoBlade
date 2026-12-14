@@ -16,6 +16,7 @@ public sealed class FayHattiKit : WeaponKitBehaviour
     private EnemyBase firstHitEnemy;
     private bool mythicActive;
     private bool abilityPending;
+    private bool shownArtciReady;
 
     public override string KitId => WeaponKitCatalog.FayHatti;
 
@@ -24,8 +25,8 @@ public sealed class FayHattiKit : WeaponKitBehaviour
     public int Pressure => fault.Pressure;
     /// <summary>Fay hedefi (yoksa null).</summary>
     public EnemyBase FaultTarget => fault.TargetId != 0 ? faultEnemy : null;
-    /// <summary>Ses: bir sonraki agir isabet artciyla guclenecek.</summary>
-    public bool HeavyArmed => fault.HeavyArmed;
+    /// <summary>Ses (S12): fay hedefine inecek sonraki agir isabet artci dogurur (adi eski olcum kodu icin korunur).</summary>
+    public bool HeavyArmed => fault.ArtciReady(layers.ses, TierIndex, Mathf.RoundToInt(P("ses_min_tier")), Mathf.RoundToInt(P("ses_min_pressure")));
     /// <summary>Aclik (Kirik Zemin) acik.</summary>
     public bool MythicActive => mythicActive;
     /// <summary>Fay Kirilmasi hazirlikta.</summary>
@@ -58,7 +59,6 @@ public sealed class FayHattiKit : WeaponKitBehaviour
     protected override void OnLayersChanged(KitLayers old)
     {
         if (!layers.akort) ClearFault();
-        if (!layers.ses) fault.DisarmHeavy();
         UpdateMythic();
         RefreshStatus();
     }
@@ -93,11 +93,11 @@ public sealed class FayHattiKit : WeaponKitBehaviour
             if (r.pressureAfter >= 2) KitFx.PlayNote(10 + Mathf.Min(r.pressureAfter, 6), 0.25f);
         }
 
-        bool sesTier = layers.ses && TierIndex >= Mathf.RoundToInt(P("ses_min_tier"));
         if (d.isHeavyHit)
         {
-            // Ses: hazirligi kuran saldiridan SONRAKI agir isabet artciyi bosaltir.
-            if (sesTier && fault.TryConsumeHeavy(d.attackId) && Once(root, "artci"))
+            // Ses (S12): T2+ ve baski esikteyken her uygun agir isabet artci dogurur (saldiri basina bir).
+            if (FayHattiFault.ArtciTriggers(layers.ses, TierIndex, Mathf.RoundToInt(P("ses_min_tier")), true, r.counted,
+                    r.pressureAfter, Mathf.RoundToInt(P("ses_min_pressure"))) && Once(root, "artci"))
             {
                 float sesShare = TierIndex >= 3 ? P("ses_heavy_bonus_t3") : P("ses_heavy_bonus");
                 LastArtciBonus = d.healthDamage * sesShare;
@@ -113,8 +113,6 @@ public sealed class FayHattiKit : WeaponKitBehaviour
                 Hurt(d.enemy, LastMythicBonus, d.healthDamage * P("mythic_heavy_stability"));
             }
         }
-        if (sesTier && r.pressureAfter >= Mathf.RoundToInt(P("ses_min_pressure"))) fault.ArmHeavy(d.attackId);
-
         UpdateMythic();
         RefreshStatus();
     }
@@ -168,11 +166,9 @@ public sealed class FayHattiKit : WeaponKitBehaviour
             faultEnemy = null;
             changed = true;
         }
-        if (fault.HeavyArmed && (!layers.ses || TierIndex < Mathf.RoundToInt(P("ses_min_tier"))))
-        {
-            fault.DisarmHeavy();
-            changed = true;
-        }
+        // Tempo kademesi olaysiz degisir: "Artci hazir" durum satiri kademe dususunde de guncellensin.
+        bool ready = HeavyArmed;
+        if (ready != shownArtciReady) { shownArtciReady = ready; changed = true; }
         if (changed)
         {
             UpdateMythic();
@@ -268,7 +264,7 @@ public sealed class FayHattiKit : WeaponKitBehaviour
     {
         string s = string.Empty;
         if (layers.akort) s = fault.Pressure > 0 ? "Fay ×" + fault.Pressure : "Fay";
-        if (fault.HeavyArmed) s += " · Artçı hazır";
+        if (HeavyArmed) s += " · Artçı hazır";
         if (mythicActive) s += " · Kırık Zemin";
         if (abilityPending) s += " · Kırılma";
         SetStatus(s);

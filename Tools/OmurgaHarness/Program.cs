@@ -154,6 +154,8 @@ public static partial class Program
         Group("DevMode kayit parmak izi", DevModeParmakIzi);
         Group("DevMode Demirci zari ve onizleme", DevModeDemirciZari);
         Group("DevMode olculen kosu ekonomisi", DevModeOlculenEkonomi);
+        Group("MK-Yoldas M19 rol bazli konum", MKYoldasKonum);
+        Group("MK-Yoldas M19 kipirti kesici ve varis", MKYoldasKipirti);
         Console.WriteLine();
         Console.WriteLine("TOPLAM: PASS=" + pass + " FAIL=" + fail);
         return fail == 0 ? 0 : 1;

@@ -1264,6 +1264,17 @@ public abstract class EnemyBrain : EnemyBase
         TurnAimBudgeted(to.normalized, degreesPerSecond);
     }
 
+    /// <summary>
+    /// M/K (K13): karar dongusunu tutan senaryo karesinde (boss yurutulurken) nisan bostaki gibi oyuncuyu izler; yalniz
+    /// gozlem/konumlanmada (hazirlik ve taahhut nisani kendi kurallarinda kalir).
+    /// </summary>
+    protected void TrackPlayerWhileIdle(float now)
+    {
+        EnemyBrainState s = Machine.State;
+        if (s != EnemyBrainState.Observe && s != EnemyBrainState.Position) return;
+        TurnAim(now, IdleTurnDegreesPerSecond);
+    }
+
     /// <summary>Nisani bu karenin ortak donus butcesinden dondurur (AimTurnBudget).</summary>
     private void TurnAimBudgeted(Vector2 toDir, float degreesPerSecond)
     {

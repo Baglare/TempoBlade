@@ -288,12 +288,21 @@ public sealed class DevAssetLabStage : MonoBehaviour
         if (ModelAnimator == null && inst.GetComponentInChildren<SkinnedMeshRenderer>(true) != null)
             ModelAnimator = inst.AddComponent<Animator>(); // yalniz ornek: generic klip oynatmak icin
         if (ModelAnimator != null) ModelAnimator.applyRootMotion = false;
+        // Kahraman agi canli iskelete baglanmak icin Generic gelir: Humanoid klipler onu oynatmaz. Humanoid avatar kurulur.
+        string avatarNote = "";
+        if (item.kind == DevAssetCatalog.ModelKind.Kahraman || item.kind == DevAssetCatalog.ModelKind.Npc)
+        {
+            Animator anim = ModelAnimator;
+            bool okAvatar = DevLabAvatar.Ensure(inst, ref anim, out string avWhy);
+            ModelAnimator = anim;
+            avatarNote = " · avatar: " + (okAvatar ? "" : "KURULAMADI: ") + avWhy;
+        }
         Renderers.AddRange(inst.GetComponentsInChildren<Renderer>(true));
         ApplyModules();
         Frame();
         int added = DevAssetCatalog.AddControllerClips(ModelAnimator, item.name);
         reason = "Gösteriliyor: " + item.name + " · " + Renderers.Count + " çizici · çıkarılan davranış/fizik " + stripped
-                 + (added > 0 ? " · Controller'dan " + added + " klip eklendi" : "");
+                 + (added > 0 ? " · Controller'dan " + added + " klip eklendi" : "") + avatarNote;
         return true;
     }
 

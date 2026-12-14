@@ -49,6 +49,17 @@ public class WeaponKitController : MonoBehaviour
     /// <summary>Test: silah, nadirlik ya da Yemin degisikligini beklemeden simdi cozer.</summary>
     public void ResolveNow() { Resolve(); }
 
+    /// <summary>
+    /// Saldiri baslarken toparlanma carpani (1 = degisiklik yok, &lt;1 = avantaj). PlayerCombat.BeginAttackAction okur;
+    /// ActionSpec.Scaled taban siniri (minRecovery01) yine gecerlidir. Kit yoksa 1.
+    /// </summary>
+    public float AttackRecoveryMultiplier(bool heavyStep)
+    {
+        if (kit == null) return 1f;
+        float m = kit.AttackRecoveryMultiplier(Time.time, heavyStep);
+        return m > 0f ? m : 1f;
+    }
+
     /// <summary>Yetenek tusu girisi yerine UI bu olayi dinler: durum satiri degisti.</summary>
     public event Action OnStatusChanged;
 

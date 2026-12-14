@@ -42,8 +42,9 @@ public enum KillCreditKind
 ///  - Sahiplik (OwnerTouches): ganimet tablosunun "oyuncu bu dusmana dokundu" kosulu.
 ///  - Odul (PendsKillReward, IsKillReward): oyuncuya yazilan her olum TAM BIR oldurme odulu verir. Silahin kendi Kill
 ///    olgusu geldiyse odul odur; gelmediyse olum IndirectKill olgusunu uretir. Iki olgu da yalniz mevcut oldurme
-///    odullerini (Savunma Butcesi ilerlemesi, oldurme XP'si) verir; tutarlar ve kademe sarti aynidir.
-///  - Tetik (AuthorizesKillTriggers): Kill olgusunu dinleyen perk ve armaganlar (Son Soz, Ufuk, O04...) yalniz Kill
+///    odullerini (Savunma Butcesi ilerlemesi, oldurme XP'si, oldurme Tempo'su O04: GrantsKillTempo) verir; tutarlar ve
+///    kademe sarti aynidir. Altin olumde (EnemyBase.Die), ganimet sahiplikte (OwnerTouches) verilir.
+///  - Tetik (AuthorizesKillTriggers): Kill olgusunu dinleyen perk ve armaganlar (Son Soz, Ufuk...) yalniz Kill
 ///    olgusunda calisir. IndirectKill yeni saldiri, isabet, kombo, savunma basarisi ya da kirilma degildir; bilincli
 ///    zincirler (Son Soz 3. damar) kendi derinlik sinirlariyla surer, olgudan yeniden tetiklenmez.
 /// </summary>
@@ -88,6 +89,30 @@ public static class KillCreditRules
 
     /// <summary>Tetik: oldurme tetikleri (perk, armagan) yalniz Kill olgusunda yetkilidir; IndirectKill tetik yetkisi vermez.</summary>
     public static bool AuthorizesKillTriggers(CombatFactKind kind) { return kind == CombatFactKind.Kill; }
+
+    /// <summary>
+    /// Oldurme Tempo'su (M/K S08 ve S09, kullanici karari 2026-12-13): "yuksek Tempoda oldurme ek Tempo" (O04 Kalan Ates)
+    /// bir oldurme ODULUDUR, oldurme tetigi degil. Silahin Kill olgusu ve oyuncuya yazilan her IndirectKill (oyuncunun
+    /// dolayli hasari, Kill olgusu olmayan birincil yolu, tetikledigi cevre tehlikesi, cagrilmis yoldasin oldurmesi) onu
+    /// verir; sahipsiz olum vermez. Tutar ve kademe sarti aynidir; ayni kok olayin oldurmeleri bir kez verir (PerkTriggerGate
+    /// kok hafizasi: "oldurme bonusu ikincil efektle cogaltilmaz"). Olgu yalniz Tempo verir; hasar, olgu ya da tetik
+    /// uretmez, bu yuzden oldurme -> Tempo -> oldurme dongusu kuramaz.
+    /// </summary>
+    public static bool GrantsKillTempo(CombatFactKind kind, KillCreditKind credit)
+    {
+        if (kind == CombatFactKind.Kill) return true;
+        if (kind != CombatFactKind.IndirectKill) return false;
+        switch (credit)
+        {
+            case KillCreditKind.Direct:
+            case KillCreditKind.Indirect:
+            case KillCreditKind.Environment:
+            case KillCreditKind.Companion:
+                return true;
+            default:
+                return false;
+        }
+    }
 
     /// <summary>Odul aboneleri (Tempo, XP) bu olguyu oldurme odulu olarak okur mu.</summary>
     public static bool IsKillReward(CombatFactKind kind)

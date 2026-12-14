@@ -29,7 +29,8 @@ public enum CombatFactKind
     /// <summary>
     /// Dolayli oldurme (K08.2 C, K34 A; 2026-12-09): oyuncuya yazilan ama oyuncunun kendi oldurucu darbesi olmayan olum
     /// (armagan, Onsezi, Nabiz, kit ve perk ikincil hasari; oyuncunun tetikledigi cevre tehlikesi; cagrilmis yoldas).
-    /// YALNIZ mevcut oldurme odullerini tasir (Savunma Butcesi ilerlemesi, oldurme XP'si; Kill ile ayni tutar). Yeni
+    /// YALNIZ mevcut oldurme odullerini tasir (Savunma Butcesi ilerlemesi, oldurme XP'si, O04 oldurme Tempo'su; Kill ile
+    /// ayni tutar; sahibi killCredit alanindadir). Yeni
     /// saldiri, isabet, kombo, savunma basarisi ya da kirilma DEGILDIR; Kill dinleyen perk ve armagan tetikleri bunu
     /// gormez (KillCreditRules). Dusman basina en cok bir kez, kare sonunda yayimlanir (IndirectKillCredit).
     /// </summary>
@@ -151,6 +152,11 @@ public struct CombatFact
     /// Butcesi bunu azaltilmis ve rakip basi sinirli ilerleme olarak sayar (DefenseBudget.PressureBreakProgress).
     /// </summary>
     public bool pressureBreak;
+    /// <summary>
+    /// IndirectKill olgusunda olumun kime yazildigi (KillCreditKind; IndirectKillCredit doldurur). Oldurme Tempo'su
+    /// (KillCreditRules.GrantsKillTempo) ve olcum bunu okur; diger olgularda None.
+    /// </summary>
+    public KillCreditKind killCredit;
 
     public bool IsPrimary { get { return depth == 0; } }
 

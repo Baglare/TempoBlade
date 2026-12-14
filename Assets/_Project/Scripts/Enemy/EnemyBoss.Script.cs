@@ -144,6 +144,82 @@ public partial class EnemyBoss
         transform.position = at;
     }
 
+    // ── M/K (K13): senaryonun yurumesi ve atis hatti ──
+
+    /// <summary>
+    /// Senaryo karesinde (TickBrain true donerken) bossu bu noktaya yurutur: ortak motor (engelden kayma, ivme), nisan
+    /// oyuncuyu bostaki gibi izler. Update bu karede motoru uygulamadigi icin burada bir kez uygulanir. Yalniz serbest boss.
+    /// </summary>
+    public void ScriptWalk(Vector2 goal, float stopDistance)
+    {
+        if (dead || !IsFree) return;
+        Motor.MoveTo(goal, GetEffectiveMoveSpeed(moveSpeed), Mathf.Max(0.05f, stopDistance));
+        TrackPlayerWhileIdle(Time.time);
+        if (PlayerTransform != null) ApplyFacing(PlayerTransform.position.x);
+        Motor.Apply();
+    }
+
+    /// <summary>
+    /// M/K (M05): senaryo kararlari icin dusmanin tohumlu zari (Roll01). UnityEngine.Random tohumsuzdu: ayni tohumlu kosu
+    /// (Developer Mode tekrar, olcum) farkli yan adim / bosluk seciyordu.
+    /// </summary>
+    public float ScriptRoll01() => Roll01();
+
+    /// <summary>Mermi yelpazesi / halkasi mi (atis hatti onemli).</summary>
+    public bool IsVolleyMove(string id)
+    {
+        string key = EnemyMoveLibrary.StripSuffix(id);
+        return key == "fan" || key == "bullets";
+    }
+
+    /// <summary>Hamle mermisinin cikis noktasi.</summary>
+    public Vector2 VolleyOrigin => firePoint != null ? (Vector2)firePoint.position : (Vector2)transform.position;
+
+    private float volleyRadius = -1f;
+    /// <summary>Mermi prefabinin carpisma yaricapi (dunya birimi; yoksa 0,25).</summary>
+    public float VolleyRadius
+    {
+        get
+        {
+            if (volleyRadius >= 0f) return volleyRadius;
+            volleyRadius = 0.25f;
+            CircleCollider2D c = projectilePrefab != null ? projectilePrefab.GetComponent<CircleCollider2D>() : null;
+            if (c != null)
+            {
+                Vector3 s = projectilePrefab.transform.localScale;
+                volleyRadius = c.radius * Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y));
+            }
+            return volleyRadius;
+        }
+    }
+
+    private static RaycastHit2D[] volleyHits = new RaycastHit2D[24];
+
+    /// <summary>
+    /// from'dan to'ya atilan hamle mermisi (prefabin yaricapiyla) hedefe varmadan bir engelde soner mi. Karar merminin kendi
+    /// engel kuraliyla (BossProjectile.BlocksVolley) ayni; bossun kendi govdesi sayilmaz. Hedefin arkasindaki engel sayilmaz.
+    /// </summary>
+    public bool VolleyClear(Vector2 from, Vector2 to)
+    {
+        Vector2 d = to - from;
+        float r = VolleyRadius;
+        float len = d.magnitude - r;
+        if (len <= 0.01f) return true;
+        int n = Physics2D.CircleCastNonAlloc(from, r, d.normalized, volleyHits, len);
+        if (n >= volleyHits.Length)
+        {
+            volleyHits = new RaycastHit2D[volleyHits.Length * 2];
+            n = Physics2D.CircleCastNonAlloc(from, r, d.normalized, volleyHits, len);
+        }
+        for (int i = 0; i < n; i++)
+        {
+            Collider2D col = volleyHits[i].collider;
+            if (col == null || col.transform.root == transform.root) continue;
+            if (BossProjectile.BlocksVolley(col)) return false;
+        }
+        return true;
+    }
+
     /// <summary>
     /// Senaryo mermisi (Bekci'nin donan alani): boss'un mermi prefabiyla, bagimsiz tehdit kaydiyla atilir ve ucan mermiler
     /// listesine girer (faz gecisi/olumde soner).

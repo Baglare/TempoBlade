@@ -34,6 +34,16 @@ public static class CokenYildizRules
         if (!sesLayer || tier < minTier) return false;
         return heavyHit || (dovumOath && accentHit);
     }
+
+    /// <summary>
+    /// S14: Sarsinti'nin hasar tabani. Gercek isabette can hasari; gardin yuttugu ya da bloklanan darbede (can hasari 0 ya da
+    /// sizinti) savunmadan onceki hasar: cekicin gucu garda inse de cevreye yayilir. Negatif girdi 0.
+    /// </summary>
+    public static float SarsintiBasis(float healthDamage, bool onGuard, float preDefenseDamage)
+    {
+        float h = Math.Max(0f, healthDamage);
+        return onGuard ? Math.Max(h, Math.Max(0f, preDefenseDamage)) : h;
+    }
 }
 
 /// <summary>

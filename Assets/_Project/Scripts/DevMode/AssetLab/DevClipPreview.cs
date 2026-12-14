@@ -87,6 +87,26 @@ public sealed class DevClipPreview
         SetFrame(Frame + frames);
     }
 
+    /// <summary>
+    /// Poz kaniti icin kemik: Humanoid ise sag el, degilse ilk derili kemik. Kare adimindan once / sonra bu kemigin
+    /// dunya donusu karsilastirilirsa klibin gercekten poz urettigi gorulur.
+    /// </summary>
+    public Transform ProbeBone()
+    {
+        if (animator == null) return null;
+        if (animator.isHuman)
+        {
+            foreach (HumanBodyBones hb in new[] { HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand })
+            {
+                Transform h = animator.GetBoneTransform(hb);
+                if (h != null) return h;
+            }
+        }
+        foreach (SkinnedMeshRenderer smr in animator.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            if (smr.bones != null && smr.bones.Length > 2) return smr.bones[smr.bones.Length / 2];
+        return null;
+    }
+
     private void Evaluate()
     {
         if (!Valid) return;

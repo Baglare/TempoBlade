@@ -8,7 +8,8 @@ using UnityEngine;
 ///    hukum yanar.
 ///  - Ses "Sarsilmaz": yuksek Tempoda hukumlu isabet dengeye ikincil baski (kirmaz) ve agir vurusta daha guclu hukum.
 ///  - Aktif "Gok Yarigi": taahhutlu hazirliktan sonra genis yay; bekleyen hukmu yutar.
-///  - Aclik "Boyun Egmez": ardisik kazanilan Clash zinciri; aciksa hukum guclu ve bir iskayi bir kez affeder.
+///  - Aclik "Boyun Egmez": ardisik kazanilan Clash zinciri; aciksa hukum guclu ve saldirilarin toparlanmasi kisalir
+///    (S11; eski "bir iskayi affeder" yorumu kaldirildi). Zincir Clash kaybi, hasar ya da pencere asimiyla kopar.
 /// Butun hasar Hurt ile (ikincil, oyuncuya ait). Kosullar yalniz birincil olgulardan ve gercek isabetten okunur.
 /// </summary>
 public sealed class DikilitasKit : WeaponKitBehaviour
@@ -148,12 +149,18 @@ public sealed class DikilitasKit : WeaponKitBehaviour
     public override void HandleSwingFinished(PlayerSwingResult r)
     {
         if (!layers.akort) return;
-        DikilitasVerdictSwing s = verdict.OnSwingFinished(r.attackId, r.anyHit, mythicActive, Time.time, P("hukum_window"));
+        DikilitasVerdictSwing s = verdict.OnSwingFinished(r.attackId, r.anyHit);
         if (s == DikilitasVerdictSwing.None) return;
         if (s == DikilitasVerdictSwing.Lost) Say("HÜKÜM YANDI", KitFx.Violet, 1.5f);
-        else if (s == DikilitasVerdictSwing.Spared) Say("BOYUN EĞMEZ", KitFx.Violet, 1.9f);
         verdictTargets.Clear();
         RefreshStatus();
+    }
+
+    /// <summary>S11 Boyun Egmez: zincir acikken her saldirinin toparlanmasi kisalir (agir ya da hafif).</summary>
+    public override float AttackRecoveryMultiplier(float now, bool heavyStep)
+    {
+        if (chain.Expire(now, P("mythic_chain_window"))) { UpdateMythic(); RefreshStatus(); }
+        return DikilitasRules.RecoveryMultiplier(mythicActive, P("mythic_recovery_mult"));
     }
 
     public override void Tick(float now)

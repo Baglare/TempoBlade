@@ -35,6 +35,12 @@ public abstract class BossScript : MonoBehaviour
     /// <summary>Beyin karesi. true: bu kare olagan karar/hareket calismaz (senaryo tutuyor).</summary>
     public virtual bool TickBrain(float now) => false;
 
+    /// <summary>
+    /// M/K (K13): true iken olagan konumlanma yurumez (boss yerinde durur, karar olagan). Sovalye disaridaki oyuncuya
+    /// secilmis hamlesini atis noktasindan atar ("disarida yerinde"); bekleme suresinde oyuncuya yurumesi hatti kapatiyordu.
+    /// </summary>
+    public virtual bool HoldsPosition => false;
+
     /// <summary>Zorunlu hamle (bos = olagan secim). windup &gt; 0 ise hamlenin uyarisi bu (adil taban yine uygulanir).</summary>
     public virtual string ForcedMoveId(float now, out float windup)
     {

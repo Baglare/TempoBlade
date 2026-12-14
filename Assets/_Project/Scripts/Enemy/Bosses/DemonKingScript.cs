@@ -51,6 +51,17 @@ public sealed class DemonKingScript : ParentScript
     };
     private float sideStepUntil = -1f;
     private Vector2 sideStepDir;
+    private int sideStepSide; // 0: saklanis yok; -1/+1: bu saklanisin yonu
+    private const float SideStepBody = 0.5f; // boss govdesi 1x1 kutu (EnemyBoss detour ile ayni)
+    /// <summary>Olcum (MKDusman): baslatilan yan adim sayisi.</summary>
+    public int SideSteps { get; private set; }
+
+    /// <summary>Yan adim yonu acik mi: 1,5 birim ileride arena icinde ve yol sabit engelsiz.</summary>
+    private bool SideOpen(Rect bounds, Vector2 me, Vector2 dir)
+    {
+        Vector2 probe = me + dir * 1.5f;
+        return bounds.Contains(probe) && EnemyLineOfSightUtility.HasClearBodyPath(me, probe, SideStepBody, transform, 0.1f);
+    }
 
     protected override void BuildPhase2()
     {
@@ -133,21 +144,34 @@ public sealed class DemonKingScript : ParentScript
         Hides.Tick(hidden, now);
         if (now < sideStepUntil)
         {
-            Boss.PlaceAt(me + sideStepDir * 3.2f * Time.deltaTime);
-            return true;
+            // M/K (M05): adim sabit engele (heykel, kristal, taht) girmez; giriyorsa yan adim biter. Eski PlaceAt govdeyi her kare
+            // engelin icine itiyor, fizik geri itiyordu (titreme).
+            Vector2 next = me + sideStepDir * 3.2f * Time.deltaTime;
+            if (EnemyLineOfSightUtility.IsClearOfFixedObstacles(next, SideStepBody, transform)) { Boss.PlaceAt(next); return true; }
+            sideStepUntil = -1f;
+            sideStepSide = -sideStepSide;
         }
-        if (!hidden) return false;
+        if (!hidden) { sideStepSide = 0; return false; }
         // Halkina vurmaz: hamle baslatmaz (suren hamle kesilmez), etrafindan dolanir.
         if (!Boss.IsFree) return false;
         HeldForPeople++;
         Vector2 to = pl - me;
         Vector2 side = new Vector2(-to.y, to.x).normalized;
-        if (Random.value < 0.5f) side = -side;
+        // M/K (M05): yon saklanis boyunca ayni kalir. Eski kod her 0,45 sn'de yazi-tura atiyordu: yari olasilikla bir onceki adimi
+        // geri aliyor, heykel oyuncuya yakinken (gorus cizgisi yavas kayar) kral heykelin arkasinda saga sola salinip kaliyordu.
+        // Zar tohumlu (Boss.ScriptRoll01). Iki yan da kapaliysa saldirmadan oyuncuya dogru yurur (asagida).
+        if (sideStepSide == 0) sideStepSide = Boss.ScriptRoll01() < 0.5f ? -1 : 1;
         Rect b = BossArena.Bounds;
-        Vector2 probe = me + side * 1.5f;
-        if (!b.Contains(probe)) side = -side;
-        sideStepDir = side;
+        if (!SideOpen(b, me, side * sideStepSide)) sideStepSide = -sideStepSide;
+        if (!SideOpen(b, me, side * sideStepSide))
+        {
+            // Iki yan da kapali (heykele dayanmis): saldirmadan ortak motorla oyuncuya dogru yurur (kucuk yuvarlak engelden kayar).
+            Boss.ScriptWalk(pl, 1.5f);
+            return true;
+        }
+        sideStepDir = side * sideStepSide;
         sideStepUntil = now + 0.45f;
+        SideSteps++;
         return true;
     }
 

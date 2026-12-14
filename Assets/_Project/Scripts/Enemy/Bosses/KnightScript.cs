@@ -69,25 +69,106 @@ public sealed class KnightScript : BossScript
         if ((kept - at).sqrMagnitude > 0.0001f) Boss.PlaceAt(kept);
     }
 
+    // ── M/K (K13): atis hatti ──
+    // Saray avlusunda cember merkezi (boss dogusu 0.5, 2) donmus cesmenin hemen kuzeyindedir; disaridaki (giristeki) oyuncuya
+    // yelpaze cesmeye carpip sonuyordu (mermi yaricapi 0,5; BossProjectile cevre carpisinda kapanir), yer vurusu (5,5) yetismiyordu:
+    // duran oyuncuya 0 isabet. Zorunlu hamle UtilityBrain'in "mermi acik gorus ister" kuralindan gecmedigi icin kural burada:
+    // yelpaze yalniz acik atis hattindan atilir; hat yoksa Sovalye CEMBERIN ICINDE hatti olan en yakin noktaya yurur
+    // (faz 2'de merkeze en yakin: "daha az kipirdar"). Cemberin hicbir yerinden hat yoksa yelpaze atlanir.
+    public int VolleysSkippedNoLine { get; private set; }
+    public int FiringWalks { get; private set; }
+    private bool walking;
+    private Vector2 walkSpot, walkPlayerAt;
+    private float walkUntil, noSpotUntil;
+    private const float WalkTimeout = 2.5f, NoSpotRetry = 1.2f;
+
+    private bool LineFrom(Vector2 bodyAt, Vector2 player)
+    {
+        Vector2 offset = Boss.VolleyOrigin - (Vector2)transform.position;
+        return Boss.VolleyClear(bodyAt + offset, player);
+    }
+
+    private bool TryFiringSpot(Vector2 player, out Vector2 spot)
+    {
+        Vector2 me = transform.position;
+        float keep = Mathf.Max(0.05f, Radius - KnightCircleRules.BodyMargin);
+        Transform self = transform;
+        bool found = CircleSpotRules.Nearest(Center.x, Center.y, keep, me.x, me.y, Boss.PhaseIndex >= 1, 24,
+            (x, y) =>
+            {
+                Vector2 at = new Vector2(x, y);
+                return EnemyLineOfSightUtility.IsClearOfFixedObstacles(at, 0.5f, self) && LineFrom(at, player);
+            }, out float sx, out float sy);
+        spot = new Vector2(sx, sy);
+        return found;
+    }
+
     public override bool TickBrain(float now)
     {
         if (stumbling) return true;
-        if (!Boss.IsFree) return false;
+        if (!Boss.IsFree) { walking = false; return false; }
         if (want != null) return false;
         Transform p = Boss.Player;
         if (p == null) return true;
-        bool inside = KnightCircleRules.Inside(p.position, Center, Radius);
+        Vector2 pp = p.position;
+        bool inside = KnightCircleRules.Inside(pp, Center, Radius);
+        if (inside) walking = false;
+        if (walking)
+        {
+            bool arrived = Vector2.Distance(transform.position, walkSpot) <= 0.25f;
+            if (!arrived && now < walkUntil && Vector2.Distance(pp, walkPlayerAt) < 1f)
+            {
+                Boss.ScriptWalk(walkSpot, 0.15f);
+                return true;
+            }
+            walking = false;
+            if (!arrived) noSpotUntil = now + NoSpotRetry;
+        }
+
         string id = KnightCircleRules.Pick(inside, counter);
         if (!Boss.CanUseMoveNow(id)) id = KnightCircleRules.Pick(inside, counter + 1);
+        Vector2 me = transform.position;
+        if (!inside && Boss.CanUseMoveNow(id) && Boss.IsVolleyMove(id) && !LineFrom(me, pp))
+        {
+            if (now >= noSpotUntil && TryFiringSpot(pp, out Vector2 spot))
+            {
+                walking = true;
+                walkSpot = spot;
+                walkPlayerAt = pp;
+                walkUntil = now + WalkTimeout;
+                FiringWalks++;
+                Boss.ScriptWalk(walkSpot, 0.15f);
+                return true;
+            }
+            // Cemberden hat yok: yelpaze bu tur atlanir, sirada mermisiz hamle varsa o.
+            VolleysSkippedNoLine++;
+            noSpotUntil = Mathf.Max(noSpotUntil, now + NoSpotRetry);
+            id = null;
+            string[] pool = KnightCircleRules.OutsideMoves;
+            for (int k = 1; k <= pool.Length && id == null; k++)
+            {
+                string alt = KnightCircleRules.Pick(false, counter + k);
+                if (Boss.CanUseMoveNow(alt) && !Boss.IsVolleyMove(alt)) id = alt;
+            }
+            if (id == null) { counter++; return true; }
+        }
         counter++;
         if (!Boss.CanUseMoveNow(id)) return true;
         want = id;
+        wantInside = inside;
         if (inside) MeleeMoves++; else RangedMoves++;
-        // Iceride yakin, disarida yerinde: govde merkeze doner (kipirdamayan duvar).
-        Vector2 me = transform.position;
-        if (!inside && Boss.PhaseIndex >= 1) Boss.PlaceAt(Vector2.MoveTowards(me, Center, 0.5f));
+        // Iceride yakin, disarida yerinde: govde merkeze doner (kipirdamayan duvar). Yelpazenin atis hattini kapatacaksa donmez.
+        if (!inside && Boss.PhaseIndex >= 1)
+        {
+            Vector2 pulled = Vector2.MoveTowards(me, Center, 0.5f);
+            if (!Boss.IsVolleyMove(id) || LineFrom(pulled, pp)) Boss.PlaceAt(pulled);
+        }
         return false;
     }
+
+    /// <summary>Disaridaki oyuncuya secilmis hamle bekliyor: Sovalye yerinde (atis noktasinda) durur.</summary>
+    public override bool HoldsPosition => want != null && !wantInside;
+    private bool wantInside;
 
     public override string ForcedMoveId(float now, out float windup)
     {

@@ -40,14 +40,22 @@ public static partial class Program
         Check("pencere icinde surer", !f.Expire(4.5f + window * 0.5f, window) && f.Pressure == max);
         Check("uzun ara fayi kapatir", f.Expire(4.5f + window + 0.01f, window) && f.TargetId == 0 && f.Pressure == 0);
 
-        // Ses: hazirlik kuran saldiri harcayamaz; sonraki agir isabet harcar; bir kez.
+        // S12 Ses: T2+ ve baski esikteyken HER uygun agir isabet artci dogurur (tek seferlik hazirlik yok).
+        int sesTier = (int)d.Require("ses_min_tier"), sesP = (int)d.Require("ses_min_pressure");
+        Check("S12: esikte agir isabet artci", FayHattiFault.ArtciTriggers(true, sesTier, sesTier, true, true, sesP, sesP));
+        Check("S12: art arda ikinci agir isabet de artci (harcanan hazirlik yok)",
+            FayHattiFault.ArtciTriggers(true, sesTier, sesTier, true, true, sesP + 1, sesP)
+            && FayHattiFault.ArtciTriggers(true, 3, sesTier, true, true, sesP + 2, sesP));
+        Check("S12: hafif isabet artci dogurmaz", !FayHattiFault.ArtciTriggers(true, sesTier, sesTier, false, true, sesP, sesP));
+        Check("S12: dusuk kademe artci dogurmaz", !FayHattiFault.ArtciTriggers(true, sesTier - 1, sesTier, true, true, sesP, sesP));
+        Check("S12: tek acilis vurusu (baski esik alti) artci dogurmaz", !FayHattiFault.ArtciTriggers(true, sesTier, sesTier, true, true, sesP - 1, sesP));
+        Check("S12: sayilmayan isabet (ayni saldiri / baska rakip) artci dogurmaz", !FayHattiFault.ArtciTriggers(true, sesTier, sesTier, true, false, sesP, sesP));
+        Check("S12: Ses katmani kapaliyken artci yok", !FayHattiFault.ArtciTriggers(false, 3, sesTier, true, true, sesP, sesP));
         f.Reset();
+        Check("S12: fay yokken hazir degil", !f.ArtciReady(true, sesTier, sesTier, sesP));
         f.RegisterHit(7, 1, 0f, window, max, 1);
-        f.RegisterHit(7, 2, 0.5f, window, max, 1);
-        f.ArmHeavy(2);
-        Check("hazirligi kuran saldiri harcayamaz", !f.TryConsumeHeavy(2) && f.HeavyArmed);
-        Check("sonraki agir isabet harcar", f.TryConsumeHeavy(3) && !f.HeavyArmed);
-        Check("hazirlik bir kez harcanir", !f.TryConsumeHeavy(4));
+        Check("S12: tek isabetten sonra sonraki agir isabet hazir", f.ArtciReady(true, sesTier, sesTier, sesP) == (1 + 1 >= sesP));
+        Check("S12: metin 'her agir isabet' der", d.sesDescription.Contains("her ağır isabet") && !d.sesDescription.Contains("bir sonraki"));
 
         // Parry Yemini: yalniz fay hedefi ve pencere icinde; ust sinir korunur.
         f.Reset();
@@ -73,7 +81,7 @@ public static partial class Program
         f.RegisterHit(7, 1, 0f, window, max, 1);
         f.RegisterHit(7, 2, 0.4f, window, max, 1);
         Eq("Kirilma bosaltilan baski", 2, f.Release());
-        Check("Kirilma sonrasi fay kapali", f.TargetId == 0 && f.Pressure == 0 && !f.HeavyArmed);
+        Check("Kirilma sonrasi fay kapali", f.TargetId == 0 && f.Pressure == 0 && !f.ArtciReady(true, 3, 2, 2));
 
         // Bonus hesabi ve tanim tutarliligi.
         Check("bonus payi baskiyla dogrusal", Math.Abs(FayHattiFault.BonusShare(3, 0.06f) - 0.18f) < 1e-5f);

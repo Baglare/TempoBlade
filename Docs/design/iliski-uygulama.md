@@ -51,7 +51,7 @@ Risk: oyuncu yoldaşı bilerek kalabalığa sokup koruma anı biriktirebilir; s�
 
 ### 4.4 İmzalar (5. seviye)
 - **Ödünç (Elyra):** mermi hazırlayan düşmana kendi atışını geri döndürür: ×3 hasarlı, gard kıran bıçak; 20 sn bekleme.
-- **Duraksama (Lilith):** oyuncu 3 birim içindeyse bitirmeden önce 0,6 sn durur. O anda oyuncu aynı düşmana vurursa birlikte bitirirler: iki İnfaz olgusu (iki kat Tempo ödülü).
+- **Duraksama (Lilith):** oyuncu 3 birim içindeyse bitirmeden önce 0,6 sn durur. O anda oyuncu aynı düşmana vurursa birlikte bitirirler: tek İnfaz olgusu (2026-12-14, S09: yoldaşın yaptığı bitirme oyuncuya ikinci eylem ödülü vermez; eskiden iki olgu ve çift ödül vardı).
 - **Son nota (Ozan):** Tempo kademesi düşmek üzereyken (kademe tabanına 2'den az) koşu başına bir kez 3 sn dondurur.
 
 ### 4.5 Boss'lara açılan arayüz
@@ -87,7 +87,7 @@ Bu karar Eğitim'in gerçek tuşla oynanabilmesini de sağladı: önceden Hub'da
 
 - Derleme 0 hata. Omurga 1283/1283 (3C grupları 41–48), Overhaul 5353/5353.
 - İzole Unity: `-tbIliski` 112/112 (Hub saldırı kuralı: halka dışında vurmaz, halkada vurur, çıkınca Menu'ye döner, Hub dışında vurur); hub 72, oyun 71, koşu 127, TempoPedia 66 (hepsi geçti).
-- `-tbIliski` sırası: temiz kayıtla Hub (Ebe, Silahtar, Ayaz, Eğitim; yoldaşlar yok; etkileşim alanları çakışmaz) → E ile Ebe, tanışma kademesi diske yazılır, günlük bağ bir kez, satır tekrar etmez → gün 12 ve 32'de Ebe'nin saçı, yorgunluk → Eğitim: form öğrenme, darbe seriyi sıfırlar, Ayaz kırgınlığı ve sekiz temiz formla barışma → Demirci +%5 → koşu: ilk odada yoldaş yok, kapı kartı, Elyra çağrısı, bıçak, koruma anı (kırgınlığı bitirir), darbe, "senin için düştü", iki günlük yara, üç düşüşte kırgınlık → ikinci çağrı Lilith: çağrı bağı, Duraksama ile birlikte bitirme (iki İnfaz olgusu), söz, `Hold`, doğrudan darbeyle bir günlük yara → Ozan'ın Son notası → ölüm: gün ilerler, Ebe "ilk ölüm", Hub'da doğuş satırı, yaralılar yatar.
+- `-tbIliski` sırası: temiz kayıtla Hub (Ebe, Silahtar, Ayaz, Eğitim; yoldaşlar yok; etkileşim alanları çakışmaz) → E ile Ebe, tanışma kademesi diske yazılır, günlük bağ bir kez, satır tekrar etmez → gün 12 ve 32'de Ebe'nin saçı, yorgunluk → Eğitim: form öğrenme, darbe seriyi sıfırlar, Ayaz kırgınlığı ve sekiz temiz formla barışma → Demirci +%5 → koşu: ilk odada yoldaş yok, kapı kartı, Elyra çağrısı, bıçak, koruma anı (kırgınlığı bitirir), darbe, "senin için düştü", iki günlük yara, üç düşüşte kırgınlık → ikinci çağrı Lilith: çağrı bağı, Duraksama ile birlikte bitirme (tek İnfaz olgusu), söz, `Hold`, doğrudan darbeyle bir günlük yara → Ozan'ın Son notası → ölüm: gün ilerler, Ebe "ilk ölüm", Hub'da doğuş satırı, yaralılar yatar.
 - Tehditler testte deftere elle açılıp kapatılır; gerçek düşman zamanlamasıyla ve gerçek tuşla koruma anı denenmedi. Oyunda elle oynanmadı.
 - Doğuş balonu ayrı arayüz görüntüsünde çıkmıyor (balon dünya konumuna bağlı); satırın kendisi kontrolle doğrulandı.
 

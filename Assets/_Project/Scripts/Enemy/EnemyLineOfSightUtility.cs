@@ -79,6 +79,27 @@ public static class EnemyLineOfSightUtility
         return true;
     }
 
+    /// <summary>
+    /// M/K (K13): govde genisligindeki yol (radius) sabit engellerden acik mi. Ince isin (HasSolidLineOfSight) genis bir
+    /// govdenin engelin kenarina surtunerek takilacagi yolu acik sayiyordu. Yol boyunca orneklenen daireler; baslangic
+    /// noktasinin cevresi (startSkip) sayilmaz (engele dayanmis govde uzaklasan yolu kapali saymasin). Yarik (kati engel)
+    /// burada da kapali sayilir.
+    /// </summary>
+    public static bool HasClearBodyPath(Vector2 origin, Vector2 target, float radius, Transform ignoreRoot = null, float startSkip = 0.3f)
+    {
+        Vector2 d = target - origin;
+        float len = d.magnitude;
+        if (len <= 0.001f) return IsClearOfFixedObstacles(target, radius, ignoreRoot);
+        Vector2 dir = d / len;
+        float step = Mathf.Max(0.12f, radius * 0.75f);
+        for (float t = Mathf.Min(len, Mathf.Max(0f, startSkip)); ; t += step)
+        {
+            if (t > len) t = len;
+            if (!IsClearOfFixedObstacles(origin + dir * t, radius, ignoreRoot)) return false;
+            if (t >= len) return true;
+        }
+    }
+
     private static bool IsFixedObstacle(Collider2D col, Transform ignoreRoot)
     {
         if (!IsRelevantSolid(col)) return false;

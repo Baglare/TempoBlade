@@ -392,7 +392,7 @@ public static partial class AstralGameplayPlaytest
                     });
                     yield return Until(() => CompanionField.Events.Contains("duraksama:lilith"), 2);
                 }
-                Check("birlikteBitirme", CompanionField.Events.Contains("duraksama:lilith") && ilkExecutions >= 2, "infaz olgusu " + ilkExecutions);
+                Check("birlikteBitirme", CompanionField.Events.Contains("duraksama:lilith") && ilkExecutions == 1, "infaz olgusu " + ilkExecutions + " (M/K S09: oyuncunun payi tek olgu)");
                 Check("lilithSozu", CompanionField.Events.Contains("soz:lilith") && !lilith.promises.Contains("lilith-bitirsin"));
             }
             else Check("duraksamaBasladi", false, "bitirilecek dusman yok");

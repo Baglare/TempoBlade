@@ -42,9 +42,7 @@ public class EnemyTrapper : EnemyBrain
 
     private readonly List<TrapArea> activeTraps = new List<TrapArea>();
     private readonly List<TrapperTetherLink> activeTethers = new List<TrapperTetherLink>();
-    private float stuckTimer;
     private float nextEliteRoamRefreshTime;
-    private Vector2 lastPosition;
     private TrapArea tetherTrapA;
     private TrapArea tetherTrapB;
     private float firstTrapAt;
@@ -57,7 +55,6 @@ public class EnemyTrapper : EnemyBrain
     {
         base.Start();
         PickNewRoamPosition();
-        lastPosition = transform.position;
         firstTrapAt = Time.time + 2f;
         deathDelay = ResolveDeathAnimationDelay(1.0f);
     }
@@ -109,6 +106,7 @@ public class EnemyTrapper : EnemyBrain
 
     protected override void OnMovePrepare(AttackDefinition move, float windup)
     {
+        progress.Reset(); // hamle suresi ilerleme penceresine sayilmasin
         if (move.id == "tether") EmitCombatAction(EnemyCombatActionType.Skill);
     }
 
@@ -143,7 +141,9 @@ public class EnemyTrapper : EnemyBrain
     {
         targetRoamPos = GetStrategicMoveTarget();
         Vector2 currentPosition = transform.position;
-        if (!EnemyLineOfSightUtility.HasLineOfSight(currentPosition, targetRoamPos, null, transform))
+        // M/K (M03): hedefe yol sabit engel (duvar, dekor, yarik) ile kesiliyorsa yeni hedef. Eski denetim (HasLineOfSight)
+        // yarigi gormuyordu (ProjectilePassThrough) ve govdeleri engel sayip her kare yeni hedef sectiriyordu.
+        if (!EnemyLineOfSightUtility.HasSolidLineOfSight(currentPosition, targetRoamPos, null, transform))
             targetRoamPos = GetStrategicMoveTarget(true);
 
         float speed = GetEffectiveMoveSpeed(moveSpeedModifier);
@@ -152,6 +152,7 @@ public class EnemyTrapper : EnemyBrain
             if (!HasEliteMechanic(EliteMechanicType.TrapperTetherTrap))
                 PickNewRoamPosition();
             Motor.Stop();
+            progress.Reset();
         }
         else
         {
@@ -159,18 +160,15 @@ public class EnemyTrapper : EnemyBrain
             UpdateFacing(targetRoamPos.x);
         }
 
-        float movedDist = Vector2.Distance(transform.position, lastPosition);
-        if (movedDist < 0.02f)
+        // M/K (M03): takilma bekcisi hedefe ILERLEMEYI olcer. Eski olcu (kare basina 0,02 birimden az kipirdama) govde engel
+        // ya da yarik kenarinda saga sola salinirken hic tetiklenmiyordu: Tuzakci erisilmez hedefin onunde, kendi kurdugu
+        // tuzagin ustunde dolasip kaliyordu.
+        Vector2 at = transform.position;
+        if (progress.Tick(targetRoamPos.x, targetRoamPos.y, Vector2.Distance(at, targetRoamPos), now))
         {
-            stuckTimer += Time.deltaTime;
-            if (stuckTimer > 0.4f)
-            {
-                targetRoamPos = GetStrategicMoveTarget(true);
-                stuckTimer = 0f;
-            }
+            Stuck++;
+            targetRoamPos = GetStrategicMoveTarget(true);
         }
-        else stuckTimer = 0f;
-        lastPosition = transform.position;
     }
 
     private Vector2 GetStrategicMoveTarget(bool forceRefresh = false)
@@ -224,25 +222,55 @@ public class EnemyTrapper : EnemyBrain
 
     private void PickNewRoamPosition()
     {
-        Collider2D myCol = GetComponent<Collider2D>();
+        // M/K (M03): aday, govdenin gercekten yuruyebilecegi bir nokta olmali. Eski denetim tek Physics2D.Raycast'in ILK
+        // carpisini okuyordu: Tuzakci kendi tuzaginin tetik dairesinin (yaricap 1,5) icindeyken ilk carpan tuzakti (tetik)
+        // ve aday duvar/yarik arkasinda bile kabul ediliyordu. Simdi: sabit engelsiz govde yolu, durulabilir nokta ve yarik
+        // kenar bandinin disi.
+        if (Time.time < nextRoamPickAt) return; // sikismis: her kare 23 aday yoklamasin
+        Vector2 from = transform.position;
         for (int i = 0; i < 15; i++)
         {
             float a = Roll01() * Mathf.PI * 2f;
             Vector2 randomDir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
             float randomDist = 2f + Roll01() * Mathf.Max(0f, roamRadius - 2f);
-            Vector2 candidate = (Vector2)transform.position + randomDir * randomDist;
-            bool wasEnabled = myCol != null && myCol.enabled;
-            if (myCol != null) myCol.enabled = false;
-            RaycastHit2D hit = Physics2D.Raycast(transform.position, randomDir, randomDist);
-            if (myCol != null) myCol.enabled = wasEnabled;
-            if (hit.collider == null || hit.collider.isTrigger)
-            {
-                targetRoamPos = candidate;
-                return;
-            }
+            Vector2 candidate = from + randomDir * randomDist;
+            if (!IsRoamable(from, candidate)) continue;
+            targetRoamPos = candidate;
+            progress.Reset();
+            return;
         }
-        targetRoamPos = (Vector2)transform.position + Random.insideUnitCircle.normalized * 2f;
+        // Uygun aday yok: kisa, yine denetimli bir adim; o da yoksa yerinde (bekci sonra yeniden dener).
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * Mathf.PI * 0.25f + Roll01() * 0.4f;
+            Vector2 candidate = from + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 1.5f;
+            if (!IsRoamable(from, candidate)) continue;
+            targetRoamPos = candidate;
+            progress.Reset();
+            return;
+        }
+        targetRoamPos = from;
+        progress.Reset();
+        nextRoamPickAt = Time.time + 0.5f;
     }
+
+    private float nextRoamPickAt;
+
+    /// <summary>Dolasma hedefi: yol ve nokta sabit engelsiz (govde yaricapi), yarik kenarindan cekinen icin kenar bandinin disi.</summary>
+    private bool IsRoamable(Vector2 from, Vector2 candidate)
+    {
+        if (HeedsRiftEdge && EnemyFieldPoints.HazardEdge(candidate, out _) < RiftAwareness.CautionBand) return false;
+        if (!EnemyLineOfSightUtility.IsClearOfFixedObstacles(candidate, RoamClearance, transform)) return false;
+        return EnemyLineOfSightUtility.HasClearBodyPath(from, candidate, RoamBodyRadius, transform);
+    }
+
+    private const float RoamClearance = 0.6f;
+    private const float RoamBodyRadius = 0.3f;
+    private readonly GoalProgressWatch progress = new GoalProgressWatch { Window = 1.2f, MinProgress = 0.35f };
+    /// <summary>Olcum (MKDusman): bekcinin "hedefe ilerlemiyor" deyip yeni hedef sectirdigi sayi.</summary>
+    public int Stuck { get; private set; }
+    /// <summary>Olcum: su anki dolasma hedefi.</summary>
+    public Vector2 RoamTarget => targetRoamPos;
 
     private void PickEliteRoamPosition(bool tetherOpportunityAvailable)
     {
@@ -255,7 +283,7 @@ public class EnemyTrapper : EnemyBrain
             float distance = tetherOpportunityAvailable ? 1.8f + Roll01() * 2.4f : 2.6f + Roll01() * 3.2f;
             Vector2 candidate = anchor + dir.normalized * distance;
             if (!EnemyLineOfSightUtility.IsPointNavigable(candidate, 0.3f, transform)) continue;
-            if (!EnemyLineOfSightUtility.HasLineOfSight((Vector2)transform.position, candidate, null, transform)) continue;
+            if (!IsRoamable(transform.position, candidate)) continue; // M/K (M03): yarik ve govde yolu
 
             float score = Roll01() * 0.7f - 0.35f;
             score -= EnemyLineOfSightUtility.GetObstacleDensity(candidate, 0.7f, transform) * 3.2f;

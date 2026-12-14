@@ -29,6 +29,9 @@ public sealed class DevInputRecordingMeta
     public long events;
     public string traceFile;
     public List<string> facts = new List<string>();
+    /// <summary>Kayit anindaki baslangic durumu (StartSnapshot) ve her olgunun kaynagi ("o" oyuncu kokü, "d" dusman tehdidi): tekrar sapmasinin nedenini ayirt etmek icin.</summary>
+    public string startState = "";
+    public List<string> factSources = new List<string>();
 }
 
 /// <summary>
@@ -75,6 +78,40 @@ public static class DevInputReplay
     private static InputEventTrace.ReplayController controller;
     private static readonly List<InputDevice> disabledDevices = new List<InputDevice>();
     private static readonly List<string> capture = new List<string>();
+    private static readonly List<string> captureSource = new List<string>();
+    private static string replayStartState = "";
+    private const float RosterWaitMax = 5f;
+    private static float rosterWaitSeconds;
+    private static bool rosterWaitMatched;
+
+    /// <summary>Ozetteki "dusman" alani: adet ve konumsuz sirali tur adlari (konum toleransi yok).</summary>
+    private static string RosterOf(string state)
+    {
+        if (string.IsNullOrEmpty(state)) return "";
+        foreach (string f in state.Split(';'))
+        {
+            if (!f.StartsWith("dusman=", StringComparison.Ordinal)) continue;
+            string v = f.Substring(7);
+            int sp = v.IndexOf(' ');
+            string n = sp < 0 ? v : v.Substring(0, sp);
+            var names = new List<string>();
+            if (sp >= 0)
+                foreach (string e in v.Substring(sp + 1).Split('|'))
+                {
+                    int at = e.IndexOf('@');
+                    names.Add(at < 0 ? e : e.Substring(0, at));
+                }
+            names.Sort(StringComparer.Ordinal);
+            return n + " " + string.Join("|", names);
+        }
+        return "";
+    }
+
+    private static int RosterCount(string roster)
+    {
+        int sp = roster.IndexOf(' ');
+        return int.TryParse(sp < 0 ? roster : roster.Substring(0, sp), NumberStyles.Integer, CultureInfo.InvariantCulture, out int c) ? c : 0;
+    }
     private static bool capturing, listening, ownsCaptureDelta, abort, expectingLoad, gameplayLoaded, panelWasOpen, replayFinished;
     private static float captureStart;
     private static DevInputReplayRunner runner;
@@ -278,9 +315,66 @@ public static class DevInputReplay
         for (int i = 0; i < AnchorFrames && !abort; i++) yield return null;
     }
 
+    /// <summary>
+    /// Kayit / tekrar basinda ayni karede alinan durum ozeti ("alan=deger;..."). Tekrarin baslangic sapmasi (fazladan ilk olgu)
+    /// oyuncu girdisi, tasinan kosu durumu, tohum ya da dusman yerlesiminden gelebilir; iki ozet karsilastirilarak hangisi
+    /// oldugu raporda gorulur. Yalniz okur.
+    /// </summary>
+    public static string StartSnapshot()
+    {
+        var sb = new StringBuilder();
+        void F(string k, string v) { sb.Append(k).Append('=').Append(v).Append(';'); }
+        RunManager run = RunManager.Instance;
+        F("oda", run != null && run.GetNextRoom() != null ? run.GetNextRoom().name : "-");
+        F("sira", run != null ? run.roomsCleared.ToString(CultureInfo.InvariantCulture) : "-");
+        F("karsilasmaTohumu", RunManager.EncounterSeedPin.HasValue ? RunManager.EncounterSeedPin.Value.ToString(CultureInfo.InvariantCulture) : "yok");
+        F("tekrarTohumu", RunRng.ReplaySeed.HasValue ? RunRng.ReplaySeed.Value.ToString(CultureInfo.InvariantCulture) : "yok");
+        PlayerCombat pc = DevPlayer.Combat;
+        if (pc != null)
+        {
+            F("oyuncuKonum", pc.transform.position.x.ToString("0.0", CultureInfo.InvariantCulture) + "," + pc.transform.position.y.ToString("0.0", CultureInfo.InvariantCulture));
+            F("can", pc.currentHealth.ToString("0", CultureInfo.InvariantCulture) + "/" + pc.maxHealth.ToString("0", CultureInfo.InvariantCulture));
+            F("silah", pc.currentWeapon != null ? WeaponKeyResolver.KeyOf(pc.currentWeapon) : "-");
+            F("hasarCarpani", pc.damageMultiplier.ToString("0.00", CultureInfo.InvariantCulture));
+            F("saldiriSuruyor", pc.IsAttackActionActive ? "evet" : "hayir");
+        }
+        else F("oyuncu", "yok");
+        TempoManager tm = TempoManager.Instance;
+        F("tempo", tm != null ? tm.tempo.ToString("0", CultureInfo.InvariantCulture) : "-");
+        F("tempoKademeTutma", DevCharacterOps.HoldTier.ToString(CultureInfo.InvariantCulture));
+        Mouse ms = Mouse.current;
+        F("fareTusu", ms != null && (ms.leftButton.isPressed || ms.rightButton.isPressed) ? "BASILI" : "bos");
+        Keyboard kb = Keyboard.current;
+        F("klavyeTusu", kb != null && kb.anyKey.isPressed ? "BASILI" : "bos");
+        F("girdiTutuluyor", GameplayInputBlock.Blocked ? "evet" : "hayir");
+        int n = 0;
+        var pos = new List<string>();
+        foreach (EnemyBase e in EnemyBase.ActiveEnemies)
+        {
+            if (e == null || e.IsDying) continue;
+            n++;
+            pos.Add(e.name + "@" + e.transform.position.x.ToString("0.0", CultureInfo.InvariantCulture) + "," + e.transform.position.y.ToString("0.0", CultureInfo.InvariantCulture));
+        }
+        pos.Sort(StringComparer.Ordinal);
+        F("dusman", n + (pos.Count > 0 ? " " + string.Join("|", pos.GetRange(0, Math.Min(4, pos.Count))) : ""));
+        return sb.ToString();
+    }
+
+    /// <summary>Iki ozet arasinda farkli alanlar ("alan: kayit -> tekrar"); fark yoksa bos.</summary>
+    public static string StartDiff(string recorded, string replayed)
+    {
+        if (string.IsNullOrEmpty(recorded) || string.IsNullOrEmpty(replayed)) return "";
+        string[] a = recorded.Split(';'), b = replayed.Split(';');
+        var d = new List<string>();
+        for (int i = 0; i < a.Length && i < b.Length; i++)
+            if (a[i] != b[i] && a[i].Length > 0) d.Add(a[i].Replace("=", ": ") + " -> " + b[i].Substring(b[i].IndexOf('=') + 1));
+        return string.Join(" · ", d);
+    }
+
     private static void StartCapture()
     {
         capture.Clear();
+        captureSource.Clear();
         captureStart = Time.time;
         capturing = true;
         if (!listening) { CombatCore.AddFactListener(OnFact); listening = true; }
@@ -290,6 +384,7 @@ public static class DevInputReplay
     {
         if (!capturing || !f.IsPrimary || capture.Count >= 4096) return;
         capture.Add(f.kind + "@" + (Time.time - captureStart).ToString("F2", CultureInfo.InvariantCulture));
+        captureSource.Add(f.threatId != 0 || f.enemyId != 0 ? "d" : "o");
     }
 
     /// <summary>Klavye / fare / gamepad olaylari ve kare isaretleri. Isaretin aygiti yoktur (null); elenirse kare kare tekrar
@@ -326,6 +421,7 @@ public static class DevInputReplay
         if (abort) { Finish("Kayıt iptal: " + Status); yield break; }
 
         var t = new InputEventTrace(1 << 20, growBuffer: true) { recordFrameMarkers = true, onFilterEvent = Filter };
+        meta.startState = StartSnapshot();
         StartCapture();
         t.Enable();
         State = Phase.Kayit;
@@ -346,6 +442,7 @@ public static class DevInputReplay
         meta.frames = Time.frameCount - startFrame;
         meta.events = t.eventCount;
         meta.facts = new List<string>(capture);
+        meta.factSources = new List<string>(captureSource);
         bool aborted = abort;
         if (aborted && t.eventCount == 0) { t.Dispose(); Finish("Kayıt iptal: " + Status); yield break; }
         trace?.Dispose();
@@ -366,20 +463,46 @@ public static class DevInputReplay
         ApplySeeds(Meta);
         SetFixed(Meta.fixedDelta);
         ClosePanel();
+        // Gercek aygitlar (ve test donaniminin sanal aygitlari) sahne yuklenmeden ONCE kapatilir: yoksa yukleme ve capa
+        // karelerinde gelen / tutulan girdi (kaydin sonundaki tik, yurume tuslari) tekrar baslamadan saldiri ya da hareket baslatir.
+        if (BlockLiveInput)
+        {
+            disabledDevices.Clear();
+            foreach (InputDevice d in InputSystem.devices)
+                if (d.enabled && (d is Keyboard || d is Mouse || d is Gamepad)) disabledDevices.Add(d);
+            foreach (InputDevice d in disabledDevices) InputSystem.DisableDevice(d);
+        }
         yield return ReloadAndAnchor();
         if (abort) { Finish("Tekrar iptal: " + Status); yield break; }
 
+        // Dalga gec dogduysa kayit anindaki dusman listesi tekrar baslangicinda henuz yok: girdi vermeden (aygitlar hala kapali) bekle.
+        rosterWaitSeconds = 0f;
+        rosterWaitMatched = string.IsNullOrEmpty(Meta.startState);
+        if (!rosterWaitMatched)
+        {
+            string wantRoster = RosterOf(Meta.startState);
+            float t0 = Time.realtimeSinceStartup;
+            while (true)
+            {
+                string haveRoster = RosterOf(StartSnapshot());
+                if (haveRoster == wantRoster) { rosterWaitMatched = true; break; }
+                // Fazla dusman varsa beklemek eksilmeyi getirmez; yalniz eksik sayida iken bekle.
+                if (RosterCount(haveRoster) > RosterCount(wantRoster)) break;
+                if (Time.realtimeSinceStartup - t0 >= RosterWaitMax || abort) break;
+                yield return null;
+            }
+            rosterWaitSeconds = Time.realtimeSinceStartup - t0;
+            if (abort) { Finish("Tekrar iptal: " + Status); yield break; }
+        }
+
         ReplayedFacts.Clear();
+        replayStartState = StartSnapshot();
         StartCapture();
         replayFinished = false;
         controller = trace.Replay();
         if (BlockLiveInput)
         {
             controller.WithAllDevicesMappedToNewInstances();
-            disabledDevices.Clear();
-            foreach (InputDevice d in InputSystem.devices)
-                if (d.enabled && (d is Keyboard || d is Mouse || d is Gamepad)) disabledDevices.Add(d);
-            foreach (InputDevice d in disabledDevices) InputSystem.DisableDevice(d);
         }
         controller.OnFinished(() => replayFinished = true);
         if (ByTimestamps) controller.PlayAllEventsAccordingToTimestamps();
@@ -409,9 +532,28 @@ public static class DevInputReplay
         if (aborted) { Finish("Tekrar kesildi: " + Status + " (rapor yazılmadı)."); yield break; }
         DevReplayDiff.Report r = DevReplayDiff.Compare(Meta.facts, ReplayedFacts, Tolerance);
         LastReport = r;
-        LastReportText = ReportText(r, replayFinished) + "\n" + diag;
+        LastReportText = ReportText(r, replayFinished) + "\n" + StartCause(r) + "\n" + diag;
         DevEventLog.Add(DevEventLog.Cat.Telemetri, "Tekrar sapma raporu: " + LastReportText.Replace('\n', ' '));
         Finish("Tekrar bitti. " + (r.Identical ? "Olgu dizileri aynı." : "Sapma var: sıra #" + (r.firstDivergence + 1) + "."));
+    }
+
+    /// <summary>Baslangic durumu farki ve ilk sapan olgunun kaynagi (oyuncu eylemi mi dusman tehdidi mi).</summary>
+    private static string StartCause(DevReplayDiff.Report r)
+    {
+        string diff = StartDiff(Meta.startState, replayStartState);
+        var sb = new StringBuilder("Başlangıç durumu: ");
+        if (!string.IsNullOrEmpty(Meta.startState))
+            sb.Append("[düşman listesi beklemesi ").Append(rosterWaitSeconds.ToString("0.00", CultureInfo.InvariantCulture)).Append(" sn, ")
+              .Append(rosterWaitMatched ? "eşleşti" : "eşleşmedi, yine de başlatıldı").Append("] ");
+        sb.Append(string.IsNullOrEmpty(Meta.startState) ? "kayıtta özet yok (eski kayıt)" : diff.Length == 0 ? "kayıt ve tekrar aynı" : "FARKLI → " + diff);
+        if (!r.Identical && r.firstDivergence >= 0)
+        {
+            string rs = r.firstDivergence < Meta.factSources.Count ? Meta.factSources[r.firstDivergence] : "?";
+            string ps = r.firstDivergence < captureSource.Count ? captureSource[r.firstDivergence] : "?";
+            sb.Append("\nİlk sapan olgunun kaynağı: kayıt ").Append(rs == "d" ? "düşman tehdidi" : rs == "o" ? "oyuncu eylemi" : "—")
+              .Append(" / tekrar ").Append(ps == "d" ? "düşman tehdidi" : ps == "o" ? "oyuncu eylemi" : "—");
+        }
+        return sb.ToString();
     }
 
     public static string ReportText(DevReplayDiff.Report r, bool inputFinished)

@@ -7,10 +7,8 @@ public enum DikilitasVerdictSwing
     None,
     /// <summary>Hukum gercek isabetle harcandi.</summary>
     Consumed,
-    /// <summary>Hukumlu saldiri iskaladi: hukum yandi (agir taahhudun bedeli).</summary>
+    /// <summary>Hukumlu saldiri iskaladi: hukum yandi (agir taahhudun bedeli; S11: Boyun Egmez artik iskayi affetmez).</summary>
     Lost,
-    /// <summary>Iskaladi ama Boyun Egmez hukmu bir kez kurtardi; sonraki saldiri tasir.</summary>
-    Spared,
 }
 
 /// <summary>
@@ -29,8 +27,6 @@ public sealed class DikilitasVerdict
     /// <summary>Bu saldiri kimliginden SONRAKI saldiri tasir.</summary>
     public int ArmedAfterAttack { get; private set; } = -1;
     public float ExpireAt { get; private set; }
-    /// <summary>Bu hukum Boyun Egmez ile bir kez kurtarildi mi.</summary>
-    public bool Spared { get; private set; }
 
     /// <summary>Hukmun bir saldiriya baglandigi an.</summary>
     public float BoundAt { get; private set; }
@@ -42,7 +38,6 @@ public sealed class DikilitasVerdict
         ArmedAfterAttack = lastStartedAttackId;
         Power = Math.Max(0f, power);
         ExpireAt = now + Math.Max(0f, window);
-        Spared = false;
     }
 
     /// <summary>
@@ -71,21 +66,12 @@ public sealed class DikilitasVerdict
 
     public bool AppliesTo(int attackId) => Armed && Bound && attackId == BoundAttackId;
 
-    /// <summary>Savurus bitti. canSpare: Boyun Egmez acik (iska bir kez affedilir; pencere yenilenir).</summary>
-    public DikilitasVerdictSwing OnSwingFinished(int attackId, bool anyHit, bool canSpare, float now, float window)
+    /// <summary>Savurus bitti: isabet hukmu harcar, iska yakar.</summary>
+    public DikilitasVerdictSwing OnSwingFinished(int attackId, bool anyHit)
     {
         if (!AppliesTo(attackId)) return DikilitasVerdictSwing.None;
-        if (anyHit) { Clear(); return DikilitasVerdictSwing.Consumed; }
-        if (canSpare && !Spared)
-        {
-            Spared = true;
-            BoundAttackId = -1;
-            ArmedAfterAttack = attackId;
-            ExpireAt = now + Math.Max(0f, window);
-            return DikilitasVerdictSwing.Spared;
-        }
         Clear();
-        return DikilitasVerdictSwing.Lost;
+        return anyHit ? DikilitasVerdictSwing.Consumed : DikilitasVerdictSwing.Lost;
     }
 
     /// <summary>Hukum aktif yetenege harcandi (bagli ya da bekleyen).</summary>
@@ -116,7 +102,6 @@ public sealed class DikilitasVerdict
         Power = 0f;
         ExpireAt = 0f;
         BoundAt = 0f;
-        Spared = false;
     }
 }
 
@@ -164,5 +149,16 @@ public static class DikilitasRules
     public static bool MythicOn(bool mythicLayer, int chain, int threshold)
     {
         return mythicLayer && chain >= Math.Max(1, threshold);
+    }
+
+    /// <summary>
+    /// S11 Boyun Egmez: zincir acikken saldirinin toparlanma carpani (1 = yok). Carpan [0,5; 1] icine kirpilir: avantaj
+    /// toparlanmayi yariya indiremez (ActionSpec.Scaled taban siniri ayrica minRecovery01).
+    /// </summary>
+    public static float RecoveryMultiplier(bool mythicOn, float mult)
+    {
+        if (!mythicOn) return 1f;
+        if (float.IsNaN(mult)) return 1f;
+        return mult < 0.5f ? 0.5f : (mult > 1f ? 1f : mult);
     }
 }

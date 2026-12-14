@@ -38,8 +38,9 @@ public static class KillOwnership
 /// oyuncunun kendi Kill olgusu olmayan olum (armagan, Onsezi, Nabiz, kit ve perk ikincil hasari; oyuncunun tetikledigi
 /// arena nesnesi; cagrilmis yoldas; Kill olgusu olmayan birincil yol: yansitilan mermi, form darbesi, ana darbenin
 /// armagan buyutmesi) CombatFactKind.IndirectKill olgusunu uretir. O olgu yalniz mevcut oldurme odullerini
-/// verir (TempoManager: Savunma Butcesi ilerlemesi; SkillXpLedger: oldurme XP'si, ayni tutar ve ayni kademe sarti); Kill
-/// olgusunu dinleyen perk ve armagan tetikleri onu GORMEZ.
+/// verir (TempoManager: Savunma Butcesi ilerlemesi; SkillXpLedger: oldurme XP'si, ayni tutar ve ayni kademe sarti;
+/// M/K S08/S09: O04 oldurme Tempo'su, olgunun killCredit alanindan KillCreditRules.GrantsKillTempo ile); Kill olgusunu
+/// dinleyen perk ve armagan tetikleri onu GORMEZ.
 ///
 /// Tekillik: olum aninda karar verilmez. Oyuncunun birincil darbesinin dinleyicisinde ikincil hasar oldurduyse o
 /// dusmanin Kill olgusu ayni cagri yigininda gelir; o zaman olum dogrudandir ve dolayli odul iptal olur. Kalanlar kare
@@ -71,6 +72,8 @@ public sealed class IndirectKillCredit : MonoBehaviour
     public static int CarriedAcrossScene { get; private set; }
     /// <summary>Test ve olcum: son yayimlanan dolayli oldurmenin turu.</summary>
     public static KillCreditKind LastCredit { get; private set; }
+    /// <summary>Test ve olcum: ture gore yayimlanan dolayli oldurme sayisi (indeks = (int)KillCreditKind).</summary>
+    public static readonly int[] PublishedByCredit = new int[5];
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -87,6 +90,7 @@ public sealed class IndirectKillCredit : MonoBehaviour
         CarriedAcrossScene = 0;
         carryWaitFrames = 0;
         LastCredit = KillCreditKind.None;
+        System.Array.Clear(PublishedByCredit, 0, PublishedByCredit.Length);
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -203,7 +207,14 @@ public sealed class IndirectKillCredit : MonoBehaviour
             long root = k.rootId != 0 ? k.rootId : FrameRoot(k.sourceId, k.credit);
             LastCredit = k.credit;
             Published++;
-            CombatCore.Publish(CombatFactKind.IndirectKill, root, k.magnitude, 0, k.enemyId, k.quality, k.subject);
+            PublishedByCredit[(int)k.credit]++;
+            CombatFact f = CombatCore.Facts.Primary(CombatFactKind.IndirectKill, root, CombatCore.Now);
+            f.magnitude = k.magnitude;
+            f.enemyId = k.enemyId;
+            f.quality = k.quality;
+            f.subject = k.subject;
+            f.killCredit = k.credit; // oldurme Tempo'su ve olcum sahibi buradan okur (S08/S09)
+            CombatCore.Facts.Publish(f);
         }
         scratch.Clear();
     }

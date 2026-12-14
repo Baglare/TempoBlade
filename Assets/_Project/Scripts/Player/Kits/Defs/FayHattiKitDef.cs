@@ -24,7 +24,7 @@ public static class FayHattiKitDef
                 + "). Fay hedefine inen sonraki isabet, baskıya göre ek hasar ve denge hasarı verir. Iska, uzun ara ya da başka rakibe dönmek fayı kapatır.",
             sesName = "Artçı",
             sesDescription = "T2 ve üstünde fay en az " + SesMinPressure
-                + " baskıya ulaşınca fay hedefine inen bir sonraki ağır isabet artçıyla güçlenir; T3'te artçı daha serttir.",
+                + " baskıya ulaşınca fay hedefine inen her ağır isabet artçı doğurur; T3'te artçı daha serttir.",
             abilityName = "Fay Kırılması",
             abilityDescription = "Kısa bir hazırlıktan sonra nişan yönünde uzun, dar bir yarık açar. Hazırlıkta Dash atarsan ya da hasar alırsan kesik düşer. "
                 + "Yarıkta kalan fay hedefi biriken bütün baskıyı ek hasar olarak alır. Önünde rakip yoksa bekleme harcanmaz.",
@@ -47,8 +47,8 @@ public static class FayHattiKitDef
          .Param("akort_max_pressure", MaxPressure, "Baski ust siniri. Dort kombo adimi: tam zincirde baski dolar, sonsuz buyumez.")
          .Param("akort_per_pressure", 0.06f, "Baski basina ek ikincil hasar (isabetin payi). Tam baskida 0.24 ~ Igne Akort yansimasi 0.25.")
          .Param("akort_stability_per_pressure", 0.15f, "Baski basina ek denge hasari (isabetin payi). Tam baskida 0.6 = Yetim Celik Akort denge bonusu.")
-         .Param("ses_min_tier", 2f, "Ses kademe esigi (T2). Tablo: T2/T3'te bir sonraki agir isabet.")
-         .Param("ses_min_pressure", SesMinPressure, "Artci hazirligi icin en az baski. Iki ardisik isabet: tek vurusla kurulmasin.")
+         .Param("ses_min_tier", 2f, "Ses kademe esigi (T2). S12: T2/T3'te her uygun agir isabet.")
+         .Param("ses_min_pressure", SesMinPressure, "Artci icin isabetten sonraki en az baski. Iki ardisik isabet: tek acilis vurusu artci dogurmasin.")
          .Param("ses_heavy_bonus", 0.35f, "T2 artci ek hasari (agir isabetin payi) = Yetim Celik Ses dalgasi 0.35.")
          .Param("ses_heavy_bonus_t3", 0.5f, "T3 artci ek hasari = Igne'nin en yuksek yansima payi 0.5.")
          .Param("ses_heavy_stability", 0.6f, "Artci denge hasari (isabetin payi) = Yetim Celik Akort denge bonusu.")

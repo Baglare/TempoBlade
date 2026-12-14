@@ -42,11 +42,64 @@ public class PlayerController : MonoBehaviour
     private int dashSerial;
     private readonly DisplacementTrack dashTrack = new DisplacementTrack();
 
-    /// <summary>Perk/sistem bayragi, formun dokunulmazligi ya da Dash'in dokunulmazlik penceresi acikken true.</summary>
+    // Kit yer degistirmesi (S13/S19 Ikiz Gecis): kisa, duvara kirpilmis yol; dokunulmazlik YALNIZ bu hareket suresince.
+    private bool relocating;
+    private Vector2 relocFrom, relocTo;
+    private float relocStart, relocEnd;
+
+    /// <summary>Perk/sistem bayragi, formun dokunulmazligi, Dash'in dokunulmazlik penceresi ya da kit yer degistirmesi suruyorken true.</summary>
     public bool IsInvulnerable
     {
-        get => invulnerableFlag || Time.time < formInvulnerableUntil || IsDashInvulnerable;
+        get => invulnerableFlag || Time.time < formInvulnerableUntil || IsDashInvulnerable || IsRelocating;
         set => invulnerableFlag = value;
+    }
+
+    /// <summary>
+    /// Kit yer degistirmesi suruyor (S19: dokunulmazlik yalniz bu surede). Bilesen kapali kalsa da bitis aninda kendiliginden
+    /// kapanir (bir fizik adimi pay).
+    /// </summary>
+    public bool IsRelocating => relocating && Time.time <= relocEnd + Time.fixedDeltaTime;
+
+    /// <summary>
+    /// Kit yer degistirmesi (S13 Ikiz Gecis): oyuncuyu duration sn icinde dogrusal olarak hedefe tasir; yol duvara
+    /// CAGIRAN tarafinda kirpilir (KitFx.ClampToWalls). Dusman govdeleri yolu kesmez (hedefin arkasina gecis). Hareket
+    /// suresince dokunulmazdir; hazirlik, saldiri ve toparlanmaya dokunulmazlik tasinmaz. duration &lt;= 0 aninda tasir.
+    /// </summary>
+    public void BeginRelocation(Vector2 to, float duration)
+    {
+        if (rb == null) rb = GetComponent<Rigidbody2D>();
+        attackTrack.Stop();
+        Vector2 from = rb != null ? rb.position : (Vector2)transform.position;
+        if (duration <= 0f)
+        {
+            relocating = false;
+            PlaceAt(to);
+            return;
+        }
+        relocFrom = from;
+        relocTo = to;
+        relocStart = Time.time;
+        relocEnd = Time.time + duration;
+        relocating = true;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+    }
+
+    private void UpdateRelocation()
+    {
+        float span = Mathf.Max(0.0001f, relocEnd - relocStart);
+        float t = Mathf.Clamp01((Time.time - relocStart) / span);
+        PlaceAt(Vector2.Lerp(relocFrom, relocTo, t));
+        if (t >= 1f) relocating = false;
+    }
+
+    private void PlaceAt(Vector2 p)
+    {
+        if (rb != null)
+        {
+            rb.position = p;
+            rb.linearVelocity = Vector2.zero;
+        }
+        transform.position = new Vector3(p.x, p.y, transform.position.z);
     }
 
     /// <summary>Su an son Dash'in sinirli dokunulmazlik penceresinde mi (Perfect Dash temasi buna bakar).</summary>
@@ -205,6 +258,13 @@ public class PlayerController : MonoBehaviour
 
     private void FixedUpdate()
     {
+        // Kit yer degistirmesi her seyden once ve tek basina: kisa (~0,1 sn), kilit ya da sendeleme onu yarida birakmaz.
+        if (relocating)
+        {
+            UpdateRelocation();
+            return;
+        }
+
         // Hareket kilitliyse dur
         if (!CanProcessMovement())
         {

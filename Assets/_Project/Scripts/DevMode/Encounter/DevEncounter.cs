@@ -104,6 +104,15 @@ public static class DevEncounter
         return true;
     }
 
+    /// <summary>Bu sinifin igneledigi tohumlari birakir (senaryo yalitimi); baska yerden (tekrar kaydi) igneli olana dokunmaz.</summary>
+    public static void ClearSeedPin()
+    {
+        if (!pinnedByUs) return;
+        RunManager.EncounterSeedPin = null;
+        RunRng.ReplaySeed = null;
+        pinnedByUs = false;
+    }
+
     private static void ApplySeed(int? seed)
     {
         if (seed.HasValue)

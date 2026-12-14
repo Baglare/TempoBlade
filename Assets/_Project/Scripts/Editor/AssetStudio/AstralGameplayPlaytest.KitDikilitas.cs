@@ -290,7 +290,8 @@ public static partial class AstralGameplayPlaytest
         Check(P + "yeminHukumdar", plain == 1 && ruler == 3, "yeminsiz " + plain + ", Hukumdar " + ruler);
         KitCTempo(0);
 
-        // 7) Aclik (Mitik): iki Clash zinciri acar; Efsanevi'de acmaz; kaybedilen Clash ve sure asimi kapatir; iska bir kez affedilir.
+        // 7) Aclik (Mitik): iki Clash zinciri acar; Efsanevi'de acmaz; kaybedilen Clash ve sure asimi kapatir; S11: acikken
+        // toparlanma kisalir, iska artik affedilmez.
         yield return KitCTargets(1.6f, 1);
         t = KitCLiving(Me()).FirstOrDefault();
         KitEquip(pc, W, WeaponRarity.Efsanevi);
@@ -302,14 +303,14 @@ public static partial class AstralGameplayPlaytest
         bool one = K().TestMythicActive;
         KitCFact(CombatFactKind.ClashWon, t);
         Check(P + "aclikAcilir", !legendMythic && !one && K().TestMythicActive && K().TestChain >= 2, "zincir " + K().TestChain);
+        float recOpen = K().AttackRecoveryMultiplier(Time.time, false);
         int sp = KitCNextAttack(); KitCStart(K(), sp);
         KitCSwing(K(), sp, false);
-        bool spared = K().TestVerdictArmed;
-        int sp2 = KitCNextAttack(); KitCStart(K(), sp2);
-        KitCSwing(K(), sp2, false);
-        Check(P + "aclikIskayiBirKezAffeder", spared && !K().TestVerdictArmed);
+        Check(P + "aclikIskayiAffetmez", !K().TestVerdictArmed, "hukum " + K().TestVerdictArmed);
+        Check(P + "aclikToparlanmaAvantaji", Mathf.Abs(recOpen - def.Require("mythic_recovery_mult")) < 0.001f && recOpen < 1f, recOpen.ToString("F3"));
         KitCFact(CombatFactKind.ClashLost, t);
-        Check(P + "aclikClashKaybindaKapanir", !K().TestMythicActive && K().TestChain == 0);
+        Check(P + "aclikClashKaybindaKapanir", !K().TestMythicActive && K().TestChain == 0
+            && Mathf.Abs(K().AttackRecoveryMultiplier(Time.time, false) - 1f) < 0.001f);
         KitCFact(CombatFactKind.ClashWon, t); KitCFact(CombatFactKind.ClashWon, t);
         bool reopened = K().TestMythicActive;
         K().Tick(Time.time + def.Require("mythic_chain_window") + 1f);

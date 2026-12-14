@@ -1,0 +1,4 @@
+EkonomiOlcum: 21 senaryo x 100 tohum x 20 kosu
+tekrarlanabilirlik (ayni tohum iki gecis): AYNI; farkli tohum kumesi: farkli sonuc
+sure: gecis1 27.2 sn, gecis2 23.6 sn
+cikti: C:/AvenoxBrain/Projects/TempoBlade/Docs/design/olcum-verileri/k30-k33
