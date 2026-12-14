@@ -432,7 +432,7 @@ public class CompanionField : MonoBehaviour
         {
             cardFace.color = TempoUITheme.WithAlpha(TempoUITheme.Graphite, 0.9f);
             cardInitial.text = "?";
-            cardName.text = "Yoldaş çağır";
+            cardName.text = "Yoldaş Çağır  [" + key + "]";
             var injured = new List<string>();
             foreach (string c in NpcIds.Companions)
                 if (all.Get(c).unlocked && CompanionRules.IsInjured(all.Get(c), day)) injured.Add(NpcIds.DisplayName(c) + " yaralı (" + CompanionRules.InjuredDaysLeft(all.Get(c), day) + " gün)");
@@ -453,27 +453,16 @@ public class CompanionField : MonoBehaviour
 
     private void BuildCard()
     {
-        card = new GameObject("YoldasKarti", typeof(RectTransform));
-        card.transform.SetParent(transform, false);
-        var canvas = card.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 140;
-        var scaler = card.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        // UI-03 baglamsal alan (konsept 3: sol orta "Yoldas Cagir [tus]"): kit cercevesi, gercek tus ve gercek cagri hakki.
+        var canvas = TempoCanvasFactory.Create("YoldasKarti", UILayers.CompanionField, transform);
+        card = canvas.gameObject;
 
-        var box = new GameObject("Kart", typeof(RectTransform)).GetComponent<RectTransform>();
-        box.SetParent(card.transform, false);
-        box.anchorMin = box.anchorMax = new Vector2(0.5f, 0f);
-        box.pivot = new Vector2(0.5f, 0f);
-        box.anchoredPosition = new Vector2(0f, 120f);
-        box.sizeDelta = new Vector2(640f, 112f);
-        var img = box.gameObject.AddComponent<Image>();
-        img.sprite = TempoUITheme.RoundedBox;
-        img.type = Image.Type.Sliced;
-        img.color = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.85f);
-        img.raycastTarget = false;
+        var frame = TempoFrame.Create(card.transform, "Kart", FrameStyle.Compact, FrameTone.Karma, true);
+        var box = (RectTransform)frame.transform;
+        box.anchorMin = box.anchorMax = new Vector2(0f, 0.5f);
+        box.pivot = new Vector2(0f, 0.5f);
+        box.anchoredPosition = new Vector2(24f, 60f);
+        box.sizeDelta = new Vector2(560f, 112f);
 
         var face = new GameObject("Yuz", typeof(RectTransform)).GetComponent<RectTransform>();
         face.SetParent(box, false);
@@ -482,16 +471,16 @@ public class CompanionField : MonoBehaviour
         face.anchoredPosition = new Vector2(18f, 0f);
         face.sizeDelta = new Vector2(76f, 76f);
         cardFace = face.gameObject.AddComponent<Image>();
-        cardFace.sprite = TempoUITheme.SoftGlow;
+        cardFace.sprite = UIGlyphs.Get(UIGlyphs.Kind.Disc);
         cardFace.raycastTarget = false;
-        cardInitial = Text(face, 40f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright, Vector2.zero, new Vector2(76f, 76f));
+        cardInitial = Text(face, 40f, TempoUITheme.FontRole.Title, TempoUITheme.Ivory, Vector2.zero, new Vector2(76f, 76f));
         cardInitial.alignment = TextAlignmentOptions.Center;
         var ir = cardInitial.rectTransform;
         ir.anchorMin = Vector2.zero; ir.anchorMax = Vector2.one; ir.offsetMin = ir.offsetMax = Vector2.zero;
 
-        cardName = Text(box, 24f, TempoUITheme.FontRole.Heading, TempoUITheme.TextBright, new Vector2(112f, -14f), new Vector2(510f, 30f));
-        cardInfo = Text(box, 16f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted, new Vector2(112f, -48f), new Vector2(510f, 22f));
-        cardLine = Text(box, 16f, TempoUITheme.FontRole.Body, TempoUITheme.VioletSoft, new Vector2(112f, -76f), new Vector2(510f, 22f));
+        cardName = Text(box, 22f, TempoUITheme.FontRole.Title, TempoUITheme.Ivory, new Vector2(112f, -14f), new Vector2(430f, 30f));
+        cardInfo = Text(box, 16f, TempoUITheme.FontRole.Text, TempoUITheme.TextMuted, new Vector2(112f, -48f), new Vector2(430f, 22f));
+        cardLine = Text(box, 16f, TempoUITheme.FontRole.Text, TempoUITheme.VioletSoft, new Vector2(112f, -76f), new Vector2(430f, 22f));
         cardLine.fontStyle = FontStyles.Italic;
         card.SetActive(false);
     }

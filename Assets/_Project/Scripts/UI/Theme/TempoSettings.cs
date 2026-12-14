@@ -38,6 +38,25 @@ public static class TempoSettings
     private const string KeyOnsezi = "TempoBlade.Onsezi";
     private const string KeyDonanSaniye = "TempoBlade.DonanSaniye";
     private const string KeyDonanSaniyeAuto = "TempoBlade.DonanSaniyeOtomatik";
+    private const string KeyReducedMotion = "TempoBlade.ReducedMotion"; // UI-03; eski kayitta yok → kapali (bugunku davranis)
+    private static int reducedMotionCache = -1;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetCaches() => reducedMotionCache = -1;
+
+    /// <summary>
+    /// Azaltilmis hareket: UI tween'leri anlik, astral kirilma kipirdamaz (en fazla %25 iz), Tempo HUD katman gecisleri
+    /// ve hale/enerji akisi durur. Oynanis zamanlamasini degistirmez. Her karede okunur; bu yuzden onbellekli.
+    /// </summary>
+    public static bool ReducedMotion
+    {
+        get
+        {
+            if (reducedMotionCache < 0) reducedMotionCache = TbPrefs.GetInt(KeyReducedMotion, 0) == 1 ? 1 : 0;
+            return reducedMotionCache == 1;
+        }
+        set { reducedMotionCache = value ? 1 : 0; TbPrefs.SetInt(KeyReducedMotion, reducedMotionCache); }
+    }
 
     /// <summary>FPS siniri secenekleri (0 = sinirsiz).</summary>
     public static readonly int[] FpsOptions = { 30, 60, 75, 120, 144, 165, 240, 0 };
@@ -369,7 +388,8 @@ public static class TempoSettings
         DeleteKeys(KeyShake, KeyFlash, KeyNeon, KeyHitStop, KeyCinematic, KeyDamageNumbers, KeyAimAssist, KeyCombatText,
             KeyCalloutMode, KeyConfine, KeyPauseFocus, KeyShowRanges, KeyOnsezi, KeyDonanSaniye);
         ApplyCursor();
-        DeleteKeys(KeyDonanSaniyeAuto);
+        DeleteKeys(KeyDonanSaniyeAuto, KeyReducedMotion);
+        reducedMotionCache = -1;
     }
 
     public static void ApplyAll()

@@ -165,6 +165,27 @@ public sealed class BossHealthBar : MonoBehaviour
 
     // ---------------------------------------------------------------- canli boss
 
+    /// <summary>Sol ust HUD blogunun sag kenari (tuval birimi). 0 = rezerv yok. Dar ekranda bar buna gore kuculur.</summary>
+    public float LeftReserve { get; set; }
+    private float fittedFor = -1f;
+
+    /// <summary>Verilen tuval genisligine gore olcegi uygular (galeri onizlemesi de kullanir).</summary>
+    public void FitTo(float canvasWidth)
+    {
+        fittedFor = canvasWidth;
+        float s = BossBarRules.FitScale(canvasWidth, LeftReserve, BarWidth + 80f);
+        root.localScale = new Vector3(s, s, 1f);
+    }
+
+    private void LateUpdate()
+    {
+        if (LeftReserve <= 0f || root == null) return;
+        var parentRt = root.parent as RectTransform;
+        if (parentRt == null) return;
+        float w = parentRt.rect.width;
+        if (!Mathf.Approximately(w, fittedFor)) FitTo(w);
+    }
+
     private void Update()
     {
         if (demo) { AnimateDemo(); return; }

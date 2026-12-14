@@ -347,7 +347,7 @@ public static partial class AstralGameplayPlaytest
                 {
                     MethodInfo choose = typeof(FormChoiceUI).GetMethod("Choose", Hidden);
                     choose.Invoke(FormChoiceUI.Instance, new object[] { TempoBladeForm.Human });
-                    choose.Invoke(FormChoiceUI.Instance, new object[] { TempoBladeForm.Human });
+                    typeof(FormChoiceUI).GetMethod("ConfirmChoice", Hidden).Invoke(FormChoiceUI.Instance, null);
                     yield return Seconds(0.5);
                 }
                 break;

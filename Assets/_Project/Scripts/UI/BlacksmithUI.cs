@@ -137,6 +137,11 @@ public class BlacksmithUI : MonoBehaviour
         resultMessage = "<color=" + AtelierKit.Hex(result.succeeded ? AtelierKit.Good : AtelierKit.Crimson) + ">"
             + (result.succeeded ? "Kaynadı. " : "Tutmadı. ") + result.message + "</color>";
         if (!result.executed || !isActiveAndEnabled) { RefreshAll(); return; }
+        // UI-03: gercek sonuca bagli ayri geri bildirim: basari altin kirilma isigi, basarisizlik kizil catlak.
+        TempoFrame strikeFrame = strikeButton != null ? strikeButton.GetComponent<TempoFrame>() : null;
+        if (strikeFrame != null)
+            UIFractureDirector.Play(strikeFrame, result.succeeded ? FractureLevel.Event : FractureLevel.Interaction,
+                result.succeeded ? FractureFamily.Resonance : FractureFamily.CrystalShatter);
         StartCoroutine(StrikeRoutine(gap, result.succeeded));
     }
 
@@ -287,11 +292,24 @@ public class BlacksmithUI : MonoBehaviour
     {
         bool available = WeaponProgressionService.IsOathSelectionAvailable(weapon);
         bool legacy = !string.IsNullOrWhiteSpace(current.specializationName);
-        oathBox.gameObject.SetActive(available || legacy);
-        if (!available && !legacy) return;
+        // UI-03: kilitli yeminler de gorunur (Efsanevi altinda secilemez), boylece oyuncu ne icin uyandirdigini bilir.
+        bool locked = !available && weapon != null && WeaponProgressionService.GetOathOptions(weapon).Exists(x => x != null && !string.IsNullOrWhiteSpace(x.id));
+        oathBox.gameObject.SetActive(available || legacy || locked);
+        if (!available && !legacy && !locked) return;
         AtelierKit.Text(oathBox, "YEMİN · KILICIN YÜZÜNE KAZINIR", 13f, AtelierKit.Dim, true).characterSpacing = 8f;
         if (legacy) AtelierKit.Text(oathBox, "Eski uzmanlaşma (korunuyor): " + current.specializationName, 14f, AtelierKit.Dim);
-        if (!available) return;
+        if (!available)
+        {
+            if (!locked) return;
+            AtelierKit.Text(oathBox, "Kilitli · yemin Efsanevi nadirlikte açılır (Uyandır).", 14f, AtelierKit.Dim);
+            foreach (OathOption o in WeaponProgressionService.GetOathOptions(weapon))
+            {
+                if (o == null || string.IsNullOrWhiteSpace(o.id)) continue;
+                AtelierKit.Chip(oathBox, (string.IsNullOrWhiteSpace(o.displayName) ? o.id : o.displayName) + "  · kilitli",
+                    o.description, AtelierKit.Dim, false, false, () => { }, UIIconCatalog.Get(UIIconIds.Oath(o.id)), TempoWidgets.Initials(o.displayName ?? o.id));
+            }
+            return;
+        }
         string currentOath = WeaponProgressionService.GetActiveOathId(weapon);
         if (WeaponProgressionService.HasRetiredOath(weapon))
             AtelierKit.Text(oathBox, "Bu silahın kiti yenilendi: eski yeminin kayıtta duruyor ama artık geçerli değil. Yenisini seç.", 14f, AtelierKit.Dim);
@@ -302,8 +320,9 @@ public class BlacksmithUI : MonoBehaviour
             if (o == null || string.IsNullOrWhiteSpace(o.id)) continue;
             string id = o.id;
             bool sel = id == currentOath;
-            AtelierKit.Chip(oathBox, (string.IsNullOrWhiteSpace(o.displayName) ? o.id : o.displayName) + (sel ? "  · seçili" : string.Empty),
-                o.description, AtelierKit.Gold, sel, !sel, () => SelectOath(id));
+            AtelierKit.Chip(oathBox, (string.IsNullOrWhiteSpace(o.displayName) ? o.id : o.displayName) + (sel ? "  · etkin" : "  · aday"),
+                o.description, sel ? AtelierKit.Gold : AtelierKit.VioletSoft, sel, !sel, () => SelectOath(id),
+                UIIconCatalog.Get(UIIconIds.Oath(id)), TempoWidgets.Initials(o.displayName ?? id));
         }
     }
 
@@ -321,7 +340,7 @@ public class BlacksmithUI : MonoBehaviour
 
         AtelierKit.Label(drawing, 320f, 30f, weapon.GetDisplayName(level), 26f, AtelierKit.Fore, 0, true, TempoUITheme.FontRole.Display, 520f);
         AtelierKit.Label(drawing, 320f, 58f, WeaponRarityRules.GetDisplayName(rarity) + " · " + WeaponRarityRules.GetLayerName(rarity)
-            + " · Seviye +" + level + " / +" + attempt.levelCap + (awaken ? " · uyandırma kırığı daha derin" : string.Empty), 14f, AtelierKit.Dim, 0, false, TempoUITheme.FontRole.Body, 600f);
+            + " · Seviye +" + level + (maxed || awaken ? string.Empty : " → hedef +" + attempt.targetLevel) + " / +" + attempt.levelCap + (awaken ? " · uyandırma kırığı daha derin" : string.Empty), 14f, AtelierKit.Dim, 0, false, TempoUITheme.FontRole.Body, 600f);
         AtelierKit.Label(drawing, 96f, 106f, NextLine(weapon, attempt, spec, current, maxed, awaken), 14f, AtelierKit.Dim, -1, false, TempoUITheme.FontRole.Body, 520f);
 
         // Sol parca: sap, siper, govde, kesik ucu

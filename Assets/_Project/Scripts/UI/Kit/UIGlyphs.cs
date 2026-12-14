@@ -7,7 +7,9 @@ using UnityEngine;
 /// </summary>
 public static class UIGlyphs
 {
-    public enum Kind { Lock, Check, Cross, Warning, ArrowLeft, ArrowRight, Diamond, Ring, Info, Disc }
+    public enum Kind { Lock, Check, Cross, Warning, ArrowLeft, ArrowRight, Diamond, Ring, Info, Disc,
+        // UI-03 savas eylemleri (P8 gelene kadar kalici yer tutucu; Es muzikal sus isaretidir)
+        Strike, Dash, Parry, Clash, Rest, Hourglass }
 
     private static readonly Dictionary<Kind, Sprite> cache = new Dictionary<Kind, Sprite>();
 
@@ -75,6 +77,24 @@ public static class UIGlyphs
             case Kind.ArrowLeft: return Mathf.Max(Seg(u, v, 0.25f, 0.55f, -0.3f, 0f, w), Seg(u, v, -0.3f, 0f, 0.25f, -0.55f, w));
             case Kind.ArrowRight: return Mathf.Max(Seg(u, v, -0.25f, 0.55f, 0.3f, 0f, w), Seg(u, v, 0.3f, 0f, -0.25f, -0.55f, w));
             case Kind.Diamond: return 0.62f - (Mathf.Abs(u) + Mathf.Abs(v));
+            case Kind.Strike:
+                return Mathf.Max(Mathf.Max(Seg(u, v, -0.45f, -0.45f, 0.62f, 0.62f, w * 1.1f), Seg(u, v, -0.62f, -0.12f, -0.12f, -0.62f, w)),
+                    Seg(u, v, -0.42f, -0.42f, -0.68f, -0.68f, w * 1.2f));
+            case Kind.Dash:
+                return Mathf.Max(Mathf.Max(Mathf.Max(Seg(u, v, -0.72f, 0.32f, -0.12f, 0.32f, w * 0.8f), Seg(u, v, -0.85f, 0f, -0.02f, 0f, w * 0.8f)),
+                    Seg(u, v, -0.72f, -0.32f, -0.12f, -0.32f, w * 0.8f)), Mathf.Max(Seg(u, v, 0.12f, 0.52f, 0.62f, 0f, w), Seg(u, v, 0.62f, 0f, 0.12f, -0.52f, w)));
+            case Kind.Parry:
+                return Mathf.Max(Mathf.Max(Mathf.Max(Seg(u, v, -0.55f, 0.58f, 0.55f, 0.58f, w), Seg(u, v, -0.55f, 0.58f, -0.5f, -0.05f, w)),
+                    Mathf.Max(Seg(u, v, 0.55f, 0.58f, 0.5f, -0.05f, w), Seg(u, v, -0.5f, -0.05f, 0f, -0.72f, w))), Seg(u, v, 0.5f, -0.05f, 0f, -0.72f, w));
+            case Kind.Clash:
+                return Mathf.Max(Mathf.Max(Seg(u, v, -0.75f, 0f, 0.75f, 0f, w * 0.7f), Seg(u, v, 0f, -0.75f, 0f, 0.75f, w * 0.7f)),
+                    Mathf.Max(Seg(u, v, -0.45f, -0.45f, 0.45f, 0.45f, w * 0.7f), Seg(u, v, -0.45f, 0.45f, 0.45f, -0.45f, w * 0.7f)));
+            case Kind.Rest: // ceyrek sus (muzik): zikzak govde + alt kivrim
+                return Mathf.Max(Mathf.Max(Mathf.Max(Seg(u, v, -0.12f, 0.82f, 0.24f, 0.4f, w), Seg(u, v, 0.24f, 0.4f, -0.16f, 0.04f, w * 1.45f)),
+                    Mathf.Max(Seg(u, v, -0.16f, 0.04f, 0.22f, -0.32f, w), Seg(u, v, 0.22f, -0.32f, -0.2f, -0.4f, w))), Seg(u, v, -0.2f, -0.4f, 0.02f, -0.78f, w));
+            case Kind.Hourglass:
+                return Mathf.Max(Mathf.Max(Mathf.Max(Seg(u, v, -0.45f, 0.65f, 0.45f, 0.65f, w), Seg(u, v, -0.45f, -0.65f, 0.45f, -0.65f, w)),
+                    Mathf.Max(Seg(u, v, -0.38f, 0.62f, 0.38f, -0.62f, w * 0.8f), Seg(u, v, 0.38f, 0.62f, -0.38f, -0.62f, w * 0.8f))), 0f - 1f);
             case Kind.Ring: return w - Mathf.Abs(Mathf.Sqrt(u * u + v * v) - 0.7f);
             case Kind.Disc: return 0.94f - Mathf.Sqrt(u * u + v * v);
             case Kind.Info:

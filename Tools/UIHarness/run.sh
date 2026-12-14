@@ -23,6 +23,18 @@ SRC=(
   "UI/DonanSaniye/DonanSaniyeRules.cs"
   "UI/Callout/CalloutRules.cs"
   "UI/Callout/CalloutCatalog.cs"
+  "UI/Hud/HudMessageRules.cs"
+  "UI/Atelier/InventoryListRules.cs"
+  "UI/SkillTree/SkillPlanDraft.cs"
+  "UI/Theme/SettingsControlRules.cs"
+  "UI/Kit/UIIconIds.cs"
+  "Combat/Olcu/ComboNote.cs"
+  "Progression/SkillTree/SkillTreeIds.cs"
+  "Progression/SkillTree/PerkCatalogData.cs"
+  "Progression/SkillTree/PerkCatalog.cs"
+  "Progression/SkillTree/SkillXpCurve.cs"
+  "Progression/SkillTree/SkillTreeState.cs"
+  "Progression/SkillTree/SkillTreeRules.cs"
 )
 RSP="$OUT/build.rsp"
 {

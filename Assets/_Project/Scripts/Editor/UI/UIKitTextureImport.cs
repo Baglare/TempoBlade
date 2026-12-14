@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Astra UI varliklarinin ice aktarma sozlesmesi (Docs/design/ui-asset-sozlesmesi.md §Unity ice aktarma). Yalniz
-/// Resources/UI/Kit ve Resources/UI/TempoMeterV2 altina ILK kez gelen PNG'ye uygulanir (importSettingsMissing): elle
+/// Resources/UI/Kit, Resources/UI/TempoMeterV2 ve Resources/UI/Icons altina ILK kez gelen PNG'ye uygulanir (importSettingsMissing): elle
 /// yapilmis ayar ezilmez. Projenin varsayilan "Multiple" dilimlemesi bu klasorlerde kapanir; mip yok, Bilinear,
 /// FullRect, yuksek kalite sikistirma (PC'de BC7). P2 dokulari Default + Repeat, kirilma maskesi dogrusal.
 /// </summary>
@@ -13,7 +13,7 @@ public sealed class UIKitTextureImport : AssetPostprocessor
     {
         string p = assetPath.Replace('\\', '/');
         bool kit = p.Contains("/Resources/UI/Kit/");
-        bool meter = p.Contains("/Resources/UI/TempoMeterV2/");
+        bool meter = p.Contains("/Resources/UI/TempoMeterV2/") || p.Contains("/Resources/UI/Icons/"); // UI-03: P5/P7/P8/P10/P12 ikonlari
         if (!kit && !meter) return;
         if (!assetImporter.importSettingsMissing) return;
 

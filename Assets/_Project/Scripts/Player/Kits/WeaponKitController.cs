@@ -34,6 +34,8 @@ public class WeaponKitController : MonoBehaviour
     public string ActiveKitId => kit != null ? kit.KitId : string.Empty;
     /// <summary>Test: yetenek beklemesinden kalan sure (sn).</summary>
     public float AbilityRemaining => Mathf.Max(0f, abilityReadyTime - Time.time);
+    /// <summary>Son kullanimin toplam bekleme suresi (HUD halkasi icin; yalniz okunur).</summary>
+    public float AbilityCooldownTotal => abilityTotal;
     /// <summary>Test: yetenek tusuna basilmis gibi dener (ayni kosullar; modal ve oyun durumu haric).</summary>
     public bool TryAbilityForTest()
     {

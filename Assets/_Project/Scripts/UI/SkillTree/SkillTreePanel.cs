@@ -54,6 +54,10 @@ public class SkillTreePanel : MonoBehaviour
     private int selectorFocus;
     private bool planMode, compareOpen;
     private int respecStep; // 0 kapali, 1 onizleme, 2 son onay
+    // S10: ayni pencere plan toplu onayinda da kullanilir (planConfirm). Parmak izi pencere acilirken alinir.
+    private bool planConfirm;
+    private string planFingerprint;
+    private readonly SkillPlanDraft draft = new SkillPlanDraft();
     private int compareA, compareB = 1;
     private float zoom = 1f;
     private Vector2 pan;
@@ -375,6 +379,8 @@ public class SkillTreePanel : MonoBehaviour
 
         if (kb.fKey.wasPressedThisFrame) FitToScreen();
         if (kb.pKey.wasPressedThisFrame) TogglePlanMode();
+        if (kb.zKey.wasPressedThisFrame) UndoPlan();
+        if (kb.oKey.wasPressedThisFrame && planMode) OpenPlanConfirm();
         if (kb.rKey.wasPressedThisFrame) OpenRespec();
         if (kb.sKey.wasPressedThisFrame && search != null) { search.Select(); search.ActivateInputField(); }
         if (kb.yKey.wasPressedThisFrame && ctx.selectedId != null) ToggleFavourite(ctx.selectedId);
@@ -519,7 +525,7 @@ public class SkillTreePanel : MonoBehaviour
             int level = ctx.rules.GetLevel(ctx.state, tree);
             int points = ctx.rules.AvailablePoints(ctx.state, tree);
             md.level.text = level.ToString();
-            md.line1.text = "Seviye " + level + " / 25  ·  " + (points > 0 ? "<color=#F5F5F5>" + points + " puan boşta</color>" : "puan yok");
+            md.line1.text = "Seviye " + level + " / 25  ·  " + (points > 0 ? "<color=#FACC15>◆</color> <color=#F5F5F5>" + points + " Beceri Puanı</color>" : "0 Beceri Puanı");
             md.line2.text = string.IsNullOrEmpty(spec) ? "Uzmanlaşma seçilmedi" : "Uzmanlaşma: <color=#F5F5F5>" + SkillTreeIds.SpecDisplayName(spec) + "</color>"
                 + (HiddenSynergyCatalog.SpecInDiscovered(spec, HiddenSynergyRuntime.IsDiscovered) ? "  <color=#C4B5FD>· sinerji</color>" : string.Empty);
             if (SkillTreeIds.IsFormTree(tree))
@@ -542,7 +548,7 @@ public class SkillTreePanel : MonoBehaviour
             }
             md.newTag.gameObject.SetActive(editable && CountNew(tree) > 0);
             bool focus = i == selectorFocus;
-            md.frame.color = focus ? PerkGlyphFactory.TreeColor(tree) : TempoUITheme.WithAlpha(TempoUITheme.Line, 1f);
+            md.frame.color = focus ? PerkGlyphFactory.TreeColor(tree) : Color.clear;
         }
         RefreshSynergyList();
     }
@@ -742,11 +748,10 @@ public class SkillTreePanel : MonoBehaviour
         PerkDef d = PerkCatalog.Get(id);
         if (d == null) return;
         HashSet<string> p = PlanOf(d.tree);
-        if (!p.Remove(id))
-        {
-            if (ctx.state != null && ctx.state.Book(d.tree) != null && ctx.state.Book(d.tree).Has(id)) { SetStatus(d.name + " zaten alınmış; plana eklenmedi."); return; }
-            p.Add(id);
-        }
+        if (!p.Contains(id) && ctx.state != null && ctx.state.Book(d.tree) != null && ctx.state.Book(d.tree).Has(id))
+        { SetStatus(d.name + " zaten alınmış; plana eklenmedi."); return; }
+        draft.Record(d.tree, p);
+        if (!p.Remove(id)) p.Add(id);
         SavePlan(d.tree);
         dirty = true;
     }
@@ -766,9 +771,101 @@ public class SkillTreePanel : MonoBehaviour
         dirty = true;
     }
 
+    /// <summary>S10: plan taslaginda son degisikligi geri alir [Z]. Puan ve kayit etkilenmez.</summary>
+    private void UndoPlan()
+    {
+        if (!draft.TryUndo(out string tree, out string[] before)) { SetStatus("Geri alınacak plan değişikliği yok."); return; }
+        HashSet<string> p = PlanOf(tree);
+        p.Clear();
+        foreach (string id in before) p.Add(id);
+        SavePlan(tree);
+        SetStatus("Plan değişikliği geri alındı (" + SkillTreeIds.TreeDisplayName(tree) + ").");
+        dirty = true;
+    }
+
+    /// <summary>S10: planin toplu onay penceresi. Normal tekli alim ve K24 cift tik aynen surer.</summary>
+    private void OpenPlanConfirm()
+    {
+        SkillTreeManager m = SkillTreeManager.Instance;
+        if (m == null || PlanOf(TreeId).Count == 0) { SetStatus("Onaylanacak plan yok."); return; }
+        planConfirm = true;
+        planFingerprint = m.PlanFingerprint();
+        respecStep = 1;
+        dialog.SetActive(true);
+        RefreshDialog();
+    }
+
+    private void RefreshPlanDialog()
+    {
+        SkillTreeManager m = SkillTreeManager.Instance;
+        var ids = new List<string>(PlanOf(TreeId));
+        PlanResult r = m.Simulate(ids, false);
+        dialogTitle.text = "PLANI ONAYLA  ·  " + SkillTreeUiText.TrUpper(SkillTreeIds.TreeDisplayName(TreeId));
+        var sb = new StringBuilder(512);
+        string block = null;
+        if (!editable) block = "Perk'ler yalnız Hub'da, Mühür Sunağı'nda alınır.";
+        else if (!r.ok) block = r.pointsLeft < 0 ? (-r.pointsLeft) + " puan eksik; plan şimdi alınamaz." : "Plandaki bazı perk'lerin ön koşulu ya da dal/form kuralı sağlanmıyor.";
+        sb.Append("Alınacak sıra (ön koşullar gözetildi):\n");
+        foreach (string id in r.order)
+        {
+            PerkDef d = PerkCatalog.Get(id);
+            if (d == null) continue;
+            sb.Append("  ").Append(d.name).Append("  <color=#A3A3A3>(").Append(SkillTreeIds.KindDisplayName(d.kind)).Append(", ")
+              .Append(SkillTreeRules.Cost(d.kind)).Append(" puan)</color>\n");
+        }
+        foreach (PlanIssue b in r.blocked)
+        {
+            PerkDef d = PerkCatalog.Get(b.perkId);
+            sb.Append("  <color=#EF4444>").Append(d != null ? d.name : b.perkId).Append(" · ").Append(SkillTreeUiText.ReasonText(b.reason)).Append("</color>\n");
+        }
+        sb.Append("\nToplam bedel: <b>").Append(r.totalCost).Append(" puan</b>  ·  boşta: ").Append(r.pointsBefore)
+          .Append("  ·  onaydan sonra: <b>").Append(r.pointsLeft).Append("</b>");
+        sb.Append("\nHepsi birlikte alınır ya da hiçbiri: kısmi alım olmaz. Onaya kadar puan harcanmaz.");
+        if (block != null) sb.Append("\n\n<color=#EF4444>").Append(block).Append("</color>");
+        dialogBody.text = sb.ToString();
+        dialogConfirm.gameObject.SetActive(block == null);
+        SetLabel(dialogConfirm, "Planı onayla · " + r.order.Count + " perk  [Enter]");
+    }
+
+    private void ConfirmPlanBatch()
+    {
+        SkillTreeManager m = SkillTreeManager.Instance;
+        if (m == null) { CloseDialog(); return; }
+        string tree = TreeId;
+        var ids = new List<string>(PlanOf(tree));
+        SkillTreeRules.BatchOutcome o = m.UnlockBatch(ids, planFingerprint, out List<string> bought, out PlanResult _);
+        CloseDialog();
+        switch (o)
+        {
+            case SkillTreeRules.BatchOutcome.Ok:
+            {
+                HashSet<string> p = PlanOf(tree);
+                draft.Record(tree, p);
+                foreach (string id in bought) p.Remove(id);
+                SavePlan(tree);
+                SetStatus(bought.Count + " perk alındı. Plan uygulandı.");
+                break;
+            }
+            case SkillTreeRules.BatchOutcome.Changed:
+                SetStatus("Durum onay sırasında değişti; hiçbir puan harcanmadı. Planı yeniden onayla.");
+                break;
+            case SkillTreeRules.BatchOutcome.NotEditable:
+                SetStatus("Perk'ler yalnız Hub'da alınır; hiçbir puan harcanmadı.");
+                break;
+            case SkillTreeRules.BatchOutcome.Empty:
+                SetStatus("Planda alınacak perk kalmadı.");
+                break;
+            default:
+                SetStatus("Plan artık geçerli değil; hiçbir puan harcanmadı.");
+                break;
+        }
+        dirty = true;
+    }
+
     private void ClearPlan()
     {
         HashSet<string> p = PlanOf(TreeId);
+        if (p.Count > 0) draft.Record(TreeId, p);
         p.Clear();
         SavePlan(TreeId);
         SetStatus("Plan temizlendi.");
@@ -1140,6 +1237,7 @@ public class SkillTreePanel : MonoBehaviour
     // ================================================================ respec
     private void OpenRespec()
     {
+        planConfirm = false;
         respecStep = 1;
         dialog.SetActive(true);
         RefreshDialog();
@@ -1148,6 +1246,7 @@ public class SkillTreePanel : MonoBehaviour
     private void CloseDialog()
     {
         respecStep = 0;
+        planConfirm = false;
         dialog.SetActive(false);
     }
 
@@ -1155,6 +1254,7 @@ public class SkillTreePanel : MonoBehaviour
     {
         SkillTreeManager m = SkillTreeManager.Instance;
         if (m == null || !BuildContext()) { CloseDialog(); return; }
+        if (planConfirm) { RefreshPlanDialog(); return; }
         SkillPerkBook book = ctx.state.Book(TreeId);
         int spent = ctx.rules.SpentPoints(ctx.state, TreeId);
         int cost = m.RespecCost(TreeId);
@@ -1196,6 +1296,7 @@ public class SkillTreePanel : MonoBehaviour
     private void DialogConfirm()
     {
         if (!dialogConfirm.gameObject.activeSelf) return;
+        if (planConfirm) { ConfirmPlanBatch(); return; }
         if (respecStep == 1) { respecStep = 2; RefreshDialog(); return; }
         SkillTreeManager m = SkillTreeManager.Instance;
         if (m == null) { CloseDialog(); return; }
@@ -1339,9 +1440,11 @@ public class SkillTreePanel : MonoBehaviour
             card.pivot = new Vector2(0.5f, 0.5f);
             card.sizeDelta = new Vector2(560f, 300f);
             card.anchoredPosition = new Vector2(((i % 3) - 1) * 600f, i < 3 ? 170f : -180f);
+            // UI-03: kirik tas kart; metal/obsidyen kit cercevesi (P1 susleri), odakta agac rengi kenar.
             var bg = card.gameObject.AddComponent<Image>();
-            bg.sprite = TempoUITheme.RoundedBox; bg.type = Image.Type.Sliced;
-            bg.color = TempoUITheme.WithAlpha(TempoUITheme.Panel, 0.98f);
+            bg.color = Color.clear;
+            var stone = TempoFrame.Create(card, "Stone", FrameStyle.Sub, tree == SkillTreeIds.Human ? FrameTone.Human : tree == SkillTreeIds.Demon ? FrameTone.Demon : FrameTone.Default, true);
+            TempoCanvasFactory.Stretch((RectTransform)stone.transform);
             var btn = card.gameObject.AddComponent<Button>();
             btn.transition = Selectable.Transition.None;
             btn.onClick.AddListener(() => OpenSeal(captured));
@@ -1383,7 +1486,10 @@ public class SkillTreePanel : MonoBehaviour
             disc.color = Color.Lerp(TempoUITheme.Hex(0x0B0B0D), c, 0.14f);
             disc.rectTransform.sizeDelta = new Vector2(MiniR * 1.05f, MiniR * 1.05f);
             var em = NewRect("Emblem", mini).gameObject.AddComponent<RawImage>();
-            em.texture = PerkGlyphFactory.Emblem(tree); em.color = TempoUITheme.WithAlpha(c, 0.35f); em.raycastTarget = false;
+            // P12 Muhur simgesi (UIIconIds.Seal) gelince o; yoksa prosedurel amblem.
+            Sprite p12 = UIIconCatalog.Get(UIIconIds.Seal(tree));
+            em.texture = p12 != null ? p12.texture : PerkGlyphFactory.Emblem(tree);
+            em.color = p12 != null ? Color.white : TempoUITheme.WithAlpha(c, 0.35f); em.raycastTarget = false;
             em.rectTransform.sizeDelta = new Vector2(MiniR * 0.9f, MiniR * 0.9f);
             md.level = NewText(mini, 34f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
             md.level.alignment = TextAlignmentOptions.Center;
@@ -1512,6 +1618,8 @@ public class SkillTreePanel : MonoBehaviour
         ActionButton(left, "Dalları karşılaştır  [C]", () => SetCompare(!compareOpen), ref y);
         planChip = MakeChip(left, "Plan kipi  [P]", 0f, y, 274f, TogglePlanMode);
         y -= 40f;
+        ActionButton(left, "Planı onayla  [O]", OpenPlanConfirm, ref y);
+        ActionButton(left, "Plan: geri al  [Z]", UndoPlan, ref y);
         ActionButton(left, "Planı temizle", ClearPlan, ref y);
         ActionButton(left, "Ağacı sıfırla  [R]", OpenRespec, ref y);
         ActionButton(left, "Mühürlere dön  [Geri]", ShowSelector, ref y);

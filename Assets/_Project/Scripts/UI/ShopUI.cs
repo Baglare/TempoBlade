@@ -167,15 +167,19 @@ public class ShopUI : MonoBehaviour
                 if (!ShopDayService.TryBuy(offer.slotId, out message)) break;
                 bought++;
             }
+            // UI-03: sonuc yalniz gercek islemden; basari altin, red kizil.
             lastMessage = bought > 0
-                ? name + (bought > 1 ? " ×" + bought : string.Empty) + (offer.kind == ShopOfferKind.Weapon ? " silah rafına asıldı." : " heybene girdi.")
-                : message;
+                ? "<color=" + AtelierKit.Hex(AtelierKit.Good) + ">✓ " + name + (bought > 1 ? " ×" + bought : string.Empty)
+                  + (offer.kind == ShopOfferKind.Weapon ? " silah rafına asıldı." : " heybene girdi.") + "</color>  Kesende " + Gold + " altın."
+                : "<color=" + AtelierKit.Hex(AtelierKit.Crimson) + ">" + message + "</color>";
+            TempoFrame dealFrame = bought > 0 && dealButton != null ? dealButton.GetComponent<TempoFrame>() : null;
+            if (dealFrame != null) UIFractureDirector.Play(dealFrame, FractureLevel.Interaction);
             if (bought > 0) ClearPick();
         }
         else if (sell != null)
         {
             bool ok = ShopDayService.TrySell(sell.info.itemId, quantity, out string message);
-            lastMessage = message;
+            lastMessage = "<color=" + AtelierKit.Hex(ok ? AtelierKit.Good : AtelierKit.Crimson) + ">" + message + "</color>";
             if (ok) ClearPick();
         }
         RefreshUI();
@@ -189,6 +193,13 @@ public class ShopUI : MonoBehaviour
             return w != null ? w.DisplayName : o.weaponName;
         }
         return ItemDatabaseSO.GetInfo(o.itemId).displayName;
+    }
+
+    /// <summary>UI-03 P5/P6: ItemSO.icon / p5 kimlik dosyasi / WeaponSO ikonu; yoksa null (satir bas harf yer tutucusu cizer).</summary>
+    private static Sprite OfferIcon(ShopOffer o)
+    {
+        if (o.kind == ShopOfferKind.Weapon) { WeaponSO w = ShopDayService.FindWeapon(o.weaponName); return w != null ? w.icon : null; }
+        return UIIconCatalog.Item(ItemDatabaseSO.Find(o.itemId));
     }
 
     private static Color OfferColor(ShopOffer o) =>
@@ -235,7 +246,8 @@ public class ShopUI : MonoBehaviour
             {
                 label = "Al  (−" + cost + ")";
                 can = true;
-                info = "<color=" + AtelierKit.Hex(AtelierKit.Dim) + ">Terazi denk: " + cost + " altın karşılığı " + OfferName(offer) + ".</color>";
+                info = "<color=" + AtelierKit.Hex(AtelierKit.Dim) + ">Terazi denk: " + cost + " altın karşılığı " + OfferName(offer) + ".</color>\n"
+                     + "Alımdan sonra kesende: <color=" + AtelierKit.Hex(AtelierKit.Gold) + ">" + (gold - cost) + " altın</color>";
             }
         }
         else if (sell != null)
@@ -243,7 +255,8 @@ public class ShopUI : MonoBehaviour
             gain = sell.unitPrice * quantity;
             label = "Sat  (+" + gain + ")";
             can = true;
-            info = "<color=" + AtelierKit.Hex(AtelierKit.Dim) + ">Tüccar " + gain + " altın koydu; terazi denk.</color>";
+            info = "<color=" + AtelierKit.Hex(AtelierKit.Dim) + ">Tüccar " + gain + " altın koydu; terazi denk.</color>\n"
+                 + "Satıştan sonra kesende: <color=" + AtelierKit.Hex(AtelierKit.Gold) + ">" + (gold + gain) + " altın</color>";
         }
 
         messageText.text = string.IsNullOrEmpty(lastMessage) ? info : lastMessage;
@@ -314,7 +327,8 @@ public class ShopUI : MonoBehaviour
                 : o.Unlimited ? "sınırsız" : o.SoldOut ? "tükendi" : o.remainingQuantity + " adet";
             string price = o.SoldOut ? string.Empty : "<color=" + AtelierKit.Hex(gold >= o.unitPrice ? AtelierKit.Gold : AtelierKit.Crimson) + ">" + o.unitPrice + " altın</color> · ";
             string slot = o.slotId;
-            AtelierKit.Chip(stockBox, OfferName(o), price + qty, OfferColor(o), slot == pickSlot, !o.SoldOut, () => PickOffer(slot));
+            AtelierKit.Chip(stockBox, OfferName(o), price + qty, OfferColor(o), slot == pickSlot, !o.SoldOut, () => PickOffer(slot),
+                OfferIcon(o), TempoWidgets.Initials(OfferName(o)));
         }
         if (!any && layer == ShopLayer.Special)
         {

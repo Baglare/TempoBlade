@@ -22,6 +22,9 @@ public class StoryPanelUI : MonoBehaviour
     private TextMeshProUGUI labelA, labelB;
     private string labelAText, labelBText;
     private int pendingConfirm = -1;
+    // UI-03: kalici kararda secenek yalniz aday; karar ayri Onayla dugmesiyle (cift tik onay sayilmaz).
+    private CommitGuard guard = new CommitGuard(0f);
+    private Button confirmButton;
     private bool isChoice;
     private Action<bool> choiceCallback;
     private Action messageCallback;
@@ -91,6 +94,7 @@ public class StoryPanelUI : MonoBehaviour
         titleText.text = string.IsNullOrEmpty(title) ? "" : title.ToUpperInvariant();
         bodyText.text = body ?? "";
         pendingConfirm = -1;
+        guard = new CommitGuard(0f);
         RefreshLabels();
         root.SetActive(true);
 
@@ -107,13 +111,25 @@ public class StoryPanelUI : MonoBehaviour
         if (!isShowing)
             return;
 
-        if (isChoice && pendingConfirm != index)
+        if (isChoice)
         {
             pendingConfirm = index;
+            guard.Choose(index.ToString(), Time.unscaledTime);
             RefreshLabels();
             return;
         }
+        Finish(index);
+    }
 
+    private void ConfirmChoice()
+    {
+        if (!isShowing || !isChoice || pendingConfirm < 0) return;
+        if (!guard.Confirm(pendingConfirm.ToString(), Time.unscaledTime)) return;
+        Finish(pendingConfirm);
+    }
+
+    private void Finish(int index)
+    {
         Action<bool> choice = choiceCallback;
         Action message = messageCallback;
         bool wasChoice = isChoice;
@@ -138,9 +154,14 @@ public class StoryPanelUI : MonoBehaviour
 
     private void RefreshLabels()
     {
-        const string confirm = "EMİN MİSİN? TEKRAR TIKLA";
-        labelA.text = isChoice && pendingConfirm == 0 ? confirm : labelAText;
-        labelB.text = isChoice && pendingConfirm == 1 ? confirm : labelBText;
+        const string mark = "◆ ";
+        labelA.text = isChoice && pendingConfirm == 0 ? mark + labelAText + " ◆" : labelAText;
+        labelB.text = isChoice && pendingConfirm == 1 ? mark + labelBText + " ◆" : labelBText;
+        if (confirmButton != null)
+        {
+            confirmButton.gameObject.SetActive(isChoice);
+            confirmButton.interactable = isChoice && pendingConfirm >= 0;
+        }
     }
 
     private void BuildUi()
@@ -171,6 +192,9 @@ public class StoryPanelUI : MonoBehaviour
 
         (buttonA, buttonAImage, labelA) = Button(card.transform, "ButtonA", new Vector2(-230f, 50f), () => OnButton(0));
         (buttonB, buttonBImage, labelB) = Button(card.transform, "ButtonB", new Vector2(230f, 50f), () => OnButton(1));
+        confirmButton = TempoWidgets.Button(root.transform, "Onayla · geri alınamaz", ButtonKind.Primary, ConfirmChoice, 380f, 58f);
+        Place((RectTransform)confirmButton.transform, new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(380f, 58f));
+        confirmButton.gameObject.SetActive(false);
     }
 
     private (Button, Image, TextMeshProUGUI) Button(Transform parent, string name, Vector2 position, Action onClick)

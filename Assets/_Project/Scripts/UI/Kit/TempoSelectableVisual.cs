@@ -53,6 +53,15 @@ public class TempoSelectableVisual : MonoBehaviour, IPointerEnterHandler, IPoint
     /// <summary>Galeri: durumu sabitler (null = gercek etkilesim).</summary>
     public void Force(InteractionState? state) { forced = state; Refresh(true); }
 
+    /// <summary>Kilit simgesinin yeri (varsayilan sol kenar). Ikonlu kartlar simgeyi ikonun kosesine alir; ikonla cakismaz.</summary>
+    public void SetLockGlyph(Vector2 anchor, Vector2 pos, float size)
+    {
+        if (lockIcon == null) return;
+        TempoCanvasFactory.Anchor(lockIcon.rectTransform, anchor, pos, new Vector2(size, size));
+        lockIcon.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        lockIcon.transform.SetAsLastSibling();
+    }
+
     public void Init(ButtonKind k, TempoFrame f, TextMeshProUGUI l, Selectable s)
     {
         kind = k;
@@ -152,8 +161,9 @@ public class TempoSelectableVisual : MonoBehaviour, IPointerEnterHandler, IPoint
         switch (s)
         {
             case InteractionState.Hover:
-                border = Color.Lerp(border, TempoUITheme.VioletSoft, kind == ButtonKind.Critical ? 0.3f : 0.75f);
-                glow = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.8f);
+                // UI-03: hover sakin (mor sis yok); guclu isik odak/secim/olaya ayrilir.
+                border = Color.Lerp(border, TempoUITheme.VioletSoft, kind == ButtonKind.Critical ? 0.25f : 0.45f);
+                glow = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.38f);
                 break;
             case InteractionState.Focus:
                 border = TempoUITheme.GoldBright;
@@ -166,9 +176,9 @@ public class TempoSelectableVisual : MonoBehaviour, IPointerEnterHandler, IPoint
                 text = TempoUITheme.GoldBright;
                 break;
             case InteractionState.Pressed:
-                border = TempoUITheme.VioletSoft;
-                glow = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.9f);
-                fillTop = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x3A1F6B), 0.95f);
+                border = Color.Lerp(TempoUITheme.Steel, TempoUITheme.VioletSoft, 0.6f);
+                glow = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.42f);
+                fillTop = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x221733), 0.96f);
                 break;
             case InteractionState.Disabled:
                 border = TempoUITheme.SteelDark;

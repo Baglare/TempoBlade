@@ -15,11 +15,11 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class UIComponentGallery : MonoBehaviour
 {
-    public enum Page { Paneller, Dugmeler, Bilgi, Modal, Kirilma, Hud, Yerlesim, Tempo }
+    public enum Page { Paneller, Dugmeler, Bilgi, Modal, Kirilma, Hud, Yerlesim, Tempo, Ayarlar, Kontroller, Duraklatma }
 
     public static readonly string[] PageTitles =
         { "Panel ve Çerçeve", "Düğmeler ve Durumlar", "Tooltip, Bildirim, İlerleme", "Modal ve Onay", "Astral Kırılma", "Can ve Boss HUD", "Ekran Oranları",
-          "Tempo HUD · P19 Forma Bağlı" };
+          "Tempo HUD · P19 Forma Bağlı", "UI-03 Ayarlar · Görüntü", "UI-03 Ayarlar · Kontroller", "UI-03 Hub Duraklatma" };
 
     private Camera captureCamera;
     private Canvas canvas;
@@ -56,14 +56,14 @@ public sealed class UIComponentGallery : MonoBehaviour
 
         var tabRow = TempoCanvasFactory.Rect("PageTabs", canvas.transform);
         TempoCanvasFactory.Anchor(tabRow, new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(1820f, 40f));
-        tabs = TempoWidgets.TabGroup(tabRow, new[] { "1 Paneller", "2 Düğmeler", "3 Bilgi", "4 Modal", "5 Kırılma", "6 Can · Boss", "7 Oranlar", "8 Tempo" }, 218f, 38f, 10f);
+        tabs = TempoWidgets.TabGroup(tabRow, new[] { "1 Paneller", "2 Düğmeler", "3 Bilgi", "4 Modal", "5 Kırılma", "6 Can · Boss", "7 Oranlar", "8 Tempo", "9 Ayarlar", "0 Kontroller", "- Duraklatma" }, 160f, 38f, 8f);
         TempoCanvasFactory.Place(tabs.items[0].transform.parent as RectTransform, 5f, 1f, 1810f, 38f);
         tabs.items.ForEach(t => t.Label.fontSize = 18f);
         tabs.Select((int)page);
         tabs.OnChanged += i => Show((Page)i);
 
         var foot = TempoCanvasFactory.Text(canvas.transform,
-            "1–8 sayfa · N 9-slice karşılaştırması · R azaltılmış hareket" + (UIFractureDirector.ReducedMotion ? " (açık)" : "") +
+            "1–9, 0, - sayfa · N 9-slice karşılaştırması · R azaltılmış hareket" + (UIFractureDirector.ReducedMotion ? " (açık)" : "") +
             " · Astra P1–P4 ve P19 entegre · Görsel kabul kullanıcıya aittir",
             TempoUITheme.FontRole.Text, 15f, TempoUITheme.TextDim, TextAlignmentOptions.Center, "Footer");
         TempoCanvasFactory.Anchor(foot.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(1800f, 22f));
@@ -94,6 +94,9 @@ public sealed class UIComponentGallery : MonoBehaviour
             case Page.Hud: BuildHud(); break;
             case Page.Yerlesim: BuildLayouts(); break;
             case Page.Tempo: BuildTempo(); break;
+            case Page.Ayarlar: BuildSettingsPage(0); break;
+            case Page.Kontroller: BuildSettingsPage(3); break;
+            case Page.Duraklatma: TempoPausePanel.BuildPreview(pageRoot); break;
         }
         Canvas.ForceUpdateCanvases();
         TempoFrame.RefreshAll();
@@ -623,6 +626,14 @@ public sealed class UIComponentGallery : MonoBehaviour
 
         // ---------------------------------------------------------------- 7 ekran oranlari
 
+    /// <summary>UI-03 kabul: gercek Ayarlar paneli (gercek ayar degerleri okunur, yazilmaz; Esc ve odak yok).</summary>
+    private void BuildSettingsPage(int tab)
+    {
+        var panel = TempoSettingsPanel.BuildPreview(pageRoot, tab);
+        var rt = (RectTransform)panel.transform;
+        rt.localScale = new Vector3(0.98f, 0.98f, 1f);
+    }
+
     private void BuildLayouts()
     {
         var aspects = new[] { ("1920×1080 · 16:9", 1920f, 1080f), ("2560×1080 · 21:9", 2560f, 1080f), ("1920×1200 · 16:10", 1920f, 1200f), ("1350×1080 · 5:4", 1350f, 1080f) };
@@ -673,6 +684,8 @@ public sealed class UIComponentGallery : MonoBehaviour
         // Boss bari ust orta
         var boss = BossHealthBar.Create(screen, false);
         boss.SetDemo("Kırık Taç Muhafızı", 0.64f, 1, 2, false);
+        boss.LeftReserve = 24f + 408f;
+        boss.FitTo(logical.x);
 
         // Alt koseler: Nabiz sol alt, Olcu alt orta, yetenek sag alt (UI-03 icerigi; burada yalniz yuva)
         Slot(screen, "Nabız", new Vector2(0f, 0f), new Vector2(24f, 24f), new Vector2(280f, 140f));
@@ -705,7 +718,7 @@ public sealed class UIComponentGallery : MonoBehaviour
     {
         if (captureCamera != null || Keyboard.current == null) return;
         var k = Keyboard.current;
-        Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8 };
+        Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9, Key.Digit0, Key.Minus };
         for (int i = 0; i < keys.Length; i++)
             if (k[keys[i]].wasPressedThisFrame) tabs.Select(i);
         if (k.nKey.wasPressedThisFrame) { TempoFrame.UseNineSliceFallback = !TempoFrame.UseNineSliceFallback; Rebuild(); }

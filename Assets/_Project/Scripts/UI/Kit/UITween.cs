@@ -75,7 +75,8 @@ public sealed class UITween : MonoBehaviour
         if (owner == null || setter == null) return default;
         TweenGeneration gen = Generation(owner, channel);
         int token = gen.Begin();
-        if (duration <= 0f || !Application.isPlaying)
+        // Azaltilmis hareket: UI gecisleri anliktir (son deger + tek callback); gosterilen bilgi ayni kalir.
+        if (duration <= 0f || !Application.isPlaying || UIFractureDirector.ReducedMotion)
         {
             setter(to);
             onComplete?.Invoke();

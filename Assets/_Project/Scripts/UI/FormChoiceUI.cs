@@ -18,6 +18,10 @@ public class FormChoiceUI : MonoBehaviour
     private TextMeshProUGUI humanLabel;
     private TextMeshProUGUI demonLabel;
     private TempoBladeForm pendingConfirm = TempoBladeForm.None;
+    // UI-03: secim karti yalniz aday yapar; karar ayri Onayla dugmesiyle (cift tik onay sayilmaz).
+    private readonly CommitGuard guard = new CommitGuard(0f);
+    private Button confirmButton;
+    private CommitGuard activeGuard;
     private Action closeCallback;
     private bool isShowing;
 
@@ -64,6 +68,7 @@ public class FormChoiceUI : MonoBehaviour
     {
         closeCallback = onChosen;
         pendingConfirm = TempoBladeForm.None;
+        activeGuard = new CommitGuard(0f); // ayri dugme cift tiki zaten ayirir; ek bekleme yok
         RefreshLabels();
         isShowing = true;
         root.SetActive(true);
@@ -76,13 +81,17 @@ public class FormChoiceUI : MonoBehaviour
         if (!isShowing)
             return;
 
-        // Ilk tiklama onay ister, ikincisi secer.
-        if (pendingConfirm != form)
-        {
-            pendingConfirm = form;
-            RefreshLabels();
-            return;
-        }
+        // Kart yalniz aday secer; ayni karta yeniden tiklamak karar vermez.
+        pendingConfirm = form;
+        (activeGuard ?? guard).Choose(form.ToString(), Time.unscaledTime);
+        RefreshLabels();
+    }
+
+    private void ConfirmChoice()
+    {
+        if (!isShowing || pendingConfirm == TempoBladeForm.None) return;
+        TempoBladeForm form = pendingConfirm;
+        if (!(activeGuard ?? guard).Confirm(form.ToString(), Time.unscaledTime)) return;
 
         HeroFormState.SetForm(form);
         isShowing = false;
@@ -98,8 +107,14 @@ public class FormChoiceUI : MonoBehaviour
 
     private void RefreshLabels()
     {
-        humanLabel.text = pendingConfirm == TempoBladeForm.Human ? "EMİN MİSİN? TEKRAR TIKLA" : "BOYNUZU KIR";
-        demonLabel.text = pendingConfirm == TempoBladeForm.Demon ? "EMİN MİSİN? TEKRAR TIKLA" : "KANINA TESLİM OL";
+        humanLabel.text = pendingConfirm == TempoBladeForm.Human ? "◆ SEÇİLDİ ◆" : "BOYNUZU KIR";
+        demonLabel.text = pendingConfirm == TempoBladeForm.Demon ? "◆ SEÇİLDİ ◆" : "KANINA TESLİM OL";
+        if (confirmButton != null)
+        {
+            confirmButton.interactable = pendingConfirm != TempoBladeForm.None;
+            var l = confirmButton.GetComponentInChildren<TextMeshProUGUI>();
+            if (l != null) l.text = pendingConfirm == TempoBladeForm.Human ? "Onayla · İnsan" : pendingConfirm == TempoBladeForm.Demon ? "Onayla · İblis" : "Önce bir yol seç";
+        }
     }
 
     private void BuildUi()
@@ -141,6 +156,10 @@ public class FormChoiceUI : MonoBehaviour
             "• Tempo hızlı dolar, hızlı düşer; T3'te yıkıcısın\n\n" +
             "Yolun: insan krallığı.",
             () => Choose(TempoBladeForm.Demon));
+
+        confirmButton = TempoWidgets.Button(root.transform, "Önce bir yol seç", ButtonKind.Primary, ConfirmChoice, 360f, 58f);
+        Place((RectTransform)confirmButton.transform, new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(360f, 58f));
+        confirmButton.interactable = false;
     }
 
     private TextMeshProUGUI BuildCard(Transform parent, string name, float x, Color accent, string header, string body, Action onClick)

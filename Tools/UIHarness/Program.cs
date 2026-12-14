@@ -103,7 +103,7 @@ public static class Program
         Check("hasar/iyilesme", HeartHealthRules.IsDamage(10f, 8f) == true && HeartHealthRules.IsDamage(8f, 10f) == false && HeartHealthRules.IsDamage(5f, 5f) == null);
 
         // Can-Tempo olcekleri
-        Check("A kalp madalyonun ~%78i", Math.Abs(HudScalePreset.Balanced.HeartToMedalRatio - 0.78f) < 0.1f);
+        Check("A kalp madalyonun ~%86si (UI-03 buyutme)", Math.Abs(HudScalePreset.Balanced.HeartToMedalRatio - 0.86f) < 0.05f);
         Check("B kalp >= madalyon", HudScalePreset.HealthForward.HeartToMedalRatio >= 1f);
         Eq("bilinmeyen olcek A", "A", HudScalePreset.ById("Z").id);
 
@@ -158,7 +158,98 @@ public static class Program
         Check("gecis sabit hizla", Near(fade, 0.75f) && TempoMeterV2Rules.StepAlpha(0.3f, false, 0.01f, 0.2f, true) == 0f);
         Check("kanat acilimi", Near(TempoMeterV2Rules.WingUnfold(0f), 0.55f) && Near(TempoMeterV2Rules.WingUnfold(1f), 1f));
 
+        Ui03();
+
         Console.WriteLine($"UIHarness: {pass} gecti, {fail} kaldi");
         return fail == 0 ? 0 : 1;
     }
+    // ================================================================ UI-03
+    private static void Ui03()
+    {
+        // HUD mesaj onceligi: Uyari > Odul > Ogretici; kesilen mesaj kaybolmaz; esit sinif kesmez; ayni kimlik yigilmaz.
+        var q = new HudMessageQueue();
+        q.Post("tut", HudMessageKind.Tutorial, "ogretici", 5f, 0f);
+        q.Tick(0f);
+        Check("mesaj: ogretici gorunur", q.HasCurrent && q.Current.id == "tut");
+        q.Post("rew", HudMessageKind.Reward, "odul", 2f, 1f);
+        q.Tick(1f);
+        Check("mesaj: odul ogreticiyi keser", q.Current.id == "rew" && q.PendingCount == 1);
+        q.Post("rew2", HudMessageKind.Reward, "odul2", 2f, 1.5f);
+        q.Tick(1.5f);
+        Check("mesaj: esit sinif kesmez", q.Current.id == "rew");
+        q.Post("rew2", HudMessageKind.Reward, "odul2b", 2f, 1.6f);
+        Check("mesaj: ayni kimlik yigilmaz", q.PendingCount == 2);
+        q.Tick(3.1f);
+        Check("mesaj: sirada odul2", q.Current.id == "rew2" && q.Current.text == "odul2b");
+        q.Tick(5.2f);
+        Check("mesaj: kesilen ogretici geri doner", q.HasCurrent && q.Current.id == "tut" && q.Current.remaining > 3.5f);
+        q.Post("warn", HudMessageKind.Warning, "uyari", 1f, 5.3f);
+        q.Tick(5.3f);
+        Check("mesaj: uyari her seyi keser", q.Current.kind == HudMessageKind.Warning);
+
+        // S10 toplu alim: ya hepsi ya hicbiri
+        var rules = new SkillTreeRules();
+        var s = new SkillTreeSaveState();
+        s.Ensure();
+        foreach (var e in s.trees) if (e.treeId == SkillTreeIds.Dash) e.level = 25;
+        var free = new List<string>();
+        foreach (PerkDef d in PerkCatalog.ForTree(SkillTreeIds.Dash))
+            if (free.Count < 2 && rules.CanUnlock(s, d.id, SkillFormKind.None, true) == UnlockReason.Ok) free.Add(d.id);
+        Check("S10: test icin iki perk bulundu", free.Count == 2);
+        string fp = s.Fingerprint();
+        var o = rules.UnlockBatch(s, free, SkillFormKind.None, false, fp, out var bought, out _);
+        Check("S10: Hub disi harcamaz", o == SkillTreeRules.BatchOutcome.NotEditable && s.Fingerprint() == fp);
+        rules.Unlock(s, free[0], SkillFormKind.None, true); // durum onay penceresinden sonra degisti
+        string changedFp = s.Fingerprint();
+        o = rules.UnlockBatch(s, free, SkillFormKind.None, true, fp, out bought, out _);
+        Check("S10: durum degisti -> Changed, harcama yok", o == SkillTreeRules.BatchOutcome.Changed && bought.Count == 0 && s.Fingerprint() == changedFp);
+        o = rules.UnlockBatch(s, free, SkillFormKind.None, true, changedFp, out bought, out _);
+        Check("S10: gecerli plan -> Ok", o == SkillTreeRules.BatchOutcome.Ok && bought.Count == 1 && s.Book(SkillTreeIds.Dash).Has(free[1]));
+
+        var poor = new SkillTreeSaveState();
+        poor.Ensure();
+        foreach (var e in poor.trees) if (e.treeId == SkillTreeIds.Parry) e.level = 1;
+        var many = new List<string>();
+        foreach (PerkDef d in PerkCatalog.ForTree(SkillTreeIds.Parry)) many.Add(d.id);
+        string poorFp = poor.Fingerprint();
+        o = rules.UnlockBatch(poor, many, SkillFormKind.None, true, poorFp, out bought, out _);
+        Check("S10: yetersiz puan -> Invalid, kismi alim yok", o == SkillTreeRules.BatchOutcome.Invalid && bought.Count == 0 && poor.Fingerprint() == poorFp);
+
+        var draft = new SkillPlanDraft();
+        draft.Record("dash", new[] { "a" });
+        draft.Record("dash", new[] { "a", "b" });
+        Check("S10 taslak: geri al son durumu verir", draft.TryUndo(out string tr, out string[] pl) && tr == "dash" && pl.Length == 2 && draft.Count == 1);
+
+        // Heybe arama ve siralama
+        var bag = new[]
+        {
+            new InventoryListRules.Entry { id = "a", name = "Kıvılcım Tozu", count = 3, rarity = 1, category = 2 },
+            new InventoryListRules.Entry { id = "b", name = "Örs Parçası", count = 9, rarity = 0, category = 0 },
+            new InventoryListRules.Entry { id = "c", name = "Işık Teli", count = 0, rarity = 3, category = 0 },
+        };
+        Check("heybe: Turkce katlama", InventoryListRules.Fold(" IŞIK ") == "isik");
+        Check("heybe: arama", InventoryListRules.Apply(bag, "KIV", InventoryListRules.Sort.Name).Count == 1);
+        var byCount = InventoryListRules.Apply(bag, "", InventoryListRules.Sort.Count);
+        Check("heybe: sifir adet yok, adede gore", byCount.Count == 2 && byCount[0].id == "b");
+
+        // Kontroller: baglama ayrisimi
+        SettingsControlRules.ParseBinding("<Keyboard>/e", out string kc, out string mb);
+        Check("kontrol: klavye", kc == "e" && mb == null);
+        SettingsControlRules.ParseBinding("<Mouse>/rightButton", out kc, out mb);
+        Check("kontrol: fare", kc == null && mb == "rightButton");
+        SettingsControlRules.ParseBinding("<Gamepad>/buttonSouth", out kc, out mb);
+        Check("kontrol: gamepad gosterilmez", kc == null && mb == null);
+
+        // Kalici ikon kimlikleri
+        Check("ikon: P7 Es", UIIconIds.Action(ComboNote.Es) == "p7_action_es" && UIIconIds.Action(ComboNote.Atilma) == "p7_action_atilma");
+        Check("ikon: P12 muhur", UIIconIds.Seal(SkillTreeIds.Overdrive) == "p12_seal_overdrive");
+        Check("ikon: kimlik temizligi", UIIconIds.Item("ors parcasi-2") == "p5_item_ors_parcasi_2");
+
+        // 5:4 boss bari Can/Tempo HUD'una degmez
+        float sc = BossBarRules.FitScale(1610f, 432f, 920f);
+        Check("boss bar 5:4 kuculur ve degmez", sc < 1f && 1610f * 0.5f - 920f * sc * 0.5f >= 432f + 15.9f);
+        Check("boss bar 16:9 tam boy", Near(BossBarRules.FitScale(1920f, 432f, 920f), 1f));
+    }
 }
+
+public enum PulseTokenId { Es = 0, Kivilcim = 1 } // harness: UIIconIds.Pulse icin (PulseToken.cs Unity'ye bagli)

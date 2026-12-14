@@ -113,9 +113,12 @@ public sealed class TooltipService : MonoBehaviour
         title.color = c.locked ? TempoUITheme.TextDim : TempoUITheme.GoldBright;
         body.text = c.body ?? string.Empty;
         footer.text = c.footer ?? string.Empty;
-        float h = 60f + Mathf.Max(24f, body.GetPreferredValues(body.text, 324f, 0f).y) + (string.IsNullOrEmpty(c.footer) ? 4f : 28f);
+        // UI-03: alt bilgi satiri govdeden ayri nefes alir (ust bosluk 12 px, alt pay 16 px).
+        bool hasFooter = !string.IsNullOrEmpty(c.footer);
+        float bodyH = Mathf.Max(24f, body.GetPreferredValues(body.text, 324f, 0f).y);
+        float h = 60f + bodyH + (hasFooter ? 12f + 22f + 16f : 8f);
         panel.sizeDelta = new Vector2(360f, h);
-        TempoCanvasFactory.Place(footer.rectTransform, 18f, h - 32f, 324f, 22f);
+        TempoCanvasFactory.Place(footer.rectTransform, 18f, h - 38f, 324f, 22f);
     }
 
     private void Update()

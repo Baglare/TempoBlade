@@ -216,6 +216,17 @@ public class SkillTreeManager : MonoBehaviour
         return ok;
     }
 
+    /// <summary>S10: plan parmak izi (onay penceresi acilirken alinir).</summary>
+    public string PlanFingerprint() => State.Fingerprint();
+
+    /// <summary>S10 toplu onay: hepsi ya da hicbiri; tek kayit yazimi. Normal tekli alim (Unlock) aynen surer.</summary>
+    public SkillTreeRules.BatchOutcome UnlockBatch(IList<string> perkIds, string expectedFingerprint, out List<string> bought, out PlanResult plan)
+    {
+        SkillTreeRules.BatchOutcome r = rules.UnlockBatch(State, perkIds, ActiveForm, CanEdit, expectedFingerprint, out bought, out plan);
+        if (r == SkillTreeRules.BatchOutcome.Ok) CommitEdit();
+        return r;
+    }
+
     public PlanResult Simulate(IList<string> perkIds, bool atMaxLevel)
     {
         return rules.Simulate(State, perkIds, ActiveForm, atMaxLevel);

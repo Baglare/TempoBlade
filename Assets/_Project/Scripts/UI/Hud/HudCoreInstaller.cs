@@ -63,6 +63,8 @@ public static class HudCoreInstaller
         meter.HealthFlashForward = heart.Flash;
 
         var bossCanvas = TempoCanvasFactory.Create("BossHudCanvas", UILayers.HudBoss);
-        BossHealthBar.Create(bossCanvas.transform, true);
+        var boss = BossHealthBar.Create(bossCanvas.transform, true);
+        // 5:4'te boss bari sol ust Can/Tempo blogunun altina girmesin (sayacin sag kenari + pay).
+        boss.LeftReserve = Mathf.Max(hr.anchoredPosition.x + hr.sizeDelta.x, meterRt.anchoredPosition.x + 680f * preset.tempoScale);
     }
 }

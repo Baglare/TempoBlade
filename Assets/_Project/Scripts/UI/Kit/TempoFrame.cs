@@ -208,21 +208,21 @@ public class TempoFrame : MonoBehaviour
             fillBottom = TempoUITheme.WithAlpha(TempoUITheme.Obsidian, 0.97f),
             border = steel, inner = TempoUITheme.WithAlpha(steel, 0.3f), glow = TempoUITheme.WithAlpha(violet, 0.5f),
             vein = toneColor, crack = TempoUITheme.VioletSoft,
-            glowAmount = 0.18f, cut = 14f, borderPx = 2f, insetPx = 6f, innerPx = 1f, veinAmount = 0f, fillVein = 0f
+            glowAmount = 0.12f, cut = 14f, borderPx = 2f, insetPx = 6f, innerPx = 1f, veinAmount = 0f, fillVein = 0f
         };
         switch (style)
         {
             case FrameStyle.Main:
-                p.border = Color.Lerp(steel, toneColor, 0.55f); p.glow = TempoUITheme.WithAlpha(toneColor, 0.7f); p.glowAmount = 0.4f;
+                p.border = Color.Lerp(steel, toneColor, 0.35f); p.glow = TempoUITheme.WithAlpha(toneColor, 0.6f); p.glowAmount = 0.22f; // UI-03: metal/obsidyen isimadan baskin
                 p.veinAmount = 0.35f; p.fillVein = 0f; p.cut = 18f; p.borderPx = 3f; break; // ic Voronoi iplikleri kaldirildi: icerik sakin
             case FrameStyle.Sub:
-                p.glowAmount = 0.05f; p.cut = 10f; break;
+                p.glowAmount = 0.04f; p.cut = 10f; p.borderPx = 3f; break;
             case FrameStyle.Narrative:
                 p.border = gold; p.inner = TempoUITheme.WithAlpha(gold, 0.35f); p.glow = TempoUITheme.WithAlpha(gold, 0.45f);
                 p.fillTop = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x15110C), 0.95f); p.fillBottom = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x0B0907), 0.96f);
-                p.glowAmount = 0.28f; p.cut = 22f; p.vein = gold; p.borderPx = 3f; break;
+                p.glowAmount = 0.2f; p.cut = 22f; p.vein = gold; p.borderPx = 3f; break;
             case FrameStyle.Compact:
-                p.border = Color.Lerp(violet, steel, 0.4f); p.inner = TempoUITheme.WithAlpha(gold, 0.25f); p.cut = 10f; p.insetPx = 4f; p.glowAmount = 0.15f; break;
+                p.border = Color.Lerp(violet, steel, 0.4f); p.inner = TempoUITheme.WithAlpha(gold, 0.25f); p.cut = 10f; p.insetPx = 4f; p.glowAmount = 0.1f; break;
             case FrameStyle.Success:
                 p.border = TempoUITheme.GoldBright; p.inner = TempoUITheme.WithAlpha(gold, 0.45f); p.glow = TempoUITheme.WithAlpha(gold, 0.75f);
                 p.glowAmount = 0.9f; p.veinAmount = 0.5f; p.vein = TempoUITheme.GoldBright; p.cut = 16f; p.borderPx = 3f; break;
@@ -299,10 +299,10 @@ public class TempoFrame : MonoBehaviour
         material.SetVector("_Fracture", new Vector4(fracture, displacement, chroma, (GetHashCode() & 255) * 0.37f));
         material.SetColor("_CrackColor", p.crack);
         material.SetTexture("_DetailTex", UIArtSlots.Texture(style == FrameStyle.Narrative ? UIArtSlots.TexParchment : UIArtSlots.TexObsidian));
-        material.SetVector("_Detail", new Vector4(0.6f, 320f, 0.04f, desaturate));
+        material.SetVector("_Detail", new Vector4(0.85f, 320f, 0.05f, desaturate));
         // Malzeme: kenarda P2 metal + egik isik; catlaklar P2 kirilma maskesinden (yoksa Voronoi yedegi)
         material.SetTexture("_MetalTex", UIArtSlots.Texture(UIArtSlots.TexMetal));
-        material.SetVector("_Metal", new Vector4(UIArtSlots.IsPlaceholder(UIArtSlots.TexMetal) ? 0.2f : 0.85f, 140f, 0.55f, 0f));
+        material.SetVector("_Metal", new Vector4(UIArtSlots.IsPlaceholder(UIArtSlots.TexMetal) ? 0.2f : 1f, 140f, 0.75f, 0f));
         Texture2D crackTex = UIArtSlots.Texture(UIArtSlots.TexFractureMask);
         bool crackReal = !UIArtSlots.IsPlaceholder(UIArtSlots.TexFractureMask);
         material.SetTexture("_CrackTex", crackTex);

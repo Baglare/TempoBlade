@@ -302,6 +302,46 @@ public sealed class SkillTreeRules
     /// atMaxLevel true ise tum agaclar (ve form havuzu) 25. seviye sayilir ("bu build ne ister" sorusu).
     /// Liste sirasi onemsizdir; on kosullar icin gecerli bir sira bulunur. Zaten acik perk'ler atlanir.
     /// </summary>
+    /// <summary>S10 toplu satin alma sonucu.</summary>
+    public enum BatchOutcome { Ok, Empty, Changed, Invalid, NotEditable }
+
+    /// <summary>
+    /// S10 plan kipi toplu onayi: ya hepsi ya hicbiri. Parmak izi onay penceresindeki durumla ayni olmali (degistiyse
+    /// Changed); plan simulasyonu gecmeli (Invalid); sira once kopyada gercek Unlock kurallariyla denenir, sonra asil
+    /// duruma uygulanir. Uygulamada beklenmedik bir red olursa durum baslangic kopyasina geri yuklenir: kismi alim olmaz.
+    /// </summary>
+    public BatchOutcome UnlockBatch(SkillTreeSaveState s, IList<string> perkIds, SkillFormKind activeForm, bool canEdit,
+        string expectedFingerprint, out List<string> bought, out PlanResult plan)
+    {
+        bought = new List<string>();
+        plan = null;
+        if (!canEdit) return BatchOutcome.NotEditable;
+        if (perkIds == null || perkIds.Count == 0) return BatchOutcome.Empty;
+        if (expectedFingerprint != null && s.Fingerprint() != expectedFingerprint) return BatchOutcome.Changed;
+
+        plan = Simulate(s, perkIds, activeForm, false);
+        if (!plan.ok) return BatchOutcome.Invalid;
+        if (plan.order.Count == 0) return BatchOutcome.Empty;
+
+        SkillTreeSaveState trial = s.Clone();
+        trial.Ensure();
+        foreach (string id in plan.order)
+            if (Unlock(trial, id, activeForm, true) != UnlockReason.Ok) return BatchOutcome.Invalid;
+
+        SkillTreeSaveState snapshot = s.Clone();
+        foreach (string id in plan.order)
+        {
+            if (Unlock(s, id, activeForm, true) != UnlockReason.Ok)
+            {
+                s.RestoreFrom(snapshot);
+                bought.Clear();
+                return BatchOutcome.Invalid;
+            }
+            bought.Add(id);
+        }
+        return BatchOutcome.Ok;
+    }
+
     public PlanResult Simulate(SkillTreeSaveState s, IList<string> perkIds, SkillFormKind activeForm, bool atMaxLevel)
     {
         SkillTreeSaveState c = s.Clone();

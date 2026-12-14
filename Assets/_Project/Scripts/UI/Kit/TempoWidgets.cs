@@ -130,12 +130,44 @@ public static class TempoWidgets
 
         var visual = rt.gameObject.AddComponent<TempoSelectableVisual>();
         visual.Init(ButtonKind.Secondary, frame, t, button);
+        // Kilit simgesi ikon yuvasinin sag alt kosesinde (ikonun ustune binmez).
+        float icon = height - 24f;
+        visual.SetLockGlyph(new Vector2(0f, 0.5f), new Vector2(14f + icon - 4f, -icon * 0.5f + 6f), 16f);
         if (badge == Badge.Locked) visual.Locked = true;
         if (badge == Badge.Equipped) frame.SetStateLayers(0, 0, 0, 0, TempoUITheme.Cyan, TempoUITheme.WithAlpha(TempoUITheme.Cyan, 0.5f));
         return visual;
     }
 
     /// <summary>Eksik ikon her zaman gorunur yer tutucudur (ad bas harfi + cerceve); bos Image ya da sahte ikon yok.</summary>
+    /// <summary>
+    /// Arama alani (UI-03): kit cercevesi, yer tutucu metin, her harfte onChanged. Duzen grubunda 44 birim yukseklik alir.
+    /// </summary>
+    public static TMPro.TMP_InputField SearchField(Transform parent, string placeholder, Action<string> onChanged, float width = 320f)
+    {
+        var frame = TempoFrame.Create(parent, "Search", FrameStyle.Compact, FrameTone.Default, false);
+        var rt = (RectTransform)frame.transform;
+        rt.sizeDelta = new Vector2(width, 44f);
+        frame.gameObject.AddComponent<LayoutElement>().minHeight = 44f;
+        var area = TempoCanvasFactory.Rect("TextArea", rt);
+        TempoCanvasFactory.Stretch(area);
+        area.offsetMin = new Vector2(14f, 6f);
+        area.offsetMax = new Vector2(-14f, -6f);
+        area.gameObject.AddComponent<RectMask2D>();
+        var ph = TempoCanvasFactory.Text(area, placeholder, TempoUITheme.FontRole.Text, UITokens.TypeHelper, TempoUITheme.TextDim, TMPro.TextAlignmentOptions.MidlineLeft, "Placeholder");
+        ph.fontStyle = TMPro.FontStyles.Italic;
+        TempoCanvasFactory.Stretch(ph.rectTransform);
+        var txt = TempoCanvasFactory.Text(area, "", TempoUITheme.FontRole.Text, UITokens.TypeHelper, TempoUITheme.Ivory, TMPro.TextAlignmentOptions.MidlineLeft, "Text");
+        TempoCanvasFactory.Stretch(txt.rectTransform);
+        var input = frame.gameObject.AddComponent<TMPro.TMP_InputField>();
+        input.textViewport = area;
+        input.textComponent = txt;
+        input.placeholder = ph;
+        input.targetGraphic = frame.Graphic;
+        input.lineType = TMPro.TMP_InputField.LineType.SingleLine;
+        if (onChanged != null) input.onValueChanged.AddListener(v => onChanged(v));
+        return input;
+    }
+
     public static RectTransform IconPlaceholder(Transform parent, string initials, Vector2 pos, float size)
     {
         var f = TempoFrame.Create(parent, "IconSlot", FrameStyle.Compact, FrameTone.Default, false);

@@ -23,8 +23,17 @@ public sealed class UIFractureDirector : MonoBehaviour
     private readonly FractureBudget budget = new FractureBudget();
     private readonly List<Running> running = new List<Running>();
 
-    /// <summary>Azaltilmis hareket (ayar arayuzu UI-03'te; o zamana kadar yalniz kod/galeri).</summary>
-    public static bool ReducedMotion;
+    private static bool? reducedOverride;
+
+    /// <summary>
+    /// Azaltilmis hareket: oyuncu ayari (TempoSettings.ReducedMotion, Ayarlar → Oynanis). Galeri ve yakalama yalniz kendi
+    /// oturumu icin gecersiz kilar (kayda yazmaz).
+    /// </summary>
+    public static bool ReducedMotion
+    {
+        get => reducedOverride ?? TempoSettings.ReducedMotion;
+        set => reducedOverride = value;
+    }
 
     /// <summary>Galeri: ayar yerine sabit yogunluk (NaN = TempoSettings.NeonEffects).</summary>
     public static float SettingOverride = float.NaN;
@@ -32,7 +41,7 @@ public sealed class UIFractureDirector : MonoBehaviour
     public static System.Func<bool> InCombat = () => false;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { instance = null; ReducedMotion = false; SettingOverride = float.NaN; }
+    private static void ResetStatics() { instance = null; reducedOverride = null; SettingOverride = float.NaN; }
 
     private static UIFractureDirector Instance
     {

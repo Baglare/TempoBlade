@@ -276,6 +276,46 @@ public class SkillTreeSaveState
         return c;
     }
 
+    /// <summary>Durumu baska bir durumun derin kopyasiyla degistirir (S10 toplu satin almanin geri alma yolu).</summary>
+    public void RestoreFrom(SkillTreeSaveState o)
+    {
+        SkillTreeSaveState c = o.Clone();
+        version = c.version;
+        trees = c.trees;
+        formPool = c.formPool;
+        human = c.human;
+        demon = c.demon;
+    }
+
+    /// <summary>
+    /// Plan parmak izi (S10): seviye, XP disi puan durumu ve alinmis perk'ler. Onay penceresi acilinca alinir; onayda
+    /// farkliysa plan "degisti" sayilir ve hicbir sey harcanmaz.
+    /// </summary>
+    public string Fingerprint()
+    {
+        var sb = new System.Text.StringBuilder(256);
+        if (trees != null)
+            foreach (SkillTreeEntry e in trees)
+            {
+                if (e == null) continue;
+                sb.Append(e.treeId).Append(':').Append(e.level).Append(':').Append(e.activeSpecId).Append('[');
+                AppendIds(sb, e.unlockedPerkIds);
+                sb.Append(']');
+            }
+        sb.Append("|f").Append(formPool != null ? formPool.level : 0);
+        sb.Append("|h["); if (human != null) AppendIds(sb, human.unlockedPerkIds); sb.Append(']');
+        sb.Append("|d["); if (demon != null) AppendIds(sb, demon.unlockedPerkIds); sb.Append(']');
+        return sb.ToString();
+    }
+
+    private static void AppendIds(System.Text.StringBuilder sb, List<string> ids)
+    {
+        if (ids == null) return;
+        var sorted = new List<string>(ids);
+        sorted.Sort(System.StringComparer.Ordinal);
+        sb.Append(string.Join(",", sorted));
+    }
+
     private static void CopyBook(SkillPerkBook from, SkillPerkBook to)
     {
         to.treeId = from.treeId;

@@ -5,17 +5,26 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Olcu (kalip seridi) + Nabiz (halka) gostergesi. Tamamen calisma aninda kurulur; kendi ScreenSpaceOverlay canvas'i vardir.
-/// Yalniz hem ComboPatternTracker hem PulseRingController olan bir PlayerCombat varken gorunur.
+/// Savas HUD'u tamamlayicilari (UI-03, konsept 3: normal savas). Calisma aninda kurulur, kendi tuvali vardir; yalniz
+/// ComboPatternTracker ve PulseRingController olan bir PlayerCombat varken gorunur.
+///  - Sol alt (Tempo kilicinin sagi): gercek Nabiz halkalari (Iblis / Insan Kalbi), jeton yuvalari, sira, dinlenme, muhur.
+///  - Alt orta-sag: "Olcu" uc ayri kalip yuvasi; notalar savas eylemi ikonlari (Es muzikal sus isareti), ilerleme tik,
+///    siradaki nota vurgulu; Vurgu (ComboPatternTracker.OnAccent) kartta kendiliginden parlar.
+///  - Sag alt: kilidi acik silah yetenegi, gercek bekleme suresi ve gercek tus.
+///  - Ust: oncelikli mesaj seridi (HudMessageQueue: Uyari &gt; Odul &gt; Ogretici); kaynak: Muhur seviye atlama.
+/// Ikonlar UIIconCatalog kimliklerinden (P7/P8); dosya yoksa kalici prosedurel glif. Uydurma deger gosterilmez.
 /// </summary>
 public class OlcuNabizHUD : MonoBehaviour
 {
     private const int MaxRingSlots = 8;
-    private const int NoteBoxCount = 4;
-    private const int PatternLineCount = 3;
-    private const float RingRadius = 46f;
+    private const int PatternSlotCount = 3;
+    private const int MaxNotes = 6;
+    private const float RingRadius = 44f;
     private const float PollSeconds = 0.5f;
     private const float FlashSeconds = 0.2f;
+    private const float AccentSeconds = 0.9f;
+    private const float CardW = 214f, CardH = 104f, CardGap = 12f;
+    private const float AbilityReserve = 196f;
 
     private static OlcuNabizHUD instance;
 
@@ -28,23 +37,35 @@ public class OlcuNabizHUD : MonoBehaviour
         instance = go.AddComponent<OlcuNabizHUD>();
     }
 
+    /// <summary>HUD ust mesaj seridine gonderir (UI-04/05 kaynaklari da bunu kullanir).</summary>
+    public static void PostMessage(string id, HudMessageKind kind, string text, float seconds = 3.5f)
+    {
+        if (instance == null) return;
+        instance.messages.Post(id, kind, text, seconds, Time.unscaledTime);
+    }
+
     // ---- bagli sistemler
     private PlayerCombat combat;
     private ComboPatternTracker tracker;
     private PulseRingController pulse;
+    private WeaponKitController kit;
+    private SkillTreeManager tree;
     private float nextPoll;
 
     // ---- arayuz
     private GameObject widget;
-    /// <summary>Bir kalbin halka gorunumu (Iblis: sol, Insan: yanina).</summary>
+
+    /// <summary>Bir kalbin halka gorunumu (Iblis ve Insan).</summary>
     private sealed class RingView
     {
         public RectTransform root;
         public CanvasGroup group;
         public TextMeshProUGUI title;
-        public RectTransform lockIcon;
+        public Image frame;
+        public Image lockIcon;
         public readonly Image[] bg = new Image[MaxRingSlots];
         public readonly Image[] glow = new Image[MaxRingSlots];
+        public readonly Image[] icon = new Image[MaxRingSlots];
         public readonly TextMeshProUGUI[] glyph = new TextMeshProUGUI[MaxRingSlots];
         public readonly RectTransform[] rt = new RectTransform[MaxRingSlots];
         public readonly PulseTokenId[] token = new PulseTokenId[MaxRingSlots];
@@ -52,29 +73,46 @@ public class OlcuNabizHUD : MonoBehaviour
         public int shownCount = -1;
         public int flashIndex = -1;
         public float flashUntil;
-        public float shownScale = -1f;
     }
 
     private readonly RingView[] rings = new RingView[2];
     private float awakenPopUntil;
 
-    private readonly Image[] noteBg = new Image[NoteBoxCount];
-    private readonly TextMeshProUGUI[] noteText = new TextMeshProUGUI[NoteBoxCount];
-    private readonly int[] noteShown = new int[NoteBoxCount];
+    private sealed class PatternCard
+    {
+        public RectTransform root;
+        public TempoFrame frame;
+        public TextMeshProUGUI name;
+        public TextMeshProUGUI noteLabel;
+        public readonly RectTransform[] slot = new RectTransform[MaxNotes];
+        public readonly Image[] slotFrame = new Image[MaxNotes];
+        public readonly Image[] icon = new Image[MaxNotes];
+        public readonly Image[] tick = new Image[MaxNotes];
+        public TextMeshProUGUI accent;
+        public ComboPattern shown;
+        public int shownProgress = -1;
+        public int shownState = -1;
+        public float accentUntil;
+    }
 
-    private readonly TextMeshProUGUI[] lineText = new TextMeshProUGUI[PatternLineCount];
-    private readonly ComboPattern[] lineShownPattern = new ComboPattern[PatternLineCount];
-    private readonly int[] lineShownProgress = new int[PatternLineCount];
-    private readonly int[] lineShownState = new int[PatternLineCount];
+    private readonly PatternCard[] cards = new PatternCard[PatternSlotCount];
+    private RectTransform olcuRoot;
+    private TextMeshProUGUI olcuTitle;
 
-    private Image restGlow;
-    private RectTransform restGlowRt;
-    private bool restGlowOn;
+    private RectTransform abilityRoot;
+    private Image abilityIcon, abilityShade;
+    private TextMeshProUGUI abilityName, abilityKey, abilityTime;
+    private Image abilityClock;
 
-    // Capraz Nabiz ipucu: iki halkanin ustunde kisa yazi (CrossPulseRuntime.OnCrossPulse).
     private TextMeshProUGUI crossText;
     private float crossUntil;
     private const float CrossCueSeconds = 1.4f;
+
+    private readonly HudMessageQueue messages = new HudMessageQueue();
+    private RectTransform laneTop, laneTutorial;
+    private TextMeshProUGUI laneTopText, laneTutorialText, laneTutorialTitle;
+    private Image laneTopIcon;
+    private TempoFrame laneTopFrame;
 
     private void Awake()
     {
@@ -95,18 +133,16 @@ public class OlcuNabizHUD : MonoBehaviour
     private void HandleCrossPulse(CrossPulseEffect e)
     {
         if (crossText == null) return;
-        crossText.text = "ÇAPRAZ NABIZ · " + CrossPulseRules.NameOf(e).ToUpperInvariant();
+        crossText.text = "Çapraz Nabız · " + CrossPulseRules.NameOf(e);
         crossUntil = Time.unscaledTime + CrossCueSeconds;
     }
 
     private void UpdateCrossCue()
     {
-        if (crossText == null) return;
         float left = crossUntil - Time.unscaledTime;
         bool on = left > 0f;
         if (crossText.gameObject.activeSelf != on) crossText.gameObject.SetActive(on);
-        if (!on) return;
-        crossText.alpha = Mathf.Clamp01(left / 0.4f);
+        if (on) crossText.alpha = Mathf.Clamp01(left / 0.4f);
     }
 
     // ================================================================ baglama / gorunurluk
@@ -117,7 +153,9 @@ public class OlcuNabizHUD : MonoBehaviour
             pulse.OnHeartStep -= HandleStep;
             pulse.OnHumanHeartAwakened -= HandleAwakened;
         }
-        combat = null; tracker = null; pulse = null;
+        if (tracker != null) tracker.OnAccent -= HandleAccent;
+        if (tree != null) tree.OnLevelUp -= HandleLevelUp;
+        combat = null; tracker = null; pulse = null; kit = null; tree = null;
     }
 
     private void Poll()
@@ -127,6 +165,7 @@ public class OlcuNabizHUD : MonoBehaviour
         if (found != combat || combat == null)
         {
             Unbind();
+            messages.Clear();
             if (found != null)
             {
                 var t = found.GetComponent<ComboPatternTracker>();
@@ -135,20 +174,23 @@ public class OlcuNabizHUD : MonoBehaviour
                 if (t != null && p != null)
                 {
                     combat = found; tracker = t; pulse = p;
+                    kit = found.GetComponent<WeaponKitController>();
                     pulse.OnHeartStep += HandleStep;
                     pulse.OnHumanHeartAwakened += HandleAwakened;
+                    tracker.OnAccent += HandleAccent;
+                    tree = SkillTreeManager.Instance;
+                    if (tree != null) tree.OnLevelUp += HandleLevelUp;
                     for (int r = 0; r < rings.Length; r++)
                     {
                         rings[r].shownCount = -1;
-                        rings[r].shownScale = -1f;
                         rings[r].flashIndex = -1;
                         for (int i = 0; i < MaxRingSlots; i++) rings[r].known[i] = false;
                     }
-                    for (int i = 0; i < NoteBoxCount; i++) noteShown[i] = -2;
-                    for (int i = 0; i < PatternLineCount; i++) { lineShownPattern[i] = null; lineShownProgress[i] = -1; lineShownState[i] = -1; }
+                    foreach (var c in cards) { c.shown = null; c.shownProgress = -1; c.shownState = -1; c.accentUntil = 0f; }
                 }
             }
         }
+        else if (kit == null && combat != null) kit = combat.GetComponent<WeaponKitController>();
 
         bool show = combat != null && tracker != null && pulse != null;
         if (widget.activeSelf != show) widget.SetActive(show);
@@ -164,9 +206,21 @@ public class OlcuNabizHUD : MonoBehaviour
         v.flashUntil = Time.unscaledTime + FlashSeconds;
     }
 
-    private void HandleAwakened()
+    private void HandleAwakened() => awakenPopUntil = Time.unscaledTime + 1.2f;
+
+    private void HandleAccent(ComboPattern p)
     {
-        awakenPopUntil = Time.unscaledTime + 1.2f;
+        foreach (var c in cards)
+            if (c.shown == p) { c.accentUntil = Time.unscaledTime + AccentSeconds; return; }
+        // Kalip kartlarda degilse (ilk uc disi) en ustteki karta yazilir: Vurgu bilgisi kaybolmaz.
+        if (cards[0].shown != null) cards[0].accentUntil = Time.unscaledTime + AccentSeconds;
+    }
+
+    private void HandleLevelUp(string treeId, int level)
+    {
+        string name = SkillTreeIds.TreeDisplayName(treeId);
+        if (string.IsNullOrEmpty(name)) return;
+        messages.Post("levelup:" + treeId, HudMessageKind.Reward, $"{name} Mührü · Seviye {level}", 3.2f, Time.unscaledTime);
     }
 
     // ================================================================ guncelleme
@@ -180,10 +234,10 @@ public class OlcuNabizHUD : MonoBehaviour
         if (!widget.activeSelf || combat == null || tracker == null || pulse == null) return;
 
         UpdateRing();
-        UpdateNotes();
-        UpdateRestPulse();
         UpdatePatterns();
+        UpdateAbility();
         UpdateCrossCue();
+        UpdateMessages();
     }
 
     private void UpdateRing()
@@ -205,15 +259,16 @@ public class OlcuNabizHUD : MonoBehaviour
         bool secondary = sealedHeart || pulse.IsSecondary(heart);
         float t = Time.unscaledTime;
 
-        // Ikincil / muhurlu halka daha kucuk ve soluk; uyanis aninda Insan halkasi kisa bir "pop" yapar.
-        float scale = secondary ? 0.78f : (heart == PulseHeart.Human ? 0.9f : 1f);
-        if (heart == PulseHeart.Human && t < awakenPopUntil)
-            scale *= 1f + 0.5f * Mathf.Clamp01((awakenPopUntil - t) / 1.2f);
+        float scale = secondary ? 0.86f : 1f;
+        if (heart == PulseHeart.Human && t < awakenPopUntil && !UIFractureDirector.ReducedMotion)
+            scale *= 1f + 0.35f * Mathf.Clamp01((awakenPopUntil - t) / 1.2f);
         v.root.localScale = new Vector3(scale, scale, 1f);
-        v.group.alpha = sealedHeart ? 0.4f : (secondary ? 0.7f : 1f);
+        v.group.alpha = sealedHeart ? 0.45f : (secondary ? 0.75f : 1f);
 
-        v.title.text = !humanAwake ? "NABIZ" : (heart == PulseHeart.Demon ? "İBLİS" : "İNSAN");
-        v.title.color = sealedHeart ? TempoUITheme.Crimson : TempoUITheme.TextDim;
+        v.title.text = !humanAwake ? "Nabız" : (heart == PulseHeart.Demon ? "İblis Nabzı" : "İnsan Nabzı");
+        Color formTone = heart == PulseHeart.Demon ? TempoUITheme.BloodBright : TempoUITheme.Ivory;
+        v.frame.color = sealedHeart ? TempoUITheme.WithAlpha(TempoUITheme.Crimson, 0.8f) : TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.85f);
+        v.title.color = sealedHeart ? TempoUITheme.Crimson : TempoUITheme.Ivory;
         v.lockIcon.gameObject.SetActive(sealedHeart);
 
         IReadOnlyList<PulseTokenId> steps = pulse.GetSteps(heart);
@@ -241,361 +296,435 @@ public class OlcuNabizHUD : MonoBehaviour
             {
                 v.token[i] = token;
                 v.known[i] = true;
-                v.glyph[i].text = PulseTokens.Glyph(token);
-                v.glow[i].color = TempoUITheme.WithAlpha(PulseTokens.GetColor(token), 0.8f);
+                Sprite s = UIIconCatalog.Get(UIIconIds.Pulse(token));
+                v.icon[i].sprite = s;
+                v.icon[i].enabled = s != null;
+                v.glyph[i].text = s != null ? string.Empty : PulseTokens.Glyph(token);
+                v.glow[i].color = TempoUITheme.WithAlpha(token == PulseTokenId.Es ? formTone : PulseTokens.GetColor(token), 0.8f);
             }
 
             bool resting = !sealedHeart && token != PulseTokenId.Es && pulse.GetRest(heart, i) > 0;
             bool isNext = i == head && !sealedHeart;
             bool flashing = i == v.flashIndex && t < v.flashUntil;
-            float slotScale = isNext ? 1.35f : 1f;
-            Color glyph = PulseTokens.GetColor(token);
-            float alpha = isNext ? 1f : 0.55f;
+            float slotScale = isNext ? 1.28f : 1f;
+            Color tint = token == PulseTokenId.Es ? TempoUITheme.TextDim : PulseTokens.GetColor(token);
+            float alpha = isNext ? 1f : 0.62f;
             if (resting)
             {
                 // Dinlenen yuva: soluk ve gri; sirasi gelse de ates etmeyecek.
-                glyph = Color.Lerp(glyph, new Color(0.45f, 0.45f, 0.48f, 1f), 0.7f);
-                alpha = isNext ? 0.55f : 0.28f;
-                if (isNext) slotScale = 1.15f;
+                tint = Color.Lerp(tint, TempoUITheme.Disabled, 0.7f);
+                alpha = isNext ? 0.55f : 0.3f;
+                if (isNext) slotScale = 1.12f;
             }
-            if (flashing)
+            if (flashing && !UIFractureDirector.ReducedMotion)
             {
                 float k = (v.flashUntil - t) / FlashSeconds;
-                slotScale = 1f + 0.6f * k;
-                if (!resting) glyph = Color.Lerp(glyph, Color.white, k);
+                slotScale = 1f + 0.5f * k;
+                if (!resting) tint = Color.Lerp(tint, Color.white, k);
                 alpha = Mathf.Max(alpha, resting ? 0.5f : 1f);
             }
             v.rt[i].localScale = new Vector3(slotScale, slotScale, 1f);
-            v.glyph[i].color = TempoUITheme.WithAlpha(glyph, alpha);
-            v.bg[i].color = new Color(0.06f, 0.06f, 0.06f, (isNext || flashing) && !resting ? 0.95f : 0.6f);
+            v.glyph[i].color = TempoUITheme.WithAlpha(tint, alpha);
+            v.icon[i].color = TempoUITheme.WithAlpha(Color.white, alpha);
+            v.bg[i].color = TempoUITheme.WithAlpha(TempoUITheme.Obsidian, (isNext || flashing) && !resting ? 0.96f : 0.7f);
             v.glow[i].enabled = (isNext || flashing) && !resting;
         }
     }
 
-    private static string NoteLetter(int code)
-    {
-        switch ((ComboNote)code)
-        {
-            case ComboNote.Vurus: return "V";
-            case ComboNote.Atilma: return "A";
-            case ComboNote.Savusturma: return "S";
-            case ComboNote.Carpisma: return "Ç";
-            default: return "–";
-        }
-    }
-
-    private static Color NoteColor(int code)
-    {
-        switch ((ComboNote)code)
-        {
-            case ComboNote.Vurus: return TempoUITheme.TextBright;
-            case ComboNote.Atilma: return TempoUITheme.Cyan;
-            case ComboNote.Savusturma: return TempoUITheme.VioletSoft;
-            case ComboNote.Carpisma: return TempoUITheme.Violet;
-            default: return TempoUITheme.TextDim;
-        }
-    }
-
-    private void UpdateNotes()
-    {
-        ComboPatternMatcher m = tracker.Matcher;
-        float now = Time.time;
-        int count = m.IsExpired(now) ? 0 : m.Count;
-        for (int b = 0; b < NoteBoxCount; b++)
-        {
-            // b = 0 en eski gorunen, NoteBoxCount-1 en yeni
-            int idx = count - 1 - (NoteBoxCount - 1 - b);
-            if (idx < 0)
-            {
-                if (noteShown[b] != -1)
-                {
-                    noteShown[b] = -1;
-                    noteText[b].text = string.Empty;
-                    noteBg[b].enabled = false;
-                }
-                continue;
-            }
-
-            int code = (int)m.GetNote(idx);
-            if (noteShown[b] != code)
-            {
-                noteShown[b] = code;
-                noteText[b].text = NoteLetter(code);
-                noteBg[b].enabled = true;
-            }
-            float age = Mathf.Clamp01((now - m.GetTime(idx)) / m.ClearAfter);
-            float a = 1f - 0.75f * age;
-            noteText[b].color = TempoUITheme.WithAlpha(NoteColor(code), a);
-            noteBg[b].color = new Color(0.09f, 0.09f, 0.09f, 0.9f * a);
-        }
-    }
-
-    /// <summary>Es penceresi acikken nota seridinin arkasinda yumusak bir nabiz.</summary>
-    private void UpdateRestPulse()
-    {
-        bool open = tracker.IsRestWindowOpen;
-        if (open != restGlowOn)
-        {
-            restGlowOn = open;
-            restGlow.enabled = open;
-        }
-        if (!open) return;
-        float k = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 9f);
-        restGlow.color = TempoUITheme.WithAlpha(TempoUITheme.Cyan, 0.18f + 0.32f * k);
-        float sc = 1f + 0.06f * k;
-        restGlowRt.localScale = new Vector3(sc, sc, 1f);
-    }
-
     private void UpdatePatterns()
     {
-        // Yalniz kilidi acik kaliplarin ilerlemesi gosterilir.
+        // Yalniz kilidi acik kaliplarin ilerlemesi; en ilerlemis uc kalip ayri yuvada.
         IReadOnlyList<ComboPattern> patterns = tracker.ActivePatterns;
         ComboPatternMatcher m = tracker.Matcher;
         float now = Time.time;
         ComboPattern completing = m.MatchAttack(now, patterns);
+        bool restOpen = tracker.IsRestWindowOpen;
+        float t = Time.unscaledTime;
 
-        int used = 0; // en fazla 31 kalip
-        for (int line = 0; line < PatternLineCount; line++)
+        int used = 0;
+        int visibleCards = 0;
+        for (int line = 0; line < PatternSlotCount; line++)
         {
+            PatternCard c = cards[line];
             int best = -1, bestProgress = -1;
             for (int i = 0; i < patterns.Count && i < 31; i++)
             {
                 if ((used & (1 << i)) != 0) continue;
                 ComboPattern p = patterns[i];
-                if (p == null || p.notes == null) continue;
+                if (p == null || p.notes == null || p.notes.Length == 0) continue;
                 int prog = m.GetProgress(p, now);
                 if (prog > bestProgress) { bestProgress = prog; best = i; }
             }
 
             if (best < 0)
             {
-                if (lineShownPattern[line] != null || lineShownState[line] != 0)
-                {
-                    lineShownPattern[line] = null;
-                    lineShownState[line] = 0;
-                    lineText[line].text = string.Empty;
-                }
+                if (c.root.gameObject.activeSelf) c.root.gameObject.SetActive(false);
+                c.shown = null;
                 continue;
             }
-
+            visibleCards++;
+            if (!c.root.gameObject.activeSelf) c.root.gameObject.SetActive(true);
             used |= 1 << best;
             ComboPattern pat = patterns[best];
             int state = pat == completing ? 2 : (bestProgress > 0 ? 1 : 0);
-            if (lineShownPattern[line] != pat || lineShownProgress[line] != bestProgress || lineShownState[line] != state)
+            if (c.shown != pat || c.shownProgress != bestProgress || c.shownState != state)
             {
-                lineShownPattern[line] = pat;
-                lineShownProgress[line] = bestProgress;
-                lineShownState[line] = state;
-                lineText[line].text = BuildLine(pat, bestProgress);
-                lineText[line].color = state == 2 ? TempoUITheme.Cyan
-                    : state == 1 ? TempoUITheme.TextBright : TempoUITheme.TextDim;
+                c.shown = pat;
+                c.shownProgress = bestProgress;
+                c.shownState = state;
+                FillCard(c, pat, bestProgress, state);
             }
+
+            // Es penceresi acik ve siradaki nota Es ise sus isareti nabiz atar.
+            int nextIdx = Mathf.Clamp(bestProgress, 0, pat.notes.Length - 1);
+            bool restCue = restOpen && pat.notes[nextIdx] == ComboNote.Es && nextIdx < MaxNotes;
+            if (restCue)
+            {
+                float k = UIFractureDirector.ReducedMotion ? 1f : 0.5f + 0.5f * Mathf.Sin(t * 9f);
+                c.icon[nextIdx].color = Color.Lerp(TempoUITheme.Cyan, TempoUITheme.Ivory, k);
+            }
+
+            bool accent = t < c.accentUntil;
+            c.accent.gameObject.SetActive(accent);
+            if (accent)
+            {
+                float k = Mathf.Clamp01((c.accentUntil - t) / AccentSeconds);
+                c.accent.alpha = Mathf.Min(1f, k * 2.5f);
+                c.frame.SetStateLayers(0f, 0f, UIFractureDirector.ReducedMotion ? 0.6f : k, 0f, TempoUITheme.GoldBright, TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.55f * k));
+            }
+            else if (state == 2)
+                c.frame.SetStateLayers(0f, 0f, 0.5f, 0f, TempoUITheme.Cyan, TempoUITheme.WithAlpha(TempoUITheme.Cyan, 0.35f));
+            else
+                c.frame.SetStateLayers(0f, 0f, 0f, state == 0 ? 0.35f : 0f);
+        }
+        olcuRoot.gameObject.SetActive(visibleCards > 0);
+        LayoutCards(visibleCards);
+    }
+
+    private void FillCard(PatternCard c, ComboPattern pat, int progress, int state)
+    {
+        c.name.text = pat.displayName;
+        c.name.color = state == 0 ? TempoUITheme.TextMuted : TempoUITheme.Ivory;
+        int n = Mathf.Min(pat.notes.Length, MaxNotes);
+        float step = Mathf.Min(40f, (CardW - 24f) / Mathf.Max(1, n));
+        float x0 = (CardW - step * n) * 0.5f;
+        int next = Mathf.Clamp(progress, 0, n - 1);
+        for (int i = 0; i < MaxNotes; i++)
+        {
+            bool on = i < n;
+            c.slot[i].gameObject.SetActive(on);
+            if (!on) continue;
+            ComboNote note = pat.notes[i];
+            TempoCanvasFactory.Place(c.slot[i], x0 + i * step + (step - 34f) * 0.5f, 34f, 34f, 34f);
+            c.icon[i].sprite = UIIconCatalog.Action(note);
+            bool done = i < progress;
+            bool isNext = i == next && state != 2 && progress < pat.notes.Length;
+            c.icon[i].color = done ? TempoUITheme.GoldBright : isNext ? TempoUITheme.Cyan : TempoUITheme.WithAlpha(TempoUITheme.Ivory, 0.55f);
+            c.slotFrame[i].color = isNext ? TempoUITheme.Cyan : done ? TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.8f) : TempoUITheme.WithAlpha(TempoUITheme.Steel, 0.6f);
+            c.tick[i].enabled = done || state == 2;
+        }
+        ComboNote label = pat.notes[next];
+        c.noteLabel.text = state == 2 ? "Tamam" : progress >= pat.notes.Length ? "" : (label == ComboNote.Es ? "Sırada: Es (dinlen)" : "Sırada: " + UIIconIds.ActionLabel(label));
+        c.noteLabel.color = state == 2 ? TempoUITheme.Cyan : TempoUITheme.TextMuted;
+    }
+
+    private void LayoutCards(int visible)
+    {
+        // Saga dayali (yetenek yuvasinin solu); 5:4'te de Nabiz halkalarina degmez.
+        float total = visible * CardW + Mathf.Max(0, visible - 1) * CardGap;
+        olcuRoot.sizeDelta = new Vector2(Mathf.Max(total, 1f), CardH + 40f);
+        int k = 0;
+        for (int i = 0; i < PatternSlotCount; i++)
+        {
+            if (!cards[i].root.gameObject.activeSelf) continue;
+            cards[i].root.anchoredPosition = new Vector2(k * (CardW + CardGap), 0f);
+            k++;
         }
     }
 
-    private static string BuildLine(ComboPattern p, int progress)
+    private void UpdateAbility()
     {
-        var sb = new System.Text.StringBuilder(32);
-        sb.Append(p.displayName).Append("  ");
-        for (int i = 0; i < p.notes.Length; i++)
+        bool on = kit != null && kit.AbilityUnlocked;
+        if (abilityRoot.gameObject.activeSelf != on) abilityRoot.gameObject.SetActive(on);
+        if (!on) return;
+        abilityName.text = string.IsNullOrEmpty(kit.AbilityName) ? TempoKeybinds.ExtraLabel(TempoKeybinds.ExtraKey.Ability) : kit.AbilityName;
+        abilityKey.text = TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Ability));
+        float left = kit.AbilityRemaining;
+        float total = Mathf.Max(0.01f, kit.AbilityCooldownTotal);
+        bool cooling = left > 0.01f;
+        abilityShade.fillAmount = cooling ? Mathf.Clamp01(left / total) : 0f;
+        abilityIcon.color = cooling ? TempoUITheme.WithAlpha(TempoUITheme.VioletSoft, 0.55f) : TempoUITheme.Ivory;
+        abilityTime.text = cooling ? (left >= 10f ? $"{Mathf.CeilToInt(left)} sn" : $"{left:0.0} sn") : "Hazır";
+        abilityTime.color = cooling ? TempoUITheme.TextMuted : TempoUITheme.GoldBright;
+        abilityClock.enabled = cooling;
+    }
+
+    private void UpdateMessages()
+    {
+        messages.Tick(Time.unscaledTime);
+        bool has = messages.HasCurrent;
+        HudMessageQueue.Message m = messages.Current;
+        bool top = has && m.kind != HudMessageKind.Tutorial;
+        bool tut = has && m.kind == HudMessageKind.Tutorial;
+        if (laneTop.gameObject.activeSelf != top) laneTop.gameObject.SetActive(top);
+        if (laneTutorial.gameObject.activeSelf != tut) laneTutorial.gameObject.SetActive(tut);
+        if (top)
         {
-            sb.Append(i < progress ? "●" : "○");
-            if (i < p.notes.Length - 1) sb.Append(' ');
+            laneTopText.text = m.text;
+            bool warn = m.kind == HudMessageKind.Warning;
+            laneTopIcon.sprite = UIGlyphs.Get(warn ? UIGlyphs.Kind.Warning : UIGlyphs.Kind.Diamond);
+            laneTopIcon.color = warn ? TempoUITheme.BloodBright : TempoUITheme.GoldBright;
+            laneTopFrame.SetStateLayers(0f, 0f, 0f, 0f, warn ? TempoUITheme.Crimson : TempoUITheme.Gold);
         }
-        return sb.ToString();
+        else if (tut)
+            laneTutorialText.text = m.text;
     }
 
     // ================================================================ kurulum
     private void BuildUi()
     {
-        var canvasGo = new GameObject("Canvas", typeof(RectTransform));
-        canvasGo.transform.SetParent(transform, false);
-        var canvas = canvasGo.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 15;
-        var scaler = canvasGo.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight = 0.5f;
-
+        var canvas = TempoCanvasFactory.Create("Canvas", UILayers.Hud, transform);
         widget = new GameObject("Widget", typeof(RectTransform));
         var wrt = (RectTransform)widget.transform;
-        wrt.SetParent(canvasGo.transform, false);
-        wrt.anchorMin = wrt.anchorMax = new Vector2(0.5f, 0f);
-        wrt.pivot = new Vector2(0.5f, 0f);
-        wrt.sizeDelta = new Vector2(420f, 140f);
-        wrt.anchoredPosition = new Vector2(0f, 150f);
+        wrt.SetParent(canvas.transform, false);
+        TempoCanvasFactory.Stretch(wrt);
 
-        // ---- halkalar: Iblis (sol), Insan Kalbi uyaninca onun soluna
-        rings[(int)PulseHeart.Demon] = BuildRing(wrt, "Ring", new Vector2(76f, 0f));
-        rings[(int)PulseHeart.Human] = BuildRing(wrt, "HumanRing", new Vector2(-56f, 0f));
-        rings[(int)PulseHeart.Human].root.gameObject.SetActive(false);
-
-        // ---- Capraz Nabiz ipucu: iki halkanin arasinin ustunde
-        crossText = NewText("CrossCue", wrt, 14f, TempoUITheme.FontRole.Heading, TempoUITheme.VioletSoft);
-        crossText.alignment = TextAlignmentOptions.Center;
-        crossText.textWrappingMode = TextWrappingModes.NoWrap;
-        crossText.overflowMode = TextOverflowModes.Overflow;
-        RectTransform cr = crossText.rectTransform;
-        cr.anchorMin = cr.anchorMax = new Vector2(0f, 0.5f);
-        cr.pivot = new Vector2(0.5f, 0.5f);
-        cr.sizeDelta = new Vector2(240f, 20f);
-        cr.anchoredPosition = new Vector2(10f, 72f);
-        crossText.gameObject.SetActive(false);
-
-        // ---- olcu seridi (sag)
-        RectTransform strip = NewRect("Strip", wrt);
-        strip.anchorMin = strip.anchorMax = new Vector2(0f, 1f);
-        strip.pivot = new Vector2(0f, 1f);
-        strip.anchoredPosition = new Vector2(170f, -8f);
-        strip.sizeDelta = new Vector2(240f, 32f);
-
-        restGlowRt = NewRect("RestGlow", strip);
-        restGlowRt.anchorMin = restGlowRt.anchorMax = new Vector2(0f, 0.5f);
-        restGlowRt.pivot = new Vector2(0.5f, 0.5f);
-        restGlowRt.sizeDelta = new Vector2(190f, 60f);
-        restGlowRt.anchoredPosition = new Vector2(NoteBoxCount * 18f, 0f);
-        restGlow = restGlowRt.gameObject.AddComponent<Image>();
-        restGlow.sprite = TempoUITheme.SoftGlow;
-        restGlow.raycastTarget = false;
-        restGlow.enabled = false;
-
-        for (int b = 0; b < NoteBoxCount; b++)
-        {
-            RectTransform box = NewRect("Note" + b, strip);
-            box.anchorMin = box.anchorMax = new Vector2(0f, 0.5f);
-            box.pivot = new Vector2(0f, 0.5f);
-            box.sizeDelta = new Vector2(30f, 30f);
-            box.anchoredPosition = new Vector2(b * 36f, 0f);
-            noteBg[b] = box.gameObject.AddComponent<Image>();
-            noteBg[b].sprite = TempoUITheme.RoundedBox;
-            noteBg[b].type = Image.Type.Sliced;
-            noteBg[b].raycastTarget = false;
-            noteBg[b].enabled = false;
-
-            noteText[b] = NewText("Letter", box, 16f, TempoUITheme.FontRole.Heading, TempoUITheme.TextBright);
-            noteText[b].alignment = TextAlignmentOptions.Center;
-            noteText[b].characterSpacing = 0f;
-            Center(noteText[b].rectTransform, new Vector2(30f, 30f));
-            noteShown[b] = -2;
-        }
-
-        var label = NewText("StripLabel", strip, 11f, TempoUITheme.FontRole.Heading, TempoUITheme.TextDim);
-        label.text = "ÖLÇÜ";
-        label.alignment = TextAlignmentOptions.MidlineLeft;
-        RectTransform lr = label.rectTransform;
-        lr.anchorMin = lr.anchorMax = new Vector2(0f, 0.5f);
-        lr.pivot = new Vector2(0f, 0.5f);
-        lr.sizeDelta = new Vector2(60f, 16f);
-        lr.anchoredPosition = new Vector2(NoteBoxCount * 36f + 4f, 0f);
-
-        for (int l = 0; l < PatternLineCount; l++)
-        {
-            var line = NewText("Pattern" + l, wrt, 15f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
-            line.alignment = TextAlignmentOptions.MidlineLeft;
-            line.textWrappingMode = TextWrappingModes.NoWrap;
-            line.overflowMode = TextOverflowModes.Overflow;
-            RectTransform r = line.rectTransform;
-            r.anchorMin = r.anchorMax = new Vector2(0f, 1f);
-            r.pivot = new Vector2(0f, 1f);
-            r.sizeDelta = new Vector2(250f, 22f);
-            r.anchoredPosition = new Vector2(170f, -48f - l * 24f);
-            lineText[l] = line;
-            lineShownProgress[l] = -1;
-            lineShownState[l] = -1;
-        }
+        BuildRings(wrt);
+        BuildOlcu(wrt);
+        BuildAbility(wrt);
+        BuildLanes(wrt);
     }
 
-    private static RingView BuildRing(RectTransform parent, string name, Vector2 position)
+    private void BuildRings(RectTransform parent)
+    {
+        // Tempo kilicinin sagi (sol HUD ~440 birim); Iblis solda, Insan Kalbi uyaninca yaninda.
+        var group = TempoCanvasFactory.Rect("Nabiz", parent);
+        group.anchorMin = group.anchorMax = new Vector2(0f, 0f);
+        group.pivot = new Vector2(0f, 0f);
+        group.sizeDelta = new Vector2(290f, 170f);
+        group.anchoredPosition = new Vector2(452f, 22f);
+        rings[(int)PulseHeart.Human] = BuildRing(group, "HumanRing", new Vector2(72f, 72f));
+        rings[(int)PulseHeart.Demon] = BuildRing(group, "DemonRing", new Vector2(218f, 72f));
+        rings[(int)PulseHeart.Human].root.gameObject.SetActive(false);
+
+        crossText = TempoCanvasFactory.Text(group, "", TempoUITheme.FontRole.Title, 15f, TempoUITheme.VioletSoft, TextAlignmentOptions.Center, "CrossCue");
+        crossText.textWrappingMode = TextWrappingModes.NoWrap;
+        crossText.rectTransform.anchorMin = crossText.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+        crossText.rectTransform.pivot = new Vector2(0.5f, 0f);
+        crossText.rectTransform.sizeDelta = new Vector2(340f, 22f);
+        crossText.rectTransform.anchoredPosition = new Vector2(0f, 6f);
+        crossText.gameObject.SetActive(false);
+    }
+
+    private RingView BuildRing(RectTransform parent, string name, Vector2 center)
     {
         var v = new RingView();
-        v.root = NewRect(name, parent);
-        v.root.anchorMin = v.root.anchorMax = new Vector2(0f, 0.5f);
+        v.root = TempoCanvasFactory.Rect(name, parent);
+        v.root.anchorMin = v.root.anchorMax = new Vector2(0f, 0f);
         v.root.pivot = new Vector2(0.5f, 0.5f);
-        v.root.anchoredPosition = position;
-        v.root.sizeDelta = new Vector2(10f, 10f);
+        v.root.sizeDelta = new Vector2(140f, 140f);
+        v.root.anchoredPosition = center;
         v.group = v.root.gameObject.AddComponent<CanvasGroup>();
-        v.group.interactable = false;
         v.group.blocksRaycasts = false;
 
-        v.title = NewText("RingTitle", v.root, 11f, TempoUITheme.FontRole.Heading, TempoUITheme.TextDim);
-        v.title.text = "NABIZ";
-        v.title.alignment = TextAlignmentOptions.Center;
-        Center(v.title.rectTransform, new Vector2(60f, 16f));
+        var disc = TempoCanvasFactory.Image(v.root, "Disc", UIGlyphs.Get(UIGlyphs.Kind.Disc), TempoUITheme.WithAlpha(TempoUITheme.Obsidian, 0.82f));
+        TempoCanvasFactory.Anchor(disc.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(128f, 128f));
+        v.frame = TempoCanvasFactory.Image(v.root, "Frame", UIGlyphs.Get(UIGlyphs.Kind.Ring), TempoUITheme.Gold);
+        TempoCanvasFactory.Anchor(v.frame.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150f, 150f));
+        var inner = TempoCanvasFactory.Image(v.root, "Inner", UIGlyphs.Get(UIGlyphs.Kind.Ring), TempoUITheme.WithAlpha(TempoUITheme.Steel, 0.45f));
+        TempoCanvasFactory.Anchor(inner.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96f, 96f));
+
+        v.title = TempoCanvasFactory.Text(v.root, "", TempoUITheme.FontRole.Title, 16f, TempoUITheme.Ivory, TextAlignmentOptions.Center, "Title");
+        v.title.textWrappingMode = TextWrappingModes.NoWrap;
+        TempoCanvasFactory.Anchor(v.title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, 14f), new Vector2(150f, 22f));
 
         for (int i = 0; i < MaxRingSlots; i++)
         {
-            RectTransform slot = NewRect("Slot" + i, v.root);
-            Center(slot, new Vector2(26f, 26f));
+            var slot = TempoCanvasFactory.Rect("Slot" + i, v.root);
+            slot.anchorMin = slot.anchorMax = new Vector2(0.5f, 0.5f);
+            slot.sizeDelta = new Vector2(30f, 30f);
             v.rt[i] = slot;
-
-            var glowRt = NewRect("Glow", slot);
-            Center(glowRt, new Vector2(64f, 64f));
-            v.glow[i] = glowRt.gameObject.AddComponent<Image>();
-            v.glow[i].sprite = TempoUITheme.SoftGlow;
-            v.glow[i].raycastTarget = false;
-
-            var bgRt = NewRect("Bg", slot);
-            Center(bgRt, new Vector2(26f, 26f));
-            v.bg[i] = bgRt.gameObject.AddComponent<Image>();
-            v.bg[i].sprite = TempoUITheme.RoundedBox;
-            v.bg[i].type = Image.Type.Sliced;
-            v.bg[i].raycastTarget = false;
-
-            v.glyph[i] = NewText("Glyph", slot, 13f, TempoUITheme.FontRole.Heading, TempoUITheme.TextBright);
-            v.glyph[i].alignment = TextAlignmentOptions.Center;
-            v.glyph[i].characterSpacing = 0f;
-            Center(v.glyph[i].rectTransform, new Vector2(26f, 26f));
+            v.glow[i] = TempoCanvasFactory.Image(slot, "Glow", UIGlyphs.Get(UIGlyphs.Kind.Ring), Color.white);
+            TempoCanvasFactory.Anchor(v.glow[i].rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 40f));
+            v.glow[i].enabled = false;
+            v.bg[i] = TempoCanvasFactory.Image(slot, "Bg", UIGlyphs.Get(UIGlyphs.Kind.Disc), TempoUITheme.Obsidian);
+            TempoCanvasFactory.Stretch(v.bg[i].rectTransform);
+            v.icon[i] = TempoCanvasFactory.Image(slot, "Icon", null, Color.white);
+            TempoCanvasFactory.Anchor(v.icon[i].rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26f, 26f));
+            v.icon[i].preserveAspect = true;
+            v.icon[i].enabled = false;
+            v.glyph[i] = TempoCanvasFactory.Text(slot, "", TempoUITheme.FontRole.Title, 15f, TempoUITheme.Ivory, TextAlignmentOptions.Center, "Glyph");
+            TempoCanvasFactory.Stretch(v.glyph[i].rectTransform);
+            slot.gameObject.SetActive(false);
         }
 
-        // Muhur kilidi: halkanin ortasinda kucuk asma kilit (govde + kulp)
-        v.lockIcon = NewRect("Lock", v.root);
-        Center(v.lockIcon, new Vector2(24f, 28f));
-        var shackle = NewRect("Shackle", v.lockIcon);
-        Center(shackle, new Vector2(14f, 14f));
-        shackle.anchoredPosition = new Vector2(0f, 7f);
-        var shackleImg = shackle.gameObject.AddComponent<Image>();
-        shackleImg.sprite = TempoUITheme.RoundedFrame;
-        shackleImg.type = Image.Type.Sliced;
-        shackleImg.color = TempoUITheme.Crimson;
-        shackleImg.raycastTarget = false;
-        var lockBody = NewRect("Body", v.lockIcon);
-        Center(lockBody, new Vector2(22f, 15f));
-        lockBody.anchoredPosition = new Vector2(0f, -5f);
-        var bodyImg = lockBody.gameObject.AddComponent<Image>();
-        bodyImg.sprite = TempoUITheme.RoundedBox;
-        bodyImg.type = Image.Type.Sliced;
-        bodyImg.color = TempoUITheme.Crimson;
-        bodyImg.raycastTarget = false;
+        v.lockIcon = TempoCanvasFactory.Image(v.root, "Lock", UIGlyphs.Get(UIGlyphs.Kind.Lock), TempoUITheme.Crimson);
+        TempoCanvasFactory.Anchor(v.lockIcon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30f, 30f));
         v.lockIcon.gameObject.SetActive(false);
         return v;
     }
 
-    private static RectTransform NewRect(string name, Transform parent)
+    private void BuildOlcu(RectTransform parent)
     {
-        var go = new GameObject(name, typeof(RectTransform));
-        var rt = (RectTransform)go.transform;
-        rt.SetParent(parent, false);
-        return rt;
+        olcuRoot = TempoCanvasFactory.Rect("Olcu", parent);
+        olcuRoot.anchorMin = olcuRoot.anchorMax = new Vector2(1f, 0f);
+        olcuRoot.pivot = new Vector2(1f, 0f);
+        olcuRoot.anchoredPosition = new Vector2(-AbilityReserve, 22f);
+
+        olcuTitle = TempoCanvasFactory.Text(olcuRoot, "Ölçü", TempoUITheme.FontRole.Title, 22f, TempoUITheme.GoldBright, TextAlignmentOptions.Center, "Title");
+        olcuTitle.rectTransform.anchorMin = new Vector2(0f, 1f);
+        olcuTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
+        olcuTitle.rectTransform.pivot = new Vector2(0.5f, 1f);
+        olcuTitle.rectTransform.sizeDelta = new Vector2(0f, 28f);
+        olcuTitle.rectTransform.anchoredPosition = Vector2.zero;
+        for (int s = 0; s < 2; s++)
+        {
+            var line = TempoCanvasFactory.Image(olcuRoot, "TitleRule", TempoCanvasFactory.WhiteSprite, TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.5f));
+            line.rectTransform.anchorMin = line.rectTransform.anchorMax = new Vector2(s == 0 ? 0f : 1f, 1f);
+            line.rectTransform.pivot = new Vector2(s == 0 ? 0f : 1f, 0.5f);
+            line.rectTransform.sizeDelta = new Vector2(0f, 1.5f);
+            line.rectTransform.anchoredPosition = new Vector2(0f, -14f);
+            var fit = line.gameObject.AddComponent<RuleFit>();
+            fit.left = s == 0;
+        }
+
+        var row = TempoCanvasFactory.Rect("Cards", olcuRoot);
+        row.anchorMin = row.anchorMax = new Vector2(0f, 0f);
+        row.pivot = new Vector2(0f, 0f);
+        row.sizeDelta = new Vector2(1f, CardH);
+        row.anchoredPosition = Vector2.zero;
+        for (int i = 0; i < PatternSlotCount; i++) cards[i] = BuildCard(row, i);
     }
 
-    private static void Center(RectTransform rt, Vector2 size)
+    private PatternCard BuildCard(RectTransform parent, int index)
     {
-        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = size;
-        rt.anchoredPosition = Vector2.zero;
+        var c = new PatternCard();
+        c.frame = TempoFrame.Create(parent, "Pattern" + index, FrameStyle.Compact, FrameTone.Default, false);
+        c.root = (RectTransform)c.frame.transform;
+        c.root.anchorMin = c.root.anchorMax = new Vector2(0f, 0f);
+        c.root.pivot = new Vector2(0f, 0f);
+        c.root.sizeDelta = new Vector2(CardW, CardH);
+
+        c.name = TempoCanvasFactory.Text(c.root, "", TempoUITheme.FontRole.Title, 15f, TempoUITheme.Ivory, TextAlignmentOptions.Center, "Name");
+        c.name.textWrappingMode = TextWrappingModes.NoWrap;
+        c.name.overflowMode = TextOverflowModes.Ellipsis;
+        TempoCanvasFactory.Place(c.name.rectTransform, 10f, 8f, CardW - 20f, 22f);
+        for (int i = 0; i < MaxNotes; i++)
+        {
+            var slot = TempoCanvasFactory.Rect("Note" + i, c.root);
+            c.slot[i] = slot;
+            c.slotFrame[i] = TempoCanvasFactory.Image(slot, "Frame", TempoUITheme.RoundedFrame, TempoUITheme.Steel);
+            c.slotFrame[i].type = Image.Type.Sliced;
+            TempoCanvasFactory.Stretch(c.slotFrame[i].rectTransform);
+            c.icon[i] = TempoCanvasFactory.Image(slot, "Icon", null, Color.white);
+            TempoCanvasFactory.Anchor(c.icon[i].rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26f, 26f));
+            c.icon[i].preserveAspect = true;
+            c.tick[i] = TempoCanvasFactory.Image(slot, "Tick", UIGlyphs.Get(UIGlyphs.Kind.Check), TempoUITheme.GoldBright);
+            TempoCanvasFactory.Anchor(c.tick[i].rectTransform, new Vector2(1f, 1f), new Vector2(-2f, -2f), new Vector2(14f, 14f));
+            c.tick[i].enabled = false;
+            slot.gameObject.SetActive(false);
+        }
+        c.noteLabel = TempoCanvasFactory.Text(c.root, "", TempoUITheme.FontRole.Text, 14f, TempoUITheme.TextMuted, TextAlignmentOptions.Center, "Next");
+        c.noteLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        TempoCanvasFactory.Place(c.noteLabel.rectTransform, 6f, 74f, CardW - 12f, 20f);
+
+        c.accent = TempoCanvasFactory.Text(c.root, "◆ VURGU ◆", TempoUITheme.FontRole.Title, 16f, TempoUITheme.GoldBright, TextAlignmentOptions.Center, "Accent");
+        c.accent.characterSpacing = 4f;
+        TempoCanvasFactory.Anchor(c.accent.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, 16f), new Vector2(CardW, 22f));
+        Sprite vurgu = UIIconCatalog.Get(UIIconIds.Accent); // P7 Vurgu: varsa yazinin solunda
+        if (vurgu != null)
+        {
+            var vi = TempoCanvasFactory.Image(c.accent.rectTransform, "VurguIcon", vurgu, Color.white);
+            vi.preserveAspect = true;
+            vi.raycastTarget = false;
+            TempoCanvasFactory.Anchor(vi.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-74f, 0f), new Vector2(24f, 24f));
+        }
+        c.accent.gameObject.SetActive(false);
+        c.root.gameObject.SetActive(false);
+        return c;
     }
 
-    private static TextMeshProUGUI NewText(string name, Transform parent, float size, TempoUITheme.FontRole role, Color color)
+    private void BuildAbility(RectTransform parent)
     {
-        RectTransform rt = NewRect(name, parent);
-        var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
-        TempoUITheme.StyleText(t, role, color);
-        t.fontSize = size;
-        t.raycastTarget = false;
-        t.richText = false;
-        return t;
+        abilityRoot = TempoCanvasFactory.Rect("Ability", parent);
+        abilityRoot.anchorMin = abilityRoot.anchorMax = new Vector2(1f, 0f);
+        abilityRoot.pivot = new Vector2(1f, 0f);
+        abilityRoot.sizeDelta = new Vector2(AbilityReserve - 24f, 168f);
+        abilityRoot.anchoredPosition = new Vector2(-24f, 22f);
+
+        abilityName = TempoCanvasFactory.Text(abilityRoot, "", TempoUITheme.FontRole.Title, 17f, TempoUITheme.Ivory, TextAlignmentOptions.Center, "Name");
+        abilityName.textWrappingMode = TextWrappingModes.NoWrap;
+        abilityName.overflowMode = TextOverflowModes.Ellipsis;
+        TempoCanvasFactory.Place(abilityName.rectTransform, 0f, 0f, AbilityReserve - 24f, 24f);
+
+        // Elmas yuva: dondurulmus cerceve, ikon dik.
+        var diamond = TempoFrame.Create(abilityRoot, "Socket", FrameStyle.Compact, FrameTone.Karma, false);
+        var drt = (RectTransform)diamond.transform;
+        TempoCanvasFactory.Place(drt, 22f, 46f, 74f, 74f);
+        drt.localEulerAngles = new Vector3(0f, 0f, 45f);
+        abilityIcon = TempoCanvasFactory.Image(abilityRoot, "Icon", UIGlyphs.Get(UIGlyphs.Kind.Strike), TempoUITheme.Ivory);
+        TempoCanvasFactory.Place(abilityIcon.rectTransform, 37f, 61f, 44f, 44f);
+        abilityShade = TempoCanvasFactory.Image(abilityRoot, "Cooldown", UIGlyphs.Get(UIGlyphs.Kind.Disc), TempoUITheme.WithAlpha(TempoUITheme.Black, 0.62f));
+        TempoCanvasFactory.Place(abilityShade.rectTransform, 25f, 49f, 68f, 68f);
+        abilityShade.type = Image.Type.Filled;
+        abilityShade.fillMethod = Image.FillMethod.Radial360;
+        abilityShade.fillOrigin = (int)Image.Origin360.Top;
+        abilityShade.fillClockwise = false;
+
+        var cap = TempoCanvasFactory.Image(abilityRoot, "KeyCap", TempoUITheme.RoundedFrame, TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.85f));
+        cap.type = Image.Type.Sliced;
+        TempoCanvasFactory.Place(cap.rectTransform, 118f, 68f, 36f, 30f);
+        abilityKey = TempoCanvasFactory.Text(cap.rectTransform, "", TempoUITheme.FontRole.Text, 15f, TempoUITheme.Ivory, TextAlignmentOptions.Center, "Key");
+        TempoCanvasFactory.Stretch(abilityKey.rectTransform);
+
+        abilityClock = TempoCanvasFactory.Image(abilityRoot, "Clock", UIGlyphs.Get(UIGlyphs.Kind.Hourglass), TempoUITheme.TextMuted);
+        TempoCanvasFactory.Place(abilityClock.rectTransform, 50f, 140f, 16f, 16f);
+        abilityTime = TempoCanvasFactory.Text(abilityRoot, "", TempoUITheme.FontRole.Text, 15f, TempoUITheme.TextMuted, TextAlignmentOptions.Left, "Time");
+        TempoCanvasFactory.Place(abilityTime.rectTransform, 70f, 138f, 90f, 20f);
+        abilityRoot.gameObject.SetActive(false);
+    }
+
+    private void BuildLanes(RectTransform parent)
+    {
+        laneTopFrame = TempoFrame.Create(parent, "MessageLane", FrameStyle.Compact, FrameTone.Default, true);
+        laneTop = (RectTransform)laneTopFrame.transform;
+        laneTop.anchorMin = laneTop.anchorMax = new Vector2(0.5f, 1f);
+        laneTop.pivot = new Vector2(0.5f, 1f);
+        laneTop.sizeDelta = new Vector2(480f, 52f);
+        laneTop.anchoredPosition = new Vector2(0f, -28f);
+        laneTopIcon = TempoCanvasFactory.Image(laneTop, "Icon", UIGlyphs.Get(UIGlyphs.Kind.Diamond), TempoUITheme.GoldBright);
+        TempoCanvasFactory.Place(laneTopIcon.rectTransform, 18f, 14f, 24f, 24f);
+        laneTopText = TempoCanvasFactory.Text(laneTop, "", TempoUITheme.FontRole.Title, 21f, TempoUITheme.Ivory, TextAlignmentOptions.Center, "Text");
+        laneTopText.textWrappingMode = TextWrappingModes.NoWrap;
+        TempoCanvasFactory.Place(laneTopText.rectTransform, 48f, 12f, 480f - 96f, 28f);
+        laneTop.gameObject.SetActive(false);
+
+        var tutFrame = TempoFrame.Create(parent, "TutorialLane", FrameStyle.Sub, FrameTone.Default, false);
+        laneTutorial = (RectTransform)tutFrame.transform;
+        laneTutorial.anchorMin = laneTutorial.anchorMax = new Vector2(1f, 1f);
+        laneTutorial.pivot = new Vector2(1f, 1f);
+        laneTutorial.sizeDelta = new Vector2(420f, 96f);
+        laneTutorial.anchoredPosition = new Vector2(-24f, -24f);
+        var info = TempoCanvasFactory.Image(laneTutorial, "Icon", UIGlyphs.Get(UIGlyphs.Kind.Info), TempoUITheme.GoldBright);
+        TempoCanvasFactory.Place(info.rectTransform, 16f, 14f, 26f, 26f);
+        laneTutorialTitle = TempoCanvasFactory.Text(laneTutorial, "Öğretici", TempoUITheme.FontRole.Title, 18f, TempoUITheme.GoldBright, TextAlignmentOptions.Left, "Title");
+        TempoCanvasFactory.Place(laneTutorialTitle.rectTransform, 52f, 14f, 340f, 26f);
+        laneTutorialText = TempoCanvasFactory.Text(laneTutorial, "", TempoUITheme.FontRole.Text, 16f, TempoUITheme.Ivory, TextAlignmentOptions.TopLeft, "Text");
+        laneTutorialText.textWrappingMode = TextWrappingModes.Normal;
+        TempoCanvasFactory.Place(laneTutorialText.rectTransform, 52f, 42f, 352f, 46f);
+        laneTutorial.gameObject.SetActive(false);
+    }
+
+    /// <summary>"Olcu" basliginin iki yanindaki cizgi: baslik genisligine gore uzar.</summary>
+    private sealed class RuleFit : MonoBehaviour
+    {
+        public bool left;
+        private void LateUpdate()
+        {
+            var rt = (RectTransform)transform;
+            var parent = (RectTransform)rt.parent;
+            float w = Mathf.Max(0f, parent.rect.width * 0.5f - 48f);
+            if (Mathf.Abs(rt.sizeDelta.x - w) > 0.5f) rt.sizeDelta = new Vector2(w, rt.sizeDelta.y);
+        }
     }
 }

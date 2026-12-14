@@ -117,8 +117,8 @@ public static partial class AstralGameplayPlaytest
         if (FormChoiceOpen())
         {
             MethodInfo choose = typeof(FormChoiceUI).GetMethod("Choose", Hidden);
-            choose.Invoke(FormChoiceUI.Instance, new object[] { TempoBladeForm.Human }); // ilk tik onay ister
-            choose.Invoke(FormChoiceUI.Instance, new object[] { TempoBladeForm.Human });
+            choose.Invoke(FormChoiceUI.Instance, new object[] { TempoBladeForm.Human }); // kart yalniz aday secer
+            typeof(FormChoiceUI).GetMethod("ConfirmChoice", Hidden).Invoke(FormChoiceUI.Instance, null); // ayri Onayla (UI-03)
             yield return Seconds(0.5);
         }
         Check("formSecildi", HeroFormState.IsHuman && !FormChoiceOpen() && run.routeStarted, HeroFormState.Current + ", rota " + run.routeStarted);

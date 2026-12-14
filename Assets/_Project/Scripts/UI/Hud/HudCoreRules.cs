@@ -144,7 +144,8 @@ public struct HudScalePreset
 
     public static readonly HudScalePreset Balanced = new HudScalePreset
     {
-        id = "A", label = "A · Denge (kalp ≈ madalyonun %78'i)", tempoScale = 0.6f, heartDiameter = 58f, barWidth = 300f, barHeight = 14f
+        // UI-03: bar ~%20 kalin (14 → 17), kalp madalyonu olculu buyudu (58 → 64); A dengesi korunur.
+        id = "A", label = "A · Denge (kalp ≈ madalyonun %86'sı)", tempoScale = 0.6f, heartDiameter = 64f, barWidth = 300f, barHeight = 17f
     };
 
     public static readonly HudScalePreset HealthForward = new HudScalePreset
@@ -169,6 +170,18 @@ public enum PhaseDiamond { Cleared, Active, Pending }
 /// </summary>
 public static class BossBarRules
 {
+    /// <summary>
+    /// Dar ekranda (5:4) boss bari sol ust Can/Tempo blogunun altina girmesin: ortali bar, sol rezerv + pay disinda kalan
+    /// yariya sigacak sekilde kuculur (en fazla 1, en az <paramref name="minScale"/>). Genis ekranda 1.
+    /// </summary>
+    public static float FitScale(float canvasWidth, float leftReserve, float barWidth, float margin = 16f, float minScale = 0.6f)
+    {
+        if (canvasWidth <= 0f || barWidth <= 0f) return 1f;
+        float half = canvasWidth * 0.5f - leftReserve - margin;
+        float s = half * 2f / barWidth;
+        return s >= 1f ? 1f : s < minScale ? minScale : s;
+    }
+
     public static bool Visible(bool bossPresent, bool bossDead, bool inIntro)
     {
         return bossPresent && !bossDead && !inIntro;

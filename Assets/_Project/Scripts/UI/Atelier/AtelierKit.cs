@@ -208,13 +208,23 @@ public static class AtelierKit
         overlay = ModalUIRuntimeUtility.CreateOrGetOverlayRoot(host, "ModalOverlay");
         RectTransform shell = ModalUIRuntimeUtility.CreateCard(overlay, "AtelierShell", Panel,
             new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.96f), Vector2.zero, Vector2.zero);
+        // UI-03: ana kit cercevesi (metal/obsidyen + P1 susleri) eski kart gorunumunun uzerine; tiklama karti tutar.
+        var shellImg = shell.GetComponent<Image>();
+        shellImg.sprite = null;
+        shellImg.color = TempoUITheme.WithAlpha(TempoUITheme.Obsidian, 0.98f);
+        var shellFrame = TempoFrame.Create(shell, "Frame", FrameStyle.Main, FrameTone.Default, true);
+        TempoCanvasFactory.Stretch((RectTransform)shellFrame.transform);
+        shellFrame.transform.SetAsFirstSibling();
 
         RectTransform header = new GameObject("Header", typeof(RectTransform)).GetComponent<RectTransform>();
         header.SetParent(shell, false);
         header.anchorMin = new Vector2(0.025f, 0.90f);
         header.anchorMax = new Vector2(0.975f, 0.97f);
         header.offsetMin = header.offsetMax = Vector2.zero;
-        ModalUIRuntimeUtility.CreateTitle(header, title);
+        TextMeshProUGUI titleText = ModalUIRuntimeUtility.CreateTitle(header, TurkishCase.Upper(title));
+        titleText.font = TempoUITheme.GetFont(TempoUITheme.FontRole.Title);
+        titleText.color = TempoUITheme.Ivory;
+        titleText.characterSpacing = 3f;
         ModalUIRuntimeUtility.CreateCloseButton(header, onClose);
 
         RectTransform scene = new GameObject("Scene", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)).GetComponent<RectTransform>();
@@ -223,8 +233,10 @@ public static class AtelierKit
         scene.anchorMax = new Vector2(0.64f, 0.87f);
         scene.offsetMin = scene.offsetMax = Vector2.zero;
         Image sceneBg = scene.GetComponent<Image>();
-        sceneBg.color = TempoUITheme.Hex(0x15121F);
+        sceneBg.color = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.55f);
         sceneBg.raycastTarget = false;
+        var sceneFrame = TempoFrame.Create(scene, "Frame", FrameStyle.Sub, FrameTone.Default, false);
+        TempoCanvasFactory.Stretch((RectTransform)sceneFrame.transform);
 
         RectTransform pad = new GameObject("StagePad", typeof(RectTransform)).GetComponent<RectTransform>();
         pad.SetParent(scene, false);
@@ -258,19 +270,20 @@ public static class AtelierKit
     {
         GameObject go = new GameObject("Box", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(VerticalLayoutGroup), typeof(LayoutElement));
         go.transform.SetParent(parent, false);
-        go.GetComponent<Image>().color = Panel;
-        Outline line = go.AddComponent<Outline>();
-        line.effectColor = Edge;
-        line.effectDistance = new Vector2(1f, -1f);
+        go.GetComponent<Image>().color = Color.clear;
+        // UI-03: kutu = alt kit cercevesi (metal kenar, obsidyen dolgu); duzene katilmaz.
+        var boxFrame = TempoFrame.Create(go.transform, "Frame", FrameStyle.Sub, FrameTone.Default, false);
+        TempoCanvasFactory.Stretch((RectTransform)boxFrame.transform);
+        boxFrame.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
         VerticalLayoutGroup v = go.GetComponent<VerticalLayoutGroup>();
-        v.padding = new RectOffset(14, 14, 12, 14);
+        v.padding = new RectOffset(18, 18, 14, 16);
         v.spacing = 6f;
         v.childControlWidth = v.childControlHeight = true;
         v.childForceExpandWidth = true;
         v.childForceExpandHeight = false;
         RectTransform rt = go.GetComponent<RectTransform>();
-        titleText = title == null ? null : Text(rt, title.ToUpperInvariant(), 13f, Dim, true);
-        if (titleText != null) titleText.characterSpacing = 8f;
+        titleText = title == null ? null : Text(rt, TurkishCase.Upper(title), 15f, TempoUITheme.Gold, false);
+        if (titleText != null) { titleText.characterSpacing = 5f; titleText.font = TempoUITheme.GetFont(TempoUITheme.FontRole.Title); }
         return rt;
     }
 
@@ -310,11 +323,29 @@ public static class AtelierKit
     /// Secilebilir satir: solda nadirlik serit rengi, adi ve altinda soluk aciklama. Secili ise mor zemin.
     /// </summary>
     public static Button Chip(RectTransform parent, string title, string sub, Color accent, bool selected, bool enabled, UnityAction onClick)
+        => Chip(parent, title, sub, accent, selected, enabled, onClick, null, null);
+
+    /// <summary>
+    /// Ikonlu satir (UI-03): ikon yoksa bas harf yer tutucusu (nadirlik renginde cerceve). Secili satir altin kenar alir.
+    /// iconInitials null ise ikon sutunu hic acilmaz (eski cagrilar).
+    /// </summary>
+    public static Button Chip(RectTransform parent, string title, string sub, Color accent, bool selected, bool enabled, UnityAction onClick,
+        Sprite icon, string iconInitials)
     {
         GameObject go = new GameObject("Chip", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
         go.transform.SetParent(parent, false);
         Image bg = go.GetComponent<Image>();
-        bg.color = selected ? Color.Lerp(Raised, Violet, 0.22f) : Raised;
+        bg.color = selected ? Color.Lerp(TempoUITheme.ObsidianHigh, TempoUITheme.Gold, 0.10f) : TempoUITheme.WithAlpha(TempoUITheme.ObsidianHigh, 0.92f);
+        if (selected)
+        {
+            var edge = new GameObject("Selected", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement)).GetComponent<Image>();
+            edge.transform.SetParent(go.transform, false);
+            edge.GetComponent<LayoutElement>().ignoreLayout = true;
+            edge.sprite = TempoUITheme.RoundedFrame; edge.type = Image.Type.Sliced;
+            edge.color = TempoUITheme.WithAlpha(TempoUITheme.GoldBright, 0.9f);
+            edge.raycastTarget = false;
+            TempoCanvasFactory.Stretch(edge.rectTransform);
+        }
         HorizontalLayoutGroup h = go.GetComponent<HorizontalLayoutGroup>();
         h.padding = new RectOffset(0, 10, 0, 0);
         h.spacing = 10f;
@@ -329,6 +360,29 @@ public static class AtelierKit
         bar.raycastTarget = false;
         LayoutElement barLe = bar.GetComponent<LayoutElement>();
         barLe.minWidth = barLe.preferredWidth = 4f;
+
+        if (icon != null || iconInitials != null)
+        {
+            go.GetComponent<LayoutElement>().minHeight = 60f;
+            RectTransform cell = new GameObject("IconCell", typeof(RectTransform), typeof(LayoutElement)).GetComponent<RectTransform>();
+            cell.SetParent(go.transform, false);
+            LayoutElement ce = cell.GetComponent<LayoutElement>();
+            ce.minWidth = ce.preferredWidth = 52f;
+            if (icon != null)
+            {
+                var img = TempoCanvasFactory.Image(cell, "Icon", icon, Color.white);
+                img.preserveAspect = true;
+                TempoCanvasFactory.Anchor(img.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(48f, 48f));
+            }
+            else
+            {
+                RectTransform ph = TempoWidgets.IconPlaceholder(cell, iconInitials, Vector2.zero, 48f);
+                ph.anchorMin = ph.anchorMax = ph.pivot = new Vector2(0.5f, 0.5f);
+                ph.anchoredPosition = Vector2.zero;
+                var initials = ph.GetComponentInChildren<TextMeshProUGUI>();
+                if (initials != null) initials.color = accent;
+            }
+        }
 
         RectTransform col = new GameObject("Col", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement)).GetComponent<RectTransform>();
         col.SetParent(go.transform, false);
@@ -356,21 +410,12 @@ public static class AtelierKit
     /// <summary>Kutunun ana eylem dugmesi.</summary>
     public static Button Act(RectTransform parent, string label, UnityAction onClick, out TextMeshProUGUI text)
     {
-        GameObject go = new GameObject("Act", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(LayoutElement));
-        go.transform.SetParent(parent, false);
-        Image bg = go.GetComponent<Image>();
-        bg.color = VioletSoft;
-        go.GetComponent<LayoutElement>().minHeight = 46f;
-        text = Text(go.GetComponent<RectTransform>(), label, 17f, Ink, true, false);
-        text.alignment = TextAlignmentOptions.Center;
-        ModalUIRuntimeUtility.Stretch(text.rectTransform);
-        Object.Destroy(text.GetComponent<LayoutElement>());
-        Button b = go.GetComponent<Button>();
-        b.targetGraphic = bg;
-        ColorBlock cb = b.colors;
-        cb.disabledColor = new Color(0.35f, 0.34f, 0.40f, 1f);
-        b.colors = cb;
-        b.onClick.AddListener(onClick);
+        // UI-03: kit birincil dugmesi (durumlar TempoSelectableVisual'dan; devre disi gercekten soluk).
+        Button b = TempoWidgets.Button(parent, label, ButtonKind.Primary, () => onClick?.Invoke(), 320f, 52f);
+        b.gameObject.name = "Act";
+        b.gameObject.AddComponent<LayoutElement>().minHeight = 52f;
+        text = b.GetComponent<TempoSelectableVisual>().Label;
+        text.font = TempoUITheme.GetFont(TempoUITheme.FontRole.Title);
         return b;
     }
 
