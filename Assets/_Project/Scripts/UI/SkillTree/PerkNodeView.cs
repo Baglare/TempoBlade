@@ -25,7 +25,7 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
     private Image ownedOv, plannedOv, selectedOv, lockOv;
     private bool art;
     private RawImage rune;
-    private TMP_Text label, newTag;
+    private TMP_Text label;
     private GameObject newTagRoot;
     private CanvasGroup group;
     private float size;
@@ -103,21 +103,17 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
         plan.rectTransform.anchoredPosition = favArt != null ? new Vector2(-sizePx * 0.4f, sizePx * 0.38f) : new Vector2(sizePx * 0.4f, sizePx * 0.38f);
         plan.color = TempoUITheme.Cyan;
 
-        // "YENI" etiketi: sari zemin, ustunde koyu yazi (yazi zeminin cocugu, boylece ustte cizilir)
+        // UI-03C-R: "YENI" hap etiketi her alinabilir dugumde kalabalik yapiyordu; yerine dugumun tepesinde kucuk altin
+        // elmas (ayni durum: alinabilir ve henuz gorulmemis). Aciklamasi sol panelin isaretlerinde.
         var newGo = new GameObject("New", typeof(RectTransform));
         var nrt = (RectTransform)newGo.transform;
         nrt.SetParent(transform, false);
-        nrt.sizeDelta = new Vector2(46f, 18f);
-        nrt.anchoredPosition = new Vector2(0f, sizePx * 0.5f + 10f);
+        nrt.sizeDelta = new Vector2(11f, 11f);
+        nrt.anchoredPosition = new Vector2(0f, sizePx * 0.5f + 7f);
+        nrt.localEulerAngles = new Vector3(0f, 0f, 45f);
         var newBg = newGo.AddComponent<Image>();
-        newBg.sprite = TempoUITheme.RoundedBox; newBg.type = Image.Type.Sliced;
         newBg.color = TempoUITheme.Hex(0xFACC15);
         newBg.raycastTarget = false;
-        newTag = MakeText(nrt, 12f, TempoUITheme.FontRole.Heading, TempoUITheme.Black);
-        newTag.text = "YENİ";
-        newTag.alignment = TextAlignmentOptions.Center;
-        newTag.rectTransform.anchorMin = Vector2.zero; newTag.rectTransform.anchorMax = Vector2.one;
-        newTag.rectTransform.offsetMin = Vector2.zero; newTag.rectTransform.offsetMax = Vector2.zero;
         newTagRoot = newGo;
 
         group = gameObject.AddComponent<CanvasGroup>();
@@ -251,6 +247,9 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
     }
 
     /// <summary>Arama/filtre soluklastirmasi (1 = tam).</summary>
+    /// <summary>Suzgec soldurmasi (1 tam, ~0,18 eslesmeyen).</summary>
+    public float Dim => dim;
+
     public void SetDim(float alpha)
     {
         dim = alpha;

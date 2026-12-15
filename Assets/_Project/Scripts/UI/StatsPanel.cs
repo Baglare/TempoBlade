@@ -33,12 +33,13 @@ public class StatsPanel : MonoBehaviour
     private Coroutine glowRoutine;
 
     private RectTransform rackBox, gridBox, statsBox, equipBox, detailBox, sealsBox, kimlikBox, filterList, heroScene, filterScene;
-    private TextMeshProUGUI diffText, equipText, heroForm, heroWeapon, heroStatus;
+    private TextMeshProUGUI diffText, equipText, heroForm, heroWeapon, heroStatus, ghostTitle, ghostSub;
+    private RectTransform equipCta;
     private Button equipButton;
     private AtelierShell shell;
     private UIModelPreview heroPreview;
     private Image formRing; // UI-03C P24
-    private const float PlatformW = 500f, PlatformY = 96f;
+    private const float PlatformW = 560f, PlatformY = 92f; // UI-03C-R: sahne sutunu genisledi, kaide de buyur
 
     // UI-03B Envanter (konsept 10/11/12): Silahlar [Edge | raf | karsilastirma], Heybe [suzgec | izgara | ayrinti],
     // Istatistikler [Edge | tablo | muhurler + kimlik].
@@ -192,6 +193,7 @@ public class StatsPanel : MonoBehaviour
         filterScene.gameObject.SetActive(bag);
         rackBox.gameObject.SetActive(weapons);
         equipBox.gameObject.SetActive(weapons);
+        equipCta.gameObject.SetActive(weapons);
         identityBox.gameObject.SetActive(weapons);
         gridBox.gameObject.SetActive(bag);
         detailBox.gameObject.SetActive(bag);
@@ -206,7 +208,7 @@ public class StatsPanel : MonoBehaviour
         {
             AtelierKit.Clear(statsBox);
             AtelierKit.Clear(kimlikBox);
-            AtelierKit.Text(statsBox, "KARAKTER İSTATİSTİKLERİ", 13f, TempoUITheme.Gold, true).characterSpacing = 6f;
+            Heading(statsBox, "Karakter İstatistikleri");
             if (combat == null) AtelierKit.Text(statsBox, "Oyuncu bulunamadı.", 15f, AtelierKit.Dim);
             else DrawStats(combat);
             RebuildSeals();
@@ -292,7 +294,7 @@ public class StatsPanel : MonoBehaviour
         if (weapon != null)
         {
             float baseDmg = weapon.GetUpgradedDamage(level);
-            AtelierKit.Text(statsBox, "HASAR DÖKÜMÜ", 13f, TempoUITheme.Gold, true).characterSpacing = 6f;
+            Heading(statsBox, "Hasar Dökümü", 19f);
             Pin("dmgBase", "Silah (" + weapon.GetDisplayName(level) + ")", baseDmg.ToString("F0"), AtelierKit.Fore, null);
             Pin("dmgRest", "Perk, form ve tempo", (damage - baseDmg >= 0f ? "+" : "") + (damage - baseDmg).ToString("F0"), AtelierKit.Dim, null);
         }
@@ -310,46 +312,113 @@ public class StatsPanel : MonoBehaviour
         pinValues[key] = r;
     }
 
-    /// <summary>Alti Muhur ozeti: P12 simgesi, seviye ve harcanabilir puan (gercek SkillTreeManager durumu).</summary>
+    /// <summary>
+    /// Alti Muhur gelisimi (UI-03C-R, konsept 12): 2×3 kart. Her kartta P24 madalyonu icinde P12 amblemi, Cinzel ad, seviye,
+    /// seviye cubugu ve harcanabilir puan ya da uzmanlasma; aktif olmayan form muhuru kilitli. Veri gercek SkillTreeManager.
+    /// </summary>
     private void RebuildSeals()
     {
         AtelierKit.Clear(sealsBox);
-        AtelierKit.Text(sealsBox, "ALTI MÜHÜR", 13f, TempoUITheme.Gold, true).characterSpacing = 6f;
         SkillTreeManager m = SkillTreeManager.Instance;
+        int totalPts = 0;
+        if (m != null) foreach (string tree in SkillTreeIds.AllTrees) totalPts += m.Rules.AvailablePoints(m.State, tree);
+        RectTransform head = ModalUIRuntimeUtility.CreateRow(sealsBox, "SealHead", 36f);
+        head.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+        Heading(head, "Altı Mühür");
+        ((RectTransform)head.GetChild(0)).GetComponent<LayoutElement>().flexibleWidth = 1f;
+        TextMeshProUGUI pts = AtelierKit.Text(head, "Kullanılabilir Perk Puanı: <color=" + AtelierKit.Hex(AtelierKit.Gold) + ">" + totalPts + "</color>", 15f, AtelierKit.Dim, false, false);
+        pts.alignment = TextAlignmentOptions.MidlineRight;
         if (m == null) { AtelierKit.Text(sealsBox, "Mühür kaydı yok.", 14f, AtelierKit.Dim); return; }
-        foreach (string tree in SkillTreeIds.AllTrees)
+
+        // Uc satir × iki kart; kart genisligi sutundan gelir (yerlesim gruplari), icerik kartin kenarlarina yaslanir.
+        string[] trees = SkillTreeIds.AllTrees;
+        for (int r = 0; r < trees.Length; r += 2)
         {
-            int lvl = m.Rules.GetLevel(m.State, tree);
-            int pts = m.Rules.AvailablePoints(m.State, tree);
-            AtelierKit.IconPair(sealsBox, UIIconCatalog.Get(UIIconIds.Seal(tree)), TempoWidgets.Initials(SkillTreeIds.TreeDisplayName(tree)),
-                SkillTreeIds.TreeDisplayName(tree) + (pts > 0 ? "  <color=" + AtelierKit.Hex(AtelierKit.Gold) + ">◆ " + pts + "</color>" : string.Empty),
-                "Sv. " + lvl + " / 25", out TextMeshProUGUI lvlText);
-            // UI-03C P24: P12 amblemi nitelik madalyonunun (stat_rim) acik merkezinde; seviye Cinzel ile one cikar.
-            lvlText.font = TempoUITheme.GetFont(TempoUITheme.FontRole.Title);
-            lvlText.fontSize = 17f;
-            lvlText.color = lvl > 0 ? TempoUITheme.Ivory : AtelierKit.Dim;
-            Medallion((RectTransform)lvlText.transform.parent);
+            RectTransform row = ModalUIRuntimeUtility.CreateRow(sealsBox, "SealRow", SealCardH);
+            var h = row.GetComponent<HorizontalLayoutGroup>();
+            h.spacing = 12f; h.childControlWidth = h.childControlHeight = true; h.childForceExpandWidth = h.childForceExpandHeight = true;
+            for (int c = r; c < Mathf.Min(r + 2, trees.Length); c++) SealCard(row, m, trees[c]);
         }
     }
 
-    /// <summary>Satirin ikon hucresini P24 madalyonuyla buyutur (dosya yoksa dokunmaz).</summary>
-    private static void Medallion(RectTransform row)
+    private const float SealCardH = 108f;
+
+    private static void SealCard(RectTransform row, SkillTreeManager m, string tree)
     {
-        if (row == null || row.childCount == 0 || !UIScreenArt.Has("p24_stat_rim")) return;
-        var cell = (RectTransform)row.GetChild(0);
-        var le = cell.GetComponent<LayoutElement>();
-        if (le == null) return;
-        le.minWidth = le.preferredWidth = le.minHeight = 46f;
-        row.GetComponent<LayoutElement>().minHeight = 50f;
-        Image rim = UIScreenArt.Layer(cell, "p24_stat_rim", Vector2.one * 50f, Color.white, "Rim");
-        rim.transform.SetAsFirstSibling();
-        Transform icon = cell.Find("Icon");
-        if (icon != null) ((RectTransform)icon).sizeDelta = Vector2.one * 32f;
+        int lvl = m.Rules.GetLevel(m.State, tree);
+        int pts = m.Rules.AvailablePoints(m.State, tree);
+        bool locked = SkillTreeIds.IsFormTree(tree) && m.ActiveForm != SkillTreeIds.FormOfTree(tree);
+        SkillPerkBook book = m.State.Book(tree);
+        string spec = book != null ? book.activeSpecId : string.Empty;
+        Color tc = PerkGlyphFactory.TreeColor(tree);
+
+        var card = new GameObject("Seal_" + tree, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement)).GetComponent<RectTransform>();
+        card.SetParent(row, false);
+        var cle = card.GetComponent<LayoutElement>();
+        cle.flexibleWidth = 1f; cle.minHeight = cle.preferredHeight = SealCardH;
+        var bg = card.GetComponent<Image>();
+        bg.sprite = TempoUITheme.RoundedBox; bg.type = Image.Type.Sliced; bg.raycastTarget = false;
+        bg.color = TempoUITheme.WithAlpha(Color.Lerp(TempoUITheme.Obsidian, tc, locked ? 0.02f : 0.07f), 0.94f);
+        var edge = TempoCanvasFactory.Image(card, "Edge", TempoUITheme.RoundedFrame,
+            pts > 0 && !locked ? TempoUITheme.WithAlpha(TempoUITheme.GoldBright, 0.85f) : TempoUITheme.WithAlpha(locked ? TempoUITheme.TextDim : tc, 0.28f));
+        edge.type = Image.Type.Sliced; edge.raycastTarget = false;
+        TempoCanvasFactory.Stretch(edge.rectTransform);
+
+        // Madalyon: P24 nitelik halkasi + P12 amblemi (yoksa bas harf)
+        const float med = 84f;
+        var cell = TempoCanvasFactory.Rect("Medal", card);
+        cell.anchorMin = cell.anchorMax = new Vector2(0f, 0.5f); cell.pivot = new Vector2(0f, 0.5f);
+        cell.sizeDelta = Vector2.one * med; cell.anchoredPosition = new Vector2(12f, 0f);
+        if (UIScreenArt.Has("p24_stat_rim")) UIScreenArt.Layer(cell, "p24_stat_rim", Vector2.one * med, locked ? new Color(0.6f, 0.6f, 0.65f, 1f) : Color.white, "Rim");
+        Sprite icon = UIIconCatalog.Get(UIIconIds.Seal(tree));
+        if (icon != null)
+        {
+            var img = TempoCanvasFactory.Image(cell, "Icon", icon, locked ? new Color(0.55f, 0.55f, 0.6f, 0.8f) : Color.white);
+            img.preserveAspect = true; img.raycastTarget = false;
+            TempoCanvasFactory.Anchor(img.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * (med * 0.62f));
+        }
+
+        float x = 12f + med + 12f;
+        TextMeshProUGUI name = Line(card, SkillTreeIds.TreeDisplayName(tree), x, 14f, 21f, locked ? AtelierKit.Dim : TempoUITheme.Ivory, TempoUITheme.FontRole.Title);
+        name.textWrappingMode = TextWrappingModes.NoWrap;
+        Line(card, "Sv. " + lvl + " / 25", x, 44f, 15f, AtelierKit.Dim, TempoUITheme.FontRole.Body);
+        if (pts > 0 && !locked)
+        {
+            var p = Line(card, "◆ " + pts, x, 14f, 16f, AtelierKit.Gold, TempoUITheme.FontRole.Body);
+            p.alignment = TextAlignmentOptions.TopRight;
+        }
+        // Seviye cubugu
+        var track = TempoCanvasFactory.Image(card, "Track", null, TempoUITheme.WithAlpha(TempoUITheme.Black, 0.55f));
+        track.raycastTarget = false;
+        var tr = track.rectTransform;
+        tr.anchorMin = new Vector2(0f, 1f); tr.anchorMax = new Vector2(1f, 1f); tr.pivot = new Vector2(0f, 1f);
+        tr.offsetMin = new Vector2(x, -75f); tr.offsetMax = new Vector2(-14f, -70f);
+        var fill = TempoCanvasFactory.Image(track.transform, "Fill", null, locked ? TempoUITheme.TextDim : tc);
+        fill.raycastTarget = false;
+        var fr = fill.rectTransform;
+        fr.anchorMin = Vector2.zero; fr.anchorMax = new Vector2(Mathf.Clamp01(lvl / 25f), 1f);
+        fr.offsetMin = fr.offsetMax = Vector2.zero;
+        string foot = locked ? "Kilitli · aktif form değil"
+            : string.IsNullOrEmpty(spec) ? "Uzmanlaşma yok"
+            : "Uzmanlaşma: <color=" + AtelierKit.Hex(TempoUITheme.Ivory) + ">" + SkillTreeIds.SpecDisplayName(spec) + "</color>";
+        Line(card, foot, x, 80f, 14f, AtelierKit.Dim, TempoUITheme.FontRole.Body);
+    }
+
+    private static TextMeshProUGUI Line(RectTransform card, string text, float x, float y, float size, Color color, TempoUITheme.FontRole role)
+    {
+        var t = TempoCanvasFactory.Text(card, text, role, size, color, TextAlignmentOptions.TopLeft, "Line");
+        t.richText = true;
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.overflowMode = TextOverflowModes.Ellipsis;
+        var r = t.rectTransform;
+        r.anchorMin = new Vector2(0f, 1f); r.anchorMax = new Vector2(1f, 1f); r.pivot = new Vector2(0f, 1f);
+        r.offsetMin = new Vector2(x, -y - size * 1.4f); r.offsetMax = new Vector2(-14f, -y);
+        return t;
     }
 
     private void RebuildKimlik(PlayerCombat combat)
     {
-        AtelierKit.Text(kimlikBox, "SAVAŞ KİMLİĞİ", 13f, TempoUITheme.Gold, true).characterSpacing = 6f;
+        Heading(kimlikBox, "Savaş Kimliği");
         TempoBladeForm form = HeroFormState.Current;
         AtelierKit.Pair(kimlikBox, "Mevcut form", form == TempoBladeForm.Human ? "İnsan" : form == TempoBladeForm.Demon ? "İblis" : "Karma", out _, out _);
         WeaponSO w = combat != null ? combat.currentWeapon : null;
@@ -364,6 +433,27 @@ public class StatsPanel : MonoBehaviour
         if (kit != null && kit.AbilityUnlocked) AtelierKit.Pair(kimlikBox, "Silah yeteneği", kit.AbilityName, out _, out _);
         var tracker = combat != null ? combat.GetComponent<ComboPatternTracker>() : null;
         if (tracker != null) AtelierKit.Pair(kimlikBox, "Açık Ölçü kalıbı", tracker.ActivePatterns.Count.ToString(), out _, out _);
+        // UI-03C-R (konsept 12): secilmis uzmanlasmalar gercek muhur kaydindan; secilmemisse "Yok".
+        SkillTreeManager m = SkillTreeManager.Instance;
+        if (m != null)
+        {
+            var specs = new List<string>();
+            foreach (string tree in SkillTreeIds.AllTrees)
+            {
+                SkillPerkBook book = m.State.Book(tree);
+                if (book != null && !string.IsNullOrEmpty(book.activeSpecId))
+                    specs.Add(SkillTreeIds.TreeDisplayName(tree) + " — " + SkillTreeIds.SpecDisplayName(book.activeSpecId));
+            }
+            AtelierKit.Pair(kimlikBox, "Uzmanlaşmalar", specs.Count > 0 ? string.Join(", ", specs) : "Yok", out _, out _);
+        }
+    }
+
+    /// <summary>UI-03C-R: kutu basligi konseptteki gibi Cinzel (kucuk aralikli altin etiket yerine).</summary>
+    private static void Heading(RectTransform box, string text, float size = 23f)
+    {
+        TextMeshProUGUI t = AtelierKit.Text(box, text, size, TempoUITheme.Ivory, false, false);
+        t.font = TempoUITheme.GetFont(TempoUITheme.FontRole.Title);
+        t.GetComponent<LayoutElement>().minHeight = size * 1.6f;
     }
 
     // ═══════════ heybe ═══════════
@@ -565,7 +655,7 @@ public class StatsPanel : MonoBehaviour
     private void RebuildRack(PlayerCombat combat)
     {
         AtelierKit.Clear(rackBox);
-        AtelierKit.Text(rackBox, "SAHİP OLDUĞUN SİLAHLAR", 13f, TempoUITheme.Gold, true).characterSpacing = 6f;
+        Heading(rackBox, "Sahip Olduğun Silahlar");
         if (!isHub)
             AtelierKit.Text(rackBox, "Silah rafı yalnız Hub'da açılır; koşuda kuşanılan silah değişmez.", 14f, AtelierKit.Dim);
         List<WeaponSO> rack = RackWeapons();
@@ -578,11 +668,22 @@ public class StatsPanel : MonoBehaviour
             WeaponRarity r = WeaponProgressionService.GetWeaponRarity(w);
             WeaponSO cached = w;
             Button chip = AtelierKit.Chip(rackBox, w.GetDisplayName(lvl), "◆ " + WeaponRarityRules.GetDisplayName(r), AtelierKit.WeaponColor(r),
-                w == ghost, isHub && !inHand, () => ShowGhost(cached), w.icon, TempoWidgets.Initials(w.DisplayName));
+                w == ghost, isHub && !inHand, () => ShowGhost(cached), UIModelPreview.WeaponThumbnail(w), TempoWidgets.Initials(w.DisplayName));
+            AtelierKit.Enlarge(chip, 98f, 84f); // UI-03C-R: konsept 10 raf satirlari (buyuk ikon, liste sutunu dolar)
             if (inHand) AtelierKit.Badge(chip, "Kuşanılmış", AtelierKit.Cyan);
             else if (w == ghost) AtelierKit.Badge(chip, "Aday", AtelierKit.Gold);
         }
         diffText.text = ghost != null ? "Aday yalnız önizlemede elde: kuşanmadan hiçbir şey değişmez." : "Listeden bir silaha dokun: Edge onu elinde gösterir.";
+        WeaponSO focus = ghost != null ? ghost : held;
+        if (focus != null)
+        {
+            int fl = SaveManager.Instance != null ? SaveManager.Instance.data.GetWeaponLevel(WeaponKeyResolver.KeyOf(focus)) : 0;
+            WeaponRarity fr = WeaponProgressionService.GetWeaponRarity(focus);
+            ghostTitle.text = focus.GetDisplayName(fl);
+            ghostSub.text = "<color=" + AtelierKit.Hex(AtelierKit.WeaponColor(fr)) + ">◆ " + WeaponRarityRules.GetDisplayName(fr) + "</color>   ·   "
+                + (ghost != null ? "<color=" + AtelierKit.Hex(AtelierKit.Gold) + ">aday · kuşanılmadı</color>" : "<color=" + AtelierKit.Hex(AtelierKit.Cyan) + ">kuşanılmış</color>");
+        }
+        else { ghostTitle.text = "Silah yok"; ghostSub.text = string.Empty; }
         equipButton.interactable = ghost != null && isHub;
         equipText.text = ghost != null ? "Kuşan · " + ghost.DisplayName : "Aday seç";
     }
@@ -629,7 +730,7 @@ public class StatsPanel : MonoBehaviour
         heroPreview = UIModelPreview.Create(heroScene, "HeroPreview");
         var hp = (RectTransform)heroPreview.transform;
         TempoCanvasFactory.Stretch(hp);
-        hp.offsetMin = new Vector2(0f, footY); hp.offsetMax = new Vector2(0f, -56f);
+        hp.offsetMin = new Vector2(0f, footY); hp.offsetMax = new Vector2(0f, -24f); // UI-03C-R: Edge daha uzun kadraj
         if (platform != null) heroPreview.FeetToBottom = true;
         Image valueBar = UIScreenArt.LayerByWidth(heroScene, "p24_value", 380f, Color.white, "ValueBar");
         if (valueBar != null)
@@ -637,13 +738,13 @@ public class StatsPanel : MonoBehaviour
             valueBar.rectTransform.anchorMin = valueBar.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             valueBar.rectTransform.anchoredPosition = new Vector2(0f, 60f);
         }
-        var name = TempoCanvasFactory.Text(heroScene, "EDGE", TempoUITheme.FontRole.Title, 30f, TempoUITheme.Ivory, TextAlignmentOptions.TopLeft, "HeroName");
+        var name = TempoCanvasFactory.Text(heroScene, "Edge", TempoUITheme.FontRole.Title, 36f, TempoUITheme.Ivory, TextAlignmentOptions.TopLeft, "HeroName");
         TempoCanvasFactory.Anchor(name.rectTransform, new Vector2(0f, 1f), new Vector2(8f, -4f), new Vector2(300f, 40f));
         name.rectTransform.pivot = new Vector2(0f, 1f); name.rectTransform.anchoredPosition = new Vector2(8f, -4f);
         heroForm = TempoCanvasFactory.Text(heroScene, string.Empty, TempoUITheme.FontRole.Text, 16f, AtelierKit.Dim, TextAlignmentOptions.TopLeft, "HeroForm");
         TempoCanvasFactory.Anchor(heroForm.rectTransform, new Vector2(0f, 1f), new Vector2(8f, -44f), new Vector2(300f, 24f));
         heroForm.rectTransform.pivot = new Vector2(0f, 1f); heroForm.rectTransform.anchoredPosition = new Vector2(8f, -44f);
-        heroWeapon = TempoCanvasFactory.Text(heroScene, string.Empty, TempoUITheme.FontRole.Text, 16f, TempoUITheme.Ivory, TextAlignmentOptions.Bottom, "HeroWeapon");
+        heroWeapon = TempoCanvasFactory.Text(heroScene, string.Empty, TempoUITheme.FontRole.Text, 18f, TempoUITheme.Ivory, TextAlignmentOptions.Bottom, "HeroWeapon");
         TempoCanvasFactory.Anchor(heroWeapon.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, valueBar != null ? 24f : 30f), new Vector2(560f, 26f));
         var hint = TempoCanvasFactory.Text(heroScene, "sürükle · döndür", TempoUITheme.FontRole.Text, 13f, AtelierKit.Dim, TextAlignmentOptions.Bottom, "Hint");
         TempoCanvasFactory.Anchor(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(300f, 20f));
@@ -674,10 +775,15 @@ public class StatsPanel : MonoBehaviour
         statsBox = AtelierKit.Box(shell.List, null, out _);
 
         // Sag: karsilastirma + kusan / esya ayrintisi / muhurler + kimlik
+        // UI-03C-R (konsept 10): ayrinti basligi (silah adi, nadirlik) > kimlik/karsilastirma > altta Kusan eylemi.
         equipBox = AtelierKit.Box(shell.Aside, null, out _);
-        diffText = AtelierKit.Text(equipBox, string.Empty, 14f, AtelierKit.Dim);
-        equipButton = AtelierKit.Act(equipBox, "Aday seç", EquipGhost, out equipText);
+        ghostTitle = AtelierKit.Text(equipBox, string.Empty, 32f, TempoUITheme.Ivory, false, false);
+        ghostTitle.font = TempoUITheme.GetFont(TempoUITheme.FontRole.Title);
+        ghostSub = AtelierKit.Text(equipBox, string.Empty, 16f, AtelierKit.Dim);
         identityBox = WeaponIdentityBox.Create(shell.Aside);
+        equipCta = AtelierKit.Box(shell.Aside, null, out _);
+        diffText = AtelierKit.Text(equipCta, string.Empty, 14f, AtelierKit.Dim);
+        equipButton = AtelierKit.Act(equipCta, "Aday seç", EquipGhost, out equipText);
         detailBox = AtelierKit.Box(shell.Aside, null, out _);
         sealsBox = AtelierKit.Box(shell.Aside, null, out _);
         kimlikBox = AtelierKit.Box(shell.Aside, null, out _);

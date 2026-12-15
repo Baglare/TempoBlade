@@ -12,11 +12,11 @@ using Object = UnityEngine.Object;
 /// </summary>
 public static partial class AstralGameplayPlaytest
 {
-    private const string UiShots = "Docs/AssetStudio/onizleme/unity/ui03c"; // UI-03C: ayni senaryo, P20–P25 sanatiyla
+    private const string UiShots = "Docs/AssetStudio/onizleme/unity/ui03cr"; // UI-03C-R: ayni senaryo, kompozisyon revizyonu
 
     private static IEnumerator UI03BScenario()
     {
-        report["schema"] = "tb.ui03c/1";
+        report["schema"] = "tb.ui03cr/1";
         yield return Until(() => Player() != null && SaveManager.Instance != null, 60);
         SceneManager.LoadScene("Hub");
         yield return Until(() => HubManager.Instance != null && SceneManager.GetActiveScene().name == "Hub", 30);
@@ -59,7 +59,12 @@ public static partial class AstralGameplayPlaytest
         yield return UiPanel(seals, "04_alti_muhur");
         SkillTreePanel.ShowSeal(1);
         yield return Seconds(0.6);
+        // UI-03C-R: galeri karesinde ayrinti karti dolu olsun (konsept 02): ilk alinabilir perk odakta.
+        SkillTreePanel tree = SkillTreePanel.Current;
+        if (tree != null) tree.ProbeFocus(tree.ProbeFirst(SealNodeState.Purchasable));
+        yield return Seconds(0.3);
         yield return UiPanel(seals, "05_perk_agaci");
+        yield return PerkInteractions(tree);
         yield return Esc();
         yield return Esc();
         yield return Seconds(0.3);
@@ -77,6 +82,7 @@ public static partial class AstralGameplayPlaytest
             if (t == 1) Check("ui:uyandirSekmesi", s != null && s.SmithTab == 1);
             yield return UiPanel(s, smith[t]);
         }
+        yield return ForgeStrike();
         string[] inv = { "11_envanter_silahlar", "12_envanter_heybe", "13_envanter_istatistikler" };
         PlayerCombat pc = Player();
         WeaponSO before = pc != null ? pc.currentWeapon : null;
@@ -117,26 +123,114 @@ public static partial class AstralGameplayPlaytest
         yield return Until(() => SceneManager.GetActiveScene().name == "Gameplay" && Player() != null && RoomManager.Instance != null && Living().Count > 0, 30);
         yield return Seconds(2.0);
         Check("ui:savasSahnesi", SceneManager.GetActiveScene().name == "Gameplay", SceneManager.GetActiveScene().name);
+        // UI-03C-R temiz HUD: test bagisikligi + tam can (dusuk can nabzi ve hasar flasi karede kalmasin).
+        yield return CleanHud();
         // Kademe gecis efekti (TempoTransitionFX) karede kalmasin: tempo once, cekim gecis sondukten sonra.
         if (TempoManager.Instance != null) TempoManager.Instance.SetTempoImmediate(62f, true);
         yield return Seconds(3.0);
         Check("ui:p19Varsayilan", TempoMeterV2Layer.P19Notch); // UI-03C: yeni metal centik varsayilan
         yield return UiComposite("14_hud_normal");
+        // UI-03C-R P19 cifti: oyun durdurulur; iki kare ayni form, ayni Tempo, ayni kamera ve ayni dunya durumunda.
+        PlayerCombat holder = Player();
+        if (holder != null) GamePause.Hold(holder);
+        for (int i = 0; i < 3; i++) yield return null;
+        float tempoA = TempoManager.Instance != null ? TempoManager.Instance.tempo : -1f;
         TempoMeterV2Layer.SetP19Notch(false);
-        yield return Seconds(0.2);
+        for (int i = 0; i < 3; i++) yield return null;
         yield return UiComposite("15_p19_eski");
         TempoMeterV2Layer.SetP19Notch(true);
-        yield return Seconds(0.2);
+        for (int i = 0; i < 3; i++) yield return null;
         Check("ui:p19Yeni", TempoMeterV2Layer.P19Notch);
         yield return UiComposite("16_p19_yeni");
+        float tempoB = TempoManager.Instance != null ? TempoManager.Instance.tempo : -2f;
+        Check("ui:p19AyniDurum", Mathf.Approximately(tempoA, tempoB), tempoA.ToString("F1") + " / " + tempoB.ToString("F1"));
+        if (holder != null) GamePause.Release(holder);
         yield return StartRoom("Route/Room_Boss_Heroine.asset", null);
         yield return ReachBoss();
         Check("ui:boss", LivingBoss() != null, LivingBoss() == null ? BossDiag() : "");
         if (TempoManager.Instance != null) TempoManager.Instance.SetTempoImmediate(78f, true);
         yield return Seconds(3.0);
+        yield return CleanHud();
         yield return UiComposite("17_hud_boss");
+        DevCharacterOps.SetInvulnerable(false, out _);
         Check("ui:gercekKayitDokunulmadi", DevFingerprint.Of(SaveManager.RealSaveDirectory) == DevSession.FingerprintAtEntry);
         Check("senaryoBitti", true);
+    }
+
+    /// <summary>UI-03C-R: Perk Agaci'nin daha once denenmeyen temel etkilesimleri, gercek olay isleyicileri uzerinden.</summary>
+    private static IEnumerator PerkInteractions(SkillTreePanel tree)
+    {
+        Check("ui:perkPanel", tree != null);
+        if (tree == null) yield break;
+        float z0 = tree.ProbeZoom;
+        tree.ProbeScroll(1f);
+        yield return null;
+        Check("ui:perkYakinlastir", tree.ProbeZoom > z0 + 0.01f, z0.ToString("F2") + " → " + tree.ProbeZoom.ToString("F2"));
+        Vector2 p0 = tree.ProbePan;
+        tree.ProbeDrag(new Vector2(90f, -50f));
+        yield return null;
+        Check("ui:perkKaydir", (tree.ProbePan - p0).sqrMagnitude > 1f, p0 + " → " + tree.ProbePan);
+        tree.ProbeFilter(2); // Alinabilir
+        yield return null;
+        int dimmed = tree.ProbeDimmedCount();
+        tree.ProbeFilter(0);
+        yield return null;
+        Check("ui:perkSuzgec", dimmed > 0 && tree.ProbeDimmedCount() == 0, "soluk " + dimmed);
+        string id = tree.ProbeFirst(SealNodeState.Purchasable);
+        Check("ui:perkAlinabilirVar", id != null);
+        if (id == null) yield break;
+        bool fav0 = tree.ProbeIsFavourite(id);
+        tree.ProbeClick(id, UnityEngine.EventSystems.PointerEventData.InputButton.Right);
+        bool fav1 = tree.ProbeIsFavourite(id);
+        tree.ProbeClick(id, UnityEngine.EventSystems.PointerEventData.InputButton.Right);
+        Check("ui:perkFavori", fav1 != fav0 && tree.ProbeIsFavourite(id) == fav0, fav0 + " → " + fav1);
+        tree.ProbeTogglePlanMode();
+        tree.ProbeClick(id, UnityEngine.EventSystems.PointerEventData.InputButton.Left);
+        yield return null;
+        bool planned = tree.ProbeIsPlanned(id);
+        tree.ProbeClick(id, UnityEngine.EventSystems.PointerEventData.InputButton.Left);
+        yield return null;
+        bool unplanned = !tree.ProbeIsPlanned(id);
+        tree.ProbeTogglePlanMode();
+        Check("ui:perkPlan", planned && unplanned && !tree.ProbePlanMode, "eklendi " + planned + ", cikti " + unplanned);
+        // K24: ayni dugume iki sol tik = satin alma (Enter ve "Perki Ac" ile ayni Buy yolu); test oturumunun puani harcanir.
+        tree.ProbeClick(id, UnityEngine.EventSystems.PointerEventData.InputButton.Left);
+        tree.ProbeClick(id, UnityEngine.EventSystems.PointerEventData.InputButton.Left);
+        yield return null;
+        yield return null;
+        Check("ui:perkCiftTikSatinAl", tree.ProbeState(id) == SealNodeState.Owned, id + " → " + tree.ProbeState(id));
+    }
+
+    /// <summary>UI-03C-R: Demirci'de gercek Dov islemi; P22 isik/kivilcim animasyonu sonucla oynuyor mu.</summary>
+    private static IEnumerator ForgeStrike()
+    {
+        var s = UIAcceptanceKit.OpenSmith(0);
+        yield return Seconds(0.6);
+        AtelierForge forge = s != null ? s.Forge : null;
+        Check("ui:dovSahnesi", forge != null);
+        if (forge == null) yield break;
+        Color idle = forge.ArcLight;
+        s.Strike();
+        bool executed = forge.SinceStrike < 0.5f;
+        yield return Seconds(0.12);
+        Color mid = forge.ArcLight;
+        float spark = forge.SparkAlpha;
+        bool ok = forge.LastStrikeOk;
+        string res = s.ResultMessage ?? string.Empty;
+        yield return UiPanel(s, ok ? "08b_demirci_dov_basari" : "08b_demirci_dov_basarisiz");
+        float diff = Mathf.Abs(idle.r - mid.r) + Mathf.Abs(idle.g - mid.g) + Mathf.Abs(idle.b - mid.b) + Mathf.Abs(idle.a - mid.a);
+        Check("ui:dovAnimasyonu", executed && diff > 0.05f && spark > 0.05f && res.Contains(ok ? "Kaynadı" : "Tutmadı"),
+            (ok ? "basari" : "basarisiz") + " isik farki " + diff.ToString("F2") + " kivilcim " + spark.ToString("F2"));
+        yield return Seconds(1.0);
+    }
+
+    private static IEnumerator CleanHud()
+    {
+        DevCharacterOps.SetInvulnerable(true, out _);
+        PlayerCombat pc = Player();
+        if (pc != null) DevCharacterOps.SetHealth(pc.maxHealth, out _);
+        yield return Seconds(1.6); // hasar flasi ve nabiz soner
+        Check("ui:temizHud", pc != null && pc.currentHealth >= pc.maxHealth - 0.01f, pc != null ? pc.currentHealth.ToString("F0") : "yok");
     }
 
     private static IEnumerator UiPanel(Component inside, string name)

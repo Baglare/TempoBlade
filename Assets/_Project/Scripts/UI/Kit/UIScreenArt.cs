@@ -81,7 +81,9 @@ public static class UIScreenArt
         var mask = root.gameObject.AddComponent<RectMask2D>(); // kaplayan uzak plan cerceve disina tasmasin
         mask.enabled = true;
 
-        Image b = Layer(root, "p25_" + screen + "_back", back.rect.size, new Color(0.62f, 0.60f, 0.66f, 1f), "Back");
+        // UI-03C-R: agac ekraninda uzak plan daha koyu; muhur ve dugumlerle yarismasin.
+        float lum = screen == "tree" ? 0.46f : 0.62f;
+        Image b = Layer(root, "p25_" + screen + "_back", back.rect.size, new Color(lum, lum * 0.97f, lum * 1.06f, 1f), "Back");
         var fit = b.gameObject.AddComponent<AspectRatioFitter>();
         fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; // sozlesme: fit = cover
         fit.aspectRatio = back.rect.width / back.rect.height;
@@ -99,8 +101,9 @@ public static class UIScreenArt
         }
         switch (screen)
         {
-            case "seals": Decor(root, "p25_ivy", new Vector2(0.5f, 1f), 0.62f, 0.85f); break;
-            case "tree": Decor(root, "p25_ivy", new Vector2(0.5f, 1f), 0.55f, 0.75f); Decor(root, "p25_ruin", new Vector2(0.5f, 0f), 0.62f, 0.55f); break;
+            // UI-03C-R: mor sarmasik baskinligi dusuruldu (dar ve soluk); agacta harabe de geri planda.
+            case "seals": Decor(root, "p25_ivy", new Vector2(0.5f, 1f), 0.46f, 0.42f); break;
+            case "tree": Decor(root, "p25_ivy", new Vector2(0.5f, 1f), 0.40f, 0.30f); Decor(root, "p25_ruin", new Vector2(0.5f, 0f), 0.56f, 0.32f); break;
             case "forge": Decor(root, "p25_chain", new Vector2(0.5f, 1f), 0.56f, 0.7f); break;
             case "shop": Decor(root, "p25_chain", new Vector2(0.5f, 1f), 0.5f, 0.55f); Decor(root, "p25_ruin", new Vector2(0.5f, 0f), 0.6f, 0.5f); break;
             case "inventory": Decor(root, "p25_ruin", new Vector2(0.5f, 0f), 0.62f, 0.5f); break;

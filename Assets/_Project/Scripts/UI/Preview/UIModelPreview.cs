@@ -36,6 +36,8 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
     private Light rim;
     private Color rimColor = new Color(0.55f, 0.36f, 0.96f);
     private float yaw = 200f, idleAt;
+    // Kahraman modelinin yerel ileri ekseni +x: 300 derecede yuz kameraya donuk, hafif sola (ucte-bir).
+    private const float WeaponYaw = 252f, HeroYaw = 300f;
     private bool dragging;
     private int fitFrames;
     private Vector3 stageOrigin;
@@ -118,6 +120,9 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
         builtKey = source.Key;
         if (model == null) return;
         if (source.IsWeapon) model.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f); // bicak (+z) yukari
+        // UI-03C-R kadraj: 200 derecede silah bicak sirtiyla (ince) ve Edge profilden gorunuyordu. Silah yassi yuzunu
+        // hafif ucte bir aciyla, Edge yuzu kameraya donuk ucte-bir aciyla acilir; donus buradan baslar.
+        yaw = source.IsWeapon ? WeaponYaw : HeroYaw;
         fitFrames = 3;
         Fit();
     }
@@ -208,10 +213,15 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
         float dist = Mathf.Max(fitV, fitH) * 0.92f;
         if (FeetToBottom)
         {
-            // Duz bakis: boy alanin %88'ini doldurur, taban alt kenarin hemen ustunde (-0,96) kalir.
+            // Duz bakis: boy alanin %90'ini doldurur, taban alanin alt kenarina basar. UI-03C-R: deri sinirlari (skinned
+            // bounds) ayaklarin altina pay biraktigi icin Edge kaidenin ustunde havada duruyordu; taban insansi iskeletin
+            // ayak/parmak kemiklerinden olculur (iskelet yoksa sinir kutusu).
             float tan = Mathf.Tan(half);
-            dist = Mathf.Max(b.extents.y / (0.88f * tan), b.extents.z + 0.1f);
-            float lift = -b.extents.y + 0.96f * dist * tan;
+            float sole = SoleY(b) - pivot.position.y;
+            float top = b.max.y - pivot.position.y;
+            float halfH = Mathf.Max(0.05f, (top - sole) * 0.5f);
+            dist = Mathf.Max(halfH / (0.90f * tan), b.extents.z + 0.1f);
+            float lift = sole + 0.995f * dist * tan;
             cam.transform.position = pivot.position + new Vector3(0f, lift, dist);
             cam.transform.LookAt(pivot.position + new Vector3(0f, lift, 0f));
         }
@@ -230,6 +240,22 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
         }
     }
 
+    /// <summary>Ayak tabani (dunya y): insansi iskelette parmak/ayak kemiklerinin en altindan biraz asagisi.</summary>
+    private float SoleY(Bounds b)
+    {
+        Animator anim = model != null ? model.GetComponentInChildren<Animator>() : null;
+        if (anim == null || !anim.isHuman) return b.min.y;
+        float low = float.MaxValue;
+        foreach (HumanBodyBones bone in new[] { HumanBodyBones.LeftToes, HumanBodyBones.RightToes, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot })
+        {
+            Transform t = anim.GetBoneTransform(bone);
+            if (t != null) low = Mathf.Min(low, t.position.y);
+        }
+        if (low == float.MaxValue) return b.min.y;
+        // Parmak kemigi tabandan ~boyun %1,5'i yukarida; sinir kutusundan asagi inmez.
+        return Mathf.Max(b.min.y, low - b.size.y * 0.015f);
+    }
+
     private void LateUpdate()
     {
         if (pivot == null) return;
@@ -242,6 +268,97 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
     public void OnBeginDrag(PointerEventData e) { dragging = true; }
     public void OnDrag(PointerEventData e) { yaw -= e.delta.x * 0.45f; }
     public void OnEndDrag(PointerEventData e) { dragging = false; idleAt = Time.unscaledTime + 2.5f; }
+
+    // ---------------------------------------------------------------- UI-03C-R silah kucuk resmi
+
+    private static readonly Dictionary<string, Sprite> thumbs = new Dictionary<string, Sprite>();
+
+    /// <summary>
+    /// Liste satiri ikonu: WeaponSO.icon bos oldugunda (butun silahlarda bos) mevcut 3B silah modeli bir kez, tek karede
+    /// ve kosegen durusta kucuk dokuya cizilir ve onbellege alinir. Yeni sanat degildir; ayni katalog modelinin goruntusudur.
+    /// Kamera, isik, model ve RenderTexture ayni cagrida birakilir (LiveResources degismez). Model yoksa null (bas harf kalir).
+    /// </summary>
+    public static Sprite WeaponThumbnail(WeaponSO weapon, int size = 128)
+    {
+        if (weapon == null) return null;
+        if (weapon.icon != null) return weapon.icon;
+        string key = WeaponKeyResolver.KeyOf(weapon) ?? weapon.weaponName;
+        if (thumbs.TryGetValue(key, out Sprite cached)) return cached;
+        Sprite result = null;
+        var root = new GameObject("UIThumbStage") { hideFlags = HideFlags.DontSave };
+        root.transform.position = new Vector3(-24000f, -20000f, 0f);
+        RenderTexture tmp = null;
+        RenderTexture prev = RenderTexture.active;
+        try
+        {
+            var pivotGo = new GameObject("Pivot");
+            pivotGo.transform.SetParent(root.transform, false);
+            GameObject m = UIPreviewSources.Weapon(weapon).Build(pivotGo.transform, out _);
+            if (m != null)
+            {
+                // Bicak yukari (+z → +y), yassi yuz kameraya, 42° kosegen (konsept liste ikonlari).
+                m.transform.localRotation = Quaternion.Euler(0f, 0f, 42f) * Quaternion.Euler(0f, 270f, 0f) * Quaternion.Euler(-90f, 0f, 0f);
+                var rs = m.GetComponentsInChildren<Renderer>(false);
+                if (rs.Length > 0)
+                {
+                    Bounds b = rs[0].bounds;
+                    for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+                    m.transform.position += pivotGo.transform.position - b.center;
+                    float half = Mathf.Max(b.extents.x, b.extents.y) * 1.06f;
+                    var camGo = new GameObject("ThumbCam");
+                    camGo.transform.SetParent(root.transform, false);
+                    var cam = camGo.AddComponent<Camera>();
+                    cam.enabled = false;
+                    cam.orthographic = true;
+                    cam.orthographicSize = Mathf.Max(0.02f, half);
+                    cam.clearFlags = CameraClearFlags.SolidColor;
+                    cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
+                    cam.transform.position = pivotGo.transform.position + new Vector3(0f, 0f, b.extents.z + 2f);
+                    cam.transform.LookAt(pivotGo.transform.position);
+                    cam.nearClipPlane = 0.01f; cam.farClipPlane = b.size.z + 4f;
+                    int layer = Iso3DLayer.Index;
+                    cam.cullingMask = layer >= 0 ? 1 << layer : ~0;
+                    var data = cam.GetUniversalAdditionalCameraData();
+                    int universal = UniversalRendererIndex();
+                    if (universal >= 0) data.SetRenderer(universal);
+                    data.renderPostProcessing = false; data.renderShadows = false;
+                    float reach = half * 6f + 4f;
+                    ThumbLight(root.transform, pivotGo.transform.position + new Vector3(-1.2f, 1.6f, 2.2f) * half * 2f, new Color(1f, 0.95f, 0.88f), 3.4f, reach, layer);
+                    ThumbLight(root.transform, pivotGo.transform.position + new Vector3(1.6f, -0.4f, 1.4f) * half * 2f, new Color(0.62f, 0.55f, 0.95f), 1.6f, reach, layer);
+                    tmp = RenderTexture.GetTemporary(size, size, 24, RenderTextureFormat.ARGB32);
+                    tmp.antiAliasing = 1;
+                    cam.targetTexture = tmp;
+                    cam.Render();
+                    RenderTexture.active = tmp;
+                    var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "UIThumb_" + key, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+                    tex.ReadPixels(new Rect(0, 0, size, size), 0, 0);
+                    tex.Apply(false, false);
+                    cam.targetTexture = null;
+                    result = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+                    result.hideFlags = HideFlags.DontSave;
+                }
+            }
+        }
+        catch (System.Exception e) { Debug.LogWarning("[UIModelPreview] silah kucuk resmi cizilemedi: " + e.Message); result = null; }
+        finally
+        {
+            RenderTexture.active = prev;
+            if (tmp != null) RenderTexture.ReleaseTemporary(tmp);
+            if (Application.isPlaying) Destroy(root); else DestroyImmediate(root);
+        }
+        thumbs[key] = result;
+        return result;
+    }
+
+    private static void ThumbLight(Transform parent, Vector3 at, Color color, float intensity, float range, int layer)
+    {
+        var go = new GameObject("ThumbLight");
+        go.transform.SetParent(parent, false);
+        go.transform.position = at;
+        var l = go.AddComponent<Light>();
+        l.type = LightType.Point; l.color = color; l.intensity = intensity; l.range = range; l.shadows = LightShadows.None;
+        if (layer >= 0) l.cullingMask = 1 << layer;
+    }
 
     private static int UniversalRendererIndex()
     {

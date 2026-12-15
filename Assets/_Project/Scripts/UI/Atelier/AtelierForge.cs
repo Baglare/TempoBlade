@@ -28,6 +28,7 @@ public class AtelierForge : MonoBehaviour
     private readonly Image[] lights = new Image[8];
     private GameObject forgeSet, awakenSet, oathSet, altar;
     private Image altarLight, anvilLight, hotFace, sparks, awakening, ascend, engraving;
+    private Image backGlow, floorGlow, floorShadow; // UI-03C-R: halka, ors/sunak ve zemini tek isik havuzunda birlestirir
     private readonly List<Image> crystals = new List<Image>();
     private readonly List<Vector2> crystalHome = new List<Vector2>();
     private readonly Image[] oathIcons = new Image[3];
@@ -57,6 +58,13 @@ public class AtelierForge : MonoBehaviour
         canvas800 = TempoCanvasFactory.Rect("Orbit800", rt);
         canvas800.anchorMin = canvas800.anchorMax = canvas800.pivot = new Vector2(0.5f, 0.5f);
         canvas800.sizeDelta = new Vector2(Orbit, Orbit);
+
+        // UI-03C-R: ortak isik havuzu: halkanin arkasinda sekme rengi hale, ors/sunak altinda zemin golgesi ve sicak yansima.
+        // Parcalar ayri cikartmalar gibi durmasin, ayni sahnenin nesneleri olarak okunsun. Sanat uretilmez; yordamsal yumusak isik.
+        backGlow = Soft("BackGlow", TempoUITheme.SoftGlow, new Vector2(1180f, 1180f), new Vector2(0f, -40f));
+        floorShadow = Soft("FloorShadow", AtelierKit.Circle, new Vector2(860f, 150f), new Vector2(0f, -598f));
+        floorShadow.color = new Color(0f, 0f, 0f, 0.62f);
+        floorGlow = Soft("FloorGlow", TempoUITheme.SoftGlow, new Vector2(980f, 260f), new Vector2(0f, -560f));
 
         // Sekme yuzeyleri halkanin arkasinda (sunak ve ors halkanin altina oturur).
         forgeSet = Group("ForgeSet");
@@ -141,6 +149,17 @@ public class AtelierForge : MonoBehaviour
 
     private GameObject forgeFrontRoot;
 
+    private Image Soft(string name, Sprite sprite, Vector2 size, Vector2 at)
+    {
+        var img = TempoCanvasFactory.Image(canvas800, name, sprite, Color.clear);
+        img.raycastTarget = false;
+        var r = img.rectTransform;
+        r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f);
+        r.sizeDelta = size;
+        r.anchoredPosition = at;
+        return img;
+    }
+
     private GameObject Group(string name)
     {
         var g = TempoCanvasFactory.Rect(name, canvas800);
@@ -165,6 +184,9 @@ public class AtelierForge : MonoBehaviour
         // Dov sicak amber, Uyandir soguk camgobegi, Yemin mor: uc sekme ayni gorunmesin.
         lightColor = tab == 0 ? TempoUITheme.Hex(0xFF9A3C) : tab == 1 ? TempoUITheme.Hex(0x38BDF8) : TempoUITheme.Hex(0xA78BFA);
         altarLight.color = TempoUITheme.WithAlpha(tab == 1 ? TempoUITheme.Hex(0x38BDF8) : TempoUITheme.Hex(0x8B5CF6), 0.55f);
+        backGlow.color = TempoUITheme.WithAlpha(lightColor, 0.20f);
+        floorGlow.color = TempoUITheme.WithAlpha(lightColor, 0.26f);
+        Fit();
         openTarget = tab == 1 ? 1f : 0f;
         if (tab == 2)
         {
@@ -183,6 +205,12 @@ public class AtelierForge : MonoBehaviour
         }
     }
 
+    /// <summary>Kabul: son darbeden beri gecen sure, sonucu ve o anki isik/kivilcim (animasyon gercekten oynadi mi).</summary>
+    public float SinceStrike => Time.unscaledTime - strikeT;
+    public bool LastStrikeOk => strikeOk;
+    public Color ArcLight => lights[0] != null ? lights[0].color : Color.clear;
+    public float SparkAlpha => sparks != null ? sparks.color.a : 0f;
+
     /// <summary>Gercek islem sonucu: basari (Dov kivilcim / Uyandir acilma) ya da basarisizlik (kizil titreme).</summary>
     public void Strike(bool ok, bool awaken)
     {
@@ -195,7 +223,9 @@ public class AtelierForge : MonoBehaviour
     {
         Rect r = frame.rect;
         if (r.width <= 1f || r.height <= 1f) return;
-        float s = Mathf.Min(r.width / (Orbit * 1.12f), r.height / (Top - Bottom));
+        // UI-03C-R: Dov/Uyandir'da halka sutunu doldurur (kristaller 808 birim icinde); Yemin yuvalari 1000 birime tasar.
+        float across = tab == 2 ? 1.25f : 1.04f;
+        float s = Mathf.Min(r.width / (Orbit * across), r.height / (Top - Bottom));
         canvas800.localScale = new Vector3(s, s, 1f);
         canvas800.anchoredPosition = new Vector2(0f, -(Top + Bottom) * 0.5f * s);
     }
@@ -213,6 +243,12 @@ public class AtelierForge : MonoBehaviour
         Color fail = TempoUITheme.Crimson;
         Color gold = TempoUITheme.Hex(0xF2B544);
         float idle = 0.5f + 0.12f * Mathf.Sin(t * 1.6f);
+        if (backGlow != null)
+        {
+            Color pool = hit > 0f ? Color.Lerp(lightColor, strikeOk ? gold : fail, hit) : lightColor;
+            backGlow.color = TempoUITheme.WithAlpha(pool, 0.18f + 0.03f * Mathf.Sin(t * 1.2f) + hit * 0.22f);
+            floorGlow.color = TempoUITheme.WithAlpha(pool, 0.24f + hit * 0.3f);
+        }
         for (int i = 0; i < 8; i++)
         {
             if (arcs[i] == null) continue;
