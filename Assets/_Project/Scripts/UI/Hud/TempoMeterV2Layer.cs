@@ -49,10 +49,11 @@ public sealed class TempoMeterV2Layer : ITempoMeterLayer
         public bool wing;
     }
 
-    // UI-03B: P19 metal centik alternatifi (Astra, CleanAssets v02) eskiyle yan yana karsilastirilabilsin diye
-    // yalniz calisma aninda secilir; kayda yazilmaz, varsayilan eski centiktir. Ayni tuval, ayni kirpma.
+    // UI-03B: P19 metal centik (Astra, CleanAssets v02) eskiyle ayni tuval ve kirpmada. UI-03C kararı: varsayilan yeni
+    // metal centik; eski dosya (tempo_notch) geri donus icin yerinde durur, Developer Mode > UI Kabul'de calisma aninda
+    // eskiye alinabilir. Kayda yazilmaz.
     public const string NotchOriginal = "tempo_notch", NotchP19 = "tempo_notch_p19";
-    private static string notchFile = NotchOriginal;
+    private static string notchFile = NotchP19;
     private static event System.Action NotchVariantChanged;
     public static bool P19Notch => notchFile == NotchP19;
 

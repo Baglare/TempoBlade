@@ -25,16 +25,18 @@ public class WeaponIdentityChart : MaskableGraphic
     private const float MinRadius01 = 0.06f;   // sifir eksen merkeze cokmesin
     private const float MorphSeconds = 0.28f;
 
-    public Color gridColor = new Color(1f, 1f, 1f, 0.09f);
+    public Color gridColor = new Color(1f, 1f, 1f, 0.12f);
     public Color crackColor = TempoUITheme.Crimson;
     public float labelGap = 16f;
-    public float labelSize = 12.5f;
+    public float labelSize = 13f;
 
     private readonly List<Series> series = new List<Series>();
     private readonly List<float[]> shown = new List<float[]>();
     private readonly List<float[]> from = new List<float[]>();
     private float morph = 1f;
     private int crackAxis = -1, strongAxis = -1, crackSeries;
+    // UI-03C: eksen adinin altinda sayi (0-100); karsilastirmada hedef serinin degeri ve tabana gore farki (+yesil / -kizil).
+    private int valueSeries, baseSeries = -1;
     private readonly TextMeshProUGUI[] labels = new TextMeshProUGUI[N];
 
     public int CrackAxis => crackAxis;
@@ -57,8 +59,10 @@ public class WeaponIdentityChart : MaskableGraphic
     /// Serileri koyar (ilki once cizilir, sonrakiler ustune). crack/strong: anlatilan silahin zaaf ve guclu ekseni;
     /// crackOn: catlagin cizilecegi seri (anlatilan silahin cokgeni).
     /// </summary>
-    public void SetSeries(IList<Series> list, int crack, int strong, int crackOn = 0)
+    public void SetSeries(IList<Series> list, int crack, int strong, int crackOn = 0, int valueOn = 0, int deltaBase = -1)
     {
+        valueSeries = Mathf.Clamp(valueOn, 0, Mathf.Max(0, list.Count - 1));
+        baseSeries = deltaBase >= 0 && deltaBase < list.Count && deltaBase != valueSeries ? deltaBase : -1;
         from.Clear();
         for (int i = 0; i < list.Count; i++)
         {
@@ -103,7 +107,14 @@ public class WeaponIdentityChart : MaskableGraphic
     // ---------------------------------------------------------------- geometri
 
     private Vector2 Center => rectTransform.rect.center;
-    private float Radius => Mathf.Max(8f, Mathf.Min(rectTransform.rect.width * 0.5f - 52f, rectTransform.rect.height * 0.5f - labelGap - 6f));
+    // Etiketler iki satir (ad + sayi): dikeyde iki satirlik pay birakilir.
+    private float Radius => Mathf.Max(8f, Mathf.Min(rectTransform.rect.width * 0.5f - 58f, rectTransform.rect.height * 0.5f - labelGap - labelSize * 2.4f));
+
+    /// <summary>Eksen degeri 0-100 (test ve etiket).</summary>
+    public static int Score(float v01) => Mathf.RoundToInt(Mathf.Clamp01(v01) * 100f);
+
+    /// <summary>Eksen etiketinin metni (ad + sayi + fark): test icin.</summary>
+    public string AxisLabel(int i) => i >= 0 && i < N && labels[i] != null ? labels[i].text : string.Empty;
 
     /// <summary>Eksen yonu: tepeden baslar, saat yonunde.</summary>
     private static Vector2 Dir(int i)
@@ -220,12 +231,14 @@ public class WeaponIdentityChart : MaskableGraphic
             if (font != null) t.font = font;
             t.text = WeaponIdentityMath.AxisNames[i];
             t.fontSize = labelSize;
+            t.richText = true;
+            t.lineSpacing = -8f;
             t.textWrappingMode = TextWrappingModes.NoWrap;
             t.overflowMode = TextOverflowModes.Overflow;
             t.raycastTarget = false;
             RectTransform rt = t.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(110f, labelSize * 1.5f);
+            rt.sizeDelta = new Vector2(120f, labelSize * 2.8f);
             labels[i] = t;
         }
         RefreshLabels();
@@ -239,9 +252,21 @@ public class WeaponIdentityChart : MaskableGraphic
             if (t == null) continue;
             bool weak = i == crackAxis, strong = i == strongAxis;
             t.color = weak ? crackColor : strong ? AtelierKit.Fore : AtelierKit.Dim;
-            t.fontStyle = weak || strong ? FontStyles.Bold : FontStyles.Normal;
+            t.fontStyle = FontStyles.Normal;
+            string name = weak || strong ? "<b>" + WeaponIdentityMath.AxisNames[i] + "</b>" : WeaponIdentityMath.AxisNames[i];
+            t.text = series.Count == 0 ? name : name + "\n" + ValueText(i);
         }
         PlaceLabels();
+    }
+
+    private string ValueText(int i)
+    {
+        int v = Score(Axis(series[valueSeries].axes, i));
+        string text = "<size=125%><b><color=" + AtelierKit.Hex(AtelierKit.Fore) + ">" + v + "</color></b></size>";
+        if (baseSeries < 0) return text;
+        int d = v - Score(Axis(series[baseSeries].axes, i));
+        if (d == 0) return text + " <color=" + AtelierKit.Hex(AtelierKit.Dim) + ">=</color>";
+        return text + " <color=" + AtelierKit.Hex(d > 0 ? AtelierKit.Good : AtelierKit.Crimson) + ">" + (d > 0 ? "+" : "-") + Mathf.Abs(d) + "</color>";
     }
 
     protected override void OnRectTransformDimensionsChange()
@@ -260,9 +285,10 @@ public class WeaponIdentityChart : MaskableGraphic
             bool side = Mathf.Abs(d.x) > 0.3f;
             labels[i].alignment = !side ? TextAlignmentOptions.Midline
                 : d.x > 0f ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight;
-            rt.pivot = new Vector2(!side ? 0.5f : d.x > 0f ? 0f : 1f, 0.5f);
+            // Ust/alt etiket iki satirlik: cokgenin disina tassin diye pivot uzak kenarda degil yakin kenarda.
+            rt.pivot = new Vector2(!side ? 0.5f : d.x > 0f ? 0f : 1f, !side ? (d.y > 0f ? 0f : 1f) : 0.5f);
             // cizelge merkezi = ebeveyn ortasi (orta capa); ag ise pivota gore cizilir (Center)
-            rt.anchoredPosition = d * (Radius + (side ? 6f : labelGap * 0.75f));
+            rt.anchoredPosition = d * (Radius + (side ? 6f : 4f));
         }
     }
 }

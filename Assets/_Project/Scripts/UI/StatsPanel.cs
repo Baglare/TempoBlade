@@ -37,6 +37,8 @@ public class StatsPanel : MonoBehaviour
     private Button equipButton;
     private AtelierShell shell;
     private UIModelPreview heroPreview;
+    private Image formRing; // UI-03C P24
+    private const float PlatformW = 500f, PlatformY = 96f;
 
     // UI-03B Envanter (konsept 10/11/12): Silahlar [Edge | raf | karsilastirma], Heybe [suzgec | izgara | ayrinti],
     // Istatistikler [Edge | tablo | muhurler + kimlik].
@@ -185,6 +187,7 @@ public class StatsPanel : MonoBehaviour
         bool weapons = tab == InvTab.Silahlar, bag = tab == InvTab.Heybe, table = tab == InvTab.Istatistikler;
 
         shell.Gold.text = AtelierKit.Purse(ProgressionResourceWalletService.GetPersistentAmount(ProgressionResourceType.Gold));
+        ApplyColumns(bag);
         heroScene.gameObject.SetActive(!bag);
         filterScene.gameObject.SetActive(bag);
         rackBox.gameObject.SetActive(weapons);
@@ -212,22 +215,38 @@ public class StatsPanel : MonoBehaviour
         else if (combat != null) MeasureBlade(combat);
     }
 
+    /// <summary>
+    /// UI-03C: Heybe'de suzgec sutunu daralir, ikon izgarasi genisler (konsept 11); diger sekmeler kabugun varsayilan
+    /// sahne | liste | ayrinti oranlarina doner (Edge onizlemesi genis kalir).
+    /// </summary>
+    private void ApplyColumns(bool bag)
+    {
+        RectTransform list = shell.Shell != null ? (RectTransform)shell.Shell.Find("List") : null;
+        if (list == null) return;
+        shell.Scene.anchorMin = new Vector2(0.020f, shell.Scene.anchorMin.y);
+        shell.Scene.anchorMax = new Vector2(bag ? 0.205f : 0.360f, shell.Scene.anchorMax.y);
+        list.anchorMin = new Vector2(bag ? 0.220f : 0.375f, list.anchorMin.y);
+        list.anchorMax = new Vector2(0.660f, list.anchorMax.y);
+    }
+
     /// <summary>Sol sahne: canli Edge (form + kusanilan ya da aday silah). Aday yalniz onizlemede takilir.</summary>
     private void RefreshHero(PlayerCombat combat)
     {
         WeaponSO held = combat != null ? combat.currentWeapon : null;
         WeaponSO shown = tab == InvTab.Silahlar && ghost != null ? ghost : held;
         TempoBladeForm form = HeroFormState.Current;
-        heroPreview.SetRim(form == TempoBladeForm.Human ? TempoUITheme.GoldBright : form == TempoBladeForm.Demon ? TempoUITheme.Crimson : TempoUITheme.VioletSoft);
+        Color formColor = form == TempoBladeForm.Human ? TempoUITheme.GoldBright : form == TempoBladeForm.Demon ? TempoUITheme.Crimson : TempoUITheme.VioletSoft;
+        heroPreview.SetRim(formColor);
+        if (formRing != null) formRing.color = TempoUITheme.WithAlpha(formColor, 0.8f);
         heroPreview.Show(UIPreviewSources.Hero(shown));
         heroForm.text = "Form: " + (form == TempoBladeForm.Human ? "İnsan" : form == TempoBladeForm.Demon ? "İblis" : "Karma");
         heroWeapon.text = ghost != null && tab == InvTab.Silahlar
-            ? "<color=" + AtelierKit.Hex(AtelierKit.VioletSoft) + ">Aday: " + ghost.DisplayName + "</color>  ·  kuşanılmadı"
+            ? "<color=" + AtelierKit.Hex(AtelierKit.Gold) + ">Aday: " + ghost.DisplayName + "</color>  ·  kuşanılmadı"
             : "Kuşanılmış: " + (held != null ? held.GetDisplayName(combat.CurrentWeaponLevel) : "—");
         heroStatus.text = heroPreview.Status;
     }
 
-    /// <summary>Aday (mor) ve kusanilmis (camgobegi) ayni radar ve sayi tablosunda.</summary>
+    /// <summary>Aday (secim: altin) ve kusanilmis (camgobegi) ayni radar ve sayi tablosunda (UI-03C konsept renkleri).</summary>
     private void RefreshIdentity(PlayerCombat combat)
     {
         WeaponSO held = combat != null ? combat.currentWeapon : null;
@@ -237,7 +256,7 @@ public class StatsPanel : MonoBehaviour
             return;
         }
         identityBox.ShowCompare(held, "kuşanılmış: " + held.DisplayName, AtelierKit.Cyan,
-            ghost, ghost != null ? "aday: " + ghost.DisplayName : null, AtelierKit.VioletSoft, true, describeOther: true);
+            ghost, ghost != null ? "aday: " + ghost.DisplayName : null, AtelierKit.Gold, true, describeOther: true);
     }
 
     /// <summary>Kilic boyu ve savurus centigi (eski beden haritasinin olcusu; test icin korunur).</summary>
@@ -304,8 +323,28 @@ public class StatsPanel : MonoBehaviour
             int pts = m.Rules.AvailablePoints(m.State, tree);
             AtelierKit.IconPair(sealsBox, UIIconCatalog.Get(UIIconIds.Seal(tree)), TempoWidgets.Initials(SkillTreeIds.TreeDisplayName(tree)),
                 SkillTreeIds.TreeDisplayName(tree) + (pts > 0 ? "  <color=" + AtelierKit.Hex(AtelierKit.Gold) + ">◆ " + pts + "</color>" : string.Empty),
-                "Sv. " + lvl + " / 25", out _);
+                "Sv. " + lvl + " / 25", out TextMeshProUGUI lvlText);
+            // UI-03C P24: P12 amblemi nitelik madalyonunun (stat_rim) acik merkezinde; seviye Cinzel ile one cikar.
+            lvlText.font = TempoUITheme.GetFont(TempoUITheme.FontRole.Title);
+            lvlText.fontSize = 17f;
+            lvlText.color = lvl > 0 ? TempoUITheme.Ivory : AtelierKit.Dim;
+            Medallion((RectTransform)lvlText.transform.parent);
         }
+    }
+
+    /// <summary>Satirin ikon hucresini P24 madalyonuyla buyutur (dosya yoksa dokunmaz).</summary>
+    private static void Medallion(RectTransform row)
+    {
+        if (row == null || row.childCount == 0 || !UIScreenArt.Has("p24_stat_rim")) return;
+        var cell = (RectTransform)row.GetChild(0);
+        var le = cell.GetComponent<LayoutElement>();
+        if (le == null) return;
+        le.minWidth = le.preferredWidth = le.minHeight = 46f;
+        row.GetComponent<LayoutElement>().minHeight = 50f;
+        Image rim = UIScreenArt.Layer(cell, "p24_stat_rim", Vector2.one * 50f, Color.white, "Rim");
+        rim.transform.SetAsFirstSibling();
+        Transform icon = cell.Find("Icon");
+        if (icon != null) ((RectTransform)icon).sizeDelta = Vector2.one * 32f;
     }
 
     private void RebuildKimlik(PlayerCombat combat)
@@ -370,6 +409,8 @@ public class StatsPanel : MonoBehaviour
     private void RebuildFilters()
     {
         AtelierKit.Clear(filterList);
+        // UI-03C: kompakt kategori satirlari (alani doldurmak icin uzamaz).
+        static void Compact(Button b) { var le = b.GetComponent<LayoutElement>(); le.minHeight = le.preferredHeight = 40f; le.flexibleHeight = 0f; }
         var counts = new SortedDictionary<int, int>();
         int total = 0;
         foreach (KeyValuePair<string, int> e in AtelierKit.InventoryCounts())
@@ -380,12 +421,15 @@ public class StatsPanel : MonoBehaviour
             total++;
         }
         if (bagCategory >= 0 && !counts.ContainsKey(bagCategory)) bagCategory = -1;
-        AtelierKit.Chip(filterList, "Tümü", total + " çeşit · sınırsız kapasite", AtelierKit.Gold, bagCategory < 0, true, () => { bagCategory = -1; Refresh(); });
+        // UI-03C: tek satirlik kompakt suzgec (ad · cesit sayisi); kapasite notu tek satir altta.
+        string dim = AtelierKit.Hex(AtelierKit.Dim);
+        Compact(AtelierKit.Chip(filterList, "Tümü  <color=" + dim + ">" + total + "</color>", null, AtelierKit.Gold, bagCategory < 0, true, () => { bagCategory = -1; Refresh(); }));
         foreach (var kv in counts)
         {
             int cat = kv.Key;
-            AtelierKit.Chip(filterList, CategoryName((ItemCategory)cat), kv.Value + " çeşit", AtelierKit.VioletSoft, bagCategory == cat, true, () => { bagCategory = cat; Refresh(); });
+            Compact(AtelierKit.Chip(filterList, CategoryName((ItemCategory)cat) + "  <color=" + dim + ">" + kv.Value + "</color>", null, AtelierKit.VioletSoft, bagCategory == cat, true, () => { bagCategory = cat; Refresh(); }));
         }
+        AtelierKit.Text(filterList, total + " çeşit · sınırsız kapasite", 13f, AtelierKit.Dim);
     }
 
     /// <summary>Orta sutun: ikon izgarasi (kart: ikon, ad, adet; secili altin kenar).</summary>
@@ -394,17 +438,15 @@ public class StatsPanel : MonoBehaviour
         AtelierKit.Clear(gridBox);
         List<InventoryListRules.Entry> list = BagEntries();
         if (bagPick == null || !list.Exists(x => x.id == bagPick)) bagPick = list.Count > 0 ? list[0].id : null;
-        const int Cols = 3;
-        const float CellW = 150f, CellH = 168f, Gap = 10f;
-        var grid = new GameObject("Grid", typeof(RectTransform), typeof(GridLayoutGroup), typeof(LayoutElement));
+        // UI-03C: genisleyen orta sutunda sutun sayisi genislikten gelir (Flexible); yukseklik izgaranin kendi tercihidir.
+        const float CellH = 150f, Gap = 10f;
+        var grid = new GameObject("Grid", typeof(RectTransform), typeof(GridLayoutGroup));
         grid.transform.SetParent(gridBox, false);
         var g = grid.GetComponent<GridLayoutGroup>();
-        g.cellSize = new Vector2(CellW, CellH);
+        g.cellSize = new Vector2(CellWidth, CellH);
         g.spacing = new Vector2(Gap, Gap);
-        g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        g.constraintCount = Cols;
-        int rows = Mathf.Max(1, Mathf.CeilToInt(list.Count / (float)Cols));
-        grid.GetComponent<LayoutElement>().preferredHeight = rows * (CellH + Gap);
+        g.constraint = GridLayoutGroup.Constraint.Flexible;
+        g.childAlignment = TextAnchor.UpperLeft;
         if (list.Count == 0)
         {
             AtelierKit.Text(gridBox, string.IsNullOrEmpty(bagQuery) ? "Heybe boş." : "Aramayla eşleşen eşya yok.", 16f, AtelierKit.Dim);
@@ -428,30 +470,37 @@ public class StatsPanel : MonoBehaviour
         TempoCanvasFactory.Stretch(edge.rectTransform);
         Sprite icon = UIIconCatalog.Item(ItemDatabaseSO.Find(e.id));
         var rt = (RectTransform)go.transform;
+        // UI-03C P24: P5 ikonu heybe yuzeyinde (nadirliksiz deri); nadirlik kenar rengiyle oyun katmaninda kalir.
+        Image satchel = UIScreenArt.Layer(rt, "p24_satchel", Vector2.one * 96f, Color.white, "Satchel");
+        if (satchel != null)
+        {
+            satchel.rectTransform.anchorMin = satchel.rectTransform.anchorMax = satchel.rectTransform.pivot = new Vector2(0.5f, 1f);
+            satchel.rectTransform.anchoredPosition = new Vector2(0f, 0f);
+        }
         if (icon != null)
         {
             var img = TempoCanvasFactory.Image(rt, "Icon", icon, Color.white);
             img.preserveAspect = true; img.raycastTarget = false;
-            TempoCanvasFactory.Anchor(img.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(80f, 80f));
+            TempoCanvasFactory.Anchor(img.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(74f, 74f));
         }
         else
         {
-            RectTransform ph = TempoWidgets.IconPlaceholder(rt, TempoWidgets.Initials(info.displayName), Vector2.zero, 76f);
+            RectTransform ph = TempoWidgets.IconPlaceholder(rt, TempoWidgets.Initials(info.displayName), Vector2.zero, 70f);
             ph.anchorMin = ph.anchorMax = ph.pivot = new Vector2(0.5f, 1f);
             ph.anchoredPosition = new Vector2(0f, -12f);
         }
         var name = TempoCanvasFactory.Text(rt, info.displayName, TempoUITheme.FontRole.Text, 14f, TempoUITheme.Ivory, TextAlignmentOptions.Center, "Name");
-        TempoCanvasFactory.Anchor(name.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(CellWidth - 12f, 34f));
+        TempoCanvasFactory.Anchor(name.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(CellWidth - 12f, 34f));
         name.textWrappingMode = TextWrappingModes.Normal;
         var count = TempoCanvasFactory.Text(rt, "×" + e.count, TempoUITheme.FontRole.Title, 18f, AtelierKit.Gold, TextAlignmentOptions.Center, "Count");
-        TempoCanvasFactory.Anchor(count.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(CellWidth - 12f, 24f));
+        TempoCanvasFactory.Anchor(count.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(CellWidth - 12f, 24f));
         string id = e.id;
         var b = go.GetComponent<Button>();
         b.targetGraphic = bg;
         b.onClick.AddListener(() => { bagPick = id; Refresh(); });
     }
 
-    private const float CellWidth = 150f;
+    private const float CellWidth = 132f;
 
     /// <summary>Sag sutun: secili esyanin ayrintisi.</summary>
     private void RebuildBagDetail()
@@ -465,6 +514,9 @@ public class StatsPanel : MonoBehaviour
         holder.SetParent(detailBox, false);
         holder.GetComponent<LayoutElement>().minHeight = 180f;
         Sprite icon = UIIconCatalog.Item(ItemDatabaseSO.Find(bagPick));
+        // UI-03C P24: secili esya kaidede (display) durur.
+        Image display = UIScreenArt.LayerByWidth(holder, "p24_display", 150f, Color.white, "Display");
+        if (display != null) display.rectTransform.anchoredPosition = new Vector2(0f, -8f);
         if (icon != null)
         {
             var img = TempoCanvasFactory.Image(holder, "Icon", icon, Color.white);
@@ -528,7 +580,7 @@ public class StatsPanel : MonoBehaviour
             Button chip = AtelierKit.Chip(rackBox, w.GetDisplayName(lvl), "◆ " + WeaponRarityRules.GetDisplayName(r), AtelierKit.WeaponColor(r),
                 w == ghost, isHub && !inHand, () => ShowGhost(cached), w.icon, TempoWidgets.Initials(w.DisplayName));
             if (inHand) AtelierKit.Badge(chip, "Kuşanılmış", AtelierKit.Cyan);
-            else if (w == ghost) AtelierKit.Badge(chip, "Aday", AtelierKit.VioletSoft);
+            else if (w == ghost) AtelierKit.Badge(chip, "Aday", AtelierKit.Gold);
         }
         diffText.text = ghost != null ? "Aday yalnız önizlemede elde: kuşanmadan hiçbir şey değişmez." : "Listeden bir silaha dokun: Edge onu elinde gösterir.";
         equipButton.interactable = ghost != null && isHub;
@@ -553,12 +605,38 @@ public class StatsPanel : MonoBehaviour
         heroScene = TempoCanvasFactory.Rect("HeroScene", shell.Scene);
         TempoCanvasFactory.Stretch(heroScene);
         heroScene.offsetMin = new Vector2(16f, 16f); heroScene.offsetMax = new Vector2(-16f, -16f);
-        var plinth = TempoCanvasFactory.Image(heroScene, "Plinth", AtelierKit.Ring, TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.5f));
-        TempoCanvasFactory.Anchor(plinth.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 74f), new Vector2(300f, 56f));
+        AtelierKit.Atmosphere(shell, "inventory");
+        // UI-03C P24: Edge kaidesi (960×276, gosterimde 562 px) ve forma gore boyanan ayak halkasi; ayak cizgisi kaidenin
+        // ust duzleminde (sol ustten 0,25). Sanat yoksa eski parlayan halka.
+        Image platform = UIScreenArt.LayerByWidth(heroScene, "p24_edge", PlatformW, Color.white, "Platform");
+        float footY = 64f;
+        if (platform != null)
+        {
+            var pr = platform.rectTransform;
+            pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0f);
+            pr.anchoredPosition = new Vector2(0f, PlatformY);
+            float ph = PlatformW * 276f / 960f;
+            formRing = UIScreenArt.LayerByWidth(heroScene, "p24_form_ring", PlatformW * 768f / 960f, TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.8f), "FormRing");
+            formRing.rectTransform.anchorMin = formRing.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            formRing.rectTransform.anchoredPosition = new Vector2(0f, PlatformY + ph * 36f / 161.6f);
+            footY = PlatformY + ph * 0.25f - 6f;
+        }
+        else
+        {
+            var plinth = TempoCanvasFactory.Image(heroScene, "Plinth", AtelierKit.Ring, TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.5f));
+            TempoCanvasFactory.Anchor(plinth.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 74f), new Vector2(300f, 56f));
+        }
         heroPreview = UIModelPreview.Create(heroScene, "HeroPreview");
         var hp = (RectTransform)heroPreview.transform;
         TempoCanvasFactory.Stretch(hp);
-        hp.offsetMin = new Vector2(0f, 64f); hp.offsetMax = new Vector2(0f, -70f);
+        hp.offsetMin = new Vector2(0f, footY); hp.offsetMax = new Vector2(0f, -56f);
+        if (platform != null) heroPreview.FeetToBottom = true;
+        Image valueBar = UIScreenArt.LayerByWidth(heroScene, "p24_value", 380f, Color.white, "ValueBar");
+        if (valueBar != null)
+        {
+            valueBar.rectTransform.anchorMin = valueBar.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            valueBar.rectTransform.anchoredPosition = new Vector2(0f, 60f);
+        }
         var name = TempoCanvasFactory.Text(heroScene, "EDGE", TempoUITheme.FontRole.Title, 30f, TempoUITheme.Ivory, TextAlignmentOptions.TopLeft, "HeroName");
         TempoCanvasFactory.Anchor(name.rectTransform, new Vector2(0f, 1f), new Vector2(8f, -4f), new Vector2(300f, 40f));
         name.rectTransform.pivot = new Vector2(0f, 1f); name.rectTransform.anchoredPosition = new Vector2(8f, -4f);
@@ -566,7 +644,7 @@ public class StatsPanel : MonoBehaviour
         TempoCanvasFactory.Anchor(heroForm.rectTransform, new Vector2(0f, 1f), new Vector2(8f, -44f), new Vector2(300f, 24f));
         heroForm.rectTransform.pivot = new Vector2(0f, 1f); heroForm.rectTransform.anchoredPosition = new Vector2(8f, -44f);
         heroWeapon = TempoCanvasFactory.Text(heroScene, string.Empty, TempoUITheme.FontRole.Text, 16f, TempoUITheme.Ivory, TextAlignmentOptions.Bottom, "HeroWeapon");
-        TempoCanvasFactory.Anchor(heroWeapon.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(560f, 26f));
+        TempoCanvasFactory.Anchor(heroWeapon.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, valueBar != null ? 24f : 30f), new Vector2(560f, 26f));
         var hint = TempoCanvasFactory.Text(heroScene, "sürükle · döndür", TempoUITheme.FontRole.Text, 13f, AtelierKit.Dim, TextAlignmentOptions.Bottom, "Hint");
         TempoCanvasFactory.Anchor(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(300f, 20f));
         heroStatus = TempoCanvasFactory.Text(heroScene, string.Empty, TempoUITheme.FontRole.Text, 13f, AtelierKit.Dim, TextAlignmentOptions.Center, "Status");
@@ -577,9 +655,9 @@ public class StatsPanel : MonoBehaviour
         TempoCanvasFactory.Stretch(filterScene);
         filterScene.offsetMin = new Vector2(18f, 18f); filterScene.offsetMax = new Vector2(-18f, -18f);
         var v = filterScene.gameObject.AddComponent<VerticalLayoutGroup>();
-        v.spacing = 10f; v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+        v.spacing = 8f; v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
         bagSearch = TempoWidgets.SearchField(filterScene, "Eşya ara…", q => { bagQuery = q; Refresh(); });
-        AtelierKit.Act(filterScene, "Sırala: " + InventoryListRules.SortLabel(bagSort), () =>
+        AtelierKit.SecondaryAct(filterScene, "Sırala: " + InventoryListRules.SortLabel(bagSort), () =>
         {
             bagSort = InventoryListRules.Next(bagSort);
             bagSortText.text = "Sırala: " + InventoryListRules.SortLabel(bagSort);
@@ -588,7 +666,7 @@ public class StatsPanel : MonoBehaviour
         filterList = new GameObject("Filters", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement)).GetComponent<RectTransform>();
         filterList.SetParent(filterScene, false);
         var fv = filterList.GetComponent<VerticalLayoutGroup>();
-        fv.spacing = 8f; fv.childControlWidth = fv.childControlHeight = true; fv.childForceExpandWidth = true; fv.childForceExpandHeight = false;
+        fv.spacing = 4f; fv.childControlWidth = fv.childControlHeight = true; fv.childForceExpandWidth = true; fv.childForceExpandHeight = false;
 
         // Orta: raf / izgara / tablo
         rackBox = AtelierKit.Box(shell.List, null, out _);

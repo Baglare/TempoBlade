@@ -244,7 +244,7 @@ public class KalipDefteriPanel : MonoBehaviour
             string label = options.Count == 0 ? "Çift Yorum: geçerli alternatif yok"
                 : "Çift Yorum: " + (chosen != null ? GlyphsOf(chosen) : "yalnız asıl dizi");
             if (hub && options.Count > 0)
-                AddButton(row, label + "  ▸", 22f, y, 440f, 30f, () => CycleAlternate(pattern, options));
+                AddButton(row, label + "  ›", 22f, y, 440f, 30f, () => CycleAlternate(pattern, options));
             else
             {
                 TMP_Text t = NewText(row, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);

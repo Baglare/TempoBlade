@@ -22,6 +22,8 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
     public RawImage Image { get; private set; }
     public string Status { get; private set; } = string.Empty;
     public bool HasModel => model != null;
+    /// <summary>UI-03C: acikken model boyuna gore cerceveler ve ayaklari alanin alt kenarina basar (kaide ustu karakter).</summary>
+    public bool FeetToBottom { get; set; }
     /// <summary>Testler icin: canli onizleme kaynaklarinin toplam sayisi (kamera + RenderTexture).</summary>
     public static int LiveResources { get; private set; }
 
@@ -204,8 +206,20 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
         float fitV = radius / Mathf.Sin(half);
         float fitH = radius / Mathf.Sin(Mathf.Atan(Mathf.Tan(half) * aspect));
         float dist = Mathf.Max(fitV, fitH) * 0.92f;
-        cam.transform.position = pivot.position + new Vector3(0f, radius * 0.08f, dist);
-        cam.transform.LookAt(pivot.position);
+        if (FeetToBottom)
+        {
+            // Duz bakis: boy alanin %88'ini doldurur, taban alt kenarin hemen ustunde (-0,96) kalir.
+            float tan = Mathf.Tan(half);
+            dist = Mathf.Max(b.extents.y / (0.88f * tan), b.extents.z + 0.1f);
+            float lift = -b.extents.y + 0.96f * dist * tan;
+            cam.transform.position = pivot.position + new Vector3(0f, lift, dist);
+            cam.transform.LookAt(pivot.position + new Vector3(0f, lift, 0f));
+        }
+        else
+        {
+            cam.transform.position = pivot.position + new Vector3(0f, radius * 0.08f, dist);
+            cam.transform.LookAt(pivot.position);
+        }
         cam.nearClipPlane = Mathf.Max(0.01f, dist - radius * 2f);
         cam.farClipPlane = dist + radius * 3f;
         foreach (var l in lights)

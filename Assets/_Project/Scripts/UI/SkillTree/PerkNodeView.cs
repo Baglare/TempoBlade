@@ -21,6 +21,9 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
     public Action<PerkNodeView, PointerEventData.InputButton> Clicked;
 
     private Image halo, bg, edge, badge, fav, plan, sealRing;
+    // UI-03C P21: Astra dugum sanati (yoksa null; prosedurel cerceve kalir)
+    private Image ownedOv, plannedOv, selectedOv, lockOv;
+    private bool art;
     private RawImage rune;
     private TMP_Text label, newTag;
     private GameObject newTagRoot;
@@ -51,8 +54,20 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
 
         halo = Layer("Halo", TempoUITheme.SoftGlow, sizePx * 2.1f, false);
         halo.color = new Color(1f, 1f, 1f, 0f);
-        bg = Layer("Bg", PerkGlyphFactory.Frame(def.kind, true), sizePx, true); // isaretci hedefi
-        edge = Layer("Edge", PerkGlyphFactory.Frame(def.kind, false), sizePx, false);
+        // UI-03C P21: notr tas dugum + renklenen durum katmanlari (160 px tuval = dugum boyu; node 180, selected 192).
+        art = UIScreenArt.Has("p21_node");
+        if (art)
+        {
+            bg = Layer("Bg", UIScreenArt.Get("p21_node"), sizePx * 180f / 160f, true); // isaretci hedefi
+            ownedOv = Layer("Owned", UIScreenArt.Get("p21_owned"), sizePx, false);
+            edge = Layer("Edge", UIScreenArt.Get("p21_available"), sizePx, false);
+            plannedOv = Layer("Planned", UIScreenArt.Get("p21_planned"), sizePx, false);
+        }
+        else
+        {
+            bg = Layer("Bg", PerkGlyphFactory.Frame(def.kind, true), sizePx, true); // isaretci hedefi
+            edge = Layer("Edge", PerkGlyphFactory.Frame(def.kind, false), sizePx, false);
+        }
 
         if (def.kind == PerkKind.Ustalik)
         {
@@ -69,15 +84,23 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
         rune = runeGo.AddComponent<RawImage>();
         rune.texture = PerkGlyphFactory.Rune(def.id);
         rune.raycastTarget = false;
+        if (art)
+        {
+            lockOv = Layer("Lock", UIScreenArt.Get("p21_locked"), sizePx * 0.62f, false);
+            selectedOv = Layer("Selected", UIScreenArt.Get("p21_selected"), sizePx * 192f / 160f, false);
+            lockOv.enabled = selectedOv.enabled = false;
+        }
 
         float b = Mathf.Max(18f, sizePx * 0.34f);
         badge = Layer("Badge", null, b, false);
         badge.rectTransform.anchoredPosition = new Vector2(sizePx * 0.38f, -sizePx * 0.38f);
-        fav = Layer("Fav", PerkGlyphFactory.BadgeSprite(PerkGlyphFactory.Badge.Star), b * 0.9f, false);
-        fav.rectTransform.anchoredPosition = new Vector2(-sizePx * 0.4f, sizePx * 0.38f);
-        fav.color = TempoUITheme.Hex(0xFACC15);
+        Sprite favArt = art ? UIScreenArt.Get("p21_favorite") : null;
+        fav = Layer("Fav", favArt != null ? favArt : PerkGlyphFactory.BadgeSprite(PerkGlyphFactory.Badge.Star), favArt != null ? sizePx * 72f / 160f : b * 0.9f, false);
+        // P21: favori sag ustte bagimsiz yildiz (renkli sanat; prosedurelde sari)
+        fav.rectTransform.anchoredPosition = favArt != null ? new Vector2(sizePx * 0.42f, sizePx * 0.42f) : new Vector2(-sizePx * 0.4f, sizePx * 0.38f);
+        fav.color = favArt != null ? Color.white : TempoUITheme.Hex(0xFACC15);
         plan = Layer("Plan", PerkGlyphFactory.BadgeSprite(PerkGlyphFactory.Badge.Pin), b * 0.9f, false);
-        plan.rectTransform.anchoredPosition = new Vector2(sizePx * 0.4f, sizePx * 0.38f);
+        plan.rectTransform.anchoredPosition = favArt != null ? new Vector2(-sizePx * 0.4f, sizePx * 0.38f) : new Vector2(sizePx * 0.4f, sizePx * 0.38f);
         plan.color = TempoUITheme.Cyan;
 
         // "YENI" etiketi: sari zemin, ustunde koyu yazi (yazi zeminin cocugu, boylece ustte cizilir)
@@ -193,11 +216,38 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
         }
         badge.sprite = PerkGlyphFactory.BadgeSprite(kind);
         badge.color = badgeColor;
+        if (art) ApplyArt(state, tree, planned);
         if (sealRing != null) sealRing.color = TempoUITheme.WithAlpha(edge.color, owned ? 1f : 0.7f * edge.color.a + 0.1f);
         fav.enabled = favourite;
         plan.enabled = planned;
         newTagRoot.SetActive(isNew && purchasable && !readOnly);
         label.color = owned ? TempoUITheme.TextBright : purchasable ? TempoUITheme.Text : TempoUITheme.TextDim;
+    }
+
+    /// <summary>
+    /// P21 sanat katmanlari: tas zemin durumla aydinlanir/kararir, alinmis ic isik ve erisim konturu agac renginde,
+    /// plan kesik cizgisi camgobegi; kilitte ic simge kilide doner. Rozet sekli (Apply) erisilebilirlik icin kalir.
+    /// </summary>
+    private void ApplyArt(SealNodeState state, Color tree, bool planned)
+    {
+        bool lockedish = state == SealNodeState.LockedBranch || state == SealNodeState.MissingPrerequisite;
+        bg.color = owned || purchasable ? Color.white
+            : state == SealNodeState.NotEnoughPoints ? new Color(0.78f, 0.78f, 0.82f, 1f)
+            : new Color(0.5f, 0.5f, 0.55f, 1f);
+        ownedOv.color = TempoUITheme.WithAlpha(tree, owned ? 0.9f : 0f);
+        edge.color = owned ? TempoUITheme.WithAlpha(tree, 0.8f)
+            : purchasable ? tree
+            : state == SealNodeState.NotEnoughPoints ? TempoUITheme.WithAlpha(tree, 0.35f)
+            : new Color(0f, 0f, 0f, 0f);
+        plannedOv.color = TempoUITheme.WithAlpha(TempoUITheme.Cyan, planned ? 0.95f : 0f);
+        lockOv.enabled = lockedish;
+        rune.enabled = !lockedish;
+    }
+
+    /// <summary>Secim pusulasi (P21 selected); prosedurel modda hale yeterlidir.</summary>
+    public void SetSelected(bool on)
+    {
+        if (selectedOv != null) selectedOv.enabled = on;
     }
 
     /// <summary>Arama/filtre soluklastirmasi (1 = tam).</summary>

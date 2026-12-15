@@ -101,6 +101,8 @@ public class SkillTreePanel : MonoBehaviour
     private TMP_Text dialogTitle, dialogBody;
     private Button dialogConfirm;
 
+    private RectTransform sealsBack, treeBack;
+
     private sealed class Chip
     {
         public Button button;
@@ -122,6 +124,8 @@ public class SkillTreePanel : MonoBehaviour
         public TMP_Text level, name, line1, line2, line3, newTag, specLabel;
         public Image tagPill;
         public RectTransform mini;
+        // UI-03C P20: fiziksel tas muhur (yoksa null; prosedurel parcalar kalir)
+        public Image stone, vein, wake, lockIcon;
     }
 
     private string TreeId { get { return SkillTreeIds.AllTrees[Mathf.Clamp(treeIndex, 0, 5)]; } }
@@ -467,6 +471,8 @@ public class SkillTreePanel : MonoBehaviour
         UpdateHeader();
         selectorPage.SetActive(page == Page.Selector);
         sealPage.SetActive(page == Page.Seal);
+        if (sealsBack != null) sealsBack.gameObject.SetActive(page == Page.Selector);
+        if (treeBack != null) treeBack.gameObject.SetActive(page != Page.Selector);
         if (page == Page.Selector) { RefreshSelector(); return; }
 
         EnsureView(treeIndex);
@@ -554,7 +560,7 @@ public class SkillTreePanel : MonoBehaviour
             md.tagPill.color = locked ? TempoUITheme.WithAlpha(TempoUITheme.TextDim, 0.5f) : TempoUITheme.WithAlpha(TempoUITheme.Hex(0xFACC15), 0.7f);
 
             string[] specs = SkillTreeIds.SpecsOf(tree);
-            for (int s = 0; s < 3; s++)
+            for (int s = 0; s < 3 && md.arcs[s] != null; s++)
             {
                 bool chosen = spec == specs[s];
                 SealFragmentPose p = SealLayout.FragmentPose(s, !chosen);
@@ -566,6 +572,15 @@ public class SkillTreePanel : MonoBehaviour
             // Odak: konseptteki altin kenar; kilitli muhur soluk kalir.
             md.frame.color = focus ? TempoUITheme.GoldBright : Color.clear;
             md.level.color = locked ? TempoUITheme.TextDim : TempoUITheme.TextBright;
+            if (md.stone != null)
+            {
+                Color tc = PerkGlyphFactory.TreeColor(tree);
+                // Damar: kilitli soluk, pasif 0.27, harcanabilir puan ya da yeni erisim varken guclu; odakta dis kenar.
+                md.vein.color = TempoUITheme.WithAlpha(tc, locked ? 0.08f : (points > 0 || fresh) ? 0.75f : 0.27f);
+                md.stone.color = locked ? new Color(0.55f, 0.55f, 0.6f, 1f) : Color.white;
+                if (md.wake != null) md.wake.color = TempoUITheme.WithAlpha(tc, focus && !locked ? 0.7f : 0f);
+                if (md.lockIcon != null) md.lockIcon.enabled = locked;
+            }
         }
         RefreshSynergyList();
     }
@@ -1392,6 +1407,9 @@ public class SkillTreePanel : MonoBehaviour
         Stretch((RectTransform)root.transform);
         var rootImg = root.AddComponent<Image>();
         rootImg.color = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.96f);
+        // UI-03C P25: muhur ve agac atmosferi (uzak plan + sis + kenar dekoru); sayfaya gore biri gorunur.
+        treeBack = UIScreenArt.Backdrop(root.transform, "tree", TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.35f));
+        sealsBack = UIScreenArt.Backdrop(root.transform, "seals", TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.35f));
 
         BuildHeader();
         BuildSelector();
@@ -1483,10 +1501,23 @@ public class SkillTreePanel : MonoBehaviour
             mini.anchoredPosition = new Vector2(150f, -6f);
             mini.localScale = Vector3.one * 1.32f;
             md.mini = mini;
+            // UI-03C P20: Astra'nin tas muhru varsa prosedurel parcalarin yerine o. Sanat kutusu 448 px; P12 (224,100) 155 px,
+            // seviye merkezde. Damar maskesi agac rengiyle boyanir (pasif 0.27), etkinlik dis kenari odakta acilir.
+            bool sealArt = UIScreenArt.Has("p20_" + tree + "_stone");
+            float k = SealArtPx / 448f;
+            if (sealArt)
+            {
+                mini.anchoredPosition = new Vector2(150f, 0f);
+                mini.localScale = Vector3.one;
+                md.wake = UIScreenArt.Layer(mini, "p20_wake", Vector2.one * SealArtPx, TempoUITheme.WithAlpha(c, 0f), "Wake");
+                md.stone = UIScreenArt.Layer(mini, "p20_" + tree + "_stone", Vector2.one * SealArtPx, Color.white, "Stone");
+                md.vein = UIScreenArt.Layer(mini, "p20_" + tree + "_vein", Vector2.one * SealArtPx, TempoUITheme.WithAlpha(c, 0.27f), "Vein");
+            }
             var halo = NewRect("Halo", mini).gameObject.AddComponent<Image>();
             halo.sprite = TempoUITheme.SoftGlow; halo.color = TempoUITheme.WithAlpha(c, 0.18f); halo.raycastTarget = false;
             halo.rectTransform.sizeDelta = new Vector2(MiniR * 3.4f, MiniR * 3.4f);
-            for (int s = 0; s < 3; s++)
+            if (sealArt) halo.color = TempoUITheme.WithAlpha(c, 0.10f);
+            for (int s = 0; s < 3 && !sealArt; s++)
             {
                 RectTransform a = NewRect("Arc" + s, mini);
                 var g = a.gameObject.AddComponent<SealArcGraphic>();
@@ -1502,6 +1533,7 @@ public class SkillTreePanel : MonoBehaviour
                 md.arcGraphics[s] = g;
             }
             var disc = NewRect("Core", mini).gameObject.AddComponent<Image>();
+            disc.enabled = !sealArt;
             disc.sprite = PerkGlyphFactory.Disc; disc.raycastTarget = false;
             disc.color = Color.Lerp(TempoUITheme.Hex(0x0B0B0D), c, 0.14f);
             disc.rectTransform.sizeDelta = new Vector2(MiniR * 1.05f, MiniR * 1.05f);
@@ -1512,11 +1544,22 @@ public class SkillTreePanel : MonoBehaviour
             em.color = p12 != null ? Color.white : TempoUITheme.WithAlpha(c, 0.35f); em.raycastTarget = false;
             em.rectTransform.sizeDelta = new Vector2(MiniR * 0.62f, MiniR * 0.62f);
             em.rectTransform.anchoredPosition = new Vector2(0f, MiniR * 0.94f);
-            md.level = NewText(mini, 34f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
+            if (sealArt)
+            {
+                em.rectTransform.sizeDelta = Vector2.one * 155f * k;
+                em.rectTransform.anchoredPosition = new Vector2(0f, (224f - 100f) * k);
+            }
+            md.level = NewText(mini, sealArt ? 46f : 34f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
             md.level.alignment = TextAlignmentOptions.Center;
             md.level.rectTransform.anchorMin = md.level.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             md.level.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            md.level.rectTransform.sizeDelta = new Vector2(100f, 44f);
+            md.level.rectTransform.sizeDelta = new Vector2(100f, 56f);
+            md.level.outlineWidth = 0.18f; md.level.outlineColor = new Color32(0, 0, 0, 200);
+            if (sealArt)
+            {
+                md.lockIcon = UIScreenArt.Layer(mini, "p21_locked", Vector2.one * 64f, Color.white, "Lock");
+                if (md.lockIcon != null) { md.lockIcon.rectTransform.anchoredPosition = new Vector2(0f, -(300f - 224f) * k); md.lockIcon.enabled = false; }
+            }
 
             // Sag yari: ad / ayirici / seviye + puan / ayirici / uzmanlasma etiketi + deger / rozet (konsept 01 hiyerarsisi).
             md.name = NewText(card, 34f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
@@ -1580,6 +1623,9 @@ public class SkillTreePanel : MonoBehaviour
         hr.pivot = new Vector2(0.5f, 0f);
         hr.offsetMin = new Vector2(40f, 24f); hr.offsetMax = new Vector2(-40f, 50f);
     }
+
+    /// <summary>UI-03C P20 tas muhur sanat kutusunun karttaki boyu (px).</summary>
+    private const float SealArtPx = 300f;
 
     private static string Cap(string key) => "<mark=#FFFFFF1A padding=\"6,6,2,2\"><color=#F5F5F5>" + key + "</color></mark>";
 

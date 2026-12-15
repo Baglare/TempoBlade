@@ -32,13 +32,43 @@ public static class AtelierKit
 
     // ---------------------------------------------------------------- yordamsal sekiller
 
-    private static Sprite circle, ring;
+    private static Sprite circle, ring, coin;
 
     /// <summary>Kenari yumusak dolu daire (64 px).</summary>
     public static Sprite Circle => circle != null ? circle : (circle = MakeDisc(64, 0f));
 
     /// <summary>Halka (64 px, kalinlik yaricapin ~%22'si); Filled/Radial360 ile ilerleme cizer.</summary>
     public static Sprite Ring => ring != null ? ring : (ring = MakeDisc(64, 0.78f));
+
+    /// <summary>
+    /// UI-03C altin simgesi (96 px, yordamsal): koyu altin kenar, parlak yuz, ic halka ve ust-sol isik. Fontlarda altin
+    /// gliphi yok ("◆" Cinzel/Liberation'da kare cikiyordu); kese ve bedel satirlari bu gorseli kullanir. Nihai P23
+    /// para gorseli gelince yalniz bu ozellik degisir.
+    /// </summary>
+    public static Sprite Coin => coin != null ? coin : (coin = MakeCoin(96));
+
+    private static Sprite MakeCoin(int size)
+    {
+        Texture2D t = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "AtelierCoin", wrapMode = TextureWrapMode.Clamp };
+        float r = size * 0.5f;
+        Color rim = GoldDark, face = Gold, light = TempoUITheme.Hex(0xFFE3A0), groove = TempoUITheme.Hex(0xB8892E);
+        Color32[] px = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = x + 0.5f - r, dy = y + 0.5f - r, d = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Clamp01(r - d);
+                Color c = d > r * 0.86f ? rim : face;
+                if (d > r * 0.62f && d < r * 0.70f) c = groove;                       // ic halka
+                float lit = Mathf.Clamp01((-dx + dy) / (r * 1.4f));                    // ust-sol isik
+                if (d <= r * 0.86f) c = Color.Lerp(c, light, lit * 0.45f);
+                c.a = a;
+                px[y * size + x] = c;
+            }
+        t.SetPixels32(px);
+        t.Apply(false, true);
+        return Sprite.Create(t, new UnityEngine.Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+    }
 
     private static Sprite MakeDisc(int size, float inner01)
     {
@@ -206,6 +236,16 @@ public static class AtelierKit
     /// SceneListDetail: sahne | liste | ayrinti (Dukkan, Envanter). ListSceneDetail: liste | sahne | ayrinti (Demirci).
     /// Sahne sutunu cizim sahnesini (AtelierStage) tasir; liste ve ayrinti sutunlari bagimsiz kayar.
     /// </summary>
+    /// <summary>UI-03C P25: kabugun icine ekran atmosferi (uzak plan, sis, kenar dekoru); cerceve ustte kalir.</summary>
+    public static void Atmosphere(AtelierShell shell, string screen)
+    {
+        RectTransform back = UIScreenArt.Backdrop(shell.Shell, screen, TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.3f));
+        if (back == null) return;
+        back.SetAsFirstSibling();
+        Transform frame = shell.Shell.Find("Frame");
+        if (frame != null) frame.SetSiblingIndex(1); // sutun kutulari (koyu panel) metin kontrastini korur
+    }
+
     public static AtelierShell BuildShell(Transform host, Canvas canvas, string title, UnityAction onClose, Vector2 stageSize, AtelierColumns columns)
     {
         var shellOut = new AtelierShell();
@@ -236,11 +276,27 @@ public static class AtelierKit
         shellOut.Title = titleText;
         ModalUIRuntimeUtility.CreateCloseButton(header, onClose);
 
-        // Kese: konseptlerde sag ustte altin; ekran Gold metnini yazar.
-        TextMeshProUGUI gold = TempoCanvasFactory.Text(header, string.Empty, TempoUITheme.FontRole.Title, 24f, Gold, TextAlignmentOptions.MidlineRight, "Purse");
-        TempoCanvasFactory.Anchor(gold.rectTransform, new Vector2(1f, 0.5f), new Vector2(-64f, 0f), new Vector2(320f, 40f));
-        gold.rectTransform.pivot = new Vector2(1f, 0.5f);
-        gold.rectTransform.anchoredPosition = new Vector2(-64f, 0f);
+        // Kese: konseptlerde sag ustte altin simgesi + bakiye; ekran Gold metnini yazar. UI-03C: simge metne yapisik
+        // (yatay dizi saga yasli), "◆" glifi yerine gercek altin gorseli.
+        RectTransform purse = new GameObject("Purse", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter)).GetComponent<RectTransform>();
+        purse.SetParent(header, false);
+        purse.anchorMin = purse.anchorMax = purse.pivot = new Vector2(1f, 0.5f);
+        purse.anchoredPosition = new Vector2(-64f, 0f);
+        purse.sizeDelta = new Vector2(0f, 40f);
+        purse.GetComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        HorizontalLayoutGroup ph = purse.GetComponent<HorizontalLayoutGroup>();
+        ph.spacing = 10f; ph.childAlignment = TextAnchor.MiddleRight;
+        ph.childControlWidth = ph.childControlHeight = true;
+        ph.childForceExpandWidth = ph.childForceExpandHeight = false;
+        // UI-03C P23: Astra'nin altin yigini (216×140) kesede; yoksa prosedurel sikke.
+        Sprite pile = UIScreenArt.Get("p23_gold");
+        Image coinImg = TempoCanvasFactory.Image(purse, "Coin", pile != null ? pile : Coin, Color.white);
+        coinImg.preserveAspect = true; coinImg.raycastTarget = false;
+        LayoutElement ce = coinImg.gameObject.AddComponent<LayoutElement>();
+        ce.minHeight = ce.preferredHeight = pile != null ? 36f : 30f;
+        ce.minWidth = ce.preferredWidth = pile != null ? 56f : 30f;
+        TextMeshProUGUI gold = TempoCanvasFactory.Text(purse, string.Empty, TempoUITheme.FontRole.Title, 26f, Gold, TextAlignmentOptions.MidlineRight, "PurseValue");
+        gold.textWrappingMode = TextWrappingModes.NoWrap;
         shellOut.Gold = gold;
 
         // Sekme yuvasi: ortada; ekran TabGroup'u buraya takar.
@@ -311,8 +367,11 @@ public static class AtelierKit
         return tabs;
     }
 
-    /// <summary>Kese metni: "◆ 12.480 altın".</summary>
-    public static string Purse(int gold) => "◆ " + gold.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + " altın";
+    /// <summary>Kese metni: "12.480" (altin simgesi solunda ayri gorsel).</summary>
+    public static string Purse(int gold) => Amount(gold);
+
+    /// <summary>Turkce binlik ayiricili tutar: 12.480 (negatifte -1.240).</summary>
+    public static string Amount(int gold) => gold.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"));
 
     // ---------------------------------------------------------------- yan sutun kutulari
 
@@ -522,13 +581,31 @@ public static class AtelierKit
     public static Button Act(RectTransform parent, string label, UnityAction onClick, out TextMeshProUGUI text)
     {
         // UI-03: kit birincil dugmesi (durumlar TempoSelectableVisual'dan; devre disi gercekten soluk).
-        Button b = TempoWidgets.Button(parent, label, ButtonKind.Primary, () => onClick?.Invoke(), 320f, 52f);
+        // UI-03C: baskin CTA: daha yuksek, Cinzel ve buyuk etiket; parlama eklenmez (normal durumda neon artmaz).
+        Button b = TempoWidgets.Button(parent, label, ButtonKind.Primary, () => onClick?.Invoke(), 320f, ActHeight);
         b.gameObject.name = "Act";
-        b.gameObject.AddComponent<LayoutElement>().minHeight = 52f;
+        LayoutElement le = b.gameObject.AddComponent<LayoutElement>();
+        le.minHeight = le.preferredHeight = ActHeight;
         text = b.GetComponent<TempoSelectableVisual>().Label;
         text.font = TempoUITheme.GetFont(TempoUITheme.FontRole.Title);
+        text.fontSize = 21f;
+        text.characterSpacing = 2f;
         return b;
     }
+
+    /// <summary>Ikincil dugme (siralama gibi yardimci eylemler): birincilden alcak ve sade; CTA ile yarismaz.</summary>
+    public static Button SecondaryAct(RectTransform parent, string label, UnityAction onClick, out TextMeshProUGUI text)
+    {
+        Button b = TempoWidgets.Button(parent, label, ButtonKind.Secondary, () => onClick?.Invoke(), 320f, 40f);
+        b.gameObject.name = "SecondaryAct";
+        LayoutElement le = b.gameObject.AddComponent<LayoutElement>();
+        le.minHeight = le.preferredHeight = 40f;
+        text = b.GetComponent<TempoSelectableVisual>().Label;
+        text.fontSize = 15f;
+        return b;
+    }
+
+    public const float ActHeight = 62f;
 
     /// <summary>[-] deger [+] adimlayici; solunda ad.</summary>
     public static void Stepper(RectTransform parent, string label, UnityAction minus, UnityAction plus,

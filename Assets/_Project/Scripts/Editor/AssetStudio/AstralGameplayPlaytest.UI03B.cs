@@ -12,11 +12,11 @@ using Object = UnityEngine.Object;
 /// </summary>
 public static partial class AstralGameplayPlaytest
 {
-    private const string UiShots = "Docs/AssetStudio/onizleme/unity/ui03b";
+    private const string UiShots = "Docs/AssetStudio/onizleme/unity/ui03c"; // UI-03C: ayni senaryo, P20–P25 sanatiyla
 
     private static IEnumerator UI03BScenario()
     {
-        report["schema"] = "tb.ui03b/1";
+        report["schema"] = "tb.ui03c/1";
         yield return Until(() => Player() != null && SaveManager.Instance != null, 60);
         SceneManager.LoadScene("Hub");
         yield return Until(() => HubManager.Instance != null && SceneManager.GetActiveScene().name == "Hub", 30);
@@ -96,6 +96,18 @@ public static partial class AstralGameplayPlaytest
             }
             yield return UiPanel(s, inv[t]);
         }
+        // UI-03C dusuk butce: kese 40 altina iner (yalniz test oturumu); terazi egilir, islem dugmeleri kapanir.
+        UIAcceptanceKit.CloseAll();
+        yield return Seconds(0.2);
+        int purse = ProgressionResourceWalletService.GetPersistentAmount(ProgressionResourceType.Gold);
+        Check("ui:dusukButce", DevProgress.AddPersistent(ProgressionResourceType.Gold, 40 - purse, out string low), low);
+        var lowShop = UIAcceptanceKit.OpenShop(1);
+        yield return Seconds(0.6);
+        Check("ui:teraziEgik", lowShop != null && Mathf.Abs(lowShop.TiltTarget) > 0.5f, lowShop != null ? lowShop.TiltTarget.ToString("F1") : "yok");
+        yield return UiPanel(lowShop, "18_dusuk_butce_dukkan");
+        var lowSmith = UIAcceptanceKit.OpenSmith(0);
+        yield return Seconds(0.6);
+        yield return UiPanel(lowSmith, "19_dusuk_butce_demirci");
         UIAcceptanceKit.CloseAll();
         yield return Seconds(0.3);
         Check("ui:kaynaklarBirakildi", UIModelPreview.LiveResources == 0, "acik " + UIModelPreview.LiveResources + " (once " + liveBefore + ")");
@@ -108,13 +120,15 @@ public static partial class AstralGameplayPlaytest
         // Kademe gecis efekti (TempoTransitionFX) karede kalmasin: tempo once, cekim gecis sondukten sonra.
         if (TempoManager.Instance != null) TempoManager.Instance.SetTempoImmediate(62f, true);
         yield return Seconds(3.0);
+        Check("ui:p19Varsayilan", TempoMeterV2Layer.P19Notch); // UI-03C: yeni metal centik varsayilan
         yield return UiComposite("14_hud_normal");
+        TempoMeterV2Layer.SetP19Notch(false);
+        yield return Seconds(0.2);
         yield return UiComposite("15_p19_eski");
-        UIAcceptanceKit.ToggleP19Notch();
+        TempoMeterV2Layer.SetP19Notch(true);
         yield return Seconds(0.2);
         Check("ui:p19Yeni", TempoMeterV2Layer.P19Notch);
         yield return UiComposite("16_p19_yeni");
-        UIAcceptanceKit.ToggleP19Notch();
         yield return StartRoom("Route/Room_Boss_Heroine.asset", null);
         yield return ReachBoss();
         Check("ui:boss", LivingBoss() != null, LivingBoss() == null ? BossDiag() : "");

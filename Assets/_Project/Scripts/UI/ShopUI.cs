@@ -14,6 +14,10 @@ public class ShopUI : MonoBehaviour
     private const string ModalId = "shop";
     private static readonly Vector2 StageSize = new Vector2(640f, 380f);
     private const float LeftPanX = 150f, RightPanX = 490f, PivotX = 320f, PivotY = 66f;
+    // UI-03C P23: Astra terazisi 960×808 yerel tuvalde; kol erisimi 283 px = bizim 170 birim → olcek 0,6.
+    private const float ArtScale = 170f / 283f;
+    private static bool ScaleArt => UIScreenArt.Has("p23_post") && UIScreenArt.Has("p23_pan");
+    private GameObject shelf;
 
     private Canvas cachedCanvas;
     private bool layoutBuilt;
@@ -40,7 +44,8 @@ public class ShopUI : MonoBehaviour
     private Image showIcon;
     private TextMeshProUGUI showName, showSub, detailTitle, detailSub;
     private WeaponIdentityBox identityBox;
-    private TextMeshProUGUI goldText, messageText, quantityText, dealText;
+    private TextMeshProUGUI messageText, quantityText, dealText;
+    private AtelierBalance balance;
     private GameObject quantityRow;
     private Button quantityMinus, quantityPlus, dealButton;
 
@@ -180,7 +185,7 @@ public class ShopUI : MonoBehaviour
             // UI-03: sonuc yalniz gercek islemden; basari altin, red kizil.
             lastMessage = bought > 0
                 ? "<color=" + AtelierKit.Hex(AtelierKit.Good) + ">✓ " + name + (bought > 1 ? " ×" + bought : string.Empty)
-                  + (offer.kind == ShopOfferKind.Weapon ? " silah rafına asıldı." : " heybene girdi.") + "</color>  Kesende " + Gold + " altın."
+                  + (offer.kind == ShopOfferKind.Weapon ? " silah rafına asıldı." : " heybene girdi.") + "</color>  Kesende " + AtelierKit.Amount(Gold) + " altın."
                 : "<color=" + AtelierKit.Hex(AtelierKit.Crimson) + ">" + message + "</color>";
             TempoFrame dealFrame = bought > 0 && dealButton != null ? dealButton.GetComponent<TempoFrame>() : null;
             if (dealFrame != null) UIFractureDirector.Play(dealFrame, FractureLevel.Interaction);
@@ -233,7 +238,6 @@ public class ShopUI : MonoBehaviour
         RebuildBag();
         stockBox.gameObject.SetActive(shopTab != 2);
         bagBox.gameObject.SetActive(shopTab == 2);
-        goldText.text = gold + " altın";
         shell.Gold.text = AtelierKit.Purse(gold);
         RefreshShowcase(offer, sell);
 
@@ -253,27 +257,28 @@ public class ShopUI : MonoBehaviour
             }
             else if (shortBy > 0)
             {
-                label = shortBy + " altın eksik";
-                info = "<color=" + AtelierKit.Hex(AtelierKit.Crimson) + ">Kesende " + gold + " altın var; terazi denk gelmiyor.</color>";
+                label = AtelierKit.Amount(shortBy) + " altın eksik";
+                info = "<color=" + AtelierKit.Hex(AtelierKit.Crimson) + ">Terazi denk gelmiyor: bedel " + AtelierKit.Amount(cost) + ", kesende " + AtelierKit.Amount(gold) + ".</color>";
             }
             else
             {
-                label = "Al  (−" + cost + ")";
+                label = "Satın al  ·  " + AtelierKit.Amount(cost);
                 can = true;
-                info = "<color=" + AtelierKit.Hex(AtelierKit.Dim) + ">Terazi denk: " + cost + " altın karşılığı " + OfferName(offer) + ".</color>\n"
-                     + "Alımdan sonra kesende: <color=" + AtelierKit.Hex(AtelierKit.Gold) + ">" + (gold - cost) + " altın</color>";
+                info = "<color=" + AtelierKit.Hex(AtelierKit.Dim) + ">Terazi denk: " + AtelierKit.Amount(cost) + " altın karşılığı " + OfferName(offer) + ".</color>";
             }
         }
         else if (sell != null)
         {
             gain = sell.unitPrice * quantity;
-            label = "Sat  (+" + gain + ")";
+            label = "Sat  ·  +" + AtelierKit.Amount(gain);
             can = true;
-            info = "<color=" + AtelierKit.Hex(AtelierKit.Dim) + ">Tüccar " + gain + " altın koydu; terazi denk.</color>\n"
-                 + "Satıştan sonra kesende: <color=" + AtelierKit.Hex(AtelierKit.Gold) + ">" + (gold + gain) + " altın</color>";
+            info = "<color=" + AtelierKit.Hex(AtelierKit.Dim) + ">Tüccar " + AtelierKit.Amount(gain) + " altın koydu; terazi denk.</color>";
         }
 
         messageText.text = string.IsNullOrEmpty(lastMessage) ? info : lastMessage;
+        // UI-03C: islemden sonra kalacak bakiye ayri ve buyuk; dusuk butcede eksi (kizil), secim yokken yalniz kese.
+        balance.Set(gold, offer != null && !offer.SoldOut ? gold - cost : sell != null ? gold + gain : gold,
+            offer != null && !offer.SoldOut ? "Alımdan sonra" : sell != null ? "Satıştan sonra" : "Bir mal seç");
         dealText.text = label;
         dealButton.interactable = can;
         int max = MaxQuantity();
@@ -282,7 +287,8 @@ public class ShopUI : MonoBehaviour
         quantityMinus.interactable = quantity > 1;
         quantityPlus.interactable = quantity < max;
 
-        tiltTarget = offer != null && shortBy > 0 && !offer.SoldOut ? Mathf.Min(14f, 4f + 10f * shortBy / Mathf.Max(1f, cost)) : 0f;
+        // UI-03C P23: sanat ±8° icin dogrulandi; prosedurel terazi 14°'ye kadar egilir.
+        tiltTarget = offer != null && shortBy > 0 && !offer.SoldOut ? Mathf.Min(ScaleArt ? 8f : 14f, 4f + 10f * shortBy / Mathf.Max(1f, cost)) : 0f;
         DrawLoads(offer, sell, gold, cost, shortBy, gain);
         RefreshIdentity(offer);
         RefreshCrackedMirror();
@@ -297,10 +303,10 @@ public class ShopUI : MonoBehaviour
         PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
         WeaponSO held = combat != null ? combat.currentWeapon : null;
         WeaponSO weapon = offer != null && offer.kind == ShopOfferKind.Weapon ? ShopDayService.FindWeapon(offer.weaponName) : null;
-        // UI-03B: secili (aday, mor) ve kusanilmis (camgobegi) ayri adla; malzeme sekmesinde kutu gizli.
+        // UI-03B: secili ve kusanilmis ayri adla; malzeme sekmesinde kutu gizli. UI-03C: secim altin, kusanilmis camgobegi (konsept).
         if (shopTab != 1) { identityBox.Hide(); return; }
         if (weapon != null)
-            identityBox.ShowCompare(weapon, "seçili: " + weapon.DisplayName, AtelierKit.VioletSoft,
+            identityBox.ShowCompare(weapon, "seçili: " + weapon.DisplayName, AtelierKit.Gold,
                 held, held != null ? "kuşanılmış: " + held.DisplayName : null, AtelierKit.Cyan, false);
         else if (held != null)
             identityBox.ShowCompare(held, "kuşanılmış: " + held.DisplayName, AtelierKit.Cyan, null, null, default, false);
@@ -353,7 +359,7 @@ public class ShopUI : MonoBehaviour
             {
                 WeaponSO w = ShopDayService.FindWeapon(o.weaponName);
                 if (w != null && w == EquippedWeapon()) AtelierKit.Badge(chip, "Kuşanılmış", AtelierKit.Cyan);
-                else if (slot == pickSlot) AtelierKit.Badge(chip, "Seçili", AtelierKit.VioletSoft);
+                else if (slot == pickSlot) AtelierKit.Badge(chip, "Seçili", AtelierKit.Gold);
                 else if (o.SoldOut) AtelierKit.Badge(chip, "Sende", AtelierKit.Dim);
             }
             else if (slot == pickSlot) AtelierKit.Badge(chip, "Seçili", AtelierKit.Gold);
@@ -378,6 +384,7 @@ public class ShopUI : MonoBehaviour
         bool weaponTab = shopTab == 1;
         WeaponSO shown = weapon != null ? weapon : weaponTab ? EquippedWeapon() : null;
         weaponPreview.gameObject.SetActive(shown != null);
+        weaponPreview.SetRim(weapon != null ? TempoUITheme.GoldBright : TempoUITheme.Cyan); // secili aday altin, kusanilmis camgobegi
         if (shown != null) weaponPreview.Show(UIPreviewSources.Weapon(shown));
 
         string title, sub;
@@ -406,6 +413,7 @@ public class ShopUI : MonoBehaviour
             sub = weaponTab ? (shown != null ? "kuşanılmış · rafta bir silaha dokun" : "rafta bir silaha dokun") : "listeden bir mal seç";
         }
         showIcon.gameObject.SetActive(icon != null && shown == null);
+        if (shelf != null) shelf.SetActive(icon != null && shown == null);
         if (icon != null) showIcon.sprite = icon;
         showName.text = title;
         showSub.text = sub;
@@ -461,6 +469,16 @@ public class ShopUI : MonoBehaviour
     /// <summary>Kefedeki altin yiginlari; kefe dugumune gore (0,0) asili nokta, tas 144 birim asagida.</summary>
     private static void Coins(RectTransform pan, int amount)
     {
+        Sprite pile = UIScreenArt.Get("p23_gold");
+        if (pile != null)
+        {
+            // P23 altin sunumu: miktar arttikca yigin buyur (gercek fiyat/kazanc).
+            float w = Mathf.Lerp(70f, 120f, Mathf.Clamp01(amount / 600f));
+            Image g = UIScreenArt.LayerByWidth(pan, "p23_gold", w, Color.white, "GoldPile");
+            g.rectTransform.anchoredPosition = new Vector2(0f, -128f);
+            AtelierKit.Label(pan, 0f, 92f, AtelierKit.Amount(amount) + " altın", 18f, AtelierKit.Gold, 0, true);
+            return;
+        }
         int stacks = Mathf.Clamp(Mathf.CeilToInt(amount / 120f), 1, 5);
         int per = Mathf.Clamp(Mathf.CeilToInt(amount / 40f / stacks), 1, 9);
         for (int s = 0; s < stacks; s++)
@@ -508,10 +526,29 @@ public class ShopUI : MonoBehaviour
         var vitrin = TempoCanvasFactory.Rect("Vitrin", shell.Scene);
         vitrin.anchorMin = new Vector2(0f, 0.46f); vitrin.anchorMax = Vector2.one;
         vitrin.offsetMin = new Vector2(16f, 0f); vitrin.offsetMax = new Vector2(-16f, -16f);
+        AtelierKit.Atmosphere(shell, "shop");
+        // UI-03C P23: vitrin kaidesi, raf ve tas mumluk (ayri parcalar; vitrin icerigi oyun katmaninda).
+        shelf = UIScreenArt.LayerByWidth(vitrin, "p23_shelf", 420f, Color.white, "Shelf")?.gameObject;
+        if (shelf != null) ((RectTransform)shelf.transform).anchoredPosition = new Vector2(0f, 10f);
+        Image plinthArt = UIScreenArt.LayerByWidth(vitrin, "p23_plinth", 360f, Color.white, "Plinth");
+        if (plinthArt != null)
+        {
+            var pr = plinthArt.rectTransform;
+            pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0f);
+            pr.pivot = new Vector2(0.5f, 0f);
+            pr.anchoredPosition = new Vector2(0f, 40f);
+        }
+        Image candles = UIScreenArt.LayerByWidth(shell.Scene, "p23_candles", 130f, Color.white, "Candles");
+        if (candles != null)
+        {
+            var cr = candles.rectTransform;
+            cr.anchorMin = cr.anchorMax = cr.pivot = Vector2.zero;
+            cr.anchoredPosition = new Vector2(6f, 6f);
+        }
         weaponPreview = UIModelPreview.Create(vitrin, "WeaponPreview");
         TempoCanvasFactory.Stretch((RectTransform)weaponPreview.transform);
         ((RectTransform)weaponPreview.transform).offsetMin = new Vector2(0f, 64f);
-        weaponPreview.SetRim(TempoUITheme.VioletSoft);
+        weaponPreview.SetRim(TempoUITheme.Cyan);
         showIcon = TempoCanvasFactory.Image(vitrin, "ShowIcon", null, Color.white);
         showIcon.preserveAspect = true;
         TempoCanvasFactory.Anchor(showIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(220f, 220f));
@@ -520,17 +557,39 @@ public class ShopUI : MonoBehaviour
         showSub = TempoCanvasFactory.Text(vitrin, string.Empty, TempoUITheme.FontRole.Text, 16f, AtelierKit.Dim, TextAlignmentOptions.Top, "ShowSub");
         TempoCanvasFactory.Anchor(showSub.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 0f), new Vector2(520f, 32f));
 
-        // Direk, taban, mil
-        AtelierKit.Rect(origin, 300f, 338f, 40f, 14f, AtelierKit.Shadow, "Base");
-        AtelierKit.Rect(origin, PivotX - 4f, 70f, 8f, 270f, AtelierKit.Shadow, "Pillar");
-        beam = AtelierKit.Node(origin, "Beam", PivotX, PivotY);
-        AtelierKit.Rect(beam, -212f, -4f, 424f, 8f, TempoUITheme.Hex(0x3B3648), "Bar");
-        needle = AtelierKit.Rect(beam, -2f, -48f, 4f, 44f, AtelierKit.Good, "Needle");
-        AtelierKit.Ellipse(origin, PivotX, PivotY, 9f, 9f, AtelierKit.VioletSoft, "Pivot");
-        leftPan = Pan(beam, LeftPanX - PivotX, "Kesen");
-        rightPan = Pan(beam, RightPanX - PivotX, "Tezgâh");
+        bool art = ScaleArt;
+        if (art)
+        {
+            // P23: sabit direk ve mil ayni eksende; iki kol kirisle doner, kefeler dunya acisinda dik kalir (Update).
+            ArtPart(origin, "p23_post", new Vector2(PivotX, PivotY));
+            beam = AtelierKit.Node(origin, "Beam", PivotX, PivotY);
+            ArtPart(beam, "p23_arm_left", Vector2.zero);
+            ArtPart(beam, "p23_arm_right", Vector2.zero);
+            needle = AtelierKit.Rect(beam, -2f, -48f, 4f, 44f, AtelierKit.Good, "Needle");
+            needle.enabled = false; // denge P23'te kollarin acisiyla okunur
+        }
+        else
+        {
+            // Direk, taban, mil
+            AtelierKit.Rect(origin, 300f, 338f, 40f, 14f, AtelierKit.Shadow, "Base");
+            AtelierKit.Rect(origin, PivotX - 4f, 70f, 8f, 270f, AtelierKit.Shadow, "Pillar");
+            beam = AtelierKit.Node(origin, "Beam", PivotX, PivotY);
+            AtelierKit.Rect(beam, -212f, -4f, 424f, 8f, TempoUITheme.Hex(0x3B3648), "Bar");
+            needle = AtelierKit.Rect(beam, -2f, -48f, 4f, 44f, AtelierKit.Good, "Needle");
+            AtelierKit.Ellipse(origin, PivotX, PivotY, 9f, 9f, AtelierKit.VioletSoft, "Pivot");
+        }
+        leftPan = Pan(beam, LeftPanX - PivotX, "Kesen", art);
+        rightPan = Pan(beam, RightPanX - PivotX, "Tezgâh", art);
         leftLoad = AtelierKit.Node(leftPan, "Load", 0f, 0f);
         rightLoad = AtelierKit.Node(rightPan, "Load", 0f, 0f);
+        if (art)
+        {
+            // Kol ucu kancasi (45,107)/(299,107): mil hizasindan 33 px asagi; icerik askidan 279 px asagi (bizde 140 birimde cizilir).
+            leftPan.anchoredPosition += new Vector2(0f, -33f * ArtScale);
+            rightPan.anchoredPosition += new Vector2(0f, -33f * ArtScale);
+            leftLoad.anchoredPosition = rightLoad.anchoredPosition = new Vector2(0f, -(279f * ArtScale - 140f));
+            ArtPart(origin, "p23_pivot", new Vector2(PivotX, PivotY)); // en ondeki mil basi
+        }
         marks = AtelierKit.Node(origin, "Marks", 0f, 0f);
 
         // Yan sutun: islem kutusu en ustte (liste uzayinca dugme asagida kaybolmasin)
@@ -541,10 +600,9 @@ public class ShopUI : MonoBehaviour
         identityBox = WeaponIdentityBox.Create(aside);
         stockBox = AtelierKit.Box(shell.List, null, out _);
         bagBox = AtelierKit.Box(shell.List, null, out _);
-        AtelierKit.Pair(deal, "Kesen", string.Empty, out _, out goldText);
-        goldText.color = AtelierKit.Gold;
         AtelierKit.Stepper(deal, "Adet", () => ChangeQuantity(-1), () => ChangeQuantity(1), out quantityText, out quantityMinus, out quantityPlus, out quantityRow);
         messageText = AtelierKit.Text(deal, string.Empty, 15f, AtelierKit.Fore);
+        balance = AtelierBalance.Create(deal);
         dealButton = AtelierKit.Act(deal, "Bir şey seç", Deal, out dealText);
 
         RectTransform mirror = AtelierKit.Box(aside, "Çatlak Ayna", out _);
@@ -556,9 +614,31 @@ public class ShopUI : MonoBehaviour
     }
 
     /// <summary>Kefe: iki zincir, tas ve adi. Dugumun (0,0) noktasi kirisin ucu; kefe kirisle birlikte doner, Update dik tutar.</summary>
-    private static RectTransform Pan(RectTransform beamNode, float x, string label)
+    /// <summary>P23 parcasi: kaynak pivotuyla (Entegrasyon.json) verilen stage noktasina, 0,6 olcekte.</summary>
+    private static Image ArtPart(RectTransform parent, string key, Vector2 stagePos)
+    {
+        Sprite sp = UIScreenArt.Get(key);
+        if (sp == null) return null;
+        Image img = UIScreenArt.Layer(parent, key, sp.rect.size * ArtScale, Color.white);
+        var rt = img.rectTransform;
+        rt.pivot = key == "p23_post" ? new Vector2(0.5f, 0.8909f) : key == "p23_arm_left" ? new Vector2(0.9535f, 0.5f)
+            : key == "p23_arm_right" ? new Vector2(0.0465f, 0.5f) : key == "p23_pan" ? new Vector2(0.4967f, 0.9444f)
+            : key == "p23_pivot" ? new Vector2(76f / 152f, 1f - 88f / 176f) : new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = new Vector2(stagePos.x, -stagePos.y);
+        return img;
+    }
+
+    private static RectTransform Pan(RectTransform beamNode, float x, string label, bool art)
     {
         RectTransform pan = AtelierKit.Node(beamNode, label + "Pan", x, 0f);
+        if (art)
+        {
+            ArtPart(pan, "p23_pan", Vector2.zero);
+            Image glint = UIScreenArt.LayerByWidth(pan, "p23_pan_glint", 256f * ArtScale, TempoUITheme.WithAlpha(TempoUITheme.GoldBright, 0.35f), "Glint");
+            if (glint != null) glint.rectTransform.anchoredPosition = new Vector2(0f, -315f * ArtScale);
+            AtelierKit.Label(pan, 0f, 300f * ArtScale + 30f, label, 14f, AtelierKit.Dim);
+            return pan;
+        }
         Color chain = TempoUITheme.Hex(0x4A4558);
         AtelierKit.Line(pan, 0f, 0f, -72f, 146f, 1.5f, chain, "Chain");
         AtelierKit.Line(pan, 0f, 0f, 72f, 146f, 1.5f, chain, "Chain");

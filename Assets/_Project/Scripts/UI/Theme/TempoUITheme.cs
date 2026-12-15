@@ -99,7 +99,11 @@ public static class TempoUITheme
     public static TMP_FontAsset GetFontByFile(string file)
     {
         if (string.IsNullOrEmpty(file)) return null;
-        if (byFile.TryGetValue(file, out var cached) && cached != null) return cached;
+        if (byFile.TryGetValue(file, out var cached) && cached != null)
+        {
+            if (file == TitleFontName) AddGlyphFallback(cached); // Play'ler arasi (alan yeniden yuklenmeden) yedek geri donmus olabilir
+            return cached;
+        }
 
         TMP_FontAsset asset = Resources.Load<TMP_FontAsset>("Fonts/SDF/" + file + " SDF");
         if (asset == null)
@@ -126,7 +130,29 @@ public static class TempoUITheme
             asset.fallbackFontAssetTable = new List<TMP_FontAsset> { TMP_Settings.defaultFontAsset };
 
         byFile[file] = asset;
+        if (file == TitleFontName) AddGlyphFallback(asset);
         return asset;
+    }
+
+    /// <summary>
+    /// UI-03C TMP glif onarimi: statik Cinzel atlasi yalniz harf/rakam tasir; Liberation da "◆ ✓ ▶ ◀" gibi isaretleri tasimaz
+    /// ve bunlar Cinzel basliklarinda kare cikiyordu. Cinzel'in yedek zincirinin basina dinamik Inter atlasi eklenir
+    /// (Inter bu isaretlerin hepsini tasir). Statik varlik diskte degismez: liste calisma aninda genisletilir ve
+    /// cikista (editorde Play sonu) eski haline doner; boylece varlik dosyasina gecici bir baglanti yazilmaz.
+    /// </summary>
+    private static void AddGlyphFallback(TMP_FontAsset title)
+    {
+        if (title == null) return;
+        TMP_FontAsset inter = GetFontByFile(FontFile(FontRole.Text));
+        if (inter == null || inter == title) return;
+        var table = title.fallbackFontAssetTable ?? new List<TMP_FontAsset>();
+        if (table.Contains(inter)) return;
+        table.RemoveAll(f => f == null); // onceki Play'den kalan yok edilmis dinamik atlas
+        var original = new List<TMP_FontAsset>(table);
+        var widened = new List<TMP_FontAsset>(table.Count + 1) { inter };
+        widened.AddRange(table);
+        title.fallbackFontAssetTable = widened;
+        Application.quitting += () => { if (title != null) title.fallbackFontAssetTable = original; };
     }
 
     /// <summary>Metne rolunun fontunu, rengini ve aralik ayarlarini uygular.</summary>

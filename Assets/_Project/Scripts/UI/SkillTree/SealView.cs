@@ -61,6 +61,7 @@ public class SealView
     private readonly CanvasGroup[] sectorGroup = new CanvasGroup[3];
     private readonly SealArcGraphic[] sectorArc = new SealArcGraphic[3];
     private readonly SealVeinGraphic[] sectorVeins = new SealVeinGraphic[3];
+    private readonly Image[] sectorStoneVein = new Image[3];
     private readonly TMP_Text[] specLabel = new TMP_Text[3];
     private readonly Dictionary<string, int> sectorVeinOf = new Dictionary<string, int>();
     private readonly SealFragmentPose[] poseNow = new SealFragmentPose[3];
@@ -122,9 +123,18 @@ public class SealView
         List<SealNodePlacement> layout = SealLayout.Build(TreeId);
         for (int i = 0; i < layout.Count; i++) place[layout[i].perkId] = layout[i];
 
+        // UI-03C P21: merkez baglanti bilezigi (agac renginde) + seviye yuvasi; varsa prosedurel bant ve disk yerine.
+        bool art = UIScreenArt.Has("p21_s0_stone");
+        if (art)
+        {
+            UIScreenArt.Layer(Root, "p21_anchor", Vector2.one * 0.788f * R, TempoUITheme.WithAlpha(treeColor, 0.55f), "Anchor");
+            UIScreenArt.Layer(Root, "p21_core", Vector2.one * 0.746f * R, Color.white, "CoreArt");
+        }
+
         // cekirdek halkasi + Temel
         RectTransform core = NewRect("CoreRing", Root);
         var band = core.gameObject.AddComponent<SealArcGraphic>();
+        band.enabled = !art;
         band.Configure(SealLayout.InnerBandInner * R, SealLayout.InnerBandOuter * R, 0f, 360f, treeIndex, 0f);
         band.fillColor = PerkGlyphFactory.SealFill(TreeId);
         band.rimColor = TempoUITheme.WithAlpha(PerkGlyphFactory.SealEdge(TreeId), 0.45f);
@@ -158,7 +168,15 @@ public class SealView
             sectorGroup[s] = sec.gameObject.AddComponent<CanvasGroup>();
             float c = SealLayout.SectorCenterDeg(s);
 
+            // UI-03C P21: tas sektor + damar maskesi ayni merkezde, dondurulmeden (sayfa 1024, R 465 → R px).
+            if (art)
+            {
+                float box = 1024f * R / 465f;
+                UIScreenArt.Layer(sec, "p21_s" + s + "_stone", Vector2.one * box, Color.white, "Stone");
+                sectorStoneVein[s] = UIScreenArt.Layer(sec, "p21_s" + s + "_vein", Vector2.one * box, TempoUITheme.WithAlpha(treeColor, 0.35f), "StoneVein");
+            }
             var arc = NewRect("Fragment", sec).gameObject.AddComponent<SealArcGraphic>();
+            arc.enabled = !art;
             arc.Configure(SealLayout.SectorInner * R, SealLayout.SectorOuter * R, c - SealLayout.SectorHalfSpan, c + SealLayout.SectorHalfSpan,
                 treeIndex * 10 + s + 3, 2.4f);
             arc.edgeWidth = 2f;
@@ -204,11 +222,15 @@ public class SealView
             lbl.rectTransform.sizeDelta = new Vector2(260f, 56f);
             lbl.rectTransform.anchoredPosition = new Vector2(lx, ly) * R;
             specLabel[s] = lbl;
+            // P21 uzmanlasma amblemi (rig.P21.map: p21_spec_{tree}_{spec} = SkillTreeIds kimligi)
+            Image specIcon = UIScreenArt.Layer(sec, "p21_spec_" + specs[s], Vector2.one * 72f, Color.white, "SpecIcon");
+            if (specIcon != null) specIcon.rectTransform.anchoredPosition = new Vector2(lx, ly) * R + new Vector2(0f, 58f);
         }
 
         // cekirdek ustu: disk, XP halkasi, amblem, seviye
         coreDisc = Img("CoreDisc", Root, PerkGlyphFactory.Disc, SealLayout.CoreRadius * 2f * R);
         coreDisc.color = Color.Lerp(TempoUITheme.Hex(0x0B0B0D), treeColor, 0.1f);
+        coreDisc.enabled = !art;
         xpTrack = Img("XpTrack", Root, PerkGlyphFactory.RingSprite, SealLayout.CoreRadius * 2f * R + 18f);
         xpTrack.color = TempoUITheme.WithAlpha(TempoUITheme.Graphite, 0.9f);
         xpRing = Img("XpRing", Root, PerkGlyphFactory.RingSprite, SealLayout.CoreRadius * 2f * R + 18f);
@@ -315,6 +337,7 @@ public class SealView
             PerkNodeView v = Nodes[i];
             bool match = Passes(ctx, v.Def, states[v.PerkId]);
             v.SetDim(anyFilter && !match ? 0.18f : 1f);
+            v.SetSelected(v.PerkId == ctx.selectedId);
             if (v.PerkId == ctx.selectedId) v.SetHalo(Color.white, 0.55f);
             else if (v.PerkId == ctx.hoverId) v.SetHalo(Color.white, 0.35f);
             else if (path != null && path.Contains(v.PerkId)) v.SetHalo(treeColor, 0.6f);
@@ -352,6 +375,8 @@ public class SealView
             alphaTarget[sec] = chosen ? 1f : undecided ? 0.88f : 0.6f;
             if (chosen && !lockedIn[sec] && posesInitialized) flash[sec] = 1f;
             lockedIn[sec] = chosen;
+            if (sectorStoneVein[sec] != null)
+                sectorStoneVein[sec].color = TempoUITheme.WithAlpha(treeColor, formSealed ? 0.08f : chosen ? 0.85f : undecided ? 0.4f : 0.18f);
 
             SealArcGraphic arc = sectorArc[sec];
             arc.fillColor = chosen ? Color.Lerp(PerkGlyphFactory.SealFill(TreeId), treeColor, 0.1f) : PerkGlyphFactory.SealFill(TreeId);
