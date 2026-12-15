@@ -441,8 +441,8 @@ public static partial class AstralGameplayPlaytest
         Check("k34:sonDusmanOduluRaporEkraninda", indirectTexts.Length > 0,
             "ekranda 'Dolaylı öldürme' gecen yazi " + indirectTexts.Length + (indirectTexts.Length > 0 ? ": " + indirectTexts[0].Replace('\n', ' ') : string.Empty));
         string lootLine = ItemDatabaseSO.GetInfo(item).displayName + " ×" + snapshotWant;
-        Check("k31SonGanimetRaporEkraninda", texts.Any(x => x != null && x.StartsWith("Ganimet", StringComparison.Ordinal) && x.Contains(lootLine)),
-            canvas == null ? "ekran yok" : lootLine + " | " + string.Join(" | ", texts.Where(x => x != null && x.StartsWith("Ganimet", StringComparison.Ordinal))));
+        Check("k31SonGanimetRaporEkraninda", texts.Any(x => x == lootLine),
+            canvas == null ? "ekran yok" : lootLine + " | " + string.Join(" | ", texts.Where(x => x != null && x.Contains(" ×"))));
         Check("k31AltinIkiKezYatmadi", data.persistentResourceWallet.GetAmount(Gold) == walletBefore + bankAtEnd
             && after != null && after.persistentResourceWallet.GetAmount(Gold) == walletBefore + bankAtEnd && data.totalRunsPlayed == runsBefore + 1,
             "cuzdan " + data.persistentResourceWallet.GetAmount(Gold) + ", beklenen " + (walletBefore + bankAtEnd));

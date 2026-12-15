@@ -44,11 +44,22 @@ public static class TempoKeybinds
         TbPrefs.Save();
     }
 
-    /// <summary>Atanmis ek tusa bu karede basildi mi?</summary>
+    /// <summary>Oyuncu bir arama alanina yaziyor mu (yazilan harf dunya ve panel kisayolu sayilmaz).</summary>
+    public static bool Typing
+    {
+        get
+        {
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            GameObject go = es != null ? es.currentSelectedGameObject : null;
+            return go != null && go.TryGetComponent(out TMPro.TMP_InputField field) && field.isFocused;
+        }
+    }
+
+    /// <summary>Atanmis ek tusa bu karede basildi mi? Arama alanina yazarken hayir.</summary>
     public static bool WasPressed(ExtraKey k)
     {
         Keyboard kb = Keyboard.current;
-        if (kb == null) return false;
+        if (kb == null || Typing) return false;
         Key key = GetExtra(k);
         if (key == Key.None) return false;
         try { return kb[key].wasPressedThisFrame; }

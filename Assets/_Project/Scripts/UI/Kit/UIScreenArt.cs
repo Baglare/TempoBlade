@@ -24,11 +24,14 @@ public static class UIScreenArt
         // P29 dosyalari onek tasimaz (dash_hayalet.png): anahtar "p29/dash_hayalet" biciminde verilir.
         string file = key.Length > 3 && key[3] == '/' ? key.Substring(4) : key;
         Texture2D tex = Resources.Load<Texture2D>(Folder + "P" + key.Substring(1, 2) + "/" + file);
-        s = tex != null ? Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect) : null;
+        s = tex != null ? Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, BorderOf(key)) : null;
         if (s != null) s.name = key;
         cache[key] = s;
         return s;
     }
+
+    /// <summary>9 dilim kenari (kaynak pikseli; sol, alt, sag, ust). Yalniz sozlesmede dilimli verilen gorseller.</summary>
+    private static Vector4 BorderOf(string key) => key == "p35_page" ? new Vector4(92f, 118f, 118f, 92f) : Vector4.zero;
 
     public static bool Has(string key) => Get(key) != null;
 

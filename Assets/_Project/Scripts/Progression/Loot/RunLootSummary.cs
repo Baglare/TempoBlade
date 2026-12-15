@@ -13,9 +13,21 @@ public static class RunLootSummary
     public static List<string> GetLines(InventoryState run)
     {
         List<string> lines = new List<string>();
-        if (run == null || run.entries == null) return lines;
+        foreach (KeyValuePair<ItemInfo, int> item in GetItems(run)) lines.Add(Line(item));
+        return lines;
+    }
 
+    public static string Line(KeyValuePair<ItemInfo, int> item)
+    {
+        return item.Key.displayName + " ×" + item.Value;
+    }
+
+    /// <summary>Esya ve adet, nadir olan once (rapor ekraninin ikonlu listesi).</summary>
+    public static List<KeyValuePair<ItemInfo, int>> GetItems(InventoryState run)
+    {
         List<KeyValuePair<ItemInfo, int>> items = new List<KeyValuePair<ItemInfo, int>>();
+        if (run == null || run.entries == null) return items;
+
         for (int i = 0; i < run.entries.Count; i++)
         {
             InventoryEntry e = run.entries[i];
@@ -29,8 +41,6 @@ public static class RunLootSummary
             return r != 0 ? r : string.CompareOrdinal(a.Key.displayName, b.Key.displayName);
         });
 
-        for (int i = 0; i < items.Count; i++)
-            lines.Add(items[i].Key.displayName + " ×" + items[i].Value);
-        return lines;
+        return items;
     }
 }

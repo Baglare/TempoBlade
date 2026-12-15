@@ -1,12 +1,14 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
-/// Muhurdar arayuzu (OnGUI; yalniz gosterilecek bir sey varken cizer):
+/// Muhurdar kapilarinin ve armagan kazaniminin savas ici yazilari (UI-04, R07–R08; calisma aninda kurulan uGUI, tiklama almaz):
 ///  - Kapi yazisi: oda bittigindeki Tempo kademesi kadar (T0 tur, T1 Muhurdar, T2 armagan, T3 nadirlik ve elit).
-///  - Kapiya yaklasinca (2,6 m) tam kart: ad, Muhurdar, nadirlik, acik damarlar ve odulun ne zaman kazanildigi (K26);
-///    secim her zaman okunarak yapilir.
-///  - Armagan alininca ustte kart (4 sn). Oyun durunca sagda sahip olunan armaganlar ve olgunluk.
+///  - Kapiya yaklasinca (2,6 m) tam kart: armagan sanati, ad, Muhurdar, nadirlik, etki ve odulun ne zaman kazanildigi (K26).
+///  - Armagan verilince ustte tek kart (4 sn; LastGrantedAt'ten okunur, yeniden odul uretmez).
+/// Kapinin kemeri ve akisi 3B sahnededir (AstralSeal). Sahip olunanlar ve Olgunluk NEFES AL ekranindadir (TempoPausePanel).
 /// </summary>
 public class SealBoonView : MonoBehaviour
 {
@@ -16,8 +18,6 @@ public class SealBoonView : MonoBehaviour
     /// <summary>Test: son cizilen kapi yazilari (uzak ve yakin).</summary>
     public static readonly Dictionary<RewardDoor, string> LastFar = new Dictionary<RewardDoor, string>();
     public static readonly Dictionary<RewardDoor, string> LastNear = new Dictionary<RewardDoor, string>();
-
-    private GUIStyle small, title, body;
 
     public static void Ensure()
     {
@@ -104,48 +104,158 @@ public class SealBoonView : MonoBehaviour
         }
     }
 
-    private void EnsureStyles()
+    // ------------------------------------------------------------ gorunum
+
+    private const float GrantSeconds = 4f;
+
+    private sealed class Label
     {
-        if (small != null) return;
-        int h = Mathf.Max(12, Mathf.RoundToInt(Screen.height / 52f));
-        small = new GUIStyle(GUI.skin.label) { fontSize = h, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
-        title = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(h * 1.35f), fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperCenter, wordWrap = true };
-        body = new GUIStyle(GUI.skin.label) { fontSize = h, alignment = TextAnchor.UpperLeft, wordWrap = true };
+        public RectTransform rt;
+        public Image crest;
+        public TextMeshProUGUI head, sub;
+        public string shown;
     }
 
-    private void OnGUI()
+    private Canvas canvas;
+    private readonly Dictionary<RewardDoor, Label> labels = new Dictionary<RewardDoor, Label>();
+    private readonly List<RewardDoor> gone = new List<RewardDoor>();
+    private RectTransform nearCard, grantCard;
+    private Image grantLine;
+    private RewardDoor nearDoor;
+    private string nearShown;
+    private float grantShown = -100f;
+    private PlayerCombat player;
+
+    /// <summary>Kabul denetimi: su an ekranda duran kartlar.</summary>
+    private static bool Showing => instance != null && instance.canvas != null && instance.canvas.enabled;
+    public static bool GrantVisible => Showing && instance.grantCard != null && instance.grantCard.gameObject.activeInHierarchy;
+    public static bool NearVisible => Showing && instance.nearCard != null && instance.nearCard.gameObject.activeInHierarchy;
+
+    private void LateUpdate()
     {
-        if (Event.current.type != EventType.Repaint) return;
-        bool paused = Time.timeScale < 0.01f;
-        bool card = Time.unscaledTime - SealBoonRun.LastGrantedAt < 4f;
-        if (SealBoonRun.Doors.Count == 0 && !card && !(paused && SealBoonRun.Owned.Count > 0)) return;
-        EnsureStyles();
-        if (!paused) DrawDoors();
-        if (card) DrawGrantCard();
-        if (paused && SealBoonRun.Owned.Count > 0) DrawOwned();
+        bool grant = Time.unscaledTime - SealBoonRun.LastGrantedAt < GrantSeconds;
+        bool hidden = GamePause.IsPaused || (SealBoonRun.Doors.Count == 0 && !grant);
+        if (canvas == null)
+        {
+            if (hidden) return;
+            canvas = TempoCanvasFactory.Create("SealBoonCanvas", UILayers.HudBoss + 1, transform);
+            var group = canvas.gameObject.AddComponent<CanvasGroup>(); // savasta tiklama yutmaz
+            group.blocksRaycasts = group.interactable = false;
+        }
+        if (canvas.enabled == hidden) canvas.enabled = !hidden;
+        if (hidden) return;
+        DrawDoors();
+        DrawGrant(grant);
     }
 
     private void DrawDoors()
     {
         LastFar.Clear();
         LastNear.Clear();
-        PlayerCombat pc = Object.FindAnyObjectByType<PlayerCombat>();
-        Vector2 p = pc != null ? (Vector2)pc.transform.position : new Vector2(9999f, 9999f);
+        if (player == null) player = FindAnyObjectByType<PlayerCombat>();
+        Vector2 p = player != null ? (Vector2)player.transform.position : new Vector2(9999f, 9999f);
+
+        gone.Clear();
+        foreach (KeyValuePair<RewardDoor, Label> pair in labels)
+            if (pair.Key == null || !SealBoonRun.Doors.ContainsKey(pair.Key)) gone.Add(pair.Key);
+        foreach (RewardDoor d in gone)
+        {
+            if (labels[d].rt != null) Destroy(labels[d].rt.gameObject);
+            labels.Remove(d);
+        }
+
+        RewardDoor near = null;
+        float best = NearDistance;
         foreach (KeyValuePair<RewardDoor, SealBoonRun.DoorInfo> pair in SealBoonRun.Doors)
         {
             RewardDoor door = pair.Key;
             if (door == null || door.State != RewardDoor.DoorState.Unlocked) continue;
+            float d = Vector2.Distance(p, door.transform.position);
+            if (d > best) continue;
+            best = d;
+            near = door;
+        }
+
+        foreach (KeyValuePair<RewardDoor, SealBoonRun.DoorInfo> pair in SealBoonRun.Doors)
+        {
+            RewardDoor door = pair.Key;
+            if (door == null) continue;
             Vector3 s = IsoView.GameplayToScreen(door.transform.position, 2.6f);
-            if (s.z < 0f) continue;
-            Color tint = Tint(pair.Value);
+            bool on = door.State == RewardDoor.DoorState.Unlocked && s.z >= 0f;
+            labels.TryGetValue(door, out Label label);
+            if (!on)
+            {
+                if (label != null) label.rt.gameObject.SetActive(false);
+                continue;
+            }
             string far = FarText(pair.Value);
             LastFar[door] = far;
-            Shadowed(new Rect(s.x - 220f, Screen.height - s.y - 26f, 440f, 26f), far, small, tint);
-            if (Vector2.Distance(p, door.transform.position) > NearDistance) continue;
-            string near = NearText(pair.Value);
-            LastNear[door] = near;
-            Box(new Rect(s.x - 230f, Screen.height - s.y + 4f, 460f, CardHeight(near, 460f, 150f)), near, tint);
+            if (label == null) labels[door] = label = NewLabel();
+            Fill(label, far, pair.Value, !AstralSeal.Has(door));
+            label.rt.gameObject.SetActive(door != near);
+            Put(label.rt, s, new Vector2(0f, 14f), new Vector2(0.5f, 0f));
+            if (door != near) continue;
+            string text = NearText(pair.Value);
+            LastNear[door] = text;
+            if (nearDoor != near || nearShown != text)
+            {
+                nearDoor = near;
+                nearShown = text;
+                if (nearCard != null) Destroy(nearCard.gameObject);
+                nearCard = BuildDoorCard(pair.Value, text);
+            }
+            nearCard.gameObject.SetActive(true);
+            Put(nearCard, s, Vector2.zero, new Vector2(0.5f, 1f));
         }
+        if (near == null && nearCard != null) nearCard.gameObject.SetActive(false);
+    }
+
+    private Label NewLabel()
+    {
+        var l = new Label { rt = TempoCanvasFactory.Rect("Door", canvas.transform) };
+        l.rt.sizeDelta = new Vector2(460f, 72f);
+        l.crest = KosuKit.Pic(l.rt, null, 198f, -70f, 64f, 64f);
+        l.head = KosuKit.Name(l.rt, "", 0f, 0f, 460f, 30f, TempoUITheme.Ivory, TextAlignmentOptions.Center);
+        l.sub = KosuKit.Text(l.rt, "", 0f, 42f, 460f, 28f, 20f, Color.white, TextAlignmentOptions.Top);
+        foreach (TextMeshProUGUI t in new[] { l.head, l.sub })
+        {
+            var sh = t.gameObject.AddComponent<Shadow>(); // acik zeminde okunur kalsin
+            sh.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            sh.effectDistance = new Vector2(1.5f, -1.5f);
+        }
+        return l;
+    }
+
+    private static void Fill(Label l, string far, SealBoonRun.DoorInfo info, bool crest)
+    {
+        string key = far + info.vision;
+        if (l.shown == key) return;
+        l.shown = key;
+        int cut = far.IndexOf(" · ", System.StringComparison.Ordinal);
+        l.head.text = cut < 0 ? far : far.Substring(0, cut);
+        l.sub.text = cut < 0 ? "" : far.Substring(cut + 3);
+        l.sub.color = Tint(info);
+        BoonDef b = crest && info.vision >= 1 && info.offer == SealBoonRun.Offer.Seal ? SealBoonCatalog.Get(info.boon) : null;
+        l.crest.sprite = b != null ? KosuKit.Crest((int)b.keeper) : null;
+        l.crest.enabled = l.crest.sprite != null;
+    }
+
+    /// <summary>Ekran noktasina yerlestirir ve tuvalin icinde tutar (kenardaki kapinin karti kesilmez).</summary>
+    private void Put(RectTransform rt, Vector3 screen, Vector2 offset, Vector2 pivot)
+    {
+        float k = Mathf.Max(0.01f, canvas.scaleFactor);
+        Vector2 size = rt.sizeDelta, full = ((RectTransform)canvas.transform).rect.size, at = new Vector2(screen.x / k, screen.y / k) + offset;
+        rt.anchorMin = rt.anchorMax = Vector2.zero;
+        rt.pivot = pivot;
+        at.x = Mathf.Clamp(at.x, size.x * pivot.x + 24f, Mathf.Max(size.x * pivot.x + 24f, full.x - size.x * (1f - pivot.x) - 24f));
+        at.y = Mathf.Clamp(at.y, size.y * pivot.y + 24f, Mathf.Max(size.y * pivot.y + 24f, full.y - size.y * (1f - pivot.y) - 24f));
+        // Yoldas cagri karti (sol orta) ayni anda durabilir: kapi yazisi altinda kalmaz, sagina gecer.
+        if (CompanionField.CardVisible)
+        {
+            float bottom = at.y - size.y * pivot.y, mid = full.y * 0.5f + 60f, edge = 604f + size.x * pivot.x;
+            if (bottom < mid + 64f && bottom + size.y > mid - 64f && at.x < edge) at.x = edge;
+        }
+        rt.anchoredPosition = at;
     }
 
     private static Color Tint(SealBoonRun.DoorInfo d)
@@ -158,70 +268,100 @@ public class SealBoonView : MonoBehaviour
         return d.reward != null ? Color.Lerp(d.reward.tintColor, Color.white, 0.3f) : Color.white;
     }
 
-    private void DrawGrantCard()
+    private RectTransform BuildDoorCard(SealBoonRun.DoorInfo info, string text)
     {
-        string text;
-        Color tint = Color.white;
+        string[] lines = text.Split(new[] { '\n' }, 2);
+        string rest = lines.Length > 1 ? lines[1] : "";
+        int last = rest.LastIndexOf('\n');
+        string earn = last >= 0 ? rest.Substring(last + 1) : rest;
+        string body = last >= 0 ? rest.Substring(0, last) : "";
+        bool seal = info.offer == SealBoonRun.Offer.Seal || info.offer == SealBoonRun.Offer.Deepen;
+        string sub = "";
+        int nl = body.IndexOf('\n');
+        if (seal && nl >= 0) { sub = body.Substring(0, nl); body = body.Substring(nl + 1); }
+        Sprite art = seal ? KosuKit.BoonArt(info.boon) : info.reward != null ? info.reward.icon : null;
+        BoonDef b = seal ? SealBoonCatalog.Get(info.boon) : null;
+        Color tint = b != null ? SealBoonCatalog.KeeperColors[(int)b.keeper] : Tint(info);
+        RectTransform card = BuildCard("NearCard", 560f, null, lines[0], sub, body, art, tint, out float y);
+        KosuKit.Text(card, earn, 34f, y, 492f, 28f, 19f, TempoUITheme.Gold, TextAlignmentOptions.Left);
+        card.sizeDelta = new Vector2(560f, y + 54f);
+        return card;
+    }
+
+    private void DrawGrant(bool on)
+    {
+        if (!on)
+        {
+            if (grantCard != null) grantCard.gameObject.SetActive(false);
+            return;
+        }
+        if (!Mathf.Approximately(grantShown, SealBoonRun.LastGrantedAt) || grantCard == null)
+        {
+            grantShown = SealBoonRun.LastGrantedAt;
+            if (grantCard != null) Destroy(grantCard.gameObject);
+            grantCard = BuildGrantCard();
+        }
+        if (grantCard == null) return;
+        grantCard.gameObject.SetActive(true);
+        float left = 1f - Mathf.Clamp01((Time.unscaledTime - SealBoonRun.LastGrantedAt) / GrantSeconds);
+        grantLine.rectTransform.anchorMax = new Vector2(left, 1f);
+    }
+
+    private RectTransform BuildGrantCard()
+    {
+        RectTransform card;
+        Color tint;
+        float y;
         BoonDef b = SealBoonCatalog.Get(SealBoonRun.LastGranted);
-        if (SealBoonRun.LastNotice == "Ön-Tempo") text = "Ön-Tempo\nOdaya T2'de girdin; Önsezi bir süre daha erken.";
+        if (SealBoonRun.LastNotice == "Ön-Tempo")
+        {
+            tint = TempoUITheme.VioletSoft;
+            card = BuildCard("GrantCard", 700f, "Ön-Tempo", "Ön-Tempo", "", "Odaya T2'de girdin; Önsezi bir süre daha erken.", SealSigils.PreTempo(), tint, out y);
+        }
         else if (b != null)
         {
             tint = SealBoonCatalog.KeeperColors[(int)b.keeper];
-            string head = (SealBoonRun.LastNotice ?? (b.IsTwin ? SealBoonCatalog.TwinLabel : SealBoonCatalog.KeeperNames[(int)b.keeper] + " armağanı"))
-                          + (b.IsTwin ? "" : " · " + SealBoonCatalog.RarityNames[(int)SealBoonRun.LastGrantedRarity]); // ikiz: sinif zaten yazili (K27)
-            text = b.name + "\n" + head + "\n" + SealBoonCatalog.Describe(b, SealBoonRun.LastGrantedRarity);
+            string who = b.IsTwin ? SealBoonCatalog.KeeperNames[(int)b.keeper] + " + " + SealBoonCatalog.KeeperNames[(int)b.partner]
+                                  : SealBoonCatalog.KeeperNames[(int)b.keeper];
+            card = BuildCard("GrantCard", 700f, SealBoonRun.LastNotice ?? "Armağan kazanıldı", b.name,
+                who + " · " + SealBoonCatalog.RarityLabel(b, SealBoonRun.LastGrantedRarity),
+                SealBoonCatalog.Describe(b, SealBoonRun.LastGrantedRarity), KosuKit.BoonArt(b.id), tint, out y);
         }
-        else return;
-        Box(new Rect(Screen.width * 0.5f - 260f, Screen.height * 0.08f, 520f, 170f), text, tint);
+        else return null;
+        Image track = TempoCanvasFactory.Image(card, "Track", null, new Color(1f, 1f, 1f, 0.1f));
+        TempoCanvasFactory.Place(track.rectTransform, 50f, y + 2f, 600f, 5f);
+        grantLine = TempoCanvasFactory.Image(track.transform, "Left", null, tint);
+        TempoCanvasFactory.Stretch(grantLine.rectTransform);
+        card.sizeDelta = new Vector2(700f, y + 32f);
+        card.anchorMin = card.anchorMax = card.pivot = new Vector2(0.5f, 1f);
+        card.anchoredPosition = new Vector2(0f, -58f);
+        return card;
     }
 
-    private void DrawOwned()
+    /// <summary>Sanat solda, yazi sagda; metin uzadikca kart uzar. Altta kalan ilk bos satirin y'si doner.</summary>
+    private RectTransform BuildCard(string name, float w, string eyebrow, string head, string sub, string body, Sprite art, Color tint, out float y)
     {
-        var sb = new System.Text.StringBuilder("Mühürdar armağanları\n");
-        foreach (KeyValuePair<BoonId, BoonRarity> pair in SealBoonRun.Owned)
+        RectTransform card = KosuKit.Plate(canvas.transform, name, 0f, 0f, w, 240f, tint);
+        float x = art != null ? 178f : 34f, tw = w - x - 30f;
+        y = 26f;
+        if (eyebrow != null)
         {
-            BoonDef b = SealBoonCatalog.Get(pair.Key);
-            if (b == null) continue;
-            sb.Append("• ").Append(b.name).Append(" · ").Append(SealBoonCatalog.RarityLabel(b, pair.Value)).Append(" (")
-              .Append(SealBoonCatalog.KeeperNames[(int)b.keeper]).Append(")\n");
+            KosuKit.Section(card, eyebrow, 30f, y, w - 60f, 20f);
+            y += 34f;
         }
-        sb.Append("\nOlgunluk: ");
-        for (int k = 0; k < 4; k++)
-            sb.Append(SealBoonCatalog.KeeperNames[k]).Append(' ').Append(SealBoonRun.Maturity((Sealkeeper)k)).Append(k < 3 ? " · " : "");
-        float h = 60f + 24f * SealBoonRun.Owned.Count + 40f;
-        Box(new Rect(Screen.width - 470f, Screen.height * 0.18f, 450f, h), sb.ToString(), new Color(0.9f, 0.85f, 1f));
-    }
-
-    /// <summary>Kartin govdesi sigacak yukseklik (en az min): uzun kartta son satir (kazanim, K26) kirpilmasin. Olculer Box ile ayni.</summary>
-    private float CardHeight(string text, float width, float min)
-    {
-        int nl = text.IndexOf('\n');
-        if (nl < 0) return min;
-        return Mathf.Max(min, 44f + body.CalcHeight(new GUIContent(text.Substring(nl + 1)), width - 28f) + 6f);
-    }
-
-    private void Box(Rect r, string text, Color tint)
-    {
-        Color keep = GUI.color;
-        GUI.color = new Color(0.05f, 0.04f, 0.09f, 0.82f);
-        GUI.DrawTexture(r, Texture2D.whiteTexture);
-        GUI.color = new Color(tint.r, tint.g, tint.b, 0.9f);
-        GUI.DrawTexture(new Rect(r.x, r.y, r.width, 3f), Texture2D.whiteTexture);
-        GUI.color = keep;
-        int nl = text.IndexOf('\n');
-        string head = nl >= 0 ? text.Substring(0, nl) : text;
-        string rest = nl >= 0 ? text.Substring(nl + 1) : "";
-        title.normal.textColor = tint;
-        GUI.Label(new Rect(r.x + 12f, r.y + 8f, r.width - 24f, 30f), head, title);
-        body.normal.textColor = new Color(0.92f, 0.92f, 0.95f);
-        GUI.Label(new Rect(r.x + 14f, r.y + 40f, r.width - 28f, r.height - 44f), rest, body);
-    }
-
-    private static void Shadowed(Rect r, string text, GUIStyle st, Color c)
-    {
-        st.normal.textColor = new Color(0f, 0f, 0f, 0.75f);
-        GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), text, st);
-        st.normal.textColor = c;
-        GUI.Label(r, text, st);
+        if (art != null) KosuKit.Pic(card, art, 26f, y - 4f, 140f, 140f);
+        float artEnd = y + 140f;
+        KosuKit.Name(card, head, x, y, tw, 32f, TempoUITheme.Ivory);
+        y += 44f;
+        if (sub.Length > 0)
+        {
+            KosuKit.Text(card, sub, x, y, tw, 28f, 20f, tint);
+            y += 34f;
+        }
+        TextMeshProUGUI t = KosuKit.Text(card, body, x, y, tw, 30f, 20f, TempoUITheme.Ivory);
+        float h = t.GetPreferredValues(body, tw, 0f).y;
+        t.rectTransform.sizeDelta = new Vector2(tw, h + 4f);
+        y = Mathf.Max(y + h + 14f, art != null ? artEnd : 0f);
+        return card;
     }
 }

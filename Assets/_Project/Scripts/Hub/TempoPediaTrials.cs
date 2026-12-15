@@ -40,6 +40,7 @@ public class TempoPediaTrials : MonoBehaviour
     private bool finishing;
     private GameObject hud;
     private TMP_Text hudTitle, hudGoal, hudCount;
+    private RectTransform hudBox, hudSteps;
 
     /// <summary>Alistirmayi baslatir. Hub disinda, baska alistirma surerken ya da sirasi gelmemisse false.</summary>
     public static bool Begin(PediaTrial t)
@@ -215,62 +216,38 @@ public class TempoPediaTrials : MonoBehaviour
 
     // ---------------------------------------------------------------- ilerleme seridi (HUD)
 
+    /// <summary>Ust ortadaki deneme cercevesi (UI-04, R13). Zamani durdurmaz, tiklama almaz; odul sozu vermez.</summary>
     private void BuildHud()
     {
         if (hud != null) return;
-        hud = new GameObject("TempoPediaTrialHud", typeof(RectTransform));
-        hud.transform.SetParent(transform, false);
-        var canvas = hud.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 150;
-        var scaler = hud.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
-
-        var box = new GameObject("Band", typeof(RectTransform)).GetComponent<RectTransform>();
-        box.SetParent(hud.transform, false);
-        box.anchorMin = box.anchorMax = new Vector2(0.5f, 1f);
-        box.pivot = new Vector2(0.5f, 1f);
-        box.anchoredPosition = new Vector2(0f, -36f);
-        box.sizeDelta = new Vector2(760f, 104f);
-        var img = box.gameObject.AddComponent<Image>();
-        img.sprite = TempoUITheme.RoundedBox;
-        img.type = Image.Type.Sliced;
-        img.color = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.82f);
-        img.raycastTarget = false;
-
-        hudTitle = HudText(box, 15f, TempoUITheme.FontRole.Heading, TempoUITheme.Cyan, new Vector2(28f, -14f), new Vector2(520f, 22f));
-        hudTitle.characterSpacing = 6f;
-        hudGoal = HudText(box, 22f, TempoUITheme.FontRole.Body, TempoUITheme.TextBright, new Vector2(28f, -40f), new Vector2(560f, 30f));
-        hudCount = HudText(box, 40f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright, new Vector2(600f, -18f), new Vector2(136f, 50f));
-        hudCount.alignment = TextAlignmentOptions.TopRight;
-        TMP_Text hint = HudText(box, 14f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim, new Vector2(28f, -74f), new Vector2(700f, 20f));
-        hint.text = "Yankı hasar vermez. Bırakmak için Esc.";
+        hud = TempoCanvasFactory.Create("TempoPediaTrialHud", UILayers.Training, transform).gameObject;
+        var group = hud.AddComponent<CanvasGroup>();
+        group.blocksRaycasts = group.interactable = false;
+        TempoFrame frame = TempoFrame.Create(hud.transform, "Band", FrameStyle.Plate, FrameTone.Default, true);
+        KosuKit.Tint(frame, TempoUITheme.VioletSoft);
+        hudBox = (RectTransform)frame.transform;
+        TempoCanvasFactory.Anchor(hudBox, new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(716f, 206f));
+        hudTitle = KosuKit.Section(hudBox, "", 30f, 34f, 656f, 20f);
+        hudGoal = KosuKit.Text(hudBox, "", 40f, 76f, 636f, 34f, 23f, TempoUITheme.Ivory, TextAlignmentOptions.Center);
+        KosuKit.Text(hudBox, "Yankı hasar vermez.", 38f, 140f, 190f, 30f, 17f, KosuKit.Soft, TextAlignmentOptions.MidlineLeft);
+        hudCount = KosuKit.Text(hudBox, "", 468f, 138f, 80f, 34f, 22f, TempoUITheme.Ivory, TextAlignmentOptions.Midline);
+        KosuKit.Text(hudBox, "Esc · Bırak", 556f, 140f, 122f, 30f, 18f, TempoUITheme.Gold, TextAlignmentOptions.MidlineRight);
     }
 
     private void RefreshHud()
     {
         if (trial == null || hudTitle == null) return;
-        hudTitle.text = "DENE · " + trial.track.ToUpperInvariant() + " · " + trial.title.ToUpperInvariant();
+        hudTitle.text = TurkishCase.Upper("Dene · " + trial.track + " · " + trial.title);
         hudGoal.text = trial.goal;
-        hudCount.text = Mathf.Min(progress, trial.target) + " / " + trial.target;
-        hudCount.color = progress >= trial.target ? TempoUITheme.Cyan : TempoUITheme.TextBright;
-    }
-
-    private static TMP_Text HudText(RectTransform parent, float size, TempoUITheme.FontRole role, Color color, Vector2 at, Vector2 wh)
-    {
-        var rt = new GameObject("Text", typeof(RectTransform)).GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
-        rt.pivot = new Vector2(0f, 1f);
-        rt.anchoredPosition = at;
-        rt.sizeDelta = wh;
-        var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
-        TempoUITheme.StyleText(t, role, color);
-        t.fontSize = size;
-        t.raycastTarget = false;
-        t.textWrappingMode = TextWrappingModes.NoWrap;
-        return t;
+        int n = Mathf.Min(progress, trial.target);
+        hudCount.text = n + " / " + trial.target;
+        hudCount.color = n >= trial.target ? TempoUITheme.Gold : TempoUITheme.Ivory;
+        // Hedef kadar yuva; basari yuvaya mor elmas koyar.
+        if (hudSteps != null) Destroy(hudSteps.gameObject);
+        hudSteps = TempoCanvasFactory.Rect("Adimlar", hudBox);
+        float step = Mathf.Min(58f, 224f / Mathf.Max(1, trial.target)), size = step - 6f;
+        TempoCanvasFactory.Place(hudSteps, 348f - step * trial.target * 0.5f, 154f - size * 0.5f, step * trial.target, size);
+        for (int i = 0; i < trial.target; i++)
+            KosuKit.Socket(hudSteps, i < n ? UIArtSlots.Get(UIArtSlots.DiamondViolet) : null, i * step + 3f, 0f, size, null, 0.7f);
     }
 }

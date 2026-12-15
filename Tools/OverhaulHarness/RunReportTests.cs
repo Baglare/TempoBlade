@@ -211,6 +211,23 @@ public static partial class Program
         RunReportInput withStyle = RrInput(r); withStyle.hasStyle = true; withStyle.style = new StyleInput { samples = 2, parrier = 1f };
         Check("ornek yetersizse bolum eklenmez", RunReportBuilder.Build(withStyle).Section("style") == null);
 
+        // UI-04: ham alanlar satirlarla ayni kaynaktan; nominal = engellenen + gerceklesen
+        TreeRunStats cut = new TreeRunStats { treeId = SkillTreeIds.Parry, grossPositive = 30, nominalPenalty = 25, actuallyLost = 10 };
+        RunReportTreeCard raw = RunReportBuilder.BuildTreeCard(cut, true, new TreeProgressInput { level = 3, xp = SkillXpCurve.XpForLevel(3) });
+        Check("ham ceza ayrimi", raw.nominalPenalty == 25 && raw.actualLoss == 10 && raw.PreventedLoss == 15 && raw.gained == 30 && raw.net == cut.net);
+        RunReportDoc full = RunReportBuilder.Build(RrInput(r));
+        int nets = 0;
+        foreach (RunReportTreeCard tc in full.trees) nets += tc.net;
+        Check("net XP toplam", full.netXp == nets);
+        Check("hata listesi satirlarla ayni", full.mistakes.Count == full.Section("mistakes").rows.Count && full.mistakes.Count <= RunReportBuilder.TopMistakes);
+        string k1, k2;
+        RunReportBuilder.StyleKeys(new StyleInput { samples = 20, parrier = 0.8f, dancer = 0.35f }, out k1, out k2);
+        Check("ikincil tarz baskinin yarisindan azsa yok", k1 == "parrier" && k2 == null);
+        SkillRunReport rel = RrReport(); RrCount(rel, CombatFactKind.Dodge, 5); rel.relocationDodges = 2;
+        string dodge = null, twin = null;
+        foreach (RunReportRow row in RunReportBuilder.Build(RrInput(rel)).Section("stats").rows) { if (row.label == "Kaçınma") dodge = row.value; if (row.label.StartsWith("İkiz Geçiş")) twin = row.value; }
+        Check("relocation kacinmasi ayri satir", dodge == "3" && twin == "2");
+
         // bos run
         RunReportDoc empty = RunReportBuilder.Build(RrInput(RrReport()));
         Check("bos run: XP yok satiri", !empty.hasAnyXp && empty.noXpLine.Contains("XP") && empty.noXpLine.Contains("eğitim kukla"));

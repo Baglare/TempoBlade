@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /// </summary>
 public static class UIGradients
 {
-    private static Sprite horizontal, vertical, vignette, beam;
+    private static Sprite horizontal, vertical, vignette, beam, radial;
 
     /// <summary>Solda dolu, saga dogru soner (secili satir).</summary>
     public static Sprite Horizontal => horizontal != null ? horizontal : (horizontal = Make("TempoFadeH", 128, 4, (u, v) => Smooth(1f - u)));
@@ -21,6 +21,10 @@ public static class UIGradients
         float x = u * 2f - 1f, y = v * 2f - 1f;
         return Smooth(Mathf.InverseLerp(0.45f, 1.30f, Mathf.Sqrt(x * x + y * y)));
     }));
+
+    /// <summary>Merkezi dolu, kenara yumusak soner (kalbin ve secili yuvanin isigi).</summary>
+    public static Sprite Radial => radial != null ? radial : (radial = Make("TempoRadial", 128, 128, (u, v) =>
+        Smooth(1f - Vector2.Distance(new Vector2(u, v), new Vector2(0.5f, 0.5f)) * 2f)));
 
     /// <summary>Dikey isik huzmesi: ortada sicak cekirdek, yanlara ve uclara soner.</summary>
     public static Sprite Beam => beam != null ? beam : (beam = Make("TempoBeam", 128, 256, (u, v) =>

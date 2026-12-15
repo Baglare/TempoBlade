@@ -295,92 +295,66 @@ public class DonanSaniye : MonoBehaviour
     // ---------------------------------------------------------------- gorunum
 
     /// <summary>
-    /// Calisma aninda kurulan katman (sahne dosyasi yok). Mor ton tehdidin cevresinde bir mercek birakir; murekkep halkasi
-    /// tehdidi cevreler ve yazilir gibi dolar; halkanin tepesinde 3F saniye anindaki durmus ibre; kart tehdidin bos yaninda.
+    /// Calisma aninda kurulan katman (UI-04, R12; sahne dosyasi yok). Mor perde tehdidin cevresinde bir goz birakir, altin
+    /// P36 mercek o goze kapanir; mor kenarli kart tehdidin bos yaninda durur ve mercege ince bir cizgiyle baglanir.
     /// </summary>
     private sealed class View
     {
         // 3F SecondMoment ile ayni ton (Hub'in donmus ani): koyu mor, yari saydam.
-        private static readonly Color Tint = new Color(0.16f, 0.09f, 0.34f, 0.58f);
-        private static readonly Color Ink = new Color(0.78f, 0.66f, 1f, 0.95f);
-        private static readonly Color Ivory = new Color(0.96f, 0.93f, 0.86f, 1f);
-        private const float LensSize = 5200f;     // mercek dokusunun boyu (referans 1920x1080 tuval birimi)
-        private const float RingSize = 250f;
-        private static readonly Vector2 CardSize = new Vector2(660f, 168f);
+        private static readonly Color Tint = new Color(0.16f, 0.09f, 0.34f, 0.62f);
+        private const float VeilSize = 5200f;    // perde dokusunun boyu (referans 1920x1080 tuval birimi)
+        private const float LensSize = 470f;     // p36_lens; ic acikligi genisliginin ~%33 yaricapi (155 birim)
+        private const float LensRadius = 196f;   // altin halkanin dis yaricapi
+        private static readonly Vector2 CardSize = new Vector2(640f, 212f);
 
         private readonly GameObject root;
         public readonly Canvas Canvas;
         public bool Visible => root != null && root.activeSelf;
-        private readonly RectTransform canvasRect, lens, ring, ring2, hand, leader, card;
-        private readonly Image lensImg, ringImg, ring2Img, handImg, leaderImg, cardImg, timer;
-        private readonly TMP_Text title, line, hint;
-        private static Texture2D lensTex, ringTex;
+        private readonly RectTransform canvasRect, veil, lens, leader, card;
+        private readonly Image veilImg, lensImg, leaderImg, timer;
+        private readonly CanvasGroup cardGroup;
+        private readonly TextMeshProUGUI title, line, hint;
+        private static Texture2D veilTex;
 
         public View(Transform parent)
         {
-            var canvasGo = new GameObject("DonanSaniyeCanvas", typeof(RectTransform));
-            canvasGo.transform.SetParent(parent, false);
-            Canvas canvas = Canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 205; // saniye aninin (210) ve hikaye panelinin altinda, HUD'un ustunde
-            CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
-            canvasRect = (RectTransform)canvasGo.transform;
+            Canvas = TempoCanvasFactory.Create("DonanSaniyeCanvas", UILayers.DonanSaniye, parent); // hikaye panelinin altinda, HUD'un ustunde
+            canvasRect = (RectTransform)Canvas.transform;
+            root = TempoCanvasFactory.Rect("Root", canvasRect).gameObject;
+            TempoCanvasFactory.Stretch((RectTransform)root.transform);
 
-            root = new GameObject("Root", typeof(RectTransform));
-            root.transform.SetParent(canvasGo.transform, false);
-            Stretch((RectTransform)root.transform);
-
-            lens = NewRect("Mercek", root.transform, new Vector2(LensSize, LensSize));
-            lensImg = lens.gameObject.AddComponent<Image>();
-            lensImg.sprite = Sprite.Create(LensTexture(), new Rect(0, 0, 512, 512), new Vector2(0.5f, 0.5f));
-
-            ring2 = NewRect("Halka2", root.transform, new Vector2(RingSize * 1.09f, RingSize * 1.09f));
-            ring2Img = RingImage(ring2);
-            ring = NewRect("Halka", root.transform, new Vector2(RingSize, RingSize));
-            ringImg = RingImage(ring);
-
-            hand = NewRect("Ibre", root.transform, new Vector2(5f, 74f));
-            hand.pivot = new Vector2(0.5f, 0f);
-            handImg = hand.gameObject.AddComponent<Image>();
-            handImg.raycastTarget = false;
-
-            leader = NewRect("Cizgi", root.transform, new Vector2(10f, 2.5f));
+            veilImg = TempoCanvasFactory.Image(root.transform, "Perde", Sprite.Create(VeilTexture(), new Rect(0, 0, 512, 512), new Vector2(0.5f, 0.5f)), Tint);
+            veil = Center(veilImg.rectTransform, new Vector2(VeilSize, VeilSize));
+            lensImg = TempoCanvasFactory.Image(root.transform, "Mercek", UIScreenArt.Get("p36_lens"), Color.white);
+            lens = Center(lensImg.rectTransform, new Vector2(LensSize, LensSize));
+            leaderImg = TempoCanvasFactory.Image(root.transform, "Cizgi", null, TempoUITheme.Gold);
+            leader = Center(leaderImg.rectTransform, new Vector2(10f, 2f));
             leader.pivot = new Vector2(0f, 0.5f);
-            leaderImg = leader.gameObject.AddComponent<Image>();
-            leaderImg.raycastTarget = false;
 
-            card = NewRect("Kart", root.transform, CardSize);
-            cardImg = card.gameObject.AddComponent<Image>();
-            cardImg.sprite = TempoUITheme.RoundedBox;
-            cardImg.type = Image.Type.Sliced;
-            cardImg.raycastTarget = false;
+            TempoFrame frame = TempoFrame.Create(root.transform, "Kart", FrameStyle.Plate, FrameTone.Default, true);
+            KosuKit.Tint(frame, TempoUITheme.VioletSoft);
+            card = Center((RectTransform)frame.transform, CardSize);
+            cardGroup = card.gameObject.AddComponent<CanvasGroup>();
+            cardGroup.blocksRaycasts = cardGroup.interactable = false; // an, herhangi bir bilincli girdiyle ilerler
+            KosuKit.Title(card, "Donan saniye", 38f, 24f, 460f, 18f, TempoUITheme.Gold).characterSpacing = 8f;
+            title = KosuKit.Name(card, "", 38f, 50f, 470f, 28f, TempoUITheme.Ivory);
+            line = KosuKit.Text(card, "", 38f, 92f, 564f, 76f, 24f, TempoUITheme.Ivory);
+            line.enableAutoSizing = true;
+            line.fontSizeMax = 24f;
+            line.fontSizeMin = 18f;
+            hint = KosuKit.Text(card, "Bir tuşa bas: devam  ·  Deftere yazıldı  ·  Ayarlar → Donan saniye", 38f, 172f, 564f, 24f, 16f, KosuKit.Soft);
+            KosuKit.Pic(card, UIScreenArt.Get("p35_quill"), 530f, -22f, 110f, 110f).gameObject.name = "Quill";
 
-            title = CardText("Baslik", 15f, TempoUITheme.FontRole.Heading, TempoUITheme.VioletSoft, new Vector2(26f, -16f), new Vector2(608f, 22f));
-            title.characterSpacing = 6f;
-            line = CardText("Not", 27f, TempoUITheme.FontRole.Body, Ivory, new Vector2(26f, -44f), new Vector2(608f, 78f));
-            line.fontStyle = FontStyles.Italic;
-            line.textWrappingMode = TextWrappingModes.Normal;
-            hint = CardText("Ipucu", 13f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim, new Vector2(26f, -132f), new Vector2(608f, 20f));
-            hint.text = "Bir tuşa bas: devam  ·  Deftere yazıldı  ·  Ayarlar → Donan saniye";
-
-            RectTransform bar = NewRect("Sure", card, new Vector2(608f, 2f));
-            bar.anchorMin = bar.anchorMax = new Vector2(0f, 0f);
-            bar.pivot = new Vector2(0f, 0f);
-            bar.anchoredPosition = new Vector2(26f, 10f);
-            timer = bar.gameObject.AddComponent<Image>();
-            timer.raycastTarget = false;
+            timer = TempoCanvasFactory.Image(card, "Sure", TempoCanvasFactory.WhiteSprite, TempoUITheme.VioletSoft);
+            TempoCanvasFactory.Place(timer.rectTransform, 38f, 200f, 564f, 2f);
             timer.type = Image.Type.Filled;
             timer.fillMethod = Image.FillMethod.Horizontal;
-            timer.sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));
             root.SetActive(false);
         }
 
         public void Show(DonanSaniyeAn a)
         {
-            title.text = "DONAN SANİYE  ·  " + a.title.ToUpper(new System.Globalization.CultureInfo("tr-TR"));
+            title.text = a.title;
             line.text = a.line;
             line.maxVisibleCharacters = 0;
             root.SetActive(true);
@@ -390,6 +364,7 @@ public class DonanSaniye : MonoBehaviour
 
         /// <param name="k">0..1 otomatik surenin ilerlemesi (elle ilerlemede hep 0: an kendiliginden sonmez).</param>
         /// <param name="t">gercek saniye.</param>
+        /// <param name="ticked">3F saniyesi ilerledi: mercek bir adim doner.</param>
         /// <param name="typed">0..1 notun yazilan orani (girdiyle tamamlandiysa 1).</param>
         /// <param name="auto">Otomatik ilerleme: sure cizgisi gorunur.</param>
         /// <param name="textDone">Not tamamen yazili: elle ilerlemede ipucu satiri nabiz gibi atar (an oyuncuyu bekliyor).</param>
@@ -404,138 +379,63 @@ public class DonanSaniye : MonoBehaviour
             if (playerScreen.z >= 0f) RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, playerScreen, uiCam, out playerLocal);
             Vector2 size = canvasRect.rect.size;
 
-            lens.anchoredPosition = local;
-            // Mercek once genis acilir, sonra tehdide kapanir (goz oraya gider).
+            // Perde ve mercek birlikte genis acilir, sonra tehdide kapanir (goz oraya gider).
+            veil.anchoredPosition = lens.anchoredPosition = local;
             float close = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.35f));
-            lens.localScale = Vector3.one * Mathf.Lerp(2.2f, 1f, close);
-            lensImg.color = new Color(Tint.r, Tint.g, Tint.b, Tint.a * a);
+            veil.localScale = lens.localScale = Vector3.one * Mathf.Lerp(2.2f, 1f, close);
+            veilImg.color = TempoUITheme.WithAlpha(Tint, Tint.a * a);
+            lensImg.color = new Color(1f, 1f, 1f, a * close);
+            lens.localRotation = Quaternion.Euler(0f, 0f, ticked ? -6f : 0f);
 
-            // Murekkep halkasi yazilir gibi dolar; ikinci halka biraz geriden ve egik (elle cizilmis iz).
-            ring.anchoredPosition = ring2.anchoredPosition = local;
-            ringImg.fillAmount = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.08f) / 0.4f));
-            ring2Img.fillAmount = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.2f) / 0.5f));
-            ring2.localRotation = Quaternion.Euler(0f, 0f, 17f);
-            ringImg.color = new Color(Ink.r, Ink.g, Ink.b, Ink.a * a);
-            ring2Img.color = new Color(Ink.r, Ink.g, Ink.b, 0.4f * a);
-
-            // Durmus ibre (3F): halkanin tepesinden cikar; sonda bir saniye ilerler.
-            hand.anchoredPosition = local + new Vector2(0f, RingSize * 0.5f - 8f);
-            hand.localRotation = Quaternion.Euler(0f, 0f, ticked ? -12f : -6f);
-            handImg.color = new Color(Ivory.r, Ivory.g, Ivory.b, 0.85f * a);
-
-            // Kart: tehdidi de oyuncuyu da ortmeyen ilk yerde (saf kural); cizgi halkadan karta.
+            // Kart: tehdidi de oyuncuyu da ortmeyen ilk yerde (saf kural); cizgi mercekten karta.
             DonanSaniyeRules.CardAnchor(local.x / size.x + 0.5f, local.y / size.y + 0.5f, playerLocal.x / size.x + 0.5f,
-                playerLocal.y / size.y + 0.5f, CardSize.x / size.x, CardSize.y / size.y, (RingSize * 0.5f + 10f) / size.x,
-                (RingSize * 0.5f + 10f) / size.y, 60f / size.x, out float cx, out float cy);
+                playerLocal.y / size.y + 0.5f, CardSize.x / size.x, CardSize.y / size.y, LensRadius / size.x,
+                LensRadius / size.y, 50f / size.x, out float cx, out float cy);
             Vector2 cardPos = new Vector2((cx - 0.5f) * size.x, (cy - 0.5f) * size.y);
             card.anchoredPosition = cardPos + new Vector2(0f, (1f - fadeIn) * -14f);
-            cardImg.color = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.8f * a);
-            // Cizgi kartin halkaya en yakin noktasina gider (kart yanda, altta ya da ustte olabilir).
+            cardGroup.alpha = a;
+            // Cizgi kartin mercege en yakin noktasina gider (kart yanda, altta ya da ustte olabilir).
             Vector2 edge = new Vector2(Mathf.Clamp(local.x, cardPos.x - CardSize.x * 0.5f, cardPos.x + CardSize.x * 0.5f),
                 Mathf.Clamp(local.y, cardPos.y - CardSize.y * 0.5f, cardPos.y + CardSize.y * 0.5f));
-            Vector2 from = local + (edge - local).normalized * (RingSize * 0.5f + 6f);
+            Vector2 from = local + (edge - local).normalized * LensRadius;
             Vector2 d = edge - from;
             leader.anchoredPosition = from;
-            leader.sizeDelta = new Vector2(Mathf.Max(0f, d.magnitude) * Mathf.Clamp01((t - 0.3f) / 0.2f), 2.5f);
+            leader.sizeDelta = new Vector2(Mathf.Max(0f, d.magnitude) * Mathf.Clamp01((t - 0.3f) / 0.2f), 2f);
             leader.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
-            leaderImg.color = new Color(Ink.r, Ink.g, Ink.b, 0.8f * a);
+            leaderImg.color = TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.85f * a);
 
-            title.alpha = a;
             // Elle ilerlemede sure cizgisi yok; an oyuncuyu beklerken ipucu hafifce atar ki donmus ekran "takildi" sanilmasin.
             float wait = !auto && textDone ? 0.72f + 0.28f * Mathf.Sin(t * 4f) : 0.85f;
-            hint.alpha = wait * a * Mathf.Clamp01((t - 0.6f) / 0.3f);
-            line.alpha = a;
+            hint.alpha = wait * Mathf.Clamp01((t - 0.6f) / 0.3f);
             // Not murekkeple yazilir gibi harf harf (0,55 sn); ilk bilincli girdi yaziyi tamamlar (K59).
             line.maxVisibleCharacters = Mathf.CeilToInt(line.text.Length * Mathf.Clamp01(typed));
             timer.fillAmount = auto ? 1f - k : 0f;
-            timer.color = new Color(Ink.r, Ink.g, Ink.b, 0.55f * a);
         }
 
-        private TMP_Text CardText(string name, float size, TempoUITheme.FontRole role, Color color, Vector2 at, Vector2 wh)
+        private static RectTransform Center(RectTransform rt, Vector2 size)
         {
-            RectTransform rt = NewRect(name, card, wh);
-            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
-            rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = at;
-            var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
-            TempoUITheme.StyleText(t, role, color);
-            t.fontSize = size;
-            t.raycastTarget = false;
-            t.textWrappingMode = TextWrappingModes.NoWrap;
-            return t;
-        }
-
-        private static Image RingImage(RectTransform rt)
-        {
-            Image img = rt.gameObject.AddComponent<Image>();
-            img.sprite = Sprite.Create(RingTexture(), new Rect(0, 0, 256, 256), new Vector2(0.5f, 0.5f));
-            img.type = Image.Type.Filled;
-            img.fillMethod = Image.FillMethod.Radial360;
-            img.fillOrigin = (int)Image.Origin360.Top;
-            img.fillClockwise = true;
-            img.raycastTarget = false;
-            return img;
-        }
-
-        private static RectTransform NewRect(string name, Transform parent, Vector2 size)
-        {
-            var rt = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
-            rt.SetParent(parent, false);
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = size;
             return rt;
         }
 
-        private static void Stretch(RectTransform r)
+        /// <summary>Ortasi saydam perde: gecis altin halkanin altinda kalir (ic yaricap ~150, dis ~185 birim).</summary>
+        private static Texture2D VeilTexture()
         {
-            r.anchorMin = Vector2.zero;
-            r.anchorMax = Vector2.one;
-            r.offsetMin = Vector2.zero;
-            r.offsetMax = Vector2.zero;
-        }
-
-        /// <summary>Ortasi saydam, disi dolu yumusak mercek (yaricap dokunun ~%3'u: 1080p'de ~160 px).</summary>
-        private static Texture2D LensTexture()
-        {
-            if (lensTex != null) return lensTex;
+            if (veilTex != null) return veilTex;
             const int n = 512;
-            lensTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "DonanSaniyeMercek" };
+            veilTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "DonanSaniyePerde" };
             var px = new Color32[n * n];
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
                 {
                     float dx = (x + 0.5f) / n - 0.5f, dy = (y + 0.5f) / n - 0.5f;
-                    float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    float v = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.03f, 0.075f, r));
+                    float v = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.0285f, 0.0355f, Mathf.Sqrt(dx * dx + dy * dy)));
                     px[y * n + x] = new Color32(255, 255, 255, (byte)(v * 255f));
                 }
-            lensTex.SetPixels32(px);
-            lensTex.Apply();
-            return lensTex;
-        }
-
-        /// <summary>Murekkep halkasi: kenari hafif titrek, kalinligi degisen tek cizgi.</summary>
-        private static Texture2D RingTexture()
-        {
-            if (ringTex != null) return ringTex;
-            const int n = 256;
-            ringTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "DonanSaniyeHalka" };
-            var px = new Color32[n * n];
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float dx = (x + 0.5f) / n - 0.5f, dy = (y + 0.5f) / n - 0.5f;
-                    float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    float ang = Mathf.Atan2(dy, dx);
-                    float mid = 0.455f + 0.008f * Mathf.Sin(ang * 3f + 0.7f);
-                    float w = 0.014f + 0.008f * (0.5f + 0.5f * Mathf.Sin(ang * 2f));
-                    float v = Mathf.Clamp01(1f - Mathf.Abs(r - mid) / w);
-                    px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.SmoothStep(0f, 1f, v) * 255f));
-                }
-            ringTex.SetPixels32(px);
-            ringTex.Apply();
-            return ringTex;
+            veilTex.SetPixels32(px);
+            veilTex.Apply();
+            return veilTex;
         }
     }
 }

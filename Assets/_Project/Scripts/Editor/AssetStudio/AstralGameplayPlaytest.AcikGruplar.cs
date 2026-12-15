@@ -353,7 +353,7 @@ public static partial class AstralGameplayPlaytest
             yield return Until(() => GameObject.Find("SavasinYankilariCanvas") != null, 2.0);
             GameObject canvas = GameObject.Find("SavasinYankilariCanvas");
             string[] texts = canvas != null ? canvas.GetComponentsInChildren<TMPro.TMP_Text>(false).Select(x => x.text).ToArray() : new string[0];
-            string loot = texts.FirstOrDefault(x => x.StartsWith("Ganimet:")) ?? "(Ganimet satiri yok)";
+            string loot = texts.FirstOrDefault(x => x.Contains(" ×3")) ?? "(Kazanim satiri yok)";
             Check(G + ":raporGanimetSatiri", shown && loot.Contains(item + " ×3"), loot);
             panel = Find<SavasinYankilariPanel>();
         }

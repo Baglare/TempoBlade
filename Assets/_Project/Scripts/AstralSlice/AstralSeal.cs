@@ -56,6 +56,24 @@ public class AstralSeal : MonoBehaviour
     private bool grown, lit;
     private Color tint = Color.white;
 
+    // UI-04 (R07): P33 tas kemeri, gozundeki Muhurdar akisi ve tepe armasi. Kemer pivotu (0,5 · 0,04); goz 462x798 piksel.
+    private const float ArchScale = 0.49f, ArchBase = 0.35f, FlowStep = 1f / 12f;
+    private const int FlowW = 44, FlowH = 76;
+    private static readonly HashSet<RewardDoor> Dressed = new HashSet<RewardDoor>();
+    private SpriteRenderer aperture, flow, crest;
+    private Texture2D flowTexture;
+    private Color32[] flowPixels;
+    private int keeper = -1;
+    private float nextFlow;
+
+    /// <summary>Bu kapinin 3B kemeri var mi (varsa arma kemerde durur, kapi yazisi tekrar etmez).</summary>
+    public static bool Has(RewardDoor door) => door != null && Dressed.Contains(door);
+    /// <summary>Gosterilen Muhurdar (-1: T0 ya da muhur disi odul; kimlik sizmaz).</summary>
+    public int ShownKeeper => keeper;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => Dressed.Clear();
+
     /// <summary>0 kapali, 1 tam acik (test icin).</summary>
     public float Opening { get; private set; }
     public bool IconShown => icon != null && icon.enabled && icon.sprite != null;
@@ -70,6 +88,8 @@ public class AstralSeal : MonoBehaviour
         seal.room = room;
         seal.door = door;
         seal.BuildParts(index);
+        seal.BuildArch();
+        if (door != null) Dressed.Add(door);
         Iso3DLayer.ApplyRecursively(go);
         return seal;
     }
@@ -147,6 +167,84 @@ public class AstralSeal : MonoBehaviour
         glow.intensity = 0f;
         glow.shadows = LightShadows.None;
         glow.enabled = false;
+    }
+
+    private SpriteRenderer Art(string partName, Sprite sprite, Vector3 at, float scale, int order, Color color)
+    {
+        var go = new GameObject(partName);
+        go.transform.SetParent(transform, false);
+        go.transform.localPosition = at;
+        go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); // sprite'in on yuzu -z, muhrunki +z
+        go.transform.localScale = new Vector3(scale, scale, 1f);
+        SpriteRenderer r = go.AddComponent<SpriteRenderer>();
+        r.sprite = sprite;
+        r.color = color;
+        r.sortingOrder = order; // negatif: sahnedeki diger saydam etkiler kemerin ustunde kalir
+        return r;
+    }
+
+    private void BuildArch()
+    {
+        Sprite portal = UIScreenArt.Get("p33_portal");
+        if (portal == null) return;
+        // UIScreenArt merkez pivotludur; kemer 896x1120, sozlesme pivotu (0,5 · 0,04).
+        float mid = ArchBase + 1120f * (0.5f - 0.04f) * 0.01f * ArchScale;
+        aperture = Art("Aperture", UIScreenArt.Get("p33_aperture"), new Vector3(0f, mid, 0.02f), ArchScale, -4, Color.clear);
+        flowTexture = new Texture2D(FlowW, FlowH, TextureFormat.RGBA32, false, false)
+            { name = "AstralSealFlow (runtime)", hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
+        owned.Add(flowTexture);
+        flowPixels = new Color32[FlowW * FlowH];
+        Sprite cloth = Sprite.Create(flowTexture, new Rect(0f, 0f, FlowW, FlowH), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+        cloth.hideFlags = HideFlags.DontSave;
+        owned.Add(cloth);
+        // Goz ust soldan 217,269 · 462x798 px: merkezi kemer merkezinin 108 px altinda.
+        flow = Art("Flow", cloth, new Vector3(0f, mid - 1.08f * ArchScale, 0.05f), 462f / FlowW * ArchScale, -3, Color.clear);
+        flow.enabled = false;
+        Art("Arch", portal, new Vector3(0f, mid, 0.25f), ArchScale, -2, new Color(0.82f, 0.8f, 0.9f));
+        Sprite locked = UIScreenArt.Get("p21_locked");
+        crest = Art("Crest", locked, new Vector3(0f, ArchBase + 1120f * (0.848f - 0.04f) * 0.01f * ArchScale, 0.3f), 1f, -1, Color.white);
+        FitCrest(locked, 0.62f);
+    }
+
+    private void FitCrest(Sprite s, float size)
+    {
+        crest.sprite = s;
+        crest.enabled = s != null;
+        if (s != null) crest.transform.localScale = Vector3.one * (size / Mathf.Max(0.01f, Mathf.Max(s.bounds.size.x, s.bounds.size.y)));
+    }
+
+    /// <summary>Acilan kapinin kimligi: yalniz Muhur teklifinde ve T1 gorusten sonra Muhurdar; aksi halde notr.</summary>
+    private void Identify()
+    {
+        keeper = -1;
+        if (SealBoonRun.Doors.TryGetValue(door, out SealBoonRun.DoorInfo info) && info.offer == SealBoonRun.Offer.Seal && info.vision >= 1)
+        {
+            BoonDef b = SealBoonCatalog.Get(info.boon);
+            if (b != null) keeper = (int)b.keeper;
+        }
+        if (crest != null) FitCrest(KosuKit.Crest(keeper), 0.95f);
+    }
+
+    private void DrawFlow(float open, float bright)
+    {
+        if (flow == null) return;
+        Color c = keeper >= 0 ? SealBoonCatalog.KeeperColors[keeper] : tint;
+        aperture.color = new Color(c.r, c.g, c.b, 0.3f * open);
+        flow.enabled = open > 0.05f;
+        flow.color = new Color(1f, 1f, 1f, Mathf.Min(1f, open * bright));
+        if (Time.time < nextFlow) return;
+        nextFlow = Time.time + FlowStep;
+        Color hot = Color.Lerp(c, Color.white, 0.45f);
+        for (int y = 0; y < FlowH; y++)
+            for (int x = 0; x < FlowW; x++)
+            {
+                float k = SealFlowRules.Sample(keeper, (x + 0.5f) / FlowW * 2f - 1f, (y + 0.5f) / FlowH, Time.time);
+                Color p = Color.Lerp(c, hot, k);
+                p.a = k * 0.9f;
+                flowPixels[y * FlowW + x] = p;
+            }
+        flowTexture.SetPixels32(flowPixels);
+        flowTexture.Apply(false, false);
     }
 
     private void AddShard(Vector2[] polygon, Vector2 center, Material material, Material inlay, bool inner, System.Func<float, float, float> next)
@@ -427,6 +525,7 @@ public class AstralSeal : MonoBehaviour
         if (!lit)
         {
             lit = true;
+            Identify();
             core.SetTexture(BaseMap, Nebula());
         }
         bool used = door.State == RewardDoor.DoorState.Used;
@@ -451,6 +550,7 @@ public class AstralSeal : MonoBehaviour
             s.transform.localRotation = Quaternion.Euler(s.spin * k);
             s.transform.localScale = Vector3.one * Mathf.Lerp(1f, s.scale, k);
         }
+        DrawFlow(open, used ? 1.2f : 0.85f);
         ShowIcon(open);
     }
 
@@ -463,7 +563,9 @@ public class AstralSeal : MonoBehaviour
         if (iconSource != sprite)
         {
             iconSource = sprite;
-            icon.sprite = ReadableIcon(sprite, out bool silhouette);
+            bool silhouette = false;
+            Sprite seal = KosuKit.Crest(keeper); // Muhurdar belliyse madalyonda da P33 armasi durur
+            icon.sprite = seal != null ? seal : ReadableIcon(sprite, out silhouette);
             icon.color = silhouette ? Color.Lerp(tint, Bone, 0.55f) : Color.white;
             float size = Mathf.Max(0.01f, Mathf.Max(icon.sprite.bounds.size.x, icon.sprite.bounds.size.y));
             icon.transform.localScale = Vector3.one * (0.76f / size);
@@ -474,6 +576,7 @@ public class AstralSeal : MonoBehaviour
 
     private void OnDestroy()
     {
+        Dressed.Remove(door);
         foreach (Object o in owned)
             if (o != null) Destroy(o);
         owned.Clear();

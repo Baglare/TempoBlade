@@ -10,7 +10,9 @@ using UnityEngine.UI;
 /// Duraklatma paneli (UI-03, konsept 3.4-02 "NEFES AL."). PauseManager acar; calisma aninda kurulur, sahnede nesnesi yok.
 /// Solda dar, uzun, ana cerceveli panel: baslik, gercek Form ve Can satirlari (Gameplay'de ayrica Oda ve Tempo), dort
 /// eylem (Devam Et, Ayarlar, Kontroller, Ana Menu) ve gercek Esc ipucu. Sahne sag tarafta seyreltilerek gorunur kalir.
-/// Ana menu kritik onay modaliyla (varsayilan Vazgec) sorulur. Savas duraklatmasinin armagan ve Olgunluk bolumleri UI-04'tedir.
+/// Ana menu kritik onay modaliyla (varsayilan Vazgec) sorulur.
+/// Savasta (UI-04, R09) ayni eylemler uc plakali sahnede durur: Mevcut Kosu, Muhurdar Armaganlari ve Olgunluk. Yalniz okur:
+/// acilisi odul, ses ya da bildirim uretmez.
 /// </summary>
 public class TempoPausePanel : MonoBehaviour
 {
@@ -27,6 +29,18 @@ public class TempoPausePanel : MonoBehaviour
     private RectTransform ruleBottom, buttons, hint;
     private TextMeshProUGUI hintKey;
     private TempoModal quitModal;
+
+    // Savas duraklatmasi: her acilista gercek kosu verisinden kurulur.
+    private RectTransform runView, boonDetail;
+    private CanvasGroup runGroup;
+    private Button runFirst;
+    private readonly List<(BoonId id, TempoFrame frame, Color tint)> boonCards = new List<(BoonId, TempoFrame, Color)>();
+
+    /// <summary>Kabul denetimi: savas duruslu gorunum ve secili armagan.</summary>
+    public RectTransform RunView => runView != null && runView.gameObject.activeSelf ? runView : null;
+    public BoonId? SelectedBoon { get; private set; }
+
+    private Button FirstButton => runView != null && runView.gameObject.activeSelf ? runFirst : firstButton;
 
     public bool IsOpen => root != null && root.activeSelf;
 
@@ -60,16 +74,30 @@ public class TempoPausePanel : MonoBehaviour
 
     public void Show()
     {
-        Refresh();
-        card.gameObject.SetActive(true);
+        ShowContent();
         root.SetActive(true);
         UITween.To(this, "in", 0f, 1f, UITokens.DurMenu, t =>
         {
             card.anchoredPosition = new Vector2(PanelX - 40f * (1f - t), card.anchoredPosition.y);
             canvasGroup.alpha = t;
+            if (runGroup != null) runGroup.alpha = t;
         });
-        if (EventSystem.current != null && firstButton != null)
-            EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
+        Focus();
+    }
+
+    private void Focus()
+    {
+        if (EventSystem.current != null && FirstButton != null) EventSystem.current.SetSelectedGameObject(FirstButton.gameObject);
+    }
+
+    /// <summary>Hub'da dar panel, savasta uc plaka.</summary>
+    private void ShowContent()
+    {
+        bool run = InRun && !preview;
+        Refresh();
+        card.gameObject.SetActive(!run);
+        if (run) BuildRun();
+        else if (runView != null) runView.gameObject.SetActive(false);
     }
 
     public void Hide()
@@ -105,16 +133,6 @@ public class TempoPausePanel : MonoBehaviour
             (UIGlyphs.Get(UIGlyphs.Kind.Diamond), formColor, "Form", formName),
             (UIArtSlots.Get(UIArtSlots.HeartHud(variant)), Color.white, "Can", health),
         };
-        if (InRun)
-        {
-            RunManager run = RunManager.Instance;
-            lines.Add((UIGlyphs.Get(UIGlyphs.Kind.Ring), TempoUITheme.Gold, "Oda",
-                $"{Mathf.Min(run.roomsCleared + 1, Mathf.Max(1, run.TotalRoomCount))} / {Mathf.Max(1, run.TotalRoomCount)}"));
-            if (TempoManager.Instance != null)
-                lines.Add((UIGlyphs.Get(UIGlyphs.Kind.Disc), TempoUITheme.VioletSoft, "Tempo",
-                    $"T{(int)TempoManager.Instance.CurrentTier} · {Mathf.RoundToInt(TempoManager.Instance.tempo)}"));
-        }
-
         for (int i = 0; i < infoRows.Count; i++)
         {
             bool on = i < lines.Count;
@@ -141,6 +159,132 @@ public class TempoPausePanel : MonoBehaviour
         card.sizeDelta = new Vector2(PanelW, y);
     }
 
+    // ------------------------------------------------------------ savas duraklatmasi
+
+    private void BuildRun()
+    {
+        BoonId? keep = SelectedBoon;
+        if (runView != null) { runView.gameObject.SetActive(false); Destroy(runView.gameObject); }
+        runView = TempoCanvasFactory.Rect("RunView", root.transform);
+        TempoCanvasFactory.Stretch(runView);
+        runGroup = runView.gameObject.AddComponent<CanvasGroup>();
+        Image shade = TempoCanvasFactory.Image(runView, "Shade", null, TempoUITheme.WithAlpha(TempoUITheme.Hex(0x0A0712), 0.72f));
+        TempoCanvasFactory.Stretch(shade.rectTransform);
+        RectTransform stage = KosuKit.Stage(runView);
+        KosuKit.Header(stage, "Savaş", "NEFES AL.");
+        BuildRunPlate(stage);
+        BuildBoonPlate(stage, keep);
+        BuildMaturityPlate(stage);
+        KosuKit.KeyHint(stage, "Esc", "Devam Et", 88f, 1000f);
+    }
+
+    private void BuildRunPlate(RectTransform stage)
+    {
+        RectTransform p = KosuKit.Plate(stage, "RunPlate", 88f, 192f, 400f, 768f);
+        KosuKit.Section(p, "Mevcut koşu", 0f, 44f, 400f);
+        TempoBladeForm form = HeroFormState.Current;
+        RunManager run = RunManager.Instance;
+        var combat = FindAnyObjectByType<PlayerCombat>();
+        var rows = new List<(string, string, Color)>
+        {
+            ("Oda", $"{Mathf.Min(run.roomsCleared + 1, Mathf.Max(1, run.TotalRoomCount))} / {Mathf.Max(1, run.TotalRoomCount)}", TempoUITheme.Ivory),
+            ("Form", form == TempoBladeForm.Human ? "İnsan" : form == TempoBladeForm.Demon ? "İblis" : "Karma",
+                form == TempoBladeForm.Demon ? TempoUITheme.BloodBright : TempoUITheme.Ivory),
+            ("Tempo", TempoManager.Instance != null ? $"T{(int)TempoManager.Instance.CurrentTier} · {Mathf.RoundToInt(TempoManager.Instance.tempo)}" : "—", TempoUITheme.VioletSoft),
+            ("Can", combat != null ? $"{Mathf.CeilToInt(combat.CurrentHealth)} / {Mathf.CeilToInt(combat.MaxHealth)}" : "—", TempoUITheme.Ivory),
+        };
+        for (int i = 0; i < rows.Count; i++) KosuKit.Pair(p, rows[i].Item1, rows[i].Item2, 54f, 118f + i * 56f, 292f, 23f, rows[i].Item3);
+        KosuKit.Hair(p, 54f, 352f, 292f);
+        string[] labels = { "Devam Et", "Ayarlar", "Kontroller", "Ana Menü" };
+        Action[] actions = { Resume, () => OpenSettings(false), () => OpenSettings(true), QuitToMenu };
+        for (int i = 0; i < labels.Length; i++)
+        {
+            Button b = KosuKit.Act(p, labels[i], i == 0 ? ButtonKind.Primary : ButtonKind.Secondary, 46f, 380f + i * 84f, 308f, 66f, actions[i]);
+            if (i == 0) runFirst = b;
+        }
+    }
+
+    private void BuildBoonPlate(RectTransform stage, BoonId? keep)
+    {
+        RectTransform p = KosuKit.Plate(stage, "BoonPlate", 502f, 192f, 828f, 768f);
+        KosuKit.Section(p, "Mühürdar armağanları", 0f, 44f, 828f);
+        boonCards.Clear();
+        SelectedBoon = null;
+        boonDetail = TempoCanvasFactory.Rect("Detail", p);
+        TempoCanvasFactory.Place(boonDetail, 420f, 110f, 380f, 620f);
+        if (SealBoonRun.Owned.Count == 0)
+        {
+            KosuKit.Pic(p, SealSigils.Seal(), 354f, 250f, 120f, 120f, TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.35f));
+            KosuKit.Text(p, "Bu koşuda henüz bir Mühürdar armağanın yok.\nMühür kapısını seçip sonraki odayı temizlediğinde armağan burada görünür.",
+                124f, 400f, 580f, 110f, 22f, KosuKit.Soft, TextAlignmentOptions.Top);
+            return;
+        }
+        RectTransform list = KosuKit.Scroll(p, "BoonList", 34f, 110f, 366f, 620f, 14f, out _);
+        BoonId? first = null;
+        foreach (KeyValuePair<BoonId, BoonRarity> pair in SealBoonRun.Owned)
+        {
+            BoonDef b = SealBoonCatalog.Get(pair.Key);
+            if (b == null) continue;
+            if (first == null || (keep.HasValue && keep.Value == b.id)) first = b.id;
+            Color tint = SealBoonCatalog.KeeperColors[(int)b.keeper];
+            RectTransform row = KosuKit.Row(list, "Boon_" + b.id, 128f);
+            TempoFrame f = TempoFrame.Create(row, "Frame", FrameStyle.Sub, FrameTone.Default, false);
+            TempoCanvasFactory.Stretch((RectTransform)f.transform);
+            KosuKit.Pic(row, KosuKit.BoonArt(b.id), 12f, 12f, 104f, 104f);
+            KosuKit.Name(row, b.name, 126f, 18f, 228f, 25f, TempoUITheme.Ivory);
+            KosuKit.Text(row, Keepers(b), 126f, 54f, 228f, 26f, 18f, tint);
+            KosuKit.Text(row, SealBoonCatalog.RarityLabel(b, pair.Value), 126f, 82f, 228f, 26f, 17f, KosuKit.Soft);
+            var hit = row.gameObject.AddComponent<Image>();
+            hit.color = new Color(0f, 0f, 0f, 0.004f);
+            Button btn = row.gameObject.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            BoonId id = b.id;
+            btn.onClick.AddListener(() => SelectBoon(id));
+            boonCards.Add((id, f, tint));
+        }
+        if (first.HasValue) SelectBoon(first.Value);
+    }
+
+    private static string Keepers(BoonDef b) => b.IsTwin
+        ? SealBoonCatalog.KeeperNames[(int)b.keeper] + " + " + SealBoonCatalog.KeeperNames[(int)b.partner]
+        : SealBoonCatalog.KeeperNames[(int)b.keeper];
+
+    public void SelectBoon(BoonId id)
+    {
+        BoonDef b = SealBoonCatalog.Get(id);
+        if (b == null || boonDetail == null || !SealBoonRun.Owned.TryGetValue(id, out BoonRarity rarity)) return;
+        SelectedBoon = id;
+        foreach ((BoonId card, TempoFrame f, Color tint) in boonCards)
+            KosuKit.Tint(f, card == id ? tint : TempoUITheme.Hex(0x5A4A66), card == id ? 0.4f : 0f);
+        KosuKit.Clear(boonDetail);
+        Color c = SealBoonCatalog.KeeperColors[(int)b.keeper];
+        KosuKit.Pic(boonDetail, KosuKit.BoonArt(id), 62f, 0f, 256f, 256f);
+        KosuKit.Name(boonDetail, b.name, 0f, 268f, 380f, 38f, TempoUITheme.Ivory, TextAlignmentOptions.Center);
+        KosuKit.Text(boonDetail, Keepers(b) + " · " + SealBoonCatalog.RarityLabel(b, rarity), 0f, 326f, 380f, 28f, 20f, c, TextAlignmentOptions.Top);
+        KosuKit.Hair(boonDetail, 40f, 366f, 300f);
+        RectTransform text = KosuKit.Scroll(boonDetail, "Effect", 0f, 382f, 380f, 238f, 0f, out _);
+        TextMeshProUGUI t = TempoCanvasFactory.Text(text, SealBoonCatalog.Describe(b, rarity), TempoUITheme.FontRole.Text, 21f, TempoUITheme.Ivory, TextAlignmentOptions.Top, "Text");
+        t.richText = true;
+        t.textWrappingMode = TextWrappingModes.Normal;
+    }
+
+    private static void BuildMaturityPlate(RectTransform stage)
+    {
+        RectTransform p = KosuKit.Plate(stage, "MaturityPlate", 1344f, 192f, 488f, 768f);
+        KosuKit.Section(p, "Olgunluk", 0f, 44f, 488f);
+        for (int k = 0; k < 4; k++)
+        {
+            float y = 112f + k * 124f;
+            int n = SealBoonRun.Maturity((Sealkeeper)k), max = SealBoonRun.MaxMaturity;
+            KosuKit.Pic(p, KosuKit.Crest(k), 38f, y, 106f, 106f);
+            KosuKit.Name(p, SealBoonCatalog.KeeperNames[k], 164f, y + 14f, 290f, 26f, TempoUITheme.Ivory);
+            KosuKit.Diamonds(p, 166f, y + 62f, max, n, 24f, 16f);
+            KosuKit.Text(p, n + " / " + max, 344f, y + 60f, 106f, 28f, 21f, KosuKit.Soft, TextAlignmentOptions.MidlineRight);
+        }
+        KosuKit.Hair(p, 54f, 622f, 380f);
+        KosuKit.Text(p, "Seçmediğin teklifler ilgili Mühürdarın Olgunluğunu artırır.", 54f, 642f, 380f, 64f, 20f, KosuKit.Soft);
+    }
+
     // ------------------------------------------------------------ eylemler
 
     private void Resume() => PauseManager.Instance?.ResumeGame();
@@ -148,13 +292,13 @@ public class TempoPausePanel : MonoBehaviour
     private void OpenSettings(bool controls)
     {
         card.gameObject.SetActive(false);
+        if (runView != null) runView.gameObject.SetActive(false);
         var panel = TempoSettingsPanel.Open(canvas, () =>
         {
             if (root != null && root.activeSelf)
             {
-                card.gameObject.SetActive(true);
-                Refresh();
-                if (EventSystem.current != null && firstButton != null) EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
+                ShowContent();
+                Focus();
             }
         });
         if (panel != null && controls) panel.ShowControlsTab();
@@ -182,7 +326,7 @@ public class TempoPausePanel : MonoBehaviour
             onCancel = () =>
             {
                 quitModal = null;
-                if (EventSystem.current != null && firstButton != null) EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
+                Focus();
             }
         });
     }

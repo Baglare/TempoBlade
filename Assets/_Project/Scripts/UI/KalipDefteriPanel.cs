@@ -6,7 +6,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Kalip Defteri: kusanili silahin Olcu kaliplarini (nota dizisi, etki ozeti, kilit durumu) listeler.
+/// Kalip Defteri (UI-04, R10): kusanili silahin gercek Olcu kaliplari. Solda silah ve kalip listesi, sagda secili kalibin
+/// eylem dizisi, kendiliginden gelen Vurgu'su ve Es penceresi; altta eylem isaretleri ve oyuncunun guncel tuslari.
 /// Calisma aninda kurulur; TempoKeybinds.ExtraKey.PatternBook ile acilir/kapanir, Esc kapatir. Ana menude gizli.
 /// Hub'da oyunu durdurmaz; oyun sahnesinde StatsPanel gibi ModalUIManager uzerinden oyunu duraklatir.
 /// </summary>
@@ -27,11 +28,12 @@ public class KalipDefteriPanel : MonoBehaviour
     }
 
     private GameObject root;
-    private RectTransform content;
-    private ScrollRect scroll;
-    private TMP_Text weaponText;
-    private TMP_Text layerText;
-    private TMP_Text hintText;
+    private RectTransform stage, body;
+    private string selectedId;
+    private bool movementLocked;
+
+    /// <summary>Kabul denetimi: secili kalip.</summary>
+    public string SelectedPattern => selectedId;
 
     private bool isOpen;
     private bool openedAsModal;
@@ -103,13 +105,14 @@ public class KalipDefteriPanel : MonoBehaviour
         {
             if (!ModalUIManager.Instance.TryOpenModal(ModalId, root)) return;
             openedAsModal = true;
-            SetPlayerMovement(false);
         }
+        // Tam ekran defterin arkasinda oyuncu yurumesin (Hub'da oyun durmaz, yalniz hareket kilitlenir).
+        movementLocked = true;
+        AtelierKit.SetPlayerMovement(false);
 
         isOpen = true;
         EscapeRouter.Push(this, Close);
         root.SetActive(true);
-        UpdateHint();
         Refresh();
     }
 
@@ -124,19 +127,14 @@ public class KalipDefteriPanel : MonoBehaviour
 
     private void ReleaseModal()
     {
+        if (movementLocked)
+        {
+            movementLocked = false;
+            AtelierKit.SetPlayerMovement(true);
+        }
         if (!openedAsModal) return;
         openedAsModal = false;
         ModalUIManager.Release(ModalId);
-        SetPlayerMovement(true);
-    }
-
-    private static void SetPlayerMovement(bool enabled)
-    {
-        PlayerController pc = FindAnyObjectByType<PlayerController>();
-        if (pc == null) return;
-        pc.canMove = enabled;
-        Rigidbody2D rb = pc.GetComponent<Rigidbody2D>();
-        if (rb != null && !enabled) rb.linearVelocity = Vector2.zero;
     }
 
     // ================================================================ icerik
@@ -185,7 +183,7 @@ public class KalipDefteriPanel : MonoBehaviour
         Refresh();
     }
 
-    private void AddComposerHeader(string weaponKey, IReadOnlyList<ComboPattern> all)
+    private static string SuiteLine(string weaponKey, IReadOnlyList<ComboPattern> all)
     {
         ComposerSaveState s = ComposerSave;
         List<string> suite = s != null ? s.GetSuite(weaponKey) : new List<string>();
@@ -194,99 +192,52 @@ public class KalipDefteriPanel : MonoBehaviour
         {
             string n = suite[i];
             for (int k = 0; all != null && k < all.Count; k++)
-                if (all[k] != null && all[k].id == suite[i] && !string.IsNullOrEmpty(all[k].displayName)) n = all[k].displayName;
+                if (all[k] != null && all[k].id == suite[i]) n = NameOf(all[k]);
             names.Add((i + 1) + ". " + n);
         }
         string line = suite.Count == 0
             ? "Büyük Beste: henüz sıra yok. Üç kalıbı sırayla seç; sırayla gerçek hedefe inen üçüncü Vurgu güçlenir."
-            : "Büyük Beste: " + string.Join("  →  ", names) + (suite.Count < 3 ? "   (" + (3 - suite.Count) + " kalıp daha)" : "");
-        if (!IsInHub()) line += "   · Sıra yalnız Hub'da değişir.";
-        AddNote(line);
+            : "Büyük Beste: " + string.Join(", ", names) + (suite.Count < 3 ? " (" + (3 - suite.Count) + " kalıp daha)" : "");
+        return IsInHub() ? line : line + " Sıra yalnız Hub'da değişir.";
     }
 
-    private static Button AddButton(Transform parent, string label, float x, float y, float w, float h, UnityEngine.Events.UnityAction onClick)
-    {
-        RectTransform rt = NewRect("Button", parent);
-        Place(rt, x, y, w, h);
-        var img = rt.gameObject.AddComponent<Image>();
-        img.sprite = TempoUITheme.RoundedBox;
-        img.type = Image.Type.Sliced;
-        img.color = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.35f);
-        var b = rt.gameObject.AddComponent<Button>();
-        b.targetGraphic = img;
-        if (onClick != null) b.onClick.AddListener(onClick);
-        TMP_Text t = NewText(rt, 17f, TempoUITheme.FontRole.Heading, TempoUITheme.TextBright);
-        t.richText = true;
-        t.alignment = TextAlignmentOptions.Center;
-        t.text = label;
-        Stretch(t.rectTransform);
-        return b;
-    }
-
-    private static string GlyphsOf(ComboNote[] notes)
+    private static string NamesOf(ComboNote[] notes)
     {
         if (notes == null) return string.Empty;
         var parts = new string[notes.Length];
-        for (int i = 0; i < notes.Length; i++) parts[i] = OlcuDefaults.NoteGlyph(notes[i]);
-        return string.Join(" ", parts);
+        for (int i = 0; i < notes.Length; i++) parts[i] = UIIconIds.ActionLabel(notes[i]);
+        return string.Join(", ", parts);
     }
 
-    /// <summary>Acik kalip satirina Bestekar denetimleri (Hub'da dugme, baska yerde bilgi).</summary>
-    private void AddComposerControls(RectTransform row, ComboPattern pattern, IReadOnlyList<ComboPattern> all, string weaponKey)
-    {
-        bool hub = IsInHub();
-        ComposerSaveState s = ComposerSave;
-        float y = -92f;
-        if (ComposerAlternatesOn)
-        {
-            List<ComboNote[]> options = ComposerRules.GenerateAlternates(pattern.notes, EdgeComposerPerk.NotesOf(all));
-            ComboNote[] chosen = EdgeComposerPerk.StoredAlternate(pattern, all);
-            string label = options.Count == 0 ? "Çift Yorum: geçerli alternatif yok"
-                : "Çift Yorum: " + (chosen != null ? GlyphsOf(chosen) : "yalnız asıl dizi");
-            if (hub && options.Count > 0)
-                AddButton(row, label + "  ›", 22f, y, 440f, 30f, () => CycleAlternate(pattern, options));
-            else
-            {
-                TMP_Text t = NewText(row, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
-                t.text = label;
-                Place(t.rectTransform, 22f, y - 4f, 440f, 26f);
-            }
-        }
-        if (ComposerSuiteOn)
-        {
-            List<string> suite = s != null ? s.GetSuite(weaponKey) : new List<string>();
-            int at = suite.IndexOf(pattern.id);
-            string label = at >= 0 ? "Bestede " + (at + 1) + ". (çıkar)" : (suite.Count < 3 ? "Besteye ekle" : "Beste dolu");
-            if (hub)
-                AddButton(row, label, 490f, y, 260f, 30f, () => ToggleSuite(pattern, weaponKey));
-            else if (at >= 0)
-            {
-                TMP_Text t = NewText(row, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
-                t.text = "Bestede " + (at + 1) + ".";
-                Place(t.rectTransform, 490f, y - 4f, 260f, 26f);
-            }
-        }
-    }
+    private static string NameOf(ComboPattern p) => string.IsNullOrEmpty(p.displayName) ? p.id : p.displayName;
+
+    // ================================================================ cizim
 
     private void Refresh()
     {
         shownSignature = BuildSignature();
-        for (int i = content.childCount - 1; i >= 0; i--)
-            Destroy(content.GetChild(i).gameObject);
-
+        KosuKit.Clear(body);
         PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
         ComboPatternTracker tracker = combat != null ? ComboPatternTracker.EnsureFor(combat.gameObject) : null;
+        RectTransform left = KosuKit.Plate(body, "Weapon", 144f, 176f, 576f, 730f);
+        RectTransform right = KosuKit.Plate(body, "Pattern", 738f, 176f, 1038f, 730f);
+        BuildLegend();
         if (combat == null || tracker == null || combat.currentWeapon == null)
         {
-            weaponText.text = "Silah yok";
-            layerText.text = string.Empty;
-            AddNote("Kuşanılmış bir silah bulunamadı.");
+            selectedId = null;
+            Note(left, "Silah yok");
+            Note(right, "Kuşanılmış bir silah bulunamadı.");
             return;
         }
 
+        WeaponSO weapon = combat.currentWeapon;
         WeaponRarity rarity = combat.CurrentWeaponRarity;
-        weaponText.text = combat.currentWeapon.DisplayName;
-        layerText.text = WeaponRarityRules.GetDisplayName(rarity) + "  ·  " + WeaponRarityRules.GetLayerName(rarity) + " katmanı";
+        KosuKit.Pic(left, WeaponIconArt.Of(weapon), 40f, 36f, 150f, 150f);
+        KosuKit.Name(left, weapon.DisplayName, 212f, 62f, 330f, 32f, TempoUITheme.Ivory);
+        KosuKit.Text(left, WeaponRarityRules.GetDisplayName(rarity) + (combat.CurrentWeaponLevel > 0 ? " · +" + combat.CurrentWeaponLevel : "")
+            + "\n<size=85%><color=#8F88A0>" + WeaponRarityRules.GetLayerName(rarity) + " katmanı</color></size>", 212f, 112f, 330f, 60f, 20f, AtelierKit.WeaponColor(rarity));
+        KosuKit.Hair(left, 50f, 208f, 476f);
+        KosuKit.Section(left, "Savaş kalıpları", 0f, 232f, 576f);
 
         IReadOnlyList<ComboPattern> all = tracker.GetAllPatterns();
         var open = new List<ComboPattern>();
@@ -297,75 +248,114 @@ public class KalipDefteriPanel : MonoBehaviour
             if (p == null || p.notes == null || p.notes.Length == 0) continue;
             if (tracker.IsPatternUnlocked(p)) open.Add(p); else locked.Add(p);
         }
-
-        if (open.Count + locked.Count == 0)
+        int openCount = open.Count;
+        open.AddRange(locked);
+        if (open.Count == 0)
         {
-            AddNote("Bu silahın kalıbı yok.");
+            selectedId = null;
+            Note(right, "Bu silahın kalıbı yok.");
             return;
         }
-        string weaponKey = EdgeComposerPerk.WeaponKey(combat.currentWeapon);
-        if (ComposerSuiteOn) AddComposerHeader(weaponKey, all);
+        ComboPattern pick = open.Find(p => p.id == selectedId) ?? open[0];
+        selectedId = pick.id;
+        RectTransform list = KosuKit.Scroll(left, "PatternList", 34f, 284f, 508f, 420f, 12f, out _);
         for (int i = 0; i < open.Count; i++)
         {
-            RectTransform row = AddRow(open[i], true, rarity);
-            if (ComposerAlternatesOn || ComposerSuiteOn)
-            {
-                row.GetComponent<LayoutElement>().preferredHeight = 132f;
-                row.GetComponent<LayoutElement>().minHeight = 132f;
-                AddComposerControls(row, open[i], all, weaponKey);
-            }
+            ComboPattern p = open[i];
+            bool unlocked = i < openCount, on = p.id == selectedId;
+            RectTransform row = KosuKit.Row(list, "Row_" + p.id, 82f);
+            KosuKit.RowButton(row, on, TempoUITheme.VioletSoft, () => { selectedId = p.id; Refresh(); });
+            float iconsW = Mathf.Min(260f, p.notes.Length * 56f), step = iconsW / p.notes.Length, size = Mathf.Min(40f, step - 6f);
+            KosuKit.Name(row, NameOf(p), unlocked ? 26f : 62f, 23f, 508f - iconsW - (unlocked ? 56f : 92f), 24f, unlocked ? TempoUITheme.Ivory : TempoUITheme.TextDim);
+            if (!unlocked) KosuKit.Pic(row, UIScreenArt.Get("p21_locked"), 18f, 25f, 32f, 32f);
+            for (int n = 0; n < p.notes.Length; n++)
+                KosuKit.Pic(row, UIIconCatalog.Get(UIIconIds.Action(p.notes[n])), 488f - iconsW + n * step, 41f - size * 0.5f, size, size,
+                    TempoUITheme.WithAlpha(Color.white, unlocked ? 1f : 0.4f));
         }
-        for (int i = 0; i < locked.Count; i++) AddRow(locked[i], false, rarity);
-
-        if (scroll != null) scroll.verticalNormalizedPosition = 1f;
+        DrawPattern(right, pick, all, weapon, rarity, selectedId != null && open.IndexOf(pick) < openCount);
     }
 
-    private void AddNote(string text)
+    private void DrawPattern(RectTransform p, ComboPattern pattern, IReadOnlyList<ComboPattern> all, WeaponSO weapon, WeaponRarity rarity, bool unlocked)
     {
-        RectTransform rt = NewRect("Note", content);
-        rt.gameObject.AddComponent<LayoutElement>().preferredHeight = 60f;
-        TMP_Text t = NewText(rt, 22f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
-        t.text = text;
-        Stretch(t.rectTransform);
-    }
-
-    private RectTransform AddRow(ComboPattern pattern, bool unlocked, WeaponRarity current)
-    {
-        RectTransform row = NewRect("Row_" + pattern.id, content);
-        var le = row.gameObject.AddComponent<LayoutElement>();
-        le.preferredHeight = 96f;
-        le.minHeight = 96f;
-        var bg = row.gameObject.AddComponent<Image>();
-        bg.sprite = TempoUITheme.RoundedBox;
-        bg.type = Image.Type.Sliced;
-        bg.color = unlocked ? TempoUITheme.PanelHigh : TempoUITheme.WithAlpha(TempoUITheme.PanelRaised, 0.7f);
-        bg.raycastTarget = false;
-
-        float dim = unlocked ? 1f : 0.45f;
-
-        TMP_Text name = NewText(row, 24f, TempoUITheme.FontRole.Heading, TempoUITheme.WithAlpha(TempoUITheme.TextBright, dim));
-        name.text = string.IsNullOrEmpty(pattern.displayName) ? pattern.id : pattern.displayName;
-        Place(name.rectTransform, 22f, -10f, 440f, 32f);
-
-        TMP_Text glyphs = NewText(row, 34f, TempoUITheme.FontRole.Heading, TempoUITheme.TextBright);
-        glyphs.richText = true;
-        glyphs.characterSpacing = 6f;
-        glyphs.text = BuildGlyphs(pattern, dim);
-        Place(glyphs.rectTransform, 22f, -44f, 440f, 44f);
-
-        TMP_Text desc = NewText(row, 20f, TempoUITheme.FontRole.Body, TempoUITheme.WithAlpha(TempoUITheme.TextMuted, dim));
-        desc.textWrappingMode = TextWrappingModes.Normal;
-        desc.text = OlcuDefaults.DescribeAccent(pattern.accent);
-        Place(desc.rectTransform, 490f, -14f, 560f, 48f);
-
+        KosuKit.Name(p, NameOf(pattern), 76f, 42f, 640f, 44f, TempoUITheme.Ivory);
         if (!unlocked)
         {
-            TMP_Text lockText = NewText(row, 18f, TempoUITheme.FontRole.Heading, TempoUITheme.WithAlpha(TempoUITheme.Crimson, 0.95f));
-            lockText.text = BuildLockText(pattern, current);
-            Place(lockText.rectTransform, 490f, -62f, 560f, 26f);
+            KosuKit.Pic(p, UIScreenArt.Get("p21_locked"), 716f, 46f, 40f, 40f);
+            KosuKit.Text(p, BuildLockText(pattern, rarity), 766f, 50f, 240f, 34f, 20f, TempoUITheme.Crimson, TextAlignmentOptions.MidlineLeft);
         }
-        return row;
+        KosuKit.Section(p, "Eylem dizisi", 0f, 122f, 1038f);
+
+        // Gercek nota sirasi; okuma yonu soldan saga, aralarda altin ok.
+        int count = pattern.notes.Length;
+        float step = Mathf.Min(300f, 920f / count), size = Mathf.Min(142f, step * 0.72f), x0 = 519f - step * (count - 1) * 0.5f;
+        for (int i = 0; i < count; i++)
+        {
+            float cx = x0 + i * step;
+            KosuKit.Socket(p, UIIconCatalog.Get(UIIconIds.Action(pattern.notes[i])), cx - size * 0.5f, 250f - size * 0.5f, size);
+            KosuKit.Text(p, UIIconIds.ActionLabel(pattern.notes[i]), cx - step * 0.5f, 336f, step, 30f, 21f, TempoUITheme.Ivory, TextAlignmentOptions.Top);
+            if (i == count - 1) continue;
+            float from = cx + size * 0.5f + 8f, len = step - size - 16f;
+            Image shaft = TempoCanvasFactory.Image(p, "Arrow", null, TempoUITheme.Gold);
+            TempoCanvasFactory.Place(shaft.rectTransform, from, 249f, Mathf.Max(4f, len - 8f), 2f);
+            KosuKit.Pic(p, UIGlyphs.Get(UIGlyphs.Kind.ArrowRight), from + len - 20f, 240f, 20f, 20f, TempoUITheme.Gold);
+        }
+
+        KosuKit.Hair(p, 70f, 392f, 898f);
+        KosuKit.Pic(p, UIIconCatalog.Get(UIIconIds.Accent), 84f, 420f, 62f, 62f);
+        KosuKit.Name(p, "Vurgu", 166f, 430f, 170f, 30f, TempoUITheme.Gold);
+        KosuKit.Text(p, OlcuDefaults.DescribeAccent(pattern.accent), 350f, 420f, 620f, 64f, 22f, TempoUITheme.Ivory, TextAlignmentOptions.MidlineLeft);
+        OlcuTimingProfile t = OlcuDefaults.ResolveTiming(weapon);
+        string rest = t == null ? "" : $"\nEs: son darbeden {t.restOpen:0.##}–{t.restOpen + t.restWindow:0.##} sn sonra gelen eylem. Dizi {Mathf.Max(t.maxGap, t.restOpen + t.restWindow):0.##} sn boşlukta sıfırlanır.";
+        KosuKit.Text(p, "Kalıp tamamlandığında son vuruş kendiliğinden Vurgu kazanır." + rest, 84f, 502f, 880f, 66f, 19f, KosuKit.Soft);
+        if (unlocked && (ComposerAlternatesOn || ComposerSuiteOn)) DrawComposer(p, pattern, all, EdgeComposerPerk.WeaponKey(weapon));
     }
+
+    /// <summary>Bestekar denetimleri: Hub'da dugme, baska yerde salt okunur bilgi.</summary>
+    private void DrawComposer(RectTransform p, ComboPattern pattern, IReadOnlyList<ComboPattern> all, string weaponKey)
+    {
+        bool hub = IsInHub();
+        ComposerSaveState s = ComposerSave;
+        KosuKit.Hair(p, 70f, 580f, 898f, 0.3f);
+        if (ComposerAlternatesOn)
+        {
+            List<ComboNote[]> options = ComposerRules.GenerateAlternates(pattern.notes, EdgeComposerPerk.NotesOf(all));
+            ComboNote[] chosen = EdgeComposerPerk.StoredAlternate(pattern, all);
+            string label = options.Count == 0 ? "Çift Yorum: geçerli alternatif yok" : "Çift Yorum: " + (chosen != null ? NamesOf(chosen) : "yalnız asıl dizi");
+            if (hub && options.Count > 0) KosuKit.Act(p, label, ButtonKind.Secondary, 84f, 596f, 540f, 48f, () => CycleAlternate(pattern, options), 18f);
+            else KosuKit.Text(p, label, 84f, 604f, 540f, 30f, 18f, KosuKit.Soft);
+        }
+        if (!ComposerSuiteOn) return;
+        List<string> suite = s != null ? s.GetSuite(weaponKey) : new List<string>();
+        int at = suite.IndexOf(pattern.id);
+        if (hub && (at >= 0 || suite.Count < 3))
+            KosuKit.Act(p, at >= 0 ? "Besteden çıkar (" + (at + 1) + ".)" : "Besteye ekle", ButtonKind.Secondary, 650f, 596f, 310f, 48f, () => ToggleSuite(pattern, weaponKey), 18f);
+        else KosuKit.Text(p, at >= 0 ? "Bestede " + (at + 1) + "." : hub ? "Beste dolu" : "", 650f, 604f, 310f, 30f, 18f, KosuKit.Soft);
+        KosuKit.Text(p, SuiteLine(weaponKey, all), 84f, 656f, 880f, 50f, 17f, KosuKit.Soft);
+    }
+
+    /// <summary>Alt cubuk: eylem isaretleri ve guncel tus atamalari (Es ve Carpisma tusa bagli degildir).</summary>
+    private void BuildLegend()
+    {
+        var items = new[]
+        {
+            (ComboNote.Atilma, "Dodge"), (ComboNote.Vurus, "Attack"), (ComboNote.Savusturma, "Parry"), (ComboNote.Carpisma, null), (ComboNote.Es, null),
+        };
+        float x = 200f;
+        foreach ((ComboNote note, string action) in items)
+        {
+            KosuKit.Pic(body, UIIconCatalog.Get(UIIconIds.Action(note)), x, 930f, 48f, 48f);
+            InputAction a = action != null && TempoKeybinds.Actions != null ? TempoKeybinds.Actions.FindAction(action) : null;
+            string key = a != null ? "  <size=85%><color=#D9B36A>" + a.GetBindingDisplayString() + "</color></size>" : "";
+            TextMeshProUGUI t = KosuKit.Text(body, UIIconIds.ActionLabel(note) + key, x + 60f, 936f, 260f, 36f, 21f, TempoUITheme.Ivory, TextAlignmentOptions.MidlineLeft);
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            x += 320f;
+        }
+        string book = TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.PatternBook));
+        KosuKit.KeyHint(body, "Esc", "Kapat (" + book + ")", 144f, 1012f);
+    }
+
+    private static void Note(RectTransform p, string text) =>
+        KosuKit.Text(p, text, 40f, 300f, p.sizeDelta.x - 80f, 80f, 23f, KosuKit.Soft, TextAlignmentOptions.Top);
 
     private static string BuildLockText(ComboPattern pattern, WeaponRarity current)
     {
@@ -377,183 +367,15 @@ public class KalipDefteriPanel : MonoBehaviour
         return text.Length > 0 ? text : "Kilit";
     }
 
-    private static string BuildGlyphs(ComboPattern pattern, float alpha)
-    {
-        var sb = new System.Text.StringBuilder(64);
-        for (int i = 0; i < pattern.notes.Length; i++)
-        {
-            if (i > 0) sb.Append(' ');
-            Color c = TempoUITheme.WithAlpha(NoteColor(pattern.notes[i]), alpha);
-            sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGBA(c)).Append('>')
-              .Append(OlcuDefaults.NoteGlyph(pattern.notes[i])).Append("</color>");
-        }
-        return sb.ToString();
-    }
-
-    private static Color NoteColor(ComboNote note)
-    {
-        switch (note)
-        {
-            case ComboNote.Vurus: return TempoUITheme.TextBright;
-            case ComboNote.Atilma: return TempoUITheme.Cyan;
-            case ComboNote.Savusturma: return TempoUITheme.VioletSoft;
-            case ComboNote.Carpisma: return TempoUITheme.Violet;
-            default: return TempoUITheme.TextDim;
-        }
-    }
-
-    // ================================================================ kurulum
     private void Build()
     {
-        var canvasGo = new GameObject("Canvas", typeof(RectTransform));
-        canvasGo.transform.SetParent(transform, false);
-        var canvas = canvasGo.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 190;
-        var scaler = canvasGo.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight = 0.5f;
-        canvasGo.AddComponent<GraphicRaycaster>();
-
-        root = new GameObject("Root", typeof(RectTransform));
-        root.transform.SetParent(canvasGo.transform, false);
-        Stretch((RectTransform)root.transform);
-        root.AddComponent<Image>().color = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.7f);
-
-        RectTransform card = NewRect("Card", root.transform);
-        card.anchorMin = card.anchorMax = new Vector2(0.5f, 0.5f);
-        card.pivot = new Vector2(0.5f, 0.5f);
-        card.sizeDelta = new Vector2(1180f, 800f);
-        var cardImg = card.gameObject.AddComponent<Image>();
-        cardImg.sprite = TempoUITheme.RoundedBox;
-        cardImg.type = Image.Type.Sliced;
-        cardImg.color = TempoUITheme.WithAlpha(TempoUITheme.Panel, 0.97f);
-
-        var stripe = NewRect("Stripe", card);
-        stripe.anchorMin = new Vector2(0f, 0f);
-        stripe.anchorMax = new Vector2(0f, 1f);
-        stripe.pivot = new Vector2(0f, 0.5f);
-        stripe.sizeDelta = new Vector2(5f, 0f);
-        var stripeImg = stripe.gameObject.AddComponent<Image>();
-        stripeImg.color = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.85f);
-        stripeImg.raycastTarget = false;
-
-        TMP_Text eyebrow = NewText(card, 16f, TempoUITheme.FontRole.Heading, TempoUITheme.Cyan);
-        eyebrow.text = "KALIP DEFTERİ";
-        eyebrow.characterSpacing = 8f;
-        Place(eyebrow.rectTransform, 40f, -26f, 600f, 22f);
-
-        weaponText = NewText(card, 46f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
-        Place(weaponText.rectTransform, 40f, -52f, 1100f, 58f);
-
-        layerText = NewText(card, 20f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
-        Place(layerText.rectTransform, 40f, -112f, 1100f, 28f);
-
-        var rule = NewRect("Rule", card);
-        rule.anchorMin = new Vector2(0f, 1f);
-        rule.anchorMax = new Vector2(1f, 1f);
-        rule.pivot = new Vector2(0.5f, 1f);
-        rule.offsetMin = new Vector2(40f, -148f);
-        rule.offsetMax = new Vector2(-40f, -145f);
-        var ruleImg = rule.gameObject.AddComponent<Image>();
-        ruleImg.color = TempoUITheme.Violet;
-        ruleImg.raycastTarget = false;
-
-        // Kaydirilabilir liste
-        RectTransform viewport = NewRect("Viewport", card);
-        viewport.anchorMin = Vector2.zero;
-        viewport.anchorMax = Vector2.one;
-        viewport.offsetMin = new Vector2(40f, 60f);
-        viewport.offsetMax = new Vector2(-40f, -164f);
-        var vpImg = viewport.gameObject.AddComponent<Image>();
-        vpImg.color = new Color(0f, 0f, 0f, 0f);
-        viewport.gameObject.AddComponent<RectMask2D>();
-
-        content = NewRect("Content", viewport);
-        content.anchorMin = new Vector2(0f, 1f);
-        content.anchorMax = new Vector2(1f, 1f);
-        content.pivot = new Vector2(0.5f, 1f);
-        content.anchoredPosition = Vector2.zero;
-        content.sizeDelta = Vector2.zero;
-        var vlg = content.gameObject.AddComponent<VerticalLayoutGroup>();
-        vlg.spacing = 10f;
-        vlg.childControlWidth = true;
-        vlg.childControlHeight = true;
-        vlg.childForceExpandWidth = true;
-        vlg.childForceExpandHeight = false;
-        content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-        scroll = card.gameObject.AddComponent<ScrollRect>();
-        scroll.viewport = viewport;
-        scroll.content = content;
-        scroll.horizontal = false;
-        scroll.vertical = true;
-        scroll.movementType = ScrollRect.MovementType.Clamped;
-        scroll.scrollSensitivity = 40f;
-
-        hintText = NewText(card, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
-        hintText.alignment = TextAlignmentOptions.MidlineLeft;
-        hintText.richText = true;
-        hintText.text = "V vuruş  ·  A atılma  ·  S savuşturma  ·  Ç çarpışma  ·  – es (kısa bekleyiş)        " +
-                        "Kapat: <b>Esc</b> / <b>" + "K" + "</b>";
-        RectTransform hr = hintText.rectTransform;
-        hr.anchorMin = new Vector2(0f, 0f);
-        hr.anchorMax = new Vector2(1f, 0f);
-        hr.pivot = new Vector2(0f, 0f);
-        hr.offsetMin = new Vector2(40f, 16f);
-        hr.offsetMax = new Vector2(-40f, 46f);
-    }
-
-    private void OnEnable()
-    {
-        UpdateHint();
-    }
-
-    private void UpdateHint()
-    {
-        if (hintText == null) return;
-        string key = TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.PatternBook));
-        hintText.text = "V vuruş  ·  A atılma  ·  S savuşturma  ·  Ç çarpışma  ·  – es (kısa bekleyiş)        " +
-                        "Kapat: <b>Esc</b> / <b>" + key + "</b>";
-    }
-
-    private static RectTransform NewRect(string name, Transform parent)
-    {
-        var go = new GameObject(name, typeof(RectTransform));
-        var rt = (RectTransform)go.transform;
-        rt.SetParent(parent, false);
-        return rt;
-    }
-
-    private static void Stretch(RectTransform rt)
-    {
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = Vector2.zero;
-        rt.offsetMax = Vector2.zero;
-    }
-
-    /// <summary>Ust-sol kosegene gore yerlestirir (y negatif asagi).</summary>
-    private static void Place(RectTransform rt, float x, float y, float w, float h)
-    {
-        rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
-        rt.pivot = new Vector2(0f, 1f);
-        rt.anchoredPosition = new Vector2(x, y);
-        rt.sizeDelta = new Vector2(w, h);
-    }
-
-    private static TMP_Text NewText(Transform parent, float size, TempoUITheme.FontRole role, Color color)
-    {
-        RectTransform rt = NewRect("Text", parent);
-        var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
-        TempoUITheme.StyleText(t, role, color);
-        t.fontSize = size;
-        t.raycastTarget = false;
-        t.richText = false;
-        t.textWrappingMode = TextWrappingModes.NoWrap;
-        t.alignment = TextAlignmentOptions.TopLeft;
-        return t;
+        Canvas canvas = TempoCanvasFactory.Create("Canvas", 190, transform);
+        root = TempoCanvasFactory.Rect("Root", canvas.transform).gameObject;
+        TempoCanvasFactory.Stretch((RectTransform)root.transform);
+        KosuKit.Ground(root.transform, "seals", TempoUITheme.WithAlpha(TempoUITheme.Hex(0x6A4AA8), 0.45f));
+        stage = KosuKit.Stage(root.transform);
+        KosuKit.Header(stage, "Ölçü", "Kalıp Defteri");
+        body = TempoCanvasFactory.Rect("Body", stage);
+        TempoCanvasFactory.Stretch(body);
     }
 }

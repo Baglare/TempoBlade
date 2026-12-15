@@ -12,8 +12,6 @@ using Object = UnityEngine.Object;
 /// </summary>
 public static partial class AstralGameplayPlaytest
 {
-    private const string UiShots = "Docs/AssetStudio/onizleme/unity/ui03e"; // UI-03E: ayni senaryo + P26–P32 (UI03E.cs)
-
     private static IEnumerator UI03BScenario()
     {
         report["schema"] = "tb.ui03e/1";
@@ -312,8 +310,8 @@ public static partial class AstralGameplayPlaytest
     {
         if (inside == null) { Check("goruntu:" + name, false, "panel yok"); yield break; }
         Component c = inside.GetComponentInParent<Canvas>(true) != null ? inside : inside.GetComponentInChildren<Canvas>(true);
-        yield return ShotPanelTo(c, UiShots + "/" + name + ".png");
-        Check("goruntu:" + name, System.IO.File.Exists(System.IO.Path.Combine(AssetStudioCapture.ProjectRoot, UiShots + "/" + name + ".png")));
+        yield return ShotPanelTo(c, uiShots + "/" + name + ".png");
+        Check("goruntu:" + name, System.IO.File.Exists(System.IO.Path.Combine(AssetStudioCapture.ProjectRoot, uiShots + "/" + name + ".png")));
     }
 
     /// <summary>ShotPanel'in yol alan hali (panel tuvali gecici kameraya; arkasi koyu duz renk).</summary>
@@ -357,9 +355,15 @@ public static partial class AstralGameplayPlaytest
         camera.backgroundColor = new Color(0f, 0f, 0f, 0f);
         camera.targetTexture = new RenderTexture(w, h, 24);
         foreach (Canvas c in canvases) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = camera; c.planeDistance = 5f; }
-        for (int i = 0; i < 3; i++) yield return null;
+        // Dunyaya bagli yazilar (kapi, mercek) yerini oyun kamerasindan okur: o da ayni boyutta hedefe cizsin.
+        Camera world = IsoStage.ActiveCamera;
+        RenderTexture worldTarget = world != null ? world.targetTexture : null, sized = new RenderTexture(w, h, 24);
+        if (world != null) world.targetTexture = sized;
+        for (int i = 0; i < 4; i++) yield return null;
         Canvas.ForceUpdateCanvases();
         Texture2D ui = AssetStudioCapture.CaptureTexture(camera, w, h, 0);
+        if (world != null) world.targetTexture = worldTarget;
+        Object.Destroy(sized);
         foreach (Canvas c in canvases) { if (c == null) continue; c.renderMode = RenderMode.ScreenSpaceOverlay; c.worldCamera = null; }
         RenderTexture target = camera.targetTexture;
         camera.targetTexture = null;
@@ -377,7 +381,7 @@ public static partial class AstralGameplayPlaytest
             }
             bg.SetPixels32(a);
             bg.Apply();
-            AssetStudioCapture.WritePng(bg, UiShots + "/" + name + ".png");
+            AssetStudioCapture.WritePng(bg, uiShots + "/" + name + ".png");
         }
         Check("goruntu:" + name, ok, "oyun " + (bg != null) + ", ui " + (ui != null) + ", tuval " + canvases.Count);
         if (bg != null) Object.DestroyImmediate(bg);

@@ -245,6 +245,38 @@ public static class Program
         Check("ikon: P12 muhur", UIIconIds.Seal(SkillTreeIds.Overdrive) == "p12_seal_overdrive");
         Check("ikon: kimlik temizligi", UIIconIds.Item("ors parcasi-2") == "p5_item_ors_parcasi_2");
 
+        // UI-04: TempoPedia arama spoiler vermez; yazilmamis satir aramada eslesmez
+        var book = new TempoPediaSaveState();
+        book.Ensure();
+        PediaPage shut = null, er = TempoPediaCatalog.Get("dusman.Enemy_Melee");
+        foreach (PediaPage p in TempoPediaCatalog.Pages) if (shut == null && p != er && !PediaRules.PageOpen(p, book)) shut = p;
+        PediaTuning tune = PediaTuning.Default;
+        Check("pedia: sorgusuz listede iz kalir", PediaListRules.Listed(shut, "", false, book, tune));
+        Check("pedia: yasanmamis sayfa aramayla bulunmaz", !PediaListRules.Listed(shut, shut.title, false, book, tune) && !PediaListRules.Listed(shut, "", true, book, tune));
+        book.SetFlag(PediaRules.SeenFlag("Enemy_Melee"));
+        Check("pedia: yasanan sayfa adiyla bulunur", PediaListRules.Listed(er, " " + er.title.ToUpperInvariant() + " ", false, book, tune));
+        PediaLine closed = null;
+        foreach (PediaLine l in er.lines) if (closed == null && !PediaRules.LineOpen(er, l, book, tune)) closed = l;
+        Check("pedia: yazilmamis satir aranmaz", closed != null && !PediaListRules.Listed(er, closed.text, false, book, tune));
+
+        // UI-04: Nabiz taslagi ve plak onayi
+        PulseTokenId[] ra = { PulseTokenId.Es, PulseTokenId.Kivilcim }, rb = { PulseTokenId.Kivilcim, PulseTokenId.Es };
+        Check("nabiz: taslak esitligi siraya bakar", NabizDraftRules.Same(ra, new[] { PulseTokenId.Es, PulseTokenId.Kivilcim }) && !NabizDraftRules.Same(ra, rb));
+        Check("nabiz: plak ilk istekte harcanmaz, onay devredilmez", !NabizDraftRules.PlakConfirmed(null, PulseTokenId.Kivilcim)
+            && NabizDraftRules.PlakConfirmed(PulseTokenId.Kivilcim, PulseTokenId.Kivilcim) && !NabizDraftRules.PlakConfirmed(PulseTokenId.Es, PulseTokenId.Kivilcim));
+        NabizDraftRules.SlotAt(0, 4, 100f, out float s0x, out float s0y);
+        NabizDraftRules.SlotAt(1, 4, 100f, out float s1x, out float s1y);
+        Check("nabiz: ilk yuva tepede, saat yonu", Math.Abs(s0x) < 0.01f && s0y > 99f && s1x > 99f && Math.Abs(s1y) < 0.01f);
+
+        // UI-04: rapor gorselleri, kapi akisi, K60 esikleri, K63
+        Check("yanki: gorsel forma ve sonuca gore", YankiArtRules.Hero(true, "human") == "p38_victory_human" && YankiArtRules.Hero(false, null) == "p38_death_karma" && YankiArtRules.Style(null) == null);
+        Check("yanki: hata cubugu en siga gore", Near(YankiArtRules.MistakeBar(2, 4), 0.5f) && YankiArtRules.MistakeBar(1, 0) == 0f);
+        bool flow = true;
+        for (int k = -1; k < 4; k++) for (int i = 0; i < 400; i++) { float f = SealFlowRules.Sample(k, i % 20 / 10f - 1f, i / 400f, i * 0.07f); flow &= f >= 0f && f <= 1f; }
+        Check("kapi: akis 0..1", flow);
+        Check("K60: esikler", DonanSaniyeRules.LearnThreshold(DonanSaniyeRules.Get(DonanSaniyeRules.Er)) == 3 && DonanSaniyeRules.LearnThreshold(DonanSaniyeRules.Get(DonanSaniyeRules.Kizil)) == 2);
+        Check("K63: yalniz kendi yankisi", PediaRules.TrialFactCounts(new[] { 5 }, new[] { 9 }, 5, 0) && !PediaRules.TrialFactCounts(new[] { 5 }, new[] { 9 }, 9, 0));
+
         // 5:4 boss bari Can/Tempo HUD'una degmez
         float sc = BossBarRules.FitScale(1610f, 432f, 920f);
         Check("boss bar 5:4 kuculur ve degmez", sc < 1f && 1610f * 0.5f - 920f * sc * 0.5f >= 432f + 15.9f);
@@ -252,4 +284,5 @@ public static class Program
     }
 }
 
-public enum PulseTokenId { Es = 0, Kivilcim = 1 } // harness: UIIconIds.Pulse icin (PulseToken.cs Unity'ye bagli)
+public enum PulseHeart { Demon = 0, Human = 1 }
+public enum PulseTokenId { Es = 0, Kivilcim = 1 } // harness: UIIconIds.Pulse ve NabizDraftRules icin (PulseToken.cs Unity'ye bagli)

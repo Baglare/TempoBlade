@@ -38,11 +38,32 @@ public sealed class RunReportTreeCard
     public string barLabel;
     public bool maxLevel;
     public List<string> notes = new List<string>();
+
+    // UI-04: ayni rakamlarin ham hali (satir metinleri degismez). Nominal, engellenen ve gerceklesen kayip ayri durur.
+    public int gained, nominalPenalty, actualLoss, net, levelBefore, levelAfter, newPoints;
+    public bool hasLevel;
+    public int PreventedLoss { get { return Math.Max(0, nominalPenalty - actualLoss); } }
+}
+
+/// <summary>Hata listesinin ham satiri: tur ve kosudaki sayisi.</summary>
+public struct RunReportMistake
+{
+    public CombatFactKind kind;
+    public int count;
 }
 
 public sealed class RunReportDoc
 {
     public string outcomeTitle;
+    public bool victory;
+    /// <summary>Secili formun agaci; form secilmediyse null (Karma).</summary>
+    public string formTreeId;
+    public int roomsCleared, gold;
+    /// <summary>Gosterilen agaclarin net XP toplami.</summary>
+    public int netXp;
+    public List<RunReportMistake> mistakes = new List<RunReportMistake>();
+    /// <summary>Savas tarzi anahtarlari; yeterli ornek ya da belirgin tarz yoksa null.</summary>
+    public string styleKey, secondStyleKey;
     public List<RunReportRow> headerRows = new List<RunReportRow>();
     public List<string> lootLines = new List<string>();
     public List<RunReportTreeCard> trees = new List<RunReportTreeCard>();
@@ -56,6 +77,7 @@ public sealed class RunReportDoc
     /// <summary>Rapor hazirlanamadiginda gosterilen ozetsiz ekran.</summary>
     public static RunReportDoc Unavailable(bool completed) => new RunReportDoc
     {
+        victory = completed,
         outcomeTitle = completed ? "Koşu tamamlandı" : "Düştün",
         noXpLine = "Bu koşunun ayrıntılı özeti hazırlanamadı. Kazandıkların etkilenmez.",
         unavailable = true
@@ -302,9 +324,13 @@ public static class RunReportBuilder
         SkillRunReport rep = (input != null && input.report != null) ? input.report : new SkillRunReport();
         RunOutcome outcome = input != null ? input.outcome : RunOutcome.Death;
         doc.outcomeTitle = OutcomeTitle(outcome);
+        doc.victory = outcome == RunOutcome.Victory;
 
         if (input != null)
         {
+            doc.formTreeId = string.IsNullOrEmpty(input.formTreeId) ? null : input.formTreeId;
+            doc.roomsCleared = input.roomsCleared;
+            doc.gold = input.gold;
             doc.headerRows.Add(Row("Temizlenen oda", input.roomsCleared.ToString(), RunReportTone.Neutral));
             doc.headerRows.Add(Row("Kazanılan altın", Plus(input.gold), input.gold > 0 ? RunReportTone.Positive : RunReportTone.Muted));
             if (input.lootLines != null) doc.lootLines.AddRange(input.lootLines);
@@ -328,16 +354,20 @@ public static class RunReportBuilder
             TreeProgressInput p;
             bool has = input != null && input.progress != null && input.progress.TryGetValue(shown[i], out p);
             p = has ? input.progress[shown[i]] : default(TreeProgressInput);
-            doc.trees.Add(BuildTreeCard(StatsOf(rep, shown[i]), has, p));
+            RunReportTreeCard card = BuildTreeCard(StatsOf(rep, shown[i]), has, p);
+            doc.trees.Add(card);
+            doc.netXp += card.net;
         }
 
         doc.sections.Add(BuildSources(rep));
-        doc.sections.Add(BuildMistakes(rep));
+        doc.mistakes = TopMistakesOf(rep);
+        doc.sections.Add(BuildMistakes(doc.mistakes));
         doc.sections.Add(BuildActionStats(rep));
         if (input != null && input.hasStyle)
         {
             RunReportSection style = BuildStyle(input.style);
             if (style != null) doc.sections.Add(style);
+            StyleKeys(input.style, out doc.styleKey, out doc.secondStyleKey);
         }
         return doc;
     }
@@ -347,6 +377,15 @@ public static class RunReportBuilder
         RunReportTreeCard c = new RunReportTreeCard();
         c.treeId = s.treeId;
         c.name = SkillTreeIds.IsFormTree(s.treeId) ? SkillTreeIds.TreeDisplayName(s.treeId) + " formu" : SkillTreeIds.TreeDisplayName(s.treeId);
+
+        c.gained = s.grossPositive;
+        c.nominalPenalty = s.nominalPenalty;
+        c.actualLoss = s.actuallyLost;
+        c.net = s.net;
+        c.hasLevel = hasProgress;
+        c.levelAfter = p.level;
+        c.levelBefore = Math.Max(0, p.level - s.levelsGained);
+        c.newPoints = hasProgress ? s.levelsGained : 0;
 
         c.rows.Add(Row("Kazanılan XP", Plus(s.grossPositive), s.grossPositive > 0 ? RunReportTone.Positive : RunReportTone.Muted, null, s.treeId));
 
@@ -430,27 +469,30 @@ public static class RunReportBuilder
         return sec;
     }
 
-    private static RunReportSection BuildMistakes(SkillRunReport rep)
+    /// <summary>En sik TopMistakes hata; esitlikte olgu sirasi.</summary>
+    private static List<RunReportMistake> TopMistakesOf(SkillRunReport rep)
     {
-        RunReportSection sec = new RunReportSection { id = "mistakes", title = "Neyi geliştirebilirsin" };
-        List<KeyValuePair<CombatFactKind, int>> list = new List<KeyValuePair<CombatFactKind, int>>();
+        List<RunReportMistake> list = new List<RunReportMistake>();
         for (int i = 0; i < MistakeKinds.Length; i++)
         {
             int n = CountOf(rep, MistakeKinds[i]);
-            if (n > 0) list.Add(new KeyValuePair<CombatFactKind, int>(MistakeKinds[i], n));
+            if (n > 0) list.Add(new RunReportMistake { kind = MistakeKinds[i], count = n });
         }
-        list.Sort(delegate (KeyValuePair<CombatFactKind, int> a, KeyValuePair<CombatFactKind, int> b)
+        list.Sort(delegate (RunReportMistake a, RunReportMistake b)
         {
-            int c = b.Value.CompareTo(a.Value);
-            return c != 0 ? c : ((int)a.Key).CompareTo((int)b.Key);
+            int c = b.count.CompareTo(a.count);
+            return c != 0 ? c : ((int)a.kind).CompareTo((int)b.kind);
         });
-        if (list.Count == 0)
-        {
-            sec.lines.Add("Bu run'da kayıtlı bir hata yok.");
-            return sec;
-        }
-        for (int i = 0; i < list.Count && i < TopMistakes; i++)
-            sec.rows.Add(Row(LabelFor(list[i].Key), list[i].Value + " kez", RunReportTone.Loss, AdviceFor(list[i].Key)));
+        if (list.Count > TopMistakes) list.RemoveRange(TopMistakes, list.Count - TopMistakes);
+        return list;
+    }
+
+    private static RunReportSection BuildMistakes(List<RunReportMistake> list)
+    {
+        RunReportSection sec = new RunReportSection { id = "mistakes", title = "Neyi geliştirebilirsin" };
+        if (list.Count == 0) sec.lines.Add("Bu run'da kayıtlı bir hata yok.");
+        foreach (RunReportMistake m in list)
+            sec.rows.Add(Row(LabelFor(m.kind), m.count + " kez", RunReportTone.Loss, AdviceFor(m.kind)));
         return sec;
     }
 
@@ -495,23 +537,35 @@ public static class RunReportBuilder
     public static RunReportSection BuildStyle(StyleInput st)
     {
         if (st.samples < MinStyleSamples) return null;
-        string[] keys = { "parrier", "dancer", "berserker", "spacer", "clasher", "opportunist" };
-        float[] v = { st.parrier, st.dancer, st.berserker, st.spacer, st.clasher, st.opportunist };
-        int a = 0;
-        for (int i = 1; i < v.Length; i++) if (v[i] > v[a]) a = i;
         RunReportSection sec = new RunReportSection { id = "style", title = "Savaş tarzı" };
-        if (v[a] < 0.1f)
+        string first, second;
+        StyleKeys(st, out first, out second);
+        if (first == null)
         {
             sec.lines.Add("Bu run'da belirgin bir savaş tarzı oluşmadı; farklı yöntemleri dengeli kullandın.");
             return sec;
         }
+        sec.lines.Add("Bu run'da ağırlıklı olarak " + ArchetypeName(first) + " oynadın: " + ArchetypeDescription(first) + ".");
+        if (second != null)
+            sec.lines.Add(ArchetypeName(second) + " yönün de belirgindi: " + ArchetypeDescription(second) + ".");
+        // Kullanilmayan yaklasim hata degildir; belge 4.1 uzmanlasmayi cezalandirmaz, bu yuzden eksik yon belirtilmez.
+        return sec;
+    }
+
+    /// <summary>Baskin (en az 0,1) ve ikincil (en az 0,3 ve baskinin yarisi) tarz; ornek yetersizse ikisi de null.</summary>
+    public static void StyleKeys(StyleInput st, out string first, out string second)
+    {
+        first = second = null;
+        if (st.samples < MinStyleSamples) return;
+        string[] keys = { "parrier", "dancer", "berserker", "spacer", "clasher", "opportunist" };
+        float[] v = { st.parrier, st.dancer, st.berserker, st.spacer, st.clasher, st.opportunist };
+        int a = 0;
+        for (int i = 1; i < v.Length; i++) if (v[i] > v[a]) a = i;
+        if (v[a] < 0.1f) return;
+        first = keys[a];
         int b = -1;
         for (int i = 0; i < v.Length; i++)
             if (i != a && (b < 0 || v[i] > v[b])) b = i;
-        sec.lines.Add("Bu run'da ağırlıklı olarak " + ArchetypeName(keys[a]) + " oynadın: " + ArchetypeDescription(keys[a]) + ".");
-        if (b >= 0 && v[b] >= 0.3f && v[b] >= v[a] * 0.5f)
-            sec.lines.Add(ArchetypeName(keys[b]) + " yönün de belirgindi: " + ArchetypeDescription(keys[b]) + ".");
-        // Kullanilmayan yaklasim hata degildir; belge 4.1 uzmanlasmayi cezalandirmaz, bu yuzden eksik yon belirtilmez.
-        return sec;
+        if (b >= 0 && v[b] >= 0.3f && v[b] >= v[a] * 0.5f) second = keys[b];
     }
 }

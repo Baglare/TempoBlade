@@ -28,6 +28,19 @@ public class TempoPediaPanel : MonoBehaviour
     /// <summary>Son cizimde sayfanin donan saniye durum satiri (K60: karsilasildi / gosterildi / ogrenildi); yoksa null.</summary>
     public static string MomentStatus => instance != null ? instance.momentStatus : null;
 
+    /// <summary>Kabul denetimi: arama ve suzgec (ekrandaki alanla ayni yol). Dondurur: listede kalan satir sayisi.</summary>
+    public static int Filter(string text, bool unreadOnly)
+    {
+        if (instance == null || !instance.open) return 0;
+        instance.searchField.SetTextWithoutNotify(text ?? string.Empty);
+        instance.query = text ?? string.Empty;
+        instance.onlyUnread = unreadOnly;
+        instance.DrawList();
+        return instance.listedRows;
+    }
+
+    private int listedRows;
+
     private static readonly string[] CategoryNames = { "Düşmanlar", "Boss'lar", "Silahlar", "Mühürdarlar", "Mekanikler", "Dünya" };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -74,9 +87,12 @@ public class TempoPediaPanel : MonoBehaviour
     // ---------------------------------------------------------------- durum
 
     private GameObject root;
-    private RectTransform card, catColumn, listContent, pageContent;
+    private RectTransform stage, catColumn, listContent, pageContent;
     private ScrollRect listScroll, pageScroll;
-    private TMP_Text headerNote;
+    private TMP_InputField searchField;
+    private TempoSelectableVisual unreadToggle;
+    private string query = string.Empty;
+    private bool onlyUnread;
     private bool open;
     private bool dirtyRead;
     private PediaCategory category = PediaCategory.Dusmanlar;
@@ -126,6 +142,9 @@ public class TempoPediaPanel : MonoBehaviour
         if (root == null) Build();
         if (ModalUIManager.Instance == null || !ModalUIManager.Instance.TryOpenModal(ModalId, root)) return false;
         open = true;
+        query = string.Empty;
+        onlyUnread = false;
+        searchField.SetTextWithoutNotify(string.Empty);
         root.SetActive(true);
         EscapeRouter.Push(this, DoClose);
         SyncWeaponFlags();
@@ -240,96 +259,71 @@ public class TempoPediaPanel : MonoBehaviour
         DrawList();
     }
 
-    // ---------------------------------------------------------------- stil
+    // ---------------------------------------------------------------- murekkep
 
-    private struct Look
-    {
-        public Color card, accent, second, dimTrace, edge;
-        public string motto;
-    }
-
-    /// <summary>Murekkep: koyu kagit, mor murekkep, Ebe'nin kenar notlari soluk fildisi.</summary>
-    private static Look CurrentLook()
-    {
-        Color ivory = TempoUITheme.Hex(0xE8DCC0);
-        return new Look
-        {
-            card = TempoUITheme.Hex(0x15131A), accent = TempoUITheme.VioletSoft, second = ivory,
-            dimTrace = TempoUITheme.WithAlpha(ivory, 0.16f), edge = TempoUITheme.WithAlpha(ivory, 0.25f),
-            motto = "Ebe her şeyi yazar. Mürekkep yavaş kurur.",
-        };
-    }
+    private static readonly Color Ink = TempoUITheme.Hex(0x2B1A12), Soft = TempoUITheme.Hex(0x4E3626), Faded = TempoUITheme.Hex(0x6E5440),
+        VioletInk = TempoUITheme.Hex(0x4A2380), Margin = TempoUITheme.Hex(0x7A2232);
 
     // ---------------------------------------------------------------- kurulum
 
     private void Build()
     {
-        Look look = CurrentLook();
-        root = new GameObject("TempoPediaCanvas", typeof(RectTransform));
-        root.transform.SetParent(transform, false);
-        var canvas = root.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 195;
-        var scaler = root.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
-        root.AddComponent<GraphicRaycaster>();
+        Canvas canvas = TempoCanvasFactory.Create("TempoPediaCanvas", UILayers.Codex, transform);
+        root = canvas.gameObject;
+        KosuKit.Ground(root.transform, "tree", TempoUITheme.WithAlpha(TempoUITheme.Hex(0x7A4AC8), 0.5f));
+        stage = KosuKit.Stage(root.transform);
+        KosuKit.Header(stage, "Ebe'nin Defteri", "TempoPedia");
 
-        RectTransform rootRt = (RectTransform)root.transform;
-        Image dim = NewImage(rootRt, "Karartma", TempoUITheme.WithAlpha(TempoUITheme.Black, 0.86f));
-        Stretch(dim.rectTransform);
+        RectTransform cats = KosuKit.Plate(stage, "Bolumler", 88f, 200f, 366f, 752f);
+        catColumn = TempoCanvasFactory.Rect("Liste", cats);
+        TempoCanvasFactory.Place(catColumn, 24f, 34f, 318f, 690f);
 
-        card = NewImage(rootRt, "Defter", look.card).rectTransform;
-        card.GetComponent<Image>().sprite = TempoUITheme.RoundedBox;
-        card.GetComponent<Image>().type = Image.Type.Sliced;
-        Place(card, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1560f, 900f));
-        Outline o = card.gameObject.AddComponent<Outline>();
-        o.effectColor = look.edge;
-        o.effectDistance = new Vector2(1f, -1f);
+        RectTransform list = KosuKit.Plate(stage, "Sayfalar", 468f, 200f, 394f, 752f);
+        searchField = TempoWidgets.SearchField(list, "Ara…", v => { query = v; DrawList(); }, 346f);
+        TempoCanvasFactory.Place((RectTransform)searchField.transform, 24f, 30f, 346f, 44f);
+        unreadToggle = KosuKit.Act(list, "Okunmamış", ButtonKind.Secondary, 24f, 84f, 346f, 40f, () =>
+        {
+            onlyUnread = !onlyUnread;
+            DrawList();
+        }, 17f).GetComponent<TempoSelectableVisual>();
+        listContent = KosuKit.Scroll(list, "Liste", 24f, 138f, 346f, 588f, 8f, out listScroll);
 
-        // Baslik
-        TMP_Text title = NewText(card, "EBE'NİN DEFTERİ", 34f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright);
-        title.characterSpacing = 10f;
-        PlaceTL(title.rectTransform, new Vector2(44f, -30f), new Vector2(900f, 46f));
-        headerNote = NewText(card, look.motto, 16f, TempoUITheme.FontRole.Body, look.accent);
-        PlaceTL(headerNote.rectTransform, new Vector2(46f, -78f), new Vector2(900f, 24f));
-        TMP_Text close = NewText(card, "Esc · kapat", 15f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
-        close.alignment = TextAlignmentOptions.TopRight;
-        RectTransform crt = close.rectTransform;
-        crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(1f, 1f);
-        crt.anchoredPosition = new Vector2(-40f, -38f);
-        crt.sizeDelta = new Vector2(300f, 24f);
-        Image rule = NewImage(card, "Cizgi", TempoUITheme.WithAlpha(look.accent, 0.35f));
-        PlaceTL(rule.rectTransform, new Vector2(44f, -114f), new Vector2(1472f, 1f));
+        // Parsomen: 9 dilimli P35 sayfasi; metin koyu murekkep, kaydirma sayfanin icinde kalir.
+        Image page = TempoCanvasFactory.Image(stage, "Parsomen", UIScreenArt.Get("p35_page"), Color.white);
+        page.type = Image.Type.Sliced;
+        page.raycastTarget = true;
+        TempoCanvasFactory.Place(page.rectTransform, 900f, 164f, 860f, 826f);
+        pageContent = KosuKit.Scroll(page.transform, "Sayfa", 92f, 78f, 660f, 652f, 12f, out pageScroll);
+        pageContent.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 12, 0, 20);
+        KosuKit.Pic(stage, UIScreenArt.Get("p35_quill"), 1686f, 764f, 180f, 220f).gameObject.name = "Quill";
 
-        // Bolumler
-        catColumn = new GameObject("Bolumler", typeof(RectTransform)).GetComponent<RectTransform>();
-        catColumn.SetParent(card, false);
-        PlaceTL(catColumn, new Vector2(36f, -136f), new Vector2(250f, 730f));
-        var cv = catColumn.gameObject.AddComponent<VerticalLayoutGroup>();
-        cv.spacing = 8f;
-        cv.childControlWidth = cv.childControlHeight = true;
-        cv.childForceExpandWidth = true;
-        cv.childForceExpandHeight = false;
-
-        // Sayfa listesi
-        listScroll = NewScroll(card, "Sayfalar", new Vector2(306f, -136f), new Vector2(360f, 730f), out listContent, 6f);
-        // Sayfa
-        pageScroll = NewScroll(card, "Sayfa", new Vector2(690f, -136f), new Vector2(830f, 730f), out pageContent, 12f);
-        pageContent.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(28, 28, 18, 28);
-        Image pageBg = pageScroll.GetComponent<Image>();
-        pageBg.color = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.45f);
-
+        KosuKit.KeyHint(stage, "Esc", "Kapat", 88f, 1006f);
         root.SetActive(false);
     }
 
     // ---------------------------------------------------------------- bolum sutunu
 
+    /// <summary>Bolum isareti: o bolumde acilmis ilk sayfanin gorseli. Hicbiri yasanmadiysa kilit (siluet de ipucu vermesin).</summary>
+    private Sprite CategoryIcon(List<PediaPage> list)
+    {
+        foreach (PediaPage p in list)
+        {
+            if (!PediaRules.PageOpen(p, S)) continue;
+            if (p.weaponKey != null)
+            {
+                WeaponSO w = WeaponOf(p);
+                if (w != null) return WeaponIconArt.Of(w);
+                continue;
+            }
+            string[] art = PediaListRules.Art(p);
+            if (art.Length > 0 && !art[0].StartsWith("tempo_", System.StringComparison.Ordinal)) return KosuKit.Art(art[0]);
+        }
+        return UIScreenArt.Get("p21_locked");
+    }
+
     private void DrawCategories()
     {
-        Look look = CurrentLook();
-        Clear(catColumn);
+        KosuKit.Clear(catColumn);
         for (int i = 0; i < CategoryNames.Length; i++)
         {
             var c = (PediaCategory)i;
@@ -342,72 +336,80 @@ public class TempoPediaPanel : MonoBehaviour
                 unread += PediaRules.Unread(p, S, T);
             }
             bool on = c == category;
-            Button b = NewButton(catColumn, "Bolum_" + c, 58f, on ? TempoUITheme.WithAlpha(look.accent, 0.22f) : TempoUITheme.WithAlpha(TempoUITheme.Graphite, 0.55f));
-            RectTransform brt = (RectTransform)b.transform;
-            TMP_Text name = NewText(brt, CategoryNames[i], 20f, TempoUITheme.FontRole.Heading, on ? TempoUITheme.TextBright : TempoUITheme.Text);
-            PlaceTL(name.rectTransform, new Vector2(18f, -8f), new Vector2(170f, 26f));
-            TMP_Text count = NewText(brt, opened + " / " + list.Count, 13f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
-            PlaceTL(count.rectTransform, new Vector2(18f, -34f), new Vector2(170f, 18f));
-            if (unread > 0) Badge(brt, unread, look.second);
-            PediaCategory captured = c;
-            b.onClick.AddListener(() => SelectCategory(captured, null));
+            RectTransform row = TempoCanvasFactory.Rect("Bolum_" + c, catColumn);
+            TempoCanvasFactory.Place(row, 0f, i * 114f, 318f, 98f);
+            KosuKit.RowButton(row, on, TempoUITheme.VioletSoft, () => SelectCategory(c, null));
+            KosuKit.Pic(row, CategoryIcon(list), 14f, 13f, 72f, 72f);
+            KosuKit.Name(row, CategoryNames[i], 102f, 18f, 168f, 25f, on ? TempoUITheme.Ivory : KosuKit.Soft);
+            KosuKit.Text(row, opened + " / " + list.Count, 102f, 56f, 168f, 24f, 17f, TempoUITheme.TextDim);
+            if (unread > 0) Unread(row, unread, 274f, 98f);
         }
+    }
+
+    private static void Unread(RectTransform row, int n, float x, float h)
+    {
+        Image dot = KosuKit.Pic(row, UIGlyphs.Get(UIGlyphs.Kind.Disc), x, h * 0.5f - 14f, 28f, 28f, TempoUITheme.Gold);
+        dot.gameObject.name = "Yeni";
+        TextMeshProUGUI t = KosuKit.Text(dot.transform, n.ToString(), 0f, 0f, 28f, 28f, 15f, TempoUITheme.Black, TextAlignmentOptions.Center);
+        t.fontStyle = FontStyles.Bold;
     }
 
     // ---------------------------------------------------------------- sayfa listesi
 
     private void DrawList()
     {
-        Look look = CurrentLook();
-        Clear(listContent);
-        List<PediaPage> list = PagesIn(category);
-        foreach (PediaPage p in list)
+        KosuKit.Clear(listContent);
+        unreadToggle.Selected = onlyUnread;
+        listedRows = 0;
+        foreach (PediaPage p in PagesIn(category))
         {
-            bool isOpen = PediaRules.PageOpen(p, S);
-            bool on = page == p;
-            if (!isOpen)
+            // Acik sayfa okununca suzgecten dusmesin: secili sayfa listede kalir.
+            bool current = page == p && PediaRules.PageOpen(p, S) && PediaListRules.Listed(p, query, false, S, T);
+            if (!current && !PediaListRules.Listed(p, query, onlyUnread, S, T)) continue;
+            listedRows++;
+            RectTransform row;
+            if (!PediaRules.PageOpen(p, S))
             {
-                // Yasanmamis sayfa: adi yok, yalniz izi.
-                Image locked = NewImage(listContent, "Kapali", TempoUITheme.WithAlpha(TempoUITheme.Graphite, 0.25f));
-                locked.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
-                TempoPediaTrace tr = NewTrace((RectTransform)locked.transform, new Vector2(18f, -14f), new Vector2(200f, 24f));
-                tr.Set(0f, 6, look.accent, look.dimTrace);
-                TMP_Text q = NewText((RectTransform)locked.transform, "yaşanmadı", 13f, TempoUITheme.FontRole.Body, TempoUITheme.Locked);
-                PlaceTL(q.rectTransform, new Vector2(232f, -17f), new Vector2(110f, 20f));
+                // Yasanmamis sayfa: adi ve gorseli yok, yalniz izi.
+                row = KosuKit.Row(listContent, "Kapali", 52f);
+                Trace(row, 18f, 15f, 170f, 22f, 0f, 6, TempoUITheme.VioletSoft, TempoUITheme.WithAlpha(TempoUITheme.Ivory, 0.16f));
+                KosuKit.Text(row, "yaşanmadı", 206f, 13f, 120f, 26f, 16f, TempoUITheme.TextDim, TextAlignmentOptions.MidlineRight);
                 continue;
             }
+            bool on = page == p;
             int unread = PediaRules.Unread(p, S, T);
-            Button b = NewButton(listContent, "Sayfa_" + p.id, 64f, on ? TempoUITheme.WithAlpha(look.accent, 0.25f) : TempoUITheme.WithAlpha(TempoUITheme.Graphite, 0.45f));
-            RectTransform brt = (RectTransform)b.transform;
-            TMP_Text t = NewText(brt, p.title, 19f, TempoUITheme.FontRole.Heading, TempoUITheme.TextBright);
-            PlaceTL(t.rectTransform, new Vector2(18f, -9f), new Vector2(280f, 26f));
-            TMP_Text sub = NewText(brt, p.subtitle ?? string.Empty, 13f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
-            PlaceTL(sub.rectTransform, new Vector2(18f, -36f), new Vector2(280f, 20f));
-            if (unread > 0) Badge(brt, unread, look.second);
-            PediaPage captured = p;
-            b.onClick.AddListener(() => { page = captured; Redraw(); if (pageScroll != null) pageScroll.verticalNormalizedPosition = 1f; });
+            row = KosuKit.Row(listContent, "Sayfa_" + p.id, 62f);
+            KosuKit.RowButton(row, on, TempoUITheme.VioletSoft, () =>
+            {
+                page = p;
+                Redraw();
+                pageScroll.verticalNormalizedPosition = 1f;
+            });
+            KosuKit.Name(row, p.title, 20f, 14f, unread > 0 ? 270f : 306f, 24f, on ? TempoUITheme.Ivory : KosuKit.Soft);
+            if (unread > 0) Unread(row, unread, 300f, 62f);
         }
+        if (listedRows == 0)
+            KosuKit.Text(KosuKit.Row(listContent, "Bos", 90f), onlyUnread ? "Okunmamış yazı yok." : "Açılmış sayfalarda eşleşme yok.", 12f, 16f, 320f, 60f, 18f, TempoUITheme.TextDim, TextAlignmentOptions.Top);
     }
 
     // ---------------------------------------------------------------- sayfa
 
     private void DrawPage()
     {
-        Look look = CurrentLook();
-        Clear(pageContent);
+        KosuKit.Clear(pageContent);
         shownLines = shownTraces = 0;
         trialLabel = null;
         momentStatus = null;
         if (page == null || !PediaRules.PageOpen(page, S))
         {
-            Para(pageContent, "Bu bölümde henüz yaşanmış bir şey yok. Ebe yalnız gördüğünü yazar.", 18f, TempoUITheme.TextDim, FontStyles.Italic);
+            Para("Bu bölümde henüz yaşanmış bir şey yok. Ebe yalnız gördüğünü yazar.", 21f, Faded, FontStyles.Italic);
             return;
         }
 
-        TMP_Text cat = Para(pageContent, CategoryNames[(int)page.category].ToUpperInvariant(), 13f, look.accent, FontStyles.Normal);
-        cat.characterSpacing = 8f;
-        Para(pageContent, page.title, 38f, TempoUITheme.TextBright, FontStyles.Normal, TempoUITheme.FontRole.Display);
-        if (!string.IsNullOrEmpty(page.subtitle)) Para(pageContent, page.subtitle, 17f, TempoUITheme.TextMuted, FontStyles.Italic);
+        TextMeshProUGUI title = Para(page.title, 46f, Ink, FontStyles.Normal);
+        title.font = TempoUITheme.GetFont(TempoUITheme.FontRole.Title);
+        if (!string.IsNullOrEmpty(page.subtitle)) Para(page.subtitle, 21f, Soft, FontStyles.Italic);
+        DrawArt();
 
         // Sayfanin kendi izi: yazili satirlar / gorunen butun satirlar.
         int visible = 0, written = 0;
@@ -418,12 +420,10 @@ public class TempoPediaPanel : MonoBehaviour
             if (w) written++;
             if (w || PediaRules.LineVisibleLocked(l, T)) visible++;
         }
-        RectTransform head = Row(pageContent, 30f);
-        TempoPediaTrace pageTrace = NewTrace(head, new Vector2(0f, -4f), new Vector2(520f, 22f));
-        pageTrace.Set(visible > 0 ? written / (float)visible : 1f, Mathf.Clamp(visible, 1, TempoPediaTrace.MaxSteps), look.accent, look.dimTrace);
-        TMP_Text stat = NewText(head, StatLine(page), 14f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
-        stat.alignment = TextAlignmentOptions.TopRight;
-        PlaceTL(stat.rectTransform, new Vector2(530f, -6f), new Vector2(240f, 20f));
+        RectTransform head = KosuKit.Row(pageContent, "Iz", 34f);
+        KosuKit.Hair(head, 0f, 2f, 640f, 0.8f, Soft);
+        Trace(head, 0f, 11f, 380f, 20f, visible > 0 ? written / (float)visible : 1f, Mathf.Clamp(visible, 1, TempoPediaTrace.MaxSteps), VioletInk, TempoUITheme.WithAlpha(Ink, 0.28f));
+        KosuKit.Text(head, StatLine(page), 380f, 9f, 260f, 24f, 16f, Faded, TextAlignmentOptions.TopRight);
 
         for (int i = 0; i < page.lines.Count; i++)
         {
@@ -432,21 +432,52 @@ public class TempoPediaPanel : MonoBehaviour
             if (PediaRules.LineOpen(page, l, S, T))
             {
                 bool fresh = !S.IsRead(lineId);
-                DrawLine(l, fresh, look);
+                DrawLine(l, fresh);
                 if (fresh && S.MarkRead(lineId)) dirtyRead = true;
                 shownLines++;
             }
             else if (PediaRules.LineVisibleLocked(l, T))
             {
-                DrawLocked(page, l, look);
+                DrawLocked(page, l);
                 shownTraces++;
             }
         }
 
-        if (page.keeper >= 0) DrawBoons(page.keeper, look);
-        if (page.category == PediaCategory.Silahlar) DrawWeapon(page, look);
+        if (page.keeper >= 0) DrawBoons(page.keeper);
+        if (page.category == PediaCategory.Silahlar) DrawWeapon(page);
         DrawMomentStatus(page);
-        if (!string.IsNullOrEmpty(page.trialId)) DrawTrial(page, look);
+        if (!string.IsNullOrEmpty(page.trialId)) DrawTrial(page);
+    }
+
+    private WeaponSO WeaponOf(PediaPage p)
+    {
+        WeaponDatabase db = TempoPediaBook.Asset != null ? TempoPediaBook.Asset.weaponDatabase : null;
+        return db != null && !string.IsNullOrEmpty(p.weaponKey) ? db.GetWeaponByName(p.weaponKey) : null;
+    }
+
+    /// <summary>Sayfanin gorseli: murekkep cizim ya da oyunun kendi isareti (beyaz eylem glifleri murekkebe doner).</summary>
+    private void DrawArt()
+    {
+        var art = new List<(Sprite sprite, Color tint)>();
+        WeaponSO w = WeaponOf(page);
+        if (w != null) art.Add((WeaponIconArt.Of(w), Color.white));
+        foreach (string key in PediaListRules.Art(page))
+            art.Add((KosuKit.Art(key), key.StartsWith("p7_") ? Ink : Color.white));
+        art.RemoveAll(a => a.sprite == null);
+        if (art.Count == 0) return;
+        bool big = art.Count == 1 && page.id != "mekanik.tempo" && !page.id.StartsWith("mekanik.");
+        float h = big ? 300f : 170f, each = art.Count == 1 ? 640f : Mathf.Min(220f, 640f / art.Count), x = (640f - each * art.Count) * 0.5f;
+        RectTransform row = KosuKit.Row(pageContent, "Gorsel", h);
+        if (page.id == "mekanik.tempo")
+        {
+            // Tempo kilici uc katmandir: HUD'daki gercek parcalar, ayni yerlesim.
+            float s = h / 440f, x0 = (640f - 1360f * s) * 0.5f;
+            KosuKit.Pic(row, KosuKit.Art("tempo_base"), x0, 0f, 1360f * s, h);
+            KosuKit.Pic(row, KosuKit.Art("tempo_fill_blue"), x0 + TempoMeterV2Rules.ChannelX * s, TempoMeterV2Rules.ChannelY * s, TempoMeterV2Rules.ChannelW * s, TempoMeterV2Rules.ChannelH * s);
+            KosuKit.Pic(row, art[0].sprite, x0, 0f, 1360f * s, h);
+            return;
+        }
+        for (int i = 0; i < art.Count; i++) KosuKit.Pic(row, art[i].sprite, x + i * each + 6f, 0f, each - 12f, h, art[i].tint);
     }
 
     /// <summary>
@@ -459,7 +490,7 @@ public class TempoPediaPanel : MonoBehaviour
         DonanSaniyeAn an = DonanSaniyeRules.ForPage(p.id);
         if (an == null || !DonanSaniyeRules.StatusVisible(an, S)) return;
         momentStatus = DonanSaniyeRules.StatusLine(an, S);
-        Para(pageContent, momentStatus, 14f, TempoUITheme.TextDim, FontStyles.Italic);
+        Para(momentStatus, 16f, Faded, FontStyles.Italic);
     }
 
     private string StatLine(PediaPage p)
@@ -470,46 +501,41 @@ public class TempoPediaPanel : MonoBehaviour
         return "yenildi " + kills + (deaths > 0 ? "  ·  seni yendi " + deaths : string.Empty);
     }
 
-    private void DrawLine(PediaLine l, bool fresh, Look look)
+    private void DrawLine(PediaLine l, bool fresh)
     {
-        RectTransform box = Block(pageContent, fresh ? TempoUITheme.WithAlpha(look.second, 0.08f) : new Color(0f, 0f, 0f, 0f));
-        var h = box.GetComponent<HorizontalLayoutGroup>();
+        RectTransform box = TempoCanvasFactory.Rect("Satir", pageContent);
+        var h = box.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.spacing = 12f;
+        h.childControlWidth = h.childControlHeight = h.childForceExpandHeight = true;
+        h.childForceExpandWidth = false;
+        h.padding = new RectOffset(0, 0, 4, 4);
         if (l.voice == PediaVoice.Kenar)
         {
-            // Kenar notu: Ebe'nin sesi; solda ince bir cizgi.
-            Image bar = NewImage(box, "Kenar", TempoUITheme.WithAlpha(look.second, 0.9f));
-            var le = bar.gameObject.AddComponent<LayoutElement>();
-            le.preferredWidth = 3f;
-            le.minWidth = 3f;
-            le.flexibleHeight = 1f;
+            // Kenar notu: Ebe'nin sesi; solda kirmizi murekkep cizgi.
+            var le = TempoCanvasFactory.Image(box, "Kenar", null, TempoUITheme.WithAlpha(Margin, 0.85f)).gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = le.minWidth = 3f;
         }
-        TMP_Text t = NewText(box, l.text, l.voice == PediaVoice.Kayit ? 19f : 18f, TempoUITheme.FontRole.Body,
-            l.voice == PediaVoice.Kayit ? TempoUITheme.Text : l.voice == PediaVoice.Kenar ? look.second : TempoUITheme.VioletSoft);
+        TextMeshProUGUI t = TempoCanvasFactory.Text(box, l.text, TempoUITheme.FontRole.Text, 20f,
+            l.voice == PediaVoice.Kayit ? Ink : l.voice == PediaVoice.Kenar ? Margin : VioletInk, TextAlignmentOptions.TopLeft, "Metin");
         t.textWrappingMode = TextWrappingModes.Normal;
         t.fontStyle = l.voice == PediaVoice.Hikaye ? FontStyles.Italic : FontStyles.Normal;
         var tle = t.gameObject.AddComponent<LayoutElement>();
-        tle.preferredWidth = 1f; // genisligi blok verir; metin satir kirar
+        tle.preferredWidth = 1f; // genisligi satir verir; metin kirilir
         tle.flexibleWidth = 1f;
-        if (fresh)
-        {
-            TMP_Text tag = NewText(box, "YENİ", 11f, TempoUITheme.FontRole.Heading, look.second);
-            tag.characterSpacing = 6f;
-            var tagLe = tag.gameObject.AddComponent<LayoutElement>();
-            tagLe.preferredWidth = 46f;
-            tagLe.minWidth = 46f;
-        }
-        h.padding = new RectOffset(l.voice == PediaVoice.Kenar ? 4 : 10, 10, 8, 8);
+        if (!fresh) return;
+        TextMeshProUGUI tag = TempoCanvasFactory.Text(box, "YENİ", TempoUITheme.FontRole.Text, 15f, VioletInk, TextAlignmentOptions.TopRight, "Yeni");
+        tag.fontStyle = FontStyles.Bold;
+        var tagLe = tag.gameObject.AddComponent<LayoutElement>();
+        tagLe.preferredWidth = tagLe.minWidth = 50f;
     }
 
-    private void DrawLocked(PediaPage p, PediaLine l, Look look)
+    private void DrawLocked(PediaPage p, PediaLine l)
     {
         PediaRules.Requirement(p, l, T, out string counter, out int need);
         int have = counter != null ? Mathf.Min(S.Count(counter), need) : 0;
-        RectTransform row = Row(pageContent, 34f);
-        TempoPediaTrace tr = NewTrace(row, new Vector2(10f, -6f), new Vector2(430f, 22f));
-        tr.Set(PediaRules.Progress(p, l, S, T), Mathf.Clamp(need, 1, TempoPediaTrace.MaxSteps), look.accent, look.dimTrace);
-        TMP_Text label = NewText(row, CounterName(p, counter) + "  " + have + " / " + need, 14f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
-        PlaceTL(label.rectTransform, new Vector2(456f, -8f), new Vector2(320f, 20f));
+        RectTransform row = KosuKit.Row(pageContent, "Yazilmadi", 32f);
+        Trace(row, 4f, 5f, 360f, 22f, PediaRules.Progress(p, l, S, T), Mathf.Clamp(need, 1, TempoPediaTrace.MaxSteps), VioletInk, TempoUITheme.WithAlpha(Ink, 0.28f));
+        KosuKit.Text(row, CounterName(p, counter) + "  " + have + " / " + need, 380f, 3f, 260f, 26f, 17f, Faded, TextAlignmentOptions.TopRight);
     }
 
     private static string CounterName(PediaPage p, string counter)
@@ -534,7 +560,7 @@ public class TempoPediaPanel : MonoBehaviour
         }
     }
 
-    private void DrawBoons(int keeper, Look look)
+    private void DrawBoons(int keeper)
     {
         int known = 0, total = 0;
         foreach (BoonDef b in SealBoonCatalog.All)
@@ -543,46 +569,33 @@ public class TempoPediaPanel : MonoBehaviour
             total++;
             if (!S.HasFlag(PediaRules.BoonFlag(b.id.ToString()))) continue;
             known++;
-            string twin = b.IsTwin ? "  <color=" + AtelierKit.Hex(TempoUITheme.TextDim) + ">(ikiz: "
-                + SealBoonCatalog.KeeperNames[(int)((int)b.keeper == keeper ? b.partner : b.keeper)] + ")</color>" : string.Empty;
-            Color kc = keeper < SealBoonCatalog.KeeperColors.Length ? SealBoonCatalog.KeeperColors[keeper] : look.accent;
-            Para(pageContent, "<color=" + AtelierKit.Hex(kc) + ">" + b.name + "</color>" + twin + "\n" + b.core, 17f, TempoUITheme.Text, FontStyles.Normal);
+            RectTransform row = KosuKit.Row(pageContent, "Armagan_" + b.id, 92f);
+            KosuKit.Pic(row, KosuKit.BoonArt(b.id), 0f, 4f, 84f, 84f);
+            string twin = b.IsTwin ? "  <size=70%>ikiz: " + SealBoonCatalog.KeeperNames[(int)((int)b.keeper == keeper ? b.partner : b.keeper)] + "</size>" : string.Empty;
+            KosuKit.Name(row, b.name + twin, 100f, 2f, 540f, 23f, Ink);
+            TextMeshProUGUI core = KosuKit.Text(row, b.core, 100f, 34f, 540f, 56f, 18f, Soft);
+            core.enableAutoSizing = true;
+            core.fontSizeMax = 18f;
+            core.fontSizeMin = 14f;
             shownLines++;
         }
-        Para(pageContent, "Tanınan armağan " + known + " / " + total + ". Ebe yalnız elinde tuttuğunu yazar.", 14f, TempoUITheme.TextDim, FontStyles.Italic);
+        Para("Tanınan armağan " + known + " / " + total + ". Ebe yalnız elinde tuttuğunu yazar.", 17f, Faded, FontStyles.Italic);
     }
 
-    private void DrawWeapon(PediaPage p, Look look)
+    private void DrawWeapon(PediaPage p)
     {
         if (p.id == TempoPediaCatalog.WeaponIdentityPage) return;
-        WeaponDatabase db = TempoPediaBook.Asset != null ? TempoPediaBook.Asset.weaponDatabase : null;
-        WeaponSO w = db != null ? db.GetWeaponByName(p.weaponKey) : null;
+        WeaponSO w = WeaponOf(p);
         if (w == null) return;
-        WeaponIdentityBox box = WeaponIdentityBox.Create(pageContent);
-        box.ShowCompare(w, w.DisplayName, look.second, null, null, Color.clear, false);
+        WeaponIdentityBox box = WeaponIdentityBox.Create(pageContent); // cizelge kendi koyu plakasinda durur
+        box.ShowCompare(w, w.DisplayName, TempoUITheme.Ivory, null, null, Color.clear, false);
     }
 
-    private void DrawTrial(PediaPage p, Look look)
+    private void DrawTrial(PediaPage p)
     {
         PediaTrial t = TempoPediaCatalog.Trial(p.trialId);
         if (t == null) return;
-        RectTransform box = Block(pageContent, TempoUITheme.WithAlpha(look.accent, 0.12f));
-        box.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(18, 18, 14, 14);
-        RectTransform textCol = new GameObject("Metin", typeof(RectTransform)).GetComponent<RectTransform>();
-        textCol.SetParent(box, false);
-        var v = textCol.gameObject.AddComponent<VerticalLayoutGroup>();
-        v.childControlWidth = v.childControlHeight = true;
-        v.childForceExpandHeight = false;
-        v.spacing = 4f;
-        var colLe = textCol.gameObject.AddComponent<LayoutElement>();
-        colLe.preferredWidth = 1f;
-        colLe.flexibleWidth = 1f;
-        TMP_Text h = NewText(textCol, "DENE · " + t.track.ToUpperInvariant(), 13f, TempoUITheme.FontRole.Heading, look.accent);
-        h.characterSpacing = 6f;
-        NewText(textCol, t.title + ": " + t.goal, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextBright).textWrappingMode = TextWrappingModes.Normal;
-
-        bool done = S.TrialDone(t.id);
-        bool avail = PediaRules.TrialAvailable(t, S);
+        bool done = S.TrialDone(t.id), avail = PediaRules.TrialAvailable(t, S);
         bool canRun = avail && TempoPediaBook.InHub && !TempoPediaTrials.Active;
         string label;
         if (!avail)
@@ -594,19 +607,17 @@ public class TempoPediaPanel : MonoBehaviour
         else if (!TempoPediaBook.InHub) label = "Yalnız donmuş anda";
         else label = done ? "Tekrar dene" : "Dene";
         trialLabel = label;
-        // Alistirma XP/ganimet vermez ama tamamlanisi kayda yazilir (TempoPediaTrials.Complete -> MarkTrialDone).
-        NewText(textCol, done ? "Tamamlandı. Yankı yine çağrılabilir." : "Yankı hasar vermez. XP ve ganimet vermez; alıştırma ilerlemesi kaydedilir.", 13f,
-            TempoUITheme.FontRole.Body, TempoUITheme.TextDim).textWrappingMode = TextWrappingModes.Normal;
 
-        Button b = NewButton(box, "DeneDugmesi", 52f, canRun ? look.accent : TempoUITheme.WithAlpha(TempoUITheme.Graphite, 0.8f));
-        var ble = b.GetComponent<LayoutElement>();
-        ble.preferredWidth = 220f;
-        ble.minWidth = 220f;
-        TMP_Text bt = NewText((RectTransform)b.transform, label, 18f, TempoUITheme.FontRole.Heading, canRun ? TempoUITheme.TextBright : TempoUITheme.TextDim);
-        bt.alignment = TextAlignmentOptions.Center;
-        Stretch(bt.rectTransform);
+        RectTransform box = KosuKit.Row(pageContent, "Dene", 148f);
+        KosuKit.Hair(box, 0f, 4f, 640f, 0.8f, Soft);
+        TextMeshProUGUI h = KosuKit.Title(box, "Dene · " + t.track, 0f, 16f, 400f, 17f, VioletInk);
+        h.characterSpacing = 5f;
+        KosuKit.Text(box, t.title + ": " + t.goal, 0f, 46f, 400f, 56f, 20f, Ink);
+        // Alistirma XP/ganimet vermez ama tamamlanisi kayda yazilir (TempoPediaTrials.Complete -> MarkTrialDone).
+        KosuKit.Text(box, done ? "Tamamlandı. Yankı yine çağrılabilir." : "Yankı hasar vermez. XP ve ganimet yok.", 0f, 106f, 400f, 36f, 16f, Faded);
+        Button b = KosuKit.Act(box, label, ButtonKind.Primary, 416f, 46f, 224f, 60f, () => StartTrial(t), 21f);
+        b.gameObject.name = "DeneDugmesi";
         b.interactable = canRun;
-        b.onClick.AddListener(() => StartTrial(t));
     }
 
     /// <summary>Pencereyi kapatir ve alistirmayi baslatir (test de cagirir).</summary>
@@ -616,172 +627,24 @@ public class TempoPediaPanel : MonoBehaviour
         return TempoPediaTrials.Begin(t);
     }
 
-    // ---------------------------------------------------------------- UI yardimcilari
+    // ---------------------------------------------------------------- yardimcilar
 
-    private static void Clear(RectTransform rt)
+    private TextMeshProUGUI Para(string text, float size, Color color, FontStyles style)
     {
-        if (rt == null) return;
-        for (int i = rt.childCount - 1; i >= 0; i--)
-        {
-            GameObject c = rt.GetChild(i).gameObject;
-            c.SetActive(false);
-            Destroy(c);
-        }
-    }
-
-    private static Image NewImage(RectTransform parent, string name, Color color)
-    {
-        var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-        go.transform.SetParent(parent, false);
-        Image img = go.GetComponent<Image>();
-        img.color = color;
-        img.raycastTarget = false;
-        return img;
-    }
-
-    private static TMP_Text NewText(RectTransform parent, string text, float size, TempoUITheme.FontRole role, Color color)
-    {
-        var go = new GameObject("Text", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-        go.transform.SetParent(parent, false);
-        var t = go.GetComponent<TextMeshProUGUI>();
-        TempoUITheme.StyleText(t, role, color);
-        t.text = text;
-        t.fontSize = size;
+        TextMeshProUGUI t = TempoCanvasFactory.Text(pageContent, text, TempoUITheme.FontRole.Text, size, color, TextAlignmentOptions.TopLeft, "Metin");
         t.richText = true;
-        t.raycastTarget = false;
-        t.textWrappingMode = TextWrappingModes.NoWrap;
-        t.overflowMode = TextOverflowModes.Ellipsis;
-        t.alignment = TextAlignmentOptions.TopLeft;
-        return t;
-    }
-
-    private static TMP_Text Para(RectTransform parent, string text, float size, Color color, FontStyles style, TempoUITheme.FontRole role = TempoUITheme.FontRole.Body)
-    {
-        TMP_Text t = NewText(parent, text, size, role, color);
         t.textWrappingMode = TextWrappingModes.Normal;
-        t.overflowMode = TextOverflowModes.Overflow;
         t.fontStyle = style;
         return t;
     }
 
-    private static Button NewButton(RectTransform parent, string name, float height, Color color)
-    {
-        Image img = NewImage(parent, name, color);
-        img.sprite = TempoUITheme.RoundedBox;
-        img.type = Image.Type.Sliced;
-        img.raycastTarget = true;
-        var le = img.gameObject.AddComponent<LayoutElement>();
-        le.preferredHeight = height;
-        le.minHeight = height;
-        Button b = img.gameObject.AddComponent<Button>();
-        ColorBlock cb = b.colors;
-        cb.highlightedColor = new Color(1.25f, 1.25f, 1.25f, 1f);
-        cb.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
-        cb.disabledColor = new Color(0.7f, 0.7f, 0.7f, 0.6f);
-        b.colors = cb;
-        b.targetGraphic = img;
-        return b;
-    }
-
-    private static void Badge(RectTransform parent, int n, Color color)
-    {
-        Image dot = NewImage(parent, "Yeni", color);
-        dot.sprite = TempoUITheme.RoundedBox;
-        dot.type = Image.Type.Sliced;
-        RectTransform rt = dot.rectTransform;
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 0.5f);
-        rt.anchoredPosition = new Vector2(-14f, 0f);
-        rt.sizeDelta = new Vector2(34f, 22f);
-        TMP_Text t = NewText(rt, n.ToString(), 13f, TempoUITheme.FontRole.Heading, TempoUITheme.Black);
-        t.alignment = TextAlignmentOptions.Center;
-        Stretch(t.rectTransform);
-    }
-
-    private static TempoPediaTrace NewTrace(RectTransform parent, Vector2 at, Vector2 size)
+    private static void Trace(RectTransform parent, float x, float y, float w, float h, float progress, int steps, Color full, Color dim)
     {
         var go = new GameObject("Iz", typeof(RectTransform), typeof(CanvasRenderer), typeof(TempoPediaTrace));
         go.transform.SetParent(parent, false);
         var tr = go.GetComponent<TempoPediaTrace>();
         tr.raycastTarget = false;
-        PlaceTL(tr.rectTransform, at, size);
-        return tr;
-    }
-
-    /// <summary>Elle yerlesimli cocuklar icin sabit yukseklikte satir (dikey dizinin icinde).</summary>
-    private static RectTransform Row(RectTransform parent, float height)
-    {
-        var rt = new GameObject("Satir", typeof(RectTransform)).GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        var le = rt.gameObject.AddComponent<LayoutElement>();
-        le.preferredHeight = height;
-        le.minHeight = height;
-        return rt;
-    }
-
-    /// <summary>Yatay dizili, yuksekligi icerige gore uzayan blok (yazili satir, Dene kutusu).</summary>
-    private static RectTransform Block(RectTransform parent, Color bg)
-    {
-        Image img = NewImage(parent, "Blok", bg);
-        img.sprite = TempoUITheme.RoundedBox;
-        img.type = Image.Type.Sliced;
-        var h = img.gameObject.AddComponent<HorizontalLayoutGroup>();
-        h.spacing = 12f;
-        h.childControlWidth = h.childControlHeight = true;
-        h.childForceExpandWidth = false;
-        h.childForceExpandHeight = true;
-        h.childAlignment = TextAnchor.MiddleLeft;
-        return img.rectTransform;
-    }
-
-    private static ScrollRect NewScroll(RectTransform parent, string name, Vector2 at, Vector2 size, out RectTransform content, float spacing)
-    {
-        Image bg = NewImage(parent, name, new Color(0f, 0f, 0f, 0f));
-        bg.raycastTarget = true; // tekerlek kaydirmasi
-        RectTransform rt = bg.rectTransform;
-        PlaceTL(rt, at, size);
-        rt.gameObject.AddComponent<RectMask2D>();
-        content = new GameObject("Icerik", typeof(RectTransform)).GetComponent<RectTransform>();
-        content.SetParent(rt, false);
-        content.anchorMin = new Vector2(0f, 1f);
-        content.anchorMax = new Vector2(1f, 1f);
-        content.pivot = new Vector2(0.5f, 1f);
-        content.anchoredPosition = Vector2.zero;
-        content.sizeDelta = Vector2.zero;
-        var v = content.gameObject.AddComponent<VerticalLayoutGroup>();
-        v.spacing = spacing;
-        v.childControlWidth = v.childControlHeight = true;
-        v.childForceExpandWidth = true;
-        v.childForceExpandHeight = false;
-        var fit = content.gameObject.AddComponent<ContentSizeFitter>();
-        fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        var sr = rt.gameObject.AddComponent<ScrollRect>();
-        sr.content = content;
-        sr.viewport = rt;
-        sr.horizontal = false;
-        sr.vertical = true;
-        sr.movementType = ScrollRect.MovementType.Clamped;
-        sr.scrollSensitivity = 40f;
-        return sr;
-    }
-
-    private static void Stretch(RectTransform rt)
-    {
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = rt.offsetMax = Vector2.zero;
-    }
-
-    private static void Place(RectTransform rt, Vector2 anchor, Vector2 pos, Vector2 size)
-    {
-        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
-    }
-
-    private static void PlaceTL(RectTransform rt, Vector2 pos, Vector2 size)
-    {
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
+        TempoCanvasFactory.Place(tr.rectTransform, x, y, w, h);
+        tr.Set(progress, steps, full, dim);
     }
 }

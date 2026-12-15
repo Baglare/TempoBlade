@@ -138,7 +138,7 @@ public static partial class AstralGameplayPlaytest
         cam.targetTexture = rt;
         canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = cam; canvas.planeDistance = 5f;
         yield return null;
-        string dir = Path.Combine(AssetStudioCapture.ProjectRoot, UiShots + "/tuccar");
+        string dir = Path.Combine(AssetStudioCapture.ProjectRoot, uiShots + "/tuccar");
         Directory.CreateDirectory(dir);
         var tex = new Texture2D(660, 560, TextureFormat.RGB24, false);
         var times = new StringBuilder();

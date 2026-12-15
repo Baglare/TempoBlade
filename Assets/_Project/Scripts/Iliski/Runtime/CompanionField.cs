@@ -421,6 +421,10 @@ public class CompanionField : MonoBehaviour
         return false;
     }
 
+    private static GameObject shownCard;
+    /// <summary>"Yoldas Cagir" karti ekranda mi (kapi yazilari ona gore kayar).</summary>
+    public static bool CardVisible => shownCard != null && shownCard.activeInHierarchy;
+
     private void HideCard() { if (card != null && card.activeSelf) card.SetActive(false); }
 
     private void RefreshCard(IliskiSaveState all, CompanionRunState run)
@@ -455,7 +459,7 @@ public class CompanionField : MonoBehaviour
     {
         // UI-03 baglamsal alan (konsept 3: sol orta "Yoldas Cagir [tus]"): kit cercevesi, gercek tus ve gercek cagri hakki.
         var canvas = TempoCanvasFactory.Create("YoldasKarti", UILayers.CompanionField, transform);
-        card = canvas.gameObject;
+        card = shownCard = canvas.gameObject;
 
         var frame = TempoFrame.Create(card.transform, "Kart", FrameStyle.Compact, FrameTone.Karma, true);
         var box = (RectTransform)frame.transform;
