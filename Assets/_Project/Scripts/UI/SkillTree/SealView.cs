@@ -61,7 +61,10 @@ public class SealView
     private readonly CanvasGroup[] sectorGroup = new CanvasGroup[3];
     private readonly SealArcGraphic[] sectorArc = new SealArcGraphic[3];
     private readonly SealVeinGraphic[] sectorVeins = new SealVeinGraphic[3];
-    private readonly Image[] sectorStoneVein = new Image[3];
+    private readonly Image[] sectorStoneVein = new Image[3], sectorStone = new Image[3];
+    private readonly Color[] stoneTarget = new Color[3];
+    private Image orbitRing, engraving;
+    private readonly Vector2[] specCenter = new Vector2[3];
     private readonly TMP_Text[] specLabel = new TMP_Text[3];
     private readonly Dictionary<string, int> sectorVeinOf = new Dictionary<string, int>();
     private readonly SealFragmentPose[] poseNow = new SealFragmentPose[3];
@@ -115,7 +118,12 @@ public class SealView
         float ext = SealLayout.Extent * R * 2f;
         Root.sizeDelta = new Vector2(ext, ext);
 
-        backHalo = Img("BackHalo", Root, TempoUITheme.SoftGlow, R * 2.9f);
+        // UI-03C-R2: muhur ekranin anitidir: arkasinda agac renginde hale, onun ustunde agir donen altin halka ve oyma kaide.
+        Image well = Img("Well", Root, TempoUITheme.SoftGlow, R * 3.1f);
+        well.color = new Color(0.02f, 0.01f, 0.03f, 0.92f); // arka plan muhrun cevresinde geri cekilir
+        backHalo = Img("BackHalo", Root, TempoUITheme.SoftGlow, R * 3.3f);
+        engraving = UIScreenArt.Layer(Root, "p22_oath_engraving", Vector2.one * R * 2.02f, TempoUITheme.WithAlpha(treeColor, 0.22f), "Engraving");
+        orbitRing = UIScreenArt.Layer(Root, "p22_awakening", Vector2.one * R * 2.46f, TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.5f), "OrbitRing");
         completionRing = Img("CompletionRing", Root, PerkGlyphFactory.SealRing(29), R * 2.34f);
         completionRing.color = TempoUITheme.WithAlpha(treeColor, 0f);
 
@@ -127,7 +135,7 @@ public class SealView
         bool art = UIScreenArt.Has("p21_s0_stone");
         if (art)
         {
-            UIScreenArt.Layer(Root, "p21_anchor", Vector2.one * 0.788f * R, TempoUITheme.WithAlpha(treeColor, 0.55f), "Anchor");
+            UIScreenArt.Layer(Root, "p21_anchor", Vector2.one * 0.788f * R, TempoUITheme.WithAlpha(treeColor, 0.8f), "Anchor");
             UIScreenArt.Layer(Root, "p21_core", Vector2.one * 0.746f * R, Color.white, "CoreArt");
         }
 
@@ -172,7 +180,16 @@ public class SealView
             if (art)
             {
                 float box = 1024f * R / 465f;
-                UIScreenArt.Layer(sec, "p21_s" + s + "_stone", Vector2.one * box, Color.white, "Stone");
+                // Kalinlik: ayni tas silueti asagi dogru koyulasarak tekrarlanir (yan yuz) ve altina yumusak golge duser.
+                string stoneKey = "p21_s" + s + "_stone";
+                Depth(sec, stoneKey, box * 1.015f, 30f, new Color(0f, 0f, 0f, 0.38f));
+                Depth(sec, stoneKey, box * 1.005f, 22f, new Color(0f, 0f, 0f, 0.55f));
+                for (int k = 5; k >= 1; k--)
+                {
+                    float shade = Mathf.Lerp(0.34f, 0.12f, k / 5f);
+                    Depth(sec, stoneKey, box, k * 3f, new Color(shade, shade * 0.92f, shade * 1.15f, 1f));
+                }
+                sectorStone[s] = UIScreenArt.Layer(sec, stoneKey, Vector2.one * box, Color.white, "Stone");
                 sectorStoneVein[s] = UIScreenArt.Layer(sec, "p21_s" + s + "_vein", Vector2.one * box, TempoUITheme.WithAlpha(treeColor, 0.35f), "StoneVein");
             }
             var arc = NewRect("Fragment", sec).gameObject.AddComponent<SealArcGraphic>();
@@ -214,18 +231,21 @@ public class SealView
             for (int i = 0; i < layout.Count; i++)
                 if (layout[i].sector == s) AddNode(sec, layout[i]);
 
-            TMP_Text lbl = Text(sec, 20f, TempoUITheme.FontRole.Heading, treeColor);
+            TMP_Text lbl = Text(sec, 24f, TempoUITheme.FontRole.Heading, treeColor);
             lbl.alignment = TextAlignmentOptions.Center;
             lbl.richText = true;
             float lx, ly;
             SealLayout.Polar(1.17f, c + 33f, out lx, out ly);
-            lbl.rectTransform.sizeDelta = new Vector2(260f, 56f);
-            lbl.rectTransform.anchoredPosition = new Vector2(lx, ly) * R;
+            specCenter[s] = new Vector2(lx, ly) * R;
+            lbl.rectTransform.sizeDelta = new Vector2(260f, 60f);
+            lbl.rectTransform.anchoredPosition = specCenter[s];
             specLabel[s] = lbl;
             // P21 uzmanlasma amblemi (rig.P21.map: p21_spec_{tree}_{spec} = SkillTreeIds kimligi)
-            Image specIcon = UIScreenArt.Layer(sec, "p21_spec_" + specs[s], Vector2.one * 72f, Color.white, "SpecIcon");
-            if (specIcon != null) specIcon.rectTransform.anchoredPosition = new Vector2(lx, ly) * R + new Vector2(0f, 58f);
+            Image specIcon = UIScreenArt.Layer(sec, "p21_spec_" + specs[s], Vector2.one * 78f, Color.white, "SpecIcon");
+            if (specIcon != null) specIcon.rectTransform.anchoredPosition = new Vector2(lx, ly) * R + new Vector2(0f, 62f);
         }
+
+        PlaceLabels();
 
         // cekirdek ustu: disk, XP halkasi, amblem, seviye
         coreDisc = Img("CoreDisc", Root, PerkGlyphFactory.Disc, SealLayout.CoreRadius * 2f * R);
@@ -245,7 +265,7 @@ public class SealView
         emblem.texture = PerkGlyphFactory.Emblem(TreeId);
         emblem.raycastTarget = false;
 
-        levelCaption = Text(Root, 13f, TempoUITheme.FontRole.Heading, TempoUITheme.TextDim);
+        levelCaption = Text(Root, 14f, TempoUITheme.FontRole.Heading, TempoUITheme.Hex(0xC9C3D6));
         levelCaption.text = "SEVİYE";
         levelCaption.alignment = TextAlignmentOptions.Center;
         levelCaption.rectTransform.sizeDelta = new Vector2(120f, 18f);
@@ -254,14 +274,14 @@ public class SealView
         levelText.alignment = TextAlignmentOptions.Center;
         levelText.rectTransform.sizeDelta = new Vector2(120f, 50f);
         levelText.rectTransform.anchoredPosition = new Vector2(0f, 2f);
-        pointsText = Text(Root, 14f, TempoUITheme.FontRole.Body, TempoUITheme.Text);
+        pointsText = Text(Root, 15f, TempoUITheme.FontRole.Body, TempoUITheme.Text);
         pointsText.alignment = TextAlignmentOptions.Center;
         pointsText.rectTransform.sizeDelta = new Vector2(140f, 20f);
         pointsText.rectTransform.anchoredPosition = new Vector2(0f, -32f);
-        stageText = Text(Root, 15f, TempoUITheme.FontRole.Heading, treeColor);
+        stageText = Text(Root, 17f, TempoUITheme.FontRole.Heading, treeColor);
         stageText.alignment = TextAlignmentOptions.Center;
         stageText.rectTransform.sizeDelta = new Vector2(420f, 22f);
-        stageText.rectTransform.anchoredPosition = new Vector2(0f, -(SealLayout.Extent * R) + 6f);
+        stageText.rectTransform.anchoredPosition = new Vector2(0f, -(SealLayout.Extent * R) - 20f);
 
         // form muhru damgasi
         RectTransform st = NewRect("FormStamp", Root);
@@ -287,9 +307,68 @@ public class SealView
     private void StyleVeins(SealVeinGraphic v)
     {
         v.ownedColor = treeColor;
-        v.purchColor = TempoUITheme.WithAlpha(treeColor, 0.55f);
-        v.lockedColor = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x3A3A3A), 0.85f);
+        v.purchColor = TempoUITheme.WithAlpha(Color.Lerp(treeColor, Color.white, 0.2f), 0.9f);
+        v.lockedColor = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x8A8199), 0.85f);
         v.highlightColor = TempoUITheme.WithAlpha(Color.Lerp(treeColor, Color.white, 0.55f), 1f);
+    }
+
+    private static void Depth(Transform parent, string key, float box, float down, Color c)
+    {
+        Image d = UIScreenArt.Layer(parent, key, Vector2.one * box, c, "StoneDepth");
+        if (d != null) d.rectTransform.anchoredPosition = new Vector2(0f, -down);
+    }
+
+    /// <summary>
+    /// UI-03C-R2 ad yerlesimi: her dugumun plakasi icin cevredeki adaylar denenir; baska dugume, plakaya, dal basligina ve
+    /// cekirdege binmeyen en yakin yer secilir (once Ustalik ve Buyuk). Muhur kurulurken bir kez calisir; dugum yerleri degismez.
+    /// </summary>
+    private void PlaceLabels()
+    {
+        var order = new List<PerkNodeView>(Nodes);
+        order.Sort((a, b) => Rank(a.Def.kind).CompareTo(Rank(b.Def.kind)));
+        var placed = new List<Rect>(32);
+        float core = SealLayout.CoreRadius * R * 2f + 8f;
+        placed.Add(new Rect(-core * 0.5f, -core * 0.5f, core, core));
+        for (int s = 0; s < 3; s++) placed.Add(new Rect(specCenter[s].x - 100f, specCenter[s].y - 32f, 200f, 136f));
+        for (int i = 0; i < order.Count; i++)
+        {
+            PerkNodeView v = order[i];
+            SealNodePlacement p = place[v.PerkId];
+            Vector2 c = new Vector2(p.x, p.y) * R;
+            float half = p.size * R * 0.5f + 3f;
+            Vector2 size = v.LabelSize, best = Vector2.zero;
+            float bestCost = float.MaxValue;
+            for (int k = 0; k < 32; k++)
+            {
+                float a = (k % 16) * 22.5f * Mathf.Deg2Rad - Mathf.PI * 0.5f; // ilk aday: dugumun alti
+                Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                float reachX = Mathf.Abs(dir.x) > 0.01f ? (half + size.x * 0.5f) / Mathf.Abs(dir.x) : 1e6f;
+                float reachY = Mathf.Abs(dir.y) > 0.01f ? (half + size.y * 0.5f) / Mathf.Abs(dir.y) : 1e6f;
+                Vector2 off = dir * (Mathf.Min(reachX, reachY) + (k >= 16 ? 14f : 0f));
+                var r = new Rect(c.x + off.x - size.x * 0.5f, c.y + off.y - size.y * 0.5f, size.x, size.y);
+                // Dugumun ustu yeni-erisim elmasinin yeri: ad oraya ancak baska yer yoksa gider.
+                float cost = (dir.y > 0.6f ? 34f : 0f) + off.magnitude * 1.2f + (k >= 16 ? 12f : 0f) + (k % 8 == 0 ? 0f : 8f);
+                for (int j = 0; j < placed.Count; j++) cost += Overlap(r, placed[j]) * 3f;
+                for (int j = 0; j < Nodes.Count; j++)
+                {
+                    if (Nodes[j] == v) continue;
+                    SealNodePlacement q = place[Nodes[j].PerkId];
+                    float h = q.size * R * 0.5f + 2f;
+                    cost += Overlap(r, new Rect(q.x * R - h, q.y * R - h, h * 2f, h * 2f + 16f)) * 4f;
+                }
+                if (cost < bestCost) { bestCost = cost; best = off; }
+            }
+            v.PlaceLabel(best);
+            placed.Add(new Rect(c.x + best.x - size.x * 0.5f, c.y + best.y - size.y * 0.5f, size.x, size.y));
+        }
+    }
+
+    private static int Rank(PerkKind k) { return k == PerkKind.Ustalik ? 0 : k == PerkKind.Buyuk ? 1 : k == PerkKind.Temel ? 2 : 3; }
+
+    private static float Overlap(Rect a, Rect b)
+    {
+        float w = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin), h = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+        return w > 0f && h > 0f ? w * h : 0f;
     }
 
     private void AddNode(Transform parent, SealNodePlacement n)
@@ -372,11 +451,13 @@ public class SealView
             bool chosen = !string.IsNullOrEmpty(activeSpec) && activeSpec == specs[sec];
             bool undecided = string.IsNullOrEmpty(activeSpec);
             poseTarget[sec] = SealLayout.FragmentPose(sec, !chosen);
-            alphaTarget[sec] = chosen ? 1f : undecided ? 0.88f : 0.6f;
+            // UI-03C-R2: kopuk parca saydamlasmaz (tas hayalet gibi gorunuyor, adlar okunmuyordu); tasin kendisi kararir.
+            alphaTarget[sec] = sectorStone[sec] != null ? 1f : chosen ? 1f : undecided ? 0.88f : 0.6f;
+            stoneTarget[sec] = chosen ? Color.white : undecided ? new Color(0.86f, 0.84f, 0.90f, 1f) : new Color(0.58f, 0.55f, 0.65f, 1f);
             if (chosen && !lockedIn[sec] && posesInitialized) flash[sec] = 1f;
             lockedIn[sec] = chosen;
             if (sectorStoneVein[sec] != null)
-                sectorStoneVein[sec].color = TempoUITheme.WithAlpha(treeColor, formSealed ? 0.08f : chosen ? 0.85f : undecided ? 0.4f : 0.18f);
+                sectorStoneVein[sec].color = TempoUITheme.WithAlpha(treeColor, formSealed ? 0.12f : chosen ? 0.95f : undecided ? 0.55f : 0.28f);
 
             SealArcGraphic arc = sectorArc[sec];
             arc.fillColor = chosen ? Color.Lerp(PerkGlyphFactory.SealFill(TreeId), treeColor, 0.1f) : PerkGlyphFactory.SealFill(TreeId);
@@ -387,12 +468,12 @@ public class SealView
             arc.SetVerticesDirty();
 
             string name = SkillTreeUiText.TrUpper(SkillTreeIds.SpecDisplayName(specs[sec]));
-            string sub = chosen ? "SEÇİLİ DAL" : undecided ? "DAL SEÇİLMEDİ" : "KOPUK PARÇA · BÜYÜK/USTALIK KİLİTLİ";
-            specLabel[sec].text = name + "\n<size=13><color=#" + ColorUtility.ToHtmlStringRGB(chosen ? TempoUITheme.TextBright : TempoUITheme.TextDim) + ">" + sub + "</color></size>";
+            string sub = chosen ? "SEÇİLİ DAL" : undecided ? "DAL SEÇİLMEDİ" : "KOPUK PARÇA";
+            specLabel[sec].text = name + "\n<size=14><color=#" + ColorUtility.ToHtmlStringRGB(chosen ? TempoUITheme.GoldBright : TempoUITheme.Hex(0xBDB6CC)) + ">" + sub + "</color></size>";
         }
         if (!posesInitialized)
         {
-            for (int sec = 0; sec < 3; sec++) { poseNow[sec] = poseTarget[sec]; sectorGroup[sec].alpha = alphaTarget[sec]; }
+            for (int sec = 0; sec < 3; sec++) { poseNow[sec] = poseTarget[sec]; sectorGroup[sec].alpha = alphaTarget[sec]; if (sectorStone[sec] != null) sectorStone[sec].color = stoneTarget[sec]; }
             posesInitialized = true;
             ApplyPoses();
         }
@@ -404,14 +485,14 @@ public class SealView
         pointsText.text = points > 0 ? points + " puan boşta" : "puan yok";
         pointsText.color = points > 0 ? TempoUITheme.TextBright : TempoUITheme.TextDim;
         emblem.color = TempoUITheme.WithAlpha(treeColor, 0.16f + 0.1f * stage);
-        backHalo.color = TempoUITheme.WithAlpha(treeColor, StageHalo(stage));
+        backHalo.color = TempoUITheme.WithAlpha(treeColor, StageHalo(stage) * 0.62f);
         stageText.text = StageName(stage) + (level < SkillXpCurve.MaxLevel ? "  ·  " + (xp - floor) + " / " + (next - floor) + " XP" : string.Empty);
         stamp.SetActive(formSealed);
     }
 
     private static float StageHalo(int st)
     {
-        switch (st) { case 0: return 0.04f; case 1: return 0.1f; case 2: return 0.17f; case 3: return 0.24f; default: return 0.32f; }
+        switch (st) { case 0: return 0.20f; case 1: return 0.26f; case 2: return 0.33f; case 3: return 0.40f; default: return 0.50f; }
     }
 
     public static string StageName(int st)
@@ -461,7 +542,7 @@ public class SealView
 
     private void ApplyLabelAlpha(SealContext ctx)
     {
-        float small = Mathf.Clamp01((zoom - 0.95f) / 0.25f);
+        float small = Mathf.Clamp01((zoom - 0.72f) / 0.16f); // sigdirilmis gorunumde (~1,0) butun adlar okunur
         float big = Mathf.Clamp01((zoom - 0.45f) / 0.2f);
         for (int i = 0; i < Nodes.Count; i++)
         {
@@ -495,6 +576,7 @@ public class SealView
                 float f = flash[s];
                 sectorArc[s].color = new Color(1f + f * 0.8f, 1f + f * 0.8f, 1f + f * 0.8f, 1f);
             }
+            if (sectorStone[s] != null) sectorStone[s].color = Color.Lerp(sectorStone[s].color, stoneTarget[s], k);
         }
         if (moved) ApplyPoses();
 
@@ -510,6 +592,8 @@ public class SealView
         }
         else if (completionRing.color.a > 0f) completionRing.color = TempoUITheme.WithAlpha(treeColor, 0f);
 
+        if (orbitRing != null) orbitRing.rectTransform.localRotation = Quaternion.Euler(0f, 0f, t * 1.6f);
+        if (engraving != null) engraving.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -t * 0.9f);
         float breathe = stage >= 2 ? 0.04f * Mathf.Sin(t * (0.8f + 0.3f * stage)) : 0f;
         backHalo.rectTransform.localScale = new Vector3(1f + breathe, 1f + breathe, 1f);
     }

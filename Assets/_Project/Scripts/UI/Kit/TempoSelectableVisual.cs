@@ -100,6 +100,12 @@ public class TempoSelectableVisual : MonoBehaviour, IPointerEnterHandler, IPoint
 
     private void OnEnable() => Refresh(true);
 
+    /// <summary>interactable koddan degisince olay gelmez: devre disi birincil dugme altin kalip acik gibi gorunuyordu.</summary>
+    private void LateUpdate()
+    {
+        if (frame != null && State != shown) Refresh();
+    }
+
     private void OnDisable()
     {
         hovered = pressed = false;
@@ -150,20 +156,38 @@ public class TempoSelectableVisual : MonoBehaviour, IPointerEnterHandler, IPoint
         }
     }
 
+    /// <summary>
+    /// UI-03C-R2 durum dili: Birincil dovulmus altin levha (koyu yazi), Ikincil obsidyen plaka, secili sekme altin camli koyu
+    /// bronz. Her durum dolguyla da ayrilir; yalniz kenar rengi degismez.
+    /// </summary>
     private void ApplyVisual(InteractionState s)
     {
-        Color border = KindBorder();
+        bool primary = kind == ButtonKind.Primary;
+        Color border = primary ? TempoUITheme.GoldBright : KindBorder();
         Color glow = TempoUITheme.WithAlpha(border, 0.45f);
-        Color? fillTop = null;
+        Color fillTop = primary ? TempoUITheme.Hex(0xE3BC68) : kind == ButtonKind.Critical ? TempoUITheme.Hex(0x3C141A) : TempoUITheme.Hex(0x262031);
+        Color fillBottom = primary ? TempoUITheme.Hex(0xAE8236) : kind == ButtonKind.Critical ? TempoUITheme.Hex(0x16080B) : TempoUITheme.Hex(0x100D16);
         float desat = 0f, pulse = 0f;
-        Color text = TempoUITheme.Ivory;
+        Color onGold = TempoUITheme.Hex(0x0A0602);
+        Color text = primary ? onGold : TempoUITheme.Ivory;
+        if (kind == ButtonKind.Secondary) border = Color.Lerp(TempoUITheme.Steel, TempoUITheme.Hex(0x8F7140), 0.55f);
 
         switch (s)
         {
             case InteractionState.Hover:
-                // UI-03: hover sakin (mor sis yok); guclu isik odak/secim/olaya ayrilir.
-                border = Color.Lerp(border, TempoUITheme.VioletSoft, kind == ButtonKind.Critical ? 0.25f : 0.45f);
-                glow = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.38f);
+                if (primary)
+                {
+                    fillTop = TempoUITheme.Hex(0xF6DC97); fillBottom = TempoUITheme.Hex(0xC89A48);
+                    border = TempoUITheme.Hex(0xFFE9A8);
+                    glow = TempoUITheme.WithAlpha(TempoUITheme.GoldBright, 0.6f);
+                }
+                else
+                {
+                    border = kind == ButtonKind.Critical ? Color.Lerp(border, TempoUITheme.Ivory, 0.25f) : TempoUITheme.Gold;
+                    fillTop = Color.Lerp(fillTop, TempoUITheme.VioletSoft, 0.20f);
+                    fillBottom = Color.Lerp(fillBottom, TempoUITheme.Violet, 0.12f);
+                    glow = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.38f);
+                }
                 break;
             case InteractionState.Focus:
                 border = TempoUITheme.GoldBright;
@@ -171,31 +195,44 @@ public class TempoSelectableVisual : MonoBehaviour, IPointerEnterHandler, IPoint
                 pulse = 0.5f;
                 break;
             case InteractionState.Selected:
-                border = TempoUITheme.Gold;
+                border = TempoUITheme.GoldBright;
                 glow = TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.55f);
+                fillTop = TempoUITheme.Hex(0x57411B); fillBottom = TempoUITheme.Hex(0x1C140A);
                 text = TempoUITheme.GoldBright;
                 break;
             case InteractionState.Pressed:
-                border = Color.Lerp(TempoUITheme.Steel, TempoUITheme.VioletSoft, 0.6f);
-                glow = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.42f);
-                fillTop = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x221733), 0.96f);
+                if (primary) { fillTop = TempoUITheme.Hex(0x8C6728); fillBottom = TempoUITheme.Hex(0xB48A3E); }
+                else
+                {
+                    border = Color.Lerp(TempoUITheme.Steel, TempoUITheme.VioletSoft, 0.6f);
+                    glow = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.42f);
+                    fillTop = TempoUITheme.Hex(0x120E1A); fillBottom = TempoUITheme.Hex(0x2A2140);
+                }
                 break;
             case InteractionState.Disabled:
                 border = TempoUITheme.SteelDark;
                 glow = Color.clear;
                 desat = 1f;
-                text = TempoUITheme.Disabled;
+                fillTop = TempoUITheme.Hex(0x24222A); fillBottom = TempoUITheme.Hex(0x15141A);
+                text = TempoUITheme.Hex(0x8B8796);
                 break;
             case InteractionState.Locked:
                 border = TempoUITheme.SteelDark;
                 glow = Color.clear;
                 desat = 0.7f;
+                fillTop = TempoUITheme.Hex(0x1D1B23); fillBottom = TempoUITheme.Hex(0x121117);
                 text = TempoUITheme.TextDim;
                 break;
         }
+        fillTop.a = fillBottom.a = 0.97f;
 
-        frame.SetStateLayers(hover01, focus01, pulse, desat, border, glow, fillTop);
-        if (label != null) label.color = text;
+        frame.SetStateLayers(hover01, focus01, pulse, desat, border, glow, fillTop, fillBottom);
+        if (label != null)
+        {
+            label.color = text;
+            // Ince Cinzel koyu yazi altin ustunde erir (dogrusal renk uzayi): altin dolguda kalin yazilir.
+            if (primary) label.fontStyle = FontStyles.Bold;
+        }
         if (lockIcon != null) { lockIcon.enabled = s == InteractionState.Locked; lockIcon.color = TempoUITheme.TextDim; }
         bool sel = s == InteractionState.Selected;
         if (leftDiamond != null) leftDiamond.enabled = sel;

@@ -250,7 +250,10 @@ public class SealVeinGraphic : MaskableGraphic
             float len = d.magnitude;
             if (len < 0.5f) continue;
             int pieces = s.mode == VeinMode.Locked ? 1 : Mathf.Max(1, Mathf.CeilToInt(len / 14f));
-            float width = s.mode == VeinMode.Owned ? 4f : s.mode == VeinMode.Highlight ? 5f : s.mode == VeinMode.Purchasable ? 2.4f : 1.3f;
+            float width = s.mode == VeinMode.Owned ? 5.5f : s.mode == VeinMode.Highlight ? 6.5f : s.mode == VeinMode.Purchasable ? 3.6f : 2.4f;
+            // UI-03C-R2: her damar tasa oyulmus koyu bir yuvada akar; kilitli yol da tas dokusunda kaybolmaz.
+            Color32 groove = SealArcGraphic.Mul(new Color(0.02f, 0.01f, 0.03f, 0.78f), tint);
+            SealArcGraphic.Quad(vh, s.a, s.b, width + 5f, groove, groove);
             for (int p = 0; p < pieces; p++)
             {
                 float t0 = p / (float)pieces, t1 = (p + 1) / (float)pieces;
@@ -258,10 +261,10 @@ public class SealVeinGraphic : MaskableGraphic
                 Color ca = ColorAt(s.mode, s.d0 + len * t0, breath);
                 Color cb = ColorAt(s.mode, s.d0 + len * t1, breath);
                 Color32 a32 = SealArcGraphic.Mul(ca, tint), b32 = SealArcGraphic.Mul(cb, tint);
-                if (s.mode == VeinMode.Owned || s.mode == VeinMode.Highlight)
+                if (s.mode != VeinMode.Locked)
                 {
-                    Color32 ga = a32; ga.a = (byte)(ga.a * 0.28f);
-                    Color32 gb = b32; gb.a = (byte)(gb.a * 0.28f);
+                    Color32 ga = a32; ga.a = (byte)(ga.a * 0.42f);
+                    Color32 gb = b32; gb.a = (byte)(gb.a * 0.42f);
                     Color32 clear = ga; clear.a = 0;
                     SealArcGraphic.Glow(vh, a, b, width * 4f, ga, clear);
                 }

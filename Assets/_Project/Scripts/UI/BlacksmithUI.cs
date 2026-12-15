@@ -209,6 +209,8 @@ public class BlacksmithUI : MonoBehaviour
         bool ok = WeaponProgressionService.TrySelectOath(selectedWeapon, oathId, out string message);
         resultMessage = "<color=" + AtelierKit.Hex(ok ? AtelierKit.Good : AtelierKit.Crimson) + ">" + message + "</color>";
         RefreshAll();
+        // UI-03C-R2: yemin de sahnede yankilanir (onceden yalniz gorunmeyen bir metin degisiyordu).
+        if (forge != null && smithTab == 2) forge.Swear(ok, oathId);
     }
 
     // ═══════════ yenileme ═══════════
@@ -278,6 +280,8 @@ public class BlacksmithUI : MonoBehaviour
                 if (o != null && !string.IsNullOrWhiteSpace(o.id)) oathIds.Add(o.id);
             forge.SetTab(smithTab, oathIds, WeaponProgressionService.GetActiveOathId(weapon));
         }
+        // Uc sekme uc ayri toren isigi: Dov kor, Uyandir soguk safak, Yemin mor.
+        if (shell.Wash != null) shell.Wash.color = TempoUITheme.WithAlpha(TempoUITheme.Hex(smithTab == 0 ? 0xC2561A : smithTab == 1 ? 0x1C7FA6 : 0x6D3FD0), 0.30f);
         weaponPreview.SetRim(AtelierKit.WeaponColor(rarity));
         weaponPreview.Show(UIPreviewSources.Weapon(weapon));
         detailTitle.text = weapon.DisplayName + " +" + level + (!actionShown ? string.Empty : awaken ? "  → " + WeaponRarityRules.GetDisplayName(attempt.targetRarity) : "  → +" + attempt.targetLevel);
@@ -303,7 +307,7 @@ public class BlacksmithUI : MonoBehaviour
         costBox.gameObject.SetActive(actionHere);
         if (actionHere)
         {
-            AtelierKit.Text(costBox, "BEDEL", 13f, AtelierKit.Dim, true).characterSpacing = 8f;
+            AtelierKit.Heading(costBox, "Bedel");
             CostLine("Altın", attempt.totalCost.gold, purse, null, AtelierKit.Coin);
             foreach (ItemCostLine line in attempt.totalCost.items)
                 CostLine(ItemDatabaseSO.GetInfo(line.itemId).displayName, line.count, InventoryService.GetCount(line.itemId), line.itemId);
@@ -347,8 +351,7 @@ public class BlacksmithUI : MonoBehaviour
     private void RebuildList()
     {
         AtelierKit.Clear(listBox);
-        TextMeshProUGUI listHead = AtelierKit.Text(listBox, "Sahip Olduğun Silahlar", 22f, TempoUITheme.Ivory, false, false);
-        listHead.font = TempoUITheme.GetFont(TempoUITheme.FontRole.Title);
+        AtelierKit.Heading(listBox, "Silahların");
         List<WeaponSO> owned = OwnedWeapons();
         PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
         WeaponSO held = combat != null ? combat.currentWeapon : null;
@@ -376,7 +379,9 @@ public class BlacksmithUI : MonoBehaviour
         bool locked = !available && weapon != null && WeaponProgressionService.GetOathOptions(weapon).Exists(x => x != null && !string.IsNullOrWhiteSpace(x.id));
         oathBox.gameObject.SetActive(available || legacy || locked);
         if (!available && !legacy && !locked) return;
-        AtelierKit.Text(oathBox, "YEMİN · KILICIN YÜZÜNE KAZINIR", 13f, AtelierKit.Dim, true).characterSpacing = 8f;
+        AtelierKit.Heading(oathBox, "Yemin");
+        AtelierKit.Text(oathBox, "Kılıcın yüzüne kazınır.", 15f, AtelierKit.Dim);
+        if (!string.IsNullOrEmpty(resultMessage)) AtelierKit.Text(oathBox, resultMessage, 16f, AtelierKit.Fore); // islem kutusu bu sekmede gizli
         if (legacy) AtelierKit.Text(oathBox, "Eski uzmanlaşma (korunuyor): " + current.specializationName, 14f, AtelierKit.Dim);
         if (!available)
         {
@@ -385,8 +390,10 @@ public class BlacksmithUI : MonoBehaviour
             foreach (OathOption o in WeaponProgressionService.GetOathOptions(weapon))
             {
                 if (o == null || string.IsNullOrWhiteSpace(o.id)) continue;
-                AtelierKit.Chip(oathBox, (string.IsNullOrWhiteSpace(o.displayName) ? o.id : o.displayName) + "  · kilitli",
+                Button lockedChip = AtelierKit.Chip(oathBox, string.IsNullOrWhiteSpace(o.displayName) ? o.id : o.displayName,
                     o.description, AtelierKit.Dim, false, false, () => { }, UIIconCatalog.Get(UIIconIds.Oath(o.id)), TempoWidgets.Initials(o.displayName ?? o.id));
+                AtelierKit.WrapSub(lockedChip);
+                AtelierKit.Badge(lockedChip, "Kilitli", AtelierKit.Dim);
             }
             return;
         }
@@ -402,8 +409,9 @@ public class BlacksmithUI : MonoBehaviour
             bool sel = id == currentOath;
             // UI-03C: kazinmis (etkin) yemin kalici durumdur: camgobegi rozet; adaylar secilebilir satir.
             Button oathChip = AtelierKit.Chip(oathBox, string.IsNullOrWhiteSpace(o.displayName) ? o.id : o.displayName,
-                o.description, sel ? AtelierKit.Cyan : AtelierKit.VioletSoft, false, !sel, () => SelectOath(id),
+                o.description, sel ? AtelierKit.Cyan : AtelierKit.VioletSoft, sel, true, () => { if (id != WeaponProgressionService.GetActiveOathId(selectedWeapon)) SelectOath(id); },
                 UIIconCatalog.Get(UIIconIds.Oath(id)), TempoWidgets.Initials(o.displayName ?? id));
+            AtelierKit.WrapSub(oathChip);
             AtelierKit.Badge(oathChip, sel ? "Etkin" : "Aday", sel ? AtelierKit.Cyan : AtelierKit.Dim);
         }
     }
@@ -463,7 +471,7 @@ public class BlacksmithUI : MonoBehaviour
 
         if (!showOdds && !maxed)
         {
-            AtelierKit.Label(drawing, Mid, cy + 80f, smithTab == 2 ? "Yemin kılıcın yüzüne kazınır" : "Bu sekmede işlem yok", 18f, AtelierKit.Dim, 0, true);
+            AtelierKit.Label(drawing, Mid, cy + 80f, smithTab == 2 ? "Yemin kılıcın yüzüne kazınır" : "Bu sekmede işlem yok", 19f, TempoUITheme.Hex(0xC9C3D6), 0, true);
             return;
         }
 
@@ -479,12 +487,12 @@ public class BlacksmithUI : MonoBehaviour
         AtelierKit.Rect(drawing, leftX - 1f, cy + 46f, 2f, 12f, crack, "GaugeL");
         AtelierKit.Rect(drawing, rightX - 1f, cy + 46f, 2f, 12f, crack, "GaugeR");
         int pct = Mathf.RoundToInt(chance * 100f);
-        AtelierKit.Label(drawing, Mid, cy + 80f, "%" + pct, 28f, chance >= 1f ? AtelierKit.Good : AtelierKit.Fore, 0, true);
+        AtelierKit.Label(drawing, Mid, cy + 76f, "%" + pct, 40f, chance >= 1f ? AtelierKit.Good : AtelierKit.Fore, 0, true);
         int basePct = Mathf.RoundToInt(attempt.baseChance * 100f);
         string sub = chance >= 1f ? "parçalar değiyor: başarı kesin"
             : "taban %" + basePct + " + taş %" + attempt.stonesCommitted * WeaponUpgradeRules.StoneBonusPercent
               + (attempt.stonesNeeded > attempt.stonesCommitted ? " · tam kapanması için " + attempt.stonesNeeded + " taş" : string.Empty);
-        AtelierKit.Label(drawing, Mid, cy + 104f, sub, 14f, AtelierKit.Dim, 0, false, TempoUITheme.FontRole.Body, 560f);
+        AtelierKit.Label(drawing, Mid, cy + 112f, sub, 15f, TempoUITheme.Hex(0xC9C3D6), 0, false, TempoUITheme.FontRole.Body, 560f);
         TextMeshProUGUI fail = AtelierKit.Label(drawing, Mid, cy + 140f, "Tutmazsa: " + FailureText(attempt), 14f, AtelierKit.Crimson, 0, false, TempoUITheme.FontRole.Body, 560f);
         if (chance >= 1f) fail.color = new Color(AtelierKit.Crimson.r, AtelierKit.Crimson.g, AtelierKit.Crimson.b, 0.35f);
     }
@@ -547,13 +555,13 @@ public class BlacksmithUI : MonoBehaviour
         tabs = AtelierKit.Tabs(shell, new[] { "Döv", "Uyandır", "Yemin" });
         tabs.OnChanged += i => { if (i != smithTab || !tabByHand) SelectTab(i); };
         // UI-03C-R: P22 sahnesi sutunun ~%84'unu kaplar (onceki %64); altta yalniz olasilik bandi.
-        float split = forgeArt ? 0.165f : 0.36f;
+        float split = forgeArt ? 0.150f : 0.36f;
         var pad = (RectTransform)shell.Scene.Find("StagePad");
         pad.anchorMax = new Vector2(1f, split);
         pad.offsetMin = new Vector2(16f, 8f);
         var showcase = TempoCanvasFactory.Rect("Showcase", shell.Scene);
         showcase.anchorMin = new Vector2(0f, split); showcase.anchorMax = Vector2.one;
-        showcase.offsetMin = new Vector2(8f, 0f); showcase.offsetMax = new Vector2(-8f, -8f);
+        showcase.offsetMin = Vector2.zero; showcase.offsetMax = new Vector2(0f, 6f);
         AtelierKit.Atmosphere(shell, "forge");
         // UI-03C P22: astral tas halka + sekmeye ozel ors/sunak; 3B silah halkanin ortasinda. Sanat yoksa eski parlayan halka.
         forge = AtelierForge.Create(showcase);
@@ -573,13 +581,17 @@ public class BlacksmithUI : MonoBehaviour
         leftPart = AtelierKit.Node(origin, "LeftPart", 0f, 0f);
         rightPart = AtelierKit.Node(origin, "RightPart", 0f, 0f);
         drawing = AtelierKit.Node(origin, "Drawing", 0f, 0f);
+        origin.SetAsLastSibling(); // olasilik yazilari zemin golgesinin ustunde
         if (forgeArt) drawing.anchoredPosition = new Vector2(320f - Mid, 0f); // olcu bandi sahne ortasinda
 
         listBox = AtelierKit.Box(shell.List, null, out _);
         headBox = AtelierKit.Box(aside, null, out _);
-        detailTitle = AtelierKit.Text(headBox, string.Empty, 30f, TempoUITheme.Ivory, false);
+        detailTitle = AtelierKit.Text(headBox, string.Empty, 32f, TempoUITheme.Ivory, false);
         detailTitle.font = TempoUITheme.GetFont(TempoUITheme.FontRole.Title);
-        detailSub = AtelierKit.Text(headBox, string.Empty, 14f, AtelierKit.Dim);
+        detailTitle.alignment = TextAlignmentOptions.Center;
+        detailSub = AtelierKit.Text(headBox, string.Empty, 16f, AtelierKit.Dim);
+        detailSub.alignment = TextAlignmentOptions.Center;
+        AtelierKit.Rule(headBox);
         detailStats = AtelierKit.Text(headBox, string.Empty, 17f, AtelierKit.Dim);
         detailStats.lineSpacing = 10f;
         tabNote = AtelierKit.Text(headBox, string.Empty, 15f, AtelierKit.Gold);
@@ -594,10 +606,10 @@ public class BlacksmithUI : MonoBehaviour
         actBox = act;
         chanceText = AtelierKit.Text(act, string.Empty, 17f, AtelierKit.Fore);
         balance = AtelierBalance.Create(act);
-        messageText = AtelierKit.Text(act, string.Empty, 15f, AtelierKit.Fore);
+        messageText = AtelierKit.Text(act, string.Empty, 16f, AtelierKit.Fore);
         strikeButton = AtelierKit.Act(act, "Döv", Strike, out strikeText);
         // UI-03C-R: Silah Kimligi liste sutununun altinda (bos kalan alan); ayrinti paneli islem odakli kalir, tasmaz.
-        identityBox = WeaponIdentityBox.Create(shell.List);
+        identityBox = WeaponIdentityBox.Create(shell.List, -1, 256f); // dar sutun: kutu ekrana sigar
 
         ModalUIRuntimeUtility.HideSceneLeftovers(overlay);
         layoutBuilt = true;

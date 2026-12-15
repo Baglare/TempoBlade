@@ -12,11 +12,11 @@ using Object = UnityEngine.Object;
 /// </summary>
 public static partial class AstralGameplayPlaytest
 {
-    private const string UiShots = "Docs/AssetStudio/onizleme/unity/ui03cr"; // UI-03C-R: ayni senaryo, kompozisyon revizyonu
+    private const string UiShots = "Docs/AssetStudio/onizleme/unity/ui03cr2"; // UI-03C-R2: ayni senaryo + gercek Uyandir ve Yemin islemi
 
     private static IEnumerator UI03BScenario()
     {
-        report["schema"] = "tb.ui03cr/1";
+        report["schema"] = "tb.ui03cr2/1";
         yield return Until(() => Player() != null && SaveManager.Instance != null, 60);
         SceneManager.LoadScene("Hub");
         yield return Until(() => HubManager.Instance != null && SceneManager.GetActiveScene().name == "Hub", 30);
@@ -64,6 +64,13 @@ public static partial class AstralGameplayPlaytest
         if (tree != null) tree.ProbeFocus(tree.ProbeFirst(SealNodeState.Purchasable));
         yield return Seconds(0.3);
         yield return UiPanel(seals, "05_perk_agaci");
+        string chained = tree != null ? tree.ProbeFirst(SealNodeState.MissingPrerequisite) : null;
+        if (chained != null)
+        {
+            tree.ProbeFocus(chained); // Buyuk perk: on kosullar ve dal dizisi dolu
+            yield return Seconds(0.3);
+            yield return UiPanel(seals, "05b_perk_agaci_buyuk");
+        }
         yield return PerkInteractions(tree);
         yield return Esc();
         yield return Esc();
@@ -83,6 +90,8 @@ public static partial class AstralGameplayPlaytest
             yield return UiPanel(s, smith[t]);
         }
         yield return ForgeStrike();
+        yield return ForgeAwaken();
+        yield return ForgeOath();
         string[] inv = { "11_envanter_silahlar", "12_envanter_heybe", "13_envanter_istatistikler" };
         PlayerCombat pc = Player();
         WeaponSO before = pc != null ? pc.currentWeapon : null;
@@ -222,6 +231,53 @@ public static partial class AstralGameplayPlaytest
         Check("ui:dovAnimasyonu", executed && diff > 0.05f && spark > 0.05f && res.Contains(ok ? "Kaynadı" : "Tutmadı"),
             (ok ? "basari" : "basarisiz") + " isik farki " + diff.ToString("F2") + " kivilcim " + spark.ToString("F2"));
         yield return Seconds(1.0);
+    }
+
+    private static float LightDiff(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) + Mathf.Abs(a.a - b.a);
+
+    /// <summary>UI-03C-R2: sinirdaki silahta gercek Uyandir islemi (yalniz test oturumu); sonuc isigi ve metni.</summary>
+    private static IEnumerator ForgeAwaken()
+    {
+        var s = UIAcceptanceKit.OpenSmith(1);
+        yield return Seconds(0.6);
+        AtelierForge forge = s != null ? s.Forge : null;
+        if (forge == null) { Check("ui:uyandirIslemi", false, "sahne yok"); yield break; }
+        Color idle = forge.ArcLight;
+        WeaponRarity before = WeaponProgressionService.GetWeaponRarity(s.SelectedWeapon);
+        s.Strike();
+        bool executed = forge.SinceStrike < 0.5f;
+        yield return Seconds(0.12);
+        float diff = LightDiff(idle, forge.ArcLight);
+        bool ok = forge.LastStrikeOk;
+        string res = s.ResultMessage ?? string.Empty;
+        yield return UiPanel(s, ok ? "09b_demirci_uyandir_basari" : "09b_demirci_uyandir_basarisiz");
+        WeaponRarity after = WeaponProgressionService.GetWeaponRarity(s.SelectedWeapon);
+        Check("ui:uyandirIslemi", executed && diff > 0.05f && (after > before) == ok && res.Contains(ok ? "Kaynadı" : "Tutmadı"),
+            before + " -> " + after + ", isik farki " + diff.ToString("F2"));
+        yield return Seconds(1.0);
+    }
+
+    /// <summary>UI-03C-R2: Efsanevi yapilan test silahinda gercek yemin secimi; oyma isigi, etkin yemin ve metin.</summary>
+    private static IEnumerator ForgeOath()
+    {
+        var s = UIAcceptanceKit.OpenSmith(2);
+        if (s == null || s.SelectedWeapon == null || !DevSession.Mutable(out _)) { Check("ui:yeminIslemi", false, "silah/oturum yok"); yield break; }
+        WeaponSO w = s.SelectedWeapon;
+        WeaponProgressionService.SetWeaponRarity(WeaponKeyResolver.KeyOf(w), WeaponRarity.Efsanevi, false);
+        s.RefreshAll();
+        yield return Seconds(0.4);
+        yield return UiPanel(s, "10b_demirci_yemin_secilebilir");
+        string active = WeaponProgressionService.GetActiveOathId(w), pick = null;
+        foreach (OathOption o in WeaponProgressionService.GetOathOptions(w))
+            if (o != null && !string.IsNullOrWhiteSpace(o.id) && o.id != active) { pick = o.id; break; }
+        Color idle = s.Forge != null ? s.Forge.EngravingLight : Color.clear;
+        s.SelectOath(pick);
+        yield return Seconds(0.12);
+        float diff = s.Forge != null ? LightDiff(idle, s.Forge.EngravingLight) : 0f;
+        yield return UiPanel(s, "10c_demirci_yemin_kazindi");
+        Check("ui:yeminIslemi", pick != null && WeaponProgressionService.GetActiveOathId(w) == pick && diff > 0.05f && !string.IsNullOrEmpty(s.ResultMessage),
+            w.weaponName + " / " + pick + ", oyma isigi farki " + diff.ToString("F2"));
+        yield return Seconds(0.6);
     }
 
     private static IEnumerator CleanHud()

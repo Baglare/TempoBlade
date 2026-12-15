@@ -11,7 +11,7 @@ using UnityEngine.UI;
 public class AtelierForge : MonoBehaviour
 {
     private const float Orbit = 800f;
-    private const float Top = 400f, Bottom = -606f; // halka ustu .. kaide alti (kaynak birim)
+    private const float Top = 392f, Bottom = -572f; // halka ustu .. kaide alti (kaynak birim; kaidenin golgesi olasilik bandina tasar)
 
     // Astra rig: arc_i sol ust koseleri (800 karede), ustten saat yonunde.
     private static readonly Vector2[] ArcXY =
@@ -28,6 +28,9 @@ public class AtelierForge : MonoBehaviour
     private readonly Image[] lights = new Image[8];
     private GameObject forgeSet, awakenSet, oathSet, altar;
     private Image altarLight, anvilLight, hotFace, sparks, awakening, ascend, engraving;
+    private Image beam; // UI-03C-R2: silahin arkasindaki isik huzmesi (sekme renginde)
+    private int swornIndex = -1;
+    private readonly List<string> socketIds = new List<string>();
     private Image backGlow, floorGlow, floorShadow; // UI-03C-R: halka, ors/sunak ve zemini tek isik havuzunda birlestirir
     private readonly List<Image> crystals = new List<Image>();
     private readonly List<Vector2> crystalHome = new List<Vector2>();
@@ -62,6 +65,7 @@ public class AtelierForge : MonoBehaviour
         // UI-03C-R: ortak isik havuzu: halkanin arkasinda sekme rengi hale, ors/sunak altinda zemin golgesi ve sicak yansima.
         // Parcalar ayri cikartmalar gibi durmasin, ayni sahnenin nesneleri olarak okunsun. Sanat uretilmez; yordamsal yumusak isik.
         backGlow = Soft("BackGlow", TempoUITheme.SoftGlow, new Vector2(1180f, 1180f), new Vector2(0f, -40f));
+        beam = Soft("Beam", UIGradients.Beam, new Vector2(760f, 1080f), new Vector2(0f, 60f));
         floorShadow = Soft("FloorShadow", AtelierKit.Circle, new Vector2(860f, 150f), new Vector2(0f, -598f));
         floorShadow.color = new Color(0f, 0f, 0f, 0.62f);
         floorGlow = Soft("FloorGlow", TempoUITheme.SoftGlow, new Vector2(980f, 260f), new Vector2(0f, -560f));
@@ -78,9 +82,9 @@ public class AtelierForge : MonoBehaviour
         altarLight.rectTransform.anchoredPosition = new Vector2(0f, -430f);
 
         awakenSet = Group("AwakenSet");
-        awakening = UIScreenArt.Layer(awakenSet.transform, "p22_awakening", Vector2.one * 500f, Hue(0x22D3EE, 0.45f));
+        awakening = UIScreenArt.Layer(awakenSet.transform, "p22_awakening", Vector2.one * 560f, Hue(0x7DE3F5, 0.6f));
         oathSet = Group("OathSet");
-        engraving = UIScreenArt.Layer(oathSet.transform, "p22_oath_engraving", Vector2.one * 520f, new Color(1f, 1f, 1f, 0.85f));
+        engraving = UIScreenArt.Layer(oathSet.transform, "p22_oath_engraving", Vector2.one * 590f, new Color(1f, 1f, 1f, 0.85f));
 
         // Halka dilimleri + damar isiklari (sol ust → merkez koordinat).
         for (int i = 0; i < 8; i++)
@@ -100,7 +104,7 @@ public class AtelierForge : MonoBehaviour
         // Halkanin onunde: tabla, sicak iz, kivilcim (Dov); kristal ve yukselen isik (Uyandir); P10 yuvalari (Yemin).
         var forgeFront = Group("ForgeFront");
         forgeFront.transform.SetParent(forgeSet.transform, true);
-        UIScreenArt.LayerByWidth(forgeFront.transform, "p22_workplate", 372f, Color.white).rectTransform.anchoredPosition = new Vector2(0f, -301f);
+        UIScreenArt.LayerByWidth(forgeFront.transform, "p22_workplate", 372f, new Color(0.36f, 0.31f, 0.40f, 1f)).rectTransform.anchoredPosition = new Vector2(0f, -301f);
         hotFace = UIScreenArt.LayerByWidth(forgeFront.transform, "p22_hot_face", 360f, Hue(0xFF7A1A, 0.35f));
         hotFace.rectTransform.anchoredPosition = new Vector2(0f, -296f);
         sparks = UIScreenArt.LayerByWidth(forgeFront.transform, "p22_sparks", 380f, Hue(0xFFB347, 0f));
@@ -138,7 +142,8 @@ public class AtelierForge : MonoBehaviour
         // 3B onizleme yeri: halkanin ici, gorsellerin onunde (rig previewOrder 50).
         Center = TempoCanvasFactory.Rect("Center", canvas800);
         Center.anchorMin = Center.anchorMax = Center.pivot = new Vector2(0.5f, 0.5f);
-        Center.sizeDelta = new Vector2(560f, 600f);
+        Center.sizeDelta = new Vector2(700f, 760f); // UI-03C-R2: silah halkayi tasar; sahnenin kahramani odur
+        Center.anchoredPosition = new Vector2(0f, 24f);
         forgeFront.transform.SetParent(canvas800, true);
         forgeFront.transform.SetAsLastSibling(); // kivilcim silahin onunde
         awakenSet.transform.SetAsLastSibling();
@@ -186,6 +191,9 @@ public class AtelierForge : MonoBehaviour
         altarLight.color = TempoUITheme.WithAlpha(tab == 1 ? TempoUITheme.Hex(0x38BDF8) : TempoUITheme.Hex(0x8B5CF6), 0.55f);
         backGlow.color = TempoUITheme.WithAlpha(lightColor, 0.20f);
         floorGlow.color = TempoUITheme.WithAlpha(lightColor, 0.26f);
+        if (beam != null) beam.color = TempoUITheme.WithAlpha(lightColor, 0.26f);
+        socketIds.Clear();
+        if (oathIds != null) socketIds.AddRange(oathIds);
         Fit();
         openTarget = tab == 1 ? 1f : 0f;
         if (tab == 2)
@@ -199,7 +207,7 @@ public class AtelierForge : MonoBehaviour
                 if (s == null) continue;
                 oathIcons[i].sprite = s;
                 bool active = id == activeOath;
-                oathIcons[i].color = active || string.IsNullOrEmpty(activeOath) ? Color.white : new Color(0.6f, 0.6f, 0.65f, 0.75f);
+                oathIcons[i].color = active || string.IsNullOrEmpty(activeOath) ? Color.white : new Color(0.78f, 0.76f, 0.84f, 0.95f);
                 oathSockets[i].color = active ? TempoUITheme.WithAlpha(TempoUITheme.Cyan, 1f) * 0.5f + Color.white * 0.5f : Color.white;
             }
         }
@@ -217,7 +225,18 @@ public class AtelierForge : MonoBehaviour
         strikeT = Time.unscaledTime;
         strikeOk = ok;
         strikeAwaken = awaken;
+        swornIndex = -1;
     }
+
+    /// <summary>Yemin secimi sonucu (gercek servis cevabi): kazinan yuva ve oyma cember altin yanar, red kizil titrer.</summary>
+    public void Swear(bool ok, string oathId)
+    {
+        Strike(ok, false);
+        swornIndex = socketIds.IndexOf(oathId);
+    }
+
+    /// <summary>Kabul: Yemin sekmesinde oyma cemberin anlik isigi.</summary>
+    public Color EngravingLight => engraving != null ? engraving.color : Color.clear;
 
     private void Fit()
     {
@@ -247,7 +266,8 @@ public class AtelierForge : MonoBehaviour
         {
             Color pool = hit > 0f ? Color.Lerp(lightColor, strikeOk ? gold : fail, hit) : lightColor;
             backGlow.color = TempoUITheme.WithAlpha(pool, 0.18f + 0.03f * Mathf.Sin(t * 1.2f) + hit * 0.22f);
-            floorGlow.color = TempoUITheme.WithAlpha(pool, 0.24f + hit * 0.3f);
+            floorGlow.color = TempoUITheme.WithAlpha(pool, 0.30f + hit * 0.3f);
+            beam.color = TempoUITheme.WithAlpha(pool, 0.24f + 0.04f * Mathf.Sin(t * 0.9f) + hit * 0.35f);
         }
         for (int i = 0; i < 8; i++)
         {
@@ -261,7 +281,7 @@ public class AtelierForge : MonoBehaviour
         }
         if (tab == 0)
         {
-            float glow = 0.3f + 0.08f * Mathf.Sin(t * 2.3f);
+            float glow = 0.55f + 0.10f * Mathf.Sin(t * 2.3f);
             hotFace.color = TempoUITheme.WithAlpha(hotFace.color, Mathf.Clamp01(glow + (strikeOk ? hit * 0.6f : 0f)));
             anvilLight.color = TempoUITheme.WithAlpha(strikeOk || hit <= 0f ? TempoUITheme.Hex(0xFF9A3C) : fail, 0.45f + hit * 0.4f);
             bool spark = !strikeAwaken && since < 0.9f;
@@ -277,6 +297,21 @@ public class AtelierForge : MonoBehaviour
             ascend.color = TempoUITheme.WithAlpha(ascend.color, 0.3f + 0.08f * Mathf.Sin(t * 2f) + ok * 0.6f);
             for (int i = 0; i < crystals.Count; i++)
                 crystals[i].rectTransform.anchoredPosition = crystalHome[i] + new Vector2(0f, Mathf.Sin(t * 1.4f + i * 2.1f) * 6f);
+        }
+        else if (tab == 2)
+        {
+            float ok = strikeOk ? hit : 0f;
+            engraving.rectTransform.localEulerAngles = new Vector3(0f, 0f, t * (3f + ok * 40f));
+            Color rest = new Color(0.88f, 0.82f, 1f, 0.80f + 0.08f * Mathf.Sin(t * 1.5f));
+            engraving.color = hit > 0f ? Color.Lerp(rest, strikeOk ? TempoUITheme.Hex(0xFFE08A) : fail, hit) : rest;
+            for (int i = 0; i < 3; i++)
+            {
+                float k = i == swornIndex ? hit : 0f;
+                float shake = !strikeOk && k > 0f ? Mathf.Sin(t * 46f) * 8f * k : 0f;
+                float size = 1f + (strikeOk ? 0.22f * k : 0f);
+                oathSockets[i].rectTransform.localScale = oathIcons[i].rectTransform.localScale = new Vector3(size, size, 1f);
+                oathSockets[i].rectTransform.localEulerAngles = oathIcons[i].rectTransform.localEulerAngles = new Vector3(0f, 0f, shake);
+            }
         }
     }
 }

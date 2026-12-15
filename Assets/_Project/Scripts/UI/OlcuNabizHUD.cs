@@ -661,6 +661,8 @@ public class OlcuNabizHUD : MonoBehaviour
         var diamond = TempoFrame.Create(abilityRoot, "Socket", FrameStyle.Compact, FrameTone.Karma, false);
         var drt = (RectTransform)diamond.transform;
         TempoCanvasFactory.Place(drt, 22f, 46f, 74f, 74f);
+        drt.pivot = new Vector2(0.5f, 0.5f); // kosesinden donunce cerceve ada biniyor, simge disinda kaliyordu
+        drt.anchoredPosition = new Vector2(59f, -83f);
         drt.localEulerAngles = new Vector3(0f, 0f, 45f);
         abilityIcon = TempoCanvasFactory.Image(abilityRoot, "Icon", UIGlyphs.Get(UIGlyphs.Kind.Strike), TempoUITheme.Ivory);
         TempoCanvasFactory.Place(abilityIcon.rectTransform, 37f, 61f, 44f, 44f);

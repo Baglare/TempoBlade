@@ -35,7 +35,8 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
     private RenderTexture rt;
     private Light rim;
     private Color rimColor = new Color(0.55f, 0.36f, 0.96f);
-    private float yaw = 200f, idleAt;
+    private float yaw = 200f, idleAt, sway, swayAmp;
+    private RawImage aura; // UI-03C-R2: siluet isigi (modelin arkasinda ayni doku)
     // Kahraman modelinin yerel ileri ekseni +x: 300 derecede yuz kameraya donuk, hafif sola (ucte-bir).
     private const float WeaponYaw = 252f, HeroYaw = 300f;
     private bool dragging;
@@ -69,6 +70,25 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
     {
         rimColor = c;
         if (rim != null) rim.color = c;
+        if (aura == null && UIAura.Stage != null && transform.parent != null)
+        {
+            var go = new GameObject(name + "Aura", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            go.transform.SetParent(transform.parent, false);
+            go.transform.SetSiblingIndex(transform.GetSiblingIndex());
+            aura = go.GetComponent<RawImage>();
+            aura.raycastTarget = false;
+            aura.material = UIAura.Stage;
+        }
+        if (aura != null) aura.color = new Color(c.r, c.g, c.b, 0.62f);
+        SyncAura();
+    }
+
+    private void SyncAura()
+    {
+        if (aura == null) return;
+        UIAura.Match(aura.rectTransform, (RectTransform)transform);
+        aura.texture = rt;
+        aura.enabled = rt != null && model != null;
     }
 
     private void Awake()
@@ -108,6 +128,7 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
         pivot = null;
         builtKey = null;
         if (Image != null) { Image.texture = null; Image.color = new Color(1f, 1f, 1f, 0f); }
+        if (aura != null) { aura.texture = null; aura.enabled = false; }
     }
 
     private void Rebuild()
@@ -123,8 +144,10 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
         // UI-03C-R kadraj: 200 derecede silah bicak sirtiyla (ince) ve Edge profilden gorunuyordu. Silah yassi yuzunu
         // hafif ucte bir aciyla, Edge yuzu kameraya donuk ucte-bir aciyla acilir; donus buradan baslar.
         yaw = source.IsWeapon ? WeaponYaw : HeroYaw;
+        sway = swayAmp = 0f;
         fitFrames = 3;
         Fit();
+        SyncAura();
     }
 
     private void EnsureStage()
@@ -209,7 +232,9 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
         float aspect = rt != null ? (float)rt.width / rt.height : 1f;
         float half = Mathf.Deg2Rad * cam.fieldOfView * 0.5f;
         float fitV = radius / Mathf.Sin(half);
-        float fitH = radius / Mathf.Sin(Mathf.Atan(Mathf.Tan(half) * aspect));
+        // Silah dikey ve incedir: dar alanda genislik payi kendi donus yaricapindan hesaplanir (kure, kilici gereksiz kucultur).
+        float across = source != null && source.IsWeapon ? Mathf.Max(0.05f, new Vector2(b.extents.x, b.extents.z).magnitude) : radius;
+        float fitH = across / Mathf.Sin(Mathf.Atan(Mathf.Tan(half) * aspect));
         float dist = Mathf.Max(fitV, fitH) * 0.92f;
         if (FeetToBottom)
         {
@@ -260,9 +285,14 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
     {
         if (pivot == null) return;
         if (fitFrames > 0) { fitFrames--; Fit(); }
-        if (!dragging && !UIFractureDirector.ReducedMotion && Time.unscaledTime > idleAt)
-            yaw += 14f * Time.unscaledDeltaTime;
-        pivot.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        // UI-03C-R2: silah tam tur atmaz; yassi yuzunun cevresinde agir agir salinir (sirt cizgisine inip kaybolmaz). Edge de
+        // yuzu oyuncuya donuk kalir. Surukleme bakis acisini serbestce degistirir, salinim oradan surer.
+        bool idle = !dragging && !UIFractureDirector.ReducedMotion && Time.unscaledTime > idleAt;
+        swayAmp = Mathf.MoveTowards(swayAmp, idle ? 1f : 0f, Time.unscaledDeltaTime * (idle ? 0.6f : 6f));
+        if (idle) sway += Time.unscaledDeltaTime * 0.55f;
+        float reach = source != null && source.IsWeapon ? 30f : 16f;
+        pivot.localRotation = Quaternion.Euler(0f, yaw + Mathf.Sin(sway) * reach * swayAmp, 0f);
+        if (aura != null && aura.texture != rt) SyncAura();
     }
 
     public void OnBeginDrag(PointerEventData e) { dragging = true; }
@@ -278,7 +308,7 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
     /// ve kosegen durusta kucuk dokuya cizilir ve onbellege alinir. Yeni sanat degildir; ayni katalog modelinin goruntusudur.
     /// Kamera, isik, model ve RenderTexture ayni cagrida birakilir (LiveResources degismez). Model yoksa null (bas harf kalir).
     /// </summary>
-    public static Sprite WeaponThumbnail(WeaponSO weapon, int size = 128)
+    public static Sprite WeaponThumbnail(WeaponSO weapon, int size = 256)
     {
         if (weapon == null) return null;
         if (weapon.icon != null) return weapon.icon;
@@ -323,16 +353,17 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
                     if (universal >= 0) data.SetRenderer(universal);
                     data.renderPostProcessing = false; data.renderShadows = false;
                     float reach = half * 6f + 4f;
-                    ThumbLight(root.transform, pivotGo.transform.position + new Vector3(-1.2f, 1.6f, 2.2f) * half * 2f, new Color(1f, 0.95f, 0.88f), 3.4f, reach, layer);
-                    ThumbLight(root.transform, pivotGo.transform.position + new Vector3(1.6f, -0.4f, 1.4f) * half * 2f, new Color(0.62f, 0.55f, 0.95f), 1.6f, reach, layer);
+                    ThumbLight(root.transform, pivotGo.transform.position + new Vector3(-1.2f, 1.6f, 2.2f) * half * 2f, new Color(1f, 0.95f, 0.88f), 6.2f, reach, layer);
+                    ThumbLight(root.transform, pivotGo.transform.position + new Vector3(1.6f, -0.4f, 1.4f) * half * 2f, new Color(0.62f, 0.55f, 0.95f), 3.2f, reach, layer);
+                    ThumbLight(root.transform, pivotGo.transform.position + new Vector3(0.6f, 1.8f, -1.6f) * half * 2f, new Color(0.75f, 0.82f, 1f), 5f, reach, layer);
                     tmp = RenderTexture.GetTemporary(size, size, 24, RenderTextureFormat.ARGB32);
-                    tmp.antiAliasing = 1;
+                    tmp.antiAliasing = 1; // 256 px cizilir, mip ile 64-90 px'e iner (kenar yumusakligi buradan)
                     cam.targetTexture = tmp;
                     cam.Render();
                     RenderTexture.active = tmp;
-                    var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "UIThumb_" + key, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+                    var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = "UIThumb_" + key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, hideFlags = HideFlags.DontSave };
                     tex.ReadPixels(new Rect(0, 0, size, size), 0, 0);
-                    tex.Apply(false, false);
+                    tex.Apply(true, false);
                     cam.targetTexture = null;
                     result = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
                     result.hideFlags = HideFlags.DontSave;

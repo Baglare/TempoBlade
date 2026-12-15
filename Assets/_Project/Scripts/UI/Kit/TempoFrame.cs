@@ -2,7 +2,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>Panel aileleri (3.7-01): Ana, Alt, Anlati, Kompakt, Basari, Kritik; ayrica buton ve bar govdeleri.</summary>
-public enum FrameStyle { Main, Sub, Narrative, Compact, Success, Critical, Button, Bar }
+/// <remarks>Plate (UI-03C-R2): yan panellerin obsidyen plakasi; bronz kenar, ince altin ic hat, sahneyi hafifce gecirir.</remarks>
+public enum FrameStyle { Main, Sub, Narrative, Compact, Success, Critical, Button, Bar, Plate }
 
 /// <summary>Form tonu: Karma mor, Insan fildisi-camgobegi, Iblis kizil (sus rengi ve damar).</summary>
 public enum FrameTone { Default, Karma, Human, Demon }
@@ -39,7 +40,7 @@ public class TempoFrame : MonoBehaviour
 
     // Durum katmanlari (TempoSelectableVisual yazar)
     private float hover, focus, pulse, desaturate, displacement, chroma;
-    private Color? borderOverride, glowOverride, fillTopOverride;
+    private Color? borderOverride, glowOverride, fillTopOverride, fillBottomOverride;
 
     public FrameStyle Style => style;
     public float Fracture => fracture;
@@ -121,7 +122,7 @@ public class TempoFrame : MonoBehaviour
         string corner = CornerSlot();
         if (corner != null && style != FrameStyle.Button && style != FrameStyle.Bar)
         {
-            float s = style == FrameStyle.Compact ? 22f : 34f; // 22 px'de Astra'nin sade kompakt kosesi (CornerSlot)
+            float s = style == FrameStyle.Compact || style == FrameStyle.Plate ? 22f : 34f; // 22 px'de Astra'nin sade kompakt kosesi (CornerSlot)
             // Sus sol ust kose icin cizilir; digerleri X/Y aynalanir. Pivot merkezde: aynalama susu yerinde cevirir
             // (kose pivotunda negatif olcek susu cercevenin disina tasiyordu). Dis kenar koseden 6 px tasar.
             float c = s * 0.5f - 6f;
@@ -162,7 +163,8 @@ public class TempoFrame : MonoBehaviour
             case FrameStyle.Sub: return UIArtSlots.CornerSilver;
             case FrameStyle.Narrative:
             case FrameStyle.Success: return UIArtSlots.CornerGold;
-            case FrameStyle.Compact: return UIArtSlots.CornerCompact(CompactCornerBase());
+            case FrameStyle.Compact:
+            case FrameStyle.Plate: return UIArtSlots.CornerCompact(CompactCornerBase());
             case FrameStyle.Critical: return UIArtSlots.CornerCrimson;
             default: return null;
         }
@@ -231,6 +233,11 @@ public class TempoFrame : MonoBehaviour
                 p.fillTop = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x170A0C), 0.96f); p.glowAmount = 0.7f; p.cut = 16f; p.vein = crimson; p.borderPx = 3f; break;
             case FrameStyle.Button:
                 p.cut = 12f; p.insetPx = 4f; p.glowAmount = 0.08f; p.innerPx = 1f; break;
+            case FrameStyle.Plate:
+                // Bronz kenar + altin ic hat; dolgu mor-siyah cam: uzak plan sezilir, metin kontrasti korunur.
+                p.border = TempoUITheme.Hex(0x8F7140); p.inner = TempoUITheme.WithAlpha(gold, 0.20f);
+                p.fillTop = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x1B1626), 0.90f); p.fillBottom = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x0A080E), 0.94f);
+                p.glow = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.8f); p.glowAmount = 0.5f; p.cut = 12f; p.borderPx = 2f; p.insetPx = 6f; break;
             case FrameStyle.Bar:
                 p.cut = 6f; p.insetPx = 3f; p.innerPx = 0f; p.glowAmount = 0.1f; break;
         }
@@ -256,10 +263,10 @@ public class TempoFrame : MonoBehaviour
     }
 
     /// <summary>Durum katmanlari (TempoSelectableVisual): hover isigi, odak cizgisi, nabiz, desaturasyon, renk gecersizleme.</summary>
-    public void SetStateLayers(float hover01, float focus01, float pulse01, float desaturate01, Color? border = null, Color? glow = null, Color? fillTop = null)
+    public void SetStateLayers(float hover01, float focus01, float pulse01, float desaturate01, Color? border = null, Color? glow = null, Color? fillTop = null, Color? fillBottom = null)
     {
         hover = hover01; focus = focus01; pulse = pulse01; desaturate = desaturate01;
-        borderOverride = border; glowOverride = glow; fillTopOverride = fillTop;
+        borderOverride = border; glowOverride = glow; fillTopOverride = fillTop; fillBottomOverride = fillBottom;
         Apply();
     }
 
@@ -284,12 +291,25 @@ public class TempoFrame : MonoBehaviour
             return;
         }
 
+        Write(material, p, border, glow);
+        // UI-03C-R2: Mask altinda (kaydirilabilir sutunlar) uGUI malzemenin stencil kopyasini cizer ve asil malzemeye sonradan
+        // yazilan degerler o kopyaya gecmez: hover, basili ve devre disi durumlari ile gercek boyut orada hic gorunmuyordu.
+        Material shown = graphic.materialForRendering;
+        if (shown != null && shown != material && shown.shader == material.shader) Write(shown, p, border, glow);
+
+        float ornamentAlpha = 1f - desaturate * 0.6f;
+        foreach (var o in new[] { cornerTL, cornerTR, cornerBL, cornerBR, crest, footer })
+            if (o != null) o.color = new Color(1f, 1f, 1f, ornamentAlpha);
+    }
+
+    private void Write(Material material, in Palette p, Color border, Color glow)
+    {
         Vector2 size = lastSize + new Vector2(GlowPad * 2f, GlowPad * 2f);
         material.SetVector("_RectSize", new Vector4(size.x, size.y, GlowPad, 0));
         float cut = Mathf.Min(p.cut, Mathf.Min(lastSize.x, lastSize.y) * 0.45f);
         material.SetVector("_Shape", new Vector4(cut, p.borderPx, p.insetPx, p.innerPx));
         material.SetColor("_FillTop", fillTopOverride ?? p.fillTop);
-        material.SetColor("_FillBottom", p.fillBottom);
+        material.SetColor("_FillBottom", fillBottomOverride ?? p.fillBottom);
         material.SetColor("_BorderColor", border);
         material.SetColor("_InnerColor", p.inner);
         material.SetColor("_GlowColor", glow);
@@ -307,9 +327,5 @@ public class TempoFrame : MonoBehaviour
         bool crackReal = !UIArtSlots.IsPlaceholder(UIArtSlots.TexFractureMask);
         material.SetTexture("_CrackTex", crackTex);
         material.SetVector("_Crack", new Vector4(crackReal ? 1f : 0f, 420f, 0f, 0f));
-
-        float ornamentAlpha = 1f - desaturate * 0.6f;
-        foreach (var o in new[] { cornerTL, cornerTR, cornerBL, cornerBR, crest, footer })
-            if (o != null) o.color = new Color(1f, 1f, 1f, ornamentAlpha);
     }
 }

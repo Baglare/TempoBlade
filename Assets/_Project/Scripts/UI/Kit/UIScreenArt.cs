@@ -81,16 +81,13 @@ public static class UIScreenArt
         var mask = root.gameObject.AddComponent<RectMask2D>(); // kaplayan uzak plan cerceve disina tasmasin
         mask.enabled = true;
 
-        // UI-03C-R: agac ekraninda uzak plan daha koyu; muhur ve dugumlerle yarismasin.
-        float lum = screen == "tree" ? 0.46f : 0.62f;
+        // UI-03C-R2: uzak plan artik ekranin gercek zemini (kabuk cercevesi ustunu ortmuyor); metin kontrasti duz siyah bant
+        // yerine yumusak gecislerden ve plakalardan gelir. Alti Muhur kartlari kendi zeminini tasidigi icin koyu kalir.
+        float lum = screen == "seals" ? 0.62f : screen == "tree" ? 0.80f : 0.92f;
         Image b = Layer(root, "p25_" + screen + "_back", back.rect.size, new Color(lum, lum * 0.97f, lum * 1.06f, 1f), "Back");
         var fit = b.gameObject.AddComponent<AspectRatioFitter>();
         fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; // sozlesme: fit = cover
         fit.aspectRatio = back.rect.width / back.rect.height;
-
-        // Ust ve alt karartma: basliklar ve alt serit metni uzak planin ayrintisiyla yarismasin.
-        Shade(root, "ShadeTop", new Vector2(0f, 0.78f), Vector2.one, 0.55f);
-        Shade(root, "ShadeBottom", Vector2.zero, new Vector2(1f, 0.22f), 0.45f);
 
         Image mist = Layer(root, "p25_" + screen + "_mist", Vector2.zero, mistTint, "Mist");
         if (mist != null)
@@ -99,6 +96,10 @@ public static class UIScreenArt
             mr.anchorMin = new Vector2(0f, 0f); mr.anchorMax = new Vector2(1f, 0.42f);
             mr.offsetMin = mr.offsetMax = Vector2.zero;
         }
+        Color night = TempoUITheme.Hex(0x060409);
+        UIGradients.Layer(root, "Vignette", UIGradients.Vignette, Vector2.zero, Vector2.one, TempoUITheme.WithAlpha(night, 0.88f));
+        UIGradients.Layer(root, "ShadeTop", UIGradients.Vertical, new Vector2(0f, 0.72f), Vector2.one, TempoUITheme.WithAlpha(night, 0.90f), true);
+        UIGradients.Layer(root, "ShadeBottom", UIGradients.Vertical, Vector2.zero, new Vector2(1f, 0.30f), TempoUITheme.WithAlpha(night, 0.80f));
         switch (screen)
         {
             // UI-03C-R: mor sarmasik baskinligi dusuruldu (dar ve soluk); agacta harabe de geri planda.
@@ -109,17 +110,6 @@ public static class UIScreenArt
             case "inventory": Decor(root, "p25_ruin", new Vector2(0.5f, 0f), 0.62f, 0.5f); break;
         }
         return root;
-    }
-
-    private static void Shade(RectTransform root, string name, Vector2 min, Vector2 max, float alpha)
-    {
-        var img = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)).GetComponent<Image>();
-        img.transform.SetParent(root, false);
-        img.color = new Color(0f, 0f, 0f, alpha);
-        img.raycastTarget = false;
-        var rt = img.rectTransform;
-        rt.anchorMin = min; rt.anchorMax = max;
-        rt.offsetMin = rt.offsetMax = Vector2.zero;
     }
 
     /// <summary>Kenar dekoru: ebeveyn genisliginin widthFrac'i kadar, kenara yapisik (anchor.y 1 = ust, 0 = alt).</summary>

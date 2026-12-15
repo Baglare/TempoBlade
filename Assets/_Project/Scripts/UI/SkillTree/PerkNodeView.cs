@@ -26,6 +26,7 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
     private bool art;
     private RawImage rune;
     private TMP_Text label;
+    private Image labelPlate;
     private GameObject newTagRoot;
     private CanvasGroup group;
     private float size;
@@ -86,7 +87,9 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
         rune.raycastTarget = false;
         if (art)
         {
-            lockOv = Layer("Lock", UIScreenArt.Get("p21_locked"), sizePx * 0.62f, false);
+            // UI-03C-R2: kilit, perk simgesinin yerini almaz (butun kilitli dugumler ayni gorunuyordu); rozet yerinde durur.
+            lockOv = Layer("Lock", UIScreenArt.Get("p21_locked"), sizePx * 0.46f, false);
+            lockOv.rectTransform.anchoredPosition = new Vector2(sizePx * 0.40f, -sizePx * 0.38f);
             selectedOv = Layer("Selected", UIScreenArt.Get("p21_selected"), sizePx * 192f / 160f, false);
             lockOv.enabled = selectedOv.enabled = false;
         }
@@ -118,15 +121,32 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
 
         group = gameObject.AddComponent<CanvasGroup>();
 
-        label = MakeText(transform, def.kind == PerkKind.Ustalik ? 17f : 15f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
+        // UI-03C-R2: ad, koyu tas plakada durur; yeri SealView'in cakisma cozucusunden gelir (PlaceLabel).
+        labelPlate = Layer("LabelPlate", TempoUITheme.RoundedBox, 10f, false);
+        labelPlate.type = Image.Type.Sliced; labelPlate.preserveAspect = false; labelPlate.pixelsPerUnitMultiplier = 1.6f;
+        bool large = def.kind == PerkKind.Ustalik || def.kind == PerkKind.Buyuk;
+        label = MakeText(transform, def.kind == PerkKind.Ustalik ? 20f : large ? 17f : 15f, TempoUITheme.FontRole.Body, TempoUITheme.Ivory);
         label.text = def.name;
-        label.alignment = TextAlignmentOptions.Top;
+        label.alignment = TextAlignmentOptions.Center;
         label.textWrappingMode = TextWrappingModes.Normal;
-        var lrt = label.rectTransform;
-        lrt.sizeDelta = new Vector2(Mathf.Max(120f, sizePx * 1.9f), 40f);
-        lrt.anchoredPosition = new Vector2(0f, -sizePx * 0.5f - (def.kind == PerkKind.Ustalik ? 34f : 22f));
-        label.outlineWidth = 0.2f;
-        label.outlineColor = new Color32(0, 0, 0, 220);
+        label.lineSpacing = -14f;
+        float wrap = def.kind == PerkKind.Ustalik ? 170f : large ? 132f : 112f;
+        Vector2 oneLine = label.GetPreferredValues(def.name, 2000f, 100f);
+        Vector2 want = oneLine.x <= wrap ? oneLine : label.GetPreferredValues(def.name, wrap, 200f);
+        label.rectTransform.sizeDelta = new Vector2(Mathf.Min(wrap, want.x) + 4f, want.y);
+        LabelSize = label.rectTransform.sizeDelta + new Vector2(12f, 5f);
+        labelPlate.rectTransform.sizeDelta = LabelSize;
+        PlaceLabel(new Vector2(0f, -(sizePx + LabelSize.y) * 0.5f - 4f));
+    }
+
+    /// <summary>Ad plakasinin boyutu (muhur px).</summary>
+    public Vector2 LabelSize { get; private set; }
+
+    /// <summary>Ad plakasini dugum merkezine gore yerlestirir.</summary>
+    public void PlaceLabel(Vector2 offset)
+    {
+        label.rectTransform.anchoredPosition = offset;
+        labelPlate.rectTransform.anchoredPosition = offset;
     }
 
     private Image Layer(string name, Sprite sprite, float px, bool raycast)
@@ -217,7 +237,9 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
         fav.enabled = favourite;
         plan.enabled = planned;
         newTagRoot.SetActive(isNew && purchasable && !readOnly);
-        label.color = owned ? TempoUITheme.TextBright : purchasable ? TempoUITheme.Text : TempoUITheme.TextDim;
+        label.color = owned ? TempoUITheme.GoldBright : purchasable ? TempoUITheme.Ivory : TempoUITheme.Hex(0xBDB6CC);
+        labelPlate.color = owned ? TempoUITheme.Hex(0x2A1F0C) : TempoUITheme.Hex(0x08060C);
+        ApplyAlpha();
     }
 
     /// <summary>
@@ -228,16 +250,17 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
     {
         bool lockedish = state == SealNodeState.LockedBranch || state == SealNodeState.MissingPrerequisite;
         bg.color = owned || purchasable ? Color.white
-            : state == SealNodeState.NotEnoughPoints ? new Color(0.78f, 0.78f, 0.82f, 1f)
-            : new Color(0.5f, 0.5f, 0.55f, 1f);
+            : state == SealNodeState.NotEnoughPoints ? new Color(0.86f, 0.85f, 0.90f, 1f)
+            : new Color(0.82f, 0.80f, 0.88f, 1f);
         ownedOv.color = TempoUITheme.WithAlpha(tree, owned ? 0.9f : 0f);
         edge.color = owned ? TempoUITheme.WithAlpha(tree, 0.8f)
             : purchasable ? tree
             : state == SealNodeState.NotEnoughPoints ? TempoUITheme.WithAlpha(tree, 0.35f)
             : new Color(0f, 0f, 0f, 0f);
         plannedOv.color = TempoUITheme.WithAlpha(TempoUITheme.Cyan, planned ? 0.95f : 0f);
-        lockOv.enabled = lockedish;
-        rune.enabled = !lockedish;
+        lockOv.enabled = state == SealNodeState.LockedBranch;
+        badge.enabled = !lockOv.enabled;
+        if (lockedish) rune.color = PerkGlyphFactory.HasIllustration(PerkId) ? new Color(0.80f, 0.78f, 0.88f, 1f) : TempoUITheme.WithAlpha(TempoUITheme.Ivory, 0.78f);
     }
 
     /// <summary>Secim pusulasi (P21 selected); prosedurel modda hale yeterlidir.</summary>
@@ -267,6 +290,7 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
     {
         if (group != null) group.alpha = dim;
         label.alpha = labelAlpha;
+        Color p = labelPlate.color; p.a = 0.86f * labelAlpha; labelPlate.color = p;
     }
 
     /// <summary>Hale: 0 yok, renk + guc. Secim, yol ve arama isabeti burada birlesir.</summary>

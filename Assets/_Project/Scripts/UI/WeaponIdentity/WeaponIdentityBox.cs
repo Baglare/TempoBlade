@@ -23,13 +23,13 @@ public class WeaponIdentityBox : MonoBehaviour
     public string Numbers => numbers != null && numbers.gameObject.activeSelf ? numbers.text : string.Empty;
     public WeaponIdentityChart Chart => chart;
 
-    public static WeaponIdentityBox Create(RectTransform aside, int siblingIndex = -1)
+    public static WeaponIdentityBox Create(RectTransform aside, int siblingIndex = -1, float chartHeight = ChartHeight)
     {
         RectTransform box = AtelierKit.Box(aside, "SİLAH KİMLİĞİ", out _);
         box.name = "WeaponIdentityBox";
         if (siblingIndex >= 0) box.SetSiblingIndex(siblingIndex);
         WeaponIdentityBox b = box.gameObject.AddComponent<WeaponIdentityBox>();
-        b.chart = WeaponIdentityChart.Create(box, ChartHeight);
+        b.chart = WeaponIdentityChart.Create(box, chartHeight);
         b.legend = AtelierKit.Text(box, string.Empty, 13.5f, AtelierKit.Dim);
         b.numbers = AtelierKit.Text(box, string.Empty, 15f, AtelierKit.Fore);
         b.numbers.lineSpacing = 6f;
