@@ -239,7 +239,8 @@ public class StatsPanel : MonoBehaviour
         WeaponSO shown = tab == InvTab.Silahlar && ghost != null ? ghost : held;
         TempoBladeForm form = HeroFormState.Current;
         Color formColor = form == TempoBladeForm.Human ? TempoUITheme.GoldBright : form == TempoBladeForm.Demon ? TempoUITheme.Crimson : TempoUITheme.VioletSoft;
-        heroPreview.SetRim(formColor);
+        // UI-03E: form rengi siluette yalniz sezilir (mor isik Edge'i yikiyordu); asil isaret kaide halkasi ve isik huzmesi.
+        heroPreview.SetRim(Color.Lerp(formColor, TempoUITheme.Hex(0xC9C3D6), 0.45f), 0.34f);
         if (formRing != null) formRing.color = TempoUITheme.WithAlpha(formColor, 0.9f);
         if (heroBeam != null) heroBeam.color = TempoUITheme.WithAlpha(formColor, 0.30f);
         if (shell.Wash != null) shell.Wash.color = TempoUITheme.WithAlpha(Color.Lerp(formColor, TempoUITheme.Hex(0x3A2A80), 0.5f), 0.26f);

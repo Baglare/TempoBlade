@@ -59,12 +59,13 @@ public class SealView
     // sektorler
     private readonly RectTransform[] sector = new RectTransform[3];
     private readonly CanvasGroup[] sectorGroup = new CanvasGroup[3];
+    private readonly RectTransform[] content = new RectTransform[3];
+    private readonly CanvasGroup[] contentGroup = new CanvasGroup[3];
     private readonly SealArcGraphic[] sectorArc = new SealArcGraphic[3];
     private readonly SealVeinGraphic[] sectorVeins = new SealVeinGraphic[3];
     private readonly Image[] sectorStoneVein = new Image[3], sectorStone = new Image[3];
     private readonly Color[] stoneTarget = new Color[3];
     private Image orbitRing, engraving;
-    private readonly Vector2[] specCenter = new Vector2[3];
     private readonly TMP_Text[] specLabel = new TMP_Text[3];
     private readonly Dictionary<string, int> sectorVeinOf = new Dictionary<string, int>();
     private readonly SealFragmentPose[] poseNow = new SealFragmentPose[3];
@@ -74,7 +75,6 @@ public class SealView
     private readonly float[] flash = new float[3];
     private bool posesInitialized;
 
-    private GameObject stamp;
     private int stage;
     private float zoom = 1f;
 
@@ -173,6 +173,10 @@ public class SealView
         {
             RectTransform sec = NewRect("Sector_" + specs[s], Root);
             sector[s] = sec;
+            // UI-03E: tas ve damarlar altta, dugumler ve adlar ayri ust katmanda. Tek katmanda sonraki parcanin tasi, siniri asan adi kesiyordu.
+            RectTransform top = NewRect("SectorNodes_" + specs[s], Root);
+            content[s] = top;
+            contentGroup[s] = top.gameObject.AddComponent<CanvasGroup>();
             sectorGroup[s] = sec.gameObject.AddComponent<CanvasGroup>();
             float c = SealLayout.SectorCenterDeg(s);
 
@@ -229,22 +233,23 @@ public class SealView
                 sectorVeinOf[n.perkId] = veins.Add(from, to, d0);
             }
             for (int i = 0; i < layout.Count; i++)
-                if (layout[i].sector == s) AddNode(sec, layout[i]);
+                if (layout[i].sector == s) AddNode(top, layout[i]);
 
-            TMP_Text lbl = Text(sec, 24f, TempoUITheme.FontRole.Heading, treeColor);
+            TMP_Text lbl = Text(top, 24f, TempoUITheme.FontRole.Heading, treeColor);
             lbl.alignment = TextAlignmentOptions.Center;
             lbl.richText = true;
             float lx, ly;
             SealLayout.Polar(1.17f, c + 33f, out lx, out ly);
-            specCenter[s] = new Vector2(lx, ly) * R;
             lbl.rectTransform.sizeDelta = new Vector2(260f, 60f);
-            lbl.rectTransform.anchoredPosition = specCenter[s];
+            lbl.rectTransform.anchoredPosition = new Vector2(lx, ly) * R;
             specLabel[s] = lbl;
             // P21 uzmanlasma amblemi (rig.P21.map: p21_spec_{tree}_{spec} = SkillTreeIds kimligi)
-            Image specIcon = UIScreenArt.Layer(sec, "p21_spec_" + specs[s], Vector2.one * 78f, Color.white, "SpecIcon");
+            Image specIcon = UIScreenArt.Layer(top, "p21_spec_" + specs[s], Vector2.one * 78f, Color.white, "SpecIcon");
             if (specIcon != null) specIcon.rectTransform.anchoredPosition = new Vector2(lx, ly) * R + new Vector2(0f, 62f);
         }
 
+        for (int s = 0; s < 3; s++) content[s].SetAsLastSibling();
+        coreNodes.SetAsLastSibling();
         PlaceLabels();
 
         // cekirdek ustu: disk, XP halkasi, amblem, seviye
@@ -280,28 +285,8 @@ public class SealView
         pointsText.rectTransform.anchoredPosition = new Vector2(0f, -32f);
         stageText = Text(Root, 17f, TempoUITheme.FontRole.Heading, treeColor);
         stageText.alignment = TextAlignmentOptions.Center;
-        stageText.rectTransform.sizeDelta = new Vector2(420f, 22f);
+        stageText.rectTransform.sizeDelta = new Vector2(900f, 22f);
         stageText.rectTransform.anchoredPosition = new Vector2(0f, -(SealLayout.Extent * R) - 20f);
-
-        // form muhru damgasi
-        RectTransform st = NewRect("FormStamp", Root);
-        st.localRotation = Quaternion.Euler(0f, 0f, -16f);
-        var bandImg = st.gameObject.AddComponent<Image>();
-        bandImg.color = TempoUITheme.WithAlpha(treeColor, 0.13f);
-        bandImg.raycastTarget = false;
-        st.sizeDelta = new Vector2(R * 2.5f, 150f);
-        TMP_Text stampText = Text(st, 66f, TempoUITheme.FontRole.Display, TempoUITheme.WithAlpha(treeColor, 0.75f));
-        stampText.text = "MÜHÜRLÜ";
-        stampText.alignment = TextAlignmentOptions.Center;
-        stampText.rectTransform.sizeDelta = new Vector2(R * 2.4f, 80f);
-        stampText.rectTransform.anchoredPosition = new Vector2(0f, 18f);
-        TMP_Text stampSub = Text(st, 18f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
-        stampSub.text = "Bu formun ağacı şu an etkin değil. İnceleyebilirsin; perk'leri pasiftir.";
-        stampSub.alignment = TextAlignmentOptions.Center;
-        stampSub.rectTransform.sizeDelta = new Vector2(R * 2.4f, 26f);
-        stampSub.rectTransform.anchoredPosition = new Vector2(0f, -38f);
-        stamp = st.gameObject;
-        stamp.SetActive(false);
     }
 
     private void StyleVeins(SealVeinGraphic v)
@@ -318,58 +303,78 @@ public class SealView
         if (d != null) d.rectTransform.anchoredPosition = new Vector2(0f, -down);
     }
 
-    /// <summary>
-    /// UI-03C-R2 ad yerlesimi: her dugumun plakasi icin cevredeki adaylar denenir; baska dugume, plakaya, dal basligina ve
-    /// cekirdege binmeyen en yakin yer secilir (once Ustalik ve Buyuk). Muhur kurulurken bir kez calisir; dugum yerleri degismez.
-    /// </summary>
+    private static readonly Dictionary<string, SealLabelLayout.Plate[]> solvedLabels = new Dictionary<string, SealLabelLayout.Plate[]>();
+
+    /// <summary>Ad plakalarini SealLabelLayout'a yerlestirir. Boyutlar degismedigi icin agac basina bir kez cozulur.</summary>
     private void PlaceLabels()
     {
-        var order = new List<PerkNodeView>(Nodes);
-        order.Sort((a, b) => Rank(a.Def.kind).CompareTo(Rank(b.Def.kind)));
-        var placed = new List<Rect>(32);
-        float core = SealLayout.CoreRadius * R * 2f + 8f;
-        placed.Add(new Rect(-core * 0.5f, -core * 0.5f, core, core));
-        for (int s = 0; s < 3; s++) placed.Add(new Rect(specCenter[s].x - 100f, specCenter[s].y - 32f, 200f, 136f));
-        for (int i = 0; i < order.Count; i++)
+        SealLabelLayout.Plate[] plates;
+        if (!solvedLabels.TryGetValue(TreeId, out plates) || plates.Length != Nodes.Count)
         {
-            PerkNodeView v = order[i];
-            SealNodePlacement p = place[v.PerkId];
-            Vector2 c = new Vector2(p.x, p.y) * R;
-            float half = p.size * R * 0.5f + 3f;
-            Vector2 size = v.LabelSize, best = Vector2.zero;
-            float bestCost = float.MaxValue;
-            for (int k = 0; k < 32; k++)
-            {
-                float a = (k % 16) * 22.5f * Mathf.Deg2Rad - Mathf.PI * 0.5f; // ilk aday: dugumun alti
-                Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-                float reachX = Mathf.Abs(dir.x) > 0.01f ? (half + size.x * 0.5f) / Mathf.Abs(dir.x) : 1e6f;
-                float reachY = Mathf.Abs(dir.y) > 0.01f ? (half + size.y * 0.5f) / Mathf.Abs(dir.y) : 1e6f;
-                Vector2 off = dir * (Mathf.Min(reachX, reachY) + (k >= 16 ? 14f : 0f));
-                var r = new Rect(c.x + off.x - size.x * 0.5f, c.y + off.y - size.y * 0.5f, size.x, size.y);
-                // Dugumun ustu yeni-erisim elmasinin yeri: ad oraya ancak baska yer yoksa gider.
-                float cost = (dir.y > 0.6f ? 34f : 0f) + off.magnitude * 1.2f + (k >= 16 ? 12f : 0f) + (k % 8 == 0 ? 0f : 8f);
-                for (int j = 0; j < placed.Count; j++) cost += Overlap(r, placed[j]) * 3f;
-                for (int j = 0; j < Nodes.Count; j++)
-                {
-                    if (Nodes[j] == v) continue;
-                    SealNodePlacement q = place[Nodes[j].PerkId];
-                    float h = q.size * R * 0.5f + 2f;
-                    cost += Overlap(r, new Rect(q.x * R - h, q.y * R - h, h * 2f, h * 2f + 16f)) * 4f;
-                }
-                if (cost < bestCost) { bestCost = cost; best = off; }
-            }
-            v.PlaceLabel(best);
-            placed.Add(new Rect(c.x + best.x - size.x * 0.5f, c.y + best.y - size.y * 0.5f, size.x, size.y));
+            plates = Plates();
+            SealLabelLayout.Solve(Placements(), plates);
+            solvedLabels[TreeId] = plates;
         }
+        for (int i = 0; i < Nodes.Count; i++) Nodes[i].PlaceLabel(new Vector2(plates[i].dx, plates[i].dy));
     }
 
-    private static int Rank(PerkKind k) { return k == PerkKind.Ustalik ? 0 : k == PerkKind.Buyuk ? 1 : k == PerkKind.Temel ? 2 : 3; }
-
-    private static float Overlap(Rect a, Rect b)
+    private List<SealNodePlacement> Placements()
     {
-        float w = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin), h = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
-        return w > 0f && h > 0f ? w * h : 0f;
+        var list = new List<SealNodePlacement>(Nodes.Count);
+        for (int i = 0; i < Nodes.Count; i++) list.Add(place[Nodes[i].PerkId]);
+        return list;
     }
+
+    private SealLabelLayout.Plate[] Plates()
+    {
+        var plates = new SealLabelLayout.Plate[Nodes.Count];
+        for (int i = 0; i < plates.Length; i++)
+            plates[i] = new SealLabelLayout.Plate { w = Nodes[i].LabelSize.x, h = Nodes[i].LabelSize.y, dx = Nodes[i].LabelOffset.x, dy = Nodes[i].LabelOffset.y };
+        return plates;
+    }
+
+    /// <summary>Kabul: simdiki pozda cakisan ya da baska dugume ait sanilan adlar (bos = temiz).</summary>
+    public string LabelConflicts() => SealLabelLayout.Conflicts(Placements(), Plates(), IsBroken, id => PerkCatalog.Get(id).name);
+
+    /// <summary>
+    /// Kabul: gercek cizim sirasinda kendinden sonra cizilen bir tas parcanin altinda kalan adlar (bos = temiz). Cakisma
+    /// denetimi yalniz ad ve dugum dikdortgenlerini gorur; bir adi kesen tas onun disinda kalir.
+    /// </summary>
+    public string LabelsCovered()
+    {
+        var sb = new System.Text.StringBuilder();
+        var drawn = new List<Graphic>(Root.GetComponentsInChildren<Graphic>(true)); // hiyerarsi sirasi = cizim sirasi
+        SealLabelLayout.Plate[] plates = Plates();
+        for (int i = 0; i < Nodes.Count; i++)
+        {
+            SealNodePlacement p = place[Nodes[i].PerkId];
+            int at = drawn.IndexOf(Nodes[i].LabelPlate);
+            for (int s = 0; s < 3; s++)
+            {
+                Graphic stone = sectorStone[s] != null ? (Graphic)sectorStone[s] : sectorArc[s];
+                if (drawn.IndexOf(stone) < at) continue;
+                float cover = SealLabelLayout.StoneCover(p, plates[i], IsBroken(p.sector), s, IsBroken(s));
+                if (cover > 0.02f) sb.Append(Nodes[i].Def.name).Append(" %").Append(Mathf.RoundToInt(cover * 100f)).Append(" tas ").Append(s).Append(" altinda; ");
+            }
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>Kabul, denetimin duyarliligi: eski kusur (ad komsu tasa tasar, tas ustte) gecici kurulur ve olcum dondurulur.</summary>
+    public string LabelsCoveredControl(string perkId)
+    {
+        PerkNodeView v = byId[perkId];
+        Vector2 kept = v.LabelOffset;
+        int sec = place[perkId].sector, sibling = content[sec].GetSiblingIndex();
+        v.PlaceLabel(new Vector2(-(v.LabelSize.x + place[perkId].size * R) * 0.5f - 5f, 0f));
+        content[sec].SetSiblingIndex(sector[2].GetSiblingIndex());
+        string found = LabelsCovered();
+        content[sec].SetSiblingIndex(sibling);
+        v.PlaceLabel(kept);
+        return found;
+    }
+
+    private bool IsBroken(int sectorIndex) => sectorIndex >= 0 && (poseTarget[sectorIndex].dx != 0f || poseTarget[sectorIndex].dy != 0f);
 
     private void AddNode(Transform parent, SealNodePlacement n)
     {
@@ -473,7 +478,7 @@ public class SealView
         }
         if (!posesInitialized)
         {
-            for (int sec = 0; sec < 3; sec++) { poseNow[sec] = poseTarget[sec]; sectorGroup[sec].alpha = alphaTarget[sec]; if (sectorStone[sec] != null) sectorStone[sec].color = stoneTarget[sec]; }
+            for (int sec = 0; sec < 3; sec++) { poseNow[sec] = poseTarget[sec]; sectorGroup[sec].alpha = contentGroup[sec].alpha = alphaTarget[sec]; if (sectorStone[sec] != null) sectorStone[sec].color = stoneTarget[sec]; }
             posesInitialized = true;
             ApplyPoses();
         }
@@ -486,8 +491,10 @@ public class SealView
         pointsText.color = points > 0 ? TempoUITheme.TextBright : TempoUITheme.TextDim;
         emblem.color = TempoUITheme.WithAlpha(treeColor, 0.16f + 0.1f * stage);
         backHalo.color = TempoUITheme.WithAlpha(treeColor, StageHalo(stage) * 0.62f);
-        stageText.text = StageName(stage) + (level < SkillXpCurve.MaxLevel ? "  ·  " + (xp - floor) + " / " + (next - floor) + " XP" : string.Empty);
-        stamp.SetActive(formSealed);
+        // UI-03E: etkin olmayan formun damgasi adlarin ustune serilmez; durum cekirdekte ve muhrun altinda yazar (dugumler zaten soluktur).
+        levelCaption.text = formSealed ? "MÜHÜRLÜ" : "SEVİYE";
+        levelCaption.color = formSealed ? Color.Lerp(treeColor, Color.white, 0.35f) : TempoUITheme.Hex(0xC9C3D6);
+        stageText.text = (formSealed ? "Mühürlü: bu formun ağacı etkin değil, perk'leri pasiftir" : StageName(stage)) + (level < SkillXpCurve.MaxLevel ? "  ·  " + (xp - floor) + " / " + (next - floor) + " XP" : string.Empty);
     }
 
     private static float StageHalo(int st)
@@ -569,7 +576,7 @@ public class SealView
                 poseNow[s] = a;
                 moved = true;
             }
-            sectorGroup[s].alpha += (alphaTarget[s] - sectorGroup[s].alpha) * k;
+            contentGroup[s].alpha = sectorGroup[s].alpha += (alphaTarget[s] - sectorGroup[s].alpha) * k;
             if (flash[s] > 0f)
             {
                 flash[s] = Mathf.Max(0f, flash[s] - dt * 1.6f);
@@ -602,8 +609,8 @@ public class SealView
     {
         for (int s = 0; s < 3; s++)
         {
-            sector[s].anchoredPosition = new Vector2(poseNow[s].dx, poseNow[s].dy) * R;
-            sector[s].localRotation = Quaternion.Euler(0f, 0f, poseNow[s].rotationDeg);
+            sector[s].anchoredPosition = content[s].anchoredPosition = new Vector2(poseNow[s].dx, poseNow[s].dy) * R;
+            sector[s].localRotation = content[s].localRotation = Quaternion.Euler(0f, 0f, poseNow[s].rotationDeg);
         }
     }
 

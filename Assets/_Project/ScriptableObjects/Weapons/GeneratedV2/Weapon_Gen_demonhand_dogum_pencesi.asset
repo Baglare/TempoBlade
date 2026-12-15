@@ -16,7 +16,8 @@ MonoBehaviour:
   weaponId: w_dogum_pencesi
   displayNameTr: "Do\u011Fum Pen\xE7esi"
   description: "Ba\u015Flang\u0131\xE7 silah\u0131."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 28c075ef4e0f5c5887da05cd16ed8570, type: 3}
+  iconEmission: {fileID: 2800000, guid: 5acc01692ec358f591746a5086acb441, type: 3}
   weaponType: 7
   damage: 20
   attackRate: 0.5

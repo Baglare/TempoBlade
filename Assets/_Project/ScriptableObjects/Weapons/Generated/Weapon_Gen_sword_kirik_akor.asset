@@ -16,7 +16,8 @@ MonoBehaviour:
   weaponId: w_kirik_akor
   displayNameTr: "K\u0131r\u0131k Akor"
   description: "Ba\u015Flang\u0131\xE7 silah\u0131."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 5ce5ee481f7a539c82222a7c10bcb869, type: 3}
+  iconEmission: {fileID: 2800000, guid: b1019ac7b73557ef800a9096e09f54e4, type: 3}
   weaponType: 1
   damage: 19
   attackRate: 0.43

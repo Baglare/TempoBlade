@@ -16,6 +16,8 @@ public class WeaponSO : ScriptableObject
     public string displayNameTr;
     [TextArea] public string description;
     public Sprite icon;
+    [Tooltip("Ikonla ayni kadrajda isik maskesi (A kanali, dogrusal). Yalniz arayuz sunumu: WeaponIconArt nadirlik rengiyle boyar.")]
+    public Texture2D iconEmission;
     public WeaponType weaponType = WeaponType.Unknown;
 
     [Header("Combat Stats (Base - +0 degerleri)")]

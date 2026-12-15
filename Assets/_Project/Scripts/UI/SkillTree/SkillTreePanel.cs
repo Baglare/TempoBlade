@@ -91,6 +91,8 @@ public class SkillTreePanel : MonoBehaviour
     private TMP_Text cardTitle, cardSub, cardBody;
     // UI-03C-R2 kart: madalyon, durum/maliyet seridi ve dalin gercek perk dizisi (on izleme yer tutucusunun yerine).
     private Image cardRim, cardBandRim;
+    private Image cardArt, cardAura, cardRule;
+    private RectTransform cardMedal;
     private RawImage cardEmblem;
     private TMP_Text cardState, cardCost, cardChainCaption;
     private RectTransform cardBand, cardChain;
@@ -834,6 +836,11 @@ public class SkillTreePanel : MonoBehaviour
         if (View == null) return;
         foreach (var v in View.Nodes) if (v.PerkId == id) { OnNodeClick(v, button); return; }
     }
+    /// <summary>Yerlesik muhrun ad cakismalari (bos = temiz).</summary>
+    public string ProbeLabelsCovered() => View != null ? View.LabelsCovered() : "gorunum yok";
+    public string ProbeCoverControl(string perkId) => View != null ? View.LabelsCoveredControl(perkId) : string.Empty;
+    public string ProbeLabelConflicts() => View != null ? View.LabelConflicts() : "gorunum yok";
+    public void ProbeCompare(bool on) => SetCompare(on);
     public void ProbeFocus(string id) { ctx.selectedId = id; ctx.hoverId = null; RefreshFocus(); }
 
     private void TogglePlanMode()
@@ -1020,6 +1027,7 @@ public class SkillTreePanel : MonoBehaviour
         cardBand.gameObject.SetActive(has);
         if (cardRim != null) cardRim.color = Color.Lerp(Color.white, tree, 0.25f);
         RefreshChain(has ? d : null, tree);
+        LayoutHead(has ? d.spec : null);
         if (!has)
         {
             cardEmblem.texture = PerkGlyphFactory.Emblem(TreeId);
@@ -1270,14 +1278,29 @@ public class SkillTreePanel : MonoBehaviour
         SkillPerkBook book = ctx.state.Book(TreeId);
         bool chosen = book != null && book.activeSpecId == spec;
 
+        // UI-03E: dal secim alani: sagda dalin sanati, solunda adi ve Ustaligin vaadi.
+        IList<PerkDef> mastery = PerkCatalog.Select(TreeId, PerkKind.Ustalik, spec);
+        const float bannerH = 116f, artW = bannerH * SpecializationArt.Aspect;
+        Image art = SpecializationArt.Create(col, "SpecArt");
+        Place(art.rectTransform, colW - artW, 4f, artW, bannerH);
+        SpecializationArt.Show(art, spec);
         TMP_Text head = NewText(col, 28f, TempoUITheme.FontRole.Display, tree);
         head.text = SkillTreeUiText.TrUpper(SkillTreeIds.SpecDisplayName(spec)) + (chosen ? "  · SEÇİLİ" : string.Empty);
-        Place(head.rectTransform, 0f, 0f, colW, 36f);
+        Place(head.rectTransform, 0f, -4f, colW - artW - 8f, 36f);
+        if (mastery.Count > 0)
+        {
+            TMP_Text promise = NewText(col, 16f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
+            promise.richText = true;
+            promise.textWrappingMode = TextWrappingModes.Normal;
+            promise.overflowMode = TextOverflowModes.Ellipsis;
+            promise.text = "<color=#E8B64C>" + mastery[0].name + "</color>\n" + mastery[0].description;
+            Place(promise.rectTransform, 0f, -42f, colW - artW - 8f, 70f);
+        }
 
         IList<PerkDef> perks = PerkCatalog.ForSpec(spec);
         // sira: 4 Buyuk, Ustalik, 3 Yan (katalog sirasi zaten boyle)
         int total = 0, owned = 0, live = 0;
-        float y = -44f;
+        float y = -bannerH;
         for (int i = 0; i < perks.Count; i++)
         {
             PerkDef d = perks[i];
@@ -1288,7 +1311,7 @@ public class SkillTreePanel : MonoBehaviour
             if (ctx.rules.IsLive(d)) live++;
 
             RectTransform row = NewRect("Row_" + d.id, col);
-            Place(row, 0f, y, colW, 74f);
+            Place(row, 0f, y, colW, 68f);
             var bg = row.gameObject.AddComponent<Image>();
             bg.sprite = TempoUITheme.RoundedBox; bg.type = Image.Type.Sliced;
             bg.color = TempoUITheme.WithAlpha(TempoUITheme.PanelHigh, 0.95f);
@@ -1298,28 +1321,29 @@ public class SkillTreePanel : MonoBehaviour
             frameImg.sprite = PerkGlyphFactory.Frame(d.kind, false);
             frameImg.color = tree;
             frameImg.raycastTarget = false;
-            Place(frameImg.rectTransform, 10f, -9f, 56f, 56f);
+            Place(frameImg.rectTransform, 10f, -6f, 56f, 56f);
             var rune = NewRect("Rune", row).gameObject.AddComponent<RawImage>();
             rune.texture = PerkGlyphFactory.Rune(d.id);
-            rune.color = TempoUITheme.WithAlpha(tree, 0.95f);
+            rune.color = PerkGlyphFactory.HasIllustration(d.id) ? Color.white : TempoUITheme.WithAlpha(tree, 0.95f);
             rune.raycastTarget = false;
-            Place(rune.rectTransform, 20f, -19f, 36f, 36f);
+            Place(rune.rectTransform, 20f, -16f, 36f, 36f);
 
             TMP_Text name = NewText(row, 19f, TempoUITheme.FontRole.Body, TempoUITheme.TextBright);
             name.richText = true;
             name.text = "<b>" + d.name + "</b>  <color=#A3A3A3>" + SkillTreeIds.KindDisplayName(d.kind) + " · " + cost + " puan · " + SkillTreeUiText.StateLabel(st) + "</color>";
-            Place(name.rectTransform, 78f, -8f, colW - 90f, 26f);
+            Place(name.rectTransform, 78f, -5f, colW - 90f, 26f);
             TMP_Text desc = NewText(row, 15f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim);
             desc.textWrappingMode = TextWrappingModes.Normal;
             desc.overflowMode = TextOverflowModes.Ellipsis;
             desc.text = d.description;
-            Place(desc.rectTransform, 78f, -34f, colW - 90f, 38f);
-            y -= 80f;
+            Place(desc.rectTransform, 78f, -30f, colW - 90f, 37f);
+            y -= 72f;
         }
         TMP_Text foot = NewText(col, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted);
         foot.richText = true;
-        foot.text = "Dal toplamı: <b>" + total + "</b> puan (4 Büyük 8 + Ustalık 3 + 3 Yan 3)  ·  alınmış " + owned + " / " + perks.Count +
-                    "  ·  bu dalgada etkin " + live + " / " + perks.Count;
+        foot.text = "Dal toplamı: <b>" + total + "</b> puan  ·  alınmış " + owned + " / " + perks.Count + "  ·  bu dalgada etkin " + live + " / " + perks.Count;
+        foot.textWrappingMode = TextWrappingModes.NoWrap;
+        foot.overflowMode = TextOverflowModes.Ellipsis; // sutun disina tasip yandaki toplama binmesin
         Place(foot.rectTransform, 0f, y - 4f, colW, 26f);
     }
 
@@ -1945,20 +1969,27 @@ public class SkillTreePanel : MonoBehaviour
         aura.sprite = TempoUITheme.SoftGlow; aura.raycastTarget = false;
         aura.color = TempoUITheme.WithAlpha(TempoUITheme.Violet, 0.30f);
         Place(aura.rectTransform, cx - 120f, 0f, 240f, 200f);
-        cardRim = UIScreenArt.Layer(card, "p24_stat_rim", Vector2.one * 128f, Color.white, "MedalRim");
-        if (cardRim != null) Place(cardRim.rectTransform, cx - 64f, -16f, 128f, 128f);
-        cardEmblem = NewRect("TreeEmblem", card).gameObject.AddComponent<RawImage>();
+        cardAura = aura;
+        // UI-03E P29: secili dal perk'inin sanati kartin basinda; madalyon bandin alt kenarina oturur (LayoutHead).
+        cardArt = SpecializationArt.Create(card, "SpecArt");
+        Place(cardArt.rectTransform, 12f, -12f, w - 24f, (w - 24f) / SpecializationArt.Aspect);
+        cardMedal = NewRect("Medal", card);
+        cardMedal.anchorMin = cardMedal.anchorMax = new Vector2(0f, 1f);
+        cardMedal.pivot = new Vector2(0.5f, 0.5f);
+        cardMedal.sizeDelta = Vector2.one * 128f;
+        cardRim = UIScreenArt.Layer(cardMedal, "p24_stat_rim", Vector2.one * 128f, Color.white, "MedalRim");
+        cardEmblem = NewRect("TreeEmblem", cardMedal).gameObject.AddComponent<RawImage>();
         cardEmblem.raycastTarget = false;
-        Place(cardEmblem.rectTransform, cx - 39f, -41f, 78f, 78f);
-        cardGlyphBg = NewRect("GlyphBg", card).gameObject.AddComponent<Image>();
+        Centered(cardEmblem.rectTransform, 78f);
+        cardGlyphBg = NewRect("GlyphBg", cardMedal).gameObject.AddComponent<Image>();
         cardGlyphBg.raycastTarget = false;
-        Place(cardGlyphBg.rectTransform, cx - 47f, -33f, 94f, 94f);
-        cardGlyphEdge = NewRect("GlyphEdge", card).gameObject.AddComponent<Image>();
+        Centered(cardGlyphBg.rectTransform, 94f);
+        cardGlyphEdge = NewRect("GlyphEdge", cardMedal).gameObject.AddComponent<Image>();
         cardGlyphEdge.raycastTarget = false;
-        Place(cardGlyphEdge.rectTransform, cx - 47f, -33f, 94f, 94f);
-        cardGlyph = NewRect("Glyph", card).gameObject.AddComponent<RawImage>();
+        Centered(cardGlyphEdge.rectTransform, 94f);
+        cardGlyph = NewRect("Glyph", cardMedal).gameObject.AddComponent<RawImage>();
         cardGlyph.raycastTarget = false;
-        Place(cardGlyph.rectTransform, cx - 33f, -47f, 66f, 66f);
+        Centered(cardGlyph.rectTransform, 66f);
 
         cardTitle = NewText(card, 32f, TempoUITheme.FontRole.Title, TempoUITheme.Ivory);
         cardTitle.enableAutoSizing = true; cardTitle.fontSizeMin = 20f; cardTitle.fontSizeMax = 32f;
@@ -1968,9 +1999,10 @@ public class SkillTreePanel : MonoBehaviour
         cardSub.enableAutoSizing = true; cardSub.fontSizeMin = 13f; cardSub.fontSizeMax = 17f;
         cardSub.alignment = TextAlignmentOptions.Center;
         Place(cardSub.rectTransform, 24f, -190f, w - 48f, 24f);
-        Image divider = NewRect("TitleRule", card).gameObject.AddComponent<Image>();
+        Image divider = cardRule = NewRect("TitleRule", card).gameObject.AddComponent<Image>();
         divider.sprite = UIArtSlots.Get(UIArtSlots.DividerGold); divider.type = Image.Type.Sliced; divider.raycastTarget = false;
         Place(divider.rectTransform, 30f, -216f, w - 60f, 18f);
+        LayoutHead(null);
 
         cardBand = NewRect("StateBand", card);
         Place(cardBand, 26f, -242f, w - 52f, 42f);
@@ -2023,6 +2055,40 @@ public class SkillTreePanel : MonoBehaviour
         }, inner, 42f);
         planButton = MakeButton(card, "Plana ekle", TempoButtonFX.Variant.Solid, () => { if (ctx.FocusId != null) TogglePlan(ctx.FocusId); }, (inner - 10f) * 0.5f, 42f);
         favButton = MakeButton(card, "Favori", TempoButtonFX.Variant.Solid, () => { if (ctx.FocusId != null) ToggleFavourite(ctx.FocusId); }, (inner - 10f) * 0.5f, 42f);
+    }
+
+    /// <summary>
+    /// Kart basi: dal perk'inde illustrasyon + kucuk madalyon, yoksa ortada buyuk madalyon. Ikisinde de durum seridi ve
+    /// aciklama ayni yukseklikten baslar; sanat metnin yerinden almaz (ayirici cizgi sanatla birlikte kalkar).
+    /// </summary>
+    private void LayoutHead(string specId)
+    {
+        const float w = CardW;
+        bool on = SpecializationArt.Show(cardArt, specId);
+        cardAura.enabled = cardRule.enabled = !on;
+        cardMedal.anchoredPosition = new Vector2(w * 0.5f, on ? -150f : -80f);
+        cardMedal.localScale = Vector3.one * (on ? 0.70f : 1f);
+        Place(cardTitle.rectTransform, 24f, on ? -192f : -148f, w - 48f, on ? 34f : 42f);
+        cardTitle.fontSizeMax = on ? 28f : 32f;
+        Place(cardSub.rectTransform, 24f, on ? -220f : -190f, w - 48f, on ? 20f : 24f);
+        cardSub.fontSizeMax = on ? 15f : 17f;
+    }
+
+    /// <summary>Kabul: karttaki uzmanlasma sanatinin kimligi (gorunmuyorsa null) ve aciklama alaninin yuksekligi.</summary>
+    public string ProbeCardArt => cardArt != null && cardArt.enabled && cardArt.sprite != null ? cardArt.sprite.name.Substring(4) : null;
+    public float ProbeCardBodyHeight => cardBody != null ? cardBody.rectTransform.rect.height : 0f;
+    public int ProbeCompareArtCount()
+    {
+        int n = 0;
+        foreach (Image i in compareCols.GetComponentsInChildren<Image>(false)) if (i.name == "SpecArt" && i.enabled) n++;
+        return n;
+    }
+
+    private static void Centered(RectTransform rt, float px)
+    {
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = Vector2.one * px;
+        rt.anchoredPosition = Vector2.zero;
     }
 
     private const float ChainH = 104f, BuyH = 62f;
@@ -2104,7 +2170,7 @@ public class SkillTreePanel : MonoBehaviour
             k.rect.anchoredPosition = new Vector2((i - (list.Count - 1) * 0.5f) * step, 36f);
             k.stone.color = own ? Color.Lerp(Color.white, tree, 0.45f) : can ? Color.white : new Color(0.62f, 0.60f, 0.68f, 1f);
             k.rune.texture = PerkGlyphFactory.Rune(k.perkId);
-            k.rune.color = own || can ? (PerkGlyphFactory.HasIllustration(k.perkId) ? Color.white : TempoUITheme.TextBright) : new Color(0.62f, 0.60f, 0.70f, 0.85f);
+            k.rune.color = own || can ? (PerkGlyphFactory.HasIllustration(k.perkId) ? Color.white : TempoUITheme.TextBright) : new Color(0.62f, 0.60f, 0.70f, 1f);
             k.ring.enabled = d != null && k.perkId == d.id;
             k.line.enabled = chain && i > 0;
             k.line.color = own ? tree : TempoUITheme.WithAlpha(TempoUITheme.Hex(0x8A8199), 0.8f);

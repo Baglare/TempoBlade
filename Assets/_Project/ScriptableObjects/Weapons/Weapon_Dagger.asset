@@ -16,7 +16,8 @@ MonoBehaviour:
   weaponId: w_igne
   displayNameTr: "\u0130\u011Fne"
   description: "Han\xE7er. \u0130lk kombolu silah."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 9466316c129c55ed995a9d664bc34fcd, type: 3}
+  iconEmission: {fileID: 2800000, guid: b118a122923650e78c75a2feb7319ab3, type: 3}
   weaponType: 2
   damage: 17.5
   attackRate: 0.4

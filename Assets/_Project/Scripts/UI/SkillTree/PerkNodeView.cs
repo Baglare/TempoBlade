@@ -142,9 +142,15 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
     /// <summary>Ad plakasinin boyutu (muhur px).</summary>
     public Vector2 LabelSize { get; private set; }
 
+    public Vector2 LabelOffset { get; private set; }
+
+    /// <summary>Kabul: adin cizim sirasi plakasindan okunur.</summary>
+    public Image LabelPlate => labelPlate;
+
     /// <summary>Ad plakasini dugum merkezine gore yerlestirir.</summary>
     public void PlaceLabel(Vector2 offset)
     {
+        LabelOffset = offset;
         label.rectTransform.anchoredPosition = offset;
         labelPlate.rectTransform.anchoredPosition = offset;
     }
@@ -260,7 +266,7 @@ public class PerkNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
         plannedOv.color = TempoUITheme.WithAlpha(TempoUITheme.Cyan, planned ? 0.95f : 0f);
         lockOv.enabled = state == SealNodeState.LockedBranch;
         badge.enabled = !lockOv.enabled;
-        if (lockedish) rune.color = PerkGlyphFactory.HasIllustration(PerkId) ? new Color(0.80f, 0.78f, 0.88f, 1f) : TempoUITheme.WithAlpha(TempoUITheme.Ivory, 0.78f);
+        if (lockedish) rune.color = PerkGlyphFactory.HasIllustration(PerkId) ? new Color(0.62f, 0.60f, 0.70f, 1f) : TempoUITheme.WithAlpha(TempoUITheme.Ivory, 0.78f); // renkli P27 ikonu kilitliyken alinabilir sanilmasin
     }
 
     /// <summary>Secim pusulasi (P21 selected); prosedurel modda hale yeterlidir.</summary>

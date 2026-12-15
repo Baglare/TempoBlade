@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// UI-03C P22: Dovumhane sahnesi. 800 birimlik yorunge tuvali (merkez 0,0): sekiz tas halka dilimi + damar isiklari, altinda
+/// UI-03C P22 ve UI-03E P31: Dovumhane sahnesi. 800 birimlik yorunge tuvali (merkez 0,0): sekiz tas halka dilimi + damar isiklari, altinda
 /// sekmeye ozel yuzey (Dov: ors, isleme tablasi, sicak iz, kivilcim; Uyandir: sunak, acilan ic yorunge, yukselen isik, kristal;
 /// Yemin: sunak, oyma cember, P10 yuvalari). Merkez 3B silah onizlemesine acik kalir (Center). Butun katmanlar dekordur.
 /// Darbe ve uyanis animasyonu yalniz gercek islem sonucuyla (Strike) oynar; boşta yalniz hafif damar nabzi vardir.
@@ -27,7 +27,7 @@ public class AtelierForge : MonoBehaviour
     private readonly Vector2[] arcHome = new Vector2[8];
     private readonly Image[] lights = new Image[8];
     private GameObject forgeSet, awakenSet, oathSet, altar;
-    private Image altarLight, anvilLight, hotFace, sparks, awakening, ascend, engraving;
+    private Image altarLight, anvilLight, plate, ember, hotFace, sparks, awakening, ascend, engraving;
     private Image beam; // UI-03C-R2: silahin arkasindaki isik huzmesi (sekme renginde)
     private int swornIndex = -1;
     private readonly List<string> socketIds = new List<string>();
@@ -43,7 +43,7 @@ public class AtelierForge : MonoBehaviour
     private bool strikeOk;
     private bool strikeAwaken;
 
-    public static bool Available => UIScreenArt.Has("p22_arc_0") && UIScreenArt.Has("p22_anvil");
+    public static bool Available => UIScreenArt.Has("p22_arc_0") && UIScreenArt.Has("p22_anvil") && UIScreenArt.Has("p31_workplate") && UIScreenArt.Has("p31_workplate_ember");
 
     public static AtelierForge Create(RectTransform parent)
     {
@@ -104,7 +104,11 @@ public class AtelierForge : MonoBehaviour
         // Halkanin onunde: tabla, sicak iz, kivilcim (Dov); kristal ve yukselen isik (Uyandir); P10 yuvalari (Yemin).
         var forgeFront = Group("ForgeFront");
         forgeFront.transform.SetParent(forgeSet.transform, true);
-        UIScreenArt.LayerByWidth(forgeFront.transform, "p22_workplate", 372f, new Color(0.36f, 0.31f, 0.40f, 1f)).rectTransform.anchoredPosition = new Vector2(0f, -301f);
+        // UI-03E P31: dovulmus tabla kendi rengiyle; kor maskesi ayni karede ayri katman (yalniz Dov sekmesi).
+        plate = UIScreenArt.LayerByWidth(forgeFront.transform, "p31_workplate", 372f, Color.white);
+        plate.rectTransform.anchoredPosition = new Vector2(0f, -301f);
+        ember = UIScreenArt.LayerByWidth(forgeFront.transform, "p31_workplate_ember", 372f, Hue(0xFF7A2A, 0.3f));
+        ember.rectTransform.anchoredPosition = new Vector2(0f, -301f);
         hotFace = UIScreenArt.LayerByWidth(forgeFront.transform, "p22_hot_face", 360f, Hue(0xFF7A1A, 0.35f));
         hotFace.rectTransform.anchoredPosition = new Vector2(0f, -296f);
         sparks = UIScreenArt.LayerByWidth(forgeFront.transform, "p22_sparks", 380f, Hue(0xFFB347, 0f));
@@ -217,6 +221,8 @@ public class AtelierForge : MonoBehaviour
     public float SinceStrike => Time.unscaledTime - strikeT;
     public bool LastStrikeOk => strikeOk;
     public Color ArcLight => lights[0] != null ? lights[0].color : Color.clear;
+    /// <summary>Kabul: isleme tablasinin kor isigi (P31).</summary>
+    public Color EmberLight => ember != null ? ember.color : Color.clear;
     public float SparkAlpha => sparks != null ? sparks.color.a : 0f;
 
     /// <summary>Gercek islem sonucu: basari (Dov kivilcim / Uyandir acilma) ya da basarisizlik (kizil titreme).</summary>
@@ -283,6 +289,13 @@ public class AtelierForge : MonoBehaviour
         {
             float glow = 0.55f + 0.10f * Mathf.Sin(t * 2.3f);
             hotFace.color = TempoUITheme.WithAlpha(hotFace.color, Mathf.Clamp01(glow + (strikeOk ? hit * 0.6f : 0f)));
+            // Kor: bosta yavas solur; tutan darbede altina isinir, kacan darbede soguyup kizila doner. Tabla darbeyle hafifce coker.
+            float heat = 0.30f + 0.08f * Mathf.Sin(t * 1.7f);
+            ember.color = hit > 0f
+                ? TempoUITheme.WithAlpha(Color.Lerp(TempoUITheme.Hex(0xFF7A2A), strikeOk ? TempoUITheme.Hex(0xFFD27A) : fail, hit), strikeOk ? Mathf.Lerp(heat, 1f, hit) : heat * (1f - 0.4f * hit))
+                : Hue(0xFF7A2A, heat);
+            float sink = hit > 0f ? -5f * hit * Mathf.Abs(Mathf.Cos(since * 14f)) : 0f;
+            plate.rectTransform.anchoredPosition = ember.rectTransform.anchoredPosition = new Vector2(0f, -301f + sink);
             anvilLight.color = TempoUITheme.WithAlpha(strikeOk || hit <= 0f ? TempoUITheme.Hex(0xFF9A3C) : fail, 0.45f + hit * 0.4f);
             bool spark = !strikeAwaken && since < 0.9f;
             sparks.color = TempoUITheme.WithAlpha(strikeOk ? TempoUITheme.Hex(0xFFB347) : fail, spark ? (strikeOk ? burst : burst * 0.45f) : 0f);

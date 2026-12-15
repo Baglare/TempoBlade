@@ -65,6 +65,7 @@ SRC=(
   "Progression/SkillTree/Runtime/Perks/EdgeRules.Demon2.cs"
   "UI/RunReport/RunReportBuilder.cs"
   "UI/SkillTree/SealLayout.cs"
+  "UI/SkillTree/SealLabelLayout.cs"
   "UI/SkillTree/PerkGlyphSeed.cs"
   "UI/SkillTree/SkillTreeUiText.cs"
   "UI/HudMath.cs"

@@ -19,12 +19,13 @@ public class OlcuNabizHUD : MonoBehaviour
     private const int MaxRingSlots = 8;
     private const int PatternSlotCount = 3;
     private const int MaxNotes = 6;
-    private const float RingRadius = 44f;
+    private const float RingRadius = 45f;
     private const float PollSeconds = 0.5f;
     private const float FlashSeconds = 0.2f;
     private const float AccentSeconds = 0.9f;
     private const float CardW = 214f, CardH = 104f, CardGap = 12f;
     private const float AbilityReserve = 196f;
+    private static readonly Color CardRest = new Color(0.36f, 0.33f, 0.42f, 1f), CardLive = new Color(0.60f, 0.50f, 0.32f, 1f);
 
     private static OlcuNabizHUD instance;
 
@@ -103,6 +104,7 @@ public class OlcuNabizHUD : MonoBehaviour
     private Image abilityIcon, abilityShade;
     private TextMeshProUGUI abilityName, abilityKey, abilityTime;
     private Image abilityClock;
+    private string abilityKit;
 
     private TextMeshProUGUI crossText;
     private float crossUntil;
@@ -267,7 +269,7 @@ public class OlcuNabizHUD : MonoBehaviour
 
         v.title.text = !humanAwake ? "Nabız" : (heart == PulseHeart.Demon ? "İblis Nabzı" : "İnsan Nabzı");
         Color formTone = heart == PulseHeart.Demon ? TempoUITheme.BloodBright : TempoUITheme.Ivory;
-        v.frame.color = sealedHeart ? TempoUITheme.WithAlpha(TempoUITheme.Crimson, 0.8f) : TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.85f);
+        v.frame.color = sealedHeart ? TempoUITheme.WithAlpha(TempoUITheme.Crimson, 0.8f) : TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.62f);
         v.title.color = sealedHeart ? TempoUITheme.Crimson : TempoUITheme.Ivory;
         v.lockIcon.gameObject.SetActive(sealedHeart);
 
@@ -306,14 +308,14 @@ public class OlcuNabizHUD : MonoBehaviour
             bool resting = !sealedHeart && token != PulseTokenId.Es && pulse.GetRest(heart, i) > 0;
             bool isNext = i == head && !sealedHeart;
             bool flashing = i == v.flashIndex && t < v.flashUntil;
-            float slotScale = isNext ? 1.28f : 1f;
+            float slotScale = isNext ? 1.24f : 1f;
             Color tint = token == PulseTokenId.Es ? TempoUITheme.TextDim : PulseTokens.GetColor(token);
-            float alpha = isNext ? 1f : 0.62f;
+            float alpha = isNext ? 1f : 0.88f; // UI-03E: siradaki olmayan jetonlar da okunur; sira olcek ve halkayla ayrilir
             if (resting)
             {
                 // Dinlenen yuva: soluk ve gri; sirasi gelse de ates etmeyecek.
                 tint = Color.Lerp(tint, TempoUITheme.Disabled, 0.7f);
-                alpha = isNext ? 0.55f : 0.3f;
+                alpha = isNext ? 0.6f : 0.4f;
                 if (isNext) slotScale = 1.12f;
             }
             if (flashing && !UIFractureDirector.ReducedMotion)
@@ -326,7 +328,7 @@ public class OlcuNabizHUD : MonoBehaviour
             v.rt[i].localScale = new Vector3(slotScale, slotScale, 1f);
             v.glyph[i].color = TempoUITheme.WithAlpha(tint, alpha);
             v.icon[i].color = TempoUITheme.WithAlpha(Color.white, alpha);
-            v.bg[i].color = TempoUITheme.WithAlpha(TempoUITheme.Obsidian, (isNext || flashing) && !resting ? 0.96f : 0.7f);
+            v.bg[i].color = TempoUITheme.WithAlpha(TempoUITheme.Obsidian, (isNext || flashing) && !resting ? 1f : 0.92f);
             v.glow[i].enabled = (isNext || flashing) && !resting;
         }
     }
@@ -390,12 +392,13 @@ public class OlcuNabizHUD : MonoBehaviour
             {
                 float k = Mathf.Clamp01((c.accentUntil - t) / AccentSeconds);
                 c.accent.alpha = Mathf.Min(1f, k * 2.5f);
-                c.frame.SetStateLayers(0f, 0f, UIFractureDirector.ReducedMotion ? 0.6f : k, 0f, TempoUITheme.GoldBright, TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.55f * k));
+                c.frame.SetStateLayers(0f, 0f, UIFractureDirector.ReducedMotion ? 0.6f : k, 0f, TempoUITheme.GoldBright, TempoUITheme.WithAlpha(TempoUITheme.Gold, 0.38f * k));
             }
             else if (state == 2)
-                c.frame.SetStateLayers(0f, 0f, 0.5f, 0f, TempoUITheme.Cyan, TempoUITheme.WithAlpha(TempoUITheme.Cyan, 0.35f));
+                c.frame.SetStateLayers(0f, 0f, 0.5f, 0f, TempoUITheme.Cyan, TempoUITheme.WithAlpha(TempoUITheme.Cyan, 0.28f));
             else
-                c.frame.SetStateLayers(0f, 0f, 0f, state == 0 ? 0.35f : 0f);
+                // Parlama yalniz tamamlanan kalibin ve Vurgu'nun isareti; bekleyen kartin cercevesi sakin metaldir.
+                c.frame.SetStateLayers(0f, 0f, 0f, state == 0 ? 0.35f : 0f, state == 1 ? CardLive : CardRest, Color.clear);
         }
         olcuRoot.gameObject.SetActive(visibleCards > 0);
         LayoutCards(visibleCards);
@@ -442,12 +445,45 @@ public class OlcuNabizHUD : MonoBehaviour
         }
     }
 
+    /// <summary>Kitin yetenek ikonu (beyaz + alfa); yoksa null.</summary>
+    public static Sprite WeaponAbilityIcon(string kitId) => string.IsNullOrEmpty(kitId) ? null : Resources.Load<Sprite>("UI/WeaponAbilities/" + kitId);
+
+    /// <summary>Kabul: yetenek yuvasinin gercek hali (ad, saat ve ikon dikdortgenleri ekran pikselinde).</summary>
+    public static bool ProbeAbility(out string kitId, out string spriteName, out Rect socket, out Rect name, out Rect time, out Rect icon)
+    {
+        kitId = spriteName = null; socket = name = time = icon = default;
+        if (instance == null || instance.abilityRoot == null || !instance.abilityRoot.gameObject.activeInHierarchy) return false;
+        kitId = instance.abilityKit;
+        spriteName = instance.abilityIcon.sprite != null ? instance.abilityIcon.sprite.name : null;
+        socket = ScreenRect((RectTransform)instance.abilityRoot.Find("Socket"));
+        name = ScreenRect(instance.abilityName.rectTransform);
+        time = ScreenRect(instance.abilityTime.rectTransform);
+        icon = ScreenRect(instance.abilityIcon.rectTransform);
+        return true;
+    }
+
+    private static Rect ScreenRect(RectTransform rt)
+    {
+        var c = new Vector3[4];
+        rt.GetWorldCorners(c);
+        Vector2 min = c[0], max = c[0];
+        for (int i = 1; i < 4; i++) { min = Vector2.Min(min, c[i]); max = Vector2.Max(max, c[i]); }
+        return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+    }
+
     private void UpdateAbility()
     {
         bool on = kit != null && kit.AbilityUnlocked;
         if (abilityRoot.gameObject.activeSelf != on) abilityRoot.gameObject.SetActive(on);
         if (!on) return;
         abilityName.text = string.IsNullOrEmpty(kit.AbilityName) ? TempoKeybinds.ExtraLabel(TempoKeybinds.ExtraKey.Ability) : kit.AbilityName;
+        if (abilityKit != kit.ActiveKitId)
+        {
+            // P32: yetenek ikonu kit kimligiyle gelir; iki ebeveyn silahinin Alinan/Verilen hali ayni kiti paylasir.
+            abilityKit = kit.ActiveKitId;
+            Sprite glyph = WeaponAbilityIcon(abilityKit);
+            abilityIcon.sprite = glyph != null ? glyph : UIGlyphs.Get(UIGlyphs.Kind.Strike);
+        }
         abilityKey.text = TempoKeybinds.KeyName(TempoKeybinds.GetExtra(TempoKeybinds.ExtraKey.Ability));
         float left = kit.AbilityRemaining;
         float total = Mathf.Max(0.01f, kit.AbilityCooldownTotal);
@@ -542,15 +578,15 @@ public class OlcuNabizHUD : MonoBehaviour
         {
             var slot = TempoCanvasFactory.Rect("Slot" + i, v.root);
             slot.anchorMin = slot.anchorMax = new Vector2(0.5f, 0.5f);
-            slot.sizeDelta = new Vector2(30f, 30f);
+            slot.sizeDelta = new Vector2(34f, 34f);
             v.rt[i] = slot;
             v.glow[i] = TempoCanvasFactory.Image(slot, "Glow", UIGlyphs.Get(UIGlyphs.Kind.Ring), Color.white);
-            TempoCanvasFactory.Anchor(v.glow[i].rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 40f));
+            TempoCanvasFactory.Anchor(v.glow[i].rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(44f, 44f));
             v.glow[i].enabled = false;
             v.bg[i] = TempoCanvasFactory.Image(slot, "Bg", UIGlyphs.Get(UIGlyphs.Kind.Disc), TempoUITheme.Obsidian);
             TempoCanvasFactory.Stretch(v.bg[i].rectTransform);
             v.icon[i] = TempoCanvasFactory.Image(slot, "Icon", null, Color.white);
-            TempoCanvasFactory.Anchor(v.icon[i].rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26f, 26f));
+            TempoCanvasFactory.Anchor(v.icon[i].rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(33f, 33f));
             v.icon[i].preserveAspect = true;
             v.icon[i].enabled = false;
             v.glyph[i] = TempoCanvasFactory.Text(slot, "", TempoUITheme.FontRole.Title, 15f, TempoUITheme.Ivory, TextAlignmentOptions.Center, "Glyph");

@@ -83,7 +83,9 @@ public static class TempoBuild
         // UI-02 ortak cerceve (TempoFrame, Shader.Find ile).
         new ShaderKeep("Keep_UIFrame", "TempoBlade/UI/Frame", false, false),
         // UI-03C-R2 silah/kahraman siluet isigi (UIAura, Shader.Find ile).
-        new ShaderKeep("Keep_UIAura", "TempoBlade/UI/Aura", false, false)
+        new ShaderKeep("Keep_UIAura", "TempoBlade/UI/Aura", false, false),
+        // UI-03E uzmanlasma illustrasyonunun kenar maskesi (SpecializationArt, Shader.Find ile).
+        new ShaderKeep("Keep_UIMaskedArt", "TempoBlade/UI/MaskedArt", false, false)
     };
 
     private readonly struct ShaderKeep

@@ -16,7 +16,8 @@ MonoBehaviour:
   weaponId: w_kalan_iplik
   displayNameTr: "Kalan \u0130plik"
   description: "Ba\u015Flang\u0131\xE7 silah\u0131."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 015dd50e69c95d3c913953af352879c8, type: 3}
+  iconEmission: {fileID: 2800000, guid: b30a8e45d6085885aeeaf34ad140e582, type: 3}
   weaponType: 6
   damage: 24
   attackRate: 0.63

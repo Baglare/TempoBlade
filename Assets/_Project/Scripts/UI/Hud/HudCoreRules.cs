@@ -144,8 +144,8 @@ public struct HudScalePreset
 
     public static readonly HudScalePreset Balanced = new HudScalePreset
     {
-        // UI-03: bar ~%20 kalin (14 → 17), kalp madalyonu olculu buyudu (58 → 64); A dengesi korunur.
-        id = "A", label = "A · Denge (kalp ≈ madalyonun %86'sı)", tempoScale = 0.6f, heartDiameter = 64f, barWidth = 300f, barHeight = 17f
+        // UI-03: kalp madalyonu olculu buyudu (58 → 64); A dengesi korunur. UI-03E: can kanali uzaktan secilmiyordu, bar 17 → 27 (dolum 8 → 13).
+        id = "A", label = "A · Denge (kalp ≈ madalyonun %86'sı)", tempoScale = 0.6f, heartDiameter = 64f, barWidth = 300f, barHeight = 27f
     };
 
     public static readonly HudScalePreset HealthForward = new HudScalePreset

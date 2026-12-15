@@ -16,7 +16,8 @@ MonoBehaviour:
   weaponId: w_yetim_celik
   displayNameTr: "Yetim \xC7elik"
   description: "Ba\u015Flang\u0131\xE7 silah\u0131."
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 78c5f4784b015d2d829e8c944c6121d0, type: 3}
+  iconEmission: {fileID: 2800000, guid: 32a55c15d29657c39b755232e57aa1af, type: 3}
   weaponType: 1
   damage: 20
   attackRate: 0.5

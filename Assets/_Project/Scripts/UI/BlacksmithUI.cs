@@ -289,9 +289,8 @@ public class BlacksmithUI : MonoBehaviour
             + "   ·   Seviye sınırı +" + attempt.levelCap;
         detailStats.text = actionShown ? NextLine(weapon, attempt, spec, current, false, awaken) : NextLine(weapon, attempt, spec, current, true, false);
         chanceText.text = maxed || oathTab ? string.Empty
-            : "Başarı olasılığı   <color=" + AtelierKit.Hex(AtelierKit.Dim) + ">temel %" + Mathf.RoundToInt(attempt.baseChance * 100f)
-              + " + taş %" + attempt.stonesCommitted * WeaponUpgradeRules.StoneBonusPercent + " =</color>  <size=130%><color="
-              + AtelierKit.Hex(TempoUITheme.GoldBright) + ">%" + Mathf.RoundToInt(Mathf.Clamp01(attempt.successRate) * 100f) + "</color></size>";
+            : "Temel %" + Mathf.RoundToInt(attempt.baseChance * 100f) + "  ·  Tavlama taşı +%" + attempt.stonesCommitted * WeaponUpgradeRules.StoneBonusPercent
+              + (attempt.stonesNeeded > attempt.stonesCommitted ? "  ·  <color=" + AtelierKit.Hex(AtelierKit.Dim) + ">kesinlik için " + attempt.stonesNeeded + " taş</color>" : string.Empty);
         tabNote.text = maxed ? "Silah en yüksek gelişimde."
             : smithTab == 0 && awaken ? "Seviye sınırında: bu silah artık dövülmez, uyandırılır. <b>Uyandır</b> sekmesine geç."
             : smithTab == 1 && !awaken ? "Uyandırma yalnız seviye sınırında (+" + attempt.levelCap + ") açılır. Önce dövmeye devam et."
@@ -352,6 +351,8 @@ public class BlacksmithUI : MonoBehaviour
     {
         AtelierKit.Clear(listBox);
         AtelierKit.Heading(listBox, "Silahların");
+        new GameObject("BadgeRoom", typeof(RectTransform), typeof(LayoutElement)).transform.SetParent(listBox, false); // ilk satirin rozeti baslik cizgisine binmesin
+        listBox.GetChild(listBox.childCount - 1).GetComponent<LayoutElement>().preferredHeight = 6f;
         List<WeaponSO> owned = OwnedWeapons();
         PlayerCombat combat = FindAnyObjectByType<PlayerCombat>();
         WeaponSO held = combat != null ? combat.currentWeapon : null;
@@ -362,12 +363,18 @@ public class BlacksmithUI : MonoBehaviour
             WeaponRarity r = WeaponProgressionService.GetWeaponRarity(w);
             int cap = WeaponProgressionService.GetWeaponLevelCap(w);
             WeaponSO cached = w;
-            // UI-03C-R: konsept 07 gibi gercek silah ikonu (yoksa bas harf) ve "+seviye" basligi.
+            // Gercek silah ikonu (P26; yoksa 3B yedek, o da yoksa bas harf) ve "+seviye" basligi.
             Button chip = AtelierKit.Chip(listBox, w.DisplayName + "  +" + lvl,
                 "<color=" + AtelierKit.Hex(AtelierKit.WeaponColor(r)) + ">◆ " + WeaponRarityRules.GetDisplayName(r) + "</color>  ·  sınır +" + cap + (lvl >= cap ? " · tavanda" : string.Empty),
                 AtelierKit.WeaponColor(r), w == selectedWeapon, true, () => SelectWeapon(cached), UIModelPreview.WeaponThumbnail(w), TempoWidgets.Initials(w.DisplayName));
             // UI-03C: kalici durum (kusanilmis) camgobegi rozet, gecici secim altin kenar.
             if (held != null && held.weaponName == w.weaponName) AtelierKit.Badge(chip, "Kuşanılmış", AtelierKit.Cyan);
+            if (owned.Count > 4)
+            {
+                // Besinci silahta kimlik kutusu ekranin altinda kesiliyordu: satirlar sikilasir (daha fazlasi sutunda kayar).
+                chip.GetComponent<LayoutElement>().minHeight = 64f;
+                chip.transform.Find("IconCell").localScale = Vector3.one * 0.8f;
+            }
         }
     }
 
@@ -482,19 +489,20 @@ public class BlacksmithUI : MonoBehaviour
             return;
         }
 
-        // Olcu: aralik = sans
-        AtelierKit.Rect(drawing, Mid - 75f, cy + 52f, 150f, 1f, TempoUITheme.Hex(0x3A3646), "Gauge");
-        AtelierKit.Rect(drawing, leftX - 1f, cy + 46f, 2f, 12f, crack, "GaugeL");
-        AtelierKit.Rect(drawing, rightX - 1f, cy + 46f, 2f, 12f, crack, "GaugeR");
-        int pct = Mathf.RoundToInt(chance * 100f);
-        AtelierKit.Label(drawing, Mid, cy + 76f, "%" + pct, 40f, chance >= 1f ? AtelierKit.Good : AtelierKit.Fore, 0, true);
-        int basePct = Mathf.RoundToInt(attempt.baseChance * 100f);
-        string sub = chance >= 1f ? "parçalar değiyor: başarı kesin"
-            : "taban %" + basePct + " + taş %" + attempt.stonesCommitted * WeaponUpgradeRules.StoneBonusPercent
-              + (attempt.stonesNeeded > attempt.stonesCommitted ? " · tam kapanması için " + attempt.stonesNeeded + " taş" : string.Empty);
-        AtelierKit.Label(drawing, Mid, cy + 112f, sub, 15f, TempoUITheme.Hex(0xC9C3D6), 0, false, TempoUITheme.FontRole.Body, 560f);
-        TextMeshProUGUI fail = AtelierKit.Label(drawing, Mid, cy + 140f, "Tutmazsa: " + FailureText(attempt), 14f, AtelierKit.Crimson, 0, false, TempoUITheme.FontRole.Body, 560f);
-        if (chance >= 1f) fail.color = new Color(AtelierKit.Crimson.r, AtelierKit.Crimson.g, AtelierKit.Crimson.b, 0.35f);
+        // UI-03E: olasilik tek yerde ve okunur (sahne altinda, kendi koyu zemininde); islem kutusu yalniz nasil olustugunu yazar.
+        Image plate = AtelierKit.Rect(drawing, Mid - 250f, cy + 40f, 500f, 130f, TempoUITheme.WithAlpha(TempoUITheme.Hex(0x060409), 0.92f), "GaugePlate");
+        plate.sprite = TempoUITheme.SoftGlow;
+        if (!art)
+        {
+            AtelierKit.Rect(drawing, Mid - 75f, cy + 52f, 150f, 1f, TempoUITheme.Hex(0x3A3646), "Gauge");
+            AtelierKit.Rect(drawing, leftX - 1f, cy + 46f, 2f, 12f, crack, "GaugeL");
+            AtelierKit.Rect(drawing, rightX - 1f, cy + 46f, 2f, 12f, crack, "GaugeR");
+        }
+        bool sure = chance >= 1f;
+        AtelierKit.Label(drawing, Mid, cy + 90f, "%" + Mathf.RoundToInt(chance * 100f) + (sure ? " <size=50%>kesin başarı</size>" : " <size=50%>başarı</size>"),
+            44f, sure ? AtelierKit.Good : TempoUITheme.GoldBright, 0, true);
+        AtelierKit.Label(drawing, Mid, cy + 128f, sure ? "Parçalar birbirine değiyor." : "Tutmazsa: " + FailureText(attempt), 17f,
+            sure ? TempoUITheme.Hex(0xC9C3D6) : Color.Lerp(AtelierKit.Crimson, Color.white, 0.30f), 0, false, TempoUITheme.FontRole.Body, 560f);
     }
 
     private static string NextLine(WeaponSO weapon, WeaponUpgradeAttempt attempt, string spec, WeaponResolvedStats current, bool maxed, bool awaken)
@@ -581,7 +589,8 @@ public class BlacksmithUI : MonoBehaviour
         leftPart = AtelierKit.Node(origin, "LeftPart", 0f, 0f);
         rightPart = AtelierKit.Node(origin, "RightPart", 0f, 0f);
         drawing = AtelierKit.Node(origin, "Drawing", 0f, 0f);
-        origin.SetAsLastSibling(); // olasilik yazilari zemin golgesinin ustunde
+        pad.SetAsLastSibling(); // olasilik yazilari sahnenin (zemin golgesi ve kaide) ustunde: altinda kalinca soluk gorunuyordu
+        origin.SetAsLastSibling();
         if (forgeArt) drawing.anchoredPosition = new Vector2(320f - Mid, 0f); // olcu bandi sahne ortasinda
 
         listBox = AtelierKit.Box(shell.List, null, out _);

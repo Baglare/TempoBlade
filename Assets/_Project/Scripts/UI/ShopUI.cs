@@ -18,6 +18,7 @@ public class ShopUI : MonoBehaviour
     private const float ArtScale = 170f / 283f;
     private static bool ScaleArt => UIScreenArt.Has("p23_post") && UIScreenArt.Has("p23_pan");
     private GameObject shelf, plinth;
+    private AtelierMerchant merchant;
 
     private Canvas cachedCanvas;
     private bool layoutBuilt;
@@ -214,7 +215,7 @@ public class ShopUI : MonoBehaviour
     /// <summary>UI-03 P5/P6: ItemSO.icon / p5 kimlik dosyasi / WeaponSO ikonu; yoksa null (satir bas harf yer tutucusu cizer).</summary>
     private static Sprite OfferIcon(ShopOffer o)
     {
-        if (o.kind == ShopOfferKind.Weapon) { WeaponSO w = ShopDayService.FindWeapon(o.weaponName); return UIModelPreview.WeaponThumbnail(w); } // UI-03C-R: gercek model kucuk resmi
+        if (o.kind == ShopOfferKind.Weapon) { WeaponSO w = ShopDayService.FindWeapon(o.weaponName); return UIModelPreview.WeaponThumbnail(w); } // P26 ikonu; yoksa 3B yedek
         return UIIconCatalog.Item(ItemDatabaseSO.Find(o.itemId));
     }
 
@@ -417,7 +418,9 @@ public class ShopUI : MonoBehaviour
         }
         showIcon.gameObject.SetActive(icon != null && shown == null);
         if (shelf != null) shelf.SetActive(icon != null && shown == null);
-        if (plinth != null) plinth.SetActive(shelf == null || !shelf.activeSelf);
+        bool counter = shelf != null && shelf.activeSelf;
+        if (plinth != null) plinth.SetActive(!counter);
+        if (merchant != null) merchant.SetCounter(counter);
         if (icon != null) showIcon.sprite = icon;
         showName.text = title;
         showSub.text = sub;
@@ -496,7 +499,7 @@ public class ShopUI : MonoBehaviour
         AtelierKit.Label(pan, 0f, 92f, amount + " altın", 18f, AtelierKit.Gold, 0, true);
     }
 
-    /// <summary>Kefedeki mal: gercek esya ikonu ya da silahin 3B modelinden kucuk resmi (cizim yer tutucusu degil).</summary>
+    /// <summary>Kefedeki mal: gercek esya ikonu ya da silahin kalici ikonu (P26).</summary>
     private static void Goods(RectTransform pan, string name, Color color, Sprite icon, bool weapon)
     {
         if (icon != null)
@@ -508,7 +511,7 @@ public class ShopUI : MonoBehaviour
             img.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             img.rectTransform.sizeDelta = new Vector2(size, size);
             img.rectTransform.anchoredPosition = new Vector2(0f, weapon ? -104f : -108f);
-            if (weapon) UIAura.Behind(img, color);
+            if (weapon && WeaponIconArt.Glow(img, color) == null) UIAura.Behind(img, color); // hale yalniz 3B yedek resimde
         }
         else AtelierKit.Diamond(pan, 0f, 126f, 26f, color, "Goods");
         AtelierKit.Label(pan, 0f, weapon ? 30f : 48f, name, 17f, AtelierKit.Fore, 0, true, TempoUITheme.FontRole.Body, 300f);
@@ -530,7 +533,7 @@ public class ShopUI : MonoBehaviour
 
         // Sahne: ustte vitrin, altta kantar (konseptteki satici gorselinin yeri; terazi alisverisin dengesini gosterir).
         // UI-03C-R: vitrin ve kantar tek tezgah: vitrin kaidesi kantar direginin ustune biner (bantlar ust uste), ikisinin
-        // arkasinda ortak altin isik havuzu, altinda ortak zemin golgesi. Konsepteki satici yerine terazi korunur (yeni karakter yok).
+        // arkasinda ortak altin isik havuzu, altinda ortak zemin golgesi. Tuccar (P30) vitrinin arkasinda durur.
         var pad = (RectTransform)shell.Scene.Find("StagePad");
         pad.anchorMax = new Vector2(1f, 0.48f);
         var vitrin = TempoCanvasFactory.Rect("Vitrin", shell.Scene);
@@ -549,6 +552,9 @@ public class ShopUI : MonoBehaviour
         floor.rectTransform.anchorMin = new Vector2(0.08f, 0.005f); floor.rectTransform.anchorMax = new Vector2(0.92f, 0.10f);
         floor.rectTransform.offsetMin = floor.rectTransform.offsetMax = Vector2.zero;
         floor.transform.SetSiblingIndex(1); // isigin ustu, kantarin arkasi
+        // UI-03E P30: tuccar tezgahin arkasinda, sahnenin solunda; basi ad bandinin yaninda, kolu tezgahin ustunde. Mal ve adi
+        // onun elinin uzandigi saga kayar: uc oge (tuccar, mal, kantar) tek alisveris sahnesi olur.
+        merchant = AtelierMerchant.Create(vitrin, new Vector2(-246f, -2f), 276f);
         // UI-03C P23: vitrin kaidesi, raf ve tas mumluk (ayri parcalar; vitrin icerigi oyun katmaninda).
         shelf = UIScreenArt.LayerByWidth(vitrin, "p23_shelf", 560f, Color.white, "Shelf")?.gameObject;
         if (shelf != null)
@@ -558,6 +564,7 @@ public class ShopUI : MonoBehaviour
             sr.anchorMin = sr.anchorMax = sr.pivot = new Vector2(0.5f, 0f);
             sr.anchoredPosition = new Vector2(0f, 14f);
         }
+        if (merchant != null) merchant.RestArmOn(shelf != null ? (RectTransform)shelf.transform : null);
         Image plinthArt = UIScreenArt.LayerByWidth(vitrin, "p23_plinth", 470f, Color.white, "Plinth");
         if (plinthArt != null)
         {
@@ -585,12 +592,15 @@ public class ShopUI : MonoBehaviour
         weaponPreview.SetRim(TempoUITheme.Cyan);
         showIcon = TempoCanvasFactory.Image(vitrin, "ShowIcon", null, Color.white);
         showIcon.preserveAspect = true;
-        TempoCanvasFactory.Anchor(showIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 76f), new Vector2(224f, 224f));
+        TempoCanvasFactory.Anchor(showIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(merchant != null ? 160f : 0f, 66f), new Vector2(206f, 206f));
+        float titleX = merchant != null ? 192f : 0f, titleW = merchant != null ? 356f : 720f;
         showName = TempoCanvasFactory.Text(vitrin, string.Empty, TempoUITheme.FontRole.Title, 42f, TempoUITheme.Ivory, TextAlignmentOptions.Center, "ShowName");
         // UI-03C-R: ad ve alt satir vitrinin ustunde (kantar diregine binmez).
-        TempoCanvasFactory.Anchor(showName.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(720f, 52f));
+        TempoCanvasFactory.Anchor(showName.rectTransform, new Vector2(0.5f, 1f), new Vector2(titleX, -8f), new Vector2(titleW, 52f));
+        showName.enableAutoSizing = true; showName.fontSizeMin = 22f; showName.fontSizeMax = 42f;
+        showName.textWrappingMode = TextWrappingModes.NoWrap;
         showSub = TempoCanvasFactory.Text(vitrin, string.Empty, TempoUITheme.FontRole.Text, 19f, TempoUITheme.Hex(0xC9C3D6), TextAlignmentOptions.Top, "ShowSub");
-        TempoCanvasFactory.Anchor(showSub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -62f), new Vector2(720f, 30f));
+        TempoCanvasFactory.Anchor(showSub.rectTransform, new Vector2(0.5f, 1f), new Vector2(titleX, -62f), new Vector2(titleW, 30f));
 
         bool art = ScaleArt;
         if (art)

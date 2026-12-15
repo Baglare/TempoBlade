@@ -90,7 +90,7 @@ public sealed class HeartHealthView : MonoBehaviour
         TempoCanvasFactory.Stretch(flash.rectTransform);
 
         // Etiket "Can 78 / 100" (bar ustu, serif)
-        label = TempoCanvasFactory.Text(rt, "", TempoUITheme.FontRole.Title, Mathf.Round(bh * 0.95f + 4f), TempoUITheme.Ivory, TextAlignmentOptions.BottomLeft, "Label");
+        label = TempoCanvasFactory.Text(rt, "", TempoUITheme.FontRole.Title, Mathf.Round(bh * 0.4f + 10f), TempoUITheme.Ivory, TextAlignmentOptions.BottomLeft, "Label");
         label.fontStyle = FontStyles.Normal;
         label.characterSpacing = 1f;
         TempoCanvasFactory.Place(label.rectTransform, d + 6f, -2f, bw, d * 0.5f - bh * 0.4f);
@@ -117,6 +117,9 @@ public sealed class HeartHealthView : MonoBehaviour
     /// </summary>
     private void BuildArt(RectTransform rt, float d, float bw, float bh)
     {
+        // UI-03E: parlak zemin ve savas isiklarinda yazi ile kanali ayiran yumusak koyu zemin
+        Image shade = TempoCanvasFactory.Image(rt, "Shade", TempoUITheme.SoftGlow, TempoUITheme.WithAlpha(TempoUITheme.Hex(0x050308), 0.72f));
+        TempoCanvasFactory.Place(shade.rectTransform, d * 0.3f, -18f, bw + d * 0.7f + 40f, d + 30f);
         // Bar govdesi: yuvanin yarisindan baslar
         barRt = TempoCanvasFactory.Rect("Bar", rt);
         float barX = d * 0.5f, barW = bw + d * 0.5f;
@@ -143,7 +146,7 @@ public sealed class HeartHealthView : MonoBehaviour
         TempoCanvasFactory.Anchor(cap.rectTransform, new Vector2(1f, 0.5f), new Vector2(cs * 0.35f, 0f), new Vector2(cs, cs));
         cap.preserveAspect = true;
 
-        label = TempoCanvasFactory.Text(rt, "", TempoUITheme.FontRole.Title, Mathf.Round(bh * 0.95f + 4f), TempoUITheme.Ivory, TextAlignmentOptions.BottomLeft, "Label");
+        label = TempoCanvasFactory.Text(rt, "", TempoUITheme.FontRole.Title, Mathf.Round(bh * 0.4f + 10f), TempoUITheme.Ivory, TextAlignmentOptions.BottomLeft, "Label");
         label.fontStyle = FontStyles.Normal;
         label.characterSpacing = 1f;
         TempoCanvasFactory.Place(label.rectTransform, d + 6f, -2f, bw, d * 0.5f - bh * 0.4f);

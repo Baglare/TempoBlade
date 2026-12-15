@@ -12,11 +12,11 @@ using Object = UnityEngine.Object;
 /// </summary>
 public static partial class AstralGameplayPlaytest
 {
-    private const string UiShots = "Docs/AssetStudio/onizleme/unity/ui03cr2"; // UI-03C-R2: ayni senaryo + gercek Uyandir ve Yemin islemi
+    private const string UiShots = "Docs/AssetStudio/onizleme/unity/ui03e"; // UI-03E: ayni senaryo + P26–P32 (UI03E.cs)
 
     private static IEnumerator UI03BScenario()
     {
-        report["schema"] = "tb.ui03cr2/1";
+        report["schema"] = "tb.ui03e/1";
         yield return Until(() => Player() != null && SaveManager.Instance != null, 60);
         SceneManager.LoadScene("Hub");
         yield return Until(() => HubManager.Instance != null && SceneManager.GetActiveScene().name == "Hub", 30);
@@ -29,6 +29,8 @@ public static partial class AstralGameplayPlaytest
         Check("ui:profil", UIAcceptanceKit.Seed(out string seed), seed);
         report["profil"] = seed;
         yield return Seconds(0.5);
+
+        ArtMapping();
 
         // Duraklatma, Ayarlar, Kontroller
         PauseManager.Instance.PauseGame();
@@ -72,13 +74,14 @@ public static partial class AstralGameplayPlaytest
             yield return UiPanel(seals, "05b_perk_agaci_buyuk");
         }
         yield return PerkInteractions(tree);
+        yield return SixTrees(seals);
         yield return Esc();
         yield return Esc();
         yield return Seconds(0.3);
 
         // Dukkan, Demirci, Envanter (3B onizleme ilk karelerde kadrajlanir: kisa bekleme)
         string[] shop = { "06_dukkan_malzeme", "07_dukkan_silah" };
-        for (int t = 0; t < 2; t++) { var s = UIAcceptanceKit.OpenShop(t); yield return Seconds(0.6); yield return UiPanel(s, shop[t]); }
+        for (int t = 0; t < 2; t++) { var s = UIAcceptanceKit.OpenShop(t); yield return Seconds(0.6); yield return UiPanel(s, shop[t]); yield return t == 0 ? MerchantAlive(s) : ShopPurchases(s); }
         string[] smith = { "08_demirci_dov", "09_demirci_uyandir", "10_demirci_yemin" };
         for (int t = 0; t < 3; t++)
         {
@@ -110,12 +113,13 @@ public static partial class AstralGameplayPlaytest
                     (s != null && s.Ghost != null ? s.Ghost.weaponName : "aday yok") + " / elde " + (Player().currentWeapon != null ? Player().currentWeapon.weaponName : "-"));
             }
             yield return UiPanel(s, inv[t]);
+            if (t == 0) yield return EquipAndBack(s, before);
         }
-        // UI-03C dusuk butce: kese 40 altina iner (yalniz test oturumu); terazi egilir, islem dugmeleri kapanir.
+        // UI-03C dusuk butce: kese 5 altina iner (yalniz test oturumu; raftaki 250 altinlik silah artik gercekten satin alindi); terazi egilir, islem dugmeleri kapanir.
         UIAcceptanceKit.CloseAll();
         yield return Seconds(0.2);
         int purse = ProgressionResourceWalletService.GetPersistentAmount(ProgressionResourceType.Gold);
-        Check("ui:dusukButce", DevProgress.AddPersistent(ProgressionResourceType.Gold, 40 - purse, out string low), low);
+        Check("ui:dusukButce", DevProgress.AddPersistent(ProgressionResourceType.Gold, 5 - purse, out string low), low);
         var lowShop = UIAcceptanceKit.OpenShop(1);
         yield return Seconds(0.6);
         Check("ui:teraziEgik", lowShop != null && Mathf.Abs(lowShop.TiltTarget) > 0.5f, lowShop != null ? lowShop.TiltTarget.ToString("F1") : "yok");
@@ -127,6 +131,8 @@ public static partial class AstralGameplayPlaytest
         yield return Seconds(0.3);
         Check("ui:kaynaklarBirakildi", UIModelPreview.LiveResources == 0, "acik " + UIModelPreview.LiveResources + " (once " + liveBefore + ")");
 
+        // UI-03E: yetenek yuvasi yalniz Efsanevi ve ustunde acilir; eldeki silah (yalniz test oturumunda) yukseltilir.
+        Check("ui:yetenekAcildi", DevCharacterOps.SetRarity(Player().currentWeapon, WeaponRarity.Efsanevi, out string rarityWhy), rarityWhy);
         // Savas HUD'u: normal, P19 eski/yeni, boss
         Check("ui:kosuBasladi", DevProgress.StartRunFromHub(out string run), run);
         yield return Until(() => SceneManager.GetActiveScene().name == "Gameplay" && Player() != null && RoomManager.Instance != null && Living().Count > 0, 30);
@@ -138,7 +144,13 @@ public static partial class AstralGameplayPlaytest
         if (TempoManager.Instance != null) TempoManager.Instance.SetTempoImmediate(62f, true);
         yield return Seconds(3.0);
         Check("ui:p19Varsayilan", TempoMeterV2Layer.P19Notch); // UI-03C: yeni metal centik varsayilan
+        AbilitySlot("normal");
         yield return UiComposite("14_hud_normal");
+        bool used = DevCharacterOps.UseAbility(out string useWhy);
+        yield return Seconds(0.5);
+        Check("ui:yetenekBekleme", used, useWhy);
+        AbilitySlot("bekleme");
+        yield return UiComposite("14b_hud_yetenek_bekleme");
         // UI-03C-R P19 cifti: oyun durdurulur; iki kare ayni form, ayni Tempo, ayni kamera ve ayni dunya durumunda.
         PlayerCombat holder = Player();
         if (holder != null) GamePause.Hold(holder);
@@ -160,6 +172,11 @@ public static partial class AstralGameplayPlaytest
         if (TempoManager.Instance != null) TempoManager.Instance.SetTempoImmediate(78f, true);
         yield return Seconds(3.0);
         yield return CleanHud();
+        // Ikinci bir kit: boss HUD'unda ikon gercekten kit kimligiyle degisiyor mu.
+        WeaponSO second = AllWeapons().FirstOrDefault(w => w.weaponId == WeaponIds.Dikilitas);
+        Check("ui:ikinciKit", DevCharacterOps.SetRarity(second, WeaponRarity.Efsanevi, out _) & DevCharacterOps.EquipWeapon(second, out string equipWhy), equipWhy);
+        yield return Seconds(0.8);
+        AbilitySlot("boss");
         yield return UiComposite("17_hud_boss");
         DevCharacterOps.SetInvulnerable(false, out _);
         Check("ui:gercekKayitDokunulmadi", DevFingerprint.Of(SaveManager.RealSaveDirectory) == DevSession.FingerprintAtEntry);
@@ -218,11 +235,13 @@ public static partial class AstralGameplayPlaytest
         AtelierForge forge = s != null ? s.Forge : null;
         Check("ui:dovSahnesi", forge != null);
         if (forge == null) yield break;
-        Color idle = forge.ArcLight;
+        Color idle = forge.ArcLight, emberIdle = forge.EmberLight;
         s.Strike();
         bool executed = forge.SinceStrike < 0.5f;
         yield return Seconds(0.12);
         Color mid = forge.ArcLight;
+        float ember = LightDiff(emberIdle, forge.EmberLight);
+        Check("ui:tablaKoru", ember > 0.05f, "kor farki " + ember.ToString("F2"));
         float spark = forge.SparkAlpha;
         bool ok = forge.LastStrikeOk;
         string res = s.ResultMessage ?? string.Empty;

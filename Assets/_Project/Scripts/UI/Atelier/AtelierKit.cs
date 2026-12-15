@@ -635,7 +635,8 @@ public static class AtelierKit
             Image img = TempoCanvasFactory.Image(well.transform, "Icon", icon, Color.white);
             img.preserveAspect = true; img.raycastTarget = false;
             TempoCanvasFactory.Stretch(img.rectTransform, 5f);
-            if (icon.texture != null && icon.texture.name.StartsWith("UIThumb_")) UIAura.Behind(img, Color.Lerp(accent, Color.white, 0.35f)); // 3B model kucuk resmi
+            if (icon.texture != null && icon.texture.name.StartsWith("UIThumb_")) UIAura.Behind(img, Color.Lerp(accent, Color.white, 0.35f)); // yedek: 3B model kucuk resmi
+            WeaponIconArt.Glow(img, accent);
         }
         else
         {

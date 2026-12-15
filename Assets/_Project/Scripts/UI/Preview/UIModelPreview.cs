@@ -35,6 +35,8 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
     private RenderTexture rt;
     private Light rim;
     private Color rimColor = new Color(0.55f, 0.36f, 0.96f);
+    private const float RimIntensity = 4.5f;
+    private float rimStrength = 1f;
     private float yaw = 200f, idleAt, sway, swayAmp;
     private RawImage aura; // UI-03C-R2: siluet isigi (modelin arkasinda ayni doku)
     // Kahraman modelinin yerel ileri ekseni +x: 300 derecede yuz kameraya donuk, hafif sola (ucte-bir).
@@ -65,11 +67,12 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
         Rebuild();
     }
 
-    /// <summary>Arka kenar isigi (form rengi).</summary>
-    public void SetRim(Color c)
+    /// <summary>Kenar isigi ve arkadaki hale. strength 1 = ince silah silueti; kahraman gibi dolgun modelde dusuk tutulur.</summary>
+    public void SetRim(Color c, float strength = 1f)
     {
         rimColor = c;
-        if (rim != null) rim.color = c;
+        rimStrength = strength;
+        if (rim != null) { rim.color = c; rim.intensity = RimIntensity * strength; }
         if (aura == null && UIAura.Stage != null && transform.parent != null)
         {
             var go = new GameObject(name + "Aura", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
@@ -79,7 +82,7 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
             aura.raycastTarget = false;
             aura.material = UIAura.Stage;
         }
-        if (aura != null) aura.color = new Color(c.r, c.g, c.b, 0.62f);
+        if (aura != null) aura.color = new Color(c.r, c.g, c.b, 0.62f * strength);
         SyncAura();
     }
 
@@ -194,7 +197,7 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
         // Menzilli isiklar: anahtar (fildisi), dolgu (soguk) ve form rengi kenar isigi. Dunyaya ulasmazlar.
         AddLight("Key", new Vector3(-1.6f, 2.2f, 2.4f), new Color(1f, 0.95f, 0.88f), 3.2f);
         AddLight("Fill", new Vector3(1.8f, 0.8f, 1.6f), new Color(0.55f, 0.62f, 0.9f), 1.4f);
-        rim = AddLight("Rim", new Vector3(0.4f, 2.0f, -2.4f), rimColor, 4.5f);
+        rim = AddLight("Rim", new Vector3(0.4f, 2.0f, -2.4f), rimColor, RimIntensity * rimStrength);
 
         Image.texture = rt;
         Image.color = Color.white;
@@ -311,7 +314,8 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
     public static Sprite WeaponThumbnail(WeaponSO weapon, int size = 256)
     {
         if (weapon == null) return null;
-        if (weapon.icon != null) return weapon.icon;
+        Sprite art = WeaponIconArt.Of(weapon); // UI-03E P26; asagisi yalniz ikonu olmayan silahin yedegi
+        if (art != null) return art;
         string key = WeaponKeyResolver.KeyOf(weapon) ?? weapon.weaponName;
         if (thumbs.TryGetValue(key, out Sprite cached)) return cached;
         Sprite result = null;
