@@ -134,7 +134,8 @@ public class SkillTreeManager : MonoBehaviour
         }
 
         // Eski panelin tusu: arayuz fazi gelene kadar yalniz istek olayi (abone yoksa etkisiz).
-        if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame && !ModalUIManager.HasOpenModal)
+        if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame && !ModalUIManager.HasOpenModal
+            && !GameplayInputBlock.Blocked)
             RequestOpenPanel(CanEdit);
     }
 

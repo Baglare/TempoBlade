@@ -343,7 +343,7 @@ public static partial class AstralGameplayPlaytest
     }
 
     /// <summary>Oyun goruntusu + tum ekran-ustu tuvaller (HUD) tek karede: iki ayri cizim, CPU'da alfa bindirme.</summary>
-    private static IEnumerator UiComposite(string name, int w = 1600, int h = 900)
+    private static IEnumerator UiComposite(string name, int w = 1600, int h = 900, System.Action<Camera> measure = null)
     {
         Texture2D bg = AssetStudioCapture.CaptureTexture(IsoStage.ActiveCamera, w, h, 1);
         var canvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)
@@ -361,6 +361,7 @@ public static partial class AstralGameplayPlaytest
         if (world != null) world.targetTexture = sized;
         for (int i = 0; i < 4; i++) yield return null;
         Canvas.ForceUpdateCanvases();
+        measure?.Invoke(camera);
         Texture2D ui = AssetStudioCapture.CaptureTexture(camera, w, h, 0);
         if (world != null) world.targetTexture = worldTarget;
         Object.Destroy(sized);
@@ -369,6 +370,11 @@ public static partial class AstralGameplayPlaytest
         camera.targetTexture = null;
         Object.Destroy(camera.gameObject);
         Object.Destroy(target);
+        if (bg == null && ui != null) // ana menude dunya kamerasi yok: zemin bos, arayuz tam ekran
+        {
+            bg = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            bg.SetPixels32(new Color32[w * h]);
+        }
         bool ok = bg != null && ui != null;
         if (ok)
         {

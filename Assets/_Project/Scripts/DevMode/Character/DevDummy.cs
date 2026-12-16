@@ -101,6 +101,9 @@ public static class DevDummy
         {
             if (e == null) continue;
             for (int i = 0; i < 24 && e != null && e.IsAlive; i++) e.TakeSecondaryDamage(100000f, 0f, null);
+            // Dogdugu karede temizlenen kuklanin cani henuz kurulmamistir (Start): hasar islemez, listeden dusup sahnede
+            // beyaz kare olarak kalirdi (UI-07). Olum akisina girmeyen kukla dogrudan kaldirilir.
+            if (e != null && !e.IsDying) { e.gameObject.SetActive(false); Object.Destroy(e.gameObject); }
             n++;
         }
         spawned.Clear();

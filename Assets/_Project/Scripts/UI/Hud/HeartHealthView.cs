@@ -303,7 +303,8 @@ public sealed class HeartHealthView : MonoBehaviour
         beatPhase += HeartHealthRules.BeatRate(shown01) * dt;
         float beat = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(beatPhase * Mathf.PI * 2f)), 6f);
         if (!UITween.IsRunning(popHandle))
-            heartRt.localScale = Vector3.one * (1f + 0.06f * beat);
+            heartRt.localScale = Vector3.one * (UIFractureDirector.ReducedMotion ? 1f : 1f + 0.06f * beat);
+        if (UIFractureDirector.ReducedMotion) beat = 1f; // dusuk can uyarisi kalir, nabiz gibi yanip sonmez
         bool low = shown01 <= HeartHealthRules.LowHealth01 && shown01 > 0f;
         if (art)
         {

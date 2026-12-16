@@ -190,7 +190,7 @@ public class StoryPanelUI : MonoBehaviour
     private void BuildChoice(string title, string body, string labelA, string labelB)
     {
         bool demon = Presentation.iblis;
-        RectTransform art = HikayeKit.Cover(root.transform);
+        RectTransform art = HikayeKit.Cover(root.transform, "Art", true);
         HikayeKit.Full(art, "p44_paths");
         // Soldaki ebeveyn ani parcasidir: levhanin kirik siniriyla kirpilir, sahnede yoktur.
         HikayeKisi other = HikayeRules.DigerEbeveyn(demon);
@@ -225,7 +225,7 @@ public class StoryPanelUI : MonoBehaviour
 
     private void BuildMessage(string title, string body, string label)
     {
-        RectTransform art = HikayeKit.Cover(root.transform);
+        RectTransform art = HikayeKit.Cover(root.transform, "Art", true);
         bool demon = Presentation.iblis, reflect = Presentation.sahne == HikayeSahnesi.Yansima;
         string plate = HikayeRules.SonLevhasi(demon, Presentation.oldurdu);
         float cx = !reflect && plate == "p46_kimsenin_silahi" ? 1070f : 960f;

@@ -11,7 +11,7 @@ public static partial class AstralGameplayPlaytest
 {
     // IMGUI, kamera RenderTexture'inda yok. Yalniz izole kopyada Game View son karesini al.
     private static bool UI06Capture => !Application.isBatchMode &&
-        System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-tbUI06") >= 0;
+        (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-tbUI06") >= 0 || UI07Run);
 
     public static void StartUI06()
     {
@@ -28,16 +28,7 @@ public static partial class AstralGameplayPlaytest
     {
         report["schema"] = MouseCheck ? "tb.ui06.mouse/1" : "tb.ui06/1";
         Application.runInBackground = true;
-        var view = EditorWindow.GetWindow(typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView"));
-        view.maximized = true;
-        view.Focus();
-        // Yerlesik Full HD secenegi varsa onu kullan. Proje ayarlari veya ozel boyut olusturulmaz.
-        var sizes = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameViewSizes");
-        var instance = sizes?.BaseType.GetProperty("instance")?.GetValue(null);
-        var group = sizes?.GetProperty("currentGroup")?.GetValue(instance);
-        var names = group?.GetType().GetMethod("GetDisplayTexts")?.Invoke(group, null) as string[];
-        int hd = names == null ? -1 : System.Array.FindIndex(names, n => n.Contains("1920x1080"));
-        if (hd >= 0) view.GetType().GetProperty("selectedSizeIndex", Hidden | System.Reflection.BindingFlags.Public)?.SetValue(view, hd);
+        yield return UI06GameView();
 
         yield return Until(() => DevModeRoot.Instance != null && (MouseCheck || SaveManager.Instance != null), 20);
         var root = DevModeRoot.Instance;
@@ -130,6 +121,22 @@ public static partial class AstralGameplayPlaytest
         Check("ui06:kayit", SaveManager.Instance.IsSandboxed && SaveSandbox.Active);
         Check("ui06:parmakIzi", DevSession.VerifyRealUntouched(out string detail), detail);
         Check("senaryoBitti", true);
+    }
+
+    /// <summary>Game View one alinir ve yerlesik Full HD boyutu secilir.</summary>
+    private static IEnumerator UI06GameView()
+    {
+        var view = EditorWindow.GetWindow(typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView"));
+        view.maximized = true;
+        view.Focus();
+        // Yerlesik Full HD secenegi varsa onu kullan. Proje ayarlari veya ozel boyut olusturulmaz.
+        var sizes = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameViewSizes");
+        var instance = sizes?.BaseType.GetProperty("instance")?.GetValue(null);
+        var group = sizes?.GetProperty("currentGroup")?.GetValue(instance);
+        var names = group?.GetType().GetMethod("GetDisplayTexts")?.Invoke(group, null) as string[];
+        int hd = names == null ? -1 : System.Array.FindIndex(names, n => n.Contains("1920x1080"));
+        if (hd >= 0) view.GetType().GetProperty("selectedSizeIndex", Hidden | System.Reflection.BindingFlags.Public)?.SetValue(view, hd);
+        yield return null;
     }
 
     private static IEnumerator UI06Mouse(DevModeRoot root)

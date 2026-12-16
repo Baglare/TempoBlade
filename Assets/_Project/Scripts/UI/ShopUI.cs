@@ -539,6 +539,7 @@ public class ShopUI : MonoBehaviour
         var vitrin = TempoCanvasFactory.Rect("Vitrin", shell.Scene);
         vitrin.anchorMin = new Vector2(0f, 0.41f); vitrin.anchorMax = Vector2.one;
         vitrin.offsetMin = Vector2.zero; vitrin.offsetMax = new Vector2(-10f, 0f);
+        OranUyumu.HeightCap(vitrin, 556f); // UI-07: uzun oranda tuccar ve mal tezgahtan kopmaz
         AtelierKit.Atmosphere(shell, "shop");
         if (shell.Wash != null) shell.Wash.color = TempoUITheme.WithAlpha(TempoUITheme.Hex(0x8A5A1E), 0.30f);
         UIGradients.Layer(vitrin, "Beam", UIGradients.Beam, new Vector2(0.06f, 0.02f), new Vector2(0.94f, 1.02f), TempoUITheme.WithAlpha(TempoUITheme.Hex(0xE8B64C), 0.26f));

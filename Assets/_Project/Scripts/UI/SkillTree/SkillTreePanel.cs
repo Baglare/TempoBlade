@@ -62,6 +62,7 @@ public class SkillTreePanel : MonoBehaviour
     private float zoom = 1f;
     private Vector2 pan;
     private int pendingFit;
+    private Vector2 fitted; // UI-07: pencere boyutu degisince muhur yeniden sigdirilir
     private string status = string.Empty;
     private float statusUntil;
     private SkillTreeManager subscribed;
@@ -342,6 +343,7 @@ public class SkillTreePanel : MonoBehaviour
         if (!isOpen) return;
 
         if (dirty) SafeRefresh();
+        if (pendingFit == 0 && page == Page.Seal && viewport != null && (viewport.rect.size - fitted).sqrMagnitude > 4f) pendingFit = 2;
         if (pendingFit > 0 && --pendingFit == 0) FitToScreen();
 
         if (page == Page.Seal && View != null && !compareOpen)
@@ -989,7 +991,10 @@ public class SkillTreePanel : MonoBehaviour
         if (viewport == null) return;
         Rect r = viewport.rect;
         if (r.width < 10f || r.height < 10f) { pendingFit = 2; return; }
-        float z = Mathf.Min(r.width, r.height) / (SealLayout.Extent * SealView.R * 2f + 44f); // UI-03C-R2: muhur ekran yuksekligini kullanir
+        fitted = r.size;
+        float box = SealLayout.Extent * SealView.R * 2f + 72f; // alttaki evre yazisi (merkez -20, yari boy 11) icin yer
+        // UI-03C-R2: muhur ekran yuksekligini kullanir. UI-07: yandaki dugum adlari dar oranda kesilmesin diye genislikte pay var.
+        float z = Mathf.Min(r.width / (box + 130f), r.height / box);
         zoom = Mathf.Clamp(z, MinZoom, MaxZoom);
         pan = Vector2.zero;
         content.localScale = new Vector3(zoom, zoom, 1f);
@@ -1542,13 +1547,14 @@ public class SkillTreePanel : MonoBehaviour
     {
         RectTransform page = PageRect("Selector");
         selectorPage = page.gameObject;
+        RectTransform cards = OranUyumu.WidthFit(page, "Cards", 1866f); // UI-07: 16:10 ve 5:4'te kenar kartlari kesilmez
         for (int i = 0; i < 6; i++)
         {
             int captured = i;
             string tree = SkillTreeIds.AllTrees[i];
             Color c = PerkGlyphFactory.TreeColor(tree);
             Medallion md = new Medallion();
-            RectTransform card = NewRect("Medallion_" + tree, page);
+            RectTransform card = NewRect("Medallion_" + tree, cards);
             card.anchorMin = card.anchorMax = new Vector2(0.5f, 0.5f);
             card.pivot = new Vector2(0.5f, 0.5f);
             // UI-03C-R: kartlar ve muhurler buyudu, grup yukari kaydi (ustteki bos sarmasik bandi daraldi).
@@ -1727,7 +1733,7 @@ public class SkillTreePanel : MonoBehaviour
         viewport.anchorMin = Vector2.zero; viewport.anchorMax = Vector2.one;
         // UI-03C-R: muhur ekranin baskin unsuru; sol panel ve kart daraldi, alt seritler tek satira indi.
         // UI-03C-R2: gorunum alani baslik bandinin altina da uzanir (ortasi bos): muhur belirgin buyudu.
-        viewport.offsetMin = new Vector2(LeftW + 24f, 34f); viewport.offsetMax = new Vector2(-(CardW + 30f), 62f);
+        viewport.offsetMin = new Vector2(LeftW + 24f, 62f); viewport.offsetMax = new Vector2(-(CardW + 30f), 62f);
         var vimg = viewport.gameObject.AddComponent<Image>();
         vimg.color = new Color(0f, 0f, 0f, 0.001f);
         viewport.gameObject.AddComponent<RectMask2D>();
@@ -1774,6 +1780,7 @@ public class SkillTreePanel : MonoBehaviour
 
         RectTransform left = NewRect("Left", plate);
         left.anchorMin = Vector2.zero; left.anchorMax = Vector2.one;
+        left.pivot = new Vector2(0f, 1f);
         left.offsetMin = new Vector2(24f, 16f); left.offsetMax = new Vector2(-24f, -22f);
 
         float y = 0f;
@@ -1827,6 +1834,8 @@ public class SkillTreePanel : MonoBehaviour
         Legend(left, PerkGlyphFactory.Badge.Star, "Favori", 1, ref ly);
         Legend(left, PerkGlyphFactory.Badge.Pin, "Planda", 0, ref ly);
         NewMarkLegend(left, 1, ref ly);
+        OranBoy fit = left.gameObject.AddComponent<OranBoy>();
+        fit.need = -ly; fit.padding = 38f;
     }
 
     /// <summary>UI-03C-R2: diger ekranlarla ayni obsidyen plaka (bronz kenar, altin ic hat, kose susleri).</summary>

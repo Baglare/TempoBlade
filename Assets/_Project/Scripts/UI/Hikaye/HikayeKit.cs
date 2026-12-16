@@ -24,13 +24,15 @@ public static class HikayeKit
 
     // ---------------------------------------------------------------- sahne
 
-    /// <summary>Sanat karesi: 1920x1080 orani korunur, her en-boyda ekrani kaplar.</summary>
-    public static RectTransform Cover(Transform parent, string name = "Art")
+    /// <summary>Sanat karesi: 1920x1080 orani korunur, her en-boyda ekrani kaplar. top: genis oranda tasan pay alttan kirpilir (yuz basligin altinda kalir).</summary>
+    public static RectTransform Cover(Transform parent, string name = "Art", bool top = false)
     {
         RectTransform rt = TempoCanvasFactory.Rect(name, parent);
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = new Vector2(UITokens.RefWidth, UITokens.RefHeight);
-        rt.gameObject.AddComponent<HikayeCover>().Fit();
+        HikayeCover cover = rt.gameObject.AddComponent<HikayeCover>();
+        cover.top = top;
+        cover.Refit();
         return rt;
     }
 
@@ -129,6 +131,7 @@ public static class HikayeKit
     {
         // Turkce buyuk harf Ingilizce adlari bozmasin ("KİNG").
         text = (text ?? "").Replace("Demon King", "DEMON KING").Replace("Heroine", "HEROINE");
+        stage = OranUyumu.TopGroup(stage, "BaslikGrubu"); // UI-07: dar oranda baslik yuze degil ekranin ust kenarina oturur
         TextMeshProUGUI t = KosuKit.Title(stage, text, cx - 620f, 22f, 1240f, 60f, TempoUITheme.Ivory, TextAlignmentOptions.Center);
         t.gameObject.name = "Baslik";
         t.characterSpacing = 2f;
@@ -244,6 +247,7 @@ public sealed class HikayeButon : MonoBehaviour, IPointerEnterHandler, IPointerE
 [DisallowMultipleComponent]
 public sealed class HikayeCover : MonoBehaviour
 {
+    public bool top;
     private Vector2 last;
 
     public void Fit()
@@ -252,8 +256,12 @@ public sealed class HikayeCover : MonoBehaviour
         Vector2 s = p.rect.size;
         if (s.x < 1f || s.y < 1f || s == last) return;
         last = s;
-        transform.localScale = Vector3.one * Mathf.Max(s.x / UITokens.RefWidth, s.y / UITokens.RefHeight);
+        float k = Mathf.Max(s.x / UITokens.RefWidth, s.y / UITokens.RefHeight);
+        transform.localScale = Vector3.one * k;
+        if (top) ((RectTransform)transform).anchoredPosition = new Vector2(0f, -Mathf.Max(0f, UITokens.RefHeight * k - s.y) * 0.5f);
     }
+
+    public void Refit() { last = Vector2.zero; Fit(); }
 
     private void OnEnable() => Fit();
     private void LateUpdate() => Fit();

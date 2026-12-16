@@ -271,3 +271,42 @@ public static class DoorCardRules
 
     private static float Clamp(float v, float min, float max) => v < min || max < min ? min : v > max ? max : v;
 }
+
+/// <summary>
+/// Uzak kapi yazisinin yeri (UI-07): kapinin ustundeki istenen yerden, HUD'a ve onceki yazilara degmeyen en yakin yere kayar.
+/// Adaylar engellerin kenarlaridir. Onceki kayma hafifce kayirilir ki yazi kucuk kamera hareketinde yer degistirmesin.
+/// Bos yer yoksa false doner: yazi cizilmez (kapiya yaklasinca tam kart yine gelir).
+/// </summary>
+public static class DoorLabelRules
+{
+    private const float Gap = 8f, Margin = 24f;
+
+    public static bool Place(UiBox want, float fullW, float fullH, IReadOnlyList<UiBox> block, float lastDx, float lastDy, out float dx, out float dy)
+    {
+        dx = dy = 0f;
+        float best = float.MaxValue;
+        for (int i = -1; i < block.Count * 2; i++)
+        {
+            float x = want.x;
+            if (i >= 0) { UiBox b = block[i / 2]; if (b.Empty) continue; x = i % 2 == 0 ? b.Right + Gap : b.x - Gap - want.w; }
+            for (int j = -1; j < block.Count * 2; j++)
+            {
+                float y = want.y;
+                if (j >= 0) { UiBox b = block[j / 2]; if (b.Empty) continue; y = j % 2 == 0 ? b.Top + Gap : b.y - Gap - want.h; }
+                var at = new UiBox(x, y, want.w, want.h);
+                bool moved = i >= 0 || j >= 0;
+                if (moved && (x < Margin || y < Margin || at.Right > fullW - Margin || at.Top > fullH - Margin)) continue;
+                bool free = true;
+                for (int k = 0; free && k < block.Count; k++) free = at.Overlap(block[k]) <= 0f;
+                if (!free) continue;
+                float mx = x - want.x, my = y - want.y, lx = mx - lastDx, ly = my - lastDy;
+                float cost = (float)(Math.Sqrt(mx * mx + my * my) + 0.35 * Math.Sqrt(lx * lx + ly * ly));
+                if (cost >= best) continue;
+                best = cost;
+                dx = mx;
+                dy = my;
+            }
+        }
+        return best < float.MaxValue;
+    }
+}

@@ -112,6 +112,8 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
     {
         if (stageRoot != null)
         {
+            RenderPipelineManager.beginCameraRendering -= ClearFog;
+            RenderPipelineManager.endCameraRendering -= RestoreFog;
             if (Application.isPlaying) Destroy(stageRoot); else DestroyImmediate(stageRoot);
             stageRoot = null;
             LiveResources--;
@@ -161,6 +163,8 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
         stageRoot.hideFlags = HideFlags.DontSave;
         stageRoot.transform.position = stageOrigin;
         LiveResources++;
+        RenderPipelineManager.beginCameraRendering += ClearFog;
+        RenderPipelineManager.endCameraRendering += RestoreFog;
 
         var pv = new GameObject("Pivot");
         pv.transform.SetParent(stageRoot.transform, false);
@@ -201,6 +205,27 @@ public sealed class UIModelPreview : MonoBehaviour, IDragHandler, IBeginDragHand
 
         Image.texture = rt;
         Image.color = Color.white;
+    }
+
+    // UI-07: onizleme sahnesi dunyadan 20 km asagida durur; Astral malzemelerin dunya sisi orada tam doyar ve Edge tek renk
+    // siluete donerdi. Sis yalniz bu kamera cizerken kapatilir, hemen ardindan geri verilir.
+    private static readonly int FogColorId = Shader.PropertyToID("_AstralFogColor"), UnderColorId = Shader.PropertyToID("_AstralUnderColor");
+    private Vector4 savedFog, savedUnder;
+
+    private void ClearFog(ScriptableRenderContext context, Camera c)
+    {
+        if (cam == null || c != cam) return;
+        savedFog = Shader.GetGlobalVector(FogColorId);
+        savedUnder = Shader.GetGlobalVector(UnderColorId);
+        Shader.SetGlobalVector(FogColorId, Vector4.zero);
+        Shader.SetGlobalVector(UnderColorId, Vector4.zero);
+    }
+
+    private void RestoreFog(ScriptableRenderContext context, Camera c)
+    {
+        if (cam == null || c != cam) return;
+        Shader.SetGlobalVector(FogColorId, savedFog);
+        Shader.SetGlobalVector(UnderColorId, savedUnder);
     }
 
     private Light AddLight(string name, Vector3 local, Color color, float intensity)

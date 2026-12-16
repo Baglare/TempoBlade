@@ -307,6 +307,29 @@ public static class Program
         for (int i = -6; i <= 6; i++) steady &= DoorCardRules.Place(560f, 250f, 1920f, 1080f, new UiBox(820f + i * 5f, 500f, 280f, 580f), man, none, noW, spot, out _, out _) == spot;
         Check("kapi karti: kucuk kamera hareketinde yan degistirmez", steady);
 
+        // UI-07: uzak kapi yazisi HUD'a, yoldas kartina ve obur yazilara degmez (dort oranin tuval boyu)
+        bool labelOk = true, labelShown = true;
+        foreach (var full in new[] { (1920f, 1080f), (2217f, 935f), (1821f, 1138f), (1610f, 1288f) })
+            for (int lx = 24; lx <= (int)full.Item1 - 324; lx += 60)
+                for (int ly = 24; ly <= (int)full.Item2 - 96; ly += 48)
+                {
+                    var hud = new System.Collections.Generic.List<UiBox> { new UiBox(0f, full.Item2 - 230f, 440f, 230f),
+                        new UiBox(440f * full.Item1 / 1920f, 0f, 1310f * full.Item1 / 1920f, 190f), new UiBox(24f, full.Item2 * 0.5f + 4f, 560f, 112f) };
+                    for (int n = 0; n < 3; n++)
+                    {
+                        var want = new UiBox(lx + n * 20f > full.Item1 - 324f ? full.Item1 - 324f : lx + n * 20f, ly, 300f, 72f);
+                        bool put = DoorLabelRules.Place(want, full.Item1, full.Item2, hud, 0f, 0f, out float mx, out float my);
+                        labelShown &= put;
+                        var at = new UiBox(want.x + mx, want.y + my, 300f, 72f);
+                        foreach (UiBox h in hud) labelOk &= at.Overlap(h) == 0f;
+                        labelOk &= at.x >= 0f && at.y >= 0f && at.Right <= full.Item1 && at.Top <= full.Item2;
+                        hud.Add(at);
+                    }
+                }
+        Check("kapi yazisi: dort oranda HUD'a ve birbirine degmez", labelOk);
+        Check("kapi yazisi: yer varken gizlenmez", labelShown);
+        Check("kapi yazisi: engel yoksa yerinde kalir", DoorLabelRules.Place(new UiBox(900f, 600f, 200f, 72f), 1920f, 1080f, none, 0f, 0f, out float zx, out float zy) && zx == 0f && zy == 0f);
+
         // UI-05: aile, sonlar, tek seferlik karar, egitim elmasi, Olcu karti
         Check("hikaye: romantik secim once gelir", HikayeRules.Aile(true, true, true) == DiyalogAilesi.Romantik && HikayeRules.Aile(true, false, false) == DiyalogAilesi.Gundelik
             && HikayeRules.Aile(false, true, false) == DiyalogAilesi.Altin && HikayeRules.Aile(false, false, false) == DiyalogAilesi.Gumus);

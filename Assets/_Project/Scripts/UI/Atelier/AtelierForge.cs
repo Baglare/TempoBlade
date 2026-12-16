@@ -259,8 +259,10 @@ public class AtelierForge : MonoBehaviour
 
     private void Update()
     {
-        float t = Time.unscaledTime;
-        float since = t - strikeT;
+        float since = Time.unscaledTime - strikeT;
+        // Azaltilmis hareket: salinim, donus ve titreme durur; darbenin sonuc isigi (bilgi) kalir.
+        bool still = UIFractureDirector.ReducedMotion;
+        float t = still ? 0f : Time.unscaledTime;
         float hit = since < 0.9f ? 1f - since / 0.9f : 0f;   // sonuc isigi sonumu
         float burst = since < 0.25f ? since / 0.25f : hit;
         open = Mathf.MoveTowards(open, openTarget + (strikeAwaken && strikeOk ? hit * 0.8f : 0f), Time.unscaledDeltaTime * 3f);
@@ -282,7 +284,7 @@ public class AtelierForge : MonoBehaviour
             arcs[i].anchoredPosition = arcHome[i] + dir * 20f * open; // Astra rig: Uyandir acilmasi 20 kaynak px
             Color c = lightColor;
             if (hit > 0f) c = Color.Lerp(c, strikeOk ? gold : fail, hit);
-            float flicker = !strikeOk && hit > 0f ? (Mathf.Sin(t * 40f) > 0f ? 1f : 0.4f) : 1f;
+            float flicker = !still && !strikeOk && hit > 0f ? (Mathf.Sin(t * 40f) > 0f ? 1f : 0.4f) : 1f;
             lights[i].color = TempoUITheme.WithAlpha(c, Mathf.Clamp01((idle + hit * 0.45f) * flicker));
         }
         if (tab == 0)
@@ -294,12 +296,12 @@ public class AtelierForge : MonoBehaviour
             ember.color = hit > 0f
                 ? TempoUITheme.WithAlpha(Color.Lerp(TempoUITheme.Hex(0xFF7A2A), strikeOk ? TempoUITheme.Hex(0xFFD27A) : fail, hit), strikeOk ? Mathf.Lerp(heat, 1f, hit) : heat * (1f - 0.4f * hit))
                 : Hue(0xFF7A2A, heat);
-            float sink = hit > 0f ? -5f * hit * Mathf.Abs(Mathf.Cos(since * 14f)) : 0f;
+            float sink = hit > 0f && !still ? -5f * hit * Mathf.Abs(Mathf.Cos(since * 14f)) : 0f;
             plate.rectTransform.anchoredPosition = ember.rectTransform.anchoredPosition = new Vector2(0f, -301f + sink);
             anvilLight.color = TempoUITheme.WithAlpha(strikeOk || hit <= 0f ? TempoUITheme.Hex(0xFF9A3C) : fail, 0.45f + hit * 0.4f);
             bool spark = !strikeAwaken && since < 0.9f;
             sparks.color = TempoUITheme.WithAlpha(strikeOk ? TempoUITheme.Hex(0xFFB347) : fail, spark ? (strikeOk ? burst : burst * 0.45f) : 0f);
-            float sc = spark ? 0.85f + 0.3f * (1f - hit) : 1f;
+            float sc = spark && !still ? 0.85f + 0.3f * (1f - hit) : 1f;
             sparks.rectTransform.localScale = new Vector3(sc, sc, 1f);
         }
         else if (tab == 1)
@@ -321,7 +323,7 @@ public class AtelierForge : MonoBehaviour
             {
                 float k = i == swornIndex ? hit : 0f;
                 float shake = !strikeOk && k > 0f ? Mathf.Sin(t * 46f) * 8f * k : 0f;
-                float size = 1f + (strikeOk ? 0.22f * k : 0f);
+                float size = 1f + (strikeOk && !still ? 0.22f * k : 0f);
                 oathSockets[i].rectTransform.localScale = oathIcons[i].rectTransform.localScale = new Vector3(size, size, 1f);
                 oathSockets[i].rectTransform.localEulerAngles = oathIcons[i].rectTransform.localEulerAngles = new Vector3(0f, 0f, shake);
             }

@@ -85,7 +85,8 @@ public class BuildStampOverlay : MonoBehaviour
         nextCheck = Time.unscaledTime + 0.25f;
 
         bool inMenu = SceneManager.GetActiveScene().name == MainMenuScene;
-        bool paused = Time.timeScale <= 0.0001f;
+        // UI-07: zamani durduran her pencerede degil, yalniz duraklatma menusunde (Perk Agaci ipucunun ustune biniyordu).
+        bool paused = PauseManager.Instance != null && PauseManager.Instance.IsMenuOpen;
         bool show = inMenu || paused;
         if (canvas.enabled != show) canvas.enabled = show;
     }

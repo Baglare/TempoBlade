@@ -152,9 +152,9 @@ public class FormChoiceUI : MonoBehaviour
         HikayeKit.Shade(ground, 0.55f, 0.80f);
 
         RectTransform stage = KosuKit.Stage(ground);
-        HikayeKit.Baslik(stage, "KİM OLACAKSIN?");
-        HikayeKit.Anlati(stage, "Şeytan yere serildi. Herkes sana bakıyor.", 560f, 142f, 800f, 44f, 27f);
-        KosuKit.Text(stage, "Bu seçim kalıcıdır.", 560f, 190f, 800f, 36f, 25f, HikayeKit.Altin, TextAlignmentOptions.Center);
+        Transform head = HikayeKit.Baslik(stage, "KİM OLACAKSIN?").transform.parent;
+        HikayeKit.Anlati(head, "Şeytan yere serildi. Herkes sana bakıyor.", 560f, 142f, 800f, 44f, 27f);
+        KosuKit.Text(head, "Bu seçim kalıcıdır.", 560f, 190f, 800f, 36f, 25f, HikayeKit.Altin, TextAlignmentOptions.Center);
 
         KosuKit.Pic(stage, KosuKit.Art("p24_stat_rim"), 791f, 303f, 338f, 338f);
         KosuKit.Pic(stage, KosuKit.Art("ui_p3_heart_human_large"), 778f, 346f, 211f, 235f);

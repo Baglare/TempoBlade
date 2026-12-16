@@ -408,6 +408,7 @@ public class StatsPanel : MonoBehaviour
         t.richText = true;
         t.textWrappingMode = TextWrappingModes.NoWrap;
         t.overflowMode = TextOverflowModes.Ellipsis;
+        t.enableAutoSizing = true; t.fontSizeMin = 11f; t.fontSizeMax = size; // UI-07: 5:4'te seviye ve uzmanlik tam okunur
         var r = t.rectTransform;
         r.anchorMin = new Vector2(0f, 1f); r.anchorMax = new Vector2(1f, 1f); r.pivot = new Vector2(0f, 1f);
         r.offsetMin = new Vector2(x, -y - size * 1.4f); r.offsetMax = new Vector2(-14f, -y);
@@ -805,6 +806,7 @@ public class StatsPanel : MonoBehaviour
         ghostSub.alignment = TextAlignmentOptions.Center;
         identityBox = WeaponIdentityBox.Create(shell.Aside);
         equipCta = AtelierKit.Box(shell.Aside, null, out _);
+        OranSutun.Create(shell.Aside, identityBox.Chart.GetComponent<LayoutElement>(), 216f); // UI-07: 21:9'da Kusan ekranda kalir
         diffText = AtelierKit.Text(equipCta, string.Empty, 14f, AtelierKit.Dim);
         equipButton = AtelierKit.Act(equipCta, "Aday seç", EquipGhost, out equipText);
         detailBox = AtelierKit.Box(shell.Aside, null, out _);

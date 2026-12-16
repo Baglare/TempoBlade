@@ -52,6 +52,10 @@ public sealed class BossHealthBar : MonoBehaviour
         group.blocksRaycasts = false;
         group.interactable = false;
 
+        // Parlak arenada (Heroine) ad okunsun: can gostergesindeki yumusak koyu zeminin aynisi (UI-07).
+        var shade = TempoCanvasFactory.Image(rt, "Shade", TempoUITheme.SoftGlow, TempoUITheme.WithAlpha(TempoUITheme.Hex(0x050308), 0.72f));
+        TempoCanvasFactory.Place(shade.rectTransform, 200f, -34f, BarWidth - 320f, 104f);
+
         nameText = TempoCanvasFactory.Text(rt, "", TempoUITheme.FontRole.Title, 30f, TempoUITheme.Ivory, TextAlignmentOptions.Center, "Name");
         nameText.fontStyle = FontStyles.Normal;
         TempoCanvasFactory.Place(nameText.rectTransform, 40f, 0f, BarWidth, 38f);

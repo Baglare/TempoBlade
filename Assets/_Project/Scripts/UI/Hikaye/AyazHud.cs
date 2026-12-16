@@ -77,7 +77,7 @@ public sealed class AyazHud : MonoBehaviour
         else if (!placed || Time.unscaledTime - since > 0.25f) { isLow = want; since = Time.unscaledTime; }
         float y = -(isLow ? LowY : TopY);
         Vector2 at = strip.anchoredPosition;
-        at.y = placed ? Mathf.MoveTowards(at.y, y, 2600f * Time.unscaledDeltaTime) : y;
+        at.y = placed && !UIFractureDirector.ReducedMotion ? Mathf.MoveTowards(at.y, y, 2600f * Time.unscaledDeltaTime) : y;
         strip.anchoredPosition = at;
         placed = true;
     }

@@ -115,6 +115,8 @@ public class SealBoonView : MonoBehaviour
         public Image crest;
         public TextMeshProUGUI head, sub;
         public string shown;
+        public Vector2 shift;   // HUD'dan kacis kaymasi (DoorLabelRules)
+        public bool noRoom;
     }
 
     private Canvas canvas;
@@ -222,23 +224,49 @@ public class SealBoonView : MonoBehaviour
             if (nearCard != null) nearCard.gameObject.SetActive(false);
             nearSpot = -1;
         }
-        else PlaceNear(near, p);
+        SettleLabels();
+        if (near != null) PlaceNear(near, p);
         ClearLabels();
+    }
+
+    /// <summary>Savas HUD'unun tuval kutulari: Can ve Tempo kilici, Nabiz ve Olcu. Kabul denetimi de bunu okur.</summary>
+    public static UiBox HeartHud(Vector2 full) => new UiBox(0f, full.y - 230f, 440f, 230f);
+    public static UiBox RhythmHud(Vector2 full) => new UiBox(440f * full.x / 1920f, 0f, 1310f * full.x / 1920f, 190f);
+
+    private static readonly List<UiBox> taken = new List<UiBox>();
+
+    /// <summary>Uzak yazilar HUD'un, yoldas kartinin ve birbirinin ustune binmez; yer yoksa cizilmez (UI-07).</summary>
+    private void SettleLabels()
+    {
+        Vector2 full = ((RectTransform)canvas.transform).rect.size;
+        taken.Clear();
+        taken.Add(HeartHud(full));
+        taken.Add(RhythmHud(full));
+        if (CompanionField.CardVisible) taken.Add(new UiBox(24f, full.y * 0.5f + 4f, 560f, 112f));
+        foreach (Label l in labels.Values)
+        {
+            if (!l.rt.gameObject.activeSelf) continue;
+            l.noRoom = !DoorLabelRules.Place(LabelBox(l), full.x, full.y, taken, l.shift.x, l.shift.y, out float dx, out float dy);
+            if (l.noRoom) continue;
+            l.shift = new Vector2(dx, dy);
+            l.rt.anchoredPosition += l.shift;
+            taken.Add(LabelBox(l));
+        }
     }
 
     /// <summary>Yakin kart kemerin ve oyuncunun yanina oturur; saf kural DoorCardRules.</summary>
     private void PlaceNear(RewardDoor door, Vector2 playerAt)
     {
         Vector2 full = ((RectTransform)canvas.transform).rect.size;
-        float w = nearCard.sizeDelta.x, h = nearCard.sizeDelta.y, sx = full.x / 1920f;
+        float w = nearCard.sizeDelta.x, h = nearCard.sizeDelta.y;
         ArchBox = DoorBox(door);
         PlayerBox = GroundBox(playerAt, 0.55f, 2.1f);
         avoid.Clear();
         avoidWeight.Clear();
         Avoid(GrantBox, 5f);
         if (CompanionField.CardVisible) Avoid(new UiBox(24f, full.y * 0.5f + 4f, 560f, 112f), 5f);
-        Avoid(new UiBox(0f, full.y - 230f, 440f, 230f), 3f);          // can ve Tempo kilici
-        Avoid(new UiBox(440f * sx, 0f, 1310f * sx, 190f), 3f);        // Nabiz ve Olcu
+        Avoid(HeartHud(full), 3f);
+        Avoid(RhythmHud(full), 3f);
         foreach (KeyValuePair<RewardDoor, Label> pair in labels)
         {
             if (pair.Key == null || pair.Key == door || !pair.Value.rt.gameObject.activeSelf) continue;
@@ -273,7 +301,7 @@ public class SealBoonView : MonoBehaviour
         {
             if (!l.rt.gameObject.activeSelf) continue;
             UiBox box = LabelBox(l);
-            bool covered = box.Overlap(GrantBox) > 0f || box.Overlap(NearBox) > 0f;
+            bool covered = l.noRoom || box.Overlap(GrantBox) > 0f || box.Overlap(NearBox) > 0f;
             l.group.alpha = covered ? 0f : Mathf.MoveTowards(l.group.alpha, 1f, Time.unscaledDeltaTime * 5f);
             if (!covered) LabelBoxes.Add(box);
         }
@@ -354,12 +382,6 @@ public class SealBoonView : MonoBehaviour
         rt.pivot = pivot;
         at.x = Mathf.Clamp(at.x, size.x * pivot.x + 24f, Mathf.Max(size.x * pivot.x + 24f, full.x - size.x * (1f - pivot.x) - 24f));
         at.y = Mathf.Clamp(at.y, size.y * pivot.y + 24f, Mathf.Max(size.y * pivot.y + 24f, full.y - size.y * (1f - pivot.y) - 24f));
-        // Yoldas cagri karti (sol orta) ayni anda durabilir: kapi yazisi altinda kalmaz, sagina gecer.
-        if (CompanionField.CardVisible)
-        {
-            float bottom = at.y - size.y * pivot.y, mid = full.y * 0.5f + 60f, edge = 604f + size.x * pivot.x;
-            if (bottom < mid + 64f && bottom + size.y > mid - 64f && at.x < edge) at.x = edge;
-        }
         rt.anchoredPosition = at;
     }
 

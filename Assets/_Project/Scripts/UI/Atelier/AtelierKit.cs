@@ -607,6 +607,7 @@ public static class AtelierKit
             TextMeshProUGUI s = Text(col, sub, 14f, TempoUITheme.Hex(0xB9B4C8), false, false);
             s.overflowMode = TextOverflowModes.Ellipsis;
             s.gameObject.name = "Sub";
+            s.enableAutoSizing = true; s.fontSizeMin = 11f; s.fontSizeMax = 14f; // UI-07: dar sutunda sonu kesilmez
         }
 
         Button b = go.GetComponent<Button>();

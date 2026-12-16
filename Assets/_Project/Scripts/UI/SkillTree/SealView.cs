@@ -565,7 +565,10 @@ public class SealView
     /// <summary>Kare basi (olceksiz zaman). Bellek ayirmaz.</summary>
     public void Tick(float t, float dt)
     {
-        float k = 1f - Mathf.Exp(-dt * 7f);
+        // Azaltilmis hareket: parcalar dogrudan yerine oturur; halka donusu, damar akisi ve nefes durur.
+        bool still = UIFractureDirector.ReducedMotion;
+        if (still) t = 0f;
+        float k = still ? 1f : 1f - Mathf.Exp(-dt * 7f);
         bool moved = false;
         for (int s = 0; s < 3; s++)
         {

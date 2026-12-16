@@ -55,11 +55,11 @@ public static class TempoKeybinds
         }
     }
 
-    /// <summary>Atanmis ek tusa bu karede basildi mi? Arama alanina yazarken hayir.</summary>
+    /// <summary>Atanmis ek tusa bu karede basildi mi? Arama alanina ya da gelistirici paneline yazarken hayir.</summary>
     public static bool WasPressed(ExtraKey k)
     {
         Keyboard kb = Keyboard.current;
-        if (kb == null || Typing) return false;
+        if (kb == null || Typing || GameplayInputBlock.Blocked) return false;
         Key key = GetExtra(k);
         if (key == Key.None) return false;
         try { return kb[key].wasPressedThisFrame; }

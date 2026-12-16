@@ -289,9 +289,10 @@ public class TempoBladeMeterUI : MonoBehaviour
 
         if (pulseAtTier3 && tier == TempoManager.TempoTier.T3)
         {
-            float pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f);
+            bool still = UIFractureDirector.ReducedMotion;
+            float pulse = still ? 1f : 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f);
             SetAlpha(medalGlow, glowBaseAlpha * pulse);
-            float jitter = Mathf.Sin(Time.unscaledTime * 41f) > 0.93f ? 2f : 0f;
+            float jitter = !still && Mathf.Sin(Time.unscaledTime * 41f) > 0.93f ? 2f : 0f;
             digit.rectTransform.anchoredPosition = new Vector2(jitter, 0f);
         }
     }
@@ -311,7 +312,7 @@ public class TempoBladeMeterUI : MonoBehaviour
         healthFlashColor = color;
         healthFlashStart = Time.unscaledTime;
         healthFlashEnd = Time.unscaledTime + Mathf.Max(0.05f, seconds);
-        if (shake > 0f)
+        if (shake > 0f && !UIFractureDirector.ReducedMotion)
         {
             shakeEnd = Time.unscaledTime + 0.25f;
             shakeStrength = shake;
@@ -323,7 +324,7 @@ public class TempoBladeMeterUI : MonoBehaviour
         if (health == null) return;
         float now = Time.unscaledTime;
         Color baseColor = targetHealth01 < 0.3f
-            ? Color.Lerp(healthColor, LowHealthColor, 0.6f + 0.4f * Mathf.Sin(now * 6f))
+            ? Color.Lerp(healthColor, LowHealthColor, UIFractureDirector.ReducedMotion ? 1f : 0.6f + 0.4f * Mathf.Sin(now * 6f))
             : healthColor;
         if (now < healthFlashEnd)
         {
@@ -392,7 +393,7 @@ public class TempoBladeMeterUI : MonoBehaviour
         {
             alacakRoot.anchoredPosition = new Vector2(FillX + FillW * shownTempo01, -FillY);
             alacakRoot.sizeDelta = new Vector2(spanW, FillH);
-            float a = 0.6f + 0.25f * Mathf.Sin(now * 3f);
+            float a = UIFractureDirector.ReducedMotion ? 0.85f : 0.6f + 0.25f * Mathf.Sin(now * 3f);
             alacakFrame.color = new Color(alacakColor.r, alacakColor.g, alacakColor.b, a);
             alacakTint.color = new Color(alacakColor.r, alacakColor.g, alacakColor.b, 0.07f);
         }
@@ -608,7 +609,7 @@ public class TempoBladeMeterUI : MonoBehaviour
         if (overflowRoot.gameObject.activeSelf != show) overflowRoot.gameObject.SetActive(show);
         if (!show) return;
         Color hot = new Color(1f, 0.55f, 0.25f);
-        float pulse = t4 ? 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 10f) : 1f;
+        float pulse = t4 && !UIFractureDirector.ReducedMotion ? 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 10f) : 1f;
         overflowFill.fillAmount = shownOverflow01;
         overflowFill.color = new Color(hot.r, hot.g, hot.b, 0.9f * pulse);
         overflowFrame.color = t4 ? new Color(1f, 0.9f, 0.7f, pulse) : new Color(hot.r, hot.g, hot.b, 0.6f);
