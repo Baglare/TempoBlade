@@ -25,6 +25,7 @@ public sealed class HeroineScript : ParentScript
     public int EchoStrikes { get; private set; }
     public List<HeroineForm> Forms { get; private set; }
 
+    public override HikayeKisi Kisi => HikayeKisi.Heroine;
     protected override string WeaponId => "AnneninKilici";
     protected override string MomentLine() => Boss.Profile != null
         ? Boss.Profile.Line("saniye", "Seni kimsenin silahı olma diye kaçırdım.")

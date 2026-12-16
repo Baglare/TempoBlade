@@ -1,9 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 /// <summary>
 /// Ayaz'in Egitim Alani (3C, yazi-masasi-2 §1.3). Hub'da Ayaz'in yaninda bir halka; etkilesim egitimi baslatir/birakir.
@@ -88,8 +86,7 @@ public class TrainingArea : MonoBehaviour
     private readonly List<int> otherIds = new List<int>();
     private CombatFactBus bus;
     private SpriteRenderer ring;
-    private GameObject hud;
-    private TMP_Text hudTitle, hudForm, hudSentence, hudCount;
+    private AyazHud hud;
     private bool finishing;
 
     // ---------------------------------------------------------------- istasyon
@@ -186,10 +183,10 @@ public class TrainingArea : MonoBehaviour
         ApplyForm();
         Subscribe();
         EscapeRouter.Push(this, Stop);
-        BuildHud();
+        hud = AyazHud.Create(transform, session.formCount);
         Spawn(player.transform.position);
         HubNpc ayaz = HubNpc.Find(NpcIds.Ayaz);
-        if (ayaz != null) IliskiBubble.Show(ayaz.transform, "Bir. Dinle, sonra kes.", 2.6f, new Color(0.75f, 0.85f, 1f));
+        if (ayaz != null) IliskiBubble.Show(ayaz.transform, "Bir. Dinle, sonra kes.", 2.6f);
         RefreshHud();
     }
 
@@ -315,12 +312,12 @@ public class TrainingArea : MonoBehaviour
         {
             IliskiService.NotifyChanged();
             foreach (string q in IliskiDirector.OnFormLearned(all)) IliskiService.Log.Add(q);
-            if (ayaz != null) IliskiBubble.Show(ayaz.transform, done.name + ". Bunu artık biliyorsun.", 2.4f, new Color(0.75f, 0.85f, 1f));
+            if (ayaz != null) IliskiBubble.Show(ayaz.transform, done.name + ". Bunu artık biliyorsun.", 2.4f);
         }
         if (wasGrudging && !all.Get(NpcIds.Ayaz).Grudging)
         {
             IliskiService.Log.Add(NpcIds.Ayaz + ":barisma");
-            if (ayaz != null) IliskiBubble.Show(ayaz.transform, "Sekiz. Sözümü bitirdin.", 3f, new Color(0.75f, 0.85f, 1f));
+            if (ayaz != null) IliskiBubble.Show(ayaz.transform, "Sekiz. Sözümü bitirdin.", 3f);
         }
         ApplyForm();
         RefreshHud();
@@ -332,7 +329,7 @@ public class TrainingArea : MonoBehaviour
         finishing = true;
         IliskiService.Save();
         IliskiService.NotifyChanged();
-        if (hudSentence != null) hudSentence.text = "Zincir bitti. Ayaz bir şey demiyor; başını sallıyor.";
+        if (hud != null) hud.Say("Zincir bitti. Ayaz bir şey demiyor; başını sallıyor.");
         yield return new WaitForSecondsRealtime(1.4f);
         Stop();
     }
@@ -352,78 +349,19 @@ public class TrainingArea : MonoBehaviour
         bool hadSession = session != null;
         session = null;
         finishing = false;
-        if (hud != null) Destroy(hud);
+        if (hud != null) Destroy(hud.gameObject);
         hud = null;
         if (hadSession) IliskiService.Save();
     }
 
-    // ---------------------------------------------------------------- serit
-
-    private void BuildHud()
-    {
-        if (hud != null) return;
-        hud = new GameObject("EgitimHud", typeof(RectTransform));
-        hud.transform.SetParent(transform, false);
-        var canvas = hud.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 150;
-        var scaler = hud.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
-
-        var box = new GameObject("Band", typeof(RectTransform)).GetComponent<RectTransform>();
-        box.SetParent(hud.transform, false);
-        box.anchorMin = box.anchorMax = new Vector2(0.5f, 1f);
-        box.pivot = new Vector2(0.5f, 1f);
-        box.anchoredPosition = new Vector2(0f, -36f);
-        box.sizeDelta = new Vector2(820f, 130f);
-        var img = box.gameObject.AddComponent<Image>();
-        img.sprite = TempoUITheme.RoundedBox;
-        img.type = Image.Type.Sliced;
-        img.color = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.82f);
-        img.raycastTarget = false;
-
-        hudTitle = HudText(box, 15f, TempoUITheme.FontRole.Heading, new Color(0.6f, 0.8f, 1f), new Vector2(28f, -14f), new Vector2(620f, 22f));
-        hudTitle.characterSpacing = 6f;
-        hudForm = HudText(box, 26f, TempoUITheme.FontRole.Body, TempoUITheme.TextBright, new Vector2(28f, -40f), new Vector2(600f, 34f));
-        hudSentence = HudText(box, 17f, TempoUITheme.FontRole.Body, TempoUITheme.TextMuted, new Vector2(28f, -78f), new Vector2(620f, 24f));
-        hudCount = HudText(box, 40f, TempoUITheme.FontRole.Display, TempoUITheme.TextBright, new Vector2(650f, -22f), new Vector2(140f, 50f));
-        hudCount.alignment = TextAlignmentOptions.TopRight;
-        TMP_Text hint = HudText(box, 13f, TempoUITheme.FontRole.Body, TempoUITheme.TextDim, new Vector2(28f, -104f), new Vector2(760f, 18f));
-        hint.text = "Parry ya da kaçış formu geçirir. Bırakmak için Esc.";
-    }
-
     private void RefreshHud()
     {
-        if (session == null || hudTitle == null) return;
-        int learned = IliskiService.Data != null ? IliskiService.Data.formsLearned : 0;
-        hudTitle.text = "EĞİTİM ALANI · AYAZ · ÖĞRENİLEN " + learned + " / " + session.formCount;
-        if (!session.Finished)
-        {
-            HeroineFormInfo f = HeroineForms.AttackForm(HeroineForms.Current, session.formIndex);
-            hudForm.text = (session.formIndex + 1) + ". form: " + f.name;
-            hudSentence.text = "“" + f.sentence + "”";
-        }
-        hudCount.text = "seri " + session.cleanStreak;
+        if (session == null || hud == null) return;
+        hud.Refresh(session, IliskiService.Data != null ? IliskiService.Data.formsLearned : 0);
     }
 
-    private static TMP_Text HudText(RectTransform parent, float size, TempoUITheme.FontRole role, Color color, Vector2 at, Vector2 wh)
-    {
-        var rt = new GameObject("Text", typeof(RectTransform)).GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
-        rt.pivot = new Vector2(0f, 1f);
-        rt.anchoredPosition = at;
-        rt.sizeDelta = wh;
-        var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
-        TempoUITheme.StyleText(t, role, color);
-        t.fontSize = size;
-        t.raycastTarget = false;
-        t.richText = false;
-        t.textWrappingMode = TextWrappingModes.NoWrap;
-        return t;
-    }
+    /// <summary>Acik gosterge (kabul okur; egitim yoksa null).</summary>
+    public static AyazHud Hud => instance != null ? instance.hud : null;
 
     private static Sprite RingSprite()
     {

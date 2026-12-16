@@ -35,6 +35,27 @@ public static class UIScreenArt
 
     public static bool Has(string key) => Get(key) != null;
 
+    /// <summary>
+    /// Verilen aileleri ("p44_") onbellekten ve bellekten birakir. UI-05 levhalari tek ekrana aittir ve sikistirilmamistir
+    /// (kare basina ~8 MB); ekran kapaninca tutulmaz. Cagiran, gorseli kullanan nesneyi once kapatir.
+    /// </summary>
+    public static void Release(params string[] prefixes)
+    {
+        var gone = new List<string>();
+        foreach (var kv in cache)
+            foreach (string p in prefixes)
+                if (kv.Key.StartsWith(p, System.StringComparison.Ordinal)) { gone.Add(kv.Key); break; }
+        foreach (string key in gone)
+        {
+            Sprite s = cache[key];
+            cache.Remove(key);
+            if (s == null) continue;
+            Texture2D tex = s.texture;
+            Object.Destroy(s);
+            Resources.UnloadAsset(tex);
+        }
+    }
+
     /// <summary>Kaynak piksel boyutu (yoksa sifir).</summary>
     public static Vector2 SourceSize(string key)
     {

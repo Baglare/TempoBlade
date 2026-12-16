@@ -252,7 +252,7 @@ public class HubNpc : MonoBehaviour
         if (rebirthAt > 0f && Time.unscaledTime >= rebirthAt)
         {
             rebirthAt = -1f;
-            IliskiBubble.Show(transform, IliskiService.RebirthLine, 4.5f, new Color(0.8f, 0.7f, 1f));
+            IliskiBubble.Show(transform, IliskiService.RebirthLine, 4.5f);
             IliskiService.RebirthLine = "";
         }
     }

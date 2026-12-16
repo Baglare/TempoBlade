@@ -4,9 +4,10 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Form secim ekrani (Docs/design/form-sistemi.md): buyuk seytan bossu yenilince, form henuz secilmemisse acilir.
-/// Insan "Boynuzu kir" / Iblis "Kanina teslim ol". Secim geri alinamaz: her kart iki tiklamayla onaylanir.
-/// Hiyerarsiyi calisma aninda kurar, DontDestroyOnLoad.
+/// "Kim olacaksin?" ekrani (Docs/design/form-sistemi.md, UI-05 R16): buyuk seytan bossu yenilince, form henuz secilmemisse
+/// acilir. Insan ve Iblis esit agirliktadir. Kart dugmesi yalniz aday secer; karar ayri Onayla girdisidir ve bir kez uygulanir
+/// (HikayeKarari). Vazgec ve Esc adayi dusurur; ekran karar verilmeden kapanmaz, duraklatma menusu de acilmaz.
+/// Gorunum her acilista kurulur, kapaninca sanatiyla birlikte birakilir.
 /// </summary>
 public class FormChoiceUI : MonoBehaviour
 {
@@ -14,18 +15,18 @@ public class FormChoiceUI : MonoBehaviour
 
     public static FormChoiceUI Instance { get; private set; }
 
+    private Canvas canvas;
     private GameObject root;
-    private TextMeshProUGUI humanLabel;
-    private TextMeshProUGUI demonLabel;
-    private TempoBladeForm pendingConfirm = TempoBladeForm.None;
-    // UI-03: secim karti yalniz aday yapar; karar ayri Onayla dugmesiyle (cift tik onay sayilmaz).
-    private readonly CommitGuard guard = new CommitGuard(0f);
-    private Button confirmButton;
-    private CommitGuard activeGuard;
+    private HikayeKarari karar;
+    private HikayeButon humanButton, demonButton, confirmButton;
+    private Image humanEdge, demonEdge;
+    private GameObject confirmPanel, hint;
     private Action closeCallback;
     private bool isShowing;
 
     public bool IsShowing => isShowing;
+    /// <summary>Secili aday (karar degildir).</summary>
+    public TempoBladeForm Candidate => karar == null || karar.Aday < 0 ? TempoBladeForm.None : karar.Aday == 0 ? TempoBladeForm.Human : TempoBladeForm.Demon;
 
     /// <summary>Bu oda temizlenince secim ekrani acilmali mi?</summary>
     public static bool ShouldOfferAfter(RoomSO room)
@@ -54,48 +55,62 @@ public class FormChoiceUI : MonoBehaviour
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
-        BuildUi();
-        root.SetActive(false);
+        canvas = TempoCanvasFactory.Create("FormChoiceCanvas", UILayers.FormChoice, transform);
+        canvas.gameObject.SetActive(false);
     }
 
     private void OnDestroy()
     {
+        EscapeRouter.Pop(this);
+        GamePause.Release(this);
         if (Instance == this)
             Instance = null;
     }
 
     public void Show(Action onChosen)
     {
+        if (isShowing) return;
         closeCallback = onChosen;
-        pendingConfirm = TempoBladeForm.None;
-        activeGuard = new CommitGuard(0f); // ayri dugme cift tiki zaten ayirir; ek bekleme yok
-        RefreshLabels();
+        karar = new HikayeKarari();
+        TempoCanvasFactory.EnsureEventSystem();
+        canvas.gameObject.SetActive(true);
+        Build();
+        Refresh();
         isShowing = true;
-        root.SetActive(true);
         GamePause.Hold(this);
+        EscapeRouter.Push(this, Cancel);
         ModalUIManager.Instance.TryOpenModal(ModalId, root);
     }
 
     private void Choose(TempoBladeForm form)
     {
-        if (!isShowing)
+        if (!isShowing || form == TempoBladeForm.None)
             return;
 
-        // Kart yalniz aday secer; ayni karta yeniden tiklamak karar vermez.
-        pendingConfirm = form;
-        (activeGuard ?? guard).Choose(form.ToString(), Time.unscaledTime);
-        RefreshLabels();
+        // Yalniz aday; ayni karta yeniden tiklamak karar vermez.
+        karar.Sec(form == TempoBladeForm.Human ? 0 : 1, Time.unscaledTime);
+        Refresh();
+    }
+
+    /// <summary>Vazgec ve Esc: aday duser, ekran acik kalir.</summary>
+    private void Cancel()
+    {
+        if (isShowing && karar.Vazgec()) Refresh();
     }
 
     private void ConfirmChoice()
     {
-        if (!isShowing || pendingConfirm == TempoBladeForm.None) return;
-        TempoBladeForm form = pendingConfirm;
-        if (!(activeGuard ?? guard).Confirm(form.ToString(), Time.unscaledTime)) return;
+        if (!isShowing) return;
+        int pick = karar.Onayla(Time.unscaledTime);
+        if (pick < 0) return;
 
-        HeroFormState.SetForm(form);
+        HeroFormState.SetForm(pick == 0 ? TempoBladeForm.Human : TempoBladeForm.Demon);
         isShowing = false;
-        root.SetActive(false);
+        EscapeRouter.Pop(this);
+        canvas.gameObject.SetActive(false);
+        Destroy(root);
+        root = null;
+        UIScreenArt.Release("p40_", "p41_");
 
         ModalUIManager.Release(ModalId);
         GamePause.Release(this);
@@ -105,130 +120,82 @@ public class FormChoiceUI : MonoBehaviour
         callback?.Invoke();
     }
 
-    private void RefreshLabels()
+    private void Refresh()
     {
-        humanLabel.text = pendingConfirm == TempoBladeForm.Human ? "◆ SEÇİLDİ ◆" : "BOYNUZU KIR";
-        demonLabel.text = pendingConfirm == TempoBladeForm.Demon ? "◆ SEÇİLDİ ◆" : "KANINA TESLİM OL";
-        if (confirmButton != null)
+        TempoBladeForm c = Candidate;
+        bool any = c != TempoBladeForm.None;
+        humanButton.Selected = c == TempoBladeForm.Human;
+        demonButton.Selected = c == TempoBladeForm.Demon;
+        // Aday one cikar, oteki yol sonuk kalir; aday yokken ikisi esittir.
+        Color dim = new Color(0.52f, 0.50f, 0.58f, 1f);
+        humanEdge.color = c == TempoBladeForm.Demon ? dim : Color.white;
+        demonEdge.color = c == TempoBladeForm.Human ? dim : Color.white;
+        confirmPanel.SetActive(any);
+        hint.SetActive(!any);
+        if (any) confirmButton.Label.text = c == TempoBladeForm.Human ? "Onayla · İNSAN" : "Onayla · İBLİS";
+    }
+
+    // ---------------------------------------------------------------- kurulum (Entegrasyon.json, R16)
+
+    private void Build()
+    {
+        RectTransform ground = HikayeKit.Ground(canvas.transform, "Root");
+        root = ground.gameObject;
+
+        RectTransform art = HikayeKit.Cover(ground);
+        HikayeKit.Full(art, "p41_crossing");
+        humanEdge = HikayeKit.Art(art, "p40_edge_human", 226f, 98f, 685f, 1028f, null, true);
+        demonEdge = HikayeKit.Art(art, "p40_edge_demon", 1030f, 127f, 666f, 999f);
+        HikayeKit.EdgeWind(humanEdge, false, 0.0026f);
+        HikayeKit.EdgeWind(demonEdge, true, 0.0026f);
+        HikayeKit.Full(art, "p40_prism", new Color(1f, 1f, 1f, 0.8f));
+        HikayeKit.Shade(ground, 0.55f, 0.80f);
+
+        RectTransform stage = KosuKit.Stage(ground);
+        HikayeKit.Baslik(stage, "KİM OLACAKSIN?");
+        HikayeKit.Anlati(stage, "Şeytan yere serildi. Herkes sana bakıyor.", 560f, 142f, 800f, 44f, 27f);
+        KosuKit.Text(stage, "Bu seçim kalıcıdır.", 560f, 190f, 800f, 36f, 25f, HikayeKit.Altin, TextAlignmentOptions.Center);
+
+        KosuKit.Pic(stage, KosuKit.Art("p24_stat_rim"), 791f, 303f, 338f, 338f);
+        KosuKit.Pic(stage, KosuKit.Art("ui_p3_heart_human_large"), 778f, 346f, 211f, 235f);
+        KosuKit.Pic(stage, KosuKit.Art("ui_p3_heart_demon_large"), 936f, 377f, 207f, 231f);
+
+        Card(stage, 21f, "İNSAN", "Kırık Boynuz", HikayeKit.Insan, UIArtSlots.CornerSilver, "Şeytan Kalesi",
+            ("p7_action_vurus", "Ritimli Vuruşlar"), ("p7_action_savusturma", "Genişletilmiş Parry"), ("p7_action_atilma", "Adım"), ("p12_seal_cadence", "İstikrarlı Tempo"));
+        Card(stage, 1501f, "İBLİS", "Kana Teslim", HikayeKit.Iblis, UIArtSlots.CornerViolet, "İnsan Krallığı",
+            ("p12_seal_overdrive", "Hızlanan Zincir Kombo"), ("p12_seal_demon", "Kanlı Kabul"), ("p12_seal_dash", "Gölge Atılması"), ("p7_action_vurgu", "Hızlı Tempo Akışı"));
+
+        humanButton = HikayeKit.Buton(stage, "BOYNUZU KIR", HikayeKit.Insan, false, 133f, 900f, 534f, 72f, () => Choose(TempoBladeForm.Human));
+        demonButton = HikayeKit.Buton(stage, "KANINA TESLİM OL", HikayeKit.Iblis, false, 1253f, 900f, 534f, 72f, () => Choose(TempoBladeForm.Demon));
+
+        TextMeshProUGUI h = KosuKit.Text(stage, "Önce bir yol seç", 694f, 910f, 532f, 52f, 26f, KosuKit.Soft, TextAlignmentOptions.Center);
+        hint = h.gameObject;
+
+        RectTransform box = HikayeKit.Panel(stage, "Onay", 694f, 698f, 532f, 317f, UIArtSlots.CornerGold, TempoUITheme.Gold);
+        confirmPanel = box.gameObject;
+        KosuKit.Section(box, "SEÇİLDİ", 0f, 32f, 532f, 27f);
+        confirmButton = HikayeKit.Buton(box, "Onayla", TempoUITheme.Gold, true, 68f, 98f, 396f, 72f, ConfirmChoice);
+        HikayeKit.Buton(box, "Vazgeç", KosuKit.Soft, false, 68f, 194f, 396f, 72f, Cancel);
+        HikayeOdak.Ver(ground, humanButton.gameObject);
+    }
+
+    private static void Card(RectTransform stage, float x, string title, string sub, Color accent, string corner, string target, params (string icon, string text)[] lines)
+    {
+        RectTransform p = HikayeKit.Panel(stage, "Kart " + title, x, 296f, 398f, 498f, corner, accent);
+        KosuKit.Name(p, title, 20f, 30f, 358f, 46f, accent, TextAlignmentOptions.Center);
+        HikayeKit.Anlati(p, sub, 20f, 92f, 358f, 48f, 28f);
+        KosuKit.Hair(p, 44f, 160f, 310f, 0.6f, accent);
+        for (int i = 0; i < lines.Length; i++)
         {
-            confirmButton.interactable = pendingConfirm != TempoBladeForm.None;
-            var l = confirmButton.GetComponentInChildren<TextMeshProUGUI>();
-            if (l != null) l.text = pendingConfirm == TempoBladeForm.Human ? "Onayla · İnsan" : pendingConfirm == TempoBladeForm.Demon ? "Onayla · İblis" : "Önce bir yol seç";
+            float y = 190f + i * 59f;
+            KosuKit.Pic(p, KosuKit.Art(lines[i].icon), 36f, y, 41f, 41f);
+            TextMeshProUGUI t = KosuKit.Text(p, lines[i].text, 92f, y - 2f, 290f, 45f, 25f, TempoUITheme.Ivory, TextAlignmentOptions.MidlineLeft);
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.enableAutoSizing = true;
+            t.fontSizeMax = 25f;
+            t.fontSizeMin = 18f;
         }
-    }
-
-    private void BuildUi()
-    {
-        GameObject canvasGo = new GameObject("FormChoiceCanvas");
-        canvasGo.transform.SetParent(transform, false);
-        Canvas canvas = canvasGo.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 220;
-        CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
-        canvasGo.AddComponent<GraphicRaycaster>();
-
-        root = Panel(canvasGo.transform, "Root", TempoUITheme.WithAlpha(TempoUITheme.Black, 0.94f));
-        Stretch((RectTransform)root.transform);
-
-        var title = Text(root.transform, "Title", "KİM OLACAKSIN?", 54, FontStyles.Bold, TempoUITheme.TextBright);
-        Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(1200f, 70f));
-        var subtitle = Text(root.transform, "Subtitle",
-            "Şeytan yere serildi. Herkes sana bakıyor. Bu seçim geri alınamaz.", 22, FontStyles.Italic, TempoUITheme.TextMuted);
-        Place(subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(1200f, 40f));
-
-        humanLabel = BuildCard(root.transform, "Human", -330f, TempoUITheme.Cyan, "İNSAN · KIRIK BOYNUZ",
-            "Boynuzlarını herkesin önünde kır.\n\n" +
-            "• Ritimli kombo: doğru anda vuruş ekstra hasar\n" +
-            "• Geniş parry ve otomatik riposte\n" +
-            "• Kısa, dokunulmaz Adım; son anda kaçınca zaman yavaşlar\n" +
-            "• Tempo yavaş düşer; T3'te uzun kalırsın\n\n" +
-            "Yolun: şeytan kalesi.",
-            () => Choose(TempoBladeForm.Human));
-
-        demonLabel = BuildCard(root.transform, "Demon", 330f, TempoUITheme.Crimson, "İBLİS · KANA TESLİM",
-            "Kanına teslim ol.\n\n" +
-            "• Sonu olmayan, hızlanan kombo ve can çalma\n" +
-            "• Parry yok: Kanlı Kabul ile darbeyi bile bile ye\n" +
-            "• Gölge Atılması: düşmanların içinden geçip keser\n" +
-            "• Tempo hızlı dolar, hızlı düşer; T3'te yıkıcısın\n\n" +
-            "Yolun: insan krallığı.",
-            () => Choose(TempoBladeForm.Demon));
-
-        confirmButton = TempoWidgets.Button(root.transform, "Önce bir yol seç", ButtonKind.Primary, ConfirmChoice, 360f, 58f);
-        Place((RectTransform)confirmButton.transform, new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(360f, 58f));
-        confirmButton.interactable = false;
-    }
-
-    private TextMeshProUGUI BuildCard(Transform parent, string name, float x, Color accent, string header, string body, Action onClick)
-    {
-        GameObject card = Panel(parent, name + "Card", TempoUITheme.PanelRaised);
-        Place((RectTransform)card.transform, new Vector2(0.5f, 0.5f), new Vector2(x, -20f), new Vector2(600f, 620f));
-
-        GameObject stripe = Panel(card.transform, "Accent", accent);
-        var stripeRect = (RectTransform)stripe.transform;
-        stripeRect.anchorMin = new Vector2(0f, 1f);
-        stripeRect.anchorMax = new Vector2(1f, 1f);
-        stripeRect.pivot = new Vector2(0.5f, 1f);
-        stripeRect.sizeDelta = new Vector2(0f, 6f);
-        stripeRect.anchoredPosition = Vector2.zero;
-
-        var head = Text(card.transform, "Header", header, 32, FontStyles.Bold, accent);
-        Place(head.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(540f, 50f));
-
-        var text = Text(card.transform, "Body", body, 21, FontStyles.Normal, TempoUITheme.Text);
-        text.alignment = TextAlignmentOptions.TopLeft;
-        Place(text.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(520f, 380f));
-
-        GameObject buttonGo = Panel(card.transform, "Button", TempoUITheme.WithAlpha(accent, 0.85f));
-        Place((RectTransform)buttonGo.transform, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(420f, 64f));
-        Button button = buttonGo.AddComponent<Button>();
-        button.onClick.AddListener(() => onClick());
-
-        var label = Text(buttonGo.transform, "Label", "", 22, FontStyles.Bold, TempoUITheme.Black);
-        Stretch(label.rectTransform);
-        return label;
-    }
-
-    private static GameObject Panel(Transform parent, string name, Color color)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        go.AddComponent<Image>().color = color;
-        return go;
-    }
-
-    private static TextMeshProUGUI Text(Transform parent, string name, string content, float size, FontStyles style, Color color)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        TextMeshProUGUI text = go.AddComponent<TextMeshProUGUI>();
-        text.text = content;
-        text.fontSize = size;
-        text.fontStyle = style;
-        text.color = color;
-        text.alignment = TextAlignmentOptions.Center;
-        text.textWrappingMode = TextWrappingModes.Normal;
-        text.raycastTarget = false;
-        return text;
-    }
-
-    private static void Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
-    {
-        rect.anchorMin = anchor;
-        rect.anchorMax = anchor;
-        rect.pivot = new Vector2(0.5f, anchor.y);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
-    }
-
-    private static void Stretch(RectTransform rect)
-    {
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = Vector2.zero;
-        rect.offsetMax = Vector2.zero;
+        KosuKit.Hair(p, 44f, 420f, 310f, 0.6f, accent);
+        KosuKit.Name(p, TurkishCase.Upper(target), 20f, 434f, 358f, 27f, accent, TextAlignmentOptions.Center);
     }
 }

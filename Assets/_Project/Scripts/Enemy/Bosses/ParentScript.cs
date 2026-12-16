@@ -45,6 +45,9 @@ public abstract class ParentScript : BossScript
     private Transform setRoot;
 
     // ── alt siniflarin doldurdugu yer ──
+    /// <summary>Saniye Ani ve Pencere'nin cizecegi ebeveyn.</summary>
+    public abstract HikayeKisi Kisi { get; }
+    public string SpeakerName => Boss != null && Boss.Profile != null ? Boss.Profile.displayName : "";
     protected abstract string WeaponId { get; }
     protected abstract string MomentLine();
     protected abstract string OtherParentOpening(ParentWindowOutcome firstOutcome);
@@ -96,6 +99,7 @@ public abstract class ParentScript : BossScript
         {
             bool shifted = ShiftFor(1);
             BuildPhase2();
+            SecondMoment.Warm();
             return shifted ? ArenaShiftRules.ShiftExtraSeconds : 0f;
         }
         if (phaseIndex == 2)
@@ -133,7 +137,7 @@ public abstract class ParentScript : BossScript
         LastMomentLine = line;
         MomentsPlayed++;
         bool done = false;
-        SecondMoment.Play(line, SecondMomentRules.ParentHoldSeconds, SecondMoment.Mode.StopTime, () => done = true);
+        SecondMoment.Play(line, SecondMomentRules.ParentHoldSeconds, SecondMoment.Mode.StopTime, () => done = true, Kisi, SpeakerName);
         while (!done) yield return null;
         // Gecis arasi (scriptedUntil) bitsin: zincir temiz baslar.
         yield return new WaitForSeconds(0.4f);
@@ -154,11 +158,17 @@ public abstract class ParentScript : BossScript
         Boss.CutMove();
         Window.OpenWindow(Time.time, Boss.BossHealth);
         WindowOpenedAt = Time.time;
-        Boss.SayLine(WindowLine);
-        Boss.TellText("Pencere");
+        Speak(WindowLine);
         Rigidbody2D body = Boss.Body;
         if (body != null) body.linearVelocity = Vector2.zero;
         OnWindowOpened?.Invoke(this);
+    }
+
+    /// <summary>Pencere cumlesi: altyazi ve canli isaret katmani (UI-05 R21); dovus ve girdi degismez.</summary>
+    private void Speak(string line)
+    {
+        Boss.NoteLine(line);
+        PencereOverlay.Say(this, line);
     }
 
     public override float GateHealthDamage(float damage, EnemyDamageResult result)
@@ -191,7 +201,7 @@ public abstract class ParentScript : BossScript
 
     private void Given()
     {
-        Boss.SayLine(WindowLineGiven);
+        Speak(WindowLineGiven);
         Record(ParentWindowOutcome.Given);
         OnWindowClosed?.Invoke(this);
         StartCoroutine(YieldAfter(2.6f));
@@ -207,7 +217,7 @@ public abstract class ParentScript : BossScript
     {
         if (Window.Open && Window.NoteKilled())
         {
-            Boss.SayLine(WindowLineCut);
+            Speak(WindowLineCut);
             Record(ParentWindowOutcome.Taken);
             OnWindowClosed?.Invoke(this);
             OnTakenDeath();

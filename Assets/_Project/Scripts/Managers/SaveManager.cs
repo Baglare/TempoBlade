@@ -20,6 +20,8 @@ public class SaveManager : MonoBehaviour
     // Kayit dosyasini "Belgelerim/TempoBlade/save.json" yapalim ki bulmasi kolay olsun
     /// <summary>Oyunun gercek kayit klasoru (ornek gerektirmez; derleme yoklamasi yalitimi dogrularken okur, yazmaz).</summary>
     public static string RealSaveDirectory => Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyDocuments), FOLDER_NAME);
+    /// <summary>Gercek kaydin yolu (SavePeek yalniz okur).</summary>
+    public static string RealSavePath => Path.Combine(RealSaveDirectory, SAVE_FILE_NAME);
     private string SaveDirectory => RealSaveDirectory;
     private string SaveFilePath => Path.Combine(SaveDirectory, SAVE_FILE_NAME);
 

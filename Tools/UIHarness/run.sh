@@ -29,6 +29,7 @@ SRC=(
   "UI/Theme/SettingsControlRules.cs"
   "UI/Kit/UIIconIds.cs"
   "UI/Kosu/KosuRules.cs"
+  "UI/Hikaye/HikayeRules.cs"
   "Combat/Core/CombatFact.cs"
   "Combat/Core/KillCredit.cs"
   "Combat/Olcu/ComboNote.cs"

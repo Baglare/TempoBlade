@@ -109,8 +109,7 @@ public static class RouteFlow
         {
             StoryPanelUI.EnsureInstance().ShowChoice(
                 route.parentDefeatedTitle, route.parentLastWords,
-                route.killOptionLabel, TempoUITheme.Crimson,
-                route.spareOptionLabel, TempoUITheme.Cyan,
+                route.killOptionLabel, route.spareOptionLabel, HikayeSunumu.Karar(HeroFormState.Current),
                 kill =>
                 {
                     RunManager run = RunManager.Instance;
@@ -119,7 +118,7 @@ public static class RouteFlow
 
                     // Birakildiysa son boss hemen gelir: zaman burada durur.
                     if (!kill && !string.IsNullOrEmpty(route.finalBossIntro))
-                        StoryPanelUI.EnsureInstance().ShowMessage(route.finalBossIntroTitle, route.finalBossIntro, "Devam", finish);
+                        StoryPanelUI.EnsureInstance().ShowMessage(route.finalBossIntroTitle, route.finalBossIntro, "Devam", HikayeSunumu.Yansima(HeroFormState.Current), finish);
                     else
                         finish?.Invoke();
                 });
@@ -129,7 +128,7 @@ public static class RouteFlow
         // 4) Diger ebeveyn yenildi: son boss oncesi zaman durur.
         if (room == route.otherParentBossRoom && route.otherParentBossRoom != route.parentBossRoom)
         {
-            StoryPanelUI.EnsureInstance().ShowMessage(route.finalBossIntroTitle, route.finalBossIntro, "Devam", finish);
+            StoryPanelUI.EnsureInstance().ShowMessage(route.finalBossIntroTitle, route.finalBossIntro, "Devam", HikayeSunumu.Yansima(HeroFormState.Current), finish);
             return true;
         }
 
@@ -140,7 +139,7 @@ public static class RouteFlow
             StoryPanelUI.EnsureInstance().ShowMessage(
                 killed ? route.endingKillTitle : route.endingSpareTitle,
                 killed ? route.endingKillText : route.endingSpareText,
-                "Son", finish);
+                "Son", HikayeSunumu.Son(HeroFormState.Current, killed), finish);
             return true;
         }
 

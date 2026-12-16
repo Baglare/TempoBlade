@@ -4,8 +4,10 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Kisa konusma balonu (3C): Ebe'nin yeniden dogus satiri ve yoldaslarin savas satirlari. Ekran uzayi, konusanin uzerinde
-/// izler; ayni konusanin yeni satiri eskisinin yerine gecer. Savas yazilari (CombatCallout) butcesine girmez.
+/// Kisa konusma balonu (3C, UI-05 R19 Savas Ici): Ebe'nin yeniden dogus satiri, Ayaz'in egitim ve yoldaslarin savas
+/// satirlari. Altin koseli, portresiz; konusanin adi ve tek satiri. Ekran uzayi, konusanin uzerinde izler; ayni konusanin
+/// yeni satiri eskisinin yerine gecer. Alt HUD'un ve boss barinin ustune binmez, girdi almaz. Savas yazilari
+/// (CombatCallout) butcesine girmez.
 /// </summary>
 public class IliskiBubble : MonoBehaviour
 {
@@ -13,7 +15,6 @@ public class IliskiBubble : MonoBehaviour
     {
         public Transform target;
         public RectTransform rect;
-        public TMP_Text text;
         public CanvasGroup group;
         public float until;
     }
@@ -29,7 +30,7 @@ public class IliskiBubble : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() { LastText = ""; ShownCount = 0; }
 
-    public static void Show(Transform target, string text, float seconds, Color color)
+    public static void Show(Transform target, string text, float seconds)
     {
         if (target == null || string.IsNullOrEmpty(text)) return;
         LastText = text;
@@ -39,54 +40,61 @@ public class IliskiBubble : MonoBehaviour
             var go = new GameObject("IliskiBubble");
             instance = go.AddComponent<IliskiBubble>();
         }
-        instance.Add(target, text, seconds, color);
+        instance.Add(target, text, seconds);
     }
 
     private void Awake()
     {
-        canvas = gameObject.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 120;
-        var scaler = gameObject.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+        canvas = TempoCanvasFactory.Create("Canvas", UILayers.Bubble, transform);
+        canvas.GetComponent<GraphicRaycaster>().enabled = false;
+    }
+
+    /// <summary>Konusanin adi: Hub NPC'si ya da yoldas. Bilinmeyen hedefte ad yazilmaz.</summary>
+    private static string SpeakerName(Transform target)
+    {
+        HubNpc npc = target.GetComponentInParent<HubNpc>();
+        if (npc != null) return NpcIds.DisplayName(npc.npcId);
+        CompanionAgent mate = target.GetComponentInParent<CompanionAgent>();
+        return mate != null ? NpcIds.DisplayName(mate.id) : "";
     }
 
     private void OnDestroy() { if (instance == this) instance = null; }
 
-    private void Add(Transform target, string text, float seconds, Color color)
+    private void Add(Transform target, string text, float seconds)
     {
         for (int i = bubbles.Count - 1; i >= 0; i--)
             if (bubbles[i].target == target) { Destroy(bubbles[i].rect.gameObject); bubbles.RemoveAt(i); }
 
-        var rt = new GameObject("Balon", typeof(RectTransform)).GetComponent<RectTransform>();
-        rt.SetParent(transform, false);
-        rt.pivot = new Vector2(0.5f, 0f);
-        var bg = rt.gameObject.AddComponent<Image>();
-        bg.sprite = TempoUITheme.RoundedBox;
-        bg.type = Image.Type.Sliced;
-        bg.color = TempoUITheme.WithAlpha(TempoUITheme.Black, 0.8f);
-        bg.raycastTarget = false;
+        const float nameH = 34f, padX = 46f, padY = 26f;
+        string who = SpeakerName(target);
+        RectTransform rt = TempoCanvasFactory.Rect("Balon", canvas.transform);
         var group = rt.gameObject.AddComponent<CanvasGroup>();
+        group.blocksRaycasts = false;
 
-        var tr = new GameObject("Yazi", typeof(RectTransform)).GetComponent<RectTransform>();
-        tr.SetParent(rt, false);
-        tr.anchorMin = Vector2.zero;
-        tr.anchorMax = Vector2.one;
-        tr.offsetMin = new Vector2(14f, 8f);
-        tr.offsetMax = new Vector2(-14f, -8f);
-        var t = tr.gameObject.AddComponent<TextMeshProUGUI>();
-        TempoUITheme.StyleText(t, TempoUITheme.FontRole.Body, color);
-        t.fontSize = 20f;
+        TextMeshProUGUI t = KosuKit.Text(rt, text, 0f, 0f, 400f, 60f, 29f, TempoUITheme.Ivory, TextAlignmentOptions.Center);
+        t.gameObject.name = "Yazi";
         t.richText = false;
-        t.raycastTarget = false;
-        t.alignment = TextAlignmentOptions.Center;
-        t.text = text;
-        t.textWrappingMode = TextWrappingModes.Normal;
-        float w = Mathf.Clamp(t.GetPreferredValues(text, 420f, 0f).x + 34f, 80f, 460f);
-        float h = t.GetPreferredValues(text, w - 28f, 0f).y + 18f;
+        t.fontStyle = FontStyles.Italic;
+        float textW = Mathf.Clamp(t.GetPreferredValues(text, 420f, 0f).x + 4f, 190f, 424f);
+        float textH = t.GetPreferredValues(text, textW, 0f).y;
+        float w = textW + padX * 2f, head = who != "" ? nameH + 6f : 0f, h = head + textH + padY * 2f;
         rt.sizeDelta = new Vector2(w, h);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchorMin = rt.anchorMax = Vector2.zero;
 
-        bubbles.Add(new Bubble { target = target, rect = rt, text = t, group = group, until = Time.unscaledTime + seconds });
+        // Kuyruk plakanin arkasinda kalir; ucu konusani gosterir.
+        Image tail = TempoCanvasFactory.Image(rt, "Kuyruk", UIGlyphs.Get(UIGlyphs.Kind.Diamond), TempoUITheme.Gold);
+        tail.rectTransform.anchorMin = tail.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+        tail.rectTransform.sizeDelta = new Vector2(26f, 52f);
+        Image core = TempoCanvasFactory.Image(tail.transform, "Ic", UIGlyphs.Get(UIGlyphs.Kind.Diamond), TempoUITheme.Obsidian);
+        TempoCanvasFactory.Stretch(core.rectTransform, 2.5f);
+
+        RectTransform panel = HikayeKit.Panel(rt, "Plaka", 0f, 0f, w, h, UIArtSlots.CornerGold, TempoUITheme.Gold, 46f);
+        if (who != "") KosuKit.Name(panel, who, 20f, padY - 8f, w - 40f, 25f, HikayeKit.Altin, TextAlignmentOptions.Center);
+        t.transform.SetParent(panel, false);
+        TempoCanvasFactory.Place(t.rectTransform, padX, padY + head - 2f, textW, textH + 4f);
+
+        bubbles.Add(new Bubble { target = target, rect = rt, group = group, until = Time.unscaledTime + seconds });
         Position(bubbles[bubbles.Count - 1]);
     }
 
@@ -107,11 +115,15 @@ public class IliskiBubble : MonoBehaviour
         }
     }
 
-    private static void Position(Bubble b)
+    /// <summary>Konusanin ustu; balon alt HUD seridine (190) ve boss bari yuksekligine (96) tasmaz, yandan kirpilmaz.</summary>
+    private void Position(Bubble b)
     {
         if (b.target == null) return;
-        Vector3 p = IsoView.GameplayToScreen(b.target.position, 2.9f);
-        p.z = 0f;
-        b.rect.position = p;
+        // Tuval birimi: ekran noktasi olcege bolunur, tuvalin cizim kipinden bagimsizdir.
+        Vector2 size = b.rect.sizeDelta, view = ((RectTransform)canvas.transform).rect.size;
+        Vector2 p = (Vector2)IsoView.GameplayToScreen(b.target.position, 2.9f) / canvas.scaleFactor;
+        p.x = Mathf.Clamp(p.x, size.x * 0.5f + 12f, Mathf.Max(size.x * 0.5f + 12f, view.x - size.x * 0.5f - 12f));
+        p.y = Mathf.Clamp(p.y + 24f, 190f, Mathf.Max(190f, view.y - size.y - 96f));
+        b.rect.anchoredPosition = p;
     }
 }

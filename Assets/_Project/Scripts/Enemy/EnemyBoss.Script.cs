@@ -73,6 +73,12 @@ public partial class EnemyBoss
         Say(line);
     }
 
+    /// <summary>Cumle kaydedilir ama bossun ustunde yazilmaz: ekranda baska bir altyazi tasiyor (Pencere).</summary>
+    public void NoteLine(string line)
+    {
+        if (!string.IsNullOrEmpty(line)) LastSaidLine = line;
+    }
+
     /// <summary>Senaryonun son soyledigi cumle (test okur).</summary>
     public string LastSaidLine { get; private set; }
 

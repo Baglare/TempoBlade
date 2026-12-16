@@ -647,7 +647,7 @@ public class CompanionAgent : MonoBehaviour, ICompanionTarget
         if (string.IsNullOrEmpty(line)) return;
         lastBark = line;
         lastBarkAt = Time.time;
-        IliskiBubble.Show(transform, line, 2.2f, NpcBody.BodyColor(id) * 0.5f + Color.white * 0.5f);
+        IliskiBubble.Show(transform, line, 2.2f);
         if (field != null) field.NoteBark(id, battleEvent, line);
     }
 }

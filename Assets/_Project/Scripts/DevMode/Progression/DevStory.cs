@@ -247,7 +247,7 @@ public static class DevStory
         RouteDefinition r = Route(form);
         if (r == null) { reason = "Rota verisi yok."; return false; }
         if (!CanPreview(out reason)) return false;
-        StoryPanelUI.EnsureInstance().ShowMessage(kill ? r.endingKillTitle : r.endingSpareTitle, kill ? r.endingKillText : r.endingSpareText, "Kapat (önizleme)", null);
+        StoryPanelUI.EnsureInstance().ShowMessage(kill ? r.endingKillTitle : r.endingSpareTitle, kill ? r.endingKillText : r.endingSpareText, "Kapat (önizleme)", HikayeSunumu.Son(form, kill), null);
         Log("Önizleme: son " + IliskiRules.EndingKey(form.ToString(), kill ? "KillOther" : "SpareOther") + " (durum değişmedi)");
         return true;
     }
@@ -258,8 +258,8 @@ public static class DevStory
         RouteDefinition r = Route(form);
         if (r == null) { reason = "Rota verisi yok."; return false; }
         if (!CanPreview(out reason)) return false;
-        StoryPanelUI.EnsureInstance().ShowChoice(r.parentDefeatedTitle, r.parentLastWords, r.killOptionLabel, TempoUITheme.Crimson,
-            r.spareOptionLabel, TempoUITheme.Cyan, k => Log("Önizleme: '" + (k ? "öldür" : "bırak") + "' seçildi, UYGULANMADI."));
+        StoryPanelUI.EnsureInstance().ShowChoice(r.parentDefeatedTitle, r.parentLastWords, r.killOptionLabel, r.spareOptionLabel,
+            HikayeSunumu.Karar(form), k => Log("Önizleme: '" + (k ? "öldür" : "bırak") + "' seçildi, UYGULANMADI."));
         return true;
     }
 
@@ -268,7 +268,7 @@ public static class DevStory
         RouteDefinition r = Route(form);
         if (r == null) { reason = "Rota verisi yok."; return false; }
         if (!CanPreview(out reason)) return false;
-        StoryPanelUI.EnsureInstance().ShowMessage(r.finalBossIntroTitle, r.finalBossIntro, "Kapat (önizleme)", null);
+        StoryPanelUI.EnsureInstance().ShowMessage(r.finalBossIntroTitle, r.finalBossIntro, "Kapat (önizleme)", HikayeSunumu.Yansima(form), null);
         return true;
     }
 

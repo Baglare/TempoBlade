@@ -99,6 +99,9 @@ public class OlcuNabizHUD : MonoBehaviour
     private readonly PatternCard[] cards = new PatternCard[PatternSlotCount];
     private RectTransform olcuRoot;
     private TextMeshProUGUI olcuTitle;
+    private OlcuKarti lesson;
+    /// <summary>Olcu ve Vurgu ogretici karti (kabul okur).</summary>
+    public static OlcuKarti Lesson => instance != null ? instance.lesson : null;
 
     private RectTransform abilityRoot;
     private Image abilityIcon, abilityShade;
@@ -212,6 +215,7 @@ public class OlcuNabizHUD : MonoBehaviour
 
     private void HandleAccent(ComboPattern p)
     {
+        lesson.OnAccent(p);
         foreach (var c in cards)
             if (c.shown == p) { c.accentUntil = Time.unscaledTime + AccentSeconds; return; }
         // Kalip kartlarda degilse (ilk uc disi) en ustteki karta yazilir: Vurgu bilgisi kaybolmaz.
@@ -344,7 +348,8 @@ public class OlcuNabizHUD : MonoBehaviour
         float t = Time.unscaledTime;
 
         int used = 0;
-        int visibleCards = 0;
+        int visibleCards = 0, leadProgress = 0;
+        ComboPattern lead = null;
         for (int line = 0; line < PatternSlotCount; line++)
         {
             PatternCard c = cards[line];
@@ -364,6 +369,7 @@ public class OlcuNabizHUD : MonoBehaviour
                 c.shown = null;
                 continue;
             }
+            if (line == 0) { lead = patterns[best]; leadProgress = bestProgress; }
             visibleCards++;
             if (!c.root.gameObject.activeSelf) c.root.gameObject.SetActive(true);
             used |= 1 << best;
@@ -402,6 +408,7 @@ public class OlcuNabizHUD : MonoBehaviour
         }
         olcuRoot.gameObject.SetActive(visibleCards > 0);
         LayoutCards(visibleCards);
+        lesson.Feed(lead, leadProgress);
     }
 
     private void FillCard(PatternCard c, ComboPattern pat, int progress, int state)
@@ -529,6 +536,7 @@ public class OlcuNabizHUD : MonoBehaviour
         BuildOlcu(wrt);
         BuildAbility(wrt);
         BuildLanes(wrt);
+        lesson = OlcuKarti.Create(wrt);
     }
 
     private void BuildRings(RectTransform parent)

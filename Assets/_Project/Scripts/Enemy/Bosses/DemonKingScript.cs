@@ -26,6 +26,7 @@ public sealed class DemonKingScript : ParentScript
     public bool FellIntoRift { get; private set; }
     public readonly List<string> SaidLines = new List<string>();
 
+    public override HikayeKisi Kisi => HikayeKisi.DemonKing;
     protected override string WeaponId => "BabaninBoynuzu";
     protected override string MomentLine()
     {

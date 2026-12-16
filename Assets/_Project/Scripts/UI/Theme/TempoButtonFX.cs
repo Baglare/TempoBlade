@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Temaya uygun buton gorunumu ve tepkisi (stil panosu "tb-menu").
-/// Bekleme: seffaf (Menu) ya da koyu kutu (Solid) zemin, soluk cerceve.
+/// Bekleme: koyu kutu (Solid) zemin, soluk cerceve.
 /// Uzerine gelme / klavye secimi: mor cerceve + mor zemin tonu + parlak yazi + soldaki mor isaret cizgisi, yazi hafif kayar.
 /// Basma: kisa cyan parlama. Zaman olcegi 0 iken (duraklatma) de calisir.
 /// Butonun kendi renk gecisi kapatilir; tiklama davranisina dokunulmaz.
@@ -15,7 +15,7 @@ using UnityEngine.UI;
 public class TempoButtonFX : MonoBehaviour,
     IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler, ISelectHandler, IDeselectHandler
 {
-    public enum Variant { Menu, Solid, Accent, Danger }
+    public enum Variant { Solid = 1, Accent = 2, Danger = 3 } // 0 (Menu) UI-05 ile kalkti; sayilar sahnede kayitli
 
     public Variant variant = Variant.Solid;
     [Tooltip("Uzerine gelince yazinin saga kayma miktari (px).")]
@@ -144,10 +144,6 @@ public class TempoButtonFX : MonoBehaviour,
         Color idleBg, idleFrame;
         switch (variant)
         {
-            case Variant.Menu:
-                idleBg = TempoUITheme.WithAlpha(accent, 0f);
-                idleFrame = TempoUITheme.WithAlpha(accent, 0f);
-                break;
             case Variant.Accent:
                 idleBg = TempoUITheme.WithAlpha(accent, 0.18f);
                 idleFrame = TempoUITheme.WithAlpha(accent, 0.8f);

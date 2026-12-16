@@ -307,6 +307,21 @@ public static class Program
         for (int i = -6; i <= 6; i++) steady &= DoorCardRules.Place(560f, 250f, 1920f, 1080f, new UiBox(820f + i * 5f, 500f, 280f, 580f), man, none, noW, spot, out _, out _) == spot;
         Check("kapi karti: kucuk kamera hareketinde yan degistirmez", steady);
 
+        // UI-05: aile, sonlar, tek seferlik karar, egitim elmasi, Olcu karti
+        Check("hikaye: romantik secim once gelir", HikayeRules.Aile(true, true, true) == DiyalogAilesi.Romantik && HikayeRules.Aile(true, false, false) == DiyalogAilesi.Gundelik
+            && HikayeRules.Aile(false, true, false) == DiyalogAilesi.Altin && HikayeRules.Aile(false, false, false) == DiyalogAilesi.Gumus);
+        Check("hikaye: dort son dort ayri levha", HikayeRules.SonLevhasi(false, true) == "p46_kimsenin_cocugu" && HikayeRules.SonLevhasi(false, false) == "p46_secilmis_yol"
+            && HikayeRules.SonLevhasi(true, true) == "p46_kimsenin_silahi" && HikayeRules.SonLevhasi(true, false) == "p46_varis");
+        var kr = new HikayeKarari();
+        Check("karar: adaysiz onay ve vazgec bos", kr.Onayla(0f) == -1 && !kr.Vazgec() && kr.Aday == -1);
+        Check("karar: aday karar degildir, vazgec dusurur", kr.Sec(0, 1f) && kr.Aday == 0 && !kr.Verildi && kr.Vazgec() && kr.Onayla(2f) == -1);
+        Check("karar: aday degisir, bir kez uygulanir", kr.Sec(0, 3f) && kr.Sec(1, 3f) && kr.Onayla(3f) == 1 && kr.Onayla(3f) == -1 && !kr.Sec(0, 4f) && !kr.Vazgec() && kr.Verildi);
+        Check("ayaz: ogrenme ile simdiki form ayri", HikayeRules.Elmas(0, 2, 3) == FormElmasi.Ogrenildi && HikayeRules.Elmas(2, 2, 3) == FormElmasi.SimdikiOgrenilmis
+            && HikayeRules.Elmas(3, 3, 3) == FormElmasi.Simdiki && HikayeRules.Elmas(5, 3, 3) == FormElmasi.Bos && HikayeRules.Roman(7) == "VIII");
+        Check("olcu: gercek katkilar, bos olan yazilmaz", HikayeRules.VurguDegerleri(1.6f, 2f, 0f, 0f, false) == "Hasar ×1,6 · Denge ×2" && HikayeRules.VurguDegerleri(1f, 1f, 0f, 0f, true) == "Gard kırar");
+        Check("olcu: siradaki eylem ve tamam", HikayeRules.KalipIlerlemesi(1, new[] { "Savuştur", "Saldırı" }) == "1 / 2 · Sıradaki eylem Saldırı"
+            && HikayeRules.KalipIlerlemesi(2, new[] { "Savuştur", "Saldırı" }) == "2 / 2 · Tamamlandı" && HikayeRules.KalipCumlesi(new[] { "Savuştur", "Saldırı" }) == "Önce Savuştur, sonra Saldırı.");
+
         // 5:4 boss bari Can/Tempo HUD'una degmez
         float sc = BossBarRules.FitScale(1610f, 432f, 920f);
         Check("boss bar 5:4 kuculur ve degmez", sc < 1f && 1610f * 0.5f - 920f * sc * 0.5f >= 432f + 15.9f);
