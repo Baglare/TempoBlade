@@ -81,6 +81,8 @@ Hepsi gerçek Unity karesi, montaj yok; 1600×900. Ancak şu durumlar doğal oyu
 
 ## 6. Kalan görsel kusurlar
 
+> 1–4 numaralı kusurlar 2026-12-16 düzeltme turunda ele alındı: [ui-04-duzeltme-raporu.md](ui-04-duzeltme-raporu.md).
+
 1. Yan duvardaki kapılarda P33 kemeri kameraya neredeyse dik; ince bir çizgi gibi görünüyor (01c, 01d). Arka duvarda cepheden görünüyor.
 2. Armağan kartı açıkken arkasındaki kapı adları kartın üst kenarından taşıyor (02).
 3. Oyuncu kapıya çok yakınken kart kemerin büyük bölümünü örtüyor (01b).

@@ -277,6 +277,36 @@ public static class Program
         Check("K60: esikler", DonanSaniyeRules.LearnThreshold(DonanSaniyeRules.Get(DonanSaniyeRules.Er)) == 3 && DonanSaniyeRules.LearnThreshold(DonanSaniyeRules.Get(DonanSaniyeRules.Kizil)) == 2);
         Check("K63: yalniz kendi yankisi", PediaRules.TrialFactCounts(new[] { 5 }, new[] { 9 }, 5, 0) && !PediaRules.TrialFactCounts(new[] { 5 }, new[] { 9 }, 9, 0));
 
+        // UI-04R: yan duvar kemeri, kapi karti yerlesimi
+        bool front = SealFacingRules.Turn(0f, -1f, out float fx, out float fz, out float sh);
+        bool diag = SealFacingRules.Turn(0.7071068f, -0.7071068f, out float dx, out float dz, out _);
+        Check("kemer: arka ve capraz duvar ayni kalir", !front && fx == 0f && fz == -1f && sh == 0f && !diag && dx == 0.7071068f && dz == -0.7071068f);
+        bool east = SealFacingRules.Turn(-1f, 0f, out float ex, out float ez, out float es);
+        bool west = SealFacingRules.Turn(1f, 0f, out float wx, out float wz, out float ws);
+        Check("kemer: yan duvar 45 dereceye doner, iki yan simetrik", east && west && Near(ex, -0.7071f) && Near(ez, -0.7071f) && Near(wx, 0.7071f) && Near(wz, ez) && Near(es, ws));
+        Check("kemer: duvara gomulmez, az kayar", es > 0.5f && es < 0.9f, es.ToString());
+        var none = new System.Collections.Generic.List<UiBox>();
+        var noW = new System.Collections.Generic.List<float>();
+        bool clear = true, inside = true;
+        for (int ax = 0; ax <= 1640; ax += 82)
+            for (int ay = 300; ay <= 700; ay += 100)
+            {
+                var arch = new UiBox(ax, ay, 280f, 1080f - ay);
+                var hero = new UiBox(ax + 90f, ay - 170f, 100f, 200f);
+                DoorCardRules.Place(560f, 250f, 1920f, 1080f, arch, hero, none, noW, -1, out float cx, out float cy);
+                var card = new UiBox(cx, cy, 560f, 250f);
+                clear &= card.Overlap(arch) == 0f && card.Overlap(hero) == 0f;
+                inside &= cx >= 24f && cy >= 24f && card.Right <= 1896f && card.Top <= 1056f;
+            }
+        Check("kapi karti: kemeri ve oyuncuyu ortmez", clear);
+        Check("kapi karti: ekranin icinde", inside);
+        var mid = new UiBox(820f, 500f, 280f, 580f);
+        var man = new UiBox(910f, 330f, 100f, 200f);
+        int spot = DoorCardRules.Place(560f, 250f, 1920f, 1080f, mid, man, none, noW, -1, out _, out _);
+        bool steady = true;
+        for (int i = -6; i <= 6; i++) steady &= DoorCardRules.Place(560f, 250f, 1920f, 1080f, new UiBox(820f + i * 5f, 500f, 280f, 580f), man, none, noW, spot, out _, out _) == spot;
+        Check("kapi karti: kucuk kamera hareketinde yan degistirmez", steady);
+
         // 5:4 boss bari Can/Tempo HUD'una degmez
         float sc = BossBarRules.FitScale(1610f, 432f, 920f);
         Check("boss bar 5:4 kuculur ve degmez", sc < 1f && 1610f * 0.5f - 920f * sc * 0.5f >= 432f + 15.9f);

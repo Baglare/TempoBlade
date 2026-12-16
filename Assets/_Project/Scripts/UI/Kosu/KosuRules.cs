@@ -166,3 +166,108 @@ public static class YankiArtRules
         return most <= 0 ? 0f : System.Math.Max(0f, System.Math.Min(1f, count / (float)most));
     }
 }
+
+/// <summary>
+/// Kapi kemerinin GORSEL yonu (sahne duzlemi; kamera +z'ye bakar). Kapinin kendisi, tetigi ve giris noktasi degismez.
+/// Kameradan 45 dereceden fazla sapan (yan duvar) kemer 45 dereceye doner: capraz duvardakilerle ayni okunur. Arka ve capraz
+/// duvarlara dokunmaz. Donen kemerin yakin kenari duvara gomulmesin diye gorsel biraz iceri alinir.
+/// </summary>
+public static class SealFacingRules
+{
+    public const float MaxAngle = 45f;
+    private const float HalfWidth = 2.07f;   // P33 kemerinin gorunen yari genisligi (metre)
+    private const float WallClearance = 0.8f; // kemer ile duvar arasindaki mevcut bosluk
+
+    public static bool Turn(float inX, float inZ, out float outX, out float outZ, out float shift)
+    {
+        outX = inX; outZ = inZ; shift = 0f;
+        double angle = Math.Atan2(inX, -inZ) * 180.0 / Math.PI; // 0: kameraya doner (arka duvar), +-90: yan duvar
+        double over = Math.Abs(angle) - MaxAngle;
+        if (over <= 0.5) return false;
+        double to = Math.Sign(angle) * MaxAngle * Math.PI / 180.0;
+        outX = (float)Math.Sin(to);
+        outZ = (float)-Math.Cos(to);
+        shift = (float)Math.Max(0.0, HalfWidth * Math.Sin(Math.Min(90.0, over) * Math.PI / 180.0) - WallClearance);
+        return true;
+    }
+}
+
+/// <summary>Ekran dikdortgeni (tuval birimi, sol alt koken).</summary>
+public struct UiBox
+{
+    public float x, y, w, h;
+    public UiBox(float x, float y, float w, float h) { this.x = x; this.y = y; this.w = w; this.h = h; }
+    public float Right => x + w;
+    public float Top => y + h;
+    public bool Empty => w <= 0f || h <= 0f;
+
+    public float Overlap(UiBox o)
+    {
+        if (Empty || o.Empty) return 0f;
+        float a = Math.Min(Right, o.Right) - Math.Max(x, o.x), b = Math.Min(Top, o.Top) - Math.Max(y, o.y);
+        return a > 0f && b > 0f ? a * b : 0f;
+    }
+
+    public static UiBox Union(UiBox a, UiBox b)
+    {
+        if (a.Empty) return b;
+        if (b.Empty) return a;
+        float x = Math.Min(a.x, b.x), y = Math.Min(a.y, b.y);
+        return new UiBox(x, y, Math.Max(a.Right, b.Right) - x, Math.Max(a.Top, b.Top) - y);
+    }
+}
+
+/// <summary>
+/// Yakin kapi kartinin yeri: kemerin ya da oyuncunun yaninda on alti aday; kemeri, oyuncuyu, HUD'u ve diger kartlari en az
+/// orten kazanir. Su anki aday yalniz belirgin bicimde daha iyisi varsa birakilir (kart iki yan arasinda titremez).
+/// </summary>
+public static class DoorCardRules
+{
+    private const float Gap = 22f, Margin = 24f, Keep = 0.12f;
+
+    public static int Place(float w, float h, float fullW, float fullH, UiBox arch, UiBox player, IReadOnlyList<UiBox> avoid,
+        IReadOnlyList<float> weight, int current, out float x, out float y)
+    {
+        UiBox both = UiBox.Union(arch, player);
+        int best = -1;
+        float bestCost = float.MaxValue, bx = Margin, by = Margin;
+        for (int i = 0; i < 16; i++)
+        {
+            float cx, cy;
+            switch (i / 4)
+            {
+                case 0: cx = both.Right + Gap; break;
+                case 1: cx = both.x - Gap - w; break;
+                case 2: cx = arch.Right + Gap; break;
+                default: cx = arch.x - Gap - w; break;
+            }
+            switch (i % 4)
+            {
+                case 0: cy = arch.y + arch.h * 0.5f - h * 0.5f; break;
+                case 1: cy = arch.Top - h; break;
+                case 2: cy = arch.y; break;
+                default: cy = arch.y - Gap - h; break;
+            }
+            cx = Clamp(cx, Margin, fullW - Margin - w);
+            cy = Clamp(cy, Margin, fullH - Margin - h);
+            var at = new UiBox(cx, cy, w, h);
+            float area = Math.Max(1f, w * h);
+            float cost = 8f * at.Overlap(player) / Math.Max(1f, Math.Min(area, player.w * player.h))
+                         + 5f * at.Overlap(arch) / Math.Max(1f, Math.Min(area, arch.w * arch.h));
+            for (int k = 0; k < avoid.Count; k++) cost += weight[k] * at.Overlap(avoid[k]) / area;
+            float dx = cx + w * 0.5f - (arch.x + arch.w * 0.5f), dy = cy + h * 0.5f - (arch.y + arch.h * 0.5f);
+            cost += 0.6f * (float)Math.Sqrt(dx * dx + dy * dy) / Math.Max(1f, fullW);
+            if (i == current) cost -= Keep;
+            if (cost >= bestCost) continue;
+            bestCost = cost;
+            best = i;
+            bx = cx;
+            by = cy;
+        }
+        x = bx;
+        y = by;
+        return best;
+    }
+
+    private static float Clamp(float v, float min, float max) => v < min || max < min ? min : v > max ? max : v;
+}

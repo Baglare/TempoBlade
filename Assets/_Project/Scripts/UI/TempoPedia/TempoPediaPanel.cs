@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -293,13 +294,69 @@ public class TempoPediaPanel : MonoBehaviour
         page.type = Image.Type.Sliced;
         page.raycastTarget = true;
         TempoCanvasFactory.Place(page.rectTransform, 900f, 164f, 860f, 826f);
-        pageContent = KosuKit.Scroll(page.transform, "Sayfa", 92f, 78f, 660f, 652f, 12f, out pageScroll);
-        pageContent.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 12, 0, 20);
+        pageContent = KosuKit.Scroll(page.transform, "Sayfa", 92f, 54f, 660f, 700f, 12f, out pageScroll);
+        pageContent.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 12, 24, 48); // ilk ve son satir solma payinin disinda
+        pageScroll.viewport.GetComponent<RectMask2D>().softness = new Vector2Int(0, 24); // satir ortadan kesilmez, murekkep gibi solar
+        BuildPageBar(page.transform);
         KosuKit.Pic(stage, UIScreenArt.Get("p35_quill"), 1686f, 764f, 180f, 220f).gameObject.name = "Quill";
 
         KosuKit.KeyHint(stage, "Esc", "Kapat", 88f, 1006f);
+        scrollHint = TempoCanvasFactory.Rect("KaydirIpucu", stage);
+        TempoCanvasFactory.Place(scrollHint, 0f, 0f, 1920f, 1080f);
+        KosuKit.KeyHint(scrollHint, "PgDn", "Sayfayı kaydır", 1000f, 1006f);
         root.SetActive(false);
     }
+
+    private RectTransform scrollHint;
+
+    /// <summary>Parsomenin sag kenarinda ince murekkep cubugu: yalniz sayfa sigmadiginda gorunur, suruklenebilir.</summary>
+    private void BuildPageBar(Transform paper)
+    {
+        Image hit = TempoCanvasFactory.Image(paper, "Cubuk", TempoCanvasFactory.WhiteSprite, new Color(0f, 0f, 0f, 0.004f));
+        hit.raycastTarget = true;
+        TempoCanvasFactory.Place(hit.rectTransform, 758f, 84f, 16f, 496f); // altinda hokka durur
+        Image line = TempoCanvasFactory.Image(hit.transform, "Cizgi", TempoCanvasFactory.WhiteSprite, TempoUITheme.WithAlpha(Ink, 0.3f));
+        TempoCanvasFactory.Place(line.rectTransform, 7f, 0f, 2f, 496f);
+        RectTransform area = TempoCanvasFactory.Stretch(TempoCanvasFactory.Rect("Alan", hit.transform));
+        Image handle = TempoCanvasFactory.Image(area, "Tutamak", TempoUITheme.RoundedBox, VioletInk);
+        handle.type = Image.Type.Sliced;
+        handle.raycastTarget = true;
+        TempoCanvasFactory.Stretch(handle.rectTransform);
+        handle.rectTransform.offsetMin = new Vector2(5f, 0f);
+        handle.rectTransform.offsetMax = new Vector2(-5f, 0f);
+        Scrollbar bar = hit.gameObject.AddComponent<Scrollbar>();
+        bar.direction = Scrollbar.Direction.BottomToTop;
+        bar.handleRect = handle.rectTransform;
+        bar.targetGraphic = handle;
+        Navigation nav = bar.navigation;
+        nav.mode = Navigation.Mode.None;
+        bar.navigation = nav;
+        pageScroll.verticalScrollbar = bar;
+        pageScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+    }
+
+    /// <summary>Sayfa goruntu alanina sigmiyor mu.</summary>
+    private bool PageOverflows => pageContent != null && pageContent.rect.height > pageScroll.viewport.rect.height + 1f;
+
+    private void Update()
+    {
+        if (!open) return;
+        bool more = PageOverflows;
+        if (scrollHint.gameObject.activeSelf != more) scrollHint.gameObject.SetActive(more);
+        Keyboard kb = Keyboard.current;
+        if (!more || kb == null || searchField.isFocused) return;
+        float view = pageScroll.viewport.rect.height, step = 0f;
+        if (kb.pageDownKey.wasPressedThisFrame) step = view * 0.8f;
+        else if (kb.pageUpKey.wasPressedThisFrame) step = -view * 0.8f;
+        else if (kb.endKey.wasPressedThisFrame) step = pageContent.rect.height;
+        else if (kb.homeKey.wasPressedThisFrame) step = -pageContent.rect.height;
+        if (step == 0f) return;
+        pageScroll.StopMovement();
+        pageScroll.verticalNormalizedPosition = Mathf.Clamp01(pageScroll.verticalNormalizedPosition - step / (pageContent.rect.height - view));
+    }
+
+    /// <summary>Kabul denetimi: acik sayfanin kaydirma alani.</summary>
+    public static ScrollRect PageScroll => instance != null ? instance.pageScroll : null;
 
     // ---------------------------------------------------------------- bolum sutunu
 

@@ -6,7 +6,7 @@ using UnityEngine.UI;
 /// <summary>
 /// Muhurdar kapilarinin ve armagan kazaniminin savas ici yazilari (UI-04, R07–R08; calisma aninda kurulan uGUI, tiklama almaz):
 ///  - Kapi yazisi: oda bittigindeki Tempo kademesi kadar (T0 tur, T1 Muhurdar, T2 armagan, T3 nadirlik ve elit).
-///  - Kapiya yaklasinca (2,6 m) tam kart: armagan sanati, ad, Muhurdar, nadirlik, etki ve odulun ne zaman kazanildigi (K26).
+///  - Kapiya yaklasinca (2,6 m) kemerin ve oyuncunun yaninda (DoorCardRules) tam kart: armagan sanati, ad, Muhurdar, nadirlik, etki ve odulun ne zaman kazanildigi (K26).
 ///  - Armagan verilince ustte tek kart (4 sn; LastGrantedAt'ten okunur, yeniden odul uretmez).
 /// Kapinin kemeri ve akisi 3B sahnededir (AstralSeal). Sahip olunanlar ve Olgunluk NEFES AL ekranindadir (TempoPausePanel).
 /// </summary>
@@ -111,6 +111,7 @@ public class SealBoonView : MonoBehaviour
     private sealed class Label
     {
         public RectTransform rt;
+        public CanvasGroup group;
         public Image crest;
         public TextMeshProUGUI head, sub;
         public string shown;
@@ -125,6 +126,14 @@ public class SealBoonView : MonoBehaviour
     private string nearShown;
     private float grantShown = -100f;
     private PlayerCombat player;
+    private int nearSpot = -1;
+    private Vector2 nearFull, nearPixels;
+    private readonly List<UiBox> avoid = new List<UiBox>();
+    private readonly List<float> avoidWeight = new List<float>();
+
+    /// <summary>Kabul denetimi: son karede cizilen kutular (tuval birimi, sol alt koken; yoksa bos).</summary>
+    public static UiBox NearBox, GrantBox, ArchBox, PlayerBox;
+    public static readonly List<UiBox> LabelBoxes = new List<UiBox>();
 
     /// <summary>Kabul denetimi: su an ekranda duran kartlar.</summary>
     private static bool Showing => instance != null && instance.canvas != null && instance.canvas.enabled;
@@ -144,14 +153,16 @@ public class SealBoonView : MonoBehaviour
         }
         if (canvas.enabled == hidden) canvas.enabled = !hidden;
         if (hidden) return;
+        DrawGrant(grant); // once bildirim: kapi yazilari ve yakin kart onun yerini bilir
         DrawDoors();
-        DrawGrant(grant);
     }
 
     private void DrawDoors()
     {
         LastFar.Clear();
         LastNear.Clear();
+        LabelBoxes.Clear();
+        NearBox = ArchBox = PlayerBox = default;
         if (player == null) player = FindAnyObjectByType<PlayerCombat>();
         Vector2 p = player != null ? (Vector2)player.transform.position : new Vector2(9999f, 9999f);
 
@@ -201,19 +212,113 @@ public class SealBoonView : MonoBehaviour
             {
                 nearDoor = near;
                 nearShown = text;
+                nearSpot = -1; // yeni kart dogrudan yerine oturur
                 if (nearCard != null) Destroy(nearCard.gameObject);
                 nearCard = BuildDoorCard(pair.Value, text);
             }
-            nearCard.gameObject.SetActive(true);
-            Put(nearCard, s, Vector2.zero, new Vector2(0.5f, 1f));
         }
-        if (near == null && nearCard != null) nearCard.gameObject.SetActive(false);
+        if (near == null)
+        {
+            if (nearCard != null) nearCard.gameObject.SetActive(false);
+            nearSpot = -1;
+        }
+        else PlaceNear(near, p);
+        ClearLabels();
+    }
+
+    /// <summary>Yakin kart kemerin ve oyuncunun yanina oturur; saf kural DoorCardRules.</summary>
+    private void PlaceNear(RewardDoor door, Vector2 playerAt)
+    {
+        Vector2 full = ((RectTransform)canvas.transform).rect.size;
+        float w = nearCard.sizeDelta.x, h = nearCard.sizeDelta.y, sx = full.x / 1920f;
+        ArchBox = DoorBox(door);
+        PlayerBox = GroundBox(playerAt, 0.55f, 2.1f);
+        avoid.Clear();
+        avoidWeight.Clear();
+        Avoid(GrantBox, 5f);
+        if (CompanionField.CardVisible) Avoid(new UiBox(24f, full.y * 0.5f + 4f, 560f, 112f), 5f);
+        Avoid(new UiBox(0f, full.y - 230f, 440f, 230f), 3f);          // can ve Tempo kilici
+        Avoid(new UiBox(440f * sx, 0f, 1310f * sx, 190f), 3f);        // Nabiz ve Olcu
+        foreach (KeyValuePair<RewardDoor, Label> pair in labels)
+        {
+            if (pair.Key == null || pair.Key == door || !pair.Value.rt.gameObject.activeSelf) continue;
+            Avoid(LabelBox(pair.Value), 2.5f);
+            Avoid(DoorBox(pair.Key), 1.2f);
+        }
+
+        // Ekran boyutu degistiyse eski yer anlamsizdir: yumusatma yapilmaz.
+        var pixels = new Vector2(canvas.pixelRect.width, canvas.pixelRect.height);
+        bool snap = nearSpot < 0 || !nearCard.gameObject.activeSelf || full != nearFull || pixels != nearPixels;
+        nearFull = full;
+        nearPixels = pixels;
+        nearSpot = DoorCardRules.Place(w, h, full.x, full.y, ArchBox, PlayerBox, avoid, avoidWeight, snap ? -1 : nearSpot, out float x, out float y);
+        nearCard.gameObject.SetActive(true);
+        nearCard.anchorMin = nearCard.anchorMax = nearCard.pivot = Vector2.zero;
+        var at = new Vector2(x, y);
+        nearCard.anchoredPosition = snap ? at : Vector2.Lerp(nearCard.anchoredPosition, at, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+        NearBox = new UiBox(nearCard.anchoredPosition.x, nearCard.anchoredPosition.y, w, h);
+    }
+
+    private void Avoid(UiBox box, float weight)
+    {
+        if (box.Empty) return;
+        avoid.Add(box);
+        avoidWeight.Add(weight);
+    }
+
+    /// <summary>Kartin altinda kalan kapi yazisi cizilmez; kart kapaninca ya da kayinca yumusakca geri gelir.</summary>
+    private void ClearLabels()
+    {
+        foreach (Label l in labels.Values)
+        {
+            if (!l.rt.gameObject.activeSelf) continue;
+            UiBox box = LabelBox(l);
+            bool covered = box.Overlap(GrantBox) > 0f || box.Overlap(NearBox) > 0f;
+            l.group.alpha = covered ? 0f : Mathf.MoveTowards(l.group.alpha, 1f, Time.unscaledDeltaTime * 5f);
+            if (!covered) LabelBoxes.Add(box);
+        }
+    }
+
+    /// <summary>Yazinin gercekte kapladigi alan (kutu 460 birim, yazi cogunlukla cok daha dar) ve kucuk bir pay.</summary>
+    private static UiBox LabelBox(Label l)
+    {
+        float w = Mathf.Min(460f, Mathf.Max(l.head.preferredWidth, l.sub.text.Length > 0 ? l.sub.preferredWidth : 0f)) + 20f;
+        float h = (l.sub.text.Length > 0 ? 72f : 44f) + (l.crest.enabled ? 70f : 0f);
+        Vector2 at = l.rt.anchoredPosition; // pivot alt orta
+        return new UiBox(at.x - w * 0.5f, at.y + (l.sub.text.Length > 0 ? 0f : 28f), w, h);
+    }
+
+    private UiBox DoorBox(RewardDoor door)
+    {
+        AstralSeal seal = AstralSeal.Of(door);
+        if (seal != null && seal.ScreenBounds(IsoStage.ActiveCamera, out Vector2 min, out Vector2 max)) return Units(min, max);
+        return GroundBox(door.transform.position, 1.1f, 3f);
+    }
+
+    /// <summary>Yerdeki noktanin ustunde duran seyin ekran kutusu (yari genislik ve boy metre).</summary>
+    private UiBox GroundBox(Vector2 at, float half, float tall)
+    {
+        Vector3 a = IsoView.GameplayToScreen(at + Vector2.left * half), b = IsoView.GameplayToScreen(at + Vector2.right * half);
+        Vector3 top = IsoView.GameplayToScreen(at, tall);
+        if (a.z < 0f || b.z < 0f || top.z < 0f) return default;
+        return Units(new Vector2(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y)), new Vector2(Mathf.Max(a.x, b.x), Mathf.Max(top.y, a.y)));
+    }
+
+    /// <summary>Piksel kutusu -> tuval birimi, ekranin gorunen kismina kirpilir.</summary>
+    private UiBox Units(Vector2 min, Vector2 max)
+    {
+        float k = Mathf.Max(0.01f, canvas.scaleFactor);
+        Vector2 full = ((RectTransform)canvas.transform).rect.size;
+        min = Vector2.Max(min / k, Vector2.zero);
+        max = Vector2.Min(max / k, full);
+        return new UiBox(min.x, min.y, max.x - min.x, max.y - min.y);
     }
 
     private Label NewLabel()
     {
         var l = new Label { rt = TempoCanvasFactory.Rect("Door", canvas.transform) };
         l.rt.sizeDelta = new Vector2(460f, 72f);
+        l.group = l.rt.gameObject.AddComponent<CanvasGroup>();
         l.crest = KosuKit.Pic(l.rt, null, 198f, -70f, 64f, 64f);
         l.head = KosuKit.Name(l.rt, "", 0f, 0f, 460f, 30f, TempoUITheme.Ivory, TextAlignmentOptions.Center);
         l.sub = KosuKit.Text(l.rt, "", 0f, 42f, 460f, 28f, 20f, Color.white, TextAlignmentOptions.Top);
@@ -290,6 +395,7 @@ public class SealBoonView : MonoBehaviour
 
     private void DrawGrant(bool on)
     {
+        GrantBox = default;
         if (!on)
         {
             if (grantCard != null) grantCard.gameObject.SetActive(false);
@@ -305,6 +411,8 @@ public class SealBoonView : MonoBehaviour
         grantCard.gameObject.SetActive(true);
         float left = 1f - Mathf.Clamp01((Time.unscaledTime - SealBoonRun.LastGrantedAt) / GrantSeconds);
         grantLine.rectTransform.anchorMax = new Vector2(left, 1f);
+        Vector2 full = ((RectTransform)canvas.transform).rect.size, size = grantCard.sizeDelta;
+        GrantBox = new UiBox((full.x - size.x) * 0.5f - 12f, full.y + grantCard.anchoredPosition.y - size.y - 12f, size.x + 24f, size.y + 24f);
     }
 
     private RectTransform BuildGrantCard()

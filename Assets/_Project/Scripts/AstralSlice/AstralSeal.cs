@@ -59,15 +59,47 @@ public class AstralSeal : MonoBehaviour
     // UI-04 (R07): P33 tas kemeri, gozundeki Muhurdar akisi ve tepe armasi. Kemer pivotu (0,5 · 0,04); goz 462x798 piksel.
     private const float ArchScale = 0.49f, ArchBase = 0.35f, FlowStep = 1f / 12f;
     private const int FlowW = 44, FlowH = 76;
-    private static readonly HashSet<RewardDoor> Dressed = new HashSet<RewardDoor>();
-    private SpriteRenderer aperture, flow, crest;
+    private static readonly Dictionary<RewardDoor, AstralSeal> Dressed = new Dictionary<RewardDoor, AstralSeal>();
+    private SpriteRenderer aperture, flow, crest, arch;
     private Texture2D flowTexture;
     private Color32[] flowPixels;
     private int keeper = -1;
     private float nextFlow;
 
     /// <summary>Bu kapinin 3B kemeri var mi (varsa arma kemerde durur, kapi yazisi tekrar etmez).</summary>
-    public static bool Has(RewardDoor door) => door != null && Dressed.Contains(door);
+    public static bool Has(RewardDoor door) => door != null && Dressed.ContainsKey(door);
+
+    /// <summary>Kapinin 3B kemeri (yoksa null).</summary>
+    public static AstralSeal Of(RewardDoor door) => door != null && Dressed.TryGetValue(door, out AstralSeal s) ? s : null;
+
+    /// <summary>Kemerin ve onundeki madalyonun ekrandaki kutusu (piksel). Kamera arkasindaysa false.</summary>
+    public bool ScreenBounds(Camera cam, out Vector2 min, out Vector2 max)
+    {
+        min = new Vector2(float.MaxValue, float.MaxValue);
+        max = -min;
+        if (cam == null || arch == null) return false;
+        // Kemer sanatinin saydam payi disarida kalsin: gorunen alan tuvalin ~%94'u.
+        Vector3 e = arch.sprite.bounds.extents * 0.94f;
+        bool ok = Include(cam, arch.transform.TransformPoint(new Vector3(-e.x, -e.y, 0f)), ref min, ref max)
+                  & Include(cam, arch.transform.TransformPoint(new Vector3(e.x, -e.y, 0f)), ref min, ref max)
+                  & Include(cam, arch.transform.TransformPoint(new Vector3(-e.x, e.y, 0f)), ref min, ref max)
+                  & Include(cam, arch.transform.TransformPoint(new Vector3(e.x, e.y, 0f)), ref min, ref max);
+        if (medal != null && medal.localScale.x > 0.1f)
+            ok &= Include(cam, medal.position - (cam.transform.up + cam.transform.right) * 0.62f, ref min, ref max)
+                  & Include(cam, medal.position + (cam.transform.up + cam.transform.right) * 0.62f, ref min, ref max);
+        return ok;
+    }
+
+    private static bool Include(Camera cam, Vector3 world, ref Vector2 min, ref Vector2 max)
+    {
+        Vector3 s = cam.WorldToScreenPoint(world);
+        min = Vector2.Min(min, s);
+        max = Vector2.Max(max, s);
+        return s.z > 0f;
+    }
+
+    /// <summary>Kemer duvarin yonunden kameraya cevrildi mi (yalniz yan duvar).</summary>
+    public bool Turned { get; private set; }
     /// <summary>Gosterilen Muhurdar (-1: T0 ya da muhur disi odul; kimlik sizmaz).</summary>
     public int ShownKeeper => keeper;
 
@@ -82,14 +114,18 @@ public class AstralSeal : MonoBehaviour
     {
         var go = new GameObject("AstralSeal_" + (index + 1));
         go.transform.SetParent(parent, false);
-        go.transform.localPosition = position;
-        go.transform.localRotation = Quaternion.LookRotation(inward, Vector3.up); // yerel +z odaya bakar
+        // Yan duvarda kemer kameraya dik kalip ince cizgiye donuyordu: yalniz GORSEL doner. RewardDoor, tetigi ve giris
+        // noktasi AstralRoom'da duvarin kendi yonuyle kurulur ve buradan etkilenmez.
+        bool turned = SealFacingRules.Turn(inward.x, inward.z, out float faceX, out float faceZ, out float shift);
+        go.transform.localPosition = position + inward * shift;
+        go.transform.localRotation = Quaternion.LookRotation(turned ? new Vector3(faceX, 0f, faceZ) : inward, Vector3.up); // yerel +z odaya bakar
         AstralSeal seal = go.AddComponent<AstralSeal>();
+        seal.Turned = turned;
         seal.room = room;
         seal.door = door;
         seal.BuildParts(index);
         seal.BuildArch();
-        if (door != null) Dressed.Add(door);
+        if (door != null) Dressed[door] = seal;
         Iso3DLayer.ApplyRecursively(go);
         return seal;
     }
@@ -200,7 +236,7 @@ public class AstralSeal : MonoBehaviour
         // Goz ust soldan 217,269 · 462x798 px: merkezi kemer merkezinin 108 px altinda.
         flow = Art("Flow", cloth, new Vector3(0f, mid - 1.08f * ArchScale, 0.05f), 462f / FlowW * ArchScale, -3, Color.clear);
         flow.enabled = false;
-        Art("Arch", portal, new Vector3(0f, mid, 0.25f), ArchScale, -2, new Color(0.82f, 0.8f, 0.9f));
+        arch = Art("Arch", portal, new Vector3(0f, mid, 0.25f), ArchScale, -2, new Color(0.82f, 0.8f, 0.9f));
         Sprite locked = UIScreenArt.Get("p21_locked");
         crest = Art("Crest", locked, new Vector3(0f, ArchBase + 1120f * (0.848f - 0.04f) * 0.01f * ArchScale, 0.3f), 1f, -1, Color.white);
         FitCrest(locked, 0.62f);
@@ -576,7 +612,7 @@ public class AstralSeal : MonoBehaviour
 
     private void OnDestroy()
     {
-        Dressed.Remove(door);
+        if (!ReferenceEquals(door, null)) Dressed.Remove(door);
         foreach (Object o in owned)
             if (o != null) Destroy(o);
         owned.Clear();
