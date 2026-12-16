@@ -68,6 +68,9 @@ public sealed class DevModeRoot : MonoBehaviour
         open = value;
         if (!value)
         {
+#if UNITY_EDITOR
+            DevPointerTrace.Stop();
+#endif
             editing = false;
             DevGui.ResetPointer();
         }
@@ -107,6 +110,9 @@ public sealed class DevModeRoot : MonoBehaviour
     {
         if (Instance != this) return;
         SceneManager.sceneLoaded -= OnSceneLoaded;
+#if UNITY_EDITOR
+        DevPointerTrace.Stop();
+#endif
         click.Dispose();
         DevGui.ResetPointer();
         Instance = null;
@@ -136,7 +142,14 @@ public sealed class DevModeRoot : MonoBehaviour
         }
         DevSession.Tick();
         Keyboard kb = Keyboard.current;
-        if (kb != null && kb.f12Key.wasPressedThisFrame) SetOpen(!open);
+        if (kb != null && kb.f12Key.wasPressedThisFrame)
+        {
+#if UNITY_EDITOR
+            if (kb.shiftKey.isPressed && !DevSession.IsTest) DevPointerTrace.Toggle();
+            else
+#endif
+            SetOpen(!open);
+        }
 
         foreach (DevCategory c in Categories) { try { c.AlwaysTick(); } catch (System.Exception e) { Debug.LogException(e); } }
         if (open && selected < Categories.Count)
@@ -180,6 +193,9 @@ public sealed class DevModeRoot : MonoBehaviour
 
         scale = Mathf.Min(Screen.width / 1840f, Screen.height / 960f);
         if (scale <= 0) return;
+#if UNITY_EDITOR
+        if (DevPointerTrace.Active) DevPointerTrace.GuiEvent(scale);
+#endif
         Matrix4x4 oldM = GUI.matrix;
         GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
         float w = Screen.width / scale, h = Screen.height / scale;
@@ -191,7 +207,7 @@ public sealed class DevModeRoot : MonoBehaviour
         float logHeight = (logOpen ? BottomH : 44) + (DevGui.LastRefusal != null ? 44 : 0);
         bottomRect = new Rect(navRect.xMax + pad, navRect.yMax - logHeight, mainRect.x - navRect.xMax - 2 * pad, logHeight);
 
-        DevGui.BeginControls();
+        DevGui.BeginControls(scale);
         DrawTop(topRect);
         DrawNav(navRect);
         DrawMain(mainRect);
@@ -204,6 +220,9 @@ public sealed class DevModeRoot : MonoBehaviour
         }
         editing = GUIUtility.keyboardControl != 0;
         GUI.matrix = oldM;
+#if UNITY_EDITOR
+        if (DevPointerTrace.Active) DevPointerTrace.Draw();
+#endif
     }
 
     private void DrawTop(Rect r)

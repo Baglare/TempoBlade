@@ -18,11 +18,23 @@ public static class DevGui
     public static System.Action<string, Vector2> ObserveControl;
     public static void Observe(string label)
     {
-        if (ObserveControl != null && Event.current.type == EventType.Repaint)
-            ObserveControl(label, GUIUtility.GUIToScreenPoint(GUILayoutUtility.GetLastRect().center));
+        if (DevPointerTrace.Active && Event.current.type == EventType.Repaint && targets.Count > 0)
+            DevPointerTrace.Bounds(label, ordinal - 1, targets[targets.Count - 1].rect);
+        if (ObserveControl == null || Event.current.type != EventType.Repaint) return;
+        // Test hedefini tıklama tablosundan bağımsız, ölçek uygulanmamış yerleşimden oku.
+        Matrix4x4 matrix = GUI.matrix;
+        Vector2 center;
+        try
+        {
+            GUI.matrix = Matrix4x4.identity;
+            center = GUIUtility.GUIToScreenPoint(GUILayoutUtility.GetLastRect().center);
+        }
+        finally { GUI.matrix = matrix; }
+        ObserveControl(label, matrix.MultiplyPoint3x4(center));
     }
 #endif
-    // Input System tek basina etkin oldugunda runtime IMGUI fare olaylarini almaz.
+    // Editörde fiziksel fare aynı tıklamayı hem IMGUI hem Input System'e gönderebilir.
+    // Sanal fare yalnız Input System üzerinden gelir. Düğmeleri bir kez etkinleştir.
     // Repaint gercek olculeri verir. Eylem sonraki Layout'ta calisir, boylece
     // sekme veya sahne degisimi cizilmekte olan yerlesimi bozmaz.
     private struct Target
@@ -54,6 +66,9 @@ public static class DevGui
     internal static void Pointer(Mouse mouse, Vector2 point, bool down)
     {
 #if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+#if UNITY_EDITOR
+        if (DevPointerTrace.Active) DevPointerTrace.Action(mouse, down, point, Hit(point), held, owner);
+#endif
         if (down)
         {
             if (owner != null) return;
@@ -68,14 +83,19 @@ public static class DevGui
                 released = held;
                 releasedLabel = heldLabel;
             }
+#if UNITY_EDITOR
+            if (DevPointerTrace.Active) DevPointerTrace.Write($"Bırakma eşleşmesi={released == held} sırada={released}");
+#endif
             owner = null;
             held = -1;
         }
 #endif
     }
 
-    internal static void BeginControls()
+    private static float panelScale;
+    internal static void BeginControls(float scale)
     {
+        panelScale = scale;
         ordinal = 0;
         if (Event.current.type == EventType.Repaint) targets.Clear();
     }
@@ -89,9 +109,10 @@ public static class DevGui
 
     private static Rect ScreenRect(Rect r)
     {
-        Vector2 min = GUIUtility.GUIToScreenPoint(r.min);
-        Vector2 max = GUIUtility.GUIToScreenPoint(r.max);
-        return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        // GUIToScreenPoint yerel noktayı ölçekliyor, BeginArea ve kaydırma
+        // ofsetini ise ölçeklemeden ekliyor. Önce ikisini panel uzayında birleştir.
+        Vector2 origin = GUIUtility.GUIToScreenPoint(Vector2.zero);
+        return new Rect((origin + r.position) * panelScale, r.size * panelScale);
     }
 
     private static bool Activated(string label)
@@ -104,6 +125,10 @@ public static class DevGui
                 Mathf.Min(rect.xMax, screenClip.xMax), Mathf.Min(rect.yMax, screenClip.yMax));
             targets.Add(new Target { rect = GUI.enabled ? rect : default, label = label });
         }
+#if UNITY_EDITOR
+        if (DevPointerTrace.Active && Event.current.type == EventType.Layout && index == released)
+            DevPointerTrace.Write($"Layout #{index} etkin={GUI.enabled} etiket eşleşmesi={label == releasedLabel}");
+#endif
         return GUI.enabled && Event.current.type == EventType.Layout && index == released && label == releasedLabel;
     }
 
@@ -135,14 +160,26 @@ public static class DevGui
 
     private static bool Push(GUIContent content, GUIStyle style, params GUILayoutOption[] options)
     {
+        bool routed = RoutedClick();
         bool native = GUILayout.Button(content, style, options);
-        return Activated(content.text) || native;
+        return Activated(content.text) || (native && !routed);
     }
 
     public static bool Switch(bool value, string label, GUIStyle style, params GUILayoutOption[] options)
     {
+        bool routed = RoutedClick();
         bool native = GUILayout.Toggle(value, label, style, options);
-        return Activated(label) ? !value : native;
+        return Activated(label) ? !value : routed ? value : native;
+    }
+
+    private static bool RoutedClick()
+    {
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+        Event ev = Event.current;
+        return ev.button == 0 && (ev.rawType == EventType.MouseDown || ev.rawType == EventType.MouseUp);
+#else
+        return false;
+#endif
     }
 
     private static bool built;

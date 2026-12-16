@@ -15,6 +15,9 @@ public sealed class DevGeneralCategory : DevCategory
     private bool showPaths;
 
     private DevProfileKind? requested;
+#if UNITY_EDITOR
+    private bool dryRun;
+#endif
 
     // Sahne degisimini IMGUI ciziminden cikar. EnterTest guvenli noktayi yeniden denetler.
     public override void AlwaysTick()
@@ -23,10 +26,26 @@ public sealed class DevGeneralCategory : DevCategory
         if (!DevModeRoot.Open) { requested = null; return; }
         DevProfileKind kind = requested.Value;
         requested = null;
+#if UNITY_EDITOR
+        if (dryRun || DevPointerTrace.Active)
+        {
+            if (DevPointerTrace.Active) DevPointerTrace.Callback(kind);
+            return;
+        }
+#endif
         transitionError = null;
         if (DevSession.EnterTest(kind, out string why)) return;
         transitionError = "Test oturumu açılamadı. " + why;
         DevEventLog.Add(DevEventLog.Cat.Sistem, transitionError);
+    }
+
+    private void Request(DevProfileKind kind)
+    {
+#if UNITY_EDITOR
+        dryRun = DevPointerTrace.Active;
+        if (dryRun) DevPointerTrace.Write($"İstek {kind} · {Event.current.rawType}");
+#endif
+        requested = kind;
     }
 
     public override void Draw()
@@ -56,11 +75,11 @@ public sealed class DevGeneralCategory : DevCategory
             bool old = GUI.enabled;
             GUI.enabled = old && can;
             GUILayout.BeginHorizontal();
-            if (DevGui.Push("Bağımsız test profili", DevGui.Button)) requested = DevProfileKind.Bagimsiz;
+            if (DevGui.Push("Bağımsız test profili", DevGui.Button)) Request(DevProfileKind.Bagimsiz);
 #if UNITY_EDITOR
             DevGui.Observe(nameof(DevProfileKind.Bagimsiz));
 #endif
-            if (DevGui.Push("Gerçek kaydın geçici kopyası", DevGui.Button)) requested = DevProfileKind.GercekKopya;
+            if (DevGui.Push("Gerçek kaydın geçici kopyası", DevGui.Button)) Request(DevProfileKind.GercekKopya);
 #if UNITY_EDITOR
             DevGui.Observe(nameof(DevProfileKind.GercekKopya));
 #endif
