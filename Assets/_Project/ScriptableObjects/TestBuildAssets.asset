@@ -12,8 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 90eec196454e46f89c27448add90b051, type: 3}
   m_Name: TestBuildAssets
   m_EditorClassIdentifier: Assembly-CSharp::TestBuildAssetRegistrySO
-  extraWeapons:
-  - {fileID: 11400000, guid: 379a0c42767b35942a216baef4f32770, type: 2}
-  - {fileID: 11400000, guid: f2533f6444b82cc44914305fd106e4c7, type: 2}
-  - {fileID: 11400000, guid: 630d09c041377e44982e4f30a9000dac, type: 2}
+  extraWeapons: []
   trainingDummy: {fileID: 11400000, guid: b3d2195d0c8f9c5499aedb71eb18116b, type: 2}

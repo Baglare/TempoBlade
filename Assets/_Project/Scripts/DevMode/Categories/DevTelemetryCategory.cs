@@ -90,7 +90,7 @@ public sealed class DevTelemetryCategory : DevCategory
     private void DrawFrames()
     {
         DevFrameStats f = DevModeRoot.Instance != null ? DevModeRoot.Instance.Frames : null;
-        if (f == null || f.Count == 0) { DevGui.Note("Henüz kare örneği yok."); return; }
+        if (f == null || f.Count == 0) { DevGui.Note("Ölçülemedi · Henüz kare örneği yok."); return; }
         DevGui.BeginBox();
         float fps = f.AverageFps();
         DevGui.Row("Ortalama FPS (son 10 sn)", DevGui.F(fps, "0.0") + " · " + f.Count + " kare");
@@ -102,7 +102,12 @@ public sealed class DevTelemetryCategory : DevCategory
         DevGui.EndBox();
         DevGui.Sec("Son 10 saniye (gerçek kare süresi, Time.unscaledDeltaTime)");
         DrawGraph(f.Window());
-        DevGui.Note("Çizgiler: sarı 16,67 ms (60 FPS sınırı), yeşil 8,33 ms (120 FPS hedefi). Her sütun o zaman dilimindeki en uzun kare. "
+        DevGui.Sec("Kare zamanlaması ve Unity sayaçları");
+        foreach (var sample in DevPerfCounters.Read())
+            if (sample.label == "CPU kare" || sample.label == "GPU kare" || sample.label.Contains("Gfx Used Memory") || sample.label == "Draw call")
+                DevGui.Row(sample.label, sample.ok ? sample.value : "Ölçülemedi");
+        DevGui.Note("Gfx Used Memory, Unity grafik belleği sayacıdır. Fiziksel VRAM kullanımını göstermez.");
+        DevGui.Note("Çizgiler: sarı 16,67 ms (60 FPS sınırı), yeşil 8,33 ms (120 FPS hedefi). Her sütun kare grubundaki en uzun kare. "
                     + "Ölçek en büyük kareye göre (en az 33 ms). Kare süresi editörde Game görünümü ve editör yükünü de içerir.");
     }
 
@@ -137,6 +142,7 @@ public sealed class DevTelemetryCategory : DevCategory
     {
         DevGui.Note("ProfilerRecorder, FrameTimingManager ve Profiler API'den canlı okuma (PlayerBuildPerf / SlicePerfProbe ile aynı kaynaklar). "
                     + "Veri vermeyen sayaç 'Ölçülemedi' ve nedeniyle gösterilir; sahte 0 yazılmaz. Sahne sayımı yarım saniyede bir yapılır.");
+        DevGui.Note("Gfx Used Memory yalnızca Unity grafik belleğini bildirir.");
         string group = null;
         foreach (DevPerfCounters.Reading r in DevPerfCounters.Read())
         {

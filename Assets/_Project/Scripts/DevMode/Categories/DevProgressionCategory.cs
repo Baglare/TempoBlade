@@ -202,7 +202,7 @@ public sealed class DevProgressionCategory : DevCategory
         if (DevGui.Btn("+", 26)) stones++;
         GUILayout.EndHorizontal();
 
-        GUILayout.Label("Kip (üçü ayrı; önizleme hiçbir şeyi değiştirmez):", DevGui.Small);
+        GUILayout.Label("Deneme yöntemi   /   Önizleme kaynak harcamaz", DevGui.Small);
         smithMode = DevGui.Tabs(smithMode, "Normal zar (gerçek)", "Sabit zar (gerçek, test)", "Yalnız önizleme");
         if (smithMode == (int)DevSmithMode.SabitZar)
             customRoll = DevGui.MutSlider("Zar [0, 1)", customRoll, 0f, DevSmithDice.MaxRoll);
@@ -233,8 +233,11 @@ public sealed class DevProgressionCategory : DevCategory
             foreach (DevSmithOutcome o in p.outcomes)
                 DevGui.Row("  %" + (o.chance * 100f).ToString("0.#"), DevSmith.OutcomeLabel(o) + " → +" + o.level + " " + WeaponRarityRules.GetDisplayName(o.rarity));
             if (p.atRoll.HasValue)
+            {
+                DevGui.Sec("Sonuç önizlemesi   /   İşlem yapılmadı");
                 DevGui.Row("Zar " + customRoll.ToString("0.000", CultureInfo.InvariantCulture) + " ile", DevSmith.OutcomeLabel(p.atRoll.Value)
                            + " → +" + p.atRoll.Value.level + " " + WeaponRarityRules.GetDisplayName(p.atRoll.Value.rarity));
+            }
         }
         if (p.note.Length > 0) DevGui.Note(p.note);
         DevGui.EndBox();

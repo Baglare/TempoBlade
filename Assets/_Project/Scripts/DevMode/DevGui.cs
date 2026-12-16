@@ -5,64 +5,89 @@ using System.Globalization;
 using UnityEngine;
 
 /// <summary>
-/// Developer Mode IMGUI yardimcilari. Islevsel ve okunur; nihai gorsel tasarim sonraki UI isidir.
+/// Developer Mode IMGUI yardimcilari. UI-06: ortak tema, test oturumu ve salt okunur denetimler.
 /// Degisiklik yapan her kontrol Mut* yardimcilariyla cizilir: salt okunur oturumda devre disi gorunur ve nedenini soyler
 /// (gostermelik dugme yok: basildiginda gercekten calisir ya da neden calismadigini yazar).
 /// </summary>
 public static class DevGui
 {
-    public static GUIStyle Small, Body, Header, Section, Mono, Warn, Ok, Bad, Box, Button, Toggle, Field;
+    public static GUIStyle Small, Body, Header, Section, Mono, Warn, Ok, Bad, Box, Button, Toggle, Field, Nav, Brand, LogText, Current;
     private static bool built;
     private static Texture2D bg, bgDark, accent;
 
-    public static readonly Color Violet = new Color(0.545f, 0.361f, 0.965f);  // #8B5CF6
-    public static readonly Color Cyan = new Color(0.133f, 0.827f, 0.933f);    // #22D3EE
-    public static readonly Color Red = new Color(0.937f, 0.267f, 0.267f);     // #EF4444
-    public static readonly Color Dim = new Color(0.62f, 0.62f, 0.66f);
+    public static readonly Color Violet = TempoUITheme.VioletSoft;
+    public static readonly Color Cyan = TempoUITheme.Cyan;
+    public static readonly Color Red = TempoUITheme.Crimson;
+    public static readonly Color Dim = TempoUITheme.TextMuted;
 
-    private static Texture2D Tex(Color c)
+    // Bir piksellik kenar, genisleyen govde. Paylasilan GUI.skin degismez.
+    private static Texture2D Tile(Color fill, Color edge)
     {
-        var t = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
-        t.SetPixel(0, 0, c);
+        var t = new Texture2D(3, 3) { hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Point };
+        t.SetPixels(new[] { edge, edge, edge, edge, fill, edge, edge, edge, edge });
         t.Apply();
         return t;
     }
 
+    public static void Panel(Rect r)
+    {
+        GUI.DrawTexture(r, bgDark);
+        GUI.DrawTexture(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), bg);
+        GUI.DrawTexture(new Rect(r.x, r.y, Mathf.Min(64, r.width), 2), accent);
+    }
+
     public static void Ensure()
     {
-        if (built && Small != null) return;
+        if (built && bg != null) return;
         built = true;
-        bg = Tex(new Color(0.04f, 0.04f, 0.04f, 0.94f));
-        bgDark = Tex(new Color(0.16f, 0.16f, 0.16f, 0.96f));
-        accent = Tex(new Color(0.545f, 0.361f, 0.965f, 0.55f));
-        Body = new GUIStyle(GUI.skin.label) { fontSize = 13, wordWrap = true, richText = true };
-        Body.normal.textColor = new Color(0.92f, 0.92f, 0.94f);
-        Small = new GUIStyle(Body) { fontSize = 11 };
-        Header = new GUIStyle(Body) { fontSize = 16, fontStyle = FontStyle.Bold };
-        Header.normal.textColor = Cyan;
-        Section = new GUIStyle(Body) { fontSize = 13, fontStyle = FontStyle.Bold };
-        Section.normal.textColor = Violet;
-        Mono = new GUIStyle(Small) { font = Font.CreateDynamicFontFromOSFont(new[] { "Consolas", "Courier New" }, 11), wordWrap = false };
-        Warn = new GUIStyle(Body); Warn.normal.textColor = new Color(1f, 0.78f, 0.35f);
+        Color night = TempoUITheme.Obsidian;
+        night.a = 0.96f;
+        bg = Tile(night, night);
+        bgDark = Tile(TempoUITheme.SteelDark, TempoUITheme.SteelDark);
+        accent = Tile(Violet, Violet);
+        Body = new GUIStyle(GUI.skin.label) { fontSize = (int)UITokens.TypeFootnote, wordWrap = true, richText = true };
+        Body.normal.textColor = TempoUITheme.Ivory;
+        Small = new GUIStyle(Body) { fontSize = 14 };
+        Small.normal.textColor = Dim;
+        Header = new GUIStyle(Body) { fontSize = (int)UITokens.TypeHelper, fontStyle = FontStyle.Bold };
+        Header.normal.textColor = TempoUITheme.Ivory;
+        Brand = new GUIStyle(Header);
+        Brand.normal.textColor = TempoUITheme.GoldBright;
+        Section = new GUIStyle(Body) { fontStyle = FontStyle.Bold };
+        Section.normal.textColor = TempoUITheme.GoldBright;
+        Mono = new GUIStyle(Small) { font = Font.CreateDynamicFontFromOSFont(new[] { "Consolas", "Courier New" }, 14), wordWrap = false, richText = false };
+        LogText = new GUIStyle(Mono) { wordWrap = true };
+        Mono.normal.textColor = Cyan;
+        Warn = new GUIStyle(Body); Warn.normal.textColor = TempoUITheme.Warning;
         Ok = new GUIStyle(Body); Ok.normal.textColor = new Color(0.45f, 0.9f, 0.55f);
         Bad = new GUIStyle(Body); Bad.normal.textColor = Red;
-        Box = new GUIStyle(GUI.skin.box) { padding = new RectOffset(8, 8, 6, 6) };
-        Box.normal.background = bgDark;
-        Button = new GUIStyle(GUI.skin.button) { fontSize = 12, wordWrap = false };
-        Toggle = new GUIStyle(GUI.skin.toggle) { fontSize = 12 };
+        var border = new RectOffset(1, 1, 1, 1);
+        Box = new GUIStyle { padding = new RectOffset(10, 10, 8, 8), margin = new RectOffset(2, 2, 6, 6), border = border };
+        Box.normal.background = Tile(TempoUITheme.ObsidianHigh, TempoUITheme.SteelDark);
+        Button = new GUIStyle(Box) { alignment = TextAnchor.MiddleCenter, fontSize = 14, wordWrap = true,
+            padding = new RectOffset(4, 4, 5, 5), margin = new RectOffset(2, 2, 3, 3), stretchWidth = true };
+        Button.normal.textColor = TempoUITheme.Text;
+        Button.hover.background = Tile(TempoUITheme.Graphite, TempoUITheme.Gold);
+        Button.hover.textColor = TempoUITheme.GoldBright;
+        Button.onNormal.background = Tile(Color.Lerp(TempoUITheme.Obsidian, TempoUITheme.Violet, 0.45f), Violet);
+        Button.onNormal.textColor = TempoUITheme.TextBright;
+        Button.active = Button.onHover = Button.onActive = Button.onNormal;
+        Current = new GUIStyle(Button) { normal = Button.onNormal };
+        Nav = new GUIStyle(Button) { alignment = TextAnchor.MiddleLeft, fontSize = 16, padding = new RectOffset(14, 4, 4, 4) };
+        Toggle = new GUIStyle(GUI.skin.toggle) { fontSize = 14, wordWrap = true };
         Toggle.normal.textColor = Body.normal.textColor;
         Toggle.onNormal.textColor = Cyan;
-        Field = new GUIStyle(GUI.skin.textField) { fontSize = 12 };
+        Field = new GUIStyle(GUI.skin.textField) { fontSize = 14, padding = new RectOffset(6, 6, 4, 4) };
     }
 
     public static Texture2D Background => bg;
     public static Texture2D BackgroundDark => bgDark;
     public static Texture2D Accent => accent;
 
-    public static string F(float v, string fmt = "0.###") => float.IsNaN(v) ? "Ölçülemedi" : v.ToString(fmt, CultureInfo.InvariantCulture);
+    public static string F(float v, string fmt = "0.###") => float.IsNaN(v) || float.IsInfinity(v) ? "Ölçülemedi" : v.ToString(fmt, CultureInfo.InvariantCulture);
 
     public static void Title(string t) => GUILayout.Label(t, Header);
-    public static void Sec(string t) { GUILayout.Space(6); GUILayout.Label(t, Section); }
+    public static void Sec(string t) { GUILayout.Space(UITokens.Space2); GUILayout.Label(t, Section); }
     public static void Text(string t) => GUILayout.Label(t, Body);
     public static void Note(string t) => GUILayout.Label(t, Small);
 
@@ -93,13 +118,14 @@ public static class DevGui
     }
 
     /// <summary>Degisiklik yapan dugme: salt okunurda devre disi; basilirsa true (cagiran islemi yapar).</summary>
-    public static bool MutBtn(string label, float width = 0f)
+    public static bool MutBtn(string label, float width = 0f, bool current = false)
     {
         bool can = DevSession.Mutable(out string why);
         bool old = GUI.enabled;
         GUI.enabled = old && can;
-        bool pressed = width > 0f ? GUILayout.Button(new GUIContent(label, can ? "" : why), Button, GUILayout.Width(width))
-                                  : GUILayout.Button(new GUIContent(label, can ? "" : why), Button);
+        GUIStyle style = current ? Current : Button;
+        bool pressed = width > 0f ? GUILayout.Button(new GUIContent(label, can ? "" : why), style, GUILayout.Width(width))
+                                  : GUILayout.Button(new GUIContent(label, can ? "" : why), style);
         GUI.enabled = old;
         return pressed && can;
     }
@@ -145,6 +171,7 @@ public static class DevGui
         GUILayout.BeginHorizontal();
         for (int i = 0; i < names.Length; i++)
         {
+            if (i > 0 && i % 4 == 0) { GUILayout.EndHorizontal(); GUILayout.BeginHorizontal(); }
             bool on = GUILayout.Toggle(i == selected, names[i], Button);
             if (on && i != selected) selected = i;
         }

@@ -10,6 +10,7 @@ public sealed class DevGeneralCategory : DevCategory
 {
     public override string Title => "Genel";
 
+    private bool showPaths;
     private string verify = "";
 
     public override void Draw()
@@ -21,9 +22,13 @@ public sealed class DevGeneralCategory : DevCategory
         DevGui.Row("Kayıt yalıtımı", SaveSandbox.Active ? (SaveSandbox.DevSession ? "açık (Developer Mode, süreç sonuna kadar)" : "açık (dilim/yoklama)") : "kapalı: normal kayıt");
         DevGui.Row("SaveManager", SaveManager.Instance == null ? "yok" : SaveManager.Instance.IsSandboxed ? "bellekte test profili, diske yazmaz" : "gerçek kayıt");
         DevGui.Row("PlayerPrefs", SaveSandbox.Active ? "bellek katmanı; engellenen yazım " + TbPrefs.BlockedWrites : "normal");
-        DevGui.Row("Gerçek kayıt klasörü", DevSession.RealSaveDir);
+        showPaths = DevGui.Check(showPaths, "Yerel klasör yollarını göster");
+        if (showPaths)
+        {
+            DevGui.Row("Gerçek kayıt klasörü", DevSession.RealSaveDir);
+            DevGui.Row("Çıktı klasörü", DevPaths.OutputDir);
+        }
         DevGui.Row("Giriş parmak izi", DevSession.FingerprintAtEntry == null ? "—" : DevFingerprint.Short(DevSession.FingerprintAtEntry));
-        DevGui.Row("Çıktı klasörü", DevPaths.OutputDir);
         DevGui.EndBox();
 
         if (!DevSession.IsTest)

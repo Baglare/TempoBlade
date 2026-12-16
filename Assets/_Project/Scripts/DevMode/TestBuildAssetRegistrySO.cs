@@ -18,7 +18,7 @@ public sealed class TestBuildAssetRegistrySO : ScriptableObject
     /// <summary>Yalniz test build'i suresince bulundugu yer.</summary>
     public const string StagedPath = "Assets/_Project/Resources/TestBuildAssets.asset";
 
-    [Tooltip("Developer Mode'un ek olarak kusanabilmesi gereken silahlar (S30 sonrasi ucu de WeaponDatabase'te; liste yedek)")]
+    [Tooltip("Developer Mode'un ek olarak kusanabilmesi gereken silahlar (S39: WeaponDatabase icindekileri yineleme)")]
     public WeaponSO[] extraWeapons;
 
     [Tooltip("Olcum kuklasi (Enemy_Dummy EnemySO): editor ve test build'i ayni gercek kuklayi kullansin")]

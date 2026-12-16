@@ -198,12 +198,14 @@ public sealed class DevEnemiesCategory : DevCategory
         DevGui.Sec("Canlı düşmanlar (" + EnemyBase.ActiveEnemies.Count + ")");
         GUILayout.BeginHorizontal();
         if (DevGui.Btn(picking ? "Tık bekleniyor… (iptal)" : "Oyunda tıklayarak seç", 220)) { picking = !picking; placing = false; }
+        GUILayout.EndHorizontal();
+        GUILayout.BeginHorizontal();
         drawAll = DevGui.Check(drawAll, "Hepsini çiz");
         drawGoal = DevGui.Check(drawGoal, "Hedef çizgisi");
         drawRange = DevGui.Check(drawRange, "Saldırı menzili");
         drawLabels = DevGui.Check(drawLabels, "Etiket");
         GUILayout.EndHorizontal();
-        liveScroll = GUILayout.BeginScrollView(liveScroll, GUILayout.Height(140));
+        liveScroll = GUILayout.BeginScrollView(liveScroll, GUILayout.Height(96));
         foreach (EnemyBase e in EnemyBase.ActiveEnemies)
         {
             if (e == null) continue;
@@ -218,9 +220,41 @@ public sealed class DevEnemiesCategory : DevCategory
         DrawInspector(selected);
     }
 
+    private static void DrawMove(EnemyBase e)
+    {
+        AttackDefinition move = e is EnemyBrain brain ? brain.ActiveMove : null;
+        bool active = move != null;
+        if (!active)
+        {
+            var moves = DevEnemyProbe.Moves(e);
+            if (moves != null && moves.Count > 0) move = moves[0];
+        }
+        if (move == null) { DevGui.Note("Hamle süresi · Ölçülemedi"); return; }
+        float total = move.windup + move.active + move.recovery;
+        if (!(total > 0f)) { DevGui.Note("Hamle süresi · Ölçülemedi"); return; }
+        DevGui.Note((active ? "Etkin hamle tanımı   /   " : "Katalog örneği   /   ") + move.id
+            + $"     Hazırlık {move.windup * 1000:0}   ·   Aktif {move.active * 1000:0}   ·   Toparlanma {move.recovery * 1000:0} ms");
+        Rect bar = GUILayoutUtility.GetRect(1, 8, GUILayout.ExpandWidth(true));
+        if (Event.current.type != EventType.Repaint) return;
+        Color old = GUI.color;
+        void Segment(float duration, Color tint)
+        {
+            GUI.color = tint;
+            float width = bar.width * duration / total;
+            GUI.DrawTexture(new Rect(bar.x, bar.y, width, bar.height), Texture2D.whiteTexture);
+            bar.x += width;
+        }
+        Segment(move.windup, TempoUITheme.GoldBright);
+        Segment(move.active, DevGui.Red);
+        Segment(move.recovery, DevGui.Violet);
+        GUI.color = old;
+    }
+
     private void DrawInspector(EnemyBase e)
     {
         DevGui.Sec("İnceleme: " + DevEnemyProbe.Name(e));
+        DrawMove(e);
+        DevGui.Row("Güncel tehdit", DevEnemyProbe.ThreatLine(e.CurrentThreatId));
         DevEnemyProbe.Rows(e, rows);
         inspScroll = GUILayout.BeginScrollView(inspScroll, GUILayout.Height(300));
         foreach (KeyValuePair<string, string> kv in rows) DevGui.Row(kv.Key, kv.Value);

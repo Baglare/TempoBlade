@@ -83,7 +83,12 @@ public sealed class DevCombatCategory : DevCategory
         tuneFilter = GUILayout.TextField(tuneFilter ?? "", DevGui.Field);
         GUILayout.EndHorizontal();
 
-        tuneScroll = GUILayout.BeginScrollView(tuneScroll, GUILayout.Height(330));
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("PARAMETRE", DevGui.Section, GUILayout.Width(178));
+        GUILayout.Label("Özgün · Uygulanan · Canlı", DevGui.Section, GUILayout.Width(204));
+        GUILayout.Label("Bekleyen", DevGui.Section);
+        GUILayout.EndHorizontal();
+        tuneScroll = GUILayout.BeginScrollView(tuneScroll, GUILayout.Height(254));
         if (string.IsNullOrEmpty(tuneFilter))
             foreach (string key in groups[groupSel].keys) DrawRow(key);
         else
@@ -94,7 +99,15 @@ public sealed class DevCombatCategory : DevCategory
                     if (key.IndexOf(tuneFilter, System.StringComparison.OrdinalIgnoreCase) >= 0 && shown++ < 120) DrawRow(key);
         }
         GUILayout.EndScrollView();
-        DevGui.Note("Satır: özgün · uygulanan · gerçek (şu an okunan) · bekleyen. Kod parametreleri TempoManager'dakiler sahne yüklenince yeniden uygulanır.");
+        DevGui.Sec("Görsel doğrulama   /   Gerçek geometri");
+        GUILayout.BeginHorizontal();
+        DevHitboxView.Enabled = DevGui.Check(DevHitboxView.Enabled, "Çizimi aç");
+        DevHitboxView.ShowPlayerColliders = DevGui.Check(DevHitboxView.ShowPlayerColliders, "Oyuncu");
+        DevHitboxView.ShowEnemyColliders = DevGui.Check(DevHitboxView.ShowEnemyColliders, "Düşman");
+        DevHitboxView.ShowAttackArea = DevGui.Check(DevHitboxView.ShowAttackArea, "Saldırı alanı");
+        DevHitboxView.ShowAim = DevGui.Check(DevHitboxView.ShowAim, "Nişan");
+        GUILayout.EndHorizontal();
+        DevGui.Note("TempoManager kod parametreleri sahne yüklenince yeniden uygulanır.");
     }
 
     private void DrawRow(string key)
@@ -103,8 +116,8 @@ public sealed class DevCombatCategory : DevCategory
         if (r == null) return;
         float live = DevTuning.Read(key);
         GUILayout.BeginHorizontal();
-        GUILayout.Label(r.label, r.IsModified ? DevGui.Warn : DevGui.Small, GUILayout.Width(230));
-        GUILayout.Label(F(r.original) + " · " + F(r.applied) + " · " + DevGui.F(live, "0.####"), DevGui.Small, GUILayout.Width(170));
+        GUILayout.Label(r.label, r.IsModified ? DevGui.Warn : DevGui.Small, GUILayout.Width(178));
+        GUILayout.Label(F(r.original) + " · " + F(r.applied) + " · " + DevGui.F(live, "0.####"), DevGui.Small, GUILayout.Width(204));
         bool can = DevSession.Mutable(out _);
         if (DevCombatTuning.IsBool(key))
         {

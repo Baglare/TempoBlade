@@ -51,7 +51,7 @@ public static partial class AstralGameplayPlaytest
     private static void MkDevRegistryChecks()
     {
         TestBuildAssetRegistrySO reg = TestBuildAssetRegistrySO.Load();
-        Check("mkdev:kayitVar", reg != null && reg.extraWeapons != null && reg.extraWeapons.Length >= 3, reg != null ? reg.extraWeapons?.Length.ToString() : "yok");
+        Check("mkdev:kayitVar", reg != null && reg.extraWeapons != null && reg.extraWeapons.Length == 0, reg != null ? reg.extraWeapons?.Length.ToString() : "yok");
         if (reg == null) return;
         // Build yolu: WeaponDatabase (oyuncu prefab'i) + ebeveyn silahlari + Resources kaydi (AssetDatabase TARAMASI OLMADAN).
         var keys = new HashSet<string>();

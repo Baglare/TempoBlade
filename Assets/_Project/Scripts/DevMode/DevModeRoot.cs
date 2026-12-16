@@ -6,8 +6,8 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Developer Mode koku: F12 ile acilan oyun ici panel (yalniz editor / development / test build). Ust serit (oturum,
-/// build, FPS), sol gezinme (dokuz sabit kategori), orta inceleme alani, alt ortak zaman kontrolu ve filtreli olay
-/// kaydi. Oyun alaninin sag tarafi acik kalir (gercek oda/Hub). Imlec panelin uzerindeyken oyuncu girdisi tutulur
+/// build, FPS), sol gezinme (dokuz sabit kategori), orta inceleme alani, ust ortak zaman kontrolu ve filtreli olay
+/// kaydi. Oyun alaninin ortasi acik kalir (gercek oda/Hub). Imlec panelin uzerindeyken oyuncu girdisi tutulur
 /// (GameplayInputBlock); panel oyunu kendiliginden durdurmaz.
 /// </summary>
 [DefaultExecutionOrder(10000)]
@@ -19,6 +19,8 @@ public sealed class DevModeRoot : MonoBehaviour
     public readonly DevFrameStats Frames = new DevFrameStats(10f, 8192);
     public readonly List<DevCategory> Categories = new List<DevCategory>();
 
+    private readonly DevUIAcceptanceCategory acceptance = new DevUIAcceptanceCategory();
+    private DevCategory Active => selected < 0 ? acceptance : Categories[selected];
     private bool open;
     private int selected;
     private Vector2 mainScroll, logScroll;
@@ -27,7 +29,23 @@ public sealed class DevModeRoot : MonoBehaviour
     private readonly bool[] logCats = { true, true, true, true, true, true };
     private float scale = 1f;
     private Rect navRect, mainRect, topRect, bottomRect;
-    private const float NavW = 150f, MainW = 660f, TopH = 30f, BottomH = 170f;
+    private const float NavW = 242f, MainW = 662f, TopH = 64f, BottomH = 186f;
+    private static readonly string[] Filters = { "Savaş", "Dev", "AI", "Sistem", "Hikâye", "Telemetri" };
+    private static readonly float[] Rates = { 0.1f, 0.25f, 0.5f, 1f, 2f };
+    private Vector2 navScroll;
+    private float fps = float.NaN, p95 = float.NaN, nextSample;
+
+    private void SelectIndex(int index)
+    {
+        if (index == selected) return;
+        selected = index;
+        mainScroll = Vector2.zero;
+        GUIUtility.keyboardControl = 0;
+    }
+
+    private bool Matches(DevEventLog.Entry entry) =>
+        logCats[(int)entry.cat] && (logFilter.Length == 0 ||
+            entry.text.IndexOf(logFilter, System.StringComparison.OrdinalIgnoreCase) >= 0);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Boot()
@@ -42,14 +60,15 @@ public sealed class DevModeRoot : MonoBehaviour
     public T Get<T>() where T : DevCategory
     {
         foreach (DevCategory c in Categories) if (c is T t) return t;
-        return null;
+        return acceptance as T;
     }
 
     public void SetOpen(bool value) { open = value; if (!open) GameplayInputBlock.Blocked = false; }
 
     public void Select<T>() where T : DevCategory
     {
-        for (int i = 0; i < Categories.Count; i++) if (Categories[i] is T) selected = i;
+        if (acceptance is T) { SelectIndex(-1); return; }
+        for (int i = 0; i < Categories.Count; i++) if (Categories[i] is T) SelectIndex(i);
     }
 
     private void Awake()
@@ -67,7 +86,6 @@ public sealed class DevModeRoot : MonoBehaviour
         Categories.Add(new DevWorldCategory());
         Categories.Add(new DevAssetLabCategory());
         Categories.Add(new DevTelemetryCategory());
-        Categories.Add(new DevUIAcceptanceCategory());
         SceneManager.sceneLoaded += OnSceneLoaded;
         DevEventLog.Add(DevEventLog.Cat.Sistem, "Developer Mode hazır (F12). Build " + BuildInfo.Label + ".");
         Debug.Log("[DevMode] Hazir (F12). Oturum: " + DevSession.State + ", yalitim: " + SaveSandbox.Active);
@@ -97,6 +115,12 @@ public sealed class DevModeRoot : MonoBehaviour
     private void Update()
     {
         Frames.Add(Time.realtimeSinceStartup, Time.unscaledDeltaTime * 1000f);
+        if (open && Time.realtimeSinceStartup >= nextSample)
+        {
+            fps = Frames.AverageFps();
+            p95 = Frames.Percentile(95);
+            nextSample = Time.realtimeSinceStartup + 0.25f;
+        }
         DevSession.Tick();
         Keyboard kb = Keyboard.current;
         if (kb != null && kb.f12Key.wasPressedThisFrame) SetOpen(!open);
@@ -104,7 +128,7 @@ public sealed class DevModeRoot : MonoBehaviour
         foreach (DevCategory c in Categories) { try { c.AlwaysTick(); } catch (System.Exception e) { Debug.LogException(e); } }
         if (open && selected < Categories.Count)
         {
-            try { Categories[selected].Tick(); } catch (System.Exception e) { Debug.LogException(e); }
+            try { Active.Tick(); } catch (System.Exception e) { Debug.LogException(e); }
         }
 
         // Imlec panelin uzerindeyse ya da yazi alani odaktaysa oyuncu girdisi tutulur.
@@ -128,14 +152,18 @@ public sealed class DevModeRoot : MonoBehaviour
         foreach (DevCategory c in Categories) { try { c.DrawWorld(); } catch (System.Exception e) { Debug.LogException(e); } }
         if (!open) return;
 
-        scale = Mathf.Clamp(Screen.height / 1080f, 0.7f, 2f);
+        scale = Mathf.Min(Screen.width / 1840f, Screen.height / 960f);
+        if (scale <= 0) return;
         Matrix4x4 oldM = GUI.matrix;
         GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
         float w = Screen.width / scale, h = Screen.height / scale;
         topRect = new Rect(0, 0, w, TopH);
-        navRect = new Rect(0, TopH, NavW, h - TopH - BottomH);
-        mainRect = new Rect(NavW, TopH, Mathf.Min(MainW, w - NavW), h - TopH - BottomH);
-        bottomRect = new Rect(0, h - BottomH, Mathf.Min(NavW + MainW, w), BottomH);
+        float pad = UITokens.Space2;
+        float panelHeight = h - TopH - 2 * pad - (SceneManager.GetActiveScene().name == "Gameplay" ? 168 : 0);
+        navRect = new Rect(pad, TopH + pad, NavW, panelHeight);
+        mainRect = new Rect(w - MainW - pad, navRect.y, MainW, panelHeight);
+        float logHeight = (logOpen ? BottomH : 44) + (DevGui.LastRefusal != null ? 44 : 0);
+        bottomRect = new Rect(navRect.xMax + pad, navRect.yMax - logHeight, mainRect.x - navRect.xMax - 2 * pad, logHeight);
 
         DrawTop(topRect);
         DrawNav(navRect);
@@ -144,47 +172,74 @@ public sealed class DevModeRoot : MonoBehaviour
         if (!string.IsNullOrEmpty(GUI.tooltip))
         {
             Vector2 mp = Event.current.mousePosition;
-            GUI.Label(new Rect(mp.x + 14, mp.y + 8, 420, 44), GUI.tooltip, DevGui.Warn);
+            GUI.Label(new Rect(Mathf.Min(w - 425, mp.x + 14), Mathf.Min(h - 48, mp.y + 8), 420, 44), GUI.tooltip, DevGui.Warn);
         }
         GUI.matrix = oldM;
     }
 
     private void DrawTop(Rect r)
     {
-        GUI.DrawTexture(r, DevGui.Background);
-        string state = DevSession.IsTest
-            ? "<color=#22D3EE>TEST</color> · " + DevSession.KindLabel(DevSession.Kind)
-            : "<color=#F5C35A>İNCELEME (salt okunur)</color>";
-        float fps = Frames.AverageFps();
-        string line = "DEVELOPER MODE · " + state + " · kayıt yalıtımı: " + (SaveSandbox.Active ? "AÇIK" : "kapalı")
-                      + " · build " + BuildInfo.Label + " · sahne " + SceneManager.GetActiveScene().name
-                      + " · FPS " + DevGui.F(fps, "0") + " (p95 " + DevGui.F(Frames.Percentile(95), "0.0") + " ms)"
-                      + (DevTime.Paused ? " · <color=#EF4444>DURAKLATILDI</color>" : DevTime.Speed != 1f ? " · hız ×" + DevTime.Speed.ToString("0.##") : "");
-        GUI.Label(new Rect(r.x + 8, r.y + 6, r.width - 16, r.height), line, DevGui.Body);
+        DevGui.Panel(r);
+        GUILayout.BeginArea(new Rect(16, 8, r.width - 32, r.height - 12));
+        GUILayout.BeginHorizontal();
+        GUILayout.BeginVertical(GUILayout.Width(210));
+        GUILayout.Label("TEMPOBLADE", DevGui.Brand);
+        DevGui.Note("DEVELOPER MODE    /    F12");
+        GUILayout.EndVertical();
+        GUILayout.BeginVertical(GUILayout.Width(225));
+        GUILayout.Label(SaveSandbox.Active ? "YALITIM AÇIK" : "NORMAL KAYIT", SaveSandbox.Active ? DevGui.Ok : DevGui.Warn);
+        DevGui.Note(DevSession.IsTest ? DevSession.KindLabel(DevSession.Kind) : "Salt okunur inceleme");
+        GUILayout.EndVertical();
+        GUILayout.BeginVertical(GUILayout.Width(376));
+        GUILayout.Label(DevGui.F(fps, "0.0") + " FPS   P95 " + DevGui.F(p95, "0.0") + " ms", DevGui.Mono);
+        string build = SceneManager.GetActiveScene().name + "   /   " + BuildInfo.Label;
+        GUILayout.Label(new GUIContent(build.Length <= 46 ? build : build.Substring(0, 43) + "…", BuildInfo.Label), DevGui.Small);
+        GUILayout.EndVertical();
+        GUILayout.FlexibleSpace();
+        GUILayout.BeginVertical(GUILayout.Width(258));
+        GUILayout.Label(DevTime.Paused ? "DURAKLATILDI" : "ZAMAN    ×" + DevTime.Speed.ToString("0.##"), DevTime.Paused ? DevGui.Warn : DevGui.Section);
+        DevGui.Note("Adım " + (DevTime.StepSeconds * 1000f).ToString("0.#") + " ms   /   Son +" + (DevTime.LastStepGameAdvance * 1000f).ToString("0.#") + " ms oyun");
+        GUILayout.EndVertical();
+        if (DevGui.MutBtn(DevTime.Paused ? "Sürdür" : "Duraklat", 80)) DevGui.Result(DevTime.SetPaused(!DevTime.Paused, out string a), a);
+        if (DevGui.MutBtn("+1 kare", 64)) DevGui.Result(DevTime.Step(1, out string b), b);
+        if (DevGui.MutBtn("+10 kare", 70)) DevGui.Result(DevTime.Step(10, out string c), c);
+        foreach (float speed in Rates)
+        {
+            bool current = !DevTime.Paused && Mathf.Approximately(DevTime.Speed, speed);
+            if (DevGui.MutBtn("×" + speed, 60, current)) DevGui.Result(DevTime.SetSpeed(speed, out string why), why);
+        }
+        GUILayout.EndHorizontal();
+        GUILayout.EndArea();
     }
 
     private void DrawNav(Rect r)
     {
-        GUI.DrawTexture(r, DevGui.Background);
-        GUILayout.BeginArea(new Rect(r.x + 6, r.y + 6, r.width - 12, r.height - 12));
+        DevGui.Panel(r);
+        GUILayout.BeginArea(new Rect(r.x + 12, r.y + 14, r.width - 24, r.height - 28));
+        GUILayout.Label("TEST ARAÇLARI", DevGui.Brand);
+        GUILayout.Space(UITokens.Space3);
+        navScroll = GUILayout.BeginScrollView(navScroll);
         for (int i = 0; i < Categories.Count; i++)
         {
-            bool on = GUILayout.Toggle(i == selected, Categories[i].Title, DevGui.Button, GUILayout.Height(30));
-            if (on && i != selected) { selected = i; mainScroll = Vector2.zero; }
+            string prefix = (i + 1).ToString("00") + "    ";
+            if (GUILayout.Toggle(i == selected, prefix + Categories[i].Title, DevGui.Nav, GUILayout.Height(46)))
+                SelectIndex(i);
         }
-        GUILayout.FlexibleSpace();
-        DevGui.Note("F12: aç/kapat");
+        DevGui.Sec("Ekran denetimleri");
+        if (GUILayout.Toggle(selected < 0, acceptance.Title, DevGui.Button, GUILayout.Height(34))) SelectIndex(-1);
+        GUILayout.EndScrollView();
+        if (GUILayout.Button("Paneli gizle     F12", DevGui.Button, GUILayout.Height(36))) SetOpen(false);
         GUILayout.EndArea();
     }
 
     private void DrawMain(Rect r)
     {
-        GUI.DrawTexture(r, DevGui.Background);
+        DevGui.Panel(r);
         GUILayout.BeginArea(new Rect(r.x + 8, r.y + 6, r.width - 16, r.height - 10));
         mainScroll = GUILayout.BeginScrollView(mainScroll);
         if (selected < Categories.Count)
         {
-            try { Categories[selected].Draw(); }
+            try { Active.Draw(); }
             catch (System.Exception e)
             {
                 // IMGUI duzeni bozulmasin: hata yazilir, cizim surer.
@@ -199,20 +254,22 @@ public sealed class DevModeRoot : MonoBehaviour
 
     private void DrawBottom(Rect r)
     {
-        GUI.DrawTexture(r, DevGui.Background);
+        DevGui.Panel(r);
         GUILayout.BeginArea(new Rect(r.x + 8, r.y + 4, r.width - 16, r.height - 8));
-        // Ortak zaman kontrolu.
         GUILayout.BeginHorizontal();
-        GUILayout.Label("Zaman:", DevGui.Section, GUILayout.Width(56));
-        if (DevGui.MutBtn(DevTime.Paused ? "Sürdür" : "Duraklat", 80)) DevGui.Result(DevTime.SetPaused(!DevTime.Paused, out string a), a);
-        if (DevGui.MutBtn("+1 kare", 64)) DevGui.Result(DevTime.Step(1, out string b), b);
-        if (DevGui.MutBtn("+10 kare", 70)) DevGui.Result(DevTime.Step(10, out string c), c);
-        foreach (float s in new[] { 0.1f, 0.25f, 0.5f, 1f, 2f })
-            if (DevGui.MutBtn("×" + s, 46)) DevGui.Result(DevTime.SetSpeed(s, out string d), d);
-        GUILayout.Label("adım " + (DevTime.StepSeconds * 1000f).ToString("0.#") + " ms · son adım +" + (DevTime.LastStepGameAdvance * 1000f).ToString("0.#") + " ms oyun",
-            DevGui.Small);
-        GUILayout.FlexibleSpace();
-        logOpen = DevGui.Check(logOpen, "Olay kaydı");
+        if (DevGui.Btn(logOpen ? "−  OLAY KAYDI" : "+  OLAY KAYDI", 144)) logOpen = !logOpen;
+        GUILayout.Label("Ara", DevGui.Small, GUILayout.Width(32));
+        logFilter = GUILayout.TextField(logFilter, DevGui.Field);
+        if (DevGui.Btn("Sıfırla", 62))
+        {
+            logFilter = "";
+            for (int i = 0; i < logCats.Length; i++) logCats[i] = true;
+            logScroll = Vector2.zero;
+            GUI.FocusControl(null);
+        }
+        if (DevGui.Btn("Kaydı temizle", 110)) DevEventLog.Clear();
+        if (DevGui.Btn("Tümünü yaz", 104))
+            DevEventLog.Add(DevEventLog.Cat.Sistem, "Olay kaydı yazıldı: " + DevPaths.Write("olaylar-" + DevPaths.Stamp() + ".tsv", DevEventLog.Dump()));
         GUILayout.EndHorizontal();
         if (DevGui.LastRefusal != null) GUILayout.Label(DevGui.LastRefusal, DevGui.Warn);
         if (logOpen) DrawLog();
@@ -222,13 +279,8 @@ public sealed class DevModeRoot : MonoBehaviour
     private void DrawLog()
     {
         GUILayout.BeginHorizontal();
-        string[] names = { "Savaş", "Dev", "AI", "Sistem", "Hikâye", "Telemetri" };
-        for (int i = 0; i < names.Length; i++) logCats[i] = GUILayout.Toggle(logCats[i], names[i], DevGui.Toggle, GUILayout.Width(74));
-        GUILayout.Label("Süz:", DevGui.Small, GUILayout.Width(30));
-        logFilter = GUILayout.TextField(logFilter, DevGui.Field, GUILayout.Width(140));
-        if (GUILayout.Button("Temizle", DevGui.Button, GUILayout.Width(60))) DevEventLog.Clear();
-        if (GUILayout.Button("Dosyaya yaz", DevGui.Button, GUILayout.Width(84)))
-            DevEventLog.Add(DevEventLog.Cat.Sistem, "Olay kaydı yazıldı: " + DevPaths.Write("olaylar-" + DevPaths.Stamp() + ".tsv", DevEventLog.Dump()));
+        for (int i = 0; i < Filters.Length; i++) logCats[i] = DevGui.Check(logCats[i], Filters[i]);
+        GUILayout.Label("Son 60 eşleşme · tekrar garantisi yok", DevGui.Small);
         GUILayout.EndHorizontal();
         logScroll = GUILayout.BeginScrollView(logScroll);
         IReadOnlyList<DevEventLog.Entry> all = DevEventLog.Entries;
@@ -236,11 +288,15 @@ public sealed class DevModeRoot : MonoBehaviour
         for (int i = all.Count - 1; i >= 0 && shown < 60; i--)
         {
             DevEventLog.Entry e = all[i];
-            if (!logCats[(int)e.cat]) continue;
-            if (logFilter.Length > 0 && e.text.IndexOf(logFilter, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
-            GUILayout.Label(e.game.ToString("F2") + "s  [" + e.cat + "] " + e.text, DevGui.Mono);
+            if (!Matches(e)) continue;
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(e.game.ToString("F2") + "s", DevGui.Mono, GUILayout.Width(90));
+            GUILayout.Label(Filters[(int)e.cat], DevGui.Section, GUILayout.Width(96));
+            GUILayout.Label(e.text, DevGui.LogText);
+            GUILayout.EndHorizontal();
             shown++;
         }
+        if (shown == 0) DevGui.Note("Filtrelerle eşleşen olay yok.");
         GUILayout.EndScrollView();
     }
 }

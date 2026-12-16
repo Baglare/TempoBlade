@@ -129,7 +129,7 @@ public static class DevWeaponCatalog
                 Add(p.given, "Ebeveyn silahları");
                 Add(p.taken, "Ebeveyn silahları");
             }
-        // Build'de yalniz yuklu WeaponSO gorunurdu (dilim sahnesine bagli silahlar yuklu degil): Resources kaydi hepsini getirir.
+        // Yalniz veritabani disindaki test silahlari icin yedek liste (S39).
         TestBuildAssetRegistrySO reg = TestBuildAssetRegistrySO.Load();
         if (reg != null && reg.extraWeapons != null) foreach (WeaponSO w in reg.extraWeapons) Add(w, "test kaydı (TestBuildAssets)");
         foreach (WeaponSO w in Resources.FindObjectsOfTypeAll<WeaponSO>()) Add(w, "bellekte yüklü");
