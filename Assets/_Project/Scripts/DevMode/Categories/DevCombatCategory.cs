@@ -88,7 +88,7 @@ public sealed class DevCombatCategory : DevCategory
         GUILayout.Label("Özgün · Uygulanan · Canlı", DevGui.Section, GUILayout.Width(204));
         GUILayout.Label("Bekleyen", DevGui.Section);
         GUILayout.EndHorizontal();
-        tuneScroll = GUILayout.BeginScrollView(tuneScroll, GUILayout.Height(254));
+        tuneScroll = DevGui.BeginList(tuneScroll, GUILayout.Height(254));
         if (string.IsNullOrEmpty(tuneFilter))
             foreach (string key in groups[groupSel].keys) DrawRow(key);
         else
@@ -98,7 +98,7 @@ public sealed class DevCombatCategory : DevCategory
                 foreach (string key in g.keys)
                     if (key.IndexOf(tuneFilter, System.StringComparison.OrdinalIgnoreCase) >= 0 && shown++ < 120) DrawRow(key);
         }
-        GUILayout.EndScrollView();
+        DevGui.EndList();
         DevGui.Sec("Görsel doğrulama   /   Gerçek geometri");
         GUILayout.BeginHorizontal();
         DevHitboxView.Enabled = DevGui.Check(DevHitboxView.Enabled, "Çizimi aç");
@@ -195,7 +195,7 @@ public sealed class DevCombatCategory : DevCategory
         DevAttackRecorder.Rec last = recs[recs.Count - 1];
         DrawBar(last);
 
-        timelineScroll = GUILayout.BeginScrollView(timelineScroll, GUILayout.Height(300));
+        timelineScroll = DevGui.BeginList(timelineScroll, GUILayout.Height(300));
         GUILayout.Label("  #  silah          adım  hareket     plan h/e/t        gerçek e/son  taahhüt temas  olgu   görsel   Δ     klip (hız)", DevGui.Mono);
         for (int i = recs.Count - 1; i >= 0; i--)
         {
@@ -213,7 +213,7 @@ public sealed class DevCombatCategory : DevCategory
             GUILayout.Label(line, DevGui.Mono);
             if (!string.IsNullOrEmpty(r.visualSource) && r.visualSource != "klip") GUILayout.Label("       görsel: " + r.visualSource, DevGui.Small);
         }
-        GUILayout.EndScrollView();
+        DevGui.EndList();
         DevGui.Note("k = şerit planlanan bitişten önce bırakıldı (geçiş, Dash, sendeleme). Temas yoksa '—': hedef yoktu ya da ıskaladı.");
     }
 

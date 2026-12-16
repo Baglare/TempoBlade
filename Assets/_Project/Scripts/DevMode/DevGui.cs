@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 /// <summary>
 /// Developer Mode IMGUI yardimcilari. UI-06: ortak tema, test oturumu ve salt okunur denetimler.
@@ -12,6 +13,138 @@ using UnityEngine;
 public static class DevGui
 {
     public static GUIStyle Small, Body, Header, Section, Mono, Warn, Ok, Bad, Box, Button, Toggle, Field, Nav, Brand, LogText, Current;
+#if UNITY_EDITOR
+    // Kabul surucusu gercek yerlesimi okur. Tiklama daima fare aygitindan gelir.
+    public static System.Action<string, Vector2> ObserveControl;
+    public static void Observe(string label)
+    {
+        if (ObserveControl != null && Event.current.type == EventType.Repaint)
+            ObserveControl(label, GUIUtility.GUIToScreenPoint(GUILayoutUtility.GetLastRect().center));
+    }
+#endif
+    // Input System tek basina etkin oldugunda runtime IMGUI fare olaylarini almaz.
+    // Repaint gercek olculeri verir. Eylem sonraki Layout'ta calisir, boylece
+    // sekme veya sahne degisimi cizilmekte olan yerlesimi bozmaz.
+    private struct Target
+    {
+        public Rect rect;
+        public string label;
+    }
+
+    private static readonly List<Target> targets = new List<Target>();
+    private static int ordinal, held = -1, released = -1;
+    private static Mouse owner;
+    private static string heldLabel, releasedLabel;
+    internal static bool PointerCaptured => owner != null;
+
+    internal static void ResetPointer()
+    {
+        owner = null;
+        held = released = -1;
+        targets.Clear();
+    }
+
+    private static int Hit(Vector2 point)
+    {
+        for (int i = targets.Count - 1; i >= 0; i--)
+            if (targets[i].rect.Contains(point)) return i;
+        return -1;
+    }
+
+    internal static void Pointer(Mouse mouse, Vector2 point, bool down)
+    {
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+        if (down)
+        {
+            if (owner != null) return;
+            held = Hit(point);
+            owner = held < 0 ? null : mouse;
+            heldLabel = held < 0 ? null : targets[held].label;
+        }
+        else if (owner == mouse)
+        {
+            if (held >= 0 && Hit(point) == held && heldLabel == targets[held].label)
+            {
+                released = held;
+                releasedLabel = heldLabel;
+            }
+            owner = null;
+            held = -1;
+        }
+#endif
+    }
+
+    internal static void BeginControls()
+    {
+        ordinal = 0;
+        if (Event.current.type == EventType.Repaint) targets.Clear();
+    }
+
+    internal static void EndControls()
+    {
+        if (Event.current.type == EventType.Layout) released = -1;
+    }
+
+    private static Rect screenClip;
+
+    private static Rect ScreenRect(Rect r)
+    {
+        Vector2 min = GUIUtility.GUIToScreenPoint(r.min);
+        Vector2 max = GUIUtility.GUIToScreenPoint(r.max);
+        return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+    }
+
+    private static bool Activated(string label)
+    {
+        int index = ordinal++;
+        if (Event.current.type == EventType.Repaint)
+        {
+            Rect rect = ScreenRect(GUILayoutUtility.GetLastRect());
+            rect = Rect.MinMaxRect(Mathf.Max(rect.xMin, screenClip.xMin), Mathf.Max(rect.yMin, screenClip.yMin),
+                Mathf.Min(rect.xMax, screenClip.xMax), Mathf.Min(rect.yMax, screenClip.yMax));
+            targets.Add(new Target { rect = GUI.enabled ? rect : default, label = label });
+        }
+        return GUI.enabled && Event.current.type == EventType.Layout && index == released && label == releasedLabel;
+    }
+
+    // Kaydirilan alt listelerde gorunmeyen satirlar komsu dugmeleri yakalamamali.
+    private static int listStart;
+    public static Vector2 BeginList(Vector2 position, GUILayoutOption height)
+    {
+        listStart = targets.Count;
+        return GUILayout.BeginScrollView(position, height);
+    }
+
+    public static void EndList()
+    {
+        GUILayout.EndScrollView();
+        if (Event.current.type != EventType.Repaint) return;
+        Rect bounds = ScreenRect(GUILayoutUtility.GetLastRect());
+        for (int i = listStart; i < targets.Count; i++)
+        {
+            Target item = targets[i];
+            Rect r = item.rect;
+            item.rect = Rect.MinMaxRect(Mathf.Max(r.xMin, bounds.xMin), Mathf.Max(r.yMin, bounds.yMin),
+                Mathf.Min(r.xMax, bounds.xMax), Mathf.Min(r.yMax, bounds.yMax));
+            targets[i] = item;
+        }
+    }
+
+    public static bool Push(string label, GUIStyle style, params GUILayoutOption[] options) =>
+        Push(new GUIContent(label), style, options);
+
+    private static bool Push(GUIContent content, GUIStyle style, params GUILayoutOption[] options)
+    {
+        bool native = GUILayout.Button(content, style, options);
+        return Activated(content.text) || native;
+    }
+
+    public static bool Switch(bool value, string label, GUIStyle style, params GUILayoutOption[] options)
+    {
+        bool native = GUILayout.Toggle(value, label, style, options);
+        return Activated(label) ? !value : native;
+    }
+
     private static bool built;
     private static Texture2D bg, bgDark, accent;
 
@@ -31,6 +164,7 @@ public static class DevGui
 
     public static void Panel(Rect r)
     {
+        screenClip = ScreenRect(r);
         GUI.DrawTexture(r, bgDark);
         GUI.DrawTexture(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), bg);
         GUI.DrawTexture(new Rect(r.x, r.y, Mathf.Min(64, r.width), 2), accent);
@@ -102,7 +236,7 @@ public static class DevGui
 
     /// <summary>Degisiklik yapmayan dugme (inceleme, secim, gezinme).</summary>
     public static bool Btn(string label, float width = 0f) =>
-        width > 0f ? GUILayout.Button(label, Button, GUILayout.Width(width)) : GUILayout.Button(label, Button);
+        width > 0f ? DevGui.Push(label, Button, GUILayout.Width(width)) : DevGui.Push(label, Button);
 
     private static string lastRefusal;
     private static float lastRefusalAt;
@@ -124,8 +258,8 @@ public static class DevGui
         bool old = GUI.enabled;
         GUI.enabled = old && can;
         GUIStyle style = current ? Current : Button;
-        bool pressed = width > 0f ? GUILayout.Button(new GUIContent(label, can ? "" : why), style, GUILayout.Width(width))
-                                  : GUILayout.Button(new GUIContent(label, can ? "" : why), style);
+        bool pressed = width > 0f ? DevGui.Push(new GUIContent(label, can ? "" : why), style, GUILayout.Width(width))
+                                  : DevGui.Push(new GUIContent(label, can ? "" : why), style);
         GUI.enabled = old;
         return pressed && can;
     }
@@ -157,13 +291,13 @@ public static class DevGui
         bool can = DevSession.Mutable(out _);
         bool old = GUI.enabled;
         GUI.enabled = old && can;
-        bool v = GUILayout.Toggle(value, label, Toggle);
+        bool v = DevGui.Switch(value, label, Toggle);
         GUI.enabled = old;
         return can ? v : value;
     }
 
     /// <summary>Degisiklik yapmayan secenek (gorunum, filtre).</summary>
-    public static bool Check(bool value, string label) => GUILayout.Toggle(value, label, Toggle);
+    public static bool Check(bool value, string label) => DevGui.Switch(value, label, Toggle);
 
     /// <summary>Yatay sekme seridi.</summary>
     public static int Tabs(int selected, params string[] names)
@@ -172,7 +306,10 @@ public static class DevGui
         for (int i = 0; i < names.Length; i++)
         {
             if (i > 0 && i % 4 == 0) { GUILayout.EndHorizontal(); GUILayout.BeginHorizontal(); }
-            bool on = GUILayout.Toggle(i == selected, names[i], Button);
+            bool on = DevGui.Switch(i == selected, names[i], Button);
+#if UNITY_EDITOR
+            Observe(names[i]);
+#endif
             if (on && i != selected) selected = i;
         }
         GUILayout.EndHorizontal();
@@ -186,15 +323,15 @@ public static class DevGui
         GUILayout.Label("Ara:", Small, GUILayout.Width(34));
         filter = GUILayout.TextField(filter ?? "", Field);
         GUILayout.EndHorizontal();
-        scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(height));
+        scroll = BeginList(scroll, GUILayout.Height(height));
         for (int i = 0; i < items.Count; i++)
         {
             string n = name(items[i]) ?? "?";
             if (!string.IsNullOrEmpty(filter) && n.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
-            bool on = GUILayout.Toggle(i == selected, n, Button);
+            bool on = DevGui.Switch(i == selected, n, Button);
             if (on && i != selected) selected = i;
         }
-        GUILayout.EndScrollView();
+        EndList();
         return selected;
     }
 

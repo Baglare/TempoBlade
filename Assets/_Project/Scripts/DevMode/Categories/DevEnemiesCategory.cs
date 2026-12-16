@@ -205,16 +205,16 @@ public sealed class DevEnemiesCategory : DevCategory
         drawRange = DevGui.Check(drawRange, "Saldırı menzili");
         drawLabels = DevGui.Check(drawLabels, "Etiket");
         GUILayout.EndHorizontal();
-        liveScroll = GUILayout.BeginScrollView(liveScroll, GUILayout.Height(96));
+        liveScroll = DevGui.BeginList(liveScroll, GUILayout.Height(96));
         foreach (EnemyBase e in EnemyBase.ActiveEnemies)
         {
             if (e == null) continue;
             string st = e is EnemyBrain b ? DevEnemyProbe.StateLabel(b.BrainState) : "eski";
             string line = DevEnemyProbe.Name(e) + " · " + DevEnemyProbe.ClassLabel(e) + " · can " + e.CurrentHealth.ToString("0") + " · " + st
                           + (DevForced.IsForced(e, out _) ? " · ZORLANMIŞ" : "") + (DevEncounter.Spawned.Contains(e) ? " · doğuruldu" : "");
-            if (GUILayout.Toggle(e == selected, line, DevGui.Button) && e != selected) selected = e;
+            if (DevGui.Switch(e == selected, line, DevGui.Button) && e != selected) selected = e;
         }
-        GUILayout.EndScrollView();
+        DevGui.EndList();
         if (selected != null && !selected.enabled) DevGui.Note("Seçili düşman AI'sı donuk olduğu için listede yok.");
         if (selected == null) { DevGui.Note("Bir düşman seç."); return; }
         DrawInspector(selected);
@@ -256,12 +256,12 @@ public sealed class DevEnemiesCategory : DevCategory
         DrawMove(e);
         DevGui.Row("Güncel tehdit", DevEnemyProbe.ThreatLine(e.CurrentThreatId));
         DevEnemyProbe.Rows(e, rows);
-        inspScroll = GUILayout.BeginScrollView(inspScroll, GUILayout.Height(300));
+        inspScroll = DevGui.BeginList(inspScroll, GUILayout.Height(300));
         foreach (KeyValuePair<string, string> kv in rows) DevGui.Row(kv.Key, kv.Value);
         DevGui.Note("Hamleler (menzil ✓ şimdiki mesafeye göre):");
         GUILayout.Label(DevEnemyProbe.MoveTable(e), DevGui.Mono);
         if (!DevEnemyProbe.ReflectionOk(out string missing)) DevGui.Note("Ölçülemedi: okunamayan iç alanlar: " + missing);
-        GUILayout.EndScrollView();
+        DevGui.EndList();
 
         DevGui.Sec("Eylemler");
         GUILayout.BeginHorizontal();

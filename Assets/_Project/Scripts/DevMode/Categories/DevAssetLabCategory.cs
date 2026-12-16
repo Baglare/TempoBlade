@@ -139,10 +139,10 @@ public sealed class DevAssetLabCategory : DevCategory
             DevGui.Sec("Form ve kademe modülleri (katalog kuralı)");
             GUILayout.BeginHorizontal();
             foreach (TempoBladeForm f in System.Enum.GetValues(typeof(TempoBladeForm)))
-                if (GUILayout.Toggle(st.Form == f, f.ToString(), DevGui.Button, GUILayout.Width(80)) && st.Form != f) { st.Form = f; st.ApplyModules(); }
+                if (DevGui.Switch(st.Form == f, f.ToString(), DevGui.Button, GUILayout.Width(80)) && st.Form != f) { st.Form = f; st.ApplyModules(); }
             GUILayout.Label("Kademe", DevGui.Small, GUILayout.Width(52));
             for (int t = 0; t <= 4; t++)
-                if (GUILayout.Toggle(st.Tier == t, "T" + t, DevGui.Button, GUILayout.Width(36)) && st.Tier != t) { st.Tier = t; st.ApplyModules(); }
+                if (DevGui.Switch(st.Tier == t, "T" + t, DevGui.Button, GUILayout.Width(36)) && st.Tier != t) { st.Tier = t; st.ApplyModules(); }
             GUILayout.EndHorizontal();
         }
         if (st.WeaponNote.Length > 0) DevGui.Note(st.WeaponNote);
@@ -177,7 +177,7 @@ public sealed class DevAssetLabCategory : DevCategory
         {
             if (r == null) continue;
             GUILayout.BeginHorizontal();
-            bool on = GUILayout.Toggle(r.enabled, "", DevGui.Toggle, GUILayout.Width(18));
+            bool on = DevGui.Switch(r.enabled, "", DevGui.Toggle, GUILayout.Width(18));
             if (on != r.enabled && DevSession.IsTest) r.enabled = on;
             var names = new List<string>();
             foreach (Material mm in r.sharedMaterials) names.Add(mm != null ? mm.name : "(yok)");
@@ -287,7 +287,7 @@ public sealed class DevAssetLabCategory : DevCategory
             GUILayout.BeginHorizontal();
             GUILayout.Label("Kombo adımı", DevGui.Small, GUILayout.Width(100));
             for (int i = 0; i < steps; i++)
-                if (GUILayout.Toggle(comboStep == i, (i + 1).ToString(), DevGui.Button, GUILayout.Width(30))) comboStep = i;
+                if (DevGui.Switch(comboStep == i, (i + 1).ToString(), DevGui.Button, GUILayout.Width(30))) comboStep = i;
             GUILayout.EndHorizontal();
             comboStep = Mathf.Clamp(comboStep, 0, steps - 1);
         }
@@ -397,7 +397,7 @@ public sealed class DevAssetLabCategory : DevCategory
             GUILayout.Label(v.title + "  ·  " + v.entry, DevGui.Body);
             if (DevGui.MutBtn("Tek başına oynat", 130)) msg = v.entry + ": " + v.fire(at, follow, DevLabEffects.Strength) + " (tek başına)";
             bool bound = DevLabEffects.BoundVfx == i;
-            if (GUILayout.Toggle(bound, "Bağlıya ata", DevGui.Button, GUILayout.Width(100)) != bound) DevLabEffects.BoundVfx = bound ? -1 : i;
+            if (DevGui.Switch(bound, "Bağlıya ata", DevGui.Button, GUILayout.Width(100)) != bound) DevLabEffects.BoundVfx = bound ? -1 : i;
             GUILayout.EndHorizontal();
             DevGui.Note(v.note);
             DevGui.EndBox();
@@ -414,7 +414,7 @@ public sealed class DevAssetLabCategory : DevCategory
         if (want != DevLabEffects.BoundEnabled) DevGui.Result(DevLabEffects.SetBound(want, out string why), why);
         GUILayout.BeginHorizontal();
         foreach (CombatFactKind k in DevLabEffects.BindableKinds)
-            if (GUILayout.Toggle(DevLabEffects.BoundKind == k, k.ToString(), DevGui.Button)) DevLabEffects.BoundKind = k;
+            if (DevGui.Switch(DevLabEffects.BoundKind == k, k.ToString(), DevGui.Button)) DevLabEffects.BoundKind = k;
         GUILayout.EndHorizontal();
         DevGui.Row("Atanan efekt", DevLabEffects.BoundVfx >= 0 ? DevLabEffects.All[DevLabEffects.BoundVfx].entry : "yok");
         DevGui.Row("Atanan ses", DevLabEffects.BoundSfx != AudioEventId.None ? DevLabEffects.BoundSfx.ToString() : "yok (SFX sekmesinden ata)");
@@ -441,7 +441,7 @@ public sealed class DevAssetLabCategory : DevCategory
             msg = sel + ": " + DevLabEffects.PlaySfx(sel, at);
         }
         bool bound = DevLabEffects.BoundSfx == sel;
-        if (GUILayout.Toggle(bound, "Bağlıya ata", DevGui.Button, GUILayout.Width(100)) != bound) DevLabEffects.BoundSfx = bound ? AudioEventId.None : sel;
+        if (DevGui.Switch(bound, "Bağlıya ata", DevGui.Button, GUILayout.Width(100)) != bound) DevLabEffects.BoundSfx = bound ? AudioEventId.None : sel;
         GUILayout.EndHorizontal();
         if (DevAssetLab.InLab) DevGui.Note("Labda dinleyici lab kamerasındadır; 3B sesler pivota göre duyulur.");
         DevGui.EndBox();

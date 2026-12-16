@@ -6,8 +6,10 @@
 public static class GameplayInputBlock
 {
     /// <summary>Bu karede oyuncu girdisi yok sayilsin mi (or. imlec gelistirici panelinin uzerinde).</summary>
-    public static bool Blocked;
-
-    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { Blocked = false; }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || TB_SMOKE
+    // InputAction callback'leri Update'ten once calisir. O anki aygit konumunu kullan.
+    public static bool Blocked => DevModeRoot.Open && DevModeRoot.Instance.BlocksInput();
+#else
+    public static bool Blocked => false;
+#endif
 }

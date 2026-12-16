@@ -134,14 +134,19 @@ public static class DevSession
         // 1) Yalitimdan once: gercek kaydin parmak izi ve (kopya icin) bellekteki verinin JSON kopyasi. Yazma yok.
         FingerprintAtEntry = DevFingerprint.Of(RealSaveDir);
         string copyJson = kind == DevProfileKind.GercekKopya ? JsonUtility.ToJson(save.data) : null;
-        // 2) Yalitim (kalici), sonra profil.
-        SaveSandbox.EnterDevSession();
-        SaveData profile = null;
-        if (copyJson != null)
+        SaveData profile = copyJson == null ? null : JsonUtility.FromJson<SaveData>(copyJson);
+        if (kind == DevProfileKind.GercekKopya && profile == null)
         {
-            profile = JsonUtility.FromJson<SaveData>(copyJson);
-            if (profile == null) { reason = "Gerçek kaydın kopyası çözülemedi; bağımsız profil kuruldu."; }
+            reason = "Kayıt kopyası hazırlanamadı. Normal profil korundu.";
+            return false;
         }
+        if (!Application.CanStreamedLevelBeLoaded("Hub"))
+        {
+            reason = "Hub sahnesi yüklenemiyor. Sahne listesinde Hub kaydını kontrol et.";
+            return false;
+        }
+        // 2) Hazirlik tamam. Yalitim (kalici), sonra profil.
+        SaveSandbox.EnterDevSession();
         if (!save.EnterDevProfile(profile))
         {
             reason = "Kayıt yalıtılamadı; test oturumu açılmadı.";

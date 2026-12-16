@@ -21,9 +21,12 @@ public static partial class AstralGameplayPlaytest
         EditorApplication.EnterPlaymode();
     }
 
+    private static bool MouseCheck => UI06Capture &&
+        System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-tbMouse") >= 0;
+
     private static IEnumerator UI06Scenario()
     {
-        report["schema"] = "tb.ui06/1";
+        report["schema"] = MouseCheck ? "tb.ui06.mouse/1" : "tb.ui06/1";
         Application.runInBackground = true;
         var view = EditorWindow.GetWindow(typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView"));
         view.maximized = true;
@@ -36,12 +39,18 @@ public static partial class AstralGameplayPlaytest
         int hd = names == null ? -1 : System.Array.FindIndex(names, n => n.Contains("1920x1080"));
         if (hd >= 0) view.GetType().GetProperty("selectedSizeIndex", Hidden | System.Reflection.BindingFlags.Public)?.SetValue(view, hd);
 
-        yield return Until(() => DevModeRoot.Instance != null && SaveManager.Instance != null, 20);
+        yield return Until(() => DevModeRoot.Instance != null && (MouseCheck || SaveManager.Instance != null), 20);
         var root = DevModeRoot.Instance;
         Check("ui06:saltOkunur", !DevSession.IsTest && !DevTime.SetSpeed(2, out _) && !DevTime.SetPaused(true, out _));
         SceneManager.LoadScene("Hub");
         yield return Until(() => HubManager.Instance != null && SceneManager.GetActiveScene().name == "Hub", 15);
         yield return Seconds(0.7);
+        if (MouseCheck)
+        {
+            yield return Until(() => Player() != null && SaveManager.Instance != null, 8);
+            yield return UI06Mouse(root);
+            yield break;
+        }
         bool entered = DevSession.EnterTest(DevProfileKind.Bagimsiz, out string reason);
         Check("ui06:bagimsiz", entered && DevSession.IsTest && SaveSandbox.DevSession, reason);
         if (!entered) yield break;
@@ -120,6 +129,72 @@ public static partial class AstralGameplayPlaytest
         root.SetOpen(false);
         Check("ui06:kayit", SaveManager.Instance.IsSandboxed && SaveSandbox.Active);
         Check("ui06:parmakIzi", DevSession.VerifyRealUntouched(out string detail), detail);
+        Check("senaryoBitti", true);
+    }
+
+    private static IEnumerator UI06Mouse(DevModeRoot root)
+    {
+        // Her profili ayri editor surecinde sina. Yalitimi ayni surecte geri alma.
+        bool copy = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-tbMouseCopy") >= 0;
+        var kind = copy ? DevProfileKind.GercekKopya : DevProfileKind.Bagimsiz;
+        report["profile"] = kind.ToString();
+        var controls = new System.Collections.Generic.Dictionary<string, Vector2>();
+        DevGui.ObserveControl = (label, point) => controls[label] = new Vector2(point.x, Screen.height - point.y);
+        var pc = Player();
+        AstralSliceInputRig.Pair(pc.gameObject);
+        int attacks = 0;
+        pc.OnAttackStarted += _ => attacks++;
+        AstralSliceInputRig.PointAtScreen(new Vector2(Screen.width, Screen.height) * 0.5f);
+        AstralSliceInputRig.Tap(Key.F12, 5);
+        yield return Until(() => controls.ContainsKey(kind.ToString()), 3);
+        Check("fare:F12", DevModeRoot.Open && controls.ContainsKey(kind.ToString()));
+        Check("fare:guvenli", DevSession.CanEnter(out string why), why);
+        if (!controls.ContainsKey(kind.ToString())) yield break;
+        var probe = new InputAction(type: InputActionType.PassThrough, binding: "<Mouse>/leftButton");
+        int downs = 0, ups = 0;
+        probe.performed += ctx =>
+        {
+            var mouse = (Mouse)ctx.control.device;
+            if (ctx.ReadValueAsButton()) downs++; else ups++;
+            Debug.Log("[UI06Mouse] " + mouse.name + " " + mouse.position.ReadValue() + " " + ctx.ReadValueAsButton());
+        };
+        probe.Enable();
+        var controller = pc.GetComponent<PlayerController>();
+        IEnumerator Click(string label)
+        {
+            if (!controls.TryGetValue(label, out Vector2 point)) { Check("fare:eksik:" + label, false); yield break; }
+            Debug.Log("[UI06Mouse] " + label + " " + point + " / " + Screen.width + "x" + Screen.height);
+            AstralSliceInputRig.PointAtScreen(point);
+            AstralSliceInputRig.ClickLeft(10000);
+            for (int i = 0; i < 4; i++) yield return null;
+            if (label == "Silah")
+            {
+                AstralSliceInputRig.Hold(Key.D, true);
+                for (int i = 0; i < 5; i++) yield return null;
+                Check("fare:girdiKilidi", GameplayInputBlock.Blocked && !controller.HasMoveInput);
+            }
+            AstralSliceInputRig.ReleaseAll();
+            for (int i = 0; i < 6; i++) yield return null;
+        }
+        Vector3 before = pc.transform.position;
+        yield return Click("Karakter");
+        Check("fare:kategori", controls.ContainsKey("Silah"));
+        yield return Click("Silah");
+        Check("fare:sekme", (int)typeof(DevCharacterCategory).GetField("tab", Hidden).GetValue(root.Get<DevCharacterCategory>()) == 1);
+        Check("fare:hareket", !controller.HasMoveInput &&
+            Vector2.Distance(before, pc.transform.position) < 0.1f, (pc.transform.position - before).ToString());
+        yield return Click("Genel");
+        var hub = SceneManager.GetActiveScene().handle;
+        string fingerprint = DevFingerprint.Of(SaveManager.RealSaveDirectory);
+        yield return Click(kind.ToString());
+        yield return Until(() => SceneManager.GetActiveScene().handle != hub && HubManager.Instance != null, 3);
+        probe.Dispose();
+        Check("fare:aygit", downs >= 4 && ups >= 4, downs + "/" + ups);
+        Check("fare:saldiri", attacks == 0, attacks);
+        Check("fare:profil", DevSession.IsTest && DevSession.Kind == kind && SaveSandbox.DevSession && SaveManager.Instance.IsSandboxed);
+        Check("fare:Hub", SceneManager.GetActiveScene().handle != hub && SceneManager.GetActiveScene().name == "Hub" && HubManager.Instance != null);
+        Check("fare:iz", fingerprint == DevSession.FingerprintAtEntry && fingerprint == DevFingerprint.Of(SaveManager.RealSaveDirectory));
+        DevGui.ObserveControl = null;
         Check("senaryoBitti", true);
     }
 

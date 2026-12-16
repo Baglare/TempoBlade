@@ -10,8 +10,24 @@ public sealed class DevGeneralCategory : DevCategory
 {
     public override string Title => "Genel";
 
-    private bool showPaths;
     private string verify = "";
+    private string transitionError;
+    private bool showPaths;
+
+    private DevProfileKind? requested;
+
+    // Sahne degisimini IMGUI ciziminden cikar. EnterTest guvenli noktayi yeniden denetler.
+    public override void AlwaysTick()
+    {
+        if (!requested.HasValue) return;
+        if (!DevModeRoot.Open) { requested = null; return; }
+        DevProfileKind kind = requested.Value;
+        requested = null;
+        transitionError = null;
+        if (DevSession.EnterTest(kind, out string why)) return;
+        transitionError = "Test oturumu açılamadı. " + why;
+        DevEventLog.Add(DevEventLog.Cat.Sistem, transitionError);
+    }
 
     public override void Draw()
     {
@@ -40,10 +56,17 @@ public sealed class DevGeneralCategory : DevCategory
             bool old = GUI.enabled;
             GUI.enabled = old && can;
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Bağımsız test profili", DevGui.Button)) DevGui.Result(DevSession.EnterTest(DevProfileKind.Bagimsiz, out string a), a);
-            if (GUILayout.Button("Gerçek kaydın geçici kopyası", DevGui.Button)) DevGui.Result(DevSession.EnterTest(DevProfileKind.GercekKopya, out string b), b);
+            if (DevGui.Push("Bağımsız test profili", DevGui.Button)) requested = DevProfileKind.Bagimsiz;
+#if UNITY_EDITOR
+            DevGui.Observe(nameof(DevProfileKind.Bagimsiz));
+#endif
+            if (DevGui.Push("Gerçek kaydın geçici kopyası", DevGui.Button)) requested = DevProfileKind.GercekKopya;
+#if UNITY_EDITOR
+            DevGui.Observe(nameof(DevProfileKind.GercekKopya));
+#endif
             GUILayout.EndHorizontal();
             GUI.enabled = old;
+            if (!string.IsNullOrEmpty(transitionError)) GUILayout.Label(transitionError, DevGui.Warn);
             DevGui.Note("Normal savaşta panel yalnız inceler; değişiklik yapan bütün kontroller test oturumunda açılır.");
         }
         else
@@ -51,7 +74,7 @@ public sealed class DevGeneralCategory : DevCategory
             DevGui.Sec("Test oturumu");
             GUILayout.BeginHorizontal();
             if (DevGui.MutBtn("Profili sıfırla (girişteki hal)")) DevGui.Result(DevSession.ResetProfile(out string r), r);
-            if (GUILayout.Button("Gerçek kayıt değişmedi mi?", DevGui.Button)) { DevSession.VerifyRealUntouched(out verify); }
+            if (DevGui.Push("Gerçek kayıt değişmedi mi?", DevGui.Button)) { DevSession.VerifyRealUntouched(out verify); }
             GUILayout.EndHorizontal();
             if (verify.Length > 0) GUILayout.Label(verify, verify.StartsWith("DEĞİŞMEDİ") ? DevGui.Ok : DevGui.Bad);
             GUILayout.BeginHorizontal();
@@ -65,7 +88,7 @@ public sealed class DevGeneralCategory : DevCategory
         DevGui.Sec("Normal oyuna dönüş");
         DevGui.Note("Dönüş yalıtım bayrağını kapatarak yapılmaz: geçici değerler geri yazılır, gerçek kayıt izi karşılaştırılır ve süreç yeniden başlatılır"
                     + (Application.isEditor ? " (editörde Play oturumundan çıkılıp yeniden girilir)." : " (oyun kendini yeniden açar)."));
-        if (GUILayout.Button(DevSession.IsTest ? "Test oturumunu kapat ve normal oyuna dön" : "Yeniden başlat (normal oyun)", DevGui.Button))
+        if (DevGui.Push(DevSession.IsTest ? "Test oturumunu kapat ve normal oyuna dön" : "Yeniden başlat (normal oyun)", DevGui.Button))
             DevSession.ReturnToNormal();
 
         DevGui.Sec("Kimlik");

@@ -271,7 +271,7 @@ public sealed class DevCharacterCategory : DevCategory
         GUILayout.EndHorizontal();
         DevGui.Note("Tekil perk kaldırma: oyunda güvenli yol yok (yalnız ağaç sıfırlama); bu yüzden perk başına kaldırma düğmesi yok.");
 
-        perkScroll = GUILayout.BeginScrollView(perkScroll, GUILayout.Height(260));
+        perkScroll = DevGui.BeginList(perkScroll, GUILayout.Height(260));
         foreach (PerkDef d in PerkCatalog.ForTree(tree))
         {
             bool has = stm.Has(d.id);
@@ -284,7 +284,7 @@ public sealed class DevCharacterCategory : DevCategory
             if (!has && can == UnlockReason.Ok && DevGui.MutBtn("Aç", 44)) Res(DevCharacterOps.UnlockPerk(d.id, out string r), r);
             GUILayout.EndHorizontal();
         }
-        GUILayout.EndScrollView();
+        DevGui.EndList();
     }
 
     // ───────────────────────── Olcu / Nabiz ─────────────────────────

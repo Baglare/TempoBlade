@@ -67,7 +67,7 @@ public sealed class DevBossesCategory : DevCategory
         if (b == null) { DevGui.Note("Sahnede canlı boss yok. Katalog sekmesinden bir boss odası başlat."); return; }
         DevGui.Sec(DevEnemyProbe.Name(b) + (b.Profile != null ? " · " + b.Profile.displayName : ""));
         List<BossPhaseSpec> phases = DevBossControl.Phases(b);
-        inspScroll = GUILayout.BeginScrollView(inspScroll, GUILayout.Height(320));
+        inspScroll = DevGui.BeginList(inspScroll, GUILayout.Height(320));
         DevGui.Row("Faz", (b.PhaseIndex + 1) + " / " + b.PhaseCount + " · " + DevBossControl.PhaseName(b, b.PhaseIndex));
         if (phases != null)
             for (int i = 0; i < phases.Count; i++)
@@ -86,7 +86,7 @@ public sealed class DevBossesCategory : DevCategory
         if (b.Profile != null && b.Profile.isMirror) DevGui.Row("Savaş Okuyucu", DevBossControl.MirrorReport());
         DevGui.Note("Hamleler:");
         GUILayout.Label(DevEnemyProbe.MoveTable(b, 14), DevGui.Mono);
-        GUILayout.EndScrollView();
+        DevGui.EndList();
 
         DevGui.Sec("Kontroller (ZORLANMIŞ olarak işaretlenir)");
         int count = phases != null ? phases.Count : b.PhaseCount;

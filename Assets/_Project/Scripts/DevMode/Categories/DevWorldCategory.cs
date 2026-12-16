@@ -113,7 +113,7 @@ public sealed class DevWorldCategory : DevCategory
 
             DevGui.Sec("Odaya atla (plan; roomsCleared + Gameplay yüklenir)");
             List<RoomSO> plan = DevStory.PlannedRooms();
-            roomScroll = GUILayout.BeginScrollView(roomScroll, GUILayout.Height(Mathf.Min(220f, 26f * plan.Count + 8f)));
+            roomScroll = DevGui.BeginList(roomScroll, GUILayout.Height(Mathf.Min(220f, 26f * plan.Count + 8f)));
             for (int i = 0; i < plan.Count; i++)
             {
                 GUILayout.BeginHorizontal();
@@ -122,7 +122,7 @@ public sealed class DevWorldCategory : DevCategory
                 if (DevGui.MutBtn("Atla", 50)) DevGui.Result(DevStory.JumpToRoom(i, out string r), r);
                 GUILayout.EndHorizontal();
             }
-            GUILayout.EndScrollView();
+            DevGui.EndList();
         }
 
         DevGui.Sec("Dört son: gerçek durumu hazırla ve son boss odasına git");

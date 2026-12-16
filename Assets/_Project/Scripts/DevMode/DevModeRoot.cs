@@ -63,7 +63,15 @@ public sealed class DevModeRoot : MonoBehaviour
         return acceptance as T;
     }
 
-    public void SetOpen(bool value) { open = value; if (!open) GameplayInputBlock.Blocked = false; }
+    public void SetOpen(bool value)
+    {
+        open = value;
+        if (!value)
+        {
+            editing = false;
+            DevGui.ResetPointer();
+        }
+    }
 
     public void Select<T>() where T : DevCategory
     {
@@ -75,6 +83,10 @@ public sealed class DevModeRoot : MonoBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
+        DevGui.ResetPointer();
+        click = new InputAction(type: InputActionType.PassThrough, binding: "<Mouse>/leftButton");
+        click.performed += OnPointer;
+        click.Enable();
         DevTime.Bind(this);
         DevEventLog.EnsureListening();
         Categories.Add(new DevGeneralCategory());
@@ -95,7 +107,8 @@ public sealed class DevModeRoot : MonoBehaviour
     {
         if (Instance != this) return;
         SceneManager.sceneLoaded -= OnSceneLoaded;
-        GameplayInputBlock.Blocked = false;
+        click.Dispose();
+        DevGui.ResetPointer();
         Instance = null;
     }
 
@@ -130,18 +143,31 @@ public sealed class DevModeRoot : MonoBehaviour
         {
             try { Active.Tick(); } catch (System.Exception e) { Debug.LogException(e); }
         }
-
-        // Imlec panelin uzerindeyse ya da yazi alani odaktaysa oyuncu girdisi tutulur.
-        bool block = false;
-        if (open && Mouse.current != null)
-        {
-            Vector2 m = Mouse.current.position.ReadValue();
-            Vector2 g = new Vector2(m.x, Screen.height - m.y) / Mathf.Max(0.01f, scale);
-            block = topRect.Contains(g) || navRect.Contains(g) || mainRect.Contains(g) || bottomRect.Contains(g);
-        }
-        if (open && GUIUtility.keyboardControl != 0) block = true;
-        GameplayInputBlock.Blocked = block;
     }
+
+    private InputAction click;
+    private bool editing;
+
+    private void OnPointer(InputAction.CallbackContext ctx)
+    {
+        if (!open || !(ctx.control.device is Mouse mouse)) return;
+        DevGui.Pointer(mouse, Pointer(mouse), ctx.ReadValueAsButton());
+    }
+
+    private bool OverPanel(Vector2 point)
+    {
+        Vector2 g = point / Mathf.Max(0.01f, scale);
+        return topRect.Contains(g) || navRect.Contains(g) || mainRect.Contains(g) || bottomRect.Contains(g);
+    }
+
+    private static Vector2 Pointer(Mouse mouse)
+    {
+        Vector2 p = mouse.position.ReadValue();
+        return new Vector2(p.x, Screen.height - p.y);
+    }
+
+    public bool BlocksInput() => editing || DevGui.PointerCaptured ||
+        (Mouse.current != null && OverPanel(Pointer(Mouse.current)));
 
     private void LateUpdate() => DevTime.LateTick();
 
@@ -165,15 +191,18 @@ public sealed class DevModeRoot : MonoBehaviour
         float logHeight = (logOpen ? BottomH : 44) + (DevGui.LastRefusal != null ? 44 : 0);
         bottomRect = new Rect(navRect.xMax + pad, navRect.yMax - logHeight, mainRect.x - navRect.xMax - 2 * pad, logHeight);
 
+        DevGui.BeginControls();
         DrawTop(topRect);
         DrawNav(navRect);
         DrawMain(mainRect);
         DrawBottom(bottomRect);
+        DevGui.EndControls();
         if (!string.IsNullOrEmpty(GUI.tooltip))
         {
             Vector2 mp = Event.current.mousePosition;
             GUI.Label(new Rect(Mathf.Min(w - 425, mp.x + 14), Mathf.Min(h - 48, mp.y + 8), 420, 44), GUI.tooltip, DevGui.Warn);
         }
+        editing = GUIUtility.keyboardControl != 0;
         GUI.matrix = oldM;
     }
 
@@ -222,13 +251,16 @@ public sealed class DevModeRoot : MonoBehaviour
         for (int i = 0; i < Categories.Count; i++)
         {
             string prefix = (i + 1).ToString("00") + "    ";
-            if (GUILayout.Toggle(i == selected, prefix + Categories[i].Title, DevGui.Nav, GUILayout.Height(46)))
+            if (DevGui.Switch(i == selected, prefix + Categories[i].Title, DevGui.Nav, GUILayout.Height(46)))
                 SelectIndex(i);
+#if UNITY_EDITOR
+            DevGui.Observe(Categories[i].Title);
+#endif
         }
         DevGui.Sec("Ekran denetimleri");
-        if (GUILayout.Toggle(selected < 0, acceptance.Title, DevGui.Button, GUILayout.Height(34))) SelectIndex(-1);
+        if (DevGui.Switch(selected < 0, acceptance.Title, DevGui.Button, GUILayout.Height(34))) SelectIndex(-1);
         GUILayout.EndScrollView();
-        if (GUILayout.Button("Paneli gizle     F12", DevGui.Button, GUILayout.Height(36))) SetOpen(false);
+        if (DevGui.Push("Paneli gizle     F12", DevGui.Button, GUILayout.Height(36))) SetOpen(false);
         GUILayout.EndArea();
     }
 
