@@ -2,7 +2,7 @@
 
 Tarih: 2026-12-16 · Dal: `feature/combat-v3` · Başlangıç: `7f0f2af5`
 
-**Durum: on ekran ailesi oyunda, denetimler geçti. Bir oynanabilirlik kusuru açık: Ayaz eğitiminin üst paneli, kamera Hub'ın üst sınırına dayandığında Ayaz'ı ve Yankı'yı örtüyor (6. bölüm, 1. madde).** Nihai görsel kabul kullanıcının.
+**Durum: on ekran ailesi oyunda, denetimler geçti. Ayaz eğitimindeki görünürlük kusuru ayrı düzeltmeyle kapandı: [ui-05-ayaz-duzeltme-raporu.md](ui-05-ayaz-duzeltme-raporu.md).** Kullanıcı, Ayaz eğitimi dışındaki UI-05 ekranlarını görsel olarak kabul etti.
 
 ## 1. Ekranlar
 
@@ -85,6 +85,8 @@ Hepsi gerçek Unity karesi, montaj yok; 1600×900. Doğal oyunla değil senaryo 
 - Vurgu değerleri kalıbın temel değerleridir; perk etkisi karta yansımaz.
 
 ## 6. Kalan kusurlar
+
+> 1 ve 2 numaralı kusurlar 2026-12-16 düzeltmesinde giderildi: [ui-05-ayaz-duzeltme-raporu.md](ui-05-ayaz-duzeltme-raporu.md).
 
 1. **Ayaz eğitiminde üst panel sahneyi örtüyor (25).** Kamera Hub'ın üst sınırına dayandığında Ayaz, Yankı ve Ayaz'ın balonu panelin arkasında kalıyor. Oyuncu rakibini göremeyebilir. Tek düzeltme turu kullanıldığı için bırakıldı. Önerim: paneli küçültmek ve balonu eğitim sırasında panelin altına almak.
 2. "Eğitimi bırak" yazısı açık zeminde zor okunuyor (25).

@@ -168,11 +168,16 @@ public class TrainingArea : MonoBehaviour
         return true;
     }
 
+    private PlayerCombat trainee;
+    private HubNpc teacher;
+
     private void Run(EnemySO src, PlayerCombat player)
     {
         int count = HeroineForms.AttackFormCount(HeroineForms.Current);
         session = new TrainingSession(0, count);
         finishing = false;
+        trainee = player;
+        teacher = HubNpc.Find(NpcIds.Ayaz);
         echoIds.Clear();
         echoData = Instantiate(src);
         echoData.name = src.name;
@@ -358,6 +363,18 @@ public class TrainingArea : MonoBehaviour
     {
         if (session == null || hud == null) return;
         hud.Refresh(session, IliskiService.Data != null ? IliskiService.Data.formsLearned : 0);
+    }
+
+    /// <summary>Egitimde ekranda gorunur kalmasi gerekenler: oyuncu, Yanki ve Ayaz (arayuz yerini bunlara gore secer).</summary>
+    public static IEnumerable<Transform> Actors
+    {
+        get
+        {
+            if (instance == null || !Running) yield break;
+            if (instance.trainee != null) yield return instance.trainee.transform;
+            if (instance.echo != null) yield return instance.echo.transform;
+            if (instance.teacher != null) yield return instance.teacher.transform;
+        }
     }
 
     /// <summary>Acik gosterge (kabul okur; egitim yoksa null).</summary>

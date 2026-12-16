@@ -36,6 +36,14 @@ public static partial class AstralGameplayPlaytest
         HeroFormState.SetForm(TempoBladeForm.None, false);
         if (!AstralGameplayLook.Wanted) yield return F8();
 
+        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-tbUI05Ayaz") >= 0)
+        {
+            yield return UI05Training();
+            yield return UI05TrainingView();
+            Check("ui05:gercekKayitDokunulmadi", DevFingerprint.Of(SaveManager.RealSaveDirectory) == DevSession.FingerprintAtEntry);
+            Check("senaryoBitti", true);
+            yield break;
+        }
         yield return UI05Menu();
         SceneManager.LoadScene("Hub");
         yield return Until(() => SceneManager.GetActiveScene().name == "Hub" && HubManager.Instance != null && Player() != null, 30);
@@ -248,6 +256,54 @@ public static partial class AstralGameplayPlaytest
         Check("ayaz:escBirakir", !TrainingArea.Running && !PauseOpen);
         yield return null;
     }
+
+    /// <summary>Ust sinirdaki ve normal kamerada serit ve balon oyuncuyu, Yanki'yi, Ayaz'i ve birbirini ortmez (-tbUI05Ayaz).</summary>
+    private static IEnumerator UI05TrainingView()
+    {
+        HubNpc ayaz = HubNpc.Find(NpcIds.Ayaz);
+        if (ayaz == null) { Check("ayaz:var", false); yield break; }
+        float high = 0f;
+        foreach (bool top in new[] { true, false })
+        {
+            string at = top ? "ustSinir" : "normal";
+            IliskiService.Data.formsLearned = 3;
+            // Hub kamerasinin sabit siniri yoktur; oyuncuyu olu bolgeyle izler. Ust sinir: oyuncu guneyden gelir ve olu bolgenin
+            // ust kenarinda kalir (karakterler ekranin en ustunde). Normal: kamera ayni yerdeki oyuncuyu ortalar.
+            Vector2 spot = (Vector2)ayaz.transform.position + new Vector2(-0.8f, -3.6f);
+            if (top) { Move(Player().transform, spot + Vector2.down * 2.4f); yield return Seconds(2.0); }
+            Move(Player().transform, spot);
+            if (!top) Object.FindAnyObjectByType<Unity.Cinemachine.CinemachineCamera>().PreviousStateIsValid = false;
+            yield return Seconds(1.5);
+            float seen = UI05PlayerView();
+            if (top) high = seen;
+            Check("ayaz:kamera:" + at, top ? seen > 0.57f : high - seen > 0.02f, seen.ToString("F3"));
+            if (!TrainingArea.Begin()) { Check("ayaz:basladi:" + at, false); yield break; }
+            yield return Until(() => TrainingArea.Echo != null && TrainingArea.Hud != null, 3);
+            TrainingArea.Echo.Stun(30f);
+            for (int i = 0; i < 4; i++) { TrainingArea.Defended(); yield return null; }
+            IliskiBubble.Show(ayaz.transform, IliskiBubble.LastText, 20f);
+            yield return Seconds(0.7);
+            AyazHud hud = TrainingArea.Hud;
+            Rect strip = hud.StripRect, bubble = IliskiBubble.LastRect, view = ((RectTransform)hud.Canvas.transform).rect;
+            view = new Rect(0f, 0f, view.width, view.height);
+            Check("ayaz:balonAcikta:" + at, bubble.width > 0f && EgitimYerlesim.Overlap(bubble, strip) <= 0f && EgitimYerlesim.Overlap(bubble, hud.SentenceRect) <= 0f, bubble + " / serit " + strip);
+            int n = 0;
+            foreach (Transform t in TrainingArea.Actors)
+            {
+                Rect r = EgitimYerlesim.Actor(t, hud.Canvas);
+                string who = new[] { "oyuncu", "yanki", "ayaz" }[n++];
+                Check("ayaz:gorunur:" + who + ":" + at, r.width > 0f && EgitimYerlesim.Overlap(r, view) > r.width * r.height * 0.98f
+                    && EgitimYerlesim.Overlap(r, strip) <= 0f && EgitimYerlesim.Overlap(r, bubble) <= 0f, r.ToString());
+            }
+            Check("ayaz:ucKisi:" + at, n == 3, n);
+            NoTruncation("ayaz:" + at, hud);
+            yield return UiComposite("25_ayaz_" + at + "_sonra");
+            yield return Esc();
+        }
+    }
+
+    /// <summary>Oyuncunun ekrandaki yuksekligi (0 alt, 1 ust).</summary>
+    private static float UI05PlayerView() => IsoView.GameplayToScreen(Player().transform.position, 1f).y / Mathf.Max(1, IsoStage.ActiveCamera.pixelHeight);
 
     // ---------------------------------------------------------------- Olcu ve Vurgu, savas balonu
 
