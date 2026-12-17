@@ -16,7 +16,6 @@
     "technical": {
       "faction": "human",
       "pivot": "feet",
-      "maxTris": 25000,
       "maxMaterials": 4
     },
     "license": "TempoBlade proje içi teknik inceleme. Dağıtım hakları ayrıca doğrulanacak.",

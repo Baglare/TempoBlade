@@ -445,18 +445,18 @@ Ekran kaplama sınırı: normal dövüşte efektler ekranın %25'ini, kalabalık
 
 ### 12.1 Model [HEDEF]
 
-**[KARAR] Bu sayılar kesin sınır değildir**, performans ölçümüyle revize edilir. Bir varlık hedefi aşıyorsa rapora gerçek sahnedeki kare süresi etkisi yazılır.
+**[KARAR · CH-R07] Karakter başına sabit üçgen alt veya üst sınırı yoktur.** Kahraman, NPC, düşman, elit ve boss için siluet, yüz ve hareket kalitesini gözet. Yüksek ayrıntılı kaynağı koru, gereksiz geometri ekleme. Üçgenleri ve gerçek oyun kamerasında kare süresini raporla. LOD ve sadeleştirme kararını hedef donanım ve sahne ölçümüyle gerekçelendir. Kapsamlı optimizasyon ayrı bir üretim aşamasıdır. Manifest tutarlılığı, topoloji, UV, malzeme, rig, deformasyon ve performans kontrolleri sürer.
 
 | Varlık | Üçgen | Malzeme | Kemik | Doku |
 |---|---|---|---|---|
-| Kahraman | ≤ 45 bin | ≤ 4 | 52 ortak + kumaş kemikleri | 2048² atlas |
-| Sıradan düşman | ≤ 25 bin (LOD1 gerekirse) | ≤ 4 | 52 ortak + kumaş kemikleri | 1024²–2048² |
-| Elit | 10–14 bin | ≤ 3 | ≤ 52 | — |
-| Boss | 25–40 bin | ≤ 4 | serbest | 1024² |
+| Kahraman ve NPC | Ölçülür | ≤ 4 | 52 ortak + kumaş kemikleri | 2048² atlas |
+| Sıradan düşman | Ölçülür | ≤ 4 | 52 ortak + kumaş kemikleri | 1024²–2048² |
+| Elit | Ölçülür | ≤ 3 | ≤ 52 | — |
+| Boss | Ölçülür | ≤ 4 | serbest | 1024² |
 | Silah parçası | ≤ 8 bin | ≤ 6 yuva | 0 | 1024² atlas |
 | Çevre modülü | 300–6.000 | ortak | 0 | ortak trim sheet ve döşenebilir yüzeyler |
 
-[OLGU] Bugünkü durum bütçenin çok üstündedir: kahraman 44,3 bin üçgen, 23 ağ, 18 malzeme; düşmanlar 36,8–83,5 bin. 18 düşmanlı odada yaklaşık 900 bin skinned üçgen. Mevcut modellerin yeniden üretilmesi dilim onayından sonra ele alınır. Dilimin yeni modelleri: kahraman 51.689 üçgen (aynı anda yaklaşık 39–41 bin), düşmanlar 15–21 bin. Dilimde 14 düşmanlı sabit sahne yaklaşık 49 ms sürüyor (RTX 4060 Laptop, 1080p development build; kesin hedef ölçümü değil).
+[OLGU] Önceki ölçümler — kahraman 44,3 bin üçgen, 23 ağ, 18 malzeme; düşmanlar 36,8–83,5 bin. 18 düşmanlı odada yaklaşık 900 bin skinned üçgen. Mevcut modellerin yeniden üretilmesi dilim onayından sonra ele alınır. Dilimin yeni modelleri: kahraman 51.689 üçgen (aynı anda yaklaşık 39–41 bin), düşmanlar 15–21 bin. Dilimde 14 düşmanlı sabit sahne yaklaşık 49 ms sürüyor (RTX 4060 Laptop, 1080p development build; kesin hedef ölçümü değil).
 
 Standartlar: 1 birim = 1 m; karakter kökeni ayak tabanı ortası; silah kökeni `Grip`; adlandırılmış çerçeveler zorunlu; çerçeveler eksen adıyla değil fiziksel noktalarla tanımlanır (`Docs/AssetStudio/SOZLESMELER.md`).
 
@@ -556,7 +556,7 @@ Prototipin gerçek Unity görüntüleri: `Docs/AssetStudio/onizleme/unity/`; do�
 | 7 | Prototip silah adları geçici olarak korunur | 4.2 |
 | 8 | Kamera açısı kesinleşmedi; 30/35/40/45° karşılaştırılır | 8 |
 | 9 | Güçlü glitch olay temelli; sürekli hafif astral çevre efektleri serbest | 10 |
-| 10 | Model ve üçgen bütçeleri revize edilebilir hedeftir | 12 |
+| 10 | Karakter üçgen sayısı ölçülür, sabit kabul sınırı yoktur | 12 |
 | 11 | Post-processing, Bloom, tonemapping ve ışık iyileştirmeleri onaylı; önce izole ortamda | 12.3 |
 | 12 | Elitlerde kırık hale, bosslarda özgün geometrik motif | 6.3, 6.4 |
 | 13 | Eski sanat belgeleri güncellenir; Astral Fracture tek güncel sanat kaynağıdır | 15 |

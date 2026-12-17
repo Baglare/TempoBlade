@@ -155,11 +155,9 @@ def build():
             native = source["native"]
             assert all(not any(m[k] for k in ("degenerate","winding","multiple","zeroNormals")) and m["uv"] for m in native.values()),cid
             assert check["ok"] and not check["errors"] and not check["warnings"] and sk["bones"]==52
-            assert 0<t["tris"]<=t["maxTris"] and t["materials"]<=t["maxMaterials"]
-            if g in ("boss","anvil"):
-                assert t["tris"]>=25000
+            assert 0<t["tris"] and t["materials"]<=t["maxMaterials"]
             if g in ("elite","seal"):
-                assert t["tris"]>=10000 and t["bones"]==52
+                assert t["bones"]==52
             orbit = JOB/"after"/cid
             stamp = read(orbit/"orbit.json")
             assert stamp["sha"]==source["sourceSHA256"]==sha(ROOT/source["source"]),cid

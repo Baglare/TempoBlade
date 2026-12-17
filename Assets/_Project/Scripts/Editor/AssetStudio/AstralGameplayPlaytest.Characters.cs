@@ -70,7 +70,7 @@ public static partial class AstralGameplayPlaytest
             Check(id + "/record", record != null);
             if (record == null) continue;
             var tech = record.technical;
-            ReviewMesh(item, tech.tris, tech.maxTris, tech.maxMaterials);
+            ReviewMesh(item, tech.tris, null, tech.maxMaterials);
             var skins = item.prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             if (tech.@base.StartsWith("boss_", StringComparison.Ordinal) || tech.@base == "enemy_anvil")
             {

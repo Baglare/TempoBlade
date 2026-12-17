@@ -34,7 +34,7 @@ public static partial class AstralGameplayPlaytest
     private static Transform FrameOf(GameObject go, string frame) =>
         go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == frame);
 
-    private static void ReviewMesh(DevAssetCatalog.ModelItem item, int expected, int limit, int maxSlots)
+    private static void ReviewMesh(DevAssetCatalog.ModelItem item, int expected, int? limit, int maxSlots)
     {
         var go = item.prefab;
         var rs = go.GetComponentsInChildren<Renderer>(true);
@@ -44,7 +44,7 @@ public static partial class AstralGameplayPlaytest
         Check(go.name + "/uv", valid);
         if (!valid) return;
         int tris = meshes.Sum(m => Enumerable.Range(0, m.subMeshCount).Sum(i => (int)m.GetIndexCount(i) / 3));
-        Check(go.name + "/tris", tris == expected && tris <= limit, tris);
+        Check(go.name + "/tris", tris > 0 && tris == expected && (!limit.HasValue || tris <= limit.Value), tris);
         var materials = rs.SelectMany(r => r.sharedMaterials).Distinct().ToArray();
         Check(go.name + "/material", materials.Length > 0 && materials.Length <= maxSlots &&
             rs.Select((r, i) => r.sharedMaterials.Length >= meshes[i].subMeshCount).All(x => x) &&
@@ -116,7 +116,7 @@ public static partial class AstralGameplayPlaytest
         var wall = Candidate("env_balustrade");
         Check("import", character != null && blade != null && wall != null);
         if (character == null || blade == null || wall == null) yield break;
-        ReviewMesh(character, 19966, 25000, 4);
+        ReviewMesh(character, 19966, null, 4);
         ReviewMesh(blade, 3700, 8000, 6);
         ReviewMesh(wall, 1616, 6000, 2);
         var skins = character.prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true);

@@ -88,28 +88,6 @@ def cleanup_rig(rig, objects, man, fixed):
     man["colliders"] = [c for c in man["colliders"] if c["bone"] not in extra]
 
 
-def reduce_elite(objs):
-    # Silah, yüz ve mühür korunur. Skinning, sadeleştirme sonrası tekrar sınırlandırılır.
-    tris = factory.tb.tri_count
-    pool = [o for o in objs if tris(o)>1000 and "Weapon" not in o.name and o.name!="Shade_Rags"]
-    total = sum(map(tris,objs))
-    ratio = 1-(total-13400)/max(1,sum(map(tris,pool)))
-    if ratio<1:
-        for ob in pool:
-            bpy.context.view_layer.objects.active = ob
-            mod = ob.modifiers.new("EliteLOD","DECIMATE")
-            mod.ratio = max(.22,ratio)
-            bpy.ops.object.modifier_move_to_index(modifier=mod.name,index=0)
-            bpy.ops.object.modifier_apply(modifier=mod.name)
-            for v in ob.data.vertices:
-                weights = sorted([(g.group,g.weight) for g in v.groups],key=lambda a:-a[1])
-                for i,_ in weights[4:]:
-                    ob.vertex_groups[i].remove([v.index])
-                s = sum(w for _,w in weights[:4])
-                for i,w in weights[:4]:
-                    ob.vertex_groups[i].add([v.index],w/s,"REPLACE")
-
-
 def audit(objects, rig):
     result = {}
     for o in objects:
@@ -181,9 +159,6 @@ def build(base,k,opt,version):
         p.mantle(-1 if m["faction"]=="human" else 1,2,.153,"steel","light",.059)
         if who=="warlock":
             p.arc((0,.102,1.804),.244,44,141,.014,"light","Head")
-        if sum(map(factory.tb.tri_count,objects))<9700:
-            p.mantle(1,2,.153,"steel","light",.062)
-            p.seal((0,-.201,1.438),.086,"light",split=True)
         objects.append(p.finish("CH_Elite"))
         if opt.get("seal"):
             costume.insignia(p,opt["seal"])
@@ -193,7 +168,6 @@ def build(base,k,opt,version):
         m["elite"]["spinBone"] = "mixamorig:Head"
         m["elite"]["fixedReview"] = True
         m["elite"]["degPerSec"] = 0
-        reduce_elite(objects)
     cleanup_rig(rig,objects,m,elite)
     # Ortak kemik veya el konumu değişmez. Çekim örneğinin tüm aktif parçaları tek durumda saklanır.
     tags = lambda name:mm.get(name,{}).get("tags",["costume"])
@@ -217,7 +191,6 @@ def build(base,k,opt,version):
     count = sum(o["tris"] for o in modules)
     m["totals"] = dict(tris=count,materials=len(slots),bones=len(rig.data.bones),
                        visible={form+"_T"+str(tier):sum(r["tris"] for r in modules if elite or not r.get("elite"))})
-    budget = 14000 if elite else 45000 if hero or m["kind"]=="npc" else 40000 if who in BOSSES else 25000
     folder = JOB / "export" / cid
     folder.mkdir(parents=True,exist_ok=True)
     template = ART/base/(base+".fbx")
@@ -271,7 +244,7 @@ def build(base,k,opt,version):
         prefab = PROJ / ("Prefabs/Player.prefab" if hero else "AstralSlice/Resources/Iliski/Npc/"+who+".prefab")
         deps.append(Path(str(prefab)+".meta"))
     # Kamera ve kostüm, hareket sözleşmesinden bağımsız kalır.
-    tech = dict(base=base,prefab=rel(prefab),enemyType=m["enemyType"],pivot="feet",maxTris=budget,
+    tech = dict(base=base,prefab=rel(prefab),enemyType=m["enemyType"],pivot="feet",
                 maxMaterials=3 if elite else 4,elite=elite,variant=opt)
     if who in BOSSES:
         tech["textureLimit"] = 1024

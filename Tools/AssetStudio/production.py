@@ -194,7 +194,9 @@ def prepare(row, job, folder):
                 inputs.append(tech["weaponSO"])
                 tech.update(tris=part["tris"], reach=part["reach"], materials=part["materials"],
                             preview=bool(man.get("fast")))
-        require(0 < tech["tris"] <= tech["maxTris"], "Üçgen bütçesi")
+        require(type(tech["tris"]) is int and tech["tris"] > 0, "Geçersiz üçgen sayısı")
+        if kind != "character":
+            require(tech["tris"] <= tech["maxTris"], "Üçgen bütçesi")
         if "maxMaterials" in tech:
             slots = tech["materials"]
             require(0 < (len(slots) if isinstance(slots, list) else slots) <= tech["maxMaterials"],
