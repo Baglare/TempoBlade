@@ -2,7 +2,7 @@
 
 17 Aralık 2026 · `feature/combat-v3` · taban `19953957` · main'e birleştirilmedi
 
-**Sonuç.** Denetimde bulunan arayüz kusurları düzeltildi. Altı kalem ekranda henüz görülmedi ya da ölçülemedi (bölüm 6). Windows build alınmadı, onayını bekliyor. Nihai kabul sana ait.
+**Sonuç.** Denetimde bulunan arayüz kusurları düzeltildi. Windows test build'i alındı, kısa smoke geçti. Developer Mode'dan normal oyuna dönüş build'de çalışıyor. İki ölçülmüş kusur açık: 21:9 ana menüde Edge'in başı kesiliyor, kare süresi 60 FPS'i kararlı tutmuyor (bölüm 6). Nihai kabul sana ait.
 
 Madde madde durum: [kabul matrisi](ui-nihai-kabul-matrisi.md).
 
@@ -54,7 +54,7 @@ Hiçbir yerden kullanılmayan iki arayüz betiği silindi: `FloatingTitle`, `Res
 
 - Savaşta arayüzün kare süresine etkisi ölçüm gürültüsünden ayırt edilemedi. Arayüz kaynaklı bir darboğaz görünmüyor.
 - En pahalı ekran Perk Ağacı. Envanter'in kare süresi en yüksek; içinde ikinci bir 3B kamera çalışıyor.
-- **S22 (en az 60 FPS) bu ölçümle kanıtlanmadı.** Editör sayıları 16,67 ms'nin üstünde, ancak editörün kendi yükünü de içeriyor. Karar için build ölçümü gerekir.
+- **S22 (en az 60 FPS) editör sayılarıyla değerlendirilemez;** editörün kendi yükünü de içerir. Build ölçümü bölüm 7'dedir.
 - Ölçüm ilk koşudan; sonraki yerleşim düzeltmelerinden sonra tekrarlanmadı.
 
 ## 4. Doğrulama
@@ -78,33 +78,51 @@ Hiçbir yerden kullanılmayan iki arayüz betiği silindi: `FloatingTitle`, `Res
 
 ## 6. Açık kalanlar
 
-1. **Normal oyuna dönüş.** Developer Mode'dan çıkışta kayıt korunuyor ve Play kapanıyor. Ancak editörün kendiliğinden yeniden Play'e girmesi iki koşuda da görülmedi; ikincisinde yaklaşık 40 sn beklendi. Aynı akış 14 Aralık'ta geçmişti. Neden, testin görünmeyen masaüstünde editörün beklemeye geçmesi olabilir; kanıtlanmadı. Elle denemen gerekiyor.
-2. **Son koşudan sonraki üç düzeltme ekranda görülmedi,** yalnız derlendi:
-   - Perk Ağacı'nın altındaki "Damarlar canlanıyor" yazısına yer açılması. Galerideki karede yazı hâlâ kesik.
-   - Aynı ekranın sol panelinin 21:9'da plakaya sığması.
-   - Form seçiminde 21:9 sanatının önceki ortalı hâline dönmesi. [11](ui-07-galeri/11-hub-menu-oranlar.jpg) bu hizalamayı gösterir.
-3. **Ana menünün** dört orandaki görüntüsü alınamadı. Yazı taşması ölçümü geçti.
+1. **21:9 ana menüde Edge'in başı üstten kesiliyor** ([12](ui-07-galeri/12-build-oranlar.jpg)). Build'de ilk kez görüldü. Tek build sınırı nedeniyle düzeltilmedi; düzeltme sanatı üstten hizalamaktır.
+2. **60 FPS kararlı değil.** Build'de savaş odasında P50 11,93 ms, P95 26,99 ms. Ayrıntı bölüm 7'de.
+3. **Editörde** normal oyuna dönüşün Play'i kendiliğinden yeniden açması hâlâ doğrulanmadı. Build'de doğrulandı.
 4. **Gamepad:** yön tuşu odağı taşıyor, B geri kapatmıyor. Tam destek UI-K14 kararıyla ertelenmiş durumda.
 5. **21:9 Demirci'de** Silah Kimliği kutusu sol sütunda kaydırılarak görülüyor.
-6. **Windows build, smoke ve build içi performans** çalıştırılmadı.
+6. Perk Ağacı'nın sağ panelinde "10 Beceri Puanı" ikinci satıra bölünüyor, "Puanı" sözcüğü satır başına düşüyor. Küçük kusur, bırakıldı.
 
-## 7. Build hazırlığı
+## 7. Windows test build'i
 
-Çalışma anında adıyla aranan oyun shader'ları `Resources` altında ya da koruma listesinde. Build aracı eksik koruma malzemesini kendisi oluşturur. D: sürücüsünde 387 GB boş yer var.
+**Dosya:** `D:\TempoBladeStudio\build\ui07_test\TempoBlade_AstralTest.exe` · kod `b22e8edc` · 1,7 GB
 
-| Adım | Tahmini süre |
+Tek build alındı, hata yok. Unity açılışıyla birlikte 361 sn sürdü; bunun 269 sn'si build. Önceki build'lerden uzundu. Bu bir test build'idir: F12 paneli içindedir, yayın build'i alınmadı. Kaydı `Belgeler\TempoBlade_AstralTest` klasöründedir, asıl kaydına dokunmaz.
+
+| Denetim | Sonuç |
 |---|---|
-| Kopyayı eşitleme ve Unity'nin açılıp derlemesi | 2–3 dk |
-| Test build'i (önceki altı build 34–60 sn) | yaklaşık 1 dk |
-| Kısa smoke | yaklaşık 1 dk |
-| **Toplam** | **yaklaşık 4–6 dk** |
+| Kısa smoke (22 sn): menü, Hub, savaş odası, kayıt yalıtımı | Geçti, hata 0 |
+| F12 paneli açılır, beş kategori tıklamayla seçilir | Geçti, 5/5 |
+| Bir tık bir kez işlenir (Duraklat / Sürdür) | Geçti, 4/4 |
+| Normal oyuna dönüş: düğmeye basılır, oyun kapanır ve kendiliğinden yeni süreçte açılır | Geçti ([13](ui-07-galeri/13-build-f12-donus.jpg)) |
+| Yeni süreç: test bayrağı yok, yalıtım kapalı, kayıt aynı, Hub normal kayıtla açılır | Geçti |
+| Perk Ağacı'nın alt yazısı ve 21:9 sol paneli, 21:9 form seçimi | Kareler incelendi, düzgün ([12](ui-07-galeri/12-build-oranlar.jpg)) |
+| Gerçek kayıt dosyaların (`Belgeler\TempoBlade`) | Önce ve sonra aynı |
 
-Build yaklaşık 1,1 GB yer tutar. Shader önbelleği yenilenirse süre uzayabilir. Plan: izole kopyada `AstralPlayerBuild.BuildWindows` `-tbTestBuild` ile çalışır, çıkan oyun `-tbSmoke` ile kendini sınayıp kapanır. Bu bir test build'idir; yayın build'i ayrı alınır.
+**Sınırlar**
+- Tıklamalar sanal fare aygıtıyla yapıldı. Build'de elindeki fiziksel fare denenmedi.
+- Oyun ayrı bir masaüstünde çalıştı, ekranına ve odağına dokunmadı.
+- **Kare süresi:** 1920×1080, Yüksek, dikey eşitleme kapalı, RTX 4060 Laptop, D3D12, 6 düşman, 8 sn, 556 kare: P50 11,93, P95 26,99, P99 42,62 ms. Kısa tek örnektir; ayrı masaüstü ve oda açılışı süreyi uzatmış olabilir. Donan Saniye'nin ölçüm sırasında oyunu bir süre durdurup durdurmadığı denetlenmedi.
+- Smoke raporundaki `fps=10000` geçersizdir: o an Donan Saniye oyunu durdurmuştu.
+
+**2. Unity koşusunda kalan 6 denetim, build'de:**
+
+| Denetim | Sonuç |
+|---|---|
+| Ana menü görüntüsü · 16:9, 16:10, 5:4 | Alındı, düzgün |
+| Ana menü görüntüsü · 21:9 | Alındı, **kusurlu**: Edge'in başı kesik |
+| Envanter yazıları · Silahlar ve İstatistikler, 16:9 | Geçti. Ekran dışındaki Hub etiketi bilerek sayılmadı |
 
 ## 8. Senin bakman gerekenler
 
-1. Envanter'i aç: Edge dokulu ve canlı mı?
-2. Perk Ağacı'nı aç: alttaki yazı tam okunuyor mu?
-3. F12 → test oturumu → "Normal oyuna dön": oyun kendiliğinden yeniden açılıyor mu?
-4. Ayarlar'da pencere kipini ve çözünürlüğü değiştir, ana menüye bak.
-5. Azaltılmış hareketi açıp bir savaş oyna.
+Test build'ini aç ve:
+
+1. **F12 → Genel → "Bağımsız test profili"** düğmesine kendi farenle bas, sonra "Test oturumunu kapat ve normal oyuna dön"e bas. Oyun kapanıp kendiliğinden açılmalı.
+2. **Envanter:** Edge dokulu ve canlı mı?
+3. **Perk Ağacı:** adlar ve alttaki yazı rahat okunuyor mu?
+4. **Ayarlar:** pencere kipini ve çözünürlüğü değiştir.
+5. **Akıcılık:** kalabalık bir savaşta takılma hissediyor musun?
+6. **Azaltılmış hareket:** açıp bir savaş ve Ayaz eğitimi oyna.
+7. Hikâye, HUD ve boss ekranlarının son görünümüne karar ver.

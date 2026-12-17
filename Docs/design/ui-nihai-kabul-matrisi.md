@@ -15,17 +15,18 @@ PASS teknik doğrulamadır; kullanıcı kabulü yerine geçmez.
 |---|---|---|
 | Hub, duraklatma, ayarlar, kontroller · dört oran | PASS | Galeri 11, yazı taşması ölçümü |
 | Ana menü · dört oranda yazı taşması | PASS | Ölçüm |
-| Ana menü · dört oranda görünüm | BLOCKED | Görüntü alınamadı, elle bakılmalı |
+| Ana menü · 16:9, 16:10, 5:4 görünüm | PASS | Build kareleri, galeri 12 |
+| Ana menü · 21:9 görünüm | FAIL | Build karesinde Edge'in başı üstten kesik |
 | Altı Mühür · dört oran | PASS | Galeri 06 |
 | Perk Ağacı · yan adlar ve damga | PASS | Galeri 06 |
-| Perk Ağacı · alttaki evre yazısı, 21:9 sol panel | BLOCKED | 2. koşuda kusurluydu; düzeltme derlendi, ekranda görülmedi |
+| Perk Ağacı · alttaki evre yazısı, 21:9 sol panel | PASS | Build kareleri, galeri 12 |
 | Dükkân · dört oran | PASS | Galeri 05. Satıcı düzeltmesi Malzemeler sekmesinde görüldü |
 | Demirci · dört oran | PASS | Galeri 05. Düzeltme Döv sekmesinde görüldü; öteki sekmeler aynı satırı kullanır |
-| Envanter · Edge önizlemesi ve dört oran | PASS | Galeri 03, 04 |
+| Envanter · Edge önizlemesi ve dört oran | PASS | Galeri 03, 04. 16:9 yazıları build'de yeniden ölçüldü |
 | Kalıp Defteri, TempoPedia, Nabız, diyalog · dört oran | PASS | Ölçüm ve kare incelemesi |
 | Karar, Yansıma, son ekranları · dört oran | PASS | Galeri 02 |
 | Form seçimi · 16:9, 16:10, 5:4 | PASS | 2. koşu kareleri |
-| Form seçimi · 21:9 | BLOCKED | Önceki hizalamaya dönüldü; son kodla yeniden çekilmedi |
+| Form seçimi · 21:9 | PASS | Build karesi, galeri 12 |
 | Savaş ve boss HUD'u · dört oran | PASS | Galeri 07, çakışma yok |
 | Kapı yazıları HUD'a binmez | PASS | 24 yazı, 8 kare |
 | Ayaz şeridi hareket sırasında | PASS | En uzun örtme 0,12 sn |
@@ -45,10 +46,12 @@ PASS teknik doğrulamadır; kullanıcı kabulü yerine geçmez.
 | Esc katmanları, modal, klavye odağı | PASS | |
 | Developer Mode açıkken girdi tutulur, kapanınca döner | PASS | 2. koşu |
 | Normal oyuna dönüş · kayıt korunur, Play kapanır | PASS | Parmak izi aynı |
-| Normal oyuna dönüş · kendiliğinden yeniden açılır | FAIL | İki koşuda görülmedi; neden kanıtlanmadı, elle denenmeli |
+| Normal oyuna dönüş · build'de kendiliğinden yeniden açılır | PASS | Yeni süreç, normal kayıt, galeri 13 |
+| Normal oyuna dönüş · editörde Play yeniden açılır | FAIL | İki koşuda görülmedi; neden kanıtlanmadı |
+| F12 · bir tık bir kez işlenir, build | PASS | Sanal fareyle 5/5 ve 4/4 |
 | Gamepad · yön tuşuyla odak | PASS | |
 | Gamepad · tam destek | BLOCKED | UI-K14 kararıyla ertelendi; B geri kapatmıyor |
-| Fiziksel fareyle bütün düğmeler | MANUEL | Developer Mode faresi daha önce kabul edildi |
+| Fiziksel fareyle bütün düğmeler | MANUEL | Developer Mode faresi editörde kabul edildi; build'de denenmedi |
 | İki rotayı baştan sona elle oynama | MANUEL | |
 
 ## 3. Teknik
@@ -58,10 +61,11 @@ PASS teknik doğrulamadır; kullanıcı kabulü yerine geçmez.
 | Oyun, editör ve yayın derlemesi | PASS | 0 hata, son kod |
 | Arayüz kural testleri | PASS | 142/142 |
 | Kayıt parmak izi ve test profili yalıtımı | PASS | İki koşu |
-| Developer Mode yayında yok | PASS | Derlenen dosya tarandı; yayın build'i denenmedi |
+| Developer Mode yayında yok | PASS | Yayın tanımlarıyla derlenen dosya tarandı; yayın build'i alınmadı |
 | Arayüz maliyeti ölçümü | PASS | Savaşta fark gürültü içinde |
-| S22 · en az 60 FPS | BLOCKED | Editörde P50 21,3 ms; build ölçümü gerekir |
-| Windows build ve smoke | BLOCKED | Onay bekliyor, tahmini 4–6 dk |
+| S22 · en az 60 FPS, kararlı | FAIL | Build: P50 11,93, P95 26,99 ms. Kısa tek örnek |
+| Windows test build'i ve kısa smoke | PASS | `b22e8edc`, hata 0 |
+| Yayın build'i | BLOCKED | Bu aşamada istenmedi |
 
 ## 4. M/K kayıtlarından arayüz maddeleri
 
@@ -71,7 +75,7 @@ PASS teknik doğrulamadır; kullanıcı kabulü yerine geçmez.
 | M06 Boss can barı | MANUEL | Uygulandı, dört oranda çakışma yok |
 | M10 Can ve Tempo ayrımı | MANUEL | Can ayrı göstergede |
 | M13 Ayarlar | MANUEL | Düzen geçti; her ayarın etkisi elle görülmeli |
-| M14 Ana menü | MANUEL | Uygulandı; dört oranda görünüm açık |
+| M14 Ana menü | MANUEL | Uygulandı; 21:9 kadrajı kusurlu |
 | M15 Ölçü ve Vurgu | MANUEL | Uygulandı; anlaşılırlık senin kararın |
 | M16 Kalp ve Nabız | MANUEL | Uygulandı; anlaşılırlık senin kararın |
 | M20 Ebe'nin Defteri adı | MANUEL | Ekran denetlendi, ad onayı sende |
