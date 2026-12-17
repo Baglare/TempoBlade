@@ -56,6 +56,15 @@ public static class DevGui
         targets.Clear();
     }
 
+    /// <summary>Build denetimi: son çizimde görünen düğmenin ekran dikdörtgeni (sol üst köken). Tıklamayı fare yapar.</summary>
+    internal static bool TryFind(string label, out Rect rect)
+    {
+        rect = default;
+        foreach (Target t in targets)
+            if (t.label == label && t.rect.width > 4f && t.rect.height > 4f) { rect = t.rect; return true; }
+        return false;
+    }
+
     private static int Hit(Vector2 point)
     {
         for (int i = targets.Count - 1; i >= 0; i--)
