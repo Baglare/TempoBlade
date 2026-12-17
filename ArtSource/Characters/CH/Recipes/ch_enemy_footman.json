@@ -1,0 +1,129 @@
+{
+  "schema": "tb.ch/1",
+  "id": "ch_enemy_footman",
+  "version": 2,
+  "technical": {
+    "base": "enemy_footman",
+    "prefab": "Assets/_Project/Prefabs/Enemies/Enemy_Melee.prefab",
+    "enemyType": "Melee",
+    "pivot": "feet",
+    "maxTris": 25000,
+    "maxMaterials": 4,
+    "elite": false,
+    "variant": {}
+  },
+  "sockets": {
+    "Head": [
+      0.00179,
+      -0.02217,
+      1.65347
+    ],
+    "Spine2": [
+      -0.0,
+      0.04254,
+      1.40076
+    ],
+    "LeftHand": [
+      0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "RightHand": [
+      -0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "Hips": [
+      -0.00081,
+      -0.01414,
+      1.05754
+    ],
+    "RightFoot": [
+      -0.20508,
+      -0.01138,
+      0.07664
+    ],
+    "LeftFoot": [
+      0.20508,
+      -0.01138,
+      0.07664
+    ]
+  },
+  "rig": "mixamorig52",
+  "source": "ArtSource/Characters/CH/Review/ch_enemy_footman.blend",
+  "sourceSHA256": "0b661a8b6207f11c172a673af7e4b225395d0153f9df7191b8cd6934d216247e",
+  "native": {
+    "Armor": {
+      "boundary": 2386,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Body": {
+      "boundary": 456,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Cape": {
+      "boundary": 134,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Elite_Halo": {
+      "boundary": 190,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Foot_Axe": {
+      "boundary": 276,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Foot_Helmet": {
+      "boundary": 248,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Foot_Shield": {
+      "boundary": 428,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Sleeves": {
+      "boundary": 128,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Tabard": {
+      "boundary": 564,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    }
+  }
+}

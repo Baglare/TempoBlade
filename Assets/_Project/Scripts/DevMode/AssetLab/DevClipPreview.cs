@@ -13,6 +13,9 @@ public sealed class DevClipPreview
     private PlayableGraph graph;
     private AnimationClipPlayable playable;
     private Animator animator;
+#if UNITY_EDITOR
+    private Avatar reviewAvatar;
+#endif
 
     public AnimationClip Clip { get; private set; }
     public float Time { get; private set; }
@@ -41,6 +44,16 @@ public sealed class DevClipPreview
             return false;
         }
         animator = target;
+#if UNITY_EDITOR
+        // CH NPC konuşmaları doğrudan Human.rig yollarını sürer. Lab avatarı Humanoid klibe dönünce geri yüklenir.
+        if (!clip.isHumanMotion && clip.name.StartsWith("Npc_", System.StringComparison.Ordinal) &&
+            target.name.StartsWith("ch_npc_", System.StringComparison.Ordinal) && target.isHuman)
+        {
+            reviewAvatar = target.avatar;
+            target.avatar = null;
+            target.Rebind();
+        }
+#endif
         animator.applyRootMotion = false;
         Clip = clip;
         graph = PlayableGraph.Create("DevAssetLab.ClipPreview");
@@ -117,6 +130,14 @@ public sealed class DevClipPreview
     public void Dispose()
     {
         if (graph.IsValid()) graph.Destroy();
+#if UNITY_EDITOR
+        if (animator != null && reviewAvatar != null)
+        {
+            animator.avatar = reviewAvatar;
+            animator.Rebind();
+        }
+        reviewAvatar = null;
+#endif
         Clip = null;
         animator = null;
         Time = 0f;

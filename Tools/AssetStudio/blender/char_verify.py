@@ -126,7 +126,12 @@ def main():
             errors.append("dusman manifestinde silah ya da isik imzasi nesnesi yok")
         e = man.get("elite")
         em = [m for m in man["modules"] if m.get("elite")]
-        if not e or not em or {m["name"] for m in em} != set(e["modules"]) or e["spinBone"] not in helper:
+        # Tek durumlu elit LOD'unda dönen yardımcı yerine hale doğrudan başa bağlanır.
+        fixed = bool(e and e.get("fixedReview"))
+        if fixed and (len(cur) != 52 or e["spinBone"] != "mixamorig:Head" or e["degPerSec"] != 0 or
+                      not man["source"]["state"].get("elite") or not man["id"].startswith(("ch_elite_", "ch_seal_"))):
+            errors.append("sabit elit inceleme iskeleti gecersiz")
+        if not e or not em or {m["name"] for m in em} != set(e["modules"]) or (not fixed and e["spinBone"] not in helper):
             errors.append("elit modulu/blogu eksik ya da tutarsiz")
         elif e["defaultOn"] or any(m.get("defaultVisible", True) or m["tierMin"] <= 4 for m in em):
             errors.append("elit modulu varsayilan kapali degil")

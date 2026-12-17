@@ -1,0 +1,105 @@
+{
+  "schema": "tb.ch/1",
+  "id": "ch_enemy_warlock",
+  "version": 2,
+  "technical": {
+    "base": "enemy_warlock",
+    "prefab": "Assets/_Project/Prefabs/Enemies/Enemy_Caster.prefab",
+    "enemyType": "Caster",
+    "pivot": "feet",
+    "maxTris": 25000,
+    "maxMaterials": 4,
+    "elite": false,
+    "variant": {}
+  },
+  "sockets": {
+    "Head": [
+      0.00179,
+      -0.02217,
+      1.65347
+    ],
+    "Spine2": [
+      -0.0,
+      0.04254,
+      1.40076
+    ],
+    "LeftHand": [
+      0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "RightHand": [
+      -0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "Hips": [
+      -0.00081,
+      -0.01414,
+      1.05754
+    ],
+    "RightFoot": [
+      -0.20508,
+      -0.01138,
+      0.07664
+    ],
+    "LeftFoot": [
+      0.20508,
+      -0.01138,
+      0.07664
+    ]
+  },
+  "rig": "mixamorig52",
+  "source": "ArtSource/Characters/CH/Review/ch_enemy_warlock.blend",
+  "sourceSHA256": "0a5ac2ea1dda464ac1cdba52f48e3ec3ff00812a390b3ce9d53ce12aab07bd04",
+  "native": {
+    "Body": {
+      "boundary": 734,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "CH_warlock": {
+      "boundary": 0,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Elite_Halo": {
+      "boundary": 178,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Warlock_Collar": {
+      "boundary": 230,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Warlock_Orb": {
+      "boundary": 364,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Warlock_Robe": {
+      "boundary": 196,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    }
+  }
+}

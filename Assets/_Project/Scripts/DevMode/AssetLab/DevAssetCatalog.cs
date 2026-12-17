@@ -15,6 +15,30 @@ using UnityEngine;
 /// </summary>
 public static class DevAssetCatalog
 {
+#if UNITY_EDITOR
+    [Serializable] public class CharacterReview
+    {
+        public string id;
+        public int version;
+        public CharacterTech technical;
+        [Serializable] public class CharacterTech
+        {
+            public string @base, prefab, enemyType;
+            public float scale;
+            public int tris, maxTris, maxMaterials;
+            public bool elite;
+        }
+        public static CharacterReview From(string path)
+        {
+            if (!path.StartsWith("Assets/StudioReview/ch_", StringComparison.Ordinal)) return null;
+            var file = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path), "review.json");
+            if (!System.IO.File.Exists(file)) return null;
+            var data = JsonUtility.FromJson<CharacterReview>(System.IO.File.ReadAllText(file));
+            return data?.id == System.IO.Path.GetFileNameWithoutExtension(path) &&
+                   !string.IsNullOrEmpty(data?.technical?.@base) ? data : null;
+        }
+    }
+#endif
     public enum ModelKind { Kahraman, Dusman, Npc, Silah, Cevre }
 
     public sealed class ModelItem
@@ -96,6 +120,7 @@ public static class DevAssetCatalog
         // Yalnız izole kopyaya gönderilmiş aday FBX'ler. Katalog ve build kayıtları değişmez.
         if (UnityEditor.AssetDatabase.IsValidFolder("Assets/StudioReview"))
         {
+            var latest = new Dictionary<string, int>();
             foreach (string guid in UnityEditor.AssetDatabase.FindAssets("", new[] { "Assets/StudioReview" }))
             {
                 string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
@@ -106,8 +131,38 @@ public static class DevAssetCatalog
                 var kind = source != null ? source.kind : model.GetComponentInChildren<SkinnedMeshRenderer>(true) != null
                     ? ModelKind.Dusman : model.name.EndsWith("_main", StringComparison.Ordinal) || model.name.EndsWith("_off", StringComparison.Ordinal)
                     ? ModelKind.Silah : ModelKind.Cevre;
+                var entry = source?.entry;
+                var ch = CharacterReview.From(path);
+                if (ch != null)
+                {
+                    if (latest.TryGetValue(ch.id, out var revision))
+                    {
+                        if (revision >= ch.version) continue;
+                        Models.RemoveAll(x => x.entry != null && x.entry.id == ch.id &&
+                            x.source.StartsWith("Assets/StudioReview/ch_", StringComparison.Ordinal));
+                    }
+                    latest[ch.id] = ch.version;
+                    // Sabit bir faz veya form. Canlı katalogdaki görünürlük tablosunu üstüne uygulama.
+                    var tech = ch.technical;
+                    kind = tech.@base == "hero_esik" ? ModelKind.Kahraman :
+                        tech.@base.StartsWith("npc_", StringComparison.Ordinal) ? ModelKind.Npc : ModelKind.Dusman;
+                    entry = new CharacterVisualCatalogSO.Entry { id = ch.id, model = model, enemyType = tech.enemyType,
+                        hero = kind == ModelKind.Kahraman, unityScale = tech.scale };
+                    if (!tech.elite)
+                        entry.modules.Add(new CharacterVisualCatalogSO.Module { name = "Elite_Halo", forms = 0 });
+                    if (kind == ModelKind.Npc)
+                    {
+                        var key = tech.@base.Substring(4);
+                        string talk = "Assets/_Project/Art/Generated/Animations/Npc/Npc_" +
+                            char.ToUpperInvariant(key[0]) + key.Substring(1) + "_Talk.fbx";
+                        foreach (var asset in UnityEditor.AssetDatabase.LoadAllAssetsAtPath(talk))
+                            if (asset is AnimationClip clip && !clip.name.StartsWith("__preview__", StringComparison.Ordinal)
+                                && !Clips.Exists(c => c.clip == clip))
+                                Clips.Add(new ClipItem { clip = clip, source = talk, set = ch.id, role = "Konuşma" });
+                    }
+                }
                 Models.Add(new ModelItem { name = "Aday · " + model.name, source = path, kind = kind,
-                    prefab = model, entry = source?.entry });
+                    prefab = model, entry = entry });
             }
         }
 #endif

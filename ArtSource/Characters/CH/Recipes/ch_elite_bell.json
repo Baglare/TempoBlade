@@ -1,0 +1,123 @@
+{
+  "schema": "tb.ch/1",
+  "id": "ch_elite_bell",
+  "version": 2,
+  "technical": {
+    "base": "enemy_bell",
+    "prefab": "Assets/_Project/Prefabs/Enemies/Enemy_Resonator.prefab",
+    "enemyType": "Resonator",
+    "pivot": "feet",
+    "maxTris": 14000,
+    "maxMaterials": 3,
+    "elite": true,
+    "variant": {
+      "elite": true
+    }
+  },
+  "sockets": {
+    "Head": [
+      0.00179,
+      -0.02217,
+      1.65347
+    ],
+    "Spine2": [
+      -0.0,
+      0.04254,
+      1.40076
+    ],
+    "LeftHand": [
+      0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "RightHand": [
+      -0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "Hips": [
+      -0.00081,
+      -0.01414,
+      1.05754
+    ],
+    "RightFoot": [
+      -0.20508,
+      -0.01138,
+      0.07664
+    ],
+    "LeftFoot": [
+      0.20508,
+      -0.01138,
+      0.07664
+    ]
+  },
+  "rig": "mixamorig52",
+  "source": "ArtSource/Characters/CH/Review/ch_elite_bell.blend",
+  "sourceSHA256": "4c1fa6e02842b5231508bf0148e7751ced9d81b955aaa493fd77444f162ab416",
+  "native": {
+    "Bell_Crack": {
+      "boundary": 150,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Bell_Fork": {
+      "boundary": 154,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Bell_Mallet": {
+      "boundary": 332,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Bell_Robe": {
+      "boundary": 274,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Body": {
+      "boundary": 734,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "CH_bell": {
+      "boundary": 0,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "CH_Elite": {
+      "boundary": 0,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Elite_Halo": {
+      "boundary": 182,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    }
+  }
+}

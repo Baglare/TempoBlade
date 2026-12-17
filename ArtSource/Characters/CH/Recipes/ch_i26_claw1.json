@@ -1,0 +1,206 @@
+{
+  "schema": "tb.ch/1",
+  "id": "ch_i26_claw1",
+  "version": 2,
+  "technical": {
+    "base": "hero_esik",
+    "prefab": "Assets/_Project/Prefabs/Player.prefab",
+    "enemyType": null,
+    "pivot": "feet",
+    "maxTris": 45000,
+    "maxMaterials": 4,
+    "elite": false,
+    "variant": {
+      "form": "demon",
+      "family": "claw",
+      "stage": 1,
+      "second": null
+    }
+  },
+  "sockets": {
+    "Head": [
+      0.00179,
+      -0.02217,
+      1.65347
+    ],
+    "Spine2": [
+      -0.0,
+      0.04254,
+      1.40076
+    ],
+    "LeftHand": [
+      0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "RightHand": [
+      -0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "Hips": [
+      -0.00081,
+      -0.01414,
+      1.05754
+    ],
+    "RightFoot": [
+      -0.20508,
+      -0.01138,
+      0.07664
+    ],
+    "LeftFoot": [
+      0.20508,
+      -0.01138,
+      0.07664
+    ]
+  },
+  "rig": "mixamorig52",
+  "source": "ArtSource/Characters/CH/Review/ch_i26_claw1.blend",
+  "sourceSHA256": "0ffe5c217962509496fd221846e14df76b19990caffdf2054a55e622cde4902c",
+  "native": {
+    "Body": {
+      "boundary": 533,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Boots": {
+      "boundary": 1580,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Bracers": {
+      "boundary": 512,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "CH_esik": {
+      "boundary": 0,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Coat": {
+      "boundary": 734,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Demon_Core": {
+      "boundary": 146,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Demon_Horns": {
+      "boundary": 138,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Demon_Sash": {
+      "boundary": 148,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Demon_Scales": {
+      "boundary": 352,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Drape_L": {
+      "boundary": 168,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Flaps": {
+      "boundary": 58,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Hair": {
+      "boundary": 2622,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Head": {
+      "boundary": 308,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "KneeGuards": {
+      "boundary": 216,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Pauldron_R": {
+      "boundary": 192,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Scarf": {
+      "boundary": 268,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Shoulder_L": {
+      "boundary": 316,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Straps": {
+      "boundary": 272,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    }
+  }
+}

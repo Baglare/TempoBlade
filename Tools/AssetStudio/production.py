@@ -209,6 +209,9 @@ def prepare(row, job, folder):
             required_slots = tech["materials"]
         remapped = {name.strip() for name in re.findall(r"^      name: (.+)$", meta, re.M)}
         require(required_slots and set(required_slots) <= remapped, "Şablonda eksik malzeme yuvası")
+        if kind == "character" and aid.startswith("ch_") and tech.get("textureLimit") == 1024:
+            from ch_maps import limit_maps
+            meta = limit_maps(st.REPO, row, template, meta, man, target, inputs)
         guid = uuid.uuid5(uuid.NAMESPACE_URL, f"tempoblade/{aid}/{row['version']}").hex
         meta, count = re.subn(r"^guid: [a-f0-9]{32}$", "guid: " + guid, meta, flags=re.M)
         require(count == 1 and "ModelImporter:" in meta, "Model meta")

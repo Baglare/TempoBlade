@@ -1,0 +1,124 @@
+{
+  "schema": "tb.ch/1",
+  "id": "ch_anvil_p2",
+  "version": 2,
+  "technical": {
+    "base": "enemy_anvil",
+    "prefab": "Assets/_Project/Prefabs/Enemies/Enemy_Boss.prefab",
+    "enemyType": "OrsParcasi",
+    "pivot": "feet",
+    "maxTris": 40000,
+    "maxMaterials": 4,
+    "elite": false,
+    "variant": {
+      "phase": 2
+    },
+    "textureLimit": 1024
+  },
+  "sockets": {
+    "Head": [
+      0.00179,
+      -0.02217,
+      1.65347
+    ],
+    "Spine2": [
+      -0.0,
+      0.04254,
+      1.40076
+    ],
+    "LeftHand": [
+      0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "RightHand": [
+      -0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "Hips": [
+      -0.00081,
+      -0.01414,
+      1.05754
+    ],
+    "RightFoot": [
+      -0.20508,
+      -0.01138,
+      0.07664
+    ],
+    "LeftFoot": [
+      0.20508,
+      -0.01138,
+      0.07664
+    ]
+  },
+  "rig": "mixamorig52",
+  "source": "ArtSource/Characters/CH/Review/ch_anvil_p2.blend",
+  "sourceSHA256": "35e9055f8b54d2c69c0d412f41e60f7bbc6063c7bea7be070c9115d05ee9abaf",
+  "native": {
+    "Body": {
+      "boundary": 862,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "CH_anvil": {
+      "boundary": 0,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Elite_Halo": {
+      "boundary": 174,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Ors_Block": {
+      "boundary": 202,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Ors_Face": {
+      "boundary": 216,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Ors_Fists": {
+      "boundary": 288,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Ors_Head": {
+      "boundary": 88,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Ors_Sledge": {
+      "boundary": 108,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    }
+  }
+}

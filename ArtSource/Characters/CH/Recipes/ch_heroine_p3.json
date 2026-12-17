@@ -1,0 +1,148 @@
+{
+  "schema": "tb.ch/1",
+  "id": "ch_heroine_p3",
+  "version": 2,
+  "technical": {
+    "base": "boss_heroine",
+    "prefab": "Assets/_Project/Prefabs/Enemies/Enemy_Boss.prefab",
+    "enemyType": "Heroine",
+    "pivot": "feet",
+    "maxTris": 40000,
+    "maxMaterials": 4,
+    "elite": false,
+    "variant": {
+      "phase": 3
+    },
+    "textureLimit": 1024
+  },
+  "sockets": {
+    "Head": [
+      0.00179,
+      -0.02217,
+      1.65347
+    ],
+    "Spine2": [
+      -0.0,
+      0.04254,
+      1.40076
+    ],
+    "LeftHand": [
+      0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "RightHand": [
+      -0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "Hips": [
+      -0.00081,
+      -0.01414,
+      1.05754
+    ],
+    "RightFoot": [
+      -0.20508,
+      -0.01138,
+      0.07664
+    ],
+    "LeftFoot": [
+      0.20508,
+      -0.01138,
+      0.07664
+    ]
+  },
+  "rig": "mixamorig52",
+  "source": "ArtSource/Characters/CH/Review/ch_heroine_p3.blend",
+  "sourceSHA256": "3b59fbf1869b8b183f23444d0d85ffb72ae630c2b9c3ba1178eea2fde22f4ea3",
+  "native": {
+    "Armor": {
+      "boundary": 2154,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Body": {
+      "boundary": 451,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "CH_heroine": {
+      "boundary": 0,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Elite_Halo": {
+      "boundary": 190,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "HR_Hair": {
+      "boundary": 1518,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "HR_HairBack": {
+      "boundary": 228,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "HR_Head": {
+      "boundary": 308,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "HR_Robe": {
+      "boundary": 168,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "HR_Seals": {
+      "boundary": 492,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "HR_Sword": {
+      "boundary": 242,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Mantle": {
+      "boundary": 386,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    }
+  }
+}

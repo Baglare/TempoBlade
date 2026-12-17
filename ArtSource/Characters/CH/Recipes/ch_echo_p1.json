@@ -1,0 +1,116 @@
+{
+  "schema": "tb.ch/1",
+  "id": "ch_echo_p1",
+  "version": 2,
+  "technical": {
+    "base": "boss_echo",
+    "prefab": "Assets/_Project/Prefabs/Enemies/Enemy_Boss.prefab",
+    "enemyType": "BossEcho",
+    "pivot": "feet",
+    "maxTris": 40000,
+    "maxMaterials": 4,
+    "elite": false,
+    "variant": {
+      "phase": 1
+    },
+    "textureLimit": 1024
+  },
+  "sockets": {
+    "Head": [
+      0.00179,
+      -0.02217,
+      1.65347
+    ],
+    "Spine2": [
+      -0.0,
+      0.04254,
+      1.40076
+    ],
+    "LeftHand": [
+      0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "RightHand": [
+      -0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "Hips": [
+      -0.00081,
+      -0.01414,
+      1.05754
+    ],
+    "RightFoot": [
+      -0.20508,
+      -0.01138,
+      0.07664
+    ],
+    "LeftFoot": [
+      0.20508,
+      -0.01138,
+      0.07664
+    ]
+  },
+  "rig": "mixamorig52",
+  "source": "ArtSource/Characters/CH/Review/ch_echo_p1.blend",
+  "sourceSHA256": "d9b2b42b77232515f5cac474bb174d94e42465dbc134869454c546c0d396224f",
+  "native": {
+    "Body": {
+      "boundary": 614,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "CH_echo": {
+      "boundary": 0,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "EC_Chain": {
+      "boundary": 270,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "EC_Horns": {
+      "boundary": 192,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "EC_Tiles": {
+      "boundary": 3460,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Elite_Halo": {
+      "boundary": 190,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Head": {
+      "boundary": 78,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    }
+  }
+}

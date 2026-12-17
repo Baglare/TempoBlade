@@ -12,8 +12,9 @@ using Object = UnityEngine.Object;
 // İnceleme modelleri ayrı GUID taşır. Sahne, katalog ve hasar alanı kaydedilmez.
 public static partial class AstralGameplayPlaytest
 {
-    private static bool ProductionReview => Environment.GetCommandLineArgs().Contains("-tbProduction");
-    private const string ProductionReport = "Docs/AssetStudio/raporlar/production.json";
+    private static bool CharacterReview => Environment.GetCommandLineArgs().Contains("-tbCharacters");
+    private static bool ProductionReview => CharacterReview || Environment.GetCommandLineArgs().Contains("-tbProduction");
+    private static string ProductionReport => CharacterReview ? "Docs/AssetStudio/raporlar/characters.json" : "Docs/AssetStudio/raporlar/production.json";
     private const string ReviewShots = "Docs/AssetStudio/onizleme/production/";
 
     private static string ReviewPath(string id)
@@ -103,6 +104,11 @@ public static partial class AstralGameplayPlaytest
         yield return Until(() => AstralGameplayLook.IsOpen && IsoStage.ActiveCamera != null, 8);
         yield return Seconds(0.6);
         DevAssetCatalog.Rebuild();
+        if (CharacterReview)
+        {
+            yield return CharacterScenario();
+            yield break;
+        }
         DevAssetCatalog.ModelItem Candidate(string id) =>
             DevAssetCatalog.Models.SingleOrDefault(m => m.source != null && m.source.StartsWith(ReviewPath(id), StringComparison.Ordinal));
         var character = Candidate("enemy_footman");

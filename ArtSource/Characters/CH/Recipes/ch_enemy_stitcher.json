@@ -1,0 +1,113 @@
+{
+  "schema": "tb.ch/1",
+  "id": "ch_enemy_stitcher",
+  "version": 2,
+  "technical": {
+    "base": "enemy_stitcher",
+    "prefab": "Assets/_Project/Prefabs/Enemies/Enemy_Trapper.prefab",
+    "enemyType": "Trapper",
+    "pivot": "feet",
+    "maxTris": 25000,
+    "maxMaterials": 4,
+    "elite": false,
+    "variant": {}
+  },
+  "sockets": {
+    "Head": [
+      0.00179,
+      -0.02217,
+      1.65347
+    ],
+    "Spine2": [
+      -0.0,
+      0.04254,
+      1.40076
+    ],
+    "LeftHand": [
+      0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "RightHand": [
+      -0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "Hips": [
+      -0.00081,
+      -0.01414,
+      1.05754
+    ],
+    "RightFoot": [
+      -0.20508,
+      -0.01138,
+      0.07664
+    ],
+    "LeftFoot": [
+      0.20508,
+      -0.01138,
+      0.07664
+    ]
+  },
+  "rig": "mixamorig52",
+  "source": "ArtSource/Characters/CH/Review/ch_enemy_stitcher.blend",
+  "sourceSHA256": "6e284353c230ad2a77f042df4dfaa5bdbd8a71af87cc1bcdc0467762a4b36f2d",
+  "native": {
+    "Body": {
+      "boundary": 843,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "CH_stitcher": {
+      "boundary": 0,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Elite_Halo": {
+      "boundary": 190,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Stitch_Head": {
+      "boundary": 300,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Stitch_Needle": {
+      "boundary": 162,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Stitch_Rags": {
+      "boundary": 240,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Stitch_Spool": {
+      "boundary": 198,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    }
+  }
+}

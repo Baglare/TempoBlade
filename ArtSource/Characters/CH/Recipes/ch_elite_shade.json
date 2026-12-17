@@ -1,0 +1,131 @@
+{
+  "schema": "tb.ch/1",
+  "id": "ch_elite_shade",
+  "version": 2,
+  "technical": {
+    "base": "enemy_shade",
+    "prefab": "Assets/_Project/Prefabs/Enemies/Enemy_Assassin.prefab",
+    "enemyType": "Assassin",
+    "pivot": "feet",
+    "maxTris": 14000,
+    "maxMaterials": 3,
+    "elite": true,
+    "variant": {
+      "elite": true
+    }
+  },
+  "sockets": {
+    "Head": [
+      0.00179,
+      -0.02217,
+      1.65347
+    ],
+    "Spine2": [
+      -0.0,
+      0.04254,
+      1.40076
+    ],
+    "LeftHand": [
+      0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "RightHand": [
+      -0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "Hips": [
+      -0.00081,
+      -0.01414,
+      1.05754
+    ],
+    "RightFoot": [
+      -0.20508,
+      -0.01138,
+      0.07664
+    ],
+    "LeftFoot": [
+      0.20508,
+      -0.01138,
+      0.07664
+    ]
+  },
+  "rig": "mixamorig52",
+  "source": "ArtSource/Characters/CH/Review/ch_elite_shade.blend",
+  "sourceSHA256": "ac3c995bae4a771606b224f3c92a7cd1b195b4e8670f1ffaee5aba70294434b5",
+  "native": {
+    "Body": {
+      "boundary": 741,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "CH_Elite": {
+      "boundary": 0,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Elite_Halo": {
+      "boundary": 170,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Shade_Armor": {
+      "boundary": 533,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Shade_ChestRunes": {
+      "boundary": 26,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Shade_Dagger": {
+      "boundary": 90,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Shade_Horns": {
+      "boundary": 100,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Shade_Mask": {
+      "boundary": 218,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Shade_Rags": {
+      "boundary": 760,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    }
+  }
+}

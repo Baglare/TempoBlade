@@ -1,0 +1,107 @@
+{
+  "schema": "tb.ch/1",
+  "id": "ch_training_dummy",
+  "version": 2,
+  "technical": {
+    "base": "enemy_footman",
+    "prefab": "Assets/_Project/Prefabs/Enemies/Enemy_Dummy.prefab",
+    "enemyType": "Dummy",
+    "pivot": "feet",
+    "maxTris": 25000,
+    "maxMaterials": 4,
+    "elite": false,
+    "variant": {
+      "dummy": true
+    }
+  },
+  "sockets": {
+    "Head": [
+      0.00179,
+      -0.02217,
+      1.65347
+    ],
+    "Spine2": [
+      -0.0,
+      0.04254,
+      1.40076
+    ],
+    "LeftHand": [
+      0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "RightHand": [
+      -0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "Hips": [
+      -0.00081,
+      -0.01414,
+      1.05754
+    ],
+    "RightFoot": [
+      -0.20508,
+      -0.01138,
+      0.07664
+    ],
+    "LeftFoot": [
+      0.20508,
+      -0.01138,
+      0.07664
+    ]
+  },
+  "rig": "mixamorig52",
+  "source": "ArtSource/Characters/CH/Review/ch_training_dummy.blend",
+  "sourceSHA256": "88d5a29edc3f659468948156a669c6a4edb58827f81ea348ca1c04fd4b7d4c01",
+  "native": {
+    "Armor": {
+      "boundary": 2386,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Body": {
+      "boundary": 456,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "CH_footman": {
+      "boundary": 0,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Foot_Helmet": {
+      "boundary": 248,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Sleeves": {
+      "boundary": 128,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Tabard": {
+      "boundary": 564,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    }
+  }
+}

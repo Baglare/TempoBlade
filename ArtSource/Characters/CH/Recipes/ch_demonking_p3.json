@@ -1,0 +1,148 @@
+{
+  "schema": "tb.ch/1",
+  "id": "ch_demonking_p3",
+  "version": 2,
+  "technical": {
+    "base": "boss_demonking",
+    "prefab": "Assets/_Project/Prefabs/Enemies/Enemy_Boss.prefab",
+    "enemyType": "DemonKing",
+    "pivot": "feet",
+    "maxTris": 40000,
+    "maxMaterials": 4,
+    "elite": false,
+    "variant": {
+      "phase": 3
+    },
+    "textureLimit": 1024
+  },
+  "sockets": {
+    "Head": [
+      0.00179,
+      -0.02217,
+      1.65347
+    ],
+    "Spine2": [
+      -0.0,
+      0.04254,
+      1.40076
+    ],
+    "LeftHand": [
+      0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "RightHand": [
+      -0.52027,
+      -0.21904,
+      1.15422
+    ],
+    "Hips": [
+      -0.00081,
+      -0.01414,
+      1.05754
+    ],
+    "RightFoot": [
+      -0.20508,
+      -0.01138,
+      0.07664
+    ],
+    "LeftFoot": [
+      0.20508,
+      -0.01138,
+      0.07664
+    ]
+  },
+  "rig": "mixamorig52",
+  "source": "ArtSource/Characters/CH/Review/ch_demonking_p3.blend",
+  "sourceSHA256": "089d016d39c8dd855f24b1baf43ce894158acd56bb5b58c4ef8f5040d9c3972c",
+  "native": {
+    "Body": {
+      "boundary": 581,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "CH_demonking": {
+      "boundary": 0,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "DK_Armor": {
+      "boundary": 628,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "DK_Cloak": {
+      "boundary": 174,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "DK_Faults": {
+      "boundary": 100,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "DK_Head": {
+      "boundary": 74,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "DK_Heir": {
+      "boundary": 124,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "DK_Pauldrons": {
+      "boundary": 240,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "DK_Ribbons": {
+      "boundary": 128,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "DK_Staff": {
+      "boundary": 310,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    },
+    "Elite_Halo": {
+      "boundary": 190,
+      "multiple": 0,
+      "winding": 0,
+      "degenerate": 0,
+      "zeroNormals": 0,
+      "uv": 1
+    }
+  }
+}
