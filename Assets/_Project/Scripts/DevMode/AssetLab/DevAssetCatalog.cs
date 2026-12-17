@@ -15,7 +15,7 @@ using UnityEngine;
 /// </summary>
 public static class DevAssetCatalog
 {
-    public enum ModelKind { Kahraman, Dusman, Npc, Silah }
+    public enum ModelKind { Kahraman, Dusman, Npc, Silah, Cevre }
 
     public sealed class ModelItem
     {
@@ -91,6 +91,26 @@ public static class DevAssetCatalog
         var seen = new HashSet<GameObject>();
         AddWeapons(Resources.Load<WeaponVisualCatalogSO>(WeaponVisualCatalogSO.ResourcePath), "Resources/" + WeaponVisualCatalogSO.ResourcePath, seen);
         AddWeapons(AstralAssets.Load<WeaponVisualCatalogSO>(AstralGameplayLook.WeaponsPath), "Dilim silah kataloğu", seen);
+
+#if UNITY_EDITOR
+        // Yalnız izole kopyaya gönderilmiş aday FBX'ler. Katalog ve build kayıtları değişmez.
+        if (UnityEditor.AssetDatabase.IsValidFolder("Assets/StudioReview"))
+        {
+            foreach (string guid in UnityEditor.AssetDatabase.FindAssets("", new[] { "Assets/StudioReview" }))
+            {
+                string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase)) continue;
+                var model = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (model == null) continue;
+                var source = Models.Find(m => m.entry != null && m.entry.id == model.name);
+                var kind = source != null ? source.kind : model.GetComponentInChildren<SkinnedMeshRenderer>(true) != null
+                    ? ModelKind.Dusman : model.name.EndsWith("_main", StringComparison.Ordinal) || model.name.EndsWith("_off", StringComparison.Ordinal)
+                    ? ModelKind.Silah : ModelKind.Cevre;
+                Models.Add(new ModelItem { name = "Aday · " + model.name, source = path, kind = kind,
+                    prefab = model, entry = source?.entry });
+            }
+        }
+#endif
 
         // Animasyonlar
         var clipSeen = new HashSet<string>();
@@ -207,17 +227,18 @@ public static class DevAssetCatalog
     /// <summary>Gorunur deneme: model, malzeme ve klip sayilari ile eksik kaynaklar.</summary>
     public static string Summary()
     {
-        int chars = 0, npc = 0, weap = 0;
+        int chars = 0, npc = 0, weap = 0, env = 0;
         foreach (ModelItem m in Models)
         {
             if (m.kind == ModelKind.Npc) npc++;
             else if (m.kind == ModelKind.Silah) weap++;
+            else if (m.kind == ModelKind.Cevre) env++;
             else chars++;
         }
-        return chars + " karakter / düşman, " + npc + " NPC, " + weap + " silah, " + Materials.Count + " malzeme, " + Clips.Count + " klip, " + Weapons.Count + " silah verisi"
+        return chars + " karakter / düşman, " + npc + " NPC, " + weap + " silah, " + env + " çevre, " + Materials.Count + " malzeme, " + Clips.Count + " klip, " + Weapons.Count + " silah verisi"
                + (Missing.Count > 0 ? " · eksik: " + string.Join("; ", Missing) : "");
     }
 
-    public static string KindLabel(ModelKind k) => k == ModelKind.Kahraman ? "Kahraman" : k == ModelKind.Dusman ? "Düşman" : k == ModelKind.Npc ? "NPC" : "Silah";
+    public static string KindLabel(ModelKind k) => k == ModelKind.Kahraman ? "Kahraman" : k == ModelKind.Dusman ? "Düşman" : k == ModelKind.Npc ? "NPC" : k == ModelKind.Cevre ? "Çevre" : "Silah";
 }
 #endif

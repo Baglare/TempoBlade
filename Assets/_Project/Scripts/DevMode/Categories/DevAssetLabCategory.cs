@@ -79,7 +79,7 @@ public sealed class DevAssetLabCategory : DevCategory
             else st.Distance = Slider("Uzaklık", st.Distance, 0.5f, 30f);
             st.TargetHeight = Slider("Hedef yüksekliği", st.TargetHeight, -1f, 4f);
             st.ModelYaw = Slider("Model yönü (yaw)", st.ModelYaw, 0f, 360f);
-            DevGui.Note("Pivot oyundaki gibi 35° yatık; 'Oyun açısı' (yaw 0, pitch 35, ortografik) oyundaki görüntüdür. Astral ortam ayarları (sis, ışık hacmi) labda uygulanmaz.");
+            DevGui.Note("Pivot oyundaki gibi 35° yatık; 'Oyun açısı' (yaw 0, pitch 35, ortografik) sabit açı önizlemesidir. Gerçek perspektif karşılaştırması IsoStage kamerasından alınır. Astral ortam ayarları (sis, ışık hacmi) labda uygulanmaz.");
         }
         DevGui.EndBox();
     }
@@ -129,7 +129,7 @@ public sealed class DevAssetLabCategory : DevCategory
         if (st == null) { DevGui.Note("Önizleme için Asset Lab sahnesine gir."); return; }
         GUILayout.BeginHorizontal();
         if (DevGui.MutBtn("Labda göster")) { bool ok = st.ShowModel(it, out string r); msg = r; if (!ok) DevGui.Refuse(r); }
-        if (it.kind == DevAssetCatalog.ModelKind.Silah && st.Current != null && st.Current.kind != DevAssetCatalog.ModelKind.Silah
+        if (it.weapon != null && st.Current != null && st.Current.kind != DevAssetCatalog.ModelKind.Silah && st.Current.kind != DevAssetCatalog.ModelKind.Cevre
             && DevGui.MutBtn("Gösterilen karakterin eline tak")) { bool ok = st.AttachWeapon(it, out string r); msg = r; if (!ok) DevGui.Refuse(r); }
         if (st.WeaponNote.Length > 0 && DevGui.Btn("Silahı çıkar", 100)) st.ClearWeapon();
         GUILayout.EndHorizontal();

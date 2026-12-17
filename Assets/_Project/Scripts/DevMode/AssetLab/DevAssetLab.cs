@@ -110,7 +110,7 @@ public sealed class DevAssetLabBoot : MonoBehaviour
 /// <summary>
 /// Lab sahnesinin icerigi: kamera (Universal renderer, Visual3D + Default katmani), isik, zemin, model pivotu, klip
 /// oynatici, malzeme kuresi ve silah takma. Pivot oyundaki gibi 35 derece yatiktir (Iso3DSettings.Tilt): "Oyun açısı"
-/// kamerasi (yaw 0, pitch 35, ortografik) oyundaki goruntunun aynisidir ve oyun duzlemindeki VFX dogru yere duser.
+/// kamerasi (yaw 0, pitch 35, ortografik) sabit bir onizlemedir. Gercek perspektif karsilastirmasi IsoStage kamerasi ile yapilir.
 /// </summary>
 public sealed class DevAssetLabStage : MonoBehaviour
 {
@@ -265,6 +265,8 @@ public sealed class DevAssetLabStage : MonoBehaviour
         Model = null;
         ModelAnimator = null;
         Current = null;
+        ground.SetActive(true);
+        Cam.backgroundColor = new Color(.04f, .04f, .04f);
         Renderers.Clear();
     }
 
@@ -274,6 +276,9 @@ public sealed class DevAssetLabStage : MonoBehaviour
         reason = "";
         if (item == null || item.prefab == null) { reason = "Model yok."; return false; }
         ClearModel();
+        bool review = item.source != null && item.source.StartsWith("Assets/StudioReview/", StringComparison.Ordinal);
+        ground.SetActive(!review);
+        Cam.backgroundColor = review ? new Color(.27f, .28f, .32f) : new Color(.04f, .04f, .04f);
         holder.gameObject.SetActive(false); // ornek davranislari uyanmasin
         GameObject inst = Instantiate(item.prefab, holder, false);
         inst.name = item.prefab.name + " (lab)";
@@ -290,7 +295,8 @@ public sealed class DevAssetLabStage : MonoBehaviour
         if (ModelAnimator != null) ModelAnimator.applyRootMotion = false;
         // Kahraman agi canli iskelete baglanmak icin Generic gelir: Humanoid klipler onu oynatmaz. Humanoid avatar kurulur.
         string avatarNote = "";
-        if (item.kind == DevAssetCatalog.ModelKind.Kahraman || item.kind == DevAssetCatalog.ModelKind.Npc)
+        if (item.kind == DevAssetCatalog.ModelKind.Kahraman || item.kind == DevAssetCatalog.ModelKind.Npc ||
+            (item.kind == DevAssetCatalog.ModelKind.Dusman && review))
         {
             Animator anim = ModelAnimator;
             bool okAvatar = DevLabAvatar.Ensure(inst, ref anim, out string avWhy);
@@ -354,7 +360,7 @@ public sealed class DevAssetLabStage : MonoBehaviour
         if (!any) return;
         float h = Mathf.Max(0.2f, b.size.y);
         TargetHeight = b.center.y;
-        OrthoSize = h * 0.65f;
+        OrthoSize = Mathf.Max(h, Mathf.Max(b.size.x, b.size.z) / Mathf.Max(0.5f, Cam.aspect)) * 0.65f;
         Distance = Mathf.Max(2f, h * 3.2f);
     }
 

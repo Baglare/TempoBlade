@@ -2392,6 +2392,8 @@ class Parser(argparse.ArgumentParser):
 def build_parser():
     ap = Parser(prog="studio.py", description="TempoBlade Asset Studio orkestratoru (--json: makine ciktisi)")
     sub = ap.add_subparsers(dest="cmd", required=True, parser_class=Parser)
+    import production
+    production.parser(sub)
     sub.add_parser("doctor", help="arac kesfi ve yetenek raporu")
     p = sub.add_parser("validate", help="tarif dogrula (tb.weapon/1, tb.move/1)")
     p.add_argument("files", nargs="+")
@@ -2466,6 +2468,9 @@ def main(argv=None):
     a = build_parser().parse_args(argv)
     out = Out(json_mode)
     try:
+        if a.cmd == "production":
+            import production
+            return production.run(a, out)
         if a.cmd == "doctor":
             return cmd_doctor(a, out)
         if a.cmd == "validate":

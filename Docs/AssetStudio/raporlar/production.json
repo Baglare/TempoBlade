@@ -1,0 +1,246 @@
+{
+  "schema": "tb.production-review/1",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "ok": true,
+  "completed": true,
+  "seconds": 11.88761,
+  "checks": [
+    {
+      "name": "odaVar:Room_01.asset",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "import",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "enemy_footman/uv",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "enemy_footman/tris",
+      "ok": true,
+      "value": 19966
+    },
+    {
+      "name": "enemy_footman/material",
+      "ok": true,
+      "value": "M_EF_Main, M_EF_Astral"
+    },
+    {
+      "name": "enemy_footman/prefab",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "sword_fay_hatti_main/uv",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "sword_fay_hatti_main/tris",
+      "ok": true,
+      "value": 3700
+    },
+    {
+      "name": "sword_fay_hatti_main/material",
+      "ok": true,
+      "value": "M_AF_Obsidian, M_AF_Core, M_AF_DarkMetal, M_AF_Trim, M_AF_Crystal, M_AF_Wrap"
+    },
+    {
+      "name": "sword_fay_hatti_main/prefab",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "Balustrade/uv",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "Balustrade/tris",
+      "ok": true,
+      "value": 1616
+    },
+    {
+      "name": "Balustrade/material",
+      "ok": true,
+      "value": "M_EnvStone, M_EnvTrim"
+    },
+    {
+      "name": "Balustrade/prefab",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "character/skin",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "character/binding",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "weapon/binding",
+      "ok": true,
+      "value": "w_fay_hatti"
+    },
+    {
+      "name": "audio/parry",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "audio/sfx_dash",
+      "ok": true,
+      "value": "0,2410431 s / 44100 Hz"
+    },
+    {
+      "name": "audio/music_dormant",
+      "ok": true,
+      "value": "4 s / 48000 Hz"
+    },
+    {
+      "name": "game/camera",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "character/scale",
+      "ok": true,
+      "value": "taban 0,000, tepe 1,941"
+    },
+    {
+      "name": "weapon/frames",
+      "ok": true,
+      "value": 1.01
+    },
+    {
+      "name": "Balustrade(Clone)/bounds",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "sword_fay_hatti_main(Clone)/bounds",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "environment/grid",
+      "ok": true,
+      "value": "(4.00, 1.21, 1.09)"
+    },
+    {
+      "name": "png/oyun-once",
+      "ok": true,
+      "value": "SingleCameraRequest"
+    },
+    {
+      "name": "png/oyun-aday",
+      "ok": true,
+      "value": "SingleCameraRequest"
+    },
+    {
+      "name": "lab/session",
+      "ok": true,
+      "value": ""
+    },
+    {
+      "name": "lab/enter",
+      "ok": true,
+      "value": ""
+    },
+    {
+      "name": "lab/Aday · Balustrade",
+      "ok": true,
+      "value": "Gösteriliyor: Aday · Balustrade · 1 çizici · çıkarılan davranış/fizik 0"
+    },
+    {
+      "name": "png/Balustrade",
+      "ok": true,
+      "value": "SingleCameraRequest"
+    },
+    {
+      "name": "lab/Aday · sword_fay_hatti_main",
+      "ok": true,
+      "value": "Gösteriliyor: Aday · sword_fay_hatti_main · 1 çizici · çıkarılan davranış/fizik 0"
+    },
+    {
+      "name": "png/sword_fay_hatti_main",
+      "ok": true,
+      "value": "SingleCameraRequest"
+    },
+    {
+      "name": "lab/Aday · enemy_footman",
+      "ok": true,
+      "value": "Gösteriliyor: Aday · enemy_footman · 9 çizici · çıkarılan davranış/fizik 0 · avatar: Humanoid avatar çalışma anında kuruldu (22 kemik)"
+    },
+    {
+      "name": "png/enemy_footman",
+      "ok": true,
+      "value": "SingleCameraRequest"
+    },
+    {
+      "name": "character/humanoid",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "anim/clip",
+      "ok": true,
+      "value": "Hero_Sword_LTR_fayhatti · Saldırı SlashLeftToRight · Astral dilimi: Sword [Sword]"
+    },
+    {
+      "name": "anim/contact",
+      "ok": true,
+      "value": "görsel 0,1380 s / mekanik 0,1380 s / kare 11"
+    },
+    {
+      "name": "anim/play",
+      "ok": true,
+      "value": ""
+    },
+    {
+      "name": "anim/retarget",
+      "ok": true,
+      "value": "60 fps / 0 olay / el 0,796 m"
+    },
+    {
+      "name": "weapon/socket",
+      "ok": true,
+      "value": "Silah · Fay Hattı (Sword) takıldı · soket: katalog ölçümü"
+    },
+    {
+      "name": "png/temas",
+      "ok": true,
+      "value": "SingleCameraRequest"
+    },
+    {
+      "name": "vfx/profile",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "vfx/lab",
+      "ok": true,
+      "value": "oynatıldı"
+    },
+    {
+      "name": "png/vfx",
+      "ok": true,
+      "value": "SingleCameraRequest"
+    },
+    {
+      "name": "senaryoBitti",
+      "ok": true,
+      "value": null
+    }
+  ],
+  "errors": 0,
+  "errorSamples": []
+}

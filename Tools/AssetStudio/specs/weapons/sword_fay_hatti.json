@@ -17,7 +17,7 @@
   "core": { "color": "violet", "strength": 1.6 },
   "vfxProfile": "fay_hatti",
   "trail": { "color": "#8B5CF6", "color2": "#C4B5FD", "width": 0.85, "shape": "line" },
-  "combat": { "attackOffset": 1.0, "range": 0.95, "source": "Weapon_Gen_sword_fay_hatti.asset" },
+  "combat": { "attackOffset": 1.0, "range": 1.05, "source": "Weapon_Gen_sword_fay_hatti.asset" },
   "parts": [
     {
       "role": "main",

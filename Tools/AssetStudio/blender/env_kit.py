@@ -1453,11 +1453,15 @@ def manifest_path():
     return "%s/%s.env.json" % (ec.KIT_DIR, ec.KIT)
 
 
-def build_kit(only=None):
+def build_kit(only=None, *, standalone=False):
     """only: yalniz bu modullerin FBX'i yazilir (degismeyen FBX'ler Unity'de bosuna yeniden ice aktarilmasin)."""
     tb.reset_scene()
     recs, written = [], []
+    if standalone and (not only or set(only) - MODULES.keys() or os.path.exists(manifest_path())):
+        raise ValueError("Tekil modül için geçerli ad ve yeni bir kit klasörü gerekir.")
     for name, m in MODULES.items():
+        if standalone and name not in only:
+            continue
         mb = MB(m["seed"])
         m["fn"](mb, **m["kw"])
         ob = mb.finish(name)
@@ -1526,5 +1530,5 @@ def build_room(layout_path, only=None):
 
 if __name__ == "__main__":
     a = tb.script_args()
-    res = build_kit(a[1].split(",") if len(a) > 1 else None) if a[0] == "kit" else build_room(a[1], a[2].split(",") if len(a) > 2 else None)
+    res = build_kit(a[1].split(",") if len(a) > 1 else None, standalone=a[0] == "module") if a[0] in ("kit", "module") else build_room(a[1], a[2].split(",") if len(a) > 2 else None)
     print("TB_RESULT " + json.dumps(res))

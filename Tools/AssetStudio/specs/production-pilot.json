@@ -1,0 +1,164 @@
+[
+  {
+    "id": "enemy_footman",
+    "kind": "character",
+    "version": 1,
+    "source": "Tools/AssetStudio/specs/characters/enemy_footman.json",
+    "references": [
+      "Docs/ArtBible/AstralFracture/ART_BIBLE.md"
+    ],
+    "dependencies": [
+      "Tools/AssetStudio/specs/characters/_human_soldier.json",
+      "ArtSource/Hero/hero_base.blend",
+      "Assets/_Project/Prefabs/Enemies/Enemy_Melee.prefab",
+      "Tools/AssetStudio/blender/char_factory.py"
+    ],
+    "technical": {
+      "faction": "human",
+      "pivot": "feet",
+      "maxTris": 25000,
+      "maxMaterials": 4
+    },
+    "license": "TempoBlade proje içi teknik inceleme. Dağıtım hakları ayrıca doğrulanacak.",
+    "licenseStatus": "pending",
+    "model": "export/characters/enemy_footman/enemy_footman.fbx",
+    "manifest": "export/characters/enemy_footman/enemy_footman.char.json",
+    "template": "Assets/_Project/Art/Generated/Characters/enemy_footman/enemy_footman.fbx",
+    "inspection": "verify.json"
+  },
+  {
+    "id": "sword_fay_hatti",
+    "kind": "weapon",
+    "version": 1,
+    "source": "Tools/AssetStudio/specs/weapons/sword_fay_hatti.json",
+    "references": [
+      "Docs/ArtBible/AstralFracture/ART_BIBLE.md"
+    ],
+    "dependencies": [
+      "Tools/AssetStudio/specs/weapons/families/astral.json",
+      "Tools/AssetStudio/specs/weapons/silhouettes/sl01_kilic.json",
+      "Tools/AssetStudio/specs/vfx/fay_hatti.json",
+      "Tools/AssetStudio/blender/weapon_factory.py"
+    ],
+    "technical": {
+      "weaponSO": "Assets/_Project/ScriptableObjects/Weapons/Generated/Weapon_Gen_sword_fay_hatti.asset",
+      "weaponId": "w_fay_hatti",
+      "pivot": "Grip",
+      "maxTris": 8000,
+      "maxMaterials": 6
+    },
+    "license": "TempoBlade proje içi teknik inceleme. Dağıtım hakları ayrıca doğrulanacak.",
+    "licenseStatus": "pending",
+    "model": "work/weapon/full/sword_fay_hatti/sword_fay_hatti_main.fbx",
+    "manifest": "work/weapon/full/sword_fay_hatti/sword_fay_hatti.weapon.json",
+    "template": "Assets/_Project/Art/Generated/WeaponsV2/sword_fay_hatti/sword_fay_hatti_main.fbx",
+    "inspection": "work/weapon/full/sword_fay_hatti/sword_fay_hatti.inspect.json"
+  },
+  {
+    "id": "env_balustrade",
+    "kind": "environment",
+    "version": 1,
+    "source": "Tools/AssetStudio/blender/env_kit.py",
+    "references": [
+      "Docs/ArtBible/AstralFracture/ART_BIBLE.md"
+    ],
+    "dependencies": [
+      "Tools/AssetStudio/blender/env_common.py",
+      "Tools/AssetStudio/specs/environments/astral_slice.json"
+    ],
+    "technical": {
+      "grid": 2,
+      "span": 4,
+      "pivot": "ground",
+      "maxTris": 6000
+    },
+    "license": "TempoBlade proje içi teknik inceleme. Dağıtım hakları ayrıca doğrulanacak.",
+    "licenseStatus": "pending",
+    "model": "export/environment/Models/Balustrade.fbx",
+    "manifest": "export/environment/astral_gothic.env.json",
+    "template": "Assets/_Project/Art/Generated/Environment/astral_gothic/Models/Balustrade.fbx"
+  },
+  {
+    "id": "anim_fay_ltr",
+    "kind": "animation",
+    "version": 1,
+    "source": "Tools/AssetStudio/specs/moves/astral/Hero_Sword_LTR_fayhatti.json",
+    "references": [
+      "Docs/ArtBible/AstralFracture/ART_BIBLE.md"
+    ],
+    "dependencies": [
+      "Assets/_Project/Art/Animations/AstralV2/Hero/Hero_Sword_LTR_fayhatti.fbx",
+      "Assets/_Project/Art/Animations/AstralV2/Hero/Hero_Sword_LTR_fayhatti.move.json",
+      "Assets/_Project/ScriptableObjects/Weapons/Generated/Weapon_Gen_sword_fay_hatti.asset"
+    ],
+    "technical": {
+      "loop": false,
+      "rootMotion": false,
+      "events": [],
+      "attackId": "fayhatti"
+    },
+    "license": "TempoBlade proje içi teknik inceleme. Dağıtım hakları ayrıca doğrulanacak.",
+    "licenseStatus": "pending"
+  },
+  {
+    "id": "vfx_fay",
+    "kind": "vfx",
+    "version": 1,
+    "source": "Tools/AssetStudio/specs/vfx/fay_hatti.json",
+    "references": [
+      "Docs/ArtBible/AstralFracture/ART_BIBLE.md"
+    ],
+    "dependencies": [
+      "Tools/AssetStudio/specs/vfx/default.json",
+      "Assets/_Project/AstralSlice/Settings/VfxProfiles/AstralVfx_fay_hatti.asset"
+    ],
+    "technical": {
+      "anchor": "BladeTip",
+      "weaponId": "sword_fay_hatti"
+    },
+    "license": "TempoBlade proje içi teknik inceleme. Dağıtım hakları ayrıca doğrulanacak.",
+    "licenseStatus": "pending"
+  },
+  {
+    "id": "sfx_dash",
+    "kind": "sfx",
+    "version": 1,
+    "source": "Assets/_Project/Audio/Sfx/Dash/Dash_01.ogg",
+    "references": [
+      "Docs/ArtBible/AstralFracture/ART_BIBLE.md"
+    ],
+    "dependencies": [
+      "Assets/_Project/Scripts/Managers/AudioTypes.cs",
+      "Assets/_Project/Resources/Audio/DefaultAudioCueCatalog.asset"
+    ],
+    "technical": {
+      "start": 0.01,
+      "gainDb": -3,
+      "loop": false,
+      "event": "PlayerDash"
+    },
+    "license": "TempoBlade proje içi teknik inceleme. Dağıtım hakları ayrıca doğrulanacak.",
+    "licenseStatus": "pending"
+  },
+  {
+    "id": "music_dormant",
+    "kind": "music",
+    "version": 1,
+    "source": "Assets/_Project/Resources/Audio/Music/BGM_DormantHeart.wav",
+    "references": [
+      "Docs/ArtBible/AstralFracture/ART_BIBLE.md"
+    ],
+    "dependencies": [
+      "Assets/_Project/Scripts/Managers/AudioManager.cs"
+    ],
+    "technical": {
+      "start": 0,
+      "gainDb": -3,
+      "loop": true,
+      "duration": 4,
+      "suno": false
+    },
+    "license": "TempoBlade proje içi teknik inceleme. Dağıtım hakları ayrıca doğrulanacak.",
+    "licenseStatus": "pending"
+  }
+]
