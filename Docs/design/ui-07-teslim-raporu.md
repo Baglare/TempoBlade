@@ -2,7 +2,7 @@
 
 17 Aralık 2026 · `feature/combat-v3` · taban `19953957` · main'e birleştirilmedi
 
-**Sonuç.** Denetimde bulunan arayüz kusurları düzeltildi. Windows test build'i alındı, kısa smoke geçti. Developer Mode'dan normal oyuna dönüş build'de çalışıyor. İki ölçülmüş kusur açık: 21:9 ana menüde Edge'in başı kesiliyor, kare süresi 60 FPS'i kararlı tutmuyor (bölüm 6). Nihai kabul sana ait.
+**Sonuç.** Denetimde bulunan arayüz kusurları düzeltildi. Windows test build'i alındı, kısa smoke geçti. Developer Mode'dan normal oyuna dönüş build'de çalışıyor. Build'de iki kusur ölçüldü: 21:9 ana menüde Edge'in başı kesikti (sonradan düzeltildi, ekranda görülmedi), kare süresi 60 FPS'i kararlı tutmuyor (bölüm 6). Nihai kabul sana ait.
 
 Madde madde durum: [kabul matrisi](ui-nihai-kabul-matrisi.md).
 
@@ -78,7 +78,7 @@ Hiçbir yerden kullanılmayan iki arayüz betiği silindi: `FloatingTitle`, `Res
 
 ## 6. Açık kalanlar
 
-1. **21:9 ana menüde Edge'in başı üstten kesiliyor** ([12](ui-07-galeri/12-build-oranlar.jpg)). Build'de ilk kez görüldü. Tek build sınırı nedeniyle düzeltilmedi; düzeltme sanatı üstten hizalamaktır.
+1. **21:9 ana menüde Edge'in başı üstten kesiliyor** ([12](ui-07-galeri/12-build-oranlar.jpg)). Build'de ilk kez görüldü. Build'den sonra düzeltildi: sanat üstten hizalanıyor, fazlalık alttan kırpılıyor. Düzeltme yalnız derlendi; bölüm 7'deki build'de yok, ekranda görülmedi.
 2. **60 FPS kararlı değil.** Build'de savaş odasında P50 11,93 ms, P95 26,99 ms. Ayrıntı bölüm 7'de.
 3. **Editörde** normal oyuna dönüşün Play'i kendiliğinden yeniden açması hâlâ doğrulanmadı. Build'de doğrulandı.
 4. **Gamepad:** yön tuşu odağı taşıyor, B geri kapatmıyor. Tam destek UI-K14 kararıyla ertelenmiş durumda.

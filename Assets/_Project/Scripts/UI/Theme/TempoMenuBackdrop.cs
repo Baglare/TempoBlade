@@ -48,7 +48,7 @@ public class TempoMenuBackdrop : MonoBehaviour
         Shown = form;
         string key = Key(form);
         Color tone = HikayeKit.FormRengi(form);
-        art = HikayeKit.Cover(transform);
+        art = HikayeKit.Cover(transform, "Art", true); // 21:9: fazlalik alttan kirpilir, Edge'in basi kadrajda kalir
         HikayeKit.Full(art, "p40_cathedral_" + key);
         mist = HikayeKit.Art(art, "p28_tree_mist", 125f, 578f, 1532f, 450f, TempoUITheme.WithAlpha(Color.Lerp(Color.white, tone, 0.45f), 0.35f)).rectTransform;
         HikayeKit.Art(art, "p25_ruin", -114f, 878f, 846f, 235f);

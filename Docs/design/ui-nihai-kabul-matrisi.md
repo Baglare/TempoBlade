@@ -16,7 +16,7 @@ PASS teknik doğrulamadır; kullanıcı kabulü yerine geçmez.
 | Hub, duraklatma, ayarlar, kontroller · dört oran | PASS | Galeri 11, yazı taşması ölçümü |
 | Ana menü · dört oranda yazı taşması | PASS | Ölçüm |
 | Ana menü · 16:9, 16:10, 5:4 görünüm | PASS | Build kareleri, galeri 12 |
-| Ana menü · 21:9 görünüm | FAIL | Build karesinde Edge'in başı üstten kesik |
+| Ana menü · 21:9 görünüm | BLOCKED | Build karesinde Edge'in başı kesikti; düzeltme derlendi, ekranda görülmedi |
 | Altı Mühür · dört oran | PASS | Galeri 06 |
 | Perk Ağacı · yan adlar ve damga | PASS | Galeri 06 |
 | Perk Ağacı · alttaki evre yazısı, 21:9 sol panel | PASS | Build kareleri, galeri 12 |
@@ -75,7 +75,7 @@ PASS teknik doğrulamadır; kullanıcı kabulü yerine geçmez.
 | M06 Boss can barı | MANUEL | Uygulandı, dört oranda çakışma yok |
 | M10 Can ve Tempo ayrımı | MANUEL | Can ayrı göstergede |
 | M13 Ayarlar | MANUEL | Düzen geçti; her ayarın etkisi elle görülmeli |
-| M14 Ana menü | MANUEL | Uygulandı; 21:9 kadrajı kusurlu |
+| M14 Ana menü | MANUEL | Uygulandı; 21:9 kadraj düzeltmesi ekranda görülmeli |
 | M15 Ölçü ve Vurgu | MANUEL | Uygulandı; anlaşılırlık senin kararın |
 | M16 Kalp ve Nabız | MANUEL | Uygulandı; anlaşılırlık senin kararın |
 | M20 Ebe'nin Defteri adı | MANUEL | Ekran denetlendi, ad onayı sende |
