@@ -8,6 +8,18 @@ Okuma kuralı: **[KARAR]** kullanıcının verdiği karar, **[ÖNERİ]** bu belg
 
 **Yetki sınırı [KARAR].** Bu belge görünüşü yönetir. Combat V3 mekaniğini, sayılarını, zamanlamasını, perk ve dönüşüm kurallarını bu belge değiştiremez. Görünüş ile mekanik çelişirse mekanik belge (`Docs/design/combat-v3-tasarim.md`) ve kod geçerlidir, görünüş ona uyar.
 
+### 3B üretim tercihleri [KARAR] · CH-R08
+
+| Sınıf | İlk tercih | Kullanım |
+| --- | --- | --- |
+| S | H3.5 Detailed | Ana karakterler ve kritik bosslar |
+| A | H3.5 Standard | Önemli NPC’ler, mini bosslar ve özel varlıklar |
+| B | H3.1 veya H3.0 | Normal düşmanlar ve standart varlıklar |
+| C | H2.5 | Küçük, düşük önemdeki dekorlar |
+| D | Yerel Blender üretimi | Basit geometrik varlıklar |
+
+Sınıf başlangıç tercihidir. Gerçek oyun kamerasında siluet, yüz veya malzeme ayrımı yetersizse sınıf yükseltilebilir. Lilith bu çalışmada S sınıfındadır. Smart Mesh P1 ve P2 ayrı değerlendirilecek. [Asset Studio uygulama adımları](../../AssetStudio/V2_SOZLESMESI.md#3b-üretim-sınıfı).
+
 ---
 
 ## 1. Tek cümle ve iki doktrin

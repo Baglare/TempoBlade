@@ -2,6 +2,12 @@
 
 Durum: 2026-11-30. `SOZLESMELER.md` (v1) geçerlidir; bu belge V2 eklerini ve dilimin (Vertical Slice) mimarisini tanımlar. Çelişkide bu belge üstündür.
 
+## 3B üretim sınıfı
+
+1. [Art Bible sınıf tablosundan](../ArtBible/AstralFracture/ART_BIBLE.md#3b-üretim-tercihleri-karar--ch-r08) ilk yöntemi seç. Aday kaydında sınıfı, kullanılan yöntemi ve varsa sınıf değişikliğinin görsel gerekçesini belirt. Smart Mesh P1/P2 için ayrı karşılaştırma yap.
+2. Ücretli işlemden önce görünürlüğü, kullanım haklarını, hesap yetkisini ve maliyeti doğrula. Sınıf seçimi ek kredi harcama izni vermez.
+3. Ham geometri ve dokuları koru. Animasyon için ayrı bir kopya hazırla. Karakterlere sabit üçgen kotası uygulama. Gerçek kameradaki görüntüyü, hareket sırasında deformasyonu ve performansı birlikte değerlendir. Teknik sonuçları ve kullanıcının görsel kabulünü ayrı kaydet.
+
 ## 0. Çalışma kuralları (herkes)
 
 - **Kaynak ağaç:** `D:/TempoBladeStudio/wt/TempoBlade` (git worktree, dal `feature/astral-fracture-slice`). `C:/AvenoxBrain/Projects/TempoBlade` kullanıcının açık editörüdür: **hiçbir dosyasına yazılmaz**, orada Unity ya da derleme çalıştırılmaz.
