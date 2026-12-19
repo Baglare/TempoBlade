@@ -27,6 +27,8 @@ assert 'FOLDER_NAME = "TempoBlade_AstralTest' in (lab/'Assets/_Project/Scripts/M
 assert not any(os.path.lexists(p) for p in (data,shots,pilot,Path(str(pilot)+'.meta'),Path(str(data)+'.meta')))
 assert (lab/'Assets/StudioReview/Lilith_R06/Lilith_R06.prefab').exists()
 assert unity.is_file() and runner.is_file()
+premium='--r08' in sys.argv
+prior=out.parent/'CH-R07'
 stamp=str(int(time()))
 log=out/('lab-'+stamp+'.log')
 orig=play.read_bytes()
@@ -44,7 +46,12 @@ try:
     shutil.copy2(here/'Wire.shader',data)
     play.write_bytes(patch)
     old=repo/'ArtSource/Characters/CH-R05'
-    shutil.copy2(old/'Lilith.fbx',data/'r05.fbx')
+    if premium:
+        shutil.copy2(prior/'Lilith.fbx',data/'r07.fbx')
+        for f in prior.glob('Dagger_*.fbx'):
+            shutil.copy2(f,data/('Old'+f.name))
+    else:
+        shutil.copy2(old/'Lilith.fbx',data/'r05.fbx')
     shutil.copy2(next(src.glob('*.fbx')),data/'tripo.fbx')
     # Yeni GUID ile yalnız yalıtılmış hedefe. Gömülü insan avatarı yerine Generic yollar.
     def meta(template,target):
@@ -52,21 +59,25 @@ try:
         text=re.sub(r'(?m)^guid: .+$','guid: '+uuid.uuid4().hex,text)
         if target.suffix=='.png':
             text=re.sub(r'textureCompression: [0-9]+','textureCompression: 0',text)
+            if premium and target.name.startswith(('Source_', 'R08_')):
+                text=text.replace('maxTextureSize: 2048','maxTextureSize: 4096')
         if target.parent.name=='Motion':
             text=re.sub(r'(?ms)^    clipAnimations:.*?(?=^    [a-zA-Z]+:)', '    clipAnimations: []\n',text)
         Path(str(target)+'.meta').write_text(text,encoding='utf-8')
     animation=repo/'Assets/_Project/Art'
     (data/'Motion').mkdir()
-    for f in ['Enemy/Enemy_Assassin_Walk','Hero/Hero_DualBlades_Run','Hero/Hero_DualBlades_LTR']:
+    for f in [] if premium else ['Enemy/Enemy_Assassin_Walk','Hero/Hero_DualBlades_Run','Hero/Hero_DualBlades_LTR']:
         file=animation/'Animations/AstralV2'/(f+'.fbx')
         new=data/'Motion'/file.name
         shutil.copy2(file,new)
         meta(animation/'Generated/Animations/Npc/Npc_Lilith_Talk.fbx',new)
-    shutil.copy2(out/'Lilith.fbx',data/'r07.fbx')
+    shutil.copy2(out/'Lilith.fbx',data/('r08.fbx' if premium else 'r07.fbx'))
     for p in out.glob('Dagger_*.fbx'):
         shutil.copy2(p,data)
-    for folder in [out/'Textures',old/'Textures']:
+    for folder in [out/'Textures',(prior if premium else old)/'Textures']:
         for f in folder.glob('*.png'):
+            if premium and folder.parent==prior and f.name.startswith('Source_'):
+                continue
             if f.stem.split('_')[-1] in ('BaseColor','MRA','Emission','Normal'):
                 shutil.copy2(f,data)
                 channel=f.stem.split('_')[-1]
@@ -84,6 +95,7 @@ try:
     cmd=[sys.executable,str(runner),'--log',str(out/('isolate-'+stamp+'.log')),'--cwd',str(lab),'--timeout','275','--',
          str(unity),'-batchmode','-projectPath',str(lab),'-executeMethod','AstralGameplayPlaytest.StartR07',
          '-logFile',str(log),'-tbGameplayLook','-tbLilithR07','-screen-width','1920','-screen-height','1080']
+    if premium: cmd.append('-tbR08')
     print(log,flush=True)
     result=subprocess.run(cmd,capture_output=True,text=True,encoding='utf-8')
     print(result.stdout,result.stderr,flush=True)
