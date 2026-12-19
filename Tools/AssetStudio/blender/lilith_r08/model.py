@@ -7,8 +7,10 @@ out=Path(sys.argv[-1]).resolve()
 repo=Path(__file__).resolve().parents[4]
 assert not out.is_relative_to(repo)
 bpy.ops.wm.open_mainfile(filepath=str(repo/'ArtSource/Characters/CH-R06/Lilith.blend'),load_ui=False)
+runtime='--runtime' in sys.argv
 scene=bpy.context.scene
 scene['rights']='CH-R08 / RESEARCH ONLY / Private visibility not independently verified'
+if runtime: scene['rights']='CH-R09 / Pro / see manifest.json'
 bpy.context.preferences.filepaths.save_version=0
 rig=bpy.data.objects['Human.rig']
 rig.animation_data_clear()
@@ -16,13 +18,13 @@ for bone in rig.pose.bones: bone.matrix_basis.identity()
 for o in list(scene.objects):
     if o!=rig:bpy.data.objects.remove(o,do_unlink=True)
 bpy.context.view_layer.update()
-mat=bpy.data.materials.new('R08_Moon')
+mat=bpy.data.materials.new('R09_Moon' if runtime else 'R08_Moon')
 mat.use_nodes=True
 nodes=mat.node_tree.nodes
 link=mat.node_tree.links.new
 bs=nodes.get('Principled BSDF')
 def sample(key,y):
-    img=bpy.data.images.load(str(out/'Textures'/('R08_'+key+'.png')))
+    img=bpy.data.images.load(str(out/'Textures'/(('R09_' if runtime else 'R08_')+key+'.png')))
     if key!='BaseColor': img.colorspace_settings.name='Non-Color'
     img.pack()
     n=nodes.new('ShaderNodeTexImage')
@@ -113,6 +115,11 @@ for side in ['Left','Right']:
         o.parent=blade
         o.location=pt
         frames.append(o)
+    if runtime:
+        dec=blade.modifiers.new('Blade QEM','DECIMATE')
+        dec.ratio=.055
+        dec.use_collapse_triangulate=True
+        bpy.ops.object.modifier_apply(modifier=dec.name)
     export(blade.name,[blade]+frames)
     for o in frames:o.name+='_'+side
     blade.parent=rig
@@ -121,13 +128,14 @@ for side in ['Left','Right']:
     bpy.context.view_layer.update()
     sign=1 if side=='Left' else -1
     blade.matrix_world=Matrix.Translation((.561*sign,-.273,1.10))@Vector((0,0,1)).rotation_difference(Vector((sign*.46,-.46,-.76))).to_matrix().to_4x4()
-d=np.load(out/'work/Lilith.npz')
+d=np.load(out/('work/Runtime.npz' if runtime else 'work/Lilith.npz'))
 # İfade verisini yalnız başta tut. Dikişte ortak konum ve ağırlıkları kopyala.
 points,faces=d['v'],d['f']
 head=(points[:,2]>1.612)&(points[:,1]<.155)
 portrait=head[faces].sum(1)>=2
 actor=[rig]
 for is_head,name in [(False,'Lilith_R08'),(True,'Portrait_R08')]:
+    if runtime: name=name.replace('R08','R09')
     keep=portrait==is_head
     used,inv=np.unique(faces[keep].ravel(),return_inverse=True)
     part=dict(v=points[used],f=inv.reshape(-1,3).astype('i'),uv=d['uv'][keep],

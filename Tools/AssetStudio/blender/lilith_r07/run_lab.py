@@ -27,8 +27,10 @@ assert 'FOLDER_NAME = "TempoBlade_AstralTest' in (lab/'Assets/_Project/Scripts/M
 assert not any(os.path.lexists(p) for p in (data,shots,pilot,Path(str(pilot)+'.meta'),Path(str(data)+'.meta')))
 assert (lab/'Assets/StudioReview/Lilith_R06/Lilith_R06.prefab').exists()
 assert unity.is_file() and runner.is_file()
-premium='--r08' in sys.argv
+runtime='--r09' in sys.argv
+premium=runtime or '--r08' in sys.argv
 prior=out.parent/'CH-R07'
+if runtime: prior=out.parent/'CH-R08'
 stamp=str(int(time()))
 log=out/('lab-'+stamp+'.log')
 orig=play.read_bytes()
@@ -46,7 +48,12 @@ try:
     shutil.copy2(here/'Wire.shader',data)
     play.write_bytes(patch)
     old=repo/'ArtSource/Characters/CH-R05'
-    if premium:
+    if runtime:
+        for key,path in [('r08',prior/'Lilith.fbx'),('p2',out/'p.fbx'),('rig',out/'rig.fbx')]:
+            shutil.copy2(path,data/(key+'.fbx'))
+        for f in prior.glob('Dagger_*.fbx'):
+            shutil.copy2(f,data/('Old'+f.name))
+    elif premium:
         shutil.copy2(prior/'Lilith.fbx',data/'r07.fbx')
         for f in prior.glob('Dagger_*.fbx'):
             shutil.copy2(f,data/('Old'+f.name))
@@ -59,7 +66,7 @@ try:
         text=re.sub(r'(?m)^guid: .+$','guid: '+uuid.uuid4().hex,text)
         if target.suffix=='.png':
             text=re.sub(r'textureCompression: [0-9]+','textureCompression: 0',text)
-            if premium and target.name.startswith(('Source_', 'R08_')):
+            if runtime or premium and target.name.startswith(('Source_', 'R08_')):
                 text=text.replace('maxTextureSize: 2048','maxTextureSize: 4096')
         if target.parent.name=='Motion':
             text=re.sub(r'(?ms)^    clipAnimations:.*?(?=^    [a-zA-Z]+:)', '    clipAnimations: []\n',text)
@@ -71,12 +78,12 @@ try:
         new=data/'Motion'/file.name
         shutil.copy2(file,new)
         meta(animation/'Generated/Animations/Npc/Npc_Lilith_Talk.fbx',new)
-    shutil.copy2(out/'Lilith.fbx',data/('r08.fbx' if premium else 'r07.fbx'))
+    shutil.copy2(out/'Lilith.fbx',data/('r09.fbx' if runtime else 'r08.fbx' if premium else 'r07.fbx'))
     for p in out.glob('Dagger_*.fbx'):
         shutil.copy2(p,data)
     for folder in [out/'Textures',(prior if premium else old)/'Textures']:
         for f in folder.glob('*.png'):
-            if premium and folder.parent==prior and f.name.startswith('Source_'):
+            if not runtime and premium and folder.parent==prior and f.name.startswith('Source_'):
                 continue
             if f.stem.split('_')[-1] in ('BaseColor','MRA','Emission','Normal'):
                 shutil.copy2(f,data)
@@ -95,6 +102,7 @@ try:
     cmd=[sys.executable,str(runner),'--log',str(out/('isolate-'+stamp+'.log')),'--cwd',str(lab),'--timeout','275','--',
          str(unity),'-batchmode','-projectPath',str(lab),'-executeMethod','AstralGameplayPlaytest.StartR07',
          '-logFile',str(log),'-tbGameplayLook','-tbLilithR07','-screen-width','1920','-screen-height','1080']
+    if runtime: cmd.append('-tbR09')
     if premium: cmd.append('-tbR08')
     print(log,flush=True)
     result=subprocess.run(cmd,capture_output=True,text=True,encoding='utf-8')

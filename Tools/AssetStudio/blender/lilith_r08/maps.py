@@ -7,7 +7,8 @@ from PIL import Image
 out=Path(sys.argv[1])
 tex=out/'Textures'
 tex.mkdir(exist_ok=True)
-raw=(out/'raw/Lilith.glb').read_bytes()
+p2='--p2' in sys.argv
+raw=(out/('p.glb' if p2 else 'raw/Lilith.glb')).read_bytes()
 magic,version,size,n=struct.unpack_from('<4sIII',raw)
 assert magic==b'glTF' and version==2 and size==len(raw)
 doc=json.loads(raw[20:20+n])
@@ -18,7 +19,7 @@ def read(index,name):
     view=doc['bufferViews'][im['bufferView']]
     start=28+n+view.get('byteOffset',0)
     blob=raw[start:start+view['byteLength']]
-    p=out/'raw'/(name+'.'+im['mimeType'].split('/')[-1])
+    p=out/('work' if p2 else 'raw')/(name+'.'+im['mimeType'].split('/')[-1])
     if not p.exists():
         p.write_bytes(blob)
     assert p.read_bytes()==blob
@@ -39,6 +40,9 @@ def pack(name,color,rough,metal):
 
 rough=rm[:,:,1]
 metal=rm[:,:,2]
+if p2:
+    pack('P2',base,rough,metal)
+    sys.exit(0)
 pack('Source',base,rough,metal)
 r,g,b=base.astype('float32').transpose(2,0,1)
 # İpek, ten, saç ve karanlık zırh için yumuşak renk maskeleri.

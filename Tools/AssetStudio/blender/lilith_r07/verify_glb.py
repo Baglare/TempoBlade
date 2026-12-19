@@ -78,7 +78,8 @@ for name in ['Lilith','Dagger_Left','Dagger_Right']:
     if fixes:
         assert not bad and not zero, (name,bad,zero)
         assert (out/'regions.json').is_file() and (out/'Lilith.blend').is_file()
-        assert any('RESEARCH ONLY' in str(node.get('extras','')) for node in d['nodes'])
+        marker='CH-R09 / Pro / see manifest.json' if '--runtime' in sys.argv else 'RESEARCH ONLY'
+        assert any(marker in str(node.get('extras','')) for node in d['nodes'])
         tmp=out/(name+'.glb.tmp')
         tmp.write_bytes(raw)
         tmp.replace(out/(name+'.glb'))

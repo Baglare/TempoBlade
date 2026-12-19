@@ -14,7 +14,8 @@ public static partial class AstralGameplayPlaytest
     const string R7 = "Assets/ResearchR07/";
     const string R7Shots = "Library/ResearchR07/";
     static readonly bool Premium = Environment.GetCommandLineArgs().Contains("-tbR08");
-    static readonly string[] R7Ids = Premium ? new[]{"r07","r06","tripo","r08"} : new[] { "r05", "r06", "tripo", "r07" };
+    static readonly bool RuntimePilot = Environment.GetCommandLineArgs().Contains("-tbR09");
+    static readonly string[] R7Ids = RuntimePilot ? new[]{"tripo","r08","p2","r09"} : Premium ? new[]{"r07","r06","tripo","r08"} : new[] { "r05", "r06", "tripo", "r07" };
 
     public static void StartR07()
     {
@@ -36,10 +37,10 @@ public static partial class AstralGameplayPlaytest
         var m=new Material(Shader.Find("Universal Render Pipeline/Lit")) {name=name};
         foreach(var pair in new[] { ("_BaseMap","BaseColor"), ("_MetallicGlossMap","MRA"), ("_BumpMap","Normal"), ("_EmissionMap","Emission") })
         {
-            if (pair.Item2=="Emission" && (atlas=="R08" || atlas=="Relic" || atlas=="Source")) continue;
+            if (pair.Item2=="Emission" && (RuntimePilot || atlas=="R08" || atlas=="Relic" || atlas=="Source")) continue;
             var path=R7+atlas+"_"+pair.Item2+".png";
             var tex=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            if (!tex || tex.width!=(Premium && (atlas=="Source" || atlas=="R08") ? 4096 : 2048)) throw new InvalidOperationException(path);
+            if (!tex || tex.width!=(RuntimePilot || Premium && (atlas=="Source" || atlas=="R08") ? 4096 : 2048)) throw new InvalidOperationException(path);
             m.SetTexture(pair.Item1,tex);
         }
         m.SetFloat("_Smoothness",name=="R05_Visage"?.72f:name=="R05_Silk"?.83f:1);
@@ -96,10 +97,10 @@ public static partial class AstralGameplayPlaytest
         var model=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(file),parent,false);
         model.name="ch_npc_"+id;
         model.transform.localPosition=Vector3.zero;
-        if(id=="tripo")
+        if(id=="tripo" || id=="p2")
         {
             // Tek ağlı kaynakta eksen düzeltmesi FBX kökünde kalabilir.
-            var mount=new GameObject("ch_npc_tripo");
+            var mount=new GameObject("ch_npc_"+id);
             mount.transform.SetParent(parent,false);
             model.transform.SetParent(mount.transform,false);
             if(Premium) model.transform.localRotation=Quaternion.Euler(0,90,0)*model.transform.localRotation;
@@ -112,7 +113,7 @@ public static partial class AstralGameplayPlaytest
         {
             if(id=="r06") return m;
             string name=id=="tripo"?"Raw":m.name;
-            string atlas=id=="r08"?"R08":id=="r05"?"T_Lilith":id=="tripo"?"Source":name=="R07_Relic"?"Relic":"Detail";
+            string atlas=id=="r09"?"R09":id=="p2" || id=="rig"?"P2":id=="r08"?"R08":id=="r05"?"T_Lilith":id=="tripo"?"Source":name=="R07_Relic"?"Relic":"Detail";
             if(!mats.ContainsKey(name)) mats[name]=R7Lit(name,atlas);
             return mats[name];
         }
@@ -122,7 +123,7 @@ public static partial class AstralGameplayPlaytest
             if(r is SkinnedMeshRenderer skin) skin.updateWhenOffscreen=true;
         }
         if(id=="r07") R7Weapons(model,mats["R07_Detail"],Premium?"Old":"");
-        if(id=="r08") R7Weapons(model,mats.Values.First());
+        if(id=="r08" || id=="r09") R7Weapons(model,mats.Values.First(),RuntimePilot && id=="r08"?"Old":"");
         Iso3DLayer.ApplyRecursively(model);
         var anim=model.GetComponent<Animator>();
         if(anim) anim.enabled=false;
@@ -136,7 +137,7 @@ public static partial class AstralGameplayPlaytest
         Check("capture/"+name,result.ok && result.lumaStdDev>.004,result.error??result.method);
     }
 
-    static void R8Avatar(GameObject actor)
+    static Avatar R8Avatar(GameObject actor)
     {
         var nodes=actor.GetComponentsInChildren<Transform>();
         var bones=new List<HumanBone>();
@@ -166,12 +167,12 @@ public static partial class AstralGameplayPlaytest
                 Check("humanoidPose",pose.muscles.Length==HumanTrait.MuscleCount && pose.muscles.All(v=>!float.IsNaN(v) && !float.IsInfinity(v)));
             }
         }
-        if(avatar) Object.Destroy(avatar);
+        return avatar;
     }
 
     static IEnumerator R7Scenario()
     {
-        report["schema"]=Premium?"tb.lilith-r08/1":"tb.lilith-r07/1";
+        report["schema"]=RuntimePilot?"tb.lilith-r09/1":Premium?"tb.lilith-r08/1":"tb.lilith-r07/1";
         report["gpu"]=SystemInfo.graphicsDeviceName;
         report["resolution"]=Screen.width+"x"+Screen.height;
         yield return Until(()=>Player()!=null && SaveManager.Instance!=null && RoomManager.Instance!=null,20);
@@ -199,10 +200,17 @@ public static partial class AstralGameplayPlaytest
             Check(id+"/uv",meshes.All(m=>m.vertexCount>0 && m.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0)));
             var materials=renderers.SelectMany(r=>r.sharedMaterials).Distinct().ToArray();
             report[id+"Materials"]=materials.Length;
-            if(id=="ch_npc_r08") R8Avatar(actor);
+            if(id==(RuntimePilot?"ch_npc_r09":"ch_npc_r08")) Object.Destroy(R8Avatar(actor));
+            if(RuntimePilot)
+            {
+                report[id+"Vertices"]=meshes.Sum(m=>m.vertexCount);
+                report[id+"BlendShapes"]=meshes.Sum(m=>m.blendShapeCount);
+                report[id+"Skins"]=skins.Length;
+                report[id+"Bones"]=skins.SelectMany(s=>s.bones).Distinct().Count();
+            }
             Check(id+"/pbr",materials.All(m=>m && m.shader.isSupported && m.GetTexture("_BaseMap") &&
                 m.GetTexture("_BumpMap") && m.GetTexture("_MetallicGlossMap")),string.Join(",",materials.Select(m=>m.name)));
-            if(!id.EndsWith("tripo"))
+            if(!id.EndsWith("tripo") && !id.EndsWith("p2"))
                 Check(id+"/bind",skins.Length>0 && skins.All(s=>s.bones.Length==s.sharedMesh.bindposes.Length && s.bones.All(b=>b!=null)),skins.Length);
             actor.SetActive(false);
         }
@@ -222,6 +230,95 @@ public static partial class AstralGameplayPlaytest
             R7Snap(cam,R7Ids[i]+"-game",1920,1080);
             models[i].SetActive(false);
         }
+        if(RuntimePilot)
+        {
+            var rt=RenderTexture.GetTemporary(1920,1080,24);
+            var saved=cam.targetTexture;
+            cam.targetTexture=rt;
+            foreach(int i in new[]{-1,0,1,2,3,4,5,6})
+            {
+                var actor=i<0?null:models[Math.Min(i,3)];
+                if(actor) actor.SetActive(true);
+                var skins=actor?actor.GetComponentsInChildren<SkinnedMeshRenderer>():Array.Empty<SkinnedMeshRenderer>();
+                string key=i<0?"empty":i==4?"speak":i==5?"moving":i==6?"control":R7Ids[i];
+                if(i==6) actor.SetActive(false);
+                var watch=new List<float>();
+                var cpu=new List<double>();
+                var gpu=new List<double>();
+                var timings=new FrameTiming[1];
+                DevClipPreview motion=null;
+                Transform[] measured=null;
+                Quaternion[] initial=null;
+                float maxChange=0;
+                if(i==5)
+                {
+                    string path="Assets/_Project/Art/Generated/Animations/Npc/Npc_Lilith_CombatIdle.fbx";
+                    var clip=AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().First(c=>!c.name.StartsWith("__preview__"));
+                    var hip=actor.GetComponentsInChildren<Transform>().First(t=>t.name=="mixamorig:Hips");
+                    string prefix=AnimationUtility.CalculateTransformPath(hip,actor.transform);
+                    var mapped=new AnimationClip { name="CombatIdle",frameRate=clip.frameRate };
+                    foreach(var b in AnimationUtility.GetCurveBindings(clip))
+                    {
+                        int index=b.path.IndexOf("mixamorig:Hips",StringComparison.Ordinal);
+                        if(index<0 || b.type!=typeof(Transform)) continue;
+                        mapped.SetCurve(prefix+b.path.Substring(index+"mixamorig:Hips".Length),b.type,b.propertyName,AnimationUtility.GetEditorCurve(clip,b));
+                    }
+                    mapped.EnsureQuaternionContinuity();
+                    if(!actor.TryGetComponent<Animator>(out var anim)) anim=actor.AddComponent<Animator>();
+                    anim.enabled=true;
+                    anim.avatar=null;
+                    anim.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+                    anim.Rebind();
+                    motion=new DevClipPreview();
+                    if(!motion.Play(anim,mapped,out string reason)) throw new Exception(reason);
+                    measured=actor.GetComponentsInChildren<Transform>().Where(t=>t.name.StartsWith("mixamorig:")).ToArray();
+                }
+                double last=0;
+                for(int k=-8;k<24;k++)
+                {
+                    if(i==4 || i==5)
+                    {
+                        foreach(var skin in skins)
+                            if(skin.sharedMesh.blendShapeCount>0) skin.SetBlendShapeWeight(0,40+35*Mathf.Sin(k*.6f));
+                        if(i==5)
+                        {
+                            motion.SetNormalized((k+8)/32f);
+                            if(initial==null) initial=measured.Select(t=>t.localRotation).ToArray();
+                            for(int j=0;j<measured.Length;j++)
+                                maxChange=Mathf.Max(maxChange,Quaternion.Angle(initial[j],measured[j].localRotation));
+                        }
+                    }
+                    FrameTimingManager.CaptureFrameTimings();
+                    yield return null;
+                    double now=Time.realtimeSinceStartupAsDouble;
+                    if(k>=0)
+                    {
+                        watch.Add((float)((now-last)*1000));
+                        if(FrameTimingManager.GetLatestTimings(1,timings)>0)
+                        {
+                            if(timings[0].cpuFrameTime>0) cpu.Add(timings[0].cpuFrameTime);
+                            if(timings[0].gpuFrameTime>0) gpu.Add(timings[0].gpuFrameTime);
+                        }
+                    }
+                    last=now;
+                }
+                if(i==5)
+                {
+                    report["movingMaxJointDegrees"]=maxChange;
+                    Check("CombatIdle/game",maxChange>.001f,maxChange);
+                    R7Snap(cam,"r09-combat",1920,1080);
+                    motion.Dispose();
+                }
+                report[key+"FrameMs"]=watch.ToArray();
+                report[key+"CPU"]=cpu.ToArray();
+                report[key+"GPU"]=gpu.ToArray();
+                if(actor) actor.SetActive(false);
+            }
+            report["target"]="1920x1080";
+            cam.targetTexture=saved;
+            RenderTexture.ReleaseTemporary(rt);
+        }
+        else
         // Ardışık oyun kareleri. PNG yazımı ve ilk 6 ısınma karesi hariç.
         foreach(int i in (Premium?new[]{-1,0,1,2,3}:new[]{-1,1,3}))
         {
@@ -335,7 +432,7 @@ public static partial class AstralGameplayPlaytest
     // Kaynakta animasyon yok. Üç rig üzerinde aynı sabit adım pozu, orijinal için yalnız yön.
     static void R7Stride(GameObject go,string id)
     {
-        if(id=="tripo") return;
+        if(id=="tripo" || id=="p2") return;
         var all=go.GetComponentsInChildren<Transform>();
         Transform Joint(string name)=>all.First(t=>t.name.EndsWith(":"+name));
         void Aim(string bone,string child,float x,float y,float z)
@@ -356,6 +453,16 @@ public static partial class AstralGameplayPlaytest
         Joint("Head").rotation=go.transform.rotation*Quaternion.Euler(-14,0,0)*Quaternion.Inverse(go.transform.rotation)*Joint("Head").rotation;
     }
 
+    // Yalnız inceleme kökünün yönünü ayarla. Eklem dönüşlerine dokunma.
+    static void R9FaceCamera(GameObject actor,Transform parent,float yaw)
+    {
+        var joints=actor.GetComponentsInChildren<Transform>();
+        Vector3 Arm(string side)=>joints.First(t=>t.name=="mixamorig:"+side+"Arm").position;
+        var across=Vector3.ProjectOnPlane(Arm("Right")-Arm("Left"),parent.up);
+        var desired=parent.TransformDirection(Quaternion.Euler(0,yaw,0)*Vector3.left);
+        actor.transform.rotation=Quaternion.AngleAxis(Vector3.SignedAngle(across,desired,parent.up),parent.up)*actor.transform.rotation;
+    }
+
     static IEnumerator R7Motion(Camera cam,Transform parent)
     {
         const string hero="Animations/AstralV2/Hero/Hero_DualBlades_";
@@ -366,7 +473,7 @@ public static partial class AstralGameplayPlaytest
         int count=0;
         for(int i=0;i<paths.Length;i++)
         {
-            var go=R7Make(Premium?"r08":"r07",parent);
+            var go=R7Make(RuntimePilot?"r09":Premium?"r08":"r07",parent);
             go.transform.localRotation=Quaternion.Euler(0,i==4?165:142,0);
             var skins=go.GetComponentsInChildren<SkinnedMeshRenderer>();
             var path=paths[i].StartsWith("Animations/")?R7+"Motion/"+Path.GetFileName(paths[i])+".fbx":"Assets/_Project/Art/"+paths[i]+".fbx";
@@ -374,20 +481,45 @@ public static partial class AstralGameplayPlaytest
                 .OfType<AnimationClip>().First(c=>!c.name.StartsWith("__preview__"));
             string name=Path.GetFileNameWithoutExtension(path);
             report["clip"+i]=name;
-            var animator=go.GetComponent<Animator>();
+            var driver=go;
+            Avatar input=null,output=null,third=null;
+            HumanPoseHandler reader=null,writer=null,other=null;
+            HumanPose pose=new HumanPose();
+            GameObject tripoRig=null;
+            float muscleDelta=0;
+            float[] firstPose=null;
+            if(RuntimePilot)
+            {
+                driver=Object.Instantiate(go,parent,false);
+                foreach(var r in driver.GetComponentsInChildren<Renderer>()) r.enabled=false;
+                input=R8Avatar(driver);
+                output=R8Avatar(go);
+                reader=new HumanPoseHandler(input,driver.transform);
+                writer=new HumanPoseHandler(output,go.transform);
+                tripoRig=R7Make("rig",parent);
+                tripoRig.transform.localRotation=go.transform.localRotation*Quaternion.Euler(0,90,0)*tripoRig.transform.localRotation;
+                tripoRig.transform.localScale*=1.90f/tripoRig.GetComponentInChildren<Renderer>().bounds.size.y;
+                third=R8Avatar(tripoRig);
+                report["tripoAvatar"]=third && third.isHuman && third.isValid;
+                if(third && third.isValid && third.isHuman)
+                    other=new HumanPoseHandler(third,tripoRig.transform);
+                tripoRig.SetActive(false);
+            }
+            var animator=driver.GetComponent<Animator>();
             if(animator) { animator.enabled=false; animator.avatar=null; }
-            GameObject target=go;
+            GameObject target=driver;
             var transforms=go.GetComponentsInChildren<Transform>();
             var elbow=transforms.First(t=>t.name.EndsWith("RightForeArm"));
             var knee=transforms.First(t=>t.name.EndsWith("LeftLeg"));
             var head=transforms.First(t=>t.name.EndsWith("Head"));
             if(clip.isHumanMotion) throw new InvalidOperationException("Generic gerekli "+name);
+            var sources=driver.GetComponentsInChildren<Transform>();
             var first=AnimationUtility.GetCurveBindings(clip).First(b=>b.path.Contains("Hips"));
-            var hip=transforms.First(t=>t.name=="mixamorig:Hips");
-            if(!transforms.Any(t=>t.Find(first.path)!=null))
+            var hip=sources.First(t=>t.name=="mixamorig:Hips");
+            if(!sources.Any(t=>t.Find(first.path)!=null))
             {
                 // FBX tek köke indirgendiğinde yalnız ortak iskeletin bağlama önekini düzelt.
-                string prefix=AnimationUtility.CalculateTransformPath(hip,go.transform);
+                string prefix=AnimationUtility.CalculateTransformPath(hip,driver.transform);
                 var mapped=new AnimationClip { name=name,frameRate=clip.frameRate };
                 foreach(var b in AnimationUtility.GetCurveBindings(clip))
                 {
@@ -399,7 +531,7 @@ public static partial class AstralGameplayPlaytest
                 mapped.EnsureQuaternionContinuity();
                 clip=mapped;
             }
-            else target=transforms.First(t=>t.Find(first.path)!=null).gameObject;
+            else target=sources.First(t=>t.Find(first.path)!=null).gameObject;
             if(!target.TryGetComponent(out animator)) animator=target.AddComponent<Animator>();
             animator.avatar=null;
             Check(name+"/generic",!clip.isHumanMotion && clip.length>0,first.path);
@@ -434,6 +566,25 @@ public static partial class AstralGameplayPlaytest
                 target.transform.localPosition=pos;
                 target.transform.localRotation=rot;
                 target.transform.localScale=scale;
+                if(RuntimePilot)
+                {
+                    reader.GetHumanPose(ref pose);
+                    if(firstPose==null) firstPose=(float[])pose.muscles.Clone();
+                    for(int j=0;j<pose.muscles.Length;j++)
+                        muscleDelta=Mathf.Max(muscleDelta,Mathf.Abs(firstPose[j]-pose.muscles[j]));
+                    writer.SetHumanPose(ref pose);
+                    if(k==0) R9FaceCamera(go,parent,i==4?0:14);
+                    if(k==13 && other!=null)
+                    {
+                        go.SetActive(false);
+                        tripoRig.SetActive(true);
+                        other.SetHumanPose(ref pose);
+                        R9FaceCamera(tripoRig,parent,i==4?0:14);
+                        R7Snap(cam,"rig-"+i,960,960);
+                        tripoRig.SetActive(false);
+                        go.SetActive(true);
+                    }
+                }
                 if(i==4 && speech>=0) face.SetBlendShapeWeight(speech,52*Mathf.Abs(Mathf.Sin(phase*15.708f)));
                 float reach=Mathf.Max(go.transform.InverseTransformVector(knee.position-hipCentre.position).z,
                                       go.transform.InverseTransformVector(otherKnee.position-hipCentre.position).z);
@@ -463,6 +614,19 @@ public static partial class AstralGameplayPlaytest
             if(!Premium && (i==1 || i==2)) Check(name+"/wrist",maxWrist<0,maxWrist);
             Check(name+"/motion",delta>.001f,delta);
             Check(name+"/bake",valid,boundsMax);
+            if(RuntimePilot)
+            {
+                report["muscleDelta"+i]=muscleDelta;
+                Check(name+"/muscleTransfer",muscleDelta>.00001f && delta>.001f,muscleDelta);
+                reader.Dispose();
+                writer.Dispose();
+                other?.Dispose();
+                Object.Destroy(input);
+                Object.Destroy(output);
+                if(third) Object.Destroy(third);
+                Object.Destroy(driver);
+                Object.Destroy(tripoRig);
+            }
             preview.Dispose();
             Object.Destroy(probe);
             Object.Destroy(go);
