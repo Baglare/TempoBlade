@@ -40,6 +40,7 @@ public class NpcModel : MonoBehaviour
     private Color[][] baseColors;
     private Color tint = Color.white, hairTint = Color.white;
     private AstralClothChains chains;
+    private LilithAppearance appearance;
     private string baseState = "Idle", playing = "";
     private float oneShotUntil = -1f;
     private float yaw, wantYaw;
@@ -54,6 +55,8 @@ public class NpcModel : MonoBehaviour
 
     private void Awake()
     {
+        if (npcId == NpcIds.Lilith && (GetComponentInParent<HubNpc>() || GetComponentInParent<CompanionAgent>()))
+            appearance = LilithAppearance.Attach(this, out chains);
         block = new MaterialPropertyBlock();
         baseColors = new Color[renderers.Length][];
         for (int i = 0; i < renderers.Length; i++)
@@ -64,7 +67,7 @@ public class NpcModel : MonoBehaviour
             for (int m = 0; m < mats.Length; m++)
                 baseColors[i][m] = mats[m] != null && mats[m].HasProperty(BaseColorId) ? mats[m].GetColor(BaseColorId) : Color.white;
         }
-        if (cloth != null && cloth.cloth.Count > 0)
+        if (chains == null && cloth != null && cloth.cloth.Count > 0)
         {
             var find = new Dictionary<string, Transform>();
             foreach (Transform t in GetComponentsInChildren<Transform>(true))
@@ -206,10 +209,12 @@ public class NpcModel : MonoBehaviour
             Vector3 right = (rightShoulder.position - leftShoulder.position).normalized;
             spine.rotation = Quaternion.AngleAxis(stoopDeg, right) * spine.rotation;
         }
+        appearance?.Tick(Time.deltaTime);
         if (chains != null) chains.Tick(Time.deltaTime);
     }
 
     private void OnEnable() { if (chains != null) chains.Reset(); }
+    private void OnDestroy() => appearance?.Dispose();
 
     // ---------------------------------------------------------------- firlatilan bicak (Elyra)
 

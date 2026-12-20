@@ -93,6 +93,8 @@ crashlytics-build.properties
 *.blend1
 
 # Asset Studio
+/Assets/_Project/AstralSlice/Resources/Iliski/LilithR11/
+/Assets/_Project/AstralSlice/Resources/Iliski/LilithR11.meta
 __pycache__/
 *.pyc
 

@@ -220,3 +220,21 @@ Altı NPC (`npc_ebe`, `npc_silahtar`, `npc_ayaz`, `npc_elyra`, `npc_lilith`, `np
 - Unity: `TempoBlade/Asset Studio/NPC Modellerini Kur` menüsü ya da `isolated.py run --method AstralNpcBridge.BuildBatch --expect-result`. Köprü malzemeleri ve FBX ayarını `AstralCharBridge.ImportNpc` ile yapar (Generic, avatarsız, **hiyerarşi korunur**: klip yolu `Human.rig/mixamorig:...` modeldekiyle aynı kalır), klipleri Generic aktarır, NPC başına `AstralSlice/Npc/<id>.controller` ve `AstralSlice/Resources/Iliski/Npc/<id>.prefab` yazar. Model omuzlardan ölçülüp +Z'ye çevrilir. Her eğrinin modelde bir yolu olduğu denetlenir.
 - NPC'ler `CharacterVisualCatalog`'a girmez (`AstralCharBridge.Build` atlar); kumaş zinciri prefab'daki `NpcModel` içinde taşınır.
 
+## 11. Onaylanan ağı oyuna taşıma · Lilith CH-R11
+
+Kabul edilen görünüm CH-R10. Oyun içi kabul ayrı bir adım. Yerel dosyalar yoksa mevcut prefab çalışır. Aynı NPC kimliği, Generic Animator, durum süreleri, etkileşim ve hikâye akışı kullanılır. Yeni ağda klip yollarını değiştirmek yerine bağ pozundaki dönüş farkları uygulanır. Omuz aralığını, beli ve kemik boylarını değiştirmeyin.
+
+### Yerel kurulum ve geri dönüş
+
+- Bu makinede türevler `Assets/_Project/AstralSlice/Resources/Iliski/LilithR11` altında. Başka checkout için `C:/AvenoxBrain/Artifacts/CH-R11/Lilith-Local.zip` içindeki Assets ağacını proje köküne açın. Dolu klasörün üstüne yazmayın. FBX, doku ve yerel meta dosyalarını Git'e eklemeyin.
+- Unity'de Gameplay sahnesinden `TempoBlade → Asset Studio → Lilith → Hub'da dene (bağımsız Play)` seçin. E ile konuşun. Diyaloğu kapatınca aynı menüden bitiriciyi deneyin. Normal Play kayıtlı kilitleri kullanır.
+- Play'i durdurup aynı menüde `Eski görünümü kullan` seçeneğini işaretleyin. Seçim o editör oturumunda sonraki yüklemelerde geçerli. Kalıcı geri dönüş için Unity kapalıyken yerel klasörü ve klasör metasını Assets dışına taşıyın.
+
+### Yeniden üretim
+
+1. Kaynak FBX, manifest ve PBR haritalarını salt okunur girdi kabul edin. Boş çıktı klasörünün kardeşi CH-R10 olmalı. `Tools/AssetStudio/blender/lilith_r11` altındaki `derive.py` betiğini Blender 5.3 arka planında `-b --factory-startup -P derive.py -- ÇIKTI` ile çalıştırın. Ardından NumPy ve Pillow bulunan ortamda `py -3 install.py ÇIKTI` kullanın.
+2. Önce bağ pozunda sağ ve solu, dirsek düzlemini ve kabza ile uç arasındaki ekseni ölçün. Eldiven ve silahı tek el kemiğine sabitleyin. Konuşma ve vuruş boyunca kolları önden ve yandan kontrol edin. LilithAppearance içindeki el eksenleri ve hareket sınırları bu ağa özeldir.
+3. Baş ve kalçadan çıkan serbest parçaları kökten uca yumuşak ağırlıklarla bağlayın. Lilith'te saç, iki etek ucu ve ön şerit için üçer kemik mevcut AstralClothChains çözücüsünü paylaşır. Saçın UV ve renk maskesini birlikte kullanın. MRA kırmızı kanalı en fazla %30, alfa en fazla %10,5 azaltılır.
+4. Ağırlıklar tamamlandıktan sonra aynı iskelet, UV ve malzemeyle iki sadeleştirilmiş kopya çıkarın. Bu örnekte oranlar 0,32 ve 0,095. Bunlar genel bütçe değildir. Yüz çizgisi, parmak, saç ucu ve kumaş konturunu aynı pozda karşılaştırın. LODGroup eşikleri 0,36 ve 0,14. Kalite ayarının LOD bias değeri de seçimi etkiler.
+5. İzole Asset Studio kopyasında `py -3 run_hub.py ÇIKTI LAB` ve ardından `py -3 publish.py ÇIKTI/unity-DAMGA` kullanın. LAB ayrı ürün adı ve kayıt köküyle hazırlanmış, kapalı Unity projesidir. Oyun kamerasını yakın inceleme ışığından ayrı değerlendirin. Kare sürelerini medyan ve P95 ile, GPU verisi varsa ayrıca raporlayın. Manuel kabul alınmadan diğer karakterlere uygulamayın.
+
