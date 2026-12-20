@@ -97,7 +97,7 @@ public static partial class AstralGameplayPlaytest
         var model=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(file),parent,false);
         model.name="ch_npc_"+id;
         model.transform.localPosition=Vector3.zero;
-        if(id=="tripo" || id=="p2")
+        if(id=="tripo" || id=="p2" || id=="glb")
         {
             // Tek ağlı kaynakta eksen düzeltmesi FBX kökünde kalabilir.
             var mount=new GameObject("ch_npc_"+id);
@@ -113,7 +113,7 @@ public static partial class AstralGameplayPlaytest
         {
             if(id=="r06") return m;
             string name=id=="tripo"?"Raw":m.name;
-            string atlas=id=="r09"?"R09":id=="p2" || id=="rig"?"P2":id=="r08"?"R08":id=="r05"?"T_Lilith":id=="tripo"?"Source":name=="R07_Relic"?"Relic":"Detail";
+            string atlas=id=="r09"?"R09":id=="p2" || id=="rig" || id=="glb"?"P2":id=="r08"?"R08":id=="r05"?"T_Lilith":id=="tripo" || id=="r10"?"Source":name=="R07_Relic"?"Relic":"Detail";
             if(!mats.ContainsKey(name)) mats[name]=R7Lit(name,atlas);
             return mats[name];
         }
@@ -463,6 +463,40 @@ public static partial class AstralGameplayPlaytest
         actor.transform.rotation=Quaternion.AngleAxis(Vector3.SignedAngle(across,desired,parent.up),parent.up)*actor.transform.rotation;
     }
 
+    static Animator R7Driver(GameObject driver,ref AnimationClip clip,string name)
+    {
+        var animator=driver.GetComponent<Animator>();
+        if(animator) { animator.enabled=false; animator.avatar=null; }
+        GameObject target=driver;
+        if(clip.isHumanMotion) throw new InvalidOperationException("Generic gerekli "+name);
+        var sources=driver.GetComponentsInChildren<Transform>();
+        var first=AnimationUtility.GetCurveBindings(clip).First(b=>b.path.Contains("Hips"));
+        var hip=sources.First(t=>t.name=="mixamorig:Hips");
+        if(!sources.Any(t=>t.Find(first.path)!=null))
+        {
+            // FBX tek köke indirgendiğinde yalnız ortak iskeletin bağlama önekini düzelt.
+            string prefix=AnimationUtility.CalculateTransformPath(hip,driver.transform);
+            var mapped=new AnimationClip { name=name,frameRate=clip.frameRate };
+            foreach(var b in AnimationUtility.GetCurveBindings(clip))
+            {
+                int index=b.path.IndexOf("mixamorig:Hips",StringComparison.Ordinal);
+                if(index<0 || b.type!=typeof(Transform)) continue;
+                var mappedPath=prefix+b.path.Substring(index+"mixamorig:Hips".Length);
+                mapped.SetCurve(mappedPath,b.type,b.propertyName,AnimationUtility.GetEditorCurve(clip,b));
+            }
+            mapped.EnsureQuaternionContinuity();
+            clip=mapped;
+        }
+        else target=sources.First(t=>t.Find(first.path)!=null).gameObject;
+        if(!target.TryGetComponent(out animator)) animator=target.AddComponent<Animator>();
+        animator.avatar=null;
+        Check(name+"/generic",!clip.isHumanMotion && clip.length>0,first.path);
+        animator.enabled=true;
+        animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+        animator.Rebind();
+        return animator;
+    }
+
     static IEnumerator R7Motion(Camera cam,Transform parent)
     {
         const string hero="Animations/AstralV2/Hero/Hero_DualBlades_";
@@ -505,39 +539,12 @@ public static partial class AstralGameplayPlaytest
                     other=new HumanPoseHandler(third,tripoRig.transform);
                 tripoRig.SetActive(false);
             }
-            var animator=driver.GetComponent<Animator>();
-            if(animator) { animator.enabled=false; animator.avatar=null; }
-            GameObject target=driver;
             var transforms=go.GetComponentsInChildren<Transform>();
             var elbow=transforms.First(t=>t.name.EndsWith("RightForeArm"));
             var knee=transforms.First(t=>t.name.EndsWith("LeftLeg"));
             var head=transforms.First(t=>t.name.EndsWith("Head"));
-            if(clip.isHumanMotion) throw new InvalidOperationException("Generic gerekli "+name);
-            var sources=driver.GetComponentsInChildren<Transform>();
-            var first=AnimationUtility.GetCurveBindings(clip).First(b=>b.path.Contains("Hips"));
-            var hip=sources.First(t=>t.name=="mixamorig:Hips");
-            if(!sources.Any(t=>t.Find(first.path)!=null))
-            {
-                // FBX tek köke indirgendiğinde yalnız ortak iskeletin bağlama önekini düzelt.
-                string prefix=AnimationUtility.CalculateTransformPath(hip,driver.transform);
-                var mapped=new AnimationClip { name=name,frameRate=clip.frameRate };
-                foreach(var b in AnimationUtility.GetCurveBindings(clip))
-                {
-                    int index=b.path.IndexOf("mixamorig:Hips",StringComparison.Ordinal);
-                    if(index<0 || b.type!=typeof(Transform)) continue;
-                    var mappedPath=prefix+b.path.Substring(index+"mixamorig:Hips".Length);
-                    mapped.SetCurve(mappedPath,b.type,b.propertyName,AnimationUtility.GetEditorCurve(clip,b));
-                }
-                mapped.EnsureQuaternionContinuity();
-                clip=mapped;
-            }
-            else target=sources.First(t=>t.Find(first.path)!=null).gameObject;
-            if(!target.TryGetComponent(out animator)) animator=target.AddComponent<Animator>();
-            animator.avatar=null;
-            Check(name+"/generic",!clip.isHumanMotion && clip.length>0,first.path);
-            animator.enabled=true;
-            animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
-            animator.Rebind();
+            var animator=R7Driver(driver,ref clip,name);
+            var target=animator.gameObject;
             var pos=target.transform.localPosition;
             var rot=target.transform.localRotation;
             var scale=target.transform.localScale;

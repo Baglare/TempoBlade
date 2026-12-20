@@ -20,13 +20,17 @@ bpy.context.view_layer.objects.active=ob
 # Sıfır ağırlık yüz çekirdeğini korur. Yüz ve el bölgelerinde ayrıntı koru.
 x,y,z=v.T
 g=ob.vertex_groups.new(name='Reduce')
-for mask,w in [(z>=0,1.),(z>.81,.72),((z>.824)&(z<.941)&(x>.039)&(abs(y)<.052),0.),
-               ((abs(y)>.13)&(z>.42)&(z<.55),.56)]:
+native='--r10' in sys.argv
+face=(z>.824)&(z<.941)&(x>.039)&(abs(y)<.052)
+# R10'da geniş el/saç kutularını kilitlemek omuz ve kumaş bütçesini tüketiyor.
+regions=[(z>=0,1.),(face,0.)] if native else [
+    (z>=0,1.),(z>.81,.72),(face,0.),((abs(y)>.13)&(z>.42)&(z<.55),.56)]
+for mask,w in regions:
     g.add(np.flatnonzero(mask).tolist(),w,'REPLACE')
 mod=ob.modifiers.new("QEM","DECIMATE")
 mod.vertex_group=g.name
 mod.vertex_group_factor=3
-mod.ratio=.043
+mod.ratio=.098 if native else .043
 mod.use_collapse_triangulate=True
 bpy.ops.object.modifier_apply(modifier=mod.name)
 m=ob.data

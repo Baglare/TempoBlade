@@ -27,7 +27,8 @@ assert 'FOLDER_NAME = "TempoBlade_AstralTest' in (lab/'Assets/_Project/Scripts/M
 assert not any(os.path.lexists(p) for p in (data,shots,pilot,Path(str(pilot)+'.meta'),Path(str(data)+'.meta')))
 assert (lab/'Assets/StudioReview/Lilith_R06/Lilith_R06.prefab').exists()
 assert unity.is_file() and runner.is_file()
-runtime='--r09' in sys.argv
+native='--r10' in sys.argv
+runtime=native or '--r09' in sys.argv
 premium=runtime or '--r08' in sys.argv
 prior=out.parent/'CH-R07'
 if runtime: prior=out.parent/'CH-R08'
@@ -45,10 +46,20 @@ saved={}
 data.mkdir()
 try:
     shutil.copy2(here/'LilithR07.cs',pilot)
+    if native:
+        extra=here.parent/'lilith_r10/LilithR10.cs'
+        pilot.write_bytes(pilot.read_bytes()+b'\n'+extra.read_bytes())
+        patch=replace(patch,b'? R7Scenario()',b'? R10Scenario()')
     shutil.copy2(here/'Wire.shader',data)
     play.write_bytes(patch)
     old=repo/'ArtSource/Characters/CH-R05'
-    if runtime:
+    if native:
+        previous=out.parent/'CH-R09'
+        for key,path in [('r09',previous/'Lilith.fbx'),('p2',out/'p.fbx'),('rig',out/'rig.fbx'),('glb',out/'glb.fbx')]:
+            shutil.copy2(path,data/(key+'.fbx'))
+        for f in previous.glob('Dagger_*.fbx'):
+            shutil.copy2(f,data)
+    elif runtime:
         for key,path in [('r08',prior/'Lilith.fbx'),('p2',out/'p.fbx'),('rig',out/'rig.fbx')]:
             shutil.copy2(path,data/(key+'.fbx'))
         for f in prior.glob('Dagger_*.fbx'):
@@ -78,11 +89,15 @@ try:
         new=data/'Motion'/file.name
         shutil.copy2(file,new)
         meta(animation/'Generated/Animations/Npc/Npc_Lilith_Talk.fbx',new)
-    shutil.copy2(out/'Lilith.fbx',data/('r09.fbx' if runtime else 'r08.fbx' if premium else 'r07.fbx'))
+    shutil.copy2(out/'Lilith.fbx',data/('r10.fbx' if native else 'r09.fbx' if runtime else 'r08.fbx' if premium else 'r07.fbx'))
     for p in out.glob('Dagger_*.fbx'):
         shutil.copy2(p,data)
-    for folder in [out/'Textures',(prior if premium else old)/'Textures']:
+    folders=[out/'Textures',(prior if premium else old)/'Textures']
+    if native: folders.append(previous/'Textures')
+    for folder in folders:
         for f in folder.glob('*.png'):
+            if native and (f.name.startswith('R08_') or folder.parent==previous and not f.name.startswith('R09_')):
+                continue
             if not runtime and premium and folder.parent==prior and f.name.startswith('Source_'):
                 continue
             if f.stem.split('_')[-1] in ('BaseColor','MRA','Emission','Normal'):
