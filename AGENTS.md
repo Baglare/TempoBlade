@@ -11,3 +11,12 @@ Kullanıcı istemedikçe commit/push veya harici mutation yapma.
 - `run-persistent-state-separation` (`Assets/_Project/Scripts/Managers/**`, error): Preserve run-local state ownership separately from persistent wallet/progression and save state.
 - `save-legacy-compatibility` (`Assets/_Project/Scripts/Managers/SaveManager.cs`, error): Preserve supported existing save fields and progression compatibility; verify migration/round-trip behavior for persistence changes.
 - `unity-editor-safe-setup` (`Assets/_Project/Scripts/Editor/**`, error): Use repeatable duplicate-safe Undo-supported setup tools; do not silently save scenes or change project packages/settings.
+
+## Kullanıcı kuralları
+
+- 2026-12-03: Hub ve her çevre, görüntü kalitesi ve tema bakımından savaş odalarıyla aynı olur; hiçbir zaman unutulmaz. Kaynak: `C:\AvenoxBrain\knowledge\concepts\tempoblade-astral-fracture-ve-asset-studio.md`.
+- 2026-11-27: Görsel efektler göze sokulmasın; düşük tempoda efekt yok ya da çok hafif, yorucu ekran efektleri (titreşim, gren, tarama çizgisi, renk ayrışması) kısık, yeni efekt kısık başlasın. Kaynak: `C:\AvenoxBrain\knowledge\concepts\tempoblade-proje-durumu.md`.
+
+## Mimari rehber
+
+Unity'siz derleme komutları, sistem mimarisi, bilinen tuzaklar ve sanat yönü `CLAUDE.md` dosyasındadır. Claude Code onu kendisi yükler; Codex işe başlamadan görevle ilgili bölümünü okusun.
